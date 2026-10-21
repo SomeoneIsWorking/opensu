@@ -49,9 +49,11 @@ the isolation, but also offer a fully isolated Steam ("[quote removed]"
   (as SteamOS runs Steam) is the default and Isolated stays a choice. Session mode does not need
   Isolated.
 
-- Isolated reuses the player's Steam login ("[quote removed]"): the sandbox gets
-  the login state from the player's Steam data, not a separate account. Library folders are shared
-  too unless the player says otherwise.
+- Isolated uses the player's own Steam install and data, not a copy ("[quote removed]"
+, "[quote removed]"): same login, same
+  library folders, same client. What it isolates is the screen and the devices: Steam's windows on
+  a display of their own and only openSU's virtual pads. One Steam client per data dir, so the
+  desktop Steam cannot run beside it, as in Managed.
 
 ## As built
 
