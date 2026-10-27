@@ -15,6 +15,7 @@ Decided:
   catalogue: the player: "[quote removed]"
 . No account names, user names, home paths or sign-in state in any shot; game art
   credited as the stores' and publishers' in `docs/screenshots/CREDITS.md`.
-- No adult games in any shot ("[quote removed]", some came from giveaways): the
-  shot's library is filtered on Steam's content descriptors (sexual content, adult only) and the
-  stores' age ratings, and every frame is looked over before it is committed.
+- No sexual content in any shot ("[quote removed]", "[quote removed]"): the
+  shot's library leaves out games with Steam's content descriptors 3 (Adult Only Sexual Content)
+  and 4 (Frequent Nudity or Sexual Content), not age ratings or violence, and every frame is
+  looked over before it is committed.
