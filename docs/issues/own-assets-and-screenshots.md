@@ -15,9 +15,7 @@ Decided:
   catalogue: the player: "[quote removed]"
 . No account names, user names, home paths or sign-in state in any shot; game art
   credited as the stores' and publishers' in `docs/screenshots/CREDITS.md`.
-- No sexual content in any shot ("[quote removed]", "[quote removed]"): the
-  shot's library leaves out games with Steam's content descriptors 3 (Adult Only Sexual Content)
-  and 4 (Frequent Nudity or Sexual Content), GOG's catalogue tags for nudity and sexual content
-  (the player has explicit games on GOG), and every game the player hid in openSU; not age ratings
-  or violence. Every frame is looked over before it is committed; a game that slips through is
-  excluded by id and the shot retaken.
+- No explicit games in any README shot ("[quote removed]"
+): every shot is
+  looked over before it is committed, and one showing anything explicit is retaken without that
+  game. Nothing in the product filters games for this.
