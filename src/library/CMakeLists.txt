@@ -58,15 +58,16 @@ add_library(opensu_library STATIC
 )
 add_library(opensu::library ALIAS opensu_library)
 target_link_libraries(opensu_library PRIVATE nlohmann_json::nlohmann_json)
-# Whether legendary and gogdl run here: on the desktop, not on Android. What the ROM scan walks:
+# Whether legendary and gogdl run here, and whether the player can add games of their own: on the
+# desktop, not on Android. What the ROM scan walks:
 # the filesystem, and on Android also the folders picked through the system picker. Which
 # Android apps are installed: none off Android.
 if(ANDROID)
-    target_sources(opensu_library PRIVATE cli_stores_none.cpp rom_tree_documents.cpp
+    target_sources(opensu_library PRIVATE cli_stores_none.cpp add_game_offer_none.cpp rom_tree_documents.cpp
         android_apps_android.cpp)
     target_link_libraries(opensu_library PRIVATE opensu::android)
 else()
-    target_sources(opensu_library PRIVATE cli_stores_desktop.cpp rom_tree_files.cpp
+    target_sources(opensu_library PRIVATE cli_stores_desktop.cpp add_game_offer_desktop.cpp rom_tree_files.cpp
         android_apps_none.cpp)
 endif()
 # Where RetroArch and the system put cores: Linux's folders; elsewhere openSU's downloads only.
@@ -91,23 +92,23 @@ target_link_libraries(opensu_library
 )
 target_compile_features(opensu_library PUBLIC cxx_std_20)
 # The libretro buildbot's nightly folder and core suffix for the OS and CPU built for.
-set(opensu_buildbot "https://buildbot.libretro.com/nightly")
+set(opensu_buildbot "[quote removed]")
 string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" opensu_cpu)
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND opensu_cpu MATCHES "^(x86_64|amd64)$")
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux"[quote removed]"^(x86_64|amd64)$")
     set(opensu_core_folder "${opensu_buildbot}/linux/x86_64/latest/")
     set(opensu_core_suffix ".so")
-elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows" AND opensu_cpu MATCHES "^(x86_64|amd64)$")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows"[quote removed]"^(x86_64|amd64)$")
     set(opensu_core_folder "${opensu_buildbot}/windows/x86_64/latest/")
     set(opensu_core_suffix ".dll")
-elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND opensu_cpu MATCHES "^(arm64|aarch64)$")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin"[quote removed]"^(arm64|aarch64)$")
     set(opensu_core_folder "${opensu_buildbot}/apple/osx/arm64/latest/")
     set(opensu_core_suffix ".dylib")
-elseif(CMAKE_SYSTEM_NAME STREQUAL "Android" AND CMAKE_ANDROID_ARCH_ABI MATCHES "^(arm64-v8a|x86_64)$")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Android"[quote removed]"^(arm64-v8a|x86_64)$")
     set(opensu_core_folder "${opensu_buildbot}/android/latest/${CMAKE_ANDROID_ARCH_ABI}/")
     set(opensu_core_suffix "_android.so")
 else()
-    message(FATAL_ERROR "The libretro buildbot folder for ${CMAKE_SYSTEM_NAME} on "
-        "${CMAKE_SYSTEM_PROCESSOR} is not known; add it to src/library/CMakeLists.txt")
+    message(FATAL_ERROR "[quote removed]"
+        "[quote removed]")
 endif()
 if(WIN32)
     set(opensu_windows_builds_native 1)
