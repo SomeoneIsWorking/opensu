@@ -14,6 +14,12 @@ else()
     target_sources(opensu_app PRIVATE shell_session_none.cpp game_overlay_none.cpp
         game_presentation_none.cpp night_light_none.cpp host_services_none.cpp)
 endif()
+# How a game's exit status says it crashed: a signal on POSIX, an exception code on Windows.
+if(WIN32)
+    target_sources(opensu_app PRIVATE game_end_win32.cpp)
+else()
+    target_sources(opensu_app PRIVATE game_end_posix.cpp)
+endif()
 target_include_directories(opensu_app PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 # The version About shows: a release passes OPENSU_VERSION, else git describes the checkout each
 # build.
@@ -24,7 +30,7 @@ add_custom_target(opensu_build_version
             -DOUTPUT=${OPENSU_VERSION_HEADER} "-DOPENSU_VERSION=${OPENSU_VERSION}"
             -P "${CMAKE_SOURCE_DIR}/cmake/BuildVersion.cmake"
     BYPRODUCTS "${OPENSU_VERSION_HEADER}"
-    COMMENT "Reading the build version"
+    COMMENT "[quote removed]"
     VERBATIM)
 add_dependencies(opensu_app opensu_build_version)
 target_include_directories(opensu_app PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
