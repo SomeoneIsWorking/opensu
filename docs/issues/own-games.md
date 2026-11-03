@@ -11,6 +11,8 @@ Requested: "[quote removed]". Then: "[quote removed]"
 
 - Library has an Add a game tile (after Giveaways, before All games). It offers "[quote removed]"
   and, when there are any not imported yet, "[quote removed]" and "[quote removed]".
+  Each opens a pick list: a switch per game, all on at first, Select all, Deselect all, Undo of
+  each change and Import selected, which adds only the games chosen; Back adds nothing.
 - Choose a file opens the folder chooser in file mode: folders and the files `own::kindOf` accepts
   (an executable, a `.sh`, an `.AppImage`, a Windows `.exe`); the Path field takes a typed path.
   The picked file is what launches.
