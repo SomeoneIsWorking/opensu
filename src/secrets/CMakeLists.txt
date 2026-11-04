@@ -16,11 +16,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux"[quote removed]"OFF")
     set(opensu_libsecret ${LIBSECRET_FOUND})
 endif()
 if(OPENSU_SECRET_SERVICE STREQUAL "ON" AND NOT opensu_libsecret)
-    message(FATAL_ERROR
-        "[quote removed]"
-        "[quote removed]"
-        "[quote removed]"
-        "[quote removed]")
+    opensu_missing_package("[quote removed]"
+        FEDORA libsecret-devel DEBIAN libsecret-1-dev ARCH libsecret
+        OTHERWISE "[quote removed]")
 endif()
 if(opensu_libsecret)
     target_sources(opensu_secrets PRIVATE secret_service_libsecret.cpp)

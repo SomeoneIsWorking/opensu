@@ -14,24 +14,18 @@ target_link_libraries(opensu_stream
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     pkg_check_modules(PIPEWIRE IMPORTED_TARGET libpipewire-0.3)
     if(NOT PIPEWIRE_FOUND)
-        message(FATAL_ERROR
-            "[quote removed]"
-            "[quote removed]"
-            "[quote removed]")
+        opensu_missing_package("[quote removed]"
+            FEDORA pipewire-devel DEBIAN libpipewire-0.3-dev)
     endif()
     pkg_check_modules(XTST IMPORTED_TARGET xtst)
     if(NOT XTST_FOUND)
-        message(FATAL_ERROR
-            "[quote removed]"
-            "[quote removed]"
-            "(Debian/Ubuntu)")
+        opensu_missing_package("[quote removed]"
+            FEDORA libXtst-devel DEBIAN libxtst-dev)
     endif()
     pkg_check_modules(OPUS IMPORTED_TARGET opus)
     if(NOT OPUS_FOUND)
-        message(FATAL_ERROR
-            "[quote removed]"
-            "[quote removed]"
-            "(Debian/Ubuntu)")
+        opensu_missing_package("[quote removed]"
+            FEDORA opus-devel DEBIAN libopus-dev)
     endif()
     target_sources(opensu_stream PRIVATE udp_socket_posix.cpp pipewire_session.cpp
         screen_capture_pipewire.cpp game_sound_pipewire.cpp host_input.cpp audio_codec_opus.cpp)
