@@ -24,11 +24,11 @@ class PathEditor {
   public:
     /// What one choice asks.
     struct Request {
-        /// The chooser's title ("[quote removed]").
+        /// The chooser's title ("Default install folder").
         std::string title;
         /// Where the chooser opens: the folder now chosen, or where to look first.
         std::filesystem::path start;
-        /// The entry that drops the choice ("[quote removed]"); empty for none.
+        /// The entry that drops the choice ("Follow the default"); empty for none.
         std::string clearLabel;
         /// Why a folder (or file) is refused, or empty when it is fine.
         std::function<std::string(const std::filesystem::path&)> refusal;
@@ -69,7 +69,10 @@ class PathEditor {
     [[nodiscard]] const std::string& refusal() const noexcept {
         return refusal_;
     }
-    /// Takes the typed path.
+    /// The path `text` from the clipboard goes in the field; a folder is shown, a file's folder is
+    /// too, and the focus stays on the field for Enter to take it.
+    void paste(const std::string& text);
+    /// Takes the typed path; a folder, when a file is asked for, is shown instead.
     void submitTyped();
     /// Takes the folder shown.
     void useShown();
