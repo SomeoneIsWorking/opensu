@@ -78,13 +78,16 @@ class SaveSync {
         std::filesystem::path staging;
         /// The built-in runner's saves (`Config::savesDir`).
         std::filesystem::path runnerSaves;
-        /// Why `saves` of `game` cannot be replaced now ("Close Eden first: it is running"); empty
+        /// Why `saves` of `game` cannot be replaced now ("[quote removed]"); empty
         /// when they can. Called on the sync's thread.
         std::function<std::string(const library::Game& game,
                                   const library::saves::EmulatorSaves& saves)>
             inUse;
         /// What `standings` gives changed; called on the sync's thread.
         std::function<void()> changed;
+        /// `profile`'s place in the order of profiles, which picks a Switch emulator's user
+        /// (`ProfileBook::seatOf`); nothing when it is not here. Called on the sync's thread.
+        std::function<std::optional<std::size_t>(const std::string& profile)> seatOf;
     };
     /// The targets of a group as they are now.
     using Targets = std::function<std::vector<std::shared_ptr<SaveTarget>>()>;
