@@ -18,6 +18,7 @@ namespace opensu::ui {
 
 /// The ids of the page's launch button and action rows.
 inline constexpr std::string_view detailsLaunchId = "details.launch";
+inline constexpr std::string_view detailsStoreId = "details.store";
 inline constexpr std::string_view detailsUpdateId = "details.update";
 inline constexpr std::string_view detailsDownloadId = "details.download";
 inline constexpr std::string_view detailsEmulatorId = "details.emulator";
@@ -77,19 +78,19 @@ lastPlayedText(const std::optional<std::chrono::system_clock::time_point>& at,
 
 /// The game's settings as the page shows them.
 struct GameSettingsView {
-    /// Where the game's emulator comes from ("Automatic (romset)", "From Super Nintendo"), added
+    /// Where the game's emulator comes from ("Automatic (romset)", "[quote removed]"), added
     /// to the Emulator fact and under the Emulator choice; empty for none.
     std::string emulatorSource;
     /// After the Emulator fact: the value of each setting a layer keeps and where it comes from.
     std::vector<SettingsRow> facts;
-    /// What the Game settings row reads ("Inherited", "2 custom settings"); nothing when the game
+    /// What the Game settings row reads ("Inherited", "[quote removed]"); nothing when the game
     /// has nothing to set.
     std::optional<std::string> gameSettings;
     /// What the Copy saves row reads, the emulators keeping a save of the game ("Eden, Ryujinx");
     /// empty, and no row, while fewer than two do.
     std::string copySaves;
-    /// How its saves stand with the openSUs sharing them ("In sync with Desk", "Conflict with
-    /// Desk"), the Saves fact, and what its row does ("Sync saves now"); both empty, and no fact or
+    /// How its saves stand with the openSUs sharing them ("[quote removed]", "[quote removed]"
+), the Saves fact, and what its row does ("Sync saves now"); both empty, and no fact or
     /// row, while no openSU shares them.
     std::string sharedSaves;
     std::string syncSaves;
@@ -108,6 +109,8 @@ struct GameSettingsView {
     std::vector<Partner> partners;
     /// Whether it can be offered to a friend over the internet: the Play online row.
     bool online{false};
+    /// The stores the player can switch the game's copy between, the Store row; empty for no row.
+    std::vector<library::Source> stores;
 };
 
 /// What the page says about the facts' setting `label` reading `value`.
