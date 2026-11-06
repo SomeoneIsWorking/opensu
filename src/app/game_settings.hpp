@@ -11,6 +11,7 @@
 #include <string>
 
 #include "library/emulator_catalog.hpp"
+#include "library/titles.hpp"
 #include "settings/game_settings_store.hpp"
 #include "settings/setting_layers.hpp"
 #include "settings/setting_schema.hpp"
@@ -20,8 +21,8 @@ namespace opensu::app {
 /// A layer as the player reads it: "Global", "Super Nintendo", "Snes9x", "This game".
 [[nodiscard]] std::string layerName(const settings::Layer& layer,
                                     const library::roms::EmulatorCatalog& catalog);
-/// What a game's value reads beside it for where it comes from: "[quote removed]", "[quote removed]"
-, "From Global", "Set for this game", or "Default" for none.
+/// What a game's value reads beside it for where it comes from: "From Super Nintendo", "From
+/// Snes9x", "From Global", "Set for this game", or "Default" for none.
 [[nodiscard]] std::string sourceText(const std::optional<settings::Layer>& from,
                                      const library::roms::EmulatorCatalog& catalog);
 
@@ -41,6 +42,8 @@ class GameSettings {
 
     /// Writes the layers; on failure logs it and reports it, and keeps the old file.
     void save();
+    /// A game's setting layer as data a title's copies share.
+    [[nodiscard]] library::KeptData keptData();
     /// Deletes every setting `layer` keeps and saves; how many went.
     std::size_t clear(const settings::Layer& layer);
 
