@@ -1,6 +1,6 @@
 # Cancelling a Steam launch leaves the game running unseen
 
-Status: fixed in the tree, not committed.
+Status: fixed (8323751a).
 
 The player: a Steam game started and then cancelled still launched in the background and
 was audible, but did not show as running in openSU; starting it again
