@@ -1,6 +1,6 @@
 # Cancelling a Steam launch leaves the game running unseen
 
-Status: fixed in the tree, not committed.
+Status: fixed (8323751a).
 
 The player: "[quote removed]"
 
