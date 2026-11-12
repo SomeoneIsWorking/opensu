@@ -15,6 +15,10 @@ target_include_directories(online_lobbies_test
 opensu_warnings(online_lobbies_test)
 add_test(NAME online_lobbies COMMAND online_lobbies_test)
 set_tests_properties(online_lobbies PROPERTIES TIMEOUT 120)
+if(TARGET lucent_nostr_relay)
+    # Lucent's lab relay, which tools.nat_lab runs.
+    add_dependencies(online_lobbies_test lucent_nostr_relay)
+endif()
 
 # Lucent's lab root is a host tool, so Android builds have no meeting test.
 if(OPENSU_BUILD_ZEROTIER AND TARGET lucent_zerotier_root)
@@ -35,7 +39,7 @@ if(OPENSU_BUILD_ZEROTIER AND TARGET lucent_zerotier_root)
         # a network namespace of the test's own with a dummy lab0.
         add_test(NAME online_zero_tier_meeting
             COMMAND unshare --map-root-user --net sh -c
-                "[quote removed]"$0\""
+                "ip link set lo up && ip link add lab0 type dummy && ip addr add 10.77.0.1/24 dev lab0 && ip link set lab0 up && exec \"$0\""
                 $<TARGET_FILE:online_zero_tier_meeting_test>)
     else()
         add_test(NAME online_zero_tier_meeting COMMAND online_zero_tier_meeting_test)
