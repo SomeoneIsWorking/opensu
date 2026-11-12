@@ -72,7 +72,7 @@ addresses (Lucent's `p2p::kMostAddresses`), and `p2p::reachable_locals` picks th
    interface the default gateway is on; then the rest, in the system's order.
 
 ZeroTier is known by what it names its interface: `zt` and a hash of the network on Linux, `feth` on
-macOS, and the adapter description "[quote removed]" on Windows. A Linux interface the player
+macOS, and the adapter description "ZeroTier Virtual Port" on Windows. A Linux interface the player
 renamed (`devicemap`) is not recognised and is ranked as any other, so it still goes in when the
 slots allow. The address itself says nothing: ZeroTier's pools are ordinary private ranges.
 
@@ -118,7 +118,7 @@ reasons it is taken now are there. What stands:
   the meeting gets none; on, the node starts then. libzt cannot start a node twice in one process,
   so a node already started is not stopped when the switch goes off: no later meeting uses it, it
   stays until openSU closes, and the row says so; turned on again, meetings use that same node.
-  With the switch off, "[quote removed]" names the switch and Tailscale.
+  With the switch off, "If you cannot connect" names the switch and Tailscale.
 - `onlineZeroTierRoots` names a root set file in place of ZeroTier's roots (the lab's) and has no
   row. `OPENSU_BUILD_ZEROTIER` (on) builds it on every platform; a build without it has no switch
   and says so in Settings.
@@ -181,6 +181,7 @@ own node, through a lab root on a machine of its own past the internet node
 address is on the link it is reached by); both logs must say `connected over ZeroTier`, no node's
 private key may be in a log, and the sockets left are only the node's, bound to an interface. Every other case plays with
 `onlineZeroTier` off, so the symmetric cases still prove the direct path alone fails.
+`android --avd <name> [--apk <file>]` boots that AVD (from `ANDROID_AVD_HOME`, 2 GiB) and runs openSU's APK there, joining a hidden openSU on this machine over the lab's ZeroTier root on the machine's LAN address, with no STUN server. The desktop hosts because only a `--hidden` shell hands its code to tools; the device types it into its own code card. It checks both players' held A on both runners' frames, keeps the device's logcat, and stops itself and the AVD when available memory falls under 1.5 GiB. It needs `DISPLAY` (the emulator runs `-gpu host`) and the app's mGBA download or one already on the device. The device as host was proven by hand (an Android host's code read off its frame, a desktop joining, both presses crossing) and comes back to the lab once codes are drawn in a face a reader cannot misread (`docs/issues/invite-code-legibility.md`).
 `online_zero_tier_meeting` (ctest, every platform with ZeroTier) runs `lucent_zerotier_root` at
 one of the machine's own addresses (on Linux a dummy `lab0` in a network namespace of the test's
 own) and a host and a friend as processes of their own with no direct way:
