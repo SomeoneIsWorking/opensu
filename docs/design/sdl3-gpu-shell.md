@@ -6,7 +6,7 @@ gone from the shell and the build. Open: the player's check of the overlay over 
 Gamescope (§5.4).
 
 The window's alpha: SDL 3.4.18's `SDL_ClaimWindowForGPUDevice` refuses any window created with
-`SDL_WINDOW_TRANSPARENT` ("[quote removed]", `SDL_gpu.c`), and
+`SDL_WINDOW_TRANSPARENT` ("The GPU API doesn't support transparent windows", `SDL_gpu.c`), and
 without that flag SDL's X11 backend gives a non-GL window the default 24-bit visual. gpu2d's
 `GpuWindow` therefore picks a 32-bit TrueColor visual itself and hands it to SDL through
 `SDL_HINT_VIDEO_X11_WINDOW_VISUALID`; on such a visual Mesa's X11 swapchain offers only INHERIT and
@@ -72,6 +72,9 @@ through gpu2d.
 
 ## 4. Contracts kept
 
+- Pace: a vsync swapchain holds the loop to the display (`ShellWindow::displayPaces`), and the
+  loop waits out `presentEvery` itself otherwise, including while the window is occluded, whose
+  presents macOS stops holding to vsync (a covered Mac window presented 85 to 114 times a second).
 - `--hidden`: an unmapped window on the player's session, no vsync, no sound device unless `--sound`, errors logged.
   Its frames depend on no display: the window is `OPENSU_WIDTH` x `OPENSU_HEIGHT` pixels at
   `OPENSU_DISPLAY_SCALE` pixels per dp, or the recommended scale for that size when none is
