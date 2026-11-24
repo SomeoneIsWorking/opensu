@@ -27,6 +27,8 @@ inline constexpr std::string_view detailsInstallId = "details.install";
 inline constexpr std::string_view detailsDownloadId = "details.download";
 inline constexpr std::string_view detailsSettingsId = "details.settings";
 inline constexpr std::string_view detailsWinePrefixId = "details.winePrefix";
+/// Which build an install takes, this OS's own or the Windows one.
+inline constexpr std::string_view detailsBuildId = "details.build";
 inline constexpr std::string_view detailsHomeId = "details.home";
 inline constexpr std::string_view detailsHiddenId = "details.hidden";
 inline constexpr std::string_view detailsUninstallId = "details.uninstall";
@@ -103,19 +105,19 @@ lastPlayedText(const std::optional<std::chrono::system_clock::time_point>& at,
 
 /// The game's settings as the page shows them.
 struct GameSettingsView {
-    /// Where the game's emulator comes from ("Automatic (romset)", "From Super Nintendo"), added
+    /// Where the game's emulator comes from ("Automatic (romset)", "[quote removed]"), added
     /// to the Emulator fact; empty for none.
     std::string emulatorSource;
     /// After the Emulator fact: the value of each setting a layer keeps and where it comes from.
     std::vector<SettingsRow> facts;
-    /// What the Game settings row reads ("Inherited", "2 custom settings"); nothing when the game
+    /// What the Game settings row reads ("Inherited", "[quote removed]"); nothing when the game
     /// has nothing to set.
     std::optional<std::string> gameSettings;
     /// What the Copy saves row reads, the emulators keeping a save of the game ("Eden, Ryujinx");
     /// empty, and no row, while fewer than two do.
     std::string copySaves;
-    /// How its saves stand with the openSUs sharing them ("In sync with Desk", "Conflict with
-    /// Desk"), the Saves fact, and what its row does ("Sync saves now"); both empty, and no fact or
+    /// How its saves stand with the openSUs sharing them ("[quote removed]", "[quote removed]"
+), the Saves fact, and what its row does ("Sync saves now"); both empty, and no fact or
     /// row, while no openSU shares them.
     std::string sharedSaves;
     std::string syncSaves;
@@ -136,6 +138,8 @@ struct GameSettingsView {
     bool online{false};
     /// It is being installed or downloaded, so its store's section shows.
     bool installing{false};
+    /// The player picked its Windows build over this OS's own (`library::offersBuildChoice`).
+    bool windowsBuild{false};
 };
 
 /// One store copy of a title two stores own, with what its rows show.
