@@ -6,7 +6,8 @@ Reported by the player (2026-11-24, Ally, desktop mode): the UI also feels laggy
 smooth: the Ally is supposedly 120 Hz but the menu selection box moves at about 30 fps; then
 at times the frame rate recovers and at times it is visibly low; test on the
 Ally's own 120 Hz screen; and (2026-11-26) the openSU UI itself feels like 30 fps, though it was traced to
-KWin and Gamescope.
+KWin and Gamescope; and, on being told running nested costs smoothness, that this should be fixed
+(2026-11-26, Fedora).
 
 On a KDE desktop (the Ally in Bazzite's desktop mode), openSU's nested Gamescope hands KWin some
 frames in pairs: one present waits two refreshes and the next returns at once, so motion steps at
