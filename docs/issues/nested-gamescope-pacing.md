@@ -6,7 +6,8 @@ Reported by the player (2026-11-24, Ally, desktop mode): "[quote removed]"
 ; then
 "[quote removed]"
 ; and (2026-11-26) "[quote removed]"
-.
+[quote removed]"[quote removed]"
+(2026-11-26, Fedora).
 
 On a KDE desktop (the Ally in Bazzite's desktop mode), openSU's nested Gamescope hands KWin some
 frames in pairs: one present waits two refreshes and the next returns at once, so motion steps at
