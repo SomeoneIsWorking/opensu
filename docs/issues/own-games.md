@@ -9,7 +9,7 @@ Requested: "[quote removed]". Then: "[quote removed]"
 
 ## What it does
 
-- Library has an Add a game tile (after Giveaways, before All games). It offers "[quote removed]"
+- Library's Add page has an Add a game row. It offers "[quote removed]"
   and, when there are any not imported yet, "[quote removed]" and "[quote removed]".
   Each opens a pick list: a switch per game, all on at first, Select all, Deselect all, Undo of
   each change and Import selected, which adds only the games chosen; Back adds nothing.
