@@ -1,0 +1,10 @@
+# Hall-effect correction pulls LS right when it is all the way left and LT is pulled
+
+Status: open.
+
+Reported by the player (2026-11-27, ROG Ally): "[quote removed]"
+
+.
+
+Observed: LS held fully left with LT pulled reads a little right of full left after the
+correction. Expected: full left stays full left whatever LT does.
