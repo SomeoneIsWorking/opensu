@@ -90,3 +90,13 @@ Fedora KDE here with openSU or build an openSU distro (again Fedora KDE based
 and immutable); then (2026-11-26) the custom distro was meant as KDE, but is GNOME better for
 touch? Answered: GNOME is the better touch desktop; KDE has the handheld gaming
 ecosystem (Bazzite and SteamOS desktop mode, XWayland scaling). Undecided.
+
+## Passive stick calibration
+
+The player (2026-11-27): passive calibration may be possible, though how is unclear. A sketch:
+calibration that keeps learning from play instead of only from the Calibrate card. Each stick's
+ends grow when play pushes it past them, so a stick that never reaches the edge after a card
+calibration still does; its rest is re-measured when the stick sits still with no input for a
+while (a held, slightly tilted stick must not become the new centre, so the drift it may take is
+bounded and it only moves toward readings that hold steady). Triggers learn their end the same way.
+It would layer over the card's calibration in `PadCalibration`, per pad, saved as it changes.
