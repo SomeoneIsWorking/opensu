@@ -16,6 +16,18 @@ arguments of the nested Gamescope, its live mode and the stream's encode size al
 - The stream may be encoded below the guest's size when the measured link or encoder needs it; the
   guest upscales it (FSR 1).
 
+## Asked
+
+2026-11-26:
+
+> [quote removed]
+> [quote removed]
+> [quote removed]
+>
+> [quote removed]
+> [quote removed]
+> [quote removed]
+
 ## Proof
 
 A local monitor change, a launch for a guest, a switch between here and a guest, and a guest's
