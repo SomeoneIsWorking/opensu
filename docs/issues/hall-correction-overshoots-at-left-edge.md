@@ -1,6 +1,6 @@
 # Hall-effect correction pulls LS right when it is all the way left and LT is pulled
 
-Status: fixed; see Fix and Measurement.
+Status: fix landed (b949272a) and installed on the Ally; waiting on the player to see full left hold with LT pulled on Devices › Controllers › Check.
 
 Reported by the player (2026-11-27, ROG Ally): "[quote removed]"
 
