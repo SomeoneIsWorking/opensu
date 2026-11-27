@@ -111,3 +111,6 @@ install paths could go there (inherited from openSU by default).
   version and wineprefix, which should also be overridable per game in Game settings. Epic's
   and GOG's pages also hold their Wine runner and prefix, following openSU's Wine choice until the
   player picks one; each game's settings can override them again.
+- The player (2026-11-27, Ally): everything goes through the layered config. Each of these
+  (install folder, Wine runner, prefix) resolves through one layered lookup: the game's own choice,
+  else its store's, else openSU's.
