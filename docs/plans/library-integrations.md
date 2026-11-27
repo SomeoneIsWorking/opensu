@@ -112,3 +112,6 @@ The player (2026-11-27, Ally): "[quote removed]"
 . Epic's
   and GOG's pages also hold their Wine runner and prefix, following openSU's Wine choice until the
   player picks one; each game's settings can override them again.
+- The player (2026-11-27, Ally): "[quote removed]". Each of these
+  (install folder, Wine runner, prefix) resolves through one layered lookup: the game's own choice,
+  else its store's, else openSU's.
