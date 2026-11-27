@@ -115,3 +115,8 @@ The player (2026-11-27, Ally): "[quote removed]"
 - The player (2026-11-27, Ally): "[quote removed]". Each of these
   (install folder, Wine runner, prefix) resolves through one layered lookup: the game's own choice,
   else its store's, else openSU's.
+- The player (2026-11-27, Ally, on The Smurfs – Dreams – Cosmic Skin's settings, a Windows game from
+  a games folder): "[quote removed]" and
+  "[quote removed]". A Windows game's settings show
+  its Wine runner and prefix (the game's layer over its library's and openSU's), and its trail
+  names the Windows library it is in (Home › Windows › The Smurfs …).
