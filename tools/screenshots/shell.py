@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import time
 import urllib.request
@@ -103,23 +104,68 @@ class RealHome:
         pass
 
 
-class HiddenShell:
-    """openSU --hidden; stopped through /quit, else by the PID it was started with."""
+@dataclass(frozen=True)
+class HeadlessGamescope:
+    """A Gamescope with no output that openSU runs in: the games it launches show there, never on
+    the desktop, and its composited screen is read with `gamescopectl screenshot`."""
 
-    def __init__(self, executable: Path, profile: Home, log: Path) -> None:
+    executable: Path
+    width: int = 1280
+    height: int = 720
+    refresh: int = 60
+
+    @staticmethod
+    def beside(opensu: Path, width: int = 1280, height: int = 720) -> "HeadlessGamescope":
+        """The Gamescope an installed openSU ships (`<prefix>/libexec/opensu/gamescope`), else the
+        one on PATH."""
+        shipped = opensu.resolve().parent.parent / "libexec" / "opensu" / "gamescope"
+        found = shipped if shipped.is_file() else shutil.which("gamescope")
+        if found is None:
+            raise SystemExit("no Gamescope: install it with `sudo dnf install gamescope`")
+        return HeadlessGamescope(Path(found), width, height)
+
+    def command(self, inner: list[str]) -> list[str]:
+        size = ["-W", str(self.width), "-H", str(self.height), "-r", str(self.refresh)]
+        return [str(self.executable), "--backend", "headless", *size, "--", *inner]
+
+    @staticmethod
+    def environment(base: dict[str, str]) -> dict[str, str]:
+        # Unset, not empty: Gamescope would look for a Wayland socket named "" to nest in.
+        return {key: value for key, value in base.items() if key != "WAYLAND_DISPLAY"}
+
+
+class HiddenShell:
+    """openSU --hidden, or inside a `HeadlessGamescope` when `nested`; stopped through /quit,
+    else by the PID it was started with."""
+
+    def __init__(
+        self,
+        executable: Path,
+        profile: Home,
+        log: Path,
+        nested: HeadlessGamescope | None = None,
+        arguments: tuple[str, ...] = ("--hidden",),
+    ) -> None:
         self._executable = executable
         self._profile = profile
         self._log = log
+        self._nested = nested
+        self._arguments = arguments
         self._process: subprocess.Popen[bytes] | None = None
         self._base = ""
 
     def __enter__(self) -> "HiddenShell":
         self._profile.prepare()
         self._log.parent.mkdir(parents=True, exist_ok=True)
+        command = [str(self._executable), *self._arguments]
+        environment = self._profile.environment()
+        if self._nested is not None:
+            command = self._nested.command(command)
+            environment = self._nested.environment(environment)
         with self._log.open("wb") as log:
             self._process = subprocess.Popen(
-                [str(self._executable), "--hidden"],
-                env=self._profile.environment(),
+                command,
+                env=environment,
                 stdout=log,
                 stderr=subprocess.STDOUT,
             )
@@ -168,9 +214,58 @@ class HiddenShell:
 
     @property
     def pid(self) -> int:
+        """openSU's own PID, inside the Gamescope when nested."""
         if self._process is None:
             raise RuntimeError("openSU is not running")
-        return self._process.pid
+        if self._nested is None:
+            return self._process.pid
+        # Gamescope starts it through a child of its own, so it is searched for below.
+        pending = [self._process.pid]
+        while pending:
+            parent = pending.pop()
+            for task in Path(f"/proc/{parent}/task").iterdir():
+                for child in (task / "children").read_text().split():
+                    if Path(f"/proc/{child}/exe").resolve() == self._executable.resolve():
+                        return int(child)
+                    pending.append(int(child))
+        raise RuntimeError(f"no openSU under Gamescope {self._process.pid}")
+
+    def screenshot(self, path: Path, timeout: float = 10.0) -> None:
+        """The nested Gamescope's composited screen, game and all, written to `path` (PNG)."""
+        if self._nested is None:
+            raise RuntimeError("only a run inside a HeadlessGamescope has a Gamescope screen")
+        control = shutil.which("gamescopectl")
+        if control is None:
+            raise SystemExit("no gamescopectl: install it with `sudo dnf install gamescope`")
+        environ = Path(f"/proc/{self.pid}/environ").read_bytes().split(b"\0")
+        socket = next(
+            (
+                entry.split(b"=", 1)[1].decode()
+                for entry in environ
+                if entry.startswith(b"GAMESCOPE_WAYLAND_DISPLAY=")
+            ),
+            None,
+        )
+        if socket is None:
+            raise RuntimeError(f"openSU {self.pid} has no GAMESCOPE_WAYLAND_DISPLAY")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.unlink(missing_ok=True)
+        subprocess.run(
+            [control, "screenshot", str(path.resolve())],
+            env=dict(os.environ, GAMESCOPE_WAYLAND_DISPLAY=socket),
+            check=True,
+            capture_output=True,
+        )
+        # Gamescope writes it on its next composite, after gamescopectl returns, then logs it.
+        saved = f"Screenshot saved to {path.resolve()}"
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if saved in self._log.read_text(errors="replace"):
+                return
+            time.sleep(0.1)
+        raise RuntimeError(
+            f"Gamescope wrote no screenshot to {path} in {timeout}s; see {self._log}"
+        )
 
     def frame(self) -> bytes:
         return self._request("/frame.png", None)
