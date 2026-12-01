@@ -50,6 +50,8 @@ enum class PacketKind : std::uint8_t {
     /// A built-in runner's picture: `<width over height in ten-thousandths, 0 for the frames' own>
     /// <1 for nearest neighbour, else 0>`.
     Shape = 16,
+    /// Whether the game hides its cursor, as it does to lock the mouse: `1` hidden, `0` shown.
+    Pointer = 17,
 };
 
 /// Bytes a sealed datagram adds to its payload: the header and the tag.

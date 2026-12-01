@@ -100,7 +100,7 @@ std::uint16_t RemotePlay::admit(Hosted& hosted, const Seat& seat, const lan::Str
     auto guest = std::make_unique<Guest>();
     static_cast<Seat&>(*guest) = seat;
     guest->input = std::make_unique<stream::HostInput>(
-        seat.withKeys ? std::optional{screen_.x11Display} : std::nullopt,
+        seat.withKeys ? std::optional{screen_.input} : std::nullopt,
         seat.own ? hooks_.lendPad() : hooks_.seatPad());
     const std::uint16_t port = openStream(hosted, *guest, keys);
     lucent::info("remote", "{} is guest {} of {}, its pad {}, its stream on UDP port {}",
@@ -173,6 +173,7 @@ void RemotePlay::hostOwnGame(const std::string& gameId) {
     hosted->launched = true;
     hosted->video = std::make_unique<stream::HostVideo>(hosted->audience, screen_.gamescopeSocket);
     hosted->audio = std::make_unique<stream::HostAudio>(hosted->audience, std::string{});
+    hosted->cursor = std::make_unique<stream::GameCursor>(screen_.input.x11Display);
     lucent::info("remote", "streaming {} as it plays here", hosted->title);
     hosted_ = std::move(hosted);
 }
@@ -303,6 +304,7 @@ lan::PlayOutcome RemotePlay::offer(const lan::Peer& peer, const lan::wire::PlayC
             std::make_unique<stream::HostVideo>(hosted->audience, screen_.gamescopeSocket);
         hosted->audio = std::make_unique<stream::HostAudio>(
             hosted->audience, "paintedwall.remote." + std::to_string(port));
+        hosted->cursor = std::make_unique<stream::GameCursor>(screen_.input.x11Display);
         hosted_ = std::move(hosted);
         return lan::PlayOutcome{
             .port = port, .waiting = false, .joined = false, .continued = false, .refusal = {}};
@@ -798,10 +800,12 @@ void RemotePlay::serviceHost(const library::Game* running, const std::string& pr
             }
         }
     }
-    if (hooks_.facts && Clock::now() - hosted.factsSent >= factsEvery) {
+    const bool factsDue = Clock::now() - hosted.factsSent >= factsEvery;
+    if (hooks_.facts && factsDue) {
         hosted.factsSent = Clock::now();
         tellGuests(hosted, hooks_.facts());
     }
+    tellCursor(hosted, factsDue);
     const bool held = hosted.forGuest && !shown_;
     if (held && !hosted.stage.empty() && Clock::now() - hosted.stageSent >= stageEvery) {
         hosted.stageSent = Clock::now();
@@ -1089,12 +1093,35 @@ void RemotePlay::tellGuests(Hosted& hosted, const GameFacts& facts) {
     }
 }
 
+void RemotePlay::tellCursor(Hosted& hosted, bool again) {
+    if (!hosted.cursor) {
+        return;
+    }
+    const bool hidden = hosted.cursor->hidden();
+    if (hidden == hosted.cursorHidden && !again) {
+        return;
+    }
+    if (hidden != hosted.cursorHidden) {
+        lucent::info("remote", "the game {} its cursor", hidden ? "hides" : "shows");
+    }
+    hosted.cursorHidden = hidden;
+    for (const std::unique_ptr<Guest>& guest : hosted.guests) {
+        if (guest->stream && guest->withKeys) {
+            guest->stream->send(stream::PacketKind::Pointer, hidden ? "1" : "0");
+        }
+    }
+}
+
 std::optional<bool> RemotePlay::nearest() const {
     return guest_ ? guest_->nearest() : std::nullopt;
 }
 
 float RemotePlay::shape() const {
     return guest_ ? guest_->shape() : 0.0F;
+}
+
+bool RemotePlay::pointerHidden() const {
+    return guest_ && guest_->pointerHidden();
 }
 
 std::string RemotePlay::panel() const {

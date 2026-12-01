@@ -316,8 +316,10 @@ that profile's; the host's own active profile does not change.
   round trips gives the clocks' offset for the latency stages. Five quiet seconds either way, or
   an End datagram (sent three times), ends the session.
 - Host (`app::RemotePlay::offer`, on the listener's thread): refuses outside a Gamescope (the
-  screen it would stream), then opens `stream::HostInput` (a `gamepad::RemotePad` on uinput, and
-  XTest on that Gamescope's Xwayland for keys and pointer), the stream, `stream::HostVideo`
+  screen it would stream), then opens `stream::HostInput` (a `gamepad::RemotePad` on uinput, XTest
+  on that Gamescope's Xwayland for keys, and `session::EiPointer` on its libei socket for the
+  pointer: points over the picture the guest sees, which the Gamescope fork maps through its own fit
+  of the game's window, so bars and a window larger than the screen land right), the stream, `stream::HostVideo`
   (Gamescope's PipeWire node, found as the one owned by the peer of its Wayland socket, NV12
   BT.709 full range; each frame coded on the capture thread with the link's codec and rate, cut
   into 1400-byte packets, each carrying its codec, key flag and part of parts) and `stream::HostAudio` (a PipeWire null sink of the
@@ -519,8 +521,13 @@ that profile's; the host's own active profile does not change.
   (`touch::deskInput`: move stick WASD, Jump Space, Crouch Left Ctrl, Reload R, Use E, Sprint
   Left Shift, Q, G, Tab, Esc; Fire the left button, Aim the right), and a swipe on the right half
   that lands on no button moves the mouse, `touch::lookCountsPerDp` counts a dp
-  (`MouseState::moveX`, `moveY`, played as XTest relative motion). Keys and the mouse reach the
-  game only where the host has an X display.
+  (`MouseState::moveX`, `moveY`, played as Gamescope's relative pointer motion). Keys and the
+  mouse reach the game only where the host has an X display.
+- A game that hides its cursor locks the mouse: the host watches the cursor Gamescope's Xwayland
+  shows (`stream::GameCursor`, XFixes) and sends `PacketKind::Pointer` when it hides or shows and
+  every second. While it is hidden and the game has the controls, the guest's window holds the
+  pointer (SDL relative mode, `ShellWindow::holdPointer`) and sends only motion in mouse counts;
+  the Guide or any screen over the game lets it go.
 
 ## Playing a ROM together
 

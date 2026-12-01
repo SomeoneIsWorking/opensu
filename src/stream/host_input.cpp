@@ -10,6 +10,7 @@
 
 #include "gamepad/remote_pad.hpp"
 #include "lucent/log.h"
+#include "session/ei_pointer.hpp"
 #include "session/xtest_input.hpp"
 
 namespace paintedwall::stream {
@@ -49,11 +50,9 @@ constexpr std::array<std::pair<std::uint8_t, std::uint16_t>, 106> usageKeys{{
 
 /// X numbers its keycodes from 8 above evdev's.
 constexpr unsigned xKeycodeOffset = 8;
-/// The pointer's buttons in `MouseState` order (left, middle, right) as X numbers them, and the
-/// wheel's buttons away from and towards the player.
-constexpr std::array<unsigned, 3> pointerButtons{1, 2, 3};
-constexpr unsigned wheelAway = 4;
-constexpr unsigned wheelTowards = 5;
+/// The pointer's buttons in `MouseState` order (left, middle, right) as evdev numbers them.
+constexpr std::array<unsigned, 3> pointerButtons{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT};
+/// `MouseState`'s span across the picture.
 constexpr double pointerScale = 65535.0;
 
 std::optional<unsigned> xKeycodeOf(std::uint8_t usage) {
@@ -69,10 +68,11 @@ std::optional<unsigned> xKeycodeOf(std::uint8_t usage) {
 
 class HostInput::Devices {
   public:
-    Devices(const std::optional<std::string>& x11Display, std::shared_ptr<gamepad::VirtualPad> seat)
+    Devices(const std::optional<Screen>& screen, std::shared_ptr<gamepad::VirtualPad> seat)
         : pad{std::move(seat)} {
-        if (x11Display) {
-            display_.emplace(*x11Display);
+        if (screen) {
+            display_.emplace(screen->x11Display);
+            pointer_.emplace(screen->eiSocket);
         }
     }
 
@@ -103,7 +103,7 @@ class HostInput::Devices {
     }
 
     void mouse(const wire::MouseState& state) {
-        if (!display_) {
+        if (!pointer_) {
             return;
         }
         const wire::MouseState before = mouse_.value_or(wire::MouseState{.x = 0,
@@ -113,26 +113,21 @@ class HostInput::Devices {
                                                                          .moveX = state.moveX,
                                                                          .moveY = state.moveY});
         if (!mouse_ || before.x != state.x || before.y != state.y) {
-            display_->move(state.x / pointerScale, state.y / pointerScale);
+            pointer_->move(state.x / pointerScale, state.y / pointerScale);
         }
         if (state.moveX != before.moveX || state.moveY != before.moveY) {
-            display_->nudge(state.moveX - before.moveX, state.moveY - before.moveY);
+            pointer_->nudge(state.moveX - before.moveX, state.moveY - before.moveY);
         }
         for (std::size_t i = 0; i < pointerButtons.size(); ++i) {
             const bool was = (unsigned{before.buttons} >> i & 1U) != 0;
             const bool is = (unsigned{state.buttons} >> i & 1U) != 0;
             if (was != is) {
-                display_->button(pointerButtons[i], is);
+                pointer_->button(pointerButtons[i], is);
             }
         }
-        for (std::int32_t notch = before.wheel; notch != state.wheel;) {
-            const bool away = state.wheel > notch;
-            display_->button(away ? wheelAway : wheelTowards, true);
-            display_->button(away ? wheelAway : wheelTowards, false);
-            notch += away ? 1 : -1;
-        }
+        pointer_->wheel(state.wheel - before.wheel);
         mouse_ = state;
-        display_->flush();
+        pointer_->flush();
     }
 
     /// Lets go of every key and button held.
@@ -148,15 +143,16 @@ class HostInput::Devices {
 
   private:
     std::optional<session::XTestInput> display_;
+    std::optional<session::EiPointer> pointer_;
     std::vector<std::uint8_t> held_;
     std::optional<wire::MouseState> mouse_;
 };
 
-HostInput::HostInput(const std::optional<std::string>& x11Display,
-                     std::shared_ptr<gamepad::VirtualPad> seat)
-    : devices_{std::make_unique<Devices>(x11Display, std::move(seat))} {
-    if (x11Display) {
-        lucent::info("remote", "the guest's keys and pointer go to X display {}", *x11Display);
+HostInput::HostInput(const std::optional<Screen>& screen, std::shared_ptr<gamepad::VirtualPad> seat)
+    : devices_{std::make_unique<Devices>(screen, std::move(seat))} {
+    if (screen) {
+        lucent::info("remote", "the guest's keys go to X display {}, its pointer to {}",
+                     screen->x11Display, screen->eiSocket);
     }
 }
 

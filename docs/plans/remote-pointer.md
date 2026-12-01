@@ -26,12 +26,14 @@ Reproduced on fedora's host (Gamescope 1920x1080) with a hidden 1440x900 guest:
 ## What it does
 
 - The host sends the guest's pointer to Gamescope through its input-emulation socket
-  (`LIBEI_SOCKET`, Gamescope's `InputEmulation`) with libei: absolute positions in the focused
-  window's own pixels (`wlserver_mousewarp`), relative motion (`wlserver_mousemotion`, which keeps
-  a game's pointer lock), buttons and the wheel. Gamescope takes them as its own pointer, so its
-  cursor, its fit and its pointer constraints all hold. Keys and typing stay on XTest.
-- The fraction the guest sends is taken through Gamescope's fit (`calc_scale_factor_scaler` and the
-  centring in `compute_window_transform`) from the frame to the window, so the bars fall outside.
+  (`LIBEI_SOCKET`, Gamescope's `InputEmulation`) with libei as the `gamescope-picture-pointer`
+  client (`session/ei_pointer`): absolute positions over the streamed picture, relative motion
+  (`wlserver_mousemotion`, which keeps a game's pointer lock), buttons and the wheel. Gamescope
+  takes them as its own pointer, so its cursor, its fit and its pointer constraints all hold. Keys
+  and typing stay on XTest.
+- The fraction the guest sends is taken through Gamescope's fit by the Gamescope fork itself: the
+  picture client's region spans 0 to 65536 across the frame, mapped through
+  `pipewire_pointer_transform` to the focused window, so the bars fall outside.
 - While the game's cursor is empty (XFixes cursor image with no opaque pixel), the host tells the
   guest the pointer is locked. The guest puts its window in relative mouse mode and sends motion
   (`MouseState::moveX`/`moveY`) instead of positions; the Guide or any screen over the game lets go.
@@ -41,11 +43,12 @@ Reproduced on fedora's host (Gamescope 1920x1080) with a hidden 1440x900 guest:
 
 1. Done: a guest never withdraws its only codec (`GuestStream::withdraw`), which ended the session
    whenever a guest without hardware decoding fell behind.
-2. The build image and packages carry libei; `session/ei_pointer` connects to `LIBEI_SOCKET` and
-   sends absolute, relative, buttons and wheel; `stream/host_input` uses it for the pointer.
-3. `MouseState` carries the picture size the guest pointed over; the fit mapping is one function
-   with a test against Gamescope's numbers (1440x900 frame, 3840x2160 window: y 45 maps to 0).
+2. The build images and packages carry libei, and the Gamescope fork is built with input emulation
+   required; `session/ei_pointer` connects to `LIBEI_SOCKET` and sends absolute, relative, buttons
+   and wheel; `stream/host_input` uses it for the pointer.
+3. The fit mapping is the Gamescope fork's (`InputEmulation.cpp`, the picture client).
 4. `PacketKind::Pointer` from the host when the cursor's emptiness changes and with each facts
-   tick; the guest's relative mode in `ShellApp` and `RemoteInput`.
+   tick (`stream/game_cursor`); the guest's relative mode in `ShellWindow::holdPointer`, motion in
+   `RemoteInput::pointer`.
 5. Proof on fedora's host with the hidden guest: Slay the Spire's Play button clicked from the
    guest at its place in the picture; its own cursor follows relative motion once it locks.

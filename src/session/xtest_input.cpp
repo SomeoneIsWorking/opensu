@@ -54,23 +54,6 @@ void XTestInput::key(unsigned keycode, bool down) {
     connection_->key(static_cast<KeyCode>(keycode), down);
 }
 
-void XTestInput::button(unsigned button, bool down) {
-    XTestFakeButtonEvent(connection_->display, button, down ? True : False, CurrentTime);
-}
-
-void XTestInput::move(double x, double y) {
-    Display* display = connection_->display;
-    const int screen = DefaultScreen(display);
-    const int width = DisplayWidth(display, screen);
-    const int height = DisplayHeight(display, screen);
-    XTestFakeMotionEvent(display, screen, static_cast<int>(x * (width - 1)),
-                         static_cast<int>(y * (height - 1)), CurrentTime);
-}
-
-void XTestInput::nudge(int dx, int dy) {
-    XTestFakeRelativeMotionEvent(connection_->display, dx, dy, CurrentTime);
-}
-
 bool XTestInput::type(char character) {
     // Printable ASCII's keysyms are its codes (X11/keysymdef.h, Latin 1).
     if (character < ' ' || character > '~') {

@@ -38,8 +38,9 @@ class RemoteInput {
     void keys(const std::vector<std::uint8_t>& held);
     /// The keys held now made a shortcut this Painted Wall acted on: they stay here until let go.
     void keepKeys();
-    /// The pointer's frame, with the picture drawn at `picture` in the window.
-    void pointer(const PointerFrame& frame, const display::Placed& picture);
+    /// The pointer's frame, with the picture drawn at `picture` in the window; while `held` (the
+    /// game hides its cursor and the window holds the pointer), its motion instead of its place.
+    void pointer(const PointerFrame& frame, const display::Placed& picture, bool held);
     /// Lets go of the pointer's buttons, as when fingers play the touch controls, not the picture.
     void releasePointer();
     /// Lets go of everything, as when a menu takes the controls.
@@ -55,6 +56,9 @@ class RemoteInput {
     [[nodiscard]] State take();
 
   private:
+    /// Moves the mouse by part counts, sent as they add up to whole ones.
+    void move(float acrossCounts, float downCounts);
+
     /// Buttons held (bit `gamepad::Button` value), and those let go this frame after a press in it.
     std::uint32_t held_{0};
     std::uint32_t endedThisFrame_{0};

@@ -67,6 +67,8 @@ class GuestStream {
     /// Whether a built-in runner's game scales by nearest neighbour; nothing for another game.
     /// Any thread.
     [[nodiscard]] std::optional<bool> nearest() const;
+    /// Whether the host's game hides its cursor, as it does to lock the mouse. Any thread.
+    [[nodiscard]] bool pointerHidden() const;
     /// The game's arcade panel as the host sent it (`touch::panelText`); empty for none. Any
     /// thread.
     [[nodiscard]] std::string panel() const;
@@ -143,6 +145,7 @@ class GuestStream {
     std::string panel_;
     float shape_{0.0F};
     std::optional<bool> nearest_;
+    bool pointerHidden_{false};
     Timing timing_;
     LinkCap cap_;
     /// The quickest probe datagram of the burst and since the last report, how long each took on

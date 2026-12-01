@@ -65,8 +65,12 @@ void RemoteInput::touchSticks(const gamepad::Sticks& sticks) {
 
 void RemoteInput::touchMouse(std::uint8_t buttons, std::pair<float, float> lookDp) {
     touchButtons_ = buttons;
-    moveRest_.first += lookDp.first * touch::lookCountsPerDp;
-    moveRest_.second += lookDp.second * touch::lookCountsPerDp;
+    move(lookDp.first * touch::lookCountsPerDp, lookDp.second * touch::lookCountsPerDp);
+}
+
+void RemoteInput::move(float acrossCounts, float downCounts) {
+    moveRest_.first += acrossCounts;
+    moveRest_.second += downCounts;
     const float across = std::trunc(moveRest_.first);
     const float down = std::trunc(moveRest_.second);
     mouse_.moveX += static_cast<std::int32_t>(across);
@@ -75,8 +79,10 @@ void RemoteInput::touchMouse(std::uint8_t buttons, std::pair<float, float> lookD
     moveRest_.second -= down;
 }
 
-void RemoteInput::pointer(const PointerFrame& frame, const display::Placed& picture) {
-    if (frame.point && picture.width > 1 && picture.height > 1) {
+void RemoteInput::pointer(const PointerFrame& frame, const display::Placed& picture, bool held) {
+    if (held) {
+        move(frame.counts.x, frame.counts.y);
+    } else if (frame.point && picture.width > 1 && picture.height > 1) {
         const auto across = [](float at, int start, int size) {
             const double share = (static_cast<double>(at) - start) / (size - 1);
             return static_cast<std::uint16_t>(

@@ -26,7 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libxcb-res0-dev libxcb-xfixes0-dev libxcb-render-util0-dev libxcb-ewmh-dev \
         libxcb-xinput-dev libxcb-present-dev libxcb-dri3-dev libxcb-shm0-dev libxcb-render0-dev \
         libcap-dev libsdl2-dev libavif-dev libudev-dev libdecor-0-dev libluajit-5.1-dev \
-        libinput-dev libei-dev libpipewire-0.3-dev libvulkan-dev libseat-dev liblcms2-dev \
+        libinput-dev libei-dev libeis-dev libpipewire-0.3-dev libvulkan-dev libseat-dev liblcms2-dev \
         libglm-dev libstb-dev libgbm-dev libegl-dev libgles-dev xwayland \
         libpng-dev glslc mesa-vulkan-drivers libpulse-dev libasound2-dev libopus-dev \
         libfreetype-dev libharfbuzz-dev libvorbis-dev libsqlite3-dev libsystemd-dev \

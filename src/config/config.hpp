@@ -173,6 +173,10 @@ struct Config {
     /// The X display Painted Wall's window is on (DISPLAY): inside Gamescope, its Xwayland.
     std::string x11Display;
 
+    /// The libei socket of the Gamescope Painted Wall runs in (LIBEI_SOCKET), where a remote
+    /// player's pointer is made; empty outside one.
+    std::string eiSocket;
+
     /// The desktop's Wayland socket, where its display settings are reached: what a nested
     /// session hands the Painted Wall inside it (`display::desktopWaylandVariable`), else
     /// WAYLAND_DISPLAY outside Gamescope; empty in Painted Wall's own session.
