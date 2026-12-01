@@ -212,17 +212,28 @@ std::optional<Action> Shortcuts::actionFor(const PadChord& chord) const {
     return std::nullopt;
 }
 
-std::vector<ActionEdge> Shortcuts::keyEdges(const KeySource& keys) const {
+std::vector<ActionEdge> Shortcuts::keyEdges(const KeySource& keys, HeldKeys& held) const {
+    std::vector<ActionEdge> edges;
+    for (auto entry = held.begin(); entry != held.end();) {
+        if (keys.released(entry->first)) {
+            edges.push_back({entry->second, false});
+            entry = held.erase(entry);
+        } else {
+            ++entry;
+        }
+    }
     const bool ctrl = keys.down(keys::LeftControl) || keys.down(keys::RightControl);
     const bool shift = keys.down(keys::LeftShift) || keys.down(keys::RightShift);
-    std::vector<ActionEdge> edges;
     for (const KeyBinding& binding : bindings_) {
-        if (binding.combo.ctrl != ctrl || binding.combo.shift != shift) {
+        const int key = binding.combo.key;
+        if (binding.combo.ctrl != ctrl || binding.combo.shift != shift || !keys.pressed(key)) {
             continue;
         }
-        if (keys.pressed(binding.combo.key)) {
-            edges.push_back({binding.action, true});
-        } else if (keys.released(binding.combo.key)) {
+        edges.push_back({binding.action, true});
+        if (keys.down(key)) {
+            held[key] = binding.action;
+        } else {
+            // Pressed and let go within one frame.
             edges.push_back({binding.action, false});
         }
     }

@@ -45,11 +45,12 @@ void promptsNameTheBoundKeys() {
            "every button has a glyph key, and it maps back");
 }
 
-/// A keyboard that holds the keys it is given: `held` are down, `fresh` went down this frame.
+/// A keyboard that holds the keys it is given: `held` are down, `fresh` went down this frame and
+/// `gone` came up in it.
 class FakeKeys final : public KeySource {
   public:
-    FakeKeys(std::set<int> held, std::set<int> fresh)
-        : held_{std::move(held)}, fresh_{std::move(fresh)} {
+    FakeKeys(std::set<int> held, std::set<int> fresh, std::set<int> gone = {})
+        : held_{std::move(held)}, fresh_{std::move(fresh)}, gone_{std::move(gone)} {
     }
     bool down(int key) const override {
         return held_.contains(key);
@@ -57,22 +58,42 @@ class FakeKeys final : public KeySource {
     bool pressed(int key) const override {
         return fresh_.contains(key);
     }
-    bool released(int) const override {
-        return false;
+    bool released(int key) const override {
+        return gone_.contains(key);
     }
 
   private:
     std::set<int> held_;
     std::set<int> fresh_;
+    std::set<int> gone_;
 };
 
 bool presses(const Shortcuts& shortcuts, const FakeKeys& keys, Action action) {
-    for (const ActionEdge& edge : shortcuts.keyEdges(keys)) {
+    HeldKeys held;
+    for (const ActionEdge& edge : shortcuts.keyEdges(keys, held)) {
         if (edge.action == action && edge.pressed) {
             return true;
         }
     }
     return false;
+}
+
+void aReleaseEndsWhatItsPressStarted() {
+    const Shortcuts s;
+    HeldKeys held;
+    const std::vector<ActionEdge> down =
+        s.keyEdges(FakeKeys{{keys::LeftShift, keys::Tab}, {keys::LeftShift, keys::Tab}}, held);
+    expect(down.size() == 1 && down[0].action == Action::Guide && down[0].pressed,
+           "Shift and Tab down together press Guide");
+    const std::vector<ActionEdge> up =
+        s.keyEdges(FakeKeys{{}, {}, {keys::LeftShift, keys::Tab}}, held);
+    expect(up.size() == 1 && up[0].action == Action::Guide && !up[0].pressed && held.empty(),
+           "both up in one frame release Guide, though Shift is no longer down");
+    (void)s.keyEdges(FakeKeys{{keys::LeftShift, keys::Tab}, {keys::LeftShift, keys::Tab}}, held);
+    (void)s.keyEdges(FakeKeys{{keys::Tab}, {}, {keys::LeftShift}}, held);
+    const std::vector<ActionEdge> late = s.keyEdges(FakeKeys{{}, {}, {keys::Tab}}, held);
+    expect(late.size() == 1 && late[0].action == Action::Guide && !late[0].pressed,
+           "Shift let go first, Tab's release still ends Guide and selects nothing");
 }
 
 void shippedKeysAreUnchanged() {
@@ -429,6 +450,7 @@ void gameChordsJoinTheShells() {
 int main() try {
     promptsNameTheBoundKeys();
     shippedKeysAreUnchanged();
+    aReleaseEndsWhatItsPressStarted();
     everyActionHasAHandlerNameAndKey();
     remapReplacesTheFirstBinding();
     conflictsAreRefused();
