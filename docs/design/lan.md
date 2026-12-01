@@ -429,11 +429,14 @@ that profile's; the host's own active profile does not change.
   refused and the next planned. Every switch codes a key frame. With neither end's hardware codec
   in common PyroWave codes whatever the link carries, and says so. The guest judges PyroWave too
   (`stream::GuestFit`): a frame that misses one datagram is dropped whole, and one decoded late
-  is skipped, neither of which the host's datagram loss shows, so once five seconds of PyroWave
-  frames lose or skip more than 5 %, or 3.5 s of them (its decoder's slow first frames out of the playout window) end decoded more than 25 ms after their send
-  (the playout delay: its large frames' wire time on a link just over its floor, plus a slow
-  decoder; a Mac over Wi-Fi decoded it 50 ms after its send against HEVC's 8), the guest leaves it
-  out of its reports for the session
+  is skipped, neither of which the host's datagram loss shows. When 3.5 s of PyroWave frames
+  (its decoder's slow first frames out of the playout window) end decoded more than 25 ms after
+  their send (the playout delay: its large frames' wire time on a link just over its floor, plus a
+  slow decoder), the guest first asks for a smaller picture: 75 %, then 50 % of the size it shows
+  it in, reported as that size so the host fits the capture to it, and upscaled on the guest
+  (FSR 1). Three windows decoded under 12.5 ms ask for the next size up, twice as many each time a
+  raise was taken back. Once five seconds of PyroWave frames lose or skip more than 5 %, or frames
+  at 50 % are still late, the guest leaves PyroWave out of its reports for the session
   (`GuestStream::withdraw`) and the host plans again without it. A guest that decodes nothing
   else keeps offering PyroWave, logging once that it does, since withdrawing its only codec would
   end the session with no format both ends can use. The same judgement

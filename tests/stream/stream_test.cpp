@@ -757,8 +757,32 @@ void aGuestThatMissesPyroWaveFramesGivesItUp() {
     expect(!slow.take({.decoded = 420, .arrivalUs = 50'000}, true, 8 * second),
            "its arrival is not judged while its decoder's first frames are in the window");
     expect(slow.take({.decoded = 520, .arrivalUs = 50'000}, true, 9 * second) &&
-               slow.pyroWaveGivenUp() && slow.arrivalUs() == 50'000,
-           "PyroWave decoded 50 ms after its send gives it up once they left, none lost");
+               !slow.pyroWaveGivenUp() && slow.scale() == 0.75 && slow.arrivalUs() == 50'000,
+           "PyroWave decoded 50 ms after its send asks for a smaller picture once they left");
+    expect(!slow.take({.decoded = 640, .arrivalUs = 50'000}, true, 11 * second),
+           "the smaller picture's frames are judged afresh");
+    expect(slow.take({.decoded = 760, .arrivalUs = 40'000}, true, 13 * second) &&
+               !slow.pyroWaveGivenUp() && slow.scale() == 0.5,
+           "still late, a smaller one again");
+    expect(slow.take({.decoded = 1000, .arrivalUs = 40'000}, true, 17 * second) &&
+               slow.pyroWaveGivenUp() && slow.scale() == 1.0,
+           "late at the smallest gives PyroWave up, and the hardware codec gets the whole picture");
+
+    stream::GuestFit recovers;
+    expect(!recovers.take({}, true, 0), "a new stretch");
+    expect(recovers.take({.decoded = 300, .arrivalUs = 40'000}, true, 4 * second) &&
+               recovers.scale() == 0.75,
+           "late frames ask for a smaller picture");
+    std::size_t decoded = 300;
+    std::uint64_t at = 4 * second;
+    bool raised = false;
+    for (int window = 0; window < 3 && !raised; ++window) {
+        decoded += 300;
+        at += 5 * second + 1;
+        raised = recovers.take({.decoded = decoded, .arrivalUs = 8'000}, true, at);
+    }
+    expect(raised && recovers.scale() == 1.0 && !recovers.pyroWaveGivenUp(),
+           "three windows decoded on time ask for the whole picture again");
     stream::GuestFit hardware;
     expect(!hardware.take({}, false, 0), "a new stretch");
     expect(!hardware.take({.decoded = 300, .arrivalUs = 90'000}, false, 5 * second) &&
