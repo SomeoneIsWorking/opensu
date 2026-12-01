@@ -292,11 +292,13 @@ void ShellWindow::handle(const SDL_Event& event) {
     case SDL_EVENT_FINGER_CANCELED:
         fingers_.push_back(touch::fingerOf(window_.window(), event.tfinger));
         break;
+    // SDL makes a mouse of every touch device's fingers, a Mac's trackpad and Magic Mouse
+    // included; only a touchscreen's is a finger on the screen.
     case SDL_EVENT_MOUSE_MOTION:
         pointer_.point = ui::Point{event.motion.x * density, event.motion.y * density};
         pointer_.delta.x += event.motion.xrel * density;
         pointer_.delta.y += event.motion.yrel * density;
-        pointerTouch_ = event.motion.which == SDL_TOUCH_MOUSEID;
+        pointerTouch_ = event.motion.which == SDL_TOUCH_MOUSEID && hasTouchscreen();
         break;
     case SDL_EVENT_MOUSE_BUTTON_UP:
         pointer_.point = ui::Point{event.button.x * density, event.button.y * density};
@@ -304,7 +306,7 @@ void ShellWindow::handle(const SDL_Event& event) {
             pointer_.primary.push_back(false);
         }
         pointerHeld_ = static_cast<std::uint8_t>(pointerHeld_ & ~heldBit(event.button.button));
-        pointerTouch_ = event.button.which == SDL_TOUCH_MOUSEID;
+        pointerTouch_ = event.button.which == SDL_TOUCH_MOUSEID && hasTouchscreen();
         break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
         pointer_.point = ui::Point{event.button.x * density, event.button.y * density};
@@ -312,7 +314,7 @@ void ShellWindow::handle(const SDL_Event& event) {
             pointer_.primary.push_back(true);
         }
         pointerHeld_ = static_cast<std::uint8_t>(pointerHeld_ | heldBit(event.button.button));
-        pointerTouch_ = event.button.which == SDL_TOUCH_MOUSEID;
+        pointerTouch_ = event.button.which == SDL_TOUCH_MOUSEID && hasTouchscreen();
         pointer_.left = pointer_.left || event.button.button == SDL_BUTTON_LEFT;
         pointer_.right = pointer_.right || event.button.button == SDL_BUTTON_RIGHT;
         pointer_.middle = pointer_.middle || event.button.button == SDL_BUTTON_MIDDLE;
