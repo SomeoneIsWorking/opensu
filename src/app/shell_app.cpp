@@ -1706,6 +1706,9 @@ void ShellApp::postPointer(const PointerInjection& injected) {
     case Kind::Wheel:
         window_->turnWheel(at, injected.wheel, injected.sideways);
         break;
+    case Kind::Nudge:
+        window_->nudgePointer(at);
+        break;
     }
 }
 
