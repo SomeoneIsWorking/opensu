@@ -55,6 +55,7 @@ constexpr ProbeRoute probeRoutes[] = {
     {"/game/close", ControlCommand::Kind::CloseGame, false},
     {"/details/open", ControlCommand::Kind::OpenDetails, true},
     {"/details/settings", ControlCommand::Kind::OpenGameSettings, true},
+    {"/details/row", ControlCommand::Kind::DetailsRow, true},
     {"/search", ControlCommand::Kind::Search, false},
     {"/settings/open", ControlCommand::Kind::OpenSettings, true},
     {"/devices/open", ControlCommand::Kind::OpenDevices, true},

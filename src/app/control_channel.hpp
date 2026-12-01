@@ -217,7 +217,8 @@ struct RecordTotals {
 /// main loop by the same code the player's buttons reach.
 struct ControlCommand {
     enum class Kind : std::uint8_t {
-        /// `argument` is a game id: launch it as its details page's Play does.
+        /// `argument` is a game, by id or title, as every game probe takes it: launch it as its
+        /// details page's Play does.
         LaunchGame,
         /// End the running game as Guide › Close game does, without its question.
         CloseGame,
@@ -225,6 +226,9 @@ struct ControlCommand {
         OpenDetails,
         /// `argument` is a game id: open its details page, then its Game settings.
         OpenGameSettings,
+        /// `argument` is a game, then the details rows to pick in turn, ` > ` between them
+        /// (`Dust > more > uninstall`): open its details page and pick each row as A on it does.
+        DetailsRow,
         /// `argument` is the text: open the search with it typed.
         Search,
         /// `argument` is "Category" or "Category/Row", by id or label: open Settings there.
