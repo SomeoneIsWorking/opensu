@@ -46,3 +46,4 @@ Painted Wall"".
 - 2026-12-01: the dependency layer took the name too (`PAINTEDWALL_*` pins, `PaintedWall*` packages,
   `paintedwall-thirdparty`, the `paintedwall-build` images, the macOS triplet), in the change that
   fetches each pinned source once into a shared cache, which rebuilt every prefix anyway.
+- 2026-12-01: `--help` answers before the folder move and the log, so it changes nothing on disk.
