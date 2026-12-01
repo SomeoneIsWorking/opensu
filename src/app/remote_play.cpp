@@ -1037,8 +1037,8 @@ void RemotePlay::serviceFrameGen() {
 }
 
 void RemotePlay::fillSlowed() {
-    if (!fillsSlowed_ || frameGen_ || modulesAsked_ || !frameGenOff_.empty() ||
-        video_->framesPerSecondFit() == 0) {
+    if (!fillsSlowed_ || !RemoteFrameGen::built() || frameGen_ || modulesAsked_ ||
+        !frameGenOff_.empty() || video_->framesPerSecondFit() == 0) {
         return;
     }
     // The generator takes CPU RGBA.

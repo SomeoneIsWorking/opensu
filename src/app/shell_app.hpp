@@ -368,8 +368,6 @@ class ShellApp final {
     [[nodiscard]] display::Placed remotePlacement() const;
     /// Posts an injected pointer event to the window's queue, as the mouse would make it.
     void postPointer(const PointerInjection& injected);
-    /// Caps remote play's link for a test run; refused outside a hidden one.
-    void capRemoteLink(std::uint64_t bitsPerSecond);
     /// Guide: opens the Guide menu, Quick settings closed first, or closes it.
     void toggleGuide();
     /// The Quick settings shortcut: opens the panel, the Guide menu closed first, or closes it.
@@ -493,7 +491,7 @@ class ShellApp final {
     /// Opened by `run` or `renderToFile`; before the shell, whose textures live on its device.
     std::unique_ptr<ShellWindow> window_;
     /// What the control channel's threads and the loop hand each other.
-    ControlBridge bridge_;
+    ControlBridge bridge_{settings_.hidden};
     /// The control channel's record of every frame, while one runs.
     std::unique_ptr<fileio::FrameRecord> record_;
     ui::Shell shell_;

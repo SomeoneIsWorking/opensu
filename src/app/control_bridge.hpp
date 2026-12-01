@@ -38,6 +38,10 @@ class ControlBridge final : public ControlTarget {
         std::optional<std::string> clipboard;
     };
 
+    /// `hidden`: this is a hidden run, which alone takes a remote link cap.
+    explicit ControlBridge(bool hidden) : hidden_{hidden} {
+    }
+
     // ControlTarget. Each is callable from any thread.
     [[nodiscard]] ShellSnapshot snapshot() const override;
     void typeText(std::string text) override;
@@ -46,7 +50,7 @@ class ControlBridge final : public ControlTarget {
                 std::chrono::milliseconds hold, bool stick) override;
     void injectKey(input::Combo combo) override;
     void injectPointer(PointerInjection pointer) override;
-    void capRemoteLink(std::uint64_t bitsPerSecond) override;
+    [[nodiscard]] bool capRemoteLink(std::uint64_t bitsPerSecond) override;
     void endRemotePlay() override;
     [[nodiscard]] bool captureFrame(FrameKind kind, FramePixels& frame) override;
     [[nodiscard]] std::optional<RecordStarted> startRecord(RecordRequest request) override;
@@ -89,6 +93,7 @@ class ControlBridge final : public ControlTarget {
     void answerRecord(std::optional<RecordStarted> started, std::optional<RecordTotals> totals);
 
   private:
+    const bool hidden_;
     std::atomic<bool> closeRequested_{false};
 
     std::mutex reloadMutex_;
