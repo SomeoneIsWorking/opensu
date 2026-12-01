@@ -15,7 +15,7 @@ Painted Wall"".
 
 ## The name
 
-- "Painted Wall" replaces "Painted Wall" as the product's name: window title, tray, desktop entries,
+- "Painted Wall" replaces "openSU" as the product's name: window title, tray, desktop entries,
   AppImage, Windows and macOS app names, Android's app label, README, docs and release names.
 - Then the identifiers: executable, data and settings folders (moved once on first start),
   `PAINTEDWALL_*` environment variables, the control channel's names, the C++ namespace, the GitHub
