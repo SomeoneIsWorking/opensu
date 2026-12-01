@@ -110,6 +110,8 @@ ShellWindow::ShellWindow(const Options& options)
     }
     // The system's on-screen keyboard shows only when a field asks for it (`showScreenKeyboard`).
     SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "0");
+    // The window's close is told apart from a quit: with a tray it only hides the window.
+    SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
     SDL_StartTextInput(window_.window());
     lucent::info("shell", "drawing on {} through {}, {} window, {}", window_.deviceName(),
                  window_.driver(), window_.translucent() ? "translucent" : "opaque",
@@ -216,6 +218,10 @@ void ShellWindow::showScreenKeyboard(bool shown) {
     lucent::info("shell", "system keyboard {}", shown ? "shown" : "hidden");
 }
 
+SDL_Window* ShellWindow::sdlWindow() const noexcept {
+    return window_.window();
+}
+
 void ShellWindow::lower() {
     SDL_MinimizeWindow(window_.window());
 }
@@ -255,8 +261,10 @@ void ShellWindow::handle(const SDL_Event& event) {
     const float density = densityOf(window_.window());
     switch (event.type) {
     case SDL_EVENT_QUIT:
-    case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
         closeAsked_ = true;
+        break;
+    case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+        windowClose_ = true;
         break;
     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
         resized_ = gpu2d::PixelSize{event.window.data1, event.window.data2};

@@ -134,6 +134,7 @@
 #include "settings_controller.hpp"
 #include "shared_saves.hpp"
 #include "shell_session.hpp"
+#include "shell_tray.hpp"
 #include "shell_window.hpp"
 #include "shortcut_editor.hpp"
 #include "shortcut_router.hpp"
@@ -1983,6 +1984,8 @@ class ShellApp final {
                                     }}};
     /// The session the shell runs in (Gamescope's windows and focus); null outside one.
     std::unique_ptr<ShellSession> session_;
+    /// openSU's tray icon where the session can put the window away; made once the window shows.
+    std::unique_ptr<ShellTray> tray_;
     launch::Handoff handoff_;
     /// A Play waiting for its emulator or romset, on the launch card. Main loop only.
     PlayWait playWait_{PlayWait::Hooks{
