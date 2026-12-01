@@ -170,6 +170,8 @@ class ShellWindow {
     void type(std::string text);
     /// Posts the mouse moving to `at` in window pixels.
     void movePointer(ui::Point at);
+    /// Posts the mouse moving by `counts` and staying where it is, as a held pointer's motion.
+    void nudgePointer(ui::Point counts);
     /// Posts the mouse's `button` (an `SDL_BUTTON_*`) going down or up at `at`.
     void pressPointer(ui::Point at, std::uint8_t button, bool down);
     /// The posted mouse is gone from the window: the next frame's pointer leaves, unless SDL's

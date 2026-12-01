@@ -144,6 +144,10 @@ std::optional<PointerInjection> pointerNamed(std::string_view body) {
     if (words[0] == "move" && count == 3) {
         return pointer;
     }
+    if (words[0] == "nudge" && count == 3) {
+        pointer.kind = PointerInjection::Kind::Nudge;
+        return pointer;
+    }
     if (words[0] == "click" && count == 3) {
         pointer.kind = PointerInjection::Kind::Click;
         return pointer;
@@ -427,8 +431,9 @@ lucent::http::Response ControlChannel::handle(const lucent::http::Request& reque
         }
         const std::optional<PointerInjection> pointer = pointerNamed(trimmed(request.body));
         if (!pointer) {
-            return refuse("body must be move X Y, click X Y, tap X Y, down X Y BUTTON, up X Y "
-                          "BUTTON or wheel X Y NOTCHES [SIDEWAYS], BUTTON left, middle or right");
+            return refuse("body must be move X Y, nudge DX DY, click X Y, tap X Y, down X Y BUTTON, "
+                          "up X Y BUTTON or wheel X Y NOTCHES [SIDEWAYS], BUTTON left, middle or "
+                          "right");
         }
         target_.injectPointer(*pointer);
         return lucent::http::Response::json(200, "OK",

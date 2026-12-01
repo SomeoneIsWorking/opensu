@@ -477,7 +477,8 @@ void testPointer() {
                channel.handle(post("/pointer", "wheel 640 400 -2")).status == 200 &&
                channel.handle(post("/pointer", "wheel 640 400 0 0.25")).status == 200 &&
                channel.handle(post("/pointer", "down 5 6 right")).status == 200 &&
-               channel.handle(post("/pointer", "up 5 6 middle")).status == 200,
+               channel.handle(post("/pointer", "up 5 6 middle")).status == 200 &&
+               channel.handle(post("/pointer", "nudge -12 3")).status == 200,
            "a move, a click, a wheel and a button held are input");
     expect(shell.pointers ==
                std::vector<PointerInjection>{
@@ -486,17 +487,18 @@ void testPointer() {
                    at(Kind::Wheel, 640.0f, 400.0f, PointerButton::Left, -2.0f),
                    at(Kind::Wheel, 640.0f, 400.0f, PointerButton::Left, 0.0f, 0.25f),
                    at(Kind::Down, 5.0f, 6.0f, PointerButton::Right),
-                   at(Kind::Up, 5.0f, 6.0f, PointerButton::Middle)},
+                   at(Kind::Up, 5.0f, 6.0f, PointerButton::Middle),
+                   at(Kind::Nudge, -12.0f, 3.0f)},
            "each reaches the shell as that event, in window pixels");
     for (const char* refused :
          {"", "move", "move 1", "move 1 2 3", "click x 2", "wheel 1 2", "wheel 1 2 up",
-          "wheel 1 2 3 left", "drag 1 2", "move 1 2px", "down 1 2", "up 1 2 side"}) {
+          "wheel 1 2 3 left", "drag 1 2", "move 1 2px", "down 1 2", "up 1 2 side", "nudge 1"}) {
         expect(channel.handle(post("/pointer", refused)).status == 400,
                "a body that is not one of the pointer's events is refused");
     }
     const Request get{.method = "GET", .target = "/pointer", .headers = {}, .body = {}};
     expect(channel.handle(get).status != 200, "the pointer is POST only");
-    expect(shell.pointers.size() == 7, "a refused pointer reaches nobody");
+    expect(shell.pointers.size() == 8, "a refused pointer reaches nobody");
 
     expect(channel.handle(post("/remote/link", "60000000\n")).status == 200 &&
                channel.handle(post("/remote/link", "0")).status == 200 &&

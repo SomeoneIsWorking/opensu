@@ -388,6 +388,20 @@ void ShellWindow::movePointer(ui::Point at) {
     post(event);
 }
 
+void ShellWindow::nudgePointer(ui::Point counts) {
+    float x = 0.0f;
+    float y = 0.0f;
+    SDL_GetMouseState(&x, &y);
+    SDL_Event event{};
+    event.motion.type = SDL_EVENT_MOUSE_MOTION;
+    event.motion.windowID = SDL_GetWindowID(window_.window());
+    event.motion.x = x;
+    event.motion.y = y;
+    event.motion.xrel = counts.x;
+    event.motion.yrel = counts.y;
+    post(event);
+}
+
 void ShellWindow::pressPointer(ui::Point at, std::uint8_t button, bool down) {
     if (down) {
         posted_ = at;
