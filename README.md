@@ -3,6 +3,7 @@
 A gamepad-first shell for your whole game library: Steam, Epic, GOG and emulator ROMs in one grid,
 each launched into the runtime that already owns it. It is not an emulator and ships no games;
 ROMs play on its built-in libretro runner or the standalone emulators you have.
+It was first inspired by [iiSU](https://github.com/iisu-network/iiSU) and has since grown into a shell of its own.
 
 ## Features
 
