@@ -109,10 +109,19 @@ void GuestVideo::noteFit() {
     }
     if (fit_.pyroWaveGivenUp() && !pyroWaveGivenUp_) {
         pyroWaveGivenUp_ = true;
+        scaleFit_ = fit_.scale();
         lucent::warn("video",
                      "PyroWave lost or skipped {:.0f}% of its frames and decoded them {} ms after "
                      "their send: asking for a hardware codec",
                      fit_.missed() * 100, fit_.arrivalUs() / 1000);
+        return;
+    }
+    if (fit_.scale() != scaleFit_.load()) {
+        scaleFit_ = fit_.scale();
+        lucent::info("video",
+                     "PyroWave's frames were decoded {} ms after their send: asking for {:.0f}% of "
+                     "the picture",
+                     fit_.arrivalUs() / 1000, fit_.scale() * 100);
         return;
     }
     framesPerSecondFit_ = fit_.framesPerSecond();

@@ -54,3 +54,9 @@ lifted.
 
 - Step 1 done 2026-12-02: the picture is capped at the game window's size
   (`docs/issues/mac-pyrowave-falls-back.md`).
+- Steps 2 and 3 done 2026-12-02 for PyroWave's late decoding: `GuestFit` steps the picture to 75 %
+  and 50 % before it gives the codec up, and steps back up after calm windows. Proof on Fedora
+  (hidden host and guest, full-screen test game, guest 2940x1846): late at 2940x1846 (175 ms),
+  then at 2205x1384 (46 ms), and held at 1470x923 with no fallback. 15 s later it tried 75 % again,
+  was late, and went back to 50 %. Still open: lateness on a hardware codec, and step 4 (frame
+  generation when the rate is lowered).

@@ -92,6 +92,11 @@ class GuestVideo {
     [[nodiscard]] bool pyroWaveGivenUp() const noexcept {
         return pyroWaveGivenUp_.load();
     }
+    /// The share of its screen's size this guest decodes PyroWave in on time (`GuestFit`). Any
+    /// thread.
+    [[nodiscard]] double scaleFit() const noexcept {
+        return scaleFit_.load();
+    }
     /// The frames a second this guest keeps up with, 0 for all (`GuestFit`). Any thread.
     [[nodiscard]] std::uint8_t framesPerSecondFit() const noexcept {
         return framesPerSecondFit_.load();
@@ -162,6 +167,7 @@ class GuestVideo {
     GuestFit fit_;
     std::atomic<bool> pyroWaveGivenUp_{false};
     std::atomic<std::uint8_t> framesPerSecondFit_{0};
+    std::atomic<double> scaleFit_{1.0};
 
     std::mutex queueMutex_;
     std::condition_variable_any queued_;

@@ -16,6 +16,23 @@ double shareOf(std::size_t part, std::size_t whole) {
 
 } // namespace
 
+void GuestFit::late(Counts totals, std::uint64_t nowUs) {
+    arrivalUs_ = totals.arrivalUs;
+    missed_ = 0;
+    scaleCalm_ = 0;
+    if (scaleStep_ + 1 >= pictureScaleSteps.size()) {
+        pyroWaveGivenUp_ = true;
+        scaleStep_ = 0;
+        return;
+    }
+    if (scaleRaised_) {
+        scaleCalmNeeded_ = std::min(scaleCalmNeeded_ * 2, mostCleanWindows);
+    }
+    scaleRaised_ = false;
+    ++scaleStep_;
+    start_ = Mark{.atUs = nowUs, .counts = totals, .pyroWave = true};
+}
+
 bool GuestFit::take(Counts totals, bool pyroWave, std::uint64_t nowUs) {
     if (!start_ || nowUs < start_->atUs || start_->pyroWave != pyroWave) {
         start_ = Mark{.atUs = nowUs, .counts = totals, .pyroWave = pyroWave};
@@ -24,9 +41,7 @@ bool GuestFit::take(Counts totals, bool pyroWave, std::uint64_t nowUs) {
     if (pyroWave && !pyroWaveGivenUp_ && nowUs - start_->atUs >= pyroWaveArrivalJudgedUs &&
         totals.decoded - start_->counts.decoded >= guestFitLeast &&
         totals.arrivalUs > pyroWaveArrivalLimitUs) {
-        arrivalUs_ = totals.arrivalUs;
-        missed_ = 0;
-        pyroWaveGivenUp_ = true;
+        late(totals, nowUs);
         return true;
     }
     if (nowUs - start_->atUs < guestFitWindowUs) {
@@ -42,10 +57,24 @@ bool GuestFit::take(Counts totals, bool pyroWave, std::uint64_t nowUs) {
     }
     missed_ = shareOf(lost, decoded + lost);
     arrivalUs_ = totals.arrivalUs;
-    if (pyroWave && !pyroWaveGivenUp_ &&
-        (missed_ > pyroWaveFitLimit || arrivalUs_ > pyroWaveArrivalLimitUs)) {
+    if (pyroWave && !pyroWaveGivenUp_ && missed_ > pyroWaveFitLimit) {
         pyroWaveGivenUp_ = true;
+        scaleStep_ = 0;
         return true;
+    }
+    if (pyroWave && !pyroWaveGivenUp_ && arrivalUs_ > pyroWaveArrivalLimitUs) {
+        late(totals, nowUs);
+        return true;
+    }
+    if (pyroWave && scaleStep_ > 0) {
+        if (arrivalUs_ >= pyroWaveArrivalCalmUs || missed_ >= behindCalm) {
+            scaleCalm_ = 0;
+        } else if (++scaleCalm_ >= scaleCalmNeeded_) {
+            scaleCalm_ = 0;
+            scaleRaised_ = true;
+            --scaleStep_;
+            return true;
+        }
     }
     if (const std::optional<StepDown> before = std::exchange(steppedDown_, std::nullopt);
         before && missed_ > before->missed / 2) {
