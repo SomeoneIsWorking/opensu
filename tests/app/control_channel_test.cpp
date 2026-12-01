@@ -284,6 +284,12 @@ void testState() {
                contains(library.body, "\"shelf\":\"ps2\""),
            "the state follows the shell");
 
+    expect(contains(fresh.body, "\"pointing\":false"), "a fresh shell follows no pointer");
+    shell.state.inputDevice = "keyboard";
+    shell.state.pointing = true;
+    expect(contains(channel.handle(get).body, "\"pointing\":true"),
+           "the state says when a mouse or trackpad leads, which inputDevice alone does not");
+
     Response none = channel.handle(get);
     expect(contains(none.body, "\"downloadsOpen\":false") &&
                contains(none.body, "\"downloads\":[]") &&

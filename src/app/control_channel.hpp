@@ -127,6 +127,9 @@ struct ShellSnapshot {
     std::string launchers;
     /// Which device gave the latest input (`input::name`): "pad", "keyboard" or "touch".
     std::string inputDevice{"pad"};
+    /// Whether the shell follows a pointer (a mouse, a trackpad or a finger led last), which
+    /// "keyboard" alone does not tell from the keys.
+    bool pointing{false};
     /// How many other openSUs LAN finds and is paired with, and the code a pairing under way on
     /// either side shows.
     std::size_t lanSeen{0};

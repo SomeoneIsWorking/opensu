@@ -284,6 +284,7 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
     text("steam", snapshot.steam);
     text("launchers", snapshot.launchers);
     text("inputDevice", snapshot.inputDevice);
+    flag("pointing", snapshot.pointing);
     flag("lanOn", snapshot.lanOn);
     number("lanSeen", snapshot.lanSeen);
     number("lanPaired", snapshot.lanPaired);

@@ -1508,6 +1508,7 @@ void ShellApp::publishSnapshot() {
     next.downloads = downloadsScreen_.lines();
     next.steam = std::string{launch::name(steam_.state())};
     next.inputDevice = std::string{input::name(shell_.inputDevice().current())};
+    next.pointing = shell_.inputDevice().pointing();
     next.launchers =
         describe(launcherBadges(steamClientState(), downloadsScreen_.board().rows(), sources_));
     const LanService::Glance lan = lan_.glance();
