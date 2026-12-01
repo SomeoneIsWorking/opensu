@@ -78,6 +78,7 @@ class ShortcutRouter {
     VolumeControl& volume_;
     RetroSession& retro_;
     input::PadChords chords_;
+    input::HeldKeys heldKeys_;
     Hooks hooks_;
 };
 

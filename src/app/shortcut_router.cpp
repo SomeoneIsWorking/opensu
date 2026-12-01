@@ -86,7 +86,7 @@ void ShortcutRouter::onGame(const std::function<void()>& act) {
 
 ShortcutRouter::Keys ShortcutRouter::fromKeys(const input::KeySource& keys) {
     Keys result;
-    for (const input::ActionEdge& edge : shortcuts_.keyEdges(keys)) {
+    for (const input::ActionEdge& edge : shortcuts_.keyEdges(keys, heldKeys_)) {
         result.any = true;
         route(edge.action, edge.pressed, result.events);
     }

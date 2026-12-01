@@ -119,6 +119,9 @@ struct ActionEdge {
     bool pressed;
 };
 
+/// The keys down now and the action each one's press started.
+using HeldKeys = std::map<int, Action>;
+
 class Shortcuts {
   public:
     explicit Shortcuts(ShortcutOverrides overrides = {});
@@ -142,8 +145,9 @@ class Shortcuts {
     [[nodiscard]] std::optional<Action> actionFor(const PadChord& chord) const;
 
     /// The key edges the keys in `keys` made this frame. A key reports its edges like a pad's
-    /// button, so a held arrow repeats on the pad's schedule.
-    [[nodiscard]] std::vector<ActionEdge> keyEdges(const KeySource& keys) const;
+    /// button, so a held arrow repeats on the pad's schedule. The modifiers down pick a key's
+    /// action when it goes down; its release ends that action, whatever is down by then (`held`).
+    [[nodiscard]] std::vector<ActionEdge> keyEdges(const KeySource& keys, HeldKeys& held) const;
 
     /// The cap a button's prompt shows (`Enter`, `Ctrl+F`), or nothing when no key reaches it.
     [[nodiscard]] std::optional<std::string> keyLabelFor(gamepad::Button button) const;
