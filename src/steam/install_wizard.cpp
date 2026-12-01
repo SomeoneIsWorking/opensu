@@ -6,7 +6,7 @@
 #include "library/game.hpp"
 #include "lucent/log.h"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 namespace {
 
 using nlohmann::json;
@@ -230,4 +230,4 @@ void InstallWizard::cancel() {
     }
 }
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

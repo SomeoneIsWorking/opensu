@@ -9,7 +9,7 @@
 
 namespace {
 
-using opensu::artwork::bestMatch;
+using paintedwall::artwork::bestMatch;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -38,7 +38,7 @@ std::vector<std::string> releaseIndex() {
 }
 
 void testParseIndex() {
-    const std::vector<std::string> names = opensu::artwork::parseIndex(
+    const std::vector<std::string> names = paintedwall::artwork::parseIndex(
         R"(<a href="?C=N;O=D">Name</a> <a href="Super%20Mario%20Sunshine%20(USA).png">Super)"
         R"( Mario</a> <a href="Mario%20_%20Luigi%20-%20Superstar%20Saga%20(USA).png">x</a>)"
         R"( <a href="../">Parent</a>)");
@@ -76,7 +76,7 @@ void testMatches() {
 }
 
 void testConfidence() {
-    using opensu::artwork::confidentMatch;
+    using paintedwall::artwork::confidentMatch;
     const std::vector<std::string> index{
         "Dino Crisis 2 (Japan)",
         "Dino Crisis 2 (USA)",
@@ -106,11 +106,12 @@ void testConfidence() {
 }
 
 void testNames() {
-    expect(opensu::artwork::thumbnailName("Mario & Luigi: Saga?") == "Mario _ Luigi_ Saga_",
+    expect(paintedwall::artwork::thumbnailName("Mario & Luigi: Saga?") == "Mario _ Luigi_ Saga_",
            "libretro's file name characters");
-    expect(opensu::artwork::encodeSegment("Sony - PlayStation 2") == "Sony%20-%20PlayStation%202",
+    expect(paintedwall::artwork::encodeSegment("Sony - PlayStation 2") ==
+               "Sony%20-%20PlayStation%202",
            "spaces are encoded");
-    expect(opensu::artwork::encodeSegment("Ico (Europe, Australia) #1") ==
+    expect(paintedwall::artwork::encodeSegment("Ico (Europe, Australia) #1") ==
                "Ico%20(Europe,%20Australia)%20%231",
            "parentheses and commas stay as the listing writes them");
 }
@@ -125,5 +126,5 @@ int main() try {
     std::printf("libretro_index: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

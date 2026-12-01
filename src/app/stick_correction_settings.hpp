@@ -13,7 +13,7 @@
 #include "preferences.hpp"
 #include "ui/setting_row.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class StickCorrectionSettings {
   public:
@@ -43,4 +43,4 @@ class StickCorrectionSettings {
     std::function<void()> changed_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

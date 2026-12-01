@@ -15,7 +15,7 @@
 #include "input/shortcuts.hpp"
 #include "preferences.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class ShortcutEditor {
   public:
@@ -70,4 +70,4 @@ class ShortcutEditor {
     ChordCapture capture_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

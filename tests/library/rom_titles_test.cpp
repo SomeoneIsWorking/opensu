@@ -8,7 +8,7 @@
 
 namespace {
 
-using opensu::library::roms::cleanTitle;
+using paintedwall::library::roms::cleanTitle;
 
 struct Row {
     const char* name;
@@ -66,5 +66,5 @@ int main() try {
     std::printf("rom_titles: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

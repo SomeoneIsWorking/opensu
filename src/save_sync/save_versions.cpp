@@ -11,7 +11,7 @@
 #include "json_text.hpp"
 #include "lucent/log.h"
 
-namespace opensu::save_sync {
+namespace paintedwall::save_sync {
 namespace {
 
 namespace fs = std::filesystem;
@@ -84,7 +84,7 @@ SaveVersions::SaveVersions(fs::path file) : file_{std::move(file)} {
     std::ifstream in{file_};
     const json document = json::parse(in, nullptr, false);
     if (!document.is_object() || !document.contains("games") || !document["games"].is_array()) {
-        lucent::warn("saves", "{} is not openSU's record of shared saves; starting a new one",
+        lucent::warn("saves", "{} is not Painted Wall's record of shared saves; starting a new one",
                      file_.string());
         return;
     }
@@ -192,4 +192,4 @@ void SaveVersions::keep() const {
     }
 }
 
-} // namespace opensu::save_sync
+} // namespace paintedwall::save_sync

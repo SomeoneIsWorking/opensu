@@ -7,17 +7,17 @@ local CLAIMS = { source = "rom", systems = { "switch" } }
 
 -- Program id (16 upper-case hex digits) to seconds; nil while Eden is rewriting the file.
 local function read_database()
-  for _, root in ipairs(opensu.paths.read.play_time or {}) do
+  for _, root in ipairs(paintedwall.paths.read.play_time or {}) do
     local file = root .. "/playtime.bin"
-    local before = opensu.fs.stat(file)
+    local before = paintedwall.fs.stat(file)
     if before then
-      local bytes, err = opensu.fs.read(file)
+      local bytes, err = paintedwall.fs.read(file)
       if not bytes then
-        opensu.log.warn("cannot read " .. file .. ": " .. err)
+        paintedwall.log.warn("cannot read " .. file .. ": " .. err)
         return nil
       end
       -- Eden truncates and rewrites in place, so a read that overlapped a write is dropped.
-      local after = opensu.fs.stat(file)
+      local after = paintedwall.fs.stat(file)
       if not after or after.size ~= before.size or after.mtime ~= before.mtime
           or #bytes ~= before.size or #bytes % RECORD ~= 0 then
         return nil
@@ -51,7 +51,7 @@ local function tagged_id(path)
 end
 
 local function read_text(file)
-  local text = opensu.fs.read(file)
+  local text = paintedwall.fs.read(file)
   if text and text ~= "" then
     return text
   end
@@ -62,8 +62,8 @@ end
 local function list()
   local entries = {}
   local seen = {}
-  for _, dir in ipairs(opensu.paths.read.game_list or {}) do
-    local names = opensu.fs.list(dir) or {}
+  for _, dir in ipairs(paintedwall.paths.read.game_list or {}) do
+    local names = paintedwall.fs.list(dir) or {}
     local present = {}
     for _, name in ipairs(names) do
       present[name] = true
@@ -87,9 +87,9 @@ local function list()
   return entries
 end
 
-opensu.register_game_list{ claims = CLAIMS, list = list }
+paintedwall.register_game_list{ claims = CLAIMS, list = list }
 
-opensu.register_playtime_source{
+paintedwall.register_playtime_source{
   claims = CLAIMS,
   read = function(games)
     local database = read_database()
@@ -106,7 +106,7 @@ opensu.register_playtime_source{
         count = count + 1
       end
     end
-    opensu.log.info(string.format("play time for %d of %d Switch games", count, #games))
+    paintedwall.log.info(string.format("play time for %d of %d Switch games", count, #games))
     return reports
   end,
 }

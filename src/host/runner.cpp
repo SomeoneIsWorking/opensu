@@ -6,7 +6,7 @@
 #include "lucent/log.h"
 #include "lucent/text.h"
 
-namespace opensu::host {
+namespace paintedwall::host {
 namespace {
 
 class StreamingHolder final : public Holder {
@@ -74,4 +74,4 @@ Spawner systemSpawner(std::vector<std::filesystem::path> executablePath) {
     };
 }
 
-} // namespace opensu::host
+} // namespace paintedwall::host

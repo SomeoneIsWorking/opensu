@@ -1,4 +1,4 @@
-// Command opensu is a gamepad-first shell for a game library. It shows Steam,
+// Command paintedwall is a gamepad-first shell for a game library. It shows Steam,
 // Epic, GOG and emulator ROMs in one grid and launches each title into the
 // runtime that already owns it.
 //
@@ -30,13 +30,13 @@
 namespace {
 
 void printHelp() {
-    const opensu::app::SessionHelp session = opensu::app::sessionHelp();
-    const char separator = opensu::config::pathListSeparator;
+    const paintedwall::app::SessionHelp session = paintedwall::app::sessionHelp();
+    const char separator = paintedwall::config::pathListSeparator;
     std::printf(
-        "opensu — a gamepad-first game library shell\n"
+        "paintedwall — a gamepad-first game library shell\n"
         "\n"
         "%.*s"
-        "  opensu --render FILE  render one frame to FILE and exit\n"
+        "  paintedwall --render FILE  render one frame to FILE and exit\n"
         "        --keyboard      with --render, draw the keyboard's prompts\n"
         "%.*s"
         "        --steam         with --hidden, start the Steam client in its mode; end the\n"
@@ -48,18 +48,18 @@ void printHelp() {
         "%.*s"
         "\n"
         "Environment:\n"
-        "  OPENSU_STEAM_ROOTS  '%c'-separated Steam install roots\n"
-        "  OPENSU_ROM_ROOTS    '%c'-separated ROM roots (discovered when unset)\n"
-        "  OPENSU_EMULATORS    system=program arg {rom};system2=program\n"
-        "  OPENSU_WIDTH        window width in dp, pixels with --hidden (default 1280)\n"
-        "  OPENSU_HEIGHT       window height in dp, pixels with --hidden (default 800)\n"
-        "  OPENSU_DISPLAY_SCALE  pixels per dp a hidden window is laid out for (default 1)\n"
-        "  OPENSU_HOME_MODE    home grid: standard (scrolling, default) or pages\n"
+        "  PAINTEDWALL_STEAM_ROOTS  '%c'-separated Steam install roots\n"
+        "  PAINTEDWALL_ROM_ROOTS    '%c'-separated ROM roots (discovered when unset)\n"
+        "  PAINTEDWALL_EMULATORS    system=program arg {rom};system2=program\n"
+        "  PAINTEDWALL_WIDTH        window width in dp, pixels with --hidden (default 1280)\n"
+        "  PAINTEDWALL_HEIGHT       window height in dp, pixels with --hidden (default 800)\n"
+        "  PAINTEDWALL_DISPLAY_SCALE  pixels per dp a hidden window is laid out for (default 1)\n"
+        "  PAINTEDWALL_HOME_MODE    home grid: standard (scrolling, default) or pages\n"
         "                      (pages with peeks and page dots)\n"
-        "  OPENSU_ASSETS       directory holding the typeface (default ../share/opensu\n"
+        "  PAINTEDWALL_ASSETS       directory holding the typeface (default ../share/paintedwall\n"
         "                      beside the executable)\n"
-        "  OPENSU_CONTROL_PORT control channel port (default 7311)\n"
-        "  OPENSU_LAN_PORT     port other openSUs reach this one on with LAN on\n"
+        "  PAINTEDWALL_CONTROL_PORT control channel port (default 7311)\n"
+        "  PAINTEDWALL_LAN_PORT     port other Painted Walls reach this one on with LAN on\n"
         "                      (default 7312; a hidden run takes a free one)\n"
         "%.*s"
         "\n"
@@ -69,7 +69,7 @@ void printHelp() {
         "                    select start guide\n"
         "  GET  /frame.png   the next frame, as PNG bytes\n"
         "  GET  /frame.rgba  the next frame, as raw RGBA bytes; its size in\n"
-        "                    X-Opensu-Width and X-Opensu-Height\n"
+        "                    X-PaintedWall-Width and X-PaintedWall-Height\n"
         "  POST /record      FPS PATH: every frame written raw to PATH at FPS\n"
         "  POST /record/stop end the record and close PATH\n"
         "  POST /quit        close the shell\n",
@@ -77,8 +77,8 @@ void printHelp() {
         static_cast<int>(session.hidden.size()), session.hidden.data(),
         static_cast<int>(session.sound.size()), session.sound.data(),
         static_cast<int>(session.options.size()), session.options.data(),
-        static_cast<int>(opensu::library::own::gamesUsage.size()),
-        opensu::library::own::gamesUsage.data(), separator, separator,
+        static_cast<int>(paintedwall::library::own::gamesUsage.size()),
+        paintedwall::library::own::gamesUsage.data(), separator, separator,
         static_cast<int>(session.environment.size()), session.environment.data());
 }
 
@@ -87,50 +87,53 @@ void printHelp() {
 int main(int argc, char** argv) try {
     // Lucent reads its own debug channels from the environment, so there is
     // nothing to initialise here. Everything else is read once, by config::read.
-    const opensu::config::Config config = opensu::config::read();
+    const paintedwall::config::Config config = paintedwall::config::read();
+    if (config.formerLocations) {
+        config.locations().adopt(*config.formerLocations);
+    }
     std::error_code stateError;
     std::filesystem::create_directories(config.logFile.parent_path(), stateError);
     lucent::set_log_outputs({.file = config.logFile.string()});
     if (stateError) {
-        lucent::warn("openSU", "cannot create {}: {}", config.stateDir.string(),
+        lucent::warn("Painted Wall", "cannot create {}: {}", config.stateDir.string(),
                      stateError.message());
     }
-    const opensu::app::SdlLog sdlLog;
+    const paintedwall::app::SdlLog sdlLog;
 
     const std::vector<std::string> args(argv + 1, argv + argc);
-    namespace own = opensu::library::own;
+    namespace own = paintedwall::library::own;
     if (!args.empty() && args.front() == own::gamesCommand) {
         return own::runGamesCommand(std::span{args}.subspan(1),
                                     own::Records{own::recordsFile(config.dataDir)}, std::cout,
                                     std::cerr);
     }
-    const opensu::config::Arguments arguments = opensu::config::Arguments::parse(args);
+    const paintedwall::config::Arguments arguments = paintedwall::config::Arguments::parse(args);
     if (arguments.help) {
         printHelp();
         return 0;
     }
     const std::optional<std::string>& renderPath = arguments.renderPath;
 
-    // One openSU at a time: a second would run a second shell and a second Steam client.
+    // One Painted Wall at a time: a second would run a second shell and a second Steam client.
     const bool interactive =
         !renderPath && !arguments.hidden && !config.insideGamescope && !config.sessionInherited;
-    std::optional<opensu::fileio::InstanceLock> lock;
+    std::optional<paintedwall::fileio::InstanceLock> lock;
     if (interactive) {
         lock.emplace(config.runtimeDir / "instance.lock");
         if (!lock->held()) {
-            lucent::info("openSU", "another openSU is running; leaving it to it");
+            lucent::info("Painted Wall", "another Painted Wall is running; leaving it to it");
             return 0;
         }
     }
 
     if (interactive) {
         if (const std::optional<int> status =
-                opensu::app::runInOwnSession(config, arguments, args)) {
+                paintedwall::app::runInOwnSession(config, arguments, args)) {
             return *status;
         }
     }
 
-    opensu::app::Settings settings{
+    paintedwall::app::Settings settings{
         .width = config.width,
         .height = config.height,
         .scale = {.stated = config.displayScale,
@@ -145,7 +148,7 @@ int main(int argc, char** argv) try {
         .startSteam = arguments.startsSteam(),
         .playSounds = arguments.playsSounds(),
     };
-    opensu::app::ShellApp shell{settings, config};
+    paintedwall::app::ShellApp shell{settings, config};
 
     // Rendering one frame to a file needs no window, which is how the layout can
     // be looked at without a compositor.
@@ -154,6 +157,6 @@ int main(int argc, char** argv) try {
     }
     return shell.run();
 } catch (const std::exception& failure) {
-    lucent::error("openSU", "stopped by an error: {}", failure.what());
+    lucent::error("Painted Wall", "stopped by an error: {}", failure.what());
     return 1;
 }

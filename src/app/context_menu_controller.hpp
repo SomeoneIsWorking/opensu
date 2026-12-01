@@ -2,8 +2,8 @@
 // right click on a tile) and what its entries do. The tile it is open for is kept, so an entry
 // acts on it whatever the grid does meanwhile. Each entry closes the menu and does its one thing;
 // Uninstall and Remove ask first through `confirm`, naming what goes. A sub-library (a store,
-// another openSU, the player's own games, a console) offers Configure, and one the shell says is
-// removable (an integration that is on, another openSU) Remove.
+// another Painted Wall, the player's own games, a console) offers Configure, and one the shell says
+// is removable (an integration that is on, another Painted Wall) Remove.
 #pragma once
 
 #include <functional>
@@ -23,7 +23,7 @@
 #include "uninstall_prompt.hpp"
 #include "update_request.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 /// The ids of the menu's entries.
 inline constexpr std::string_view menuLaunchId = "menu.launch";
@@ -42,7 +42,7 @@ inline constexpr std::string_view menuRemoveId = "menu.remove";
 
 /// What the menu offers for `item`, first entry first. `hidden` is whether a game is hidden now;
 /// `onHome` whether the tile is on Home, nothing for one that cannot be put there; `removable`
-/// whether a store's or openSU's tile can be taken out of the library.
+/// whether a store's or Painted Wall's tile can be taken out of the library.
 [[nodiscard]] std::vector<ui::SettingsRow> contextEntriesFor(const library::ShelfItem& item,
                                                              bool hidden,
                                                              std::optional<bool> onHome,
@@ -68,10 +68,10 @@ class ContextMenuController final : public ui::RowActions {
         /// Opens where `folder` is set up: its integration, LAN, the game folders, its console.
         std::function<void(const library::Folder& folder)> configure;
         /// Whether `launcher` can be taken out of the library: an integration that is on, or
-        /// another openSU.
+        /// another Painted Wall.
         std::function<bool(const library::Launcher& launcher)> removable;
-        /// Takes `launcher` out of the library: its store's integration off, or another openSU
-        /// forgotten.
+        /// Takes `launcher` out of the library: its store's integration off, or another Painted
+        /// Wall forgotten.
         std::function<void(const library::Launcher& launcher)> remove;
     };
 
@@ -131,4 +131,4 @@ class ContextMenuController final : public ui::RowActions {
     std::vector<ui::SettingsRow> entries_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -1,8 +1,8 @@
 // host_input — what one guest's player does, done on the host: their pad as a virtual pad of
-// opensu's own through their mapping for the game (`gamepad::RemotePad`), and for the guest the
-// game was started for their keys and pointer as XTest input on the X display of the Gamescope the
-// game runs in, so they reach the game alone and never the desktop. Each state arrives whole; only
-// what changed is done. Called from the stream's thread only.
+// Painted Wall's own through their mapping for the game (`gamepad::RemotePad`), and for the guest
+// the game was started for their keys and pointer as XTest input on the X display of the Gamescope
+// the game runs in, so they reach the game alone and never the desktop. Each state arrives whole;
+// only what changed is done. Called from the stream's thread only.
 #pragma once
 
 #include <memory>
@@ -11,11 +11,11 @@
 
 #include "stream_wire.hpp"
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 class VirtualPad;
 }
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 class HostInput {
   public:
@@ -45,4 +45,4 @@ class HostInput {
     std::unique_ptr<Devices> devices_;
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

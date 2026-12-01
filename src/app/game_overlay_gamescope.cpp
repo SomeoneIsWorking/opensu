@@ -2,7 +2,7 @@
 #include "session/game_keys.hpp"
 #include "session/gamescope_overlay.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 class GamescopeGameOverlay final : public GameOverlay {
@@ -41,4 +41,4 @@ std::unique_ptr<GameOverlay> openGameOverlay(ShellWindow& window, EmbedSocket& /
     return std::make_unique<GamescopeGameOverlay>(window.x11Window());
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

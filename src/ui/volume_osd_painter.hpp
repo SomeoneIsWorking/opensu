@@ -8,7 +8,7 @@
 #include "panel_fade.hpp"
 #include "volume_osd.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 class VolumeOsdPainter {
   public:
@@ -26,4 +26,4 @@ class VolumeOsdPainter {
 /// Where the pill stands at rest, in pixels.
 [[nodiscard]] Rect volumeOsdBody(Point size, float dp, float topInset) noexcept;
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

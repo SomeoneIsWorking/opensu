@@ -3,7 +3,7 @@
 #include <array>
 #include <cstdint>
 
-namespace opensu::library {
+namespace paintedwall::library {
 namespace {
 
 /// A run of code points `first` to `last` that fold to `to`.
@@ -113,4 +113,4 @@ std::string foldText(std::string_view text) {
     return out;
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

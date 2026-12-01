@@ -13,7 +13,7 @@
 #include "library/game.hpp"
 #include "save_sharing.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class SharedSaves {
   public:
@@ -38,4 +38,4 @@ class SharedSaves {
     audio::SdlSoundPlayer& sounds_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

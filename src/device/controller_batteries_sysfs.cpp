@@ -8,7 +8,7 @@
 #include <system_error>
 #include <vector>
 
-namespace opensu::device {
+namespace paintedwall::device {
 namespace {
 
 namespace fs = std::filesystem;
@@ -82,4 +82,4 @@ std::optional<BatteryStatus> ControllerBatteries::read(std::string_view uniq) co
     return std::nullopt;
 }
 
-} // namespace opensu::device
+} // namespace paintedwall::device

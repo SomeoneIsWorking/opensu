@@ -1,6 +1,6 @@
 #include "version_defaults.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 void VersionDefaults::apply(std::vector<Game>& games) const {
     for (Game& game : games) {
@@ -15,4 +15,4 @@ void VersionDefaults::makeDefault(const std::string& id, const std::vector<std::
     ids_.insert(id);
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

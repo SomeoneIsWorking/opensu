@@ -4,7 +4,7 @@
 #include <chrono>
 #include <deque>
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 /// At most `restarts` restarts within any `window`.
 struct RestartLimit {
@@ -30,4 +30,4 @@ class RestartBudget {
     std::deque<Clock::time_point> spent_;
 };
 
-} // namespace opensu::session
+} // namespace paintedwall::session

@@ -18,7 +18,7 @@
 #include "net/web_client.hpp"
 #include "ui/entry_screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 namespace fs = std::filesystem;
@@ -402,4 +402,4 @@ void GameMatchController::closeName() {
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

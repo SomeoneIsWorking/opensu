@@ -8,7 +8,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace opensu::host {
+namespace paintedwall::host {
 namespace {
 
 using json = nlohmann::json;
@@ -148,4 +148,4 @@ std::unique_ptr<PowerProfiles> makeReadOnlyPowerProfiles(std::unique_ptr<PowerPr
                  : nullptr;
 }
 
-} // namespace opensu::host
+} // namespace paintedwall::host

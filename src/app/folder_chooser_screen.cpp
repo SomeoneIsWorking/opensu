@@ -5,7 +5,7 @@
 
 #include "ui/page_frame.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -119,4 +119,4 @@ std::vector<tk::Hint> FolderChooserScreen::hints() const {
     return {tk::Hint{{tk::Action::Back}, "Cancel"}, tk::Hint{{tk::Action::Left}, "Up a level"}};
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

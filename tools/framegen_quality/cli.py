@@ -74,8 +74,8 @@ def main() -> None:
     args = parser.parse_args()
 
     generators = [g for g in args.generators.split(",") if g]
-    runner = binary(args.build, "opensu-retro")
-    pairs = binary(args.build, "opensu-framegen-pairs")
+    runner = binary(args.build, "paintedwall-retro")
+    pairs = binary(args.build, "paintedwall-framegen-pairs")
     run = SCRATCH / "runs" / args.run
     if not args.rescore and pairs is not None:
         provenance.save(provenance.check(args.build, pairs), run)
@@ -87,7 +87,7 @@ def main() -> None:
         recorded = SCRATCH / "scenes" / scene.name / "frames"
         if args.record or not recorded.is_dir():
             if runner is None:
-                raise SystemExit(f"no opensu-retro under {args.build}")
+                raise SystemExit(f"no paintedwall-retro under {args.build}")
             print(f"{scene.name}: recording {scene.frames} frames after {scene.skip}", flush=True)
             record.record(scene, runner, recorded.parent)
         frames = feed.fed(scene, recorded)

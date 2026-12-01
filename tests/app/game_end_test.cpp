@@ -10,7 +10,7 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 using test::expect;
 
 void crashesAreNamedBySignal() {
@@ -63,5 +63,5 @@ int main() try {
     std::printf("game_end: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

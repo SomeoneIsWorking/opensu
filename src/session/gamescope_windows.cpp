@@ -8,7 +8,7 @@
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 struct GamescopeWindows::Connection {
     Display* display{};
@@ -98,4 +98,4 @@ std::optional<display::FocusedWindow> GamescopeWindows::takeChange() {
     return focused();
 }
 
-} // namespace opensu::session
+} // namespace paintedwall::session

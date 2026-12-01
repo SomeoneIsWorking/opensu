@@ -8,7 +8,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 std::optional<display::Output> readMonitor() {
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "wayland,x11");
@@ -31,4 +31,4 @@ std::optional<display::Output> readMonitor() {
     return output;
 }
 
-} // namespace opensu::session
+} // namespace paintedwall::session

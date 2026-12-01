@@ -32,7 +32,7 @@
 #include "ui/screen_stack.hpp"
 #include "ui/setting_row.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class SaveCopyController final : public ui::RowActions {
   public:
@@ -115,7 +115,8 @@ class SaveCopyController final : public ui::RowActions {
     /// What a read of `game`'s saves through `catalog` finds. Worker only.
     [[nodiscard]] Found find(const Opened& opened,
                              const library::roms::EmulatorCatalog& catalog) const;
-    /// What the active profile's saves of `game` are found by; nothing when openSU finds none.
+    /// What the active profile's saves of `game` are found by; nothing when Painted Wall finds
+    /// none.
     [[nodiscard]] std::optional<Opened> openedFor(const library::Game& game) const;
     /// The places that can be copied from: those holding a save.
     [[nodiscard]] std::vector<std::size_t> sources() const;
@@ -152,4 +153,4 @@ class SaveCopyController final : public ui::RowActions {
     std::jthread worker_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -4,7 +4,7 @@
 
 #include "library/own_games.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 bool upper(char c) {
@@ -19,7 +19,7 @@ RunnerMark shipped(std::optional<Icon> icon) {
     return RunnerMark{.icon = icon, .picture = {}, .letters = {}, .remote = false};
 }
 
-/// What runs another openSU's game there, by what its listing says.
+/// What runs another Painted Wall's game there, by what its listing says.
 std::optional<RunnerMark> remoteMark(const library::Game& game) {
     const library::RemoteVersion& there = game.remote;
     RunnerMark mark;
@@ -118,4 +118,4 @@ std::string initials(std::string_view name) {
     return first;
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

@@ -4,7 +4,7 @@
 #include <initializer_list>
 #include <string>
 
-namespace opensu::library {
+namespace paintedwall::library {
 namespace {
 
 const EmulatorOption* linkCoreOf(const Game& game) {
@@ -87,4 +87,4 @@ std::optional<Game> netplayGame(const Game& game, const std::filesystem::path& s
                              "mgba_multiplayer_av=Self"});
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

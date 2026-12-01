@@ -24,7 +24,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 using app::ContextMenuController;
 using app::Preferences;
 using app::SearchController;
@@ -121,7 +121,7 @@ void menuEntriesFollowTheTile() {
     remote.source = library::Source::Remote;
     const std::vector<ui::SettingsRow> streamed = app::contextEntriesFor(remote, false, false);
     expect(streamed.front().id == app::menuLaunchId && streamed.front().streams,
-           "another openSU's game launches as a stream, and its entry says so");
+           "another Painted Wall's game launches as a stream, and its entry says so");
     expect(!app::contextEntriesFor(installed, false, false).front().streams,
            "a game here does not stream");
 }
@@ -438,7 +438,7 @@ void searchTypesAndCloses(const fs::path& root) {
 } // namespace
 
 int main() try {
-    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "library_tools";
+    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "library_tools";
     fs::remove_all(root);
     menuEntriesFollowTheTile();
     hidingPersistsAndMenuRoutes(root);
@@ -447,5 +447,5 @@ int main() try {
     std::printf("library_tools: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

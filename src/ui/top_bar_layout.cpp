@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 // Space inside the pill at the launcher column's ends, and between badges as a share of one.
@@ -53,4 +53,4 @@ TopBarLayout layoutTopBar(const TopBarMetrics& metrics, const TopBarFrame& frame
     return layout;
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

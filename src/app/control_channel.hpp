@@ -26,7 +26,7 @@
 #include "lucent/http.h"
 #include "sign_in.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 /// One download as `/state` lists it.
 struct DownloadLine {
@@ -116,7 +116,8 @@ struct ShellSnapshot {
     std::string devicesTab;
     /// Every download the Downloads page lists, in its order.
     std::vector<DownloadLine> downloads{};
-    /// The night light's temperature for now, and whether openSU shows it (its login session).
+    /// The night light's temperature for now, and whether Painted Wall shows it (its login
+    /// session).
     std::size_t nightLightKelvin{0};
     bool nightLightShown{false};
     /// Whether LAN is on; it packs beside the bool above.
@@ -130,15 +131,15 @@ struct ShellSnapshot {
     /// Whether the shell follows a pointer (a mouse, a trackpad or a finger led last), which
     /// "keyboard" alone does not tell from the keys.
     bool pointing{false};
-    /// How many other openSUs LAN finds and is paired with, and the code a pairing under way on
-    /// either side shows.
+    /// How many other Painted Walls LAN finds and is paired with, and the code a pairing under way
+    /// on either side shows.
     std::size_t lanSeen{0};
     std::size_t lanPaired{0};
     std::string lanCode;
     /// Where Play online stands, and in a hidden run the code on its screen.
     std::string onlineStep;
     std::string onlineCode;
-    /// ROMs being imported from paired openSUs (`LanRoms::glance`); empty for none.
+    /// ROMs being imported from paired Painted Walls (`LanRoms::glance`); empty for none.
     std::string lanImport;
     /// The open details page's Saves fact, how its game's shared saves stand; empty for none.
     std::string lanSaves;
@@ -348,4 +349,4 @@ class ControlChannel {
     lucent::http::Server server_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

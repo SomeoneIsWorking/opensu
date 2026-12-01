@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace opensu::settings {
+namespace paintedwall::settings {
 
 SettingLookup scopeLookup(const Schema& schema, const SettingLayers& layers, const LayerKeys& keys,
                           const Layer& scope) {
@@ -53,4 +53,4 @@ std::size_t keptCount(const std::vector<ScopedValue>& rows) {
     return static_cast<std::size_t>(std::ranges::count_if(rows, &ScopedValue::own));
 }
 
-} // namespace opensu::settings
+} // namespace paintedwall::settings

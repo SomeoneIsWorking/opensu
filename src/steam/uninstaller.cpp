@@ -3,7 +3,7 @@
 #include "library/game.hpp"
 #include "lucent/log.h"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 
 std::string Uninstaller::uninstall(std::string_view appId) {
     if (!library::isSteamAppId(appId)) {
@@ -20,4 +20,4 @@ std::string Uninstaller::uninstall(std::string_view appId) {
     return {};
 }
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

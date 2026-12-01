@@ -6,7 +6,7 @@
 #include "lucent/content.h"
 #include "lucent/log.h"
 
-namespace opensu::library {
+namespace paintedwall::library {
 namespace {
 
 namespace fs = std::filesystem;
@@ -117,4 +117,4 @@ net::Result<fs::path> installArchive(const std::stop_token& stop, const net::Web
     return target;
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

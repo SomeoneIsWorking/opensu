@@ -2,7 +2,7 @@
 
 #include "video_codec.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 namespace {
 
 constexpr int half = 1 << 15;
@@ -55,4 +55,4 @@ gpu2d::YcbcrToRgb rgbFromBt709() noexcept {
                              .blue = {1.0F, blue, 0.0F, -blue * chromaZero}};
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

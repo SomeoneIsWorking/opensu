@@ -3,7 +3,7 @@
 #include "mgba_saves.hpp"
 #include "ps1_cards.hpp"
 
-namespace opensu::library::saves {
+namespace paintedwall::library::saves {
 namespace {
 
 /// `bytes` in `format` as the core's save RAM.
@@ -48,4 +48,4 @@ std::optional<std::string> converted(SaveFormat from, SaveFormat to, std::string
     return formatted(to, std::move(*ram), error);
 }
 
-} // namespace opensu::library::saves
+} // namespace paintedwall::library::saves

@@ -6,17 +6,17 @@ approved it and left its open questions to us; the defaults below are the spec.
 
 ## What it does
 
-Saves follow a player, not a machine. Each openSU has one or more profiles (a name and a picture).
+Saves follow a player, not a machine. Each Painted Wall has one or more profiles (a name and a picture).
 One is active: its saves are the ones a game loads, Copy saves copies and save sync shares. The
-Guide menu's Profile row switches it, and openSU asks at start only once a second profile exists.
-There is no new first-run step: an openSU starts with one profile, made silently, until the player
+Guide menu's Profile row switches it, and Painted Wall asks at start only once a second profile exists.
+There is no new first-run step: a Painted Wall starts with one profile, made silently, until the player
 adds another in Settings › Profiles.
 
 ## Profiles
 
 - `profiles.json` in the config dir (`profiles::ProfileBook`): each profile's id (16 random bytes as
   hex, like a LAN peer id), name, picture and links, and which one is active. The first profile is
-  made, with the name "Player 1", the first time openSU starts with this code.
+  made, with the name "Player 1", the first time Painted Wall starts with this code.
 - A picture is one of eight colours, named on Settings › Profiles (`profiles::pictureName`).
 - A profile is never removed in this plan; renaming and a new picture are Settings › Profiles rows.
 - The profile picker at start lists the profiles by name, the last active one focused (Back keeps it);
@@ -55,7 +55,7 @@ left the move does nothing. A hidden run moves its own copies.
 ## Switch emulators
 
 A Switch emulator keeps account saves per user (`nand/user/save/<user id>/…`, Ryujinx's by the user
-in `ExtraData0`). A profile plays as one of the emulator's users by its place in openSU's profile
+in `ExtraData0`). A profile plays as one of the emulator's users by its place in Painted Wall's profile
 order: the first profile is the emulator's current user (`qt-config.ini`'s `current_user`,
 Ryujinx's open profile), as before profiles; each further profile is the emulator's next user in
 its own list (`profiles.dat`, `Profiles.json`), skipping the current one. Copy saves and save sync
@@ -63,11 +63,11 @@ read and write that user's account save (`SaveSlot::current` marks it); another 
 save is never the profile's, so the size and newest change Copy saves shows are the profile's own.
 A profile the emulator has no user for has no account save there: Copy saves says to add a user in
 the emulator. Device saves are the console's, shared by every profile. The emulator still starts as
-its own current user: openSU does not pick the user it launches as.
+its own current user: Painted Wall does not pick the user it launches as.
 
-## LAN: profiles across paired openSUs
+## LAN: profiles across paired Painted Walls
 
-- `GET /lan/profiles` (paired, signed) lists this openSU's profiles: id, name, picture, and whether
+- `GET /lan/profiles` (paired, signed) lists this Painted Wall's profiles: id, name, picture, and whether
   each is linked with the asker.
 - Settings › LAN › Profiles on <peer> lists them. Copy asks over `POST /lan/profiles/copy`; the
   owner shows "<peer> asks for a copy of <name>" with Decline (focused) and Allow, the way it asks
@@ -78,7 +78,7 @@ its own current user: openSU does not pick the user it launches as.
   the first sync of each game takes the owner's (no save on one side takes the other's).
 - Only linked profiles' saves sync between machines: a peer's saves routes carry the profile id and
   are refused (403) for a profile not linked with that peer, and this side lists a peer as a target
-  only for a linked profile. The Share saves switch per paired openSU goes: linking replaces it.
+  only for a linked profile. The Share saves switch per paired Painted Wall goes: linking replaces it.
 - A save sync carries the profile, so a peer's news (`/news`) syncs that profile here even when
   another is active.
 - Unlink (Settings › Profiles, per link) drops the link here and tells the peer (`POST
@@ -97,8 +97,8 @@ before and after, and the runner's `--saves` all use that profile.
 
 - Folder and WebDAV share: the active profile's saves sync with it. A game's files on the share are
   named from the profile id, console and game, so each profile keeps its own there and a profile
-  meets only its linked copies on other openSUs. Files a share holds from before profiles are left
-  where they are and no longer read; two openSUs that met only on a share meet again once one of
+  meets only its linked copies on other Painted Walls. Files a share holds from before profiles are left
+  where they are and no longer read; two Painted Walls that met only on a share meet again once one of
   them copies the other's profile over the LAN.
 - Epic cloud: an Epic game keeps its saves where the game writes them, one folder per machine and
   Epic account, not per profile, so Epic's cloud syncs that folder whichever profile is active.
@@ -115,11 +115,11 @@ before and after, and the runner's `--saves` all use that profile.
    start. A picture is shown by its colour's name; the picker's buttons are the names.
    Shown: two profiles on one machine keeping separate saves for the same ROM.
 4. Done. LAN: the profile listing, Copy with the owner's question, links, linked-only sync, Unlink; the
-   Share saves switch removed. Shown: copy and link between two hidden LAN openSUs with the question
+   Share saves switch removed. Shown: copy and link between two hidden LAN Painted Walls with the question
    asked on the owner, and a linked profile's saves syncing while an unlinked one's do not.
 5. Done. Switch emulators' user per profile: `SaveHome::seat` from `ProfileBook::seatOf`, the
    seat's user in `switch_saves`, only the profile's slots in `EmulatorSaves`. Shown: one hidden
-   openSU whose Eden has two users, Player 1 seeing and copying the first user's save and Ana the
+   Painted Wall whose Eden has two users, Player 1 seeing and copying the first user's save and Ana the
    second's, Ana's copy to a one-user Ryujinx refused with "add a user in it", then made for
    Ryujinx's second user once it has one.
 6. Done. Remote play as the linked or first profile: `PlayRequest::profile`, picked in

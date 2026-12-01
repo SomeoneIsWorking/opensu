@@ -10,7 +10,7 @@
 #include <nanosvg.h>
 #include <nanosvgrast.h>
 
-namespace opensu::svg {
+namespace paintedwall::svg {
 namespace {
 
 struct ImageDeleter {
@@ -113,4 +113,4 @@ std::optional<std::vector<unsigned char>> rasteriseMask(const std::filesystem::p
     return rgba;
 }
 
-} // namespace opensu::svg
+} // namespace paintedwall::svg

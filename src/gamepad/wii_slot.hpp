@@ -21,7 +21,7 @@
 #include "pad_translator.hpp"
 #include "wii_remote_layout.hpp"
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 
 /// One of hid-wiimote's events and the part's device it would come from.
 struct WiiPartEvent {
@@ -117,4 +117,4 @@ class WiiSlot {
     std::vector<WiiPartEvent> now_;
 };
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

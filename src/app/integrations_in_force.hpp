@@ -14,13 +14,13 @@
 #include "settings/integrations.hpp"
 #include "steam/client.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class IntegrationsInForce {
   public:
-    /// `loginSession` is openSU running as the login session (`--session`). Settings from before
-    /// fumarole was a way to get Steam, with Steam off, take Steam through fumarole and keep it
-    /// when `fumaroleInUse` (it has installs or an account), so fumarole's games stay listed.
+    /// `loginSession` is Painted Wall running as the login session (`--session`). Settings from
+    /// before fumarole was a way to get Steam, with Steam off, take Steam through fumarole and keep
+    /// it when `fumaroleInUse` (it has installs or an account), so fumarole's games stay listed.
     IntegrationsInForce(Preferences& preferences, bool loginSession,
                         const std::function<bool()>& fumaroleInUse);
 
@@ -51,8 +51,8 @@ class IntegrationsInForce {
     [[nodiscard]] library::CatalogStores catalogStores() const noexcept;
     /// The mode the Steam client runs in, or nothing while Steam is off.
     [[nodiscard]] std::optional<steam::Client::Mode> steamMode() const noexcept;
-    /// Whether openSU's own Steam runs in its Gamescope, which the shell guards the pads and the
-    /// focus against (Managed and Isolated).
+    /// Whether Painted Wall's own Steam runs in its Gamescope, which the shell guards the pads and
+    /// the focus against (Managed and Isolated).
     [[nodiscard]] bool guardsSteam() const noexcept {
         return current_.steam == settings::SteamUse::Managed ||
                current_.steam == settings::SteamUse::Isolated;
@@ -66,4 +66,4 @@ class IntegrationsInForce {
     settings::Integrations current_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

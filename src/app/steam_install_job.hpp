@@ -8,7 +8,7 @@
 #include "install_job.hpp"
 #include "steam/client.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class SteamInstallJob final : public InstallJob {
   public:
@@ -31,4 +31,4 @@ class SteamInstallJob final : public InstallJob {
     std::optional<std::filesystem::path> folder_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

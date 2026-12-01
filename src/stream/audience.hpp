@@ -11,7 +11,7 @@
 
 #include "host_stream.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 class Audience {
   public:
@@ -28,4 +28,4 @@ class Audience {
     std::vector<HostStream*> streams_;
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

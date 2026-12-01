@@ -32,7 +32,7 @@ cost is a friend who cannot get in and does not know which letter is wrong.
    but the check is 2 bytes, so each extra variant tried raises the odds of a wrong code passing
    (1 in 65 536 per variant); it is only safe for a few swaps, and it hides which letter was wrong.
 3. Drop `Z` (and any other symbol the chosen face still draws close to a digit) from the alphabet. A
-   wire change: old and new openSUs could not read each other's codes, so it needs a new code
+   wire change: old and new Painted Walls could not read each other's codes, so it needs a new code
    version (`CodeProblem::Version` covers the refusal).
 
 ## Proposed

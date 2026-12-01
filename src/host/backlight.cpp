@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace opensu::host {
+namespace paintedwall::host {
 namespace {
 
 namespace fs = std::filesystem;
@@ -104,4 +104,4 @@ std::unique_ptr<Backlight> makeReadOnlyBacklight(std::unique_ptr<Backlight> inne
     return std::make_unique<ReadOnlyBacklight>(std::move(inner));
 }
 
-} // namespace opensu::host
+} // namespace paintedwall::host

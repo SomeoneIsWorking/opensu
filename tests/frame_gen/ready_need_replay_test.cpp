@@ -24,8 +24,8 @@
 
 namespace {
 
-using opensu::frame_gen::ReadyNeed;
-using opensu::test::expect;
+using paintedwall::frame_gen::ReadyNeed;
+using paintedwall::test::expect;
 
 constexpr std::uint64_t refreshNs = 16'666'667;
 constexpr int phases = 64;
@@ -235,5 +235,5 @@ int main(int argc, char** argv) try {
     expect(passed, "every phase shows every generated frame, the held delay as steady");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

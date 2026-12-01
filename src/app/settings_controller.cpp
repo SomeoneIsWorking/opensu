@@ -13,7 +13,7 @@
 #include "settings_screen.hpp"
 #include "ui/interface_input.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 namespace fs = std::filesystem;
@@ -214,7 +214,7 @@ ui::SettingsCategory SettingsController::libraryPage() const {
     page.rows.push_back(shelf_.sort("How games are ordered"));
     page.rows.push_back(shelf_.source("Which store's games show"));
     page.rows.push_back(shelf_.installedOnly("Hide games you have not installed"));
-    page.rows.push_back(shelf_.hiddenOnly("Only the games you hid, until openSU closes"));
+    page.rows.push_back(shelf_.hiddenOnly("Only the games you hid, until Painted Wall closes"));
     ui::SettingsRow hidden = ui::makeRow(
         hiddenId, RowKind::Action, "Show hidden games again", "Brings back every game you hid",
         v.hidden.keys().empty() ? "None hidden"
@@ -378,9 +378,9 @@ ui::SettingsCategory SettingsController::aboutPage() const {
     return {
         "about",
         "About",
-        {ui::makeRow("about.version", RowKind::Info, "Version", "This build of openSU",
+        {ui::makeRow("about.version", RowKind::Info, "Version", "This build of Painted Wall",
                      buildVersion.empty() ? "Unknown" : std::string{buildVersion}),
-         ui::makeHeading("Where openSU keeps things"),
+         ui::makeHeading("Where Painted Wall keeps things"),
          ui::makeRow("about.settings", RowKind::Info, "Settings file",
                      config::shownPath(defaults_.configDir / "settings.json", defaults_.home), ""),
          ui::makeRow("about.data", RowKind::Info, "Data folder: sign-ins and GOG installs",
@@ -821,4 +821,4 @@ void SettingsController::editInstallFolder(const std::string& title, const std::
     paths_.begin(std::move(request));
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

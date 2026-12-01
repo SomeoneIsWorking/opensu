@@ -1,4 +1,4 @@
-// passed_asks — asks to join a game this openSU plays from another, passed here by its host
+// passed_asks — asks to join a game this Painted Wall plays from another, passed here by its host
 // (`/lan/join/ask`) because the player of that game plays it here: put to the player by
 // `TogetherQuestions` and the answer sent back to the host (`/lan/join/answer`). Only the host
 // the game streams from now may pass one; it lapses with the stream or after `RemotePlay`'s
@@ -16,7 +16,7 @@
 #include "lan/peer_book.hpp"
 #include "lan/wire.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class PassedAsks {
   public:
@@ -67,4 +67,4 @@ class PassedAsks {
     std::shared_ptr<std::vector<std::string>> news_{std::make_shared<std::vector<std::string>>()};
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -1,7 +1,7 @@
-// retro_session — the shell's side of opensu-retro's control channel: the control file each launch
-// names in OPENSU_RETRO_CONTROL and the settings file beside it, the port read from the control
-// file once the runner announces one, the requests the Guide menu and the game chords send, the
-// Rotate screen choice and the load failure a runner leaves there.
+// retro_session — the shell's side of paintedwall-retro's control channel: the control file each
+// launch names in PAINTEDWALL_RETRO_CONTROL and the settings file beside it, the port read from the
+// control file once the runner announces one, the requests the Guide menu and the game chords send,
+// the Rotate screen choice and the load failure a runner leaves there.
 #pragma once
 
 #include <chrono>
@@ -16,12 +16,12 @@
 #include "settings/core_option_settings.hpp"
 #include "settings/video_settings.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class RetroSession {
   public:
     /// The variable naming the control file in a game's environment.
-    static constexpr std::string_view variable = "OPENSU_RETRO_CONTROL";
+    static constexpr std::string_view variable = "PAINTEDWALL_RETRO_CONTROL";
 
     /// What the runner reports of the game it runs.
     struct Status {
@@ -50,11 +50,11 @@ class RetroSession {
     /// A new launch's control file, as the `NAME=value` entry for the game's environment. Any
     /// thread.
     [[nodiscard]] std::string begin();
-    /// Runners another openSU left running when it died (Android kills the shell and not
+    /// Runners another Painted Wall left running when it died (Android kills the shell and not
     /// `:retro`): each saved and closed (`/suspend`, then `/quit`) and its files removed, so the
     /// next launch resumes the game instead of meeting a runner no one can reach.
     void closeLeftovers();
-    /// The launch begun last's settings file for `opensu-retro --settings`, beside its control
+    /// The launch begun last's settings file for `paintedwall-retro --settings`, beside its control
     /// file. Any thread.
     [[nodiscard]] std::filesystem::path settingsFile();
     /// The launch is over: the load failure the runner left, empty when none. Its files are
@@ -65,7 +65,7 @@ class RetroSession {
     /// when they did not press it. Any thread.
     [[nodiscard]] std::optional<bool> screenTurned();
 
-    /// The running game's state when it runs on opensu-retro and answers; nothing otherwise.
+    /// The running game's state when it runs on paintedwall-retro and answers; nothing otherwise.
     [[nodiscard]] std::optional<Status> status();
     /// One of the running core's options: how the core defines it and its value now.
     struct CoreOption {
@@ -122,4 +122,4 @@ class RetroSession {
     unsigned launches_{0};
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

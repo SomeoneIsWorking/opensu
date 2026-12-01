@@ -18,11 +18,11 @@
     <application android:allowBackup="false" android:appCategory="game" android:hardwareAccelerated="true"
                  android:extractNativeLibs="true"
                  android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
-                 android:label="openSU" android:theme="@style/OpensuTheme">
+                 android:label="Painted Wall" android:theme="@style/PaintedWallTheme">
         <activity android:name=".ShellActivity"
                   android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density"
                   android:exported="true" android:launchMode="singleTask"
-                  android:screenOrientation="sensorLandscape" android:theme="@style/OpensuShellTheme">
+                  android:screenOrientation="sensorLandscape" android:theme="@style/PaintedWallShellTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

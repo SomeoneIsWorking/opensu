@@ -13,7 +13,7 @@
 
 #include "vector_icon.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 class ScreenImages {
   public:
@@ -47,4 +47,4 @@ class ScreenImages {
     std::map<std::filesystem::path, Image> images_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

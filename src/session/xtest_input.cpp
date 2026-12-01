@@ -8,7 +8,7 @@
 #include <X11/extensions/XTest.h>
 #include <X11/keysym.h>
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 struct XTestInput::Connection {
     Display* display{};
@@ -108,4 +108,4 @@ void XTestInput::flush() {
     XFlush(connection_->display);
 }
 
-} // namespace opensu::session
+} // namespace paintedwall::session

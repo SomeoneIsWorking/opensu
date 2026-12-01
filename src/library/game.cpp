@@ -8,7 +8,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace opensu::library {
+namespace paintedwall::library {
 namespace {
 
 using Clock = std::chrono::system_clock;
@@ -175,4 +175,4 @@ std::optional<std::uint32_t> steamAppOf(const Game& game) {
     return steamAppNumber(id.substr(steamPrefix.size()));
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

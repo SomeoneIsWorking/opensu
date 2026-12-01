@@ -16,7 +16,7 @@
 #include "emulator_catalog.hpp"
 #include "net/web_client.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 
 /// The asset of a release that the catalog downloads.
 struct ReleaseAsset {
@@ -69,4 +69,4 @@ class EmulatorRelease {
     const net::WebClient& web_;
 };
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

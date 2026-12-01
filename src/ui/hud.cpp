@@ -14,7 +14,7 @@
 #include "interface_theme.hpp"
 #include "round_shape.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 // The clock bar's time and date either side of the dock, and their gap from it, in dp.
@@ -201,8 +201,8 @@ std::vector<Hud::BadgeCell> Hud::badgeCells() const {
 }
 
 void Hud::drawTopBar(Canvas& canvas, const TopBarHover& hover) {
-    // iiSU mw5.l single-screen Row: friends | title (weight 1) | status. opensu has no friends;
-    // its launchers' badges stand in the status pill where iiSU has the bell.
+    // iiSU mw5.l single-screen Row: friends | title (weight 1) | status. paintedwall has no
+    // friends; its launchers' badges stand in the status pill where iiSU has the bell.
     const TopBarLayout layout = topBarLayout();
     const double seconds = std::chrono::duration<double>(now_.time_since_epoch()).count();
     statusPill_.paint(canvas, StatusPillView{layout.status, layout.pill, dp_, pillClock(), battery_,
@@ -454,4 +454,4 @@ void Hud::drawToast(Canvas& canvas, float floor) const {
     }
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

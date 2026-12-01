@@ -12,7 +12,7 @@
 #include "lucent/http_client.h"
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 /// The control file as JSON; null when it is missing or not whole.
@@ -79,7 +79,7 @@ void RetroSession::closeLeftovers() {
                                result.status == 200;
             const bool quit = lucent::http::post_loopback(at, "/quit", {}, result, failure) &&
                               result.status == 200;
-            lucent::info("retro", "a game left running by an earlier openSU ({}): {}, {}",
+            lucent::info("retro", "a game left running by an earlier Painted Wall ({}): {}, {}",
                          file.filename().string(), saved ? "saved" : "not saved",
                          quit ? "closed" : "not answering");
         }
@@ -313,4 +313,4 @@ RetroSession::Outcome RetroSession::perform(Command command) {
     return refused.empty() ? Outcome{std::move(done), false} : Outcome{std::move(refused), true};
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

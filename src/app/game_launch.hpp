@@ -21,7 +21,7 @@
 #include "library/game.hpp"
 #include "retro_session.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class GameLaunch {
   public:
@@ -79,4 +79,4 @@ class GameLaunch {
     std::jthread thread_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

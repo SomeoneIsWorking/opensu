@@ -21,19 +21,19 @@
 
 namespace {
 
-using opensu::app::FocusFollow;
-using opensu::app::PadOwner;
-using opensu::display::FocusedWindow;
-using opensu::display::FocusHolder;
-using opensu::display::steamAppId;
-using opensu::gamepad::Button;
-using opensu::gamepad::Claim;
-using opensu::gamepad::Event;
-using opensu::test::expect;
+using paintedwall::app::FocusFollow;
+using paintedwall::app::PadOwner;
+using paintedwall::display::FocusedWindow;
+using paintedwall::display::FocusHolder;
+using paintedwall::display::steamAppId;
+using paintedwall::gamepad::Button;
+using paintedwall::gamepad::Claim;
+using paintedwall::gamepad::Event;
+using paintedwall::test::expect;
 
 constexpr std::uint64_t ownWindow = 0x400002;
-constexpr opensu::launch::ProcessId steam = 300;
-constexpr opensu::launch::ProcessId game = 200;
+constexpr paintedwall::launch::ProcessId steam = 300;
+constexpr paintedwall::launch::ProcessId game = 200;
 
 /// Waits up to two seconds for `count` to reach `wanted`.
 bool reaches(const std::atomic<int>& count, int wanted) {
@@ -50,7 +50,7 @@ void theClaimFollowsTheFocus() {
     expect(PadOwner::claimFor(S{.followsFocus = false}) == Claim::Free,
            "outside Gamescope the shell leaves them free");
     expect(PadOwner::claimFor(S{.followsFocus = true, .guardsSteam = false}) == Claim::Free,
-           "with no Steam of openSU's to guard against the shell leaves them free");
+           "with no Steam of Painted Wall's to guard against the shell leaves them free");
     expect(PadOwner::claimFor(S{.followsFocus = true, .holder = FocusHolder::Other}) == Claim::Free,
            "a Steam dialog in front gets the pads");
     expect(PadOwner::claimFor(S{.followsFocus = true, .holder = FocusHolder::BigPicture}) ==
@@ -68,7 +68,7 @@ void theClaimFollowsTheFocus() {
         PadOwner::claimFor(S{
             .game = true, .followsFocus = true, .holder = FocusHolder::Other, .menuOver = true}) ==
             Claim::Game,
-        "the Guide menu over it is openSU's, whatever is focused under it");
+        "the Guide menu over it is Painted Wall's, whatever is focused under it");
     const auto lent = [](FocusHolder holder) {
         return S{.game = true,
                  .serves = FocusHolder::BigPicture,
@@ -79,24 +79,24 @@ void theClaimFollowsTheFocus() {
            "pads lent to Steam reach Big Picture through the virtual pads");
     expect(PadOwner::claimFor(lent(FocusHolder::Other)) == Claim::Away,
            "another window over Big Picture gets the real pads");
-    expect(PadOwner::claimFor(lent(FocusHolder::OpenSU)) == Claim::Game,
+    expect(PadOwner::claimFor(lent(FocusHolder::PaintedWall)) == Claim::Game,
            "with the shell back in front the lent pads stay held");
     expect(!PadOwner::listens(lent(FocusHolder::BigPicture)),
            "behind Big Picture the shell hears only Guide");
 
     expect(!PadOwner::listens(S{.followsFocus = true, .holder = FocusHolder::Other}),
            "the shell does not act on the pads behind another window");
-    expect(PadOwner::listens(S{.followsFocus = true, .holder = FocusHolder::OpenSU}) &&
+    expect(PadOwner::listens(S{.followsFocus = true, .holder = FocusHolder::PaintedWall}) &&
                PadOwner::listens(S{.game = true, .holder = FocusHolder::Game}),
            "it does while it or its game is in front");
 }
 
 void behindAnotherWindowOnlyGuideIsHeard() {
-    const opensu::input::Shortcuts shortcuts;
-    opensu::input::ChordSet chords{shortcuts};
+    const paintedwall::input::Shortcuts shortcuts;
+    paintedwall::input::ChordSet chords{shortcuts};
     // The directory a hidden run reads: no pads, so nothing on the machine is touched.
-    const std::unique_ptr<opensu::gamepad::PadSource> pads =
-        opensu::gamepad::openPadSource(PadOwner::padsFor(OPENSU_TEST_SCRATCH, true));
+    const std::unique_ptr<paintedwall::gamepad::PadSource> pads =
+        paintedwall::gamepad::openPadSource(PadOwner::padsFor(PAINTEDWALL_TEST_SCRATCH, true));
     PadOwner owner{*pads, chords};
     const auto press = [](Button button) {
         Event event;
@@ -108,19 +108,19 @@ void behindAnotherWindowOnlyGuideIsHeard() {
     connected.kind = Event::Kind::Connected;
     const std::vector<Event> incoming{press(Button::Down), press(Button::A), press(Button::Guide),
                                       connected};
-    owner.follow(true, FocusHolder::OpenSU, false);
+    owner.follow(true, FocusHolder::PaintedWall, false);
     expect(owner.admit(incoming).size() == 4, "in front, the shell takes every event");
     owner.follow(true, FocusHolder::Other, false);
     const std::vector<Event> admitted = owner.admit(incoming);
     expect(admitted.size() == 2 && admitted[0].button == Button::Guide &&
                admitted[1].kind == Event::Kind::Connected,
            "behind a Steam window: no navigation and no sounds, only Guide and controllers");
-    owner.follow(true, FocusHolder::OpenSU, false);
+    owner.follow(true, FocusHolder::PaintedWall, false);
     expect(owner.admit(incoming).size() == 4, "back in front, everything again");
 }
 
 /// Gamescope's focus as the test sets it.
-class FakeFocus final : public opensu::display::FocusSource {
+class FakeFocus final : public paintedwall::display::FocusSource {
   public:
     explicit FakeFocus(std::optional<FocusedWindow>& next) : next_{next} {
     }
@@ -137,25 +137,25 @@ void bigPictureIsClosedAndGuideComesBack() {
     int returns = 0;
     std::optional<FocusedWindow> next = FocusedWindow{.window = ownWindow, .appId = {}, .pid = {}};
     {
-        FocusFollow follow{FocusFollow::Hooks{.gamePids =
-                                                  [] {
-                                                      return std::vector<opensu::launch::ProcessId>{
-                                                          game};
-                                                  },
-                                              .closeBigPicture =
-                                                  [&closes] {
-                                                      ++closes;
-                                                  },
-                                              .takeFocus =
-                                                  [&returns] {
-                                                      ++returns;
-                                                  }}};
+        FocusFollow follow{
+            FocusFollow::Hooks{.gamePids =
+                                   [] {
+                                       return std::vector<paintedwall::launch::ProcessId>{game};
+                                   },
+                               .closeBigPicture =
+                                   [&closes] {
+                                       ++closes;
+                                   },
+                               .takeFocus =
+                                   [&returns] {
+                                       ++returns;
+                                   }}};
         follow.service(false);
-        expect(!follow.following() && follow.holder() == FocusHolder::OpenSU,
-               "with nothing to follow, openSU is in front");
+        expect(!follow.following() && follow.holder() == FocusHolder::PaintedWall,
+               "with nothing to follow, Painted Wall is in front");
         follow.attach(std::make_unique<FakeFocus>(next), ownWindow);
         follow.service(false);
-        expect(follow.holder() == FocusHolder::OpenSU && !follow.guideReturns(false),
+        expect(follow.holder() == FocusHolder::PaintedWall && !follow.guideReturns(false),
                "the shell in front: Guide opens the Guide menu");
 
         next = FocusedWindow{.window = 0x600009, .appId = 0x600009, .pid = steam};
@@ -195,7 +195,7 @@ void aSlowCloseDoesNotHoldTheNextFocus() {
         FocusFollow follow{
             FocusFollow::Hooks{.gamePids =
                                    [] {
-                                       return std::vector<opensu::launch::ProcessId>{};
+                                       return std::vector<paintedwall::launch::ProcessId>{};
                                    },
                                .closeBigPicture =
                                    [&closes, released] {
@@ -235,7 +235,7 @@ void aDesktopBigPictureIsLeftAlone() {
         FocusFollow follow{
             FocusFollow::Hooks{.gamePids =
                                    [] {
-                                       return std::vector<opensu::launch::ProcessId>{};
+                                       return std::vector<paintedwall::launch::ProcessId>{};
                                    },
                                .closeBigPicture =
                                    [&closes] {
@@ -266,5 +266,5 @@ int main() try {
     std::printf("focus_owner: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

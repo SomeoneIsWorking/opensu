@@ -12,7 +12,7 @@
 #include "library/visual_presets.hpp"
 #include "ui/size_text.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using ui::sizeText;
@@ -127,7 +127,7 @@ DownloadsEntry entryOf(const DownloadRow& row) {
         if (row.secondsLeft && !ended(row.state)) {
             join(entry.figures, timeText(*row.secondsLeft));
         }
-        // An install openSU runs says what it waits on before it measures anything.
+        // An install Painted Wall runs says what it waits on before it measures anything.
         if (entry.figures.empty() && !ended(row.state)) {
             entry.figures = row.detail;
         }
@@ -335,7 +335,7 @@ void DownloadsController::perform(const DownloadRow& row, DownloadAction action)
         return;
     }
     askSteam(row, action);
-    // Steam's installer is following this download for openSU; it goes with it.
+    // Steam's installer is following this download for Painted Wall; it goes with it.
     if (action == DownloadAction::Remove) {
         cancelInstall(row);
     }
@@ -403,4 +403,4 @@ std::vector<DownloadLine> DownloadsController::lines() const {
     return out;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

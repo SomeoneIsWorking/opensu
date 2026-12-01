@@ -1,20 +1,20 @@
 # Windows games, Wine and Proton
 
 On Linux, the Windows builds of GOG and Epic games (and Windows `.exe` files added with Add a game)
-run under a Wine runner openSU picks. Steam games keep the compatibility tool chosen in Steam. On
-Windows openSU runs a store's Windows builds itself; on macOS Wine is not offered and a store's Mac
+run under a Wine runner Painted Wall picks. Steam games keep the compatibility tool chosen in Steam. On
+Windows Painted Wall runs a store's Windows builds itself; on macOS Wine is not offered and a store's Mac
 builds are installed instead.
 
 ![Settings › Wine](../screenshots/settings-wine.webp)
 
 ## The runner
 
-Settings › Wine › Wine runner is Automatic by default: the first that can run of openSU's own
+Settings › Wine › Wine runner is Automatic by default: the first that can run of Painted Wall's own
 newest GE-Proton, Steam's newest Proton, what Lutris uses, and the system `wine`. The row shows what
 Automatic comes to now and why. It can be set to any runner found instead, and a game can be pinned
 to one of its own. A launch never waits for a download.
 
-GE-Proton and umu-launcher are openSU's own, under `<data>/opensu/wine/`: downloaded in the
+GE-Proton and umu-launcher are Painted Wall's own, under `<data>/paintedwall/wine/`: downloaded in the
 background while GOG or Epic is signed in, checked at start, every day and on Check for GE-Proton
 now, verified against their published SHA-512 and SHA-256, and shown on the Downloads page. Keep
 GE-Proton up to date removes all but the newest two builds, unless a running game, the runner pick
@@ -29,9 +29,9 @@ games use it (a Steam game counted by Steam's own choice), each with a page of i
 
 ## Prefixes
 
-Every such game shares one prefix, `$XDG_DATA_HOME/opensu/wine-prefix`. A game's details page has
+Every such game shares one prefix, `$XDG_DATA_HOME/paintedwall/wine-prefix`. A game's details page has
 Wine prefix: switch it to Own and that game gets
-`$XDG_DATA_HOME/opensu/wine-prefixes/<store>-<id>` instead. Plain Wine never runs in a prefix
+`$XDG_DATA_HOME/paintedwall/wine-prefixes/<store>-<id>` instead. Plain Wine never runs in a prefix
 Proton made (Proton links its own DLLs into it); it gets the same path with `.plain-wine` added.
 Uninstalling a game never deletes a prefix. A Steam game fumarole runs is in fumarole's own prefix,
 so its details page has no Wine prefix row.

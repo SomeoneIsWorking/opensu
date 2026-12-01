@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 /// coerceIn, which is what iiSU's gk2.C is.
@@ -172,4 +172,4 @@ float HintPanelMetrics::labelShift(std::string_view key) const noexcept {
     return offset > 0.0f ? offset * 0.5f : offset;
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

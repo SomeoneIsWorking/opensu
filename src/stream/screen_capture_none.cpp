@@ -2,7 +2,7 @@
 
 #include "screen_capture.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 class ScreenCapture::Stream {};
 
@@ -20,4 +20,4 @@ ScreenCapture::~ScreenCapture() = default;
 void ScreenCapture::fit(PictureSize /*size*/) {
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

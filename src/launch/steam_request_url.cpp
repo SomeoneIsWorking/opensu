@@ -5,7 +5,7 @@
 
 #include <shellapi.h>
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 
 bool requestSteamRun(const library::Game& game,
                      const std::vector<std::filesystem::path>& /*executablePath*/,
@@ -28,4 +28,4 @@ bool requestSteamRun(const library::Game& game,
     return true;
 }
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

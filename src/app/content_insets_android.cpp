@@ -5,7 +5,7 @@
 #include "activity_call.hpp"
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 float edge(std::uint64_t packed, unsigned shift) {
@@ -36,4 +36,4 @@ gpu2d::ui::Insets contentInsets(SDL_Window* /*window*/) {
                              .bottom = edge(bits, 48U)};
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

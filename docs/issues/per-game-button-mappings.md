@@ -12,7 +12,7 @@ again allow chord buttons".
 - **Model** (`input/button_map`): a `ButtonMap` keeps what each pad button sends (`PadOutput`, a
   set of pad buttons: one, several such as Select + Start, or none) and a list of chords, each
   sending a `PadOutput` or performing a shell `Action` a chord can do (`takesPadChord`). Guide is
-  openSU's: it is never mapped, never an output, and never part of a game chord. A button row
+  Painted Wall's: it is never mapped, never an output, and never part of a game chord. A button row
   takes pad outputs only; actions are only on chords. `forwardMap` turns a map into the pads'
   `gamepad::ForwardMap` (`gamepad/forward_map`), leaving out action chords and any chord the
   shell binds.
@@ -22,7 +22,7 @@ again allow chord buttons".
   map is whole: a game's own map replaces its emulator's, it does not merge. The Steam Input
   switch is global plus an optional per-game choice; while it has a game, `resolve` gives no
   mapping.
-- **Store** (`settings/mapping_store`): `<config>/opensu/mappings.json`
+- **Store** (`settings/mapping_store`): `<config>/paintedwall/mappings.json`
   (`{"global", "systems": {key}, "emulators": {id}, "games": {id}, "steamInput": {"global",
   "games"}}`), written
   whole through `fileio::writeWhole` (temp file and rename). A damaged file or entry is warned
@@ -31,7 +31,7 @@ again allow chord buttons".
   `app/pad_owner:PadOwner::hold` gives the pads its `ForwardMap` and the chord set its chords.
   `PadTranslator` applies it to the virtual pad only; the shell's controls stay unmapped, so the
   Guide menu and every shell page navigate as before. A trigger mapped to a trigger keeps its
-  travel. `opensu-retro` reads the virtual pad, so it gets the same mapping with
+  travel. `paintedwall-retro` reads the virtual pad, so it gets the same mapping with
   `retro/joypad`'s one fixed table unchanged.
 - **Game chords** (`input/chord_set:ChordSet`): the shell's chords plus the running game's. A
   chord both bind is the shell's. The gate's rule applies to game chords too: the modifier tapped
@@ -56,12 +56,12 @@ again allow chord buttons".
   opens a picker popover beside it, flipped to stay inside the card, headed by the source glyphs
   and an arrow, its tiles in lines by group and moved over in 2D, opened on the choice in force:
   a button's outputs (face, shoulders, d-pad, sticks, Select and Start, then Nothing and Select +
-  Start); a chord's (openSU's actions, the pad buttons, Select + each, Remove when it exists);
+  Start); a chord's (Painted Wall's actions, the pad buttons, Select + each, Remove when it exists);
   Steam Input's three settings. B closes it. Add chord dims the board under "Hold a button, then
   press another" (`app/chord_capture`, shared with `ShortcutEditor`), B alone cancels, and Guide and
   the shell's chords are refused. The page shows the inherited map until the first change, which
   makes it the scope's own.
-- **Steam Input**: while on for a game, its page says "no mapping applies; openSU's chords still
+- **Steam Input**: while on for a game, its page says "no mapping applies; Painted Wall's chords still
   work", and a button row or Add a chord is refused with "Steam Input has this game's controls;
   turn it off here to map its buttons". Shell chords keep working. A Steam game's page also notes
   that Steam may read the pad itself.
@@ -85,14 +85,14 @@ again allow chord buttons".
   changed buttons, a two-step chord picker, a changes-only page with press-to-pick.
 - **Key outputs** (a standalone emulator's keyboard hotkeys via XTest or a uinput keyboard). A
   third `ChordOutput` alternative would carry them; nothing else in the model changes.
-- **How the switch reaches Steam.** openSU stores the switch and applies its own side (no mapping
+- **How the switch reaches Steam.** Painted Wall stores the switch and applies its own side (no mapping
   while on). Still to measure on a running client: whether Steam honours the per-app
   `UseSteamControllerConfig` in `localconfig.vdf` or needs a `SteamClient` call, and whether
-  handing Steam openSU's virtual pad is workable (Steam would also see the hidraw pad: doubled
+  handing Steam Painted Wall's virtual pad is workable (Steam would also see the hidraw pad: doubled
   input).
 - A quick menu Controls row for editing in game, and a live re-apply while the pads are held.
 - Pointer input on the mapping page (pad and keyboard only).
-- A `runner_test` run of `opensu-retro` against a remapped virtual pad; `pads_test` covers the
+- A `runner_test` run of `paintedwall-retro` against a remapped virtual pad; `pads_test` covers the
   virtual pad it reads.
 
 ## iiSU reference
@@ -101,7 +101,7 @@ iiSU has no button remapping. The dex has no `input_player*`, `.rmp`, "controlle
 "button layout" strings. It reads `retroarch.cfg` only to find `libretro_directory` (`qo3.z`). Its
 only input mapping is the global "Swap A/B and X/Y" (`swap_abxy`, `jj2.V`, `so7.java:552`) plus
 "Swap A/B glyphs". It has a per-console emulator and core override (`lm7.java`, `kp3.java`). This
-card is therefore openSU's own design. iiSU's swap A/B maps onto a global profile with A↔B and X↔Y
+card is therefore Painted Wall's own design. iiSU's swap A/B maps onto a global profile with A↔B and X↔Y
 swapped.
 
 ## Motion sensors: measurement still needed
@@ -109,7 +109,7 @@ swapped.
 Emulators with gyro support (Cemu, Dolphin, Eden, Citra and others) must still get the real pad's
 motion. `pads_test` shows a motion node is never grabbed and stays readable while the pads are
 held; whether an emulator then reads it has not been seen. To measure on a DualSense or Switch
-Pro: run an emulator under openSU with the pad held and check its gyro input. Measure at the same
+Pro: run an emulator under Painted Wall with the pad held and check its gyro input. Measure at the same
 time whether SDL's HIDAPI drivers, which read hidraw directly, let an SDL emulator see the real
 pad's buttons too (doubled input, and the mapping bypassed). If so, the fix belongs here:
 `SDL_JOYSTICK_HIDAPI=0` in the game's environment (motion then comes from the evdev motion node),

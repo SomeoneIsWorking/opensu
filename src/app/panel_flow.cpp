@@ -6,7 +6,7 @@
 
 #include "gpu2d/ui/screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 /// The card's id on the stack.
@@ -243,4 +243,4 @@ void PanelFlow::workEnded(const InstallJob::Report& report, Installs::Work work)
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

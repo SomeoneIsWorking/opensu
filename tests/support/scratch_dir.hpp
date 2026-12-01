@@ -8,13 +8,13 @@
 
 #include "launch/process_id.hpp"
 
-namespace opensu::test {
+namespace paintedwall::test {
 
 class ScratchDir {
   public:
     /// `<base>/<name>-<pid>`.
     ScratchDir(const std::filesystem::path& base, const std::string& name)
-        : path_{base / (name + "-" + std::to_string(opensu::launch::ownProcessId()))} {
+        : path_{base / (name + "-" + std::to_string(paintedwall::launch::ownProcessId()))} {
         std::filesystem::remove_all(path_);
         std::filesystem::create_directories(path_);
     }
@@ -35,4 +35,4 @@ class ScratchDir {
     std::filesystem::path path_;
 };
 
-} // namespace opensu::test
+} // namespace paintedwall::test

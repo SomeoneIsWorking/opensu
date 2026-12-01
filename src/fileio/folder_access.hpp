@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <filesystem>
 
-namespace opensu::fileio {
+namespace paintedwall::fileio {
 
 enum class FolderUse : std::uint8_t { Read, Write };
 
@@ -13,4 +13,4 @@ enum class FolderUse : std::uint8_t { Read, Write };
 /// (`folder_access_win32.cpp`).
 [[nodiscard]] bool mayUseFolder(const std::filesystem::path& folder, FolderUse use);
 
-} // namespace opensu::fileio
+} // namespace paintedwall::fileio

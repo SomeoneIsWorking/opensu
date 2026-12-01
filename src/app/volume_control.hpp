@@ -1,7 +1,7 @@
 // volume_control — the volume shortcuts and the on-screen display. Applies the volume actions
 // (up, down, mute) to the system mixer through `audio::SystemVolume` and shows every change,
 // whoever made it, once. The desktop's or Gamescope's media keys change the mixer on their own;
-// openSU sees those only by watching the mixer, so the two never step twice.
+// Painted Wall sees those only by watching the mixer, so the two never step twice.
 #pragma once
 
 #include <chrono>
@@ -13,7 +13,7 @@
 #include "config/config.hpp"
 #include "input/shortcuts.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class VolumeControl {
   public:
@@ -50,4 +50,4 @@ class VolumeControl {
     Hooks hooks_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -14,7 +14,7 @@
 #include "lucent/log.h"
 #include "save_ram_fit.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 SaveMemory::SaveMemory(std::filesystem::path file) : file_{std::move(file)} {
 }
@@ -82,4 +82,4 @@ bool SaveMemory::keep(std::span<const std::byte> ram) {
     return flush(ram);
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

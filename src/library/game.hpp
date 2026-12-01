@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 /// The backend an entry came from.
 enum class Source : std::uint8_t {
@@ -23,7 +23,7 @@ enum class Source : std::uint8_t {
     Rom,
     /// A game the player added from a file, or imported from Steam's shortcuts or Lutris.
     Own,
-    /// A game on another openSU on the LAN that this one paired with.
+    /// A game on another Painted Wall on the LAN that this one paired with.
     Remote,
 };
 
@@ -51,7 +51,7 @@ struct RomConversion {
 struct LaunchSpec {
     std::string program;
     std::vector<std::string> args;
-    /// The folder it starts in; empty for openSU's own.
+    /// The folder it starts in; empty for Painted Wall's own.
     std::filesystem::path workingDirectory{};
     /// "NAME=value" pairs set over everything else the launch gives it.
     std::vector<std::string> environment{};
@@ -91,7 +91,7 @@ struct SwitchSaveData {
     bool operator==(const SwitchSaveData&) const = default;
 };
 
-/// What another openSU says about a game it lists, beyond its id and title.
+/// What another Painted Wall says about a game it lists, beyond its id and title.
 struct RemoteVersion {
     /// What it runs as there (`versionPlatform`): "PlayStation 2", "Windows · Wine", "Steam".
     std::string platform;
@@ -100,7 +100,7 @@ struct RemoteVersion {
     /// The way to launch it there this version stands for (an emulator's name); empty for its
     /// only one.
     std::string option;
-    /// Its place on that openSU's Home, first 0; nothing when it is not on it.
+    /// Its place on that Painted Wall's Home, first 0; nothing when it is not on it.
     std::optional<std::size_t> home;
 
     bool operator==(const RemoteVersion&) const = default;
@@ -114,7 +114,7 @@ struct EmulatorOption {
     LaunchSpec launch;
     /// The catalog's id; empty for a configured override.
     std::string id;
-    /// Whether openSU can download it.
+    /// Whether Painted Wall can download it.
     bool downloadable{false};
     /// Why an emulator that is there cannot start, with what fixes it; empty otherwise.
     std::string problem;
@@ -154,8 +154,8 @@ struct Game {
     std::string titleId;
     /// A Switch game's own save sizes (`DumpInfo::saveData`); nothing for another game.
     std::optional<SwitchSaveData> switchSaveData;
-    /// The openSU on the LAN a remote game is on: its peer id and the name it goes by; both empty
-    /// for a game on this machine.
+    /// The Painted Wall on the LAN a remote game is on: its peer id and the name it goes by; both
+    /// empty for a game on this machine.
     std::string hostId;
     std::string hostName;
     /// A remote game running there: the profiles playing a seat in it, which one of them here can
@@ -165,11 +165,12 @@ struct Game {
     std::string matchAs;
     /// A remote game: how it runs there.
     RemoteVersion remote;
-    /// On a tile standing for its game: the other openSUs that hold a version of it
+    /// On a tile standing for its game: the other Painted Walls that hold a version of it
     /// (`TitleCopies::hostsOf`).
     std::vector<std::string> alsoOn;
 
-    /// Whether that openSU answers now; a game listed earlier stays, offline, until it is back.
+    /// Whether that Painted Wall answers now; a game listed earlier stays, offline, until it is
+    /// back.
     bool hostOnline{true};
     /// Whether the title can be launched now.
     bool installed{false};
@@ -202,8 +203,8 @@ struct Game {
     /// The installed build is a Windows one this OS runs under Wine (`wine::prepare`); GOG, Epic
     /// and an added `.exe`. Never on Windows, which runs them itself (`windowsBuildsNative`).
     bool windowsInstall{false};
-    /// The Wine prefix another launcher keeps the game in, which it stays in; empty when openSU
-    /// picks one (`wine::prefixFor`).
+    /// The Wine prefix another launcher keeps the game in, which it stays in; empty when Painted
+    /// Wall picks one (`wine::prefixFor`).
     std::filesystem::path winePrefix;
     /// A picture of the game's own that a shortcut names: a file, or a theme icon's name; empty
     /// for none, its program's own icon then standing in.
@@ -213,7 +214,7 @@ struct Game {
     /// Its own icon on disk, drawn small on a tile with no cover; empty for none.
     std::filesystem::path icon;
     /// The icon of the emulator it runs on, kept by the artwork store; empty until one is read,
-    /// and for a game openSU runs itself.
+    /// and for a game Painted Wall runs itself.
     std::filesystem::path runnerIcon;
     /// An added game's box art, picked or named by its shortcut, `<system>/<title>` in
     /// libretro-thumbnails; empty for none.
@@ -363,8 +364,8 @@ void order(std::vector<Game>& games);
 /// `text` as a Steam app number: digits only and not 0; nothing otherwise.
 [[nodiscard]] std::optional<std::uint32_t> steamAppNumber(std::string_view text) noexcept;
 
-/// The Steam app `game` is: a Steam game's, here or on another openSU, or the one a GOG, Epic or
-/// added game is matched to; nothing for any other game.
+/// The Steam app `game` is: a Steam game's, here or on another Painted Wall, or the one a GOG, Epic
+/// or added game is matched to; nothing for any other game.
 [[nodiscard]] std::optional<std::uint32_t> steamAppOf(const Game& game);
 
 /// What `game` keeps its settings, controls and chosen cover under.
@@ -372,10 +373,10 @@ void order(std::vector<Game>& games);
     return game.sharedId.empty() ? game.id : game.sharedId;
 }
 
-/// Whether playing `game` streams it from the openSU it is installed on (remote play) rather
+/// Whether playing `game` streams it from the Painted Wall it is installed on (remote play) rather
 /// than starting it here; every Play of such a game shows the stream icon.
 [[nodiscard]] inline bool playsStreamed(const Game& game) noexcept {
     return game.source == Source::Remote;
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

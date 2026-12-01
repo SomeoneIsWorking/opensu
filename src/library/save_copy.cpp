@@ -15,7 +15,7 @@
 #include "save_formats.hpp"
 #include "switch_saves.hpp"
 
-namespace opensu::library::saves {
+namespace paintedwall::library::saves {
 namespace {
 
 namespace fs = std::filesystem;
@@ -420,4 +420,4 @@ std::string SaveCopier::undo(const SaveKey& key, std::string_view emulatorId,
     return {};
 }
 
-} // namespace opensu::library::saves
+} // namespace paintedwall::library::saves

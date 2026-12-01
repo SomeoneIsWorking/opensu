@@ -36,46 +36,46 @@
 namespace {
 
 namespace fs = std::filesystem;
-using opensu::library::applyEmulatorPicks;
-using opensu::library::emulatorKey;
-using opensu::library::EmulatorOption;
-using opensu::library::EmulatorSource;
-using opensu::library::Game;
-using opensu::library::LaunchSpec;
-using opensu::library::RomsetFit;
-using opensu::library::Source;
-using opensu::library::roms::addBesideZips;
-using opensu::library::roms::applyRomsets;
-using opensu::library::roms::checkingRomset;
-using opensu::library::roms::DatControls;
-using opensu::library::roms::EmulatorEntry;
-using opensu::library::roms::FileTree;
-using opensu::library::roms::FolderZips;
-using opensu::library::roms::matchSet;
-using opensu::library::roms::noRomsetMatch;
-using opensu::library::roms::readZipMembers;
-using opensu::library::roms::ReleaseSource;
-using opensu::library::roms::RomFile;
-using opensu::library::roms::RomFolder;
-using opensu::library::roms::RomNode;
-using opensu::library::roms::RomsetDat;
-using opensu::library::roms::RomsetDats;
-using opensu::library::roms::RomsetFetch;
-using opensu::library::roms::RomsetLists;
-using opensu::library::roms::romsetListsDownloading;
-using opensu::library::roms::RomsetMatcher;
-using opensu::library::roms::romsetRetryAfter;
-using opensu::library::roms::RomsetSource;
-using opensu::library::roms::RomsetVerdict;
-using opensu::library::roms::RomTree;
-using opensu::settings::Layer;
-using opensu::settings::SettingLayers;
-using opensu::test::LoopbackServer;
-using opensu::test::ReleaseServer;
-using opensu::test::ScratchDir;
-using opensu::test::zipfixture::buildZip;
-using opensu::test::zipfixture::crcOf;
-using opensu::test::zipfixture::FixtureEntry;
+using paintedwall::library::applyEmulatorPicks;
+using paintedwall::library::emulatorKey;
+using paintedwall::library::EmulatorOption;
+using paintedwall::library::EmulatorSource;
+using paintedwall::library::Game;
+using paintedwall::library::LaunchSpec;
+using paintedwall::library::RomsetFit;
+using paintedwall::library::Source;
+using paintedwall::library::roms::addBesideZips;
+using paintedwall::library::roms::applyRomsets;
+using paintedwall::library::roms::checkingRomset;
+using paintedwall::library::roms::DatControls;
+using paintedwall::library::roms::EmulatorEntry;
+using paintedwall::library::roms::FileTree;
+using paintedwall::library::roms::FolderZips;
+using paintedwall::library::roms::matchSet;
+using paintedwall::library::roms::noRomsetMatch;
+using paintedwall::library::roms::readZipMembers;
+using paintedwall::library::roms::ReleaseSource;
+using paintedwall::library::roms::RomFile;
+using paintedwall::library::roms::RomFolder;
+using paintedwall::library::roms::RomNode;
+using paintedwall::library::roms::RomsetDat;
+using paintedwall::library::roms::RomsetDats;
+using paintedwall::library::roms::RomsetFetch;
+using paintedwall::library::roms::RomsetLists;
+using paintedwall::library::roms::romsetListsDownloading;
+using paintedwall::library::roms::RomsetMatcher;
+using paintedwall::library::roms::romsetRetryAfter;
+using paintedwall::library::roms::RomsetSource;
+using paintedwall::library::roms::RomsetVerdict;
+using paintedwall::library::roms::RomTree;
+using paintedwall::settings::Layer;
+using paintedwall::settings::SettingLayers;
+using paintedwall::test::LoopbackServer;
+using paintedwall::test::ReleaseServer;
+using paintedwall::test::ScratchDir;
+using paintedwall::test::zipfixture::buildZip;
+using paintedwall::test::zipfixture::crcOf;
+using paintedwall::test::zipfixture::FixtureEntry;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -185,8 +185,8 @@ std::vector<RomsetVerdict> checkZip(RomsetMatcher& matcher, const fs::path& zip,
     return matcher.check(listed.folder, *listed.folder.find(zip.filename().string()), cores);
 }
 
-std::optional<std::vector<opensu::library::roms::ZipMember>> membersOf(const fs::path& zip,
-                                                                       std::string& error) {
+std::optional<std::vector<paintedwall::library::roms::ZipMember>> membersOf(const fs::path& zip,
+                                                                            std::string& error) {
     const std::unique_ptr<RomFile> file = FileTree{}.open(zip);
     expect(file != nullptr, "a zip on disk opens");
     return readZipMembers(*file, zip.string(), error);
@@ -444,7 +444,7 @@ void fetchesListingsWithoutControls(const fs::path& base) {
     fs::create_directories(dir);
     EmulatorEntry entry;
     entry.id = "core";
-    std::ofstream{dir / "core.tsv"} << "# opensu romsets 3 951befac 2000000000\nS\ta\t\t\t-\n";
+    std::ofstream{dir / "core.tsv"} << "# paintedwall romsets 3 951befac 2000000000\nS\ta\t\t\t-\n";
     const RomsetDats dats{dir, nullptr};
     const RomsetDats::Clock::time_point soon{std::chrono::seconds{2000000100}};
     expect(dats.due(entry, soon), "a listing from before controls were kept is fetched again");
@@ -555,7 +555,7 @@ void keepsVerdicts(const fs::path& base) {
     std::string error;
     expect(dats.save(fbneo, fbneoDat, 1, now, error) && dats.save(mame, mameDat, 2, now, error),
            "the listings are kept");
-    expect(dats.stamp(fbneo).value_or(opensu::library::roms::DatStamp{}).source == 1,
+    expect(dats.stamp(fbneo).value_or(paintedwall::library::roms::DatStamp{}).source == 1,
            "a kept listing's stamp reads");
     expect(dats.refresh(std::stop_token{}, fbneo, now, error), "a fresh listing needs no fetch");
     expect(!dats.refresh(std::stop_token{}, core("other", "Other"), now, error) && !error.empty(),
@@ -619,19 +619,19 @@ class ListingHost {
     lucent::http::Response answer(const lucent::http::Request& request) {
         const std::string path{request.path()};
         if (path == "/a.dat") {
-            return opensu::test::reply(200, datafile());
+            return paintedwall::test::reply(200, datafile());
         }
         if (path == "/b.dat") {
-            return opensu::test::reply(200, listxml());
+            return paintedwall::test::reply(200, listxml());
         }
         if (path == "/slow.dat") {
             std::unique_lock lock{mutex_};
             opened_.wait(lock, [this] {
                 return open_;
             });
-            return opensu::test::reply(200, datafile());
+            return paintedwall::test::reply(200, datafile());
         }
-        return opensu::test::reply(404, "");
+        return paintedwall::test::reply(404, "");
     }
 
     std::mutex mutex_;
@@ -841,7 +841,7 @@ void picksTheEmulator() {
     layers.set(Layer{Layer::Kind::System, "arcade"}, emulatorKey, "FinalBurn Neo");
     applyEmulatorPicks(layers, games);
     expect(games[0].emulator == "MAME" &&
-               opensu::library::pickFor(layers, games[0]).source == EmulatorSource::Romset,
+               paintedwall::library::pickFor(layers, games[0]).source == EmulatorSource::Romset,
            "a system's pick gives way to the core the romset matches, the game's automatic value");
     expect(games[1].emulator == "FinalBurn Neo" && games[1].launch.program == "fbneo",
            "the game's own pick runs it even when the romset does not match");
@@ -851,7 +851,7 @@ void picksTheEmulator() {
 
 int main() try {
     try {
-        const ScratchDir scratch{OPENSU_TEST_SCRATCH, "romset_match"};
+        const ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "romset_match"};
         parsesListings();
         readsControls();
         fetchesListingsWithoutControls(scratch.path());
@@ -868,5 +868,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

@@ -8,7 +8,7 @@
 #include "library/game.hpp"
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 CliInstallJob::CliInstallJob(std::string program, std::string tool, std::string logTag)
     : program_{std::move(program)}, tool_{std::move(tool)}, logTag_{std::move(logTag)} {
@@ -67,4 +67,4 @@ void CliInstallJob::run(const std::stop_token& stop, const std::string& appId) {
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

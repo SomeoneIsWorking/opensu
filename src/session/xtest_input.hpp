@@ -10,7 +10,7 @@
 #include <memory>
 #include <string>
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 /// The editing keys a typist presses.
 enum class EditKey : std::uint8_t { Backspace, Return, Left, Right };
@@ -43,4 +43,4 @@ class XTestInput {
     std::unique_ptr<Connection> connection_;
 };
 
-} // namespace opensu::session
+} // namespace paintedwall::session

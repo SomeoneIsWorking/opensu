@@ -14,7 +14,7 @@
 #include <string>
 #include <string_view>
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 /// An IPv4 address and port.
 struct UdpAddress {
@@ -63,4 +63,4 @@ class UdpSocket {
     std::uint16_t port_{0};
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

@@ -10,7 +10,7 @@
 #include "secrets/secret.hpp"
 #include "ui/progress_screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using Phase = lan::GuestPairing::Phase;
@@ -224,7 +224,7 @@ std::string LanService::peerName(const std::string& peerId) const {
             return peer->name;
         }
     }
-    return "that openSU";
+    return "that Painted Wall";
 }
 
 bool LanService::askPeers(std::function<void(const lan::LanNode&, const std::stop_token&)> work) {
@@ -322,7 +322,7 @@ void LanService::forget(const std::string& peerId) {
     }
     const std::vector<lan::Peer> peers = node_->paired();
     const auto peer = std::ranges::find(peers, peerId, &lan::Peer::id);
-    const std::string shown = peer != peers.end() ? peer->name : std::string{"that openSU"};
+    const std::string shown = peer != peers.end() ? peer->name : std::string{"that Painted Wall"};
     std::string error;
     if (!node_->forget(peerId, error)) {
         hooks_.say("Cannot remove " + shown + ": " + error, true);
@@ -371,13 +371,13 @@ void LanService::serviceQuestion() {
     }
     lucent::info("lan", "{} asks to pair", asked_->guest.name);
     const std::string& guest = asked_->guest.name;
-    question_.ask(
-        "Pair with " + guest + "?",
-        "Code " + asked_->code + "\n\nAccept only if " + guest +
-            " shows the same code. Paired, each openSU lists the games installed on the other.",
-        "Accept", [this](bool accept) {
-            answerQuestion(accept);
-        });
+    question_.ask("Pair with " + guest + "?",
+                  "Code " + asked_->code + "\n\nAccept only if " + guest +
+                      " shows the same code. Paired, each Painted Wall lists the games installed "
+                      "on the other.",
+                  "Accept", [this](bool accept) {
+                      answerQuestion(accept);
+                  });
 }
 
 void LanService::answerQuestion(bool accept) {
@@ -451,4 +451,4 @@ LanService::Glance LanService::glance() const {
     return glance;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

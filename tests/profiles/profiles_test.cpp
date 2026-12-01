@@ -19,7 +19,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -67,7 +67,7 @@ void theBookKeepsItsProfiles(const fs::path& root) {
     const profiles::Profile copy{
         .id = std::string(32, 'a'), .name = "Bo", .picture = 3, .links = {}};
     expect(again.adopt(copy, "desk", error) && again.linked(copy.id, "desk"),
-           "a copy from another openSU is adopted, linked with it");
+           "a copy from another Painted Wall is adopted, linked with it");
     expect(again.forgetPeer("desk", error) && !again.linked(copy.id, "desk") &&
                again.find(copy.id).has_value(),
            "forgetting the peer keeps the profile, unlinked");
@@ -115,7 +115,7 @@ void savesMoveIntoTheFirstProfileOnce(const fs::path& root) {
     const library::saves::SaveKey kirby{.system = "gba", .game = "Kirby", .profile = id};
     expect(versions.syncedWith(kirby, "share:x") == "h", "the sync record is the profile's");
 
-    writeFile(saves / "gba" / "Kirby.srm", "an older openSU wrote this");
+    writeFile(saves / "gba" / "Kirby.srm", "an older Painted Wall wrote this");
     const profiles::Moved twice = profiles::moveIntoProfile(move, id, now);
     expect(twice.files == 0 && twice.left == 1 && twice.backup.empty() &&
                readFile(into / "gba" / "Kirby.srm") == "kirby",
@@ -129,11 +129,11 @@ void savesMoveIntoTheFirstProfileOnce(const fs::path& root) {
 } // namespace
 
 int main() try {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "profiles"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "profiles"};
     theBookKeepsItsProfiles(scratch.path() / "book");
     savesMoveIntoTheFirstProfileOnce(scratch.path() / "move");
     std::printf("profiles: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

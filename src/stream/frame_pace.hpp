@@ -6,7 +6,7 @@
 
 #include <cstdint>
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 class FramePace {
   public:
@@ -22,4 +22,4 @@ class FramePace {
     std::uint64_t dueUs_{0};
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

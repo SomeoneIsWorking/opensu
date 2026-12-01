@@ -1,1 +1,1 @@
-"""Two hidden openSUs across simulated NATs, in rootless network namespaces."""
+"""Two hidden Painted Walls across simulated NATs, in rootless network namespaces."""

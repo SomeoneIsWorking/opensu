@@ -12,7 +12,7 @@
 #include "lucent/p2p/nostr_directory.h"
 #include "lucent/text.h"
 
-namespace opensu::online {
+namespace paintedwall::online {
 namespace {
 
 /// How often a host looks for asks, and a friend for the answer.
@@ -252,4 +252,4 @@ void LobbyFinder::request(const std::stop_token& stop, const lucent::p2p::Lobby&
     show(view);
 }
 
-} // namespace opensu::online
+} // namespace paintedwall::online

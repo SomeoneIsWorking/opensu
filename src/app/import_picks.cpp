@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 ImportPicks::ImportPicks(std::vector<library::own::Entry> found)
     : found_{std::move(found)}, chosen_(found_.size(), true) {
@@ -53,4 +53,4 @@ std::vector<library::own::Entry> ImportPicks::picked() const {
     return picked;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -19,8 +19,8 @@
 namespace {
 
 namespace fs = std::filesystem;
-namespace identify = opensu::library::identify;
-using opensu::library::own::Kind;
+namespace identify = paintedwall::library::identify;
+using paintedwall::library::own::Kind;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -117,10 +117,11 @@ std::vector<identify::StoreApp> store(const std::string& term) {
         {"1262560", "Need for Speed\xE2\x84\xA2 Most Wanted"},
         {"1240440", "De:Void"},
     };
-    const std::string key = opensu::library::titleKey(term);
+    const std::string key = paintedwall::library::titleKey(term);
     std::vector<identify::StoreApp> found;
     for (const identify::StoreApp& app : apps) {
-        if (!key.empty() && opensu::library::titleKey(app.title).find(key) != std::string::npos) {
+        if (!key.empty() &&
+            paintedwall::library::titleKey(app.title).find(key) != std::string::npos) {
             found.push_back(app);
         }
     }
@@ -220,7 +221,7 @@ void aGogGameIsNotItsDlc(const fs::path& games) {
 }
 
 void foldersThatNameAGame() {
-    using opensu::library::identify::mayNameAGame;
+    using paintedwall::library::identify::mayNameAGame;
     expect(mayNameAGame("C:/Games/Dino Crisis 2"), "a folder on C: names a game");
     expect(mayNameAGame("D:/Dino Crisis 2"), "and one at a drive's root");
     expect(!mayNameAGame("D:/"), "a drive does not");
@@ -233,8 +234,8 @@ void foldersThatNameAGame() {
 }
 
 void sameTitleIsExact() {
-    using opensu::library::identify::sameTitle;
-    using opensu::library::identify::StoreApp;
+    using paintedwall::library::identify::sameTitle;
+    using paintedwall::library::identify::StoreApp;
     const std::vector<StoreApp> apps{{"1", "Dino Crisis 2 Soundtrack"},
                                      {"2", "Dino Crisis\xE2\x84\xA2 2"}};
     expect(sameTitle(apps, "DINO CRISIS 2").value_or(StoreApp{}).appId == "2",
@@ -263,7 +264,7 @@ void storeAnswersAreRead() {
 }
 
 void releaseYearsAreRead() {
-    namespace matches = opensu::library::matches;
+    namespace matches = paintedwall::library::matches;
     expect(matches::releaseDateUrl("2050650") ==
                "https://store.steampowered.com/api/appdetails?appids=2050650&filters=release_date",
            "only the release date is asked for");
@@ -287,7 +288,7 @@ void releaseYearsAreRead() {
 } // namespace
 
 int main() try {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "game-identify"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "game-identify"};
     versionResourceIsRead(scratch.path() / "programs");
     fileNamesAreTitles();
     gamesAreIdentified(scratch.path() / "Games");
@@ -299,5 +300,5 @@ int main() try {
     std::printf("game_identify: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

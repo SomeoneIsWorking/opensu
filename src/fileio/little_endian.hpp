@@ -9,7 +9,7 @@
 #include <string_view>
 #include <type_traits>
 
-namespace opensu::fileio {
+namespace paintedwall::fileio {
 
 /// The `size`-byte integer at `at`; `bytes` holds at least `at + size`.
 [[nodiscard]] inline std::uint64_t littleEndian(std::span<const std::uint8_t> bytes, std::size_t at,
@@ -49,4 +49,4 @@ inline void appendLittleEndian(std::string& bytes, std::uint64_t value, std::siz
     putLittleEndian(bytes, at, value, size);
 }
 
-} // namespace opensu::fileio
+} // namespace paintedwall::fileio

@@ -1,5 +1,5 @@
-// A stand-in for opensu-retro's control channel: /status, save, load and reset over loopback, the
-// requests it was sent recorded, and its port announced in a control file as the runner does.
+// A stand-in for paintedwall-retro's control channel: /status, save, load and reset over loopback,
+// the requests it was sent recorded, and its port announced in a control file as the runner does.
 #pragma once
 
 #include <atomic>
@@ -17,7 +17,7 @@
 
 #include "lucent/http.h"
 
-namespace opensu::test {
+namespace paintedwall::test {
 
 class FakeRunner {
   public:
@@ -103,4 +103,4 @@ class FakeRunner {
     lucent::http::Server server_;
 };
 
-} // namespace opensu::test
+} // namespace paintedwall::test

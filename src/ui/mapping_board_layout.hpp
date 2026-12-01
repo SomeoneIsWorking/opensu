@@ -14,7 +14,7 @@
 #include "gamepad/event.hpp"
 #include "home_layout.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// One focusable thing on the page: a pad button's chip, a chord, Add chord, Steam Input or Reset.
 struct MappingItem {
@@ -126,4 +126,4 @@ struct MappingLayout {
                                           const MappingPick* pick, std::size_t choice,
                                           const Rect& frame, float dp);
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

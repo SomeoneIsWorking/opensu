@@ -5,7 +5,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 
 RomsetLists::RomsetLists(const std::filesystem::path& cacheDir)
     : dats_{cacheDir.empty() ? RomsetDats{} : RomsetDats::under(cacheDir, &web_)} {
@@ -122,4 +122,4 @@ void RomsetLists::fetch(const EmulatorEntry& entry, const std::stop_token& stop)
     ++ended_;
 }
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

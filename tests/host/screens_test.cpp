@@ -9,9 +9,9 @@
 
 namespace {
 
-using opensu::host::Runner;
-using opensu::host::Screen;
-using opensu::launch::Captured;
+using paintedwall::host::Runner;
+using paintedwall::host::Screen;
+using paintedwall::launch::Captured;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -32,13 +32,13 @@ constexpr const char* docked = R"({"outputs": [
 ]})";
 
 void theAnswerIsRead() {
-    const auto screens = opensu::host::screensOf(docked);
+    const auto screens = paintedwall::host::screensOf(docked);
     expect(screens && screens->size() == 2, "the connected screens");
     expect((*screens)[0] == Screen{"eDP-1", "Built-in screen", "1920x1080 at 120 Hz", false},
            "the built-in one first, off");
     expect((*screens)[1] == Screen{"DP-2", "DisplayPort (DP-2)", "1920x1080 at 60 Hz", true},
            "the TV in use, in the mode it is in");
-    expect(!opensu::host::screensOf("not json") && !opensu::host::screensOf("{}"),
+    expect(!paintedwall::host::screensOf("not json") && !paintedwall::host::screensOf("{}"),
            "anything else is no answer");
 }
 
@@ -52,19 +52,19 @@ void usingAScreenTurnsTheOthersOff() {
         calls.emplace_back(args.begin() + 3, args.end());
         return Captured{0, calls.back() == std::vector<std::string>{"-j"} ? docked : ""};
     };
-    const auto screens = opensu::host::makeKScreenScreens(run, "wayland-1");
+    const auto screens = paintedwall::host::makeKScreenScreens(run, "wayland-1");
     expect(screens->use("eDP-1").empty(), "switching succeeds");
     expect(calls.back() == std::vector<std::string>{"output.eDP-1.enable",
                                                     "output.eDP-1.priority.1",
                                                     "output.DP-2.disable"},
            "the picked screen on and main, the other off, its mode left as it was");
     expect(screens->use("HDMI-A-1") == "HDMI-A-1 is not connected", "a screen not there");
-    const auto readOnly =
-        opensu::host::makeReadOnlyScreens(opensu::host::makeKScreenScreens(run, "wayland-1"), "no");
+    const auto readOnly = paintedwall::host::makeReadOnlyScreens(
+        paintedwall::host::makeKScreenScreens(run, "wayland-1"), "no");
     const std::size_t before = calls.size();
     expect(readOnly->read() && readOnly->use("eDP-1") == "no" && calls.size() == before + 1,
            "a hidden run reads the screens and switches none");
-    expect(!opensu::host::makeKScreenScreens(run, "")->read() && calls.size() == before + 1,
+    expect(!paintedwall::host::makeKScreenScreens(run, "")->read() && calls.size() == before + 1,
            "without a desktop there are no screens to choose, and nothing runs");
 }
 
@@ -76,5 +76,5 @@ int main() try {
     std::printf("screens: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

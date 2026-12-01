@@ -9,7 +9,7 @@
 
 #include "node.hpp"
 
-namespace opensu::vdf {
+namespace paintedwall::vdf {
 
 /// Parses a binary document; nothing when it is malformed.
 [[nodiscard]] std::optional<Node> parseBinary(std::string_view bytes);
@@ -17,4 +17,4 @@ namespace opensu::vdf {
 /// Parses a binary file, returning nothing when it cannot be read or is malformed.
 [[nodiscard]] std::optional<Node> parseBinaryFile(const std::filesystem::path& path);
 
-} // namespace opensu::vdf
+} // namespace paintedwall::vdf

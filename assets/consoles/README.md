@@ -8,7 +8,7 @@ one.
 | Theme | Folder | What it is | Licence |
 | --- | --- | --- | --- |
 | Photos (default) | `photos/` | Photos of the hardware, public domain, CC BY or CC BY-SA as each is listed, with the Drawings glyphs | See [photos/README.md](photos/README.md) |
-| Drawings | `drawings/` | openSU's own drawings of the hardware, no logos | MIT (`LICENSE`) |
+| Drawings | `drawings/` | Painted Wall's own drawings of the hardware, no logos | MIT (`LICENSE`) |
 | iiSU | none | iiSU's cards and glyphs, read from iiSU's release APK the player places in `<data dir>/themes/iiSU/` | iiSU's; not shipped |
 
 ## Layout
@@ -24,7 +24,7 @@ one.
 `wii`, `wiiu`, `switch`, `gb`, `gbc`, `gba`, `nds`, `n3ds`, `psx`, `ps2`, `ps3`, `ps4`, `psp`,
 `dreamcast`, `xbox`, `xbox360`, `arcade`).
 
-- An SVG is a mask: drawn white on a 64 x 64 box, openSU tints it to the card's colours, above
+- An SVG is a mask: drawn white on a 64 x 64 box, Painted Wall tints it to the card's colours, above
   the name and count.
 - A WebP, PNG or JPEG is a picture, drawn in its own colours on the platform's gradient and filling
   the card: its longer side spans it, a twentieth or so running off each edge. The name and count
@@ -37,12 +37,12 @@ one.
 | --- | --- |
 | `name` | Name shown in Settings; the folder name if left out. |
 | `note` | One line shown under the setting: author, source, licence. |
-| `cards` | `"tile"`: a card fills the whole tile and openSU draws no name or count over it. Leave it out for the name and count drawn with the picture. |
+| `cards` | `"tile"`: a card fills the whole tile and Painted Wall draws no name or count over it. Leave it out for the name and count drawn with the picture. |
 | `glyphs` | A shipped theme's folder name (such as `"drawings"`) whose glyphs this theme uses instead of its own `glyphs/`. |
 
 ## Your own theme
 
-Put the folder in `$XDG_DATA_HOME/opensu/themes/<name>/` (`~/.local/share/opensu/themes/<name>/`
+Put the folder in `$XDG_DATA_HOME/paintedwall/themes/<name>/` (`~/.local/share/paintedwall/themes/<name>/`
 by default). It shows in Settings › Artwork › Console art theme once it has a
 `theme.json` (`{}` is enough). Only the systems you have art for need files.
 
@@ -50,5 +50,5 @@ by default). It shows in Settings › Artwork › Console art theme once it has 
 
 A theme shows only its own art. A system it has no card for shows a tile without a picture: the
 platform's gradient, the name and the game count. A system it has no glyph for shows a tab
-without one. openSU never fills a gap from another theme; iiSU's art has no PS4 card, so the PS4
+without one. Painted Wall never fills a gap from another theme; iiSU's art has no PS4 card, so the PS4
 tile in the iiSU theme has no picture.

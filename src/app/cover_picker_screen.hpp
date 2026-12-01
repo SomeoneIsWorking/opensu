@@ -13,7 +13,7 @@
 #include "ui/screen_images.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class CoverPickerScreen final : public gpu2d::ui::Screen {
   public:
@@ -38,4 +38,4 @@ class CoverPickerScreen final : public gpu2d::ui::Screen {
     ui::ScreenImages& images_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -1,4 +1,4 @@
-// rom_systems — the consoles opensu knows: what a system's folder may be called, which files
+// rom_systems — the consoles paintedwall knows: what a system's folder may be called, which files
 // are its games, which file in a game's folder is the one to start, and what a ROM root holds at
 // its top: the system folders and the loose files an extension of one console's alone places.
 #pragma once
@@ -13,7 +13,7 @@
 #include "name_list.hpp"
 #include "rom_tree.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 
 struct RomSystem {
     /// ES-DE's system name, which is also the platform key for the tile's frame ("ps2").
@@ -81,4 +81,4 @@ struct RootTop {
 [[nodiscard]] std::optional<std::filesystem::path>
 gameFile(const RomTree& tree, const RomSystem& system, const RomNode& entry);
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

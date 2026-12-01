@@ -11,7 +11,7 @@
 
 #include "runner.hpp"
 
-namespace opensu::host {
+namespace paintedwall::host {
 
 struct PowerProfileState {
     /// The profile in force and the ones to choose from (`quiet`, `balanced`, `performance`).
@@ -40,4 +40,4 @@ class PowerProfiles {
 [[nodiscard]] std::unique_ptr<PowerProfiles>
 makeReadOnlyPowerProfiles(std::unique_ptr<PowerProfiles> inner, std::string reason);
 
-} // namespace opensu::host
+} // namespace paintedwall::host

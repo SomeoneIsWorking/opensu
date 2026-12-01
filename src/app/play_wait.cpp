@@ -6,7 +6,7 @@
 #include "library/romset_match.hpp"
 #include "ui/game_details.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 namespace {
 
@@ -106,4 +106,4 @@ void PlayWait::service() {
     hooks_.refuse(game->unavailable.empty() ? "no way to start " + game->title : game->unavailable);
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

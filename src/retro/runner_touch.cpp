@@ -8,7 +8,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 namespace {
 
 /// The shortest press the core is given.
@@ -183,4 +183,4 @@ void RunnerTouch::ran() {
     });
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

@@ -2,7 +2,7 @@
 
 #include <optional>
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using ui::RowKind;
@@ -50,4 +50,4 @@ void ChordSettings::run(const std::string& id, int step) {
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -1,6 +1,6 @@
 #include "win32.hpp"
 
-namespace opensu::launch::win32 {
+namespace paintedwall::launch::win32 {
 namespace {
 
 /// `argument` quoted so CommandLineToArgvW reads it back unchanged.
@@ -42,4 +42,4 @@ std::wstring commandLine(const std::string& program, const std::vector<std::stri
     return line;
 }
 
-} // namespace opensu::launch::win32
+} // namespace paintedwall::launch::win32

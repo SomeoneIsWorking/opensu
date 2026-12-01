@@ -16,7 +16,7 @@ void expect(bool condition, const char* what) {
 } // namespace
 
 int main() {
-    using opensu::app::GameLeftEmpty;
+    using paintedwall::app::GameLeftEmpty;
     {
         GameLeftEmpty game;
         game.left(true);

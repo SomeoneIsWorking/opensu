@@ -9,7 +9,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::clock {
+namespace paintedwall::clock {
 
 std::tm localTime(std::time_t moment) {
     std::tm parts{};
@@ -29,4 +29,4 @@ bool localeClock24Hour() {
     return std::wstring_view{format.data()}.find(L'H') != std::wstring_view::npos;
 }
 
-} // namespace opensu::clock
+} // namespace paintedwall::clock

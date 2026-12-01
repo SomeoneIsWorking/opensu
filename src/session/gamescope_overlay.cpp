@@ -7,7 +7,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 struct GamescopeOverlay::Connection {
     Display* display{};
@@ -94,4 +94,4 @@ void GamescopeOverlay::ordinary() {
     connection_->flush();
 }
 
-} // namespace opensu::session
+} // namespace paintedwall::session

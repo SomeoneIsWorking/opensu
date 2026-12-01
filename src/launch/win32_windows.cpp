@@ -5,7 +5,7 @@
 
 #include "win32.hpp"
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 namespace {
 
 struct Search {
@@ -47,4 +47,4 @@ bool DesktopWindows::anyOwnedBy(const std::vector<ProcessId>& pids) {
     return search.found;
 }
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

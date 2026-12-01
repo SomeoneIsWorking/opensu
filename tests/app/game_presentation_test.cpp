@@ -23,7 +23,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -162,12 +162,13 @@ void summariesNoteTheSession(const fs::path& root) {
     };
     const app::PresentationSummary frameGen = presentation.frameGenSummary(none, "Global");
     expect(frameGen.id == "framegen.summary" &&
-               frameGen.note == "Needs Lossless Scaling, installed through Steam · outside "
-                                "openSU's Gamescope session, for games the built-in runner plays",
+               frameGen.note ==
+                   "Needs Lossless Scaling, installed through Steam · outside "
+                   "Painted Wall's Gamescope session, for games the built-in runner plays",
            "frame generation's note names what it needs and where it applies");
     const app::PresentationSummary scaling = presentation.scalingSummary(none, "Global");
     expect(scaling.id == "scaling.summary" &&
-               scaling.note.ends_with(" · applies in openSU's Gamescope session"),
+               scaling.note.ends_with(" · applies in Painted Wall's Gamescope session"),
            "scaling's note says where it applies");
 }
 
@@ -190,7 +191,7 @@ void streamRateResolves(const fs::path& root) {
 } // namespace
 
 int main() try {
-    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "game_presentation"};
+    const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "game_presentation"};
     followsAndWritesChangesOnly(scratch.path());
     theGameSeesThePlayersScreen(scratch.path());
     summariesNoteTheSession(scratch.path());
@@ -198,5 +199,5 @@ int main() try {
     std::puts("game_presentation: ok");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

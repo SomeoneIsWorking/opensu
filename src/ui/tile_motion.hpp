@@ -6,7 +6,7 @@
 
 #include "home_layout.hpp"
 
-namespace opensu::ui::motion {
+namespace paintedwall::ui::motion {
 
 /// iiSU w70.m and ox2.g: 1 - (1 - t)^3.
 [[nodiscard]] float easeOutCubic(float t) noexcept;
@@ -118,4 +118,4 @@ class ScrollEaser {
     bool settled_{true};
 };
 
-} // namespace opensu::ui::motion
+} // namespace paintedwall::ui::motion

@@ -1,7 +1,7 @@
 #include "trust_store.hpp"
 
-namespace opensu::net {
+namespace paintedwall::net {
 
 TrustStore::TrustStore() = default;
 
-} // namespace opensu::net
+} // namespace paintedwall::net

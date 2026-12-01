@@ -13,7 +13,7 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 using gpu2d::ui::Action;
 using library::own::Entry;
 using test::expect;
@@ -118,5 +118,5 @@ int main() try {
     std::printf("import_picks: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

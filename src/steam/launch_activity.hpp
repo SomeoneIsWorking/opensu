@@ -13,7 +13,7 @@
 #include "devtools.hpp"
 #include "launch/steam_gate.hpp"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 
 /// Every app the record names, by app id.
 using Activities = std::map<std::string, launch::SteamAppActivity, std::less<>>;
@@ -37,4 +37,4 @@ class LaunchActivity {
     DevTools& devTools_;
 };
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

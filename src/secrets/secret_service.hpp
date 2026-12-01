@@ -1,13 +1,13 @@
 // secret_service — the desktop's Secret Service (org.freedesktop.secrets) through libsecret, one
 // backend per build: `secret_service_libsecret.cpp` with libsecret, `secret_service_none.cpp`
-// without. Items carry openSU's schema and a `name` attribute.
+// without. Items carry Painted Wall's schema and a `name` attribute.
 #pragma once
 
 #include <optional>
 #include <string>
 #include <string_view>
 
-namespace opensu::secrets::secret_service {
+namespace paintedwall::secrets::secret_service {
 
 /// Whether this build has a backend at all.
 [[nodiscard]] bool built() noexcept;
@@ -28,4 +28,4 @@ struct SecretItem {
 /// Removes the item `name`; true when there was none.
 [[nodiscard]] bool clear(std::string_view name, std::string& error);
 
-} // namespace opensu::secrets::secret_service
+} // namespace paintedwall::secrets::secret_service

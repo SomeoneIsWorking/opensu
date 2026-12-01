@@ -15,7 +15,7 @@
 
 #include "home_layout.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 using Direction = gpu2d::ui::Direction;
 
@@ -73,4 +73,4 @@ class GridFocus {
     int row_{};
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

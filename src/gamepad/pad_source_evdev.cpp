@@ -1,7 +1,7 @@
 #include "evdev_pads.hpp"
 #include "pad_source.hpp"
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 
 std::unique_ptr<PadSource> openPadSource(const PadSourceOptions& options) {
     if (options.hiddenInputs) {
@@ -11,4 +11,4 @@ std::unique_ptr<PadSource> openPadSource(const PadSourceOptions& options) {
     return std::make_unique<EvdevPads>("/dev/input", options.barSlots, options.own);
 }
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

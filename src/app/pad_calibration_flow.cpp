@@ -7,7 +7,7 @@
 
 #include "pad_check_screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 constexpr std::string_view rowPrefix = "calibrate:";
@@ -303,4 +303,4 @@ void PadCalibrationFlow::stop(const std::string& why, bool error) {
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

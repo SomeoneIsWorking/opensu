@@ -1,12 +1,12 @@
 #!/bin/sh
-# opensu-ring-lights RRGGBB | opensu-ring-lights rainbow LEVEL
+# paintedwall-ring-lights RRGGBB | paintedwall-ring-lights rainbow LEVEL
 #
-# Installed root-owned as /usr/local/libexec/opensu-ring-lights and run by the user through one
+# Installed root-owned as /usr/local/libexec/paintedwall-ring-lights and run by the user through one
 # sudoers rule (see install-ring-lights.sh). Sets the ROG Ally's (and Ally X's) stick rings to one
 # solid colour, or to the controller's own rainbow at LEVEL (1 to 3), with its own RGB command;
 # 000000 turns them off. The kernel's LED class cannot do it: it caps each zone's packed 0xRRGGBB
 # at 255, so only blue gets through.
-# POSIX sh on purpose: it runs as root on a machine openSU does not control.
+# POSIX sh on purpose: it runs as root on a machine Painted Wall does not control.
 #
 # The controller's configuration interface is the hidraw node of ASUS's 0b05:1abe or 0b05:1b4c
 # whose report descriptor has the vendor page 0xff31 and report 0x5a. Each command is one 64-byte
@@ -16,7 +16,7 @@
 #   5a b3 00 00 RR GG BB       every zone, static, this colour
 #   5a b3 00 03 00 00 00 eb    every zone, the rainbow at medium speed
 #   5a b5, then 5a b4          set, then apply
-# OPENSU_SELECT_ROOT prefixes /sys and /dev, but only for a non-root caller (tests): sudo drops it.
+# PAINTEDWALL_SELECT_ROOT prefixes /sys and /dev, but only for a non-root caller (tests): sudo drops it.
 
 set -eu
 umask 022
@@ -25,11 +25,11 @@ LC_ALL=C
 export PATH LC_ALL
 
 fail() {
-    echo "opensu-ring-lights: $*" >&2
+    echo "paintedwall-ring-lights: $*" >&2
     exit 1
 }
 
-usage="usage: opensu-ring-lights RRGGBB | opensu-ring-lights rainbow LEVEL"
+usage="usage: paintedwall-ring-lights RRGGBB | paintedwall-ring-lights rainbow LEVEL"
 colour=
 level=03
 if [ "$#" -eq 2 ] && [ "$1" = rainbow ]; then
@@ -50,8 +50,8 @@ fi
 root=
 if [ "$(id -u)" -eq 0 ]; then
     :
-elif [ -n "${OPENSU_SELECT_ROOT:-}" ]; then
-    root=$OPENSU_SELECT_ROOT
+elif [ -n "${PAINTEDWALL_SELECT_ROOT:-}" ]; then
+    root=$PAINTEDWALL_SELECT_ROOT
 else
     fail "must run as root, through sudo"
 fi

@@ -6,7 +6,7 @@
 #include "lucent/log.h"
 #include "touch/panel_text.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 RemoteTouch::RemoteTouch(SDL_GPUDevice& device, std::filesystem::path art)
     : device_{&device}, layer_{std::move(art)} {
@@ -114,4 +114,4 @@ std::optional<gpu2d::TextureView> RemoteTouch::view() {
     return texture_->view();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -15,7 +15,7 @@
 
 #include "own_games.hpp"
 
-namespace opensu::library::folder {
+namespace paintedwall::library::folder {
 
 /// Whose files a folder is read for.
 enum class Host : std::uint8_t { Windows, Linux, Mac };
@@ -29,7 +29,9 @@ enum class Host : std::uint8_t { Windows, Linux, Mac };
 [[nodiscard]] bool notAGame(std::string_view name);
 
 /// The `.desktop` key naming the box art an entry shows (`own::Entry::boxArt`).
-inline constexpr std::string_view boxArtKey = "X-OpenSU-BoxArt";
+inline constexpr std::string_view boxArtKey = "X-PaintedWall-BoxArt";
+/// The key's spelling in entries written before the project was named Painted Wall.
+inline constexpr std::string_view formerBoxArtKey = "X-OpenSU-BoxArt";
 
 /// Whether `file` is a shortcut, `.lnk`, `.url` or `.desktop`, as `shortcutEntry` reads them.
 [[nodiscard]] bool isShortcut(const std::filesystem::path& file);
@@ -64,4 +66,4 @@ flatpakGames(const std::vector<std::filesystem::path>& exports);
 [[nodiscard]] std::vector<own::Entry> scan(const std::filesystem::path& folder,
                                            Host host = thisHost());
 
-} // namespace opensu::library::folder
+} // namespace paintedwall::library::folder

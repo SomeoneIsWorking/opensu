@@ -5,7 +5,7 @@
 #include "lucent/log.h"
 #include "secrets/secret.hpp"
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 
 std::string_view key(Verdict verdict) noexcept {
     switch (verdict) {
@@ -33,11 +33,11 @@ std::optional<HostPairing::Offer> HostPairing::begin(const Peer& guest,
     const std::lock_guard lock{mutex_};
     lapse(now);
     if (pending_ && pending_->guest.id != guest.id && pending_->verdict == Verdict::Waiting) {
-        refusal = "another openSU is pairing with this one";
+        refusal = "another Painted Wall is pairing with this one";
         return std::nullopt;
     }
     if (nextOffer_ && now < *nextOffer_) {
-        refusal = "this openSU was just asked to pair; ask again in a few seconds";
+        refusal = "this Painted Wall was just asked to pair; ask again in a few seconds";
         return std::nullopt;
     }
     nextOffer_ = now + offerSpacing;
@@ -59,7 +59,7 @@ bool HostPairing::reveal(std::string_view guestId, const secrets::crypto::Bytes&
     const std::lock_guard lock{mutex_};
     lapse(now);
     if (!pending_ || pending_->guest.id != guestId || pending_->revealed) {
-        refusal = "no pairing of that openSU is under way";
+        refusal = "no pairing of that Painted Wall is under way";
         return false;
     }
     if (!secrets::crypto::sameBytes(pairingCommitment(key, nonce), pending_->commitment)) {
@@ -134,4 +134,4 @@ bool HostPairing::decide(std::string_view guestId, Verdict verdict, Clock::time_
     return true;
 }
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

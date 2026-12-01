@@ -2,7 +2,7 @@
 
 #include "fullscreen_pipeline.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 namespace {
 
 constexpr std::uint32_t overlayCode[] = {
@@ -83,4 +83,4 @@ void OverlayPass::recordDraw(VkCommandBuffer commands, VkFramebuffer framebuffer
     vkCmdEndRenderPass(commands);
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

@@ -1,10 +1,10 @@
 // integration_switch — puts what `IntegrationsInForce` holds into effect, at start and whenever
 // the player changes it: the stores the catalog reads (the catalog is rebuilt and read again),
 // whether standalone emulators are searched and downloaded, whether Lua plugins run, whether
-// this openSU is on the LAN (`LanService`), the Steam
+// this Painted Wall is on the LAN (`LanService`), the Steam
 // client in its mode (started, attached or stopped on a worker, as Managed's shutdown can take
 // seconds), the fixed virtual pads Isolated Steam's sandbox holds in place of the player's
-// controllers, the pad and focus guards openSU's own Steam asks for (Managed, Isolated), and
+// controllers, the pad and focus guards Painted Wall's own Steam asks for (Managed, Isolated), and
 // Steam's windows hidden in Gamescope while that Steam is logged on. While the player answers
 // something in Steam's own windows (the SteamGridDB sign-in), they are shown and Big Picture is
 // left open; the guards come back when it ends.
@@ -29,7 +29,7 @@
 #include "plugin_service.hpp"
 #include "steam/client.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class IntegrationSwitch {
   public:
@@ -66,7 +66,7 @@ class IntegrationSwitch {
     void begin();
     /// Applies a change: only what differs from what was applied last. Main loop only.
     void apply();
-    /// Hides Steam's windows while openSU's own Steam is logged on (Managed or Isolated, and
+    /// Hides Steam's windows while Painted Wall's own Steam is logged on (Managed or Isolated, and
     /// Ready) and nothing wants them, and shows them otherwise; tells the hook only of a change.
     /// Big Picture taking the focus is closed under the same rule. Every frame, main loop only.
     void service();
@@ -104,4 +104,4 @@ class IntegrationSwitch {
     std::jthread steamWorker_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

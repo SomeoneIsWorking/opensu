@@ -2,7 +2,7 @@
 
 #include <system_error>
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 std::optional<std::filesystem::path> findLosslessDll(const steam::Library& steam) {
     for (const steam::LibraryFolder& folder : steam.libraryFolders()) {
@@ -15,4 +15,4 @@ std::optional<std::filesystem::path> findLosslessDll(const steam::Library& steam
     return std::nullopt;
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

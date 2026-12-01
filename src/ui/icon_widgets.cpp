@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -86,4 +86,4 @@ void IconTab::paint(tk::Painter& painter) const {
              ink);
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

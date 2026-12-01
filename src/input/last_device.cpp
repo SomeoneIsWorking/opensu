@@ -1,6 +1,6 @@
 #include "last_device.hpp"
 
-namespace opensu::input {
+namespace paintedwall::input {
 
 void LastDevice::notePad(const gamepad::Event& event) noexcept {
     if (event.kind == gamepad::Event::Kind::Button && event.button != gamepad::Button::None) {
@@ -28,4 +28,4 @@ std::string_view name(Device device) noexcept {
     return "pad";
 }
 
-} // namespace opensu::input
+} // namespace paintedwall::input

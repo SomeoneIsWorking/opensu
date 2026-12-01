@@ -1,13 +1,13 @@
 // volume_osd — the volume display that appears when the system volume changes: shown on every
 // change, held for a moment, then faded out. iiSU has no volume overlay (it hands the volume keys
-// to Android), so this is opensu's own; it fades like iiSU's panels do (motion.md §2.5).
+// to Android), so this is Painted Wall's own; it fades like iiSU's panels do (motion.md §2.5).
 #pragma once
 
 #include <chrono>
 
 #include "panel_fade.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// How long the display stays up after the last change.
 inline constexpr std::chrono::milliseconds volumeOsdHold{1400};
@@ -51,4 +51,4 @@ class VolumeOsd {
     bool holding_{false};
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

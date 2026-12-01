@@ -12,7 +12,7 @@
 #include "lan/peer_book.hpp"
 #include "lucent/log.h"
 
-namespace opensu::online {
+namespace paintedwall::online {
 namespace {
 
 using namespace std::chrono_literals;
@@ -99,13 +99,13 @@ std::string_view textOf(lucent::p2p::CodeProblem problem) noexcept {
     case CodeProblem::Empty:
         return "Paste the code first";
     case CodeProblem::Unknown:
-        return "That is not an openSU code";
+        return "That is not a Painted Wall code";
     case CodeProblem::WrongKind:
         return "That is the other kind of code: an invite goes in Join, a reply on the host's page";
     case CodeProblem::Damaged:
         return "That code is damaged: copy it again, whole";
     case CodeProblem::Version:
-        return "That code is from another version of openSU: update both to the same one";
+        return "That code is from another version of Painted Wall: update both to the same one";
     case CodeProblem::OtherInvite:
         return "That reply is to another invite";
     }
@@ -195,7 +195,8 @@ std::string Meeting::textOf(Failure failure) {
     case Failure::None:
         return {};
     case Failure::Unreachable:
-        return "Your two networks could not reach each other directly, and openSU uses no relay "
+        return "Your two networks could not reach each other directly, and Painted Wall uses no "
+               "relay "
                "server. Install Tailscale or ZeroTier on both machines and join one network, then "
                "make a new code: it finds the way over that network by itself.";
     case Failure::Lapsed:
@@ -454,4 +455,4 @@ void Meeting::meet(const std::stop_token& stop) {
     view_.code.clear();
 }
 
-} // namespace opensu::online
+} // namespace paintedwall::online

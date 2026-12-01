@@ -1,7 +1,7 @@
-// system_volume — the one owner of the system output volume. It applies the changes openSU's own
-// controls make (the Settings rows and the volume shortcuts) and watches for the ones the desktop
-// or Gamescope make with the media keys, so every change is told to one listener and none is
-// applied twice. Without a mixer it refuses every change with the install advice.
+// system_volume — the one owner of the system output volume. It applies the changes Painted Wall's
+// own controls make (the Settings rows and the volume shortcuts) and watches for the ones the
+// desktop or Gamescope make with the media keys, so every change is told to one listener and none
+// is applied twice. Without a mixer it refuses every change with the install advice.
 #pragma once
 
 #include <chrono>
@@ -14,7 +14,7 @@
 
 #include "volume_backend.hpp"
 
-namespace opensu::audio {
+namespace paintedwall::audio {
 
 /// How much one volume step moves.
 inline constexpr int volumeStep = 5;
@@ -82,4 +82,4 @@ class SystemVolume {
 /// How often the mixer is read for changes made elsewhere.
 inline constexpr std::chrono::milliseconds volumePollInterval{700};
 
-} // namespace opensu::audio
+} // namespace paintedwall::audio

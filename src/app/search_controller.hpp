@@ -17,7 +17,7 @@
 #include "preferences.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 /// The most bytes a search holds.
 inline constexpr std::size_t searchMostLength = 64;
@@ -95,4 +95,4 @@ class SearchController {
     std::vector<SearchResult> results_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

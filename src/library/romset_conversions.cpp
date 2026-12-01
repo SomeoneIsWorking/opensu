@@ -9,7 +9,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 namespace {
 
 using json = nlohmann::json;
@@ -173,4 +173,4 @@ ConversionPlan RomsetConversions::plan(const std::vector<const DatRom*>& needs,
     return plan;
 }
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

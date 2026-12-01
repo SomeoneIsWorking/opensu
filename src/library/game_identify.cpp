@@ -16,7 +16,7 @@
 #include "pe_resources.hpp"
 #include "titles.hpp"
 
-namespace opensu::library::identify {
+namespace paintedwall::library::identify {
 namespace {
 
 namespace fs = std::filesystem;
@@ -346,4 +346,4 @@ std::string storeSearchUrl(std::string_view name, std::string_view store) {
            "&l=english&cc=US";
 }
 
-} // namespace opensu::library::identify
+} // namespace paintedwall::library::identify

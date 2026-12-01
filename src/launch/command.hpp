@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 
 /// The executable `program` names, directly or in one of `path`; empty when there is none.
 [[nodiscard]] std::filesystem::path
@@ -53,4 +53,4 @@ enum class CaptureErrors : std::uint8_t { Discarded, Merged };
                                                   const std::vector<std::string>& args,
                                                   CaptureErrors errors = CaptureErrors::Discarded);
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

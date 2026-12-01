@@ -6,7 +6,7 @@
 
 #include <cstdint>
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 
 /// Whether the correction runs, and with whose terms.
 enum class HallMode : std::uint8_t {
@@ -47,4 +47,4 @@ struct StickPositions {
 [[nodiscard]] StickPositions corrected(StickPositions sticks, float leftTrigger,
                                        const HallTerms& terms);
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

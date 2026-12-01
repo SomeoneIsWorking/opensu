@@ -1,7 +1,7 @@
 // A built-in core's system files through the shipping code, against a loopback host: the catalog's
 // pin read, the folder unpacked under the system folder with its record, a player's file left, a
-// new pin replacing and removing only openSU's files, a wrong SHA-256 refused with nothing written,
-// and removal keeping the player's file.
+// new pin replacing and removing only Painted Wall's files, a wrong SHA-256 refused with nothing
+// written, and removal keeping the player's file.
 #include <cstddef>
 #include <cstdio>
 #include <exception>
@@ -27,9 +27,9 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu::library::roms;
-using opensu::test::expect;
-using opensu::test::need;
+using namespace paintedwall::library::roms;
+using paintedwall::test::expect;
+using paintedwall::test::need;
 
 constexpr auto anyProgress = [](std::uint64_t, std::uint64_t) {
     return true;
@@ -65,14 +65,14 @@ class ZipHost {
         const std::lock_guard lock{mutex_};
         const auto found = files_.find(std::string{request.path()});
         if (found == files_.end()) {
-            return opensu::test::reply(404, "");
+            return paintedwall::test::reply(404, "");
         }
         return lucent::http::Response::binary(200, "OK", "application/zip", found->second);
     }
 
     std::mutex mutex_;
     std::map<std::string, std::string> files_;
-    opensu::test::LoopbackServer server_{[this](const lucent::http::Request& request) {
+    paintedwall::test::LoopbackServer server_{[this](const lucent::http::Request& request) {
         return answer(request);
     }};
 };
@@ -99,7 +99,7 @@ void catalogPinIsRead() {
 
 void installsReplacesAndRemoves(const fs::path& root) {
     ZipHost host;
-    const std::string first = opensu::test::zipfixture::buildZip(
+    const std::string first = paintedwall::test::zipfixture::buildZip(
         {{"dolphin-1/README.md", "top", true, {}},
          {"dolphin-1/Data/Sys/codehandler.bin", "handler 1", true, {}},
          {"dolphin-1/Data/Sys/GC/font_western.bin", "font", true, {}},
@@ -112,7 +112,7 @@ void installsReplacesAndRemoves(const fs::path& root) {
     const fs::path sys = system / "dolphin-emu" / "Sys";
     put(sys / "GC" / "USA" / "IPL.bin", "the player's BIOS");
     const CoreSystemFiles files{system, root / "cores"};
-    const opensu::net::WebClient web;
+    const paintedwall::net::WebClient web;
     expect(!files.current("dolphin_libretro", one), "nothing is installed at first");
 
     const auto installed = files.install({}, web, "dolphin_libretro", one, anyProgress);
@@ -124,7 +124,7 @@ void installsReplacesAndRemoves(const fs::path& root) {
     expect(read(sys / "GC/USA/IPL.bin") == "the player's BIOS", "a player's file is left");
     expect(files.current("dolphin_libretro", one), "the record names the pin");
 
-    const std::string second = opensu::test::zipfixture::buildZip(
+    const std::string second = paintedwall::test::zipfixture::buildZip(
         {{"dolphin-2/Data/Sys/codehandler.bin", "handler 2", true, {}},
          {"dolphin-2/Data/Sys/GC/font_western.bin", "font", true, {}},
          {"dolphin-2/Data/Sys/GC/USA/IPL.bin", "not the player's", true, {}}});
@@ -151,18 +151,18 @@ void installsReplacesAndRemoves(const fs::path& root) {
     expect(files.remove("dolphin_libretro", error), "removal succeeds");
     expect(!fs::exists(sys / "codehandler.bin") && !fs::exists(sys / "GC/font_western.bin") &&
                read(sys / "GC/USA/IPL.bin") == "the player's BIOS",
-           "removal takes openSU's files and leaves the player's");
+           "removal takes Painted Wall's files and leaves the player's");
     expect(!files.installed("dolphin_libretro"), "and the record");
 }
 
 } // namespace
 
 int main() try {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "core_system_files"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "core_system_files"};
     catalogPinIsRead();
     installsReplacesAndRemoves(scratch.path());
     std::puts("core_system_files: ok");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

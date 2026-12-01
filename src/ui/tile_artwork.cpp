@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <variant>
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 void TileArtwork::beginShelf(std::vector<Tile>& tiles, std::optional<Tile>& header) {
     resident_.clear();
@@ -99,4 +99,4 @@ std::size_t TileArtwork::pending(const std::vector<Tile>& tiles, const std::opti
     return count;
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

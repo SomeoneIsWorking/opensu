@@ -1,4 +1,4 @@
-"""openSU in the Windows guest: the CI installer installed as a player installs it, lavapipe as
+"""Painted Wall in the Windows guest: the CI installer installed as a player installs it, lavapipe as
 the machine's Vulkan driver, the shell started on the user's desktop and driven through its
 loopback control channel."""
 
@@ -14,12 +14,12 @@ from tools.vm.windows.config import GUEST_DIR, WinConfig
 
 CONTROL_URL = "http://127.0.0.1:7311"
 # Under %LOCALAPPDATA%, where the per-user installer puts it.
-INSTALLED = r"Programs\openSU\bin\opensu.exe"
+INSTALLED = r"Programs\Painted Wall\bin\paintedwall.exe"
 LAVAPIPE_DIR = rf"{GUEST_DIR}\lavapipe"
-LOG = rf"{GUEST_DIR}\opensu.log"
-PIDFILE = rf"{GUEST_DIR}\opensu.pid"
+LOG = rf"{GUEST_DIR}\paintedwall.log"
+PIDFILE = rf"{GUEST_DIR}\paintedwall.pid"
 ROMS = r"%USERPROFILE%\ROMs\NES"
-ROM_NAME = "openSU Test Pattern.nes"
+ROM_NAME = "Painted Wall Test Pattern.nes"
 VULKAN_DRIVERS = r"HKLM\SOFTWARE\Khronos\Vulkan\Drivers"
 
 
@@ -68,7 +68,7 @@ def place_test_rom(cfg: WinConfig, guest: Agent) -> str:
 
 
 def start(guest: Agent, arguments: str = "") -> None:
-    """openSU on the user's desktop, its log and its PID in the harness folder."""
+    """Painted Wall on the user's desktop, its log and its PID in the harness folder."""
     launch = (
         f"$p = Start-Process -FilePath (Join-Path $env:LOCALAPPDATA '{INSTALLED}') "
         f"{_argument_list(arguments)}-PassThru; "
@@ -76,13 +76,13 @@ def start(guest: Agent, arguments: str = "") -> None:
     )
     desktop.run(
         guest,
-        "opensu",
+        "paintedwall",
         [f"set LUCENT_LOG_FILE={LOG}", f'powershell -NoProfile -Command "{launch}"'],
     )
     deadline = time.monotonic() + 120
     while not state(guest):
         if time.monotonic() > deadline:
-            raise AgentError("openSU's control channel never answered")
+            raise AgentError("Painted Wall's control channel never answered")
         time.sleep(2)
 
 
@@ -91,7 +91,7 @@ def _argument_list(arguments: str) -> str:
 
 
 def stop(guest: Agent) -> None:
-    """Ends the openSU `start` started, by its recorded PID, with what it launched."""
+    """Ends the Painted Wall `start` started, by its recorded PID, with what it launched."""
     pid = guest.read_file(PIDFILE).decode().strip()
     guest.run("taskkill.exe", ["/pid", pid, "/t", "/f"])
 
@@ -108,7 +108,7 @@ def press(guest: Agent, button: str) -> str:
     """A pad button (`a`, `down`, `guide`, ...), as `tools.vm ui press` sends it."""
     done = _curl(guest, ["-d", button, f"{CONTROL_URL}/input"])
     if done.code != 0:
-        raise AgentError(f"openSU refused the button {button!r}")
+        raise AgentError(f"Painted Wall refused the button {button!r}")
     return done.out
 
 
@@ -116,7 +116,7 @@ def frame(guest: Agent, local: Path) -> Path:
     """The shell's drawn frame as PNG."""
     remote = rf"{GUEST_DIR}\frame.png"
     if _curl(guest, ["-o", remote, f"{CONTROL_URL}/frame.png"]).code != 0:
-        raise AgentError("openSU drew no frame")
+        raise AgentError("Painted Wall drew no frame")
     local.parent.mkdir(parents=True, exist_ok=True)
     local.write_bytes(guest.read_file(remote))
     guest.run("cmd.exe", ["/c", "del", remote])

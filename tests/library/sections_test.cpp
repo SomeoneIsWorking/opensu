@@ -8,10 +8,10 @@
 
 namespace {
 
-using opensu::library::LibraryMode;
-using opensu::library::Section;
-using opensu::library::Sections;
-using opensu::test::expect;
+using paintedwall::library::LibraryMode;
+using paintedwall::library::Section;
+using paintedwall::library::Sections;
+using paintedwall::test::expect;
 
 void cyclingWraps() {
     Sections sections;
@@ -28,8 +28,8 @@ void cyclingWraps() {
 }
 
 void stepsReachASection() {
-    for (const Section from : opensu::library::allSections) {
-        for (const Section to : opensu::library::allSections) {
+    for (const Section from : paintedwall::library::allSections) {
+        for (const Section to : paintedwall::library::allSections) {
             Sections sections;
             sections.select(from);
             expect(sections.cycle(Sections::stepsBetween(from, to)) == to,
@@ -41,18 +41,18 @@ void stepsReachASection() {
 }
 
 void spellings() {
-    expect(opensu::library::key(Section::Home) == "home" &&
-               opensu::library::key(Section::Library) == "library",
+    expect(paintedwall::library::key(Section::Home) == "home" &&
+               paintedwall::library::key(Section::Library) == "library",
            "sections have control channel names");
-    for (const LibraryMode mode : opensu::library::allLibraryModes) {
-        expect(opensu::library::libraryModeOf(opensu::library::key(mode)) == mode,
+    for (const LibraryMode mode : paintedwall::library::allLibraryModes) {
+        expect(paintedwall::library::libraryModeOf(paintedwall::library::key(mode)) == mode,
                "a mode's key names it back");
     }
-    expect(!opensu::library::libraryModeOf("list") && !opensu::library::libraryModeOf(""),
+    expect(!paintedwall::library::libraryModeOf("list") && !paintedwall::library::libraryModeOf(""),
            "iiSU's List layout has no picker, so it is no mode here");
-    expect(opensu::library::label(LibraryMode::Xmb) == "XMB" &&
-               opensu::library::label(LibraryMode::Carousel) == "Carousel" &&
-               opensu::library::label(LibraryMode::Standard) == "Standard",
+    expect(paintedwall::library::label(LibraryMode::Xmb) == "XMB" &&
+               paintedwall::library::label(LibraryMode::Carousel) == "Carousel" &&
+               paintedwall::library::label(LibraryMode::Standard) == "Standard",
            "the card names are iiSU's");
 }
 
@@ -65,5 +65,5 @@ int main() try {
     std::printf("sections: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

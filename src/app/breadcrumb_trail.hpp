@@ -13,7 +13,7 @@
 #include "library/shelf.hpp"
 #include "ui/breadcrumbs.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 /// Where the shell is.
 struct TrailState {
@@ -49,4 +49,4 @@ struct TrailState {
 [[nodiscard]] std::vector<std::string> filtersOf(const library::ViewOptions& options,
                                                  const std::vector<library::SourceChoice>& sources);
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -2,7 +2,7 @@
 
 #include <vector>
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 constexpr const char* interfaceThemeId = "appearance.interfacetheme";
@@ -17,7 +17,7 @@ std::string kept(const std::string& id) {
 ui::SettingsRow InterfaceThemeSettings::row() const {
     const std::string& chosen = preferences_.values().interfaceTheme;
     ui::Options choices;
-    std::string note = "How openSU looks and sounds";
+    std::string note = "How Painted Wall looks and sounds";
     for (const std::shared_ptr<const theme::InterfaceTheme>& theme : themes_.list()) {
         if (kept(theme->id) == chosen) {
             choices.chosen = choices.labels.size();
@@ -69,4 +69,4 @@ config::HomeMode InterfaceThemeSettings::homeMode(std::optional<config::HomeMode
     return current()->home.pages ? config::HomeMode::Pages : config::HomeMode::Standard;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

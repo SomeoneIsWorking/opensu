@@ -14,7 +14,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 namespace {
 
 /// Room for a frame's packets while the reader catches up; the system may cap it lower.
@@ -151,4 +151,4 @@ std::optional<std::size_t> UdpSocket::receive(std::span<char> buffer, UdpAddress
     return static_cast<std::size_t>(got);
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

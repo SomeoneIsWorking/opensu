@@ -4,7 +4,7 @@
 #include <utility>
 #include <vector>
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using settings::QuickCategory;
@@ -339,4 +339,4 @@ void QuickLayoutEditor::keep(QuickLayout layout) {
     preferences_.save();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -11,7 +11,7 @@
 #include "devices_controller.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class DevicesScreen final : public gpu2d::ui::Screen {
   public:
@@ -35,4 +35,4 @@ class DevicesScreen final : public gpu2d::ui::Screen {
     const ui::Chrome& chrome_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

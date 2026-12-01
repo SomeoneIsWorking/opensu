@@ -1,5 +1,5 @@
 // Play time reported by emulators, merged into the library; and an emulator's game list matched
-// to openSU's games by file, else by a title only one game has.
+// to Painted Wall's games by file, else by a title only one game has.
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -10,7 +10,7 @@
 
 namespace {
 
-using namespace opensu::library;
+using namespace paintedwall::library;
 
 void expect(bool ok, const char* what) {
     if (!ok) {
@@ -75,5 +75,5 @@ int main() try {
     std::printf("play_time: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

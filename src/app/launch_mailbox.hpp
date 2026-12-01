@@ -10,7 +10,7 @@
 
 #include "launch/launch_progress.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class LaunchMailbox {
   public:
@@ -41,4 +41,4 @@ class LaunchMailbox {
     std::optional<Toast> toast_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

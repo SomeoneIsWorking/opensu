@@ -1,6 +1,6 @@
 // A built-in emulator's core downloaded from where the player meets its absence, through the
 // shipping job, screens and ROM listing, against a fake buildbot: the details page's Download
-// row, Play starting opensu-retro on the core, Settings › Emulators showing the buildbot
+// row, Play starting paintedwall-retro on the core, Settings › Emulators showing the buildbot
 // as its source, the update check, an update and Remove, asked first, and a buildbot core moving
 // to the release the catalog names once a check reads it.
 #include <algorithm>
@@ -33,7 +33,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 using gpu2d::ui::Action;
 using test::expect;
 
@@ -51,13 +51,13 @@ struct Rig {
                          std::string{gbInfo});
     }
 
-    /// `root` with a Game Boy ROM and an opensu-retro to start.
+    /// `root` with a Game Boy ROM and a paintedwall-retro to start.
     static fs::path prepared(const fs::path& root) {
         fs::create_directories(root / "ROM" / "gb");
         std::ofstream{root / "ROM" / "gb" / "Tetris.gb"} << "rom";
         fs::create_directories(root / "bin");
-        std::ofstream{root / "bin" / "opensu-retro"} << "#!/bin/sh\n";
-        fs::permissions(root / "bin" / "opensu-retro", fs::perms::owner_all);
+        std::ofstream{root / "bin" / "paintedwall-retro"} << "#!/bin/sh\n";
+        fs::permissions(root / "bin" / "paintedwall-retro", fs::perms::owner_all);
         return root;
     }
 
@@ -71,7 +71,7 @@ struct Rig {
         library::roms::EmulatorSearch search;
         search.system = root / "bios";
         search.cores = library::roms::CoreSearch{root / "cores", {root / "system"}, {}};
-        search.runner = root / "bin" / "opensu-retro";
+        search.runner = root / "bin" / "paintedwall-retro";
         return library::roms::EmulatorSetup{
             library::roms::EmulatorCatalog{{entry}}, search, {}, buildbot.base()};
     }
@@ -83,7 +83,7 @@ struct Rig {
         return games.at(0);
     }
 
-    /// The core build openSU downloaded, or empty.
+    /// The core build Painted Wall downloaded, or empty.
     [[nodiscard]] std::string version() const {
         return downloads.downloaded("gb-core").value_or(app::EmulatorDownloads::Build{}).version;
     }
@@ -302,11 +302,11 @@ void detailsDownloadsTheCore(const fs::path& root) {
     const fs::path core =
         root / "cores" / ("mgba_libretro" + std::string{library::roms::coreTarget.librarySuffix});
     expect(rig.launched.size() == 1 &&
-               rig.launched[0].program == (root / "bin" / "opensu-retro").string() &&
+               rig.launched[0].program == (root / "bin" / "paintedwall-retro").string() &&
                rig.launched[0].args ==
                    std::vector<std::string>{"--core", core.string(),
                                             (root / "ROM" / "gb" / "Tetris.gb").string()},
-           "Play starts opensu-retro on the downloaded core");
+           "Play starts paintedwall-retro on the downloaded core");
 }
 
 void settingsUpdateAndRemove(const fs::path& root) {
@@ -370,8 +370,8 @@ void systemCoreIsNotOurs(const fs::path& root) {
     waitForCheck(rig);
     expect(rig.downloads.latest("gb-core").has_value() && rig.downloads.check().failures.empty(),
            "the check reads the buildbot's listing once for the cores");
-    expect(rig.downloads.remove("gb-core") == "openSU did not download it",
-           "a core openSU did not download is never removed");
+    expect(rig.downloads.remove("gb-core") == "Painted Wall did not download it",
+           "a core Painted Wall did not download is never removed");
 }
 
 void settingsShowTheBios(const fs::path& root) {
@@ -462,12 +462,13 @@ void buildbotCoreMovesToItsRelease(const fs::path& root) {
         return !told.empty();
     });
     const library::roms::Emulators found = downloads.discover();
-    expect(told == std::vector<std::string>{"GB (built-in) moved to openSU's build, which plays "
-                                            "linked"} &&
-               found.installed("gb-core")->source == library::roms::InstallSource::ReleasedCore &&
-               found.installed("gb-core")->version == "2026-11-10" &&
-               found.options("gb", rom).front().links && !downloads.updateAvailable("gb-core"),
-           "once the game ends the buildbot core is replaced by the release's, which links");
+    expect(
+        told == std::vector<std::string>{"GB (built-in) moved to Painted Wall's build, which plays "
+                                         "linked"} &&
+            found.installed("gb-core")->source == library::roms::InstallSource::ReleasedCore &&
+            found.installed("gb-core")->version == "2026-11-10" &&
+            found.options("gb", rom).front().links && !downloads.updateAvailable("gb-core"),
+        "once the game ends the buildbot core is replaced by the release's, which links");
     check();
     expect(told.size() == 1, "a core from the release is not moved again");
 }
@@ -476,7 +477,7 @@ void buildbotCoreMovesToItsRelease(const fs::path& root) {
 
 int main() try {
     try {
-        const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "core_flow"};
+        const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "core_flow"};
         detailsDownloadsTheCore(scratch.path() / "details");
         settingsUpdateAndRemove(scratch.path() / "settings");
         systemCoreIsNotOurs(scratch.path() / "system");
@@ -489,5 +490,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

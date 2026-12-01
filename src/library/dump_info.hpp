@@ -10,7 +10,7 @@
 #include "game.hpp"
 #include "rom_systems.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 
 struct DumpInfo {
     /// The title the game gives itself, without trademark signs; empty when it gives none.
@@ -29,4 +29,4 @@ struct DumpInfo {
 [[nodiscard]] std::optional<DumpInfo> readDumpInfo(const RomSystem& system,
                                                    const std::filesystem::path& entry);
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

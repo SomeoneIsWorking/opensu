@@ -9,7 +9,7 @@
 #include "fileio/atomic_write.hpp"
 #include "lucent/log.h"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 namespace {
 
 using json = nlohmann::json;
@@ -112,4 +112,4 @@ bool DownloadedEmulators::remove(std::string_view id, std::string& error) const 
     return true;
 }
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

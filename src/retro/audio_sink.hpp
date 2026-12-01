@@ -9,7 +9,7 @@
 #include <span>
 #include <vector>
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 class AudioSink {
   public:
@@ -66,4 +66,4 @@ class AudioSink {
     std::size_t overruns_{0};
 };
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

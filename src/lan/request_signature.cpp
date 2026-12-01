@@ -5,10 +5,10 @@
 #include "secrets/crypto.hpp"
 #include "secrets/secret.hpp"
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 
 std::string requestSignature(std::span<const std::uint8_t> secret, const RequestFacts& facts) {
-    std::string message = "opensu-lan-request\n";
+    std::string message = "paintedwall-lan-request\n";
     message += facts.method;
     message += '\n';
     message += facts.target;
@@ -32,7 +32,7 @@ struct Sealing {
 Sealing sealingOf(std::span<const std::uint8_t> secret, const RequestFacts& facts,
                   Direction direction, int status) {
     const std::string way = direction == Direction::Request ? "request" : "answer";
-    std::string info = "opensu-lan-seal\n" + way + "\n";
+    std::string info = "paintedwall-lan-seal\n" + way + "\n";
     info += facts.method;
     info += '\n';
     info += facts.target;
@@ -99,4 +99,4 @@ bool ReplayGuard::admit(const std::string& peer, std::string_view nonce, std::in
     return heard_.emplace(std::move(key), time).second;
 }
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

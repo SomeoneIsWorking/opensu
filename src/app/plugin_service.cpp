@@ -5,7 +5,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 plugin::PluginHost::Locations locationsFor(const config::Config& environment) {
@@ -140,4 +140,4 @@ void PluginService::service() {
     hooks_.statusChanged();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

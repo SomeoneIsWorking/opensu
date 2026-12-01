@@ -2,11 +2,11 @@
 // (the desktop's own night light, off, or on at the desktop's night temperature) as a colour
 // temperature for now, looked at again as the schedule moves and handed to the platform's output
 // when it changes. The output is the Gamescope fork's GAMESCOPE_COLOR_NIGHT_MODE root atom when
-// openSU is the login session on its top-level Gamescope (`night_light_gamescope.cpp`); there is
-// none on a desktop, whose compositor already warms openSU's nested Gamescope, so nothing is
-// warmed twice, and none on other systems (`night_light_none.cpp`). The desktop's own night light
-// is KDE Plasma's, read from kwinrc and knighttimed on Linux (`desktop_night_kde.cpp`); elsewhere
-// there is none and the desktop choice is neutral.
+// Painted Wall is the login session on its top-level Gamescope (`night_light_gamescope.cpp`); there
+// is none on a desktop, whose compositor already warms Painted Wall's nested Gamescope, so nothing
+// is warmed twice, and none on other systems (`night_light_none.cpp`). The desktop's own night
+// light is KDE Plasma's, read from kwinrc and knighttimed on Linux (`desktop_night_kde.cpp`);
+// elsewhere there is none and the desktop choice is neutral.
 #pragma once
 
 #include <chrono>
@@ -16,7 +16,7 @@
 
 #include "settings/night_light_choice.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 /// The night light the desktop is set to.
 class DesktopNight {
@@ -55,7 +55,7 @@ class NightLightOutput {
 /// Whether this platform can warm the screen at all; Settings offers the night light only then.
 [[nodiscard]] bool nightLightSupported();
 
-/// The platform's output when openSU is the login session inside its Gamescope, else null.
+/// The platform's output when Painted Wall is the login session inside its Gamescope, else null.
 /// Throws std::runtime_error when it has one that cannot be opened.
 [[nodiscard]] std::unique_ptr<NightLightOutput> openNightLightOutput(bool loginSession,
                                                                      bool insideGamescope);
@@ -65,7 +65,7 @@ class NightLight {
     /// A null `desktop` reads as neutral.
     NightLight(std::unique_ptr<DesktopNight> desktop, std::unique_ptr<NightLightOutput> output);
 
-    /// Whether openSU shows the night light itself: in its login session only.
+    /// Whether Painted Wall shows the night light itself: in its login session only.
     [[nodiscard]] bool active() const noexcept {
         return output_ != nullptr;
     }
@@ -92,4 +92,4 @@ class NightLight {
     std::optional<int> shown_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

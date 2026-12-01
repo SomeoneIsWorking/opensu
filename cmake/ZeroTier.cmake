@@ -4,14 +4,14 @@
 
 include(ThirdParty)
 
-option(OPENSU_BUILD_ZEROTIER
+option(PAINTEDWALL_BUILD_ZEROTIER
     "Play online also over an embedded ZeroTier node, which reaches past NATs a direct path cannot"
     ON)
 
-if(OPENSU_BUILD_ZEROTIER)
-    opensu_require_thirdparty(OpensuLibzt "${OPENSU_LIBZT_COMMIT}" OPENSU_BUILD_ZEROTIER)
+if(PAINTEDWALL_BUILD_ZEROTIER)
+    opensu_require_thirdparty(OpensuLibzt "${OPENSU_LIBZT_COMMIT}" PAINTEDWALL_BUILD_ZEROTIER)
     # Lucent finds libzt itself: the one beside the commit just checked, not a prefix cached before.
     set(libzt_DIR "${OpensuLibzt_DIR}/../libzt" CACHE PATH "libzt from the pinned prefix" FORCE)
 endif()
-set(LUCENT_BUILD_ZEROTIER ${OPENSU_BUILD_ZEROTIER} CACHE BOOL
-    "openSU dials over Lucent's embedded ZeroTier" FORCE)
+set(LUCENT_BUILD_ZEROTIER ${PAINTEDWALL_BUILD_ZEROTIER} CACHE BOOL
+    "Painted Wall dials over Lucent's embedded ZeroTier" FORCE)

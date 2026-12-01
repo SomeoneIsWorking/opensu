@@ -13,7 +13,7 @@
 #include "emulator_catalog.hpp"
 #include "switch_keys.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 
 class SwitchInfo {
   public:
@@ -57,4 +57,4 @@ class SwitchInfo {
     int unkeyed_{0};
 };
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

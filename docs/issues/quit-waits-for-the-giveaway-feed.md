@@ -23,7 +23,7 @@ the read ends with neither the store under way nor the rest, nothing logged, and
 `GiveawayBoard::read` keeps nothing of it (no offers, no failure, no `offers.json`).
 
 Shown 2026-11-05, the same runs on the fix: 8 rounds exited in 0.016 to 0.032 s, nothing was logged
-for the giveaways and no file was left under `<cache>/opensu`.
+for the giveaways and no file was left under `<cache>/paintedwall`.
 
 The other workers that make a quit wait on a network call the same way:
 `docs/issues/quit-waits-for-network-workers.md`.

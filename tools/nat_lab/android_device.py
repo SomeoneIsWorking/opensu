@@ -1,4 +1,4 @@
-"""An Android Virtual Device that runs openSU's APK for the lab: booted, driven over adb and
+"""An Android Virtual Device that runs Painted Wall's APK for the lab: booted, driven over adb and
 stopped by the run that booted it."""
 
 import json

@@ -6,7 +6,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -69,4 +69,4 @@ bool StorePage::show(const std::string& url, const std::stop_token& stop, std::s
     return false;
 }
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

@@ -2,7 +2,7 @@
 // Library layout sizes its tiles by (navigation.md §2.2, `w70.I`).
 #pragma once
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 inline constexpr int minIconLevel = 1;
 inline constexpr int maxIconLevel = 20;
@@ -19,4 +19,4 @@ inline constexpr int defaultIconLevel = 9;
 /// against level 10 (iiSU `lz3`).
 [[nodiscard]] float relativeIconScale(int level) noexcept;
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

@@ -1,6 +1,6 @@
 #include "shell_session.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 /// The shell's Activity and the runner's, each in a task of its own: the shell comes to the front
@@ -34,11 +34,12 @@ std::unique_ptr<ShellSession> openShellSession(const config::Config& /*config*/)
 
 SessionHelp sessionHelp() noexcept {
     return {
-        .run = "  opensu                run the shell in its Activity; a game runs in a task of\n"
-               "                        its own, and the shell comes back over it\n",
-        .hidden =
-            "  opensu --hidden       the shell with a hidden window, no pads and a free control\n"
-            "                        port (logged), for maintainer runs\n",
+        .run =
+            "  paintedwall                run the shell in its Activity; a game runs in a task of\n"
+            "                        its own, and the shell comes back over it\n",
+        .hidden = "  paintedwall --hidden       the shell with a hidden window, no pads and a free "
+                  "control\n"
+                  "                        port (logged), for maintainer runs\n",
         .sound = "        --sound         with --hidden, play the UI sounds on the default audio\n"
                  "                        device\n",
         .options = {},
@@ -52,4 +53,4 @@ std::optional<int> runInOwnSession(const config::Config& /*config*/,
     return std::nullopt;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

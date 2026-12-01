@@ -73,7 +73,7 @@ public final class RunnerContext extends Activity {
         try {
             shell.send(Message.obtain(null, RetroService.MENU));
         } catch (RemoteException gone) {
-            Log.w("openSU", "the shell did not take the menu: " + gone.getMessage());
+            Log.w("Painted Wall", "the shell did not take the menu: " + gone.getMessage());
         }
     }
 }

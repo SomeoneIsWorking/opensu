@@ -8,8 +8,8 @@
 
 namespace {
 
-using opensu::retro::isValidationError;
-using opensu::test::expect;
+using paintedwall::retro::isValidationError;
+using paintedwall::test::expect;
 
 void classification() {
     expect(isValidationError(VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT,
@@ -30,5 +30,5 @@ int main() try {
     std::printf("vulkan_messages: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

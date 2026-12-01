@@ -9,7 +9,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 namespace {
 
 namespace fs = std::filesystem;
@@ -305,7 +305,7 @@ net::Result<std::size_t> VisualPresets::install(const std::stop_token& stop,
                                                 const EmulatorRelease& release,
                                                 const net::WebClient::Progress& progress) const {
     if (folder_.empty()) {
-        return net::Failure{"openSU has no folder to keep the overlay art in"};
+        return net::Failure{"Painted Wall has no folder to keep the overlay art in"};
     }
     std::error_code ec;
     fs::create_directories(folder_, ec);
@@ -369,4 +369,4 @@ bool VisualPresets::remove(std::string& error) const {
     return true;
 }
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

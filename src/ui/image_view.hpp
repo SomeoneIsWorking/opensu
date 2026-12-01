@@ -14,7 +14,7 @@
 
 #include "screen_images.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 class ImageView final : public gpu2d::ui::Widget {
   public:
@@ -68,4 +68,4 @@ class PictureBackdrop final : public gpu2d::ui::Backdrop {
     std::filesystem::path file_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

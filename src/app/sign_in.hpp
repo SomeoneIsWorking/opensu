@@ -1,9 +1,9 @@
-// sign_in — the stores' account sign-ins that opensu starts and finishes itself.
+// sign_in — the stores' account sign-ins that paintedwall starts and finishes itself.
 //
 // The player signs in on the store's own page in their own browser. A browser extension
-// (`extension/opensu-signin`) sees the page end on an authorization code and hands it to the
-// control channel, which gives it to this. GOG's code becomes a token opensu keeps; Epic's goes
-// to Legendary, which keeps the session.
+// (`extension/paintedwall-signin`) sees the page end on an authorization code and hands it to the
+// control channel, which gives it to this. GOG's code becomes a token paintedwall keeps; Epic's
+// goes to Legendary, which keeps the session.
 #pragma once
 
 #include <chrono>
@@ -15,7 +15,7 @@
 #include "library/gog_auth.hpp"
 #include "net/web_client.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 enum class Store : std::uint8_t {
     Gog,
@@ -64,4 +64,4 @@ class StoreSignIn final : public SignInService {
     library::gog::Auth gog_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

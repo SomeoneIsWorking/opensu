@@ -1,7 +1,7 @@
 // wine_settings — Settings › Wine: the runner Windows GOG and Epic games run under (Automatic, with
 // what it resolves to now and why, or any runner found), every runner and runtime with where it
 // lives, its size and the games using it by store (Steam's by the tool picked in Steam; a page per
-// runtime lists them and pins a GOG or Epic game to it), whether openSU keeps GE-Proton up to
+// runtime lists them and pins a GOG or Epic game to it), whether Painted Wall keeps GE-Proton up to
 // date, the GE-Proton check (`WineRunners`) and a test run, the shared prefix and how many games
 // have their own. Also prepares a launch with the runner the game resolves to now
 // (`library::wine::resolve`, the one rule the counts use); a launch never waits for a download.
@@ -24,7 +24,7 @@
 #include "ui/setting_row.hpp"
 #include "wine_runners.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class WineSettings {
   public:
@@ -95,4 +95,4 @@ class WineSettings {
     std::filesystem::path launched_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

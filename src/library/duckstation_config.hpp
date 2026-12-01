@@ -1,11 +1,11 @@
-// duckstation_config — DuckStation's launch rule: `settings.ini` set for a launch openSU starts.
-// Its start-up update check, whose dialog covers a fullscreen boot, its setup wizard and its
-// launcher-shortcut question, which an AppImage asks before the boot, are off.
-// DuckStation binds a pad as `SDL-<device>/<input>`, the device an SDL player index or a
-// persistent identifier, and a launch lets SDL see only the virtual pads: `[PadN]`'s SDL bindings
-// are made `SDL-<N-1>`, their inputs kept, and a standard controller bound only to the keyboard
-// or to nothing gets DuckStation's own SDL layout on `SDL-<N-1>`. Input profiles under
-// `inputprofiles/` are bound the same way.
+// duckstation_config — DuckStation's launch rule: `settings.ini` set for a launch Painted Wall
+// starts. Its start-up update check, whose dialog covers a fullscreen boot, its setup wizard and
+// its launcher-shortcut question, which an AppImage asks before the boot, are off. DuckStation
+// binds a pad as `SDL-<device>/<input>`, the device an SDL player index or a persistent identifier,
+// and a launch lets SDL see only the virtual pads: `[PadN]`'s SDL bindings are made `SDL-<N-1>`,
+// their inputs kept, and a standard controller bound only to the keyboard or to nothing gets
+// DuckStation's own SDL layout on `SDL-<N-1>`. Input profiles under `inputprofiles/` are bound the
+// same way.
 #pragma once
 
 #include <filesystem>
@@ -15,7 +15,7 @@
 
 #include "emulator_launch_config.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 /// The catalog's DuckStation.
 inline constexpr std::string_view duckstationId{"duckstation"};
@@ -37,4 +37,4 @@ inline constexpr int duckstationPads{8};
 /// them.
 [[nodiscard]] std::vector<SettingsWrite> duckstationWrites(const LaunchSetup& setup);
 
-} // namespace opensu::library
+} // namespace paintedwall::library

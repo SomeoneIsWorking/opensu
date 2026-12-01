@@ -19,10 +19,10 @@
 
 namespace {
 
-using namespace opensu::ui;
-using opensu::gamepad::Button;
-using opensu::test::expect;
-using opensu::test::need;
+using namespace paintedwall::ui;
+using paintedwall::gamepad::Button;
+using paintedwall::test::expect;
+using paintedwall::test::need;
 
 constexpr std::array padButtons{Button::A,  Button::B,    Button::X,      Button::Y,
                                 Button::L1, Button::R1,   Button::L2,     Button::R2,
@@ -44,9 +44,9 @@ std::vector<MappingItem> gameItems(std::size_t chords) {
     std::vector<MappingItem> items{stripItem("steam", true)};
     for (const Button button : padButtons) {
         MappingItem item;
-        item.id = "button." + std::string{opensu::gamepad::name(button)};
+        item.id = "button." + std::string{paintedwall::gamepad::name(button)};
         item.button = button;
-        item.glyphs = {std::string{opensu::input::glyphOf(button)}};
+        item.glyphs = {std::string{paintedwall::input::glyphOf(button)}};
         items.push_back(std::move(item));
     }
     for (std::size_t i = 0; i < chords; ++i) {
@@ -294,5 +294,5 @@ int main() try {
     std::printf("mapping_page: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

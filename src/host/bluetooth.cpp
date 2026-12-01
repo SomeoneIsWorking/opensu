@@ -6,7 +6,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace opensu::host {
+namespace paintedwall::host {
 namespace {
 
 using json = nlohmann::json;
@@ -313,4 +313,4 @@ std::unique_ptr<Bluetooth> makeReadOnlyBluetooth(std::unique_ptr<Bluetooth> inne
     return std::make_unique<ReadOnlyBluetooth>(std::move(inner), std::move(reason));
 }
 
-} // namespace opensu::host
+} // namespace paintedwall::host

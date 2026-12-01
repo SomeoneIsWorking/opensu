@@ -11,7 +11,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::frame_gen {
+namespace paintedwall::frame_gen {
 namespace {
 
 constexpr std::uint32_t bytesPerPixel = 4;
@@ -225,4 +225,4 @@ std::optional<Shown> PacedFrames::vblank(std::uint64_t nowNs, std::uint64_t refr
                  .t = output->flTimestamp};
 }
 
-} // namespace opensu::frame_gen
+} // namespace paintedwall::frame_gen

@@ -21,7 +21,7 @@
 #include "shell_link.hpp"
 #include "titles.hpp"
 
-namespace opensu::library::folder {
+namespace paintedwall::library::folder {
 namespace {
 
 namespace fs = std::filesystem;
@@ -295,7 +295,7 @@ std::optional<Entry> desktopEntry(const fs::path& file) {
                 .originId = file.string(),
                 .icon = fs::path{value("Icon")},
                 .command = std::move(command),
-                .boxArt = value(boxArtKey)};
+                .boxArt = value(boxArtKey).empty() ? value(formerBoxArtKey) : value(boxArtKey)};
     for (const std::string& word : entry.command) {
         if (std::string app = steamAppOf(word); !app.empty()) {
             entry.steamAppId = std::move(app);
@@ -560,4 +560,4 @@ std::vector<Entry> scan(const fs::path& folder, Host host) {
     return games;
 }
 
-} // namespace opensu::library::folder
+} // namespace paintedwall::library::folder

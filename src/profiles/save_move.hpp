@@ -12,7 +12,7 @@
 #include <string>
 #include <string_view>
 
-namespace opensu::profiles {
+namespace paintedwall::profiles {
 
 /// Under `<state>/save-backups`: the copy of the saves made before they moved.
 inline constexpr std::string_view beforeProfilesFolder = "before-profiles";
@@ -40,4 +40,4 @@ struct Moved {
 Moved moveIntoProfile(const SaveMove& move, std::string_view profileId,
                       std::chrono::system_clock::time_point now);
 
-} // namespace opensu::profiles
+} // namespace paintedwall::profiles

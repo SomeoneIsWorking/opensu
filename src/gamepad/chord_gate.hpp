@@ -19,7 +19,7 @@
 
 #include "event.hpp"
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 
 /// A modifier held while a trigger is pressed.
 struct Chord {
@@ -106,4 +106,4 @@ class ChordGate {
     std::set<Button> swallowed_;
 };
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

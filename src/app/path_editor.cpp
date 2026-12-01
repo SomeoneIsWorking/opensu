@@ -7,7 +7,7 @@
 
 #include "folder_chooser_screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 bool PathEditor::active() const {
     const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
@@ -126,4 +126,4 @@ void PathEditor::shown() {
     navigator_.focus(FolderChooserScreen::landing(*this));
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -1,6 +1,6 @@
-// The keys remote play sends: a shortcut this openSU acted on, and a key held when a menu took the
-// controls, stay here until let go, so the Shift-Tab that opens or closes the Guide never reaches
-// the host.
+// The keys remote play sends: a shortcut this Painted Wall acted on, and a key held when a menu
+// took the controls, stay here until let go, so the Shift-Tab that opens or closes the Guide never
+// reaches the host.
 #include "remote_input.hpp"
 
 #include <cstdint>
@@ -12,8 +12,8 @@
 
 namespace {
 
-using opensu::app::RemoteInput;
-using opensu::test::expect;
+using paintedwall::app::RemoteInput;
+using paintedwall::test::expect;
 
 constexpr std::uint8_t shift = 225;
 constexpr std::uint8_t tab = 43;
@@ -30,7 +30,7 @@ int main() try {
     RemoteInput input;
     expect(sent(input, {shift}) == std::vector{shift}, "a key pressed in play goes to the host");
 
-    // Shift-Tab opens this openSU's Guide, in a frame the host's game still has the controls.
+    // Shift-Tab opens this Painted Wall's Guide, in a frame the host's game still has the controls.
     input.keepKeys();
     expect(sent(input, {shift, tab}).empty(), "the shortcut that opened the Guide stays here");
     // The menu has the controls.
@@ -47,5 +47,5 @@ int main() try {
     std::printf("remote_input: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

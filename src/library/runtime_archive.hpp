@@ -1,8 +1,8 @@
-// runtime_archive — one release tarball openSU unpacks into a folder it owns (a GE-Proton build,
-// umu-launcher): downloaded beside the target, its size and SHA-256 or SHA-512 checked against
-// what the release publishes, unpacked with `tar` into a staging folder, and its one top folder
-// moved into place. A failure or cancel leaves nothing behind and what was installed before as it
-// was.
+// runtime_archive — one release tarball Painted Wall unpacks into a folder it owns (a GE-Proton
+// build, umu-launcher): downloaded beside the target, its size and SHA-256 or SHA-512 checked
+// against what the release publishes, unpacked with `tar` into a staging folder, and its one top
+// folder moved into place. A failure or cancel leaves nothing behind and what was installed before
+// as it was.
 #pragma once
 
 #include <cstdint>
@@ -14,7 +14,7 @@
 
 #include "net/web_client.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 struct RuntimeArchive {
     enum class Digest : std::uint8_t { Sha256, Sha512 };
@@ -45,4 +45,4 @@ installArchive(const std::stop_token& stop, const net::WebClient& web,
                const net::WebClient::Progress& progress,
                const std::function<void(ArchiveStage)>& stage);
 
-} // namespace opensu::library
+} // namespace paintedwall::library

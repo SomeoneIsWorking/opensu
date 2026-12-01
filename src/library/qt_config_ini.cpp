@@ -1,6 +1,6 @@
 #include "qt_config_ini.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 namespace {
 
 constexpr std::string_view sdlEngine{"engine:sdl"};
@@ -63,4 +63,4 @@ std::string withSdlPad(std::string_view binding, std::string_view guid, int port
     return out;
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

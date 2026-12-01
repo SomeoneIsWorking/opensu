@@ -13,7 +13,7 @@
 #include "launcher_badges.hpp"
 #include "top_bar_metrics.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// What one status pill shows.
 struct StatusPillView {
@@ -55,4 +55,4 @@ class StatusPillPainter {
     LauncherBadgePainter badges_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

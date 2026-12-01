@@ -28,7 +28,7 @@ DEPS_LINE_PREFIX = "    "
 # The analyzer does not step into the MSVC STL, whose bitmask operators cast bit combinations to
 # its own enums (`__std_fs_stats_flags`), which optin.core.EnumCastOutOfRange reports.
 MSVC_STL_UNINLINED = ("-Xclang", "-analyzer-config", "-Xclang", "c++-stdlib-inlining=false")
-# Only openSU's own sources; Lucent, gpu2d and the fork are checked in their own repositories.
+# Only Painted Wall's own sources; Lucent, gpu2d and the fork are checked in their own repositories.
 OWN_ROOTS = ("src/", "tests/")
 # Headers in OWN_ROOTS of this checkout, whatever its directory is called.
 _SEPARATOR = r"[/\\]"
@@ -112,7 +112,7 @@ def compile_entries(cmake_dir: Path) -> list[dict[str, str]]:
 
 
 def compiled_sources(cmake_dir: Path, env: Mapping[str, str]) -> list[Path]:
-    """openSU's translation units in the build's compile_commands.json that the build compiles;
+    """Painted Wall's translation units in the build's compile_commands.json that the build compiles;
     none is an error."""
     require_own_tree(cmake_dir)
     own = [REPO / root for root in OWN_ROOTS]

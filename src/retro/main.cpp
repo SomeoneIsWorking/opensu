@@ -1,7 +1,7 @@
-// Command opensu-retro runs one game in a libretro core, in its own window: the built-in emulator
-// openSU launches like any other.
+// Command paintedwall-retro runs one game in a libretro core, in its own window: the built-in
+// emulator Painted Wall launches like any other.
 //
-//   opensu-retro --core <path.so> [--saves <dir>] [--system <dir>] [--settings <file>]
+//   paintedwall-retro --core <path.so> [--saves <dir>] [--system <dir>] [--settings <file>]
 //                [--option <key>=<value>]... [--players N] [--netplay <file>]
 //                [--arcade <buttons>:<ways>] [--hidden | --silent] [--embedded] [--touch <dp>]
 //                [--lossless-dll <file>] [--validate] [--perf] [--frames N] [--frame-png <file>]
@@ -12,8 +12,8 @@
 //
 // Exit status: 0 on quit, 1 for a bad command line or a window, Vulkan or frame-file failure, 2
 // when the core, the game or its save cannot be loaded, 3 when --validate saw Vulkan validation
-// errors. OPENSU_RETRO_CONTROL names the file the control channel's port, or a load failure, is
-// left in.
+// errors. PAINTEDWALL_RETRO_CONTROL names the file the control channel's port, or a load failure,
+// is left in.
 #include <charconv>
 #include <exception>
 #include <fstream>
@@ -40,7 +40,8 @@
 namespace {
 
 /// The shell's per-launch settings in `file`; nothing (the reason logged) when they cannot be read.
-std::optional<opensu::settings::VideoSettings> readSettings(const std::filesystem::path& file) {
+std::optional<paintedwall::settings::VideoSettings>
+readSettings(const std::filesystem::path& file) {
     std::ifstream in{file, std::ios::binary};
     if (!in) {
         lucent::error("retro", "cannot read the settings file {}", file.string());
@@ -48,8 +49,8 @@ std::optional<opensu::settings::VideoSettings> readSettings(const std::filesyste
     }
     const std::string text{std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{}};
     std::string error;
-    std::optional<opensu::settings::VideoSettings> video =
-        opensu::settings::parseVideoJson(text, error);
+    std::optional<paintedwall::settings::VideoSettings> video =
+        paintedwall::settings::parseVideoJson(text, error);
     if (!video) {
         lucent::error("retro", "{}: {}", file.string(), error);
     }
@@ -57,8 +58,8 @@ std::optional<opensu::settings::VideoSettings> readSettings(const std::filesyste
 }
 
 /// The command line, or nothing (the reason logged) when it is malformed.
-std::optional<opensu::retro::RunnerOptions> parse(std::span<const std::string> args) {
-    opensu::retro::RunnerOptions options;
+std::optional<paintedwall::retro::RunnerOptions> parse(std::span<const std::string> args) {
+    paintedwall::retro::RunnerOptions options;
     std::optional<std::filesystem::path> rom;
     for (std::size_t at = 0; at < args.size(); ++at) {
         const std::string_view arg = args[at];
@@ -74,7 +75,7 @@ std::optional<opensu::retro::RunnerOptions> parse(std::span<const std::string> a
             options.silent = true;
         } else if (arg == "--silent") {
             options.silent = true;
-        } else if (arg == opensu::retro::embeddedArgument) {
+        } else if (arg == paintedwall::retro::embeddedArgument) {
             options.embedded = true;
         } else if (arg == "--validate") {
             options.validation = true;
@@ -96,7 +97,8 @@ std::optional<opensu::retro::RunnerOptions> parse(std::span<const std::string> a
             } else if (arg == "--system") {
                 options.system = *given;
             } else if (arg == "--settings") {
-                const std::optional<opensu::settings::VideoSettings> video = readSettings(*given);
+                const std::optional<paintedwall::settings::VideoSettings> video =
+                    readSettings(*given);
                 if (!video) {
                     return std::nullopt;
                 }
@@ -116,7 +118,7 @@ std::optional<opensu::retro::RunnerOptions> parse(std::span<const std::string> a
             } else if (arg == "--frame-pngs") {
                 options.framePngs = *given;
             } else if (arg == "--arcade") {
-                options.arcade = opensu::retro::cabinetListingOf(*given);
+                options.arcade = paintedwall::retro::cabinetListingOf(*given);
                 if (!options.arcade) {
                     lucent::error("retro", "--arcade takes <buttons>:<ways>, not {}", *given);
                     return std::nullopt;
@@ -135,7 +137,7 @@ std::optional<opensu::retro::RunnerOptions> parse(std::span<const std::string> a
                 const std::string text{std::istreambuf_iterator<char>{in},
                                        std::istreambuf_iterator<char>{}};
                 std::string error;
-                options.netplay = opensu::retro::netplaySetupOf(text, error);
+                options.netplay = paintedwall::retro::netplaySetupOf(text, error);
                 if (!options.netplay) {
                     lucent::error("retro", "{}: {}", *given, error);
                     return std::nullopt;
@@ -145,9 +147,9 @@ std::optional<opensu::retro::RunnerOptions> parse(std::span<const std::string> a
                 const auto [end, error] =
                     std::from_chars(given->data(), given->data() + given->size(), players);
                 if (error != std::errc{} || end != given->data() + given->size() || players == 0 ||
-                    players > opensu::retro::maxPlayers) {
+                    players > paintedwall::retro::maxPlayers) {
                     lucent::error("retro", "--players takes 1 to {}, not {}",
-                                  opensu::retro::maxPlayers, *given);
+                                  paintedwall::retro::maxPlayers, *given);
                     return std::nullopt;
                 }
                 options.players = players;
@@ -171,7 +173,7 @@ std::optional<opensu::retro::RunnerOptions> parse(std::span<const std::string> a
     if (options.core.empty() || !rom) {
         lucent::error(
             "retro",
-            "usage: opensu-retro --core <path.so> [--saves <dir>] "
+            "usage: paintedwall-retro --core <path.so> [--saves <dir>] "
             "[--system <dir>] [--settings <file>] [--option <key>=<value>]... "
             "[--players N] [--netplay <file>] [--arcade <buttons>:<ways>] [--hidden | --silent] "
             "[--touch <dp>] [--lossless-dll <file>] [--validate] [--perf] [--frames N] "
@@ -193,14 +195,14 @@ std::optional<opensu::retro::RunnerOptions> parse(std::span<const std::string> a
 } // namespace
 
 int main(int argc, char** argv) try {
-    const opensu::config::Config config = opensu::config::read();
+    const paintedwall::config::Config config = paintedwall::config::read();
     const std::vector<std::string> args(argv + 1, argv + argc);
-    std::optional<opensu::retro::RunnerOptions> options = parse(args);
+    std::optional<paintedwall::retro::RunnerOptions> options = parse(args);
     if (!options) {
         return 1;
     }
     if (options->saves.empty()) {
-        options->saves = opensu::retro::coreSaveFolder(config.savesDir, options->core);
+        options->saves = paintedwall::retro::coreSaveFolder(config.savesDir, options->core);
     }
     if (options->system.empty()) {
         options->system = config.retroSystemDir;
@@ -214,7 +216,7 @@ int main(int argc, char** argv) try {
     options->control = config.retroControl;
     options->librashader = config.librashader;
     options->touchArt = config.assetsDir / "touch";
-    opensu::retro::RunnerApp app{std::move(*options)};
+    paintedwall::retro::RunnerApp app{std::move(*options)};
     return static_cast<int>(app.run());
 } catch (const std::exception& failure) {
     lucent::error("retro", "stopped by an error: {}", failure.what());

@@ -12,10 +12,10 @@
 
 namespace {
 
-using opensu::gamepad::Button;
-using opensu::gamepad::Event;
-using opensu::retro::Joypad;
-using opensu::test::expect;
+using paintedwall::gamepad::Button;
+using paintedwall::gamepad::Event;
+using paintedwall::retro::Joypad;
+using paintedwall::test::expect;
 
 Event press(Button button, bool pressed, const std::string& source) {
     Event event;
@@ -155,5 +155,5 @@ int main() try {
     std::printf("joypad: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

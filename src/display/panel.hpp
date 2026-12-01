@@ -6,7 +6,7 @@
 
 #include "recommended_scale.hpp"
 
-namespace opensu::display {
+namespace paintedwall::display {
 
 /// The glass an EDID base block states, as KWin reads it: the first detailed timing's size in mm
 /// when its shape is its mode's within 0.1, else the screen size in cm. Unknown for a short or
@@ -17,4 +17,4 @@ namespace opensu::display {
 /// Gamescope shows on. Unknown with none connected, without an EDID, and off Linux.
 [[nodiscard]] Panel connectedPanel();
 
-} // namespace opensu::display
+} // namespace paintedwall::display

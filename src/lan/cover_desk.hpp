@@ -1,7 +1,7 @@
-// cover_desk — where a paired guest's asks about a game's cover meet this openSU's main loop: the
-// listener hands over which game's covers are wanted, a cover picked and a match picked, and reads
-// back what the loop last published. A thumbnail is sent only by its token, so a peer can never
-// name a file. One listing at a time: the last game asked for. Safe from any thread.
+// cover_desk — where a paired guest's asks about a game's cover meet this Painted Wall's main loop:
+// the listener hands over which game's covers are wanted, a cover picked and a match picked, and
+// reads back what the loop last published. A thumbnail is sent only by its token, so a peer can
+// never name a file. One listing at a time: the last game asked for. Safe from any thread.
 #pragma once
 
 #include <filesystem>
@@ -14,7 +14,7 @@
 
 #include "wire.hpp"
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 
 class CoverDesk {
   public:
@@ -51,4 +51,4 @@ class CoverDesk {
     std::vector<wire::GameMatch> matches_;
 };
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

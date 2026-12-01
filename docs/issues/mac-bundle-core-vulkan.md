@@ -2,7 +2,7 @@
 
 Status: fixed. Packaged app at 06ff9430; Ben 10 (PS2, LRPS2) on the Mac.
 
-Observed: `opensu-retro` dies with SIGSEGV, KERN_INVALID_ADDRESS at a garbage pointer ("possible
+Observed: `paintedwall-retro` dies with SIGSEGV, KERN_INVALID_ADDRESS at a garbage pointer ("possible
 pointer authentication failure"), stack MoltenVK `MVKInstance::getEntryPoint` ← MoltenVK
 `vkGetInstanceProcAddr` ← the core's `vkGetInstanceProcAddr_libretro` ← its
 `create_device2_vulkan` ← `retro::VulkanDevice::negotiate` (`src/retro/vulkan_device.cpp`, the

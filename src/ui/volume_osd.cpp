@@ -1,6 +1,6 @@
 #include "volume_osd.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 void VolumeOsd::show(const VolumeLevel& level, Clock::time_point now) noexcept {
     level_ = level;
@@ -18,4 +18,4 @@ void VolumeOsd::tick(Clock::time_point now) noexcept {
     }
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

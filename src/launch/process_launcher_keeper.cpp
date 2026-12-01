@@ -30,7 +30,7 @@
 #include "lucent/log.h"
 #include "process_tree.hpp"
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -56,12 +56,12 @@ struct Plan {
     char** argv;
     char** envp;
     const char* program;
-    /// Null for openSU's own.
+    /// Null for Painted Wall's own.
     const char* workingDirectory;
-    /// -1 for openSU's own stdout and stderr.
+    /// -1 for Painted Wall's own stdout and stderr.
     int output;
-    /// The keeper's end of the pipe whose reader is openSU: the game's end goes down it, and
-    /// POLLERR on it says openSU is gone.
+    /// The keeper's end of the pipe whose reader is Painted Wall: the game's end goes down it, and
+    /// POLLERR on it says Painted Wall is gone.
     int events;
     /// The writer of the pipe start() reads the errno of a failed start from; it closes on exec.
     int exec;
@@ -94,7 +94,7 @@ void closeRange(unsigned int first, unsigned int last) {
     }
 }
 
-/// Closes every descriptor but stdio and the plan's, so the keeper holds none of openSU's.
+/// Closes every descriptor but stdio and the plan's, so the keeper holds none of Painted Wall's.
 void keepOnly(const Plan& plan) {
     std::array<int, 3> kept{plan.output, plan.events, plan.exec};
     std::sort(kept.begin(), kept.end());
@@ -272,8 +272,8 @@ void signalTree(pid_t game, bool gameReaped, int signal) {
 }
 
 /// The keeper: the child subreaper of the game's tree, so whatever leaves the game's group or
-/// session still reparents here. Stops the tree on SIGTERM, SIGINT or SIGHUP, or when openSU is
-/// gone; exits once the tree is empty.
+/// session still reparents here. Stops the tree on SIGTERM, SIGINT or SIGHUP, or when Painted Wall
+/// is gone; exits once the tree is empty.
 [[noreturn]] void runKeeper(const Plan& plan) {
     sigset_t held;
     sigemptyset(&held);
@@ -345,7 +345,7 @@ void signalTree(pid_t game, bool gameReaped, int signal) {
             beginStop();
         }
         if ((static_cast<unsigned>(watched[1].revents) & unsigned{POLLERR | POLLHUP}) != 0U) {
-            // openSU's end is closed only when openSU is gone.
+            // Painted Wall's end is closed only when Painted Wall is gone.
             watched[1].fd = -1;
             beginStop();
         }
@@ -380,7 +380,8 @@ class Keeper final : public LaunchGroup {
     void reapKeeper(int& exitStatus);
 
     pid_t keeper_{-1};
-    /// openSU's end of the keeper's pipe; closing it is how a dying openSU tells the keeper.
+    /// Painted Wall's end of the keeper's pipe; closing it is how a dying Painted Wall tells the
+    /// keeper.
     std::optional<Descriptor> events_;
     bool gameEnded_{false};
 };
@@ -403,7 +404,7 @@ bool Keeper::start(const std::string& group, const std::string& program,
         failure = "cannot write " + output.string() + ": " + std::strerror(errno);
         return false;
     }
-    // Both pipes close on exec, so no other program openSU starts holds either end.
+    // Both pipes close on exec, so no other program Painted Wall starts holds either end.
     std::array<int, 2> events{};
     std::array<int, 2> exec{};
     if (::pipe2(events.data(), O_CLOEXEC) != 0) {
@@ -554,4 +555,4 @@ std::unique_ptr<LaunchGroup> makeKeeper() {
     return std::make_unique<Keeper>();
 }
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

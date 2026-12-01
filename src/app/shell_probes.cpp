@@ -16,7 +16,7 @@
 
 #include <charconv>
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using json = nlohmann::json;
@@ -103,8 +103,8 @@ std::variant<std::string, ControlAnswer> ShellApp::probeGame(const std::string& 
         }
     }
     std::vector<const library::Game*> found = whole.empty() ? holding : whole;
-    // A title on this machine and a paired openSU's copy of it: this machine's, and of several
-    // here the installed one.
+    // A title on this machine and a paired Painted Wall's copy of it: this machine's, and of
+    // several here the installed one.
     const auto narrow = [&found](auto keep) {
         std::vector<const library::Game*> kept;
         std::ranges::copy_if(found, std::back_inserter(kept), keep);
@@ -389,4 +389,4 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
     return refused(400, "unknown probe");
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

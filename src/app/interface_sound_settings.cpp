@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 constexpr const char* interfaceSoundsId = "audio.interfacesounds";
@@ -41,7 +41,7 @@ ui::SettingsRow InterfaceSoundSettings::row() const {
         }
         choices.labels.emplace_back(set ? settings::label(*set) : "Theme's");
     }
-    std::string note = "openSU's own sounds";
+    std::string note = "Painted Wall's own sounds";
     if (!now) {
         note = "As " + themes_.current()->name + " brings them";
     } else if (*now == settings::SoundSet::Iisu) {
@@ -72,4 +72,4 @@ void InterfaceSoundSettings::run(const std::string& id, int step) {
     changed_();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

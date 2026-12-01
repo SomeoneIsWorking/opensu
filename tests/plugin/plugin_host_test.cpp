@@ -14,7 +14,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 using plugin::PluginInfo;
 using test::expect;
 using test::PluginRig;
@@ -25,7 +25,7 @@ bool contains(const std::string& text, const std::string& part) {
 
 /// A source that reports nothing, so a plugin that loads registers something.
 constexpr const char* quietSource =
-    "opensu.register_playtime_source{claims = {source = 'rom', systems = {'switch'}}, "
+    "paintedwall.register_playtime_source{claims = {source = 'rom', systems = {'switch'}}, "
     "read = function() return {} end}\n";
 
 void expectStoppedWith(const PluginRig& rig, const std::string& id, const std::string& reason,
@@ -76,7 +76,7 @@ void threeFaultsInARowStopAPlugin(const fs::path& root) {
     // Fails on calls 1, 2, 4, 5 and 6; call 3 succeeds and resets the count.
     rig.addPlugin("flaky", R"(
         local calls = 0
-        opensu.register_playtime_source{
+        paintedwall.register_playtime_source{
           claims = {source = 'rom', systems = {'switch'}},
           read = function(games)
             calls = calls + 1
@@ -85,7 +85,7 @@ void threeFaultsInARowStopAPlugin(const fs::path& root) {
           end,
         })");
     rig.addPlugin("steady", R"(
-        opensu.register_playtime_source{
+        paintedwall.register_playtime_source{
           claims = {source = 'rom', systems = {'switch'}},
           read = function(games) return {[games[1].id] = {seconds = 120}} end,
         })");
@@ -123,22 +123,22 @@ void readsStayInsideTheReadPaths(const fs::path& root) {
     const std::string outside = (rig.root() / "outside.txt").generic_string();
     rig.addPlugin("reader",
                   R"(
-        opensu.register_playtime_source{
+        paintedwall.register_playtime_source{
           claims = {source = 'rom', systems = {'switch'}},
           read = function()
-            local root = opensu.paths.read.mine[1]
+            local root = paintedwall.paths.read.mine[1]
             local denied = {}
             for _, path in ipairs({')" +
                       outside + R"(', root .. '/../secret.txt',
                                    root .. '/link/secret.txt', 'relative.txt'}) do
-              local bytes, err = opensu.fs.read(path)
+              local bytes, err = paintedwall.fs.read(path)
               denied[#denied + 1] = bytes and ('READ ' .. path) or err
             end
-            local inside = opensu.fs.read(root .. '/inside.txt')
-            local listed = opensu.fs.list(root)
-            local stat = opensu.fs.stat(root .. '/inside.txt')
-            local _, plain = opensu.http.get('http://example.com/')
-            local _, undeclared = opensu.http.get('https://elsewhere.example/')
+            local inside = paintedwall.fs.read(root .. '/inside.txt')
+            local listed = paintedwall.fs.list(root)
+            local stat = paintedwall.fs.stat(root .. '/inside.txt')
+            local _, plain = paintedwall.http.get('http://example.com/')
+            local _, undeclared = paintedwall.http.get('https://elsewhere.example/')
             error(table.concat(denied, ' | ') .. ' | ' .. inside .. ' ' .. #listed .. ' ' ..
                   stat.size .. ' | ' .. plain .. ' | ' .. undeclared)
           end,
@@ -162,18 +162,18 @@ void readsStayInsideTheReadPaths(const fs::path& root) {
 void jsonRoundTripsWithItsDepthCapped(const fs::path& root) {
     PluginRig rig{root / "json"};
     rig.addPlugin("json", R"(
-        opensu.register_playtime_source{
+        paintedwall.register_playtime_source{
           claims = {source = 'rom', systems = {'switch'}},
           read = function(games)
-            local value = opensu.json.decode('{"a": [1, 2.5, "x", null, true], "b": {}}')
-            assert(value.a[1] == 1 and value.a[2] == 2.5 and value.a[4] == opensu.json.null)
-            local again = opensu.json.decode(opensu.json.encode(value))
+            local value = paintedwall.json.decode('{"a": [1, 2.5, "x", null, true], "b": {}}')
+            assert(value.a[1] == 1 and value.a[2] == 2.5 and value.a[4] == paintedwall.json.null)
+            local again = paintedwall.json.decode(paintedwall.json.encode(value))
             assert(again.a[3] == 'x' and again.a[5] == true)
-            local deep, err = opensu.json.decode(string.rep('[', 100) .. string.rep(']', 100))
+            local deep, err = paintedwall.json.decode(string.rep('[', 100) .. string.rep(']', 100))
             assert(deep == nil and err:find('deeper'), err)
-            local bad, why = opensu.json.encode({f = print or function() end})
+            local bad, why = paintedwall.json.encode({f = print or function() end})
             assert(bad == nil and why:find('function'), why)
-            assert(opensu.titles.key('Hades  II™') == opensu.titles.key('HADES II'))
+            assert(paintedwall.titles.key('Hades  II™') == paintedwall.titles.key('HADES II'))
             return {[games[1].id] = {seconds = 1}}
           end,
         })");
@@ -205,7 +205,7 @@ void refusedManifestsNeverRun(const fs::path& root) {
 } // namespace
 
 int main() try {
-    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "plugin_host";
+    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "plugin_host";
     sandboxRefusesEveryWayOut(root);
     threeFaultsInARowStopAPlugin(root);
     readsStayInsideTheReadPaths(root);
@@ -215,5 +215,5 @@ int main() try {
     std::printf("plugin_host: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

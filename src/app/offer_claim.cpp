@@ -8,7 +8,7 @@
 #include "lucent/log.h"
 #include "steam/store_page.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 constexpr std::chrono::seconds browserTimeout{60};
@@ -32,7 +32,7 @@ OfferClaim::~OfferClaim() {
 
 void OfferClaim::claim(const giveaways::Offer& offer) {
     launch::SteamGate* steam = parts_.steam();
-    // Only openSU's own Steam, ready now, is asked; a claim never starts Steam.
+    // Only Painted Wall's own Steam, ready now, is asked; a claim never starts Steam.
     const bool inSteam = offer.store == library::Source::Steam && steam != nullptr &&
                          steam->ownsClient() && steam->state() == launch::SteamState::Ready;
     lucent::info("giveaways", "claim {} ({}) in {}", offer.title, giveaways::key(offer),
@@ -98,4 +98,4 @@ void OfferClaim::perform(const Job& job, const std::stop_token& stop) {
     tell({storeName(offer) + "'s page for " + offer.title + " is open in your browser", false});
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

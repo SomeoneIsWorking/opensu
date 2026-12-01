@@ -6,7 +6,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 namespace {
 
 constexpr double microsPerSecond = 1e6;
@@ -353,4 +353,4 @@ std::string LinkRate::summary() const {
                        megabits(deliveredBps_), loss_ * 100, switches_, bursts_);
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

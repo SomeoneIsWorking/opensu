@@ -26,7 +26,7 @@
 #include "ui/screen_stack.hpp"
 #include "wine_runners.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 /// One download as the screen shows it.
 struct DownloadsEntry {
@@ -142,4 +142,4 @@ class DownloadsController {
     std::jthread worker_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

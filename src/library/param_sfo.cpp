@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 namespace {
 
 constexpr std::string_view magic{"\0PSF", 4};
@@ -64,4 +64,4 @@ std::map<std::string, std::string> sfoStrings(std::string_view bytes) {
     return out;
 }
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

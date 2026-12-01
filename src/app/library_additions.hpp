@@ -20,7 +20,7 @@
 #include "ui/screen_stack.hpp"
 #include "ui/setting_row.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class LibraryAdditions final : public ui::RowActions {
   public:
@@ -63,4 +63,4 @@ class LibraryAdditions final : public ui::RowActions {
     Hooks hooks_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

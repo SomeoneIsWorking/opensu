@@ -10,7 +10,7 @@
 #include "library/game.hpp"
 #include "uninstall_job.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class UninstallPrompt {
   public:
@@ -38,4 +38,4 @@ class UninstallPrompt {
     Hooks hooks_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

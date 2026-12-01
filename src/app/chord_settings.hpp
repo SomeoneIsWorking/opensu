@@ -11,7 +11,7 @@
 #include "shortcut_editor.hpp"
 #include "ui/setting_row.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class ChordSettings {
   public:
@@ -32,4 +32,4 @@ class ChordSettings {
     const input::Shortcuts& shortcuts_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -29,7 +29,7 @@
 #include "ui/screen_stack.hpp"
 #include "ui/setting_row.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class DevicesController final : public ui::RowActions {
   public:
@@ -146,4 +146,4 @@ class DevicesController final : public ui::RowActions {
     Clock::time_point refreshedAt_{};
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

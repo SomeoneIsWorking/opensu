@@ -16,7 +16,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 namespace {
 
 /// Owners of a kept pad nobody sits at: `kept_` and `seats_`.
@@ -572,7 +572,7 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
     const bool grab = wanted.claim == Claim::Shell || wanted.claim == Claim::Game;
     bool held = true;
     if (grab && !pad.grabbed) {
-        // Nothing grabs a hidraw node; the bar's slot is openSU's while it is open.
+        // Nothing grabs a hidraw node; the bar's slot is Painted Wall's while it is open.
         const EvdevDevice::Grab result = pad.device ? pad.device->grab() : EvdevDevice::Grab::Held;
         pad.grabbed = result == EvdevDevice::Grab::Held;
         pad.elsewhere = result == EvdevDevice::Grab::Elsewhere;
@@ -957,4 +957,4 @@ void EvdevPads::run(const std::stop_token& stop) {
     }
 }
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

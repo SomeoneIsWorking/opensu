@@ -39,13 +39,13 @@
       <UserData>
         <AcceptEula>true</AcceptEula>
         <FullName>$user</FullName>
-        <Organization>openSU</Organization>
+        <Organization>Painted Wall</Organization>
       </UserData>
     </component>
   </settings>
   <settings pass="specialize">
     <component name="Microsoft-Windows-Shell-Setup" $component>
-      <ComputerName>OPENSU-VM</ComputerName>
+      <ComputerName>PAINTEDWALL-VM</ComputerName>
       <TimeZone>UTC</TimeZone>
     </component>
     <component name="Microsoft-Windows-Deployment" $component>

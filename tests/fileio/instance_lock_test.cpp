@@ -1,4 +1,4 @@
-// instance_lock: one openSU at a time, so a second launch cannot start a second Steam.
+// instance_lock: one Painted Wall at a time, so a second launch cannot start a second Steam.
 #include "fileio/instance_lock.hpp"
 
 #include <cstdio>
@@ -10,14 +10,14 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 using test::expect;
 
 void oneAtATime() {
-    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "instance_lock"};
+    const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "instance_lock"};
     const std::filesystem::path file = scratch.path() / "run" / "instance.lock";
     fileio::InstanceLock first{file};
-    expect(first.held(), "the first openSU takes it");
+    expect(first.held(), "the first Painted Wall takes it");
     {
         fileio::InstanceLock second{file};
         expect(!second.held(), "a second cannot, even in the same process");
@@ -27,14 +27,14 @@ void oneAtATime() {
 }
 
 void releasedWhenTheFirstLeaves() {
-    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "instance_lock_release"};
+    const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "instance_lock_release"};
     const std::filesystem::path file = scratch.path() / "instance.lock";
     {
         fileio::InstanceLock first{file};
         expect(first.held(), "taken");
     }
     fileio::InstanceLock again{file};
-    expect(again.held(), "dropped, the next openSU takes it");
+    expect(again.held(), "dropped, the next Painted Wall takes it");
 }
 
 } // namespace
@@ -45,5 +45,5 @@ int main() try {
     std::printf("instance_lock: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

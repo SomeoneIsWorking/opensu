@@ -14,12 +14,12 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu::library::roms;
-using opensu::settings::Aspect;
-using opensu::settings::Filter;
-using opensu::settings::VideoSettings;
-using opensu::test::expect;
-using opensu::test::need;
+using namespace paintedwall::library::roms;
+using paintedwall::settings::Aspect;
+using paintedwall::settings::Filter;
+using paintedwall::settings::VideoSettings;
+using paintedwall::test::expect;
+using paintedwall::test::need;
 
 constexpr std::string_view small = R"({
   "art": [{"id": "tv", "url": "https://art.example/tv.png", "size": 4,
@@ -31,7 +31,7 @@ constexpr std::string_view small = R"({
   ]})";
 
 void shippedParses() {
-    const VisualPresets shipped = VisualPresets::shipped(OPENSU_ASSETS_DIR, "/data");
+    const VisualPresets shipped = VisualPresets::shipped(PAINTEDWALL_ASSETS_DIR, "/data");
     expect(shipped.find("crt") != nullptr, "CRT is in the shipped catalog");
     expect(shipped.forConsole("nes") != nullptr && shipped.forConsole("psx") != nullptr,
            "the NES and the PlayStation have presets of their own");
@@ -48,7 +48,7 @@ void shippedParses() {
 }
 
 void appliesWhatIsHere() {
-    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "visual-presets";
+    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "visual-presets";
     std::error_code ec;
     fs::remove_all(root, ec);
     fs::create_directories(root / "overlays");
@@ -105,5 +105,5 @@ int main() try {
     std::puts("visual_presets: ok");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

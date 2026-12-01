@@ -12,7 +12,7 @@
 #include "lucent/log.h"
 #include "session/xtest_input.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 namespace {
 
 /// The evdev key of each USB HID keyboard usage (SDL's scancodes are those usages), as the
@@ -200,4 +200,4 @@ void HostInput::mouse(const wire::MouseState& state) {
     devices_->mouse(state);
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

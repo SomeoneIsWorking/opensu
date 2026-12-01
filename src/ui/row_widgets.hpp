@@ -11,7 +11,7 @@
 #include "screen_images.hpp"
 #include "setting_row.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// What a screen's rows ask of the owner of their model.
 class RowActions {
@@ -42,4 +42,4 @@ void addRow(gpu2d::ui::Column& rows, const SettingsRow& row, RowActions& actions
 void addRow(gpu2d::ui::Column& rows, const SettingsRow& row, RowActions& actions,
             ScreenImages& images);
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

@@ -4,13 +4,13 @@ Status: fixed.
 
 Observed 2026-11-04: in a hidden run on the player's library while SteamGridDB covers are being
 fitted, `POST /quit` and SIGTERM take 1 to 3.5 s to exit, against 0.03 to 0.06 s with
-`OPENSU_STEAMGRIDDB_API` pointed at a closed port. gdb during the wait: the main thread in
+`PAINTEDWALL_STEAMGRIDDB_API` pointed at a closed port. gdb during the wait: the main thread in
 `ShellApp::~ShellApp` → `SteamGridDbCovers::~SteamGridDbCovers` →
 `artwork::CoverFitter::~CoverFitter` joining its worker.
 
 Reproduced on 447c326 with the API stand-in answering after 4 s
 (`steamgriddb_api_stand_in --slow 4000`), a fresh demo home per round (`tools/screenshots/demo.py`
-Steam games, no ROMs), a key in `OPENSU_SECRET_STORE=file` and `POST /quit` at varied moments once
+Steam games, no ROMs), a key in `PAINTEDWALL_SECRET_STORE=file` and `POST /quit` at varied moments once
 the library loaded: 8 rounds took 2.0 to 7.6 s to exit.
 
 Cause: `src/artwork/cover_fitter.cpp` `CoverFitter::fit` made its SteamGridDB lookups and the

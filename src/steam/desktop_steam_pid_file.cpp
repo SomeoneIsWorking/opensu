@@ -5,7 +5,7 @@
 
 #include "launch/procfs.hpp"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 namespace {
 
 /// The live process the pid file names, or nothing.
@@ -41,4 +41,4 @@ bool DesktopSteam::runningOutside(const std::string& instanceUnit) const {
     return instanceUnit.empty() || !launch::procfs::inUnit(*pid, instanceUnit);
 }
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

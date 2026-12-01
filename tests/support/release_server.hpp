@@ -13,7 +13,7 @@
 #include "lucent/content.h"
 #include "support/loopback_server.hpp"
 
-namespace opensu::test {
+namespace paintedwall::test {
 
 class ReleaseServer {
   public:
@@ -97,4 +97,4 @@ class ReleaseServer {
     LoopbackServer server_;
 };
 
-} // namespace opensu::test
+} // namespace paintedwall::test

@@ -13,7 +13,7 @@
 #include "secrets/crypto.hpp"
 #include "secrets/secret.hpp"
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 namespace {
 
 namespace fs = std::filesystem;
@@ -21,7 +21,8 @@ namespace fs = std::filesystem;
 /// How much of a file is read at once while it is hashed.
 constexpr std::size_t hashPiece = std::size_t{1} << 20;
 
-/// Whether openSU here can hand a copy of `game`'s install folder to another openSU to adopt.
+/// Whether Painted Wall here can hand a copy of `game`'s install folder to another Painted Wall to
+/// adopt.
 bool copyable(const library::Game& game) {
     using library::Source;
     return game.installed && !game.installFolder.empty() &&
@@ -351,4 +352,4 @@ void RomShelf::hashAll(const std::stop_token& stop) {
     }
 }
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

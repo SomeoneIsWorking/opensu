@@ -1,10 +1,10 @@
-// polkit_prompt_controller — what polkit asks openSU's own agent for (`host::PolkitAgent`), drawn
-// in openSU: one card over whatever shows for each authentication, from the moment polkit begins
-// it until its verdict, named for the user and the action, with what PAM says as it says it. While
-// a module works without the player (a fingerprint reader, a face, a phone) the card waits with
-// Cancel; when PAM asks, a field is added, masked for a secret, typed on the pad's keyboard or the
-// system's. Submit hands the answer to the agent and B cancels the authentication. The card renders
-// the agent's state and keeps none of its own.
+// polkit_prompt_controller — what polkit asks Painted Wall's own agent for (`host::PolkitAgent`),
+// drawn in Painted Wall: one card over whatever shows for each authentication, from the moment
+// polkit begins it until its verdict, named for the user and the action, with what PAM says as it
+// says it. While a module works without the player (a fingerprint reader, a face, a phone) the card
+// waits with Cancel; when PAM asks, a field is added, masked for a secret, typed on the pad's
+// keyboard or the system's. Submit hands the answer to the agent and B cancels the authentication.
+// The card renders the agent's state and keeps none of its own.
 #pragma once
 
 #include <memory>
@@ -18,7 +18,7 @@
 #include "keyboard_pad.hpp"
 #include "ui/authentication_screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class PolkitPromptController {
   public:
@@ -49,4 +49,4 @@ class PolkitPromptController {
     std::string typed_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

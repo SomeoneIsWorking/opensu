@@ -14,7 +14,7 @@
 
 #include "settings/settings.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class QuickSettingsPanel;
 
@@ -64,4 +64,4 @@ class QuickIconScreen final : public gpu2d::ui::Screen {
     std::size_t tab_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

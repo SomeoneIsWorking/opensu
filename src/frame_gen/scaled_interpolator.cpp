@@ -12,7 +12,7 @@
 #include "frame_gen/compute_pass.hpp"
 #include "frame_gen/interpolator.hpp"
 
-namespace opensu::frame_gen {
+namespace paintedwall::frame_gen {
 namespace {
 
 constexpr std::uint32_t upCode[] = {
@@ -221,4 +221,4 @@ std::unique_ptr<Interpolator> scaledUp(GeneratorDevice& gpu, std::unique_ptr<Int
     }
 }
 
-} // namespace opensu::frame_gen
+} // namespace paintedwall::frame_gen

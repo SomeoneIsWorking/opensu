@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 using display::FocusHolder;
 using gamepad::Claim;
@@ -122,4 +122,4 @@ std::vector<gamepad::Event> PadOwner::admit(std::vector<gamepad::Event> events) 
     return events;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

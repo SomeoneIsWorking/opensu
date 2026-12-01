@@ -11,7 +11,7 @@
 #include "devtools.hpp"
 #include "downloads.hpp"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 
 class DownloadControl {
   public:
@@ -38,4 +38,4 @@ class DownloadControl {
     DevTools& devTools_;
 };
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

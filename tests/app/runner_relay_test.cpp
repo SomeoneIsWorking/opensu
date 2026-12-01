@@ -18,7 +18,7 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 
 int failures = 0;
 
@@ -264,5 +264,5 @@ int main() try {
     std::printf("runner_relay: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

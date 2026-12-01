@@ -1,4 +1,4 @@
-// opensu-retro end to end: the hidden runner against the fake core draws its bars letterboxed,
+// paintedwall-retro end to end: the hidden runner against the fake core draws its bars letterboxed,
 // writes and reloads save RAM (a smaller save into its start), refuses what it cannot load (a
 // larger save left untouched), and dies alone when its core crashes; a Vulkan core that withdraws
 // its image as its context is destroyed and takes the queue lock as it unloads closes cleanly, and
@@ -34,8 +34,8 @@
 
 namespace {
 
-using opensu::test::expect;
-using opensu::test::fail;
+using paintedwall::test::expect;
+using paintedwall::test::fail;
 
 struct Status {
     bool exited{false};
@@ -43,7 +43,7 @@ struct Status {
     int signal{0};
 };
 
-/// Starts the runner with OPENSU_RETRO_CONTROL set to `control`, or unset when it is empty.
+/// Starts the runner with PAINTEDWALL_RETRO_CONTROL set to `control`, or unset when it is empty.
 pid_t spawn(const std::vector<std::string>& args, const std::filesystem::path& control = {}) {
     std::vector<char*> argv;
     argv.reserve(args.size() + 1);
@@ -57,9 +57,9 @@ pid_t spawn(const std::vector<std::string>& args, const std::filesystem::path& c
         const rlimit none{0, 0};
         setrlimit(RLIMIT_CORE, &none);
         if (control.empty()) {
-            unsetenv("OPENSU_RETRO_CONTROL");
+            unsetenv("PAINTEDWALL_RETRO_CONTROL");
         } else {
-            setenv("OPENSU_RETRO_CONTROL", control.c_str(), 1);
+            setenv("PAINTEDWALL_RETRO_CONTROL", control.c_str(), 1);
         }
         execv(argv[0], argv.data());
         _exit(127);
@@ -440,7 +440,7 @@ void savesOfOtherSizes(const Paths& paths) {
 
 int main(int argc, char** argv) try {
     if (argc != 6) {
-        fail("usage: runner_test <opensu-retro> <fake core> <crashing core> <stateless core> "
+        fail("usage: runner_test <paintedwall-retro> <fake core> <crashing core> <stateless core> "
              "<vulkan core>");
     }
     const std::string runner = argv[1];
@@ -448,7 +448,7 @@ int main(int argc, char** argv) try {
     const std::string crashing = argv[3];
     const std::string stateless = argv[4];
     const std::string vulkan = argv[5];
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "retro_runner"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "retro_runner"};
     const std::filesystem::path rom = scratch.path() / "game.bin";
     std::ofstream{rom, std::ios::binary} << "Bgame";
     const std::string saves = (scratch.path() / "saves").string();
@@ -517,5 +517,5 @@ int main(int argc, char** argv) try {
     std::printf("runner: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

@@ -7,7 +7,7 @@
 #include "gpu2d/image/decode.hpp"
 #include "lucent/log.h"
 
-namespace opensu::artwork {
+namespace paintedwall::artwork {
 namespace {
 
 /// How long the fitter waits before asking an unreachable SteamGridDB again.
@@ -177,4 +177,4 @@ CoverFitter::Outcome CoverFitter::fit(const Work& work, const std::stop_token& s
     return Outcome::Next;
 }
 
-} // namespace opensu::artwork
+} // namespace paintedwall::artwork

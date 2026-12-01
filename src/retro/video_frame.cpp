@@ -3,7 +3,7 @@
 #include <cstring>
 #include <utility>
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 namespace {
 
 /// A 5- or 6-bit channel widened to 8 bits, low bits repeating the high ones.
@@ -90,4 +90,4 @@ bool VideoFrame::takeFresh() {
     return std::exchange(fresh_, false);
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

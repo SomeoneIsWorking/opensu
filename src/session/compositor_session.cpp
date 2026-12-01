@@ -17,7 +17,7 @@
 #include "launch/process_launcher.hpp"
 #include "lucent/log.h"
 
-namespace opensu::session {
+namespace paintedwall::session {
 namespace {
 
 namespace fs = std::filesystem;
@@ -57,8 +57,8 @@ int CompositorSession::run(const display::Output& output, const std::vector<std:
     if (launch::resolveExecutable(gamescope_.string(), {}).empty()) {
         lucent::error(
             "session",
-            "the Gamescope fork is not at '{}'; opensu was built without it. Rebuild with "
-            "-DOPENSU_BUILD_GAMESCOPE=ON (the default)",
+            "the Gamescope fork is not at '{}'; paintedwall was built without it. Rebuild with "
+            "-DPAINTEDWALL_BUILD_GAMESCOPE=ON (the default)",
             gamescope_.string());
         return 1;
     }
@@ -173,4 +173,4 @@ bool CompositorSession::restartAfter(int status, RestartBudget& budget, const si
     return true;
 }
 
-} // namespace opensu::session
+} // namespace paintedwall::session

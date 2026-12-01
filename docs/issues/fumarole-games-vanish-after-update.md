@@ -1,4 +1,4 @@
-# fumarole's games vanish after updating openSU
+# fumarole's games vanish after updating Painted Wall
 
 Status: fixed.
 

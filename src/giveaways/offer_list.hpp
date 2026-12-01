@@ -11,7 +11,7 @@
 #include "giveaway_board.hpp"
 #include "library/game.hpp"
 
-namespace opensu::giveaways {
+namespace paintedwall::giveaways {
 
 struct ShownOffer {
     Offer offer;
@@ -40,4 +40,4 @@ shownOffers(const Board& board, const std::vector<library::Game>& games, const L
 /// when the store gives none.
 [[nodiscard]] std::string whenText(const Offer& offer, Seconds now);
 
-} // namespace opensu::giveaways
+} // namespace paintedwall::giveaways

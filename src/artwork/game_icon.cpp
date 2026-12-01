@@ -16,7 +16,7 @@
 #include "library/pe_resources.hpp"
 #include "lucent/log.h"
 
-namespace opensu::artwork {
+namespace paintedwall::artwork {
 namespace {
 
 namespace fs = std::filesystem;
@@ -482,4 +482,4 @@ std::optional<std::string> emulatorIcon(const library::EmulatorOption& option,
     return std::nullopt;
 }
 
-} // namespace opensu::artwork
+} // namespace paintedwall::artwork

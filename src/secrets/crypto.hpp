@@ -15,7 +15,7 @@
 struct evp_pkey_st;
 struct evp_md_ctx_st;
 
-namespace opensu::secrets::crypto {
+namespace paintedwall::secrets::crypto {
 
 using Bytes = std::vector<std::uint8_t>;
 
@@ -111,4 +111,4 @@ class KeyPair {
     Bytes public_;
 };
 
-} // namespace opensu::secrets::crypto
+} // namespace paintedwall::secrets::crypto

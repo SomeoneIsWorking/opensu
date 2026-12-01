@@ -3,7 +3,7 @@
 #include <fstream>
 #include <iterator>
 
-namespace opensu::fileio {
+namespace paintedwall::fileio {
 
 std::optional<std::string> readWhole(const std::filesystem::path& file, std::string& error) {
     std::ifstream in{file, std::ios::binary};
@@ -19,4 +19,4 @@ std::optional<std::string> readWhole(const std::filesystem::path& file, std::str
     return bytes;
 }
 
-} // namespace opensu::fileio
+} // namespace paintedwall::fileio

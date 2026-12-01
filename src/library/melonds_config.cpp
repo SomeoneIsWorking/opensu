@@ -7,7 +7,7 @@
 #include "ini_file.hpp"
 #include "lucent/log.h"
 
-namespace opensu::library {
+namespace paintedwall::library {
 namespace {
 
 namespace fs = std::filesystem;
@@ -79,4 +79,4 @@ std::vector<SettingsWrite> melondsWrites(const LaunchSetup& setup) {
     return {std::move(*run)};
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

@@ -5,7 +5,7 @@
 #include <charconv>
 #include <system_error>
 
-namespace opensu::library::ge_proton {
+namespace paintedwall::library::ge_proton {
 namespace {
 
 namespace fs = std::filesystem;
@@ -160,4 +160,4 @@ std::vector<Build> rotation(const std::vector<Build>& newestFirst,
     return removed;
 }
 
-} // namespace opensu::library::ge_proton
+} // namespace paintedwall::library::ge_proton

@@ -14,7 +14,7 @@
 #include "iisu_install.hpp"
 #include "theme/theme_folders.hpp"
 
-namespace opensu::artwork {
+namespace paintedwall::artwork {
 
 /// The theme shown when the player chose none.
 inline constexpr std::string_view defaultConsoleTheme = "photos";
@@ -54,4 +54,4 @@ class ConsoleThemes {
     IisuInstall iisu_;
 };
 
-} // namespace opensu::artwork
+} // namespace paintedwall::artwork

@@ -17,14 +17,14 @@
 namespace {
 
 using nlohmann::json;
-using opensu::library::LaunchSetup;
-using opensu::library::ryujinxId;
-using opensu::library::ryujinxLaunchSettings;
-using opensu::library::ryujinxPadId;
-using opensu::library::ryujinxSettingsFile;
-using opensu::test::expect;
-using opensu::test::rewriteWritesNothing;
-using opensu::test::writtenOver;
+using paintedwall::library::LaunchSetup;
+using paintedwall::library::ryujinxId;
+using paintedwall::library::ryujinxLaunchSettings;
+using paintedwall::library::ryujinxPadId;
+using paintedwall::library::ryujinxSettingsFile;
+using paintedwall::test::expect;
+using paintedwall::test::rewriteWritesNothing;
+using paintedwall::test::writtenOver;
 
 constexpr std::string_view sdlGuid = "0300cece5e0400008e02000010010000";
 
@@ -115,7 +115,7 @@ void testFirstStart() {
 }
 
 void testWrites() {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "ryujinx-config"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "ryujinx-config"};
     const LaunchSetup setup{.emulatorId = std::string{ryujinxId},
                             .config = scratch.path(),
                             .data = {},
@@ -137,5 +137,5 @@ int main() try {
     std::printf("ryujinx_config: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

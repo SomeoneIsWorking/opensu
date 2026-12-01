@@ -1,8 +1,9 @@
-// plugin_worker — one plugin on a thread of its own: its Lua runtime and `opensu` table, its
+// plugin_worker — one plugin on a thread of its own: its Lua runtime and `paintedwall` table, its
 // callbacks run as coroutines, the I/O they wait on sent to the shared pool and resumed when it
 // is done, and its faults counted. A refresh lists the emulator's games (when the plugin has a
-// game list), matches them to openSU's, then reads play time; what comes of it is handed to the
-// host as plain C++. Three faults in a row stop the plugin; nothing a plugin does stops openSU.
+// game list), matches them to Painted Wall's, then reads play time; what comes of it is handed to
+// the host as plain C++. Three faults in a row stop the plugin; nothing a plugin does stops Painted
+// Wall.
 #pragma once
 
 #include <atomic>
@@ -32,7 +33,7 @@
 #include "net/web_client.hpp"
 #include "permissions.hpp"
 
-namespace opensu::plugin {
+namespace paintedwall::plugin {
 
 /// Faults in a row that stop a plugin for the rest of the run.
 inline constexpr int faultLimit = 3;
@@ -56,7 +57,7 @@ struct WorkerNews {
     Kind kind{Kind::Loaded};
     /// For a report: seconds per game id; nothing when the plugin had no new answer.
     std::optional<library::PlayTimeReports::Report> playTime;
-    /// For a report with a game list: its entries and how many matched openSU's games.
+    /// For a report with a game list: its entries and how many matched Painted Wall's games.
     std::optional<std::size_t> listed;
     std::size_t matched{0};
     /// For a fault or a stop: why.
@@ -165,4 +166,4 @@ class PluginWorker {
     std::jthread thread_;
 };
 
-} // namespace opensu::plugin
+} // namespace paintedwall::plugin

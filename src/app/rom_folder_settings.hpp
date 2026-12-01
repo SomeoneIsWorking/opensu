@@ -20,7 +20,7 @@
 #include "preferences.hpp"
 #include "ui/setting_row.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class RomFolderSettings {
   public:
@@ -67,4 +67,4 @@ class RomFolderSettings {
     Hooks hooks_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

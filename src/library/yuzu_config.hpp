@@ -1,12 +1,12 @@
 // yuzu_config — the launch rule of yuzu's line (Eden, Citron, sudachi): `qt-config.ini` set for a
-// launch openSU starts. Its update check is off, since the dialog it opens takes a mouse or a
+// launch Painted Wall starts. Its update check is off, since the dialog it opens takes a mouse or a
 // keyboard to close. Each player's SDL bindings, `engine:sdl,guid:<GUID>,port:<N>,...`, are made
 // the Nth virtual pad's, its GUID without the name's CRC as Eden keys pads: Eden numbers pads of
 // one GUID by the order they attach, so the Nth pad is port N. A player without SDL bindings,
 // player 1 or one connected, gets a Pro Controller in the standard layout on its virtual pad, read
-// as openSU's virtual pad reports (xpad's buttons, hat and axes), positional as Nintendo's (Switch
-// A east). The handheld, `player_8_`, is player 1's hands: it plays the first virtual pad, and
-// while it is connected it, not player 1, gets the standard layout.
+// as Painted Wall's virtual pad reports (xpad's buttons, hat and axes), positional as Nintendo's
+// (Switch A east). The handheld, `player_8_`, is player 1's hands: it plays the first virtual pad,
+// and while it is connected it, not player 1, gets the standard layout.
 #pragma once
 
 #include <array>
@@ -17,7 +17,7 @@
 
 #include "emulator_launch_config.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 /// The catalog's emulators of yuzu's line.
 inline constexpr std::array<std::string_view, 3> yuzuLineIds{"eden", "citron", "sudachi"};
@@ -39,4 +39,4 @@ inline constexpr int yuzuHandheld{8};
 /// none.
 [[nodiscard]] std::vector<SettingsWrite> yuzuWrites(const LaunchSetup& setup);
 
-} // namespace opensu::library
+} // namespace paintedwall::library

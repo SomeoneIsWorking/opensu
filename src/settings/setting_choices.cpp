@@ -4,7 +4,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::settings {
+namespace paintedwall::settings {
 
 std::optional<std::size_t> choiceIndex(const ChoiceKey& setting, std::string_view spelling) {
     const auto found = std::ranges::find(setting.choices, spelling, &ChoiceText::key);
@@ -29,4 +29,4 @@ std::size_t choiceIndexOrDefault(const ChoiceKey& setting, std::string_view spel
     return setting.fallback;
 }
 
-} // namespace opensu::settings
+} // namespace paintedwall::settings

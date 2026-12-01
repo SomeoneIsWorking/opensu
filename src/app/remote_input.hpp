@@ -3,7 +3,7 @@
 // first pad's sticks and triggers' travel, the pointer over the picture with the buttons held
 // and the wheel's notches, and the keyboard's keys held. Each is sampled once a frame (`state`), so
 // a press and its release in one frame are sent held for that frame. Guide is never one of them: it
-// opens this openSU's own menu. The game's mapping is applied on the host
+// opens this Painted Wall's own menu. The game's mapping is applied on the host
 // (`stream::wire::PadMapping`).
 #pragma once
 
@@ -20,7 +20,7 @@
 #include "stream/stream_wire.hpp"
 #include "touch/shooter_keys.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class RemoteInput {
   public:
@@ -36,7 +36,7 @@ class RemoteInput {
     /// The keyboard's keys held this frame (USB usages). A key held when a menu took the controls,
     /// such as the Shift-Tab that closes it, stays here until it is let go.
     void keys(const std::vector<std::uint8_t>& held);
-    /// The keys held now made a shortcut this openSU acted on: they stay here until let go.
+    /// The keys held now made a shortcut this Painted Wall acted on: they stay here until let go.
     void keepKeys();
     /// The pointer's frame, with the picture drawn at `picture` in the window.
     void pointer(const PointerFrame& frame, const display::Placed& picture);
@@ -68,7 +68,7 @@ class RemoteInput {
     /// The motion's part counts, kept until they add up to one.
     std::pair<float, float> moveRest_{};
     stream::wire::MouseState mouse_;
-    /// The keys sent this frame, and those this openSU keeps until they are let go.
+    /// The keys sent this frame, and those this Painted Wall keeps until they are let go.
     std::vector<std::uint8_t> keysSent_;
     std::vector<std::uint8_t> keysKept_;
     /// A shortcut or a menu took the keys: whatever is held at the next `keys` is kept.
@@ -79,4 +79,4 @@ class RemoteInput {
     float wheelRest_{0};
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

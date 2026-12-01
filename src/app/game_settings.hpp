@@ -16,7 +16,7 @@
 #include "settings/setting_layers.hpp"
 #include "settings/setting_schema.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 /// A layer as the player reads it: "Global", "Super Nintendo", "Snes9x", "This game".
 [[nodiscard]] std::string layerName(const settings::Layer& layer,
@@ -56,4 +56,4 @@ class GameSettings {
     settings::SettingLayers layers_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

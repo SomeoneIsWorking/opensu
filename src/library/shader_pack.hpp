@@ -1,10 +1,11 @@
 // shader_pack — libretro's slang shader pack, which the player downloads for shader presets: the
-// buildbot's `shaders_slang.zip`, unpacked whole under `<data>/opensu/shaders/slang/` with a
+// buildbot's `shaders_slang.zip`, unpacked whole under `<data>/paintedwall/shaders/slang/` with a
 // record beside it (`slang.json`: Last-Modified, size, URL) so a newer pack can be told apart, its
 // update check, its removal, and the `.slangp` presets it holds by top-level folder. The buildbot
 // publishes no digest for the zip: a download comes over HTTPS from the buildbot's origin only,
 // must be as long as its Content-Length says, and every file in it is checked against its zip
-// CRC-32 as it is unpacked. The pack's shaders carry their own licences; openSU never ships them.
+// CRC-32 as it is unpacked. The pack's shaders carry their own licences; Painted Wall never ships
+// them.
 #pragma once
 
 #include <cstdint>
@@ -17,7 +18,7 @@
 
 #include "net/web_client.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 
 inline constexpr std::string_view shaderPackUrl =
     "https://buildbot.libretro.com/assets/frontend/shaders_slang.zip";
@@ -61,7 +62,7 @@ class ShaderPack {
   public:
     explicit ShaderPack(std::filesystem::path folder) : folder_{std::move(folder)} {
     }
-    /// The pack under openSU's data directory: `<dataDir>/shaders`.
+    /// The pack under Painted Wall's data directory: `<dataDir>/shaders`.
     [[nodiscard]] static ShaderPack under(const std::filesystem::path& dataDir);
 
     /// Where the presets are; the `video.shader` setting is relative to it.
@@ -110,4 +111,4 @@ class ShaderPackDownload {
     std::string url_;
 };
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

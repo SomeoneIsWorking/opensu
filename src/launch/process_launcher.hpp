@@ -4,7 +4,7 @@
 // elsewhere one backend per OS, picked in CMakeLists.txt, a Job Object on Windows
 // (`process_launcher_job_object.cpp`), a process group on macOS
 // (`process_launcher_process_group.cpp`); on Android an intent from the shell's Activity, which
-// owns only openSU's own runner (`process_launcher_intent.cpp`).
+// owns only Painted Wall's own runner (`process_launcher_intent.cpp`).
 #pragma once
 
 #include <filesystem>
@@ -16,7 +16,7 @@
 #include "containment.hpp"
 #include "process_id.hpp"
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 
 /// Runs a command inside its own group. On Linux the group is a systemd scope, whose cgroup is
 /// the ownership: processes that setsid or double-fork stay in it, so stopping the scope ends all
@@ -36,18 +36,20 @@ class ProcessLauncher {
     [[nodiscard]] static bool startable(const std::string& program,
                                         const std::vector<std::filesystem::path>& executablePath);
     /// Whether a group started with no `output` file still has its output kept: on Linux it is
-    /// openSU's own stdout, which the session keeps; on Android the started app logs to logcat
-    /// itself. A program in a Job Object gets the stdout of openSU, a GUI program, which has none;
-    /// one in a macOS process group gets the app's, which Finder points at /dev/null.
+    /// Painted Wall's own stdout, which the session keeps; on Android the started app logs to
+    /// logcat itself. A program in a Job Object gets the stdout of Painted Wall, a GUI program,
+    /// which has none; one in a macOS process group gets the app's, which Finder points at
+    /// /dev/null.
     [[nodiscard]] static bool keepsOutput();
     ProcessLauncher& operator=(const ProcessLauncher&) = delete;
     ~ProcessLauncher();
 
     /// Starts `program` in the group `group` (the scope's unit name on Linux), with each
-    /// "NAME=value" of `environment` added to its environment, in `workingDirectory` (openSU's
-    /// own when empty), its stdout and stderr appended to `output` when one is given (openSU's
-    /// own otherwise). Returns once the group exists, so a following stop() always reaches it.
-    /// The program starts with no signal blocked. False with `failure` when it cannot be started.
+    /// "NAME=value" of `environment` added to its environment, in `workingDirectory` (Painted
+    /// Wall's own when empty), its stdout and stderr appended to `output` when one is given
+    /// (Painted Wall's own otherwise). Returns once the group exists, so a following stop() always
+    /// reaches it. The program starts with no signal blocked. False with `failure` when it cannot
+    /// be started.
     [[nodiscard]] bool start(const std::string& group, const std::string& program,
                              const std::vector<std::string>& args, std::string& failure,
                              const std::vector<std::string>& environment = {},
@@ -85,4 +87,4 @@ class ProcessLauncher {
     int exitStatus_{-1};
 };
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

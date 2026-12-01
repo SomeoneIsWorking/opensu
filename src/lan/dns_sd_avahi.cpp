@@ -21,7 +21,7 @@
 #include "lucent/log.h"
 #include "peer_book.hpp"
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 namespace {
 
 using host::sdbus::Bus;
@@ -130,7 +130,8 @@ class AvahiDiscovery final : public ServiceDiscovery {
         if (member == "Failure") {
             const char* why = nullptr;
             static_cast<void>(sd_bus_message_read(message, "s", &why));
-            lucent::warn("lan", "Avahi stopped looking for openSUs: {}", why != nullptr ? why : "");
+            lucent::warn("lan", "Avahi stopped looking for Painted Walls: {}",
+                         why != nullptr ? why : "");
             return 0;
         }
         if (member != "ItemNew" && member != "ItemRemove") {
@@ -211,7 +212,7 @@ class AvahiDiscovery final : public ServiceDiscovery {
         if (state == groupCollision) {
             renameAfterCollision();
         } else if (state == groupFailure) {
-            lucent::warn("lan", "Avahi could not announce this openSU: {}",
+            lucent::warn("lan", "Avahi could not announce this Painted Wall: {}",
                          why != nullptr ? why : "");
         }
         return 0;
@@ -264,7 +265,8 @@ class AvahiDiscovery final : public ServiceDiscovery {
         bus_.reset();
     }
 
-    /// Reaches Avahi, announces this openSU and starts browsing; the reason when it could not.
+    /// Reaches Avahi, announces this Painted Wall and starts browsing; the reason when it could
+    /// not.
     std::string connect() {
         sd_bus* opened = nullptr;
         if (const int code = sd_bus_open_system(&opened); code < 0) {
@@ -272,7 +274,7 @@ class AvahiDiscovery final : public ServiceDiscovery {
         }
         bus_.reset(opened);
         if (!findAvahi()) {
-            return "Avahi is not running; start avahi-daemon to find other openSUs";
+            return "Avahi is not running; start avahi-daemon to find other Painted Walls";
         }
         sd_bus_slot* slot = nullptr;
         if (const int code = sd_bus_match_signal(bus_.get(), &slot, nullptr, nullptr,
@@ -294,7 +296,7 @@ class AvahiDiscovery final : public ServiceDiscovery {
         Message owned{reply};
         const char* path = nullptr;
         if (code < 0 || sd_bus_message_read(reply, "o", &path) < 0) {
-            return "Avahi cannot announce this openSU: " + error.text(code);
+            return "Avahi cannot announce this Painted Wall: " + error.text(code);
         }
         group_ = path;
         if (std::string failed = announce(); !failed.empty()) {
@@ -306,7 +308,7 @@ class AvahiDiscovery final : public ServiceDiscovery {
                                   anyInterface, ipv4, std::string{serviceType}.c_str(), "",
                                   std::uint32_t{0});
         if (code < 0) {
-            return "Avahi cannot look for other openSUs: " + browseError.text(code);
+            return "Avahi cannot look for other Painted Walls: " + browseError.text(code);
         }
         lucent::info("lan", "announced as {} ({}) on port {}", name_, serviceType, self_.port);
         return {};
@@ -339,7 +341,7 @@ class AvahiDiscovery final : public ServiceDiscovery {
                 break;
             }
             if (sd_bus_error_has_name(error.get(), collisionError) == 0) {
-                return "Avahi cannot announce this openSU: " + error.text(code);
+                return "Avahi cannot announce this Painted Wall: " + error.text(code);
             }
             if (std::string failed = takeNextName(); !failed.empty()) {
                 return failed;
@@ -349,7 +351,7 @@ class AvahiDiscovery final : public ServiceDiscovery {
         const int code = sd_bus_call_method(bus_.get(), avahiName, group_.c_str(), groupInterface,
                                             "Commit", commitError.get(), nullptr, "");
         if (code < 0) {
-            return "Avahi cannot announce this openSU: " + commitError.text(code);
+            return "Avahi cannot announce this Painted Wall: " + commitError.text(code);
         }
         return {};
     }
@@ -415,7 +417,7 @@ class AvahiDiscovery final : public ServiceDiscovery {
         const int code = sd_bus_call_method(bus_.get(), avahiName, group_.c_str(), groupInterface,
                                             "Reset", error.get(), nullptr, "");
         if (code < 0) {
-            lucent::warn("lan", "Avahi cannot rename this openSU: {}", error.text(code));
+            lucent::warn("lan", "Avahi cannot rename this Painted Wall: {}", error.text(code));
             return;
         }
         if (const std::string failed = announce(); !failed.empty()) {
@@ -457,7 +459,7 @@ int resolved(sd_bus_message* message, void* discovery, sd_bus_error* /*error*/) 
 std::string machineName() {
     std::array<char, hostNameBytes> name{};
     if (gethostname(name.data(), name.size() - 1) != 0 || name.front() == '\0') {
-        return "openSU";
+        return "Painted Wall";
     }
     return name.data();
 }
@@ -470,4 +472,4 @@ std::unique_ptr<ServiceDiscovery> startDiscovery(const Announcement& self, std::
     return discovery;
 }
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

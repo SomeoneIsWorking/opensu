@@ -13,7 +13,7 @@
 #include "mapping_page.hpp"
 #include "panel_fade.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 class MappingPagePainter {
   public:
@@ -57,4 +57,4 @@ class MappingPagePainter {
     ButtonGlyphPainter glyphs_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

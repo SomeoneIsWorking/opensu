@@ -2,7 +2,7 @@
 
 Status: fixed (5603e2e).
 
-Observed: SIGTERM to a hidden `opensu` while a libretro game runs ends it with SIGSEGV instead of a
+Observed: SIGTERM to a hidden `paintedwall` while a libretro game runs ends it with SIGSEGV instead of a
 clean exit. Expected: the shell closes the game and exits 0.
 
 Reproduction: `scratch/sigterm-crash/tools/repro.py BUILD RUN COUNT [--gdb]` (run with
@@ -17,11 +17,11 @@ Mirror on the built-in mGBA through the control channel, SIGTERM to the shell's 
 scope) while that thread was still in `Handoff::stillRunning`, which then read the freed
 `ProcessLauncher::group_`.
 
-Backtrace (`scratch/sigterm-crash/runs/base-gdb-1/opensu.log`): the launch thread faults at
+Backtrace (`scratch/sigterm-crash/runs/base-gdb-1/paintedwall.log`): the launch thread faults at
 `ProcessLauncher::running` (`group_->unit.empty()`) ← `Handoff::stillRunning` ← `Handoff::start` ←
 the `GameLaunch::start` lambda, with `this` on the main thread's stack; the main thread is already
 past `handoff_` in `~ShellApp`, joining `ArtworkFetcher`'s thread. The log has
-`stop opensu-…-game-0.scope` from `~ProcessLauncher` and never the launch's `is over` line.
+`stop paintedwall-…-game-0.scope` from `~ProcessLauncher` and never the launch's `is over` line.
 
 ## Fix
 

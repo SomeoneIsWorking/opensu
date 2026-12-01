@@ -26,7 +26,7 @@
 #include "process_tree.hpp"
 #include "procfs.hpp"
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -309,7 +309,7 @@ std::unique_ptr<LaunchGroup> makeSystemdScope() {
 
 bool systemdScopeWorks(std::string& why) {
     std::vector<std::string> args =
-        scopeArgs("opensu-" + std::to_string(getpid()) + "-probe.scope");
+        scopeArgs("paintedwall-" + std::to_string(getpid()) + "-probe.scope");
     args.emplace_back("--");
     args.emplace_back("true");
     const std::optional<Captured> ran = runCaptured("systemd-run", args, CaptureErrors::Merged);
@@ -329,4 +329,4 @@ bool systemdScopeWorks(std::string& why) {
     return true;
 }
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

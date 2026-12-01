@@ -18,9 +18,9 @@
 
 namespace {
 
-using namespace opensu::giveaways;
-using opensu::library::Game;
-using opensu::library::Source;
+using namespace paintedwall::giveaways;
+using paintedwall::library::Game;
+using paintedwall::library::Source;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -30,7 +30,7 @@ void expect(bool condition, const char* what) {
 }
 
 std::string fixture(const char* name) {
-    std::ifstream file{std::string{OPENSU_GIVEAWAY_FIXTURES} + "/" + name};
+    std::ifstream file{std::string{PAINTEDWALL_GIVEAWAY_FIXTURES} + "/" + name};
     expect(file.good(), name);
     return std::string{std::istreambuf_iterator<char>{file}, {}};
 }
@@ -40,7 +40,7 @@ constexpr Seconds day = 24 * hour;
 
 /// The time `iso` names; fails the test when it does not read.
 Seconds timeOf(const char* iso) {
-    const std::optional<Seconds> time = opensu::clock::parseIsoTime(iso);
+    const std::optional<Seconds> time = paintedwall::clock::parseIsoTime(iso);
     expect(time.has_value(), iso);
     return time.value_or(0);
 }
@@ -60,13 +60,15 @@ bool throws(void (*call)()) {
 }
 
 void isoTimes() {
-    expect(opensu::clock::parseIsoTime("2026-10-29T15:00:00.000Z") == 1793286000, "Epic's time");
-    expect(opensu::clock::parseIsoTime("2026-10-29T15:00:00Z") == 1793286000, "no fraction");
-    expect(opensu::clock::parseIsoTime("2026-10-29T16:00:00+01:00") == 1793286000, "an offset");
-    expect(opensu::clock::parseIsoTime("2026-10-29T15:00:00") == 1793286000, "no zone is UTC");
-    expect(!opensu::clock::parseIsoTime("2026-13-29T15:00:00Z"), "no thirteenth month");
-    expect(!opensu::clock::parseIsoTime("tomorrow"), "not a time");
-    expect(!opensu::clock::parseIsoTime(""), "empty");
+    expect(paintedwall::clock::parseIsoTime("2026-10-29T15:00:00.000Z") == 1793286000,
+           "Epic's time");
+    expect(paintedwall::clock::parseIsoTime("2026-10-29T15:00:00Z") == 1793286000, "no fraction");
+    expect(paintedwall::clock::parseIsoTime("2026-10-29T16:00:00+01:00") == 1793286000,
+           "an offset");
+    expect(paintedwall::clock::parseIsoTime("2026-10-29T15:00:00") == 1793286000, "no zone is UTC");
+    expect(!paintedwall::clock::parseIsoTime("2026-13-29T15:00:00Z"), "no thirteenth month");
+    expect(!paintedwall::clock::parseIsoTime("tomorrow"), "not a time");
+    expect(!paintedwall::clock::parseIsoTime(""), "empty");
 }
 
 void epicPromotions() {
@@ -223,5 +225,5 @@ int main() try {
     std::puts("giveaways: ok");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

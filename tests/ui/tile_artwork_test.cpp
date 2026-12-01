@@ -21,10 +21,10 @@
 namespace {
 
 namespace fs = std::filesystem;
-using opensu::test::expect;
-using opensu::ui::SlotRange;
-using opensu::ui::Tile;
-using opensu::ui::TileArtwork;
+using paintedwall::test::expect;
+using paintedwall::ui::SlotRange;
+using paintedwall::ui::Tile;
+using paintedwall::ui::TileArtwork;
 
 fs::path writeCover(const fs::path& dir) {
     fs::create_directories(dir);
@@ -43,7 +43,7 @@ std::vector<Tile> shelf(std::size_t count, const fs::path& cover) {
         Tile& tile = tiles.emplace_back();
         tile.id = index + 1;
         // A default item is a game.
-        if (auto* game = std::get_if<opensu::library::Game>(&tile.item)) {
+        if (auto* game = std::get_if<paintedwall::library::Game>(&tile.item)) {
             game->id = "steam:" + std::to_string(index);
             game->artwork = cover;
         }
@@ -115,7 +115,7 @@ void headerCounts() {
 } // namespace
 
 int main() try {
-    const fs::path dir = fs::path{OPENSU_TEST_SCRATCH} / "tile_artwork";
+    const fs::path dir = fs::path{PAINTEDWALL_TEST_SCRATCH} / "tile_artwork";
     const fs::path cover = writeCover(dir);
     pendingUntilLanded(cover);
     failedArtSettles(dir);
@@ -124,5 +124,5 @@ int main() try {
     std::printf("tile_artwork: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

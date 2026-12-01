@@ -10,7 +10,7 @@
 #include "secrets/crypto.hpp"
 #include "secrets/secret.hpp"
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 namespace {
 
 namespace fs = std::filesystem;
@@ -115,4 +115,4 @@ std::optional<fs::path> SharedLibrary::cover(std::string_view token) const {
     return found->second;
 }
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

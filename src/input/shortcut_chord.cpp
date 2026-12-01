@@ -1,6 +1,6 @@
 #include "shortcut_chord.hpp"
 
-namespace opensu::input {
+namespace paintedwall::input {
 
 std::optional<Combo> ShortcutChord::key(int key, bool pressed) {
     if (const Modifier modifier = modifierOf(key); modifier != Modifier::Neither) {
@@ -18,4 +18,4 @@ std::optional<Combo> ShortcutChord::key(int key, bool pressed) {
     return Combo{key, ctrl_, shift_};
 }
 
-} // namespace opensu::input
+} // namespace paintedwall::input

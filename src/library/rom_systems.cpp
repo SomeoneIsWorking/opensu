@@ -7,7 +7,7 @@
 #include <string>
 #include <system_error>
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 namespace {
 
 namespace fs = std::filesystem;
@@ -348,4 +348,4 @@ std::string systemLabel(std::string_view key) {
     return system != nullptr ? std::string{system->label} : std::string{key};
 }
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

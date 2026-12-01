@@ -11,7 +11,7 @@
 
 #include "runner.hpp"
 
-namespace opensu::host {
+namespace paintedwall::host {
 
 struct BluetoothAdapter {
     /// The D-Bus object path, "/org/bluez/hci0".
@@ -86,4 +86,4 @@ class Bluetooth {
 /// output as a state.
 [[nodiscard]] BluetoothState parseManagedObjects(std::string_view json);
 
-} // namespace opensu::host
+} // namespace paintedwall::host

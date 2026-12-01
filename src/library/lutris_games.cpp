@@ -16,7 +16,7 @@
 #include "lutris_config.hpp"
 #include "lutris_wine.hpp"
 
-namespace opensu::library::own {
+namespace paintedwall::library::own {
 namespace {
 
 namespace fs = std::filesystem;
@@ -104,8 +104,8 @@ std::string dllOverrides(const fs::path& config) {
     return overrides;
 }
 
-/// Fills in how Lutris starts `entry` when openSU can start it the same way: a Linux program, or
-/// a Windows `.exe` Lutris runs on the newest GE-Proton in a prefix it names. A game on a Wine
+/// Fills in how Lutris starts `entry` when Painted Wall can start it the same way: a Linux program,
+/// or a Windows `.exe` Lutris runs on the newest GE-Proton in a prefix it names. A game on a Wine
 /// build keeps it: a Proton build would upgrade that prefix under Lutris.
 void readStart(const lutris::Folders& folders, const std::string& configpath,
                const std::string& runner, Entry& entry) {
@@ -197,4 +197,4 @@ std::vector<Entry> lutrisGames(const lutris::Folders& folders) {
     return entries;
 }
 
-} // namespace opensu::library::own
+} // namespace paintedwall::library::own

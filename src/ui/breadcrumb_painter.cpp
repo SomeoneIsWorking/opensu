@@ -5,7 +5,7 @@
 
 #include "gpu2d/ui/text_fit.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 // The ink the hint glyphs and the title pill share, and a softer one for the levels above.
@@ -56,4 +56,4 @@ void BreadcrumbPainter::paint(Canvas& canvas, const Trail& trail, const Breadcru
     }
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

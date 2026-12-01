@@ -14,7 +14,7 @@
 
 #include "gpu2d/ui/screen.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// What the card shows now.
 struct AuthenticationCard {
@@ -67,4 +67,4 @@ class AuthenticationScreen final : public gpu2d::ui::Screen {
     Authenticating authenticating_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

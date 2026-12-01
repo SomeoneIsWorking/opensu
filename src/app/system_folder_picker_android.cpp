@@ -1,7 +1,7 @@
 #include "activity_call.hpp"
 #include "system_folder_picker.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 namespace {
 
@@ -39,4 +39,4 @@ std::unique_ptr<SystemFolderPicker> openSystemFolderPicker() {
     return std::make_unique<DocumentTreePicker>();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

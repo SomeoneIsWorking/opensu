@@ -10,7 +10,7 @@
 #include "paint.hpp"
 #include "stream/stream_meter.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// A reading as the meter shows it.
 struct StreamMeterLine {
@@ -34,4 +34,4 @@ class StreamMeterPainter {
     gpu2d::ui::Typesetter& text_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

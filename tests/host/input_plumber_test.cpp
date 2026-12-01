@@ -9,8 +9,8 @@
 
 namespace {
 
-using opensu::host::Runner;
-using opensu::launch::Captured;
+using paintedwall::host::Runner;
+using paintedwall::launch::Captured;
 using Targets = std::vector<std::string>;
 
 void expect(bool condition, const char* what) {
@@ -21,14 +21,14 @@ void expect(bool condition, const char* what) {
 }
 
 void mapping() {
-    using opensu::host::readableTargets;
+    using paintedwall::host::readableTargets;
     expect(readableTargets({"deck-uhid", "keyboard", "mouse"}) ==
                Targets{"xbox-series", "keyboard", "mouse"},
            "a Steam Deck HID pad becomes an Xbox Series pad, not the virtual pads' Xbox 360");
     expect(readableTargets({"deck", "xbox-series"}) == Targets{"xbox-series"},
            "a pad already there is not doubled");
     expect(!readableTargets({"xbox-elite", "keyboard"}),
-           "targets openSU already reads are left alone");
+           "targets Painted Wall already reads are left alone");
     expect(!readableTargets({}), "no targets, nothing to change");
 }
 
@@ -69,25 +69,25 @@ struct Plumber {
 void borrowsAndRestores() {
     Plumber plumber{.targets = {"deck-uhid", "keyboard", "mouse"}, .sets = {}};
     {
-        const auto pads = opensu::host::makeReadablePads(plumber.runner());
+        const auto pads = paintedwall::host::makeReadablePads(plumber.runner());
         expect(plumber.sets.size() == 1 &&
                    plumber.sets[0] == Targets{"xbox-series", "keyboard", "mouse"},
-               "the Steam Deck pad is an Xbox Series pad while openSU runs");
+               "the Steam Deck pad is an Xbox Series pad while Painted Wall runs");
     }
     expect(plumber.sets.size() == 2 && plumber.sets[1] == Targets{"deck-uhid", "keyboard", "mouse"},
-           "the targets it found are put back as openSU ends");
+           "the targets it found are put back as Painted Wall ends");
 }
 
 void leavesReadablePadsAlone() {
     Plumber plumber{.targets = {"xb360", "keyboard"}, .sets = {}};
     {
-        const auto pads = opensu::host::makeReadablePads(plumber.runner());
+        const auto pads = paintedwall::host::makeReadablePads(plumber.runner());
     }
-    expect(plumber.sets.empty(), "a pad openSU reads is never touched");
+    expect(plumber.sets.empty(), "a pad Painted Wall reads is never touched");
 }
 
 void withoutInputPlumber() {
-    const auto pads = opensu::host::makeReadablePads(
+    const auto pads = paintedwall::host::makeReadablePads(
         [](const std::string&, const std::vector<std::string>&) -> std::optional<Captured> {
             return Captured{1, "The name is not activatable"};
         });
@@ -104,5 +104,5 @@ int main() try {
     std::puts("input_plumber: all checks passed");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

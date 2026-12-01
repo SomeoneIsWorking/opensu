@@ -25,7 +25,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-namespace launch = opensu::launch;
+namespace launch = paintedwall::launch;
 using Clock = std::chrono::steady_clock;
 
 void expect(bool condition, const char* what) {
@@ -66,9 +66,9 @@ void environmentFolderOutput(const fs::path& dir) {
     launch::ProcessLauncher launcher{launch::Containment::platform};
     const fs::path output = dir / "output.log";
     std::string failure;
-    expect(launcher.start("opensu-test-run", "/bin/sh",
-                          {"-c", "echo \"$OPENSU_TEST_VALUE $(pwd -P)\"; exit 7"}, failure,
-                          {"OPENSU_TEST_VALUE=seen"}, dir, output),
+    expect(launcher.start("paintedwall-test-run", "/bin/sh",
+                          {"-c", "echo \"$PAINTEDWALL_TEST_VALUE $(pwd -P)\"; exit 7"}, failure,
+                          {"PAINTEDWALL_TEST_VALUE=seen"}, dir, output),
            "a program starts in its group");
     expect(waitUntil(
                [&launcher] {
@@ -86,7 +86,7 @@ void grandchildEndsWithGroup(const fs::path& dir) {
     launch::ProcessLauncher launcher{launch::Containment::platform};
     const fs::path pidFile = dir / "grandchild.pid";
     std::string failure;
-    expect(launcher.start("opensu-test-tree", "/bin/sh",
+    expect(launcher.start("paintedwall-test-tree", "/bin/sh",
                           {"-c", "sleep 60 & echo $! > " + pidFile.string() + "; exit 0"}, failure),
            "a program that leaves a grandchild starts");
     expect(waitUntil(
@@ -125,7 +125,7 @@ void grandchildEndsWithGroup(const fs::path& dir) {
 void termIgnored() {
     launch::ProcessLauncher launcher{launch::Containment::platform};
     std::string failure;
-    expect(launcher.start("opensu-test-stubborn", "/bin/sh",
+    expect(launcher.start("paintedwall-test-stubborn", "/bin/sh",
                           {"-c", "trap '' TERM; while :; do sleep 1; done"}, failure),
            "a program that ignores SIGTERM starts");
     std::this_thread::sleep_for(std::chrono::milliseconds{300});
@@ -156,7 +156,7 @@ void windows() {
 } // namespace
 
 int main() try {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "darwin_launch"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "darwin_launch"};
     environmentFolderOutput(scratch.path());
     grandchildEndsWithGroup(scratch.path());
     termIgnored();
@@ -165,5 +165,5 @@ int main() try {
     std::puts("darwin_launch: ok");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

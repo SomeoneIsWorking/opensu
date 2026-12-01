@@ -10,7 +10,7 @@
 #include <string>
 #include <string_view>
 
-namespace opensu::library::lutris {
+namespace paintedwall::library::lutris {
 
 /// Lutris's name for "the newest GE-Proton, through umu".
 inline constexpr std::string_view geProtonLatest = "ge-proton";
@@ -43,4 +43,4 @@ struct Folders {
 /// Lutris's own `umu-run` under `runtime/umu`; empty when it has none.
 [[nodiscard]] std::filesystem::path umuRun(const std::filesystem::path& lutrisData);
 
-} // namespace opensu::library::lutris
+} // namespace paintedwall::library::lutris

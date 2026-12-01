@@ -6,7 +6,7 @@
 #include <string_view>
 #include <utility>
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 constexpr const char* colourId = "lights.colour";
@@ -130,12 +130,12 @@ std::vector<ui::SettingsRow> RingLightSettings::rows() const {
     if (throughHelper() && !helper_->installed()) {
         rows.push_back(helper_->runs()
                            ? ui::makeRow(allowId, ui::RowKind::Action, "Stick light rainbow",
-                                         "openSU's light helper needs updating; one "
+                                         "Painted Wall's light helper needs updating; one "
                                          "administrator password",
                                          "Update")
                            : ui::makeRow(allowId, ui::RowKind::Action, "Stick light colours",
                                          "This handheld's driver turns them off only; one "
-                                         "administrator password lets openSU set a colour",
+                                         "administrator password lets Painted Wall set a colour",
                                          "Allow"));
     }
     return rows;
@@ -154,10 +154,10 @@ void RingLightSettings::run(const std::string& id, int step) {
         return;
     }
     const int count = static_cast<int>(choices(colourful(), rainbow()).size());
-    const int from = std::min(static_cast<int>(chosenOf(preferences_.values().ringLightColour)),
-                              count - 1);
-    const auto to = static_cast<std::size_t>(((from + (step == 0 ? 1 : step)) % count + count) %
-                                             count);
+    const int from =
+        std::min(static_cast<int>(chosenOf(preferences_.values().ringLightColour)), count - 1);
+    const auto to =
+        static_cast<std::size_t>(((from + (step == 0 ? 1 : step)) % count + count) % count);
     preferences_.values().ringLightColour = nameOf(to);
     preferences_.save();
     applySaved();
@@ -180,7 +180,8 @@ void RingLightSettings::applySaved() {
     }
     std::string why;
     if (chosen == rainbowAt) {
-        why = rainbow() ? helper_->rainbow(rainbowLevel(values.ringLightBrightness)) : std::string{};
+        why =
+            rainbow() ? helper_->rainbow(rainbowLevel(values.ringLightBrightness)) : std::string{};
         if (!why.empty()) {
             hooks_.refused(why);
         }
@@ -208,7 +209,7 @@ RootInstallWords RingLightSettings::installWords() {
         .title = "Stick light colours",
         .explanation =
             std::string{"This handheld's kernel driver cannot set the stick lights' colour, so "
-                        "openSU sends the controller's own light command as root.\n\n"
+                        "Painted Wall sends the controller's own light command as root.\n\n"
                         "This installs a small helper at "} +
             host::ringLightHelperPath + " and a sudo rule in " + host::ringLightRulePath +
             " that lets you run only that helper without a password. It takes a colour or the "
@@ -217,4 +218,4 @@ RootInstallWords RingLightSettings::installWords() {
         .installed = "Stick light colours allowed"};
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

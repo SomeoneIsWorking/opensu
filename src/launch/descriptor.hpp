@@ -3,7 +3,7 @@
 
 #include <unistd.h>
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 
 class Descriptor {
   public:
@@ -37,4 +37,4 @@ class Descriptor {
     int fd_;
 };
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

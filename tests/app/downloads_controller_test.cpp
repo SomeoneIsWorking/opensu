@@ -25,7 +25,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 using app::DownloadRow;
 using app::DownloadState;
 using gpu2d::ui::Action;
@@ -127,7 +127,7 @@ sleep 60
                                .executablePath = {},
                                .session = "downloads-test",
                                .steamRoots = {},
-                               .containment = opensu::launch::chooseContainment()}};
+                               .containment = paintedwall::launch::chooseContainment()}};
     app::Installs installs{steamClient,
                            legendary.string(),
                            app::GogInstallJob::Options{.dataDir = root / "data"},
@@ -518,7 +518,7 @@ void romsetListsAreRows(const fs::path& root) {
 
 int main() try {
     try {
-        const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "downloads_controller";
+        const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "downloads_controller";
         std::error_code ec;
         fs::remove_all(root, ec);
         cancelReachesEachOwner(root / "cancel");
@@ -534,5 +534,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

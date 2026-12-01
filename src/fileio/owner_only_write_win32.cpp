@@ -6,7 +6,7 @@
 #define NOMINMAX
 #include <Windows.h>
 
-namespace opensu::fileio {
+namespace paintedwall::fileio {
 namespace {
 
 namespace fs = std::filesystem;
@@ -63,4 +63,4 @@ bool writeOwnerOnly(const fs::path& file, std::string_view bytes, std::string& e
     return true;
 }
 
-} // namespace opensu::fileio
+} // namespace paintedwall::fileio

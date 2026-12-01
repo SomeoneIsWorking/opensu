@@ -7,7 +7,7 @@
 #include "lucent/log.h"
 #include "secrets/secret.hpp"
 
-namespace opensu::artwork {
+namespace paintedwall::artwork {
 namespace {
 
 using nlohmann::json;
@@ -189,4 +189,4 @@ SteamGridDb::Covers SteamGridDb::covers(const std::stop_token& stop, const net::
     return found;
 }
 
-} // namespace opensu::artwork
+} // namespace paintedwall::artwork

@@ -20,13 +20,13 @@
 namespace {
 
 namespace fs = std::filesystem;
-using opensu::library::IniKey;
-using opensu::library::iniValueIn;
-using opensu::library::LaunchSetup;
-using opensu::library::mgbaLaunchSettings;
-using opensu::library::writeLaunchSettings;
-using opensu::test::expect;
-using opensu::test::rewriteWritesNothing;
+using paintedwall::library::IniKey;
+using paintedwall::library::iniValueIn;
+using paintedwall::library::LaunchSetup;
+using paintedwall::library::mgbaLaunchSettings;
+using paintedwall::library::writeLaunchSettings;
+using paintedwall::test::expect;
+using paintedwall::test::rewriteWritesNothing;
 
 constexpr const char* guid = "0300cece5e0400008e02000010010000";
 constexpr std::string_view section = "gba.input-profile.Xbox 360 Controller";
@@ -69,7 +69,7 @@ void testProfile() {
 }
 
 void testLaunch() {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "mgba-config"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "mgba-config"};
     const fs::path file = scratch.path() / "config.ini";
     write(file, player);
     const LaunchSetup own{
@@ -91,5 +91,5 @@ int main() try {
     std::printf("mgba_config: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

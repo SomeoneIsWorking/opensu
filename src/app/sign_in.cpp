@@ -7,7 +7,7 @@
 #include "library/gog_token.hpp"
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 // Legendary's own sign-in page; it redirects to Epic's login with Legendary's client, and the
@@ -61,4 +61,4 @@ SignInResult StoreSignIn::complete(Store store, std::string_view code) {
     return {true, "Epic code given to legendary"};
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

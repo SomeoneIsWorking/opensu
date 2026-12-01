@@ -11,7 +11,7 @@
 #include "interface_input.hpp"
 #include "interface_text.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 // input_glyph_minus.xml and input_glyph_plus.xml, in their 24-unit viewport: a radius 10 ring
@@ -286,4 +286,4 @@ void InterfacePrompts::draw(gpu2d::Canvas& canvas, gpu2d::ui::Action action, con
                   ink);
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

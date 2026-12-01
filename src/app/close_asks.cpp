@@ -4,7 +4,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 void CloseAsks::playing(std::string id, std::string title) {
     const std::lock_guard lock{mutex_};
@@ -48,13 +48,13 @@ void CloseAsks::service() {
     std::string refused = close_();
     lock.lock();
     if (refused.empty()) {
-        lucent::info("remote", "closed {} for another openSU", title);
+        lucent::info("remote", "closed {} for another Painted Wall", title);
         return;
     }
-    lucent::warn("remote", "{} did not close for another openSU: {}", title, refused);
+    lucent::warn("remote", "{} did not close for another Painted Wall: {}", title, refused);
     for (auto& [peer, why] : waiting_) {
         why = refused;
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -1,8 +1,8 @@
 #include "link_hold.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 void holdLink(bool /*held*/) {
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace opensu::fileio {
+namespace paintedwall::fileio {
 
 bool staysInside(std::string_view path) {
     if (path.empty()) {
@@ -24,4 +24,4 @@ bool staysInside(std::string_view path) {
     return true;
 }
 
-} // namespace opensu::fileio
+} // namespace paintedwall::fileio

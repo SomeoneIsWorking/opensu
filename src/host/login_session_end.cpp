@@ -5,7 +5,7 @@
 #include "lucent/log.h"
 #include "session_mode.hpp"
 
-namespace opensu::host {
+namespace paintedwall::host {
 
 LoginSessionEnd::LoginSessionEnd(Runner run, std::filesystem::path selector, DesktopRequest request,
                                  std::chrono::seconds quickWindow)
@@ -26,9 +26,10 @@ LoginSessionEnd::Ending LoginSessionEnd::settle(int status, bool stopRequested) 
     lucent::error("session", "the session ended abnormally (status {}) after {}s", status,
                   std::chrono::duration_cast<std::chrono::seconds>(ranFor).count());
     if (!selectorInstalled) {
-        lucent::warn("session",
-                     "no {}: openSU did not change the autologin, so there is nothing to restore",
-                     selector_.string());
+        lucent::warn(
+            "session",
+            "no {}: Painted Wall did not change the autologin, so there is nothing to restore",
+            selector_.string());
         return Ending::NothingToRestore;
     }
     failure_ = runSelector(run_, selector_, "restore");
@@ -40,4 +41,4 @@ LoginSessionEnd::Ending LoginSessionEnd::settle(int status, bool stopRequested) 
     return Ending::Restored;
 }
 
-} // namespace opensu::host
+} // namespace paintedwall::host

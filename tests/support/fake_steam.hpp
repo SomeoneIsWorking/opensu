@@ -25,7 +25,7 @@
 
 #include "lucent/http_client.h"
 
-namespace opensu::test {
+namespace paintedwall::test {
 
 inline void fakeSteamCheck(bool condition, const char* what) {
     if (!condition) {
@@ -330,4 +330,4 @@ class FakeSteam {
     std::thread thread_;
 };
 
-} // namespace opensu::test
+} // namespace paintedwall::test

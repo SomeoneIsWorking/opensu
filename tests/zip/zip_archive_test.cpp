@@ -11,10 +11,10 @@
 
 namespace {
 
-using opensu::test::zipfixture::buildZip;
-using opensu::test::zipfixture::crcOf;
-using opensu::test::zipfixture::FixtureEntry;
-namespace zip = opensu::zip;
+using paintedwall::test::zipfixture::buildZip;
+using paintedwall::test::zipfixture::crcOf;
+using paintedwall::test::zipfixture::FixtureEntry;
+namespace zip = paintedwall::zip;
 
 [[noreturn]] void fail(const char* what) {
     std::fprintf(stderr, "FAIL: %s\n", what);
@@ -134,5 +134,5 @@ int main() try {
     std::printf("zip_archive: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

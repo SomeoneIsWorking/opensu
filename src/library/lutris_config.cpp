@@ -4,7 +4,7 @@
 #include <fstream>
 #include <iterator>
 
-namespace opensu::library::lutris {
+namespace paintedwall::library::lutris {
 namespace {
 
 namespace fs = std::filesystem;
@@ -101,4 +101,4 @@ fs::path gameConfig(const fs::path& lutrisConfig, std::string_view configpath) {
     return lutrisConfig / "games" / (std::string{configpath} + ".yml");
 }
 
-} // namespace opensu::library::lutris
+} // namespace paintedwall::library::lutris

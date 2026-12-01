@@ -1,6 +1,6 @@
-// The Steam client opensu owns, against a fake home and a fake `steam` program run
+// The Steam client paintedwall owns, against a fake home and a fake `steam` program run
 // in real systemd scopes. Every wait is bounded. Its orphans are of a scope family of its own run,
-// which no openSU or other run looks at, and every fake ends when the test does, so no scope
+// which no Painted Wall or other run looks at, and every fake ends when the test does, so no scope
 // outlives it and none holds the test's output open.
 #include "steam/client.hpp"
 
@@ -31,8 +31,8 @@ namespace {
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
-using opensu::launch::SteamState;
-using opensu::steam::Client;
+using paintedwall::launch::SteamState;
+using paintedwall::steam::Client;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -73,7 +73,7 @@ int fixtures = 0;
 
 /// The orphan scope family of this run: `<family><pid>-steam.scope`.
 std::string orphanFamily() {
-    return "opensu-test-" + std::to_string(getpid()) + "-orphan-";
+    return "paintedwall-test-" + std::to_string(getpid()) + "-orphan-";
 }
 
 struct Fixture {
@@ -88,14 +88,14 @@ struct Fixture {
 
     explicit Fixture(Mode mode) {
         const std::string name = std::to_string(getpid()) + "-" + std::to_string(fixtures++);
-        base = fs::path{OPENSU_TEST_SCRATCH} / ("opensu-steam-client-test-" + name);
+        base = fs::path{PAINTEDWALL_TEST_SCRATCH} / ("paintedwall-steam-client-test-" + name);
         fs::remove_all(base);
         home = base / "home";
         bin = base / "bin";
         pidFile = base / "steam.pid";
         busFile = base / "steam.bus";
         log = home / ".steam" / "steam" / "logs" / "connection_log.txt";
-        session = "opensu-test-" + name;
+        session = "paintedwall-test-" + name;
         fs::create_directories(log.parent_path());
         fs::create_directories(bin);
 
@@ -144,7 +144,7 @@ struct Fixture {
                                .session = session,
                                .orphanFamily = orphanFamily(),
                                .devToolsPort = 1,
-                               .containment = opensu::launch::chooseContainment()};
+                               .containment = paintedwall::launch::chooseContainment()};
     }
 
     std::string unit() const {
@@ -164,8 +164,8 @@ bool waitUntil(const std::function<bool()>& predicate, std::chrono::milliseconds
 }
 
 bool scopeActive(const std::string& unit) {
-    return opensu::launch::runCommand("systemctl", {"--user", "is-active", "--quiet", unit},
-                                      std::chrono::seconds{20}) == 0;
+    return paintedwall::launch::runCommand("systemctl", {"--user", "is-active", "--quiet", unit},
+                                           std::chrono::seconds{20}) == 0;
 }
 
 bool alive(pid_t pid) {
@@ -255,7 +255,7 @@ void testMissingSteamIsAFailure() {
     expect(client.state() == SteamState::Failed, "no steam program fails");
 }
 
-/// A client running outside opensu blocks, and nothing is started.
+/// A client running outside paintedwall blocks, and nothing is started.
 void testDesktopSteamBlocks() {
     const Fixture fixture{Mode::Ready};
     const pid_t desktop = fork();
@@ -279,7 +279,7 @@ void testDesktopSteamBlocks() {
     waitpid(desktop, nullptr, 0);
 }
 
-/// A scope of an openSU that no longer exists, holding the fake steam; the returned pid is the
+/// A scope of a Painted Wall that no longer exists, holding the fake steam; the returned pid is the
 /// scope's main process and must be reaped by the caller.
 pid_t startOrphan(const Fixture& fixture, const std::string& unit) {
     const pid_t child = fork();
@@ -312,53 +312,53 @@ pid_t deadPid() {
     return child;
 }
 
-/// A process named `opensu` that sleeps, standing in for another live openSU to every observer.
-/// The caller kills and reaps it.
-pid_t startLiveOpenSu(const Fixture& fixture) {
+/// A process named `paintedwall` that sleeps, standing in for another live Painted Wall to every
+/// observer. The caller kills and reaps it.
+pid_t startLivePaintedWall(const Fixture& fixture) {
     const fs::path live = fixture.base / "live";
     fs::create_directories(live);
-    fs::copy_file("/bin/sleep", live / "opensu", fs::copy_options::overwrite_existing);
-    const pid_t openSu = fork();
-    expect(openSu >= 0, "fork");
-    if (openSu == 0) {
-        const std::string program = (live / "opensu").string();
+    fs::copy_file("/bin/sleep", live / "paintedwall", fs::copy_options::overwrite_existing);
+    const pid_t paintedWall = fork();
+    expect(paintedWall >= 0, "fork");
+    if (paintedWall == 0) {
+        const std::string program = (live / "paintedwall").string();
         detachOutput();
-        execl(program.c_str(), "opensu", "120", static_cast<char*>(nullptr));
+        execl(program.c_str(), "paintedwall", "120", static_cast<char*>(nullptr));
         _exit(127);
     }
     expect(waitUntil(
-               [openSu] {
-                   std::ifstream comm{"/proc/" + std::to_string(openSu) + "/comm"};
+               [paintedWall] {
+                   std::ifstream comm{"/proc/" + std::to_string(paintedWall) + "/comm"};
                    std::string name;
                    std::getline(comm, name);
-                   return name == "opensu";
+                   return name == "paintedwall";
                },
                std::chrono::seconds{5}),
-           "the stand-in live openSU runs");
-    return openSu;
+           "the stand-in live Painted Wall runs");
+    return paintedWall;
 }
 
 /// A Steam left in `<family><dead pid>-steam.scope` is ended on start instead of blocking it,
-/// and a scope of a live openSU or of this process is left alone.
+/// and a scope of a live Painted Wall or of this process is left alone.
 void testOrphanedScopeIsEnded() {
     const Fixture fixture{Mode::Ready};
-    const opensu::steam::OrphanedSteam orphans{fixture.home, orphanFamily()};
+    const paintedwall::steam::OrphanedSteam orphans{fixture.home, orphanFamily()};
     const std::string orphan = orphanFamily() + std::to_string(deadPid()) + "-steam.scope";
     const pid_t orphanSteam = startOrphan(fixture, orphan);
     const pid_t orphanPid = recordedPid(fixture.pidFile);
     expect(scopeActive(orphan), "the orphan scope is up");
     expect(orphans.find() == std::vector<std::string>{orphan},
-           "only the dead openSU's scope is an orphan");
+           "only the dead Painted Wall's scope is an orphan");
 
     const Fixture live{Mode::Slow};
-    const pid_t openSu = startLiveOpenSu(live);
-    const std::string owned = orphanFamily() + std::to_string(openSu) + "-steam.scope";
+    const pid_t paintedWall = startLivePaintedWall(live);
+    const std::string owned = orphanFamily() + std::to_string(paintedWall) + "-steam.scope";
     const pid_t ownedSteam = startOrphan(live, owned);
     const std::string self = orphanFamily() + std::to_string(getpid()) + "-steam.scope";
     const Fixture own{Mode::Slow};
     const pid_t selfSteam = startOrphan(own, self);
     expect(orphans.find() == std::vector<std::string>{orphan},
-           "a scope of a live openSU, or of this one, is not an orphan");
+           "a scope of a live Painted Wall, or of this one, is not an orphan");
 
     // Its pid file names the orphan's steam, which would have blocked the start.
     expect(fixture.pidFile != live.pidFile, "separate fixtures");
@@ -368,21 +368,21 @@ void testOrphanedScopeIsEnded() {
     expect(!scopeActive(orphan), "the orphan scope is gone");
     waitpid(orphanSteam, nullptr, 0);
     expect(!alive(orphanPid), "the orphan's steam is gone");
-    expect(scopeActive(owned), "the live openSU's scope is untouched");
+    expect(scopeActive(owned), "the live Painted Wall's scope is untouched");
     expect(scopeActive(self), "its own scope is untouched");
     expect(scopeActive(fixture.unit()), "a new scope runs steam");
 
     client.shutdown();
-    expect(opensu::launch::runCommand("systemctl", {"--user", "stop", owned},
-                                      std::chrono::seconds{20}) == 0,
+    expect(paintedwall::launch::runCommand("systemctl", {"--user", "stop", owned},
+                                           std::chrono::seconds{20}) == 0,
            "the test scope stops");
     waitpid(ownedSteam, nullptr, 0);
-    expect(opensu::launch::runCommand("systemctl", {"--user", "stop", self},
-                                      std::chrono::seconds{20}) == 0,
+    expect(paintedwall::launch::runCommand("systemctl", {"--user", "stop", self},
+                                           std::chrono::seconds{20}) == 0,
            "its own scope stops");
     waitpid(selfSteam, nullptr, 0);
-    kill(openSu, SIGKILL);
-    waitpid(openSu, nullptr, 0);
+    kill(paintedWall, SIGKILL);
+    waitpid(paintedWall, nullptr, 0);
 }
 
 /// A wait ends on its timeout and on cancellation, still initializing.
@@ -422,9 +422,9 @@ void testStubbornSteamIsStopped() {
     const Clock::time_point began = Clock::now();
     client.shutdown();
     const auto took = Clock::now() - began;
-    expect(took >= opensu::steam::shutdownWait - std::chrono::seconds{1},
+    expect(took >= paintedwall::steam::shutdownWait - std::chrono::seconds{1},
            "a steam that does not exit is waited for");
-    expect(took < opensu::steam::shutdownWait + std::chrono::seconds{15}, "the bound holds");
+    expect(took < paintedwall::steam::shutdownWait + std::chrono::seconds{15}, "the bound holds");
     expect(!scopeActive(fixture.unit()), "the scope is gone");
     expect(waitUntil(
                [steam] {
@@ -527,7 +527,7 @@ void testNormalStartsNothing() {
 } // namespace
 
 int main() try {
-    fs::create_directories(OPENSU_TEST_SCRATCH);
+    fs::create_directories(PAINTEDWALL_TEST_SCRATCH);
     testReadyThenShutdown();
     testExitIsAFailure();
     testMissingSteamIsAFailure();
@@ -542,5 +542,5 @@ int main() try {
     std::printf("steam client: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace opensu::online {
+namespace paintedwall::online {
 
 ZeroTier::ZeroTier(std::filesystem::path storage, std::filesystem::path roots)
     : storage_{std::move(storage)}, roots_{std::move(roots)} {
@@ -18,4 +18,4 @@ void ZeroTier::start() {
     tried_ = true;
 }
 
-} // namespace opensu::online
+} // namespace paintedwall::online

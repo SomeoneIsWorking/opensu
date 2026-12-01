@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 
 /// What SDL builds a pad's GUID from: its evdev `input_id` and name.
 struct PadIdentity {
@@ -17,7 +17,7 @@ struct PadIdentity {
     std::string_view name;
 };
 
-/// 32 lowercase hex digits, `0300cece5e0400008e02000010010000` for openSU's virtual pad.
+/// 32 lowercase hex digits, `0300cece5e0400008e02000010010000` for Painted Wall's virtual pad.
 [[nodiscard]] std::string sdlGuid(const PadIdentity& pad);
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

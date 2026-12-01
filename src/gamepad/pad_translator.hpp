@@ -1,14 +1,15 @@
 // pad_translator — turns one physical pad's evdev events into an Xbox 360-layout virtual pad's
-// events and into opensu's controls.
+// events and into Painted Wall's controls.
 //
 // Codes follow the kernel's gamepad API (BTN_SOUTH, ABS_X, ABS_HAT0X, ...), which xpad,
 // hid-playstation and hid-nintendo share; only ranges and d-pad style differ, so a pad's axes are
 // rescaled to the virtual pad's and a d-pad reported as buttons becomes the hat. Analogue triggers
-// are also L2 and R2 controls, with hysteresis. Guide is never forwarded: it belongs to opensu.
-// What the virtual pad gets passes a `ChordGate`, so a bound chord's buttons stay with opensu,
-// while the controls carry every edge. The game's mapping (`ForwardMap`) applies to the virtual
-// pad only: a button presses its mapped buttons, a tap of a modifier taps them, and a game chord
-// holds its buttons while its partner is down. Pure state, so it is tested without devices.
+// are also L2 and R2 controls, with hysteresis. Guide is never forwarded: it belongs to
+// paintedwall. What the virtual pad gets passes a `ChordGate`, so a bound chord's buttons stay with
+// paintedwall, while the controls carry every edge. The game's mapping (`ForwardMap`) applies to
+// the virtual pad only: a button presses its mapped buttons, a tap of a modifier taps them, and a
+// game chord holds its buttons while its partner is down. Pure state, so it is tested without
+// devices.
 #pragma once
 
 #include <chrono>
@@ -25,7 +26,7 @@
 #include "hall_correction.hpp"
 #include "pad_calibration.hpp"
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 
 /// One evdev event, without its timestamp.
 struct PadEvent {
@@ -101,7 +102,7 @@ class PadTranslator {
     void setCalibration(PadCalibration calibration);
 
     /// Translates one physical event read at `at`: what the virtual pad should receive goes to
-    /// `forward`, control presses and releases for opensu to `controls`.
+    /// `forward`, control presses and releases for paintedwall to `controls`.
     void translate(const PadEvent& in, std::vector<PadEvent>& forward, std::vector<Event>& controls,
                    ChordGate::Clock::time_point at);
 
@@ -175,4 +176,4 @@ class PadTranslator {
     RawAxes raw_;
 };
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

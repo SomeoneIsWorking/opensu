@@ -1,6 +1,6 @@
 // vector_icon — the shipped SVG icons, rasterised at the size they are drawn so they stay sharp
 // at any resolution: the launcher logos and a console art theme's SVG cards and glyphs as white
-// masks to tint, openSU's own dock icons in their colours, and Quick settings' tab icons.
+// masks to tint, Painted Wall's own dock icons in their colours, and Quick settings' tab icons.
 // `svg/svg_raster` rasterises them.
 #pragma once
 
@@ -22,7 +22,7 @@
 #include "library/sections.hpp"
 #include "svg/svg_raster.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 enum class Icon : std::uint8_t {
     Steam,
@@ -115,4 +115,4 @@ class IconAtlas {
     std::deque<Entry> entries_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

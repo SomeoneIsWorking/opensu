@@ -1,5 +1,5 @@
-// openSU's own UI sounds as shipped in assets/sounds/<set>/: every set has every effect, and each
-// decodes to a short clip.
+// Painted Wall's own UI sounds as shipped in assets/sounds/<set>/: every set has every effect, and
+// each decodes to a short clip.
 #include "sdl_sound_player.hpp"
 
 #include <cstdio>
@@ -15,29 +15,30 @@
 namespace {
 
 namespace fs = std::filesystem;
-using opensu::audio::Effect;
-using opensu::settings::SoundSet;
-using opensu::test::expect;
-using opensu::test::need;
+using paintedwall::audio::Effect;
+using paintedwall::settings::SoundSet;
+using paintedwall::test::expect;
+using paintedwall::test::need;
 
 fs::path soundsDirectory() {
-    return fs::path{OPENSU_ASSETS_DIR} / opensu::audio::shippedDirectory;
+    return fs::path{PAINTEDWALL_ASSETS_DIR} / paintedwall::audio::shippedDirectory;
 }
 
 void everyEffectLoads(std::string_view set) {
-    opensu::audio::SdlSoundPlayer player;
-    expect(player.loadSet(soundsDirectory(), set) == opensu::audio::allEffects.size(),
+    paintedwall::audio::SdlSoundPlayer player;
+    expect(player.loadSet(soundsDirectory(), set) == paintedwall::audio::allEffects.size(),
            "a shipped set covers every effect");
-    for (const Effect effect : opensu::audio::allEffects) {
+    for (const Effect effect : paintedwall::audio::allEffects) {
         expect(player.loaded(effect), "each effect has its clip");
     }
 }
 
 void clipsAreShort(std::string_view set) {
-    for (const Effect effect : opensu::audio::allEffects) {
-        const auto clip = need(opensu::audio::decodeSound(soundsDirectory() / set /
-                                                          opensu::audio::shippedFile(effect)),
-                               "a shipped sound decodes");
+    for (const Effect effect : paintedwall::audio::allEffects) {
+        const auto clip =
+            need(paintedwall::audio::decodeSound(soundsDirectory() / set /
+                                                 paintedwall::audio::shippedFile(effect)),
+                 "a shipped sound decodes");
         expect(clip.spec.freq == 48000, "the set is 48 kHz");
         expect(clip.frames() > 0 && clip.frames() < static_cast<std::size_t>(clip.spec.freq),
                "a UI sound is under a second");
@@ -47,15 +48,15 @@ void clipsAreShort(std::string_view set) {
 } // namespace
 
 int main() try {
-    for (const SoundSet set : opensu::settings::allSoundSets) {
+    for (const SoundSet set : paintedwall::settings::allSoundSets) {
         if (set == SoundSet::Iisu) {
             continue;
         }
-        everyEffectLoads(opensu::settings::key(set));
-        clipsAreShort(opensu::settings::key(set));
+        everyEffectLoads(paintedwall::settings::key(set));
+        clipsAreShort(paintedwall::settings::key(set));
     }
     std::printf("shipped_sounds: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

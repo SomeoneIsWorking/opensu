@@ -17,10 +17,10 @@
 
 namespace {
 
-using opensu::library::Availability;
-using opensu::library::CatalogLoader;
-using opensu::library::Game;
-using opensu::library::Source;
+using paintedwall::library::Availability;
+using paintedwall::library::CatalogLoader;
+using paintedwall::library::Game;
+using paintedwall::library::Source;
 
 void expect(bool ok, const char* what) {
     if (!ok) {
@@ -29,8 +29,8 @@ void expect(bool ok, const char* what) {
     }
 }
 
-const opensu::library::CatalogSnapshot&
-required(const std::optional<opensu::library::CatalogSnapshot>& snapshot, const char* what) {
+const paintedwall::library::CatalogSnapshot&
+required(const std::optional<paintedwall::library::CatalogSnapshot>& snapshot, const char* what) {
     if (!snapshot) {
         std::fprintf(stderr, "FAIL: %s\n", what);
         std::exit(1);
@@ -61,7 +61,7 @@ class Gate {
     bool open_{false};
 };
 
-class FakeProvider final : public opensu::library::Provider {
+class FakeProvider final : public paintedwall::library::Provider {
   public:
     FakeProvider(Source source, std::string id, Gate* gate)
         : source_{source}, id_{std::move(id)}, gate_{gate} {
@@ -99,7 +99,7 @@ template <class Ready> bool eventually(const Ready& ready) {
 
 void blockedStoreDoesNotBlockTheCaller() {
     Gate epicGate;
-    opensu::library::Catalog catalog;
+    paintedwall::library::Catalog catalog;
     catalog.add(std::make_unique<FakeProvider>(Source::Steam, "steam:1", nullptr));
     catalog.add(std::make_unique<FakeProvider>(Source::Epic, "epic:1", &epicGate));
     CatalogLoader loader{std::move(catalog)};
@@ -109,13 +109,13 @@ void blockedStoreDoesNotBlockTheCaller() {
     expect(std::chrono::steady_clock::now() - before < std::chrono::milliseconds(500),
            "refresh returns while a provider is still blocked");
 
-    std::optional<opensu::library::CatalogSnapshot> early;
+    std::optional<paintedwall::library::CatalogSnapshot> early;
     expect(eventually([&] {
                early = loader.take();
                return early.has_value();
            }),
            "the store that is not blocked arrives");
-    const opensu::library::CatalogSnapshot& first = required(early, "a listing arrived");
+    const paintedwall::library::CatalogSnapshot& first = required(early, "a listing arrived");
     expect(first.games.size() == 1 && first.games[0].id == "steam:1",
            "the listing that arrived is in the catalog");
     expect(first.sources[0].availability == Availability::Ready, "Steam is ready");
@@ -126,14 +126,14 @@ void blockedStoreDoesNotBlockTheCaller() {
 
     epicGate.open();
     loader.waitIdle();
-    const std::optional<opensu::library::CatalogSnapshot> late = loader.take();
-    const opensu::library::CatalogSnapshot& full = required(late, "the late listing arrived");
+    const std::optional<paintedwall::library::CatalogSnapshot> late = loader.take();
+    const paintedwall::library::CatalogSnapshot& full = required(late, "the late listing arrived");
     expect(full.games.size() == 2, "the late listing joins the catalog");
     expect(full.sources[1].availability == Availability::Ready, "and Epic is ready");
 }
 
 void refreshKeepsWhatIsKnown() {
-    opensu::library::Catalog catalog;
+    paintedwall::library::Catalog catalog;
     catalog.add(std::make_unique<FakeProvider>(Source::Steam, "steam:1", nullptr));
     CatalogLoader loader{std::move(catalog)};
     loader.refresh();
@@ -151,32 +151,32 @@ void refreshKeepsWhatIsKnown() {
 /// still under way is not shown when it ends.
 void replaceDropsAStore() {
     Gate gate;
-    opensu::library::Catalog first;
+    paintedwall::library::Catalog first;
     first.add(std::make_unique<FakeProvider>(Source::Epic, "epic:slow", &gate));
     first.add(std::make_unique<FakeProvider>(Source::Rom, "rom:a", nullptr));
     CatalogLoader loader{std::move(first)};
     loader.refresh();
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{5};
-    std::optional<opensu::library::CatalogSnapshot> early;
+    std::optional<paintedwall::library::CatalogSnapshot> early;
     while (!early && std::chrono::steady_clock::now() < deadline) {
         early = loader.take();
         std::this_thread::sleep_for(std::chrono::milliseconds{5});
     }
     expect(early && early->sources.size() == 2, "both stores are listed before the replace");
 
-    opensu::library::Catalog second;
+    paintedwall::library::Catalog second;
     second.add(std::make_unique<FakeProvider>(Source::Rom, "rom:b", nullptr));
     loader.replace(std::move(second));
-    const std::optional<opensu::library::CatalogSnapshot> taken = loader.take();
-    const opensu::library::CatalogSnapshot& at =
+    const std::optional<paintedwall::library::CatalogSnapshot> taken = loader.take();
+    const paintedwall::library::CatalogSnapshot& at =
         required(taken, "a replace hands over a snapshot at once");
     expect(at.sources.size() == 1 && at.sources[0].source == Source::Rom,
            "the dropped store is gone from the snapshot");
     gate.open();
     loader.waitIdle();
     // The new provider's listing may already have been in the snapshot the replace handed over.
-    const std::optional<opensu::library::CatalogSnapshot> later = loader.take();
-    const opensu::library::CatalogSnapshot& shown = later ? *later : at;
+    const std::optional<paintedwall::library::CatalogSnapshot> later = loader.take();
+    const paintedwall::library::CatalogSnapshot& shown = later ? *later : at;
     expect(shown.games.size() == 1 && shown.games[0].id == "rom:b",
            "only the new provider's listing is shown");
 }
@@ -190,5 +190,5 @@ int main() try {
     std::printf("catalog_loader: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

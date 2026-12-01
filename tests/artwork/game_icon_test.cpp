@@ -24,20 +24,20 @@ namespace {
 
 namespace fs = std::filesystem;
 namespace image = gpu2d::image;
-namespace pe = opensu::library::pe;
-using opensu::artwork::emulatorIcon;
-using opensu::artwork::gameIcon;
-using opensu::artwork::iconOfIcns;
-using opensu::artwork::iconOfIco;
-using opensu::artwork::iconOfProgram;
-using opensu::library::Game;
-using opensu::test::icoFile;
-using opensu::test::iconDib;
-using opensu::test::iconGroup;
-using opensu::test::iconPaletteDib;
-using opensu::test::PeBytes;
-using opensu::test::peProgram;
-using opensu::test::PeResource;
+namespace pe = paintedwall::library::pe;
+using paintedwall::artwork::emulatorIcon;
+using paintedwall::artwork::gameIcon;
+using paintedwall::artwork::iconOfIcns;
+using paintedwall::artwork::iconOfIco;
+using paintedwall::artwork::iconOfProgram;
+using paintedwall::library::Game;
+using paintedwall::test::icoFile;
+using paintedwall::test::iconDib;
+using paintedwall::test::iconGroup;
+using paintedwall::test::iconPaletteDib;
+using paintedwall::test::PeBytes;
+using paintedwall::test::peProgram;
+using paintedwall::test::PeResource;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -165,9 +165,9 @@ void testIcns() {
 
 void testOversized() {
     PeBytes huge = iconDib(16, 1, 2, 3);
-    opensu::test::putLe(huge, 4, 0x7FFFFFFF, 4);
+    paintedwall::test::putLe(huge, 4, 0x7FFFFFFF, 4);
     expect(!iconOfIco(icoFile({huge}, {16})), "a claimed size past any icon's is refused");
-    opensu::test::putLe(huge, 4, 2000, 4);
+    paintedwall::test::putLe(huge, 4, 2000, 4);
     expect(!iconOfIco(icoFile({huge}, {16})), "and so is one the bytes do not hold");
 }
 
@@ -251,13 +251,13 @@ void testEmulatorIcon(const fs::path& root) {
     writeText(apps / "ryujinx.desktop", "[Desktop Entry]\nType=Application\nName=Ryujinx\n"
                                         "Exec=/opt/ryujinx/Ryujinx %f\nIcon=ryujinx-icon\n");
 
-    opensu::library::EmulatorOption ryujinx;
+    paintedwall::library::EmulatorOption ryujinx;
     ryujinx.id = "ryujinx";
     ryujinx.launch.program = "/opt/ryujinx/Ryujinx";
     expect(decoded(emulatorIcon(ryujinx, {themes}, {apps}), "an entry's icon").width == 40,
            "the icon the .desktop entry that starts it names");
 
-    opensu::library::EmulatorOption duck;
+    paintedwall::library::EmulatorOption duck;
     duck.id = "duckstation";
     duck.launch.program = "/usr/bin/duckstation";
     expect(decoded(emulatorIcon(duck, {themes}, {apps}), "a program's theme icon").width == 64,
@@ -266,7 +266,7 @@ void testEmulatorIcon(const fs::path& root) {
     expect(!emulatorIcon(duck, {themes}, {apps}),
            "not one named as its catalog id, which other programs share");
 
-    opensu::library::EmulatorOption eden;
+    paintedwall::library::EmulatorOption eden;
     eden.id = "eden";
     eden.flatpak = true;
     eden.processHint = "org.example.Eden";
@@ -279,7 +279,7 @@ void testEmulatorIcon(const fs::path& root) {
     write(bundle / "Contents" / "Resources" / "duck.icns", icnsOf(44));
     writeText(bundle / "Contents" / "Info.plist",
               "<plist><dict><key>CFBundleIconFile</key>\n<string>duck</string></dict></plist>");
-    opensu::library::EmulatorOption app;
+    paintedwall::library::EmulatorOption app;
     app.id = "duckstation";
     app.launch.program = (bundle / "Contents" / "MacOS" / "DuckStation").string();
     expect(decoded(emulatorIcon(app, {themes}, {apps}), "a bundle's icon").width == 44,
@@ -288,7 +288,7 @@ void testEmulatorIcon(const fs::path& root) {
     expect(decoded(emulatorIcon(app, {themes}, {apps}), "a bundle's AppIcon").width == 36,
            "a binary or missing Info.plist leaves AppIcon.icns");
 
-    opensu::library::EmulatorOption unknown;
+    paintedwall::library::EmulatorOption unknown;
     unknown.id = "nothing";
     unknown.launch.program = "/somewhere/Nothing.AppImage";
     expect(!emulatorIcon(unknown, {themes}, {apps}), "an AppImage nothing names has no icon");
@@ -297,7 +297,7 @@ void testEmulatorIcon(const fs::path& root) {
 } // namespace
 
 int main() try {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "game_icon"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "game_icon"};
     testProgram(scratch.path());
     testDibs();
     testIco();
@@ -308,5 +308,5 @@ int main() try {
     testEmulatorIcon(scratch.path());
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

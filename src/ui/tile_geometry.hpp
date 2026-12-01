@@ -8,7 +8,7 @@
 
 #include "home_layout.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// iiSU ux2 GridTileGeometry.
 struct TileGeometry {
@@ -50,4 +50,4 @@ struct FrameGeometry {
 /// The platform frame for a composition rectangle.
 [[nodiscard]] FrameGeometry frameGeometry(const Rect& rect) noexcept;
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

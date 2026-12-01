@@ -10,7 +10,7 @@
 
 #include <vulkan/vulkan.h>
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 /// The one image a fullscreen fragment shader samples (set 0, binding 0) and the sampler it is
 /// read with, in one descriptor set per frame slot, so a slot's set can be pointed elsewhere while
@@ -66,4 +66,4 @@ enum class Facing : std::uint8_t {
                                                 std::span<const std::uint32_t> fragment,
                                                 bool blended, Facing facing = Facing::Upright);
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

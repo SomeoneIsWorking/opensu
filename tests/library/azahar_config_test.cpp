@@ -15,15 +15,15 @@
 
 namespace {
 
-using opensu::library::azaharId;
-using opensu::library::azaharLaunchSettings;
-using opensu::library::azaharSettingsFile;
-using opensu::library::IniKey;
-using opensu::library::iniValueIn;
-using opensu::library::LaunchSetup;
-using opensu::test::expect;
-using opensu::test::rewriteWritesNothing;
-using opensu::test::writtenOver;
+using paintedwall::library::azaharId;
+using paintedwall::library::azaharLaunchSettings;
+using paintedwall::library::azaharSettingsFile;
+using paintedwall::library::IniKey;
+using paintedwall::library::iniValueIn;
+using paintedwall::library::LaunchSetup;
+using paintedwall::test::expect;
+using paintedwall::test::rewriteWritesNothing;
+using paintedwall::test::writtenOver;
 
 // Azahar keys a pad by SDL's full GUID, the name's CRC kept.
 constexpr std::string_view guid = "0300cece5e0400008e02000010010000";
@@ -92,7 +92,7 @@ void testPads() {
 }
 
 void testWrites() {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "azahar-config"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "azahar-config"};
     const LaunchSetup setup{.emulatorId = std::string{azaharId},
                             .config = scratch.path(),
                             .data = {},
@@ -112,5 +112,5 @@ int main() try {
     std::printf("azahar_config: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

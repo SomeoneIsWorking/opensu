@@ -5,11 +5,11 @@
 #include "shell_window.hpp"
 #include "ui/shell.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 /// Draws `shell` into an offscreen target the size of `window` and reads it back. Icons the draw
 /// asks for are waited for and the frame drawn again with them. Main loop only; a GPU failure
 /// throws gpu2d::GpuError.
 [[nodiscard]] gpu2d::image::Bitmap renderShell(ShellWindow& window, ui::Shell& shell);
 
-} // namespace opensu::app
+} // namespace paintedwall::app

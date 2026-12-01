@@ -44,8 +44,8 @@ constexpr std::string_view kManifest = R"("AppState"
 )";
 
 void testManifest() {
-    opensu::vdf::ParseError error;
-    const auto doc = opensu::vdf::parse(kManifest, error);
+    paintedwall::vdf::ParseError error;
+    const auto doc = paintedwall::vdf::parse(kManifest, error);
     if (!doc) {
         fail("manifest parses");
     }
@@ -57,8 +57,8 @@ void testManifest() {
 }
 
 void testCaseInsensitiveLookup() {
-    opensu::vdf::ParseError error;
-    const auto doc = opensu::vdf::parse(kManifest, error);
+    paintedwall::vdf::ParseError error;
+    const auto doc = paintedwall::vdf::parse(kManifest, error);
     if (!doc) {
         fail("manifest parses");
     }
@@ -66,8 +66,8 @@ void testCaseInsensitiveLookup() {
 }
 
 void testQuotedEscapes() {
-    opensu::vdf::ParseError error;
-    const auto doc = opensu::vdf::parse(R"("root" { "path" "D:\\Steam Library" })", error);
+    paintedwall::vdf::ParseError error;
+    const auto doc = paintedwall::vdf::parse(R"("root" { "path" "D:\\Steam Library" })", error);
     if (!doc) {
         fail("escaped path parses");
     }
@@ -75,8 +75,8 @@ void testQuotedEscapes() {
 }
 
 void testBareTokens() {
-    opensu::vdf::ParseError error;
-    const auto doc = opensu::vdf::parse(R"("root" { bare unquoted })", error);
+    paintedwall::vdf::ParseError error;
+    const auto doc = paintedwall::vdf::parse(R"("root" { bare unquoted })", error);
     if (!doc) {
         fail("bare token parses");
     }
@@ -108,8 +108,8 @@ constexpr std::string_view kLibraryFoldersLegacy = R"("LibraryFolders"
 )";
 
 void testLibraryFoldersCurrent() {
-    opensu::vdf::ParseError error;
-    const auto doc = opensu::vdf::parse(kLibraryFoldersCurrent, error);
+    paintedwall::vdf::ParseError error;
+    const auto doc = paintedwall::vdf::parse(kLibraryFoldersCurrent, error);
     if (!doc) {
         fail("current libraryfolders parses");
     }
@@ -124,8 +124,8 @@ void testLibraryFoldersCurrent() {
 }
 
 void testLibraryFoldersLegacy() {
-    opensu::vdf::ParseError error;
-    const auto doc = opensu::vdf::parse(kLibraryFoldersLegacy, error);
+    paintedwall::vdf::ParseError error;
+    const auto doc = paintedwall::vdf::parse(kLibraryFoldersLegacy, error);
     if (!doc) {
         fail("legacy libraryfolders parses");
     }
@@ -172,8 +172,8 @@ void testUserConfigWrapper() {
 	}
 }
 )";
-    opensu::vdf::ParseError error;
-    const auto doc = opensu::vdf::parse(kUserConfig, error);
+    paintedwall::vdf::ParseError error;
+    const auto doc = paintedwall::vdf::parse(kUserConfig, error);
     if (!doc) {
         fail("user config parses");
     }
@@ -187,8 +187,8 @@ void testUserConfigWrapper() {
 }
 
 void testMissingPathIsAbsent() {
-    opensu::vdf::ParseError error;
-    const auto doc = opensu::vdf::parse(kManifest, error);
+    paintedwall::vdf::ParseError error;
+    const auto doc = paintedwall::vdf::parse(kManifest, error);
     if (!doc) {
         fail("manifest parses");
     }
@@ -197,12 +197,13 @@ void testMissingPathIsAbsent() {
 }
 
 void testMalformedIsRejected() {
-    opensu::vdf::ParseError error;
-    expect(!opensu::vdf::parse(R"("root" { "a" "b")", error).has_value(),
+    paintedwall::vdf::ParseError error;
+    expect(!paintedwall::vdf::parse(R"("root" { "a" "b")", error).has_value(),
            "unterminated block is rejected");
-    expect(!opensu::vdf::parse(std::string_view{R"("root" { "unterminated )"}, error).has_value(),
-           "unterminated string is rejected");
-    expect(!opensu::vdf::parse(R"("root" { } })", error).has_value(),
+    expect(
+        !paintedwall::vdf::parse(std::string_view{R"("root" { "unterminated )"}, error).has_value(),
+        "unterminated string is rejected");
+    expect(!paintedwall::vdf::parse(R"("root" { } })", error).has_value(),
            "stray close brace is rejected");
     expect(error.offset > 0, "the error reports an offset");
 }
@@ -222,5 +223,5 @@ int main() try {
     std::printf("vdf: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

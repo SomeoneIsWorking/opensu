@@ -9,7 +9,7 @@
 
 #include "offer.hpp"
 
-namespace opensu::giveaways::epic {
+namespace paintedwall::giveaways::epic {
 
 inline constexpr std::string_view promotionsUrl =
     "https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions"
@@ -19,4 +19,4 @@ inline constexpr std::string_view promotionsUrl =
 /// `std::runtime_error` when the answer is not the listing's shape.
 [[nodiscard]] std::vector<Offer> parsePromotions(std::string_view body);
 
-} // namespace opensu::giveaways::epic
+} // namespace paintedwall::giveaways::epic

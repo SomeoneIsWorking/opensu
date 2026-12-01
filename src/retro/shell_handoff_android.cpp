@@ -3,7 +3,7 @@
 #include "activity_call.hpp"
 #include "lucent/log.h"
 
-namespace opensu::retro::shell_handoff {
+namespace paintedwall::retro::shell_handoff {
 
 bool active() noexcept {
     return true;
@@ -39,4 +39,4 @@ bool turnScreen(bool portrait) {
     return true;
 }
 
-} // namespace opensu::retro::shell_handoff
+} // namespace paintedwall::retro::shell_handoff

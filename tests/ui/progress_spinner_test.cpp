@@ -26,7 +26,7 @@ float wrap(float degrees) {
 } // namespace
 
 int main() try {
-    using opensu::ui::spinnerArc;
+    using paintedwall::ui::spinnerArc;
     const auto start = spinnerArc(0.0);
     expect(near(start.start, -90.0f) && near(start.sweep, 0.0f), "it starts empty at 12 o'clock");
 
@@ -50,5 +50,5 @@ int main() try {
     std::printf("progress spinner: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

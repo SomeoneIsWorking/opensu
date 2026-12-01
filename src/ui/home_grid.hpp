@@ -44,7 +44,7 @@
 #include "tile_painter.hpp"
 #include "vector_icon.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
   public:
@@ -290,4 +290,4 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     bool pageControls_{true};
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

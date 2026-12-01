@@ -6,7 +6,7 @@
 
 #include "fileio/folder_access.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 
 namespace fs = std::filesystem;
 
@@ -126,4 +126,4 @@ bool FileTree::place(const fs::path& folder, std::string_view relative, const fs
     return true;
 }
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

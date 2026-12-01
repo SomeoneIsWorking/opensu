@@ -17,7 +17,7 @@
 #include "rail_layout.hpp"
 #include "vector_icon.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// How the rail's extras are inked: the theme, and how far they have faded in.
 struct RailStyle {
@@ -77,4 +77,4 @@ class RailPainter {
     std::map<std::string, std::vector<svg::ColourSwap>, std::less<>> swaps_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

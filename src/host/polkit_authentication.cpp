@@ -6,7 +6,7 @@
 #include "polkit_helper.hpp"
 #include "secrets/secret.hpp"
 
-namespace opensu::host::polkit {
+namespace paintedwall::host::polkit {
 
 Authentication::Authentication(std::filesystem::path helper, std::string message, std::string user,
                                std::string cookie, std::uint64_t& serials)
@@ -114,4 +114,4 @@ void Authentication::fail(std::string why) {
     helperRun_.reset();
 }
 
-} // namespace opensu::host::polkit
+} // namespace paintedwall::host::polkit

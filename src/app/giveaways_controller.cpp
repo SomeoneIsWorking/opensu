@@ -7,7 +7,7 @@
 
 #include "giveaways_screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 bool ours(const gpu2d::ui::Screen* screen) {
@@ -148,4 +148,4 @@ std::string GiveawaysController::openOffer() const {
     return shown == nullptr ? std::string{} : shown->offer.title;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

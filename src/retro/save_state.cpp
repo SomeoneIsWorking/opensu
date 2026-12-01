@@ -10,7 +10,7 @@
 #include "fileio/atomic_write.hpp"
 #include "lucent/log.h"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 SaveState::SaveState(std::filesystem::path file) : file_{std::move(file)} {
     std::error_code error;
@@ -52,4 +52,4 @@ StateOutcome SaveState::load(Core& core) {
     return {};
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

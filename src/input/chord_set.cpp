@@ -2,7 +2,7 @@
 
 #include <variant>
 
-namespace opensu::input {
+namespace paintedwall::input {
 
 gamepad::ChordTriggers ChordSet::triggers() const {
     gamepad::ChordTriggers triggers{{}, holdDelay};
@@ -46,4 +46,4 @@ std::vector<ChordListing> ChordSet::on(gamepad::Button modifier) const {
     return listed;
 }
 
-} // namespace opensu::input
+} // namespace paintedwall::input

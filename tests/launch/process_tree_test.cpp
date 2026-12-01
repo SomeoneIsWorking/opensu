@@ -19,7 +19,7 @@
 namespace {
 
 using Clock = std::chrono::steady_clock;
-using opensu::launch::ProcessTree;
+using paintedwall::launch::ProcessTree;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -122,5 +122,5 @@ int main() try {
     std::printf("process_tree: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

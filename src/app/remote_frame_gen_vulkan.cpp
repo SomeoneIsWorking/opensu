@@ -19,7 +19,7 @@
 #include "lucent/log.h"
 #include "stream/stream_wire.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 /// What `pack` writes first.
@@ -102,12 +102,12 @@ losslessOf(frame_gen::GeneratorDevice& gpu, const settings::FrameGenSettings& se
     return generator;
 }
 
-/// openSU's generator when `settings` name it, else Lossless's on the host's `modules`; throws
-/// when it cannot run.
+/// Painted Wall's generator when `settings` name it, else Lossless's on the host's `modules`;
+/// throws when it cannot run.
 std::unique_ptr<frame_gen::Interpolator>
 generatorOf(frame_gen::GeneratorDevice& gpu, const settings::FrameGenSettings& settings,
             std::shared_ptr<const framegen::LosslessModules_t> modules) {
-    if (settings.generator != settings::FrameGenGenerator::OpenSU) {
+    if (settings.generator != settings::FrameGenGenerator::PaintedWall) {
         return losslessOf(gpu, settings, std::move(modules));
     }
     std::string why;
@@ -129,8 +129,8 @@ class VulkanFrameGen final : public RemoteFrameGen {
                   frame_gen::SourcePixel{}},
           video_{video} {
         lucent::info("framegen", "generating with {} on {}, up to {} per real frame",
-                     settings.generator == settings::FrameGenGenerator::OpenSU
-                         ? std::string{"openSU's generator"}
+                     settings.generator == settings::FrameGenGenerator::PaintedWall
+                         ? std::string{"Painted Wall's generator"}
                          : std::format("Lossless, {} size mode",
                                        settings.performance ? "performance" : "balanced"),
                      gpu_.name(), frames_.maxGenerated());
@@ -268,7 +268,7 @@ std::unique_ptr<RemoteFrameGen> RemoteFrameGen::open(const settings::FrameGenSet
                                                      std::string_view packed,
                                                      stream::GuestVideo& video, std::string& why) {
     std::shared_ptr<const framegen::LosslessModules_t> shared;
-    if (settings.generator != settings::FrameGenGenerator::OpenSU) {
+    if (settings.generator != settings::FrameGenGenerator::PaintedWall) {
         std::optional<framegen::LosslessModules_t> modules = unpack(packed);
         if (!modules) {
             why = "the host's shaders did not arrive whole";
@@ -284,4 +284,4 @@ std::unique_ptr<RemoteFrameGen> RemoteFrameGen::open(const settings::FrameGenSet
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

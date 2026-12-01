@@ -6,7 +6,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace opensu::giveaways::steam {
+namespace paintedwall::giveaways::steam {
 namespace {
 
 using nlohmann::json;
@@ -72,4 +72,4 @@ std::optional<Offer> freeToKeep(const Item& item) {
     return offer;
 }
 
-} // namespace opensu::giveaways::steam
+} // namespace paintedwall::giveaways::steam

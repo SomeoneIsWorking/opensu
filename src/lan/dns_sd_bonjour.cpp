@@ -25,7 +25,7 @@
 #include "lucent/log.h"
 #include "peer_book.hpp"
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 namespace {
 
 struct RefRelease {
@@ -42,10 +42,11 @@ std::string errorText(DNSServiceErrorType code) {
     case kDNSServiceErr_ServiceNotRunning:
         return "mDNSResponder is not running";
     case kDNSServiceErr_PolicyDenied:
-        return "macOS does not let openSU use the local network; allow it in System Settings › "
+        return "macOS does not let Painted Wall use the local network; allow it in System Settings "
+               "› "
                "Privacy & Security › Local Network";
     case kDNSServiceErr_NoAuth:
-        return "macOS does not allow openSU to announce itself";
+        return "macOS does not allow Painted Wall to announce itself";
     default:
         return "mDNSResponder error " + std::to_string(code);
     }
@@ -153,7 +154,8 @@ class BonjourDiscovery final : public ServiceDiscovery {
 
     void announced(DNSServiceErrorType code, const char* name) {
         if (code != kDNSServiceErr_NoError) {
-            lucent::warn("lan", "Bonjour could not announce this openSU: {}", errorText(code));
+            lucent::warn("lan", "Bonjour could not announce this Painted Wall: {}",
+                         errorText(code));
             return;
         }
         std::string was;
@@ -289,8 +291,8 @@ class BonjourDiscovery final : public ServiceDiscovery {
         connection_.reset();
     }
 
-    /// Reaches mDNSResponder, announces this openSU and starts browsing; the reason when it could
-    /// not.
+    /// Reaches mDNSResponder, announces this Painted Wall and starts browsing; the reason when it
+    /// could not.
     std::string connect() {
         DNSServiceRef ref = nullptr;
         if (const DNSServiceErrorType failed = DNSServiceCreateConnection(&ref);
@@ -318,7 +320,7 @@ class BonjourDiscovery final : public ServiceDiscovery {
                     : kDNSServiceErr_BadParam;
         TXTRecordDeallocate(&txt);
         if (announcing != kDNSServiceErr_NoError) {
-            return "Bonjour cannot announce this openSU: " + errorText(announcing);
+            return "Bonjour cannot announce this Painted Wall: " + errorText(announcing);
         }
         registration_.reset(ref);
         ref = connection_.get();
@@ -326,7 +328,7 @@ class BonjourDiscovery final : public ServiceDiscovery {
                 &ref, kDNSServiceFlagsShareConnection, kDNSServiceInterfaceIndexAny, type.c_str(),
                 nullptr, browsed, this);
             failed != kDNSServiceErr_NoError) {
-            return "Bonjour cannot look for other openSUs: " + errorText(failed);
+            return "Bonjour cannot look for other Painted Walls: " + errorText(failed);
         }
         browser_.reset(ref);
         return {};
@@ -359,7 +361,7 @@ void DNSSD_API browsed(DNSServiceRef /*ref*/, DNSServiceFlags flags, std::uint32
                        DNSServiceErrorType code, const char* name, const char* type,
                        const char* domain, void* context) {
     if (code != kDNSServiceErr_NoError) {
-        lucent::warn("lan", "Bonjour stopped looking for openSUs: {}", errorText(code));
+        lucent::warn("lan", "Bonjour stopped looking for Painted Walls: {}", errorText(code));
         return;
     }
     static_cast<BonjourDiscovery*>(context)->browse(
@@ -403,11 +405,11 @@ std::string machineName() {
     // The name System Settings › General › Sharing shows.
     CFStringRef name = SCDynamicStoreCopyComputerName(nullptr, nullptr);
     if (name == nullptr) {
-        return "openSU";
+        return "Painted Wall";
     }
     std::string named = utf8(name);
     CFRelease(name);
-    return named.empty() ? std::string{"openSU"} : named;
+    return named.empty() ? std::string{"Painted Wall"} : named;
 }
 
 std::unique_ptr<ServiceDiscovery> startDiscovery(const Announcement& self, std::string& error) {
@@ -418,4 +420,4 @@ std::unique_ptr<ServiceDiscovery> startDiscovery(const Announcement& self, std::
     return discovery;
 }
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

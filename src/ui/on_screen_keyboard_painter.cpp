@@ -11,7 +11,7 @@
 #include "paint.hpp"
 #include "round_shape.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 constexpr Colour dockFill{0xF8, 0xF8, 0xFB, 244};
@@ -272,4 +272,4 @@ void OnScreenKeyboardPainter::paintHints(Canvas& canvas, std::span<const HintPro
                  withAlpha(outlineInk, alpha));
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

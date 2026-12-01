@@ -5,7 +5,7 @@
 #include "install_layout.hpp"
 #include "lucent/platform.h"
 
-namespace opensu::config {
+namespace paintedwall::config {
 namespace {
 
 /// Not SDL's base path, which is Contents/Resources in a macOS bundle.
@@ -14,7 +14,7 @@ std::filesystem::path shellExecutable() {
     if (!running) {
         return {};
     }
-    return running->parent_path() / (std::string{"opensu"} + OPENSU_EXECUTABLE_SUFFIX);
+    return running->parent_path() / (std::string{"paintedwall"} + PAINTEDWALL_EXECUTABLE_SUFFIX);
 }
 
 } // namespace
@@ -23,7 +23,7 @@ InstallLayout installLayout(std::string_view assets) {
     const std::filesystem::path self = shellExecutable();
     return InstallLayout{
         .executable = self,
-        .assetsDir = assets.empty() ? self.parent_path().parent_path() / OPENSU_ASSETS_RELATIVE
+        .assetsDir = assets.empty() ? self.parent_path().parent_path() / PAINTEDWALL_ASSETS_RELATIVE
                                     : std::filesystem::path{assets},
         .gamescope = gamescopeBeside(self),
         .dbusProxy = dbusProxyBeside(self),
@@ -32,4 +32,4 @@ InstallLayout installLayout(std::string_view assets) {
     };
 }
 
-} // namespace opensu::config
+} // namespace paintedwall::config

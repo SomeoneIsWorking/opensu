@@ -14,7 +14,7 @@
 #include "on_screen_keyboard.hpp"
 #include "panel_fade.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 class OnScreenKeyboardPainter {
   public:
@@ -51,4 +51,4 @@ class OnScreenKeyboardPainter {
     ButtonGlyphPainter glyphs_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

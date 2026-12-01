@@ -1,6 +1,6 @@
 // iisu_install — iiSU's file as the player installs it: iiSU's release APK or starter pack placed
-// in openSU's iiSU folder (`<data dir>/themes/iiSU/`). The folder is read when asked and the file
-// opened again only when what is there changed; a file there that is not iiSU's is logged and
+// in Painted Wall's iiSU folder (`<data dir>/themes/iiSU/`). The folder is read when asked and the
+// file opened again only when what is there changed; a file there that is not iiSU's is logged and
 // passed over. With none, iiSU's art and sounds are not offered.
 #pragma once
 
@@ -14,7 +14,7 @@
 
 #include "iisu_pack.hpp"
 
-namespace opensu::artwork {
+namespace paintedwall::artwork {
 
 /// The folder under the player's themes folder that iiSU's file is placed in.
 inline constexpr std::string_view iisuFolderName = "iiSU";
@@ -49,4 +49,4 @@ class IisuInstall {
     mutable std::shared_ptr<const IisuPack> pack_;
 };
 
-} // namespace opensu::artwork
+} // namespace paintedwall::artwork

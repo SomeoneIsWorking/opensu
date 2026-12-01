@@ -1,10 +1,10 @@
-// LAN pairing and remote libraries between openSUs in one process: real listeners on loopback,
-// the discovery each node would get from Avahi stood in by a shared directory of announcements.
-// Pairing shows the same code on both sides and leaves both books holding the same secret; each
-// then lists the other's installed games and covers; an unpaired openSU learns only the name;
-// signed requests that are forged, late or repeated are refused, and their bodies sealed;
-// forgetting revokes both sides. Saves shared both ways follow the player: pulled before a game,
-// pushed after, a conflict left for the player to pick, every replaced save backed up. ROMs a
+// LAN pairing and remote libraries between Painted Walls in one process: real listeners on
+// loopback, the discovery each node would get from Avahi stood in by a shared directory of
+// announcements. Pairing shows the same code on both sides and leaves both books holding the same
+// secret; each then lists the other's installed games and covers; an unpaired Painted Wall learns
+// only the name; signed requests that are forged, late or repeated are refused, and their bodies
+// sealed; forgetting revokes both sides. Saves shared both ways follow the player: pulled before a
+// game, pushed after, a conflict left for the player to pick, every replaced save backed up. ROMs a
 // paired host lists are imported in sealed chunks, resumed from a part, checked by their hash and
 // placed in the guest's ROM folder; a path outside the host's folders is refused. With
 // `--system-discovery` two nodes find each other through the system's DNS-SD daemon instead and
@@ -59,7 +59,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 using lan::GuestPairing;
 
 [[noreturn]] void fail(const char* what) {
@@ -155,7 +155,7 @@ class DirectoryDiscovery final : public lan::ServiceDiscovery {
     lan::Announcement self_;
 };
 
-/// One openSU: its node, its remote games, how often they changed, and where it keeps saves.
+/// One Painted Wall: its node, its remote games, how often they changed, and where it keeps saves.
 struct Node {
     using Discover = decltype(lan::LanNode::Setup::discovery);
 
@@ -350,7 +350,7 @@ library::roms::EmulatorCatalog runnerCatalog() {
     return library::roms::EmulatorCatalog{{entry}};
 }
 
-/// The same Game Boy ROM, installed on each openSU, on the built-in runner.
+/// The same Game Boy ROM, installed on each Painted Wall, on the built-in runner.
 library::Game runnerGame() {
     library::Game game;
     game.id = "rom:/r/Test.gb";
@@ -393,7 +393,7 @@ std::string readFile(const fs::path& file) {
 /// `guest` pairs with `host` and the player at the host answers `accept`; the phase it ends in.
 GuestPairing::Phase pairUp(Node& guest, Node& host, bool accept) {
     std::string refusal;
-    expect(guest.node.pair(host.node.id(), refusal), "a found openSU can be asked to pair");
+    expect(guest.node.pair(host.node.id(), refusal), "a found Painted Wall can be asked to pair");
     expect(waitFor([&host] {
                return host.node.question().has_value();
            }),
@@ -435,7 +435,7 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
     expect(waitFor([&guest] {
                return guest.node.sightings().size() == 2;
            }),
-           "each openSU finds the others");
+           "each Painted Wall finds the others");
     expect(guest.node.paired().empty() && guest.remote->games().empty(),
            "nothing is listed before pairing");
 
@@ -607,7 +607,7 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
                std::stop_token{}, guest.node.id(),
                lan::wire::JoinAsk{.asker = "friend-id", .name = "Tablet", .title = "Host game"},
                passError),
-           "a host passes an ask to join to the openSU its player plays from");
+           "a host passes an ask to join to the Painted Wall its player plays from");
     {
         const std::lock_guard lock{guest.mutex};
         expect(guest.passedAsk.ends_with(" friend-id Tablet Host game"),
@@ -616,7 +616,7 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
     expect(guest.node.answerJoinAsk(std::stop_token{}, host.node.id(),
                                     lan::wire::JoinAnswer{.asker = "friend-id", .allow = true},
                                     passError),
-           "that openSU's player answers the host");
+           "that Painted Wall's player answers the host");
     {
         const std::lock_guard lock{host.mutex};
         expect(host.joinAnswer.ends_with(" friend-id allow"), "the host hears who and the answer");
@@ -647,7 +647,7 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
     const auto refused = toHost.call("GET", "/lan/library", {},
                                      lan::PeerClient::Signer{strangerId, guessed}, 1 << 20);
     expect(!refused && refused.error().find("not paired") != std::string::npos,
-           "an unpaired openSU is refused the library");
+           "an unpaired Painted Wall is refused the library");
     const std::string guestId = guest.node.id();
     const auto forged =
         toHost.call("GET", "/lan/library", {}, lan::PeerClient::Signer{guestId, guessed}, 1 << 20);
@@ -673,7 +673,7 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
            "and the guest's leave the host's");
 }
 
-/// A bundle from another openSU names files inside their slots only.
+/// A bundle from another Painted Wall names files inside their slots only.
 void bundlesStayInTheirSlots() {
     using library::saves::SlotKind;
     const auto file = [](std::string path) {
@@ -872,9 +872,9 @@ void askedToPlayTogether(const lan::LanNode& guest, lan::LanNode& host) {
 constexpr std::string_view standInLogin =
     R"({"account_name":"stand-in","steam_id":"1","refresh_token":"not-a-token"})";
 
-/// The owner of asks for this openSU's Steam sign-in, on a clock of its own: refused with nothing
-/// to give, one ask at a time put to the player, the sign-in only in an allowed verdict and read
-/// only then, collected once, lapsing after `patience`; and its verdict over the wire.
+/// The owner of asks for this Painted Wall's Steam sign-in, on a clock of its own: refused with
+/// nothing to give, one ask at a time put to the player, the sign-in only in an allowed verdict and
+/// read only then, collected once, lapsing after `patience`; and its verdict over the wire.
 void loginAsksAreAnsweredOnce() {
     using namespace std::chrono_literals;
     using Clock = lan::LoginCopies::Clock;
@@ -899,8 +899,8 @@ void loginAsksAreAnsweredOnce() {
     expect(logins.ask(attic, start, refusal), "signed in, the ask waits for the player");
     expect(logins.ask(attic, start + 1s, refusal), "the same ask again keeps its place");
     expect(!logins.ask(den, start + 1s, refusal) &&
-               refusal == "another openSU's ask waits for the player",
-           "another openSU's ask waits its turn");
+               refusal == "another Painted Wall's ask waits for the player",
+           "another Painted Wall's ask waits its turn");
     expect(logins.question(start + 1s) == attic, "the player is asked about the attic's");
     const std::optional<lan::wire::LoginVerdict> waiting = logins.status("attic", start + 2s);
     expect(waiting && waiting->verdict == "waiting" && waiting->login.empty(),
@@ -1000,7 +1000,7 @@ void sharedSavesFollowThePlayer(const fs::path& root) {
     expect(waitFor([&guest] {
                return guest.node.sightings().size() == 1;
            }),
-           "the two openSUs find each other");
+           "the two Painted Walls find each other");
     expect(pairUp(guest, host, true) == GuestPairing::Phase::Paired, "they pair");
     steamSignInComesOver(guest, host);
 
@@ -1261,7 +1261,7 @@ void romsComeOverInChunks(const fs::path& root) {
 }
 
 /// A secret that cannot be cleared, as with no keyring to clear it from, does not keep a peer: it
-/// is forgotten all the same, so the other openSU is told.
+/// is forgotten all the same, so the other Painted Wall is told.
 void installsComeOver(const fs::path& root) {
     Directory directory;
     Node host{root, "Install host", directory};
@@ -1463,7 +1463,7 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
                versions[1].remote.option == "SwanStation" && versions[0].id != versions[1].id &&
                versions[0].sourceId == "game" && versions[0].remote.platform == "PlayStation",
            "each way to launch a listed game is a version of its own");
-    expect(versions[0].remote.home == 3, "each knows its place on that openSU's Home");
+    expect(versions[0].remote.home == 3, "each knows its place on that Painted Wall's Home");
     expect(versions[0].unavailable == "Desk cannot stream it: it does not run inside Gamescope",
            "a host that cannot stream says why on each version");
 
@@ -1621,8 +1621,8 @@ void bothSidesDeriveOneSecret() {
            "a guest the book cannot keep is told it was declined");
 }
 
-/// Two openSUs of one name announced and found through this system's own DNS-SD daemon, as the
-/// product finds them, pair and list each other's games.
+/// Two Painted Walls of one name announced and found through this system's own DNS-SD daemon, as
+/// the product finds them, pair and list each other's games.
 void systemDiscoveryPairs(const fs::path& root) {
     Node host{root / "host", "System twin", lan::startDiscovery};
     Node guest{root / "guest", "System twin", lan::startDiscovery};
@@ -1680,10 +1680,10 @@ void anOfflineHostStaysListed(const fs::path& scratch) {
 } // namespace
 
 int main(int argc, char** argv) try {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "lan-node"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "lan-node"};
     if (argc > 1 && std::string_view{argv[1]} == "--system-discovery") {
         systemDiscoveryPairs(scratch.path());
-        std::printf("lan_node: two openSUs paired through the system's DNS-SD\n");
+        std::printf("lan_node: two Painted Walls paired through the system's DNS-SD\n");
         return 0;
     }
     bothSidesDeriveOneSecret();
@@ -1699,5 +1699,5 @@ int main(int argc, char** argv) try {
     std::printf("lan_node: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

@@ -1,4 +1,4 @@
-"""Configuring, building, testing and installing openSU with CMake and Clang."""
+"""Configuring, building, testing and installing Painted Wall with CMake and Clang."""
 
 import os
 import platform
@@ -119,7 +119,7 @@ class Plan:
             f"-DGPU2D_ROOT={self.deps.gpu2d}",
             found,
         ]
-        args.append(f"-DOPENSU_BUILD_GAMESCOPE={'ON' if self.gamescope == 'on' else 'OFF'}")
+        args.append(f"-DPAINTEDWALL_BUILD_GAMESCOPE={'ON' if self.gamescope == 'on' else 'OFF'}")
         args += self.linux_footprint_args(env)
         args += list(self.defines)
         return args
@@ -139,7 +139,7 @@ class Plan:
             ]  # fmt: skip
         if self.lld:
             if shutil.which("ld.lld", path=env.get("PATH")) is None:
-                raise SystemExit(f"openSU links with lld, and ld.lld is not on PATH; {LLD_INSTALL}")
+                raise SystemExit(f"Painted Wall links with lld, and ld.lld is not on PATH; {LLD_INSTALL}")
             args.append("-DCMAKE_LINKER_TYPE=LLD")
         return args
 

@@ -8,34 +8,34 @@
 
 namespace {
 
-using opensu::library::LibraryMode;
-using opensu::library::Section;
-using opensu::test::expect;
-using opensu::ui::Presentation;
+using paintedwall::library::LibraryMode;
+using paintedwall::library::Section;
+using paintedwall::test::expect;
+using paintedwall::ui::Presentation;
 
 void viewports() {
-    expect(opensu::ui::gridViewport.rows == 3 && opensu::ui::gridViewport.columns == 4,
+    expect(paintedwall::ui::gridViewport.rows == 3 && paintedwall::ui::gridViewport.columns == 4,
            "the grid is 3 rows by 4 columns, in Home and in Library's Standard");
 }
 
 void presentations() {
-    for (const LibraryMode mode : opensu::library::allLibraryModes) {
-        expect(opensu::ui::presentationOf(Section::Home, mode) == Presentation::Grid,
+    for (const LibraryMode mode : paintedwall::library::allLibraryModes) {
+        expect(paintedwall::ui::presentationOf(Section::Home, mode) == Presentation::Grid,
                "Home is a grid whatever Library's mode");
     }
-    expect(opensu::ui::presentationOf(Section::Library, LibraryMode::Standard) ==
+    expect(paintedwall::ui::presentationOf(Section::Library, LibraryMode::Standard) ==
                Presentation::Grid,
            "Standard is the grid");
-    expect(opensu::ui::presentationOf(Section::Library, LibraryMode::Xmb) == Presentation::Xmb,
+    expect(paintedwall::ui::presentationOf(Section::Library, LibraryMode::Xmb) == Presentation::Xmb,
            "XMB is the column");
-    expect(opensu::ui::presentationOf(Section::Library, LibraryMode::Carousel) ==
+    expect(paintedwall::ui::presentationOf(Section::Library, LibraryMode::Carousel) ==
                Presentation::Carousel,
            "Carousel is the row");
 }
 
 void visible() {
     const auto count = [](Section section, LibraryMode mode, std::size_t items) {
-        return opensu::ui::visibleTiles(section, mode, items);
+        return paintedwall::ui::visibleTiles(section, mode, items);
     };
     expect(count(Section::Home, LibraryMode::Standard, 30) == 12, "Home shows 3 x 4 tiles");
     expect(count(Section::Home, LibraryMode::Xmb, 30) == 12, "whatever Library's mode");
@@ -57,5 +57,5 @@ int main() try {
     std::printf("section_view: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

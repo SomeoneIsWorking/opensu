@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 std::vector<FocusableWindow> parseFocusable(std::span<const long> values) {
     std::vector<FocusableWindow> windows;
@@ -25,4 +25,4 @@ display::FocusedWindow describeFocus(std::uint64_t window,
     return focused;
 }
 
-} // namespace opensu::session
+} // namespace paintedwall::session

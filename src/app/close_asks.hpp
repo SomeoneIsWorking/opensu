@@ -1,8 +1,8 @@
-// close_asks — a paired openSU's asks to close the game running here (`/lan/close`). The profile
-// playing it closes it from any device as if it sat here, nobody asked: a profile linked with one
-// in its seats. Another profile is refused; it may ask to join instead. The game is closed on the
-// loop through `close`, saved first when it runs on a built-in core, and the asker hears "closed"
-// once nothing runs here, or why it did not close.
+// close_asks — a paired Painted Wall's asks to close the game running here (`/lan/close`). The
+// profile playing it closes it from any device as if it sat here, nobody asked: a profile linked
+// with one in its seats. Another profile is refused; it may ask to join instead. The game is closed
+// on the loop through `close`, saved first when it runs on a built-in core, and the asker hears
+// "closed" once nothing runs here, or why it did not close.
 #pragma once
 
 #include <functional>
@@ -13,7 +13,7 @@
 #include "lan/peer_book.hpp"
 #include "lan/wire.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class CloseAsks {
   public:
@@ -43,4 +43,4 @@ class CloseAsks {
     bool closing_{false};
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

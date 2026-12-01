@@ -10,7 +10,7 @@
 
 #include "runner.hpp"
 
-namespace opensu::host {
+namespace paintedwall::host {
 
 class Backlight {
   public:
@@ -30,4 +30,4 @@ makeLogindBacklight(Runner run, const std::filesystem::path& root = "/sys/class/
 /// Wraps `inner` so reads pass and changes are held in memory, never written; for hidden runs.
 [[nodiscard]] std::unique_ptr<Backlight> makeReadOnlyBacklight(std::unique_ptr<Backlight> inner);
 
-} // namespace opensu::host
+} // namespace paintedwall::host

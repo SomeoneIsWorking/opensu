@@ -8,7 +8,7 @@
 
 namespace {
 
-namespace display = opensu::display;
+namespace display = paintedwall::display;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -51,5 +51,5 @@ int main() try {
     std::printf("window_size: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

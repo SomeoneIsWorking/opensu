@@ -8,7 +8,7 @@
 #include <span>
 #include <string_view>
 
-namespace opensu::settings {
+namespace paintedwall::settings {
 
 /// A choice as it is kept and as the player reads it.
 struct ChoiceText {
@@ -40,4 +40,4 @@ struct ChoiceKey {
 [[nodiscard]] std::size_t choiceIndexOrDefault(const ChoiceKey& setting, std::string_view spelling,
                                                std::string_view where);
 
-} // namespace opensu::settings
+} // namespace paintedwall::settings

@@ -8,7 +8,7 @@
 #include "library/core_bios.hpp"
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using library::roms::EmulatorEntry;
@@ -50,7 +50,7 @@ std::string EmulatorDownloads::start(std::string_view id) {
     using library::roms::shaderPackId;
     if (id == shaderPackId) {
         if (setup_.shaders.root().parent_path().empty()) {
-            return "openSU has no folder to keep the shader presets in";
+            return "Painted Wall has no folder to keep the shader presets in";
         }
         return launch(id, [this](const std::stop_token& stop, const auto& progress) {
             return installPack(stop, progress);
@@ -58,7 +58,7 @@ std::string EmulatorDownloads::start(std::string_view id) {
     }
     if (id == library::roms::overlayArtId) {
         if (setup_.presets.folder().empty()) {
-            return "openSU has no folder to keep the overlay art in";
+            return "Painted Wall has no folder to keep the overlay art in";
         }
         return launch(id, [this](const std::stop_token& stop, const auto& progress) {
             return installArt(stop, progress);
@@ -66,13 +66,13 @@ std::string EmulatorDownloads::start(std::string_view id) {
     }
     const EmulatorEntry* entry = setup_.catalog.find(id);
     if (entry == nullptr || !entry->downloadable()) {
-        return "openSU cannot download " + std::string{entry == nullptr ? id : entry->name};
+        return "Painted Wall cannot download " + std::string{entry == nullptr ? id : entry->name};
     }
     if (!setup_.counts(*entry)) {
         return "standalone emulators are not added; add them from Library's Add tile";
     }
     if (entry->builtIn() && cores_.root().empty()) {
-        return "openSU has no folder to keep " + entry->name + "'s core in";
+        return "Painted Wall has no folder to keep " + entry->name + "'s core in";
     }
     return launch(id, [this, entry](const std::stop_token& stop, const auto& progress) {
         return entry->builtIn() ? installCore(stop, *entry, progress)
@@ -455,7 +455,7 @@ bool EmulatorDownloads::moveToReleases() {
             continue;
         }
         moved_.insert(entry.id);
-        const std::string told = entry.name + " moved to openSU's build" +
+        const std::string told = entry.name + " moved to Painted Wall's build" +
                                  (entry.links.empty() ? "" : ", which plays linked");
         lucent::info("emulators", "{}: replacing the buildbot core {} by its release's", entry.name,
                      core->date);
@@ -522,7 +522,7 @@ std::string EmulatorDownloads::remove(std::string_view id) {
         }
     }
     if (!downloaded(id)) {
-        return "openSU did not download it";
+        return "Painted Wall did not download it";
     }
     std::string error;
     const EmulatorEntry* entry = setup_.catalog.find(id);
@@ -593,4 +593,4 @@ void EmulatorDownloads::service() {
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

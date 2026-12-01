@@ -1,5 +1,5 @@
-// A Wii Remote synced to a DolphinBar slot, as the slot's node shows it to openSU: it answers a
-// status request with its status, an extension's register writes with acks and the extension id
+// A Wii Remote synced to a DolphinBar slot, as the slot's node shows it to Painted Wall: it answers
+// a status request with its status, an extension's register writes with acks and the extension id
 // read with its id, keeps the report mode and player lights asked for, and sends the button and
 // extension reports a test asks for in that mode. It stands on the far end of a socket pair or a
 // pseudo-terminal, whose fd it does not own; requests are split by their sizes, as a terminal
@@ -13,7 +13,7 @@
 
 #include <unistd.h>
 
-namespace opensu::test {
+namespace paintedwall::test {
 
 class FakeBarRemote {
   public:
@@ -167,4 +167,4 @@ class FakeBarRemote {
     std::vector<std::uint8_t> pending_;
 };
 
-} // namespace opensu::test
+} // namespace paintedwall::test

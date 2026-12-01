@@ -3,7 +3,7 @@
 Builds the Windows tree in D (the `tools.check --platform windows` tree, default build/windows-ci)
 with the release's version, installs it into a stage, packs the per-user Inno Setup installer
 with its .sha256 into D/package/out, then installs that silently into a scratch folder and has
-the installed opensu.exe draw a frame (D/package/smoke/frame.png) through lavapipe.
+the installed paintedwall.exe draw a frame (D/package/smoke/frame.png) through lavapipe.
 """
 
 import argparse
@@ -37,7 +37,7 @@ def main(argv: list[str] | None = None) -> int:
         deps=deps.Deps(cmake.Path(args.build_dir).resolve() / "deps"),
         platform="windows",
         build_type="RelWithDebInfo",
-        defines=(f"-DOPENSU_VERSION={version}",),
+        defines=(f"-DPAINTEDWALL_VERSION={version}",),
     )
     layout = config.Layout(plan.build_dir)
     env = windows.environment(plan.build_dir, process.build_environment(plan.scratch))

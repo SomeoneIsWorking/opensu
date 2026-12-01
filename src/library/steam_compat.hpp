@@ -15,7 +15,7 @@
 
 #include "steam.hpp"
 
-namespace opensu::library::steam {
+namespace paintedwall::library::steam {
 
 /// The app whose info lists Steam's compatibility tools by name and Valve's per-game mappings.
 inline constexpr std::string_view toolRegistryApp = "891390";
@@ -31,4 +31,4 @@ struct CompatTool {
 [[nodiscard]] std::map<std::string, CompatTool, std::less<>>
 compatTools(const Library& library, const std::vector<std::string>& appIds);
 
-} // namespace opensu::library::steam
+} // namespace paintedwall::library::steam

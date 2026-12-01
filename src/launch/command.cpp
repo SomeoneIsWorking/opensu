@@ -2,7 +2,7 @@
 
 #include "child_process.hpp"
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 
 namespace fs = std::filesystem;
 
@@ -53,4 +53,4 @@ std::optional<Captured> runCaptured(const std::string& program,
     return captured;
 }
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

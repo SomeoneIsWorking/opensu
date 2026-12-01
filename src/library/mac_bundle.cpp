@@ -4,7 +4,7 @@
 #include <iterator>
 #include <utility>
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 namespace fs = std::filesystem;
 
@@ -68,4 +68,4 @@ fs::path MacBundle::iconFile() const {
     return root_ / "Contents" / "Resources" / named.filename();
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

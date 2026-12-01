@@ -11,7 +11,7 @@
 
 #include "stream_wire.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 class PredictedFrames {
   public:
@@ -40,4 +40,4 @@ class PredictedFrames {
     bool awaitingKey_{true};
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

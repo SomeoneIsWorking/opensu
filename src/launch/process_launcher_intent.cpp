@@ -4,7 +4,7 @@
 
 #include "activity_call.hpp"
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 
 /// The launch lives in the shell Activity's `Launches`: the runner's `:retro` process, or another
 /// app opened by an intent. Nothing of it is held here.
@@ -132,4 +132,4 @@ int ProcessLauncher::exitStatus() const {
     return exitStatus_;
 }
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

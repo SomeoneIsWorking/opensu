@@ -7,7 +7,7 @@
 #include <system_error>
 #include <vector>
 
-namespace opensu::device {
+namespace paintedwall::device {
 namespace {
 
 constexpr std::string_view suffix{":rgb:joystick_rings"};
@@ -70,8 +70,8 @@ std::optional<RingLights> RingLights::find(const std::filesystem::path& leds) {
 std::string RingLights::set(RingColour colour, int percent) const {
     std::ostringstream intensity;
     if (packed_) {
-        const unsigned value = (unsigned{colour.red} << 16U) | (unsigned{colour.green} << 8U) |
-                               unsigned{colour.blue};
+        const unsigned value =
+            (unsigned{colour.red} << 16U) | (unsigned{colour.green} << 8U) | unsigned{colour.blue};
         for (std::size_t zone = 0; zone < zones_; ++zone) {
             intensity << (zone == 0 ? "" : " ") << value;
         }
@@ -86,4 +86,4 @@ std::string RingLights::set(RingColour colour, int percent) const {
     return write(dir_ / "brightness", std::to_string(level));
 }
 
-} // namespace opensu::device
+} // namespace paintedwall::device

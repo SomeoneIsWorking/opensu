@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <array>
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 using gamepad::Button;
@@ -354,4 +354,4 @@ MappingLayout layoutMapping(const std::vector<MappingItem>& items, std::size_t f
     return layout;
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

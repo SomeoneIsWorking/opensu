@@ -1,7 +1,7 @@
-// session — runs opensu inside its own Gamescope.
+// session — runs paintedwall inside its own Gamescope.
 //
-// On a desktop there is no compositor of opensu's own, so it makes one: a nested
-// Gamescope at the monitor's size, with opensu as its client. As a login session it is the
+// On a desktop there is no compositor of Painted Wall's own, so it makes one: a nested
+// Gamescope at the monitor's size, with paintedwall as its client. As a login session it is the
 // top-level Gamescope on the seat at the native mode. Steam and every game then run inside
 // it, and everything of the session ends when Gamescope does.
 #pragma once
@@ -17,10 +17,10 @@
 #include "launch/containment.hpp"
 #include "restart_budget.hpp"
 
-namespace opensu::session {
+namespace paintedwall::session {
 
-/// The environment variable that tells the inner opensu which session it belongs to.
-inline constexpr const char* sessionVariable = "OPENSU_SESSION";
+/// The environment variable that tells the inner paintedwall which session it belongs to.
+inline constexpr const char* sessionVariable = "PAINTEDWALL_SESSION";
 
 /// The log of a Gamescope for `output` in `logDir`: `gamescope-session.log` for the top-level
 /// one, `gamescope-nested.log` for a nested one, so a desktop run keeps the last session's.
@@ -34,7 +34,8 @@ class CompositorSession {
     /// `containment` holds it (`launch::chooseContainment`);
     /// `desktopRequest` is the note Switch to desktop leaves before it stops Gamescope;
     /// `restarts` bounds how often a crashed Gamescope is started again; `desktopWayland` is the
-    /// desktop's Wayland socket (`Config::desktopWaylandDisplay`), handed to the openSU inside.
+    /// desktop's Wayland socket (`Config::desktopWaylandDisplay`), handed to the Painted Wall
+    /// inside.
     CompositorSession(std::string session, std::filesystem::path gamescope,
                       std::filesystem::path logDir, launch::Containment containment,
                       host::DesktopRequest desktopRequest, std::string desktopWayland,
@@ -79,4 +80,4 @@ class CompositorSession {
     bool stopRequested_{false};
 };
 
-} // namespace opensu::session
+} // namespace paintedwall::session

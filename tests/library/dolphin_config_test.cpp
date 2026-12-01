@@ -23,17 +23,17 @@
 namespace {
 
 namespace fs = std::filesystem;
-using opensu::library::DolphinController;
-using opensu::library::dolphinSlots;
-using opensu::library::dolphinSlotSettings;
-using opensu::library::IniKey;
-using opensu::library::iniValueIn;
-using opensu::library::LaunchSetup;
-using opensu::library::WiiControls;
-using opensu::library::WiiRemote;
-using opensu::library::writeLaunchSettings;
-using opensu::test::expect;
-using opensu::test::rewriteWritesNothing;
+using paintedwall::library::DolphinController;
+using paintedwall::library::dolphinSlots;
+using paintedwall::library::dolphinSlotSettings;
+using paintedwall::library::IniKey;
+using paintedwall::library::iniValueIn;
+using paintedwall::library::LaunchSetup;
+using paintedwall::library::WiiControls;
+using paintedwall::library::WiiRemote;
+using paintedwall::library::writeLaunchSettings;
+using paintedwall::test::expect;
+using paintedwall::test::rewriteWritesNothing;
 
 constexpr const char* guid = "0300cece5e0400008e02000010010000";
 
@@ -100,7 +100,7 @@ void testSlots() {
 }
 
 void testLaunch() {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "dolphin-config"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "dolphin-config"};
     const fs::path config = scratch.path() / "config";
     const fs::path data = scratch.path() / "data";
     const fs::path profile = config / "Profiles" / "Wiimote" / "sideways.ini";
@@ -136,7 +136,7 @@ void testLaunch() {
 }
 
 void testOwnPads() {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "dolphin-config-own"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "dolphin-config-own"};
     const fs::path config = scratch.path() / "config";
     write(config / "GCPadNew.ini", gcPads);
     const LaunchSetup setup{.emulatorId = "dolphin", .config = config, .data = {}, .padGuid = {}};
@@ -164,7 +164,7 @@ constexpr std::string_view passthrough = "[BluetoothPassthrough]\n"
 WiiRemote remoteOf(std::string_view gameId) {
     std::string body;
     {
-        std::ifstream in{fs::path{OPENSU_ASSETS_DIR} / "wii-controls.json", std::ios::binary};
+        std::ifstream in{fs::path{PAINTEDWALL_ASSETS_DIR} / "wii-controls.json", std::ios::binary};
         body.assign(std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{});
     }
     std::string error;
@@ -174,7 +174,7 @@ WiiRemote remoteOf(std::string_view gameId) {
 }
 
 void testWiiGame() {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "dolphin-config-wii"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "dolphin-config-wii"};
     const fs::path config = scratch.path() / "config";
     const fs::path data = scratch.path() / "data";
     const fs::path profile = config / "Profiles" / "Wiimote" / "sideways.ini";
@@ -192,7 +192,7 @@ void testWiiGame() {
     expect(value(run, "Wiimote1", "Source") == "1" &&
                value(run, "Wiimote1", "Device") == "SDL/0/Xbox 360 Controller",
            "with no real remote here, a real remote's slot is emulated on the first virtual pad");
-    expect(value(run, "Wiimote1", "openSU/Real Remote") == "True",
+    expect(value(run, "Wiimote1", "PaintedWall/Real Remote") == "True",
            "and noted as the real remote's");
     expect(value(run, "Wiimote1", "Extension") == "None" &&
                value(run, "Wiimote1", "Options/Sideways Wiimote") == "True" &&
@@ -223,7 +223,7 @@ void testWiiGame() {
 }
 
 void testRealRemotes() {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "dolphin-config-real"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "dolphin-config-real"};
     const fs::path config = scratch.path() / "config";
     write(config / "WiimoteNew.ini", realRemote);
     write(config / "Dolphin.ini", passthrough);
@@ -240,7 +240,7 @@ void testRealRemotes() {
     writeLaunchSettings(setup);
     const std::string back = read(config / "WiimoteNew.ini");
     expect(value(back, "Wiimote1", "Source") == "2" &&
-               !value(back, "Wiimote1", "openSU/Real Remote"),
+               !value(back, "Wiimote1", "PaintedWall/Real Remote"),
            "once they are here again the slot is the real remote's, the note gone");
     expect(value(back, "Wiimote2", "Source") == "0", "an empty slot stays empty");
     const std::string settings = read(config / "Dolphin.ini");
@@ -256,7 +256,7 @@ void testRealRemotes() {
                                        "Device = SDL/0/DualSense Wireless Controller\n"
                                        "Source = 1\n"
                                        "[Wiimote3]\n"
-                                       "openSU/Real Remote = True\n"
+                                       "PaintedWall/Real Remote = True\n"
                                        "Source = 0\n";
     write(config / "WiimoteNew.ini", mixed);
     writeLaunchSettings(setup);
@@ -266,7 +266,8 @@ void testRealRemotes() {
                value(run, "Wiimote2", "Device") == "SDL/1/Xbox 360 Controller" &&
                value(run, "Wiimote2", "Options/Sideways Wiimote") == "True",
            "a player with no real remote plays the game's emulated remote on their virtual pad");
-    expect(value(run, "Wiimote3", "Source") == "0" && !value(run, "Wiimote3", "openSU/Real Remote"),
+    expect(value(run, "Wiimote3", "Source") == "0" &&
+               !value(run, "Wiimote3", "PaintedWall/Real Remote"),
            "a noted slot the player emptied since stays empty, the note dropped");
 
     write(config / "WiimoteNew.ini", wiimotes);
@@ -308,5 +309,5 @@ int main() try {
     std::printf("dolphin_config: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

@@ -14,7 +14,7 @@
 #include "giveaways_controller.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class GiveawaysScreen final : public gpu2d::ui::Screen {
   public:
@@ -54,4 +54,4 @@ class GiveawayDetails final : public gpu2d::ui::Screen {
     std::string title_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

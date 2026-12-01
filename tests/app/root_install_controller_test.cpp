@@ -1,5 +1,6 @@
-// Installing with one root step, as session mode does: the question on the interface toolkit, Cancel and B, the card while the
-// system asks for the password, and what is said when it is installed, cancelled or fails.
+// Installing with one root step, as session mode does: the question on the interface toolkit,
+// Cancel and B, the card while the system asks for the password, and what is said when it is
+// installed, cancelled or fails.
 #include <chrono>
 #include <cstdio>
 #include <string>
@@ -16,14 +17,18 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 using gpu2d::ui::Action;
 using host::InstallResult;
 using test::expect;
 
 struct Rig {
     Rig()
-        : controller{ui.navigator, session, app::sessionModeWords(), nullptr, sounds,
+        : controller{ui.navigator,
+                     session,
+                     app::sessionModeWords(),
+                     nullptr,
+                     sounds,
                      [this](const std::string& text, bool error) {
                          said.push_back((error ? "error: " : "") + text);
                      }} {
@@ -82,7 +87,7 @@ void theDialogExplainsAndCancelAborts() {
     expect(question->title() == "Install session mode", "it is titled");
     for (const char* mention :
          {"login session", "Gamescope", "Switch to desktop",
-          "/usr/local/libexec/opensu-session-select", "/etc/sudoers.d",
+          "/usr/local/libexec/paintedwall-session-select", "/etc/sudoers.d",
           "/usr/local/share/wayland-sessions", "administrator password", "polkit then asks"}) {
         expect(question->body().find(mention) != std::string::npos, mention);
     }
@@ -122,12 +127,13 @@ void aCancelledPasswordIsSaidAsSuch() {
 void anInstallFailureEndsTheFlowWithItsReason() {
     Rig rig;
     rig.session.results = {
-        {InstallResult::Kind::Failed, "opensu-install: visudo rejected the sudoers rule"}};
+        {InstallResult::Kind::Failed, "paintedwall-install: visudo rejected the sudoers rule"}};
     rig.accept();
     rig.finishInstall();
     expect(!rig.controller.active() && rig.top().empty(), "the flow ends");
     expect(rig.said ==
-               std::vector<std::string>{"error: opensu-install: visudo rejected the sudoers rule"},
+               std::vector<std::string>{
+                   "error: paintedwall-install: visudo rejected the sudoers rule"},
            "with the installer's reason");
 }
 
@@ -142,5 +148,5 @@ int main() try {
     std::printf("session_install_controller: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

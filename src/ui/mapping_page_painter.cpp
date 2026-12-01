@@ -10,7 +10,7 @@
 #include "paint.hpp"
 #include "round_shape.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 constexpr Colour scrim{0, 0, 0, 115};
@@ -376,4 +376,4 @@ void MappingPagePainter::paintHints(Canvas& canvas, const MappingPage& page,
                  withAlpha(outlineInk, alpha));
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

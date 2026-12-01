@@ -8,7 +8,7 @@
 #include "display/letterbox.hpp"
 #include "lucent/log.h"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 Shell::Shell(int width, int height, config::HomeMode mode, const std::filesystem::path& assetsDir)
     : text_{assetsDir}, icons_{assetsDir, images_}, grid_{mode, text_, icons_, images_},
@@ -283,4 +283,4 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
     hud_.drawToast(canvas, toastFloor);
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

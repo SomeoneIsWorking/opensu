@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 SettingsRow makeRow(std::string id, RowKind kind, std::string label, std::string note,
                     std::string value) {
@@ -52,4 +52,4 @@ SettingsRow makePage(std::string id, std::string label, std::string note, std::s
                    std::move(value));
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

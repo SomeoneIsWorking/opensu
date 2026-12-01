@@ -1,5 +1,5 @@
-// A tile's runner mark: a store's or an own game's shipped mark, openSU's runner's, or another
-// emulator's own icon over its initials.
+// A tile's runner mark: a store's or an own game's shipped mark, Painted Wall's runner's, or
+// another emulator's own icon over its initials.
 #include "runner_mark.hpp"
 
 #include <string>
@@ -9,13 +9,13 @@
 
 namespace {
 
-using opensu::library::EmulatorOption;
-using opensu::library::Game;
-using opensu::library::Source;
-using opensu::test::expect;
-using opensu::ui::Icon;
-using opensu::ui::initials;
-using opensu::ui::runnerMark;
+using paintedwall::library::EmulatorOption;
+using paintedwall::library::Game;
+using paintedwall::library::Source;
+using paintedwall::test::expect;
+using paintedwall::ui::Icon;
+using paintedwall::ui::initials;
+using paintedwall::ui::runnerMark;
 
 void testInitials() {
     expect(initials("DuckStation") == "DS", "a name's capitals");
@@ -44,7 +44,7 @@ void testMarks() {
     core.name = "LRPS2";
     core.builtIn = true;
     const auto own = runnerMark(rom(core));
-    expect(own && own->icon == Icon::Libretro, "openSU's runner's own mark");
+    expect(own && own->icon == Icon::Libretro, "Painted Wall's runner's own mark");
 
     EmulatorOption duck;
     duck.name = "DuckStation";
@@ -64,7 +64,7 @@ void testMarks() {
     desk.remote.source = "steam";
     const auto there = runnerMark(desk);
     expect(there && there->icon == Icon::Steam && there->remote,
-           "another openSU's game carries its store's mark there, ringed");
+           "another Painted Wall's game carries its store's mark there, ringed");
     desk.remote = {.platform = "PlayStation", .source = "rom", .option = "DuckStation", .home = {}};
     const auto rom = runnerMark(desk);
     expect(rom && rom->letters == "DS" && rom->remote,
@@ -77,13 +77,14 @@ void testMarks() {
 void testWhereElse() {
     Game here;
     here.source = Source::Rom;
-    expect(opensu::ui::whereElse(here).empty(), "a game only here says nothing");
+    expect(paintedwall::ui::whereElse(here).empty(), "a game only here says nothing");
     here.alsoOn = {"Desk", "Loft"};
-    expect(opensu::ui::whereElse(here) == "Also on Desk, Loft", "one here too says where else");
+    expect(paintedwall::ui::whereElse(here) == "Also on Desk, Loft",
+           "one here too says where else");
     Game there;
     there.source = Source::Remote;
     there.hostName = "Desk";
-    expect(opensu::ui::whereElse(there) == "On Desk", "one only there says where");
+    expect(paintedwall::ui::whereElse(there) == "On Desk", "one only there says where");
 }
 
 } // namespace
@@ -94,5 +95,5 @@ int main() try {
     testWhereElse();
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

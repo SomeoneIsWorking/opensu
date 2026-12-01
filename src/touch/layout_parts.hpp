@@ -6,9 +6,9 @@
 #include "gamepad/event.hpp"
 #include "touch/touch_controls.hpp"
 
-namespace opensu::touch {
+namespace paintedwall::touch {
 
 /// `art`, a word or a drawing, centred in `box`, stronger while a finger holds any of `lit`.
 [[nodiscard]] Piece labelIn(const Box& box, Art art, std::vector<gamepad::Button> lit, float idle);
 
-} // namespace opensu::touch
+} // namespace paintedwall::touch

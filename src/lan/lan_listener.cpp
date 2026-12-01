@@ -13,7 +13,7 @@
 #include "secrets/secret.hpp"
 #include "wire.hpp"
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 namespace {
 
 namespace fs = std::filesystem;
@@ -121,7 +121,7 @@ Response LanListener::handle(const Request& request) {
     }
     const std::optional<Signed> verified = verify(request);
     if (!verified) {
-        return refused(forbidden, "Forbidden", "pair with this openSU first");
+        return refused(forbidden, "Forbidden", "pair with this Painted Wall first");
     }
     const RequestFacts facts{request.method, request.target, verified->time, verified->nonce,
                              request.body};
@@ -168,7 +168,7 @@ Response LanListener::handle(const Request& request) {
     } else {
         lucent::info("lan", "refused {} {} from {}: its body does not open", request.method, path,
                      verified->peer.name);
-        answer = refused(forbidden, "Forbidden", "the body is not sealed for this openSU");
+        answer = refused(forbidden, "Forbidden", "the body is not sealed for this Painted Wall");
     }
     answer.body = sealBody(verified->secret, facts, Direction::Answer, answer.status, answer.body);
     return answer;
@@ -188,8 +188,8 @@ std::optional<LanListener::Signed> LanListener::verify(const Request& request) {
     std::optional<secrets::crypto::Bytes> secret =
         known ? sources_.book.secretOf(*peer) : std::nullopt;
     if (!sent || !secret) {
-        lucent::info("lan", "refused {} {} from an openSU not paired with this one", request.method,
-                     request.path());
+        lucent::info("lan", "refused {} {} from a Painted Wall not paired with this one",
+                     request.method, request.path());
         return std::nullopt;
     }
     const std::string expected = requestSignature(
@@ -223,7 +223,7 @@ Response LanListener::peerRoute(const Request& request, const Signed& verified) 
         return Response::json(ok, "OK", wire::write(listed));
     }
     if (path == wire::frameGenModulesRoute) {
-        std::string why = "this openSU has no frame generation";
+        std::string why = "this Painted Wall has no frame generation";
         std::optional<std::string> modules =
             sources_.frameGenModules ? sources_.frameGenModules(why) : std::nullopt;
         if (!modules) {
@@ -241,7 +241,7 @@ Response LanListener::peerRoute(const Request& request, const Signed& verified) 
                          error);
             return refused(conflict, "Conflict", "it could not be forgotten");
         }
-        lucent::info("lan", "{} unpaired from this openSU", verified.peer.name);
+        lucent::info("lan", "{} unpaired from this Painted Wall", verified.peer.name);
         if (!sources_.profiles.forgetPeer(verified.peer.id, error)) {
             lucent::warn("lan", "the profiles linked with {} stay linked: {}", verified.peer.name,
                          error);
@@ -278,7 +278,7 @@ Response LanListener::savesRoute(std::string_view path, std::string_view body,
     if (!sources_.profiles.linked(ask->profile, verified.peer.id)) {
         lucent::info("lan", "refused {} from {}: that profile is not linked with it", path,
                      verified.peer.name);
-        return refused(forbidden, "Forbidden", "that profile is not linked with this openSU");
+        return refused(forbidden, "Forbidden", "that profile is not linked with this Painted Wall");
     }
     const library::saves::SaveKey key{ask->system, ask->game, ask->profile};
     if (path == wire::saveStatusRoute) {
@@ -380,12 +380,12 @@ Response LanListener::romsRoute(std::string_view path, std::string_view body,
         lucent::info("lan", "refused {} from {}: not a file inside a ROM or BIOS folder", path,
                      verified.peer.name);
         return refused(forbidden, "Forbidden",
-                       "that path is outside the folders this openSU lists");
+                       "that path is outside the folders this Painted Wall lists");
     }
     if (path == wire::romFileRoute) {
         const std::optional<wire::RomFacts> facts = sources_.roms.factsOf(*ask);
         if (!facts) {
-            lucent::info("lan", "refused {} the file {}: not in a folder this openSU lists",
+            lucent::info("lan", "refused {} the file {}: not in a folder this Painted Wall lists",
                          verified.peer.name, ask->path);
             return refused(forbidden, "Forbidden", "no ROM folder here lists that file");
         }
@@ -436,7 +436,7 @@ Response LanListener::playRoute(std::string_view body, const Signed& verified) {
                         .waiting = false,
                         .joined = false,
                         .continued = false,
-                        .refusal = "this openSU does not offer remote play"};
+                        .refusal = "this Painted Wall does not offer remote play"};
     if (sources_.play) {
         outcome = sources_.play(
             verified.peer,
@@ -473,7 +473,7 @@ Response LanListener::closeRoute(std::string_view body, const Signed& verified) 
         return refused(badRequest, "Bad Request", "not a request to close");
     }
     if (!sources_.close) {
-        return refused(conflict, "Conflict", "this openSU closes no game for another");
+        return refused(conflict, "Conflict", "this Painted Wall closes no game for another");
     }
     // Only a profile playing the game, linked with the asker, may close it; once nothing plays it,
     // the asker hears it closed.
@@ -565,8 +565,9 @@ Response LanListener::inviteRoute(std::string_view body, const Signed& verified)
         return refused(badRequest, "Bad Request", "not an invitation");
     }
     const std::optional<std::string> refusal =
-        sources_.invited ? sources_.invited(verified.peer, *invitation)
-                         : std::optional<std::string>{"this openSU does not offer remote play"};
+        sources_.invited
+            ? sources_.invited(verified.peer, *invitation)
+            : std::optional<std::string>{"this Painted Wall does not offer remote play"};
     if (refusal) {
         return refused(conflict, "Conflict", *refusal);
     }
@@ -575,7 +576,7 @@ Response LanListener::inviteRoute(std::string_view body, const Signed& verified)
 
 Response LanListener::joinRoute(std::string_view path, std::string_view body,
                                 const Signed& verified) {
-    std::optional<std::string> refusal{"this openSU does not offer remote play"};
+    std::optional<std::string> refusal{"this Painted Wall does not offer remote play"};
     if (path == wire::joinAskRoute) {
         const std::optional<wire::JoinAsk> ask = wire::readJoinAsk(body);
         if (!ask) {
@@ -645,11 +646,11 @@ Response LanListener::pairStatus(const Request& request) {
             return true;
         });
     if (!status) {
-        return refused(notFound, "Not Found", "no pairing of that openSU is under way");
+        return refused(notFound, "Not Found", "no pairing of that Painted Wall is under way");
     }
     return Response::json(
         ok, "OK",
         wire::write(wire::PairVerdict{std::string{key(status->verdict)}, status->signature}));
 }
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

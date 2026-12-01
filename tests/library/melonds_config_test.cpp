@@ -16,15 +16,15 @@
 
 namespace {
 
-using opensu::library::IniKey;
-using opensu::library::iniValueIn;
-using opensu::library::LaunchSetup;
-using opensu::library::melondsId;
-using opensu::library::melondsLaunchSettings;
-using opensu::library::melondsSettingsFile;
-using opensu::test::expect;
-using opensu::test::rewriteWritesNothing;
-using opensu::test::writtenOver;
+using paintedwall::library::IniKey;
+using paintedwall::library::iniValueIn;
+using paintedwall::library::LaunchSetup;
+using paintedwall::library::melondsId;
+using paintedwall::library::melondsLaunchSettings;
+using paintedwall::library::melondsSettingsFile;
+using paintedwall::test::expect;
+using paintedwall::test::rewriteWritesNothing;
+using paintedwall::test::writtenOver;
 
 // melonDS's own first file: every joystick button unbound.
 constexpr std::string_view fresh = "[Instance0]\n"
@@ -66,7 +66,7 @@ void testPlayerButtons() {
 }
 
 void testWrites() {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "melonds-config"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "melonds-config"};
     const LaunchSetup setup{.emulatorId = std::string{melondsId},
                             .config = scratch.path(),
                             .data = {},
@@ -86,5 +86,5 @@ int main() try {
     std::printf("melonds_config: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

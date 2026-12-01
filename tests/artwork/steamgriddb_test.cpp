@@ -14,8 +14,8 @@
 
 namespace {
 
-using opensu::artwork::CoverShape;
-using opensu::artwork::SteamGridDb;
+using paintedwall::artwork::CoverShape;
+using paintedwall::artwork::SteamGridDb;
 using Status = SteamGridDb::Covers::Status;
 
 void expect(bool condition, const char* what) {
@@ -28,14 +28,14 @@ void expect(bool condition, const char* what) {
 constexpr const char* key = "0123456789abcdef0123456789abcdef";
 
 void testListsCoversByShape() {
-    opensu::test::SteamGridDbServer api{key};
+    paintedwall::test::SteamGridDbServer api{key};
     api.putSteam("620", {"portal2-a.png", "a"});
     api.putSteam("620", {"portal2-b.png", "b"});
     api.putSteam("620", {"portal2-wide.png", "w", 920, 430});
     api.putGame("Celeste", 7, {"celeste.png", "c"});
     SteamGridDb source{api.api()};
     source.setKey(key);
-    const opensu::net::WebClient web;
+    const paintedwall::net::WebClient web;
 
     const SteamGridDb::Covers portal =
         source.covers(std::stop_token{}, web, {"620", "Portal 2"}, CoverShape::Portrait);
@@ -63,7 +63,7 @@ void testListsCoversByShape() {
 
     std::string portraitQuery;
     std::string anyQuery = "unset";
-    for (const opensu::test::SteamGridDbServer::Seen& seen : api.seen()) {
+    for (const paintedwall::test::SteamGridDbServer::Seen& seen : api.seen()) {
         expect(seen.authorized, "every API call carries the key");
         if (seen.path == "/api/v2/grids/steam/620" && portraitQuery.empty()) {
             portraitQuery = seen.query;
@@ -79,35 +79,37 @@ void testListsCoversByShape() {
 }
 
 void testShapes() {
-    expect(opensu::artwork::coverShapeOf(600, 900) == CoverShape::Portrait, "2:3 is portrait");
-    expect(opensu::artwork::coverShapeOf(460, 215) == CoverShape::Landscape, "a capsule is wide");
-    expect(opensu::artwork::coverShapeOf(512, 512) == CoverShape::Square, "1:1 is square");
-    expect(opensu::artwork::coverShapeOf(640, 560) == CoverShape::Square,
+    expect(paintedwall::artwork::coverShapeOf(600, 900) == CoverShape::Portrait, "2:3 is portrait");
+    expect(paintedwall::artwork::coverShapeOf(460, 215) == CoverShape::Landscape,
+           "a capsule is wide");
+    expect(paintedwall::artwork::coverShapeOf(512, 512) == CoverShape::Square, "1:1 is square");
+    expect(paintedwall::artwork::coverShapeOf(640, 560) == CoverShape::Square,
            "a near-square box is square");
 }
 
 void testLookupFollowsTheMatch() {
-    opensu::library::Game rom;
-    rom.source = opensu::library::Source::Rom;
+    paintedwall::library::Game rom;
+    rom.source = paintedwall::library::Source::Rom;
     rom.title = "Crash Bandicoot";
     rom.artworkKey = "Crash Bandicoot - Warped (USA)";
-    const opensu::artwork::SteamGridDbGame romLookup = opensu::artwork::steamGridDbGameOf(rom);
+    const paintedwall::artwork::SteamGridDbGame romLookup =
+        paintedwall::artwork::steamGridDbGameOf(rom);
     expect(romLookup.steamAppId.empty() && romLookup.title == "Crash Bandicoot - Warped",
            "a ROM is looked up by the title of the libretro name it is matched to");
-    opensu::library::Game gog;
-    gog.source = opensu::library::Source::Gog;
+    paintedwall::library::Game gog;
+    gog.source = paintedwall::library::Source::Gog;
     gog.title = "Amnesia";
     gog.artworkKey = "57300";
-    expect(opensu::artwork::steamGridDbGameOf(gog).steamAppId == "57300",
+    expect(paintedwall::artwork::steamGridDbGameOf(gog).steamAppId == "57300",
            "a store game is looked up by the Steam app it is matched to");
 }
 
 void testRefusedKey() {
-    opensu::test::SteamGridDbServer api{key};
+    paintedwall::test::SteamGridDbServer api{key};
     api.putSteam("620", {"portal2-grid.png", "grid"});
     SteamGridDb source{api.api()};
     source.setKey("ffffffffffffffffffffffffffffffff");
-    const opensu::net::WebClient web;
+    const paintedwall::net::WebClient web;
     expect(
         source.covers(std::stop_token{}, web, {"620", "Portal 2"}, CoverShape::Portrait).status ==
             Status::Refused,
@@ -121,9 +123,9 @@ void testRefusedKey() {
 }
 
 void testNoKeyAsksNothing() {
-    opensu::test::SteamGridDbServer api{key};
+    paintedwall::test::SteamGridDbServer api{key};
     SteamGridDb source{api.api()};
-    const opensu::net::WebClient web;
+    const paintedwall::net::WebClient web;
     expect(!source.connected(), "no key is not connected");
     expect(source.covers(std::stop_token{}, web, {"620", "Portal 2"}, std::nullopt).status ==
                Status::Disconnected,
@@ -137,12 +139,12 @@ void testNoKeyAsksNothing() {
 void testUnreachableApi() {
     std::string gone;
     {
-        const opensu::test::SteamGridDbServer api{key};
+        const paintedwall::test::SteamGridDbServer api{key};
         gone = api.api();
     }
     SteamGridDb source{gone};
     source.setKey(key);
-    const opensu::net::WebClient web;
+    const paintedwall::net::WebClient web;
     const SteamGridDb::Covers found =
         source.covers(std::stop_token{}, web, {"620", ""}, std::nullopt);
     expect(found.status == Status::Unreachable && !found.error.empty(),
@@ -167,5 +169,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

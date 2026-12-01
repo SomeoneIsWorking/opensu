@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 namespace {
 
 // Corners closer than this in the camera's view are one spot pointed at twice.
@@ -42,4 +42,4 @@ SensorBarPlace WiiPointerRange::barPlace() const noexcept {
     return SensorBarPlace::Level;
 }
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

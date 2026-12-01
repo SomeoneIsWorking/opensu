@@ -1,4 +1,4 @@
-// login_session_end — what happens to the next login when openSU's login session ends.
+// login_session_end — what happens to the next login when Painted Wall's login session ends.
 #pragma once
 
 #include <chrono>
@@ -9,13 +9,13 @@
 #include "desktop_request.hpp"
 #include "runner.hpp"
 
-namespace opensu::host {
+namespace paintedwall::host {
 
 /// A session that ends sooner than this after it started has failed, whatever its exit status.
 inline constexpr std::chrono::seconds quickEndWindow{30};
 
-/// Judges the end of a `--session` run. SDDM with autologin on openSU logs in again whenever the
-/// session ends, so an end nobody asked for must hand the next login back to the previous
+/// Judges the end of a `--session` run. SDDM with autologin on Painted Wall logs in again whenever
+/// the session ends, so an end nobody asked for must hand the next login back to the previous
 /// session, or a failing Gamescope is a relogin loop.
 class LoginSessionEnd {
   public:
@@ -30,7 +30,8 @@ class LoginSessionEnd {
         Restored,
         /// Abnormal end and the restore failed; `failure()` says why. The loop is not broken.
         RestoreFailed,
-        /// Abnormal end, no selector: openSU never changed the autologin, so there is nothing to
+        /// Abnormal end, no selector: Painted Wall never changed the autologin, so there is nothing
+        /// to
         /// undo.
         NothingToRestore,
     };
@@ -41,7 +42,8 @@ class LoginSessionEnd {
                     std::chrono::seconds quickWindow = quickEndWindow);
 
     /// Judges the end of the session, whose compositor exited with `status`; `stopRequested` when
-    /// openSU stopped it on SIGINT/SIGTERM (logout, shutdown), which is no failure. Acts on it.
+    /// Painted Wall stopped it on SIGINT/SIGTERM (logout, shutdown), which is no failure. Acts on
+    /// it.
     [[nodiscard]] Ending settle(int status, bool stopRequested);
 
     /// Why the last restore failed.
@@ -58,4 +60,4 @@ class LoginSessionEnd {
     std::string failure_;
 };
 
-} // namespace opensu::host
+} // namespace paintedwall::host

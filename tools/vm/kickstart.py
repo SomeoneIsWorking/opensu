@@ -42,7 +42,7 @@ rootpw --lock
 user --name={TEST_USER} --groups=wheel --password={TEST_PASSWORD} --plaintext
 url --mirrorlist="{MIRRORLIST}{repo_args}"
 repo --name=updates --mirrorlist="{MIRRORLIST}{updates_args}"
-network --bootproto=dhcp --device=link --activate --hostname=opensu-vm
+network --bootproto=dhcp --device=link --activate --hostname=paintedwall-vm
 firstboot --disable
 selinux --enforcing
 zerombr

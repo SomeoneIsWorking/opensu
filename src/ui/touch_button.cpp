@@ -1,6 +1,6 @@
 #include "touch_button.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 /// The icon's square and its stroke, in dp (xe4.i's 24 dp icon, Material's 2 dp stroke).
@@ -36,4 +36,4 @@ void TouchButtonPainter::paint(Canvas& canvas, TouchButton button, const Rect& b
     }
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

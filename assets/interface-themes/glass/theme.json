@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "Glass",
-  "author": "openSU",
+  "author": "Painted Wall",
   "note": "Glass tiles on a dotted ground, the default",
   "sounds": { "set": "marimba" }
 }

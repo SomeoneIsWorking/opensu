@@ -17,11 +17,11 @@
 namespace {
 
 namespace fs = std::filesystem;
-using opensu::library::LaunchSetup;
-using opensu::library::reboundCemuProfile;
-using opensu::library::writeLaunchSettings;
-using opensu::test::expect;
-using opensu::test::rewriteWritesNothing;
+using paintedwall::library::LaunchSetup;
+using paintedwall::library::reboundCemuProfile;
+using paintedwall::library::writeLaunchSettings;
+using paintedwall::test::expect;
+using paintedwall::test::rewriteWritesNothing;
 
 constexpr const char* guid = "0300cece5e0400008e02000010010000";
 
@@ -69,7 +69,7 @@ void testRebound() {
 }
 
 void testBind() {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "cemu-pads"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "cemu-pads"};
     const fs::path profiles = scratch.path() / "controllerProfiles";
     const std::string second = reboundCemuProfile(profile, "0_other");
     write(profiles / "controller0.xml", profile);
@@ -97,5 +97,5 @@ int main() try {
     std::printf("cemu_pads: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

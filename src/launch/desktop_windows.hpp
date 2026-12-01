@@ -6,11 +6,11 @@
 
 #include "game_windows.hpp"
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 
 class DesktopWindows final : public GameWindows {
   public:
     [[nodiscard]] bool anyOwnedBy(const std::vector<ProcessId>& pids) override;
 };
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

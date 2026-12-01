@@ -5,11 +5,11 @@
 #include "last_device.hpp"
 #include "shortcuts.hpp"
 
-namespace opensu::input {
+namespace paintedwall::input {
 
 struct Prompts {
     LastDevice device;
     Shortcuts shortcuts;
 };
 
-} // namespace opensu::input
+} // namespace paintedwall::input

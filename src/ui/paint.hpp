@@ -10,7 +10,7 @@
 
 #include "home_layout.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 using Canvas = gpu2d::Canvas;
 using Colour = gpu2d::Colour;
@@ -82,4 +82,4 @@ class PanelScope {
     Canvas& canvas_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

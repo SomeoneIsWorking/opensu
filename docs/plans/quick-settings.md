@@ -1,7 +1,7 @@
 # Quick settings
 
 A panel down the right edge of the screen with the settings a player changes mid-game. The player
-decides what is in it, not openSU.
+decides what is in it, not Painted Wall.
 
 ## The player's design
 
@@ -70,7 +70,7 @@ also be pinned from Settings itself; the Guide menu has no quick rows.
 - **Pinning from Settings**: View/Options on a pinnable Settings row adds it to the first tab's last
   category, or takes it out of Quick settings when it is in; the hint names which, and a toast
   says it was done.
-- **Icons** are openSU's own drawings under `assets/icons/quick/`, drawn as tinted masks.
+- **Icons** are Painted Wall's own drawings under `assets/icons/quick/`, drawn as tinted masks.
 - **The Guide menu** keeps only places and actions: no quick rows, no Game settings panel beside
   it.
 - The volume display stays hidden while the panel is open, its Volume item being the display.

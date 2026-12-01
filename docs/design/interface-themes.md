@@ -13,7 +13,7 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 - Shipped: `assets/interface-themes/<id>/`. `glass` is the default; `channels` is the second
   (`docs/plans/channels-theme.md`).
 - The player's: `<data dir>/interface-themes/<folder>/` (on Linux
-  `~/.local/share/opensu/interface-themes/`), listed after the shipped ones with the id
+  `~/.local/share/paintedwall/interface-themes/`), listed after the shipped ones with the id
   `user/<folder>`.
 - A folder counts when it holds `theme.json`. The folder rule is `theme::ThemeFolders`, which the
   console art themes (`<data dir>/themes/`) follow too: an id with a path in it names nothing.
@@ -29,7 +29,7 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 | `src/ui/interface_theme.*` | The tokens as the toolkit's `gpu2d::ui::Theme` |
 | `ui::Shell::setTheme` | The face (`InterfaceText::useFace`), the HUD's ground, ink and clock bar, the grid's tiles (`TilePainter::setTiles`, the focus grow) and page (`HomeLayoutInput::page`), the screens' theme |
 | `src/ui/home_layout.*` | A page of set columns (`SetPage`): its cells' size, the fill order, the wells (`emptyCells`) |
-| `InterfaceThemeSettings::homeMode` | The scroll mode: the player's, else `OPENSU_HOME_MODE`'s, else the theme's `home.scroll` |
+| `InterfaceThemeSettings::homeMode` | The scroll mode: the player's, else `PAINTEDWALL_HOME_MODE`'s, else the theme's `home.scroll` |
 | `src/app/interface_sounds.*` | The interface sounds: the player's choice, else the theme's `sounds.set` with its folder's files over it (`theme::soundFile`) |
 | `src/app/menu_music.*` | The theme's `music`, looped while Settings › Audio › Menu music and the UI sounds are on and no game runs |
 
@@ -47,7 +47,7 @@ changes; everything else keeps the default, Glass.
 | `name` | What the setting shows, at most 48 bytes |
 | `author`, `note` | Who made it; one line for the row: whose and its licence (at most 160 bytes) |
 | `palette` | Colours, below |
-| `type` | `face` (a `.ttf` or `.otf` in the folder, at most 16 MiB; openSU's Cal Sans when unset), and `title`, `heading`, `body`, `caption`, `value`, `hint`, `toast` in dp, 6 to 64 |
+| `type` | `face` (a `.ttf` or `.otf` in the folder, at most 16 MiB; Painted Wall's Cal Sans when unset), and `title`, `heading`, `body`, `caption`, `value`, `hint`, `toast` in dp, 6 to 64 |
 | `shape` | `radius`, `smallRadius` (0 to 40 dp), `outline`, `focusRing`, `focusGap` (0 to 8 dp) |
 | `spacing` | `gap`, `pad`, `section` (0 to 64), `rowHeight`, `compactRowHeight` (to 160), `sidebarWidth`, `contentWidth`, `dialogWidth` (to 1200), `hintBarHeight` (20 to 120), in dp |
 | `tiles` | `style`: `glass` (iiSU's chrome and turning ring) or `channel` (a white glossy body, a thin edge, empty slots as wells, an accent outline on focus); `grow`, the focused tile's scale, 1 to 1.3; `body`, `edge`, `well`, `focus` colours; `aspect`, a tile's width over its height on a page of set columns, 1 to 2 |
@@ -87,7 +87,7 @@ Sans's and Nunito's do.
 ## What a theme cannot do
 
 It is data: no scripts, no URLs, nothing fetched. Its files are opened only through the loaders
-openSU uses for its own (FreeType through gpu2d's `Text` for a face, `audio::decodeSound` for
+Painted Wall uses for its own (FreeType through gpu2d's `Text` for a face, `audio::decodeSound` for
 sounds, which refuses more than `audio::decodedLimit` of decoded sound), and only files inside its
 folder, links followed and checked: the sounds folder's files each time they are loaded.
 
@@ -117,7 +117,7 @@ folder, links followed and checked: the sounds folder's files each time they are
 
 `interface_theme_test` opens the shipped themes, refuses broken manifests and sound files outside
 the sounds folder; `settings_controller_test` (`interfaceThemeIsChosen`, `interfaceSoundsAreChosen`)
-steps the rows. In the running product, a hidden openSU in its own home with `"interfaceTheme"`
+steps the rows. In the running product, a hidden Painted Wall in its own home with `"interfaceTheme"`
 set in `settings.json` logs `interface theme <name> from <folder>` and its frames show the theme;
 with the theme's sounds it logs `<n> of 12 UI sounds are <name>'s`, and with `--sound` and
 `"menuMusic": true`, `menu music <name>: <seconds> s from <file>` and `menu music plays`

@@ -15,7 +15,7 @@
 #include "settings/sound_set.hpp"
 #include "theme_folders.hpp"
 
-namespace opensu::theme {
+namespace paintedwall::theme {
 
 struct Colour {
     std::uint8_t r{};
@@ -136,8 +136,8 @@ struct Home {
     bool operator==(const Home&) const = default;
 };
 
-/// The interface sounds the theme brings: one of openSU's shipped sets, or a folder of the theme
-/// holding the effects' files (`audio::shippedFile`'s names).
+/// The interface sounds the theme brings: one of Painted Wall's shipped sets, or a folder of the
+/// theme holding the effects' files (`audio::shippedFile`'s names).
 struct Sounds {
     settings::SoundSet set{settings::SoundSet::Marimba};
     /// In the theme's folder; empty for `set`. An effect without a file there plays `set`'s.
@@ -190,4 +190,4 @@ inline constexpr std::uintmax_t musicLimit = std::uintmax_t{16} << 20U;
 [[nodiscard]] std::optional<std::filesystem::path>
 soundFile(const InterfaceTheme& theme, std::string_view name, std::string& error);
 
-} // namespace opensu::theme
+} // namespace paintedwall::theme

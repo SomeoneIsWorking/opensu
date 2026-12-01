@@ -8,7 +8,7 @@
 
 #include "process_id.hpp"
 
-namespace opensu::launch::table {
+namespace paintedwall::launch::table {
 
 /// Whether this OS's table lists processes at all.
 [[nodiscard]] bool available();
@@ -21,4 +21,4 @@ namespace opensu::launch::table {
 /// Ends `pid` at once (SIGKILL). False when it could not be signalled.
 bool kill(ProcessId pid);
 
-} // namespace opensu::launch::table
+} // namespace paintedwall::launch::table

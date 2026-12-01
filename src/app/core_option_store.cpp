@@ -8,7 +8,7 @@
 #include "fileio/atomic_write.hpp"
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 std::filesystem::path CoreOptionStore::fileOf(std::string_view core) const {
     return folder_ / (std::string{core} + ".json");
@@ -72,4 +72,4 @@ void CoreOptionStore::remember(std::string_view core,
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

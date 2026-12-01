@@ -12,7 +12,7 @@
 #include "home_layout.hpp"
 #include "icon_size.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// What a rail is laid out from. A layout places only the tiles reaching the canvas and half a
 /// canvas beyond it each way (so artwork is ready before a tile scrolls in); its cost follows the
@@ -181,4 +181,4 @@ class CarouselLayout {
     std::vector<Rect> rects_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

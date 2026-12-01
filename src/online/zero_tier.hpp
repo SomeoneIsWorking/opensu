@@ -1,6 +1,7 @@
 // zero_tier — Play online's embedded ZeroTier node: started when the player first opens Play
 // online, so it has reached its network by the time a code is made or pasted, and kept for the
-// run. A build without ZeroTier (OPENSU_BUILD_ZEROTIER=OFF) has none, and the meeting dials direct.
+// run. A build without ZeroTier (PAINTEDWALL_BUILD_ZEROTIER=OFF) has none, and the meeting dials
+// direct.
 #pragma once
 
 #include <cstdint>
@@ -9,9 +10,10 @@
 
 #include "lucent/p2p/zerotier_paths.h"
 
-namespace opensu::online {
+namespace paintedwall::online {
 
-/// openSU's ad-hoc network, and the UDP port on it: every openSU's, so a code needs only the node.
+/// Painted Wall's ad-hoc network, and the UDP port on it: every Painted Wall's, so a code needs
+/// only the node.
 inline constexpr std::uint16_t zeroTierPort = 41027;
 
 class ZeroTier {
@@ -41,4 +43,4 @@ class ZeroTier {
     std::unique_ptr<lucent::p2p::ZeroTierPaths> node_;
 };
 
-} // namespace opensu::online
+} // namespace paintedwall::online

@@ -18,7 +18,7 @@
 #include "lucent/log.h"
 #include "lucent/thread_work_counter.h"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 namespace {
 
 /// What `generator` scales a core's own frame up by.
@@ -55,7 +55,7 @@ std::unique_ptr<frame_gen::Interpolator> generatorOf(frame_gen::GeneratorDevice&
 /// The name a log line gives `generator`.
 const char* nameOf(settings::FrameGenGenerator generator) {
     return generator == settings::FrameGenGenerator::Lossless ? "Lossless Scaling's generator"
-                                                              : "openSU's generator";
+                                                              : "Painted Wall's generator";
 }
 
 class PacedGeneration final : public FrameGeneration {
@@ -206,4 +206,4 @@ std::unique_ptr<FrameGeneration> FrameGeneration::open(const settings::FrameGenS
     }
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

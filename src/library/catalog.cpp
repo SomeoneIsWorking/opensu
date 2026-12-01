@@ -7,7 +7,7 @@
 #include "game_folder.hpp"
 #include "lutris_wine.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 std::vector<std::filesystem::path> romRootsOf(const config::Config& config) {
     if (!config.romRoots.empty()) {
@@ -55,4 +55,4 @@ Catalog makeCatalog(const config::Config& config, bool hidden, bool steamClient,
     return catalog;
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

@@ -9,7 +9,7 @@
 #include "lucent/log.h"
 #include "retro_launch.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 GameLaunch::~GameLaunch() {
     if (thread_.joinable()) {
@@ -135,4 +135,4 @@ void GameLaunch::close() {
     handoff_.forceClose();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

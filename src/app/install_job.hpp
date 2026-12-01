@@ -11,7 +11,7 @@
 #include <string>
 #include <thread>
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class InstallJob {
   public:
@@ -96,4 +96,4 @@ class InstallJob {
     std::jthread thread_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

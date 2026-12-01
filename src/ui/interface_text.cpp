@@ -10,7 +10,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 namespace {
 
@@ -32,8 +32,8 @@ void InterfaceText::load(SDL_GPUDevice& device) {
             lucent::info("ui", "typeface loaded from {}", themeFace_.string());
             return;
         } catch (const gpu2d::GpuError& error) {
-            lucent::warn("ui", "typeface {}: {}; drawing with openSU's own", themeFace_.string(),
-                         error.what());
+            lucent::warn("ui", "typeface {}: {}; drawing with Painted Wall's own",
+                         themeFace_.string(), error.what());
         }
     }
     for (const char* candidate : facePaths) {
@@ -125,4 +125,4 @@ void InterfaceText::drawFromCapTop(gpu2d::Canvas& canvas, std::string_view text,
          colour);
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

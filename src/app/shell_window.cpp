@@ -24,7 +24,7 @@
 #include "sdl_keys.hpp"
 #include "touch/sdl_touch.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 /// `button`'s bit in `PointerFrame::held`, none for a button past the third.
@@ -543,4 +543,4 @@ void ShellWindow::pace() {
     nextFrame_ = std::max(nextFrame_ + interval_, std::chrono::steady_clock::now());
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

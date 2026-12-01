@@ -1,6 +1,6 @@
 # Embedded runner
 
-Requested 2026-11-06: a game on a built-in core draws inside openSU's own window, with the core
+Requested 2026-11-06: a game on a built-in core draws inside Painted Wall's own window, with the core
 still in a process of its own, so starting one is no visible switch and a core crash leaves the
 shell up with its toast. Android first, behind Settings › Emulators "Embedded", off until it is
 proven on the tablet. `docs/design/libretro.md` §2 is the arrangement this replaces in that mode.

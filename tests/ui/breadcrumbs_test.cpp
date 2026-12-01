@@ -8,8 +8,8 @@
 
 namespace {
 
-using namespace opensu::ui;
-using opensu::test::expect;
+using namespace paintedwall::ui;
+using paintedwall::test::expect;
 
 BreadcrumbFrame frame(float maxRight) {
     return BreadcrumbFrame{
@@ -41,7 +41,7 @@ void longTrailFits() {
 }
 
 void places() {
-    expect(isPlace(Crumb{"Library", CrumbKind::Section, opensu::library::Section::Library}) &&
+    expect(isPlace(Crumb{"Library", CrumbKind::Section, paintedwall::library::Section::Library}) &&
                isPlace(Crumb{"GOG", CrumbKind::Folder}) && isPlace(Crumb{"had", CrumbKind::Search}),
            "sections, folders and a search can be returned to");
     expect(!isPlace(Crumb{"Installed", CrumbKind::Filter}) &&
@@ -58,5 +58,5 @@ int main() try {
     std::puts("breadcrumbs: ok");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

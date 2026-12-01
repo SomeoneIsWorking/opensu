@@ -9,7 +9,7 @@
 #include "ui/image_view.hpp"
 #include "ui/page_frame.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -81,4 +81,4 @@ std::vector<tk::Hint> CoverPickerScreen::hints() const {
     return hints;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

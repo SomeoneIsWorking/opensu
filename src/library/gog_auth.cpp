@@ -6,7 +6,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::library::gog {
+namespace paintedwall::library::gog {
 namespace {
 
 using nlohmann::json;
@@ -82,4 +82,4 @@ Token Auth::request(const std::stop_token& stop, const std::string& grant) const
     return token;
 }
 
-} // namespace opensu::library::gog
+} // namespace paintedwall::library::gog

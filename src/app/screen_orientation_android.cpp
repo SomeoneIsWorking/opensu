@@ -3,7 +3,7 @@
 #include "activity_call.hpp"
 #include "lucent/log.h"
 
-namespace opensu::app::screen_orientation {
+namespace paintedwall::app::screen_orientation {
 
 bool turnable() noexcept {
     return true;
@@ -28,4 +28,4 @@ void stand(bool portrait) {
     lucent::info("shell", "standing in {}", portrait ? "portrait" : "landscape");
 }
 
-} // namespace opensu::app::screen_orientation
+} // namespace paintedwall::app::screen_orientation

@@ -20,7 +20,7 @@
 #include "root_install_controller.hpp"
 #include "ui/setting_row.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class RingLightSettings {
   public:
@@ -55,7 +55,7 @@ class RingLightSettings {
     [[nodiscard]] bool throughHelper() const;
     /// Whether a colour can be set now.
     [[nodiscard]] bool colourful() const;
-    /// Whether the controller's rainbow can be set now: the helper in place is this openSU's.
+    /// Whether the controller's rainbow can be set now: the helper in place is this Painted Wall's.
     [[nodiscard]] bool rainbow() const;
 
     Preferences& preferences_;
@@ -64,4 +64,4 @@ class RingLightSettings {
     Hooks hooks_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

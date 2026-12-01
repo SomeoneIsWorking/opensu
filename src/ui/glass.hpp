@@ -5,7 +5,7 @@
 #include "home_layout.hpp"
 #include "paint.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// How an elevated glass pill is drawn.
 struct PillStyle {
@@ -29,4 +29,4 @@ class GlassPainter {
     void paintPill(Canvas& canvas, const Rect& body, const PillStyle& style) const;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

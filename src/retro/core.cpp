@@ -6,7 +6,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 namespace {
 
 // libretro's callbacks carry no context, so the trampolines reach the one loaded core here.
@@ -239,4 +239,4 @@ std::int16_t Core::input(const InputQuery& query) const {
     }
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

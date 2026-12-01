@@ -28,14 +28,14 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu::library;
-using namespace opensu::library::saves;
-using opensu::test::expect;
+using namespace paintedwall::library;
+using namespace paintedwall::library::saves;
+using paintedwall::test::expect;
 
 constexpr std::string_view title = "010067300059A000";
 /// The profile the saves are read for.
 constexpr std::string_view player = "0123456789abcdef0123456789abcdef";
-/// The first profile's place in openSU's order: it plays as each emulator's current user.
+/// The first profile's place in Painted Wall's order: it plays as each emulator's current user.
 constexpr std::size_t firstSeat = 0;
 /// yuzu spells this UUID's folder 947F7CB06C7EEBB86F1D755DD88BF115.
 constexpr std::array<unsigned char, 16> edenUuid{0x15, 0xf1, 0x8b, 0xd8, 0x5d, 0x75, 0x1d, 0x6f,
@@ -146,7 +146,7 @@ EmulatorOption installed(std::string name, std::string id) {
 }
 
 struct Rig {
-    opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "game-saves"};
+    paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "game-saves"};
     fs::path eden = scratch.path() / "eden";
     fs::path edenConfig = scratch.path() / "eden-config";
     fs::path ryujinx = scratch.path() / "ryujinx";
@@ -209,8 +209,8 @@ struct Rig {
                {"systems", {"gba"}},
                {"core", "mgba_libretro"}}}}};
         std::string error;
-        return opensu::test::need(roms::EmulatorCatalog::parse(catalog.dump(), "/home/p", error),
-                                  "the catalog parses");
+        return paintedwall::test::need(
+            roms::EmulatorCatalog::parse(catalog.dump(), "/home/p", error), "the catalog parses");
     }
 
     [[nodiscard]] static Game switchGame() {
@@ -305,7 +305,7 @@ void aResumeStateGoesWithItsSave() {
     constexpr std::string_view other = "fedcba9876543210fedcba9876543210";
     const fs::path there = rig.saves / "profiles" / std::string{other} / "gba";
     const fs::path here = rig.runner / "gba";
-    const SaveKey key = opensu::test::need(keyOf(game, player), "the game has a key");
+    const SaveKey key = paintedwall::test::need(keyOf(game, player), "the game has a key");
     const SaveCopier copier{rig.scratch.path() / "state"};
     CopyProgress progress;
     const auto copy = [&] {
@@ -335,7 +335,7 @@ void aResumeStateGoesWithItsSave() {
 void copiesBackedUpAndUndoes() {
     const Rig rig;
     const Game game = Rig::switchGame();
-    const SaveKey key = opensu::test::need(keyOf(game, player), "the game has a key");
+    const SaveKey key = paintedwall::test::need(keyOf(game, player), "the game has a key");
     std::vector<EmulatorSaves> found = savesOf(game, rig.catalog(), rig.saves, player, firstSeat);
     const fs::path account = found[1].slotFor(SlotKind::Account)->root;
     const fs::path device = found[1].slotFor(SlotKind::Device)->root;
@@ -384,7 +384,7 @@ void makesTheSlotRyubingWould() {
     const Rig rig;
     rig.ryujinxWithoutTheGame();
     const Game game = Rig::switchGame();
-    const SaveKey key = opensu::test::need(keyOf(game, player), "the game has a key");
+    const SaveKey key = paintedwall::test::need(keyOf(game, player), "the game has a key");
     std::vector<EmulatorSaves> found = savesOf(game, rig.catalog(), rig.saves, player, firstSeat);
     expect(found.size() == 2 && found[1].slots.empty() && !found[1].holdsFiles() && copyable(found),
            "Ryujinx, keeping no save of the game, can take Eden's");
@@ -427,7 +427,7 @@ void makesTheSlotKenjiWould() {
     rig.ryujinxWithoutTheGame();
     write(rig.ryujinx / "user/save-layout.lock", "");
     const Game game = Rig::switchGame();
-    const SaveKey key = opensu::test::need(keyOf(game, player), "the game has a key");
+    const SaveKey key = paintedwall::test::need(keyOf(game, player), "the game has a key");
     const std::vector<EmulatorSaves> found =
         savesOf(game, rig.catalog(), rig.saves, player, firstSeat);
     const std::map<std::string, std::string> before = tree(rig.ryujinx);
@@ -452,7 +452,7 @@ void makesTheSlotKenjiWould() {
 void makesTheSlotYuzuWould() {
     const Rig rig;
     const Game game = Rig::switchGame();
-    const SaveKey key = opensu::test::need(keyOf(game, player), "the game has a key");
+    const SaveKey key = paintedwall::test::need(keyOf(game, player), "the game has a key");
     fs::remove_all(rig.eden / "user/save/0000000000000000" / edenUser / title);
     fs::remove_all(rig.eden / "user/save/0000000000000000/00000000000000000000000000000000");
     const std::vector<EmulatorSaves> found =
@@ -508,7 +508,7 @@ void readsEdensNewerLayoutAndFlatpaks() {
         R"("flatpak": "dev.eden_emu.eden"}]}]})";
     const fs::path home = rig.scratch.path() / "home";
     std::string error;
-    const roms::EmulatorCatalog catalog = opensu::test::need(
+    const roms::EmulatorCatalog catalog = paintedwall::test::need(
         roms::EmulatorCatalog::parse(json, home, error), "the Flatpak catalog parses");
     const fs::path sandbox = home / ".var/app/dev.eden_emu.eden";
     fs::create_directories(sandbox / "data/eden");
@@ -523,7 +523,8 @@ void readsEdensNewerLayoutAndFlatpaks() {
     const std::vector<EmulatorSaves> sandboxed =
         savesOf(game, catalog, rig.saves, player, firstSeat);
     const EmulatorSaves& flatpak = sandboxed.front();
-    const SaveHome& flatpakHome = opensu::test::need(flatpak.home, "the Flatpak's saves are found");
+    const SaveHome& flatpakHome =
+        paintedwall::test::need(flatpak.home, "the Flatpak's saves are found");
     const SaveSlot* flatpakAccount = flatpak.slotFor(SlotKind::Account);
     expect(flatpakHome.folder == sandbox / "data/eden/nand" && flatpakAccount != nullptr &&
                flatpakAccount->current,
@@ -560,8 +561,8 @@ roms::EmulatorCatalog cartridgeCatalog(const fs::path& root) {
            {"systems", {"ps2"}},
            {"core", "pcsx2_libretro"}}}}};
     std::string error;
-    return opensu::test::need(roms::EmulatorCatalog::parse(catalog.dump(), "/home/p", error),
-                              "the cartridge catalog parses");
+    return paintedwall::test::need(roms::EmulatorCatalog::parse(catalog.dump(), "/home/p", error),
+                                   "the cartridge catalog parses");
 }
 
 Game romOf(const fs::path& file, std::string system, std::string title,
@@ -588,7 +589,7 @@ void convertsMgbasSaveForTheRunner() {
     write(rig.runner / "gba/Minish Cap.state", "core state");
     const Game game = romOf(rom, "gba", "Minish Cap",
                             {installed("mGBA", "mgba"), installed("mGBA (built-in)", "mgba-core")});
-    const SaveKey key = opensu::test::need(keyOf(game, player), "the game has a key");
+    const SaveKey key = paintedwall::test::need(keyOf(game, player), "the game has a key");
     std::vector<EmulatorSaves> found = savesOf(game, catalog, rig.saves, player, firstSeat);
     expect(found.size() == 2 && found[0].emulatorId == "mgba" && found[0].slots.size() == 1 &&
                found[0].slots[0].format == SaveFormat::Mgba && found[0].bytes() == 0x8010,
@@ -629,7 +630,7 @@ void copiesPs1CardsBetweenDuckStationAndTheRunner() {
     const Game game = romOf(rom, "psx", "Crash Bandicoot",
                             {installed("DuckStation", "duckstation"),
                              installed("PCSX ReARMed (built-in)", "pcsx-rearmed-core")});
-    const SaveKey key = opensu::test::need(keyOf(game, player), "the game has a key");
+    const SaveKey key = paintedwall::test::need(keyOf(game, player), "the game has a key");
     const fs::path cards = root / "duckstation/memcards";
     std::vector<EmulatorSaves> found = savesOf(game, catalog, rig.saves, player, firstSeat);
     expect(found[0].slots[0].root == cards / "Crash Bandicoot_1.mcd" && !found[0].holdsFiles(),
@@ -681,7 +682,7 @@ void keepsLrps2sCardPerProfile() {
                myCard->root == here / "Crash Twinsanity (v1.00).ps2",
            "another profile's card is its own, not there yet");
 
-    const SaveKey key = opensu::test::need(keyOf(game, player), "the game has a key");
+    const SaveKey key = paintedwall::test::need(keyOf(game, player), "the game has a key");
     const SaveCopier copier{root / "state"};
     CopyProgress progress;
     expect(copier.copy(key, theirs[0], mine[0], std::chrono::system_clock::now(), progress).empty(),
@@ -710,7 +711,7 @@ void seatsPlayAsTheEmulatorsOtherUsers() {
     }
     write(rig.eden / "system/save/8000000000000010/su/avators/profiles.dat", users);
     const Game game = Rig::switchGame();
-    const SaveKey key = opensu::test::need(keyOf(game, player), "the game has a key");
+    const SaveKey key = paintedwall::test::need(keyOf(game, player), "the game has a key");
     const std::vector<EmulatorSaves> second = savesOf(game, rig.catalog(), rig.saves, player, 1);
     const SaveSlot* edenAccount = second[0].slotFor(SlotKind::Account);
     expect(edenAccount != nullptr && edenAccount->user == otherUser && edenAccount->current,
@@ -749,5 +750,5 @@ int main() try {
     std::puts("game_saves: ok");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

@@ -4,13 +4,13 @@ Status: fixed.
 
 Observed: while a PAM module that asks nothing works (fprintd, howdy, pam_u2f, a remote-biometry
 module that sends `PAM_TEXT_INFO` "Confirm on <phone> (fingerprint), or wait for the password" and
-waits up to 20 s), openSU shows no card, so the player sees nothing and cannot cancel; the module's
+waits up to 20 s), Painted Wall shows no card, so the player sees nothing and cannot cancel; the module's
 text is never shown until a password prompt comes, and a module that succeeds without any prompt
 shows nothing at all. Expected: the card opens when polkit begins the authentication and shows
 what PAM says as it says it.
 
-Reproduced 2026-11-04 on 8f96437 (HEAD plus the `OPENSU_POLKIT_HELPER` seam): hidden openSU,
-`OPENSU_ROOT_STEP=/bin/true`, a stand-in helper writing `PAM_TEXT_INFO`, 8 s, `PAM_ERROR_MSG`, 3 s,
+Reproduced 2026-11-04 on 8f96437 (HEAD plus the `PAINTEDWALL_POLKIT_HELPER` seam): hidden Painted Wall,
+`PAINTEDWALL_ROOT_STEP=/bin/true`, a stand-in helper writing `PAM_TEXT_INFO`, 8 s, `PAM_ERROR_MSG`, 3 s,
 `PAM_PROMPT_ECHO_OFF`; Guide, Power, Install session mode, Install. Two seconds in, only the
 install's progress card shows (no polkit card, no text); the card first appears with the prompt
 11 s in.
@@ -37,8 +37,8 @@ a hidden question, waiting while checked, `Failed to match`, then a shown one (`
 `sleep` gone from its process group). Real helper, `pkexec /bin/true`: field, waiting through
 `pam_faildelay`, a wrong password asked again, Cancel (`5a` to `5d`, `5f`).
 
-Driving a real PAM service against openSU's agent: polkit's helper always authenticates through
+Driving a real PAM service against Painted Wall's agent: polkit's helper always authenticates through
 the `polkit-1` PAM service, so a test PAM service is reached through a stand-in helper that runs
-`pam_start` on it (`OPENSU_POLKIT_HELPER`), with `OPENSU_SESSION_ROOT` on an empty folder so Power
+`pam_start` on it (`PAINTEDWALL_POLKIT_HELPER`), with `PAINTEDWALL_SESSION_ROOT` on an empty folder so Power
 offers Install on any machine; the exact command and inputs are in `docs/guide/environment.md`,
 Testing polkit's questions.

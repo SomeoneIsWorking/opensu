@@ -14,7 +14,7 @@
 #include "launch/game_windows.hpp"
 #include "window_focus.hpp"
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 class GamescopeWindows final : public launch::GameWindows, public display::FocusSource {
   public:
@@ -44,4 +44,4 @@ class GamescopeWindows final : public launch::GameWindows, public display::Focus
     bool watching_{false};
 };
 
-} // namespace opensu::session
+} // namespace paintedwall::session

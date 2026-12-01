@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace opensu::plugin {
+namespace paintedwall::plugin {
 
 IoPool::IoPool(std::size_t threads) {
     for (std::size_t index = 0; index < threads; ++index) {
@@ -44,4 +44,4 @@ void IoPool::run(const std::stop_token& stop) {
     }
 }
 
-} // namespace opensu::plugin
+} // namespace paintedwall::plugin

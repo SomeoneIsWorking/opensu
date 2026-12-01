@@ -21,7 +21,7 @@ def player_environment(smoke: Path, env: Mapping[str, str]) -> dict[str, str]:
     kept = {
         name: value
         for name, value in env.items()
-        if not name.startswith(("VK_", "OPENSU_", "LUCENT_"))
+        if not name.startswith(("VK_", "PAINTEDWALL_", "LUCENT_"))
     }
     return {**kept, "HOME": str(home)}
 
@@ -68,16 +68,16 @@ def run(layout: config.Layout, archive: Path, env: Mapping[str, str]) -> Path:
     process.run(["codesign", "--verify", "--strict", "--deep", "--verbose=2", app], env)
     show_icon(app)
     user = player_environment(layout.smoke, env)
-    opensu = app / "Contents" / "MacOS" / "opensu"
-    usage = run_logged([opensu, "--help"], layout.smoke / "help.log", user)
-    if "opensu" not in usage:
-        raise RuntimeError(f"`opensu --help` printed no usage:\n{usage}")
+    paintedwall = app / "Contents" / "MacOS" / "paintedwall"
+    usage = run_logged([paintedwall, "--help"], layout.smoke / "help.log", user)
+    if "paintedwall" not in usage:
+        raise RuntimeError(f"`paintedwall --help` printed no usage:\n{usage}")
     print(usage, flush=True)
     rendered = layout.smoke / "frame.png"
-    run_logged([opensu, "--render", rendered], layout.smoke / "render.log", user)
+    run_logged([paintedwall, "--render", rendered], layout.smoke / "render.log", user)
     frame.check(rendered)
-    log = Path(user["HOME"]) / "Library" / "Logs" / config.APP_NAME / "opensu.log"
-    run_from_finder([opensu, "--render", layout.smoke / "finder-frame.png"], user)
+    log = Path(user["HOME"]) / "Library" / "Logs" / config.APP_NAME / "paintedwall.log"
+    run_from_finder([paintedwall, "--render", layout.smoke / "finder-frame.png"], user)
     if not log.is_file() or log.stat().st_size == 0:
         raise RuntimeError(f"a run without stderr left no log at {log}")
     print(f"log: {log}\n{log.read_text()}", flush=True)
@@ -87,7 +87,7 @@ def run(layout: config.Layout, archive: Path, env: Mapping[str, str]) -> Path:
     folders.mkdir()
     drawn = layout.smoke / "runner.png"
     run_logged(
-        [app / "Contents" / "MacOS" / "opensu-retro", "--core", layout.fake_core,
+        [app / "Contents" / "MacOS" / "paintedwall-retro", "--core", layout.fake_core,
          "--saves", folders, "--system", folders, "--hidden", "--frames", "30",
          "--frame-png", drawn, game],
         layout.smoke / "runner.log", user,

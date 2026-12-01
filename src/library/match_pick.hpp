@@ -13,7 +13,7 @@
 #include "game.hpp"
 #include "settings/setting_layers.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 /// The key the pick is kept under at the game layer.
 inline constexpr std::string_view matchKey = "match";
@@ -43,4 +43,4 @@ enum class MatchKind : std::uint8_t {
 /// source found, and drops the artwork its source supplied so the match's is shown.
 void applyMatchPicks(const settings::SettingLayers& layers, std::vector<Game>& games);
 
-} // namespace opensu::library
+} // namespace paintedwall::library

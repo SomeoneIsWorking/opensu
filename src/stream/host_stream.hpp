@@ -32,7 +32,7 @@
 #include "udp_socket.hpp"
 #include "video_codec.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 class HostStream {
   public:
@@ -146,4 +146,4 @@ class HostStream {
     std::jthread sender_;
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

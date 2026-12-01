@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <system_error>
 
-namespace opensu::theme {
+namespace paintedwall::theme {
 namespace {
 
 /// The folders in `root` with a manifest, by name.
@@ -68,4 +68,4 @@ std::optional<std::filesystem::path> ThemeFolders::folderOf(std::string_view id,
     return shipped_ / id;
 }
 
-} // namespace opensu::theme
+} // namespace paintedwall::theme

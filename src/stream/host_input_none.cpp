@@ -2,7 +2,7 @@
 
 #include "host_input.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 class HostInput::Devices {};
 
@@ -33,4 +33,4 @@ std::string HostInput::padNode() const {
     return {};
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

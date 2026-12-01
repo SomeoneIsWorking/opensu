@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace opensu::test {
+namespace paintedwall::test {
 
 struct LinkFields {
     /// LinkInfo's local base path.
@@ -150,4 +150,4 @@ inline void putCounted(std::vector<std::uint8_t>& out, std::string_view text, bo
     return out;
 }
 
-} // namespace opensu::test
+} // namespace paintedwall::test

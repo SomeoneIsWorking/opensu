@@ -7,7 +7,7 @@
 
 #include "lauxlib.h"
 
-namespace opensu::plugin {
+namespace paintedwall::plugin {
 namespace {
 
 using json = nlohmann::json;
@@ -172,4 +172,4 @@ bool encodeJson(lua_State* state, int index, int nullReference, std::string& out
     }
 }
 
-} // namespace opensu::plugin
+} // namespace paintedwall::plugin

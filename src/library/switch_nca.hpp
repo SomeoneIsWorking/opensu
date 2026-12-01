@@ -11,7 +11,7 @@
 #include "switch_keys.hpp"
 #include "switch_package.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 
 /// What an NCA holds (its header's content type).
 enum class NcaContent : std::uint8_t {
@@ -85,4 +85,4 @@ class Nca {
     std::optional<Key128> key_;
 };
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

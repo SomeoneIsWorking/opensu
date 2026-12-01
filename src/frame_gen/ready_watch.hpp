@@ -13,7 +13,7 @@
 
 #include "frame_gen/generator_gpu.hpp"
 
-namespace opensu::frame_gen {
+namespace paintedwall::frame_gen {
 
 /// How long a watch waits on the semaphore before it checks it is asked to stop.
 inline constexpr std::uint64_t readyWaitSliceNs = 50'000'000;
@@ -51,4 +51,4 @@ class ReadyWatch {
     std::jthread thread_;
 };
 
-} // namespace opensu::frame_gen
+} // namespace paintedwall::frame_gen

@@ -10,7 +10,7 @@ from tools.check import cmake, process
 from tools.checkout import REPO
 from tools.package.windows import config
 
-# Everything openSU installs.
+# Everything Painted Wall installs.
 INSTALL_COMPONENT = "Unspecified"
 
 
@@ -18,8 +18,8 @@ def stage(plan: cmake.Plan, layout: config.Layout, env: Mapping[str, str]) -> Pa
     if layout.stage.exists():
         shutil.rmtree(layout.stage)
     cmake.install_to(plan, layout.stage, INSTALL_COMPONENT, env)
-    for required in ("bin/opensu.exe", "bin/opensu-retro.exe", "bin/SDL3.dll",
-                     "bin/libpyrowave-shared-1.dll", "share/opensu"):  # fmt: skip
+    for required in ("bin/paintedwall.exe", "bin/paintedwall-retro.exe", "bin/SDL3.dll",
+                     "bin/libpyrowave-shared-1.dll", "share/paintedwall"):  # fmt: skip
         if not (layout.stage / required).exists():
             raise RuntimeError(f"the stage has no {required}")
     return layout.stage

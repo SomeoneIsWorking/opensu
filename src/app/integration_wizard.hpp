@@ -1,12 +1,12 @@
 // integration_wizard — adding an integration from Library's Add page. Steam asks how its games
 // come: fumarole, then its sign-in (a QR code for the Steam mobile app, this PC's Steam login, or a
-// copy of a paired openSU's on the LAN), which adds Steam once it succeeds; or the Steam client,
-// then its mode where there is a choice (a login session always runs openSU's own), and the client
-// asks for its login when it starts. A copy asks that openSU, whose player allows it, waits on a
-// page of its own (Back stops waiting), and pipes the sign-in into fumarole. Epic and GOG are added
-// and their sign-in opens; the others are just added. Each step is a page over the last; Back steps
-// back, and only the last step adds anything. Steam added through fumarole but not signed in opens
-// the sign-in step on its own.
+// copy of a paired Painted Wall's on the LAN), which adds Steam once it succeeds; or the Steam
+// client, then its mode where there is a choice (a login session always runs Painted Wall's own),
+// and the client asks for its login when it starts. A copy asks that Painted Wall, whose player
+// allows it, waits on a page of its own (Back stops waiting), and pipes the sign-in into fumarole.
+// Epic and GOG are added and their sign-in opens; the others are just added. Each step is a page
+// over the last; Back steps back, and only the last step adds anything. Steam added through
+// fumarole but not signed in opens the sign-in step on its own.
 #pragma once
 
 #include <cstdint>
@@ -31,12 +31,12 @@
 #include "ui/screen_stack.hpp"
 #include "ui/setting_row.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class IntegrationWizard final : public ui::RowActions {
   public:
-    /// What a paired openSU answered an ask for its Steam sign-in: the sign-in (a secret), or why
-    /// there is none.
+    /// What a paired Painted Wall answered an ask for its Steam sign-in: the sign-in (a secret), or
+    /// why there is none.
     using LoginAnswer = std::function<void(std::optional<std::string>, std::string)>;
 
     struct Hooks {
@@ -47,7 +47,7 @@ class IntegrationWizard final : public ui::RowActions {
         std::function<void(const std::string& text, bool error)> toast;
         /// The Steam account fumarole already keeps, else nothing (`Installs::account`).
         std::function<std::optional<std::string>()> fumaroleAccount;
-        /// The paired openSUs on the LAN now, each offered to copy the Steam sign-in from.
+        /// The paired Painted Walls on the LAN now, each offered to copy the Steam sign-in from.
         std::function<std::vector<lan::Peer>()> peers;
         /// Asks `peerId` for its Steam sign-in off the loop (`LanService::askSteamLogin`); false
         /// when it cannot be asked now.
@@ -110,10 +110,10 @@ class IntegrationWizard final : public ui::RowActions {
     bool signingIn_{false};
     /// Steam is already added; the steps only sign fumarole in.
     bool signInOnly_{false};
-    /// The openSU a copy is asked of, while it is waited for.
+    /// The Painted Wall a copy is asked of, while it is waited for.
     std::optional<lan::Peer> copying_;
     std::stop_source copyStop_;
     std::shared_ptr<Arrival> arrival_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

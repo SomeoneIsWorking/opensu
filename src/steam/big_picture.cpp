@@ -4,7 +4,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 namespace {
 
 /// UI mode 4 is Big Picture, the desktop client 7; `GetUIMode` answers with a promise.
@@ -77,4 +77,4 @@ bool openInSteamBrowser(DevTools& devTools, const std::string& url, std::string&
         .has_value();
 }
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

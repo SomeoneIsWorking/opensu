@@ -18,7 +18,7 @@
 
 #include "screen_stack.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// The widest a page's body is, in dp.
 inline constexpr float pageMostDp = 1280.0f;
@@ -78,4 +78,4 @@ struct TabbedPage {
                                     const std::string& id, std::vector<gpu2d::ui::Tabs::Tab> tabs,
                                     std::size_t chosen, std::function<void(std::size_t)> chose);
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

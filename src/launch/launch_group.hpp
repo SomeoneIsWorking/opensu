@@ -10,7 +10,7 @@
 #include "containment.hpp"
 #include "process_id.hpp"
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 
 /// One started program's group. The caller holds the ProcessLauncher's mutex for every call and
 /// owns `exitStatus`, which each call updates as ProcessLauncher documents.
@@ -50,4 +50,4 @@ class LaunchGroup {
 /// launch uses; false with what systemd-run said in `why`.
 [[nodiscard]] bool systemdScopeWorks(std::string& why);
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

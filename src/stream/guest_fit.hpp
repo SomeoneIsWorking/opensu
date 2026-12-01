@@ -18,7 +18,7 @@
 
 #include "playout_delay.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 /// How long a stretch of frames is judged over, and the frames it needs to be judged.
 inline constexpr std::uint64_t guestFitWindowUs = 5'000'000;
@@ -107,4 +107,4 @@ class GuestFit {
     std::uint64_t arrivalUs_{0};
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

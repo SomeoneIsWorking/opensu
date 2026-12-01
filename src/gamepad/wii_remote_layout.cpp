@@ -6,7 +6,7 @@
 
 #include <linux/input-event-codes.h>
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 namespace {
 
 constexpr std::uint16_t nintendo = 0x057e;
@@ -250,4 +250,4 @@ bool WiiPointer::press(bool down) {
     return std::exchange(pressing_, false);
 }
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

@@ -1,1 +1,1 @@
-"""Headless Fedora KDE guest for testing openSU's login-session features."""
+"""Headless Fedora KDE guest for testing Painted Wall's login-session features."""

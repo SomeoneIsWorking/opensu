@@ -3,7 +3,7 @@
 #include <array>
 #include <utility>
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 
 namespace {
 
@@ -83,4 +83,4 @@ std::string_view prompt(Button button) {
     return {};
 }
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

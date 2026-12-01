@@ -5,7 +5,7 @@
 
 #include <chrono>
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 struct FadeSpec {
     /// Alpha 0 to 1 and back, in milliseconds.
@@ -56,4 +56,4 @@ class PanelFade {
     bool shown_{false};
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

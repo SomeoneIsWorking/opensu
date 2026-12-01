@@ -6,7 +6,7 @@
 
 #include "library/store_builds.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 using svg::ColourSwap;
@@ -177,4 +177,4 @@ void IconAtlas::wait() {
     }
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

@@ -3,7 +3,7 @@
 #include <array>
 #include <cstdio>
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 constexpr double unit = 1000.0;
@@ -23,4 +23,4 @@ std::string sizeText(std::uint64_t bytes) {
     return text.data();
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

@@ -23,10 +23,10 @@
 #include "pipewire_session.hpp"
 #include "stream_wire.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 namespace {
 
-/// The openSU fork's key for a size of the consumer's own shape, scaled down to the output's.
+/// The Painted Wall fork's key for a size of the consumer's own shape, scaled down to the output's.
 constexpr std::uint32_t exactSizeKey = 0x70002;
 
 /// The process at the other end of the Unix socket `path`.
@@ -82,7 +82,7 @@ class ScreenCapture::Stream {
   public:
     explicit Stream(Setup setup)
         : setup_{std::move(setup)}, gamescope_{peerOf(setup_.gamescopeSocket)},
-          session_{"opensu-capture"} {
+          session_{"paintedwall-capture"} {
         const PipeWireSession::Lock lock{session_};
         try {
             connect(lock);
@@ -145,7 +145,7 @@ class ScreenCapture::Stream {
         pw_properties* props = pw_properties_new(PW_KEY_MEDIA_TYPE, "Video", PW_KEY_MEDIA_CATEGORY,
                                                  "Capture", PW_KEY_MEDIA_ROLE, "Screen",
                                                  PW_KEY_TARGET_OBJECT, serial_.c_str(), nullptr);
-        stream_ = pw_stream_new(session_.core(), "openSU remote play", props);
+        stream_ = pw_stream_new(session_.core(), "Painted Wall remote play", props);
         if (stream_ == nullptr) {
             throw std::runtime_error{"cannot make a PipeWire stream"};
         }
@@ -352,4 +352,4 @@ void ScreenCapture::fit(PictureSize size) {
     stream_->fit(size);
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

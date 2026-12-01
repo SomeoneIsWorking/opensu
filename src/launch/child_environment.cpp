@@ -5,7 +5,7 @@
 // POSIX leaves its declaration to the program; macOS's headers do not declare it.
 extern char** environ;
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 namespace {
 
 std::string_view nameOf(std::string_view entry) {
@@ -32,4 +32,4 @@ ChildEnvironment::ChildEnvironment(const std::vector<std::string>& added) {
     pointers_.push_back(nullptr);
 }
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

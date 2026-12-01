@@ -1,15 +1,15 @@
-// session_scripts — the root-run scripts in packaging/, built into openSU so it can stage them for
+// session_scripts — the root-run scripts in packaging/, built into Painted Wall so it can stage them for
 // its root steps wherever it runs from (an install, the AppImage, a build tree).
 #pragma once
 
 #include <string_view>
 
-namespace opensu::host {
+namespace paintedwall::host {
 
-inline constexpr std::string_view rootInstallScript = R"opensu_sh(@OPENSU_ROOT_INSTALL_SH@)opensu_sh";
-inline constexpr std::string_view installSessionScript = R"opensu_sh(@OPENSU_INSTALL_SESSION_SH@)opensu_sh";
-inline constexpr std::string_view sessionSelectScript = R"opensu_sh(@OPENSU_SESSION_SELECT_SH@)opensu_sh";
-inline constexpr std::string_view installRingLightsScript = R"opensu_sh(@OPENSU_INSTALL_RING_LIGHTS_SH@)opensu_sh";
-inline constexpr std::string_view ringLightsScript = R"opensu_sh(@OPENSU_RING_LIGHTS_SH@)opensu_sh";
+inline constexpr std::string_view rootInstallScript = R"paintedwall_sh(@PAINTEDWALL_ROOT_INSTALL_SH@)paintedwall_sh";
+inline constexpr std::string_view installSessionScript = R"paintedwall_sh(@PAINTEDWALL_INSTALL_SESSION_SH@)paintedwall_sh";
+inline constexpr std::string_view sessionSelectScript = R"paintedwall_sh(@PAINTEDWALL_SESSION_SELECT_SH@)paintedwall_sh";
+inline constexpr std::string_view installRingLightsScript = R"paintedwall_sh(@PAINTEDWALL_INSTALL_RING_LIGHTS_SH@)paintedwall_sh";
+inline constexpr std::string_view ringLightsScript = R"paintedwall_sh(@PAINTEDWALL_RING_LIGHTS_SH@)paintedwall_sh";
 
-} // namespace opensu::host
+} // namespace paintedwall::host

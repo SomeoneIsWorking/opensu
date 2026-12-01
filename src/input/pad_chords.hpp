@@ -14,7 +14,7 @@
 #include "gamepad/event.hpp"
 #include "shortcuts.hpp"
 
-namespace opensu::input {
+namespace paintedwall::input {
 
 class PadChords {
   public:
@@ -54,4 +54,4 @@ class PadChords {
     std::map<std::string, gamepad::ChordGate> gates_;
 };
 
-} // namespace opensu::input
+} // namespace paintedwall::input

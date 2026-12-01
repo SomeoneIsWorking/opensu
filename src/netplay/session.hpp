@@ -22,7 +22,7 @@
 
 #include "transport.hpp"
 
-namespace opensu::netplay {
+namespace paintedwall::netplay {
 
 /// One player's controls on one frame: the libretro joypad mask and the two sticks.
 struct PlayerInput {
@@ -151,4 +151,4 @@ class Session {
     std::uint64_t matched_{0};
 };
 
-} // namespace opensu::netplay
+} // namespace paintedwall::netplay

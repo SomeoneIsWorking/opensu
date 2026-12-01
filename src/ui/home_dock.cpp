@@ -10,7 +10,7 @@
 #include "chrome_panel.hpp"
 #include "hud.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 // iiSU's backdrop blur radius for glass (`homeGlassBlurRadiusDp`), as a Gaussian's sigma.
@@ -154,4 +154,4 @@ void HomeDock::paint(gpu2d::ui::Painter& painter, std::optional<std::size_t> hov
     painter_.paint(painter.canvas, dock.layout, dock.metrics, icons, dock.style);
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

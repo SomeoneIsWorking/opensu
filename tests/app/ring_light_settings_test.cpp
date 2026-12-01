@@ -17,7 +17,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -66,11 +66,12 @@ class FakeHelper final : public host::RingLightHelper {
 
 struct Rig {
     explicit Rig(const char* name, const char* zoneMax)
-        : root{fs::path{OPENSU_TEST_SCRATCH} / "ring_light_settings" / name},
+        : root{fs::path{PAINTEDWALL_TEST_SCRATCH} / "ring_light_settings" / name},
           led{root / "leds" / "ally:rgb:joystick_rings"},
           preferences{(fs::remove_all(root), fs::create_directories(led),
                        settings::Store{root / "settings.json"}),
-                      [](const std::string&) {}} {
+                      [](const std::string&) {
+                      }} {
         std::ofstream{led / "multi_index"} << "rgb rgb rgb rgb\n";
         std::ofstream{led / "max_brightness"} << "255\n";
         std::ofstream{led / "multi_intensity"} << "128 128 128 128\n";
@@ -81,9 +82,16 @@ struct Rig {
     }
 
     app::RingLightSettings settings(host::RingLightHelper* helper) {
-        return app::RingLightSettings{preferences, device::RingLights::find(root / "leds"), helper,
-                                      {.refused = [](const std::string&) {},
-                                       .allowColours = [this] { ++allows; }}};
+        return app::RingLightSettings{preferences,
+                                      device::RingLights::find(root / "leds"),
+                                      helper,
+                                      {.refused =
+                                           [](const std::string&) {
+                                           },
+                                       .allowColours =
+                                           [this] {
+                                               ++allows;
+                                           }}};
     }
 
     fs::path root;
@@ -188,5 +196,5 @@ int main() try {
     std::printf("ring_light_settings: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

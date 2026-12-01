@@ -14,8 +14,9 @@
 #include <vector>
 
 #include "device/battery.hpp"
+#include "locations.hpp"
 
-namespace opensu::config {
+namespace paintedwall::config {
 
 /// The separator of a list of paths in the environment (PATH): `;` where `:` is in a path (a
 /// drive).
@@ -30,12 +31,12 @@ enum class HomeMode : std::uint8_t {
     Pages,
 };
 
-/// The mode's spelling in OPENSU_HOME_MODE and the settings file: `standard` or `pages`.
+/// The mode's spelling in PAINTEDWALL_HOME_MODE and the settings file: `standard` or `pages`.
 [[nodiscard]] std::string_view key(HomeMode mode) noexcept;
 /// The mode spelled `text`, or nothing for another spelling.
 [[nodiscard]] std::optional<HomeMode> homeModeOf(std::string_view text) noexcept;
 
-/// The level `text` spells for OPENSU_BATTERY, `65` or `65,charging`, or nothing for another
+/// The level `text` spells for PAINTEDWALL_BATTERY, `65` or `65,charging`, or nothing for another
 /// spelling.
 [[nodiscard]] std::optional<device::BatteryStatus> batteryStandInOf(std::string_view text);
 
@@ -67,20 +68,20 @@ struct Config {
     /// Per-system emulator commands, keyed by system ("ps2"), overriding the ones found.
     EmulatorCommands emulators;
 
-    /// Where the shipped typeface lives: `OPENSU_ASSETS`, else `share/opensu` beside the
+    /// Where the shipped typeface lives: `PAINTEDWALL_ASSETS`, else `share/paintedwall` beside the
     /// executable's directory, as installed and as staged in the build tree.
     std::filesystem::path assetsDir;
 
-    /// openSU's executable, in the directory this process runs from (`SDL_GetBasePath`); empty
-    /// when SDL cannot tell.
+    /// Painted Wall's executable, in the directory this process runs from (`SDL_GetBasePath`);
+    /// empty when SDL cannot tell.
     std::filesystem::path executable;
 
-    /// What starts this openSU from outside it, as a session entry does: the AppImage it runs from
-    /// (APPIMAGE, set by the AppImage runtime), else `executable`.
+    /// What starts this Painted Wall from outside it, as a session entry does: the AppImage it runs
+    /// from (APPIMAGE, set by the AppImage runtime), else `executable`.
     std::filesystem::path program;
 
     /// The Gamescope fork the nested session runs, next to this executable's prefix; see
-    /// `gamescopeBeside`. May not exist when opensu was built without the fork.
+    /// `gamescopeBeside`. May not exist when paintedwall was built without the fork.
     std::filesystem::path gamescope;
 
     /// The xdg-dbus-proxy fork Isolated Steam's filtered bus runs; see `dbusProxyBeside`.
@@ -90,7 +91,7 @@ struct Config {
     std::filesystem::path retroRunner;
 
     /// The librashader the runner loads for a shader preset; see `librashaderBeside`. Missing when
-    /// openSU was built without it.
+    /// Painted Wall was built without it.
     std::filesystem::path librashader;
 
     /// The XDG base directories, each `$XDG_<NAME>_HOME` or its default under `home`. Plugins
@@ -102,29 +103,33 @@ struct Config {
     std::filesystem::path fumaroleDataDir;
     std::filesystem::path xdgConfigHome;
     std::filesystem::path xdgStateHome;
-    /// `$XDG_CONFIG_HOME` as the session sets it, which every game openSU starts inherits; empty
-    /// when it is unset or not absolute.
+    /// `$XDG_CONFIG_HOME` as the session sets it, which every game Painted Wall starts inherits;
+    /// empty when it is unset or not absolute.
     std::filesystem::path sessionXdgConfigHome;
 
-    /// opensu's logs and the state a run leaves that is no setting, the session's Gamescope logs
-    /// among it (`Locations`): `$XDG_STATE_HOME/opensu` on Linux, `~/Library/Logs/openSU` on
-    /// macOS, `%LOCALAPPDATA%/openSU/state` on Windows, the app's files directory on Android.
+    /// Painted Wall's logs and the state a run leaves that is no setting, the session's Gamescope
+    /// logs among it (`Locations`): `$XDG_STATE_HOME/paintedwall` on Linux, `~/Library/Logs/Painted
+    /// Wall` on macOS, `%LOCALAPPDATA%/PaintedWall/state` on Windows, the app's files directory on
+    /// Android.
     std::filesystem::path stateDir;
 
-    /// openSU's log when it has no stderr (a Windows GUI program started without a console, a
-    /// macOS app opened from Finder) and `LUCENT_LOG_FILE` names none: `<stateDir>/opensu.log`.
+    /// Painted Wall's log when it has no stderr (a Windows GUI program started without a console, a
+    /// macOS app opened from Finder) and `LUCENT_LOG_FILE` names none:
+    /// `<stateDir>/paintedwall.log`.
     std::filesystem::path logFile;
 
-    /// opensu's cache, downloaded artwork among it (`Locations`): `$XDG_CACHE_HOME/opensu`, else
-    /// `~/.cache/opensu`, on Linux.
+    /// Painted Wall's cache, downloaded artwork among it (`Locations`):
+    /// `$XDG_CACHE_HOME/paintedwall`, else
+    /// `~/.cache/paintedwall`, on Linux.
     std::filesystem::path cacheDir;
 
-    /// opensu's own data, the store sign-ins among it (`Locations`): `$XDG_DATA_HOME/opensu`, else
-    /// `~/.local/share/opensu`, on Linux.
+    /// Painted Wall's own data, the store sign-ins among it (`Locations`):
+    /// `$XDG_DATA_HOME/paintedwall`, else
+    /// `~/.local/share/paintedwall`, on Linux.
     std::filesystem::path dataDir;
 
-    /// opensu's settings, which the player's choices are saved in (`Locations`):
-    /// `$XDG_CONFIG_HOME/opensu`, else `~/.config/opensu`, on Linux.
+    /// Painted Wall's settings, which the player's choices are saved in (`Locations`):
+    /// `$XDG_CONFIG_HOME/paintedwall`, else `~/.config/paintedwall`, on Linux.
     std::filesystem::path configDir;
 
     /// Save RAM of games the built-in libretro runner plays, one folder per system:
@@ -134,7 +139,7 @@ struct Config {
     /// The files libretro cores look up by name, BIOS images among them: `<dataDir>/system`.
     std::filesystem::path retroSystemDir;
 
-    /// The home grid's dashboard mode, from OPENSU_HOME_MODE (`standard` or `pages`); none
+    /// The home grid's dashboard mode, from PAINTEDWALL_HOME_MODE (`standard` or `pages`); none
     /// leaves it to the player's choice and then the interface theme.
     std::optional<HomeMode> homeMode;
 
@@ -147,14 +152,14 @@ struct Config {
     /// runner's.
     int width{1280};
     int height{800};
-    /// Pixels per dp stated in OPENSU_DISPLAY_SCALE (`display::scaleVariable`); none leaves the
-    /// scale to `display::DisplayScale`.
+    /// Pixels per dp stated in PAINTEDWALL_DISPLAY_SCALE (`display::scaleVariable`); none leaves
+    /// the scale to `display::DisplayScale`.
     std::optional<float> displayScale;
 
     /// The loopback control channel's port. Zero asks the system for a free one.
     std::uint16_t controlPort{7311};
-    /// The port other openSUs on the LAN reach this one on while LAN is on. Zero asks the system
-    /// for a free one, which the announcement carries.
+    /// The port other Painted Walls on the LAN reach this one on while LAN is on. Zero asks the
+    /// system for a free one, which the announcement carries.
     std::uint16_t lanPort{7312};
 
     /// Whether the control channel runs at all. It is on by default because it
@@ -162,36 +167,49 @@ struct Config {
     /// only; the environment can move it, never close it.
     bool controlChannel{true};
 
-    /// Whether opensu itself runs inside a Gamescope; when not, it starts one.
+    /// Whether paintedwall itself runs inside a Gamescope; when not, it starts one.
     bool insideGamescope{false};
 
-    /// The X display opensu's window is on (DISPLAY): inside Gamescope, its Xwayland.
+    /// The X display Painted Wall's window is on (DISPLAY): inside Gamescope, its Xwayland.
     std::string x11Display;
 
     /// The desktop's Wayland socket, where its display settings are reached: what a nested
-    /// session hands the openSU inside it (`display::desktopWaylandVariable`), else WAYLAND_DISPLAY
-    /// outside Gamescope; empty in openSU's own session.
+    /// session hands the Painted Wall inside it (`display::desktopWaylandVariable`), else
+    /// WAYLAND_DISPLAY outside Gamescope; empty in Painted Wall's own session.
     std::string desktopWaylandDisplay;
 
     /// Gamescope's own Wayland socket under XDG_RUNTIME_DIR (GAMESCOPE_WAYLAND_DISPLAY), for the
     /// games it shows; empty outside Gamescope.
     std::string gamescopeWaylandDisplay;
 
-    /// Names every scope opensu creates, `<session>-<role>[-N].scope`. From
-    /// OPENSU_SESSION, which a nested session sets for the opensu inside it;
-    /// otherwise `opensu-<pid>`.
+    /// Names every scope paintedwall creates, `<session>-<role>[-N].scope`. From
+    /// PAINTEDWALL_SESSION, which a nested session sets for the paintedwall inside it;
+    /// otherwise `paintedwall-<pid>`.
     std::string session;
 
-    /// Whether OPENSU_SESSION was set, which means a session already wraps this process.
+    /// Whether PAINTEDWALL_SESSION was set, which means a session already wraps this process.
     bool sessionInherited{false};
 
     /// legendary's configuration, as legendary finds it: `LEGENDARY_CONFIG_PATH`, else
     /// `$XDG_CONFIG_HOME/legendary`, else `~/.config/legendary`.
     std::filesystem::path legendaryConfigDir;
 
-    /// opensu's per-login files (`Locations`): `$XDG_RUNTIME_DIR/opensu`, else
-    /// `/run/user/<uid>/opensu`, on Linux.
+    /// Painted Wall's per-login files (`Locations`): `$XDG_RUNTIME_DIR/paintedwall`, else
+    /// `/run/user/<uid>/paintedwall`, on Linux.
     std::filesystem::path runtimeDir;
+
+    /// Where an install under the project's former name kept the same five directories
+    /// (`Locations::resolveFormer`); the shell moves them in at start (`Locations::adopt`).
+    std::optional<Locations> formerLocations;
+
+    /// The five directories above, as `Locations`.
+    [[nodiscard]] Locations locations() const {
+        return Locations{.configDir = configDir,
+                         .dataDir = dataDir,
+                         .cacheDir = cacheDir,
+                         .runtimeDir = runtimeDir,
+                         .stateDir = stateDir};
+    }
 
     /// The desktop's session bus: DBUS_SESSION_BUS_ADDRESS, else `unix:path=<XDG_RUNTIME_DIR>/bus`.
     std::string sessionBus;
@@ -203,79 +221,82 @@ struct Config {
     /// none of its own (`ProcessLauncher::keepsOutput`): `<runtimeDir>/games`.
     std::filesystem::path gameOutputDir;
 
-    /// Where `opensu-retro` announces its control port or its load failure, from
-    /// OPENSU_RETRO_CONTROL, which the shell sets for each launch; empty when unset.
+    /// Where `paintedwall-retro` announces its control port or its load failure, from
+    /// PAINTEDWALL_RETRO_CONTROL, which the shell sets for each launch; empty when unset.
     std::filesystem::path retroControl;
 
     /// The directories searched for a launch's program: PATH, then the user's `~/.local/bin` (and
     /// Homebrew's on macOS) when PATH lacks them, as a desktop-started app's PATH does.
     std::vector<std::filesystem::path> executablePath;
 
-    /// libretro-thumbnails' root, from OPENSU_LIBRETRO_THUMBNAILS, which points a test run at a
-    /// stand-in; empty for the real one.
+    /// libretro-thumbnails' root, from PAINTEDWALL_LIBRETRO_THUMBNAILS, which points a test run at
+    /// a stand-in; empty for the real one.
     std::string libretroThumbnails;
-    /// A stand-in for Steam's store, CDN and `GetItems`, from OPENSU_STEAM_STAND_IN; empty for
+    /// A stand-in for Steam's store, CDN and `GetItems`, from PAINTEDWALL_STEAM_STAND_IN; empty for
     /// Steam's own.
     std::string steamStandIn;
 
-    /// SteamGridDB's API root, from OPENSU_STEAMGRIDDB_API, which points a test run at a stand-in;
-    /// empty for SteamGridDB's own.
+    /// SteamGridDB's API root, from PAINTEDWALL_STEAMGRIDDB_API, which points a test run at a
+    /// stand-in; empty for SteamGridDB's own.
     std::string steamGridDbApi;
 
-    /// The level a test run shows as the system battery, from OPENSU_BATTERY; nothing for the
+    /// The level a test run shows as the system battery, from PAINTEDWALL_BATTERY; nothing for the
     /// machine's own.
     std::optional<device::BatteryStatus> batteryStandIn;
 
-    /// The GE-Proton release openSU installs, as GitHub release JSON, from
-    /// OPENSU_GE_PROTON_RELEASE (a test run names an older release by tag); empty for the latest.
+    /// The GE-Proton release Painted Wall installs, as GitHub release JSON, from
+    /// PAINTEDWALL_GE_PROTON_RELEASE (a test run names an older release by tag); empty for the
+    /// latest.
     std::string geProtonRelease;
 
     /// The language polkit words its questions in: LC_ALL, else LC_MESSAGES, else LANG, else C.
     std::string messageLocale{"C"};
 
     /// What the session install runs through pkexec in place of its installer, from
-    /// OPENSU_ROOT_STEP, so a test run asks polkit for the password and installs nothing; empty
-    /// for the installer.
+    /// PAINTEDWALL_ROOT_STEP, so a test run asks polkit for the password and installs nothing;
+    /// empty for the installer.
     std::filesystem::path rootStepStandIn;
 
     /// A folder standing in for `/` where session mode looks for its entry and selector, from
-    /// OPENSU_SESSION_ROOT, so a test run sees session mode as that folder has it, whatever this
-    /// machine has installed; empty for `/`.
+    /// PAINTEDWALL_SESSION_ROOT, so a test run sees session mode as that folder has it, whatever
+    /// this machine has installed; empty for `/`.
     std::filesystem::path sessionRootStandIn;
 
     /// A folder standing in for `/sys/class/leds` where the stick lights are looked for, from
-    /// OPENSU_LEDS, so a test run sees a handheld's lights; empty for `/sys/class/leds`.
+    /// PAINTEDWALL_LEDS, so a test run sees a handheld's lights; empty for `/sys/class/leds`.
     std::filesystem::path ledsStandIn;
 
-    /// What openSU's polkit agent runs in place of polkit-agent-helper-1, from
-    /// OPENSU_POLKIT_HELPER, so a test run scripts PAM's side; empty for the installed helper.
+    /// What Painted Wall's polkit agent runs in place of polkit-agent-helper-1, from
+    /// PAINTEDWALL_POLKIT_HELPER, so a test run scripts PAM's side; empty for the installed helper.
     std::filesystem::path polkitHelperStandIn;
 
-    /// Whether secrets go to the desktop's keyring; OPENSU_SECRET_STORE=file keeps them in an
+    /// Whether secrets go to the desktop's keyring; PAINTEDWALL_SECRET_STORE=file keeps them in an
     /// owner-only file under the config dir instead.
     bool keyring{true};
 };
 
-/// Where the Gamescope fork sits for an opensu at `executable`: `<prefix>/libexec/opensu/gamescope`
-/// for `<prefix>/bin/opensu` as installed, and `<build>/libexec/opensu/gamescope` for
-/// `<build>/src/opensu` in the build tree. Empty when `executable` is empty.
+/// Where the Gamescope fork sits for a paintedwall at `executable`:
+/// `<prefix>/libexec/paintedwall/gamescope` for `<prefix>/bin/paintedwall` as installed, and
+/// `<build>/libexec/paintedwall/gamescope` for
+/// `<build>/src/paintedwall` in the build tree. Empty when `executable` is empty.
 [[nodiscard]] std::filesystem::path gamescopeBeside(const std::filesystem::path& executable);
 
-/// Where the xdg-dbus-proxy fork sits for an opensu at `executable`:
-/// `<prefix>/libexec/opensu/xdg-dbus-proxy`, as `gamescopeBeside`. Empty when `executable` is.
+/// Where the xdg-dbus-proxy fork sits for a paintedwall at `executable`:
+/// `<prefix>/libexec/paintedwall/xdg-dbus-proxy`, as `gamescopeBeside`. Empty when `executable` is.
 [[nodiscard]] std::filesystem::path dbusProxyBeside(const std::filesystem::path& executable);
 
-/// Where the libretro runner sits for an opensu at `executable`: `opensu-retro` (`.exe` on Windows)
-/// in the same directory. Empty when `executable` is empty.
+/// Where the libretro runner sits for a paintedwall at `executable`: `paintedwall-retro` (`.exe`
+/// on Windows) in the same directory. Empty when `executable` is empty.
 [[nodiscard]] std::filesystem::path retroRunnerBeside(const std::filesystem::path& executable);
 
 /// Where librashader sits for an executable at `executable`:
-/// `<prefix>/<libdir>/opensu/librashader.so` for `<prefix>/bin/opensu-retro`, and
-/// `<build>/<libdir>/opensu/librashader.so` in the build tree. Empty when `executable` is empty.
+/// `<prefix>/<libdir>/paintedwall/librashader.so` for `<prefix>/bin/paintedwall-retro`, and
+/// `<build>/<libdir>/paintedwall/librashader.so` in the build tree. Empty when `executable` is
+/// empty.
 [[nodiscard]] std::filesystem::path librashaderBeside(const std::filesystem::path& executable);
 
 /// Reads the environment into a configuration. Values that cannot be parsed fall back to the
 /// default and are reported. `main` reads it once and hands the value to whoever needs it.
 [[nodiscard]] Config read();
 
-} // namespace opensu::config
+} // namespace paintedwall::config

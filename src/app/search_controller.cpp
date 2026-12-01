@@ -5,7 +5,7 @@
 
 #include "search_screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 bool SearchController::isOpen() const {
     const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
@@ -70,4 +70,4 @@ bool SearchController::clear() {
     return true;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

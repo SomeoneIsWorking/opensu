@@ -19,7 +19,7 @@
 #include "lucent/log.h"
 #include "process_table.hpp"
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -108,7 +108,7 @@ bool ProcessLauncher::start(const std::string& group, const std::string& program
     posix_spawnattr_setpgroup(&setup.attributes_, 0);
     posix_spawnattr_setsigmask(&setup.attributes_, &none);
     posix_spawnattr_setsigdefault(&setup.attributes_, &all);
-    // Every other descriptor of openSU's stays out of the game.
+    // Every other descriptor of Painted Wall's stays out of the game.
     posix_spawn_file_actions_addinherit_np(&setup.actions_, STDIN_FILENO);
     if (output.empty()) {
         posix_spawn_file_actions_addinherit_np(&setup.actions_, STDOUT_FILENO);
@@ -221,4 +221,4 @@ void ProcessLauncher::Group::end(int& exitStatus) {
     leader = -1;
 }
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

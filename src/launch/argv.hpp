@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 
 /// The argument vector for execvp, owning the strings the pointers refer to.
 ///
@@ -38,4 +38,4 @@ class Argv {
     std::vector<char*> pointers_;
 };
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

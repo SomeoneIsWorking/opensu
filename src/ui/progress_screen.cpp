@@ -5,7 +5,7 @@
 
 #include "image_view.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -61,4 +61,4 @@ std::vector<tk::Hint> ProgressScreen::hints() const {
     return {tk::Hint{{tk::Action::Back}, leave}};
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

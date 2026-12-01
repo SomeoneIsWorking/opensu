@@ -13,7 +13,7 @@
 #include "romset_match.hpp"
 #include "switch_info.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 
 /// The ROM roots on this machine: a folder named ROM, ROMs or roms (or Emulation/roms) in the
 /// home folder or at the top of a mounted drive under `mountDirs`, holding at least one
@@ -64,4 +64,4 @@ class Provider final : public library::Provider {
     SwitchInfo switch_;
 };
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

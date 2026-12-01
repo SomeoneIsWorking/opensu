@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <string_view>
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 std::string sectionLabel(library::Section section) {
@@ -77,4 +77,4 @@ std::vector<std::string> filtersOf(const library::ViewOptions& options,
     return filters;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -2,7 +2,7 @@
 // power saving.
 #pragma once
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 /// Asks the platform for the hold, or lets it go; `link_hold_android.cpp`, else nothing.
 void holdLink(bool held);
@@ -21,4 +21,4 @@ class LinkHold {
     LinkHold& operator=(LinkHold&&) = delete;
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

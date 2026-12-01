@@ -1,4 +1,4 @@
-"""Check that openSU's nested session comes back after Gamescope crashes, and gives up past the
+"""Check that Painted Wall's nested session comes back after Gamescope crashes, and gives up past the
 restart limit: `uv run --frozen python -m tools.nested_remap.restart`.
 
 The real CompositorSession and the real Gamescope run inside the private headless KWin, with
@@ -80,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
         "--driver", type=Path, default=BUILD / "tests" / "session" / "nested_session_driver"
     )
     parser.add_argument(
-        "--gamescope", type=Path, default=BUILD / "libexec" / "opensu" / "gamescope"
+        "--gamescope", type=Path, default=BUILD / "libexec" / "paintedwall" / "gamescope"
     )
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument("--height", type=int, default=720)
@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
 
     root = REPO / "scratch" / "nested-remap" / datetime.now().strftime("restart-%Y%m%d-%H%M%S")
     root.mkdir(parents=True)
-    session = f"opensu-restart-check-{os.getpid()}"
+    session = f"paintedwall-restart-check-{os.getpid()}"
     unit = f"{session}-compositor.scope"
     log_path = root / "session.log"
     with HostCompositor(root, args.width, args.height) as host:

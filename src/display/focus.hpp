@@ -1,5 +1,5 @@
-// focus — whose window the display has focused, and what that means for openSU. Where the focus is
-// read from is the platform's (`FocusSource`; Gamescope's root properties on Linux).
+// focus — whose window the display has focused, and what that means for Painted Wall. Where the
+// focus is read from is the platform's (`FocusSource`; Gamescope's root properties on Linux).
 #pragma once
 
 #include <cstdint>
@@ -8,7 +8,7 @@
 
 #include "launch/process_id.hpp"
 
-namespace opensu::display {
+namespace paintedwall::display {
 
 /// The app id Gamescope gives a window that carries STEAM_BIGPICTURE.
 inline constexpr std::uint32_t steamAppId = 769;
@@ -27,9 +27,9 @@ struct FocusedWindow {
 
 /// Whose window has the focus.
 enum class FocusHolder : std::uint8_t {
-    /// openSU's own window, or nothing focused.
-    OpenSU,
-    /// The game openSU launched.
+    /// Painted Wall's own window, or nothing focused.
+    PaintedWall,
+    /// The game Painted Wall launched.
     Game,
     /// Steam's Big Picture.
     BigPicture,
@@ -37,17 +37,17 @@ enum class FocusHolder : std::uint8_t {
     Other,
 };
 
-/// Who openSU is.
+/// Who Painted Wall is.
 struct FocusParties {
     launch::ProcessId self{};
-    /// openSU's own window, 0 before it has one.
+    /// Painted Wall's own window, 0 before it has one.
     std::uint64_t ownWindow{};
     /// The running game's processes; empty while none runs.
     std::vector<launch::ProcessId> game;
 };
 
-/// Whose window `focused` is. A window whose pid is unknown counts as openSU's side (the game's
-/// while one runs), so a game's unlisted popup never takes the pads from it.
+/// Whose window `focused` is. A window whose pid is unknown counts as Painted Wall's side (the
+/// game's while one runs), so a game's unlisted popup never takes the pads from it.
 [[nodiscard]] FocusHolder holderOf(const FocusedWindow& focused, const FocusParties& parties);
 
 /// Where the focus is read from: the platform's, or a fake in tests.
@@ -60,4 +60,4 @@ class FocusSource {
     [[nodiscard]] virtual std::optional<FocusedWindow> takeChange() = 0;
 };
 
-} // namespace opensu::display
+} // namespace paintedwall::display

@@ -18,20 +18,20 @@ namespace {
 
 using lucent::http::Request;
 using lucent::http::Response;
-using opensu::app::ControlAnswer;
-using opensu::app::ControlChannel;
-using opensu::app::ControlCommand;
-using opensu::app::ControlTarget;
-using opensu::app::FrameKind;
-using opensu::app::FramePixels;
-using opensu::app::PointerInjection;
-using opensu::app::RecordRequest;
-using opensu::app::RecordStarted;
-using opensu::app::RecordTotals;
-using opensu::app::ShellSnapshot;
-using opensu::app::SignInResult;
-using opensu::app::SignInService;
-using opensu::app::Store;
+using paintedwall::app::ControlAnswer;
+using paintedwall::app::ControlChannel;
+using paintedwall::app::ControlCommand;
+using paintedwall::app::ControlTarget;
+using paintedwall::app::FrameKind;
+using paintedwall::app::FramePixels;
+using paintedwall::app::PointerInjection;
+using paintedwall::app::RecordRequest;
+using paintedwall::app::RecordStarted;
+using paintedwall::app::RecordTotals;
+using paintedwall::app::ShellSnapshot;
+using paintedwall::app::SignInResult;
+using paintedwall::app::SignInService;
+using paintedwall::app::Store;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -55,15 +55,16 @@ class FakeShell final : public ControlTarget {
     void setClipboard(std::string text) override {
         clipboard = std::move(text);
     }
-    void inject(const std::vector<opensu::gamepad::Button>& buttons, opensu::input::Device device,
-                std::chrono::milliseconds hold, bool stick) override {
+    void inject(const std::vector<paintedwall::gamepad::Button>& buttons,
+                paintedwall::input::Device device, std::chrono::milliseconds hold,
+                bool stick) override {
         held.push_back(buttons);
         sticks.push_back(stick);
         holds.push_back(hold);
         pressed.insert(pressed.end(), buttons.begin(), buttons.end());
         devices.push_back(device);
     }
-    void injectKey(opensu::input::Combo combo) override {
+    void injectKey(paintedwall::input::Combo combo) override {
         keys.push_back(combo);
     }
     void injectPointer(PointerInjection pointer) override {
@@ -108,15 +109,15 @@ class FakeShell final : public ControlTarget {
     ControlAnswer answer;
     std::vector<std::string> typed;
     std::string clipboard;
-    std::vector<opensu::input::Combo> keys;
+    std::vector<paintedwall::input::Combo> keys;
     std::vector<PointerInjection> pointers;
     std::vector<std::uint64_t> linkCaps;
     int remoteEnds{0};
     std::vector<RecordRequest> records;
     bool recording{false};
-    std::vector<opensu::gamepad::Button> pressed;
-    std::vector<std::vector<opensu::gamepad::Button>> held;
-    std::vector<opensu::input::Device> devices;
+    std::vector<paintedwall::gamepad::Button> pressed;
+    std::vector<std::vector<paintedwall::gamepad::Button>> held;
+    std::vector<paintedwall::input::Device> devices;
     std::vector<bool> sticks;
     std::vector<std::chrono::milliseconds> holds;
     ShellSnapshot state;
@@ -330,7 +331,7 @@ void testSearchAndText() {
     FakeShell shell;
     FakeSignIn signIn;
     ControlChannel channel{shell, signIn, 0};
-    using opensu::gamepad::Button;
+    using paintedwall::gamepad::Button;
 
     expect(channel.handle(post("/input", "search")).status == 200 &&
                shell.pressed == std::vector<Button>{Button::Search},
@@ -371,7 +372,7 @@ void testSectionButtons() {
     FakeShell shell;
     FakeSignIn signIn;
     ControlChannel channel{shell, signIn, 0};
-    using opensu::gamepad::Button;
+    using paintedwall::gamepad::Button;
 
     for (const char* name : {"l1", "r1", "start"}) {
         expect(channel.handle(post("/input", name)).status == 200, "the dock's buttons are input");
@@ -384,7 +385,7 @@ void testKeyboardInput() {
     FakeShell shell;
     FakeSignIn signIn;
     ControlChannel channel{shell, signIn, 0};
-    using opensu::input::Device;
+    using paintedwall::input::Device;
 
     expect(channel.handle(post("/input", "a")).status == 200, "a pad press is input");
     expect(channel.handle(post("/input", "a keyboard")).status == 200, "a key press is input");
@@ -398,17 +399,18 @@ void testKeysAndVolumeState() {
     FakeShell shell;
     FakeSignIn signIn;
     ControlChannel channel{shell, signIn, 0};
-    using opensu::input::Combo;
+    using paintedwall::input::Combo;
 
     expect(channel.handle(post("/key", "ctrl+Up")).status == 200 &&
                channel.handle(post("/key", "f9")).status == 200,
            "a spelled key is input");
     expect(shell.keys ==
                (std::vector<Combo>{
-                   {opensu::test::need(opensu::input::comboNamed("ctrl+up"), "a key name").key,
+                   {paintedwall::test::need(paintedwall::input::comboNamed("ctrl+up"), "a key name")
+                        .key,
                     true, false},
-                   {opensu::test::need(opensu::input::comboNamed("f9"), "a key name").key, false,
-                    false}}),
+                   {paintedwall::test::need(paintedwall::input::comboNamed("f9"), "a key name").key,
+                    false, false}}),
            "it reaches the shell as that combination");
     expect(channel.handle(post("/key", "ctrl+nothing")).status == 400 &&
                channel.handle(post("/key", "")).status == 400,
@@ -416,8 +418,8 @@ void testKeysAndVolumeState() {
     expect(shell.keys.size() == 2, "a refused key reaches nobody");
     expect(channel.handle(post("/input", "l2")).status == 200, "L2 can be injected too");
     expect(channel.handle(post("/input", "guide+a")).status == 200 &&
-               shell.held.back() ==
-                   std::vector{opensu::gamepad::Button::Guide, opensu::gamepad::Button::A},
+               shell.held.back() == std::vector{paintedwall::gamepad::Button::Guide,
+                                                paintedwall::gamepad::Button::A},
            "buttons joined by + are held together, a chord");
     expect(channel.handle(post("/input", "guide+nothing")).status == 400 &&
                channel.handle(post("/input", "guide+")).status == 400,
@@ -431,7 +433,7 @@ void testKeysAndVolumeState() {
            "the word stick says the directions are the left stick's");
     expect(channel.handle(post("/input", "a 200ms keyboard")).status == 200 &&
                shell.holds.back() == std::chrono::milliseconds{200} &&
-               shell.devices.back() == opensu::input::Device::KeyboardMouse,
+               shell.devices.back() == paintedwall::input::Device::KeyboardMouse,
            "a hold and the keyboard together");
     const std::size_t injected = shell.held.size();
     expect(channel.handle(post("/input", "guide 10001ms")).status == 400 &&
@@ -559,5 +561,5 @@ int main() try {
     std::printf("control channel: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

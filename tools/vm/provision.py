@@ -19,7 +19,7 @@ def ensure_ssh_key(cfg: VmConfig) -> str:
                 "-N",
                 "",
                 "-C",
-                "opensu-vm",
+                "paintedwall-vm",
                 "-f",
                 str(cfg.ssh_key),
             ],

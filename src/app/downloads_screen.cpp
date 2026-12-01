@@ -7,7 +7,7 @@
 
 #include "ui/page_frame.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -91,4 +91,4 @@ std::vector<tk::Hint> DownloadsScreen::hints() const {
     return {tk::Hint{{tk::Action::Back}, "Back"}};
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

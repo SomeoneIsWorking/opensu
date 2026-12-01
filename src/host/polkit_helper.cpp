@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace opensu::host::polkit {
+namespace paintedwall::host::polkit {
 namespace {
 
 using Kind = HelperLine::Kind;
@@ -82,4 +82,4 @@ std::string unescape(std::string_view text) {
     return out;
 }
 
-} // namespace opensu::host::polkit
+} // namespace paintedwall::host::polkit

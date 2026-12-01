@@ -22,7 +22,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-namespace steam = opensu::library::steam;
+namespace steam = paintedwall::library::steam;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -179,11 +179,11 @@ void readsOnlyWhatIsAsked(const fs::path& base) {
 } // namespace
 
 int main() try {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "steam-compat"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "steam-compat"};
     picksPerGame(scratch.path(), true);
     picksPerGame(scratch.path(), false);
     readsOnlyWhatIsAsked(scratch.path());
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

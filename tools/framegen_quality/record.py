@@ -30,9 +30,9 @@ def _environment(home: Path, control: Path) -> dict[str, str]:
         "XDG_CACHE_HOME": str(home / ".cache"),
         "XDG_STATE_HOME": str(home / ".local" / "state"),
         "DISABLE_LSFG": "1",
-        "OPENSU_WIDTH": str(WIDTH),
-        "OPENSU_HEIGHT": str(HEIGHT),
-        "OPENSU_RETRO_CONTROL": str(control),
+        "PAINTEDWALL_WIDTH": str(WIDTH),
+        "PAINTEDWALL_HEIGHT": str(HEIGHT),
+        "PAINTEDWALL_RETRO_CONTROL": str(control),
     }
 
 

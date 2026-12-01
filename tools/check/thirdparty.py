@@ -1,6 +1,6 @@
 """The pinned third-party code (PyroWave with Granite, librashader, the Gamescope and SDL forks
 on Linux) in a shared prefix outside every build tree: cmake/thirdparty built once per revision,
-toolchain and build image, which openSU trees find through `CMAKE_PREFIX_PATH`.
+toolchain and build image, which Painted Wall trees find through `CMAKE_PREFIX_PATH`.
 
 A prefix is named for the platform and a digest of what decides its contents: cmake/thirdparty,
 cmake/ThirdParty.cmake (the pins) and cmake/toolchains, the toolchain's CMake arguments, the build
@@ -28,7 +28,7 @@ DEFAULT_ROOT = Path.home() / ".local" / "share" / "opensu-thirdparty"
 # Written last, so its presence says the prefix is whole.
 COMPLETE = "complete.txt"
 # The build image a Linux step runs in names itself here (tools/check/container.py, the AppImage's).
-IMAGE_VARIABLE = "OPENSU_BUILD_IMAGE"
+IMAGE_VARIABLE = "PAINTEDWALL_BUILD_IMAGE"
 
 
 @dataclass(frozen=True)

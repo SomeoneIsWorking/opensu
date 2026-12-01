@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 namespace {
 
 constexpr std::size_t channels = 2;
@@ -108,4 +108,4 @@ void AudioSink::discard(std::size_t frames) {
     underruns_ += frames - taken;
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

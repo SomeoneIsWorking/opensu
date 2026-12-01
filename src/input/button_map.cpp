@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace opensu::input {
+namespace paintedwall::input {
 namespace {
 
 using gamepad::Button;
@@ -53,7 +53,7 @@ const ChordOutput* ButtonMap::chord(const PadChord& chord) const {
 
 std::string ButtonMap::setButton(Button button, PadOutput output) {
     if (!mappable(button)) {
-        return buttonLabel(button) + " is openSU's and cannot be mapped";
+        return buttonLabel(button) + " is Painted Wall's and cannot be mapped";
     }
     if (std::string refused = refusal(output); !refused.empty()) {
         return refused;
@@ -68,7 +68,7 @@ std::string ButtonMap::setButton(Button button, PadOutput output) {
 
 std::string ButtonMap::setChord(const PadChord& chord, ChordOutput output) {
     if (chord.modifier == chord.trigger || !mappable(chord.modifier) || !mappable(chord.trigger)) {
-        return "hold a button and press another; Guide's chords are openSU's";
+        return "hold a button and press another; Guide's chords are Painted Wall's";
     }
     if (const auto* action = std::get_if<Action>(&output); action != nullptr) {
         if (!takesPadChord(*action)) {
@@ -107,4 +107,4 @@ gamepad::ForwardMap forwardMap(const ButtonMap& map, const Shortcuts& shell) {
     return forward;
 }
 
-} // namespace opensu::input
+} // namespace paintedwall::input

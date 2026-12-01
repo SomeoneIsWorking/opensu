@@ -6,7 +6,7 @@
 
 #include "gamepad/event.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// What each button does now, as the shell's own handling of it says.
 struct HintContext {
@@ -39,4 +39,4 @@ struct Prompt {
 /// The bottom-right panel: A Select or Details, + Menu.
 [[nodiscard]] std::vector<Prompt> endPrompts(const HintContext& context);
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

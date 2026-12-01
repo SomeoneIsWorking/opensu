@@ -54,7 +54,7 @@ def stun_list() -> str:
 
 
 class Rig:
-    """A lab with a STUN server and a hidden openSU on each side."""
+    """A lab with a STUN server and a hidden Painted Wall on each side."""
 
     def __init__(
         self,
@@ -101,7 +101,7 @@ class Rig:
     def start(
         self, context: Context, zerotier: bool, lan: bool, gateway: str, lease: int, any_core: bool
     ) -> None:
-        # openSU's own ZeroTier node, through the lab's root; every other case plays without it.
+        # Painted Wall's own ZeroTier node, through the lab's root; every other case plays without it.
         online: dict[str, object] = {"onlineZeroTier": False}
         if self.embedded_zerotier:
             roots = context.out / "zerotier-roots"
@@ -190,7 +190,7 @@ class Rig:
         if not any_core:
             (roms / "gba").mkdir(parents=True)
             build_rom(roms / "gba" / "link_test.gba", False)
-        binary = context.build / "src" / "opensu"
+        binary = context.build / "src" / "paintedwall"
         made = []
         for at, name in ((self.lab.host, "Host"), (self.lab.friend, "Friend")):
             settings = {"integrations": {**LAN_ONLY, "lan": lan}, "lanName": name} if lan else {}
@@ -210,7 +210,7 @@ class Rig:
             )
         self.host, self.friend = made
         self.instances = made
-        # mGBA (built-in) as openSU downloads it: links GBA players, plays the Game Boy ROM.
+        # mGBA (built-in) as Painted Wall downloads it: links GBA players, plays the Game Boy ROM.
         downloaded = core_cache.cores(
             context.repo, context.build, context.repo / "scratch" / "nat-lab-cores"
         )
@@ -563,7 +563,7 @@ def zerotier(context: Context) -> None:
 
 
 def zerotier_embedded(context: Context) -> None:
-    """Symmetric NATs, and openSU's own ZeroTier node the only way between, through the lab's
+    """Symmetric NATs, and Painted Wall's own ZeroTier node the only way between, through the lab's
     root: nothing installed, no zt0."""
     with Rig(context, "symmetric", "symmetric", embedded_zerotier=True) as rig:
         code = host_offers(rig)
@@ -625,7 +625,7 @@ def add_link_test_to_home(rig: Rig, node) -> None:
 
 
 def lan_homes(context: Context) -> None:
-    """A paired openSU's Home follows this one's, opened by its launcher, in its order."""
+    """A paired Painted Wall's Home follows this one's, opened by its launcher, in its order."""
     with Rig(context, "restricted", "restricted", zerotier=True, lan=True) as rig:
         for each in (rig.host, rig.friend):
             each.wait("seeing the other", lambda state: state["lanSeen"] >= 1, seconds=30)
@@ -677,7 +677,7 @@ def start_from_shelf(node, console: str, rom: str) -> None:
 
 
 def lan_busy(context: Context) -> None:
-    """A paired openSU playing one game: asking it for another offers to continue that, or close it
+    """A paired Painted Wall playing one game: asking it for another offers to continue that, or close it
     and play the one asked for, nobody asked over there."""
     with Rig(context, "restricted", "restricted", zerotier=True, lan=True, busy_host=True) as rig:
         for each in (rig.host, rig.friend):
@@ -801,7 +801,7 @@ def copy_host_profile(rig: Rig) -> None:
 
 
 def lan_versions(context: Context) -> None:
-    """A paired openSU's copy of a game is a version of it here, by the way it launches there."""
+    """A paired Painted Wall's copy of a game is a version of it here, by the way it launches there."""
     with Rig(context, "restricted", "restricted", zerotier=True, lan=True) as rig:
         for each in (rig.host, rig.friend):
             each.wait("seeing the other", lambda state: state["lanSeen"] >= 1, seconds=30)

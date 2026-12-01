@@ -4,7 +4,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 Librashader::Librashader(const std::filesystem::path& file) : file_{file} {
     std::error_code ec;
@@ -105,4 +105,4 @@ void Librashader::frame(libra_vk_filter_chain_t& chain, VkCommandBuffer commands
           "the shader preset failed to draw");
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from tools.vm import machine as vm_machine
 from tools.vm.qmp import Qmp
-from tools.vm.windows import agent, desktop, machine, opensu, provision
+from tools.vm.windows import agent, desktop, machine, paintedwall, provision
 from tools.vm.windows import config as winconfig
 from tools.vm.windows.agent import Agent
 
@@ -87,18 +87,18 @@ def _get(args: argparse.Namespace) -> int:
 def _deploy(args: argparse.Namespace) -> int:
     cfg = winconfig.load()
     with Agent(cfg.agent_socket) as guest:
-        opensu.install_lavapipe(cfg, guest)
-        opensu.install(guest, Path(args.installer))
-        print(f"test ROM in {opensu.place_test_rom(cfg, guest)}")
+        paintedwall.install_lavapipe(cfg, guest)
+        paintedwall.install(guest, Path(args.installer))
+        print(f"test ROM in {paintedwall.place_test_rom(cfg, guest)}")
     return 0
 
 
-def _opensu(args: argparse.Namespace) -> int:
+def _paintedwall(args: argparse.Namespace) -> int:
     with Agent(winconfig.load().agent_socket) as guest:
         if args.action == "start":
-            opensu.start(guest, " ".join(args.arguments))
+            paintedwall.start(guest, " ".join(args.arguments))
         else:
-            opensu.stop(guest)
+            paintedwall.stop(guest)
     return 0
 
 
@@ -106,14 +106,14 @@ def _ui(args: argparse.Namespace) -> int:
     cfg = winconfig.load()
     with Agent(cfg.agent_socket) as guest:
         if args.action == "state":
-            print(opensu.state(guest))
+            print(paintedwall.state(guest))
         elif args.action == "press":
             for button in args.args:
-                opensu.press(guest, button)
+                paintedwall.press(guest, button)
                 time.sleep(0.4)
         else:
             stamp = datetime.now().strftime("%H%M%S")
-            print(opensu.frame(guest, cfg.shots / f"{args.args[0]}-{stamp}.png"))
+            print(paintedwall.frame(guest, cfg.shots / f"{args.args[0]}-{stamp}.png"))
     return 0
 
 
@@ -147,11 +147,11 @@ def main(argv: list[str] | None = None) -> int:
     get.add_argument("remote")
     get.add_argument("local")
     deploy = add("deploy", _deploy, "lavapipe, the installer run silently, the test ROM")
-    deploy.add_argument("installer", help="the CI artifact's openSU-*-setup.exe")
-    run = add("opensu", _opensu, "start openSU on the desktop, or stop it by its PID")
+    deploy.add_argument("installer", help="the CI artifact's Painted Wall-*-setup.exe")
+    run = add("paintedwall", _paintedwall, "start Painted Wall on the desktop, or stop it by its PID")
     run.add_argument("action", choices=["start", "stop"])
     run.add_argument("arguments", nargs="*")
-    ui = add("ui", _ui, "openSU's control channel: state | press BUTTON... | frame NAME")
+    ui = add("ui", _ui, "Painted Wall's control channel: state | press BUTTON... | frame NAME")
     ui.add_argument("action", choices=["state", "press", "frame"])
     ui.add_argument("args", nargs="*")
     args = parser.parse_args(argv)

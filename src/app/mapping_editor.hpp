@@ -27,7 +27,7 @@
 #include "ui/mapping_page.hpp"
 #include "ui/setting_row.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class MappingEditor {
   public:
@@ -154,4 +154,4 @@ class MappingEditor {
     std::vector<Choice> choices_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

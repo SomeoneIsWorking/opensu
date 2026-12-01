@@ -1,6 +1,6 @@
 #include "pointing_pads.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 bool PointingPads::take(const gamepad::Event& event) {
     if (event.kind == gamepad::Event::Kind::Pointer) {
@@ -22,4 +22,4 @@ bool PointingPads::take(const gamepad::Event& event) {
     return true;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -10,7 +10,7 @@
 #include "profiles/profile_book.hpp"
 #include "secrets/secret.hpp"
 
-namespace opensu::lan::wire {
+namespace paintedwall::lan::wire {
 namespace {
 
 using nlohmann::json;
@@ -1016,4 +1016,4 @@ std::optional<RomFacts> readRomFacts(std::string_view body) {
     return facts;
 }
 
-} // namespace opensu::lan::wire
+} // namespace paintedwall::lan::wire

@@ -1,4 +1,4 @@
-// gamescope_overlay — draws opensu's own window over a running game, as Steam's overlay does.
+// gamescope_overlay — draws Painted Wall's own window over a running game, as Steam's overlay does.
 //
 // Gamescope composites a window carrying STEAM_OVERLAY above the focused game, blended by
 // _NET_WM_WINDOW_OPACITY and the window's own alpha; STEAM_INPUT_FOCUS hands it keyboard
@@ -19,11 +19,11 @@
 
 #include "display/overlay_mode.hpp"
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 class GamescopeOverlay {
   public:
-    /// Opens a connection to the X display opensu's window lives on. `window` is its X id.
+    /// Opens a connection to the X display Painted Wall's window lives on. `window` is its X id.
     /// Throws std::runtime_error when the display cannot be opened.
     explicit GamescopeOverlay(std::uint64_t window);
     ~GamescopeOverlay();
@@ -48,4 +48,4 @@ class GamescopeOverlay {
     std::unique_ptr<Connection> connection_;
 };
 
-} // namespace opensu::session
+} // namespace paintedwall::session

@@ -16,7 +16,7 @@
 #include "gpu2d/texture.hpp"
 #include "stream/guest_video.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class RemotePicture {
   public:
@@ -56,4 +56,4 @@ class RemotePicture {
     bool fresh_{false};
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

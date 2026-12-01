@@ -1,7 +1,7 @@
 #include "game_typing.hpp"
 #include "session/xtest_input.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 class XTestGameTyping final : public GameTyping {
@@ -40,4 +40,4 @@ std::unique_ptr<GameTyping> openGameTyping(const std::string& x11Display, EmbedS
     return std::make_unique<XTestGameTyping>(x11Display);
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

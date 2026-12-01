@@ -1,7 +1,7 @@
 """The libretro runner's home: a freely licensed homebrew game played on a built-in core with a
 shader preset, so the README can show a game without a commercial ROM.
 
-The home is kept between runs, so the core and the shader pack openSU downloads into it come down
+The home is kept between runs, so the core and the shader pack Painted Wall downloads into it come down
 once. Saves go to that home, never the player's. A menu over the game is the runner's frame with
 the shell's overlay frame over it, as Gamescope composes them for the player.
 """
@@ -37,7 +37,7 @@ UCITY = Homebrew(
     "uCity.gbc",
 )
 SYSTEM = "gbc"
-# The Downloads page's key for the core openSU picks for it.
+# The Downloads page's key for the core Painted Wall picks for it.
 CORE_DOWNLOAD = "emulator:mgba-core"
 # Set at the console's layer, so the game's own tab shows it inherited.
 SHADER = "crt/crt-royale.slangp"
@@ -77,13 +77,13 @@ def profile(root: Path, downloads: Path) -> Profile:
 
 
 def shader_pack_installed(home: Profile) -> bool:
-    """Whether openSU has kept the shader pack's record (`library/shader_pack`) in the home."""
-    return (home.home / ".local" / "share" / "opensu" / "shaders" / "slang.json").is_file()
+    """Whether Painted Wall has kept the shader pack's record (`library/shader_pack`) in the home."""
+    return (home.home / ".local" / "share" / "paintedwall" / "shaders" / "slang.json").is_file()
 
 
 def runner_port(shell: HiddenShell, home: Profile | RealHome) -> int:
-    """The port the running game's `opensu-retro` announced in the control file `shell` gave it."""
-    runtime = home.runtime() / "opensu"
+    """The port the running game's `paintedwall-retro` announced in the control file `shell` gave it."""
+    runtime = home.runtime() / "paintedwall"
     for control in sorted(runtime.glob(f"retro-{shell.pid}-*.json")):
         if control.name.endswith(".settings.json"):
             continue

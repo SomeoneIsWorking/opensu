@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace opensu::settings {
+namespace paintedwall::settings {
 
 std::string_view key(SoundSet choice) noexcept {
     switch (choice) {
@@ -19,7 +19,7 @@ std::string_view key(SoundSet choice) noexcept {
 }
 
 std::optional<SoundSet> soundSetOf(std::string_view spelling) noexcept {
-    // Before openSU shipped more than one set, its own was "opensu".
+    // Before the project shipped more than one set, its own was "opensu".
     if (spelling == "opensu") {
         return SoundSet::Marimba;
     }
@@ -47,4 +47,4 @@ SoundSet shippedSet(SoundSet choice) noexcept {
     return choice == SoundSet::Iisu ? SoundSet::Marimba : choice;
 }
 
-} // namespace opensu::settings
+} // namespace paintedwall::settings

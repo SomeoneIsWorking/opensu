@@ -10,7 +10,7 @@
 #include "lucent/log.h"
 #include "steamgriddb_sign_in.hpp"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 namespace {
 
 constexpr std::string_view openIdLogin = "https://steamcommunity.com/openid/login";
@@ -18,7 +18,7 @@ constexpr std::string_view openIdSpec = "http://specs.openid.net/auth/2.0";
 constexpr std::string_view returnPath = "/login/steam";
 constexpr std::string_view prefsPath = "/api/public/prefs";
 constexpr std::string_view apiKeyPath = "/api/v2/users/apikey";
-constexpr std::string_view boundary = "opensu-openid-form";
+constexpr std::string_view boundary = "paintedwall-openid-form";
 constexpr std::size_t maxPage = std::size_t{2} * 1024 * 1024;
 
 /// The entities a form's attribute values carry, and their characters.
@@ -279,4 +279,4 @@ std::optional<std::string> steamGridDbKeyThroughOpenId(const net::WebClient& web
     return data->get<std::string>();
 }
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

@@ -18,7 +18,7 @@
 #include "stream_wire.hpp"
 #include "video_codec.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 /// PyroWave's top budget and the least it is used at, in bits a second.
 inline constexpr std::uint64_t pyroWaveTop = 200'000'000;
@@ -132,4 +132,4 @@ class LinkRate {
     double capacity_{0};
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

@@ -25,12 +25,12 @@ What such a tool can and cannot replace:
 - Risk: it is an unofficial client on the player's account. Valve tolerates SteamKit2 download
   tools; running games through one is less trodden.
 - Until it exists, the Steam client stays as a background service at launch (as Isolated already
-  runs it: no windows, openSU's own scope); the tool takes over the library, downloads and
+  runs it: no windows, Painted Wall's own scope); the tool takes over the library, downloads and
   updates.
 
 Not "add Steam to Legendary": Legendary's code is shaped around Epic's APIs (GPL-3, Python); a
 Steam store in it would be a permanent fork with nothing shared but the CLI shape.
 
 Decided direction if built: its own repository, a CLI with Legendary's command shape (`auth`,
-`list`, `install`, `update`, `verify`, `uninstall`, `launch`, JSON output) so openSU drives it the
+`list`, `install`, `update`, `verify`, `uninstall`, `launch`, JSON output) so Painted Wall drives it the
 way it drives legendary and gogdl, written on SteamKit2, MIT.

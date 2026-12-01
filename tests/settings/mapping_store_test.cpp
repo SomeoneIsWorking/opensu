@@ -15,11 +15,11 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu::input;
-using opensu::gamepad::Button;
-using opensu::settings::Layer;
-using opensu::settings::MappingStore;
-using opensu::test::expect;
+using namespace paintedwall::input;
+using paintedwall::gamepad::Button;
+using paintedwall::settings::Layer;
+using paintedwall::settings::MappingStore;
+using paintedwall::test::expect;
 using Kind = Layer::Kind;
 
 void write(const fs::path& file, const std::string& text) {
@@ -118,7 +118,7 @@ void aFailedSaveKeepsTheOldFile(const fs::path& dir) {
 
 int main() try {
     try {
-        const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "mapping_store"};
+        const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "mapping_store"};
         roundTrip(scratch.path());
         damage(scratch.path());
         aFailedSaveKeepsTheOldFile(scratch.path());
@@ -129,5 +129,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

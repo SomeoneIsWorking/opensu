@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 // iiSU ix2: gapFraction 0.12, minGapPx 10.
@@ -599,4 +599,4 @@ PagePill HomeLayout::pagePill(int currentPage) const {
     return pill;
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

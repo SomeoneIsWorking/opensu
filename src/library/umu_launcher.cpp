@@ -4,7 +4,7 @@
 #include <charconv>
 #include <system_error>
 
-namespace opensu::library::umu {
+namespace paintedwall::library::umu {
 namespace {
 
 namespace fs = std::filesystem;
@@ -62,4 +62,4 @@ fs::path steamRuntime(const fs::path& folders) {
     return {};
 }
 
-} // namespace opensu::library::umu
+} // namespace paintedwall::library::umu

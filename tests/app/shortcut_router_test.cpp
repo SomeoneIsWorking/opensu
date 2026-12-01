@@ -13,7 +13,7 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 using gamepad::Button;
 using test::expect;
 
@@ -152,7 +152,7 @@ void gameActionsTakeChords() {
     expect(rig.keyboards == 1, "Guide + X opens the keyboard over it");
     chord(rig, Button::Guide, Button::R3);
     expect(rig.said.back() == std::pair<std::string, bool>{"the game has no control channel", true},
-           "Save state on a game not on opensu-retro is refused with a toast");
+           "Save state on a game not on paintedwall-retro is refused with a toast");
 }
 
 } // namespace
@@ -165,5 +165,5 @@ int main() try {
     std::printf("shortcut_router: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

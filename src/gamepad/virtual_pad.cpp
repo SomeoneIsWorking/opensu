@@ -18,7 +18,7 @@
 #include "lucent/log.h"
 #include "sdl_guid.hpp"
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 namespace {
 
 void check(int result, const char* what) {
@@ -146,4 +146,4 @@ void VirtualPad::write(const std::vector<PadEvent>& events) {
     }
 }
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

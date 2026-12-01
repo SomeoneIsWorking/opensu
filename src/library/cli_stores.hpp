@@ -3,8 +3,8 @@
 // (`cli_stores_none.cpp`).
 #pragma once
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 [[nodiscard]] bool cliStoresRun() noexcept;
 
-} // namespace opensu::library
+} // namespace paintedwall::library

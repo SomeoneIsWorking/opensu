@@ -10,9 +10,9 @@
 namespace {
 
 namespace fs = std::filesystem;
-using opensu::library::roms::NameDb;
-using opensu::library::roms::NameMap;
-using opensu::library::roms::parseDat;
+using paintedwall::library::roms::NameDb;
+using paintedwall::library::roms::NameMap;
+using paintedwall::library::roms::parseDat;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -63,7 +63,7 @@ int main() try {
            "short names are lower-case without .zip");
     expect(names.at("asuka") == "Asuka & Asuka (Japan)", "CRLF lines read the same");
 
-    const fs::path dir = fs::temp_directory_path() / "opensu-arcade-names-test";
+    const fs::path dir = fs::temp_directory_path() / "paintedwall-arcade-names-test";
     fs::remove_all(dir);
     const NameDb db = NameDb::under(dir);
     expect(!db.cached() && db.load().empty(), "nothing is kept before the first save");
@@ -78,5 +78,5 @@ int main() try {
     std::printf("arcade_names: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

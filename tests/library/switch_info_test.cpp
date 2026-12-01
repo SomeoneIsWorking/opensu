@@ -27,11 +27,11 @@
 namespace {
 
 namespace fs = std::filesystem;
-using opensu::library::Game;
-using opensu::library::roms::DumpInfo;
-using opensu::library::roms::KeyArea;
-using opensu::library::roms::SwitchInfo;
-using opensu::library::roms::SwitchKeys;
+using paintedwall::library::Game;
+using paintedwall::library::roms::DumpInfo;
+using paintedwall::library::roms::KeyArea;
+using paintedwall::library::roms::SwitchInfo;
+using paintedwall::library::roms::SwitchKeys;
 using Bytes = std::vector<std::uint8_t>;
 
 [[noreturn]] void fail(const char* what) {
@@ -293,7 +293,7 @@ std::string derivedKeys() {
 }
 
 struct Rig {
-    opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "switch-info"};
+    paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "switch-info"};
     fs::path keys = scratch.path() / "keys";
     fs::path cache = scratch.path() / "cache";
     fs::path roms = scratch.path() / "roms";
@@ -430,13 +430,13 @@ void titlesProviderGames() {
                         false));
     writeFile(folder / "Kirby Star Allies [0100000000001800][v327680].nsp", Bytes(0x10000));
     writeText(folder / "site.url", "x");
-    opensu::library::roms::Provider provider{
+    paintedwall::library::roms::Provider provider{
         {rig.roms},
-        opensu::library::roms::EmulatorSetup{
-            opensu::library::roms::EmulatorCatalog::shipped(OPENSU_ASSETS_DIR, "/home/p"),
-            opensu::library::roms::EmulatorSearch{},
+        paintedwall::library::roms::EmulatorSetup{
+            paintedwall::library::roms::EmulatorCatalog::shipped(PAINTEDWALL_ASSETS_DIR, "/home/p"),
+            paintedwall::library::roms::EmulatorSearch{},
             {}},
-        opensu::library::roms::NameDb{},
+        paintedwall::library::roms::NameDb{},
         {},
         rig.info()};
     const std::vector<Game> games = provider.list(std::stop_token{});
@@ -457,5 +457,5 @@ int main() try {
     std::printf("switch_info: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

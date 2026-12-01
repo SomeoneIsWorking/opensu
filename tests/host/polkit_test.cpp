@@ -26,7 +26,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 using host::polkit::Authentication;
 using host::polkit::HelperLine;
 using test::expect;
@@ -240,7 +240,7 @@ void testStartTime() {
 } // namespace
 
 int main() try {
-    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "polkit";
+    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "polkit";
     fs::remove_all(root);
     testHelperLines();
     testRefusedThenAccepted(root);
@@ -249,5 +249,5 @@ int main() try {
     testStartTime();
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

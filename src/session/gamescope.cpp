@@ -2,7 +2,7 @@
 
 #include <string_view>
 
-namespace opensu::session {
+namespace paintedwall::session {
 namespace {
 
 /// Gamescope's children get its own socket as WAYLAND_DISPLAY, so a Wayland game shows inside it.
@@ -35,4 +35,4 @@ std::vector<std::string> gamescopeArgs(const display::Output& output, const std:
     return out;
 }
 
-} // namespace opensu::session
+} // namespace paintedwall::session

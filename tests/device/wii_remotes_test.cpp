@@ -14,13 +14,13 @@
 namespace {
 
 namespace fs = std::filesystem;
-using opensu::device::findWiiRemotes;
-using opensu::device::HidPlaces;
-using opensu::device::WiiRemotes;
-using opensu::test::expect;
+using paintedwall::device::findWiiRemotes;
+using paintedwall::device::HidPlaces;
+using paintedwall::device::WiiRemotes;
+using paintedwall::test::expect;
 
 HidPlaces freshPlaces(const char* name) {
-    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "wii-remotes" / name;
+    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "wii-remotes" / name;
     fs::remove_all(root);
     fs::create_directories(root / "devices");
     fs::create_directories(root / "dev");
@@ -121,5 +121,5 @@ int main() try {
     std::printf("wii_remotes: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

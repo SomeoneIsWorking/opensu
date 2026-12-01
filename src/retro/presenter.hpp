@@ -25,7 +25,7 @@
 #include "vulkan_device.hpp"
 #include "window_input.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 struct PresenterOptions {
     /// An unmapped window and an offscreen image in place of a swapchain.
@@ -204,4 +204,4 @@ class Presenter {
     CoreSync syncPending_;
 };
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

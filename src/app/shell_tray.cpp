@@ -11,13 +11,13 @@
 #include "lucent/log.h"
 #include "svg/svg_raster.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 constexpr int iconPixels = 64;
-constexpr const char* tooltip = "openSU";
-constexpr const char* showLabel = "Show openSU";
-constexpr const char* hideLabel = "Hide openSU";
+constexpr const char* tooltip = "Painted Wall";
+constexpr const char* showLabel = "Show Painted Wall";
+constexpr const char* hideLabel = "Hide Painted Wall";
 
 } // namespace
 
@@ -28,7 +28,7 @@ std::unique_ptr<ShellTray> ShellTray::open(const std::filesystem::path& icon, Sh
     }
     std::optional<std::vector<unsigned char>> pixels = svg::rasterise(icon, iconPixels, iconPixels);
     if (!pixels) {
-        lucent::warn("tray", "no tray: openSU's icon {} cannot be read", icon.string());
+        lucent::warn("tray", "no tray: Painted Wall's icon {} cannot be read", icon.string());
         return nullptr;
     }
     // A surface made over the pixels only borrows them, so the icon kept is a copy that owns its
@@ -52,7 +52,7 @@ std::unique_ptr<ShellTray> ShellTray::open(const std::filesystem::path& icon, Sh
         return nullptr;
     }
     std::unique_ptr<ShellTray> made{new ShellTray{tray, owned, session, window}};
-    lucent::info("tray", "openSU's icon is in the tray");
+    lucent::info("tray", "Painted Wall's icon is in the tray");
     return made;
 }
 
@@ -66,7 +66,8 @@ ShellTray::ShellTray(SDL_Tray* tray, SDL_Surface* icon, ShellSession& session, S
             static_cast<ShellTray*>(self)->asked_ = Ask::Toggle;
         },
         this);
-    SDL_TrayEntry* quit = SDL_InsertTrayEntryAt(menu, -1, "Quit openSU", SDL_TRAYENTRY_BUTTON);
+    SDL_TrayEntry* quit =
+        SDL_InsertTrayEntryAt(menu, -1, "Quit Painted Wall", SDL_TRAYENTRY_BUTTON);
     SDL_SetTrayEntryCallback(
         quit,
         [](void* self, SDL_TrayEntry* /*entry*/) {
@@ -89,7 +90,7 @@ bool ShellTray::service(bool windowClosed) {
         hide(!hidden_);
         return false;
     case Ask::Quit:
-        lucent::info("tray", "Quit openSU from the tray");
+        lucent::info("tray", "Quit Painted Wall from the tray");
         return true;
     case Ask::None:
         return false;
@@ -101,7 +102,8 @@ void ShellTray::hide(bool hidden) {
     hidden_ = hidden;
     session_.hideWindow(window_, hidden);
     SDL_SetTrayEntryLabel(toggle_, hidden ? showLabel : hideLabel);
-    lucent::info("tray", "openSU's window {}", hidden ? "put away in the tray" : "shown again");
+    lucent::info("tray", "Painted Wall's window {}",
+                 hidden ? "put away in the tray" : "shown again");
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

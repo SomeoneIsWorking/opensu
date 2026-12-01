@@ -16,10 +16,10 @@
 
 #include "lucent/p2p/directory.h"
 
-namespace opensu::online {
+namespace paintedwall::online {
 
-/// openSU's name in a directory.
-inline constexpr std::string_view lobbyGame = "opensu";
+/// Painted Wall's name in a directory.
+inline constexpr std::string_view lobbyGame = "paintedwall";
 /// The meeting's messages; a lobby of another is not listed. Raise it when they change.
 inline constexpr std::string_view lobbyVersion = "1";
 
@@ -111,4 +111,4 @@ class LobbyFinder {
     std::jthread thread_;
 };
 
-} // namespace opensu::online
+} // namespace paintedwall::online

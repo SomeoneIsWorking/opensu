@@ -1,13 +1,13 @@
 // emulators — which emulator starts each system's games on this machine, and how.
 //
-// The emulators are the catalog's (`emulator_catalog`). One is installed when openSU downloaded
-// its AppImage, or, for each of its launchers in turn, a program of it is on PATH, an AppImage of
-// it is in one of the usual folders, its Flatpak is installed, or its Android app is; the first
-// found is the one that runs. A built-in emulator is installed when its core is found
-// (`libretro_cores`) and runs on openSU's runner, `opensu-retro`. The first emulator of the catalog
-// found for a system serves it, except a core openSU ships, which serves a game only when picked
-// (the mGBA link core, for linked play); an override from configuration replaces the search for
-// its system.
+// The emulators are the catalog's (`emulator_catalog`). One is installed when Painted Wall
+// downloaded its AppImage, or, for each of its launchers in turn, a program of it is on PATH, an
+// AppImage of it is in one of the usual folders, its Flatpak is installed, or its Android app is;
+// the first found is the one that runs. A built-in emulator is installed when its core is found
+// (`libretro_cores`) and runs on Painted Wall's runner, `paintedwall-retro`. The first emulator of
+// the catalog found for a system serves it, except a core Painted Wall ships, which serves a game
+// only when picked (the mGBA link core, for linked play); an override from configuration replaces
+// the search for its system.
 #pragma once
 
 #include <cstdint>
@@ -30,7 +30,7 @@
 #include "visual_presets.hpp"
 #include "wii_controls.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 
 /// How a built-in emulator's runner runs: as the player's, or for a hidden shell's tool run with no
 /// sound device and no pads (`Silent`, its window drawn where it is) or also drawing offscreen
@@ -47,20 +47,20 @@ struct EmulatorSearch {
     std::vector<std::filesystem::path> macAppDirs;
     /// Installed Android apps' package names (`installedAndroidApps`).
     std::vector<std::string> androidApps;
-    /// openSU's own downloads; empty for none.
+    /// Painted Wall's own downloads; empty for none.
     std::filesystem::path downloads;
     /// Whether AppImages can start here.
     FuseSupport fuse;
     /// Where built-in emulators' cores are looked for.
     CoreSearch cores;
-    /// openSU's libretro runner, which built-in emulators start; empty for none.
+    /// Painted Wall's libretro runner, which built-in emulators start; empty for none.
     std::filesystem::path runner;
     /// The runner's system folder, where cores look for their BIOS files.
     std::filesystem::path system;
     /// How the runner starts.
     RunnerMode runnerMode{RunnerMode::Player};
 
-    /// PATH, then openSU's downloads under `dataDir`, ~/Applications, ~/AppImages and
+    /// PATH, then Painted Wall's downloads under `dataDir`, ~/Applications, ~/AppImages and
     /// ~/.local/bin for AppImages, then the user's and the system's Flatpak installations; cores
     /// as `CoreSearch::standard` looks for them, run by `runner` with BIOS files in `system`,
     /// as `runnerMode` says; the shell names each launch's saves folder
@@ -77,16 +77,16 @@ enum class InstallSource : std::uint8_t {
     Program,
     /// An AppImage the player put in one of the usual folders.
     AppImage,
-    /// An AppImage openSU downloaded.
+    /// An AppImage Painted Wall downloaded.
     Downloaded,
     Flatpak,
     /// An installed Android app, started by an intent.
     AndroidApp,
     /// A macOS app bundle, started by the program inside it.
     MacApp,
-    /// A core openSU downloaded from the libretro buildbot.
+    /// A core Painted Wall downloaded from the libretro buildbot.
     DownloadedCore,
-    /// A core openSU downloaded from its own build's release (`EmulatorEntry::release`).
+    /// A core Painted Wall downloaded from its own build's release (`EmulatorEntry::release`).
     ReleasedCore,
     /// A core in RetroArch's or the system's core folder.
     Core,
@@ -94,8 +94,8 @@ enum class InstallSource : std::uint8_t {
 
 /// The source's name as the player reads it.
 [[nodiscard]] std::string_view label(InstallSource source);
-/// Whether openSU downloaded it, so it updates and removes it.
-[[nodiscard]] bool downloadedByOpensu(InstallSource source) noexcept;
+/// Whether Painted Wall downloaded it, so it updates and removes it.
+[[nodiscard]] bool downloadedByPaintedWall(InstallSource source) noexcept;
 
 /// An emulator found here.
 struct EmulatorInstall {
@@ -163,7 +163,7 @@ struct EmulatorSetup {
     Emulators::Commands overrides;
     /// The buildbot folder cores are downloaded from, ending in /.
     std::string coreSource{coreTarget.buildbotFolder};
-    /// openSU's shader pack; an empty folder for none.
+    /// Painted Wall's shader pack; an empty folder for none.
     ShaderPack shaders{std::filesystem::path{}};
     /// The shader pack zip downloaded.
     std::string shaderSource{shaderPackUrl};
@@ -195,4 +195,4 @@ struct EmulatorSetup {
     }
 };
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

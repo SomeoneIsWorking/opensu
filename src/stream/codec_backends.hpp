@@ -10,9 +10,9 @@
 
 #include "video_codec.hpp"
 
-namespace opensu::stream::backend {
+namespace paintedwall::stream::backend {
 
-/// Whether this openSU is built with PyroWave.
+/// Whether this Painted Wall is built with PyroWave.
 [[nodiscard]] bool pyroWaveBuilt() noexcept;
 /// Whether this machine's GPU can make a PyroWave decoder; it tries one.
 [[nodiscard]] bool pyroWaveDecodes();
@@ -27,4 +27,4 @@ namespace opensu::stream::backend {
 [[nodiscard]] std::unique_ptr<VideoEncoder> openHardwareEncoder(VideoCodec codec);
 [[nodiscard]] std::unique_ptr<VideoDecoder> openHardwareDecoder(VideoCodec codec);
 
-} // namespace opensu::stream::backend
+} // namespace paintedwall::stream::backend

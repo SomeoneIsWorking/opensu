@@ -1,4 +1,4 @@
-// session — the Gamescope command that wraps opensu itself.
+// session — the Gamescope command that wraps paintedwall itself.
 #pragma once
 
 #include <string>
@@ -6,7 +6,7 @@
 
 #include "display/output.hpp"
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 /// The arguments of `gamescope -W w -H h -w w -h h [-r hz] -f --close-focused-window
 /// --expose-wayland -- program args...` for a nested output, and `gamescope --backend drm
@@ -17,4 +17,4 @@ namespace opensu::session {
                                                      const std::string& program,
                                                      const std::vector<std::string>& args);
 
-} // namespace opensu::session
+} // namespace paintedwall::session

@@ -5,7 +5,7 @@
 #include <string_view>
 #include <system_error>
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 namespace {
 
 namespace fs = std::filesystem;
@@ -199,4 +199,4 @@ std::optional<Key128> SwitchPackage::ticketTitleKey(const RightsId& rights) {
     return std::nullopt;
 }
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

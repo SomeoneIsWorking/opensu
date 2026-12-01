@@ -5,7 +5,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-USER_AGENT = "opensu-tools/1 (https://github.com/SomeoneIsWorking/opensu)"
+USER_AGENT = "paintedwall-tools/1 (https://github.com/SomeoneIsWorking/painted-wall)"
 
 
 def sha256_file(path: Path) -> str:

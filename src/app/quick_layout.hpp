@@ -16,7 +16,7 @@
 #include "ui/setting_row.hpp"
 #include "ui/vector_icon.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 /// The icons a tab can show.
 enum class QuickIcon : std::uint8_t {
@@ -114,4 +114,4 @@ class QuickLayoutEditor {
     Preferences& preferences_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

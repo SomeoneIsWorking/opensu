@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <numeric>
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 /// iiSU `jj2.q0`: the height of a two-row button prompt panel at a scale.
@@ -77,4 +77,4 @@ DockLayout layoutDock(const DockMetrics& metrics, float width, float height, flo
     return out;
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

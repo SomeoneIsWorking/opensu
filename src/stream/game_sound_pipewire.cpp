@@ -14,13 +14,13 @@
 #include "pipewire_session.hpp"
 #include "stream_wire.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 class GameSound::Sink {
   public:
     Sink(const std::string& name,
          std::function<void(std::span<const float>, std::uint64_t)> samples)
-        : samples_{std::move(samples)}, session_{"opensu-sound"} {
+        : samples_{std::move(samples)}, session_{"paintedwall-sound"} {
         const PipeWireSession::Lock lock{session_};
         try {
             open(name, lock);
@@ -52,7 +52,7 @@ class GameSound::Sink {
             pw_registry_add_listener(registry_, &registryListener_, &registryEvents, this);
             pw_properties* sinkProps =
                 pw_properties_new("factory.name", "support.null-audio-sink", PW_KEY_NODE_NAME,
-                                  name.c_str(), PW_KEY_NODE_DESCRIPTION, "openSU remote play",
+                                  name.c_str(), PW_KEY_NODE_DESCRIPTION, "Painted Wall remote play",
                                   PW_KEY_MEDIA_CLASS, "Audio/Sink", "audio.position", "FL,FR",
                                   "audio.rate", "48000", "object.linger", "false", nullptr);
             sink_ = static_cast<pw_proxy*>(
@@ -72,7 +72,7 @@ class GameSound::Sink {
         if (!name.empty()) {
             pw_properties_set(props, PW_KEY_TARGET_OBJECT, name.c_str());
         }
-        stream_ = pw_stream_new(session_.core(), "openSU remote play sound", props);
+        stream_ = pw_stream_new(session_.core(), "Painted Wall remote play sound", props);
         if (stream_ == nullptr) {
             throw std::runtime_error{"cannot listen to the game's sound"};
         }
@@ -280,4 +280,4 @@ std::vector<std::string> GameSound::environment() const {
     return {"PIPEWIRE_NODE=" + sinkName_, "PULSE_SINK=" + sinkName_};
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

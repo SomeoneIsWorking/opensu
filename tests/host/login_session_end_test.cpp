@@ -19,12 +19,12 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 using Ending = host::LoginSessionEnd::Ending;
 using test::expect;
 
 struct Bench {
-    Bench() : root{fs::path{OPENSU_TEST_SCRATCH} / "login-session-end"} {
+    Bench() : root{fs::path{PAINTEDWALL_TEST_SCRATCH} / "login-session-end"} {
         fs::remove_all(root);
         fs::create_directories(root / "bin");
         setenv("PATH", (root / "bin").string().append(":/usr/bin:/bin").c_str(), 1);
@@ -135,7 +135,7 @@ void withoutTheSelectorNothingIsChanged() {
 } // namespace
 
 int main() try {
-    fs::create_directories(OPENSU_TEST_SCRATCH);
+    fs::create_directories(PAINTEDWALL_TEST_SCRATCH);
     anAbnormalEndRestoresThePreviousSession();
     aFailedRestoreIsReported();
     aQuickCleanEndIsAFailureAndASlowOneIsNot();
@@ -144,5 +144,5 @@ int main() try {
     withoutTheSelectorNothingIsChanged();
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

@@ -4,7 +4,7 @@
 #include <chrono>
 #include <system_error>
 
-namespace opensu::clock {
+namespace paintedwall::clock {
 namespace {
 
 /// The digits at `at` to `at + count` as a number, or -1.
@@ -72,4 +72,4 @@ std::optional<std::int64_t> parseIsoTime(std::string_view text) {
     return moment.time_since_epoch().count();
 }
 
-} // namespace opensu::clock
+} // namespace paintedwall::clock

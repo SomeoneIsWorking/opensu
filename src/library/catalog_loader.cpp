@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 CatalogLoader::CatalogLoader(Catalog catalog) {
     adopt(std::move(catalog));
@@ -135,4 +135,4 @@ void CatalogLoader::run(Job& job, const std::stop_token& stop) {
     }
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

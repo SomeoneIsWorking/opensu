@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 namespace {
 
@@ -95,4 +95,4 @@ bool GuestFit::take(Counts totals, bool pyroWave, std::uint64_t nowUs) {
     return true;
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

@@ -7,7 +7,7 @@
 #define NOMINMAX
 #include <Windows.h>
 
-namespace opensu::fileio {
+namespace paintedwall::fileio {
 
 bool mayUseFolder(const std::filesystem::path& folder, FolderUse use) {
     if (use == FolderUse::Read) {
@@ -17,7 +17,7 @@ bool mayUseFolder(const std::filesystem::path& folder, FolderUse use) {
     }
     // ACLs decide; the only sure answer is creating a file, gone again when its handle closes.
     const std::filesystem::path probe =
-        folder / (L".opensu-probe-" + std::to_wstring(GetCurrentProcessId()));
+        folder / (L".paintedwall-probe-" + std::to_wstring(GetCurrentProcessId()));
     HANDLE file = CreateFileW(probe.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
                               FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
@@ -27,4 +27,4 @@ bool mayUseFolder(const std::filesystem::path& folder, FolderUse use) {
     return true;
 }
 
-} // namespace opensu::fileio
+} // namespace paintedwall::fileio

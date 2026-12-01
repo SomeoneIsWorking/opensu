@@ -1,6 +1,6 @@
 #include "night_light.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 bool nightLightSupported() {
     return false;
@@ -15,4 +15,4 @@ std::unique_ptr<NightLightOutput> openNightLightOutput(bool /*loginSession*/,
     return nullptr;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

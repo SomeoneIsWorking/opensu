@@ -24,7 +24,7 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 using test::expect;
 namespace fs = std::filesystem;
 
@@ -45,7 +45,7 @@ struct Home {
     fs::path copies{scratch.path() / "runtime" / "hidden"};
     fs::path fitted{scratch.path() / "cache" / "fitted"};
 
-    explicit Home(const std::string& name) : scratch{OPENSU_TEST_SCRATCH, name} {
+    explicit Home(const std::string& name) : scratch{PAINTEDWALL_TEST_SCRATCH, name} {
         const app::PlayerFiles inPlace{
             {.config = config, .data = data, .state = state, .saves = saves}};
         settings::Settings values;
@@ -165,5 +165,5 @@ int main() try {
     std::printf("player_files: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

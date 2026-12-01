@@ -1,14 +1,15 @@
-// wine — how openSU runs a Windows GOG or Epic install, or a Windows `.exe` the player added: the
-// Wine runner and the prefix.
+// wine — how Painted Wall runs a Windows GOG or Epic install, or a Windows `.exe` the player added:
+// the Wine runner and the prefix.
 //
 // Every store game shares one prefix, `<data dir>/wine-prefix`, unless the player gave it its own,
 // `<data dir>/wine-prefixes/<store>-<id>`; an added `.exe` always has its own (`own-<id>`). The
 // runner is the game's pin, else the player's pick, else Automatic, the first that can run of: the
-// newest GE-Proton openSU installed (`ge_proton`), the newest Proton in Steam's folders, what
+// newest GE-Proton Painted Wall installed (`ge_proton`), the newest Proton in Steam's folders, what
 // Lutris uses (`lutris`), system Wine. A launch never waits for a download. Discovery only reads
 // Steam's and Lutris's folders. Steam's own games are left to Steam. Plain Wine runs the game
-// itself; a Proton build runs it through `umu-run` (openSU's, else one on PATH, else Lutris's) with
-// `PROTONPATH`, inside the Steam Linux Runtime umu keeps under openSU's data dir.
+// itself; a Proton build runs it through `umu-run` (Painted Wall's, else one on PATH, else
+// Lutris's) with `PROTONPATH`, inside the Steam Linux Runtime umu keeps under Painted Wall's data
+// dir.
 #pragma once
 
 #include <cstdint>
@@ -24,7 +25,7 @@
 #include "lutris_wine.hpp"
 #include "umu_database.hpp"
 
-namespace opensu::library::wine {
+namespace paintedwall::library::wine {
 
 /// A runner's name as the player reads it, from its folder or Lutris name: the CPU suffix
 /// (`-x86_64`, `-aarch64`) and parentheses dropped, a space before the version
@@ -33,8 +34,8 @@ namespace opensu::library::wine {
 
 /// Who put a runner on this machine.
 enum class Origin : std::uint8_t {
-    /// openSU's own GE-Proton builds.
-    OpenSu,
+    /// Painted Wall's own GE-Proton builds.
+    PaintedWall,
     /// Added to Steam's `compatibilitytools.d` (GE-Proton and other third-party builds), by
     /// whatever put them there.
     SteamTools,
@@ -65,19 +66,19 @@ struct Search {
     std::vector<std::filesystem::path> steamRoots;
     /// Steam library folders, each with its `steamapps/common`.
     std::vector<std::filesystem::path> steamLibraries;
-    /// openSU's own GE-Proton folder (`ge_proton::runnersDir`); empty for none.
+    /// Painted Wall's own GE-Proton folder (`ge_proton::runnersDir`); empty for none.
     std::filesystem::path managed{};
     /// Lutris's folders (`lutris::foldersOf`); empty for none.
     lutris::Folders lutris{};
 };
 
-/// Every runner found in Automatic's order: openSU's GE-Proton builds, the Proton builds in Steam's
-/// `compatibilitytools.d` and `steamapps/common`, Lutris's Wine builds, each newest first, then
-/// system Wine.
+/// Every runner found in Automatic's order: Painted Wall's GE-Proton builds, the Proton builds in
+/// Steam's `compatibilitytools.d` and `steamapps/common`, Lutris's Wine builds, each newest first,
+/// then system Wine.
 [[nodiscard]] std::vector<Runner> discover(const Search& search);
 
-/// The `umu-run` a Proton build runs through: openSU's `managed` one, else `umu-run` on PATH, else
-/// Lutris's; empty when there is none.
+/// The `umu-run` a Proton build runs through: Painted Wall's `managed` one, else `umu-run` on PATH,
+/// else Lutris's; empty when there is none.
 [[nodiscard]] std::filesystem::path umuRunOf(const std::filesystem::path& managed,
                                              const Search& search);
 
@@ -151,7 +152,7 @@ struct Choice {
 enum class Reason : std::uint8_t {
     Pinned,
     Picked,
-    OpenSuGeProton,
+    PaintedWallGeProton,
     SteamProton,
     Lutris,
     SystemWine
@@ -163,9 +164,9 @@ struct Resolved {
 };
 
 /// The runner game `gameId` launches with and why: its pin, else the player's pick (a binary not
-/// found is taken as plain Wine), else Automatic's first that can run: openSU's newest GE-Proton,
-/// Steam's newest Proton, Lutris's, system Wine, a Proton build only with a `umu-run`. Nothing when
-/// none can. The one rule the launch, the test and Settings' game counts share.
+/// found is taken as plain Wine), else Automatic's first that can run: Painted Wall's newest
+/// GE-Proton, Steam's newest Proton, Lutris's, system Wine, a Proton build only with a `umu-run`.
+/// Nothing when none can. The one rule the launch, the test and Settings' game counts share.
 [[nodiscard]] std::optional<Resolved> resolve(const Choice& choice, const std::string& gameId);
 
 /// `resolve`'s runner.
@@ -228,4 +229,4 @@ struct Prepared {
 /// own prefix. Any other game is left as it is.
 [[nodiscard]] Prepared prepare(Game& game, const Choice& choice);
 
-} // namespace opensu::library::wine
+} // namespace paintedwall::library::wine

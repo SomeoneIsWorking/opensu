@@ -1,5 +1,5 @@
-// evdev_device — one /dev/input/event node opened for reading, which opensu can grab so nothing
-// else receives its events.
+// evdev_device — one /dev/input/event node opened for reading, which paintedwall can grab so
+// nothing else receives its events.
 #pragma once
 
 #include <cstdint>
@@ -12,7 +12,7 @@
 #include "pad_translator.hpp"
 #include "wii_remote_layout.hpp"
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 
 class EvdevDevice {
   public:
@@ -29,8 +29,8 @@ class EvdevDevice {
     [[nodiscard]] static std::optional<EvdevDevice> openPad(const std::filesystem::path& node,
                                                             OwnVirtualPads own);
 
-    /// A controller opensu reads: a gamepad or a part of a Wii Remote, and not a virtual pad Steam
-    /// made from one; opensu's own virtual pads count only when `own` reads them.
+    /// A controller paintedwall reads: a gamepad or a part of a Wii Remote, and not a virtual pad
+    /// Steam made from one; Painted Wall's own virtual pads count only when `own` reads them.
     [[nodiscard]] bool isPad(OwnVirtualPads own) const;
 
     [[nodiscard]] int fd() const {
@@ -68,14 +68,14 @@ class EvdevDevice {
     }
 
     enum class Grab {
-        /// opensu is the device's only reader.
+        /// paintedwall is the device's only reader.
         Held,
         /// Another reader holds it alone (InputPlumber holds a handheld's own pad it presents
         /// again), so nothing else reads it either.
         Elsewhere,
         Failed,
     };
-    /// Makes opensu the device's only reader.
+    /// Makes paintedwall the device's only reader.
     [[nodiscard]] Grab grab();
     /// Lets every reader see the device again.
     void ungrab();
@@ -98,4 +98,4 @@ class EvdevDevice {
     PadCapabilities capabilities_;
 };
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

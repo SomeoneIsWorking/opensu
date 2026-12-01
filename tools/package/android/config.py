@@ -21,14 +21,14 @@ PREFIX_API = 21
 ABIS = ("arm64-v8a", "x86_64")
 APPLICATION_ID = "io.github.someoneisworking.opensu"
 
-# The release key's certificate (OPENSU_ANDROID_KEYSTORE); every published APK carries it.
+# The release key's certificate (PAINTEDWALL_ANDROID_KEYSTORE); every published APK carries it.
 RELEASE_CERT_SHA256 = "BDC838D582DDC695CDAB431D2053B636EB93A0C2E1C3F468DD002D1011E43238"
 
 SIGNING_ENV = (
-    "OPENSU_ANDROID_KEYSTORE",
-    "OPENSU_ANDROID_KEYSTORE_PASSWORD",
-    "OPENSU_ANDROID_KEY_ALIAS",
-    "OPENSU_ANDROID_KEY_PASSWORD",
+    "PAINTEDWALL_ANDROID_KEYSTORE",
+    "PAINTEDWALL_ANDROID_KEYSTORE_PASSWORD",
+    "PAINTEDWALL_ANDROID_KEY_ALIAS",
+    "PAINTEDWALL_ANDROID_KEY_PASSWORD",
 )
 
 
@@ -74,7 +74,7 @@ class Layout:
 
     @property
     def emulator_lock(self) -> Path:
-        """The shared emulator's lock in the shared android-port checkout beside the main openSU
+        """The shared emulator's lock in the shared android-port checkout beside the main Painted Wall
         checkout, the one every worktree of it shares."""
         common = subprocess.run(
             ["git", "-C", str(REPO), "rev-parse", "--path-format=absolute", "--git-common-dir"],
@@ -130,7 +130,7 @@ def refuse(message: str) -> SystemExit:
 
 
 def layout_from_environment(root: Path = DEFAULT_BUILD) -> Layout:
-    """ANDROID_HOME (or ANDROID_SDK_ROOT) and OPENSU_ANDROID_DEPS, the shared prefix's root, for
+    """ANDROID_HOME (or ANDROID_SDK_ROOT) and PAINTEDWALL_ANDROID_DEPS, the shared prefix's root, for
     a build in `root`."""
     sdk_value = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
     if not sdk_value or not Path(sdk_value).is_dir():
@@ -142,7 +142,7 @@ def layout_from_environment(root: Path = DEFAULT_BUILD) -> Layout:
     if not (sdk / "ndk" / NDK_VERSION).is_dir():
         raise refuse(f"the SDK has no NDK {NDK_VERSION}: sdkmanager 'ndk;{NDK_VERSION}'")
     home = Path.home()
-    deps = os.environ.get("OPENSU_ANDROID_DEPS") or str(
+    deps = os.environ.get("PAINTEDWALL_ANDROID_DEPS") or str(
         home / ".local/share/android-port-deps" / f"ndk-{NDK_VERSION}" / f"android-{PREFIX_API}"
     )
     return Layout(sdk=sdk, deps_root=Path(deps).resolve(), root=root.resolve())

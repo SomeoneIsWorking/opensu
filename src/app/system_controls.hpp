@@ -20,7 +20,7 @@
 #include "ui/setting_row.hpp"
 #include "volume_control.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 enum class SystemControl : std::uint8_t {
     Volume,
@@ -45,7 +45,7 @@ class SystemControls final : public ui::RowActions {
         RingLightSettings& lights;
         /// The platform can warm the screen (`nightLightSupported`).
         bool nightLight;
-        /// openSU is the login session, where its own night light shows.
+        /// Painted Wall is the login session, where its own night light shows.
         bool loginSession;
     };
 
@@ -84,4 +84,4 @@ class SystemControls final : public ui::RowActions {
     std::optional<host::PowerProfileState> powerProfile_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

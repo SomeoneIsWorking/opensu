@@ -9,11 +9,11 @@
 
 namespace {
 
-using opensu::gamepad::Button;
-using opensu::gamepad::Event;
-using opensu::input::Device;
-using opensu::input::LastDevice;
-using opensu::test::expect;
+using paintedwall::gamepad::Button;
+using paintedwall::gamepad::Event;
+using paintedwall::input::Device;
+using paintedwall::input::LastDevice;
+using paintedwall::test::expect;
 
 Event event(Event::Kind kind, Button button, bool pressed) {
     return Event{.kind = kind, .button = button, .pressed = pressed, .device = {}, .source = {}};
@@ -72,5 +72,5 @@ int main() try {
     std::puts("last_device: ok");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

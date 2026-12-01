@@ -15,7 +15,7 @@
 #include "session/nested_window_hiding.hpp"
 #include "session/steam_window_hiding.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 class GamescopeShellSession final : public ShellSession {
@@ -65,27 +65,28 @@ std::unique_ptr<ShellSession> openShellSession(const config::Config& config) {
 
 SessionHelp sessionHelp() noexcept {
     return {
-        .run = "  opensu                run the shell; from a desktop it starts its own\n"
+        .run = "  paintedwall                run the shell; from a desktop it starts its own\n"
                "                        Gamescope, and Steam and games run inside it\n",
-        .hidden =
-            "  opensu --hidden       the shell with an unmapped window, no Gamescope, no pads\n"
-            "                        and a free control port (logged), for maintainer runs\n",
+        .hidden = "  paintedwall --hidden       the shell with an unmapped window, no Gamescope, "
+                  "no pads\n"
+                  "                        and a free control port (logged), for maintainer runs\n",
         .sound = "        --sound         with --hidden, play the UI sounds on the default audio\n"
                  "                        device (PIPEWIRE_NODE can move them to another sink)\n",
         .options =
-            "  opensu --session      openSU is the login session, started by the display manager\n"
+            "  paintedwall --session      Painted Wall is the login session, started by the "
+            "display manager\n"
             "                        on a top-level Gamescope; the power list offers Switch to\n"
             "                        desktop\n",
         .environment =
-            "  OPENSU_SESSION      name of the session's scopes (default opensu-<pid>)\n",
+            "  PAINTEDWALL_SESSION      name of the session's scopes (default paintedwall-<pid>)\n",
     };
 }
 
 std::optional<int> runInOwnSession(const config::Config& config, const config::Arguments& arguments,
                                    const std::vector<std::string>& args) {
-    // Without a Gamescope of its own, opensu makes one and runs inside it, so that Steam and every
-    // game share the one compositor that closing opensu ends.
-    // Held here, not by the shell: the shell dies with its display when the session is stopped.
+    // Without a Gamescope of its own, paintedwall makes one and runs inside it, so that Steam and
+    // every game share the one compositor that closing paintedwall ends. Held here, not by the
+    // shell: the shell dies with its display when the session is stopped.
     const std::unique_ptr<host::ReadablePads> pads = host::makeReadablePads(host::systemRunner());
     session::CompositorSession session{config.session,
                                        config.gamescope,
@@ -111,4 +112,4 @@ std::optional<int> runInOwnSession(const config::Config& config, const config::A
     return session.run(*output, args);
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

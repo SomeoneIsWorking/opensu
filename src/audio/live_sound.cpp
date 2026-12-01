@@ -7,7 +7,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::audio {
+namespace paintedwall::audio {
 namespace {
 
 int bytesOf(std::chrono::milliseconds length, int rate, int channels) {
@@ -57,4 +57,4 @@ void LiveSound::feed(std::span<const float> samples) {
     }
 }
 
-} // namespace opensu::audio
+} // namespace paintedwall::audio

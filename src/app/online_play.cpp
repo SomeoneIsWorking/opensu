@@ -18,7 +18,7 @@
 #include "secrets/secret.hpp"
 #include "ui/entry_screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 constexpr std::string_view joinRowId = "online.join";
@@ -29,7 +29,8 @@ constexpr std::string_view codeCardId = "online/code";
 /// An invite with every address it can hold, and room for what a chat app adds.
 constexpr std::size_t mostCodeBytes = 256;
 constexpr std::string_view seesYou =
-    "Your friend will see your public IP address, which shows roughly where you are. openSU may "
+    "Your friend will see your public IP address, which shows roughly where you are. Painted Wall "
+    "may "
     "open a port on your router while you play, and closes it when the session ends. Only play "
     "with someone you trust.";
 constexpr std::string_view seenByAnyone =
@@ -107,7 +108,7 @@ ui::SettingsCategory OnlinePlay::page() const {
             "then work over it.";
     } else if (zeroTier) {
         fallback.note =
-            "When two routers will not let you through, openSU tries again over ZeroTier, "
+            "When two routers will not let you through, Painted Wall tries again over ZeroTier, "
             "which it brings along: nothing to install. If that fails too, install Tailscale "
             "on both machines and join one network: the same codes then work over it.";
     } else {
@@ -125,7 +126,7 @@ std::string OnlinePlay::zeroTierNote() const {
         return "A second way through when two routers block a game";
     }
     if (zeroTier_.paths() != nullptr) {
-        return "Off from the next game online; the one started stays until openSU closes";
+        return "Off from the next game online; the one started stays until Painted Wall closes";
     }
     return "Games online connect directly only";
 }
@@ -710,4 +711,4 @@ void OnlinePlay::ended() {
     bridge_.reset();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

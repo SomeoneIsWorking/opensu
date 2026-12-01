@@ -7,7 +7,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::audio {
+namespace paintedwall::audio {
 namespace {
 
 std::size_t slot(Effect effect) {
@@ -152,4 +152,4 @@ std::unique_ptr<SoundLoop> SdlSoundPlayer::loop(SoundClip clip) {
     }
 }
 
-} // namespace opensu::audio
+} // namespace paintedwall::audio

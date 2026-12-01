@@ -135,7 +135,7 @@ in the game: its pad, its profile, the device playing it.
   or was kicked holds nothing. The host's Kick frees a held seat, and a held seat counts toward the
   four.
 - **Continue here.** `/lan/library` lists with each running game the profiles in its seats. A change
-  posts `/lan/library/news` to the paired, announced openSUs, which read the listing again. The
+  posts `/lan/library/news` to the paired, announced Painted Walls, which read the listing again. The
   details page of such a game reads Continue here instead of Play while the profile played there
   has a seat in it.
 

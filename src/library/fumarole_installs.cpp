@@ -13,7 +13,7 @@
 #include "library/store_builds.hpp"
 #include "vdf/node.hpp"
 
-namespace opensu::library::fumarole {
+namespace paintedwall::library::fumarole {
 
 namespace fs = std::filesystem;
 
@@ -207,4 +207,4 @@ void launchThrough(Game& game, const fs::path& program, bool windows) {
         windows ? fileio::pathInWine(game.installFolder / "") : (game.installFolder / "").string();
 }
 
-} // namespace opensu::library::fumarole
+} // namespace paintedwall::library::fumarole

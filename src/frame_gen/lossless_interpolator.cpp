@@ -3,7 +3,7 @@
 
 #include "frame_gen/interpolator.hpp"
 
-namespace opensu::frame_gen {
+namespace paintedwall::frame_gen {
 namespace {
 
 class LosslessInterpolator final : public Interpolator {
@@ -57,4 +57,4 @@ std::unique_ptr<Interpolator> lossless(GeneratorDevice& gpu,
     return std::make_unique<LosslessInterpolator>(std::move(device), std::move(generator));
 }
 
-} // namespace opensu::frame_gen
+} // namespace paintedwall::frame_gen

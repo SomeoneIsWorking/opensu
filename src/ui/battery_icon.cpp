@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 float BatteryIcon::fillWidth(int percent, float inner, float sliver) noexcept {
     const int level = std::clamp(percent, 0, 100);
@@ -22,4 +22,4 @@ std::uint32_t BatteryIcon::boltColour(int percent) noexcept {
     return percent >= 30 ? boltColours[2] : boltColours[3];
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

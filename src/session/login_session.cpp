@@ -5,7 +5,7 @@
 #include "host/desktop_request.hpp"
 #include "lucent/log.h"
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 LoginSession::LoginSession(CompositorSession compositor, host::LoginSessionEnd end,
                            std::vector<std::filesystem::path> executablePath)
@@ -32,4 +32,4 @@ int LoginSession::run(const std::vector<std::string>& args) {
     return status;
 }
 
-} // namespace opensu::session
+} // namespace paintedwall::session

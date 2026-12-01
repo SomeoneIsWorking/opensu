@@ -14,7 +14,7 @@
 #include "lucent/text.h"
 #include "ui/size_text.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using library::roms::EmulatorEntry;
@@ -100,8 +100,9 @@ std::optional<std::string> EmulatorSettings::downloadValue(std::string_view id, 
 
 std::string EmulatorSettings::valueOf(const EmulatorEntry& entry) const {
     const EmulatorInstall* install = found_.installed(entry.id);
-    if (std::optional<std::string> value = downloadValue(
-            entry.id, install != nullptr && library::roms::downloadedByOpensu(install->source))) {
+    if (std::optional<std::string> value =
+            downloadValue(entry.id, install != nullptr &&
+                                        library::roms::downloadedByPaintedWall(install->source))) {
         return std::move(*value);
     }
     if (install != nullptr && install->problem.empty()) {
@@ -123,12 +124,12 @@ ui::SettingsCategory EmulatorSettings::page(std::vector<ui::SettingsRow> layerRo
     page.rows.push_back(ui::makeHeading("Updates"));
     page.rows.push_back(ui::makeRow(std::string{checkId}, RowKind::Action, "Check for updates",
                                     "Reads each emulator's latest release; only a core moving to "
-                                    "openSU's build updates by itself",
+                                    "Painted Wall's build updates by itself",
                                     checkValue(downloads_.check(), updates)));
     if (embedsGames()) {
         page.rows.push_back(ui::makeHeading("Playing"));
         page.rows.push_back(ui::makeToggle(std::string{embeddedId}, "Embedded",
-                                           "Built-in cores draw inside openSU's own window",
+                                           "Built-in cores draw inside Painted Wall's own window",
                                            preferences_.values().embeddedRunner));
     }
     page.rows.push_back(ui::makeHeading("Settings by console and core"));
@@ -168,11 +169,11 @@ void EmulatorSettings::addEmulatorRows(ui::SettingsCategory& page) const {
         page.rows.push_back(ui::makeRow(std::string{emulatorId} + entry.id, RowKind::Action,
                                         entry.name, noteOf(entry), valueOf(entry)));
         const EmulatorInstall* install = found_.installed(entry.id);
-        if (install != nullptr && library::roms::downloadedByOpensu(install->source)) {
+        if (install != nullptr && library::roms::downloadedByPaintedWall(install->source)) {
             ui::SettingsRow remove = ui::makeRow(
                 std::string{removeId} + entry.id, RowKind::Action, "Remove " + entry.name,
-                entry.builtIn() ? "Deletes the core openSU downloaded; saves stay"
-                                : "Deletes the AppImage openSU downloaded; its settings stay",
+                entry.builtIn() ? "Deletes the core Painted Wall downloaded; saves stay"
+                                : "Deletes the AppImage Painted Wall downloaded; its settings stay",
                 "");
             remove.confirm = remove.note + ".";
             page.rows.push_back(std::move(remove));
@@ -286,7 +287,8 @@ void EmulatorSettings::addBiosRows(ui::SettingsCategory& page) const {
         }
         page.rows.push_back(ui::makeHeading(systems));
         page.rows.push_back(ui::makeRow(row, RowKind::Info, entry->name,
-                                        "Looks in the BIOS folder openSU gives it", bios.mode()));
+                                        "Looks in the BIOS folder Painted Wall gives it",
+                                        bios.mode()));
         for (const library::roms::CoreBios::File& file : bios.files) {
             page.rows.push_back(ui::makeRow(
                 row + "/" + file.firmware.path, RowKind::Info, file.firmware.path,
@@ -412,7 +414,7 @@ void EmulatorSettings::run(const std::string& id, int step) {
 
 void EmulatorSettings::runEmulator(const EmulatorEntry& entry) {
     const EmulatorInstall* install = found_.installed(entry.id);
-    const bool ours = install != nullptr && library::roms::downloadedByOpensu(install->source);
+    const bool ours = install != nullptr && library::roms::downloadedByPaintedWall(install->source);
     const bool downloading = downloads_.progress() && downloads_.progress()->id == entry.id;
     if (!downloading && install != nullptr && install->problem.empty() && !ours) {
         hooks_.say(entry.name + " is installed as " +
@@ -450,4 +452,4 @@ void EmulatorSettings::runRemove(std::string_view id, const std::string& name) {
     rescan();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

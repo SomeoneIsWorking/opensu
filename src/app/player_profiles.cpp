@@ -6,7 +6,7 @@
 #include "lucent/log.h"
 #include "profiles/save_move.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 PlayerProfiles::PlayerProfiles(const PlayerFiles& files, std::filesystem::path runnerSaves)
     : book_{files.profilesFile()}, runnerSaves_{std::move(runnerSaves)} {
@@ -24,4 +24,4 @@ PlayerProfiles::PlayerProfiles(const PlayerFiles& files, std::filesystem::path r
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

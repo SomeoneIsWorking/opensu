@@ -17,7 +17,7 @@
 #include "lutris_games.hpp"
 #include "store_builds.hpp"
 
-namespace opensu::library::own {
+namespace paintedwall::library::own {
 namespace {
 
 namespace fs = std::filesystem;
@@ -166,9 +166,9 @@ std::string refusal(const fs::path& file) {
         return file.filename().string() + " is not a file";
     }
     if (!kindOf(file)) {
-        return file.filename().string() +
-               " is not a program openSU can start: pick an executable, a .sh script, an AppImage, "
-               "a Windows .exe or a shortcut to one";
+        return file.filename().string() + " is not a program Painted Wall can start: pick an "
+                                          "executable, a .sh script, an AppImage, "
+                                          "a Windows .exe or a shortcut to one";
     }
     return {};
 }
@@ -227,7 +227,7 @@ std::optional<Entry> pickedEntry(const fs::path& file, std::string& refused) {
     if (folder::isShortcut(file)) {
         std::optional<Entry> shortcut = folder::shortcutEntry(file);
         if (!shortcut) {
-            refused = file.filename().string() + " does not start a game openSU can find";
+            refused = file.filename().string() + " does not start a game Painted Wall can find";
             return std::nullopt;
         }
         shortcut->origin = Origin::File;
@@ -461,4 +461,4 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     return games;
 }
 
-} // namespace opensu::library::own
+} // namespace paintedwall::library::own

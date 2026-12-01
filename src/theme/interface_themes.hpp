@@ -12,7 +12,7 @@
 #include "interface_theme.hpp"
 #include "theme_folders.hpp"
 
-namespace opensu::theme {
+namespace paintedwall::theme {
 
 /// The theme the shell shows when the player chose none.
 inline constexpr std::string_view defaultInterfaceTheme = "glass";
@@ -45,4 +45,4 @@ class InterfaceThemes {
     ThemeFolders folders_;
 };
 
-} // namespace opensu::theme
+} // namespace paintedwall::theme

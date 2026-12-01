@@ -17,7 +17,7 @@
 #include "gamepad/event.hpp"
 #include "key_names.hpp"
 
-namespace opensu::input {
+namespace paintedwall::input {
 
 class KeySource;
 
@@ -43,7 +43,8 @@ enum class Action : std::uint8_t {
     VolumeUp,
     VolumeDown,
     VolumeMute,
-    /// The game actions, for a chord over a running game; save, load and reset need opensu-retro.
+    /// The game actions, for a chord over a running game; save, load and reset need
+    /// paintedwall-retro.
     CloseGame,
     SaveState,
     LoadState,
@@ -174,4 +175,4 @@ class Shortcuts {
 /// The button of a glyph key, or `None`.
 [[nodiscard]] gamepad::Button buttonOfGlyph(std::string_view glyph);
 
-} // namespace opensu::input
+} // namespace paintedwall::input

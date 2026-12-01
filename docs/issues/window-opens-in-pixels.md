@@ -3,11 +3,11 @@
 Status: partial. Fixed and unit-tested through the shipping rule; not yet seen on a visible window.
 
 Found 2026-11-11 while tracing [guide-over-home-full-width.md](guide-over-home-full-width.md):
-openSU's own window opened at `OPENSU_WIDTH` x `OPENSU_HEIGHT` (1280 x 800) in SDL's window units,
+Painted Wall's own window opened at `PAINTEDWALL_WIDTH` x `PAINTEDWALL_HEIGHT` (1280 x 800) in SDL's window units,
 which are pixels on X11 and Windows. On a desktop scaled 2.5 (`Xft.dpi` 240) that window is
 512 x 320 dp, and since 3534b2cf the interface is never drawn smaller than the display's dp
 (`Shell::dp`), so every toolkit screen is crowded: the Guide stacks, and Details and Settings lay
-out for a width narrower than a phone's. The player inside openSU's own Gamescope does not see it
+out for a width narrower than a phone's. The player inside Painted Wall's own Gamescope does not see it
 (the scale there is 1 and the window fills the output); a run without Gamescope on Linux and every
 windowed run on Windows does.
 
@@ -19,7 +19,7 @@ content scale (1 where the system already sizes windows in points, as macOS and 
 keeps it inside the display's usable area; `ShellWindow` opens at that size, centred, with the
 minimum scaled the same way and never larger than the window, and logs
 `window of 1280x800 dp opens WxH on a display of S per dp`. A hidden window keeps its size in
-pixels, at the density `OPENSU_DISPLAY_SCALE` states. Since then a dp is the display's scale times Interface size (`display::DisplayScale`, docs/design/sdl3-gpu-shell.md 4.1), with no fit to the window.
+pixels, at the density `PAINTEDWALL_DISPLAY_SCALE` states. Since then a dp is the display's scale times Interface size (`display::DisplayScale`, docs/design/sdl3-gpu-shell.md 4.1), with no fit to the window.
 
 Shown: `ctest -R window_size` (1 per dp opens 1280 x 800; 2.5 per dp opens 3200 x 2000 with a
 2400 x 1500 minimum; a 1920 x 1040 usable area at 2 per dp holds it to that).

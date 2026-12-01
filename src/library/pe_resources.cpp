@@ -5,7 +5,7 @@
 
 #include "fileio/checked_bytes.hpp"
 
-namespace opensu::library::pe {
+namespace paintedwall::library::pe {
 namespace {
 
 namespace fs = std::filesystem;
@@ -153,4 +153,4 @@ std::span<const std::uint8_t> Resources::byId(std::uint32_t type, std::uint32_t 
     return {};
 }
 
-} // namespace opensu::library::pe
+} // namespace paintedwall::library::pe

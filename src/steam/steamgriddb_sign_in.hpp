@@ -4,9 +4,9 @@
 // Steam's "Sign in" page and nothing else. The view then goes to SteamGridDB's API page, makes a
 // key when there is none, and the key is read from that page before the view is closed. Scripts
 // run only in that view and only while it shows SteamGridDB; no Steam page, cookie or credential
-// is read. openSU's own Steam (`-silent`, inside openSU's Gamescope) opens no window for
-// `steam://openurl` on its desktop UI, so there the sign-in opens Big Picture first, whose browser
-// shows the page, and closes it after.
+// is read. Painted Wall's own Steam (`-silent`, inside Painted Wall's Gamescope) opens no window
+// for `steam://openurl` on its desktop UI, so there the sign-in opens Big Picture first, whose
+// browser shows the page, and closes it after.
 #pragma once
 
 #include <chrono>
@@ -20,7 +20,7 @@
 #include "big_picture.hpp"
 #include "devtools.hpp"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 
 /// SteamGridDB's site; scripts run only on pages of this origin.
 inline constexpr std::string_view steamGridDbOrigin = "https://www.steamgriddb.com";
@@ -52,7 +52,8 @@ class SteamGridDbSignIn {
     enum class View : std::uint8_t {
         /// The client's own browser window: a desktop Steam.
         SteamWindow,
-        /// Big Picture's browser, opened for the sign-in when it is not up: openSU's own Steam.
+        /// Big Picture's browser, opened for the sign-in when it is not up: Painted Wall's own
+        /// Steam.
         BigPicture,
     };
 
@@ -79,4 +80,4 @@ class SteamGridDbSignIn {
     BigPicture bigPicture_{shared_};
 };
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

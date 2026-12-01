@@ -14,7 +14,7 @@
 #include "secrets/secret.hpp"
 #include "wire.hpp"
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 namespace {
 
 namespace fs = std::filesystem;
@@ -77,7 +77,8 @@ PeerBook::PeerBook(fs::path file, secrets::SecretStore secrets)
                 }
             }
         } else {
-            lucent::warn("lan", "{} is not openSU's LAN book; starting a new one", file_.string());
+            lucent::warn("lan", "{} is not Painted Wall's LAN book; starting a new one",
+                         file_.string());
         }
     }
     if (isPeerId(id_)) {
@@ -86,7 +87,7 @@ PeerBook::PeerBook(fs::path file, secrets::SecretStore secrets)
     id_ = secrets::hexText(secrets::crypto::randomBytes(peerIdBytes));
     std::string error;
     if (!write(peers_, error)) {
-        throw std::runtime_error{"this openSU's LAN id cannot be kept: " + error};
+        throw std::runtime_error{"this Painted Wall's LAN id cannot be kept: " + error};
     }
 }
 
@@ -141,7 +142,8 @@ bool PeerBook::remember(const Peer& peer, const secrets::crypto::Bytes& secret,
     const std::lock_guard lock{mutex_};
     std::string text = secrets::hexText(secret);
     const bool kept =
-        secrets_.save(secretName(peer.id), "openSU LAN pairing with " + peer.name, text, error)
+        secrets_
+            .save(secretName(peer.id), "Painted Wall LAN pairing with " + peer.name, text, error)
             .has_value();
     secrets::wipe(text);
     if (!kept) {
@@ -195,4 +197,4 @@ bool PeerBook::write(const std::vector<Peer>& peers, std::string& error) const {
     return fileio::writeWhole(file_, document.dump(2) + "\n", error);
 }
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

@@ -5,7 +5,7 @@
 #include "library/cli_stores.hpp"
 #include "steam/client_modes.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 constexpr std::array entries{
@@ -18,7 +18,8 @@ constexpr std::array entries{
                      "Finds and downloads PCSX2, Dolphin, more", "Set up emulators"},
     IntegrationEntry{"plugins", "Lua plugins", "Play time and extras from Lua plugins",
                      "Set up plugins"},
-    IntegrationEntry{"lan", "LAN", "Finds other openSUs here and lists their games", "Set up LAN"},
+    IntegrationEntry{"lan", "LAN", "Finds other Painted Walls here and lists their games",
+                     "Set up LAN"},
 };
 
 } // namespace
@@ -39,9 +40,9 @@ std::vector<IntegrationEntry> integrationEntries() {
 std::string_view steamModeNote(settings::SteamMode mode) noexcept {
     switch (mode) {
     case settings::SteamMode::Managed:
-        return "openSU's own Steam, ended with openSU";
+        return "Painted Wall's own Steam, ended with Painted Wall";
     case settings::SteamMode::Isolated:
-        return "openSU's own Steam, kept off the desktop";
+        return "Painted Wall's own Steam, kept off the desktop";
     case settings::SteamMode::Normal:
         break;
     }
@@ -93,4 +94,4 @@ bool switchOf(const settings::IntegrationChoices& choices, std::string_view id) 
     return on != nullptr && *on;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

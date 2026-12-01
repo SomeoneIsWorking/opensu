@@ -9,11 +9,11 @@
 
 #include "session_scripts.hpp"
 
-namespace opensu::host {
+namespace paintedwall::host {
 namespace {
 
 constexpr const char* installerName = "install-ring-lights.sh";
-constexpr const char* stagedHelperName = "opensu-ring-lights";
+constexpr const char* stagedHelperName = "paintedwall-ring-lights";
 
 class SudoRingLightHelper final : public RingLightHelper {
   public:
@@ -115,10 +115,9 @@ std::unique_ptr<RingLightHelper> makeSudoRingLightHelper(Runner run, RingLightHe
 }
 
 std::unique_ptr<RingLightHelper> makeReadOnlyRingLightHelper(std::unique_ptr<RingLightHelper> inner,
-                                                             std::string reason,
-                                                             bool standInStep) {
+                                                             std::string reason, bool standInStep) {
     return std::make_unique<ReadOnlyRingLightHelper>(std::move(inner), std::move(reason),
                                                      standInStep);
 }
 
-} // namespace opensu::host
+} // namespace paintedwall::host

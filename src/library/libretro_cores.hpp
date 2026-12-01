@@ -1,5 +1,5 @@
-// libretro_cores — the libretro cores built-in emulators run. A core is found in openSU's
-// downloads under `<data>/opensu/cores/`, else in RetroArch's and the system's core folders. A
+// libretro_cores — the libretro cores built-in emulators run. A core is found in Painted Wall's
+// downloads under `<data>/paintedwall/cores/`, else in RetroArch's and the system's core folders. A
 // download comes from the libretro buildbot's nightly folder over the folder's own origin only,
 // is checked against the CRC-32 the folder's `.index-extended` lists, and is recorded beside the
 // core (`<core>.json`: build date, CRC-32, URL) so a newer build can be told apart. Its libretro
@@ -20,7 +20,7 @@
 #include "emulator_release.hpp"
 #include "net/web_client.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 
 /// The folder's listing: one "YYYY-MM-DD <crc32 hex> <file>" line per build.
 inline constexpr std::string_view coreIndexFile = ".index-extended";
@@ -42,7 +42,7 @@ struct CoreBuild {
 [[nodiscard]] std::optional<CoreBuild> coreBuildIn(std::string_view index, std::string_view core,
                                                    std::string_view base, std::string& error);
 
-/// A core openSU downloaded, as its record says.
+/// A core Painted Wall downloaded, as its record says.
 struct DownloadedCore {
     std::string core;
     std::filesystem::path file;
@@ -53,8 +53,8 @@ struct DownloadedCore {
     bool operator==(const DownloadedCore&) const = default;
 };
 
-/// The cores openSU downloaded: `<core><suffix>` (`coreTarget`) and its record `<core>.json` in one
-/// folder.
+/// The cores Painted Wall downloaded: `<core><suffix>` (`coreTarget`) and its record `<core>.json`
+/// in one folder.
 class DownloadedCores {
   public:
     explicit DownloadedCores(std::filesystem::path root) : root_{std::move(root)} {
@@ -65,7 +65,7 @@ class DownloadedCores {
         return root_;
     }
 
-    /// The record of `core`, or nothing when openSU did not download it or its file is gone.
+    /// The record of `core`, or nothing when Painted Wall did not download it or its file is gone.
     [[nodiscard]] std::optional<DownloadedCore> find(std::string_view core) const;
 
     /// Replaces `build.core`'s file with `library` whole and its info with `info`, then records
@@ -94,20 +94,20 @@ class DownloadedCores {
 /// A core found on this machine.
 struct FoundCore {
     std::filesystem::path file;
-    /// openSU's download; nothing for a core installed another way.
+    /// Painted Wall's download; nothing for a core installed another way.
     std::optional<DownloadedCore> downloaded;
 };
 
-/// Where cores are looked for: openSU's downloads, then each folder in order.
+/// Where cores are looked for: Painted Wall's downloads, then each folder in order.
 struct CoreSearch {
-    /// openSU's downloads; empty for none.
+    /// Painted Wall's downloads; empty for none.
     std::filesystem::path downloads;
     std::vector<std::filesystem::path> folders;
-    /// Where the info files of cores installed another way are, after openSU's downloads.
+    /// Where the info files of cores installed another way are, after Painted Wall's downloads.
     std::vector<std::filesystem::path> infoFolders;
 
-    /// openSU's downloads under `dataDir`, then the folders RetroArch and the system install cores
-    /// to on this OS (`core_search_linux.cpp`:
+    /// Painted Wall's downloads under `dataDir`, then the folders RetroArch and the system install
+    /// cores to on this OS (`core_search_linux.cpp`:
     /// ~/.config/retroarch/cores, /usr/lib64/libretro, /usr/lib/libretro and
     /// /usr/lib/x86_64-linux-gnu/libretro, with ~/.config/retroarch/info and
     /// /usr/share/libretro/info; `core_search_none.cpp`: none).
@@ -173,4 +173,4 @@ class CoreDownload {
     std::string base_;
 };
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

@@ -14,7 +14,7 @@ MIRRORLIST = "https://mirrors.fedoraproject.org/mirrorlist"
 
 TEST_USER = "tester"
 # Throwaway credential of the disposable guest; it protects nothing.
-TEST_PASSWORD = "opensu-test"
+TEST_PASSWORD = "paintedwall-test"
 
 # Host files the guest reproduces (read only).
 HOST_PICKER = Path("/usr/bin/steamos-session-picker")
@@ -83,6 +83,6 @@ class VmConfig:
 
 
 def load() -> VmConfig:
-    root = Path(os.environ.get("OPENSU_VM_DIR", "/mnt/Boy/vm/opensu"))
-    shots = Path(os.environ.get("OPENSU_VM_SHOTS", str(REPO / "scratch" / "vm" / "shots")))
+    root = Path(os.environ.get("PAINTEDWALL_VM_DIR", "/mnt/Boy/vm/paintedwall"))
+    shots = Path(os.environ.get("PAINTEDWALL_VM_SHOTS", str(REPO / "scratch" / "vm" / "shots")))
     return VmConfig(root=root, shots=shots)

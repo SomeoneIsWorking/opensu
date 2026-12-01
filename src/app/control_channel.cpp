@@ -17,7 +17,7 @@
 #include "lucent/log.h"
 #include "lucent/text.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 /// Why a request was refused, so a caller is told the difference between "you
@@ -541,8 +541,9 @@ lucent::http::Response ControlChannel::handle(const lucent::http::Request& reque
             lucent::http::Response response = lucent::http::Response::binary(
                 200, "OK", "application/octet-stream",
                 std::string(frame.pixels.rgba.begin(), frame.pixels.rgba.end()));
-            response.headers.push_back({"X-Opensu-Width", std::to_string(frame.pixels.width)});
-            response.headers.push_back({"X-Opensu-Height", std::to_string(frame.pixels.height)});
+            response.headers.push_back({"X-PaintedWall-Width", std::to_string(frame.pixels.width)});
+            response.headers.push_back(
+                {"X-PaintedWall-Height", std::to_string(frame.pixels.height)});
             return response;
         }
         // On the server's thread, so the loop does not wait for the encode.
@@ -556,7 +557,7 @@ lucent::http::Response ControlChannel::handle(const lucent::http::Request& reque
         lucent::http::Response response =
             lucent::http::Response::binary(200, "OK", "image/png", std::move(png));
         if (kind == FrameKind::Remote) {
-            response.headers.push_back({"X-Opensu-Frame", std::to_string(frame.number)});
+            response.headers.push_back({"X-PaintedWall-Frame", std::to_string(frame.number)});
         }
         return response;
     }
@@ -639,4 +640,4 @@ lucent::http::Response ControlChannel::signIn(const lucent::http::Request& reque
                                             ",\"message\":" + jsonString(result.message) + "}");
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

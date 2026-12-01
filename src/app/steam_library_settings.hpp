@@ -18,7 +18,7 @@
 #include "steam/libraries.hpp"
 #include "ui/setting_row.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class SteamLibrarySettings {
   public:
@@ -85,4 +85,4 @@ class SteamLibrarySettings {
     std::jthread worker_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

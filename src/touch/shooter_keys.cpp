@@ -4,7 +4,7 @@
 #include <array>
 #include <utility>
 
-namespace opensu::touch {
+namespace paintedwall::touch {
 namespace {
 
 using gamepad::Button;
@@ -45,4 +45,4 @@ DeskInput deskInput(std::span<const gamepad::Button> held) {
     return desk;
 }
 
-} // namespace opensu::touch
+} // namespace paintedwall::touch

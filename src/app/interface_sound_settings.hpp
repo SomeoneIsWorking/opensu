@@ -1,5 +1,5 @@
 // interface_sound_settings — Settings › Audio › Interface sounds: the interface theme's (the
-// default), one of openSU's sets (Marimba, Glass, Pluck) or iiSU's, offered only while iiSU's
+// default), one of Painted Wall's sets (Marimba, Glass, Pluck) or iiSU's, offered only while iiSU's
 // release APK is placed in the iiSU folder; and Settings › Audio › Menu music, the theme's loop.
 #pragma once
 
@@ -13,7 +13,7 @@
 #include "preferences.hpp"
 #include "ui/setting_row.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class InterfaceSoundSettings {
   public:
@@ -35,9 +35,9 @@ class InterfaceSoundSettings {
   private:
     /// The iiSU file placed, when it holds the sounds.
     [[nodiscard]] std::shared_ptr<const artwork::IisuPack> iisuSounds() const;
-    /// The theme's (none chosen), openSU's sets, then iiSU's while it is placed.
+    /// The theme's (none chosen), Painted Wall's sets, then iiSU's while it is placed.
     [[nodiscard]] std::vector<std::optional<settings::SoundSet>> offered() const;
-    /// The choice the row shows: the player's, or the openSU set playing in its place while
+    /// The choice the row shows: the player's, or the Painted Wall set playing in its place while
     /// iiSU's is chosen but gone.
     [[nodiscard]] std::optional<settings::SoundSet> playing() const;
 
@@ -47,4 +47,4 @@ class InterfaceSoundSettings {
     std::function<void()> changed_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

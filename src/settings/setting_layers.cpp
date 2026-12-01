@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace opensu::settings {
+namespace paintedwall::settings {
 
 std::vector<Layer> layersOf(const LayerKeys& keys) {
     std::vector<Layer> layers;
@@ -93,4 +93,4 @@ std::optional<Layer> SettingLayers::over(const LayerKeys& keys, const Layer& lay
     return std::nullopt;
 }
 
-} // namespace opensu::settings
+} // namespace paintedwall::settings

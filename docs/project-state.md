@@ -2,7 +2,7 @@
 
 ## Comparison baseline
 
-The baseline is what this machine does today with no openSU installed: Steam's
+The baseline is what this machine does today with no Painted Wall installed: Steam's
 own Big Picture (`steam -gamepadui`) launched under Gamescope, switched to by
 hand from a Fedora KDE Plasma session. That UI lists Steam only. Epic needs
 Legendary or Heroic in a separate window, GOG needs Heroic (or gogdl and a script), and emulators and
@@ -12,7 +12,7 @@ Visible deltas from the baseline:
 
 - Frame generation for the game in front, off by default: a preset (Off, Smooth 60, Match display)
   or Custom fixed ratios or adaptive to a target (or the display's refresh), set per game, per
-  console, per core or globally in the layered settings editor, generated inside openSU's Gamescope
+  console, per core or globally in the layered settings editor, generated inside Painted Wall's Gamescope
   on Linux, and outside it by the built-in runner for its own games (S041). It needs the player's
   own Lossless Scaling from Steam (its `Lossless.dll`, read in place); Big Picture has nothing like
   it.
@@ -21,18 +21,18 @@ Visible deltas from the baseline:
   tile's menu or its own settings page (S039). Steam comes through fumarole (no Steam client; signed in by QR
   code or this PC's Steam login) or the Steam client.
   Steam Big Picture has no such choice. Steam can be the player's own desktop Steam (Normal),
-  openSU's own (Managed), or openSU's own in a sandbox that sees only openSU's virtual pads
+  Painted Wall's own (Managed), or Painted Wall's own in a sandbox that sees only Painted Wall's virtual pads
   (Isolated); the login session offers Managed and Isolated.
-- Epic games (Legendary) and the player's GOG library (openSU's own sign-in) sit in the
+- Epic games (Legendary) and the player's GOG library (Painted Wall's own sign-in) sit in the
   same grid as Steam; emulator ROMs sit behind one tile per console in the Library section, and
   each store behind a tile of its own there; Library holds no game tiles, and ends in one Add
   tile listing the integrations not added and what adds games.
 - A dock (Home, Library) switches sections with L1/R1; Library has Standard, XMB and Carousel
   layouts, chosen with START and kept in the config dir.
-- The dock's Home and Library icons (and the XMB's section icon) are openSU's own
+- The dock's Home and Library icons (and the XMB's section icon) are Painted Wall's own
   drawings, a house and a controller, shipped as SVG, not iiSU's nav drawables.
 - Each launcher's state is a small logo with a status dot, inline in the top-right status pill
-  with the clock and battery (a divider between them), where iiSU has its notification bell (openSU
+  with the clock and battery (a divider between them), where iiSU has its notification bell (Painted Wall
   has no notifications, so the bell and its R2 glyph are gone). iiSU's pill is the bell column then
   `clock | NN% battery`; the launchers take the bell's column, drawn by the one status pill
   painter, without a circle of their own. A badge is a pointer target: hover lights it, a click
@@ -72,7 +72,7 @@ Visible deltas from the baseline:
   kept per game in `game-settings.json` (S040). iiSU launches on A with no page (launch.md 3,
   `handleRomActivated`) and only shows game details on a dual-display device's second screen
   (`n42.a`, screens.md 3.6); it has no per-game emulator choice (a console's command template picks
-  the emulator). openSU also keeps an emulator per system, and a ROM page whose emulator is
+  the emulator). Painted Wall also keeps an emulator per system, and a ROM page whose emulator is
   missing offers "Download <emulator>" for one with an official AppImage, with progress, and Play
   works on the same page once it is in. iiSU installs no emulators. The size on disk is not shown because no store source records it.
 - A game on a built-in core has Aspect (core, 4:3, pixel 1:1, stretch), Integer scale (off, on,
@@ -93,19 +93,19 @@ Visible deltas from the baseline:
   (`persistentNavBarOnPlatforms` false), which left a mouse or keyboard player no visible way back
   to Home. The Library layout picker has iiSU's "Pin navigation bar" option (here "on Library"),
   default on, kept in `settings.json` as `pinLibraryDock`; off gives iiSU's behaviour.
-- Library tools, openSU's own (iiSU has none of the filters or the sort). Global Search is iiSU's
+- Library tools, Painted Wall's own (iiSU has none of the filters or the sort). Global Search is iiSU's
   panel (S, Ctrl+F, `/`, the bottom-left corner's Search prompt, or Search in the Guide menu off a game): case- and accent-insensitive substring on the
   title, prefix matches first, narrowing as typed. It is a toolkit card: the Search field, the
   results as rows under it (Start or Enter goes to them, A opens one); a keyboard types straight
   into the field, a pad gets the on-screen keyboard docked along the bottom fifth with the card
-  above it (compact daisy wheel by default, regular grid in Settings › Controls › Keyboard; `docs/design/on-screen-keyboard.md`); inside openSU's Gamescope the same keyboard types into the game in front through XTest, opened from the Guide menu's Keyboard or Guide + X. The START options (Home and Library) add a sort (recently played,
+  above it (compact daisy wheel by default, regular grid in Settings › Controls › Keyboard; `docs/design/on-screen-keyboard.md`); inside Painted Wall's Gamescope the same keyboard types into the game in front through XTest, opened from the Guide menu's Keyboard or Guide + X. The START options (Home and Library) add a sort (recently played,
   name, store), a source filter (a store or a ROM system), installed only and hidden games only;
   sort, source and installed are kept in `settings.json`, the search and the hidden filter are not.
   Hide/Unhide is in the context menu (Select on a pad; Tab, the Menu key or Shift+F10 on a keyboard;
   right click on a tile) and on the details page,
   with Launch or Install and Details; hidden games leave Home, Library, folders and
   search except under the hidden filter. The last-played time of an Epic, GOG or ROM launch is
-  recorded by openSU. Library's icon size is iiSU's slider (levels 1 to 20, default 9) in the
+  recorded by Painted Wall. Library's icon size is iiSU's slider (levels 1 to 20, default 9) in the
   options for all three layouts. START also opens the options on Home now, and Y opens the
   details page.
 - Home's rule is one function (`library::homeShelf`): every console with a ROM the player did not
@@ -125,42 +125,42 @@ Visible deltas from the baseline:
 - A signed-out GOG or Epic tile opens that store's sign-in page in the default browser.
 - No store client window is ever opened to reach a game.
 - Settings screen (START options, last row "Settings"): iiSU's categories-beside-rows structure,
-  drawn with openSU's own `gpu2d::ui` toolkit (focus ring, eased screen stack, hint bar of the
+  drawn with Painted Wall's own `gpu2d::ui` toolkit (focus ring, eased screen stack, hint bar of the
   focused control, a confirm dialog before anything is thrown away) instead of iiSU's dialog. Categories
   Appearance, Library, Integrations, Emulators, Steam libraries, Audio, Controls, Guide chords,
   Install folders, Artwork, Wine, Plugins, About (Steam libraries, Wine and Plugins with their
   integration on). iiSU's Performance and Updates sections have no counterpart; Emulators (download, update, remove official
-  AppImages, emulator per system), Steam libraries, Guide chords and Plugins are openSU's own.
-- Pad chords: iiSU has three fixed single-button shortcuts and fixed L2/R2 overlays; openSU lets
+  AppImages, emulator per system), Steam libraries, Guide chords and Plugins are Painted Wall's own.
+- Pad chords: iiSU has three fixed single-button shortcuts and fixed L2/R2 overlays; Painted Wall lets
   any button be held for a chord (Guide + A quick menu, Guide + Up/Down/Left volume, game actions on
   Settings › Guide chords), keeps a chord's buttons from the game, and still passes a quick tap of
   the held button to it. Holding the button half a second lists its chords (iiSU has no hold;
   SteamOS's held STEAM button is the model), over a game without taking its input.
-- Button mappings: iiSU has only a global Swap A/B and X/Y; openSU maps every pad button and adds
+- Button mappings: iiSU has only a global Swap A/B and X/Y; Painted Wall maps every pad button and adds
   game chords, globally, per emulator (shared by its games) and per game, edited from a game's
   details page (Controls) and Settings › Controls, with a Steam Input switch that hands a game's
   controls to Steam.
 - Switch games show the play time Eden recorded (the bundled Eden plugin), with no launch from
-  openSU needed; iiSU shows no emulator play time.
-- No volume overlay in iiSU (its main activity hands the volume keys to Android); openSU draws its
+  Painted Wall needed; iiSU shows no emulator play time.
+- No volume overlay in iiSU (its main activity hands the volume keys to Android); Painted Wall draws its
   own pill on every volume change. No display-scale setting in iiSU (it follows the Android
-  density); openSU follows the display's scale as well (the desktop's, Android's density, else the
+  density); Painted Wall follows the display's scale as well (the desktop's, Android's density, else the
   recommended one for the screen) and has "Interface size", 70 to 150 percent, on top.
-- iiSU stands in landscape only; on Android openSU can rest in portrait (Guide › Screen), its pages
+- iiSU stands in landscape only; on Android Painted Wall can rest in portrait (Guide › Screen), its pages
   laying out for a tall screen, and a wide game stands at the top with the touch controls under it.
   Seen in 720x1560 hidden renders; not yet on a phone.
 - The grid is ours, so layout, tile sizes and page count are ours.
 - With a SteamGridDB key, a cover Home's square tiles would crop is replaced by SteamGridDB's
   square one, and a game's details offer "Choose artwork" (SteamGridDB's covers); iiSU has neither.
   A guest takes both for a host's game: Choose artwork and Match a different game work there, the
-  host lists with its own key and keeps the pick, and the cover changes on every openSU. Shown
-  with two hidden openSUs and a stand-in SteamGridDB; not yet on the tablet against the real one.
+  host lists with its own key and keeps the pick, and the cover changes on every Painted Wall. Shown
+  with two hidden Painted Walls and a stand-in SteamGridDB; not yet on the tablet against the real one.
 - A Library tile, Giveaways, lists the stores' free-to-keep games; iiSU has none.
-- Steam's Big Picture does not open inside openSU's session: Guide in the shell never reaches
+- Steam's Big Picture does not open inside Painted Wall's session: Guide in the shell never reaches
   Steam, and Big Picture opened any other way is closed and the shell put back in front.
 - Shipped as a Linux x86_64 AppImage with the Gamescope fork inside, a Windows x64 per-user
   installer (S046), or built from source; an Android APK (arm64-v8a, x86_64) runs the shell and
-  plays ROMs from folders picked through Android's folder picker on the built-in cores, with touch controls in the runner (hidden at a controller's press, back at a touch; Touch controls: Dynamic, Always, Never) and the shell's Guide menu over the running game (S042), and plays a paired PC's games by remote play (S052). A macOS (Apple silicon) app is built, signed ad hoc, as a launcher (S047). On each of them openSU has no: Gamescope (nested session, login session, FSR,
+  plays ROMs from folders picked through Android's folder picker on the built-in cores, with touch controls in the runner (hidden at a controller's press, back at a touch; Touch controls: Dynamic, Always, Never) and the shell's Guide menu over the running game (S042), and plays a paired PC's games by remote play (S052). A macOS (Apple silicon) app is built, signed ad hoc, as a launcher (S047). On each of them Painted Wall has no: Gamescope (nested session, login session, FSR,
   frame generation, Alt+F4 handling); Managed or Isolated Steam (Steam is the player's own, Normal);
   virtual pads remapping another program's input; the Power, Bluetooth and brightness tabs. Windows
   runs a store's Windows builds itself, Linux and macOS under Wine (macOS's a GE-Proton Wine
@@ -186,18 +186,18 @@ game has been observed running yet.
 | S005 | Home grid: Standard (scrolling) and Pages modes, top bar, prompts | partial | S001 | G002 |
 | S012 | Loopback control channel: state, injected input, frame capture | verified | S001 | G003 |
 | S006 | Epic source via Legendary: owned titles (`list --json`), install state (`list-installed --json`) | verified | — | G001 |
-| S007 | GOG source: openSU's own sign-in, token, owned-games listing, installs through gogdl | partial | S018 | G001 |
-| S018 | Store sign-in from the player's browser via the opensu-signin extension (GOG, Epic) | partial | S012 | G001 |
+| S007 | GOG source: Painted Wall's own sign-in, token, owned-games listing, installs through gogdl | partial | S018 | G001 |
+| S018 | Store sign-in from the player's browser via the paintedwall-signin extension (GOG, Epic) | partial | S012 | G001 |
 | S008 | ROM source with per-system emulator launch, found without configuration | verified | — | G001 |
 | S009 | Haptic rumble | missing | S003 | G003 |
 | S010 | Own login session entry on Gamescope | partial | S013 | G004 |
-| S013 | openSU runs in a nested Gamescope inside KDE at the output's resolution | partial | S004 | G004 |
+| S013 | Painted Wall runs in a nested Gamescope inside KDE at the output's resolution | partial | S004 | G004 |
 | S014 | Alt+F4 closes the game in nested mode while Alt+Tab stays with KDE | partial | S013 | G004 |
 | S015 | Shell owns every instance it starts and can force-close it from the pad | partial | S004 | G003 |
 | S017 | Per-game render resolution with Gamescope FSR upscaling, Deck-style | partial | S013 | G004 |
-| S016 | Steam client started and owned by openSU, with its state in the top bar | partial | S015 | G003, G004 |
+| S016 | Steam client started and owned by Painted Wall, with its state in the top bar | partial | S015 | G003, G004 |
 | S011 | Steam's own components kept out of the game grid | partial | S002 | G001 |
-| S019 | openSU's own UI sounds on focus, panels, menus, launches and section changes | verified | S005 | G002 |
+| S019 | Painted Wall's own UI sounds on focus, panels, menus, launches and section changes | verified | S005 | G002 |
 | S020 | Settings screen with every user-meaningful preference, mouse, keyboard and pad | partial | S005 | G002 |
 | S021 | Install folders: one default plus Steam, Epic and GOG overrides from one resolver | partial | S020 | G001 |
 | S022 | PC volume and mute, volume overlay, remappable shortcut chords (game actions, Guide chords page, chords kept from the game), interface scale | partial | S020 | G002, G003 |
@@ -209,42 +209,42 @@ game has been observed running yet.
 | S028 | Sandboxed Lua plugins (API v1: play-time sources, emulator game lists), Settings › Plugins, bundled Eden play time | partial | S008, S020 | G001 |
 | S029 | CI: pinned sources, Clang build, clang-tidy, clang-format, ruff, ctest on each release tag and on demand; local gates before every commit | partial | — | — |
 | S030 | Linux AppImage release, signed, tested on clean Fedora 44 and Ubuntu 24.04 | partial | S029 | G004 |
-| S031 | Built-in emulators: libretro cores found or downloaded from the buildbot, updated, removed, started on `opensu-retro`; an arcade zip's core picked by its romset; a core's pinned system files with it (Dolphin's `Sys` at its core's commit, `docs/design/libretro.md` System files); LRPS2's memory card per game in the profile's saves, one of the game's save slots, so sharing and backups carry it | partial | S026 | G001 |
-| S032 | `opensu-retro`: a libretro core run in its own SDL window drawn with Vulkan, pads, keyboard, sound, save RAM, save states and reset from the Guide menu, Save and close with the resume on the next start (its own `.resume` state, loaded once for the core and save RAM it was taken with, carried with that save by Copy saves and every sync target, Start fresh on the details page; shown in hidden runs on a frame-counting Game Boy test ROM, across two machines over a linked profile), crash and load-failure toasts, GPU cores on the runner's Vulkan device; a hidden shell's game in its headless Gamescope runs `--silent`, on Gamescope's surface with no sound device and no pads (Gamescope's screenshot shows it) | partial | S003 | G001 |
+| S031 | Built-in emulators: libretro cores found or downloaded from the buildbot, updated, removed, started on `paintedwall-retro`; an arcade zip's core picked by its romset; a core's pinned system files with it (Dolphin's `Sys` at its core's commit, `docs/design/libretro.md` System files); LRPS2's memory card per game in the profile's saves, one of the game's save slots, so sharing and backups carry it | partial | S026 | G001 |
+| S032 | `paintedwall-retro`: a libretro core run in its own SDL window drawn with Vulkan, pads, keyboard, sound, save RAM, save states and reset from the Guide menu, Save and close with the resume on the next start (its own `.resume` state, loaded once for the core and save RAM it was taken with, carried with that save by Copy saves and every sync target, Start fresh on the details page; shown in hidden runs on a frame-counting Game Boy test ROM, across two machines over a linked profile), crash and load-failure toasts, GPU cores on the runner's Vulkan device; a hidden shell's game in its headless Gamescope runs `--silent`, on Gamescope's surface with no sound device and no pads (Gamescope's screenshot shows it) | partial | S003 | G001 |
 | S033 | Button mappings per game and per emulator (shared by its games), with game chords (`docs/issues/per-game-button-mappings.md`) | partial | S003, S022 | G003 |
 | S034 | Holding a chord modifier shows its chords, over a game too (`docs/issues/chord-hold-overlay.md`) | partial | S022 | G003 |
 | S035 | Downloads page: Steam queue, store installs and emulator downloads with progress and cancel (`docs/issues/downloads-page.md`) | partial | S016, S026 | G001 |
 | S036 | Game updates for Steam, Epic and GOG (`docs/issues/game-updates.md`) | partial | S035 | G001 |
 | S037 | Uninstalling Steam, Epic and GOG games (`docs/issues/uninstall-games.md`) | partial | S006, S007, S016 | G001 |
-| S038 | Windows GOG and Epic games in one shared Wine prefix (own prefix per game on request), Automatic runner (openSU's GE-Proton kept up to date through umu-launcher, else Steam's Proton, Lutris's, system Wine; no waits), runner setting with per-game pins and the runtimes list, Steam left to Steam (`docs/issues/windows-games-wine-prefix.md`, `docs/issues/ge-proton-default.md`) | partial | S006, S007, S020 | G001 |
+| S038 | Windows GOG and Epic games in one shared Wine prefix (own prefix per game on request), Automatic runner (Painted Wall's GE-Proton kept up to date through umu-launcher, else Steam's Proton, Lutris's, system Wine; no waits), runner setting with per-game pins and the runtimes list, Steam left to Steam (`docs/issues/windows-games-wine-prefix.md`, `docs/issues/ge-proton-default.md`) | partial | S006, S007, S020 | G001 |
 | S040 | Video settings for built-in cores (aspect, integer scale, sampling, filter, slang shader preset, shader resolution: Auto lowers a preset's resolution only while the GPU misses the frame budget, `docs/plans/shader-resolution.md`) and the core's own options in setting layers per game, core, console and Global, declared once in `settings::Schema` and edited in one layered editor (Settings › Emulators, details, the quick menu's panel over the game, live), with the emulator pick in the same layers (`docs/issues/retro-shaders-overlays.md`) | partial | S031, S032 | G001 |
 | S039 | Opt-in integrations (Steam, Epic, GOG, standalone emulators, Lua plugins), all off on a fresh start with a Set up tile each in Library; Steam Off, Normal, Managed or Isolated with a controller choice (`docs/issues/integrations-opt-in.md`) | partial | S016, S020 | G001, G004 |
 | S042 | Platform seams: every Linux-only concept behind one owner with a per-OS backend picked in CMake (process launching, pads, the shell over a game, Steam modes, user directories, buildbot folder, library loading, battery), Linux unchanged (`docs/issues/cross-platform-releases.md` step 1) | partial | — | G005 |
-| S041 | Adaptive frame generation for the focused game inside openSU's Gamescope, own MIT generator (`docs/issues/adaptive-lsfg-vk.md`): generator and pacing verified headless; openSU's `framegen.*` layered settings (presets, Custom details) and the atoms for the game in front verified with a ROM game in the headless fork and with a GOG game (Absolute Drift, 4K) in the nested (Wayland) backend on the player's own setup, every preset and Custom row, live changes and Off, Global and game layers; the DRM backend not run; outside Gamescope the built-in runner runs Lossless on the core's frames scaled up 4x nearest, adaptive (Super Metroid Europe 50 to 60 shown, 706 generated, 0 dropped), the shell giving it the DLL; not yet on Android or Windows | partial | S013 | G004 |
+| S041 | Adaptive frame generation for the focused game inside Painted Wall's Gamescope, own MIT generator (`docs/issues/adaptive-lsfg-vk.md`): generator and pacing verified headless; Painted Wall's `framegen.*` layered settings (presets, Custom details) and the atoms for the game in front verified with a ROM game in the headless fork and with a GOG game (Absolute Drift, 4K) in the nested (Wayland) backend on the player's own setup, every preset and Custom row, live changes and Off, Global and game layers; the DRM backend not run; outside Gamescope the built-in runner runs Lossless on the core's frames scaled up 4x nearest, adaptive (Super Metroid Europe 50 to 60 shown, 706 generated, 0 dropped), the shell giving it the DLL; not yet on Android or Windows | partial | S013 | G004 |
 | S043 | SteamGridDB: the API key through Steam's browser or typed in, kept in the keyring or a 0600 file; covers fitted to Home's square tiles; "Choose artwork" per game (connected on the player's account, key in the keyring, fitting (games with no art included), the picker and Disconnect's dialog checked on the real library; not checked in a shown session or Normal mode; `docs/issues/steamgriddb.md`) | partial | S002, S020 | G001, G002 |
-| S044 | Giveaways: free-to-keep offers from Epic, GOG and Steam read in the background, a Library tile opening a toolkit screen with art, store, ends-in and Owned, details with Claim (store page; Steam's in Big Picture when openSU's Steam runs) (`docs/issues/giveaways.md`) | partial | S002, S007, S043 | G001 |
+| S044 | Giveaways: free-to-keep offers from Epic, GOG and Steam read in the background, a Library tile opening a toolkit screen with art, store, ends-in and Owned, details with Claim (store page; Steam's in Big Picture when Painted Wall's Steam runs) (`docs/issues/giveaways.md`) | partial | S002, S007, S043 | G001 |
 | S045 | The player's own games: Add a game picks a Linux program, script, AppImage, Windows `.exe` or shortcut, identifies it (title, platform, Steam app and cover) for the player to confirm; Steam shortcuts and Lutris games imported read only, picked from a list, a Lutris game as the Steam app Lutris runs it as; Add a game folder keeps a folder of shortcuts or games in step with the library; Match a different game, Rename, Change file, Remove from library (`docs/issues/own-games.md`) | partial | S004, S038 | G001 |
 | S046 | Windows release: clang-cl build with vcpkg, Job Object launches, Win32 process table and game windows, the shell minimized under a game and raised for the Guide, Steam from the registry and `steam://`, native GOG and Epic builds, controller batteries through SDL, librashader `.dll`, per-user Inno Setup installer, `windows` CI and release jobs (`docs/issues/cross-platform-releases.md` step 2) | partial | S042 | G005 |
-| S047 | macOS release: Homebrew LLVM build with vcpkg, process-group launches, libproc process table, game windows from the window server, the shell minimized under a game and raised for the Guide, Steam from Application Support and `steam://`, GOG and Epic Mac builds, `apple/osx/arm64` cores, librashader `.dylib`, MoltenVK through portability enumeration, ad-hoc signed `openSU.app` zip, `macos` CI and release jobs (`docs/issues/cross-platform-releases.md` step 3) | partial | S042 | G005 |
+| S047 | macOS release: Homebrew LLVM build with vcpkg, process-group launches, libproc process table, game windows from the window server, the shell minimized under a game and raised for the Guide, Steam from Application Support and `steam://`, GOG and Epic Mac builds, `apple/osx/arm64` cores, librashader `.dylib`, MoltenVK through portability enumeration, ad-hoc signed `PaintedWall.app` zip, `macos` CI and release jobs (`docs/issues/cross-platform-releases.md` step 3) | partial | S042 | G005 |
 | S049 | A game's saves per emulator (`library::saves`: Switch's yuzu, Eden's newer, Ryubing's and Kenji-NX's layouts, Flatpak folders, the runner's `.srm`, state and LRPS2's `.ps2` card, mGBA's `.sav`, DuckStation's cards) and Copy saves between installed emulators of a game from the details page (Switch emulators; mGBA and the runner for GB/GBC/GBA; DuckStation and the runner for PS1, converted where the formats differ), into a save the target lacks too, off the frame, refused while either runs, backed up first and undoable (`docs/plans/save-transfer.md`, `docs/plans/cloud-saves.md` step 1) | partial | S008, S026 | G001 |
 | S048 | Touch UI: tap, drag, fling and long press through gpu2d's navigator; while a finger or mouse leads, a top-bar Back and Menu button, every hint a 48 dp button, the corner prompts side by side and tappable, scroll bars; the system's Back as B (`docs/issues/cross-platform-releases.md`) | partial | S042 | G002, G005 |
-| S050 | LAN step 1: `_opensu._tcp` announced and found over Avahi (Linux), NSD (Android), Bonjour's dns_sd (macOS) and windns (Windows 10 version 1809 and newer), a name clash renaming the service instance (Windows' instance carries the id's start, as its DNS client reports no clash) while the peer stays its id, pairing with a six-digit code on both screens and a per-peer secret in the secret store, signed requests with ChaCha20-Poly1305-sealed bodies on a LAN listener of its own, each paired openSU's installed games and covers as a Library launcher, Remove revoking both sides; shown with three hidden openSUs on one machine over real mDNS, and on macOS and Windows CI runners by `lan_discovery`, two nodes of one name pairing and listing games through mDNSResponder and Windows' DNS client; a hidden openSU on this PC and a Huawei tablet found and paired each other over Wi-Fi (`docs/design/lan.md`, `docs/plans/lan-remote-play.md`) | partial | S001 | G001 |
-| S051 | LAN save sharing: a per-peer Share saves switch (off by default), a game's saves keyed by `SaveKey` pulled before it starts and pushed after it ends, a version record per game (`save-sync.json`), a conflict left for the player to pick on the details page with both dates and sizes, every replaced save backed up through `SaveCopier`, refused while the emulator runs; shown with two hidden openSUs on one machine over real mDNS on a Game Boy test ROM on the built-in runner, a socket dump of the LAN port holding no save bytes; not yet between two machines, not with a Switch emulator, not to the Windows VM (`docs/design/lan.md#shared-saves`, `docs/plans/cloud-saves.md` step 2) | partial | S049, S050 | G001 |
-| S052 | LAN remote play (Linux both ways, macOS and Windows as guests with PyroWave only, Android as a guest on hardware decoders): a paired guest asks the host over `/lan/play`, the host launches the game through its own launch path inside its Gamescope, captures Gamescope's PipeWire stream and the game's own null sink, sends PyroWave video and Opus audio over UDP sealed per packet with per-session HKDF keys and replay rejection, and plays the guest's pad (uinput), keys and pointer (XTest) into the game; the guest shows it letterboxed, Guide opens its own menu with End remote play; shown with two hidden openSUs on one machine over real Avahi on a Game Boy test ROM in a headless Gamescope: host and guest frames compared by number, A held on the guest blacking the host's screen, audio packets with none lost; step 3: HEVC/H.264 through VA-API when the link cannot carry PyroWave, picked from an opening probe and the guest's reports and switched back when a re-probe passes, shown under a 60 Mbit/s guest link cap on a full-screen moving ROM; analogue triggers, mouse buttons held, the wheel and the guest's game mapping on the host's pad shown on the host's evdev and Xwayland; between two machines: this PC to a ROG Ally (Linux guest, Wi-Fi) on the scrolling NES ROM with openSU's frame generation at 30 real and 60 shown a second, none dropped (`docs/plans/remote-frame-generation.md`); this PC to a Huawei tablet (Kirin T90A) over 2.4 GHz Wi-Fi on a GBA test ROM, HEVC through OMX.hisi at 1280x720, about 50 pictures a second decoded and 40 presented, capture to submit 38 ms p50 and 70 ms p95, the tablet's on-screen pad reaching the host, Guide as an overlay over the stream, sound playing; the link's own loss drives the rate to its floor (`docs/issues/stream-over-lossy-wifi.md`), not played with a real game there; hosting Linux only (Gamescope's PipeWire capture, a PipeWire sink, uinput, XTest; `stream::hostingMissing` keeps it out of the UI elsewhere), a macOS or Windows guest built and its PyroWave decoder checked on a frame coded on Linux in CI but not yet played against a host, no hardware codecs in the AppImage, hardware pictures kept on the GPU only with the SDL fork (not in the AppImage) (`docs/design/lan.md#remote-play`, `docs/plans/lan-remote-play.md` steps 2–3) | partial | S050 | G001 |
-| S053 | LAN ROM import: a paired host's ROMs by console with sizes and the BIOS files the runner here lacks (Settings › LAN › ROMs on <host>, or Library's Import from a PC on your network tile), games or a whole console imported in sealed 2 MiB chunks into resumable parts, each file's SHA-256 checked, placed through `RomTree` into the first writable ROM folder (asked for when there is none; on Android the picked folder), the catalog reloaded as each arrives; the host serves only files it lists (`..` and unlisted paths 403); Android discovery through NSD; shown with two hidden openSUs on one machine over Avahi (import, play, resume after the host was killed, refused paths) and a Huawei tablet importing from this PC and playing the game; not an Android host for picked folders (`docs/design/lan.md#rom-import`, `docs/plans/lan-rom-import.md`) | partial | S050, S008 | G001 |
-| S054 | Shared saves through a folder or WebDAV (Settings › Saves): the one engine `save_sync` for every target, the LAN's peers one group, a share another; each game's status and bundle sealed with ChaCha20-Poly1305 under the scrypt of the player's passphrase, its salt and check in `opensu-saves/key.json`; passphrase and WebDAV password in the secret store; shown with two hidden openSUs at once on one scratch folder and on a stand-in WebDAV server, a pull before launch loaded by the core, a conflict picked, another passphrase refused; not against a real Nextcloud or NAS, not between two machines (`docs/plans/cloud-saves.md` step 3) | partial | S051 | G001 |
-| S055 | Epic cloud saves through legendary: before launch and after exit, the newest cloud manifest (`list-saves`) and the save folder's hash against `epic-saves.json` under the shared rule, `sync-saves --force-download` (folder backed up first) or `--force-upload`, a conflict picked on the details page; shown with two hidden openSUs and a stand-in `legendary` sharing one scratch cloud; not run against Epic; GOG cloud saves not built (`docs/plans/cloud-saves.md` step 3) | partial | S054 | G001 |
+| S050 | LAN step 1: `_paintedwall._tcp` announced and found over Avahi (Linux), NSD (Android), Bonjour's dns_sd (macOS) and windns (Windows 10 version 1809 and newer), a name clash renaming the service instance (Windows' instance carries the id's start, as its DNS client reports no clash) while the peer stays its id, pairing with a six-digit code on both screens and a per-peer secret in the secret store, signed requests with ChaCha20-Poly1305-sealed bodies on a LAN listener of its own, each paired Painted Wall's installed games and covers as a Library launcher, Remove revoking both sides; shown with three hidden Painted Walls on one machine over real mDNS, and on macOS and Windows CI runners by `lan_discovery`, two nodes of one name pairing and listing games through mDNSResponder and Windows' DNS client; a hidden Painted Wall on this PC and a Huawei tablet found and paired each other over Wi-Fi (`docs/design/lan.md`, `docs/plans/lan-remote-play.md`) | partial | S001 | G001 |
+| S051 | LAN save sharing: a per-peer Share saves switch (off by default), a game's saves keyed by `SaveKey` pulled before it starts and pushed after it ends, a version record per game (`save-sync.json`), a conflict left for the player to pick on the details page with both dates and sizes, every replaced save backed up through `SaveCopier`, refused while the emulator runs; shown with two hidden Painted Walls on one machine over real mDNS on a Game Boy test ROM on the built-in runner, a socket dump of the LAN port holding no save bytes; not yet between two machines, not with a Switch emulator, not to the Windows VM (`docs/design/lan.md#shared-saves`, `docs/plans/cloud-saves.md` step 2) | partial | S049, S050 | G001 |
+| S052 | LAN remote play (Linux both ways, macOS and Windows as guests with PyroWave only, Android as a guest on hardware decoders): a paired guest asks the host over `/lan/play`, the host launches the game through its own launch path inside its Gamescope, captures Gamescope's PipeWire stream and the game's own null sink, sends PyroWave video and Opus audio over UDP sealed per packet with per-session HKDF keys and replay rejection, and plays the guest's pad (uinput), keys and pointer (XTest) into the game; the guest shows it letterboxed, Guide opens its own menu with End remote play; shown with two hidden Painted Walls on one machine over real Avahi on a Game Boy test ROM in a headless Gamescope: host and guest frames compared by number, A held on the guest blacking the host's screen, audio packets with none lost; step 3: HEVC/H.264 through VA-API when the link cannot carry PyroWave, picked from an opening probe and the guest's reports and switched back when a re-probe passes, shown under a 60 Mbit/s guest link cap on a full-screen moving ROM; analogue triggers, mouse buttons held, the wheel and the guest's game mapping on the host's pad shown on the host's evdev and Xwayland; between two machines: this PC to a ROG Ally (Linux guest, Wi-Fi) on the scrolling NES ROM with Painted Wall's frame generation at 30 real and 60 shown a second, none dropped (`docs/plans/remote-frame-generation.md`); this PC to a Huawei tablet (Kirin T90A) over 2.4 GHz Wi-Fi on a GBA test ROM, HEVC through OMX.hisi at 1280x720, about 50 pictures a second decoded and 40 presented, capture to submit 38 ms p50 and 70 ms p95, the tablet's on-screen pad reaching the host, Guide as an overlay over the stream, sound playing; the link's own loss drives the rate to its floor (`docs/issues/stream-over-lossy-wifi.md`), not played with a real game there; hosting Linux only (Gamescope's PipeWire capture, a PipeWire sink, uinput, XTest; `stream::hostingMissing` keeps it out of the UI elsewhere), a macOS or Windows guest built and its PyroWave decoder checked on a frame coded on Linux in CI but not yet played against a host, no hardware codecs in the AppImage, hardware pictures kept on the GPU only with the SDL fork (not in the AppImage) (`docs/design/lan.md#remote-play`, `docs/plans/lan-remote-play.md` steps 2–3) | partial | S050 | G001 |
+| S053 | LAN ROM import: a paired host's ROMs by console with sizes and the BIOS files the runner here lacks (Settings › LAN › ROMs on <host>, or Library's Import from a PC on your network tile), games or a whole console imported in sealed 2 MiB chunks into resumable parts, each file's SHA-256 checked, placed through `RomTree` into the first writable ROM folder (asked for when there is none; on Android the picked folder), the catalog reloaded as each arrives; the host serves only files it lists (`..` and unlisted paths 403); Android discovery through NSD; shown with two hidden Painted Walls on one machine over Avahi (import, play, resume after the host was killed, refused paths) and a Huawei tablet importing from this PC and playing the game; not an Android host for picked folders (`docs/design/lan.md#rom-import`, `docs/plans/lan-rom-import.md`) | partial | S050, S008 | G001 |
+| S054 | Shared saves through a folder or WebDAV (Settings › Saves): the one engine `save_sync` for every target, the LAN's peers one group, a share another; each game's status and bundle sealed with ChaCha20-Poly1305 under the scrypt of the player's passphrase, its salt and check in `opensu-saves/key.json`; passphrase and WebDAV password in the secret store; shown with two hidden Painted Walls at once on one scratch folder and on a stand-in WebDAV server, a pull before launch loaded by the core, a conflict picked, another passphrase refused; not against a real Nextcloud or NAS, not between two machines (`docs/plans/cloud-saves.md` step 3) | partial | S051 | G001 |
+| S055 | Epic cloud saves through legendary: before launch and after exit, the newest cloud manifest (`list-saves`) and the save folder's hash against `epic-saves.json` under the shared rule, `sync-saves --force-download` (folder backed up first) or `--force-upload`, a conflict picked on the details page; shown with two hidden Painted Walls and a stand-in `legendary` sharing one scratch cloud; not run against Epic; GOG cloud saves not built (`docs/plans/cloud-saves.md` step 3) | partial | S054 | G001 |
 | S056 | Player profiles: saves per profile (the runner's folder, Copy saves, backups, the sync record), the active one picked from the Guide and at start once there are two, a Switch emulator's user per profile, LAN profiles copied with the owner's question and linked so only linked profiles' saves sync, remote play as the linked or first profile, the share per profile (`docs/plans/player-profiles.md`; built: profiles and per-profile saves with the migration, Settings › Profiles, the Guide's Profile row and the picker at start, LAN copies with the owner's question, links and linked-only sync, a Switch emulator's user per profile for Copy saves and sync, remote play as the linked or first profile, steps 2 to 6; a Switch emulator still launches as its own current user, and the picker at start is not shown in a hidden run) | partial | S049, S051, S054 | G001 |
-| S058 | Link play on `opensu-retro`: mGBA (built-in), the `SomeoneIsWorking/mgba` fork downloaded from its pinned release (`"links": ["gba"]`), split screen with `--players`, Play linked and Play with <paired openSU> on the details page over `/lan/netplay`, which refuses a differing core revision, BIOS or core option and gives a clock cartridge the asker's time; GBA only (`docs/plans/mgba-netplay.md`) | partial | S032, S052 | G001 |
-| S059 | Play online by code with no server (`src/online/`, `docs/design/online.md`): Play online gives a code, Settings › Play online joins, a reply code only when needed, UPnP or NAT-PMP with a short lease, a plain failure naming Tailscale; any built-in core, rollback where the core can and lockstep otherwise, one console on each machine; Settings › Play online's ZeroTier switch turns the embedded node off and on (`onlineZeroTier`), read each time Play online opens, a node already started kept until openSU closes; shown across simulated NATs, not across two real networks (`docs/plans/wan-netplay.md`) | partial | S058 | G001 |
+| S058 | Link play on `paintedwall-retro`: mGBA (built-in), the `SomeoneIsWorking/mgba` fork downloaded from its pinned release (`"links": ["gba"]`), split screen with `--players`, Play linked and Play with <paired Painted Wall> on the details page over `/lan/netplay`, which refuses a differing core revision, BIOS or core option and gives a clock cartridge the asker's time; GBA only (`docs/plans/mgba-netplay.md`) | partial | S032, S052 | G001 |
+| S059 | Play online by code with no server (`src/online/`, `docs/design/online.md`): Play online gives a code, Settings › Play online joins, a reply code only when needed, UPnP or NAT-PMP with a short lease, a plain failure naming Tailscale; any built-in core, rollback where the core can and lockstep otherwise, one console on each machine; Settings › Play online's ZeroTier switch turns the embedded node off and on (`onlineZeroTier`), read each time Play online opens, a node already started kept until Painted Wall closes; shown across simulated NATs, not across two real networks (`docs/plans/wan-netplay.md`) | partial | S058 | G001 |
 | S057 | Remote play together: up to four paired guests in one host's game, a stream, pad and game port each, one encode per codec in use, one sound encode, a guest asking to join with the host's question; shown with two hidden guests on one host in a headless Gamescope on a two-player NES ROM in the built-in runner: frames matching by number, each guest lighting its own half through its own pad, one guest capped onto HEVC while the other stays on PyroWave, one leaving without moving the other ; invitations, Guide › Players with Kick and a game the host plays itself shown in frames; Continue here on a linked device: the seat's pad, port and runner stay while the stream moves, the host's own seat lent, a dropped guest's seat held 120 s, shown with two hidden guests of one linked profile (`docs/plans/remote-play-together.md`; not between two machines) | partial | S052 | G001 |
 | S060 | The Guide over the game (`docs/design/libretro.md`): a panel over the live picture on Linux in Gamescope and Android, by the compositor. The Android tablet showed the clock ticking beside the panel, one Activity launch each way, 59.7 frames/s with the Guide open or shut, and Library still one opaque layer at 16.7 ms. macOS is the same route, seen only in CI; Windows draws the runner's last frame as a backdrop, its window having no alpha on every GPU | partial | S042 | G005 |
-| S061 | Visual presets for built-in cores (`docs/guide/libretro.md#visual-presets`): Visual preset None / Auto Console / CRT in the setting layers; CRT is crt-lottes from the shader pack (the built-in CRT filter without it) inside a television (landscape) or a CRT bezel (portrait), Auto Console the console's own frame (NES so far); the frames download on demand from a pinned libretro common-overlays commit, checked by size and SHA-256, into `<data>/opensu/overlays/`; the runner letterboxes the frame above the touch controls and places the picture in its picture rect. Shown in a hidden openSU with its own home on a NES test ROM: the first launch ran without the frame, downloaded the three images (SHA-256 matching) and said so, the second showed the NES frame in portrait (720x1560) and the CRT television with crt-lottes in landscape (1280x800); the runner showed all four layouts and a live `POST /video` change. Not yet: portrait NES art of its own (`docs/issues/nes-portrait-frame.md`), other consoles' frames, Android | partial | S040 | G001 |
-| S062 | Frame generation on the remote play guest: the host streams at 30 fps or the game's own rate and the guest generates the frames between up to its screen's rate with the fork's LSFG 3 generator, the modules from the host's own `Lossless.dll` (`docs/plans/remote-frame-generation.md`). Linux guest, stage A, behind Custom frame generation and Stream rate 30 on a remote game: 30 real and about 60 shown frames a second, about 33 ms added; in-betweens at the half step unattended (412 of 457 at t 0.50), a skipped capture costs the two real frames before the pacer takes the step (7 of 740 off t 0.5 by more than 0.01, against 38 to 58 before); a faint streak beside a hard edge in some in-betweens is the Lossless shaders' own. Quality is scored by `tools/framegen_quality` (left-out frames made again and scored by PSNR, SSIM and FLIP against the real ones); openSU's own generator (`frame_gen` `flow`, no DLL) keeps what it cannot match instead of erasing it (no 30 Hz flicker, less detail lost than Lossless) and moves content in whole source pixels; by FLIP it is ahead of Lossless on Super Metroid's intro (25%) and demo (15%), level on most title screens, but behind on the rain and cave scenes (5 to 7%), Chrono Trigger's sub-pixel title zoom and the scroll ROM, so not yet better (`docs/plans/remote-frame-generation.md`, "Quality"); it is a choice in the settings (`framegen.generator`, Lossless default), run by the built-in runner on the core's frame (scaled up by `flowContentScale` inside, before the player's shaders, a real frame 36 to 43 ms later by arrival phase, 60 shown a second from Super Metroid's 50) and by the remote guest at 60 shown frames a second from 30. Missing: openSU's generator in Gamescope, the source pixel from the host, a cheaper search and frame between (19 M and 188 M texels read per real and generated frame at 1280x720), generator settings against the streak, stage B (zero copy), the Android guest through `AHardwareBuffer`, Windows | partial | S041, S052 | G001 |
-| S063 | Mayflash DolphinBar and real Wii Remotes (`docs/plans/dolphinbar.md`): the bar's mode and Bluetooth remotes found from the HID devices and said on Devices › Controllers; a Wii game on Dolphin keeps the player's real remotes while they are here and gets back a slot openSU emulated, emulated remotes only without them; built, tested with fake devices and proved in Dolphin on scratch configs with a fake bar (`docs/plans/dolphinbar.md` Proof), not tried on the real bar; a Wii Remote is a shell pad over Bluetooth or in a mode-4 bar's slot (sideways, upright with its Nunchuk, or its Classic Controller by button place), let go of while a Wii game plays the real remotes and taken back after; a Bluetooth remote's IR camera points the shell's pointer in the range fitted in Settings › Controls › Wii Remote pointer, which also says where the sensor bar stands; Settings › Controls › Wii Remotes in Wii games (Real when here, Emulated always); shown with fakes (a bar slot on a pseudo-terminal, uinput remotes) in a hidden openSU and in Dolphin, not on the real bar or remotes; a bar's remote does not point (its camera is not turned on over hidraw) | partial | S024 | G001, G003 |
-| S064 | Interface themes (`docs/design/interface-themes.md`, `docs/plans/channels-theme.md`): a theme is a folder of data read strictly (palette, type, shape, spacing, tiles, Home options, sounds, music), shipped or the player's, chosen in Settings › Appearance › Interface theme; iiSU's look the default and Channels, Wii-inspired, the second, with its own bell cues and a menu music loop (Settings › Audio › Menu music, Interface sounds' Theme's). Shown in a hidden openSU: the iiSU look's frames match those before the change but for the new rows; Channels' frames show its palette, Nunito, its 4 x 3 pages of wide channel tiles filled by rows with wells, a page sliding on a turn and focus crossing its edge, the clock beside the dock (above it on a narrow screen) at 1280 x 800 and in portrait (`docs/issues/channels-layout.md`), its 12 cues loaded and its loop playing (SDL disk audio, about -30 dBFS). Not yet: seen on a phone or tablet, the pointer and touch walked by hand; the keyboard, mapping editor, chord list and volume display still in iiSU's colours | partial | S005, S019, S020 | G002 |
-| S065 | Online play and LAN pairing over the player's own ZeroTier or Tailscale (`docs/design/online.md#tailscale-and-zerotier`, `docs/design/lan.md#discovery`): a code keeps Tailscale's and ZeroTier's addresses first, then the gateway's, from Lucent's interface list (`lucent::net`), with interfaces without a carrier (idle Docker and libvirt bridges) and link-local addresses left out; LAN discovery and the listener were already on every interface. Shown in `tools.nat_lab`: `zerotier` (symmetric NATs both sides, a `zt0` that is not the default route, two idle bridges) failed with `Failure::Unreachable` before (code locals eth0 and the two bridges, nothing on `zt0`) and connects after (locals `10.147.17.1 10.0.1.2`, 662 frames of netplay over `zt0`, state checks matching); `zerotier-lan` pairs over `zt0` on its own Avahi. On mGBA (built-in) as openSU downloads it, `zerotier` and `tailscale` show both players' A on both screens. Not yet: a real ZeroTier network (the checklist in online.md) | partial | S059, S050 | G001 |
-| S066 | Wine games inside openSU's window on macOS, without Screen Recording (`docs/plans/mac-wine-embed.md`): winemac.drv's windows hosted as `CALayerHost`s under the interface, keyboard, mouse and the on-screen keyboard forwarded over `OPENSU_EMBED_SOCKET`, the raised window for any game that does not embed; Guide also opens the Games app (`docs/issues/mac-guide-opens-games-app.md`) | partial | S004 | G003, G005 |
+| S061 | Visual presets for built-in cores (`docs/guide/libretro.md#visual-presets`): Visual preset None / Auto Console / CRT in the setting layers; CRT is crt-lottes from the shader pack (the built-in CRT filter without it) inside a television (landscape) or a CRT bezel (portrait), Auto Console the console's own frame (NES so far); the frames download on demand from a pinned libretro common-overlays commit, checked by size and SHA-256, into `<data>/paintedwall/overlays/`; the runner letterboxes the frame above the touch controls and places the picture in its picture rect. Shown in a hidden Painted Wall with its own home on a NES test ROM: the first launch ran without the frame, downloaded the three images (SHA-256 matching) and said so, the second showed the NES frame in portrait (720x1560) and the CRT television with crt-lottes in landscape (1280x800); the runner showed all four layouts and a live `POST /video` change. Not yet: portrait NES art of its own (`docs/issues/nes-portrait-frame.md`), other consoles' frames, Android | partial | S040 | G001 |
+| S062 | Frame generation on the remote play guest: the host streams at 30 fps or the game's own rate and the guest generates the frames between up to its screen's rate with the fork's LSFG 3 generator, the modules from the host's own `Lossless.dll` (`docs/plans/remote-frame-generation.md`). Linux guest, stage A, behind Custom frame generation and Stream rate 30 on a remote game: 30 real and about 60 shown frames a second, about 33 ms added; in-betweens at the half step unattended (412 of 457 at t 0.50), a skipped capture costs the two real frames before the pacer takes the step (7 of 740 off t 0.5 by more than 0.01, against 38 to 58 before); a faint streak beside a hard edge in some in-betweens is the Lossless shaders' own. Quality is scored by `tools/framegen_quality` (left-out frames made again and scored by PSNR, SSIM and FLIP against the real ones); Painted Wall's own generator (`frame_gen` `flow`, no DLL) keeps what it cannot match instead of erasing it (no 30 Hz flicker, less detail lost than Lossless) and moves content in whole source pixels; by FLIP it is ahead of Lossless on Super Metroid's intro (25%) and demo (15%), level on most title screens, but behind on the rain and cave scenes (5 to 7%), Chrono Trigger's sub-pixel title zoom and the scroll ROM, so not yet better (`docs/plans/remote-frame-generation.md`, "Quality"); it is a choice in the settings (`framegen.generator`, Lossless default), run by the built-in runner on the core's frame (scaled up by `flowContentScale` inside, before the player's shaders, a real frame 36 to 43 ms later by arrival phase, 60 shown a second from Super Metroid's 50) and by the remote guest at 60 shown frames a second from 30. Missing: Painted Wall's generator in Gamescope, the source pixel from the host, a cheaper search and frame between (19 M and 188 M texels read per real and generated frame at 1280x720), generator settings against the streak, stage B (zero copy), the Android guest through `AHardwareBuffer`, Windows | partial | S041, S052 | G001 |
+| S063 | Mayflash DolphinBar and real Wii Remotes (`docs/plans/dolphinbar.md`): the bar's mode and Bluetooth remotes found from the HID devices and said on Devices › Controllers; a Wii game on Dolphin keeps the player's real remotes while they are here and gets back a slot Painted Wall emulated, emulated remotes only without them; built, tested with fake devices and proved in Dolphin on scratch configs with a fake bar (`docs/plans/dolphinbar.md` Proof), not tried on the real bar; a Wii Remote is a shell pad over Bluetooth or in a mode-4 bar's slot (sideways, upright with its Nunchuk, or its Classic Controller by button place), let go of while a Wii game plays the real remotes and taken back after; a Bluetooth remote's IR camera points the shell's pointer in the range fitted in Settings › Controls › Wii Remote pointer, which also says where the sensor bar stands; Settings › Controls › Wii Remotes in Wii games (Real when here, Emulated always); shown with fakes (a bar slot on a pseudo-terminal, uinput remotes) in a hidden Painted Wall and in Dolphin, not on the real bar or remotes; a bar's remote does not point (its camera is not turned on over hidraw) | partial | S024 | G001, G003 |
+| S064 | Interface themes (`docs/design/interface-themes.md`, `docs/plans/channels-theme.md`): a theme is a folder of data read strictly (palette, type, shape, spacing, tiles, Home options, sounds, music), shipped or the player's, chosen in Settings › Appearance › Interface theme; iiSU's look the default and Channels, Wii-inspired, the second, with its own bell cues and a menu music loop (Settings › Audio › Menu music, Interface sounds' Theme's). Shown in a hidden Painted Wall: the iiSU look's frames match those before the change but for the new rows; Channels' frames show its palette, Nunito, its 4 x 3 pages of wide channel tiles filled by rows with wells, a page sliding on a turn and focus crossing its edge, the clock beside the dock (above it on a narrow screen) at 1280 x 800 and in portrait (`docs/issues/channels-layout.md`), its 12 cues loaded and its loop playing (SDL disk audio, about -30 dBFS). Not yet: seen on a phone or tablet, the pointer and touch walked by hand; the keyboard, mapping editor, chord list and volume display still in iiSU's colours | partial | S005, S019, S020 | G002 |
+| S065 | Online play and LAN pairing over the player's own ZeroTier or Tailscale (`docs/design/online.md#tailscale-and-zerotier`, `docs/design/lan.md#discovery`): a code keeps Tailscale's and ZeroTier's addresses first, then the gateway's, from Lucent's interface list (`lucent::net`), with interfaces without a carrier (idle Docker and libvirt bridges) and link-local addresses left out; LAN discovery and the listener were already on every interface. Shown in `tools.nat_lab`: `zerotier` (symmetric NATs both sides, a `zt0` that is not the default route, two idle bridges) failed with `Failure::Unreachable` before (code locals eth0 and the two bridges, nothing on `zt0`) and connects after (locals `10.147.17.1 10.0.1.2`, 662 frames of netplay over `zt0`, state checks matching); `zerotier-lan` pairs over `zt0` on its own Avahi. On mGBA (built-in) as Painted Wall downloads it, `zerotier` and `tailscale` show both players' A on both screens. Not yet: a real ZeroTier network (the checklist in online.md) | partial | S059, S050 | G001 |
+| S066 | Wine games inside Painted Wall's window on macOS, without Screen Recording (`docs/plans/mac-wine-embed.md`): winemac.drv's windows hosted as `CALayerHost`s under the interface, keyboard, mouse and the on-screen keyboard forwarded over `PAINTEDWALL_EMBED_SOCKET`, the raised window for any game that does not embed; Guide also opens the Games app (`docs/issues/mac-guide-opens-games-app.md`) | partial | S004 | G003, G005 |
 
 ## Capability details
 
@@ -268,14 +268,14 @@ game's playtime was zeroed.
 
 ### S019 — UI sounds
 
-openSU's own sets (`assets/sounds/<set>/`: marimba, glass, pluck; MIT, synthesized by
+Painted Wall's own sets (`assets/sounds/<set>/`: marimba, glass, pluck; MIT, synthesized by
 `tools/sounds/`): one 48 kHz mono Ogg Vorbis per effect, loudness-matched by category, peaks under
--1 dBFS, loaded by `audio::SdlSoundPlayer::loadSet` and played one stream per effect. openSU
+-1 dBFS, loaded by `audio::SdlSoundPlayer::loadSet` and played one stream per effect. Painted Wall
 downloads none of iiSU's sounds. Settings › Audio › UI sounds mutes them; Settings › Audio ›
 Interface sounds (`settings::SoundSet`) picks Marimba (default), Glass, Pluck or iiSU's
 (`app::InterfaceSounds`), read through `artwork::IisuPack` from iiSU's release APK placed in
 `<data dir>/themes/iiSU/` (`artwork::IisuInstall`), offered only while it is there; an effect the
-file lacks keeps Marimba's. An older `settings.json`'s `"opensu"` reads as Marimba.
+file lacks keeps Marimba's. An older `settings.json`'s `"paintedwall"` reads as Marimba.
 A `--hidden` run opens no device unless `--sound`. Events (`input-sound.md` 3.4): Navigation on a
 focus move or a press; EnterConsolesApps on A opening a console or launcher;
 ExitConsolesApps on B back to Library; OpenAppRom on a game launch; Open / Close on a panel
@@ -294,7 +294,7 @@ Interface sounds on iiSU's and iiSU's Alpha 7.4 APK matched every effect to iiSU
 ### S005 — Home grid
 
 Rebuilt from iiSU's decompiled code (`reference/iisu/home-grid.md`, `motion.md`,
-`input-sound.md`), not from screenshots. `OPENSU_HOME_MODE` picks the mode:
+`input-sound.md`), not from screenshots. `PAINTEDWALL_HOME_MODE` picks the mode:
 
 - `standard` (default) is iiSU's Flow grid: 3 rows, column-major, square cells,
   scrolling horizontally with iiSU's lead margin and eased scroll (`hx2.g`,
@@ -311,7 +311,7 @@ letter, in `tx2`/`tw2` draw order, always the dark variant as iiSU's home config
 fixes `darkHeroScrim`) and `PagePillPainter` (dark variant). The shell composes
 them under `Hud`: iiSU's single-screen top bar (`TopBarMetrics` for is7/hs7/a32.o
 sizes, `StatusPillPainter` for the clock and battery, `TopBarLayout` for the pill and the launcher cells it paints and hit-tests at, `ClockText`
-for o28.g's format and k42's minute tick), the corner hints and openSU's toast.
+for o28.g's format and k42's minute tick), the corner hints and Painted Wall's toast.
 The battery comes from `device::BatteryReader` (`SDL_GetPowerInfo`, the system battery only), its
 icon filled to the exact percentage from the right, charging with a bolt over the fill; the
 12/24-hour choice from the LC_TIME locale in `config`. The title pill (`jj2.c`)
@@ -319,7 +319,7 @@ names the focused tile everywhere, Home included, where iiSU's Home shows none. 
 
 The dock (`ui::DockPainter`, metrics `DockMetrics`, motion `DockVisibility`/`IconPop`,
 `navigation.md` 1.2-1.5, 4) is a bottom-centre glass capsule with Home and Library icons and LB/RB badges, in the
-variant matching the chrome (light). The icons are openSU's own SVGs (`assets/icons/home*.svg`,
+variant matching the chrome (light). The icons are Painted Wall's own SVGs (`assets/icons/home*.svg`,
 `library*.svg`: a house and a controller, gradient body, white face, extruded edge; the active
 section's `_selected` variant has a brighter gradient and a glowing face), shipped in the repo and
 rasterised by `ui::IconAtlas` at the size each rests at, so every install, CI and the README draw
@@ -335,7 +335,7 @@ Library's modes (`ui::section_view`, `rail_layout`, `rail_painter`; navigation.m
 3 rows x 4 columns, column-major, paged horizontally ("Horizontal Mode"); the earlier single-row
 render came from stale persisted settings in the capture driver, not the layout. XMB: slots start at
 340.5 px of 1920, focused 434 px, others 217, gap 17; the left column shows the section icon
-(openSU's `library.svg`, its gradient and edge swapped for the focused console's platform gradient) and a marker, and inside a console a 72 dp card
+(Painted Wall's `library.svg`, its gradient and edge swapped for the focused console's platform gradient) and a marker, and inside a console a 72 dp card
 for the console; the focused title sits right of the card (cap 25.8 dp, #4D4655 light, soft shadow).
 Carousel: focused item at 0.5 W (also the first), shared bottom edge at 918/1080, title centred at
 cap top 364/1080 (cap 12.9 dp), a marker under the focused game; the entrance fades the focused
@@ -345,7 +345,7 @@ the choice is saved by `settings::Store`. Home is always the grid. iiSU's placeh
 left out everywhere (see the delta above). The ROMs category level's left inset equals Home's (8 dp
 edge inset, measured the same in both captures). Page dots and the right arrow draw in WiiSu (Paged) mode
 as in `home_dock_light.png`, which is a WiiSu capture; Standard mode has none, as in
-`home_standard_light_initial.png`. Deviation: openSU opens the
+`home_standard_light_initial.png`. Deviation: Painted Wall opens the
 cards page directly from START; iiSU goes START, "Customize Platforms", header arrow, cards. The
 chooser lacks iiSU's options list below the cards. The title shadow numbers are a `// guess:`.
 
@@ -357,8 +357,8 @@ tile, captioned "Sign in", and A on it opens the store's sign-in page in the def
 Uninstalled store games are only inside the library pages, so Home does not carry hundreds of
 titles it cannot launch.
 A console tile is
-openSU's own card (below): the platform's gradient deepened toward #1B1726 by 45% (a neutral
-one for a system the gradient table lacks, such as PS4), openSU's drawing of the console at
+Painted Wall's own card (below): the platform's gradient deepened toward #1B1726 by 45% (a neutral
+one for a system the gradient table lacks, such as PS4), Painted Wall's drawing of the console at
 36% of the side above the console's name and game count, and the platform frame with the
 console's glyph in its tab. The name, and the count or caption under it, break at spaces onto as
 many lines as fit the card when one is too wide, at one size each so the face rasterises two sizes. A launcher tile is the same
@@ -373,14 +373,14 @@ store never merges two of its own games). One rule orders a title's copies
 (`library::TitleCopies`, nothing saved): installed before not, within that the store copy last
 played first, latest first, then Steam, GOG, Epic. The page a title is opened from changes
 nothing, so a never played title installed on Steam shows Steam's tile, art and facts on Epic's
-page too. A page of the player's own games or of another openSU keeps its own copy (`keepsOwnCopy`).
+page too. A page of the player's own games or of another Painted Wall keeps its own copy (`keepsOwnCopy`).
 The grid's games come through the rule (`visibleShelf`, over the whole catalog so a filter cannot
 change the top copy), so tile, details and a launch from the tile act on one copy. A store game tile on Home
 and in search stands for the title across stores and carries small store icons in its
 bottom-right corner for every store that owns it (`Game::ownedIn`, `ui::storeIconRow`). A
 launcher page's tile carries none, nor do ROM, console and launcher tiles. Inside any of
 them the title pill names the focused game. A store game with an update (S036) carries a down
-arrow on the store icons' disc in its top-right corner (`ui::updateBadge`), opensu's own.
+arrow on the store icons' disc in its top-right corner (`ui::updateBadge`), Painted Wall's own.
 Nothing a large library does runs on the frame thread (measured on the 447-title Epic
 library: `legendary list --json` 2.3 s to 10 s; cover decode 113 ms and upload 16 ms per Epic
 image at full size, all of a shelf's tiles in one frame):
@@ -403,7 +403,7 @@ image at full size, all of a shelf's tiles in one frame):
   ring's cyan; the details page's cover shows the same arc over its placeholder while the grid
   says that game's art is on its way. A confirmed miss, an unreachable round or a fit that ends
   without a cover settles it and it keeps the first-letter placeholder. iiSU has no tile spinner
-  (`launch.md` F), so the arc is openSU's own, drawn with the Material spinner
+  (`launch.md` F), so the arc is Painted Wall's own, drawn with the Material spinner
   (`drawCoverLoading`). The fetcher takes the games on screen first. Seen in a hidden run of 9
   fresh Lutris imports: the tile and the details cover spin until the fitted cover lands.
 - Epic key image URLs with spaces are percent-encoded; one such URL used to end the whole round.
@@ -422,16 +422,16 @@ details page lists the cover shown now, the game's own when replaced, and SteamG
 of every shape; the pick is kept as `<data>/artwork/chosen/<id>` (or `<id>.own` for the game's
 own) and wins over fitting (`artwork::CoverOverrides`). The game's own file is never touched.
 The key is read back at start from the Secret Service (else `<config>/secrets/steamgriddb-api-key`,
-0600; `OPENSU_SECRET_STORE=file` forces the file) and goes only to the API origin as a bearer
+0600; `PAINTEDWALL_SECRET_STORE=file` forces the file) and goes only to the API origin as a bearer
 token. Settings › Artwork reads a sign-in step's end state and its news together
 (`SteamGridDbAccount::take`), and Connect records the state it shows, so a sign-in that ends
 before the next frame never leaves "Starting Steam" or a missing artwork request behind (the
 `settings_controller` test failed about 1 run in 30 on these; after, none of these in 700 runs,
 300 of them beside the whole suite repeated under -j16). Two copies run at once deleted each
 other's scratch, so the test now keeps it under its process id. Checked in a hidden run against the API stand-in (`tests/support/steamgriddb_api_stand_in`,
-`OPENSU_STEAMGRIDDB_API`): the key typed in Settings › Artwork, six of the seven demo covers
+`PAINTEDWALL_STEAMGRIDDB_API`): the key typed in Settings › Artwork, six of the seven demo covers
 (landscape screenshots) replaced by square grids, the square one left alone, the picker open with
-its offers, and a picked cover shown on the details page and Home. Connect through openSU's own
+its offers, and a picked cover shown on the details page and Home. Connect through Painted Wall's own
 Steam (Isolated, the player's real client, hidden run in the headless Gamescope fork,
 `scratch/steamgriddb-signin/drive.py`): Steam started on demand when it had stopped, Big Picture
 opened, Steam's windows shown, and Steam's OpenID "Sign In" page for SteamGridDB in front in
@@ -440,7 +440,7 @@ player's "Sign In", the API page's key read and Generate on the real site, Norma
 desktop Steam, the real API, the libsecret keyring at run time.
 
 Artwork that no source has on disk is downloaded in the background
-(`artwork::ArtworkFetcher`) into `<cache>/artwork` (`$XDG_CACHE_HOME/opensu`):
+(`artwork::ArtworkFetcher`) into `<cache>/artwork` (`$XDG_CACHE_HOME/paintedwall`):
 a Steam game's `library_600x900.jpg`, else `header.jpg`, from Steam's CDN; an Epic
 game's key image from `Game::artworkUrl` (`epic::Provider` takes it from `legendary list
 --json` `metadata.keyImages`: `DieselGameBoxTall`, else `DieselGameBox`, else `Thumbnail`),
@@ -521,12 +521,12 @@ open (iiSU's file gone) warns why and the default is shown whole.
   light glow behind so dark hardware reads on dark gradients) by `tools/console_photos.py` with each
   original pinned by sha256; credits in `assets/consoles/photos/README.md`; glyphs are the
   Drawings'.
-- Drawings (`assets/consoles/drawings/`, MIT): openSU's own silhouettes on a 64 x 64 box
+- Drawings (`assets/consoles/drawings/`, MIT): Painted Wall's own silhouettes on a 64 x 64 box
   (body corners 4, detail corners 1.5, detail lines 2, screens and lids a 40% tone); a card shows
   the hardware (the SNES its controller, the Dreamcast from above), a glyph the thing held in the
   hand or the console's outline.
 - iiSU: read from a file the player downloads from iiSU's releases page and places in
-  `<data dir>/themes/iiSU/`, the release APK or its starter pack alone; openSU downloads none of it.
+  `<data dir>/themes/iiSU/`, the release APK or its starter pack alone; Painted Wall downloads none of it.
   `artwork::IisuInstall` lists that folder's `.apk` and `.zip` files and takes the release APK before
   a starter pack; `artwork::IisuPack::open` refuses, with the reason (logged), a file that is not a
   zip or holds neither `assets/iiSU_StarterPack.zip` nor `platforms/<console>.webp` cards. With no
@@ -548,7 +548,7 @@ iiSU's `IconComposition` does (`g24.e`): in the square at 45/1024 and 90/1024 of
 (`frameGeometry().glyph`, the tab's centre). A system without a platform gradient (PS4) has no
 frame, so no tab and no glyph; its card still carries the drawing.
 
-The status pill's bell column (iiSU `a32.n`; openSU has no notifications) holds the launcher badges
+The status pill's bell column (iiSU `a32.n`; Painted Wall has no notifications) holds the launcher badges
 (`ui::LauncherBadgePainter`, mapped in `app::launcherBadges`): Steam, Epic and
 GOG, each its Simple Icons logo in an avatar circle at a32.e's avatar size, spaced
 rather than overlapped, with a presence dot (green ready, amber starting with a
@@ -624,9 +624,9 @@ implemented, so covers are shown at their store's own colours.
 On Linux the pads come from `gamepad::EvdevPads` (the `PadSource` `openPadSource` opens there;
 other OSes get `SdlPads`, S042). It reads every evdev node that is a gamepad (`BTN_SOUTH` and a left
 stick), so a keyboard is never one, and watches `/dev/input` with inotify so a pad
-switched on later is picked up; it skips openSU's own and Steam Input's virtual pads.
+switched on later is picked up; it skips Painted Wall's own and Steam Input's virtual pads.
 A handheld whose built-in controller InputPlumber presents as a Steam Deck HID device (a ROG Ally
-on Bazzite) has it shown as an Xbox 360 pad while openSU's own Gamescope session runs
+on Bazzite) has it shown as an Xbox 360 pad while Painted Wall's own Gamescope session runs
 (`host::ReadablePads`, held by the session process, which outlives the shell), the targets put back
 as the session ends, also when it is stopped from outside; verified on the ROG Ally with an
 InputPlumber-injected press and a SIGTERM to the session.
@@ -646,21 +646,21 @@ helper (`host::RingLightHelper`) that Stick light colours › Allow installs wit
 password, sending the controller's own RGB command to its configuration hidraw; through it the
 Ally also has Rainbow, the controller's own, and an older helper is offered as Update. Colours
 verified on the Ally by the player.
-Guide › Power ends with Quit openSU, asking first, outside the login session (a pad alone cannot
+Guide › Power ends with Quit Painted Wall, asking first, outside the login session (a pad alone cannot
 reach the OS's close); as the login session it has Switch to desktop instead.
 `gamepad::PadTranslator` maps the kernel's gamepad codes to the shell's controls,
 the left stick and hat included, so any driver following them works (xpad, xone,
 hid-playstation, hid-nintendo). Held directions, from a pad or the keyboard, move
 once and then repeat after 400 ms every 100 ms (`gamepad::DirectionRepeat`, iiSU's
-95 ms throttle on Android's repeats). Tested: `pads` against uinput pads found by their own descriptors and marked as openSU's, so a second run or a running openSU never takes them (hotplug,
+95 ms throttle on Android's repeats). Tested: `pads` against uinput pads found by their own descriptors and marked as Painted Wall's, so a second run or a running Painted Wall never takes them (hotplug,
 Steam's virtual pad ignored, disconnect, a game's mapping on the virtual pad, a motion node never
 grabbed), `direction_repeat`, `pad_translator`. A game's button mapping (S033) applies only to
 the virtual pad the game reads; the shell's controls are never mapped.
 
 Inside Gamescope the shell holds the pads while its own window is in front (`gamepad::Claim::Shell`,
-`app/pad_owner`), so the Steam client openSU runs never sees Guide; a Steam dialog in front gets
+`app/pad_owner`), so the Steam client Painted Wall runs never sees Guide; a Steam dialog in front gets
 them, and the shell then hears only Guide, which brings it back (`app/focus_follow`). Big Picture is
-closed whenever it takes the focus, except while openSU's own Steam shows the SteamGridDB sign-in
+closed whenever it takes the focus, except while Painted Wall's own Steam shows the SteamGridDB sign-in
 there: the pads are then lent to Steam as to a game (`PadOwner::lendToSteam`), virtual pads live while
 Big Picture is in front, Guide bringing the shell back. Outside Gamescope the shell leaves the pads free.
 `docs/issues/guide-opens-steam-big-picture.md`. Tested: `pads` (Shell, Away, Free against another
@@ -702,7 +702,7 @@ over a stand-in game look as before; a moved pointer focuses a tile, a click ope
 a click on the Home crumb closes them.
 Not clickable: the rest of the top bar, the corner hints, the toast, the XMB's header
 card (B goes back). The sign-in prompt is the Library launcher tile, so it takes the
-tile click. `opensu --render FILE --keyboard` draws the keyboard's prompts; `POST /input` takes `a keyboard`
+tile click. `paintedwall --render FILE --keyboard` draws the keyboard's prompts; `POST /input` takes `a keyboard`
 and `/state` reports `inputDevice`.
 
 Gap: not yet confirmed on the real Xbox controller, or the mouse behaviour above with a real
@@ -730,9 +730,9 @@ is never focused, and a nested Gamescope with nothing focused unmaps its host wi
 between windows (a launcher or splash closing before its game window, Eden swapping windows, a
 Wine game's first windows) showed the desktop for seconds. Now Gamescope focuses the shell in
 such a gap, and the shell draws its ground there (`ui::Shell::setStandsIn`). Verified in a private
-`kwin_wayland --virtual` desktop with a magenta stand-in behind openSU: with a launcher that closes
+`kwin_wayland --virtual` desktop with a magenta stand-in behind Painted Wall: with a launcher that closes
 3 s before its game window, before the fix Gamescope's window left KWin for 3.1 s and the frames
-showed the stand-in; after it the window stayed mapped and the gap showed openSU's ground.
+showed the stand-in; after it the window stayed mapped and the gap showed Painted Wall's ground.
 A game reaches only Gamescope's displays: it inherits `DISPLAY` (Gamescope's Xwayland) and,
 through `--expose-wayland`, `WAYLAND_DISPLAY=gamescope-0`; Isolated Steam's sandbox sets the same.
 The fork serves `wl_subcompositor` and `wp_viewporter` (each surface composited at its viewport,
@@ -740,7 +740,7 @@ hidden from Xwayland) and reports xdg toplevels in `GAMESCOPE_FOCUSABLE_WINDOWS`
 so the handoff sees a native Wayland game as it sees an X11 one. The shell stays on X11 for its
 overlay property. Shown in the headless fork: GE-Proton 11-11 notepad with
 `PROTON_ENABLE_WAYLAND=1`, X11 notepad and glxgears in the nested session with nothing but
-Gamescope on the desktop's `wayland-0`; KWrite (Qt on Wayland) launched from a hidden openSU, shown,
+Gamescope on the desktop's `wayland-0`; KWrite (Qt on Wayland) launched from a hidden Painted Wall, shown,
 focused, the Guide opened and closed over it, and Close game back to Home
 (`docs/issues/proton-wayland-games-show-no-window.md`). Not seen: the shell's own overlay drawn over
 a Wayland game, as a hidden run never maps its window.
@@ -779,13 +779,13 @@ menu (`docs/issues/guide-shrinks-game.md`); not reproduced.
 
 ### S007, S018 — GOG library and store sign-in
 
-GOG (`library/gog_auth.*`, `gog_token.*`, `gog.*`): openSU signs in itself, with GOG
+GOG (`library/gog_auth.*`, `gog_token.*`, `gog.*`): Painted Wall signs in itself, with GOG
 Galaxy's own client id and secret as minigalaxy and gogdl do (GOG has no third-party
 registration). `Auth::loginUrl` is the page the player signs in on; it ends on
 `https://embed.gog.com/on_login_success?origin=client&code=<code>`, and `Auth::signIn`
 exchanges the code at `auth.gog.com/token`. The token (access, refresh, expiry, user id)
-is one JSON file, `<data dir>/gog-token.json` (`$XDG_DATA_HOME/opensu`, else
-`~/.local/share/opensu`), mode 0600 in a 0700 directory, replaced atomically;
+is one JSON file, `<data dir>/gog-token.json` (`$XDG_DATA_HOME/paintedwall`, else
+`~/.local/share/paintedwall`), mode 0600 in a 0700 directory, replaced atomically;
 `Auth::accessToken` refreshes it a minute before it expires. The library is
 `embed.gog.com/account/getFilteredProducts?mediaType=1&page=N` (minigalaxy's call): one
 request per page returns id, title and image, so no per-game requests. Games are listed
@@ -800,7 +800,7 @@ Heroic's `heroic-gogdl` 1.3.1, installed with `uv tool install` pinned to a revi
 Decisions:
 
 - Token: `TokenStore` stays the only saved token. Before each install the job refreshes it
-  through `Auth::accessToken` (openSU's refresh) and writes it for gogdl with
+  through `Auth::accessToken` (Painted Wall's refresh) and writes it for gogdl with
   `gog::GogdlAuthFile` into `<data dir>/gogdl-auth.json` (0600): gogdl keys credentials by
   Galaxy's client id with `access_token`, `refresh_token`, `loginTime` and `expires_in`
   (`gogdl/auth.py`). A download longer than the token's life makes gogdl refresh and rotate the
@@ -817,7 +817,7 @@ Decisions:
   records `{path, platform}` in `<data dir>/gog-installs.json` (`gog::InstallRecords`); the
   provider reads it at each listing, marks the game installed and launches it with `gogdl launch
   <path> <id> --platform <p>`; a Windows install gets the Wine runner and prefix at launch
-  (S038). Uninstall (S037) deletes the recorded folder only inside the root openSU
+  (S038). Uninstall (S037) deletes the recorded folder only inside the root Painted Wall
   gave gogdl, else only forgets the record. The record also keeps the installed build (S036). No
   repair yet; a game folder deleted by hand stays recorded.
 
@@ -832,8 +832,8 @@ Sign-in is a browser flow (`app::StoreSignIn`, driven by the control channel's `
 routes). `open` runs `xdg-open <page>`, so the player's default browser (Zen here) is used
 and Flatpak browsers need no special case. The page is GOG's above, or Legendary's
 `https://legendary.gl/epiclogin`, which redirects to Epic's login. A WebExtension,
-`extension/opensu-signin/` (Manifest V3, Firefox/Zen 142+), watches for the two endings and
-POSTs the code to `http://127.0.0.1:7311/signin/<store>`, then closes the tab once openSU
+`extension/paintedwall-signin/` (Manifest V3, Firefox/Zen 142+), watches for the two endings and
+POSTs the code to `http://127.0.0.1:7311/signin/<store>`, then closes the tab once Painted Wall
 answered 200:
 
 - GOG: `webNavigation` on `embed.gog.com/on_login_success`, the `code` query parameter.
@@ -844,10 +844,10 @@ answered 200:
   0 even when Epic refuses the code, so the Epic badge after the reload is the proof.
 
 Loading it: `about:debugging` → This Firefox → Load Temporary Add-on →
-`<datadir>/opensu/opensu-signin.xpi`, which `extension/CMakeLists.txt` packs and installs (gone at
+`<datadir>/paintedwall/paintedwall-signin.xpi`, which `extension/CMakeLists.txt` packs and installs (gone at
 browser restart). A Flatpak browser's portal file picker exposes only the chosen file, so the bare
 `manifest.json` loads without `background.js`; the `.xpi` is one file. The port is the constant
-`OPENSU_PORT` in `background.js`, openSU's default 7311; edit it when `OPENSU_CONTROL_PORT`
+`PAINTEDWALL_PORT` in `background.js`, Painted Wall's default 7311; edit it when `PAINTEDWALL_CONTROL_PORT`
 differs. The source and the `.xpi` lint clean (`web-ext lint`, `addons-linter`).
 
 Verified (GOG): user-confirmed real GOG sign-in in Zen 1.23b (Firefox 157) with the extension
@@ -865,7 +865,7 @@ automated run can drive the shell with no controller and no compositor in the wa
 showing the loading placeholder, downloading or decoding or not yet uploaded; `imagesPending`: pictures an open screen such as the details page still loads), `POST /input` queues a tap (press and release) of a button by
 name (`guide+a` holds buttons together, `guide 1500ms` holds them up to 10000 ms, every later edge
 queued behind the release), `GET /frame.png` returns the next frame as PNG bytes, `POST /quit` closes
-the shell. `OPENSU_CONTROL_PORT` moves the port; it cannot be closed, because it
+the shell. `PAINTEDWALL_CONTROL_PORT` moves the port; it cannot be closed, because it
 is how the shell is driven. It binds loopback only and names no file to read or
 write — frames come back as bytes over the response.
 
@@ -895,14 +895,14 @@ Missing: the GLFW reader that had it is gone; evdev force feedback is the way ba
 
 Partial: everything is built and unit-tested; no real login has been run.
 
-`opensu --session` outside Gamescope runs `session::CompositorSession` with a native
-`Output`, which is `gamescope --backend drm -- opensu --session` (the connector's
+`paintedwall --session` outside Gamescope runs `session::CompositorSession` with a native
+`Output`, which is `gamescope --backend drm -- paintedwall --session` (the connector's
 own mode; no `-W/-H/-w/-h/-f`, which are nested-only, and no `-e`: Steam is started
-by openSU as in the nested session). The session entry (`Exec=<program> --session`,
-`DesktopNames=gamescope`, `host::sessionEntry`) names what starts this openSU (`Config::program`:
+by Painted Wall as in the nested session). The session entry (`Exec=<program> --session`,
+`DesktopNames=gamescope`, `host::sessionEntry`) names what starts this Painted Wall (`Config::program`:
 the AppImage file from `APPIMAGE`, else the executable, installed or in a build tree); the two
-root-run scripts in `packaging/` are built into openSU (`session_scripts.hpp`, generated), so
-nothing about session mode depends on where or how openSU was installed.
+root-run scripts in `packaging/` are built into Painted Wall (`session_scripts.hpp`, generated), so
+nothing about session mode depends on where or how Painted Wall was installed.
 SDDM here (0.21+) reads `/usr/local/share/wayland-sessions` and `/usr/share/wayland-sessions`
 (`sddm --example-config`; `/etc/sddm.conf` sets no `SessionDir`), never `~/.local/share`.
 
@@ -926,7 +926,7 @@ SDR path (`color_helpers.cpp:buildSDRColorimetry` with `sdrGamutWideness` unset 
 to themselves). The other output settings change nothing in SDR at their values here
 (`sdrBrightness`, `edrPolicy`, `maxPeakBrightnessOverride` act in HDR; `brightness` 1 dims nothing;
 `iccProfilePath` empty), so the session does not read `kwinoutputconfig.json`, and does not follow
-a desktop with HDR on. openSU shows the night light itself in the login session (`app::NightLight`;
+a desktop with HDR on. Painted Wall shows the night light itself in the login session (`app::NightLight`;
 Settings › Appearance › Night light: Same as desktop, the default, Off, or On at the desktop's night
 temperature): the desktop's settings from `$XDG_CONFIG_HOME/kwinrc` `[NightColor]` and its day and
 night schedule from knighttimed (`org.kde.NightTime`, D-Bus activated, which keeps the location and
@@ -938,17 +938,17 @@ but shows nothing (`nightLightShown` false): KWin already warms the nested Games
 knighttimed the day temperature stands and a warning says why; GNOME's night light is not read.
 Without plane colour properties Gamescope scans SDR planes out with no LUT, so the fork composites
 while night mode is on (3f14f6e3). Gamescope's stdout and stderr, the shell's with them, go to
-`$XDG_STATE_HOME/opensu/gamescope-session.log` (`gamescope-nested.log` on a desktop), emptied at
-each run and kept across restarts. Verified: `opensu --hidden` on the desktop reported 4500 K,
+`$XDG_STATE_HOME/paintedwall/gamescope-session.log` (`gamescope-nested.log` on a desktop), emptied at
+each run and kept across restarts. Verified: `paintedwall --hidden` on the desktop reported 4500 K,
 KWin's own `currentTemperature`; the Settings row in a real-setup frame; the desktop's KMS state
 above. Not verified: any of it on the TV in a real session-mode login. A headless Gamescope does
 not show the night mode in a `gamescopectl screenshot ... 4` capture: neither the atom nor a pure
 red night mode nor `GAMESCOPE_DEBUG_HDR_HEATMAP` changed the capture, cause not found.
 
 Install session mode (Power list outside the login session, `host::SessionMode`): "Install
-session mode" shows while no entry for this openSU is in a directory SDDM reads or the selector is
+session mode" shows while no entry for this Painted Wall is in a directory SDDM reads or the selector is
 missing; "Switch to session mode" once both are there. Install asks through `confirm` (what it is, that
-openSU becomes its own login session on Gamescope with no desktop, that Power then Switch to
+Painted Wall becomes its own login session on Gamescope with no desktop, that Power then Switch to
 desktop comes back, what is installed where, that an administrator password is needed; Install and
 Cancel by pad, keyboard or mouse; Back cancels, a right click is never Back). Install stages the
 root step in `<runtime dir>/session-install` (owner only: the installer, the selector and the entry)
@@ -956,21 +956,21 @@ and runs, from a worker, `pkexec /bin/sh <runtime dir>/session-install/install-s
 card waiting for the administrator password; pkexec is found on
 PATH, and without it Install says the package to install. The outcome is said: installed (and
 checked in place), cancelled (pkexec 126, the dialog dismissed, before the installer's first line
-`opensu-install: start`), or failed with polkit's or the installer's last line. A hidden run stages
-the files, logs the command it would run and refuses, unless `OPENSU_ROOT_STEP` stands a harmless
-program in for the installer, which then runs through pkexec; `OPENSU_SESSION_ROOT` points session
+`paintedwall-install: start`), or failed with polkit's or the installer's last line. A hidden run stages
+the files, logs the command it would run and refuses, unless `PAINTEDWALL_ROOT_STEP` stands a harmless
+program in for the installer, which then runs through pkexec; `PAINTEDWALL_SESSION_ROOT` points session
 mode's detection at a stand-in folder, so a test run on a machine with session mode installed
 still shows Install (`docs/guide/environment.md`, Testing polkit's questions). A hidden run refuses
 both switches in `host::makeReadOnlySessionMode`, never reaching the selector or KDE's logout:
-seen 2026-11-04 with a stand-in root holding an entry for the build's openSU and a stand-in
+seen 2026-11-04 with a stand-in root holding an entry for the build's Painted Wall and a stand-in
 selector, Switch to session mode, Switch: "changes are off in a hidden run", the selector never
-run, the desktop session still active. pkexec is openSU's own child
+run, the desktop session still active. pkexec is Painted Wall's own child
 (`host_services`' stand-in records its parent), and polkit asks the agent registered for pkexec's
-parent before the session's: openSU registers its own (`host/polkit_agent`, sd-bus) for its
+parent before the session's: Painted Wall registers its own (`host/polkit_agent`, sd-bus) for its
 process at start, as `pkttyagent --process` does, so the desktop's agent (KDE's
 `polkit-kde-authentication-agent-1`, whose plain toplevel KWin may stack under the full screen
-Gamescope or put on another monitor) is never asked for openSU's pkexec, and openSU's own
-session, which has no agent, gets one. openSU's own card (`polkit_prompt_controller`) works with whatever PAM
+Gamescope or put on another monitor) is never asked for Painted Wall's pkexec, and Painted Wall's own
+session, which has no agent, gets one. Painted Wall's own card (`polkit_prompt_controller`) works with whatever PAM
 stack polkit's service runs, with nothing tied to one module (`docs/issues/polkit-card-non-password-pam.md`):
 the card opens when polkit calls BeginAuthentication, waiting with polkit's message, a sweeping bar
 and Cancel and no field; each `PAM_TEXT_INFO` or `PAM_ERROR_MSG` replaces its note in place, waiting
@@ -986,7 +986,7 @@ and SIGKILL after 2 s, each logged as `[launch] SIGTERM to process group N: sent
 helper no signal reaches (EPERM) is left to end on its closed pipes, which a module mid-wait only
 notices when it returns. `Authentication` owns that state (`Prompt::State`
 `Waiting` or `Asking`, the note, the question); the controller only renders it. Seen in hidden runs
-with `OPENSU_ROOT_STEP=/bin/true` and `OPENSU_POLKIT_HELPER` scripting the helper's lines: a
+with `PAINTEDWALL_ROOT_STEP=/bin/true` and `PAINTEDWALL_POLKIT_HELPER` scripting the helper's lines: a
 note then a prompt-less success (card at once, note changed in place, closed on `SUCCESS`), a note,
 a module's failure then a password field, an error between a hidden and a shown question, and
 Cancel during a 20 s wait (the helper and its `sleep` gone); and with the real helper on
@@ -996,41 +996,41 @@ stand-in that ignores SIGTERM and exits on stdin's end is gone with no signal se
 under "Authentication is needed to run `/bin/true' as the super user". Unverified: the right
 password (left to the player, who knows it), a real non-password module (fprintd, howdy, pam_u2f,
 the remote-biometry module) end to end, a finger-typed answer (the control channel cannot inject
-touch), and the real installer through the agent. Quitting openSU (`POST /quit`, SIGTERM) while an
+touch), and the real installer through the agent. Quitting Painted Wall (`POST /quit`, SIGTERM) while an
 authentication waits cancels it first (`PolkitAgent::shutDown`, called by the install flow before
-it waits for pkexec), so openSU exits at once with pkexec and the helper gone
+it waits for pkexec), so Painted Wall exits at once with pkexec and the helper gone
 (`docs/issues/quit-hangs-during-polkit-authentication.md`).
 
-The one root step installs, as root: `/usr/local/share/wayland-sessions/opensu.desktop`;
-`/usr/local/libexec/opensu-session-select` (0755); and `/etc/sudoers.d/zz-opensu-session-select`
+The one root step installs, as root: `/usr/local/share/wayland-sessions/paintedwall.desktop`;
+`/usr/local/libexec/paintedwall-session-select` (0755); and `/etc/sudoers.d/zz-paintedwall-session-select`
 (0440, checked with `visudo -cf` before it is moved in, last, so a failure never leaves a rule
-without its selector): `<user> ALL=(root) NOPASSWD: /usr/local/libexec/opensu-session-select
-opensu, /usr/local/libexec/opensu-session-select restore`. Scope: one user (pkexec's `PKEXEC_UID`, named by `id -nu` and validated
+without its selector): `<user> ALL=(root) NOPASSWD: /usr/local/libexec/paintedwall-session-select
+paintedwall, /usr/local/libexec/paintedwall-session-select restore`. Scope: one user (pkexec's `PKEXEC_UID`, named by `id -nu` and validated
 `[A-Za-z_][A-Za-z0-9_.-]*`, not root), one root-owned program in a root-owned directory, and only
 its two fixed arguments (sudoers matches the argument list exactly); it cannot run anything else.
 `sudo -n` can use it without a password the way SteamOS's session switch does.
 
-The selector is POSIX sh, not Python: it runs as root on a machine openSU does not control, needs
+The selector is POSIX sh, not Python: it runs as root on a machine Painted Wall does not control, needs
 no interpreter, module path or environment (`PATH` and `LC_ALL` are set in it, sudo resets the
 rest), and is about 150 lines to audit; the project's Python rule is for project tooling, not for a
-shipped system helper. It takes exactly `opensu` or `restore`, anything else (none, two, other
+shipped system helper. It takes exactly `paintedwall` or `restore`, anything else (none, two, other
 words, empty, injection) exits 1 before touching a file, and `SUDO_USER` is only compared, never
-written. `opensu`: with SDDM autologin configured for this user, writes
-`/etc/sddm.conf.d/zz-opensu-session.conf` (`[Autologin] Session=opensu`; it sorts after
+written. `paintedwall`: with SDDM autologin configured for this user, writes
+`/etc/sddm.conf.d/zz-paintedwall-session.conf` (`[Autologin] Session=paintedwall`; it sorts after
 `kde_settings.conf`, so it wins); without autologin, sets SDDM's last session
 (`/var/lib/sddm/state.conf`, `[Last] Session=`, the full path of the entry; SDDM's `StateDir`
-default) so the login screen preselects openSU. It remembers the previous autologin and last
-session once, in `/var/lib/opensu/previous-session`. `restore` removes the drop-in (what is left
+default) so the login screen preselects Painted Wall. It remembers the previous autologin and last
+session once, in `/var/lib/paintedwall/previous-session`. `restore` removes the drop-in (what is left
 is the player's own autologin session again) and puts the remembered last session back only if
-state.conf still names openSU's entry. It refuses autologin for another user and a `Session=` in
-`/etc/sddm.conf`, which SDDM reads after the drop-ins. `OPENSU_SELECT_ROOT` prefixes every path,
+state.conf still names Painted Wall's entry. It refuses autologin for another user and a `Session=` in
+`/etc/sddm.conf`, which SDDM reads after the drop-ins. `PAINTEDWALL_SELECT_ROOT` prefixes every path,
 honoured only for a non-root caller (tests); under sudo the variable is dropped.
 
-Switch to session mode: second press, then `sudo -n <selector> opensu`, then
+Switch to session mode: second press, then `sudo -n <selector> paintedwall`, then
 `busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout` (Plasma 6; the method and
 its sibling `org.kde.LogoutPrompt.promptLogout` exist on this machine, read with `busctl --user
 introspect`; `logout` skips KDE's own confirmation, which the second press replaces). SDDM then
-logs in again to openSU. If the logout call fails the selection is undone with `restore`.
+logs in again to Painted Wall. If the logout call fails the selection is undone with `restore`.
 Switch to desktop in the session: `sudo -n <selector> restore`, then stop
 `<session>-compositor.scope`; SDDM logs in again to the previous session (here `steam-picker`,
 which starts Plasma while `~/.gamemode-session-flag` is absent). Superseded and deleted: the
@@ -1040,23 +1040,23 @@ Gamescope scope does the same without a SteamOS script). Kept: `host::DesktopReq
 session entered through an entry installed by hand, no root helper): it works without root and
 needs nothing from SDDM.
 Abnormal end (`host::LoginSessionEnd`, run by `session::LoginSession` after the top-level
-Gamescope ends): SDDM with `Relogin=true` and autologin on openSU logs in again at every end, so a
+Gamescope ends): SDDM with `Relogin=true` and autologin on Painted Wall logs in again at every end, so a
 failing Gamescope (lavapipe: `Failed to initialize Vulkan`; Venus: abort) was a relogin loop of
 about one login per second, and "Switch to session mode" would have trapped a user in it. The end
 is abnormal when Gamescope exits non-zero or by a signal, or exits at all within 30 s of the start
-(`quickEndWindow`; the inner openSU dying at once is also such an end), and nobody asked for it.
+(`quickEndWindow`; the inner Painted Wall dying at once is also such an end), and nobody asked for it.
 Not abnormal: SIGINT/SIGTERM taken by `CompositorSession` (logout, shutdown; `stopRequested()`),
 and a Switch to desktop, which leaves the `DesktopRequest` note after the selector's `restore`
 (now with the selector installed as well, not only for the fallback). An abnormal end with the
 selector installed runs `sudo -n <selector> restore` (the one `host::runSelector`, shared with
 `SessionMode`), so the next login is the previous session and nothing is tried again; a restore
-that fails is logged as an error and the exit status stays non-zero. Without the selector openSU
+that fails is logged as an error and the exit status stays non-zero. Without the selector Painted Wall
 changed no autologin, so it logs that and does nothing. This lives in the login-session path of
 `main`, not in the session entry's `Exec`: a wrapper script would be a second implementation of
 the same decision, would need the exit status and the stop request that only the process has, and
-the entry would stop being `opensu --session`, which `SessionMode::installed()` matches. Residual:
-a failure before `main` runs (a missing shared library, the loader) or openSU's own process being
-killed by a signal cannot restore anything; the next login is openSU again until Switch to desktop
+the entry would stop being `paintedwall --session`, which `SessionMode::installed()` matches. Residual:
+a failure before `main` runs (a missing shared library, the loader) or Painted Wall's own process being
+killed by a signal cannot restore anything; the next login is Painted Wall again until Switch to desktop
 or a TTY.
 
 Unverified: a real login on hardware, the DRM start of the fork on a real seat, libseat under
@@ -1064,7 +1064,7 @@ SDDM, Steam in the top-level session, `[Last] Session=` form and effect without 
 root step through pkexec on a real machine, `visudo` and SELinux contexts on the user's
 machine. Verified in the VM (`docs/vm-harness.md`), before pkexec: the install with a wrong then the
 right password, Switch to session mode from Plasma, Switch to desktop, SDDM re-reading the drop-in at
-relogin, and the abnormal-end restore against the failing DRM Gamescope (at most one failed openSU
+relogin, and the abnormal-end restore against the failing DRM Gamescope (at most one failed Painted Wall
 login, then the previous session stays up).
 Evidence: unit tests `session_mode`, `session_scripts` (the real scripts against a temp root, the
 real `visudo`), `login_session_end` and `login_session` (fake sudo, selector and gamescope),
@@ -1074,8 +1074,8 @@ Open VM finding: Plasma ending 10 to 30 s after the `startplasma-wayland` hand-o
 installed) was seen in 2 of 3 early greeter runs and not reproduced since: 3 autologin and 4
 greeter hand-overs stayed up for 140 s, as did 3 plain greeter Plasma logins
 (`scratch/vm/fallback-*`, `greeter-*`). The hand-over environment is the plain one except the
-entry's identity (`DESKTOP_SESSION=opensu`, `XDG_CURRENT_DESKTOP`/`XDG_SESSION_DESKTOP=gamescope`
-from `DesktopNames=gamescope`); no `WAYLAND_DISPLAY`, `OPENSU_*` or Gamescope variable, same
+entry's identity (`DESKTOP_SESSION=paintedwall`, `XDG_CURRENT_DESKTOP`/`XDG_SESSION_DESKTOP=gamescope`
+from `DesktopNames=gamescope`); no `WAYLAND_DISPLAY`, `PAINTEDWALL_*` or Gamescope variable, same
 session scope and fds (`scratch/vm/env-*.txt`). The early runs overlapped with host load and, in a
 later batch, with a second harness loop, so they are not evidence. Whether the fallback stays is
 undecided.
@@ -1086,10 +1086,10 @@ player's own).
 ### S013 — Nested Gamescope session
 
 Outside Gamescope (`Config::insideGamescope`, from `GAMESCOPE_WAYLAND_DISPLAY`)
-`session::CompositorSession` runs openSU itself as `gamescope -W -H -w -h -r -f --
-opensu ...` with the current monitor's size and refresh from SDL's display modes
+`session::CompositorSession` runs Painted Wall itself as `gamescope -W -H -w -h -r -f --
+paintedwall ...` with the current monitor's size and refresh from SDL's display modes
 (`session::readMonitor`), in the scope `<session>-compositor.scope` with
-`OPENSU_SESSION` set for the inner opensu. When Gamescope ends it stops every
+`PAINTEDWALL_SESSION` set for the inner paintedwall. When Gamescope ends it stops every
 other scope named `<session>-*`, and SIGINT/SIGTERM (blocked for the whole run; `launch::ProcessLauncher`
 starts every program with no signal blocked) stop the session through its scopes. When Gamescope
 ends abnormally (a signal or a non-zero exit) and neither a signal nor Switch to desktop's note
@@ -1105,8 +1105,8 @@ crashes N times) are tested. `uv run --frozen python -m tools.nested_remap.resta
 Gamescope by the PID in its scope once each child is up: 4 kills gave 3 restarts, each with a new
 Gamescope and child, then the give-up and exit 134. Not run: the restart with the real shell,
 Steam and a game in the user's KDE session.
-The binary is the pinned fork of S014, at `Config::gamescope`; a missing binary (openSU
-configured with `OPENSU_BUILD_GAMESCOPE=OFF`) is a one-line error, not a PATH lookup. The
+The binary is the pinned fork of S014, at `Config::gamescope`; a missing binary (Painted Wall
+configured with `PAINTEDWALL_BUILD_GAMESCOPE=OFF`) is a one-line error, not a PATH lookup. The
 fork is built in podman (S014), so the host needs podman and nothing else.
 
 ### S014 — Alt+F4 in nested mode, S041 — frame generation (fork side)
@@ -1118,7 +1118,7 @@ Gamescope answers a close with `raise(SIGTERM)` on every backend (3.16.29
 session ends. KWin can block all global shortcuts for a window (`gamescope
 --grab`) but not one, which loses Alt+Tab.
 
-openSU therefore runs a fork, `SomeoneIsWorking/gamescope` branch `opensu`, pinned
+Painted Wall therefore runs a fork, `SomeoneIsWorking/gamescope` branch `paintedwall`, pinned
 to commit `f187ad0b8c3530e2da06b3f8d8d735dbea6696c0` (3.16.29 plus twenty commits).
 It adds `--close-focused-window`: a host close request sends `WM_DELETE_WINDOW`
 (or the xdg close) to Gamescope's focused app window and the session keeps
@@ -1136,7 +1136,7 @@ does not get through other headers. e297b648 adds `GAMESCOPE_HIDE_STEAM_CLIENT`,
 at 1 Steam's own windows (app id 769 or `STEAM_GAME` 769, `STEAM_BIGPICTURE`, or owned by a `steam`
 or `steamwebhelper` process, `window_is_steam_client`) are left out of the focus candidates
 (`GetPossibleFocusWindows`), so out of focus, the composite and `GAMESCOPE_FOCUSABLE_WINDOWS`, and
-out of the overlay and notification picks; games Steam starts are untouched. openSU sets it to 1
+out of the overlay and notification picks; games Steam starts are untouched. Painted Wall sets it to 1
 while its own Steam (Managed or Isolated) is logged on (`docs/issues/integrations-opt-in.md`). f220aa56 and 7b41ee21 add frame generation for the focused window (`src/FrameGen/`), driven by
 root atoms: `GAMESCOPE_FRAMEGEN` (0/1), `_MODE` (fixed or adaptive), `_RATIO`, `_TARGET` (0 the
 display's refresh), `_MAX`, `_TOLERANCE` and `_DLL`. Gamescope copies the window's last three
@@ -1158,16 +1158,16 @@ from the primary plane's format, as KWin's desktop output (S010). New atoms `_GE
 kept as an explicit test choice), `_PERFORMANCE` and `_FLOW_SCALE` (percent). Verified headless:
 motion-interpolated frames with fixed 2x and adaptive 43 to 60, unchanged pacing, no validation
 message from the generator, GPU time per generated frame (`docs/issues/adaptive-lsfg-vk.md`,
-"Lossless generator"). openSU sets the atoms for the game in front (below). The shared third-party prefix builds the pin
+"Lossless generator"). Painted Wall sets the atoms for the game in front (below). The shared third-party prefix builds the pin
 (`cmake/thirdparty/Gamescope.cmake`: meson, release, Clang; the layer and the tests are off) once
 per pin, toolchain and build image, in the build image that has its dependencies; a build tree
 copies the binary to where `Config::gamescope` finds it and checks it with `ldd`
 (`cmake/Gamescope.cmake`), in the build tree and installed. A pin change is a new prefix, cloned
 afresh, so the version header (`git describe`) follows the pin.
 
-With no game running, the focused app window is openSU's own, so Alt+F4 reaches
+With no game running, the focused app window is Painted Wall's own, so Alt+F4 reaches
 SDL as a window close request: `ShellWindow::pollEvents` returns false, which ends the frame loop in
-`ShellApp::run`; it stops the control channel and returns, the window closes with `ShellApp`, the inner openSU exits, Gamescope ends with its only client and
+`ShellApp::run`; it stops the control channel and returns, the window closes with `ShellApp`, the inner Painted Wall exits, Gamescope ends with its only client and
 `CompositorSession` stops the session's scopes. That is the intended desktop behaviour.
 
 Verified (virtual `kwin_wayland`, a KWin script closing Gamescope's window, an
@@ -1206,7 +1206,7 @@ decides whether the settings show; `active()` whether frames are generated now.
 The layered editor's Frame generation section: a summary line ("Adaptive · target 60 fps · up to
 3x · tolerance 5 fps") over the generator's source ("Lossless Scaling's shaders, from your Steam
 install", or "Needs Lossless Scaling, installed through Steam"; outside Gamescope "· outside
-openSU's Gamescope session, for games the built-in runner plays"), then the preset row, then with Custom the detail rows the pacing uses,
+Painted Wall's Gamescope session, for games the built-in runner plays"), then the preset row, then with Custom the detail rows the pacing uses,
 each with a help line, a source chip and "Use … from …". Evidence (`scratch/ui-toolkit/step2/frames/`):
 `gamescope-1280-01..04` (a Steam game inside the headless fork, `WAYLAND_DISPLAY` empty, fake
 `Lossless.dll`), `after-1280-07..09` and `after-1920-07..09` (Kirby, outside Gamescope).
@@ -1223,7 +1223,7 @@ hidden shell outside Gamescope, Steam listing a library with `Lossless.dll`, Smo
 Color, launched uCity with `--lossless-dll` and its runner logged Lossless at 4x, held within the
 tolerance at 59.7 fps.
 
-Verified (`scratch/framegen-settings/`, `tools/proof.py`, `tools/frames.py`): a hidden openSU in
+Verified (`scratch/framegen-settings/`, `tools/proof.py`, `tools/frames.py`): a hidden Painted Wall in
 the headless fork (`build/agent-lossless`, 25cb24bb, 1280x720 at 60 Hz, `DISABLE_LSFG=1`), with the
 environment Gamescope gives its child, launches Super Metroid (Europe), 50 fps, on Snes9x. The
 proof's copy of the runner drops `--hidden` so its window is inside the headless Gamescope; no
@@ -1239,11 +1239,11 @@ to the player's):
   58.5 to 60.0 shown/s, about 50 generated/s, 0 or 1 dropped; PipeWire 60.0 shown/s, up to 62 new
   images in a second (`frames/adaptive60-*.png`: four consecutive shown frames of the attract demo).
 - Game tab Mode override off, live: `MODE 0, RATIO 1250` again, "From Super Nintendo".
-- Close game: `GAMESCOPE_FRAMEGEN` 0; openSU logs "frame generation off: no game in front".
+- Close game: `GAMESCOPE_FRAMEGEN` 0; Painted Wall logs "frame generation off: no game in front".
 
 Verified nested (`scratch/framegen/`, `tools/fg.py`, `tools/measure`): the player's own data,
 config and `Lossless.dll`, the fork at `7bc32a74` in the nested (Wayland) backend on a private
-3840x2160 60 Hz KWin, openSU `--hidden` inside it with `DISABLE_LSFG=1`, Absolute Drift (GOG,
+3840x2160 60 Hz KWin, Painted Wall `--hidden` inside it with `DISABLE_LSFG=1`, Absolute Drift (GOG,
 native, Unity GL) at 4K capped by MangoHud's GL limiter. Each preset and Custom row reaches the
 atoms and the fork's log (`Frame generation on, …`, `Lossless.dll 3.2.2.0 loaded: …`,
 `flow 3263x1835 (scale 0.85)`) while the game runs; target 30 at a 30 fps game logs `Pacing within
@@ -1259,29 +1259,29 @@ Not run: a store game (no Steam in the proof), the quick menu over a game in the
 DRM session, Settings › Emulators rows for these keys (not built), and a non-Linux build (the
 none backend passes `-fsyntax-only`). The fixed mode's first pacing line after a change read a base of over 1500 fps (fork side,
 `FramePacer`); fixed at `d155d8c9`, shown headless with live switching but not yet rerun in
-this proof. The -11 exit in the proof's reports was openSU's, from builds before 5603e2e
+this proof. The -11 exit in the proof's reports was Painted Wall's, from builds before 5603e2e
 (`docs/issues/shell-sigterm-crash-with-game.md`); Gamescope exits 0.
 
 ### S015 — Owned instances
 
-Every scope openSU creates is named `<session>-<role>[-N].scope`
-(`Config::session`: `OPENSU_SESSION`, else `opensu-<pid>`), and is a transient
+Every scope Painted Wall creates is named `<session>-<role>[-N].scope`
+(`Config::session`: `PAINTEDWALL_SESSION`, else `paintedwall-<pid>`), and is a transient
 systemd user scope (`launch::ProcessLauncher`'s Linux backend), so processes that setsid or double-fork
 stay owned. Where `systemd-run --user --scope` cannot reach a user manager (no systemd, a container,
-a login without one), each launch runs under a keeper of openSU's instead, chosen once at start-up
+a login without one), each launch runs under a keeper of Painted Wall's instead, chosen once at start-up
 and logged (`launch::chooseContainment`, `docs/issues/launch-without-user-manager.md`). The keeper is
 the child subreaper of the game's tree, ends it as the scope does (SIGTERM, SIGKILL after 5 s) and
-ends it as well when openSU exits or crashes. Shown with a GBA game played and closed from the Guide
+ends it as well when Painted Wall exits or crashes. Shown with a GBA game played and closed from the Guide
 without a session bus, nothing left running (`scratch/zerotier-lab/keeper-run/`), and in
 `process_launcher_test`. A non-Steam game runs in its own scope,
 stopped when the game leaves. A Steam game is handed to the background client
 (`steam -applaunch`). Close game in the Guide menu ends either. A game in a scope
-(ROMs on `opensu-retro` or a standalone emulator, GOG and Epic games under Wine) is stopped:
+(ROMs on `paintedwall-retro` or a standalone emulator, GOG and Epic games under Wine) is stopped:
 `systemctl stop` SIGTERMs every process in the scope, and systemd SIGKILLs what is left after
-`TimeoutStopSec=5`, so `opensu-retro` writes save RAM and destroys a GPU core's context before it
+`TimeoutStopSec=5`, so `paintedwall-retro` writes save RAM and destroys a GPU core's context before it
 exits, and a game that ignores SIGTERM or hangs is gone within 5 s. A Wine game gets the same
 SIGTERM and the same 5 s bound; whether a Windows game under Wine saves on SIGTERM is
-unproven. A Steam game does not take this path: it has no scope of openSU's, and the reaper whose
+unproven. A Steam game does not take this path: it has no scope of Painted Wall's, and the reaper whose
 command line carries `AppId=<id>` and everything below it are SIGKILLed at once
 (`launch::ProcessTree::killMatching`), leaving the client up, and the close returns once Steam no
 longer says the game runs (`Handoff::endSteamLaunch`). The menu only raises the request;
@@ -1305,7 +1305,7 @@ tested with real processes and a fake `steam`; a real Steam launch is not yet ex
 Guide (a tap on the pad's Guide button, which comes out on release so Guide + A can be a chord, or
 Shift+Tab, Steam's overlay key, read by `session::GameKeys` over a game) opens one menu down the
 left edge, on the `gpu2d::ui` toolkit (`GuideMenuScreen`). Its places: Home, Library and, straight over either, Search outside a
-game; Resume, Close game, Game settings, and for a game on `opensu-retro` Save state, Load state and
+game; Resume, Close game, Game settings, and for a game on `paintedwall-retro` Save state, Load state and
 Reset game over one; then Devices, Downloads, Settings and Power. Beside them stand the changes
 made in place, each of which exists only here: Volume, Mute, Brightness (where a backlight exists)
 and Interface size; straight over Home or Library, then the rows that do something on that page
@@ -1319,7 +1319,7 @@ the menu (Sleep, Restart, Shut down, Install session mode or Switch to session m
 `--session` Switch to desktop, since quitting the login session only makes the display manager
 start it again; untested against the real session), and is left out when it would be empty. There
 is no Quit: the OS's close (Alt+F4, ⌘Q, the close button, or the control channel's `/quit`) ends a
-running game first, through Close game's path, and openSU once it is gone (`ShellApp::stillOpen`). Sleep, Restart and
+running game first, through Close game's path, and Painted Wall once it is gone (`ShellApp::stillOpen`). Sleep, Restart and
 Shut down are `systemctl suspend|reboot|poweroff` through `host::Power`; the session entries are
 S010. Over a game it draws through the Gamescope overlay (`GameScreen`).
 
@@ -1327,11 +1327,11 @@ By screen (hidden frames, 2026-11-11, `docs/issues/guide-over-home-full-width.md
 on a tablet in portrait and on a phone in landscape the places stand beside the quick rows with the
 page showing to the right; under 572 dp wide (a phone in portrait) the places stand above the quick
 rows; where that is too tall (split-screen) both share the height and scroll, clear of the hint
-bar. A hidden run's frames no longer follow the desktop's scale: its screen is `OPENSU_WIDTH` x
-`OPENSU_HEIGHT` pixels at `OPENSU_DISPLAY_SCALE` per dp. A window on a display opens in dp
+bar. A hidden run's frames no longer follow the desktop's scale: its screen is `PAINTEDWALL_WIDTH` x
+`PAINTEDWALL_HEIGHT` pixels at `PAINTEDWALL_DISPLAY_SCALE` per dp. A window on a display opens in dp
 (`docs/issues/window-opens-in-pixels.md`), unit-tested, not yet seen on a visible window.
 
-Display scale (2026-11-11, `docs/design/sdl3-gpu-shell.md` 4.1): openSU draws at the output's
+Display scale (2026-11-11, `docs/design/sdl3-gpu-shell.md` 4.1): Painted Wall draws at the output's
 pixels and a dp is the display's scale times Interface size; the fit to an 853 x 480 dp canvas is
 gone. `display::DisplayScale` decides for the shell and the runner: a stated scale, the window
 system's, else the recommended one (KWin's rule in 25% steps; a TV or an unknown screen by its
@@ -1377,7 +1377,7 @@ pads, held or not. A virtual pad is ready only once udev has opened it to the us
 so a game enumerating at once can open it. While
 the menu is open the virtual pads rest (held keys released, axes centred); on
 resume they take up the held axes, and keys held then stay up until pressed again.
-A game openSU starts gets `SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x045e/0x028e`,
+A game Painted Wall starts gets `SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x045e/0x028e`,
 so SDL hides the grabbed pads. Cemu binds a Wii U controller to a pad by `<index>_<SDL GUID>`,
 so a profile the player made with their own pad matches no virtual pad: before a Cemu launch,
 each `controllerProfiles/controller<N>.xml` with an SDL controller is bound to the Nth virtual pad
@@ -1390,7 +1390,7 @@ connected player) without any gets a Pro Controller in Eden's positional layout,
 check is off (`library/yuzu_config`); verified on the player's Eden nightly with a copy of their
 config (`scratch/eden-launch/after2-nightly`: presses reach Kirby Star Allies, the file comes back
 byte-identical). Gaps: a profile made with a pad whose raw SDL indices differ from xpad's (a
-PlayStation pad) keeps its indices on the virtual pad; changes made in Eden during an openSU
+PlayStation pad) keeps its indices on the virtual pad; changes made in Eden during a Painted Wall
 launch are dropped with the run's file (design in `docs/plans/emulator-launch-config.md` step 2).
 A handheld player 1 (`player_8_` connected) plays the first virtual pad on the handheld, player 1
 left off; verified with the nightly on a handheld-seeded copy (`scratch/switch-gaps/runs/eden-handheld-after`:
@@ -1526,7 +1526,7 @@ differs by copy (Wine prefix, Copy saves, Sync saves) stands in a section headed
 that copy is installed or on its way (`DownloadsBoard::installing`); a store with nothing of its own
 has none, and hiding a section deletes nothing. A one-store game has those rows without a heading.
 A game one store owns has the same order with plain
-labels, and so does any game on a page of the player's own games or of another openSU. When a copy
+labels, and so does any game on a page of the player's own games or of another Painted Wall. When a copy
 from no store is what tops a title (the only one installed), it has rows too.
 
 What goes names the copy of a title two stores own: "Uninstall the Epic copy of Hades?". A tile
@@ -1536,7 +1536,7 @@ Nothing is chosen or saved. A launch records last played against the copy that r
 (`ShellApp::recordLaunch`), from any button, the tile, or a guest of remote play, and the shelf is
 built again, so the tile follows at once and the page's order when it next opens, on every store's
 launcher page too: played from Epic, a title on Steam's page shows and plays Epic's copy. Steam's own
-last played time counts, so a Steam copy played outside openSU leads from the next listing. A copy
+last played time counts, so a Steam copy played outside Painted Wall leads from the next listing. A copy
 played and since uninstalled drops under the installed ones. An older `settings.json`'s `copies` key is
 ignored and goes with the next save.
 
@@ -1575,7 +1575,7 @@ Epic titles come from Legendary; neither store is signed in on this machine.
 
 ### S008 — ROMs
 
-ROM roots are found when `OPENSU_ROM_ROOTS` is unset: a `ROM`/`ROMs`/`roms` folder
+ROM roots are found when `PAINTEDWALL_ROM_ROOTS` is unset: a `ROM`/`ROMs`/`roms` folder
 in the home folder, `~/Emulation`, or at the top of a drive under `/mnt`,
 `/media/<user>` or `/run/media/<user>` that holds a known system's folder. Systems
 (`library/rom_systems`) are matched by folder name with only letters and digits
@@ -1583,7 +1583,7 @@ compared ("PSX CHD" is psx, "Wii U" is wiiu); a system folder holds game files o
 game folders, and a folder starts its marker (Wii U `code/*.rpx`, PS4 `eboot.bin`,
 PS3 `PS3_GAME/USRDIR/EBOOT.BIN`) or else its game file that is no update or DLC.
 Emulators (`library/emulators`, from the catalog `assets/emulators.json`) are found
-as openSU's downloaded AppImage, on PATH, as AppImages in `~/Applications`,
+as Painted Wall's downloaded AppImage, on PATH, as AppImages in `~/Applications`,
 `~/AppImages`, `~/.local/bin`, as macOS app bundles in `/Applications` and `~/Applications`
 (catalog `"macApp"`; not yet run on a Mac), or as Flatpaks; a system without one is listed, and
 play names what to install or offers the download (S026). On this machine: 124 games in the
@@ -1608,16 +1608,16 @@ in the scope after Steam exited, so the scope never emptied; on the session bus 
 after `-shutdown`. A working icon was chosen over a hidden one; its menu contents and clicks were
 not exercised.
 
-A Steam left running when openSU dies without `Client::shutdown` (killed by PID) stays in
-`opensu-<pid>-steam.scope`, and its pid file made the next start Blocked. `Client::start` now ends
-such scopes first (`steam::OrphanedSteam`): an active `opensu-<pid>-steam.scope` whose `<pid>` is
+A Steam left running when Painted Wall dies without `Client::shutdown` (killed by PID) stays in
+`paintedwall-<pid>-steam.scope`, and its pid file made the next start Blocked. `Client::start` now ends
+such scopes first (`steam::OrphanedSteam`): an active `paintedwall-<pid>-steam.scope` whose `<pid>` is
 not a live process of the same program is stopped, through `steam -shutdown` first when the pid file
 names a process inside it. Ending rather than adopting: the orphan's flags, bus and log position
-are unknown, and `ProcessLauncher` owns a child it started. A Steam outside openSU is in no such scope, so
+are unknown, and `ProcessLauncher` owns a child it started. A Steam outside Painted Wall is in no such scope, so
 it still blocks. Only scopes of its own session family are looked at (`Client::Options::orphanFamily`,
-`launch::sessionFamily` for openSU): never a live openSU's, never one of another name. The test runs
-its fake scopes, of a dead pid, of a live process named `opensu` and of itself, in a family of its
-own run (`opensu-test-<pid>-orphan-`), so no openSU and no other run sharing the user's systemd
+`launch::sessionFamily` for Painted Wall): never a live Painted Wall's, never one of another name. The test runs
+its fake scopes, of a dead pid, of a live process named `paintedwall` and of itself, in a family of its
+own run (`paintedwall-test-<pid>-orphan-`), so no Painted Wall and no other run sharing the user's systemd
 manager touches them, nor it theirs; every fake ends with the test, so a failure, abort or timeout
 leaves no scope and ends the ctest run at once.
 
@@ -1634,11 +1634,11 @@ Reproduced from a real run: BTD6 with a 2.2 GB update left an empty Gamescope
 behind a hidden shell before the launch waited for it.
 
 `steam::Client` starts `steam -silent -cef-enable-debugging` in `<session>-steam.scope`
-when openSU starts, if a Steam install exists, and watches it: Initializing until a logon line
+when Painted Wall starts, if a Steam install exists, and watches it: Initializing until a logon line
 (`[Logged On` with `RecvMsgClientLogOnResponse() : processing complete`) is
 appended to `$HOME/.steam/steam/logs/connection_log.txt` after the start, Failed when
 the scope empties, Blocked when `$HOME/.steam/steam.pid` names a live client outside
-opensu. Steam launches wait for Ready, and are refused with a named message when
+paintedwall. Steam launches wait for Ready, and are refused with a named message when
 Blocked or Failed. On exit it runs `steam -shutdown`, waits up to 20 s, then stops
 the scope. The state shows as the Steam badge in the top bar's friends slot (S005)
 and in `/state` as `steam`. Big Picture is closed through the client whenever it takes Gamescope's focus
@@ -1662,7 +1662,7 @@ comes to: 1600 x 900, 1440 x 810, 1280 x 720, 960 x 540 on 1080p), Upscaling (Li
 NVIDIA Image Scaling, Nearest, Integer) and Sharpness for FSR and NIS, with a one-line summary.
 `settings/scaling_settings` owns the keys, `app/game_presentation` applies them, beside frame
 generation and through the same output and written-value cache. Outside Gamescope the
-rows show with "applies in openSU's Gamescope session".
+rows show with "applies in Painted Wall's Gamescope session".
 
 Gamescope's runtime controls, read in the fork (`src/steamcompmgr.cpp`, `handle_property_notify`):
 
@@ -1673,16 +1673,16 @@ Gamescope's runtime controls, read in the fork (`src/steamcompmgr.cpp`, `handle_
 - `GAMESCOPE_SCALING_FILTER`: the old combined value, 0 linear, 1 nearest, 2 integer (nearest with
   the integer scaler), 3 FSR, 4 NIS. `GAMESCOPE_NEW_SCALING_FILTER` (`GamescopeUpscaleFilter`: 0
   linear, 1 nearest, 2 FSR, 3 NIS, 4 pixel, 5 SGSR) and `GAMESCOPE_NEW_SCALING_SCALER` (0 auto, 1
-  integer, 2 fit, 3 fill, 4 stretch) set the two halves; openSU writes these.
+  integer, 2 fit, 3 fill, 4 stretch) set the two halves; Painted Wall writes these.
 - `GAMESCOPE_FSR_SHARPNESS` and `GAMESCOPE_SHARPNESS`: the same value, 0 sharpest to 20 softest,
-  default 2 (`--sharpness`); used by FSR, NIS and SGSR. openSU's 0-100% is 20 - percent / 5.
+  default 2 (`--sharpness`); used by FSR, NIS and SGSR. Painted Wall's 0-100% is 20 - percent / 5.
 - `GAMESCOPE_FSR_FEEDBACK`: written by Gamescope, 1 while FSR is the active upscaler.
 - Nothing is per window: the filter applies to whatever Gamescope scales. The Deck runs Gamescope
   with `--xwayland-count 2`: Steam on server 0, games on server 1 (`STEAM_GAME_DISPLAY_0`), and
-  Steam sets the mode of server 1 only. openSU runs one Xwayland, so it sets server 0's mode while a
+  Steam sets the mode of server 1 only. Painted Wall runs one Xwayland, so it sets server 0's mode while a
   game runs (from launch to its end), and the screen's own size comes back afterwards.
 
-Shown 2026-10-28 (`scratch/fsr/`, `tools/fg.py`: openSU `--hidden` in the release fork, nested on a
+Shown 2026-10-28 (`scratch/fsr/`, `tools/fg.py`: Painted Wall `--hidden` in the release fork, nested on a
 private headless KWin at 1920x1080, the player's data): Absolute Drift (GOG, native) at 1280 x 720
 with AMD FSR 90%: the log has `games see a 1280 x 720 screen`, Gamescope `Updating mode for
 xwayland server #0: 1280x720`, the game's window is 1280x720 and `GAMESCOPE_FSR_FEEDBACK` is 1.
@@ -1706,7 +1706,7 @@ standard widget (switch flips on A, choice steps on Left/Right, A holds a slider
 A or B lets it go, A lists a choice's options); Emulators is headed sections with sub-pages
 (Downloads, BIOS, consoles, cores, a layer's page); Remove, Clear, Reset and Disconnect ask in a
 dialog; leaving with Integrations' changes not applied asks Apply, Discard or Keep editing, and
-Apply says how many changes it put in force; rows set from the command line or environment say "Set by how openSU was started", never
+Apply says how many changes it put in force; rows set from the command line or environment say "Set by how Painted Wall was started", never
 the variable or a raw path; About shows the version; "Choose artwork" offers Y to connect
 SteamGridDB when it is not connected. The mouse hovers, clicks and wheels through the same
 widgets. Verified in hidden runs at 1280x800 and 1920x1080 driven over the control channel
@@ -1724,7 +1724,7 @@ library through `SteamClient.InstallFolder.AddInstallFolder/GetInstallFolders` a
 Verified against the steamui JS and a fake DevTools Steam in tests, not live Steam.
 
 Volume: `audio/volume_backend` (wpctl, pactl, read-only shadow for hidden runs) behind
-`audio/system_volume`. openSU applies its own shortcuts; the desktop's media keys are observed by
+`audio/system_volume`. Painted Wall applies its own shortcuts; the desktop's media keys are observed by
 polling, so one change is one step and one overlay. Missing backend
 shows the install command in the Audio page.
 
@@ -1739,7 +1739,7 @@ by unit tests (uinput `pads_test` included) and a hidden run that bound Guide + 
 page and opened Devices with it.
 
 The Install folders rows show the folder each store will use and where it comes from: the store's
-override, the default folder, or the store's own (GOG `<data>/opensu/gog-games/<id>`, Epic
+override, the default folder, or the store's own (GOG `<data>/paintedwall/gog-games/<id>`, Epic
 legendary's `[Legendary] install_dir` else `~/Games`, Steam its default library while Steam runs).
 The rows and the install flows read the same `InstallFolders::resolve`.
 
@@ -1765,7 +1765,7 @@ action), `input/mapping_scopes` (game, else its emulator, else its system, else 
 layers' `Layer`; a whole map per scope; the
 Steam Input switch, global and per game), `settings/mapping_store` (`mappings.json`, atomic). At
 launch the shell resolves the game's map and holds the pads with it (`app/pad_owner`): the virtual
-pad is remapped, the shell's controls are not, and `opensu-retro` reads the remapped virtual pad.
+pad is remapped, the shell's controls are not, and `paintedwall-retro` reads the remapped virtual pad.
 Game chords follow the shell's chord rule and join the chord list. The editor opens from a game's
 details page (Controls) and Settings › Controls (global, per emulator, the Steam Input toggle)
 as a controller board with a chip per button, a strip of chords, and a tile picker beside the
@@ -1786,11 +1786,11 @@ hidraw, gyro through the motion node, SDL HIDAPI doubled input
 One screen on the `gpu2d::ui` toolkit (`DownloadsScreen`: a card per row with its line, a progress
 bar while measured and its buttons; failed rows in the error red; verified headless at both sizes
 under `scratch/ui-toolkit/step3/frames/`) (Guide › Downloads, a click on the top bar's Downloads badge, or the Downloads chord
-action, unbound by default) lists Steam's queue, the store install openSU runs and the emulator or
+action, unbound by default) lists Steam's queue, the store install Painted Wall runs and the emulator or
 core download, with state, progress, figures and the buttons each owner allows: Pause, Resume,
 Download now, Move up, Move down and Remove for Steam through `SteamClient.Downloads` (the calls
 Steam's own downloads page makes), Cancel for Epic, GOG, Steam's install wizard and emulator
-downloads. Ended downloads stay listed until openSU quits; Epic and GOG installs stay one at a
+downloads. Ended downloads stay listed until Painted Wall quits; Epic and GOG installs stay one at a
 time. `/state` lists the rows. Verified by unit tests through the shipping owners (stub
 `legendary`, fake release host, fake Steam DevTools), a hidden run and the `downloads` parity
 scene. Unverified: Steam's buttons against a real Steam client, a real Epic or GOG cancel, the page
@@ -1800,7 +1800,7 @@ Uninstalled, with no buttons.
 
 ### S036 — Game updates
 
-Checked when the catalog loads; openSU never updates a game by itself and a launch does not ask
+Checked when the catalog loads; Painted Wall never updates a game by itself and a launch does not ask
 first. An installed store game with an update has `Game::updateAvailable`: an arrow badge on its
 tile, "Installed, update available" and an Update button after Play on its details page, and
 Update after Launch in its tile menu. Update starts at once (`app::UpdateRequest`) through
@@ -1855,14 +1855,14 @@ dialog for `OpenUninstallWizard(..., true)`), a real Epic or GOG uninstall. Deta
 
 A GOG or Epic install of a Windows build launches under the runner it resolves to
 (`library::wine::resolve`: the game's pin, else Settings › Wine's pick, else Automatic, the first
-that can run of openSU's newest GE-Proton, Steam's newest Proton, what Lutris uses, system Wine),
+that can run of Painted Wall's newest GE-Proton, Steam's newest Proton, what Lutris uses, system Wine),
 from `ShellApp::launch` through `WineSettings`; a launch never waits for a download. Plain Wine gets
 `--wine <runner> --wine-prefix <prefix>`; a Proton build gets `--no-wine --wrapper <umu-run>` and
 umu's environment (`PROTONPATH`, `WINEPREFIX`, `GAMEID`, `STORE`, `UMU_FOLDERS_PATH=<data>/wine`).
 `GAMEID` picks the game's protonfixes: the umu database's id for a GOG product id or an Epic app
 name (`library/umu_database`), `umu-<app id>` for an own game matched to a Steam app, else `umu-0`.
 umu-launcher takes the id as given and resolves nothing itself; Heroic asks `umu_api.php` per game
-at launch and caches it, Lutris looks it up in a local copy of the whole database. openSU keeps a
+at launch and caches it, Lutris looks it up in a local copy of the whole database. Painted Wall keeps a
 local copy too, fetched with the GE-Proton check (start, daily, Check now; not in a hidden run)
 into `<data>/wine/umu-database.json` and read with the runners, so a launch never waits for it; a
 game launched before the first check runs as `umu-0`.
@@ -1870,7 +1870,7 @@ Every such game shares `<data dir>/wine-prefix`; a game's details page has "Wine
 Shared/Own", and Own gives it `<data dir>/wine-prefixes/<store>-<id>` (`settings.json`
 `ownWinePrefix`). Plain Wine never runs in a prefix Proton made (Proton links its build's DLLs
 into it); it gets `<prefix>.plain-wine`, started from the saves. GE-Proton and umu-launcher are
-openSU's own under `<data>/wine` (`WineRunners`): downloaded in the background while GOG or Epic
+Painted Wall's own under `<data>/wine` (`WineRunners`): downloaded in the background while GOG or Epic
 is signed in, checked daily and on Check now with their published SHA-512 / SHA-256, shown on the
 Downloads page; after a check the GE-Proton builds past the newest two are removed unless a
 running game, the pick or a pinned game keeps them. A hidden run starts no check, download,
@@ -1881,8 +1881,8 @@ to now and why, and lists every runner and runtime with where it lives, size and
 Steam's own choice, Valve's per-game mappings and tool aliases included), each with a page of its
 games and pins. Verified (`docs/issues/ge-proton-default.md`): three real
 GE-Proton releases installed and checked, the rotation, `cmd /c ver` through GE-Proton and system
-Wine, and on the player's setup Nuclear Throne (Epic) under openSU's GE-Proton, under Steam's
-GE-Proton while openSU's downloaded, and under system Wine in the plain-Wine twin prefix.
+Wine, and on the player's setup Nuclear Throne (Epic) under Painted Wall's GE-Proton, under Steam's
+GE-Proton while Painted Wall's downloaded, and under system Wine in the plain-Wine twin prefix.
 Unverified: a GOG game; a distinct Lutris runner (none on this machine).
 Missing: "Use <compatibility tool>" for Steam games (writing `CompatToolMapping`), not built until
 the running client's handling is measured (the card lists what).
@@ -1984,7 +1984,7 @@ Integrations and leave the page once on. Seen in hidden runs by pad (Set up Stea
 LAN gone after LAN was turned on) and by touch (a ROM folder added through the chooser, its NES
 tile at once). Import from a PC on your network shows while LAN is on and opens Settings › LAN
 with the one paired host's ROMs page over it, Import ROMs from when several are paired, the LAN
-page alone when none is; seen with three hidden openSUs by pad (`scratch/lantile/proof/`): no
+page alone when none is; seen with three hidden Painted Walls by pad (`scratch/lantile/proof/`): no
 pairing to Settings › LAN, Den paired to ROMs on Den and a Game Boy game imported with the source's
 SHA-256, Den and Loft paired to Import ROMs from. Unverified: the Android flow on a device.
 
@@ -1999,11 +1999,11 @@ Dolphin (Flatpak repositories only) and sudachi (no reachable official release) 
 only. No BIOS, keys or firmware are linked.
 
 A download (`app/emulator_downloads`, `library/emulator_release`) goes to
-`<data>/opensu/emulators/<id>/<asset id>/` through `net::WebClient`, is checked against the GitHub
+`<data>/paintedwall/emulators/<id>/<asset id>/` through `net::WebClient`, is checked against the GitHub
 asset digest and refused on a mismatch; without a digest (mGBA, Eden, Ryujinx) only HTTPS from
 the project's own host is accepted and the size and SHA-256 seen are recorded. The version in use
 changes when `installed.json` is rewritten after the new file is verified; old versions go after
-that. The update check runs at start and daily while openSU downloaded something, and when asked
+that. The update check runs at start and daily while Painted Wall downloaded something, and when asked
 in Settings › Emulators; it installs nothing. Each update it finds is a row on Downloads
 (`update:<id>`, "Update available", the two versions) whose Update button starts the download.
 An AppImage whose runtime links libfuse2 is refused with the distribution's install command when
@@ -2012,9 +2012,9 @@ libfuse2 is missing; every AppImage needs `/dev/fuse` and `fusermount`.
 
 Verified: tests through the shipping code against a fake release host (digest match and mismatch,
 update kept apart until verified, cancel, remove, catalog parsing, merge with detected installs);
-mGBA 0.10.5 downloaded from GitHub in a hidden openSU with scratch XDG dirs, from the ROM's
+mGBA 0.10.5 downloaded from GitHub in a hidden Painted Wall with scratch XDG dirs, from the ROM's
 details page, then removed from Settings › Emulators. A real update (`scratch/emu-update/proof/`,
-a hidden openSU under a headless Gamescope with scratch XDG dirs, Eden v0.2.0 planted as openSU's
+a hidden Painted Wall under a headless Gamescope with scratch XDG dirs, Eden v0.2.0 planted as Painted Wall's
 download): the start-up check listed `update:eden` "Update available · v0.2.0 to v0.2.1" on
 Downloads and "Update to v0.2.1" in Settings › Emulators › Emulators and cores; Update on Downloads
 downloaded v0.2.1 into `eden/4770/` while `installed.json` still named `4184`, then switched and
@@ -2031,13 +2031,13 @@ Mupen64Plus-Next and ParaLLEl N64 (Nintendo 64), PPSSPP (PSP), Flycast (Dreamcas
 for it), melonDS DS (Nintendo DS), PCSX2 (PS2), Azahar (3DS), Dolphin (GameCube, Wii), and for Arcade FinalBurn Neo, MAME 2003-Plus, MAME 2010 and MAME
 (current), listed after the standalone emulators so a system's automatic
 emulator does not change where one is installed. Genesis Plus GX and PicoDrive are not listed:
-openSU has no Mega Drive, Master System, Game Gear, Sega CD or 32X system
+Painted Wall has no Mega Drive, Master System, Game Gear, Sega CD or 32X system
 (`docs/issues/more-libretro-cores.md`). A core is found in
-`<data>/opensu/cores/` (openSU's, with a `<core>.json` record), then `~/.config/retroarch/cores`,
+`<data>/paintedwall/cores/` (Painted Wall's, with a `<core>.json` record), then `~/.config/retroarch/cores`,
 `/usr/lib64/libretro`, `/usr/lib/libretro`, `/usr/lib/x86_64-linux-gnu/libretro`
 (`library/libretro_cores`); the emulator is installed when its core is found and runs as
-`opensu-retro --core <core> [--hidden] --saves <data>/opensu/saves/profiles/<profile>/<system> [--option <key>=<value>]... <rom>` (`--hidden` when the shell is; the options are the catalog's `"coreOptions"`, a GPU core's Vulkan renderer), which cannot start, with the reason, when `opensu-retro` is not
-beside `opensu`. Downloads use the Settings › Emulators and details page paths of S026: the
+`paintedwall-retro --core <core> [--hidden] --saves <data>/paintedwall/saves/profiles/<profile>/<system> [--option <key>=<value>]... <rom>` (`--hidden` when the shell is; the options are the catalog's `"coreOptions"`, a GPU core's Vulkan renderer), which cannot start, with the reason, when `paintedwall-retro` is not
+beside `paintedwall`. Downloads use the Settings › Emulators and details page paths of S026: the
 buildbot's `.index-extended` is read, the zip is fetched with every hop on the buildbot's origin,
 its one `.so` is checked against the listed CRC-32, which is the library's and not the zip's
 (corruption, not a compromised host), written whole, then the record; the update check compares the listed CRC-32 with the record's.
@@ -2046,8 +2046,8 @@ Verified: tests through the shipping code against a fake buildbot (listing parse
 CRC-32 match and mismatch, off-host redirect and off-host listing refused with nothing kept, an
 on-host redirect followed, cancel, update detection and update, removal, LaunchSpec shape, the
 ROM's emulator options, the details page Download then Play, Settings source, update and two-press
-Remove). Every launch carries `OPENSU_RETRO_CONTROL` (S032). A hidden shell launched Kirby & the
-Amazing Mirror from `/mnt/Boy/ROM/GBA/` on the mGBA core through `opensu-retro --hidden` (its
+Remove). Every launch carries `PAINTEDWALL_RETRO_CONTROL` (S032). A hidden shell launched Kirby & the
+Amazing Mirror from `/mnt/Boy/ROM/GBA/` on the mGBA core through `paintedwall-retro --hidden` (its
 `/proc/<pid>/cmdline`, no `/dev/input` or sound fds) and closed it from the quick menu
 (`scratch/retro-hidden/`). Unverified: a real buildbot download.
 
@@ -2073,7 +2073,7 @@ Verified (arcade, 2026-10-20, `scratch/arcade/`): unit tests (`romset_match_test
 `-listxml` parsing, the line format round trip, parent, renamed member, BIOS choice, device of a
 device, disk, kept verdicts invalidated by a parent zip appearing and by a new listing, the pick
 and the no-match text; `game_details_test`, `emulator_catalog_test`, `zip_archive_test`). A hidden
-shell with `OPENSU_ROM_ROOTS=/mnt/Boy/ROM` fetched the four listings (8,456, 5,409, 8,833 and
+shell with `PAINTEDWALL_ROM_ROOTS=/mnt/Boy/ROM` fetched the four listings (8,456, 5,409, 8,833 and
 50,368 sets) and logged `romset armwar: MAME 2010 (built-in) matches` and `romset avspu: MAME 2010
 (built-in) matches`, the others lacking `armwar.key` (FinalBurn Neo, MAME 2003-Plus) and
 `armwar.key, dl-1425.bin` (MAME), and for avspu the 1 MB `avp.14m`-`avp.20m` of the later sets. The
@@ -2090,7 +2090,7 @@ FinalBurn Neo loaded and showed its error screen for the missing `armwar.key`, f
 2003-Plus or current MAME alone running to gameplay (none in the player's folder).
 
 Verified (FB Alpha 2012, 2026-11-06, `scratch/legacy-arcade/p/`, empty data dir,
-`OPENSU_ROM_ROOTS=/mnt/Boy/ROM`, hidden shell on `build/agent`): the listing fetched ("3159 romsets
+`PAINTEDWALL_ROM_ROOTS=/mnt/Boy/ROM`, hidden shell on `build/agent`): the listing fetched ("3159 romsets
 listed"); armwar's details read "FB Alpha 2012 (built-in) · not installed · romset matches ·
 Automatic (romset)" and "Matches FB Alpha 2012 (built-in), MAME 2010 (built-in)"; Download fetched the
 core from the buildbot; Play logged `core FB Alpha 2012 v0.2.97.29 0ce3153`. Frames by eye: the
@@ -2132,7 +2132,7 @@ once, a game with no match yet while a listing downloads shows "Checking romset�
 the lists are downloading, each listing is a Downloads page row ("Romset list · <core>", bytes and
 percent, then Finished with its size or Failed with the reason and when it is tried again), each
 end is toasted and the catalog is read again. Verified (2026-10-20, `scratch/romset-downloads/`,
-empty cache, `OPENSU_ROM_ROOTS=/mnt/Boy/ROM`, hidden shell): the first catalog (87 games) logged all
+empty cache, `PAINTEDWALL_ROM_ROOTS=/mnt/Boy/ROM`, hidden shell): the first catalog (87 games) logged all
 eight armwar/avspu verdicts `pending` while FinalBurn Neo's list downloaded; the Library showed the
 Arcade folder while MAME 2010's list was at 37 % (`02-…`); armwar's details read "Checking romset…"
 and Play toasted the reason (`10-…`, `11-…`); the page showed MAME 2003-Plus at 55 % then 77 % of
@@ -2143,10 +2143,10 @@ the quick menu ("armwar closed"). Tests: `romset_match_test` (`RomsetLists` agai
 host, pending verdicts), `downloads_board_test`, `downloads_controller_test`, `web_client_test`.
 Gap: the toast's text draws very small (also in the earlier `scratch/arcade/` frames).
 
-Nintendo DS (2026-10-21, `scratch/nds/evidence/`, hidden shell, `OPENSU_ROM_ROOTS=/mnt/Boy/ROM`):
+Nintendo DS (2026-10-21, `scratch/nds/evidence/`, hidden shell, `PAINTEDWALL_ROM_ROOTS=/mnt/Boy/ROM`):
 the Nintendo DS shelf listed the four Castlevania ROMs (`shell-02-nds-shelf.png`); the details page
 downloaded melonDS DS into the scratch data dir (`melondsds_libretro 2026-10-20 installed … (CRC-32
-78c08a1d)`, `shell-05-core-installed.png`); Dawn of Sorrow ran on `opensu-retro --hidden` (`/status`
+78c08a1d)`, `shell-05-core-installed.png`); Dawn of Sorrow ran on `paintedwall-retro --hidden` (`/status`
 frame 155, 276, 397 two seconds apart, `shell-06-runner-status.txt`) and closed from the quick menu
 ("Castlevania - Dawn of Sorrow closed", an 8 KB `.srm`). The core needs no BIOS or firmware files
 (FreeBIOS and its built-in firmware) and never asks for a hardware renderer. Touch on a pad: the
@@ -2182,11 +2182,11 @@ scratch system folder, Beetle warning its SHA-1 is not Sony's). Integer scale on
 and with crt-lottes over Mupen64Plus-Next's frame: its frame drawn 960 × 720 at (160, 40), a
 whole multiple of its height where integer off fills the 800 rows, with scanlines and with
 crt-lottes over it (`sheet-integer-filters.png`). Mupen64Plus-Next by default asks for OpenGL core 3.3 and fails to load
-with "it asks for OpenGL core 3.3, and openSU draws with Vulkan only" (`mupen-default-gl-refused.log`). Save
+with "it asks for OpenGL core 3.3, and Painted Wall draws with Vulkan only" (`mupen-default-gl-refused.log`). Save
 state at frame 706, a second run loading it at 1413 shows the frame-706 picture, a third run
 without the load shows the title; each closed by SIGTERM with exit 0 after `context_destroy`
 (`state/`, lost with the `gpu-cores` worktree and not regenerated). From a hidden shell (also lost): Majora's Mask's details page downloaded Mupen64Plus-Next
-(`shell/06-core-installed.png`), Play started `opensu-retro --hidden … --option
+(`shell/06-core-installed.png`), Play started `paintedwall-retro --hidden … --option
 mupen64plus-rdp-plugin=parallel --option mupen64plus-rsp-plugin=parallel` (`08-runner-args.txt`),
 `/status` frames 1673, 1794, 1914 two seconds apart, the quick menu's Save state and Load state
 toasted "State saved" and "State loaded" (`11-…`, `12-…`) and Close game ended it ("… closed").
@@ -2202,13 +2202,13 @@ before a preset).
 The shell's Close game stops the scope with SIGTERM (S015), so a GPU core closed from the menu
 writes save RAM and gets `context_destroy` before it exits (`scratch/close-game/runs/after-mupen/`).
 
-`opensu-retro` (`src/retro/`, design in `docs/design/libretro.md`) loads one core, answers its
+`paintedwall-retro` (`src/retro/`, design in `docs/design/libretro.md`) loads one core, answers its
 environment (directories, pixel formats, core option defaults v0 to v2, log, geometry and timing),
 runs it at its rate on a clock, draws its frame with Vulkan in an SDL window placed and sampled by
 the launch's video settings (S040), plays its
 sound at 48 kHz through a resampling ring with ±0.5 % rate control, reads every pad without grabbing
 (the shell's virtual pad included) and the keyboard, and keeps save RAM in `<saves>/<rom>.srm`,
-written atomically when it changes and at exit. Phase 2: with `OPENSU_RETRO_CONTROL` set (the shell
+written atomically when it changes and at exit. Phase 2: with `PAINTEDWALL_RETRO_CONTROL` set (the shell
 sets it for every launch) it serves `/status`, `/state/save`, `/state/load` and `/reset` on a free
 loopback port announced in that file, runs each command between frames, keeps one state slot
 `<saves>/<rom>.state`, and leaves a load failure in the file (`retro/control_server`,
@@ -2298,12 +2298,12 @@ A maintainer's build is the same image: `tools.check` runs deps, configure, buil
 `packaging/ci` on the host's Fedora release (`tools/check/container`), and test on the host, so the
 host needs podman and none of the build tools or dev packages; a missing one is never installed on
 the host, and the CMake refusals name that route and the packages to install by hand
-(`opensu_missing_package`). Verified (2026-11-04, Fedora 44 without `pipewire-devel`): a fresh
-`build/player` configured and built in the image with Clang, `opensu` run on the host
+(`paintedwall_missing_package`). Verified (2026-11-04, Fedora 44 without `pipewire-devel`): a fresh
+`build/player` configured and built in the image with Clang, `paintedwall` run on the host
 (`--hidden --render`, `ldd` with nothing missing), an unchanged rebuild compiling nothing, lint
 clean, ctest passing twice on the host. `tools.check install` puts the tree in `~/.local` from the
 image and the menu entry it installed on the desktop, so the app menu and the desktop run the same
-`~/.local/bin/opensu`; the entry's `Exec` is written at install time from the prefix installed to.
+`~/.local/bin/paintedwall`; the entry's `Exec` is written at install time from the prefix installed to.
 
 Verified: the same steps locally through `tools.check ci`: Clang build including the fork, the
 three linters clean, 117 of 119 tests pass and 2 skip (`game_keys`, `pads`: no uinput in the
@@ -2325,8 +2325,8 @@ what was shown): first run, Home, Guide, Settings, Library and a ROM's details d
 input over the control channel; a generated test ROM played on Mesen from the shell, `Handoff`
 saw it start and Close game ended it; the runner's output went to its per-launch log.
 
-Gaps: Steam, legendary and gogdl launches on Windows untested; `PATH` and `OPENSU_ROM_ROOTS` are
-split on `:` (wrong on Windows); openSU's own log on Windows needs `LUCENT_LOG_FILE`; no audio
+Gaps: Steam, legendary and gogdl launches on Windows untested; `PATH` and `PAINTEDWALL_ROM_ROOTS` are
+split on `:` (wrong on Windows); Painted Wall's own log on Windows needs `LUCENT_LOG_FILE`; no audio
 device in the VM, so sound is unshown.
 
 ### S047 — macOS release
@@ -2336,11 +2336,11 @@ exists here and Apple licenses its SDK only for Macs, so nothing was compiled fo
 every check ran on GitHub's `macos-15` runner.
 
 Verified on CI (run 41682803735, 8344b47): Homebrew LLVM 22 build, clang-tidy over the macOS tree,
-139 of 139 tests on the runner's Metal device through MoltenVK, the signed `openSU.app` zip
+139 of 139 tests on the runner's Metal device through MoltenVK, the signed `PaintedWall.app` zip
 unpacked and verified, its `--render` frame (the first-run integrations dialog, drawn through
 Metal) and the bundled runner's frame of the tests' core through the app's MoltenVK. Run
 41706050004 (88990d1): the macOS-only `--help`, the app icon in `Info.plist` and `Resources`, and
-the log a run with `/dev/null` streams leaves in `~/Library/Logs/openSU`.
+the log a run with `/dev/null` streams leaves in `~/Library/Logs/Painted Wall`.
 
 Gaps: never run on a Mac: window, pads, audio, Gatekeeper on the ad-hoc signed and unnotarized
 app, real launches and their windows, Steam, GOG and Epic Mac installs, buildbot cores and shaders
@@ -2375,20 +2375,20 @@ once went Home, none reproduced. Not run on a real phone.
 
 `tools.package appimage` builds in an Ubuntu 24.04 container, so glibc 2.39 is the floor (a check refuses
 any bundled ELF needing newer), with Clang 22 and wayland, wayland-protocols, libxkbcommon, pixman
-and libdrm headers from pinned tarballs for the fork's wlroots. Contents: openSU, its assets, the
-sign-in `.xpi`, the fork's `gamescope` in `usr/libexec/opensu/`, the desktop entry and icon, and
+and libdrm headers from pinned tarballs for the fork's wlroots. Contents: Painted Wall, its assets, the
+sign-in `.xpi`, the fork's `gamescope` in `usr/libexec/paintedwall/`, the desktop entry and icon, and
 the libraries not on every desktop (62, `bundle.HOST_PROVIDED` lists what the host supplies: glibc,
 libstdc++, GPU drivers, GL, EGL, Vulkan, libdrm, gbm, X11/xcb, udev, systemd, curl, PipeWire,
 ALSA, PulseAudio, GLib, D-Bus). Runtime: the static type 2 one, no libfuse2. `AppRun` is a
-symlink to `usr/bin/opensu`, so `SDL_GetBasePath`-relative assets and Gamescope resolve inside
+symlink to `usr/bin/paintedwall`, so `SDL_GetBasePath`-relative assets and Gamescope resolve inside
 the mount. A `v*` tag runs `release.yml`: build, smoke, GitHub Release with the AppImage, its
 `.sha256`, `.zsync` and the `.xpi`; the AppImage is gpg-signed with the
-`OPENSU_APPIMAGE_SIGNING_KEY` secret (public key `packaging/appimage/signing-key.asc`).
+`PAINTEDWALL_APPIMAGE_SIGNING_KEY` secret (public key `packaging/appimage/signing-key.asc`).
 
 Verified (`tools.package appimage smoke`, clean Fedora 44 and Ubuntu 24.04 containers with only the
 `docs/guide/install.md`'s runtime libraries, no network): the runtime is static type 2 and libfuse2 is absent; it
 mounts through FUSE; every bundled ELF resolves; the fork's `gamescope --help` binds every symbol;
-`opensu --render` draws the home screen at 1280x800 with assets; the run writes only under the
+`paintedwall --render` draws the home screen at 1280x800 with assets; the run writes only under the
 XDG directories. A signature from a throwaway key is embedded and checks out.
 
 First release: v0.1.0 (2026-10-22, run 39784082662), the published AppImage downloaded, its
@@ -2410,10 +2410,10 @@ default and names its layer. The `emulator` key lives at the Game and System lay
 `settings.json`'s old `emulators` and `systemEmulators` move in once at start
 (`settings/emulator_pick_migration`). Button mappings use the same `Layer` and keep their whole-map
 rule. At launch the shell writes the resolved video settings to a per-launch file and starts
-`opensu-retro --settings <file>`; `retro/frame_compositor` places and samples the frame and
+`paintedwall-retro --settings <file>`; `retro/frame_compositor` places and samples the frame and
 `retro/frame_filter` picks the shader for the sampling and the filter (scanlines and LCD grid as
 bands on the source pixel grid, CRT ported from crt-lottes). `video.shader` names a `.slangp` in
-the pack `library/shader_pack` downloads into `<data>/opensu/shaders/slang/`; the runner builds it
+the pack `library/shader_pack` downloads into `<data>/paintedwall/shaders/slang/`; the runner builds it
 with librashader (`retro/shader_chain`, the pinned `SomeoneIsWorking/librashader` fork built by
 `cmake/thirdparty`), which replaces sampling and filter, and refuses the launch when the
 library is missing.
@@ -2493,19 +2493,19 @@ without Normal under `--session`; the Steam mode row shows only when more than o
 change live: the catalog's providers are replaced, the plugins host is made or dropped, standalone
 emulator discovery and downloads follow, and Steam is stopped and started in its new mode. Normal
 attaches to the desktop Steam (`~/.steam/steam.pid`, a live `steam` process) or starts one on the
-desktop outside openSU's scope; the shell then neither holds the pads against it nor closes Big
+desktop outside Painted Wall's scope; the shell then neither holds the pads against it nor closes Big
 Picture. Verified by unit tests (`integrations`, `integration_flow`,
 `settings_controller`, `client`, `handoff`, `catalog_loader`, `focus_owner`) and a hidden run driven
 over the control channel with a scratch home (`scratch/integrations/drive.py`): only ROM shelves and no Steam process with all off, Steam tiles from a fake
 root in Normal and Managed with the mode in the log, Epic tiles and `legendary` calls only while
 Epic is on, and a fake desktop Steam pid file found and logged (a hidden run attaches to nothing and starts nothing).
-Isolated runs openSU's Steam in bwrap (`steam::sandboxArguments`) with the real HOME and login, a
-Secret-Service-only session bus (`steam::SecretBus`) and either openSU's four kept virtual pads
+Isolated runs Painted Wall's Steam in bwrap (`steam::sandboxArguments`) with the real HOME and login, a
+Secret-Service-only session bus (`steam::SecretBus`) and either Painted Wall's four kept virtual pads
 (default) or every input node. Verified with the player's real Steam in a hidden run
 (`--hidden --steam`, `scratch/isolated-steam/tools/isolated_proof.py`): logon with the existing
-login in 11.5 s and 14.6 s, the hide atom 0 then 1 at logon, a launch through openSU focused the
+login in 11.5 s and 14.6 s, the hide atom 0 then 1 at logon, a launch through Painted Wall focused the
 game (`shots/proof-{virtual,all}-game.jpg`), Steam's process saw only `event20`–`event23`
-(virtual) or the host's input nodes (every controller), and Steam ended with openSU in ~3 s. Gap:
+(virtual) or the host's input nodes (every controller), and Steam ended with Painted Wall in ~3 s. Gap:
 not yet run are Isolated's "Every controller" and kept-pad forwarding with a real pad, game audio
 in the sandbox, Isolated in `--session` and NVIDIA nodes; Normal mode has not run against a real
 desktop Steam, and its installs need the desktop Steam started with `-cef-enable-debugging`.
@@ -2521,7 +2521,7 @@ callers have no `#ifdef`. Linux backends are the previous code moved:
 | `gamepad::PadSource`, `openPadSource` | `EvdevPads` (was `Pads`): grabs, virtual pads | `SdlPads`: SDL gamepad events, no grab, no virtual pads; `PadOwner`'s claims collapse to Free and Away |
 | `app::GameOverlay`, `openGameOverlay` | Gamescope overlay atoms and XInput2 game keys | Windows, macOS: the raised window (macOS see-through, Windows a `GameBackdrop`); Android: the translucent `ShellActivity` over the runner's |
 | `steam::clientModes` | Normal, Managed, Isolated | Normal; the Steam mode row is hidden |
-| `config::Locations` on `lucent::platform` | `$XDG_*_HOME/opensu`, `/run/user/<uid>/opensu`, as before | APPDATA/LOCALAPPDATA, Application Support/Caches/TMPDIR as `openSU` |
+| `config::Locations` on `lucent::platform` | `$XDG_*_HOME/paintedwall`, `/run/user/<uid>/paintedwall`, as before | APPDATA/LOCALAPPDATA, Application Support/Caches/TMPDIR as `Painted Wall` |
 | `library::coreTarget` | `nightly/linux/x86_64/latest/`, `.so` | `windows/x86_64` `.dll`, `apple/osx/arm64` `.dylib`, `android/latest/<abi>` `_android.so`; any other OS/arch refuses to configure |
 | `retro::SharedLibrary` | `SDL_LoadObject` (cores, librashader) | same |
 | `device::BatteryReader` | `SDL_GetPowerInfo` | same |
@@ -2534,12 +2534,12 @@ The top-level `find_package(X11)` is gone; `src/session` and `tests/session` req
 and Gamescope is built only on Linux. Verified on this machine against the pre-change tree
 (`c49f8b2` built in `build/agent-seams-baseline`) with hidden runs on scratch HOME and XDG dirs
 (`scratch/platform-seams/tools/{start,proof,stop}.py`, logs and frames in `runs/{baseline,new-3}`):
-a GBA ROM runs in `opensu-<pid>-game-0.scope`, a uinput test pad is grabbed (our `EVIOCGRAB` gets
+a GBA ROM runs in `paintedwall-<pid>-game-0.scope`, a uinput test pad is grabbed (our `EVIOCGRAB` gets
 EBUSY) with one `opensu virtual pad` while it plays, Close game ends the scope and releases the pad;
 Settings › Integrations offers Normal, Managed and Isolated; Gambatte downloads from
 `nightly/linux/x86_64/latest/` and shows on the Downloads page; Settings and Downloads frames
 differ only in the clock pill, Home also in its animated focus ring (`framediff.log`); no battery
-icon either way (the only power supply here is a mouse's). `opensu-retro` loads librashader and builds
+icon either way (the only power supply here is a mouse's). `paintedwall-retro` loads librashader and builds
 crt-royale through `SharedLibrary` with a frame identical to the baseline's (`retro-shader/`). The
 overlay stand-in in a headless Gamescope (`overlay/`, `gamescope_control` screenshots) gives the
 same pixels before and after in interactive, passive and hidden modes. 160 tests pass
@@ -2552,14 +2552,14 @@ alone; the neutral types are `src/display`), so a Windows configure (clang-cl, x
 `src/host` is added on Linux only; the secret store moved to `src/secrets` and the instance lock to
 `src/fileio`.
 
-`config` finds openSU's executable through `SDL_GetBasePath`.
+`config` finds Painted Wall's executable through `SDL_GetBasePath`.
 
 RetroArch's and the system's core folders are Linux's backend of `CoreSearch::standard`; elsewhere
-only openSU's downloads are searched.
+only Painted Wall's downloads are searched.
 
 Controller batteries are sysfs on Linux (`controller_batteries_sysfs.cpp`) and none elsewhere.
 
-Windows compile pass: `opensu.exe` and `opensu-retro.exe` compile and link with clang-cl from
+Windows compile pass: `paintedwall.exe` and `paintedwall-retro.exe` compile and link with clang-cl from
 Linux (xwin SDK, vcpkg `x64-windows-clangcl`) against a stand-in OpenSSL import library and without
 librashader; not run. The POSIX calls behind it went to owners with Windows backends (`src/clock`,
 `fileio::writeOwnerOnly`, `fileio::mayUseFolder`, `app::crashName`, `launch::table`), the
@@ -2573,7 +2573,7 @@ compiled with clang-cl against an xwin SDK and not run. Not run here: a Steam ga
 emulator under nested Gamescope, the real shell's overlay (only `--hidden` runs, which never attach
 it), `SdlPads` with a real pad, and the AppImage: `tools.package appimage all` stopped twice in the fork's
 submodule clones (GitHub refusing anonymous clones of different repos each time), with 1378 of
-1406 build steps done in the Ubuntu container and no openSU compile error.
+1406 build steps done in the Ubuntu container and no Painted Wall compile error.
 
 ### S044 — Giveaways
 
