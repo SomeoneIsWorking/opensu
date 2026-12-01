@@ -20,7 +20,7 @@ bool sameListing(const library::Game& a, const library::Game& b) {
            a.matchAs == b.matchAs && a.remote == b.remote && a.unavailable == b.unavailable;
 }
 
-library::Game savedGame(const nlohmann::json& entry) {
+library::Game savedGame(const nlohmann::json& entry, const std::filesystem::path& folder) {
     library::Game game;
     game.id = entry.at("id").get<std::string>();
     game.source = library::Source::Remote;
@@ -30,7 +30,8 @@ library::Game savedGame(const nlohmann::json& entry) {
     game.hostName = entry.at("hostName").get<std::string>();
     game.hostOnline = false;
     game.installed = true;
-    game.artwork = entry.at("artwork").get<std::string>();
+    const std::filesystem::path artwork = entry.at("artwork").get<std::string>();
+    game.artwork = artwork.empty() || artwork.is_absolute() ? artwork : folder / artwork;
     game.remote = library::RemoteVersion{.platform = entry.value("platform", std::string{}),
                                          .source = entry.value("source", std::string{}),
                                          .option = entry.value("option", std::string{}),
@@ -102,7 +103,7 @@ RemoteLibrary::RemoteLibrary(std::filesystem::path file) : file_{std::move(file)
     }
     try {
         for (const nlohmann::json& entry : nlohmann::json::parse(in)) {
-            games_.push_back(savedGame(entry));
+            games_.push_back(savedGame(entry, file_.parent_path()));
         }
     } catch (const nlohmann::json::exception& failure) {
         lucent::warn("lan", "{} cannot be read: {}", file_.string(), failure.what());
@@ -115,13 +116,19 @@ void RemoteLibrary::save() const {
         return;
     }
     nlohmann::json list = nlohmann::json::array();
+    const std::filesystem::path folder = file_.parent_path();
     for (const library::Game& game : games_) {
+        // Relative to the cache it sits in, so the listing survives that folder moving.
+        std::filesystem::path artwork = game.artwork.lexically_relative(folder);
+        if (artwork.empty() || *artwork.begin() == "..") {
+            artwork = game.artwork;
+        }
         list.push_back({{"id", game.id},
                         {"sourceId", game.sourceId},
                         {"title", game.title},
                         {"hostId", game.hostId},
                         {"hostName", game.hostName},
-                        {"artwork", game.artwork.string()},
+                        {"artwork", artwork.generic_string()},
                         {"platform", game.remote.platform},
                         {"source", game.remote.source},
                         {"option", game.remote.option}});

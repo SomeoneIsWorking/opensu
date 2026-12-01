@@ -2,7 +2,8 @@
 // them: each a `Source::Remote` game marked with its host and its id there, its cover the one the
 // host sent; starting one asks that host to stream it (`app::RemotePlay`). The LAN node fills it as
 // hosts answer; the catalog's provider reads it. A paired host that does not answer keeps its last
-// listing, offline, kept in a file across starts. Safe from any thread.
+// listing, offline, kept in a file across starts with covers relative to its folder. Safe from any
+// thread.
 #pragma once
 
 #include <filesystem>
