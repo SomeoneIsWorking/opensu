@@ -732,12 +732,6 @@ void pagesFollowTheIntegrations(const fs::path& root) {
            "confirmed, that integration alone is off and kept");
 }
 
-bool saidExactly(const Rig& rig, const std::string& text) {
-    return std::ranges::any_of(rig.said, [&text](const Said& said) {
-        return !said.error && said.text == text;
-    });
-}
-
 /// Back on the tabs closes Settings: there is nothing staged to ask about.
 void leavingJustCloses(const fs::path& root) {
     Rig rig{root / "leave"};
@@ -1998,7 +1992,7 @@ void viewPinsARowToQuickSettings(const fs::path& root) {
     };
     expect(hint() == "Add to Quick settings", "View offers to add a switch");
     rig.act(Button::Select);
-    const settings::QuickPin pin{"appearance", "pinDock"};
+    const settings::QuickPin pin{"appearance", "pinDock", ""};
     expect(rig.quickLayout.pinned(pin) && rig.onDisk().quickSettings.has_value() &&
                !rig.said.empty() &&
                rig.said.back().text == "Pin navigation bar added to Quick settings",
