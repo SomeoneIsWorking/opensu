@@ -88,6 +88,16 @@ int main(int argc, char** argv) try {
     // Lucent reads its own debug channels from the environment, so there is
     // nothing to initialise here. Everything else is read once, by config::read.
     const paintedwall::config::Config config = paintedwall::config::read();
+    const std::vector<std::string> args(argv + 1, argv + argc);
+    namespace own = paintedwall::library::own;
+    const bool gamesCommand = !args.empty() && args.front() == own::gamesCommand;
+    const paintedwall::config::Arguments arguments =
+        gamesCommand ? paintedwall::config::Arguments{}
+                     : paintedwall::config::Arguments::parse(args);
+    if (arguments.help) {
+        printHelp();
+        return 0;
+    }
     if (config.formerLocations) {
         config.locations().adopt(*config.formerLocations);
     }
@@ -100,17 +110,10 @@ int main(int argc, char** argv) try {
     }
     const paintedwall::app::SdlLog sdlLog;
 
-    const std::vector<std::string> args(argv + 1, argv + argc);
-    namespace own = paintedwall::library::own;
-    if (!args.empty() && args.front() == own::gamesCommand) {
+    if (gamesCommand) {
         return own::runGamesCommand(std::span{args}.subspan(1),
                                     own::Records{own::recordsFile(config.dataDir)}, std::cout,
                                     std::cerr);
-    }
-    const paintedwall::config::Arguments arguments = paintedwall::config::Arguments::parse(args);
-    if (arguments.help) {
-        printHelp();
-        return 0;
     }
     const std::optional<std::string>& renderPath = arguments.renderPath;
 
