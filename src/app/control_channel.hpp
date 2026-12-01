@@ -183,6 +183,8 @@ struct PointerInjection {
     Button button{Button::Left};
     /// Wheel notches, positive away from the player.
     float wheel{};
+    /// Sideways wheel notches, positive to the right.
+    float sideways{};
 
     bool operator==(const PointerInjection&) const = default;
 };

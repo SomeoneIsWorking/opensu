@@ -319,11 +319,13 @@ void ShellWindow::handle(const SDL_Event& event) {
         pointer_.right = pointer_.right || event.button.button == SDL_BUTTON_RIGHT;
         pointer_.middle = pointer_.middle || event.button.button == SDL_BUTTON_MIDDLE;
         break;
-    case SDL_EVENT_MOUSE_WHEEL:
+    case SDL_EVENT_MOUSE_WHEEL: {
         pointer_.point = ui::Point{event.wheel.mouse_x * density, event.wheel.mouse_y * density};
-        pointer_.wheel +=
-            event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -event.wheel.y : event.wheel.y;
+        // A sideways scroll moves along the library too: right is on, like down.
+        const float notches = event.wheel.y - event.wheel.x;
+        pointer_.wheel += event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -notches : notches;
         break;
+    }
     default:
         break;
     }
@@ -406,11 +408,12 @@ void ShellWindow::tapPointer(ui::Point at) {
     }
 }
 
-void ShellWindow::turnWheel(ui::Point at, float notches) {
+void ShellWindow::turnWheel(ui::Point at, float notches, float sideways) {
     SDL_Event event{};
     event.wheel.type = SDL_EVENT_MOUSE_WHEEL;
     event.wheel.windowID = SDL_GetWindowID(window_.window());
     event.wheel.y = notches;
+    event.wheel.x = sideways;
     event.wheel.direction = SDL_MOUSEWHEEL_NORMAL;
     event.wheel.mouse_x = at.x / densityOf(window_.window());
     event.wheel.mouse_y = at.y / densityOf(window_.window());

@@ -112,9 +112,10 @@ std::string_view trimmed(std::string_view text) {
 }
 
 /// `move 640 400`, `click 640 400`, `tap 640 400`, `down 640 400 right`, `up 640 400 right` or
-/// `wheel 640 400 -1`, or nothing for another body.
+/// `wheel 640 400 -1` (with a sideways amount after it, `wheel 640 400 0 0.5`), or nothing for
+/// another body.
 std::optional<PointerInjection> pointerNamed(std::string_view body) {
-    std::array<std::string_view, 4> words{};
+    std::array<std::string_view, 5> words{};
     std::size_t count = 0;
     while (!body.empty() && count < words.size()) {
         const std::size_t space = body.find(' ');
@@ -164,13 +165,15 @@ std::optional<PointerInjection> pointerNamed(std::string_view body) {
         }
         return pointer;
     }
-    if (words[0] == "wheel" && count == 4) {
+    if (words[0] == "wheel" && (count == 4 || count == 5)) {
         const std::optional<float> notches = number(words[3]);
-        if (!notches) {
+        const std::optional<float> sideways = count == 5 ? number(words[4]) : 0.0f;
+        if (!notches || !sideways) {
             return std::nullopt;
         }
         pointer.kind = PointerInjection::Kind::Wheel;
         pointer.wheel = *notches;
+        pointer.sideways = *sideways;
         return pointer;
     }
     return std::nullopt;
@@ -423,7 +426,7 @@ lucent::http::Response ControlChannel::handle(const lucent::http::Request& reque
         const std::optional<PointerInjection> pointer = pointerNamed(trimmed(request.body));
         if (!pointer) {
             return refuse("body must be move X Y, click X Y, tap X Y, down X Y BUTTON, up X Y "
-                          "BUTTON or wheel X Y NOTCHES, BUTTON left, middle or right");
+                          "BUTTON or wheel X Y NOTCHES [SIDEWAYS], BUTTON left, middle or right");
         }
         target_.injectPointer(*pointer);
         return lucent::http::Response::json(200, "OK",
