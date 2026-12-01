@@ -72,7 +72,7 @@ The player: "[quote removed]", "overlays", "[quote removed]"
     them at `vkDestroyDevice`).
 - The build runs `cargo build --locked --profile optimized --features runtime-vulkan` for
   `librashader-capi` (Rust 1.88 or newer; refused with the install command otherwise, or
-  `-DOPENSU_BUILD_LIBRASHADER=OFF`), stages `<libdir>/paintedwall/librashader.so` in the build tree and
+  `-DPAINTEDWALL_BUILD_LIBRASHADER=OFF`), stages `<libdir>/paintedwall/librashader.so` in the build tree and
   installs it there. The header comes from the same revision, checked by SHA-256.
 - `retro/librashader_library` opens that file by its path (`Config::librashader`, beside the
   runner), checks ABI and API, and turns librashader errors into `ShaderError`. Without the file

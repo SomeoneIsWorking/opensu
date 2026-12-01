@@ -29,20 +29,20 @@ it for the Guide menu or when the game ends.
 
 ## Linux: the AppImage
 
-`Painted Wall-<version>-x86_64.AppImage`, with its `.sha256`, a `.zsync` for AppImageUpdate and the
+`PaintedWall-<version>-x86_64.AppImage`, with its `.sha256`, a `.zsync` for AppImageUpdate and the
 sign-in extension `paintedwall-signin.xpi`:
 
 ```sh
-sha256sum -c Painted Wall-<version>-x86_64.AppImage.sha256
-chmod +x Painted Wall-<version>-x86_64.AppImage
-./Painted Wall-<version>-x86_64.AppImage
+sha256sum -c PaintedWall-<version>-x86_64.AppImage.sha256
+chmod +x PaintedWall-<version>-x86_64.AppImage
+./PaintedWall-<version>-x86_64.AppImage
 ```
 
 The AppImage holds Painted Wall, its assets, the sign-in extension (`usr/share/paintedwall/paintedwall-signin.xpi`)
 and the pinned Gamescope fork. It is signed with the key in
 [`packaging/appimage/signing-key.asc`](../../packaging/appimage/signing-key.asc) (fingerprint
 `0604 E249 E180 039C 3BA2 FEF3 419F 535F 9867 0291`);
-`./Painted Wall-<version>-x86_64.AppImage --appimage-signature` prints the signature. Session mode
+`./PaintedWall-<version>-x86_64.AppImage --appimage-signature` prints the signature. Session mode
 (Power › Install session mode) works from the AppImage too: its session entry names the
 AppImage file, not its mount.
 
@@ -72,19 +72,19 @@ To build and install from source instead, see [building.md](building.md).
 
 ## Windows
 
-`Painted Wall-<version>-x86_64-setup.exe`: a per-user installer (no administrator rights) for Windows 10
+`PaintedWall-<version>-x86_64-setup.exe`: a per-user installer (no administrator rights) for Windows 10
 or newer on x64, with a Start-menu entry. It is not code-signed, so SmartScreen asks once before it
 runs.
 
 ## macOS (not released yet)
 
-`Painted Wall-<version>-macos-arm64.zip`: `PaintedWall.app` for Apple silicon, macOS 14 or newer. It is signed
+`PaintedWall-<version>-macos-arm64.zip`: `Painted Wall.app` for Apple silicon, macOS 14 or newer. It is signed
 ad hoc, not notarised, so the first start is right-click › Open. MoltenVK and librashader are inside
 the app. Wine is not offered on macOS; a store's Mac builds are installed and run.
 
 ## Android
 
-`Painted Wall-<version>-android.apk` for arm64-v8a and x86_64, Android 9 or newer, signed with the
+`PaintedWall-<version>-android.apk` for arm64-v8a and x86_64, Android 9 or newer, signed with the
 certificate whose SHA-256 is
 `BDC838D582DDC695CDAB431D2053B636EB93A0C2E1C3F468DD002D1011E43238`. Install it with the system
 installer (allow installs from your browser or file manager when asked). To point Painted Wall at your

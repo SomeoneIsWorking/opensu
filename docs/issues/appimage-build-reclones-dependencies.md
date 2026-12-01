@@ -1,6 +1,6 @@
 # The AppImage build re-clones every dependency from GitHub
 
-Status: open.
+Status: fixed.
 
 Asked 2026-12-01 (fedora): "[quote removed]"
 
@@ -16,3 +16,11 @@ established.
 
 Wanted: a pin bump fetches only the source that changed, at its pinned commit, and the AppImage
 build reuses sources already on this machine instead of fetching them from GitHub again.
+
+## Fix
+
+2026-12-01: `cmake/thirdparty/PinnedSource.cmake` fetches each pinned commit once, at depth 1 with
+only the submodules it needs and, for Gamescope, its meson wraps, into the third-party root's
+`sources/`, and every prefix build copies its source from there. The AppImage's container mounts the
+host's root (`~/.local/share/paintedwall-thirdparty`) over its own, so its prefixes and sources
+outlive `build/appimage` and share the host's. A pin bump now fetches only the dependency that moved.

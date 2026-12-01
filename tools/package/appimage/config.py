@@ -5,15 +5,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from tools.checkout import REPO
+from tools.package import FILE_STEM
 
 CONTAINERFILE = REPO / "packaging" / "appimage" / "Containerfile"
-IMAGE_NAME = "localhost/opensu-appimage-build"
+IMAGE_NAME = "localhost/paintedwall-appimage-build"
 
-APP_NAME = "Painted Wall"
 ARCH = "x86_64"
 DESKTOP_ID = "paintedwall"
 UPDATE_INFORMATION = (
-    f"gh-releases-zsync|SomeoneIsWorking|paintedwall|latest|{APP_NAME}-*-{ARCH}.AppImage.zsync"
+    f"gh-releases-zsync|SomeoneIsWorking|painted-wall|latest|{FILE_STEM}-*-{ARCH}.AppImage.zsync"
 )
 
 # wlroots and libdisplay-info come from the fork's subprojects: 24.04's are too old. OpenVR is
@@ -89,7 +89,7 @@ class Layout:
         return self.root / "smoke"
 
     def appimage(self, version: str) -> Path:
-        return self.out / f"{APP_NAME}-{version}-{ARCH}.AppImage"
+        return self.out / f"{FILE_STEM}-{version}-{ARCH}.AppImage"
 
 
 def default_layout() -> Layout:

@@ -29,16 +29,19 @@ def run_in(
     env: Mapping[str, str],
     passthrough: Sequence[str] = (),
 ) -> None:
-    """Run `command` in the build image with the checkout mounted at its own path, as this user.
+    """Run `command` in the build image with the checkout mounted at its own path, as this user,
+    and the host's third-party root (prefixes and pinned sources) in place of the container's.
 
     `passthrough` names variables handed to the container by name, so their values never appear
     on a command line.
     """
     home = layout.root / "home"
     home.mkdir(parents=True, exist_ok=True)
+    thirdparty.DEFAULT_ROOT.mkdir(parents=True, exist_ok=True)
     words: list[str | Path] = [
         "podman", "run", "--rm", "--userns=keep-id", "--security-opt", "label=disable",
         "-v", f"{REPO}:{REPO}", "-w", REPO,
+        "-v", f"{thirdparty.DEFAULT_ROOT}:{home / thirdparty.ROOT_IN_HOME}",
         "-e", f"HOME={home}",
         "-e", f"{thirdparty.IMAGE_VARIABLE}={tag}",
         "-e", f"UV_CACHE_DIR={layout.root / 'uv-cache'}",

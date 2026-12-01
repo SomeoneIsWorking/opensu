@@ -90,14 +90,17 @@ pinned Fedora 44, with systemd as PID 1 for the tests.
 
 PyroWave, librashader and the Gamescope and SDL forks are not built in a build tree. `deps` builds
 `cmake/thirdparty` once per pinned revision, toolchain and build image into a prefix of their own,
-`~/.local/share/opensu-thirdparty/<platform>-<digest>` (the digest covers `cmake/thirdparty`, the
+`~/.local/share/paintedwall-thirdparty/<platform>-<digest>` (the digest covers `cmake/thirdparty`, the
 pins in `cmake/ThirdParty.cmake`, `cmake/toolchains`, the compiler arguments and versions, the
 build image's tag, which each image's run names in `PAINTEDWALL_BUILD_IMAGE`, and `rustc -vV`), and
-`configure` hands it to CMake as `CMAKE_PREFIX_PATH`, where `find_package(OpensuPyroWave)`,
-`find_package(OpensuLibrashader)`, `find_package(OpensuGamescope)` and `find_package(OpensuSDL)`
+`configure` hands it to CMake as `CMAKE_PREFIX_PATH`, where `find_package(PaintedWallPyroWave)`,
+`find_package(PaintedWallLibrashader)`, `find_package(PaintedWallGamescope)` and `find_package(PaintedWallSDL)`
 find them; every build tree
 and checkout with the same pins, compilers and image shares it. An Android build does the same per
-ABI with the NDK's toolchain.
+ABI with the NDK's toolchain, and the AppImage's container mounts this root over its own. Each pinned
+commit is fetched once, at depth 1 with only the submodules it needs, into the root's `sources/`
+(`cmake/thirdparty/PinnedSource.cmake`), and every prefix copies its sources from there, so a pin
+bump fetches only the source that changed.
 
 The tool checks the checkout its own code is in, which `python -m` takes from the current
 directory, so another checkout is named with `uv run --frozen --directory <checkout> python -m
@@ -156,7 +159,7 @@ Vulkan Portability library doesn't implement the VK_KHR_surface extension". Poin
 the staged app's driver, as `tools.check test` does (`tools/check/macos.py`):
 
 ```sh
-icd=build/macos/package/stage/PaintedWall.app/Contents/Resources/vulkan/icd.d/MoltenVK_icd.json
+icd=build/macos/package/stage/Painted Wall.app/Contents/Resources/vulkan/icd.d/MoltenVK_icd.json
 VK_DRIVER_FILES=$icd VK_ICD_FILENAMES=$icd ./build/macos/cmake/src/paintedwall
 ```
 

@@ -23,7 +23,7 @@ from tools import download
 from tools.check import process
 from tools.checkout import REPO
 
-TRIPLET = "arm64-osx-opensu"
+TRIPLET = "arm64-osx-paintedwall"
 HOST_TRIPLET = "arm64-osx"
 TRIPLETS = REPO / "packaging" / "macos" / "triplets"
 DEPLOYMENT_TARGET = "14.0"
