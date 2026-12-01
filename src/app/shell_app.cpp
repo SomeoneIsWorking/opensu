@@ -1668,7 +1668,7 @@ void ShellApp::postPointer(const PointerInjection& injected) {
         window_->pressPointer(at, sdlButton(injected.button), injected.kind == Kind::Down);
         break;
     case Kind::Wheel:
-        window_->turnWheel(at, injected.wheel);
+        window_->turnWheel(at, injected.wheel, injected.sideways);
         break;
     }
 }

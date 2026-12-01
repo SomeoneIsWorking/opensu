@@ -164,8 +164,9 @@ class ShellWindow {
     void leavePointer();
     /// Posts what SDL makes of a finger's tap at `at`.
     void tapPointer(ui::Point at);
-    /// Posts the wheel turning `notches` at `at`, positive away from the player.
-    void turnWheel(ui::Point at, float notches);
+    /// Posts the wheel turning `notches` at `at`, positive away from the player, and `sideways`,
+    /// positive to the right.
+    void turnWheel(ui::Point at, float notches, float sideways);
 
     /// Pixels per dp of the display the window is on (`display::DisplayScale`).
     [[nodiscard]] float displayDp();
