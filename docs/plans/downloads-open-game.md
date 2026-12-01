@@ -1,6 +1,7 @@
 # Downloads: a game's download opens its page
 
-Status: planned.
+Status: built; a game's row (Steam's queue, a store install, update or uninstall, finished ones
+included) has a Game page button when the library lists the game.
 
 Asked by the player (2026-12-01, while playing remotely from the Mac):
 

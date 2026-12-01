@@ -5,8 +5,8 @@
 // romset lists (`library::roms::RomsetLists`), and the updates the emulator update check found for
 // what Painted Wall downloaded, each with its Update button (`update:<id>`). Each frame the
 // sources' state goes in and one row per download comes out, with its state, progress and the
-// actions its owner supports. A download that ended stays listed until Painted Wall quits. Pure; no
-// UI and no threads.
+// actions its owner supports, and a game's a way to its page. A download that ended stays listed
+// until Painted Wall quits. Pure; no UI and no threads.
 #pragma once
 
 #include <cstdint>
@@ -67,6 +67,8 @@ enum class DownloadAction : std::uint8_t {
     Cancel,
     /// Starts the download of an available update.
     Update,
+    /// Opens the page of the game the row downloads.
+    OpenGame,
 };
 
 /// One download as the page lists it.
@@ -99,6 +101,8 @@ struct DownloadRow {
     int queueIndex{-1};
     /// No queued Steam download comes after it.
     bool lastInQueue{false};
+    /// A game the library lists, so its page can be opened.
+    bool inLibrary{false};
 
     bool operator==(const DownloadRow&) const = default;
 };
@@ -222,6 +226,8 @@ class DownloadsBoard {
     void applyRomsetLists(const std::vector<RomsetListLook>& lists, std::set<std::string>& live);
     /// Lists `updates` and drops the ones no longer offered.
     void applyUpdates(const std::vector<UpdateLook>& updates, const std::set<std::string>& live);
+    /// Marks the game rows whose game the library lists.
+    void markLibraryGames();
     /// Settles what was live and is gone now.
     void settle(const std::set<std::string>& live, bool steamReady);
     void order();

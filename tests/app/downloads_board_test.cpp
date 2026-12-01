@@ -3,6 +3,7 @@
 #include "downloads_board.hpp"
 #include "support/test_main.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -218,6 +219,28 @@ void testSteamActions() {
     expect(actionsFor(*shown.find("steam:2")).empty(), "a finished download has no actions");
 }
 
+void testGamePage() {
+    DownloadsBoard shown = board();
+    shown.update({.steamReady = true,
+                  .steam = {Download{.appId = "480", .active = true, .queueIndex = 0},
+                            Download{.appId = "9", .queueIndex = 1}},
+                  .emulator = EmulatorLook{.id = "ppsspp", .name = "PPSSPP"}});
+    using A = DownloadAction;
+    expect(actionsFor(*shown.find("steam:480")) == std::vector{A::Pause, A::OpenGame},
+           "a game the library lists opens its page");
+    expect(actionsFor(*shown.find("steam:9")) == std::vector{A::MoveToTop, A::Remove},
+           "a game the library does not list has no page");
+    expect(std::ranges::none_of(actionsFor(*shown.find("emulator:ppsspp")),
+                                [](A action) {
+                                    return action == A::OpenGame;
+                                }),
+           "an emulator's download has no game page");
+    shown.update({.install = install(Source::Steam, "70", Phase::Done)});
+    expect(actionsFor(*shown.find("steam:70")) == std::vector{A::OpenGame},
+           "a finished install still opens its game's page");
+    expect(label(A::OpenGame) == "Game page", "the button says where it goes");
+}
+
 void testInstallStates() {
     DownloadsBoard shown = board();
     shown.update({.install = install(Source::Gog, "1207", Phase::Running)});
@@ -324,7 +347,8 @@ void testSteamInstallJoinsItsQueueRow() {
     DownloadsBoard shown = board();
     shown.update({.steamReady = true, .install = install(Source::Steam, "480", Phase::Licence)});
     expect(shown.find("steam:480")->state == DownloadState::Queued &&
-               actionsFor(*shown.find("steam:480")) == std::vector{DownloadAction::Cancel},
+               actionsFor(*shown.find("steam:480")) ==
+                   std::vector{DownloadAction::Cancel, DownloadAction::OpenGame},
            "Steam's installer before its download is queued is cancelled through Painted Wall");
     shown.update({.steamReady = true,
                   .steam = {Download{.appId = "480", .active = true, .queueIndex = 0}},
@@ -498,6 +522,7 @@ int main() try {
     testOrdering();
     testSteamStates();
     testSteamActions();
+    testGamePage();
     testInstallStates();
     testUninstallStates();
     testUpdateStates();

@@ -210,8 +210,13 @@ sleep 60
                                         .romsetListsEnded =
                                             [this] {
                                                 ++listsEnded;
+                                            },
+                                        .openGame =
+                                            [this](library::Source store, const std::string& id) {
+                                                opened.emplace_back(store, id);
                                             }}};
     bool steamReady{false};
+    std::vector<std::pair<library::Source, std::string>> opened;
     int listsEnded{0};
 };
 
@@ -305,8 +310,13 @@ void steamButtonsCallSteam(const fs::path& root) {
            "Steam's queue is listed in its order");
     expect(entries[0].title == "Spacewar" && entries[0].source == "Steam" &&
                entries[0].figures == "25%  ·  1.0 GB of 4.0 GB  ·  12.3 MB/s" &&
-               entries[0].actions == std::vector<std::string>{"Pause"},
+               entries[0].actions == std::vector<std::string>{"Pause", "Game page"},
            "the active download shows its bytes and rate and pauses");
+    rig.controller.press("steam:480", 1);
+    expect(
+        rig.opened ==
+            std::vector<std::pair<library::Source, std::string>>{{library::Source::Steam, "480"}},
+        "Game page opens the page of the game the row downloads");
     expect(entries[1].actions == std::vector<std::string>{"Download now", "Move down", "Remove"},
            "the next in line can start now, move down or go");
 
@@ -339,7 +349,8 @@ void steamButtonsCallSteam(const fs::path& root) {
                  steam::Download{.appId = "70", .queueIndex = 1}};
     rig.controller.service();
     expect(rig.controller.entries()[0].state == "Paused" &&
-               rig.controller.entries()[0].actions == std::vector<std::string>{"Resume", "Remove"},
+               rig.controller.entries()[0].actions ==
+                   std::vector<std::string>{"Resume", "Remove", "Game page"},
            "the paused head resumes or goes");
     rig.press("steam:480", "Resume");
     rig.answered();
@@ -380,13 +391,17 @@ void steamRefusalIsSaid(const fs::path& root) {
                     return std::string{};
                 }},
         rig.sounds,
-        app::DownloadsController::Hooks{.say =
-                                            [&rig](const std::string& text, bool error) {
-                                                rig.said.emplace_back(text, error);
-                                            },
-                                        .romsetListsEnded =
-                                            [] {
-                                            }}};
+        app::DownloadsController::Hooks{
+            .say =
+                [&rig](const std::string& text, bool error) {
+                    rig.said.emplace_back(text, error);
+                },
+            .romsetListsEnded =
+                [] {
+                },
+            .openGame =
+                [](library::Source /*store*/, const std::string& /*id*/) {
+                }}};
     controller.open();
     rig.ui.frame(1.0);
     expect(rig.ui.navigator.focus(app::downloadButtonId("steam:480", 0)), "Pause is on the screen");
