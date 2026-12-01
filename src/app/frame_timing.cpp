@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 void FrameTiming::start(Clock::time_point now) {
     if (started_) {
@@ -23,4 +23,4 @@ FrameTiming::Clock::duration FrameTiming::worst() const noexcept {
     return longest;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

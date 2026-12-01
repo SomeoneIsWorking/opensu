@@ -6,7 +6,7 @@
 #include "round_shape.hpp"
 #include "tile_painter.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 /// How much of a backdrop picture shows through over the ground.
@@ -72,4 +72,4 @@ void PictureBackdrop::paint(gpu2d::ui::Painter& painter) const {
     paintChildren(painter);
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

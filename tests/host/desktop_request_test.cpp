@@ -14,7 +14,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using opensu::host::DesktopRequest;
+using paintedwall::host::DesktopRequest;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -24,7 +24,7 @@ void expect(bool condition, const char* what) {
 }
 
 void noteIsWrittenAndConsumedOnce() {
-    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "desktop-request";
+    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "desktop-request";
     fs::remove_all(root);
     const DesktopRequest request{root / "run" / "desktop"};
     expect(!request.consume(), "there is no note before Switch to desktop");
@@ -36,11 +36,11 @@ void noteIsWrittenAndConsumedOnce() {
 }
 
 void desktopRunsInThePlaceOfTheSession() {
-    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "desktop-enter";
+    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "desktop-enter";
     fs::remove_all(root);
     fs::create_directories(root / "bin");
     const fs::path marker = root / "started";
-    const fs::path program = root / "bin" / opensu::host::desktopProgram;
+    const fs::path program = root / "bin" / paintedwall::host::desktopProgram;
     std::ofstream{program} << "#!/bin/sh\necho started > '" << marker.string() << "'\n";
     fs::permissions(program, fs::perms::owner_all);
 
@@ -69,5 +69,5 @@ int main() try {
     std::printf("desktop_request: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

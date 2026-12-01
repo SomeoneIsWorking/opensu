@@ -11,7 +11,7 @@
 #include "library/emulator_choice.hpp"
 #include "lucent/log.h"
 
-namespace opensu::settings {
+namespace paintedwall::settings {
 namespace {
 
 using json = nlohmann::json;
@@ -72,4 +72,4 @@ bool migrateEmulatorPicks(const std::filesystem::path& settingsFile, SettingLaye
     return true;
 }
 
-} // namespace opensu::settings
+} // namespace paintedwall::settings

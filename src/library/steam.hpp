@@ -15,7 +15,7 @@
 #include "fumarole_installs.hpp"
 #include "game.hpp"
 
-namespace opensu::library::steam {
+namespace paintedwall::library::steam {
 
 /// One place Steam keeps games.
 struct LibraryFolder {
@@ -85,4 +85,4 @@ class Provider final : public library::Provider {
     std::optional<std::vector<Game>> owned_;
 };
 
-} // namespace opensu::library::steam
+} // namespace paintedwall::library::steam

@@ -16,7 +16,7 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 using test::expect;
 using Clock = fileio::FrameRecord::Clock;
 using namespace std::chrono_literals;
@@ -47,7 +47,7 @@ void ticks() {
 }
 
 void paced() {
-    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "frame_record"};
+    const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "frame_record"};
     const fs::path file = scratch.path() / "frames.rgba";
     const Clock::time_point start = Clock::now();
     fileio::FrameRecord record{file, 60, {.width = 1, .height = 1}, start};
@@ -66,7 +66,7 @@ void paced() {
 }
 
 void unwritable() {
-    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "frame_record_unwritable"};
+    const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "frame_record_unwritable"};
     const Clock::time_point start = Clock::now();
     fileio::FrameRecord record{
         scratch.path() / "missing" / "frames.rgba", 60, {.width = 1, .height = 1}, start};
@@ -84,5 +84,5 @@ int main() try {
     std::printf("frame_record: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

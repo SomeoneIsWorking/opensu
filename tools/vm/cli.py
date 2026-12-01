@@ -172,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     ui = add(
         "ui",
         _ui,
-        "openSU control channel: state | press BUTTON... | key CHORD | text TEXT | frame NAME",
+        "Painted Wall control channel: state | press BUTTON... | key CHORD | text TEXT | frame NAME",
     )
     ui.add_argument("action", choices=["state", "press", "key", "text", "frame"])
     ui.add_argument("args", nargs="*")

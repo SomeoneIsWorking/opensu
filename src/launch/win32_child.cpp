@@ -9,7 +9,7 @@
 #include "process_id.hpp"
 #include "win32.hpp"
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 namespace {
 
 namespace fs = std::filesystem;
@@ -30,7 +30,7 @@ HANDLE openNull(DWORD access) {
                        FILE_ATTRIBUTE_NORMAL, nullptr);
 }
 
-/// Which end of a pipe the child inherits; the other stays with openSU.
+/// Which end of a pipe the child inherits; the other stays with Painted Wall.
 enum class ChildEnd : std::uint8_t { Write, Read };
 
 /// A pipe whose `childEnd` the child inherits.
@@ -235,4 +235,4 @@ std::optional<int> child::stream(const std::string& program, const std::vector<s
     return exitCodeOf(started.process.get());
 }
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

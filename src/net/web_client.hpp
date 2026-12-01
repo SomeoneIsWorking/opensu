@@ -1,6 +1,7 @@
 // web_client — HTTPS GETs over libcurl: artwork, the stores' account APIs and emulator downloads;
-// plain HTTP GETs and POSTs to other openSUs on the LAN. Every request is made on a stop token,
-// which ends it the moment its stop is requested (`Stopped`), whatever the transfer waits for.
+// plain HTTP GETs and POSTs to other Painted Walls on the LAN. Every request is made on a stop
+// token, which ends it the moment its stop is requested (`Stopped`), whatever the transfer waits
+// for.
 #pragma once
 
 #include <cstddef>
@@ -17,7 +18,7 @@
 #include "result.hpp"
 #include "trust_store.hpp"
 
-namespace opensu::net {
+namespace paintedwall::net {
 
 /// `scheme://authority/` of `url`, or empty when it has none.
 [[nodiscard]] std::string originOf(std::string_view url);
@@ -117,4 +118,4 @@ class WebClient {
     TrustStore trust_;
 };
 
-} // namespace opensu::net
+} // namespace paintedwall::net

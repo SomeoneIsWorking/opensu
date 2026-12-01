@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace opensu::zip {
+namespace paintedwall::zip {
 
 /// An entry's central directory record.
 struct Entry {
@@ -80,4 +80,4 @@ class Archive {
     std::vector<Entry> entries_;
 };
 
-} // namespace opensu::zip
+} // namespace paintedwall::zip

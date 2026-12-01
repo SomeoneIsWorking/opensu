@@ -9,8 +9,8 @@
 
 namespace {
 
-using opensu::host::Runner;
-using opensu::launch::Captured;
+using paintedwall::host::Runner;
+using paintedwall::launch::Captured;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -60,7 +60,7 @@ std::vector<std::string> property(const char* name, const char* signature, const
 
 void readsAndSets() {
     Station station;
-    const auto profiles = opensu::host::makePowerStationProfiles(station.runner());
+    const auto profiles = paintedwall::host::makePowerStationProfiles(station.runner());
     expect(profiles != nullptr, "the card with a TDP interface is found");
     const auto state = profiles->read();
     expect(state && state->profile == "balanced" && state->profiles.size() == 3,
@@ -77,21 +77,21 @@ void readsAndSets() {
 }
 
 void wattsStayInRange() {
-    expect(opensu::host::profileWatts("balanced", 5, 30) == 15, "balanced takes half");
-    expect(opensu::host::profileWatts("quiet", 8, 15) == 8, "never below the least");
+    expect(paintedwall::host::profileWatts("balanced", 5, 30) == 15, "balanced takes half");
+    expect(paintedwall::host::profileWatts("quiet", 8, 15) == 8, "never below the least");
 }
 
 void hiddenRunsOnlyRead() {
     Station station;
-    const auto profiles = opensu::host::makeReadOnlyPowerProfiles(
-        opensu::host::makePowerStationProfiles(station.runner()), "changes are off");
+    const auto profiles = paintedwall::host::makeReadOnlyPowerProfiles(
+        paintedwall::host::makePowerStationProfiles(station.runner()), "changes are off");
     expect(profiles->read().has_value(), "a hidden run reads the profile");
     expect(profiles->set("quiet") == "changes are off", "and refuses to change it");
     expect(station.sets.empty(), "nothing is written");
 }
 
 void withoutPowerStation() {
-    const auto profiles = opensu::host::makePowerStationProfiles(
+    const auto profiles = paintedwall::host::makePowerStationProfiles(
         [](const std::string&, const std::vector<std::string>&) -> std::optional<Captured> {
             return Captured{1, "The name is not activatable"};
         });
@@ -108,5 +108,5 @@ int main() try {
     std::puts("power_profiles: all checks passed");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

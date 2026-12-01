@@ -1,4 +1,4 @@
-"""openSU's loopback control channel, reached from inside the guest (no host port forward)."""
+"""Painted Wall's loopback control channel, reached from inside the guest (no host port forward)."""
 
 import shlex
 from pathlib import Path
@@ -23,9 +23,9 @@ def key(guest: Guest, chord: str) -> str:
 
 def frame(guest: Guest, local: Path) -> Path:
     """The shell's drawn frame as PNG, whatever the display shows."""
-    guest.run(f"curl -sf -o /tmp/opensu-frame.png {CONTROL_URL}/frame.png")
+    guest.run(f"curl -sf -o /tmp/paintedwall-frame.png {CONTROL_URL}/frame.png")
     local.parent.mkdir(parents=True, exist_ok=True)
-    guest.get("/tmp/opensu-frame.png", local)
+    guest.get("/tmp/paintedwall-frame.png", local)
     return local
 
 

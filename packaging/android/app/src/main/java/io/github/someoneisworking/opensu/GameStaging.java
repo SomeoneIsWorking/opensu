@@ -45,7 +45,7 @@ final class GameStaging {
                     folder = folder != null ? folder : folderOf(argument);
                     argument = stage(argument, folder).getAbsolutePath();
                 } catch (IOException | SecurityException error) {
-                    Log.e("openSU", "cannot copy " + argument + ": " + error.getMessage());
+                    Log.e("Painted Wall", "cannot copy " + argument + ": " + error.getMessage());
                 }
             }
             if (!beside) {

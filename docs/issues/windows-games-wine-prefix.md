@@ -15,11 +15,11 @@ proton path to Steam, can be configurable how Steam is handled".
   prefix folder. Any other game, Steam's included, is left as it is. gogdl gets
   `gogdl launch <path> <id> --platform windows --wine ... --wine-prefix ...`; legendary gets
   `legendary launch <app> --wine ... --wine-prefix ...`.
-- Prefix: `<data dir>/wine-prefix` (`$XDG_DATA_HOME/opensu/wine-prefix`) for every game, or
+- Prefix: `<data dir>/wine-prefix` (`$XDG_DATA_HOME/paintedwall/wine-prefix`) for every game, or
   `<data dir>/wine-prefixes/<store>-<id>` for a game set to its own (`settings.json`
   `ownWinePrefix`, a list of game ids). The details page of a Windows install has a "Wine prefix"
   button reading Shared or Own; A switches it. Going back to Shared keeps the own folder.
-- Runner: Automatic by default, openSU's GE-Proton kept up to date, else Steam's newest Proton,
+- Runner: Automatic by default, Painted Wall's GE-Proton kept up to date, else Steam's newest Proton,
   else what Lutris uses, else system Wine, without waiting; a Proton build runs through umu-run.
   Settings › Wine picks another runner, pins a game to one and lists every runtime with its games:
   `docs/issues/ge-proton-default.md`. Steam's and Lutris's folders are only read.

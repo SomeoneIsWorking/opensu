@@ -19,7 +19,7 @@
 #include "framegen/Device.h"
 #include "framegen/LosslessGenerator.h"
 
-namespace opensu::frame_gen {
+namespace paintedwall::frame_gen {
 
 /// Throws `std::runtime_error` naming `what` unless `result` is VK_SUCCESS.
 void check(VkResult result, const char* what);
@@ -163,4 +163,4 @@ class HostBuffer {
 void memoryBarrier(VkCommandBuffer cmd, VkPipelineStageFlags from, VkAccessFlags written,
                    VkPipelineStageFlags to, VkAccessFlags read);
 
-} // namespace opensu::frame_gen
+} // namespace paintedwall::frame_gen

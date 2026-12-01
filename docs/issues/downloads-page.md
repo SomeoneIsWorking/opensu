@@ -9,12 +9,12 @@ Requested: "downloads menu showing active downloads and progess".
 ## Decisions
 
 - Epic and GOG installs stay one at a time; a second is refused while one runs, as before.
-- Finished, failed and cancelled downloads stay listed, latest first, until openSU quits.
+- Finished, failed and cancelled downloads stay listed, latest first, until Painted Wall quits.
 
 ## Behaviour
 
-- One page lists every download openSU knows of: Steam's queue (its own auto-updates included),
-  the store install or uninstall openSU runs (Epic, GOG, Steam's install wizard; uninstalls in
+- One page lists every download Painted Wall knows of: Steam's queue (its own auto-updates included),
+  the store install or uninstall Painted Wall runs (Epic, GOG, Steam's install wizard; uninstalls in
   `uninstall-games.md`) and the emulator or core download. Each row shows the title, the source
   ("Steam tool" for what Steam types a tool: Proton, a Steam Linux Runtime, the Steamworks
   redistributables),
@@ -87,7 +87,7 @@ iiSU has no Downloads screen. Background work appears as Active Tasks:
   Notifications"), opened with R2 (`tl4.java:147`, `docs/reference/iisu/screens.md` §2). RomM ROM
   downloads report "Downloading %1$s (%2$d%%)" (`g37.java`).
 
-openSU dropped the bell and the R2 overlay (project-state baseline), so the page is openSU's own.
+Painted Wall dropped the bell and the R2 overlay (project-state baseline), so the page is Painted Wall's own.
 It follows iiSU's content: one row per task with its title, progress and a cancel.
 
 ## Tests
@@ -110,7 +110,7 @@ It follows iiSU's content: one row per task with its title, progress and a cance
 ## "Steam app <id>" rows (2026-10-27)
 
 The player: "some steam updates show as 'Steam app <id>'". Reproduced with the player's Steam
-(Isolated, hidden openSU in headless Gamescope, `scratch/steam-titles/tools/live.py`): Proton
+(Isolated, hidden Painted Wall in headless Gamescope, `scratch/steam-titles/tools/live.py`): Proton
 Hotfix (2180100) and Steam Linux Runtime 4.0 (4183110) listed as "Steam app 2180100" and
 "Steam app 4183110". Cause: `app/downloads_board:DownloadsBoard::applySteam` named a row only from
 the library, which leaves Steam's tools out, and kept the first title it set, so even a game the

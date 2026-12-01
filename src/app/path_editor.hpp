@@ -18,7 +18,7 @@
 #include "ui/folder_chooser.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class PathEditor {
   public:
@@ -107,4 +107,4 @@ class PathEditor {
     bool asking_{false};
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

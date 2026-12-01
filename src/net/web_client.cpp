@@ -9,7 +9,7 @@
 
 #include "lucent/text.h"
 
-namespace opensu::net {
+namespace paintedwall::net {
 namespace {
 
 struct HeaderListDeleter {
@@ -234,7 +234,7 @@ Result<std::string> WebClient::get(const std::stop_token& stop, const std::strin
     curl_easy_setopt(curl, CURLOPT_MAXREDIRS, redirectLimit);
     curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, connectTimeoutSeconds);
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, timeoutSeconds);
-    curl_easy_setopt(curl, CURLOPT_USERAGENT, "opensu");
+    curl_easy_setopt(curl, CURLOPT_USERAGENT, "paintedwall");
     curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, append);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &body);
@@ -316,7 +316,7 @@ Result<WebClient::Answer> WebClient::request(const std::stop_token& stop, const 
         } else {
             curl_easy_setopt(curl, CURLOPT_TIMEOUT, timeoutSeconds);
         }
-        curl_easy_setopt(curl, CURLOPT_USERAGENT, "opensu");
+        curl_easy_setopt(curl, CURLOPT_USERAGENT, "paintedwall");
         curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
         curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, appendCapped);
         curl_easy_setopt(curl, CURLOPT_WRITEDATA, &body);
@@ -368,7 +368,7 @@ Result<WebClient::BodyFacts> WebClient::head(const std::stop_token& stop, const 
         curl_easy_setopt(curl, CURLOPT_FILETIME, 1L);
         curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, connectTimeoutSeconds);
         curl_easy_setopt(curl, CURLOPT_TIMEOUT, timeoutSeconds);
-        curl_easy_setopt(curl, CURLOPT_USERAGENT, "opensu");
+        curl_easy_setopt(curl, CURLOPT_USERAGENT, "paintedwall");
         curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
         const CURLcode result = perform(curl, stop);
         if (result == CURLE_ABORTED_BY_CALLBACK) {
@@ -422,7 +422,7 @@ Result<WebClient::BodyFacts> WebClient::download(const std::stop_token& stop,
         curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, connectTimeoutSeconds);
         curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, stallBytesPerSecond);
         curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, stallSeconds);
-        curl_easy_setopt(curl, CURLOPT_USERAGENT, "opensu");
+        curl_easy_setopt(curl, CURLOPT_USERAGENT, "paintedwall");
         curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
         curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write);
         curl_easy_setopt(curl, CURLOPT_WRITEDATA, &out);
@@ -456,4 +456,4 @@ Result<WebClient::BodyFacts> WebClient::download(const std::stop_token& stop,
     return Failure{"more than " + std::to_string(redirectLimit) + " redirects"};
 }
 
-} // namespace opensu::net
+} // namespace paintedwall::net

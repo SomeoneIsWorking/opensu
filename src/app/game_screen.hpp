@@ -1,10 +1,10 @@
-// game_screen — how openSU's window relates to a running game. Inside Gamescope the window is the
-// overlay over the game: interactive while a menu or page is up, which takes the keyboard and rests
-// the game's pads, passive while the chord list is up, which leaves both to the game (the shell
-// still hears every pad edge, so chords play), and typing while the on-screen keyboard is up over
-// it, which rests the pads and leaves the game the keyboard it is typed into. Elsewhere the window
-// is hidden while the game runs and shown only for a menu or page; mapping it would take the focus,
-// so it stays hidden for a passive overlay. One owner of the window flag, the overlay
+// game_screen — how Painted Wall's window relates to a running game. Inside Gamescope the window is
+// the overlay over the game: interactive while a menu or page is up, which takes the keyboard and
+// rests the game's pads, passive while the chord list is up, which leaves both to the game (the
+// shell still hears every pad edge, so chords play), and typing while the on-screen keyboard is up
+// over it, which rests the pads and leaves the game the keyboard it is typed into. Elsewhere the
+// window is hidden while the game runs and shown only for a menu or page; mapping it would take the
+// focus, so it stays hidden for a passive overlay. One owner of the window flag, the overlay
 // (`GameOverlay`, which also watches the game-time keys) and the pads' block.
 #pragma once
 
@@ -16,7 +16,7 @@
 #include "game_overlay.hpp"
 #include "shell_window.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class GameScreen {
   public:
@@ -74,4 +74,4 @@ class GameScreen {
     std::unique_ptr<GameOverlay> overlay_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

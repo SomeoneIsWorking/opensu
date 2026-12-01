@@ -1,7 +1,7 @@
-// root_properties — writes properties on the root window of the X display openSU's window lives
-// on, which is how openSU asks its Gamescope fork for things (GAMESCOPE_HIDE_STEAM_CLIENT, the
-// GAMESCOPE_FRAMEGEN_* atoms, GAMESCOPE_COLOR_NIGHT_MODE). One connection per owner; a write is
-// flushed at once.
+// root_properties — writes properties on the root window of the X display Painted Wall's window
+// lives on, which is how Painted Wall asks its Gamescope fork for things
+// (GAMESCOPE_HIDE_STEAM_CLIENT, the GAMESCOPE_FRAMEGEN_* atoms, GAMESCOPE_COLOR_NIGHT_MODE). One
+// connection per owner; a write is flushed at once.
 #pragma once
 
 #include <cstdint>
@@ -9,7 +9,7 @@
 #include <span>
 #include <string_view>
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 class RootProperties {
   public:
@@ -37,4 +37,4 @@ class RootProperties {
     std::unique_ptr<Connection> connection_;
 };
 
-} // namespace opensu::session
+} // namespace paintedwall::session

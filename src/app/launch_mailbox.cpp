@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 void LaunchMailbox::postProgress(const launch::LaunchProgress& progress) {
     const std::lock_guard lock{mutex_};
@@ -24,4 +24,4 @@ std::optional<LaunchMailbox::Toast> LaunchMailbox::takeToast() {
     return std::exchange(toast_, std::nullopt);
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

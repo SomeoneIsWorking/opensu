@@ -1,5 +1,5 @@
 // frame_generation — frame generation in the runner: each frame the core draws in pixels goes to
-// the chosen generator on a generator device of its own, scaled up nearest first (openSU's
+// the chosen generator on a generator device of its own, scaled up nearest first (Painted Wall's
 // `frame_gen::flow` by `frame_gen::flowContentScale`, Lossless's by
 // `frame_gen::losslessContentScale`), and each present at the display's refresh shows the real
 // frame or one generated before it (`frame_gen::PacedFrames`), drawn through the compositor and
@@ -16,7 +16,7 @@
 #include "frame_compositor.hpp"
 #include "settings/framegen_settings.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 class FrameGeneration {
   public:
@@ -51,4 +51,4 @@ class FrameGeneration {
     virtual void reportWork() const = 0;
 };
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

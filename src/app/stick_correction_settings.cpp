@@ -5,7 +5,7 @@
 #include <cmath>
 #include <utility>
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using gamepad::HallMode;
@@ -124,4 +124,4 @@ void StickCorrectionSettings::apply() {
     changed_();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

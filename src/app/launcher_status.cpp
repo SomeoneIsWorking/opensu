@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 ui::ServiceState steamState(launch::SteamState state) {
@@ -161,4 +161,4 @@ std::string describe(std::span<const ui::LauncherBadge> badges) {
     return out;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

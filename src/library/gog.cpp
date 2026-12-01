@@ -11,7 +11,7 @@
 #include "lucent/log.h"
 #include "store_builds.hpp"
 
-namespace opensu::library::gog {
+namespace paintedwall::library::gog {
 namespace {
 
 using nlohmann::json;
@@ -137,4 +137,4 @@ std::vector<Game> Provider::list(const std::stop_token& stop) {
     return games;
 }
 
-} // namespace opensu::library::gog
+} // namespace paintedwall::library::gog

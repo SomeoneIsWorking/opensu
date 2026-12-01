@@ -16,13 +16,13 @@
 #include <string>
 #include <string_view>
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 
 /// The headers a signed request and its answer carry.
-inline constexpr std::string_view peerHeader = "X-OpenSU-Peer";
-inline constexpr std::string_view timeHeader = "X-OpenSU-Time";
-inline constexpr std::string_view nonceHeader = "X-OpenSU-Nonce";
-inline constexpr std::string_view signatureHeader = "X-OpenSU-Signature";
+inline constexpr std::string_view peerHeader = "X-PaintedWall-Peer";
+inline constexpr std::string_view timeHeader = "X-PaintedWall-Time";
+inline constexpr std::string_view nonceHeader = "X-PaintedWall-Nonce";
+inline constexpr std::string_view signatureHeader = "X-PaintedWall-Signature";
 
 /// How far a request's time may be from the host's clock.
 inline constexpr std::chrono::seconds clockSlack{120};
@@ -73,4 +73,4 @@ class ReplayGuard {
     std::map<std::string, std::int64_t, std::less<>> heard_;
 };
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

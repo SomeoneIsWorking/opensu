@@ -12,7 +12,7 @@
 
 #include "joypad.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 namespace {
 
 using touch::ArcadeButton;
@@ -209,4 +209,4 @@ touch::ArcadePanel panelOf(std::span<const InputDescriptor> descriptors,
     return panel;
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

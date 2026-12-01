@@ -1,9 +1,9 @@
 #include "wii_remotes.hpp"
 
-namespace opensu::device {
+namespace paintedwall::device {
 
 WiiRemotes findWiiRemotes(const HidPlaces& /*places*/) {
     return {};
 }
 
-} // namespace opensu::device
+} // namespace paintedwall::device

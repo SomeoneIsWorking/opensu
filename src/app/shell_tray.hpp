@@ -1,7 +1,7 @@
-// shell_tray — openSU's icon in the desktop's tray, so it can run with its window put away and go
-// on serving its library and remote play: closing the window hides it, and the menu shows or hides
-// it and quits openSU. SDL's tray: a StatusNotifierItem through libappindicator on Linux, the
-// notification area on Windows, the menu bar on macOS.
+// shell_tray — Painted Wall's icon in the desktop's tray, so it can run with its window put away
+// and go on serving its library and remote play: closing the window hides it, and the menu shows or
+// hides it and quits Painted Wall. SDL's tray: a StatusNotifierItem through libappindicator on
+// Linux, the notification area on Windows, the menu bar on macOS.
 #pragma once
 
 #include <cstdint>
@@ -15,7 +15,7 @@ struct SDL_TrayEntry;
 struct SDL_Surface;
 struct SDL_Window;
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class ShellTray {
   public:
@@ -32,7 +32,7 @@ class ShellTray {
     ShellTray& operator=(ShellTray&&) = delete;
 
     /// Hides the window when its close was asked and does what the menu asked since the last
-    /// call: true when that was to quit openSU.
+    /// call: true when that was to quit Painted Wall.
     [[nodiscard]] bool service(bool windowClosed);
 
   private:
@@ -50,4 +50,4 @@ class ShellTray {
     Ask asked_{Ask::None};
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

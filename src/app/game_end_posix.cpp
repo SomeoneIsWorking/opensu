@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 struct SignalName {
@@ -48,4 +48,4 @@ std::string crashName(int exitStatus) {
     return "signal " + std::to_string(signal);
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

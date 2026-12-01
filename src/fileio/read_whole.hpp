@@ -5,10 +5,10 @@
 #include <optional>
 #include <string>
 
-namespace opensu::fileio {
+namespace paintedwall::fileio {
 
 /// Every byte of `file`; nothing, with `error`, when it cannot be read.
 [[nodiscard]] std::optional<std::string> readWhole(const std::filesystem::path& file,
                                                    std::string& error);
 
-} // namespace opensu::fileio
+} // namespace paintedwall::fileio

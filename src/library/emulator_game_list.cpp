@@ -4,7 +4,7 @@
 
 #include "titles.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 namespace {
 
 /// Title key to the indices that have it, among those not yet matched.
@@ -62,4 +62,4 @@ std::map<std::string, std::size_t> matchGameList(const std::vector<Game>& games,
     return matched;
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

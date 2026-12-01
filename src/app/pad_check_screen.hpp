@@ -13,7 +13,7 @@
 
 #include "gamepad/pad_translator.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class PadCheckScreen final : public gpu2d::ui::Screen {
   public:
@@ -44,4 +44,4 @@ class PadCheckScreen final : public gpu2d::ui::Screen {
     Hooks hooks_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

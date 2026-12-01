@@ -1,4 +1,4 @@
-// launch — what a Steam launch needs from the Steam client opensu owns.
+// launch — what a Steam launch needs from the Steam client paintedwall owns.
 #pragma once
 
 #include <chrono>
@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 
 /// Where the background Steam client stands.
 enum class SteamState : std::uint8_t {
@@ -20,7 +20,7 @@ enum class SteamState : std::uint8_t {
     Ready,
     /// Could not start, or exited.
     Failed,
-    /// A Steam client runs outside opensu, so a launch would escape it.
+    /// A Steam client runs outside paintedwall, so a launch would escape it.
     Blocked,
 };
 
@@ -45,7 +45,7 @@ enum class SteamState : std::uint8_t {
 [[nodiscard]] inline std::string notReadyReason(SteamState state) {
     switch (state) {
     case SteamState::Blocked:
-        return "Steam is running on the desktop; quit it to use it inside opensu";
+        return "Steam is running on the desktop; quit it to use it inside paintedwall";
     case SteamState::Initializing:
         return "Steam did not become ready";
     case SteamState::Stopped:
@@ -67,7 +67,7 @@ struct SteamAppActivity {
     std::string error;
     /// The action is over, succeeded or not.
     bool actionEnded{true};
-    /// Whether Steam runs the app; nothing until Steam has said since opensu started watching.
+    /// Whether Steam runs the app; nothing until Steam has said since paintedwall started watching.
     std::optional<bool> running;
 
     bool operator==(const SteamAppActivity&) const = default;
@@ -82,10 +82,11 @@ class SteamGate {
     /// The current state. Callable from any thread.
     [[nodiscard]] virtual SteamState state() const = 0;
 
-    /// Starts the client if openSU owns it and it is not running. Callable from any thread.
+    /// Starts the client if Painted Wall owns it and it is not running. Callable from any thread.
     virtual void ensureStarted() = 0;
 
-    /// Whether openSU starts and stops this client; false for Normal. Callable from any thread.
+    /// Whether Painted Wall starts and stops this client; false for Normal. Callable from any
+    /// thread.
     [[nodiscard]] virtual bool ownsClient() const = 0;
 
     /// Blocks while the client is initializing, until it is ready, fails, `timeout`
@@ -104,9 +105,9 @@ class SteamGate {
     /// Callable from any thread.
     virtual void cancelLaunch(std::string_view appId) = 0;
 
-    /// Whether Steam's games show in openSU's Gamescope, where the handoff can see their windows;
-    /// a desktop Steam's show on the desktop.
+    /// Whether Steam's games show in Painted Wall's Gamescope, where the handoff can see their
+    /// windows; a desktop Steam's show on the desktop.
     [[nodiscard]] virtual bool showsInSession() const = 0;
 };
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

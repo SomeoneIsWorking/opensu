@@ -2,21 +2,21 @@
 
 #include <algorithm>
 
-namespace opensu::display {
+namespace paintedwall::display {
 
 FocusHolder holderOf(const FocusedWindow& focused, const FocusParties& parties) {
     if (focused.window == 0 || focused.window == parties.ownWindow) {
-        return FocusHolder::OpenSU;
+        return FocusHolder::PaintedWall;
     }
     if (focused.appId == steamAppId) {
         return FocusHolder::BigPicture;
     }
     const bool gameRuns = !parties.game.empty();
     if (!focused.pid) {
-        return gameRuns ? FocusHolder::Game : FocusHolder::OpenSU;
+        return gameRuns ? FocusHolder::Game : FocusHolder::PaintedWall;
     }
     if (*focused.pid == parties.self) {
-        return FocusHolder::OpenSU;
+        return FocusHolder::PaintedWall;
     }
     if (std::ranges::find(parties.game, *focused.pid) != parties.game.end()) {
         return FocusHolder::Game;
@@ -24,4 +24,4 @@ FocusHolder holderOf(const FocusedWindow& focused, const FocusParties& parties) 
     return FocusHolder::Other;
 }
 
-} // namespace opensu::display
+} // namespace paintedwall::display

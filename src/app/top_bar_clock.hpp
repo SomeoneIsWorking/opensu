@@ -7,7 +7,7 @@
 #include "device/battery.hpp"
 #include "ui/shell.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class TopBarClock {
   public:
@@ -29,4 +29,4 @@ class TopBarClock {
     Clock::time_point next_{};
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

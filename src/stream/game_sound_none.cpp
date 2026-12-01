@@ -2,7 +2,7 @@
 
 #include "game_sound.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 class GameSound::Sink {};
 
@@ -21,4 +21,4 @@ std::vector<std::string> GameSound::environment() const {
     return {};
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

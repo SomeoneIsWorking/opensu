@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace opensu::zip {
+namespace paintedwall::zip {
 
 class Writer {
   public:
@@ -33,4 +33,4 @@ class Writer {
     std::uint64_t position_{0};
 };
 
-} // namespace opensu::zip
+} // namespace paintedwall::zip

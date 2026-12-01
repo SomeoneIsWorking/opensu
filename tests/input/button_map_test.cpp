@@ -11,12 +11,12 @@
 
 namespace {
 
-using namespace opensu::input;
-using opensu::gamepad::Button;
-using opensu::gamepad::Chord;
-using opensu::settings::Layer;
-using opensu::settings::LayerKeys;
-using opensu::test::expect;
+using namespace paintedwall::input;
+using paintedwall::gamepad::Button;
+using paintedwall::gamepad::Chord;
+using paintedwall::settings::Layer;
+using paintedwall::settings::LayerKeys;
+using paintedwall::test::expect;
 using Kind = Layer::Kind;
 
 ButtonMap sending(Button from, PadOutput to) {
@@ -36,10 +36,10 @@ void aMapTakesPadButtonsOnly() {
            "X can send nothing");
     expect(map.setButton(Button::A, {Button::A}).empty() && !map.buttons().contains(Button::A),
            "sending itself again leaves the map");
-    expect(!map.setButton(Button::Guide, {Button::A}).empty(), "Guide is openSU's");
+    expect(!map.setButton(Button::Guide, {Button::A}).empty(), "Guide is Painted Wall's");
     expect(!map.setButton(Button::A, {Button::Guide}).empty(), "and is never sent to a game");
     expect(!map.setChord(PadChord{Button::Guide, Button::X}, PadOutput{Button::A}).empty(),
-           "Guide's chords are openSU's");
+           "Guide's chords are Painted Wall's");
     expect(!map.setChord(PadChord{Button::L1, Button::L1}, PadOutput{Button::A}).empty(),
            "a chord needs two buttons");
     expect(!map.setChord(PadChord{Button::L1, Button::R1}, Action::Confirm).empty(),
@@ -64,7 +64,7 @@ void thePadsGetButtonsAndPadChords() {
     expect(map.setChord(PadChord{Button::Select, Button::R1}, Action::SaveState).empty() &&
                map.setChord(PadChord{Button::Select, Button::L1}, PadOutput{Button::Start}).empty(),
            "an action chord and a button chord");
-    const opensu::gamepad::ForwardMap forward = forwardMap(map, shell);
+    const paintedwall::gamepad::ForwardMap forward = forwardMap(map, shell);
     expect(forward.outputOf(Button::A) == std::set{Button::B} &&
                forward.outputOf(Button::Y) == std::set{Button::Y},
            "the pads send what the map says and the rest as it is");
@@ -164,5 +164,5 @@ int main() try {
     std::printf("button_map: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

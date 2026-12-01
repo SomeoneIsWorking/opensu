@@ -15,7 +15,7 @@
 #include "touch/touch_surface.hpp"
 #include "vulkan_device.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 class OverlayPass {
   public:
@@ -49,4 +49,4 @@ class OverlayPass {
     VkPipeline pipeline_{VK_NULL_HANDLE};
 };
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

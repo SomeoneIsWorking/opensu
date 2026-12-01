@@ -6,7 +6,7 @@
 #include "library/rom_systems.hpp"
 #include "lucent/text.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using settings::Layer;
@@ -118,4 +118,4 @@ void LayerSettings::clearGamePicks() {
     gameSettings_.save();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -1,5 +1,5 @@
 """The Linux build image (packaging/ci): every Linux step runs in it, so the host needs podman and
-none of openSU's build tools or dev packages.
+none of Painted Wall's build tools or dev packages.
 
 A maintainer's deps, configure, build and lint run in the image built on the host's own Fedora
 release, with the checkout, its git common dir and the shared third-party prefix mounted at their
@@ -30,7 +30,7 @@ OS_RELEASE = Path("/etc/os-release")
 CONTAINER_MARKER = Path("/run/.containerenv")
 PODMAN_INSTALL = (
     "Fedora: `sudo dnf install podman`; Debian and Ubuntu: `sudo apt install podman`; Arch: "
-    "`sudo pacman -S podman`; openSUSE: `sudo zypper install podman`"
+    "`sudo pacman -S podman`; Painted WallSE: `sudo zypper install podman`"
 )
 
 
@@ -38,14 +38,14 @@ def require_podman(env: Mapping[str, str]) -> None:
     """Refuse a host whose podman is missing or cannot run rootless containers."""
     if shutil.which("podman", path=env.get("PATH")) is None:
         raise SystemExit(
-            f"openSU builds on Linux in a podman container; install podman. {PODMAN_INSTALL}"
+            f"Painted Wall builds on Linux in a podman container; install podman. {PODMAN_INSTALL}"
         )
     info = subprocess.run(
         ["podman", "info"], env=dict(env), capture_output=True, text=True, check=False
     )
     if info.returncode != 0:
         raise SystemExit(
-            f"openSU builds on Linux in a podman container, and `podman info` fails here:\n"
+            f"Painted Wall builds on Linux in a podman container, and `podman info` fails here:\n"
             f"{info.stderr.strip()}\nRootless podman needs the user's subordinate ids "
             f"(/etc/subuid, /etc/subgid). {PODMAN_INSTALL}"
         )

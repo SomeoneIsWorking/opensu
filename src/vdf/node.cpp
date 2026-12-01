@@ -8,7 +8,7 @@
 #include <sstream>
 #include <utility>
 
-namespace opensu::vdf {
+namespace paintedwall::vdf {
 
 Node Node::from(std::vector<std::pair<std::string, Value>> entries) {
     Node node;
@@ -118,4 +118,4 @@ std::vector<std::string> Node::keys() const {
     return out;
 }
 
-} // namespace opensu::vdf
+} // namespace paintedwall::vdf

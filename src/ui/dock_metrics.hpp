@@ -12,7 +12,7 @@
 
 #include "home_layout.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// How wide a section's item is, as a multiple of the icon size (iiSU: ROMs is `max(I, 1.235 I)`,
 /// the others `I`).
@@ -64,4 +64,4 @@ struct DockLayout {
 [[nodiscard]] DockLayout layoutDock(const DockMetrics& metrics, float width, float height,
                                     float dp);
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

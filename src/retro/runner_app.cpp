@@ -40,7 +40,7 @@
 #include "touch/panel_text.hpp"
 #include "video_frame.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -696,4 +696,4 @@ RunnerExit RunnerApp::run() {
     return exit;
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

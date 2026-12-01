@@ -11,6 +11,6 @@ fumarole, run with GE-Proton11-12-macos-x86_64 on 2026-11-28. Two faults, both f
 
 - The game's `steam_api.dll` asks for `SteamClient012`, which fumarole's `steamclient.dll` does
   not serve (fumarole `docs/issues/steamclient-old-interfaces.md`); the game exits with no window.
-  openSU took Wine's "Wine Mono Installer" window for the game's.
+  Painted Wall took Wine's "Wine Mono Installer" window for the game's.
 - The exit's cloud upload was refused (EResult 29) and every later launch stops on the same upload
   before Wine starts (fumarole `docs/issues/refused-cloud-upload-blocks-launch.md`).

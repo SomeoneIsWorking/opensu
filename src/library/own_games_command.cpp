@@ -11,7 +11,7 @@
 #include "game.hpp"
 #include "game_identify.hpp"
 
-namespace opensu::library::own {
+namespace paintedwall::library::own {
 namespace {
 
 namespace fs = std::filesystem;
@@ -119,4 +119,4 @@ int runGamesCommand(std::span<const std::string> args, const Records& records, s
     return 1;
 }
 
-} // namespace opensu::library::own
+} // namespace paintedwall::library::own

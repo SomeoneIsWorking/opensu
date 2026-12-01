@@ -7,7 +7,7 @@
 #include "launch_group.hpp"
 #include "lucent/log.h"
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 
 Containment chooseContainment() {
     std::string why;
@@ -16,7 +16,8 @@ Containment chooseContainment() {
         return Containment::systemdScope;
     }
     lucent::warn("launch",
-                 "launches run under openSU's own keeper, as systemd user scopes cannot: {}", why);
+                 "launches run under Painted Wall's own keeper, as systemd user scopes cannot: {}",
+                 why);
     return Containment::keeper;
 }
 
@@ -32,4 +33,4 @@ std::unique_ptr<LaunchGroup> makeLaunchGroup(Containment containment) {
     throw std::invalid_argument{"Linux launches have no platform group"};
 }
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 namespace {
 
 /// mGBA's packed MBC2 RAM and gambatte's bank that holds it, one cell a byte.
@@ -56,4 +56,4 @@ std::optional<std::vector<std::byte>> fittedSaveRam(std::span<const std::byte> f
     return std::nullopt;
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

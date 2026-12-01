@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 class GameSound {
   public:
@@ -43,4 +43,4 @@ class GameSound {
     std::unique_ptr<Sink> sink_;
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

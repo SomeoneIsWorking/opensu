@@ -19,7 +19,7 @@
 
 namespace {
 
-using opensu::app::EmbedSocket;
+using paintedwall::app::EmbedSocket;
 using Json = nlohmann::json;
 
 void expect(bool condition, const char* what) {
@@ -51,7 +51,7 @@ class Peer {
         expect(::send(fd_, line.data(), line.size(), 0) == static_cast<ssize_t>(line.size()),
                "a line goes out");
     }
-    /// The next line from openSU, polling `embed` while waiting.
+    /// The next line from Painted Wall, polling `embed` while waiting.
     Json next(EmbedSocket& embed) {
         const auto until = std::chrono::steady_clock::now() + std::chrono::seconds{1};
         while (std::chrono::steady_clock::now() < until) {
@@ -69,7 +69,7 @@ class Peer {
                 std::this_thread::sleep_for(std::chrono::milliseconds{2});
             }
         }
-        expect(false, "openSU answered in time");
+        expect(false, "Painted Wall answered in time");
         return {};
     }
 
@@ -94,16 +94,16 @@ Json window(int id, int z, double width) {
 }
 
 void talks() {
-    const std::filesystem::path directory =
-        std::filesystem::temp_directory_path() / ("opensu-embed-" + std::to_string(::getpid()));
+    const std::filesystem::path directory = std::filesystem::temp_directory_path() /
+                                            ("paintedwall-embed-" + std::to_string(::getpid()));
     EmbedSocket embed{directory, [] {
                           return std::string{"tree"};
                       }};
     embed.setScreen({.width = 1280, .height = 720, .scale = 2});
     const std::optional<std::string> variable = embed.open();
     const std::string named = variable.value_or("");
-    expect(named.starts_with("OPENSU_EMBED_SOCKET="), "the game gets the variable");
-    const std::string path = named.substr(std::string{"OPENSU_EMBED_SOCKET="}.size());
+    expect(named.starts_with("PAINTEDWALL_EMBED_SOCKET="), "the game gets the variable");
+    const std::string path = named.substr(std::string{"PAINTEDWALL_EMBED_SOCKET="}.size());
 
     Peer game{path};
     game.send({{"hello", 1}, {"pid", ::getpid()}});
@@ -157,5 +157,5 @@ int main() try {
     talks();
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

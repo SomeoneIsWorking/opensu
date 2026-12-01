@@ -9,7 +9,7 @@
 #include "ui/image_view.hpp"
 #include "ui/page_frame.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -92,4 +92,4 @@ std::vector<tk::Hint> GameMatchScreen::hints() const {
             tk::Hint{{tk::Action::Secondary}, "Search another name"}};
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

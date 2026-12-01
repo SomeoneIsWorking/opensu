@@ -10,7 +10,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::library::umu {
+namespace paintedwall::library::umu {
 namespace {
 
 namespace fs = std::filesystem;
@@ -98,4 +98,4 @@ std::string Database::gameIdOf(const Game& game) const {
     return found != ids_.end() ? found->second : std::string{unknownGameId};
 }
 
-} // namespace opensu::library::umu
+} // namespace paintedwall::library::umu

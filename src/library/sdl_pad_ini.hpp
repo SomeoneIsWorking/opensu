@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 /// An input of the emulated pad and the SDL gamepad input the emulator's own layout gives it.
 struct SdlPadDefault {
@@ -37,4 +37,4 @@ struct SdlPadLayout {
 /// The `[PadN]` sections of `ini` bound to the virtual pads as `layout` lays them out.
 [[nodiscard]] std::string sdlPadSettings(std::string_view ini, const SdlPadLayout& layout);
 
-} // namespace opensu::library
+} // namespace paintedwall::library

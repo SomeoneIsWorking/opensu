@@ -16,7 +16,7 @@
 
 #include <libretro_vulkan.h>
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 /// The most frames the presenter has submitted and not yet seen done; what is written per frame
 /// (command buffers, staging buffers, timestamps, descriptors rebound per frame) is made this many
@@ -161,4 +161,4 @@ class VulkanDevice {
     std::mutex queueLock_;
 };
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

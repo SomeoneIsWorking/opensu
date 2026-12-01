@@ -22,7 +22,7 @@
 #include "shader_preset_tree.hpp"
 #include "ui/moment_text.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 std::string emulatorSourceText(library::EmulatorSource source, const library::Game& game) {
@@ -386,4 +386,4 @@ void DetailsController::uninstall(const library::Game& game) {
         }));
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -5,7 +5,7 @@
 
 #include "audio_codec.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 namespace {
 
 /// What a stereo game's sound needs to be clear.
@@ -111,4 +111,4 @@ void AudioDecoder::conceal(std::vector<float>& out) {
     codec_->decode(nullptr, 0, out);
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

@@ -8,7 +8,7 @@
 #include "context_menu_screen.hpp"
 #include "gpu2d/ui/screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 ui::SettingsRow entry(std::string_view id, std::string label) {
@@ -164,4 +164,4 @@ void ContextMenuController::uninstall(const library::Game& game) {
                                        }));
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

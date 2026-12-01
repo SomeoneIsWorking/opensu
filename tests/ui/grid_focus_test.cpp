@@ -12,15 +12,15 @@
 
 namespace {
 
-using opensu::test::expect;
-using opensu::ui::Direction;
-using opensu::ui::FocusGrid;
-using opensu::ui::GridCell;
-using opensu::ui::GridFocus;
-using opensu::ui::HomeLayout;
-using opensu::ui::HomeLayoutInput;
-using opensu::ui::Rect;
-using opensu::ui::ScrollMode;
+using paintedwall::test::expect;
+using paintedwall::ui::Direction;
+using paintedwall::ui::FocusGrid;
+using paintedwall::ui::GridCell;
+using paintedwall::ui::GridFocus;
+using paintedwall::ui::HomeLayout;
+using paintedwall::ui::HomeLayoutInput;
+using paintedwall::ui::Rect;
+using paintedwall::ui::ScrollMode;
 
 HomeLayout window(std::size_t items, ScrollMode mode) {
     return HomeLayout{HomeLayoutInput{.width = 1280.0f,
@@ -205,7 +205,7 @@ void aSetPageByRows() {
                           .mode = ScrollMode::Paged,
                           .topInset = 60.0f,
                           .bottomInset = 40.0f};
-    input.page = opensu::ui::SetPage{.columns = 4, .aspect = 1.5f, .rowMajor = true};
+    input.page = paintedwall::ui::SetPage{.columns = 4, .aspect = 1.5f, .rowMajor = true};
     const FocusGrid grid = FocusGrid::of(HomeLayout{input});
     GridFocus focus = at(grid, 0);
     expect(focus.move(Direction::Right, grid) && focus.index() == 1, "right walks the row");
@@ -236,5 +236,5 @@ int main() try {
     std::printf("grid_focus: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

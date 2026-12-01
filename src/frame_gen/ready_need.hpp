@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace opensu::frame_gen {
+namespace paintedwall::frame_gen {
 
 /// Real frames whose ready times are kept: about two seconds at 30 fps, long enough to hold a slow
 /// frame, short enough to follow the GPU's clocks.
@@ -42,4 +42,4 @@ class ReadyNeed {
     std::size_t sinceChange_{0};
 };
 
-} // namespace opensu::frame_gen
+} // namespace paintedwall::frame_gen

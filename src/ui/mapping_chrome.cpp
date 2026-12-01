@@ -1,6 +1,6 @@
 #include "mapping_chrome.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 std::unique_ptr<gpu2d::ui::Widget> MappingChrome::build(const gpu2d::ui::Theme& /*theme*/) {
     auto root = std::make_unique<ChromePanel>([this](gpu2d::ui::Painter& painter) {
@@ -13,4 +13,4 @@ std::unique_ptr<gpu2d::ui::Widget> MappingChrome::build(const gpu2d::ui::Theme& 
     return root;
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

@@ -1,9 +1,9 @@
 #include "system_folder_picker.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 std::unique_ptr<SystemFolderPicker> openSystemFolderPicker() {
     return nullptr;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

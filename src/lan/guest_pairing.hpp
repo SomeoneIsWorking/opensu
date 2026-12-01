@@ -1,7 +1,7 @@
-// guest_pairing — this openSU pairing with a host it found, on a thread of its own: it commits to a
-// fresh X25519 key, takes the host's, reveals its own, shows the code both screens show and polls
-// the host until the player there accepts or declines (`patience`). Accepted, with the verdict
-// signed by the pairing's secret, the host and the secret go into the book.
+// guest_pairing — this Painted Wall pairing with a host it found, on a thread of its own: it
+// commits to a fresh X25519 key, takes the host's, reveals its own, shows the code both screens
+// show and polls the host until the player there accepts or declines (`patience`). Accepted, with
+// the verdict signed by the pairing's secret, the host and the secret go into the book.
 #pragma once
 
 #include <cstdint>
@@ -14,7 +14,7 @@
 #include "net/web_client.hpp"
 #include "peer_book.hpp"
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 
 class GuestPairing {
   public:
@@ -38,7 +38,7 @@ class GuestPairing {
         std::string problem;
     };
 
-    /// Pairs as `self` (this openSU's id and name) with `host`, keeping it in `book`.
+    /// Pairs as `self` (this Painted Wall's id and name) with `host`, keeping it in `book`.
     GuestPairing(const net::WebClient& web, PeerBook& book, Peer self, Sighting host);
     ~GuestPairing();
     GuestPairing(const GuestPairing&) = delete;
@@ -71,4 +71,4 @@ class GuestPairing {
     std::jthread worker_;
 };
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

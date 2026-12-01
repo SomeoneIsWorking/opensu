@@ -6,6 +6,6 @@ RetroAchievements".
 ## Scope
 
 - Steam achievements for Steam games (through fumarole's session or the Web API with the signed-in
-  account), RetroAchievements for ROMs the runner plays (rcheevos in `opensu-retro`), and any other
+  account), RetroAchievements for ROMs the runner plays (rcheevos in `paintedwall-retro`), and any other
   store with an API.
 - Shown on a game's details and, while playing, as an unlock notice.

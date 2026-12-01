@@ -15,7 +15,7 @@
 #include "gog_auth.hpp"
 #include "net/web_client.hpp"
 
-namespace opensu::library::gog {
+namespace paintedwall::library::gog {
 
 /// The build gogdl downloads from a content-system builds answer: the first on no branch, else the
 /// first. Nothing when there is none. Throws std::runtime_error for an answer of another shape.
@@ -37,4 +37,4 @@ offeredBuild(const std::stop_token& stop, const net::WebClient& web, const Endpo
 /// Whether an install of build `installed` is behind `offered`; an unknown side is no update.
 [[nodiscard]] bool behind(std::string_view installed, const std::optional<std::string>& offered);
 
-} // namespace opensu::library::gog
+} // namespace paintedwall::library::gog

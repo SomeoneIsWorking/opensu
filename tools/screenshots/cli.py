@@ -1,16 +1,16 @@
 """Command line: `uv run --frozen python -m tools.screenshots [--profile demo|real] ...`.
 
-`--profile real` runs openSU --hidden on the player's own home with the network, as their session
-has it, and writes the README's WebPs to docs/screenshots/. It refuses while another openSU runs and
+`--profile real` runs Painted Wall --hidden on the player's own home with the network, as their session
+has it, and writes the README's WebPs to docs/screenshots/. It refuses while another Painted Wall runs and
 puts the player's settings files back afterwards. A second run, in a home of its own kept in
 scratch/screenshots/retro/, plays a freely licensed homebrew game on a built-in core with a shader
-preset (retro.py): openSU downloads the core and the shader pack into it the first time, and the
+preset (retro.py): Painted Wall downloads the core and the shader pack into it the first time, and the
 game's saves stay there. `--game` and `--console` pick what the first run shows.
-`--console-theme THEME` shows another console art theme (iiSU's needs its file placed in openSU's
+`--console-theme THEME` shows another console art theme (iiSU's needs its file placed in Painted Wall's
 iiSU themes folder) and writes only Library in it, `library-<theme>`; the default run (Photos,
-openSU's default) writes `library-photos` beside the README set.
+Painted Wall's default) writes `library-photos` beside the README set.
 
-`--profile demo` (the default) builds the demo library, then runs openSU --hidden offline in a
+`--profile demo` (the default) builds the demo library, then runs Painted Wall --hidden offline in a
 throwaway home and writes one WebP per demo scene to scratch/screenshots/demo/. With --parity DIR,
 writes a raw PNG of every scene to DIR instead, with a fixed system volume, as references for
 `tools.screenshots.compare`; the Downloads scenes run again in a home of their own with a stand-in
@@ -52,10 +52,10 @@ LIBRARY_TIMEOUT_SECONDS = 60.0
 def _parse(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python -m tools.screenshots", description=__doc__)
     parser.add_argument(
-        "--opensu",
+        "--paintedwall",
         type=Path,
-        default=REPO / "build" / "check" / "cmake" / "src" / "opensu",
-        help="the openSU executable to capture",
+        default=REPO / "build" / "check" / "cmake" / "src" / "paintedwall",
+        help="the Painted Wall executable to capture",
     )
     parser.add_argument(
         "--profile",
@@ -93,8 +93,8 @@ def _parse(argv: list[str]) -> argparse.Namespace:
 
 def _capture_real(args: argparse.Namespace) -> int:
     magick = encode.require_magick()
-    if not args.opensu.is_file():
-        print(f"no openSU executable at {args.opensu}; build it or pass --opensu", file=sys.stderr)
+    if not args.paintedwall.is_file():
+        print(f"no Painted Wall executable at {args.paintedwall}; build it or pass --paintedwall", file=sys.stderr)
         return 1
     run = WORK / "real"
     frames = run / "frames"
@@ -109,9 +109,9 @@ def _capture_real(args: argparse.Namespace) -> int:
     with real.KeptSettings(run / "settings-backup"):
         real.choose_console_theme(args.console_theme)
         _run(
-            args.opensu,
+            args.paintedwall,
             RealHome(),
-            run / "opensu.log",
+            run / "paintedwall.log",
             scenes,
             frames,
             magick,
@@ -121,9 +121,9 @@ def _capture_real(args: argparse.Namespace) -> int:
         if default_theme:
             home = retro.profile(WORK / "retro", WORK / "downloads")
             _run(
-                args.opensu,
+                args.paintedwall,
                 home,
-                run / "opensu-retro.log",
+                run / "paintedwall-retro.log",
                 retro_scenes(home, run / "composite"),
                 frames,
                 magick,
@@ -134,7 +134,7 @@ def _capture_real(args: argparse.Namespace) -> int:
 
 
 def _retro_loaded(home: Profile) -> Callable[[HiddenShell], None]:
-    """Waits for the homebrew game, then has openSU download the shader pack if it has none."""
+    """Waits for the homebrew game, then has Painted Wall download the shader pack if it has none."""
 
     def wait(shell: HiddenShell) -> None:
         shell.wait_for("installed", 1)
@@ -176,8 +176,8 @@ def _demo_loaded(store_installed: int) -> Callable[[HiddenShell], None]:
 def _capture(args: argparse.Namespace) -> int:
     parity: Path | None = args.parity
     magick = None if parity else encode.require_magick()
-    if not args.opensu.is_file():
-        print(f"no openSU executable at {args.opensu}; build it or pass --opensu", file=sys.stderr)
+    if not args.paintedwall.is_file():
+        print(f"no Painted Wall executable at {args.paintedwall}; build it or pass --paintedwall", file=sys.stderr)
         return 1
     run = WORK / "run"
     if run.exists():
@@ -188,9 +188,9 @@ def _capture(args: argparse.Namespace) -> int:
     if not parity:
         profile = Profile(home=run / "home", steam_root=steam, rom_root=roms)
         _run(
-            args.opensu,
+            args.paintedwall,
             profile,
-            run / "opensu.log",
+            run / "paintedwall.log",
             README_SCENES,
             frames,
             magick,
@@ -211,7 +211,7 @@ def _capture(args: argparse.Namespace) -> int:
     stores = tuple(scene for scene in DOWNLOAD_SCENES if not wanted or scene.name in wanted)
     if scenes:
         _run(
-            args.opensu, profile, run / "opensu.log", scenes, frames, None, args.out,
+            args.paintedwall, profile, run / "paintedwall.log", scenes, frames, None, args.out,
             _demo_loaded(0),
         )  # fmt: skip
     if not stores:
@@ -219,9 +219,9 @@ def _capture(args: argparse.Namespace) -> int:
     store_tools = legendary.install(mixer.install(run / "store-tools"))
     store = Profile(home=run / "store-home", steam_root=steam, rom_root=roms, tools=store_tools)
     _run(
-        args.opensu,
+        args.paintedwall,
         store,
-        run / "opensu-store.log",
+        run / "paintedwall-store.log",
         stores,
         frames,
         None,
@@ -232,7 +232,7 @@ def _capture(args: argparse.Namespace) -> int:
 
 
 def _run(
-    opensu: Path,
+    paintedwall: Path,
     profile: Home,
     log: Path,
     scenes: tuple[Scene, ...],
@@ -241,9 +241,9 @@ def _run(
     out: Path,
     loaded: Callable[[HiddenShell], None],
 ) -> None:
-    """One hidden openSU in `profile`, capturing each of `scenes` into `frames` once `loaded`
+    """One hidden Painted Wall in `profile`, capturing each of `scenes` into `frames` once `loaded`
     has waited for its library."""
-    with HiddenShell(opensu, profile, log) as shell:
+    with HiddenShell(paintedwall, profile, log) as shell:
         loaded(shell)
         for scene in scenes:
             scene.reach(shell)
@@ -263,7 +263,7 @@ def _run(
 
 def _absolute(args: argparse.Namespace) -> list[str]:
     """The arguments again with every path absolute, as the offline run starts in the repo."""
-    argv = ["--opensu", str(args.opensu.resolve()), "--out", str(args.out.resolve())]
+    argv = ["--paintedwall", str(args.paintedwall.resolve()), "--out", str(args.out.resolve())]
     argv += ["--profile", args.profile]
     if args.parity:
         argv += ["--parity", str(args.parity.resolve())]

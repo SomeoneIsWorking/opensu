@@ -28,12 +28,12 @@ namespace {
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
-using opensu::display::Output;
-using opensu::host::DesktopRequest;
-using opensu::session::CompositorSession;
-using opensu::session::gamescopeArgs;
-using opensu::session::RestartBudget;
-using opensu::session::RestartLimit;
+using paintedwall::display::Output;
+using paintedwall::host::DesktopRequest;
+using paintedwall::session::CompositorSession;
+using paintedwall::session::gamescopeArgs;
+using paintedwall::session::RestartBudget;
+using paintedwall::session::RestartLimit;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -59,8 +59,8 @@ bool waitUntil(const std::function<bool()>& predicate, std::chrono::milliseconds
 }
 
 bool scopeActive(const std::string& unit) {
-    return opensu::launch::runCommand("systemctl", {"--user", "is-active", "--quiet", unit},
-                                      std::chrono::seconds{20}) == 0;
+    return paintedwall::launch::runCommand("systemctl", {"--user", "is-active", "--quiet", unit},
+                                           std::chrono::seconds{20}) == 0;
 }
 
 /// A fake gamescope body that counts its starts in `starts` beside its bin directory, crashes on
@@ -90,8 +90,8 @@ struct Fixture {
     std::string session;
 
     Fixture(const std::string& stem, const std::string& tail) {
-        session = "opensu-test-" + stem + "-" + std::to_string(getpid());
-        base = fs::path{OPENSU_TEST_SCRATCH} / session;
+        session = "paintedwall-test-" + stem + "-" + std::to_string(getpid());
+        base = fs::path{PAINTEDWALL_TEST_SCRATCH} / session;
         fs::remove_all(base);
         bin = base / "bin";
         fs::create_directories(bin);
@@ -104,7 +104,7 @@ struct Fixture {
                "printf '%s\\n' \"$@\" > \"" +
                    argsFile.string() +
                    "\"\n"
-                   "echo \"$OPENSU_SESSION ${DISABLE_GAMESCOPE_WSI-unset}\" > \"" +
+                   "echo \"$PAINTEDWALL_SESSION ${DISABLE_GAMESCOPE_WSI-unset}\" > \"" +
                    envFile.string() + "\"\n" + tail;
         fs::permissions(program, fs::perms::owner_all);
     }
@@ -119,7 +119,7 @@ struct Fixture {
         return CompositorSession{session,
                                  bin / "gamescope",
                                  base / "state",
-                                 opensu::launch::chooseContainment(),
+                                 paintedwall::launch::chooseContainment(),
                                  DesktopRequest{desktopNote},
                                  {},
                                  limit};
@@ -131,7 +131,7 @@ struct Fixture {
 void testRunPassesArgumentsAndStopsLeftovers() {
     const Fixture fixture{"run", "exit 3\n"};
     const std::string steamUnit = fixture.session + "-steam.scope";
-    opensu::launch::ProcessLauncher leftover{opensu::launch::chooseContainment()};
+    paintedwall::launch::ProcessLauncher leftover{paintedwall::launch::chooseContainment()};
     std::string failure;
     expect(leftover.start(steamUnit, "/bin/sleep", {"600"}, failure), "the leftover scope starts");
 
@@ -141,8 +141,9 @@ void testRunPassesArgumentsAndStopsLeftovers() {
     const int status = session.run(output, {"--flag"});
 
     expect(status == 3, "Gamescope's exit status is returned");
-    expect(slurp(fixture.envFile) == fixture.session + " 1\n",
-           "OPENSU_SESSION names the session and the Gamescope WSI layer is off for the shell");
+    expect(
+        slurp(fixture.envFile) == fixture.session + " 1\n",
+        "PAINTEDWALL_SESSION names the session and the Gamescope WSI layer is off for the shell");
 
     std::error_code ec;
     const std::string self = fs::read_symlink("/proc/self/exe", ec).string();
@@ -162,8 +163,9 @@ void testLoginSessionIsTopLevel() {
     const Fixture fixture{"login", "echo picked HDMI-A-1\necho a warning >&2\nexit 0\n"};
     CompositorSession session = fixture.compositor();
     expect(session.run(Output{}, {"--session"}) == 0, "the top-level run ends with Gamescope");
-    expect(slurp(fixture.envFile) == fixture.session + " 1\n",
-           "OPENSU_SESSION names the session and the Gamescope WSI layer is off for the shell");
+    expect(
+        slurp(fixture.envFile) == fixture.session + " 1\n",
+        "PAINTEDWALL_SESSION names the session and the Gamescope WSI layer is off for the shell");
 
     std::error_code ec;
     const std::string self = fs::read_symlink("/proc/self/exe", ec).string();
@@ -178,10 +180,10 @@ void testLoginSessionIsTopLevel() {
 
 /// A missing gamescope binary is refused, not run.
 void testMissingGamescope() {
-    CompositorSession session{"opensu-test-missing-" + std::to_string(getpid()),
+    CompositorSession session{"paintedwall-test-missing-" + std::to_string(getpid()),
                               "/nonexistent/gamescope",
                               "/nonexistent/state",
-                              opensu::launch::chooseContainment(),
+                              paintedwall::launch::chooseContainment(),
                               DesktopRequest{"/nonexistent/desktop"},
                               {}};
     expect(session.run(Output{1280, 720, 0}, {}) == 1, "a missing gamescope fails");
@@ -191,7 +193,7 @@ void testMissingGamescope() {
 void testSignalStopsTheSession() {
     const Fixture fixture{"signal", crashing(0, "exec sleep 600\n")};
     const std::string steamUnit = fixture.session + "-steam.scope";
-    opensu::launch::ProcessLauncher leftover{opensu::launch::chooseContainment()};
+    paintedwall::launch::ProcessLauncher leftover{paintedwall::launch::chooseContainment()};
     std::string failure;
     expect(leftover.start(steamUnit, "/bin/sleep", {"600"}, failure), "the leftover scope starts");
 
@@ -231,7 +233,7 @@ void testSignalStopsTheSession() {
 void testCrashedGamescopeRestarts() {
     const Fixture fixture{"restart", "echo start\n" + crashing(2, "exit 0\n")};
     const std::string steamUnit = fixture.session + "-steam.scope";
-    opensu::launch::ProcessLauncher leftover{opensu::launch::chooseContainment()};
+    paintedwall::launch::ProcessLauncher leftover{paintedwall::launch::chooseContainment()};
     std::string failure;
     expect(leftover.start(steamUnit, "/bin/sleep", {"600"}, failure), "the leftover scope starts");
 
@@ -282,7 +284,7 @@ void testRestartBudgetWindow() {
 } // namespace
 
 int main() try {
-    fs::create_directories(OPENSU_TEST_SCRATCH);
+    fs::create_directories(PAINTEDWALL_TEST_SCRATCH);
     testRunPassesArgumentsAndStopsLeftovers();
     testLoginSessionIsTopLevel();
     testMissingGamescope();
@@ -294,5 +296,5 @@ int main() try {
     std::printf("compositor_session: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

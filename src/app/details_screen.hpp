@@ -16,7 +16,7 @@
 #include "ui/screen_images.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class DetailsScreen final : public gpu2d::ui::Screen {
   public:
@@ -61,4 +61,4 @@ class DetailsListScreen final : public gpu2d::ui::Screen {
     Rows rows_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

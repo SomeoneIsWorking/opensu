@@ -1,5 +1,5 @@
-// lua_json — JSON text to Lua values and back, for `opensu.json`. Depth is capped, and JSON null
-// is one sentinel table kept in the registry.
+// lua_json — JSON text to Lua values and back, for `paintedwall.json`. Depth is capped, and JSON
+// null is one sentinel table kept in the registry.
 #pragma once
 
 #include <string>
@@ -7,7 +7,7 @@
 
 #include "lua.h"
 
-namespace opensu::plugin {
+namespace paintedwall::plugin {
 
 /// The deepest nesting decode and encode take.
 inline constexpr int jsonDepthLimit = 64;
@@ -22,4 +22,4 @@ bool pushJson(lua_State* state, std::string_view text, int nullReference, std::s
 bool encodeJson(lua_State* state, int index, int nullReference, std::string& out,
                 std::string& error);
 
-} // namespace opensu::plugin
+} // namespace paintedwall::plugin

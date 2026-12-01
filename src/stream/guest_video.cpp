@@ -11,7 +11,7 @@
 #include "clock/percentile.hpp"
 #include "lucent/log.h"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 namespace {
 
 /// The shown frames the percentiles are taken over: the last ten seconds at 60 a second.
@@ -414,4 +414,4 @@ StreamCounts GuestVideo::counts() const {
     return counts;
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

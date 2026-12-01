@@ -1,6 +1,6 @@
-// remote_library — the games of the paired openSUs on the LAN as this one's catalog lists them:
-// each a `Source::Remote` game marked with its host and its id there, its cover the one the host
-// sent; starting one asks that host to stream it (`app::RemotePlay`). The LAN node fills it as
+// remote_library — the games of the paired Painted Walls on the LAN as this one's catalog lists
+// them: each a `Source::Remote` game marked with its host and its id there, its cover the one the
+// host sent; starting one asks that host to stream it (`app::RemotePlay`). The LAN node fills it as
 // hosts answer; the catalog's provider reads it. A paired host that does not answer keeps its last
 // listing, offline, kept in a file across starts. Safe from any thread.
 #pragma once
@@ -15,7 +15,7 @@
 #include "peer_book.hpp"
 #include "wire.hpp"
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 
 /// `listed` on `host`, its cover at `cover` (empty for none), at `home` on that host's Home: one
 /// version per way it can be launched there, each unavailable with `hosting` when that host
@@ -49,4 +49,4 @@ class RemoteLibrary {
 [[nodiscard]] std::unique_ptr<library::Provider>
 remoteProvider(std::shared_ptr<const RemoteLibrary> library);
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

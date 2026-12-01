@@ -13,7 +13,7 @@
 #include "button_map.hpp"
 #include "settings/setting_layers.hpp"
 
-namespace opensu::input {
+namespace paintedwall::input {
 
 class MappingScopes {
   public:
@@ -62,4 +62,4 @@ class MappingScopes {
     std::map<std::string, bool> steamInputGames_;
 };
 
-} // namespace opensu::input
+} // namespace paintedwall::input

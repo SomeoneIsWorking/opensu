@@ -21,7 +21,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -68,7 +68,7 @@ void settle(const app::WineRunners& runners) {
 } // namespace
 
 int main() try {
-    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "wine_runners"};
+    const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "wine_runners"};
     // Nothing listens on the discard port, should a check start after all.
     app::WineRunners hidden{scratch.path(), "http://127.0.0.1:9/release.json", true, signedIn()};
     settle(hidden);
@@ -85,7 +85,7 @@ int main() try {
         std::this_thread::sleep_for(std::chrono::seconds{5});
         return test::reply(200, "{}");
     }};
-    const test::ScratchDir shown{OPENSU_TEST_SCRATCH, "wine_runners_shown"};
+    const test::ScratchDir shown{PAINTEDWALL_TEST_SCRATCH, "wine_runners_shown"};
     auto runners = std::make_unique<app::WineRunners>(
         shown.path(), release.base() + "/release.json", false, signedIn());
     settle(*runners);
@@ -108,5 +108,5 @@ int main() try {
     std::puts("wine_runners: ok");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

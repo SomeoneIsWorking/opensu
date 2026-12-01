@@ -3,7 +3,7 @@
 #include <fstream>
 #include <string>
 
-namespace opensu::device {
+namespace paintedwall::device {
 
 bool rogAlly(const std::filesystem::path& dmi) {
     std::ifstream file{dmi / "product_name"};
@@ -12,4 +12,4 @@ bool rogAlly(const std::filesystem::path& dmi) {
     return name.starts_with("ROG Ally");
 }
 
-} // namespace opensu::device
+} // namespace paintedwall::device

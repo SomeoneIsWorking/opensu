@@ -7,7 +7,7 @@
 #include <optional>
 #include <string_view>
 
-namespace opensu::settings {
+namespace paintedwall::settings {
 
 enum class NightLightChoice : std::uint8_t {
     /// The desktop's night light, its schedule and temperatures.
@@ -30,4 +30,4 @@ nightLightChoiceOf(std::string_view spelling) noexcept;
 /// The choice as the player reads it: "Same as desktop", "Off", "On".
 [[nodiscard]] std::string_view label(NightLightChoice choice) noexcept;
 
-} // namespace opensu::settings
+} // namespace paintedwall::settings

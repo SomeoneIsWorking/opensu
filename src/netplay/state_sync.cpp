@@ -8,7 +8,7 @@
 #include "lucent/log.h"
 #include "secrets/crypto.hpp"
 
-namespace opensu::netplay {
+namespace paintedwall::netplay {
 namespace {
 
 using namespace std::chrono_literals;
@@ -186,4 +186,4 @@ StateSync::Outcome StateSync::pump(std::chrono::milliseconds wait) {
     return outcome_;
 }
 
-} // namespace opensu::netplay
+} // namespace paintedwall::netplay

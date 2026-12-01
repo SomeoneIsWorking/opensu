@@ -15,4 +15,4 @@ Asked by the player (2026-12-01):
 - Cancel ends a download, running or stopped, and deletes what it had downloaded so far.
 
 Builds on [the Downloads page](../issues/downloads-page.md), whose "ended downloads stay listed until
-openSU quits" this replaces with Clear.
+Painted Wall quits" this replaces with Clear.

@@ -1,7 +1,7 @@
 // folder_chooser — the folders a pad picks a folder among: the one being shown and the folders
 // under it, going in and up; when asked for a file, also the files under it that are accepted.
-// opensu's own; iiSU picks its games folder with Android's document picker. Pure state over the
-// filesystem, tested without a window; `app/folder_chooser_screen` shows it.
+// Painted Wall's own; iiSU picks its games folder with Android's document picker. Pure state over
+// the filesystem, tested without a window; `app/folder_chooser_screen` shows it.
 #pragma once
 
 #include <filesystem>
@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// A folder, or a file, under the one shown.
 struct FolderEntry {
@@ -68,4 +68,4 @@ class FolderChooser {
     std::vector<FolderEntry> files_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

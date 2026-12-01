@@ -14,7 +14,7 @@
 #include "framegen/LosslessGenerator.h"
 #include "settings/framegen_settings.hpp"
 
-namespace opensu::frame_gen {
+namespace paintedwall::frame_gen {
 
 /// How many of a session's pixels one pixel of the content takes (a core's frame scaled to the
 /// screen), 1 by 1 when the content is not known to be scaled.
@@ -76,10 +76,10 @@ inline constexpr std::uint32_t flowBlockPixels = 8;
 /// What flow scales a core's own frame by: its finest blocks then cover about 2 content pixels.
 inline constexpr std::uint32_t flowContentScale = flowBlockPixels / 2;
 
-/// openSU's own generator (`flow_interpolator.cpp`), working on each real frame scaled up nearest
-/// by `scale` and writing each made frame back at the centres of the scaled pixels; nothing with
-/// why when its passes cannot be made on the device.
+/// Painted Wall's own generator (`flow_interpolator.cpp`), working on each real frame scaled up
+/// nearest by `scale` and writing each made frame back at the centres of the scaled pixels; nothing
+/// with why when its passes cannot be made on the device.
 [[nodiscard]] std::unique_ptr<Interpolator> flow(GeneratorDevice& gpu, std::uint32_t scale,
                                                  std::string& why);
 
-} // namespace opensu::frame_gen
+} // namespace paintedwall::frame_gen

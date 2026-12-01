@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace opensu::secrets {
+namespace paintedwall::secrets {
 
 /// Overwrites `size` bytes at `data` in a way the compiler keeps.
 void wipeBytes(void* data, std::size_t size) noexcept;
@@ -32,4 +32,4 @@ inline void wipe(std::string& text) noexcept {
 /// `bytes` as lower-case hex, two digits each.
 [[nodiscard]] std::string hexText(std::span<const std::uint8_t> bytes);
 
-} // namespace opensu::secrets
+} // namespace paintedwall::secrets

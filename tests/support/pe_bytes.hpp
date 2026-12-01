@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace opensu::test {
+namespace paintedwall::test {
 
 using PeBytes = std::vector<std::uint8_t>;
 
@@ -199,4 +199,4 @@ inline PeBytes icoFile(const std::vector<PeBytes>& images,
     return out;
 }
 
-} // namespace opensu::test
+} // namespace paintedwall::test

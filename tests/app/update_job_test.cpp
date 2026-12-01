@@ -23,14 +23,14 @@ namespace {
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
-using opensu::app::GogInstallJob;
-using opensu::app::InstallJob;
-using opensu::app::Installs;
-using opensu::app::SteamUpdateJob;
-using opensu::library::Game;
-using opensu::library::Source;
-using opensu::library::gog::Installed;
-using opensu::library::gog::InstallRecords;
+using paintedwall::app::GogInstallJob;
+using paintedwall::app::InstallJob;
+using paintedwall::app::Installs;
+using paintedwall::app::SteamUpdateJob;
+using paintedwall::library::Game;
+using paintedwall::library::Source;
+using paintedwall::library::gog::Installed;
+using paintedwall::library::gog::InstallRecords;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -69,18 +69,18 @@ template <typename Jobs> InstallJob::Report finish(Jobs& jobs) {
     return {};
 }
 
-opensu::steam::Client stoppedSteam(const fs::path& dir) {
-    return opensu::steam::Client{
-        opensu::steam::Client::Options{.home = dir / "home",
-                                       .executablePath = {},
-                                       .session = "update-test",
-                                       .steamRoots = {},
-                                       .containment = opensu::launch::chooseContainment()}};
+paintedwall::steam::Client stoppedSteam(const fs::path& dir) {
+    return paintedwall::steam::Client{paintedwall::steam::Client::Options{
+        .home = dir / "home",
+        .executablePath = {},
+        .session = "update-test",
+        .steamRoots = {},
+        .containment = paintedwall::launch::chooseContainment()}};
 }
 
 Game updatable(Source source, const std::string& id, const std::string& title) {
     Game made;
-    made.id = std::string{opensu::library::label(source)} + ":" + id;
+    made.id = std::string{paintedwall::library::label(source)} + ":" + id;
     made.source = source;
     made.sourceId = id;
     made.title = title;
@@ -96,7 +96,7 @@ Installs::Folders noFolders() {
 }
 
 void testEpic(const fs::path& dir) {
-    opensu::steam::Client steam{stoppedSteam(dir)};
+    paintedwall::steam::Client steam{stoppedSteam(dir)};
     const fs::path legendary =
         writeStub(dir / "legendary", R"(echo "$@" >> ')" + (dir / "calls").string() + R"('
 echo "[DLManager] INFO: = Progress: 50.00% (2/4), Running for 00:00:01, ETA: 00:00:01" >&2
@@ -119,7 +119,7 @@ exit 0
 
     Game rom = fortnite;
     rom.source = Source::Rom;
-    expect(installs.update(rom) == "openSU does not update ROMs", "a ROM is never updated");
+    expect(installs.update(rom) == "Painted Wall does not update ROMs", "a ROM is never updated");
     Game absent = fortnite;
     absent.installed = false;
     expect(installs.update(absent) == "Fortnite is not installed",
@@ -191,11 +191,11 @@ exit 0
 }
 
 void testGog(const fs::path& dir) {
-    opensu::steam::Client steam{stoppedSteam(dir)};
+    paintedwall::steam::Client steam{stoppedSteam(dir)};
     const fs::path data = dir / "data";
     fs::create_directories(data);
-    opensu::library::gog::TokenStore::under(data).save(
-        opensu::library::gog::Token{"ACCESS-1", "REFRESH-1", "4242", 4'000'000'000});
+    paintedwall::library::gog::TokenStore::under(data).save(
+        paintedwall::library::gog::Token{"ACCESS-1", "REFRESH-1", "4242", 4'000'000'000});
     const fs::path gogdl = writeGogdl(dir / "bin");
     Installs installs{steam,
                       "legendary",
@@ -219,7 +219,7 @@ void testGog(const fs::path& dir) {
            "an install records the build gogdl left in the game's folder");
 
     expect(installs.update(updatable(Source::Gog, "7", "Seven")) ==
-               "openSU has no record of the GOG install",
+               "Painted Wall has no record of the GOG install",
            "a GOG game with no record is not updated");
     const fs::path seven = data / "gog-games/7/Seven";
     fs::create_directories(seven);
@@ -238,7 +238,7 @@ void testGog(const fs::path& dir) {
 }
 
 void testSteam(const fs::path& dir) {
-    opensu::steam::Client stopped{stoppedSteam(dir)};
+    paintedwall::steam::Client stopped{stoppedSteam(dir)};
     Installs installs{stopped,
                       "legendary",
                       GogInstallJob::Options{.dataDir = dir / "data"},
@@ -255,11 +255,11 @@ void testSteam(const fs::path& dir) {
                !installs.running(),
            "a Steam update is refused while Steam is not running");
 
-    opensu::test::FakeSteam fake{[](const std::string&) {
+    paintedwall::test::FakeSteam fake{[](const std::string&) {
         return nlohmann::json{};
     }};
-    opensu::steam::DevTools devTools{fake.port()};
-    opensu::steam::DownloadControl control{devTools};
+    paintedwall::steam::DevTools devTools{fake.port()};
+    paintedwall::steam::DownloadControl control{devTools};
     bool ready = true;
     SteamUpdateJob job{[&ready] {
                            return ready;
@@ -282,12 +282,12 @@ void testSteam(const fs::path& dir) {
 } // namespace
 
 int main() try {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "update-job"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "update-job"};
     testEpic(scratch.path() / "epic");
     testGog(scratch.path() / "gog");
     testSteam(scratch.path() / "steam");
     std::printf("update_job: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

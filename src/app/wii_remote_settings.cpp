@@ -2,7 +2,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 constexpr const char* realId = "wii.real";
@@ -132,4 +132,4 @@ bool WiiRemoteSettings::take(const gamepad::Event& event) {
     return true;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

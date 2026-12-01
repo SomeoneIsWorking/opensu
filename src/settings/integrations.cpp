@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace opensu::settings {
+namespace paintedwall::settings {
 
 std::string_view key(SteamMode mode) noexcept {
     switch (mode) {
@@ -68,11 +68,11 @@ std::optional<SteamPads> steamPadsOf(std::string_view spelling) noexcept {
 }
 
 std::string_view label(SteamPads pads) noexcept {
-    return pads == SteamPads::All ? "Every controller" : "openSU's virtual pads";
+    return pads == SteamPads::All ? "Every controller" : "Painted Wall's virtual pads";
 }
 
 std::string_view note(SteamPads pads) noexcept {
-    return pads == SteamPads::All ? "openSU grabs them while it is in front"
+    return pads == SteamPads::All ? "Painted Wall grabs them while it is in front"
                                   : "Your controllers stay hidden from Steam";
 }
 
@@ -159,4 +159,4 @@ bool Integrations::lists(library::Source source) const noexcept {
     return true;
 }
 
-} // namespace opensu::settings
+} // namespace paintedwall::settings

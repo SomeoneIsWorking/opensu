@@ -27,13 +27,13 @@
 #include "ui/row_widgets.hpp"
 #include "ui/setting_row.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 /// What the menu is opened over.
 struct GuideContext {
     /// A game is running; its title heads the menu.
     bool inGame{false};
-    /// The game runs on another openSU and streams here: Close game ends remote play.
+    /// The game runs on another Painted Wall and streams here: Close game ends remote play.
     bool remote{false};
     /// That game was running there before this one joined, and goes on when it leaves.
     bool joined{false};
@@ -42,7 +42,7 @@ struct GuideContext {
     bool gameSettings{false};
     /// The on-screen keyboard can type into the game: Keyboard.
     bool typesIntoGame{false};
-    /// openSU is the login session: Power ends with Switch to desktop.
+    /// Painted Wall is the login session: Power ends with Switch to desktop.
     bool loginSession{false};
     /// Session mode is installed: Power offers Switch to session mode, else Install session
     /// mode. Outside the login session only.
@@ -85,7 +85,7 @@ class GuideMenuController final : public ui::RowActions {
         std::function<void()> keepScreenTurn;
         /// Opens the Install session mode dialog.
         std::function<void()> installSession;
-        /// Closes openSU as the OS's close does: a running game ends first.
+        /// Closes Painted Wall as the OS's close does: a running game ends first.
         std::function<void()> quit;
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
@@ -121,16 +121,16 @@ class GuideMenuController final : public ui::RowActions {
     void service();
 
     // What the screens ask.
-    /// The menu's heading: the game's title, or openSU's name.
+    /// The menu's heading: the game's title, or Painted Wall's name.
     [[nodiscard]] std::string title() const;
     [[nodiscard]] bool inGame() const noexcept {
         return context_.inGame;
     }
     /// The running game's actions and the places, under their headings.
     [[nodiscard]] std::vector<ui::SettingsRow> places() const;
-    /// Sleep, Restart, Shut down and the way out of openSU.
+    /// Sleep, Restart, Shut down and the way out of Painted Wall.
     [[nodiscard]] std::vector<ui::SettingsRow> power() const;
-    /// The paired openSUs on the LAN that are not in the game here.
+    /// The paired Painted Walls on the LAN that are not in the game here.
     [[nodiscard]] std::vector<ui::SettingsRow> invitable() const;
     /// The game's guests, each with Kick.
     [[nodiscard]] std::vector<ui::SettingsRow> players() const;
@@ -167,8 +167,8 @@ class GuideMenuController final : public ui::RowActions {
     bool covered_{false};
     /// The local game was last told to wait for the menu.
     bool holding_{false};
-    /// The running game's opensu-retro state, read as the menu opens and after each command.
+    /// The running game's paintedwall-retro state, read as the menu opens and after each command.
     std::optional<RetroSession::Status> retroStatus_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

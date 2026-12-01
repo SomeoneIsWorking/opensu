@@ -6,7 +6,7 @@
 
 #include "gpu2d/ui/screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 std::optional<TogetherQuestions::Question> TogetherQuestions::next() const {
     if (std::optional<RemotePlay::JoinQuestion> join = remote_.joinQuestion()) {
@@ -95,4 +95,4 @@ void TogetherQuestions::close() {
     title_.clear();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

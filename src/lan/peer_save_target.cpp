@@ -8,7 +8,7 @@
 #include "secrets/secret.hpp"
 #include "wire.hpp"
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 namespace {
 
 using library::saves::SaveKey;
@@ -140,4 +140,4 @@ void PeerSaveTarget::took(const std::stop_token& stop, const SaveKey& key,
     }
 }
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

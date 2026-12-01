@@ -1,7 +1,7 @@
-// The stick lights' root-run scripts, run for real against a temp root (OPENSU_SELECT_ROOT,
-// honoured only for a non-root caller): the installer staged as openSU stages it, its helper and
-// sudoers rule checked by the real visudo, and the helper's strict colour and the five reports it
-// writes to the Ally's configuration interface and nowhere else.
+// The stick lights' root-run scripts, run for real against a temp root (PAINTEDWALL_SELECT_ROOT,
+// honoured only for a non-root caller): the installer staged as Painted Wall stages it, its helper
+// and sudoers rule checked by the real visudo, and the helper's strict colour and the five reports
+// it writes to the Ally's configuration interface and nowhere else.
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -21,7 +21,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 using test::expect;
 
 constexpr int skipped = 77;
@@ -50,10 +50,10 @@ Run runSh(const std::vector<std::string>& argv) {
 }
 
 fs::path freshRoot(const std::string& name) {
-    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "ring-light-scripts" / name;
+    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "ring-light-scripts" / name;
     fs::remove_all(root);
     fs::create_directories(root);
-    setenv("OPENSU_SELECT_ROOT", root.c_str(), 1);
+    setenv("PAINTEDWALL_SELECT_ROOT", root.c_str(), 1);
     return root;
 }
 
@@ -89,14 +89,17 @@ void theInstallerPlacesTheHelperAndAValidSudoersRule() {
     const std::string user = getpwuid(getuid())->pw_name;
     setenv("PKEXEC_UID", std::to_string(getuid()).c_str(), 1);
     const Run done = runSh({step.args.back()});
-    expect(done.status == 0 && done.output == "opensu-install: start\nopensu-install: done\n",
+    expect(done.status == 0 &&
+               done.output == "paintedwall-install: start\npaintedwall-install: done\n",
            "the installer succeeds between the marker and done");
-    const fs::path helper = root / "usr/local/libexec/opensu-ring-lights";
-    expect(slurp(helper) == slurp(fs::path{OPENSU_PACKAGING_DIR} / "opensu-ring-lights.sh"),
-           "the helper built into openSU is installed");
-    const fs::path rule = root / "etc/sudoers.d/zz-opensu-ring-lights";
-    expect(slurp(rule) == "# Installed by openSU: " + user + " may set the stick lights' colour.\n" +
-                              user + " ALL=(root) NOPASSWD: /usr/local/libexec/opensu-ring-lights\n",
+    const fs::path helper = root / "usr/local/libexec/paintedwall-ring-lights";
+    expect(slurp(helper) ==
+               slurp(fs::path{PAINTEDWALL_PACKAGING_DIR} / "paintedwall-ring-lights.sh"),
+           "the helper built into Painted Wall is installed");
+    const fs::path rule = root / "etc/sudoers.d/zz-paintedwall-ring-lights";
+    expect(slurp(rule) == "# Installed by Painted Wall: " + user +
+                              " may set the stick lights' colour.\n" + user +
+                              " ALL=(root) NOPASSWD: /usr/local/libexec/paintedwall-ring-lights\n",
            "the rule lets pkexec's user run the helper and nothing else");
     const auto checked = launch::runCaptured("/usr/sbin/visudo", {"-cf", rule.string()},
                                              launch::CaptureErrors::Merged);
@@ -110,15 +113,16 @@ void theHelperWritesFiveReportsToTheConfigurationInterface() {
     // A keyboard interface first, then the configuration one: vendor page 0xff31, report 0x5a.
     hidraw(root, 1, std::string{"\x05\x01\x09\x06\xa1\x01\x85\x01", 8});
     hidraw(root, 3, std::string{"\x06\x31\xff\x09\x76\xa1\x01\x85\x5a\xc0", 10});
-    const std::string script = (fs::path{OPENSU_PACKAGING_DIR} / "opensu-ring-lights.sh").string();
+    const std::string script =
+        (fs::path{PAINTEDWALL_PACKAGING_DIR} / "paintedwall-ring-lights.sh").string();
     const Run done = runSh({script, "ff6000"});
     expect(done.status == 0, "a colour is set");
     expect(slurp(root / "dev/hidraw1").empty(), "the keyboard interface is left alone");
-    expect(slurp(root / "dev/hidraw3") ==
-               report({0x5a, 'A', 'S', 'U', 'S', ' ', 'T', 'e', 'c', 'h', '.', 'I', 'n', 'c', '.'}) +
-                   report({0x5a, 0xba, 0xc5, 0xc4, 0x03}) +
-                   report({0x5a, 0xb3, 0x00, 0x00, 0xff, 0x60, 0x00}) + report({0x5a, 0xb5}) +
-                   report({0x5a, 0xb4}),
+    expect(slurp(root / "dev/hidraw3") == report({0x5a, 'A', 'S', 'U', 'S', ' ', 'T', 'e', 'c', 'h',
+                                                  '.', 'I', 'n', 'c', '.'}) +
+                                              report({0x5a, 0xba, 0xc5, 0xc4, 0x03}) +
+                                              report({0x5a, 0xb3, 0x00, 0x00, 0xff, 0x60, 0x00}) +
+                                              report({0x5a, 0xb5}) + report({0x5a, 0xb4}),
            "start, full brightness, every zone Orange, set, apply");
     write(root / "dev/hidraw3", "");
     expect(runSh({script, "000000"}).status == 0 &&
@@ -136,7 +140,8 @@ void theHelperWritesFiveReportsToTheConfigurationInterface() {
         expect(runSh({script, "rainbow", level}).status == 1, "the rainbow's level is 1 to 3");
     }
     for (const char* bad : {"FF6000", "ff600", "ff60000", "../x", "", "rainbow"}) {
-        expect(runSh({script, bad}).status == 1, "anything but six lower-case hex digits is refused");
+        expect(runSh({script, bad}).status == 1,
+               "anything but six lower-case hex digits is refused");
     }
     expect(runSh({script, "ff6000", "x"}).status == 1, "and so is a second argument");
     fs::remove_all(root / "sys/class/hidraw/hidraw3");
@@ -156,5 +161,5 @@ int main() try {
     theHelperWritesFiveReportsToTheConfigurationInterface();
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

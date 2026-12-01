@@ -9,12 +9,12 @@
 
 namespace {
 
-using opensu::library::Source;
-using opensu::settings::IntegrationChoices;
-using opensu::settings::Integrations;
-using opensu::settings::SteamMode;
-using opensu::settings::SteamUse;
-using opensu::test::expect;
+using paintedwall::library::Source;
+using paintedwall::settings::IntegrationChoices;
+using paintedwall::settings::Integrations;
+using paintedwall::settings::SteamMode;
+using paintedwall::settings::SteamUse;
+using paintedwall::test::expect;
 
 /// The modes a Linux build's Steam client has, and a build's whose Steam is the player's own.
 constexpr std::array linuxModes{SteamMode::Normal, SteamMode::Managed, SteamMode::Isolated};
@@ -55,21 +55,21 @@ void choicesInForce() {
     isolated.steamMode = SteamMode::Isolated;
     const Integrations sandboxed = Integrations::inForce(isolated, false, linuxModes);
     expect(sandboxed.steam == SteamUse::Isolated &&
-               sandboxed.steamPads == opensu::settings::SteamPads::VirtualOnly,
-           "Isolated gives Steam openSU's virtual pads by default");
-    isolated.steamPads = opensu::settings::SteamPads::All;
+               sandboxed.steamPads == paintedwall::settings::SteamPads::VirtualOnly,
+           "Isolated gives Steam Painted Wall's virtual pads by default");
+    isolated.steamPads = paintedwall::settings::SteamPads::All;
     expect(Integrations::inForce(isolated, true, linuxModes).steamPads ==
-               opensu::settings::SteamPads::All,
+               paintedwall::settings::SteamPads::All,
            "a picked controller choice is in force, in a login session too");
-    managed.steamPads = opensu::settings::SteamPads::All;
+    managed.steamPads = paintedwall::settings::SteamPads::All;
     expect(Integrations::inForce(managed, false, linuxModes).steamPads ==
-               opensu::settings::SteamPads::VirtualOnly,
+               paintedwall::settings::SteamPads::VirtualOnly,
            "only Isolated takes the controller choice");
     normal.steam = false;
     expect(Integrations::inForce(normal, false, linuxModes).steam == SteamUse::Off,
            "Steam off is off whatever its mode");
     IntegrationChoices fumarole{.steam = true,
-                                .steamKind = opensu::settings::SteamKind::Fumarole,
+                                .steamKind = paintedwall::settings::SteamKind::Fumarole,
                                 .steamMode = SteamMode::Isolated};
     expect(Integrations::inForce(fumarole, false, linuxModes).steam == SteamUse::Fumarole &&
                Integrations::inForce(fumarole, true, {}).steam == SteamUse::Fumarole,
@@ -100,5 +100,5 @@ int main() try {
     std::printf("integrations: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

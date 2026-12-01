@@ -310,7 +310,7 @@ wheels = [
 ]
 
 [[package]]
-name = "opensu-tools"
+name = "paintedwall-tools"
 version = "0"
 source = { virtual = "." }
 

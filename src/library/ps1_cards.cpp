@@ -4,7 +4,7 @@
 
 #include "ini_file.hpp"
 
-namespace opensu::library::saves {
+namespace paintedwall::library::saves {
 namespace {
 
 namespace fs = std::filesystem;
@@ -46,7 +46,7 @@ std::optional<fs::path> duckStationCard(const fs::path& data, const fs::path& fo
     if (type != perGameTitle) {
         return std::nullopt;
     }
-    // A disc its database knows is named by its title there, which openSU's title stands for;
+    // A disc its database knows is named by its title there, which Painted Wall's title stands for;
     // one it does not know, by its file.
     const fs::path byTitle = cardNamed(cards, title);
     std::error_code ec;
@@ -62,4 +62,4 @@ std::optional<std::string> wholeCard(std::string card, std::string& error) {
     return card;
 }
 
-} // namespace opensu::library::saves
+} // namespace paintedwall::library::saves

@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 /// A save file the runner cannot put in the core's save RAM; the file is left as it is.
 class SaveError : public std::runtime_error {
@@ -44,4 +44,4 @@ class SaveMemory {
     std::vector<std::byte> written_;
 };
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

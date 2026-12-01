@@ -23,14 +23,15 @@
 #include "lucent/log.h"
 #include "peer_book.hpp"
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 namespace {
 
 using launch::win32::narrow;
 using launch::win32::wide;
 using Clock = std::chrono::steady_clock;
 
-constexpr std::string_view tooOld = "Finding other openSUs needs Windows 10 version 1809 or newer";
+constexpr std::string_view tooOld =
+    "Finding other Painted Walls needs Windows 10 version 1809 or newer";
 /// Windows' browse never reports a service leaving, so each round asks afresh and a service that
 /// answered neither this round nor the last is gone.
 constexpr std::chrono::seconds roundLength{10};
@@ -42,7 +43,7 @@ constexpr std::chrono::seconds settleTime{3};
 constexpr std::size_t idInLabel = 8;
 
 /// dnsapi.dll's DNS-SD calls, which Windows 10 version 1809 added; looked up when discovery starts
-/// so openSU still starts on an older Windows and says why it cannot be found.
+/// so Painted Wall still starts on an older Windows and says why it cannot be found.
 class DnsApi {
   public:
     DnsApi() : module_{LoadLibraryExW(L"dnsapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)} {
@@ -121,7 +122,7 @@ std::string label(const Announcement& self) {
     return name + ' ' + self.id.substr(0, idInLabel);
 }
 
-/// The label of a full instance name ("Den._opensu._tcp.local").
+/// The label of a full instance name ("Den._paintedwall._tcp.local").
 std::string labelOf(const std::string& instance) {
     return instance.substr(0, instance.find("._"));
 }
@@ -200,7 +201,7 @@ void WINAPI registered(DWORD status, void* context, DNS_SERVICE_INSTANCE* instan
     }
     state.registration = status;
     if (status != ERROR_SUCCESS) {
-        lucent::warn("lan", "Windows could not announce this openSU: error {}", status);
+        lucent::warn("lan", "Windows could not announce this Painted Wall: error {}", status);
     } else {
         lucent::info("lan", "announced as {} ({}) on port {}", state.name, serviceType,
                      state.self.port);
@@ -215,7 +216,7 @@ void WINAPI browsed(DWORD status, void* context, DNS_RECORD* records) {
     if (status != ERROR_SUCCESS) {
         call.ended = true;
         if (status != ERROR_CANCELLED) {
-            lucent::warn("lan", "Windows stopped looking for openSUs: error {}", status);
+            lucent::warn("lan", "Windows stopped looking for Painted Walls: error {}", status);
         }
     }
     // DnsServiceBrowse answers in wide records whether or not UNICODE is defined.
@@ -239,7 +240,7 @@ void WINAPI browsed(DWORD status, void* context, DNS_RECORD* records) {
     state.changed.notify_all();
 }
 
-/// What a resolved instance says: another openSU of this protocol at an IPv4 address.
+/// What a resolved instance says: another Painted Wall of this protocol at an IPv4 address.
 std::optional<Sighting> sightingOf(const DNS_SERVICE_INSTANCE& instance, const std::string& self) {
     std::map<std::string, std::string, std::less<>> txt;
     for (DWORD index = 0; index < instance.dwPropertyCount; ++index) {
@@ -329,7 +330,8 @@ class WindowsDiscovery final : public ServiceDiscovery {
         if (!settled) {
             // Windows may still call into it, so it is left to the process rather than freed.
             [[maybe_unused]] const State* kept = state_.release();
-            lucent::warn("lan", "Windows still holds openSU's DNS-SD calls; their state is kept");
+            lucent::warn("lan",
+                         "Windows still holds Painted Wall's DNS-SD calls; their state is kept");
             return;
         }
         if (state.instance != nullptr) {
@@ -389,7 +391,7 @@ class WindowsDiscovery final : public ServiceDiscovery {
                                              state.self.port, 0, 0, static_cast<DWORD>(keys.size()),
                                              keyText.data(), valueText.data());
         if (state.instance == nullptr) {
-            error = "Windows cannot describe this openSU's service";
+            error = "Windows cannot describe this Painted Wall's service";
             return false;
         }
         request_ = DNS_SERVICE_REGISTER_REQUEST{.Version = DNS_QUERY_REQUEST_VERSION1,
@@ -401,7 +403,7 @@ class WindowsDiscovery final : public ServiceDiscovery {
                                                 .unicastEnabled = FALSE};
         if (const DWORD started = state.api.enrol(&request_, nullptr);
             started != DNS_REQUEST_PENDING) {
-            error = "Windows cannot announce this openSU: error " + std::to_string(started);
+            error = "Windows cannot announce this Painted Wall: error " + std::to_string(started);
             return false;
         }
         std::unique_lock lock{state.mutex};
@@ -409,7 +411,7 @@ class WindowsDiscovery final : public ServiceDiscovery {
             return state.registration.has_value();
         });
         if (state.registration && *state.registration != ERROR_SUCCESS) {
-            error = "Windows could not announce this openSU: error " +
+            error = "Windows could not announce this Painted Wall: error " +
                     std::to_string(*state.registration);
             return false;
         }
@@ -442,7 +444,7 @@ class WindowsDiscovery final : public ServiceDiscovery {
         const std::lock_guard lock{state.mutex};
         if (started != DNS_REQUEST_PENDING) {
             call->ended = true;
-            error = "Windows cannot look for other openSUs: error " + std::to_string(started);
+            error = "Windows cannot look for other Painted Walls: error " + std::to_string(started);
             return false;
         }
         browsing_ = call;
@@ -548,7 +550,7 @@ class WindowsDiscovery final : public ServiceDiscovery {
 
 std::string machineName() {
     const std::wstring name = hostName();
-    return name.empty() ? std::string{"openSU"} : narrow(name);
+    return name.empty() ? std::string{"Painted Wall"} : narrow(name);
 }
 
 std::unique_ptr<ServiceDiscovery> startDiscovery(const Announcement& self, std::string& error) {
@@ -564,4 +566,4 @@ std::unique_ptr<ServiceDiscovery> startDiscovery(const Announcement& self, std::
     return discovery;
 }
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

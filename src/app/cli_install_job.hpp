@@ -11,7 +11,7 @@
 
 #include "install_job.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class CliInstallJob : public InstallJob {
   protected:
@@ -44,4 +44,4 @@ class CliInstallJob : public InstallJob {
     std::string logTag_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -13,7 +13,7 @@
 #include "fileio/atomic_write.hpp"
 #include "lucent/log.h"
 
-namespace opensu::settings {
+namespace paintedwall::settings {
 namespace {
 
 using json = nlohmann::json;
@@ -1004,4 +1004,4 @@ int offeredUiScale(int percent) noexcept {
     return minUiScale + steps * uiScaleStep;
 }
 
-} // namespace opensu::settings
+} // namespace paintedwall::settings

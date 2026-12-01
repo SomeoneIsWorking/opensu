@@ -14,7 +14,7 @@
 
 #include "devtools.hpp"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 
 /// A licence agreement an app's install waits on.
 struct Eula {
@@ -84,4 +84,4 @@ class InstallWizard {
     bool continued_{false};
 };
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

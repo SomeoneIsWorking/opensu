@@ -17,7 +17,7 @@
 #include "romset_conversions.hpp"
 #include "romset_dats.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 
 inline constexpr std::uintmax_t convertedLimit = 2ULL * 1024 * 1024 * 1024;
 
@@ -46,4 +46,4 @@ class RomsetConverter {
     RomsetDats dats_;
 };
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

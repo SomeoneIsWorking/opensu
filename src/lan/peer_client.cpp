@@ -7,7 +7,7 @@
 #include "secrets/crypto.hpp"
 #include "secrets/secret.hpp"
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 namespace {
 
 constexpr long forbidden = 403;
@@ -22,7 +22,7 @@ net::Result<net::WebClient::Answer> PeerClient::send(std::string_view target,
         "http://" + endpoint_.address + ":" + std::to_string(endpoint_.port) + std::string{target};
     const net::WebClient::Guard guard{
         .maxBody = largest, .refusal = [allowed = std::string_view{url}](const std::string& hop) {
-            return hop == allowed ? std::string{} : "an openSU sends nowhere else";
+            return hop == allowed ? std::string{} : "a Painted Wall sends nowhere else";
         }};
     return web_.request(
         stop_, url, headers, guard,
@@ -62,11 +62,11 @@ net::Result<net::WebClient::Answer> PeerClient::call(std::string_view method,
                                                  static_cast<int>(answer->status), answer->body);
     if (!opened) {
         return net::Failure{answer->status == forbidden
-                                ? "it refused: it is not paired with this openSU"
-                                : "the answer is not sealed by the openSU paired with"};
+                                ? "it refused: it is not paired with this Painted Wall"
+                                : "the answer is not sealed by the Painted Wall paired with"};
     }
     answer->body = std::move(*opened);
     return answer;
 }
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

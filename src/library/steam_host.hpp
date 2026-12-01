@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace opensu::library::steam {
+namespace paintedwall::library::steam {
 
 /// The places Steam installs itself for the user whose home is `home`, in the order Steam itself
 /// prefers; each may be missing.
@@ -20,4 +20,4 @@ namespace opensu::library::steam {
 /// from its install folder, `steamapps/common/<installdir>`.
 [[nodiscard]] std::string processHint(const std::string& appId, const std::string& installDir);
 
-} // namespace opensu::library::steam
+} // namespace paintedwall::library::steam

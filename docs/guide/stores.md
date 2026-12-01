@@ -1,8 +1,8 @@
 # Stores, Steam and your own games
 
-openSU ships no games and does no store's work itself where the store has a client: Steam and
-Legendary keep doing their own authentication, downloading and cloud sync, and openSU reads what
-they have installed and hands launches back to them. GOG is signed in by openSU itself, and `gogdl`
+Painted Wall ships no games and does no store's work itself where the store has a client: Steam and
+Legendary keep doing their own authentication, downloading and cloud sync, and Painted Wall reads what
+they have installed and hands launches back to them. GOG is signed in by Painted Wall itself, and `gogdl`
 downloads its games.
 
 ## Integrations
@@ -18,16 +18,16 @@ On Android only standalone emulators, Lua plugins and LAN are offered.
 
 ## Steam modes
 
-| Mode | Where | What openSU does with Steam |
+| Mode | Where | What Painted Wall does with Steam |
 | --- | --- | --- |
 | Off | everywhere | Nothing; no Steam games listed. |
 | Normal | Linux, Windows, macOS | Uses your own desktop Steam: attaches to the one running, or starts it on the desktop and leaves it running, and launches through it (`steam -applaunch`, `steam://` elsewhere). It never holds the pad against Steam or closes its windows. |
-| Managed | Linux | Runs openSU's own Steam in the background inside openSU's Gamescope with `-cef-enable-debugging`, which opens Steam's DevTools on 127.0.0.1:8080; that is how it reads download progress and starts installs through Steam's own installer. openSU holds the pad so Steam never sees Guide, closes Big Picture, and ends Steam on exit. |
-| Isolated | Linux | Managed, with Steam in a bubblewrap sandbox that sees your real home and login but only openSU's four virtual pads (or, by choice, every controller), and a session bus that offers only the Secret Service. |
+| Managed | Linux | Runs Painted Wall's own Steam in the background inside Painted Wall's Gamescope with `-cef-enable-debugging`, which opens Steam's DevTools on 127.0.0.1:8080; that is how it reads download progress and starts installs through Steam's own installer. Painted Wall holds the pad so Steam never sees Guide, closes Big Picture, and ends Steam on exit. |
+| Isolated | Linux | Managed, with Steam in a bubblewrap sandbox that sees your real home and login but only Painted Wall's four virtual pads (or, by choice, every controller), and a session bus that offers only the Secret Service. |
 
-Under `--session` (openSU as the login session) only Managed and Isolated are offered. A desktop
+Under `--session` (Painted Wall as the login session) only Managed and Isolated are offered. A desktop
 Steam serves its DevTools only when started with `-cef-enable-debugging`, so Normal mode's installs
-and download progress need that flag. Steam's Big Picture does not open inside openSU's session:
+and download progress need that flag. Steam's Big Picture does not open inside Painted Wall's session:
 Guide in the shell never reaches Steam, and Big Picture opened any other way is closed and the
 shell put back in front.
 
@@ -38,13 +38,13 @@ or an override.
 
 ## Signing in to GOG and Epic
 
-Sign-in happens in your own browser, on the store's own page. openSU opens the page with
-`xdg-open`, and a small browser extension hands the code the page ends on to openSU's control
-channel and closes the tab. The build packs it as `~/.local/share/opensu/opensu-signin.xpi` (for
+Sign-in happens in your own browser, on the store's own page. Painted Wall opens the page with
+`xdg-open`, and a small browser extension hands the code the page ends on to Painted Wall's control
+channel and closes the tab. The build packs it as `~/.local/share/paintedwall/paintedwall-signin.xpi` (for
 the `$HOME/.local` prefix); a release carries it beside the AppImage.
 
 Zen does not require signed extensions, so it can be installed for good: close Zen, copy the `.xpi`
-to `<profile>/extensions/opensu-signin@opensu.xpi` (the Flatpak's profiles are under
+to `<profile>/extensions/paintedwall-signin@paintedwall.xpi` (the Flatpak's profiles are under
 `~/.var/app/app.zen_browser.zen/.zen/`), and add to the profile's `user.js`:
 
 ```js
@@ -55,8 +55,8 @@ user_pref("extensions.autoDisableScopes", 14);  // enable add-ons placed in this
 Firefox release builds enforce signing, so there it can only be loaded per session:
 `about:debugging` › This Firefox › Load Temporary Add-on › the `.xpi` (Ctrl+L takes a typed path).
 A Flatpak browser cannot load the bare `manifest.json`: its file picker hands over only the chosen
-file, not the scripts beside it. The extension talks to port 7311, openSU's default
-`OPENSU_CONTROL_PORT`.
+file, not the scripts beside it. The extension talks to port 7311, Painted Wall's default
+`PAINTEDWALL_CONTROL_PORT`.
 
 ```sh
 curl -X POST http://127.0.0.1:7311/signin/gog/start   # opens GOG's sign-in page
@@ -65,12 +65,12 @@ curl -X POST http://127.0.0.1:7311/signin/epic/start  # opens Epic's, through Le
 
 `POST /signin/gog` and `POST /signin/epic` take the authorization code as the body; the extension
 does that for you. Epic's code is given to `legendary auth --code`. GOG's token is kept in
-`$XDG_DATA_HOME/opensu/gog-token.json` (default `~/.local/share/opensu`), readable by you only.
+`$XDG_DATA_HOME/paintedwall/gog-token.json` (default `~/.local/share/paintedwall`), readable by you only.
 
 ## Installing GOG games
 
 GOG downloads go through `gogdl`, Heroic's standalone GOG downloader (no Heroic launcher). Install
-it once, without root, pinned to the revision openSU was written against:
+it once, without root, pinned to the revision Painted Wall was written against:
 
 ```sh
 uv tool install "git+https://github.com/Heroic-Games-Launcher/heroic-gogdl@ac1580aeb004dda75557c97be9cc3105d50eeecb"
@@ -81,7 +81,7 @@ system is downloaded as that build; otherwise the Windows build is downloaded an
 ([wine.md](wine.md)). A game with both shows a Build row on its Game settings page: Windows there
 makes its next install take the Windows build, for a port that plays worse than the original; an
 installed copy keeps its build until it is uninstalled. Games land in
-`$XDG_DATA_HOME/opensu/gog-games/<id>/`.
+`$XDG_DATA_HOME/paintedwall/gog-games/<id>/`.
 
 ## Steam games without Steam
 
@@ -91,15 +91,15 @@ not installed; on macOS, so is one with a macOS build. Install downloads it with
 into fumarole's own data folder, and Play starts it with `fumarole launch`: a Windows build under
 Wine ([wine.md](wine.md)), a macOS build as it is. On macOS a game with both takes its macOS build
 and shows the Build row described for GOG above; installing the other build replaces the install,
-and its saves stay. The owned list is read once per start of openSU.
+and its saves stay. The owned list is read once per start of Painted Wall.
 
-A game the Steam client installed plays through fumarole too while openSU does not start Steam
+A game the Steam client installed plays through fumarole too while Painted Wall does not start Steam
 (Settings › Steam off): fumarole finds the install in Steam's libraries and runs it as it runs its
 own, so the Steam client need not be running.
 
 Adding Steam through fumarole (Library › Add › Steam) signs it in: a QR code for the Steam mobile
-app, this PC's Steam login, or **Copy from <name>**, the sign-in of another openSU paired with this
-one on your network, which that openSU's player allows first ([lan.md](lan.md#copying-the-steam-sign-in)).
+app, this PC's Steam login, or **Copy from <name>**, the sign-in of another Painted Wall paired with this
+one on your network, which that Painted Wall's player allows first ([lan.md](lan.md#copying-the-steam-sign-in)).
 A fumarole that already keeps an account skips that step: Steam is added at once, signed in as
 that account. A setup from before fumarole was a way to get Steam, with Steam off, gets Steam
 through fumarole on its first start when fumarole has installs or an account, so its games stay
@@ -107,17 +107,17 @@ listed.
 
 ## Downloads
 
-Guide › Downloads lists every download openSU knows of: Steam's queue (its updates too), the Epic,
-GOG or Steam install started from openSU, an emulator, core, shader pack or romset listing
-download, and the Wine runners openSU keeps, each with its progress and state. Steam's downloads
+Guide › Downloads lists every download Painted Wall knows of: Steam's queue (its updates too), the Epic,
+GOG or Steam install started from Painted Wall, an emulator, core, shader pack or romset listing
+download, and the Wine runners Painted Wall keeps, each with its progress and state. Steam's downloads
 can be paused and resumed (the whole queue, as in Steam), started now, moved and removed; the
-others can be cancelled. Finished downloads stay listed until openSU quits. While anything on it
+others can be cancelled. Finished downloads stay listed until Painted Wall quits. While anything on it
 downloads or waits to, a Downloads badge shows in the top bar after the launchers, ringed with how
 far it all is (spinning when nothing measures it); a click on it opens the page.
 
 ## Updating games
 
-When the library loads, openSU checks which installed Steam, Epic and GOG games have an update: a
+When the library loads, Painted Wall checks which installed Steam, Epic and GOG games have an update: a
 small arrow on the tile marks them, and their details page and tile menu offer Update. Nothing
 updates by itself, and launching a game with an update starts the installed version. Epic games
 update through `legendary update`, GOG games through `gogdl update` in the folder they were
@@ -130,7 +130,7 @@ An installed Epic game whose saves Epic keeps in its cloud syncs them through Le
 starts the newer cloud save is taken, after it ends a changed save is given, and the details page's
 **Saves** says how they stand with Epic (In sync, Newer on Epic, Newer here, Conflict). A save
 changed both here and in Epic's cloud since they last synced is never overwritten: **Pick which save
-to keep** offers both with their dates, and the save replaced here is copied first into openSU's
+to keep** offers both with their dates, and the save replaced here is copied first into Painted Wall's
 state folder under `save-backups/epic/<app>/<UTC time>/`. The first time, a game whose save folder
 Legendary has not set yet gets the one Legendary works out. GOG cloud saves are not synced yet.
 
@@ -139,7 +139,7 @@ Legendary has not set yet gets the one Legendary works out. GOG cloud saves are 
 An installed Steam, Epic or GOG game's details page (under More, or Versions for a game with several) and tile menu (Select) have Uninstall. The
 first press says what will go, and a second press removes it; moving to another button cancels.
 Steam removes its own games through its own uninstaller; Epic games go through
-`legendary uninstall`. A GOG game's folder is deleted only when it is inside the folder openSU gave
+`legendary uninstall`. A GOG game's folder is deleted only when it is inside the folder Painted Wall gave
 `gogdl` for it (`<install folder>/<id>/`); a game recorded anywhere else is only forgotten, its
 files kept. Wine prefixes and ROMs are never deleted. An uninstall is refused while the game runs
 or another install or uninstall is under way, and shows on the Downloads page while it runs.
@@ -148,20 +148,20 @@ or another install or uninstall is under way, and shows on the Downloads page wh
 
 Library's Add a game tile picks a Linux program, script or AppImage, a Windows `.exe`, or a shortcut
 (`.lnk`, `.url`, `.desktop`), and identifies it (title, platform, Steam app and cover) for you to
-confirm. Steam's non-Steam shortcuts and Lutris's games are imported read-only. openSU starts a Lutris game itself, in Lutris's prefix and with its environment, unless it needs a runner openSU doesn't have; those still go through Lutris. An added game's details
+confirm. Steam's non-Steam shortcuts and Lutris's games are imported read-only. Painted Wall starts a Lutris game itself, in Lutris's prefix and with its environment, unless it needs a runner Painted Wall doesn't have; those still go through Lutris. An added game's details
 page has Remove from library under More, and its Game settings page Rename and Change file. Android has no Add a game.
 
 The same from a terminal or a script, for example a project's install step:
 
 ```sh
-opensu games add ~/.local/share/applications/mygame.desktop --title "My Game"
-opensu games list
-opensu games remove own:3
+paintedwall games add ~/.local/share/applications/mygame.desktop --title "My Game"
+paintedwall games list
+paintedwall games remove own:3
 ```
 
 `add` takes what Add a game takes, named from its shortcut or files without asking the store, and
 prints the game's id and title. Adding a file already added keeps its game, renamed when `--title`
-differs, so it is safe to run every time. A running openSU shows the change the next time its
+differs, so it is safe to run every time. A running Painted Wall shows the change the next time its
 library loads.
 
 Add a game folder, the tile beside it and in Settings › Library, keeps a folder in step with the
@@ -172,8 +172,8 @@ included, from each immediate subfolder; on macOS its `.app` bundles and those o
 game is named by its shortcut, else by its folder or the program's version info. Hide game works on
 these; Rename, Change file and Remove do not, as the file is what keeps the game there.
 
-A `.desktop` entry can name the box art its game shows with `X-OpenSU-BoxArt=<system>/<title>`,
-the libretro-thumbnails name, as `X-OpenSU-BoxArt=psx/Mega Man X4 (USA)`: a port named for itself
+A `.desktop` entry can name the box art its game shows with `X-PaintedWall-BoxArt=<system>/<title>`,
+the libretro-thumbnails name, as `X-PaintedWall-BoxArt=psx/Mega Man X4 (USA)`: a port named for itself
 ("Mega Man X4 Revamped") then shows the cover of the game it ports and still stands apart from that
 game's disc. A cover picked in Choose artwork wins over it.
 
@@ -207,17 +207,17 @@ SteamGridDB's covers kept per game.
 ![A details page with its SteamGridDB cover](../screenshots/details.webp)
 
 Settings › Artwork › Connect SteamGridDB gets the key through the Steam login. With fumarole signed
-in, openSU signs in to SteamGridDB with fumarole's Steam web login over plain HTTP and reads (or
+in, Painted Wall signs in to SteamGridDB with fumarole's Steam web login over plain HTTP and reads (or
 makes) the key: no Steam client, no browser, nothing to confirm. Otherwise, in Managed and
-Isolated modes openSU opens SteamGridDB's Steam sign-in in Steam's own browser (Big Picture),
+Isolated modes Painted Wall opens SteamGridDB's Steam sign-in in Steam's own browser (Big Picture),
 makes the API key if there is none and reads it; you only confirm Steam's Sign In page. In Normal
 mode that needs the desktop Steam's DevTools (`-cef-enable-debugging`); otherwise, and with no
-Steam, openSU opens your browser and Enter a key takes the key with the on-screen keyboard. The key
-is kept in the desktop keyring (or a file only you can read, with `OPENSU_SECRET_STORE=file`), never
+Steam, Painted Wall opens your browser and Enter a key takes the key with the on-screen keyboard. The key
+is kept in the desktop keyring (or a file only you can read, with `PAINTEDWALL_SECRET_STORE=file`), never
 logged or shown in full; Disconnect forgets it.
 
 ## Giveaways
 
 Library's Giveaways tile lists the free-to-keep offers from Epic, GOG and Steam, read in the
 background, with art, store, when each ends and whether you own it already. Claim opens the
-store's page (Steam's in Big Picture when openSU's Steam runs).
+store's page (Steam's in Big Picture when Painted Wall's Steam runs).

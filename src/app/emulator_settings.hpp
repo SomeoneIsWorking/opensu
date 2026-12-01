@@ -1,8 +1,8 @@
 // emulator_settings — the Settings screen's Emulators category, in headed sections: the update
 // check; the rows that open the layered settings editor (`LayerSettings`); Downloads, a page with
 // every emulator of the catalog (whether and how it is installed, Download, Update and Remove, the
-// last only for what openSU downloaded and only once confirmed) and libretro's shader pack; and
-// BIOS files, a page with the BIOS each chosen built-in core runs on (its core info's files,
+// last only for what Painted Wall downloaded and only once confirmed) and libretro's shader pack;
+// and BIOS files, a page with the BIOS each chosen built-in core runs on (its core info's files,
 // present or missing in the runner's system folder, or HLE, an open BIOS built in, or none needed
 // when none is there).
 #pragma once
@@ -18,7 +18,7 @@
 #include "preferences.hpp"
 #include "ui/setting_row.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class EmulatorSettings {
   public:
@@ -50,8 +50,8 @@ class EmulatorSettings {
     [[nodiscard]] std::optional<library::roms::CoreBios> biosOf(std::string_view system) const;
     /// The runner's BIOS folder.
     [[nodiscard]] const std::filesystem::path& biosFolder() const noexcept;
-    /// The BIOS files this device can give another openSU's built-in core for `system`: those of
-    /// that core in the runner's BIOS folder, and, for LRPS2, the PS2 images of an installed
+    /// The BIOS files this device can give another Painted Wall's built-in core for `system`: those
+    /// of that core in the runner's BIOS folder, and, for LRPS2, the PS2 images of an installed
     /// PCSX2's BIOS folder.
     [[nodiscard]] std::vector<library::roms::SharedBios> biosToShare(std::string_view system) const;
     /// The category, with `layerRows` under their own heading.
@@ -66,7 +66,7 @@ class EmulatorSettings {
 
   private:
     void runEmulator(const library::roms::EmulatorEntry& entry);
-    /// Cancels `id`'s download, says it is up to date, or starts it; `ours` is whether openSU
+    /// Cancels `id`'s download, says it is up to date, or starts it; `ours` is whether Painted Wall
     /// downloaded what is there.
     void runDownload(std::string_view id, const std::string& name, bool ours);
     void runRemove(std::string_view id, const std::string& name);
@@ -95,4 +95,4 @@ class EmulatorSettings {
     library::roms::Emulators found_{downloads_.discover()};
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

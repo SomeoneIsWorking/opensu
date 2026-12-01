@@ -6,7 +6,7 @@
 #include "ui/image_view.hpp"
 #include "ui/page_frame.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -37,4 +37,4 @@ tk::Screen::BackReply FumaroleQrScreen::back(tk::ActContext& /*context*/) {
     return BackReply::Pop;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

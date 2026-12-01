@@ -6,7 +6,7 @@
 
 #include "keyboard_bindings.hpp"
 
-namespace opensu::input {
+namespace paintedwall::input {
 namespace {
 
 using gamepad::Button;
@@ -324,4 +324,4 @@ Button buttonOfGlyph(std::string_view glyph) {
     return Button::None;
 }
 
-} // namespace opensu::input
+} // namespace paintedwall::input

@@ -8,7 +8,7 @@
 
 #include "ui/progress_screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 const gpu2d::ui::Screen* RootInstallController::openScreen(std::string_view id) const {
     const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
@@ -77,4 +77,4 @@ bool RootInstallController::finish(const host::InstallResult& result) {
     return false;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

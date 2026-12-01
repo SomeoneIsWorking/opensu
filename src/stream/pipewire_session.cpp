@@ -7,7 +7,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 namespace {
 
 /// How long the daemon may take to answer.
@@ -119,4 +119,4 @@ void PipeWireSession::connectInput(pw_stream* stream, std::span<const spa_pod*> 
     }
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

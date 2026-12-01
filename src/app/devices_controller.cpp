@@ -7,7 +7,7 @@
 #include "devices_screen.hpp"
 #include "gpu2d/ui/screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using ui::RowKind;
@@ -266,7 +266,7 @@ ui::SettingsCategory DevicesController::displayTab() const {
     ui::SettingsCategory tab{displayTabId, "Display", {}};
     const bool choosable = shownScreens_ && !shownScreens_->empty();
     tab.rows.push_back(ui::makeRow("output", RowKind::Info, "Output",
-                                   choosable ? "" : "Set by the session that runs openSU",
+                                   choosable ? "" : "Set by the session that runs Painted Wall",
                                    hooks_.output()));
     if (choosable) {
         for (const host::Screen& screen : *shownScreens_) {
@@ -437,4 +437,4 @@ void DevicesController::secondary(const std::string& id) {
                                        }));
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

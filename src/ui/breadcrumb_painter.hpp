@@ -8,7 +8,7 @@
 #include "gpu2d/ui/typesetter.hpp"
 #include "top_bar_metrics.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 class BreadcrumbPainter {
   public:
@@ -28,4 +28,4 @@ class BreadcrumbPainter {
     GlassPainter glass_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

@@ -1,6 +1,6 @@
 // breadcrumbs — the trail that names where the player is, and its geometry: a glass pill at the
-// top bar's start, one cell per level with a chevron between. opensu's own; iiSU names no place.
-// Pure, so the geometry is tested without a window; `app::trailOf` builds the trail from the
+// top bar's start, one cell per level with a chevron between. Painted Wall's own; iiSU names no
+// place. Pure, so the geometry is tested without a window; `app::trailOf` builds the trail from the
 // shell's state and `BreadcrumbPainter` draws it.
 #pragma once
 
@@ -13,7 +13,7 @@
 #include "home_layout.hpp"
 #include "library/sections.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// What a level of the trail is, and so what a click on it goes back to.
 enum class CrumbKind : std::uint8_t {
@@ -82,4 +82,4 @@ inline constexpr float crumbCellPadDp = 6.0f;
 inline constexpr float crumbChevronDp = 16.0f;
 inline constexpr float crumbMinTextDp = 28.0f;
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

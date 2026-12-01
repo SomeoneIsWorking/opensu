@@ -2,7 +2,7 @@
 // heading and hints take, so no layout call has a run of bare floats.
 #pragma once
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// A `width` x `height` frame at `dp` pixels per dp.
 struct PanelFrame {
@@ -17,4 +17,4 @@ struct PanelChrome {
     float footer{};
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

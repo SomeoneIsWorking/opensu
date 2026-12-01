@@ -6,12 +6,12 @@
 
 #include <linux/input-event-codes.h>
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 namespace {
 
-/// Face, shoulder, menu and stick buttons the virtual pad carries, with opensu's name for each.
-/// BTN_NORTH and BTN_WEST are BTN_X and BTN_Y, as xpad reports the Xbox X and Y. Guide reaches
-/// the game only as a chord's output: the physical Guide is read before this table.
+/// Face, shoulder, menu and stick buttons the virtual pad carries, with Painted Wall's name for
+/// each. BTN_NORTH and BTN_WEST are BTN_X and BTN_Y, as xpad reports the Xbox X and Y. Guide
+/// reaches the game only as a chord's output: the physical Guide is read before this table.
 using KeyButton = std::pair<std::uint16_t, Button>;
 constexpr KeyButton forwardedKeys[] = {
     {BTN_SOUTH, Button::A},       {BTN_EAST, Button::B},      {BTN_NORTH, Button::X},
@@ -193,7 +193,7 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
 void PadTranslator::gate(const std::vector<Event>& edges, std::vector<PadEvent>& forward,
                          std::vector<Event>& controls, ChordGate::Clock::time_point at) {
     for (const Event& edge : edges) {
-        // opensu hears every edge; it plays the chords from them with its own gate.
+        // paintedwall hears every edge; it plays the chords from them with its own gate.
         controls.push_back(edge);
         for (const ChordGate::Step& step : gate_.feed(edge.button, edge.pressed, at)) {
             if (step.kind == ChordGate::Step::Kind::Chord) {
@@ -471,4 +471,4 @@ void PadTranslator::stickControls(const PadEvent& axis, std::vector<Event>& cont
     }
 }
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

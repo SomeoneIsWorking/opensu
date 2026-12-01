@@ -19,7 +19,7 @@
 #include "steamgriddb_account.hpp"
 #include "ui/setting_row.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class ArtworkSettings {
   public:
@@ -94,4 +94,4 @@ class ArtworkSettings {
     SteamGridDbAccount::Status shown_{};
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

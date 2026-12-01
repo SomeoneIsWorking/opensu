@@ -12,7 +12,7 @@
 
 #include "game.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 enum class HomeChoice : std::uint8_t {
     Added,
@@ -28,7 +28,7 @@ enum class HomeChoice : std::uint8_t {
 [[nodiscard]] bool onHomeByDefault(const Game& game) noexcept;
 /// A console, which has at least one ROM, is on Home unless the player took it off.
 inline constexpr bool consoleOnHomeByDefault = true;
-/// A store's or another openSU's library is on Home only once the player added it.
+/// A store's or another Painted Wall's library is on Home only once the player added it.
 inline constexpr bool libraryOnHomeByDefault = false;
 
 class HomeChoices {
@@ -61,4 +61,4 @@ class HomeChoices {
     Entries entries_;
 };
 
-} // namespace opensu::library
+} // namespace paintedwall::library

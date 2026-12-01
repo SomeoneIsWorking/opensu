@@ -11,7 +11,7 @@
 #include "install_job.hpp"
 #include "steam/download_control.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class SteamUpdateJob final : public InstallJob {
   public:
@@ -28,4 +28,4 @@ class SteamUpdateJob final : public InstallJob {
     steam::DownloadControl& control_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

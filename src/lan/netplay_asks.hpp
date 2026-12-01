@@ -1,7 +1,7 @@
-// netplay_asks — this openSU's side of a paired openSU's ask to play a ROM together: one ask at a
-// time, put to the player as a question, the verdict the asker's polls get, lapsing after
-// `patience` like a pairing; and the save each side hands the other before both start. Safe from
-// any thread: the LAN listener's and the loop.
+// netplay_asks — this Painted Wall's side of a paired Painted Wall's ask to play a ROM together:
+// one ask at a time, put to the player as a question, the verdict the asker's polls get, lapsing
+// after `patience` like a pairing; and the save each side hands the other before both start. Safe
+// from any thread: the LAN listener's and the loop.
 #pragma once
 
 #include <chrono>
@@ -16,7 +16,7 @@
 #include "secrets/crypto.hpp"
 #include "wire.hpp"
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 
 /// The first thing `there`, an asker's, differs in from `here`, in words for the asker: "its core
 /// option mgba_frameskip is 1, yours 2". Empty when they agree.
@@ -90,4 +90,4 @@ class NetplayAsks {
     std::optional<Handed> handed_;
 };
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

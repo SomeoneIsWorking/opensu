@@ -14,13 +14,13 @@
 namespace {
 
 namespace fs = std::filesystem;
-using opensu::library::Source;
-using opensu::settings::InstallFolders;
-using opensu::test::expect;
+using paintedwall::library::Source;
+using paintedwall::settings::InstallFolders;
+using paintedwall::test::expect;
 
 void resolves() {
     InstallFolders folders;
-    for (const Source store : opensu::settings::installStores) {
+    for (const Source store : paintedwall::settings::installStores) {
         expect(!folders.effective(store), "with nothing set, a store keeps its own choice");
     }
     folders.setDefault("/games");
@@ -42,24 +42,25 @@ void resolves() {
 
 void refusals(const fs::path& root) {
     fs::create_directories(root / "ok");
-    expect(opensu::settings::refusal(root / "ok").empty(), "a writable folder is accepted");
-    expect(!opensu::settings::refusal(root / "missing").empty(), "a missing folder is refused");
+    expect(paintedwall::settings::refusal(root / "ok").empty(), "a writable folder is accepted");
+    expect(!paintedwall::settings::refusal(root / "missing").empty(),
+           "a missing folder is refused");
     std::ofstream{root / "file"} << "x";
-    expect(!opensu::settings::refusal(root / "file").empty(), "a file is refused");
-    expect(!opensu::settings::refusal("relative/dir").empty(), "a relative path is refused");
+    expect(!paintedwall::settings::refusal(root / "file").empty(), "a file is refused");
+    expect(!paintedwall::settings::refusal("relative/dir").empty(), "a relative path is refused");
     fs::create_directories(root / "locked");
     fs::permissions(root / "locked", fs::perms::owner_read | fs::perms::owner_exec);
-    expect(!opensu::settings::refusal(root / "locked").empty() || geteuid() == 0,
+    expect(!paintedwall::settings::refusal(root / "locked").empty() || geteuid() == 0,
            "a folder that cannot be written is refused");
     fs::permissions(root / "locked", fs::perms::owner_all);
 }
 
 void resolvesWithTheStoresOwn() {
-    using opensu::library::Source;
-    using opensu::settings::Destination;
-    using opensu::settings::FolderOrigin;
-    const opensu::settings::StoreFolders own{{Source::Epic, "/home/p/Games"},
-                                             {Source::Gog, "/data/opensu/gog-games"}};
+    using paintedwall::library::Source;
+    using paintedwall::settings::Destination;
+    using paintedwall::settings::FolderOrigin;
+    const paintedwall::settings::StoreFolders own{{Source::Epic, "/home/p/Games"},
+                                                  {Source::Gog, "/data/paintedwall/gog-games"}};
     InstallFolders folders;
     expect(folders.resolve(Source::Epic, own) ==
                Destination{"/home/p/Games", FolderOrigin::StoreOwn},
@@ -78,7 +79,7 @@ void resolvesWithTheStoresOwn() {
 } // namespace
 
 int main() try {
-    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "install-folders";
+    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "install-folders";
     fs::remove_all(root);
     fs::create_directories(root);
     resolves();
@@ -88,5 +89,5 @@ int main() try {
     std::printf("install_folders: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

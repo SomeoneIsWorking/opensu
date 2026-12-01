@@ -8,7 +8,7 @@
 
 #include "touch/console_layout.hpp"
 
-namespace opensu::touch {
+namespace paintedwall::touch {
 namespace {
 
 using gamepad::Button;
@@ -319,4 +319,4 @@ OverlayImage TouchLayer::image() {
     return OverlayImage{pixels_, width_, height_, changed};
 }
 
-} // namespace opensu::touch
+} // namespace paintedwall::touch

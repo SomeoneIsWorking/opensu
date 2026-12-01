@@ -1,4 +1,4 @@
-# The opensu shell.
+# The paintedwall shell.
 #
 # Layout follows one owner per subsystem: the library model and its per-store
 # sources, the controller reader, the launch handoff, the Steam client, the nested
@@ -50,40 +50,40 @@ add_subdirectory(retro)
 
 # On Android the shell is libmain.so, which SDL's Activity loads and enters at SDL_main.
 if(ANDROID)
-    add_library(opensu SHARED main.cpp)
-    set_target_properties(opensu PROPERTIES OUTPUT_NAME main)
+    add_library(paintedwall SHARED main.cpp)
+    set_target_properties(paintedwall PROPERTIES OUTPUT_NAME main)
 else()
-    add_executable(opensu main.cpp)
+    add_executable(paintedwall main.cpp)
 endif()
-target_link_libraries(opensu
+target_link_libraries(paintedwall
     PRIVATE
-        opensu::app
-        opensu::ui
-        opensu::pad
-        opensu::launch
-        opensu::steam
-        opensu::library
+        paintedwall::app
+        paintedwall::ui
+        paintedwall::pad
+        paintedwall::launch
+        paintedwall::steam
+        paintedwall::library
         lucent::lucent
 )
-opensu_windowed(opensu)
-# PyroWave is linked from openSU's own library directory, where it is installed.
-if(TARGET opensu::pyrowave AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    set_property(TARGET opensu APPEND PROPERTY INSTALL_RPATH "\$ORIGIN/../${OPENSU_PYROWAVE_DIR}")
+paintedwall_windowed(paintedwall)
+# PyroWave is linked from Painted Wall's own library directory, where it is installed.
+if(TARGET paintedwall::pyrowave AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set_property(TARGET paintedwall APPEND PROPERTY INSTALL_RPATH "\$ORIGIN/../${PAINTEDWALL_PYROWAVE_DIR}")
 endif()
-# Assets sit at share/opensu (Resources/opensu on macOS) beside the executable's directory, in the
+# Assets sit at share/paintedwall (Resources/paintedwall on macOS) beside the executable's directory, in the
 # build tree as installed.
-file(GLOB_RECURSE opensu_asset_files CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/assets/*")
+file(GLOB_RECURSE paintedwall_asset_files CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/assets/*")
 add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/assets.stamp"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_SOURCE_DIR}/assets"
-            "$<TARGET_FILE_DIR:opensu>/../${CMAKE_INSTALL_DATADIR}/opensu"
+            "$<TARGET_FILE_DIR:paintedwall>/../${CMAKE_INSTALL_DATADIR}/paintedwall"
     COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_CURRENT_BINARY_DIR}/assets.stamp"
-    DEPENDS ${opensu_asset_files})
-add_custom_target(opensu_assets ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/assets.stamp")
-add_dependencies(opensu opensu_assets)
+    DEPENDS ${paintedwall_asset_files})
+add_custom_target(paintedwall_assets ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/assets.stamp")
+add_dependencies(paintedwall paintedwall_assets)
 
-install(TARGETS opensu RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+install(TARGETS paintedwall RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
     LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}")
-install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/" DESTINATION "${CMAKE_INSTALL_DATADIR}/opensu")
+install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/" DESTINATION "${CMAKE_INSTALL_DATADIR}/paintedwall")
 # Visual Studio's C++ runtime (msvcp140, vcruntime140) beside both executables: Windows ships only
 # the UCRT, and a player need not have installed the redistributable. Found in the Visual Studio
 # install, so a cross build from Linux (xwin) installs none.
@@ -91,39 +91,39 @@ if(MSVC AND CMAKE_HOST_WIN32)
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION "${CMAKE_INSTALL_BINDIR}")
     include(InstallRequiredSystemLibraries)
 endif()
-# The desktop entry and the icon are Linux's; session mode is staged by openSU at run time.
+# The desktop entry and the icon are Linux's; session mode is staged by Painted Wall at run time.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # Exec names the prefix the install goes to, known only then. The AppImage passes
-    # OPENSU_DESKTOP_EXEC=opensu: whatever integrates it rewrites Exec.
-    set(OPENSU_DESKTOP_EXEC "" CACHE STRING "The desktop entry's Exec (empty: <prefix>/<bindir>/opensu)")
+    # PAINTEDWALL_DESKTOP_EXEC=paintedwall: whatever integrates it rewrites Exec.
+    set(PAINTEDWALL_DESKTOP_EXEC "" CACHE STRING "The desktop entry's Exec (empty: <prefix>/<bindir>/paintedwall)")
     install(CODE "
-        set(opensu_desktop_template \"${CMAKE_SOURCE_DIR}/packaging/opensu.desktop.in\")
-        set(opensu_desktop_exec \"${OPENSU_DESKTOP_EXEC}\")
-        set(opensu_desktop_bindir \"${CMAKE_INSTALL_BINDIR}\")
-        set(opensu_desktop_datadir \"${CMAKE_INSTALL_DATADIR}\")
-        set(opensu_desktop_stage \"${CMAKE_CURRENT_BINARY_DIR}/desktop-entry\")")
+        set(paintedwall_desktop_template \"${CMAKE_SOURCE_DIR}/packaging/paintedwall.desktop.in\")
+        set(paintedwall_desktop_exec \"${PAINTEDWALL_DESKTOP_EXEC}\")
+        set(paintedwall_desktop_bindir \"${CMAKE_INSTALL_BINDIR}\")
+        set(paintedwall_desktop_datadir \"${CMAKE_INSTALL_DATADIR}\")
+        set(paintedwall_desktop_stage \"${CMAKE_CURRENT_BINARY_DIR}/desktop-entry\")")
     install(SCRIPT "${CMAKE_SOURCE_DIR}/cmake/InstallDesktopEntry.cmake")
-    install(FILES "${CMAKE_SOURCE_DIR}/assets/icons/opensu.svg"
+    install(FILES "${CMAKE_SOURCE_DIR}/assets/icons/paintedwall.svg"
             DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps")
 endif()
 
 # Subsystem headers are included as "library/game.hpp" and "vdf/node.hpp", so
 # the source root is on the include path for every target.
-target_include_directories(opensu_vdf INTERFACE "${CMAKE_SOURCE_DIR}/src")
-target_include_directories(opensu_net INTERFACE "${CMAKE_SOURCE_DIR}/src")
-target_include_directories(opensu_lan INTERFACE "${CMAKE_SOURCE_DIR}/src")
-target_include_directories(opensu_zip INTERFACE "${CMAKE_SOURCE_DIR}/src")
-target_include_directories(opensu_audio INTERFACE "${CMAKE_SOURCE_DIR}/src")
-target_include_directories(opensu_audio_model INTERFACE "${CMAKE_SOURCE_DIR}/src")
-target_include_directories(opensu_library INTERFACE "${CMAKE_SOURCE_DIR}/src")
-target_include_directories(opensu_giveaways INTERFACE "${CMAKE_SOURCE_DIR}/src")
-target_include_directories(opensu_plugin INTERFACE "${CMAKE_SOURCE_DIR}/src")
-target_include_directories(opensu_ui INTERFACE "${CMAKE_SOURCE_DIR}/src")
-target_include_directories(opensu_pad INTERFACE "${CMAKE_SOURCE_DIR}/src")
-target_include_directories(opensu_input INTERFACE "${CMAKE_SOURCE_DIR}/src")
-target_include_directories(opensu_command INTERFACE "${CMAKE_SOURCE_DIR}/src")
-target_include_directories(opensu_launch INTERFACE "${CMAKE_SOURCE_DIR}/src")
-target_include_directories(opensu_steam INTERFACE "${CMAKE_SOURCE_DIR}/src")
-target_include_directories(opensu_app INTERFACE "${CMAKE_SOURCE_DIR}/src")
-target_include_directories(opensu INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall_vdf INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall_net INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall_lan INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall_zip INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall_audio INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall_audio_model INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall_library INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall_giveaways INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall_plugin INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall_ui INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall_pad INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall_input INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall_command INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall_launch INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall_steam INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall_app INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(paintedwall INTERFACE "${CMAKE_SOURCE_DIR}/src")
 

@@ -2,7 +2,7 @@
 
 #include "interface_theme.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 void ScreenStack::layout(Clock::time_point now, const gpu2d::Rect& window, float covered,
                          Density density, const theme::InterfaceTheme& tokens, Chrome chrome,
@@ -25,4 +25,4 @@ void ScreenStack::paintOverlays(Canvas& canvas) {
     navigator_.paintOverlays(canvas);
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

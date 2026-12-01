@@ -18,9 +18,9 @@
 namespace {
 
 namespace fs = std::filesystem;
-using opensu::theme::InterfaceTheme;
-using opensu::theme::InterfaceThemes;
-using opensu::theme::parseTheme;
+using paintedwall::theme::InterfaceTheme;
+using paintedwall::theme::InterfaceThemes;
+using paintedwall::theme::parseTheme;
 
 void expect(bool condition, const std::string& what) {
     if (!condition) {
@@ -42,8 +42,8 @@ std::string refusal(const std::string& manifest, const fs::path& folder) {
 }
 
 void shippedThemesOpen() {
-    const InterfaceThemes themes{fs::path{OPENSU_ASSETS_DIR} / "interface-themes",
-                                 fs::path{OPENSU_TEST_SCRATCH} / "no-user-themes"};
+    const InterfaceThemes themes{fs::path{PAINTEDWALL_ASSETS_DIR} / "interface-themes",
+                                 fs::path{PAINTEDWALL_TEST_SCRATCH} / "no-user-themes"};
     const std::vector<std::shared_ptr<const InterfaceTheme>> listed = themes.list();
     expect(!listed.empty() && listed.front()->id == "glass" && listed.front()->name == "Glass",
            "the default, Glass, is shipped and listed first");
@@ -80,19 +80,19 @@ void aThemeStatesWhatItChanges(const fs::path& root) {
     }
     const InterfaceTheme& small = *theme;
     const InterfaceTheme defaults;
-    expect(small.palette.accent == opensu::theme::Colour{0x3C, 0xB4, 0xE5, 0x80} &&
+    expect(small.palette.accent == paintedwall::theme::Colour{0x3C, 0xB4, 0xE5, 0x80} &&
                small.palette.ink == defaults.palette.ink,
            "a colour set is taken, the rest keep their defaults");
     expect(small.type.face == fs::weakly_canonical(folder / "face.ttf") &&
                small.type.body == 16.0f && small.type.title == defaults.type.title,
            "the face is the folder's file and one size changes");
-    expect(small.tiles.style == opensu::theme::TileStyle::Channel && small.home.pages &&
+    expect(small.tiles.style == paintedwall::theme::TileStyle::Channel && small.home.pages &&
                small.home.clockBar && small.home.pillClock,
            "the tiles and Home take the options set");
     expect(small.home.columns == 5 && small.home.rows == 3 && small.home.fillRows &&
                small.tiles.aspect == 1.0f && defaults.home.columns == 0 && !defaults.home.fillRows,
            "a page's columns and fill are set, its rows and the tiles' shape keep their defaults");
-    expect(small.sounds.set == opensu::settings::SoundSet::Glass &&
+    expect(small.sounds.set == paintedwall::settings::SoundSet::Glass &&
                small.sounds.folder == fs::weakly_canonical(folder / "sounds") &&
                small.music == fs::weakly_canonical(folder / "loop.ogg"),
            "the sounds and the music are the folder's");
@@ -137,7 +137,7 @@ void brokenManifestsAreRefused(const fs::path& root) {
         {R"({"format": 1, "name": "X", "music": "face.ttf"})", "is not a .ogg or .wav"},
         {R"({"format": 1, "name": "X\u0001"})", "holds a control character"},
         {R"({"format": 1, "name": ")" + std::string(60, 'n') + R"("})", "longer than 48"},
-        {std::string(opensu::theme::manifestLimit + 1, ' '), "larger than 64 KiB"},
+        {std::string(paintedwall::theme::manifestLimit + 1, ' '), "larger than 64 KiB"},
     };
     for (const auto& [manifest, why] : cases) {
         const std::string error = refusal(manifest, folder);
@@ -183,7 +183,7 @@ void soundFilesStayInTheFolder(const fs::path& root) {
     fs::create_symlink(fs::path{".."} / ".." / "outside.ogg", folder / "sounds" / "open.ogg");
     fs::create_directories(folder / "sounds" / "close.ogg");
     write(folder / "sounds" / "launch.ogg", "");
-    fs::resize_file(folder / "sounds" / "launch.ogg", opensu::theme::soundLimit + 1);
+    fs::resize_file(folder / "sounds" / "launch.ogg", paintedwall::theme::soundLimit + 1);
     std::string error;
     const std::optional<InterfaceTheme> theme = parseTheme(
         R"({"format": 1, "name": "Sounding", "sounds": {"folder": "sounds"}})", folder, "t", error);
@@ -192,7 +192,7 @@ void soundFilesStayInTheFolder(const fs::path& root) {
         return;
     }
     const InterfaceTheme& sounding = *theme;
-    using opensu::theme::soundFile;
+    using paintedwall::theme::soundFile;
     expect(soundFile(sounding, "navigation.ogg", error).has_value() && error.empty(),
            "a cue in the folder is the theme's");
     expect(!soundFile(sounding, "exit.ogg", error) && error.empty(),
@@ -207,7 +207,7 @@ void soundFilesStayInTheFolder(const fs::path& root) {
     expect(!soundFile(none, "navigation.ogg", error) && error.empty(),
            "a theme without a sounds folder has no cues of its own");
 
-    const InterfaceThemes shipped{fs::path{OPENSU_ASSETS_DIR} / "interface-themes",
+    const InterfaceThemes shipped{fs::path{PAINTEDWALL_ASSETS_DIR} / "interface-themes",
                                   root / "no-user-themes"};
     const std::shared_ptr<const InterfaceTheme> channels = shipped.open("channels", error);
     expect(channels != nullptr && !channels->music.empty() &&
@@ -218,7 +218,7 @@ void soundFilesStayInTheFolder(const fs::path& root) {
 } // namespace
 
 int main() try {
-    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "interface-theme";
+    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "interface-theme";
     fs::remove_all(root);
     shippedThemesOpen();
     aThemeStatesWhatItChanges(root / "small");
@@ -228,5 +228,5 @@ int main() try {
     fs::remove_all(root);
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

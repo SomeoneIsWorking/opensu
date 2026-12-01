@@ -9,7 +9,7 @@
 #include "screen_orientation.hpp"
 #include "settings/night_light_choice.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using ui::RowKind;
@@ -185,4 +185,4 @@ void SystemControls::refuse(const std::string& reason) const {
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

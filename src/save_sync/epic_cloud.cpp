@@ -17,7 +17,7 @@
 #include "lucent/log.h"
 #include "save_bundle.hpp"
 
-namespace opensu::save_sync {
+namespace paintedwall::save_sync {
 namespace {
 
 namespace fs = std::filesystem;
@@ -403,4 +403,4 @@ void EpicCloud::keep() const {
     }
 }
 
-} // namespace opensu::save_sync
+} // namespace paintedwall::save_sync

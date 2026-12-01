@@ -16,7 +16,7 @@
 #include "lucent/log.h"
 #include "virtual_pad.hpp"
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 namespace {
 
 constexpr std::size_t bitsPerLong = sizeof(unsigned long) * CHAR_BIT;
@@ -144,7 +144,7 @@ EvdevDevice::~EvdevDevice() {
 }
 
 bool EvdevDevice::isPad(OwnVirtualPads own) const {
-    // Steam Input's virtual gamepad, which Steam feeds from a pad opensu already reads.
+    // Steam Input's virtual gamepad, which Steam feeds from a pad paintedwall already reads.
     constexpr std::uint16_t valve = 0x28de;
     constexpr std::uint16_t steamVirtualGamepad = 0x11ff;
     return (capabilities_.isGamepad() || wiiRemotePart()) &&
@@ -228,4 +228,4 @@ bool EvdevDevice::read(std::vector<PadEvent>& out) {
     }
 }
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

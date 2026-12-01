@@ -20,11 +20,11 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 using gpu2d::ui::Action;
 using gpu2d::ui::PointerEvent;
 using gpu2d::ui::PointerKind;
-using opensu::test::expect;
+using paintedwall::test::expect;
 
 constexpr float width = 1280.0f;
 constexpr float height = 800.0f;
@@ -296,5 +296,5 @@ int main() try {
     std::printf("home screen flow: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

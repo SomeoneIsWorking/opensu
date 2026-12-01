@@ -17,7 +17,7 @@
 #include "lucent/line_socket.h"
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using Json = nlohmann::json;
@@ -65,7 +65,7 @@ std::optional<std::string> EmbedSocket::open() {
         return std::nullopt;
     }
     server_ = std::make_unique<lucent::net::LineSocketServer>(std::move(*server));
-    return "OPENSU_EMBED_SOCKET=" + path.string();
+    return "PAINTEDWALL_EMBED_SOCKET=" + path.string();
 }
 
 void EmbedSocket::close() {
@@ -234,4 +234,4 @@ void EmbedSocket::relative(double dx, double dy) {
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

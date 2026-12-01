@@ -1,6 +1,6 @@
 #include "play_history.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 void PlayHistory::record(const std::string& id, std::chrono::system_clock::time_point at) {
     entries_[id] = std::chrono::duration_cast<std::chrono::seconds>(at.time_since_epoch()).count();
@@ -19,4 +19,4 @@ void PlayHistory::apply(std::vector<Game>& games) const {
     }
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

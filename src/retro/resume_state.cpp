@@ -8,7 +8,7 @@
 #include "lucent/log.h"
 #include "resume_file.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 namespace {
 
 using Clock = std::chrono::system_clock;
@@ -94,4 +94,4 @@ StateOutcome ResumeState::suspend(Core& core) {
     return {};
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

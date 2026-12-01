@@ -1,6 +1,6 @@
 #include "lan_login_asks.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 void LanLoginAsks::service() {
     const lan::LanNode* node = lan_.node();
@@ -36,4 +36,4 @@ void LanLoginAsks::answer(bool allow) {
     say_(allow ? "Steam sign-in sent to " + asker.name : "Declined " + asker.name, false);
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

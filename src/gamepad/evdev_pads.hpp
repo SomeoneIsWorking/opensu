@@ -1,22 +1,22 @@
-// evdev_pads — every controller, read from evdev for as long as opensu runs; Linux's `PadSource`. A
-// pad connected later is picked up when its node appears, and takes the claim in force. The claim
-// says who else sees the pads: Free leaves them to everyone; Shell grabs them so nothing else
-// (Steam above all, which opens Big Picture on Guide) sees them; Game grabs them and gives the game
-// one virtual Xbox 360 pad per pad, Guide reaching opensu alone; Away lets them go while a game
-// runs and another window has the focus, its virtual pads resting. opensu reads every pad in every
-// claim. The buttons of a bound chord never reach the game (`ChordGate`, through each pad's
-// `PadTranslator`), and the game's mapping (`ForwardMap`) applies to its virtual pads only. While
-// blocked, the virtual pads rest, so the Guide menu's input never reaches the game. Only gamepad
-// nodes and a Wii Remote's parts are opened: a pad's separate motion sensor node and its hidraw
-// node are never read or grabbed. Virtual pads can be kept: they exist, at rest, until let go, and
-// under Game the pads drive them in connection order before any other is made, so a program given
-// only their nodes up front (Isolated Steam's sandbox) still gets the game's input. A Bluetooth Wii
-// Remote is one pad (`WiiRemoteLayout`): its Nunchuk or Classic Controller and its IR camera,
-// devices of their own sharing the remote's parent device, are read as part of it, each held until
-// its remote is there; where the camera says the remote points comes as Pointer events, read in the
-// range set (`setWiiPointerRange`). The shell also reads each slot of a DolphinBar in Wii Remote
-// mode (`WiiSlot`) as a pad while a remote answers there, asking every second, and finds the bars
-// again as hidraw nodes come and go. A hold for a game that plays the real remotes itself
+// evdev_pads — every controller, read from evdev for as long as paintedwall runs; Linux's
+// `PadSource`. A pad connected later is picked up when its node appears, and takes the claim in
+// force. The claim says who else sees the pads: Free leaves them to everyone; Shell grabs them so
+// nothing else (Steam above all, which opens Big Picture on Guide) sees them; Game grabs them and
+// gives the game one virtual Xbox 360 pad per pad, Guide reaching paintedwall alone; Away lets them
+// go while a game runs and another window has the focus, its virtual pads resting. paintedwall
+// reads every pad in every claim. The buttons of a bound chord never reach the game (`ChordGate`,
+// through each pad's `PadTranslator`), and the game's mapping (`ForwardMap`) applies to its virtual
+// pads only. While blocked, the virtual pads rest, so the Guide menu's input never reaches the
+// game. Only gamepad nodes and a Wii Remote's parts are opened: a pad's separate motion sensor node
+// and its hidraw node are never read or grabbed. Virtual pads can be kept: they exist, at rest,
+// until let go, and under Game the pads drive them in connection order before any other is made, so
+// a program given only their nodes up front (Isolated Steam's sandbox) still gets the game's input.
+// A Bluetooth Wii Remote is one pad (`WiiRemoteLayout`): its Nunchuk or Classic Controller and its
+// IR camera, devices of their own sharing the remote's parent device, are read as part of it, each
+// held until its remote is there; where the camera says the remote points comes as Pointer events,
+// read in the range set (`setWiiPointerRange`). The shell also reads each slot of a DolphinBar in
+// Wii Remote mode (`WiiSlot`) as a pad while a remote answers there, asking every second, and finds
+// the bars again as hidraw nodes come and go. A hold for a game that plays the real remotes itself
 // (`WiiRemoteHold::ToGame`) closes every remote's devices and the bars' slots, and opens none
 // until the hold ends; a remote's part is told from sysfs, never by opening it.
 #pragma once
@@ -42,7 +42,7 @@
 #include "virtual_pad.hpp"
 #include "wii_slot.hpp"
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 
 class EvdevPads final : public PadSource {
   public:
@@ -255,4 +255,4 @@ class EvdevPads final : public PadSource {
     std::jthread thread_;
 };
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

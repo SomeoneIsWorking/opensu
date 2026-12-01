@@ -19,7 +19,7 @@
 #include "switch_nca.hpp"
 #include "switch_package.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 namespace {
 
 namespace fs = std::filesystem;
@@ -349,4 +349,4 @@ void SwitchInfo::finish() const {
                  fromCache_ + extracted_, total, extracted_, fromCache_, failed_);
 }
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

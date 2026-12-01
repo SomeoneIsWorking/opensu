@@ -12,7 +12,7 @@
 #include "touch/touch_surface.hpp"
 #include "window_input.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 class RunnerWindow {
   public:
@@ -27,7 +27,7 @@ class RunnerWindow {
     [[nodiscard]] virtual std::span<const char* const> surfaceExtensions() const = 0;
     /// A surface for the first swapchain, waiting for the window to have one; throws
     /// std::runtime_error when it cannot be made.
-    [[nodiscard]] virtual VkSurfaceKHR openSurface(VkInstance instance) = 0;
+    [[nodiscard]] virtual VkSurfaceKHR paintedWallrface(VkInstance instance) = 0;
     /// A surface made again after one was lost, or VK_NULL_HANDLE while the window has none.
     [[nodiscard]] virtual VkSurfaceKHR makeSurface(VkInstance instance) = 0;
     virtual void destroySurface(VkInstance instance, VkSurfaceKHR surface) = 0;
@@ -47,4 +47,4 @@ class RunnerWindow {
     virtual void inject(const touch::Finger& finger) = 0;
 };
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

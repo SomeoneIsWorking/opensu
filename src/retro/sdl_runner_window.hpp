@@ -7,7 +7,7 @@
 #include "display/scale.hpp"
 #include "runner_window.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 class SdlRunnerWindow final : public RunnerWindow {
   public:
@@ -25,7 +25,7 @@ class SdlRunnerWindow final : public RunnerWindow {
     ~SdlRunnerWindow() override;
 
     [[nodiscard]] std::span<const char* const> surfaceExtensions() const override;
-    [[nodiscard]] VkSurfaceKHR openSurface(VkInstance instance) override;
+    [[nodiscard]] VkSurfaceKHR paintedWallrface(VkInstance instance) override;
     [[nodiscard]] VkSurfaceKHR makeSurface(VkInstance instance) override;
     void destroySurface(VkInstance instance, VkSurfaceKHR surface) override;
 
@@ -43,4 +43,4 @@ class SdlRunnerWindow final : public RunnerWindow {
     SDL_Window* window_{nullptr};
 };
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

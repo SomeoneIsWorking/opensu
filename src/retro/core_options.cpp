@@ -4,7 +4,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 namespace {
 
 /// The default a definition names, else its first value; empty when it has none.
@@ -180,4 +180,4 @@ bool CoreOptions::set(std::string_view key, std::string_view value) {
     return false;
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

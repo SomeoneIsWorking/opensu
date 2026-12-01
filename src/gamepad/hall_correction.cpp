@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 namespace {
 
 /// Two pulls of travel stretched over three: the shift's two and the one the end cut off.
@@ -61,4 +61,4 @@ StickPositions corrected(StickPositions sticks, float leftTrigger, const HallTer
     return sticks;
 }
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

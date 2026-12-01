@@ -7,10 +7,10 @@ Reported by the player (2026-11-26, Ally, desktop mode, Sonic Robo Blast 2 from 
 game not configured which is fine) but then I couldn't exit the game since guide button didn't work
 since it was a separate window"; then "Weird, controller works in it now, but guide doesn't".
 
-## Evidence (Ally, `~/.local/state/opensu/opensu.log`)
+## Evidence (Ally, `~/.local/state/paintedwall/paintedwall.log`)
 
 Both launches log `focus on 0xffffffff80000001: another window` two seconds after `Sonic Robo
-Blast 2 is running`, inside openSU's nested Gamescope. The running game's processes are
+Blast 2 is running`, inside Painted Wall's nested Gamescope. The running game's processes are
 `/usr/bin/bwrap --args 95 -- release.sh` and `/app/bin/lsdlsrb2 ...`, in Flatpak's own
 `app-flatpak-org.srb2.SRB2-*.scope`; `flatpak run` replaced itself with `bwrap`.
 
@@ -33,18 +33,18 @@ With 21195246 the game's window is taken for the game (`focus on 0xffffffff80000
 `Sonic Robo Blast 2 shows a window`). The player then: "controller doesn't work also in SRB2".
 Open.
 
-## Quitting openSU leaves the Flatpak game behind (2026-11-26, Ally)
+## Quitting Painted Wall leaves the Flatpak game behind (2026-11-26, Ally)
 
-The player: "Something weird happened, I used quit openSU while the game was open and the openSU
-was gone but the game was still running and I hit guide again and I can hear openSU sounds but I
+The player: "Something weird happened, I used quit Painted Wall while the game was open and the Painted Wall
+was gone but the game was still running and I hit guide again and I can hear Painted Wall sounds but I
 can't see it".
 
 Also seen the same evening: `/game/close` answered "closed" while SRB2 kept running, twice. Close
-and quit stop openSU's own `opensu-<pid>-game-N.scope`, and Flatpak moved the game into its own
+and quit stop Painted Wall's own `paintedwall-<pid>-game-N.scope`, and Flatpak moved the game into its own
 `app-flatpak-<app id>-*.scope`, so the stop never reaches it.
 
-The pad: on the Ally openSU has InputPlumber present the built-in pad as an Xbox 360 pad
-(045e/028e), the same ids as openSU's virtual pad, so a game's
+The pad: on the Ally Painted Wall has InputPlumber present the built-in pad as an Xbox 360 pad
+(045e/028e), the same ids as Painted Wall's virtual pad, so a game's
 `SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x045e/0x028e` lets both through and SDL lists the
 grabbed real pad first: SRB2 had event17 (the grabbed pad) and event19 (the virtual pad) open.
 With InputPlumber switched to `xbox-series` (045e/0b12) by hand, a fresh SRB2 opened only the
@@ -55,7 +55,7 @@ virtual pad.
 The pad: InputPlumber presents `xbox-series` without a hand change, and SRB2 opened only
 `opensu virtual pad` (event19, 045e/028e).
 
-Close: openSU logged `pid 32481 left opensu-32140-game-0.scope; ending it and its children` and
+Close: Painted Wall logged `pid 32481 left paintedwall-32140-game-0.scope; ending it and its children` and
 `Sonic Robo Blast 2 closed` 25 ms later, but SRB2's game process was still running 16 s on. bwrap
 exits at SIGTERM; the game under it ignores SIGTERM, and `SystemdScope::end` waited only for
 bwrap, so nothing escalated. The escaped processes are now waited for and SIGKILLed at the stop
@@ -64,5 +64,5 @@ deadline.
 ## With c8f7d099 (2026-11-27, Ally)
 
 The escaped processes get the scope's own five seconds (`TimeoutStopSec`) before SIGKILL. SRB2
-ignores SIGTERM, so Close ends it in 5.1 s and Quit in 5.1 s, openSU itself gone 0.3 s after the
-game. Quit with no game running ends openSU in 0.36 s.
+ignores SIGTERM, so Close ends it in 5.1 s and Quit in 5.1 s, Painted Wall itself gone 0.3 s after the
+game. Quit with no game running ends Painted Wall in 0.36 s.

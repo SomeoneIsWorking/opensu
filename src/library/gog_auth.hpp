@@ -13,7 +13,7 @@
 #include "gog_token.hpp"
 #include "net/web_client.hpp"
 
-namespace opensu::library::gog {
+namespace paintedwall::library::gog {
 
 /// The GOG hosts, which a test points at a local server.
 struct Endpoints {
@@ -60,4 +60,4 @@ class Auth {
     const net::WebClient& web_;
 };
 
-} // namespace opensu::library::gog
+} // namespace paintedwall::library::gog

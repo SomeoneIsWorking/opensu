@@ -6,7 +6,7 @@
 
 #include "round_shape.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 // iiSU ea3.e, light: na3.e #F2F4F7 at 0.55 to na3.f #E6E9EE at 0.65, top-left to bottom-right.
@@ -78,4 +78,4 @@ void GlassPainter::paintPill(Canvas& canvas, const Rect& body, const PillStyle& 
     });
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

@@ -16,7 +16,7 @@
 
 #include "iisu_pack.hpp"
 
-namespace opensu::artwork {
+namespace paintedwall::artwork {
 
 /// One picture of a theme.
 struct ThemeArt {
@@ -125,4 +125,4 @@ class IisuTheme final : public ConsoleTheme {
     std::shared_ptr<const IisuPack> pack_;
 };
 
-} // namespace opensu::artwork
+} // namespace paintedwall::artwork

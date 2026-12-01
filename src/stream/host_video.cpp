@@ -12,7 +12,7 @@
 #include "lucent/log.h"
 #include "stream_wire.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 namespace {
 
 /// The longest side a hardware codec is sent; the guest scales up from there.
@@ -266,4 +266,4 @@ std::optional<std::pair<std::uint32_t, Picture>> HostVideo::lastSent() const {
     return std::pair{lastNumber_, std::move(picture)};
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

@@ -1,6 +1,6 @@
 #include "udp_transport.hpp"
 
-namespace opensu::netplay {
+namespace paintedwall::netplay {
 
 UdpTransport::UdpTransport(std::uint16_t port, std::optional<stream::UdpAddress> peer,
                            std::span<const std::uint8_t> sendKey,
@@ -29,4 +29,4 @@ std::optional<std::string> UdpTransport::receive(std::chrono::milliseconds wait)
     return std::move(opened->payload);
 }
 
-} // namespace opensu::netplay
+} // namespace paintedwall::netplay

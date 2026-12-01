@@ -8,5 +8,5 @@ so openSU's host side (capture, encode, the nested Gamescope) is the first suspe
 
 ## Next
 
-With openSU idle on Home and again while hosting, sample per-process CPU (`pidstat -u 5`) and
-openSU's threads (`top -H -p`), and compare with openSU closed.
+With Painted Wall idle on Home and again while hosting, sample per-process CPU (`pidstat -u 5`) and
+Painted Wall's threads (`top -H -p`), and compare with Painted Wall closed.

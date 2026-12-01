@@ -1,4 +1,4 @@
-"""Runs the capture in a network namespace of its own, so openSU can download nothing."""
+"""Runs the capture in a network namespace of its own, so Painted Wall can download nothing."""
 
 import os
 import subprocess
@@ -6,7 +6,7 @@ import sys
 
 from tools.checkout import REPO
 
-MARKER = "OPENSU_SCREENSHOTS_OFFLINE"
+MARKER = "PAINTEDWALL_SCREENSHOTS_OFFLINE"
 
 
 def is_offline() -> bool:

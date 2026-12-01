@@ -18,7 +18,7 @@
 
 #include "support/loopback_server.hpp"
 
-namespace opensu::test {
+namespace paintedwall::test {
 
 class SteamGridDbServer {
   public:
@@ -35,7 +35,7 @@ class SteamGridDbServer {
           }} {
     }
 
-    /// The API root openSU is pointed at.
+    /// The API root Painted Wall is pointed at.
     [[nodiscard]] std::string api() const {
         return server_.base() + "/api/v2";
     }
@@ -172,4 +172,4 @@ class SteamGridDbServer {
     LoopbackServer server_;
 };
 
-} // namespace opensu::test
+} // namespace paintedwall::test

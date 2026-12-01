@@ -26,7 +26,7 @@
 #include "pad_translator.hpp"
 #include "wii_pointer_range.hpp"
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 
 /// Which of a remote's evdev devices one is.
 enum class WiiRemotePart : std::uint8_t {
@@ -103,4 +103,4 @@ class WiiPointer {
     bool pressing_{false};
 };
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

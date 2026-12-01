@@ -28,11 +28,11 @@
 #include "romset_dats.hpp"
 #include "romset_lists.hpp"
 
-namespace opensu::zip {
+namespace paintedwall::zip {
 struct Entry;
 }
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 
 /// One member of a zip as its central directory lists it.
 struct ZipMember {
@@ -232,4 +232,4 @@ class RomsetMatcher {
     std::map<std::string, std::optional<RomsetDat>, std::less<>> loaded_;
 };
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

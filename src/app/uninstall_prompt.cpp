@@ -1,6 +1,6 @@
 #include "uninstall_prompt.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 std::optional<std::string> UninstallPrompt::removal(const library::Game& game) {
     Removal plan = hooks_.plan(game);
@@ -25,4 +25,4 @@ void UninstallPrompt::start(const library::Game& game) {
     hooks_.say("uninstalling " + game.title, false);
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

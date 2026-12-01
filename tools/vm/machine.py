@@ -61,7 +61,7 @@ def build_command(cfg: VmConfig, disk: Path, gpu: str, extra: list[str]) -> list
     machine = ["-machine", "q35,accel=kvm"] if gpu != "venus" else []
     return [
         "qemu-system-x86_64",
-        "-name", "opensu-vm",
+        "-name", "paintedwall-vm",
         "-cpu", "host", "-smp", str(cfg.cpus), "-m", str(cfg.memory_mb),
         *machine,
         "-drive", f"file={disk},if=virtio,format=qcow2,cache=writeback",

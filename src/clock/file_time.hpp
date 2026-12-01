@@ -6,7 +6,7 @@
 #include <chrono>
 #include <filesystem>
 
-namespace opensu::clock {
+namespace paintedwall::clock {
 
 /// `written` (from std::filesystem::last_write_time) as time since the Unix epoch.
 [[nodiscard]] std::chrono::nanoseconds sinceEpoch(std::filesystem::file_time_type written);
@@ -14,4 +14,4 @@ namespace opensu::clock {
 /// The modification time to give a file for `at`.
 [[nodiscard]] std::filesystem::file_time_type fileTimeOf(std::chrono::system_clock::time_point at);
 
-} // namespace opensu::clock
+} // namespace paintedwall::clock

@@ -1,7 +1,7 @@
-// steam — finds a Steam client that runs outside opensu's instance. One backend per OS, picked in
-// CMakeLists.txt: `~/.steam/steam.pid` and /proc on Linux (`desktop_steam_pid_file.cpp`); the
-// registry's ActiveProcess pid on Windows (`desktop_steam_registry.cpp`); a `steam_osx` process on
-// macOS (`desktop_steam_process.cpp`).
+// steam — finds a Steam client that runs outside Painted Wall's instance. One backend per OS,
+// picked in CMakeLists.txt: `~/.steam/steam.pid` and /proc on Linux (`desktop_steam_pid_file.cpp`);
+// the registry's ActiveProcess pid on Windows (`desktop_steam_registry.cpp`); a `steam_osx` process
+// on macOS (`desktop_steam_process.cpp`).
 #pragma once
 
 #include <filesystem>
@@ -10,10 +10,10 @@
 
 #include "launch/process_id.hpp"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 
 /// A launch into a Steam that is already running would hand off to that client
-/// and escape opensu's ownership, so such a client has to be found first.
+/// and escape Painted Wall's ownership, so such a client has to be found first.
 class DesktopSteam {
   public:
     explicit DesktopSteam(const std::filesystem::path& home);
@@ -32,4 +32,4 @@ class DesktopSteam {
     std::filesystem::path pidFile_;
 };
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

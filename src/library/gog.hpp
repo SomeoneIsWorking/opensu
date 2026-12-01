@@ -1,7 +1,7 @@
 // gog — lists the player's GOG library from GOG's own account API.
 //
-// opensu holds the sign-in itself (`gog_auth`) and lists the games from the account. A game is
-// installed when opensu recorded an install of it (`gog_installs`, made by gogdl through the
+// paintedwall holds the sign-in itself (`gog_auth`) and lists the games from the account. A game is
+// installed when paintedwall recorded an install of it (`gog_installs`, made by gogdl through the
 // install job), and launches through `gogdl launch`; a Windows install gets its Wine arguments at
 // launch (`wine::prepare`). An installed game has an update when GOG
 // offers a build other than the installed one (`gog_builds`), asked once per installed game per
@@ -16,7 +16,7 @@
 #include "gog_auth.hpp"
 #include "gog_installs.hpp"
 
-namespace opensu::library::gog {
+namespace paintedwall::library::gog {
 
 /// What the provider needs besides the sign-in.
 struct Setup {
@@ -40,7 +40,7 @@ class Provider final : public library::Provider {
     [[nodiscard]] std::vector<Game> list(const std::stop_token& stop) override;
 
   private:
-    /// Marks `game` installed and says how it launches, when opensu installed it.
+    /// Marks `game` installed and says how it launches, when paintedwall installed it.
     void applyInstall(Game& game,
                       const std::map<std::string, Installed, std::less<>>& installs) const;
     /// Marks installed `game` updatable when GOG offers another build; one that cannot be asked
@@ -53,4 +53,4 @@ class Provider final : public library::Provider {
     Setup setup_;
 };
 
-} // namespace opensu::library::gog
+} // namespace paintedwall::library::gog

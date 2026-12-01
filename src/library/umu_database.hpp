@@ -15,14 +15,14 @@
 
 #include "game.hpp"
 
-namespace opensu::library::umu {
+namespace paintedwall::library::umu {
 
 /// The whole database as JSON: a list of {title, umu_id, codename, store, ...}.
 inline constexpr std::string_view databaseApi = "https://umu.openwinecomponents.org/umu_api.php";
 /// The GAMEID of a game the database does not know.
 inline constexpr std::string_view unknownGameId = "umu-0";
 
-/// Where openSU keeps the listing.
+/// Where Painted Wall keeps the listing.
 [[nodiscard]] std::filesystem::path databaseFile(const std::filesystem::path& dataDir);
 
 class Database {
@@ -50,4 +50,4 @@ class Database {
     Ids ids_;
 };
 
-} // namespace opensu::library::umu
+} // namespace paintedwall::library::umu

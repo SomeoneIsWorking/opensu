@@ -10,7 +10,7 @@
 
 #include "theme/theme_folders.hpp"
 
-namespace opensu::artwork {
+namespace paintedwall::artwork {
 namespace {
 
 using theme::manifestFile;
@@ -144,4 +144,4 @@ std::optional<ThemeArt> IisuTheme::glyph(std::string_view system) const {
     return iisuArt(pack_, system, &IisuPack::glyph, "glyph");
 }
 
-} // namespace opensu::artwork
+} // namespace paintedwall::artwork

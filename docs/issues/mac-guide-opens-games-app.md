@@ -4,12 +4,12 @@ Status: open. Seen on the Mac (M2, macOS 26.7.3) on 2026-11-20; not fixed.
 
 ## Observed
 
-- The player's Z01 controller shows up as a DualShock 4: openSU's log says "controller ready: PS4
+- The player's Z01 controller shows up as a DualShock 4: Painted Wall's log says "controller ready: PS4
   Controller", and SDL reads it through its HIDAPI driver.
-- Pressing its Guide (PS) button opens openSU's Guide menu and also brings up the Games overlay (Apple's Games app panel).
-- It happens with openSU on its home screen and no game running, and with a Wine game shown
-  inside openSU's window, so it isn't caused by the embed work (`docs/plans/mac-wine-embed.md`).
-- The player says Guide opens the Games app "always regardless of openSU".
+- Pressing its Guide (PS) button opens Painted Wall's Guide menu and also brings up the Games overlay (Apple's Games app panel).
+- It happens with Painted Wall on its home screen and no game running, and with a Wine game shown
+  inside Painted Wall's window, so it isn't caused by the embed work (`docs/plans/mac-wine-embed.md`).
+- The player says Guide opens the Games app "always regardless of Painted Wall".
 
 ## What is known
 
@@ -26,7 +26,7 @@ Status: open. Seen on the Mac (M2, macOS 26.7.3) on 2026-11-20; not fixed.
 A small front app (an AppKit window plus GameController) found the pad as "DUALSHOCK 4 Wireless
 Controller". Its Home and Options buttons report `isBoundToSystemGesture` true. The app set
 `preferredSystemGestureState = .disabled` on them, and reading it back gave disabled. It ran
-once with `shouldMonitorBackgroundEvents` off and once on (openSU's SDL sets it on through
+once with `shouldMonitorBackgroundEvents` off and once on (Painted Wall's SDL sets it on through
 `SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS`).
 
 Both times, a Home press still brought up the Games overlay (Display, Sound and the controller's
@@ -45,4 +45,4 @@ opt-out doesn't stop it for this pad. SDL making the same request (below) can't 
 
 Look for a setting that turns the Home button's overlay off, in System Settings › Game Controllers
 and in the overlay's controller profile. If there's one, that's the answer for players and goes
-in openSU's Mac notes. openSU's pad code can't stop it from inside the app.
+in Painted Wall's Mac notes. Painted Wall's pad code can't stop it from inside the app.

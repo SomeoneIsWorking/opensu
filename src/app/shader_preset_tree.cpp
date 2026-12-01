@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 constexpr std::string_view crumb = " › ";
@@ -76,4 +76,4 @@ std::string presetLabel(std::string_view value) {
            library::roms::presetName(value);
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

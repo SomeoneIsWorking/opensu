@@ -6,7 +6,7 @@
 #include <string_view>
 #include <utility>
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 namespace {
 
@@ -194,4 +194,4 @@ void restoreParts(std::map<std::uint16_t, std::string>& parts,
     }
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

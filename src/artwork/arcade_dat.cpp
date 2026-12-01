@@ -6,7 +6,7 @@
 #include "libretro_index.hpp"
 #include "zip/zip_archive.hpp"
 
-namespace opensu::artwork {
+namespace paintedwall::artwork {
 namespace {
 
 std::string urlOf(std::string_view base, std::string_view path) {
@@ -47,4 +47,4 @@ net::Result<library::roms::NameMap> fetchArcadeNames(const std::stop_token& stop
     return names;
 }
 
-} // namespace opensu::artwork
+} // namespace paintedwall::artwork

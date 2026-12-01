@@ -15,13 +15,13 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 using app::ItemPlace;
 using test::expect;
 
 struct Rig {
     Rig()
-        : scratch{OPENSU_TEST_SCRATCH, "quick-layout"},
+        : scratch{PAINTEDWALL_TEST_SCRATCH, "quick-layout"},
           preferences{settings::Store{scratch.path() / "settings.json"}, [](const std::string&) {
                       }} {
     }
@@ -161,5 +161,5 @@ int main() try {
     std::printf("quick layout: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

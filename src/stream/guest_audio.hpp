@@ -15,7 +15,7 @@
 #include "audio_codec.hpp"
 #include "stream_wire.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 class GuestAudio {
   public:
@@ -42,4 +42,4 @@ class GuestAudio {
     std::deque<double> arrivals_;
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

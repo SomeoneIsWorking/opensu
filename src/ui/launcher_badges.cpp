@@ -7,7 +7,7 @@
 
 #include "progress_spinner.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 // The dock item's hover fill: the ink at 12 %.
@@ -96,4 +96,4 @@ void LauncherBadgePainter::paintOne(Canvas& canvas, const LauncherBadge& badge, 
     canvas.fillCircle(at, dot, dotFor(badge.state));
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

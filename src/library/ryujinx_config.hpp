@@ -1,10 +1,10 @@
-// ryujinx_config — Ryujinx's launch rule: `Config.json` set for a launch openSU starts. Its update
-// check is off, since the prompt it opens takes a mouse or a keyboard to close. Ryujinx binds a
-// player to an SDL pad by `id`, `<k>-<GUID>`: the SDL GUID as a .NET Guid with the name's CRC
-// zeroed, `k` counting connected pads of that GUID, so player N's gamepad entry is given the Nth
-// virtual pad, its mappings kept. A player on the keyboard, or player 1 without an entry, gets a
-// Pro Controller in the standard layout on its virtual pad. SDL3 builds' enum names are written as
-// their SDL2 equivalents and a version 71 file migrated down to 70, which 1.3.3 reads and SDL3
+// ryujinx_config — Ryujinx's launch rule: `Config.json` set for a launch Painted Wall starts. Its
+// update check is off, since the prompt it opens takes a mouse or a keyboard to close. Ryujinx
+// binds a player to an SDL pad by `id`, `<k>-<GUID>`: the SDL GUID as a .NET Guid with the name's
+// CRC zeroed, `k` counting connected pads of that GUID, so player N's gamepad entry is given the
+// Nth virtual pad, its mappings kept. A player on the keyboard, or player 1 without an entry, gets
+// a Pro Controller in the standard layout on its virtual pad. SDL3 builds' enum names are written
+// as their SDL2 equivalents and a version 71 file migrated down to 70, which 1.3.3 reads and SDL3
 // builds still accept; a newer file stays the player's. A player without the file gets the one
 // Ryujinx writes on its first start, whose player 1 would be on the keyboard.
 #pragma once
@@ -16,7 +16,7 @@
 
 #include "emulator_launch_config.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 /// The catalog's Ryujinx.
 inline constexpr std::string_view ryujinxId{"ryujinx"};
@@ -41,4 +41,4 @@ inline constexpr int ryujinxNewestRead{71};
 /// `Config.json` as the launch reads it; made when the player has none.
 [[nodiscard]] std::vector<SettingsWrite> ryujinxWrites(const LaunchSetup& setup);
 
-} // namespace opensu::library
+} // namespace paintedwall::library

@@ -13,7 +13,7 @@
 #include "home_layout.hpp"
 #include "tile.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// The longest side a cover texture keeps; covers arrive up to 1200 x 1600 and more, and a tile
 /// is never drawn that large, so larger ones are scaled down while decoding.
@@ -50,4 +50,4 @@ class TileArtwork {
     std::vector<std::uint64_t> resident_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

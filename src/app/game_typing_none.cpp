@@ -2,7 +2,7 @@
 
 #include "game_typing.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 bool typesIntoGames(bool /*insideGamescope*/, const EmbedSocket& /*embed*/) noexcept {
     return false;
@@ -10,7 +10,7 @@ bool typesIntoGames(bool /*insideGamescope*/, const EmbedSocket& /*embed*/) noex
 
 std::unique_ptr<GameTyping> openGameTyping(const std::string& /*x11Display*/,
                                            EmbedSocket& /*embed*/) {
-    throw std::runtime_error{"openSU cannot type into games on this system"};
+    throw std::runtime_error{"Painted Wall cannot type into games on this system"};
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

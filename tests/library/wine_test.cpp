@@ -17,11 +17,11 @@
 namespace {
 
 namespace fs = std::filesystem;
-using opensu::library::Game;
-using opensu::library::LaunchSpec;
-using opensu::library::Source;
-namespace wine = opensu::library::wine;
-namespace umu = opensu::library::umu;
+using paintedwall::library::Game;
+using paintedwall::library::LaunchSpec;
+using paintedwall::library::Source;
+namespace wine = paintedwall::library::wine;
+namespace umu = paintedwall::library::umu;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -85,10 +85,11 @@ void runnersAreFound(const fs::path& dir) {
     const fs::path runners = dir / "runners";
     const fs::path mac = binary(runners / "GE-Proton11-12-macos-x86_64/bin/wine");
     const std::vector<wine::Runner> ours = wine::discover(wine::Search{.managed = runners});
-    expect(ours == std::vector<wine::Runner>{{.name = "GE-Proton11-12-macos-x86_64",
-                                              .wine = mac,
-                                              .origin = wine::Origin::OpenSu}},
-           "a plain Wine build in openSU's runners folder is openSU's, run as plain Wine");
+    expect(
+        ours == std::vector<wine::Runner>{{.name = "GE-Proton11-12-macos-x86_64",
+                                           .wine = mac,
+                                           .origin = wine::Origin::PaintedWall}},
+        "a plain Wine build in Painted Wall's runners folder is Painted Wall's, run as plain Wine");
     expect(wine::discover(wine::Search{}).empty(), "nothing searched finds nothing");
     expect(wine::discover(wine::Search{.executablePath = {},
                                        .steamRoots = {root, root},
@@ -101,7 +102,7 @@ void automaticTakesTheFirstThatRuns(const fs::path& dir) {
     const wine::Runner ours{.name = "GE-Proton11-11",
                             .wine = dir / "ours/files/bin/wine",
                             .proton = dir / "ours",
-                            .origin = wine::Origin::OpenSu};
+                            .origin = wine::Origin::PaintedWall};
     const wine::Runner steam{.name = "Proton 9.0",
                              .wine = dir / "steam/files/bin/wine",
                              .proton = dir / "steam",
@@ -119,7 +120,7 @@ void automaticTakesTheFirstThatRuns(const fs::path& dir) {
     const auto reason = [&choice]() {
         return wine::resolve(choice, "gog:1")->reason;
     };
-    expect(reason() == wine::Reason::OpenSuGeProton, "openSU's GE-Proton first");
+    expect(reason() == wine::Reason::PaintedWallGeProton, "Painted Wall's GE-Proton first");
     choice.found = {steam, lutris, system};
     expect(reason() == wine::Reason::SteamProton && wine::runnerOf(choice, "gog:1") == steam,
            "no GE-Proton: Steam's Proton");
@@ -145,7 +146,7 @@ void automaticTakesTheFirstThatRuns(const fs::path& dir) {
 
 void lutrisDefaultIsRead(const fs::path& dir) {
     const fs::path data = dir / "lutris";
-    const opensu::library::lutris::Folders folders{.data = data, .config = data};
+    const paintedwall::library::lutris::Folders folders{.data = data, .config = data};
     const wine::Runner ge{.name = "GE-Proton11-5",
                           .wine = dir / "Steam/compatibilitytools.d/GE-Proton11-5/files/bin/wine",
                           .proton = dir / "Steam/compatibilitytools.d/GE-Proton11-5",
@@ -173,7 +174,7 @@ void prefixesAreReadiedForTheRunner(const fs::path& dir) {
     const wine::Runner proton{.name = "GE-Proton11-11",
                               .wine = dir / "ge/files/bin/wine",
                               .proton = dir / "ge",
-                              .origin = wine::Origin::OpenSu};
+                              .origin = wine::Origin::PaintedWall};
     const wine::Runner plain{.name = "System Wine", .wine = dir / "bin/wine"};
     const fs::path prefix = dir / "wine-prefix";
     expect(wine::readyPrefix(prefix, proton).prefix == prefix && fs::is_directory(prefix) &&
@@ -351,7 +352,7 @@ void protonLaunchesGetTheirUmuId(const fs::path& dir) {
                         .found = {{.name = "GE-Proton11-11",
                                    .wine = proton / "files/bin/wine",
                                    .proton = proton,
-                                   .origin = wine::Origin::OpenSu}},
+                                   .origin = wine::Origin::PaintedWall}},
                         .dataDir = dir / "data",
                         .umuRun = binary(dir / "umu-run"),
                         .umu = &database};
@@ -379,7 +380,7 @@ void protonLaunchesGetTheirUmuId(const fs::path& dir) {
 
 int main() try {
     namesReadAsWords();
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "wine"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "wine"};
     runnersAreFound(scratch.path() / "found");
     automaticTakesTheFirstThatRuns(scratch.path() / "automatic");
     lutrisDefaultIsRead(scratch.path() / "lutris");
@@ -391,5 +392,5 @@ int main() try {
     std::printf("wine: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

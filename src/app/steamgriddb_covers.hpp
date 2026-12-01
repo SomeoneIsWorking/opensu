@@ -26,7 +26,7 @@
 #include "remote_cover_offers.hpp"
 #include "ui/shell.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class SteamGridDbCovers {
   public:
@@ -51,7 +51,7 @@ class SteamGridDbCovers {
         std::function<void(const std::string& id)> match;
         /// What a host's guests are shown changed: a cover was kept or fitted.
         std::function<void()> shared;
-        /// Runs work on the LAN node off the loop, for a game on a paired openSU.
+        /// Runs work on the LAN node off the loop, for a game on a paired Painted Wall.
         RemoteCoverOffers::Ask askHost;
     };
 
@@ -114,4 +114,4 @@ class SteamGridDbCovers {
     std::vector<std::string> pending_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

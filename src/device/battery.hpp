@@ -10,7 +10,7 @@
 
 #include <SDL3/SDL_power.h>
 
-namespace opensu::device {
+namespace paintedwall::device {
 
 struct BatteryStatus {
     /// 0 to 100.
@@ -54,4 +54,4 @@ class ControllerBatteries {
     std::filesystem::path root_;
 };
 
-} // namespace opensu::device
+} // namespace paintedwall::device

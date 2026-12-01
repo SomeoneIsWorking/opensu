@@ -14,7 +14,7 @@
 #include "gamepad/event.hpp"
 #include "input/keyboard_bindings.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// The toolkit action `button` stands for, or nothing for a button the toolkit does not take;
 /// `typing` while the focus is on a text field.
@@ -38,4 +38,4 @@ inline constexpr std::array<TypingKey, 7> typingKeys{{
     {&input::TextInput::escape, gpu2d::ui::Action::Back},
 }};
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

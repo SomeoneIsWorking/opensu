@@ -10,7 +10,7 @@
 #include "ui/offer_card.hpp"
 #include "ui/page_frame.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -26,7 +26,8 @@ std::string kindText(const giveaways::Offer& offer) {
 std::string claimText(const giveaways::Offer& offer) {
     switch (offer.store) {
     case library::Source::Steam:
-        return "Claim opens its store page in Steam when openSU's Steam is running, else in your "
+        return "Claim opens its store page in Steam when Painted Wall's Steam is running, else in "
+               "your "
                "browser; add it to your account there.";
     case library::Source::Epic:
         return "Claim opens its page on the Epic Games Store in your browser; sign in there and "
@@ -155,4 +156,4 @@ std::unique_ptr<tk::Widget> GiveawayDetails::build(const tk::Theme& theme) {
     return std::move(frame.root);
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

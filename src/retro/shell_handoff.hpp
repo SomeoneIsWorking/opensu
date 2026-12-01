@@ -6,7 +6,7 @@
 // itself.
 #pragma once
 
-namespace opensu::retro::shell_handoff {
+namespace paintedwall::retro::shell_handoff {
 
 /// Whether the runner hands the menu to the shell and draws its own touch pad.
 [[nodiscard]] bool active() noexcept;
@@ -18,4 +18,4 @@ bool openMenu();
 /// false when it could not be asked.
 bool turnScreen(bool portrait);
 
-} // namespace opensu::retro::shell_handoff
+} // namespace paintedwall::retro::shell_handoff

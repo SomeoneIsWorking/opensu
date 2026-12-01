@@ -18,7 +18,7 @@
 #include "dock_painter.hpp"
 #include "library/sections.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 class HomeDock final : public gpu2d::ui::Screen {
   public:
@@ -84,4 +84,4 @@ class HomeDock final : public gpu2d::ui::Screen {
     std::array<IconPop, library::allSections.size()> pops_{IconPop{true}, IconPop{false}};
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

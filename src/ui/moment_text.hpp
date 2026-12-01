@@ -5,9 +5,9 @@
 #include <chrono>
 #include <string>
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// "2026-04-29 18:09", in local time.
 [[nodiscard]] std::string momentText(std::chrono::system_clock::time_point at);
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

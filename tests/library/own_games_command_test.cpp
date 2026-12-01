@@ -1,4 +1,4 @@
-// `opensu games`: a shortcut and a program added through the records, adding again keeping the
+// `paintedwall games`: a shortcut and a program added through the records, adding again keeping the
 // entry (retitled when asked), the list, removal by id and by file, and the refusals.
 #include "library/own_games_command.hpp"
 
@@ -16,7 +16,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-namespace own = opensu::library::own;
+namespace own = paintedwall::library::own;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -79,10 +79,10 @@ void addsListsRemoves(const fs::path& dir) {
 } // namespace
 
 int main() try {
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "own-games-command"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "own-games-command"};
     addsListsRemoves(scratch.path());
     std::printf("own_games_command: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

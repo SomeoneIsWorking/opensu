@@ -8,7 +8,7 @@
 #include "svg/svg_raster.hpp"
 #include "touch/touch_controls.hpp"
 
-namespace opensu::touch {
+namespace paintedwall::touch {
 
 /// Where and how strongly a drawing lands: its corner, and its opacity.
 struct ArtSpot {
@@ -35,4 +35,4 @@ class ArtSource {
     std::filesystem::path directory_;
 };
 
-} // namespace opensu::touch
+} // namespace paintedwall::touch

@@ -1,6 +1,6 @@
-// peer_question — the dialog a paired openSU's ask puts to the player here (a pairing, a profile
-// copy, the Steam sign-in): Decline focused beside the choice that grants it, closed again when the
-// ask goes away unanswered. Main loop only.
+// peer_question — the dialog a paired Painted Wall's ask puts to the player here (a pairing, a
+// profile copy, the Steam sign-in): Decline focused beside the choice that grants it, closed again
+// when the ask goes away unanswered. Main loop only.
 #pragma once
 
 #include <functional>
@@ -10,7 +10,7 @@
 
 #include "audio/sdl_sound_player.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class PeerQuestion {
   public:
@@ -32,4 +32,4 @@ class PeerQuestion {
     std::string title_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

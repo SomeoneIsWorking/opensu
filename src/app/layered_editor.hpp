@@ -23,7 +23,7 @@
 #include "ui/row_widgets.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 enum class EditorLook : std::uint8_t {
     /// Fills the screen under the top bar.
@@ -155,4 +155,4 @@ class ShaderPresetScreen final : public gpu2d::ui::Screen {
     std::string folder_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

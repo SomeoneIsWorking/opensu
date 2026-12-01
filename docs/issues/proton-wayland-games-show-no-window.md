@@ -22,7 +22,7 @@ Cause, in four layers:
 
 Fix:
 
-- The fork (branch `opensu-wayland`): the upstream subsurface series adapted to the fork's
+- The fork (branch `paintedwall-wayland`): the upstream subsurface series adapted to the fork's
   per-surface presentation feedbacks; each surface composited at its `wp_viewport` source and
   destination (a layer's source rectangle, honoured by the composite, the DRM, Wayland and OpenVR
   planes), `wp_viewporter` hidden from Xwayland; a window's first commit no longer lost when it
@@ -30,16 +30,16 @@ Fix:
   toplevels reported in `GAMESCOPE_FOCUSABLE_WINDOWS` and `GAMESCOPE_FOCUSED_WINDOW` with their
   pid, ids with the top bit set (clear of X11's), and the window id as app id outside Steam mode,
   as X11 windows have.
-- openSU: `--expose-wayland` on both Gamescope command lines, so games get `gamescope-0`; Isolated
+- Painted Wall: `--expose-wayland` on both Gamescope command lines, so games get `gamescope-0`; Isolated
   Steam's sandbox sets `WAYLAND_DISPLAY` to that socket. The shell stays on X11 (gpu2d asks SDL
   for it), as its overlay is an X11 property.
 
 Shown: a 2x buffer with a cropped source and a stretched subsurface (the fork's
 `tests/viewport_client`) composited at its viewport; Proton's Wayland notepad, X11 notepad and
-glxgears in the nested session; KWrite (Qt, native Wayland) launched from a hidden openSU, reported
+glxgears in the nested session; KWrite (Qt, native Wayland) launched from a hidden Painted Wall, reported
 with its pid, focused, the Guide opened and closed over it and Close game returning to Home;
 nothing but Gamescope connected to the desktop's `wayland-0`.
 
-Left: a hidden openSU never maps its window, so the shell drawn as the overlay over a Wayland game
+Left: a hidden Painted Wall never maps its window, so the shell drawn as the overlay over a Wayland game
 was not seen in a frame (an X11 `STEAM_OVERLAY` stand-in over a Wayland window was). SDL3 programs
-(`opensu-retro`) and Dolphin stay on Xwayland by their own choice.
+(`paintedwall-retro`) and Dolphin stay on Xwayland by their own choice.

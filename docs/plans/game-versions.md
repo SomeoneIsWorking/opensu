@@ -12,7 +12,7 @@ Apocalypse"). They are to be one tile.
 
 - **A game is a group of versions.** Every version of one game, from any source, is one tile on
   Home, in All games and in a launcher's own shelf: ROMs of any console, a game added from a file or
-  imported from Lutris or a shortcut, store copies, and the copies on paired openSUs. A console's
+  imported from Lutris or a shortcut, store copies, and the copies on paired Painted Walls. A console's
   shelf and a launcher's shelf still list their own versions, each standing for its group.
 - **Matching.** Two versions of one Steam app are one game whatever their titles, and versions of
   two Steam apps never are: a Steam game is its app, and a GOG, Epic or added game the app it is
@@ -23,7 +23,7 @@ Apocalypse"). They are to be one tile.
   ("X-Men Legends II" and "X-Men Legends II - Rise of Apocalypse" or "…: Rise of Apocalypse") are
   one game when only one subtitled game shares that base title. A store holds one version of a game,
   so two same-titled games of one store stay two. A store or LAN game also matches by its store and
-  store id; a ROM on a paired openSU by the key shared saves use (Switch by title id, others by ROM
+  store id; a ROM on a paired Painted Wall by the key shared saves use (Switch by title id, others by ROM
   name).
 - **The default version.** Play on the tile starts the group's default: the one the player made
   default ("Make default" on Versions, kept by version id in `settings.json` `versions`), else
@@ -33,20 +33,20 @@ Apocalypse"). They are to be one tile.
 - **The details page's Versions** lists the Play of every version that plays now on top, the
   Install of every one that does not below them, then Make default for the others, each named by
   where it comes from: "PlayStation 2 · LRPS2", "Windows · Wine", "Linux · AppImage",
-  "Linux", "Steam", "On Desk"; a Lutris game by what it runs as, since openSU runs it from Lutris's
+  "Linux", "Steam", "On Desk"; a Lutris game by what it runs as, since Painted Wall runs it from Lutris's
   settings itself. Each version's Uninstall is at the bottom. A version on a
-  paired openSU reads "Play on Desk", or says why it cannot be played there (that openSU cannot
+  paired Painted Wall reads "Play on Desk", or says why it cannot be played there (that Painted Wall cannot
   stream: it is not Linux in Gamescope).
-- **What a paired openSU tells about its games.** Each game's platform and source (Steam, GOG,
+- **What a paired Painted Wall tells about its games.** Each game's platform and source (Steam, GOG,
   Epic, Lutris or Wine, a native port, a ROM and its emulator), shown on its tile and page, and the
   ways it can launch it. Each launch option is a version of its own here: "Play on Desk: Steam",
   "Play on Desk: DuckStation", "Play on Desk: libretro (SwanStation)". `/lan/play` names the option
-  chosen, and that openSU refuses one it does not offer.
-- **Remote marks.** A tile whose game is only on paired openSUs carries a remote badge over its
+  chosen, and that Painted Wall refuses one it does not offer.
+- **Remote marks.** A tile whose game is only on paired Painted Walls carries a remote badge over its
   store's icon (Steam, GOG, Epic) or its console's art. A tile with a version here and one on
-  another openSU says "Also on Desk" quietly.
-- **Paired openSUs' Home.** Each paired openSU's Home follows this Home as a section of its own,
-  "From Desk", in that openSU's order, Online or Offline as its launcher tile says now. A game that
+  another Painted Wall says "Also on Desk" quietly.
+- **Paired Painted Walls' Home.** Each paired Painted Wall's Home follows this Home as a section of its own,
+  "From Desk", in that Painted Wall's order, Online or Offline as its launcher tile says now. A game that
   is also here shows as its group's tile, not twice.
 
 ## Owners
@@ -57,7 +57,7 @@ Apocalypse"). They are to be one tile.
 - `library/version_defaults`: the version the player made each game's default, by version id,
   kept in `settings.json` (`versions`). `app/game_versions` applies a page's Make default.
 - `lan/wire` `ListedGame`: gains `same` (the same-game key), its platform, source and launch
-  options; the listing gains `hosting` (empty, or why that openSU cannot stream) and its Home order.
+  options; the listing gains `hosting` (empty, or why that Painted Wall cannot stream) and its Home order.
   `/lan/play` gains the launch option.
 - `ui/game_details`: the versions list and its rows. `ui/home_grid` and the tile painter: the
   remote badge and "Also on". `ui/home_layout`: sections on Home.
@@ -68,9 +68,9 @@ Apocalypse"). They are to be one tile.
    fixture with the X-Men Legends II shapes: a PS2 and an Xbox ROM, a Lutris game and a `.desktop`
    port, one tile with four versions.
 2. LAN copies as versions: the same-game key, hosting, platform, source and launch options on the
-   wire, "Play on <name>: <option>". Shown with two hidden openSUs paired over Avahi.
+   wire, "Play on <name>: <option>". Shown with two hidden Painted Walls paired over Avahi.
 3. Remote marks on tiles, with the platform and source.
-4. Paired openSUs' Home on this Home. What a paired openSU sees gains its Home order, and each
+4. Paired Painted Walls' Home on this Home. What a paired Painted Wall sees gains its Home order, and each
    game's platform, source and launch options
    ([lan.md](../guide/lan.md#what-is-shared-and-with-whom)).
 
@@ -87,11 +87,11 @@ Step 2 built: the listing carries each game's platform, source and emulators and
 `hosting`; `lan::remoteVersions` makes one version per emulator, `/lan/play` names it and the host
 refuses one it does not list, then launches with it (`library::runOn`).
 
-Step 3 built: another openSU's default version carries its runner there, ringed
+Step 3 built: another Painted Wall's default version carries its runner there, ringed
 (`ui::runnerMark`), and the focused title says "On Desk" or "Also on Desk" (`ui::whereElse`,
 from `TitleCopies::hostsOf`). Shown in `tools.nat_lab lan-versions`.
 
 Step 4 built: the listing carries the host's Home order (`library::homeGameIds`), kept on each
 remote version (`RemoteVersion::home`); `library::homeShelf` follows this Home with each paired
-openSU's launcher and its Home's games. The launcher tile stands as the section's heading. Shown in
+Painted Wall's launcher and its Home's games. The launcher tile stands as the section's heading. Shown in
 `tools.nat_lab lan-homes`. All four steps are built.

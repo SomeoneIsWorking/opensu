@@ -12,7 +12,7 @@
 
 #include "launch/command.hpp"
 
-namespace opensu::host {
+namespace paintedwall::host {
 
 /// Runs a program with its arguments; stderr is merged into the output so a refusal carries its
 /// reason. Nothing when the program could not be run.
@@ -41,4 +41,4 @@ using Spawner = std::function<std::unique_ptr<Holder>(const std::string& program
 /// The spawner that starts real programs found in `executablePath`, their output discarded.
 [[nodiscard]] Spawner systemSpawner(std::vector<std::filesystem::path> executablePath);
 
-} // namespace opensu::host
+} // namespace paintedwall::host

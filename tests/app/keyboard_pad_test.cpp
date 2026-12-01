@@ -18,7 +18,7 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 using gamepad::Button;
 using test::expect;
 
@@ -128,5 +128,5 @@ int main() try {
     std::printf("keyboard_pad: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

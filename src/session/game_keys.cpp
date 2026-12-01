@@ -9,7 +9,7 @@
 #include <X11/extensions/XInput2.h>
 #include <X11/keysym.h>
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 struct GameKeys::Connection {
     Display* display{};
@@ -94,4 +94,4 @@ std::vector<input::Action> GameKeys::poll(const input::Shortcuts& shortcuts) {
     return actions;
 }
 
-} // namespace opensu::session
+} // namespace paintedwall::session

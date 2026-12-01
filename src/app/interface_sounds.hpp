@@ -1,7 +1,7 @@
 // interface_sounds — puts the interface sounds into the sound player: the player's choice, one of
-// openSU's sets from the assets or iiSU's from the release placed in the iiSU folder
-// (`IisuInstall`) over openSU's default set (`settings::shippedSet`), which keeps any effect iiSU's
-// file lacks; or, with no choice, the interface theme's: its set, and its own files over it.
+// Painted Wall's sets from the assets or iiSU's from the release placed in the iiSU folder
+// (`IisuInstall`) over Painted Wall's default set (`settings::shippedSet`), which keeps any effect
+// iiSU's file lacks; or, with no choice, the interface theme's: its set, and its own files over it.
 #pragma once
 
 #include <filesystem>
@@ -12,11 +12,11 @@
 #include "settings/settings.hpp"
 #include "theme/interface_theme.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class InterfaceSounds {
   public:
-    /// openSU's sets are read from `assetsDir`, iiSU's from `iisu`.
+    /// Painted Wall's sets are read from `assetsDir`, iiSU's from `iisu`.
     InterfaceSounds(audio::SdlSoundPlayer& sounds, std::filesystem::path assetsDir,
                     const artwork::IisuInstall& iisu)
         : sounds_{sounds}, assetsDir_{std::move(assetsDir)}, iisu_{iisu} {
@@ -41,4 +41,4 @@ class InterfaceSounds {
     std::shared_ptr<const theme::InterfaceTheme> theme_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

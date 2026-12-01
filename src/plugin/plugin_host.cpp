@@ -7,7 +7,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::plugin {
+namespace paintedwall::plugin {
 namespace {
 
 namespace fs = std::filesystem;
@@ -60,7 +60,7 @@ void PluginHost::discover(const fs::path& root, bool bundled) {
             info.manifest = std::move(*read.manifest);
             if (info.manifest.api != apiVersion) {
                 read.error = "written for API " + std::to_string(info.manifest.api) +
-                             "; this openSU runs API " + std::to_string(apiVersion);
+                             "; this Painted Wall runs API " + std::to_string(apiVersion);
             } else if (find(info.manifest.id) != nullptr) {
                 read.error = bundled ? "another bundled plugin has this id"
                                      : "a bundled plugin has this id, and cannot be replaced";
@@ -177,4 +177,4 @@ bool PluginHost::waitIdle(std::chrono::milliseconds timeout) {
     return true;
 }
 
-} // namespace opensu::plugin
+} // namespace paintedwall::plugin

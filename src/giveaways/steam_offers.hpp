@@ -14,7 +14,7 @@
 #include "library/steam_items.hpp"
 #include "offer.hpp"
 
-namespace opensu::giveaways::steam {
+namespace paintedwall::giveaways::steam {
 
 /// Specials free now, US prices, every content preference ignored.
 inline constexpr std::string_view searchUrl =
@@ -32,4 +32,4 @@ using library::steam_items::parseItems;
 /// The item as an offer when it is a game or DLC free to keep.
 [[nodiscard]] std::optional<Offer> freeToKeep(const Item& item);
 
-} // namespace opensu::giveaways::steam
+} // namespace paintedwall::giveaways::steam

@@ -10,7 +10,7 @@
 #include "lan/peer_book.hpp"
 #include "ui/entry_screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using ui::RowKind;
@@ -217,4 +217,4 @@ void ProfileSettings::closeName() {
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

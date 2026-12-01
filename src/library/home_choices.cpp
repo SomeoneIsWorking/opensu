@@ -4,7 +4,7 @@
 
 #include "shelf.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 std::string_view key(HomeChoice choice) noexcept {
     return choice == HomeChoice::Added ? "added" : "removed";
@@ -56,4 +56,4 @@ void HomeChoices::set(const std::string& key, bool byDefault, bool onHome) {
     entries_.insert_or_assign(key, onHome ? HomeChoice::Added : HomeChoice::Removed);
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

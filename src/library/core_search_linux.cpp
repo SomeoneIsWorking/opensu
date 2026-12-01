@@ -1,6 +1,6 @@
 #include "libretro_cores.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 
 CoreSearch CoreSearch::standard(const std::filesystem::path& home,
                                 const std::filesystem::path& dataDir) {
@@ -10,4 +10,4 @@ CoreSearch CoreSearch::standard(const std::filesystem::path& home,
                       {home / ".config" / "retroarch" / "info", "/usr/share/libretro/info"}};
 }
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

@@ -1,8 +1,8 @@
 # On-screen keyboard
 
-One keyboard types into every openSU text field (gpu2d `TextField`): Global Search, a folder
+One keyboard types into every Painted Wall text field (gpu2d `TextField`): Global Search, a folder
 path (the folder chooser's Path field) and the SteamGridDB key. It is an input method: the text
-lives in the field, the keyboard holds none. Inside openSU's Gamescope it also types into the game
+lives in the field, the keyboard holds none. Inside Painted Wall's Gamescope it also types into the game
 in front (any program launched from the library, a browser among them), which keeps the text
 (see Over a game).
 
@@ -15,7 +15,7 @@ in front (any program launched from the library, a browser among them), which ke
 | Drawing | `ui/on_screen_keyboard_painter` |
 | The style chosen | `input/keyboard_style`, saved as `keyboard` (`daisy`, `regular`) in `settings.json`, Settings › Controls › Keyboard |
 | Docking it under the screens, pointer on its keys | `ui/shell` (`keyboard`, `aboveKeyboard`) |
-| Typing into the game in front | `app/game_typing` (`GameTyping`; XTest through `session/xtest_input` on Linux, `key` messages through `app/embed_socket` to a Wine game shown inside openSU's window on macOS, none elsewhere) |
+| Typing into the game in front | `app/game_typing` (`GameTyping`; XTest through `session/xtest_input` on Linux, `key` messages through `app/embed_socket` to a Wine game shown inside Painted Wall's window on macOS, none elsewhere) |
 | What the overlay is while it types into a game | `app/game_screen` (`display::OverlayMode::Typing`) |
 | Opening it over a game | `app/guide_menu_controller` (Keyboard), `input/shortcuts` (`Action::Keyboard`, Guide + X), `ShellApp::openGameKeyboard` |
 
@@ -29,7 +29,7 @@ corner hints, toasts stand above it, it shows its own hints, and overlay cards l
 
 While touch controls show (a finger leads), a field types on the system's on-screen
 keyboard where the system has one (Android's IME, as iiSU does): `KeyboardPad::open` starts
-editing without opening openSU's keyboard (`systemTyping`), `ShellApp` shows the system's
+editing without opening Painted Wall's keyboard (`systemTyping`), `ShellApp` shows the system's
 (`ShellWindow::showScreenKeyboard`), whose text and Backspace and Enter arrive as a physical
 keyboard's do without hiding the touch controls, and putting it away ends the editing. Where the
 system has none (the desktop), the touch controls open the regular grid, which a finger or the
@@ -107,11 +107,11 @@ A single character is centred on its ink (`InterfaceText::drawInkCentred`, from 
 ## Over a game
 
 Keyboard in the Guide menu's places (the quick menu, Guide + A, is the same menu), offered over a
-game running here when openSU runs inside Gamescope (`typesIntoGames`), or the Keyboard chord
+game running here when Painted Wall runs inside Gamescope (`typesIntoGames`), or the Keyboard chord
 (Guide + X, Steam's, changed in Settings › Guide chords) opens the keyboard over the game:
-`ShellApp::openGameKeyboard` opens `GameTyping` on openSU's own `DISPLAY`, Gamescope's Xwayland,
+`ShellApp::openGameKeyboard` opens `GameTyping` on Painted Wall's own `DISPLAY`, Gamescope's Xwayland,
 the first time, and `KeyboardPad::openOverGame` opens the keyboard in the chosen style. A remote
-game and openSU outside Gamescope are refused with a toast.
+game and Painted Wall outside Gamescope are refused with a toast.
 
 - Gamescope gives keyboard focus to the overlay only while it carries `STEAM_INPUT_FOCUS`, so the
   overlay is `Typing` (drawn, no input focus) and the X server delivers the injected keys to the
@@ -140,14 +140,14 @@ game and openSU outside Gamescope are refused with a toast.
 
 ## Checking it in the product
 
-Run `opensu --hidden` and drive its control channel: `POST /input` with `search` opens search
+Run `paintedwall --hidden` and drive its control channel: `POST /input` with `search` opens search
 with the keyboard up,
 `up stick 3000ms` holds the stick up, `a` types, `r2` steps the set, `GET /frame.png` captures.
-`up+a stick` presses the stick and A together in one batch. `OPENSU_WIDTH` and `OPENSU_HEIGHT`
+`up+a stick` presses the stick and A together in one batch. `PAINTEDWALL_WIDTH` and `PAINTEDWALL_HEIGHT`
 set the window size; the dock's top should sit at or below four fifths of the frame's height.
 
 Over a game: run the hidden shell as the only client of a headless Gamescope
-(`gamescope --backend headless -W 1280 -H 720 -- opensu --hidden`), with a program whose window
+(`gamescope --backend headless -W 1280 -H 720 -- paintedwall --hidden`), with a program whose window
 takes text (`GDK_BACKEND=x11 zenity --entry`) added as an own game in `own-games.json`. Launch it
 from Library › Linux, press `guide+a`, walk to `guide.keyboard` and press `a`, type with
 `up+right+a stick` and the like, then `start`. `gamescopectl screenshot` (with the Gamescope

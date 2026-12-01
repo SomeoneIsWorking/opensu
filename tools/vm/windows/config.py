@@ -34,9 +34,9 @@ OVMF_VARS = OVMF_DIR / "OVMF_VARS_4M.secboot.qcow2"
 
 TEST_USER = "tester"
 # Throwaway credential of the disposable guest; it protects nothing.
-TEST_PASSWORD = "opensu-test"
+TEST_PASSWORD = "paintedwall-test"
 # Where the harness keeps its files in the guest.
-GUEST_DIR = r"C:\opensu-vm"
+GUEST_DIR = r"C:\paintedwall-vm"
 
 
 @dataclass(frozen=True)
@@ -115,6 +115,6 @@ class WinConfig:
 
 
 def load() -> WinConfig:
-    root = Path(os.environ.get("OPENSU_WINDOWS_VM_DIR", "/mnt/Boy/vm/opensu-windows"))
-    shots = Path(os.environ.get("OPENSU_VM_SHOTS", str(REPO / "scratch" / "vm" / "windows-shots")))
+    root = Path(os.environ.get("PAINTEDWALL_WINDOWS_VM_DIR", "/mnt/Boy/vm/paintedwall-windows"))
+    shots = Path(os.environ.get("PAINTEDWALL_VM_SHOTS", str(REPO / "scratch" / "vm" / "windows-shots")))
     return WinConfig(root=root, shots=shots)

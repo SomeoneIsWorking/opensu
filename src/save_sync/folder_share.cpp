@@ -7,7 +7,7 @@
 
 #include "fileio/atomic_write.hpp"
 
-namespace opensu::save_sync {
+namespace paintedwall::save_sync {
 
 namespace fs = std::filesystem;
 
@@ -42,4 +42,4 @@ bool FolderShare::write(const std::stop_token& /*stop*/, const std::string& name
     return fileio::writeWhole(root_ / name, bytes, error);
 }
 
-} // namespace opensu::save_sync
+} // namespace paintedwall::save_sync

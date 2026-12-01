@@ -4,7 +4,7 @@
 
 #include "vulkan_device.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 namespace {
 
 constexpr std::uint32_t vertexCode[] = {
@@ -241,4 +241,4 @@ VkPipeline makeFullscreenPipeline(VkDevice device, VkRenderPass pass, VkPipeline
     return pipeline;
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

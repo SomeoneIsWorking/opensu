@@ -28,7 +28,7 @@ keyboard, mouse and sound from SDL3. What the player sees does not change: every
 the same as before within a small per-pixel tolerance.
 
 Non-goals: new visuals, a Windows build (SDL3 GPU keeps that possible), sharing a renderer with
-`opensu-retro`, which keeps raw Vulkan so phase 3 cores can draw on its device.
+`paintedwall-retro`, which keeps raw Vulkan so phase 3 cores can draw on its device.
 
 ## 2. What raylib did for the shell
 
@@ -49,7 +49,7 @@ did not change.
 ## 3. Shape after the port
 
 The 2D layer is gpu2d (`$GPU2D_ROOT`, pinned in `tools/check/pins.py`), title-neutral: nothing in it
-knows openSU, the fonts and the face options come from the caller. Its paths below are in that
+knows Painted Wall, the fonts and the face options come from the caller. Its paths below are in that
 repository.
 
 | Owner | Owns |
@@ -61,12 +61,12 @@ repository.
 | gpu2d `texture` | GPU textures from RGBA pixels, uploads through transfer buffers, sampler choice |
 | gpu2d `render_target` | Offscreen colour targets and their read-back to RGBA |
 | gpu2d `text` | A face file through SDL3_ttf (FreeType, HarfBuzz) and its GPU text engine: glyph atlas, measure, draw. The shell draws Cal Sans hinted and kerned through `ui/interface_text` |
-| gpu2d `src/shaders/`, `cmake/Gpu2dShaders.cmake` | GLSL compiled to SPIR-V by `glslc` at build time, embedded as headers; `gpu2d_compile_shaders` also builds `opensu-retro`'s |
-| `gpu2d::image` | Decoding PNG, JPEG and WebP with SDL3_image, cubic resizing (Mitchell down, Catmull-Rom up, as stb_image_resize2 defaults), and the one PNG encoder (`opensu-retro` uses it already), encoding to memory so `/frame.png` stops writing a temporary file under `/tmp`; no GPU |
+| gpu2d `src/shaders/`, `cmake/Gpu2dShaders.cmake` | GLSL compiled to SPIR-V by `glslc` at build time, embedded as headers; `gpu2d_compile_shaders` also builds `paintedwall-retro`'s |
+| `gpu2d::image` | Decoding PNG, JPEG and WebP with SDL3_image, cubic resizing (Mitchell down, Catmull-Rom up, as stb_image_resize2 defaults), and the one PNG encoder (`paintedwall-retro` uses it already), encoding to memory so `/frame.png` stops writing a temporary file under `/tmp`; no GPU |
 | `src/audio/sdl_sound_player.*`, `sound_clip.*` | UI sounds on SDL audio streams, one per effect; WAV through `SDL_LoadWAV`, OGG through libvorbisfile, decoded without a device |
 | `src/input/keyboard_bindings.*`, `app/shell_window.*` | SDL keyboard, text and mouse events into the existing raylib-free key names and the frame's pointer |
 
-`ui/` painters keep their structure and switch their calls to `gpu2d::Canvas`. In openSU nothing
+`ui/` painters keep their structure and switch their calls to `gpu2d::Canvas`. In Painted Wall nothing
 outside `src/audio`, `src/retro` and the window owner includes SDL; the rest reaches it only
 through gpu2d.
 
@@ -76,8 +76,8 @@ through gpu2d.
   loop waits out `presentEvery` itself otherwise, including while the window is occluded, whose
   presents macOS stops holding to vsync (a covered Mac window presented 85 to 114 times a second).
 - `--hidden`: an unmapped window on the player's session, no vsync, no sound device unless `--sound`, errors logged.
-  Its frames depend on no display: the window is `OPENSU_WIDTH` x `OPENSU_HEIGHT` pixels at
-  `OPENSU_DISPLAY_SCALE` pixels per dp, or the recommended scale for that size when none is
+  Its frames depend on no display: the window is `PAINTEDWALL_WIDTH` x `PAINTEDWALL_HEIGHT` pixels at
+  `PAINTEDWALL_DISPLAY_SCALE` pixels per dp, or the recommended scale for that size when none is
   stated (section 4.1), never the desktop's scale, so the same command draws the same frame on any
   machine and a phone or tablet screen is drawn by naming its size and density.
   It reads the player's files and writes none: `settings.json`, `game-settings.json`,
@@ -93,7 +93,7 @@ through gpu2d.
 
 ### 4.1 Display scale
 
-openSU draws at the output's own pixels and one factor maps dp to pixels, as a desktop does:
+Painted Wall draws at the output's own pixels and one factor maps dp to pixels, as a desktop does:
 `dp = display scale x Interface size` (`Shell::dp`; Interface size is the player's multiplier, 100%
 by default, `settings::uiScaleFactor`). Layouts are computed from the logical size, so 3840 x 2160
 at 2.5 is a 1536 x 864 dp screen. Touch targets never go under the display's own dp
@@ -102,8 +102,8 @@ at 2.5 is a 1536 x 864 dp screen. Touch targets never go under the display's own
 `display::DisplayScale` (`src/display/scale.*`) is the one decision, for the shell's window
 (`ShellWindow::displayDp`, `touchSurface`) and the runner's (`SdlRunnerWindow::surface`). In order:
 
-1. A stated scale, `OPENSU_DISPLAY_SCALE` (`Config::displayScale`): a tool's, the player's, or
-   the desktop's own, which openSU passes to its nested Gamescope (`display::Output::scale`,
+1. A stated scale, `PAINTEDWALL_DISPLAY_SCALE` (`Config::displayScale`): a tool's, the player's, or
+   the desktop's own, which Painted Wall passes to its nested Gamescope (`display::Output::scale`,
    `CompositorSession`), because a window inside Gamescope sees no desktop.
 2. The window system's scale where there is one (`SDL_GetWindowDisplayScale`: KDE and other X11 or
    Wayland desktops, Windows, macOS, Android's density).
@@ -122,7 +122,7 @@ below 1.2 as KWin has it:
 | A built-in panel (eDP, LVDS, DSI) | its dpi over 130 (KWin's tablet), keeping 853 x 480 dp, the screen iiSU lays a handheld out for, where KWin keeps 720 |
 | A TV (short side over 500 mm), or a size nobody states | its short side over 864 dp |
 
-KWin reads a TV at 30.5 dpi, which is 864 dp of height on a 58-inch 16:9 screen. openSU leaves
+KWin reads a TV at 30.5 dpi, which is 864 dp of height on a 58-inch 16:9 screen. Painted Wall leaves
 the TV's size out: a TV's EDID size is often a placeholder (the 4K TV this was written on states
 1210 x 680 mm in one field and 1872 x 1053 mm in another, which KWin's rule turns into 2.65 or
 1.7), and a larger TV is watched from farther. So 3840 x 2160 is 2.5, 2560 x 1440 is 1.75,
@@ -165,12 +165,12 @@ centred.
 2. Capture the reference screens (§5.1).
 3. Build gpu2d and the SDL sound player with their tests. Done: gpu2d's `canvas_test` (primitives,
    scissor, blend, transform, texture tint, blur, read-back), `text_test` and `image_test`, and
-   openSU's `tests/audio/sdl_sound_player_test`, on RADV and lavapipe. `opensu-retro` already
+   Painted Wall's `tests/audio/sdl_sound_player_test`, on RADV and lavapipe. `paintedwall-retro` already
    uses `gpu2d::image`.
 4. Move every painter, the window, input and sound to them, delete raylib from the shell and the
    build, in one change; compare against the references. Sound: `app/shell_app` holds an
    `audio::SdlSoundPlayer` (same calls: `open`, `load`, `setMuted`, `play`) instead of
-   `audio::SoundPlayer`, `opensu_audio_sdl` is folded into `opensu_audio`, and the raylib
+   `audio::SoundPlayer`, `paintedwall_audio_sdl` is folded into `paintedwall_audio`, and the raylib
    `sound_player.*` and its test are deleted. Known deltas for the comparison: the canvas
    antialiases shape edges where raylib drew them aliased; a render target drawn back is treated as
    premultiplied (raylib multiplied its colour by alpha a second time); text is unhinted and

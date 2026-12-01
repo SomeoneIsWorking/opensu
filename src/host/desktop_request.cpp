@@ -7,7 +7,7 @@
 
 #include "launch/command.hpp"
 
-namespace opensu::host {
+namespace paintedwall::host {
 
 DesktopRequest::DesktopRequest(std::filesystem::path file) : file_{std::move(file)} {
 }
@@ -44,4 +44,4 @@ std::string DesktopRequest::enterDesktop(const std::vector<std::filesystem::path
     return "cannot run " + file;
 }
 
-} // namespace opensu::host
+} // namespace paintedwall::host

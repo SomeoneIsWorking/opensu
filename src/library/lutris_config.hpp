@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace opensu::library::lutris {
+namespace paintedwall::library::lutris {
 
 /// The value at `keys`, each one mapping deeper (`{"system", "env", "GAMEID"}`), quotes dropped;
 /// empty when the file or the key is not there.
@@ -26,4 +26,4 @@ configMapping(const std::filesystem::path& file, std::initializer_list<std::stri
 [[nodiscard]] std::filesystem::path gameConfig(const std::filesystem::path& lutrisConfig,
                                                std::string_view configpath);
 
-} // namespace opensu::library::lutris
+} // namespace paintedwall::library::lutris

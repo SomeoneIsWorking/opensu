@@ -1,7 +1,8 @@
 // ring_light_helper — the stick lights' colour where the kernel's LED class cannot carry it (the
 // ROG Ally's driver caps each packed zone at 255). A root-owned helper sends the controller's own
-// RGB command (`packaging/opensu-ring-lights.sh`); one root step installs it with a sudoers rule
-// that lets the user run that helper and nothing else, and openSU runs it through `sudo -n`.
+// RGB command (`packaging/paintedwall-ring-lights.sh`); one root step installs it with a sudoers
+// rule that lets the user run that helper and nothing else, and Painted Wall runs it through `sudo
+// -n`.
 #pragma once
 
 #include <cstdint>
@@ -12,11 +13,11 @@
 #include "root_install.hpp"
 #include "runner.hpp"
 
-namespace opensu::host {
+namespace paintedwall::host {
 
 /// Where the installer puts the helper, and what its sudoers rule is called.
-inline constexpr const char* ringLightHelperPath = "/usr/local/libexec/opensu-ring-lights";
-inline constexpr const char* ringLightRulePath = "/etc/sudoers.d/zz-opensu-ring-lights";
+inline constexpr const char* ringLightHelperPath = "/usr/local/libexec/paintedwall-ring-lights";
+inline constexpr const char* ringLightRulePath = "/etc/sudoers.d/zz-paintedwall-ring-lights";
 
 struct RingLightHelperPaths {
     std::filesystem::path helper{ringLightHelperPath};
@@ -31,7 +32,7 @@ struct RingLightHelperPaths {
 /// The root step that installs the helper and its sudoers rule, staged in `paths.stage`.
 [[nodiscard]] RootStepPlan ringLightInstallPlan(const RingLightHelperPaths& paths);
 
-/// Installed when the helper in place is the one this openSU carries; an older one still runs
+/// Installed when the helper in place is the one this Painted Wall carries; an older one still runs
 /// `set` but not `rainbow`, and installing again replaces it.
 class RingLightHelper : public RootInstall {
   public:
@@ -45,7 +46,7 @@ class RingLightHelper : public RootInstall {
 
 /// The helper over `run`: pkexec to install it, `sudo -n` to run it.
 [[nodiscard]] std::unique_ptr<RingLightHelper> makeSudoRingLightHelper(Runner run,
-                                                                      RingLightHelperPaths paths);
+                                                                       RingLightHelperPaths paths);
 
 /// `inner` for reading whether it is installed; installing and setting refuse with `reason`, unless
 /// the root step is a stand-in, which installs nothing and runs. For hidden runs.
@@ -53,4 +54,4 @@ class RingLightHelper : public RootInstall {
 makeReadOnlyRingLightHelper(std::unique_ptr<RingLightHelper> inner, std::string reason,
                             bool standInStep);
 
-} // namespace opensu::host
+} // namespace paintedwall::host

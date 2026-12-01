@@ -22,7 +22,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 using gamepad::Button;
 using test::expect;
 using Kind = settings::Layer::Kind;
@@ -358,7 +358,7 @@ void steamInputRefusesTheMapping(const fs::path& dir) {
            "Steam Input is turned on for the game and kept");
     expect(rig.editor.forGame(game).empty(), "and no mapping applies to it");
     expect(rig.page.note() ==
-               "Steam Input has this game: no mapping applies; openSU's chords still work",
+               "Steam Input has this game: no mapping applies; Painted Wall's chords still work",
            "the page says why");
 
     const std::size_t before = rig.said.size();
@@ -426,7 +426,7 @@ void settingsControlsHoldsTheOtherScopes(const fs::path& dir) {
 
 int main() try {
     try {
-        const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "mapping_editor"};
+        const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "mapping_editor"};
         aGameGetsItsOwnMapping(scratch.path() / "game");
         anEmulatorsMappingIsSharedAndCopied(scratch.path() / "emulator");
         aChordIsHeardThenGivenAnOutput(scratch.path() / "chord");
@@ -439,5 +439,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

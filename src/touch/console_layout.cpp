@@ -11,7 +11,7 @@
 
 #include "touch/layout_parts.hpp"
 
-namespace opensu::touch {
+namespace paintedwall::touch {
 namespace {
 
 using gamepad::Button;
@@ -681,4 +681,4 @@ ControlPlan consoleLayout(const WindowSurface& surface, const LayoutWish& wish,
     return plan;
 }
 
-} // namespace opensu::touch
+} // namespace paintedwall::touch

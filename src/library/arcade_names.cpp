@@ -8,7 +8,7 @@
 
 #include "fileio/atomic_write.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 namespace {
 
 constexpr std::string_view nameKey = "name \"";
@@ -126,4 +126,4 @@ bool NameDb::save(const NameMap& names, std::string& error) const {
     return fileio::writeWhole(file(), bytes, error);
 }
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

@@ -1,6 +1,6 @@
 // apk_archive — a zip read by byte ranges: the end record and central directory once, then any
-// entry's header and data on demand, never the whole file. The iiSU file the player gives openSU is
-// read this way from disk.
+// entry's header and data on demand, never the whole file. The iiSU file the player gives Painted
+// Wall is read this way from disk.
 #pragma once
 
 #include <cstdint>
@@ -13,7 +13,7 @@
 
 #include "zip/zip_archive.hpp"
 
-namespace opensu::artwork {
+namespace paintedwall::artwork {
 
 /// What looking for a file in the APK came to.
 struct ApkFile {
@@ -69,4 +69,4 @@ class ApkArchive {
     std::optional<std::vector<zip::Entry>> entries_;
 };
 
-} // namespace opensu::artwork
+} // namespace paintedwall::artwork

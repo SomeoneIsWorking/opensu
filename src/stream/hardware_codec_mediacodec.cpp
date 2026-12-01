@@ -19,7 +19,7 @@
 #include "lucent/log.h"
 #include "predicted_frames.hpp"
 
-namespace opensu::stream::backend {
+namespace paintedwall::stream::backend {
 namespace {
 
 /// A small picture's key frame can outgrow a byte a pixel.
@@ -339,4 +339,4 @@ std::unique_ptr<VideoDecoder> openHardwareDecoder(VideoCodec codec) {
     return std::make_unique<Decoder>(codec);
 }
 
-} // namespace opensu::stream::backend
+} // namespace paintedwall::stream::backend

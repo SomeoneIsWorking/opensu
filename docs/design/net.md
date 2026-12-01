@@ -1,8 +1,8 @@
 # Net
 
-`net::WebClient` (`src/net/web_client.*`) is openSU's one HTTP client, over libcurl: the stores'
+`net::WebClient` (`src/net/web_client.*`) is Painted Wall's one HTTP client, over libcurl: the stores'
 APIs, artwork, emulator, core, shader and runtime downloads, plugins' `http.get`, WebDAV save
-shares and the calls to other openSUs on the LAN (`lan::PeerClient`).
+shares and the calls to other Painted Walls on the LAN (`lan::PeerClient`).
 
 ## Owns
 

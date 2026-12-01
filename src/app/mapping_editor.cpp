@@ -8,7 +8,7 @@
 #include "library/titles.hpp"
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using gamepad::Button;
@@ -162,7 +162,7 @@ input::ButtonMap MappingEditor::shown() const {
 
 std::string MappingEditor::note() const {
     if (steamInputHasIt()) {
-        return "Steam Input has this game: no mapping applies; openSU's chords still work";
+        return "Steam Input has this game: no mapping applies; Painted Wall's chords still work";
     }
     const Kind kind = target_.scope.kind;
     std::string text;
@@ -428,7 +428,7 @@ void MappingEditor::capturePad(const std::vector<gamepad::Event>& events) {
         }
         const input::PadChord chord = heard->chord;
         if (!input::mappable(chord.modifier) || !input::mappable(chord.trigger)) {
-            hooks_.say("Guide's chords are openSU's; hold another button", true);
+            hooks_.say("Guide's chords are Painted Wall's; hold another button", true);
             continue;
         }
         if (const std::optional<input::Action> shell = shell_.actionFor(chord)) {
@@ -517,4 +517,4 @@ void MappingEditor::runSetting(const std::string& id, int step) {
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -2,10 +2,11 @@
 
 #include "codec_backends.hpp"
 
-namespace opensu::stream::backend {
+namespace paintedwall::stream::backend {
 namespace {
 
-constexpr const char* missing = "this openSU is built without PyroWave, remote play's video codec";
+constexpr const char* missing =
+    "this Painted Wall is built without PyroWave, remote play's video codec";
 
 } // namespace
 
@@ -25,4 +26,4 @@ std::unique_ptr<VideoDecoder> openPyroWaveDecoder() {
     throw std::runtime_error{missing};
 }
 
-} // namespace opensu::stream::backend
+} // namespace paintedwall::stream::backend
