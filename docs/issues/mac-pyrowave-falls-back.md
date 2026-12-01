@@ -1,6 +1,6 @@
 # PyroWave gives way to HEVC on the Mac guest
 
-Status: open.
+Status: open: the picture is capped at the game's size; the Mac check is pending.
 
 Reported 2026-12-02 by the user (MacBook Air M2 as guest of the Fedora host): "PyroWave can't
 decode on macOS".
@@ -21,3 +21,10 @@ back the same way.
 
 Next: cap the coded picture at the game window's own size for every codec (no upscaling before
 coding), then measure PyroWave's send-to-decode time on the Mac at that size.
+
+Done 2026-12-02: `HostVideo::fit` caps every codec's picture at the focused game window's size
+(`stream::GameWindow::size`), and uses that window for the size until the guest's first report.
+Before that, the first seconds went out at the host's full screen. Hidden host and guest on Fedora,
+guest 2940x1846, test game 1720x1080: before the fix PyroWave came at 3840x2160, then 1720x1079,
+decoded 117 ms after send, and fell back to HEVC. After it, PyroWave runs at 1720x1080 from frame
+3, decodes in 8.9 ms on average, and doesn't fall back (`switches=0`).

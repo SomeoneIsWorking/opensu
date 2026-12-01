@@ -49,3 +49,8 @@ On the Mac guest with Roboquest: the stream keeps PyroWave at a lower scale inst
 to HEVC, or falls back only after the lowest scale; the log shows each step and why it was taken.
 On a capped link (`POST /remote/link`), the scale and rate drop and come back up once the cap is
 lifted.
+
+## Status
+
+- Step 1 done 2026-12-02: the picture is capped at the game window's size
+  (`docs/issues/mac-pyrowave-falls-back.md`).
