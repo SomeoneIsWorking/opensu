@@ -52,7 +52,7 @@
 #include "settings/framegen_settings.hpp"
 #include "settings/scaling_settings.hpp"
 #include "stream/audience.hpp"
-#include "stream/game_cursor.hpp"
+#include "stream/game_window.hpp"
 #include "stream/guest_audio.hpp"
 #include "stream/guest_stream.hpp"
 #include "stream/guest_video.hpp"
@@ -371,7 +371,7 @@ class RemotePlay {
         std::unique_ptr<stream::HostVideo> video;
         std::unique_ptr<stream::HostAudio> audio;
         /// Whether the game hides its cursor, and what the guests last heard of it.
-        std::unique_ptr<stream::GameCursor> cursor;
+        std::unique_ptr<stream::GameWindow> window;
         bool cursorHidden{false};
         std::string gameId;
         /// The way the guest asked it be launched (`PlayChoice::option`); empty for its pick.

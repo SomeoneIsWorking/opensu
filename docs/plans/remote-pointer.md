@@ -48,7 +48,7 @@ Reproduced on fedora's host (Gamescope 1920x1080) with a hidden 1440x900 guest:
    and wheel; `stream/host_input` uses it for the pointer.
 3. The fit mapping is the Gamescope fork's (`InputEmulation.cpp`, the picture client).
 4. `PacketKind::Pointer` from the host when the cursor's emptiness changes and with each facts
-   tick (`stream/game_cursor`); the guest's relative mode in `ShellWindow::holdPointer`, motion in
+   tick (`stream/game_window`); the guest's relative mode in `ShellWindow::holdPointer`, motion in
    `RemoteInput::pointer`.
 5. Proof on fedora's host with the hidden guest: Slay the Spire's Play button clicked from the
    guest at its place in the picture; its own cursor follows relative motion once it locks.

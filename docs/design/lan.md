@@ -524,7 +524,7 @@ that profile's; the host's own active profile does not change.
   (`MouseState::moveX`, `moveY`, played as Gamescope's relative pointer motion). Keys and the
   mouse reach the game only where the host has an X display.
 - A game that hides its cursor locks the mouse: the host watches the cursor Gamescope's Xwayland
-  shows (`stream::GameCursor`, XFixes) and sends `PacketKind::Pointer` when it hides or shows and
+  shows (`stream::GameWindow`, XFixes) and sends `PacketKind::Pointer` when it hides or shows and
   every second. While it is hidden and the game has the controls, the guest's window holds the
   pointer (SDL relative mode, `ShellWindow::holdPointer`) and sends only motion in mouse counts;
   the Guide or any screen over the game lets it go.
