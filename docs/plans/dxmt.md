@@ -38,7 +38,11 @@ Rosetta 2), and it already carries DXMT (3Shain/dxmt `0df86108`): `d3d11`, `dxgi
 own are kept in `lib/wine/wined3d/`. No DXVK is in it: Direct3D 9 and older (Dust's XNA 4,
 Zuma's DirectDraw/D3D7) go through wined3d on a legacy OpenGL context, which logs GL errors and
 plays laggy (the player on Zuma, 2026-12-01: "very laggy", the balls don't rotate in software mode).
-No D3D10/11 game is installed on the Mac yet.
+Step 1 shown 2026-12-01 by mac-rc: The Big Catch: Tacklebox (2985610, Unity 6, D3D11) runs on
+DXMT embedded in openSU's window; Unity's log reads "Direct3D 11.0 [level 11.1], Renderer: Apple
+M2", and the Metal HUD log gives about 120 fps (412 frames in 3.44 s, 7-13 ms frames). DXMT's own
+logs (`<exe>_d3d11.log`, `_dxgi.log`) stayed empty at `DXMT_LOG_LEVEL=info`: the level's spelling
+or buffering until exit is still to check.
 
 ## Steps
 
