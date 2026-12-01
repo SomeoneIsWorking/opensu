@@ -54,7 +54,7 @@ void printHelp() {
         "  OPENSU_WIDTH        window width in dp, pixels with --hidden (default 1280)\n"
         "  OPENSU_HEIGHT       window height in dp, pixels with --hidden (default 800)\n"
         "  OPENSU_DISPLAY_SCALE  pixels per dp a hidden window is laid out for (default 1)\n"
-        "  OPENSU_HOME_MODE    home grid: standard (scrolling, default) or wiisu\n"
+        "  OPENSU_HOME_MODE    home grid: standard (scrolling, default) or pages\n"
         "                      (pages with peeks and page dots)\n"
         "  OPENSU_ASSETS       directory holding the typeface (default ../share/opensu\n"
         "                      beside the executable)\n"

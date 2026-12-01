@@ -174,7 +174,7 @@ void installAndSources(const fs::path& root) {
            "sounds are on and nothing else is set by default");
     Settings saved;
     saved.uiSounds = false;
-    saved.homeMode = opensu::config::HomeMode::WiiSu;
+    saved.homeMode = opensu::config::HomeMode::Pages;
     saved.romFolders = {"/mnt/roms", "/home/p/Roms"};
     saved.findRomFolders = false;
     saved.steamRoots = {"/mnt/steam"};
@@ -337,11 +337,11 @@ void interfaceSounds(const fs::path& root) {
 
 void resolution() {
     opensu::config::Config env;
-    env.homeMode = opensu::config::HomeMode::WiiSu;
+    env.homeMode = opensu::config::HomeMode::Pages;
     env.romRoots = {"/env/roms"};
     env.steamRoots = {"/env/steam"};
     const opensu::config::Config untouched = opensu::settings::resolved(env, Settings{});
-    expect(untouched.homeMode == opensu::config::HomeMode::WiiSu &&
+    expect(untouched.homeMode == opensu::config::HomeMode::Pages &&
                untouched.romRoots == env.romRoots && untouched.steamRoots == env.steamRoots,
            "with nothing set, the environment's values stand");
     Settings chosen;

@@ -165,8 +165,8 @@ int main(int argc, char** argv) try {
         expect(!config.homeMode, "an unset or unknown home mode is left to the theme");
     } else if (which == "home-standard") {
         expect(config.homeMode == HomeMode::Standard, "standard selects Standard");
-    } else if (which == "home-wiisu") {
-        expect(config.homeMode == HomeMode::WiiSu, "wiisu selects WiiSu");
+    } else if (which == "home-pages") {
+        expect(config.homeMode == HomeMode::Pages, "pages selects Pages");
     } else if (which == "default") {
         expect(config.session == "opensu-" + std::to_string(getpid()),
                "the default session is opensu-<pid>");

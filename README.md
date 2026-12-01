@@ -99,14 +99,13 @@ Checksums, signatures and requirements: [docs/guide/install.md](docs/guide/insta
 - [Building from source](docs/guide/building.md)
 
 For contributors: [project goals](docs/project-goals.md), [project state](docs/project-state.md)
-and [what of iiSU's UI has been recovered](docs/re-frontier.md). The reverse-engineering notes UI
+and the [reverse-engineering frontier](docs/re-frontier.md). The reverse-engineering notes UI
 comments cite (`home-grid.md`, `motion.md`, ...) are in a private repository checked out at the
 gitignored `docs/reference/`; they are not needed to build or run openSU.
 
 ## License
 
-openSU is MIT-licensed (`LICENSE`). Its typeface, Cal Sans (`assets/CalSans-Regular.ttf`, iiSU's
-default), is under the SIL Open Font License (`assets/CalSans-OFL.txt`). openSU is an independent
+openSU is MIT-licensed (`LICENSE`). Its typeface, Cal Sans (`assets/CalSans-Regular.ttf`), is under the SIL Open Font License (`assets/CalSans-OFL.txt`). openSU is an independent
 project, not affiliated with iiSU, and ships none of iiSU's code or assets; iiSU's art and sounds
 are read only from a copy of iiSU's release you place yourself
 ([console-art.md](docs/guide/console-art.md#iisus-art-and-sounds)).

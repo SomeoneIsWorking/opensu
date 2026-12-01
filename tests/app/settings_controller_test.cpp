@@ -1686,9 +1686,9 @@ void interfaceThemeIsChosen(const fs::path& root) {
     rig.controller.open();
     rig.enter("Appearance");
     const ui::SettingsRow themes = rig.rowOf("appearance.interfacetheme");
-    expect(!themes.choices.empty() && themes.choices.front() == "iiSU" &&
+    expect(!themes.choices.empty() && themes.choices.front() == "Glass" &&
                themes.choices.back() == "Mine" && themes.chosen == 0,
-           "iiSU's look leads and is chosen, the player's own theme is offered, a broken one not");
+           "Glass leads and is chosen, the player's own theme is offered, a broken one not");
     rig.preferences.values().interfaceSounds = settings::SoundSet::Pluck;
     rig.focus("appearance.interfacetheme");
     rig.pick(-1);
@@ -1699,7 +1699,7 @@ void interfaceThemeIsChosen(const fs::path& root) {
            "Left wraps to the player's theme, which is the one in force");
     rig.pick(1);
     expect(rig.onDisk().interfaceTheme.empty() &&
-               rig.interfaceThemeSettings.current()->id == "iisu",
+               rig.interfaceThemeSettings.current()->id == "glass",
            "Right wraps back to the default, kept as no choice");
 }
 
@@ -1713,7 +1713,7 @@ void interfaceSoundsAreChosen(const fs::path& root) {
     rig.enter("Audio");
     const ui::SettingsRow sounds = rig.rowOf("audio.interfacesounds");
     expect(sounds.choices == std::vector<std::string>{"Theme's", "Marimba", "Glass", "Pluck"} &&
-               sounds.chosen == 0 && sounds.note == "As iiSU brings them",
+               sounds.chosen == 0 && sounds.note == "As Glass brings them",
            "with no sounds placed the theme's and openSU's sets are offered, the theme's chosen");
     rig.focus("audio.interfacesounds");
     rig.pick(1);
@@ -1741,7 +1741,7 @@ void interfaceSoundsAreChosen(const fs::path& root) {
            "Left steps back to iiSU's");
 
     const ui::SettingsRow music = rig.rowOf("audio.menumusic");
-    expect(music.kind == ui::RowKind::Toggle && !music.on && music.note == "iiSU brings no music",
+    expect(music.kind == ui::RowKind::Toggle && !music.on && music.note == "Glass brings no music",
            "Menu music is off, and the default theme brings none");
     rig.focus("audio.menumusic");
     rig.act(Button::A);

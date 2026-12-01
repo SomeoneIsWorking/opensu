@@ -1,5 +1,5 @@
 // interface_themes — the interface themes there are: the folders shipped under
-// `<assets>/interface-themes/` (iiSU's look, the default, first) and each folder of the player's
+// `<assets>/interface-themes/` (Glass, the default, first) and each folder of the player's
 // in `<data dir>/interface-themes/`, by the rule every kind of theme follows (`ThemeFolders`).
 #pragma once
 
@@ -15,7 +15,7 @@
 namespace opensu::theme {
 
 /// The theme the shell shows when the player chose none.
-inline constexpr std::string_view defaultInterfaceTheme = "iisu";
+inline constexpr std::string_view defaultInterfaceTheme = "glass";
 
 class InterfaceThemes {
   public:

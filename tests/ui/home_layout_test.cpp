@@ -193,7 +193,7 @@ void flowScrollKeepsFocusVisible() {
 
 void paged() {
     const HomeLayout layout{window(37, ScrollMode::Paged)};
-    expect(layout.columns() == 5, "WiiSu sizes this window to 5 columns");
+    expect(layout.columns() == 5, "Pages sizes this window to 5 columns");
     expect(layout.pageCount() == 3, "37 items in 15-slot pages take 3 pages");
     expect(layout.slotCount() == 37, "the last page holds only its items");
     expect(HomeLayout{window(61, ScrollMode::Paged)}.pageCount() == 5,
@@ -218,7 +218,7 @@ void pagedShrink() {
     // Tall enough that height alone would make cells too wide for the page.
     const HomeLayout layout{HomeLayoutInput{
         .width = 1000.0f, .height = 1200.0f, .dp = 2.0f, .items = 20, .mode = ScrollMode::Paged}};
-    expect(layout.columns() == 3, "a WiiSu page has at least 3 columns");
+    expect(layout.columns() == 3, "a page has at least 3 columns");
     const float pageWidth = 3.0f * layout.cellWidth() + 2.0f * layout.gap();
     const float peek = layout.pageSidePadding() - 72.0f;
     expect(peek > 0.0f && peek <= 12.0f + 1e-3f, "shrunk cells leave at most the 6 dp peek");
@@ -252,11 +252,11 @@ void largerScreen() {
 }
 
 void columnGrowth() {
-    expect(HomeLayout::wiiSuPageColumns({1280.0f, 664.0f, 3, 23.0f, 54.0f, 9.0f}) == 5,
+    expect(HomeLayout::pageColumns({1280.0f, 664.0f, 3, 23.0f, 54.0f, 9.0f}) == 5,
            "1280 px with 206 px cells fits 5 columns");
-    expect(HomeLayout::wiiSuPageColumns({3000.0f, 664.0f, 3, 23.0f, 54.0f, 9.0f}) == 13,
+    expect(HomeLayout::pageColumns({3000.0f, 664.0f, 3, 23.0f, 54.0f, 9.0f}) == 13,
            "growth is unlimited without bottom navigation");
-    expect(HomeLayout::wiiSuPageColumns({400.0f, 800.0f, 3, 10.0f, 36.0f, 6.0f}) == 3,
+    expect(HomeLayout::pageColumns({400.0f, 800.0f, 3, 10.0f, 36.0f, 6.0f}) == 3,
            "never fewer than 3 columns");
 }
 
@@ -300,19 +300,19 @@ void referenceCapture() {
                                           .topInset = 69.29424f * 2.25f,
                                           .bottomInset = 68.93672f * 2.25f}};
     };
-    // Enough items for 3 rows, and for 4 WiiSu pages of 7 x 3.
+    // Enough items for 3 rows, and for 4 pages of 7 x 3.
     const HomeLayout standard = at(ScrollMode::Flow, 48);
     near(standard.canvasRect(0, 0.0f).x, 18.0f, "Standard: first column at x 18", 1.5);
     near(standard.canvasRect(0, 0.0f).y, 173.5f, "Standard: first row at y 173.5", 1.5);
     near(standard.cellWidth(), 226.0f, "Standard: 226 px cells", 1.5);
     near(standard.cellWidth() + standard.gap(), 253.7f, "Standard: 253.7 px pitch", 1.5);
-    const HomeLayout wiisu = at(ScrollMode::Paged, 84);
-    expect(wiisu.columns() == 7, "WiiSu: 7 columns a page");
-    expect(wiisu.pageCount() == 4, "WiiSu: 4 pages");
-    near(wiisu.canvasRect(0, 0.0f).x, 94.5f, "WiiSu: page starts at x 94.5", 1.5);
-    near(wiisu.canvasRect(0, 0.0f).y, 173.5f, "WiiSu: first row at y 173.5", 1.5);
-    near(wiisu.cellWidth(), 223.5f, "WiiSu: 223.5 px cells", 1.5);
-    near(wiisu.cellWidth() + wiisu.gap(), 251.0f, "WiiSu: 251 px pitch", 1.5);
+    const HomeLayout pages = at(ScrollMode::Paged, 84);
+    expect(pages.columns() == 7, "Pages: 7 columns a page");
+    expect(pages.pageCount() == 4, "Pages: 4 pages");
+    near(pages.canvasRect(0, 0.0f).x, 94.5f, "Pages: page starts at x 94.5", 1.5);
+    near(pages.canvasRect(0, 0.0f).y, 173.5f, "Pages: first row at y 173.5", 1.5);
+    near(pages.cellWidth(), 223.5f, "Pages: 223.5 px cells", 1.5);
+    near(pages.cellWidth() + pages.gap(), 251.0f, "Pages: 251 px pitch", 1.5);
 }
 
 void arrows() {
