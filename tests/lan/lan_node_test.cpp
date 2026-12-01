@@ -212,6 +212,8 @@ struct Node {
                               .refusal = refusePlay};
                   }
                   played = peer.name + " " + choice.game + " " + profile;
+                  playedScreen = std::to_string(choice.screenWidth) + "x" +
+                                 std::to_string(choice.screenHeight);
                   playKeys = keys;
                   if (!joinVerdicts.empty()) {
                       return {.port = std::nullopt,
@@ -316,6 +318,7 @@ struct Node {
     std::string refusePlay;
     static constexpr std::uint16_t streamPort = 4242;
     std::string played;
+    std::string playedScreen;
     lan::StreamKeys playKeys;
     /// While any are left, an ask to play waits and each `/lan/play/status` takes the next.
     std::vector<lan::wire::PlayVerdict> joinVerdicts;
@@ -479,8 +482,9 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
         throw std::logic_error{"the host's player was not to be asked"};
     };
     const std::optional<lan::LanNode::PlayOffer> offer = guest.node.askToPlay(
-        std::stop_token{}, host.node.id(), lan::wire::PlayChoice{listed.sourceId}, guestPlayer,
-        noWait, playError);
+        std::stop_token{}, host.node.id(),
+        lan::wire::PlayChoice{.game = listed.sourceId, .screenWidth = 1280, .screenHeight = 800},
+        guestPlayer, noWait, playError);
     expect(offer && offer->stream.port == Node::streamPort && offer->stream.address == "127.0.0.1",
            "the host agrees to stream its game and says where");
     {
@@ -488,6 +492,7 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
         expect(host.played == "Desk own:1 " + host.profiles.first().id,
                "the host is asked by the guest for that game, played as the host's first profile: "
                "the guest's is not linked with it");
+        expect(host.playedScreen == "1280x800", "the host learns the screen the guest plays on");
         expect(offer && offer->keys.host == host.playKeys.host &&
                    offer->keys.guest == host.playKeys.guest && offer->keys.host.size() == 32 &&
                    offer->keys.host != offer->keys.guest,
