@@ -10,6 +10,8 @@ the repo because it's really not a clone atp and probably rename it, I was think
   credit or a reference the work is checked against (`docs/reference/iisu/`, `docs/prior-art.md`),
   not as what the project is.
 - The default theme is described by its own look, not as iiSU's.
+- 2026-12-01 (fedora session): "We can say like initially inspired by iiSU or something". The
+  README's opening says Painted Wall was first inspired by iiSU.
 - Code comments that measure a layout against iiSU keep the reference where it is the source of a
   number, and drop it where it only says "like iiSU".
 
