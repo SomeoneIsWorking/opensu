@@ -1,17 +1,21 @@
-"""The pinned third-party code (PyroWave with Granite, librashader, the Gamescope and SDL forks
-on Linux) in a shared prefix outside every build tree: cmake/thirdparty built once per revision,
-toolchain and build image, which Painted Wall trees find through `CMAKE_PREFIX_PATH`.
+"""The pinned third-party code (PyroWave with Granite, librashader, Opus on Android, the Gamescope,
+xdg-dbus-proxy and SDL forks on Linux, Gamescope's frame generation library, libzt), each in a
+prefix of its own outside every build tree: one cmake/thirdparty component built once per
+revision, toolchain and build image, which Painted Wall trees find through `CMAKE_PREFIX_PATH`.
 
-A prefix is named for the platform and a digest of what decides its contents: cmake/thirdparty,
-cmake/ThirdParty.cmake (the pins) and cmake/toolchains, the toolchain's CMake arguments, the build
-image it is built in (Linux), each compiler's `--version` and `rustc -vV`. It is built in a
-directory of its own beside it and moved into place whole, so a reader never sees half of one and
-two builds of the same one cannot mix. Every prefix under a root takes its sources from the root's
-`sources/`, where each pinned commit is fetched once.
+A component's prefix is named for the platform, the component and a digest of what decides its
+contents: its own cmake/thirdparty file with the shared CMakeLists.txt and PinnedSource.cmake, its
+own pins in cmake/ThirdParty.cmake, cmake/toolchains, the toolchain's CMake arguments, the build
+image it is built in (Linux), each compiler's `--version` and, for librashader, `rustc -vV`. So a
+pin bump rebuilds only the components it names. Each is built in a directory of its own beside
+it and moved into place whole, so a reader never sees half of one and two builds of the same one
+cannot mix. Every prefix under a root takes its sources from the root's `sources/`, where each
+pinned commit is fetched once.
 """
 
 import hashlib
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -67,43 +71,122 @@ def _remove(path: Path) -> None:
     shutil.rmtree(path)
 
 
-def identity(toolchain: Toolchain, env: Mapping[str, str]) -> str:
-    """Everything a prefix's contents depend on, one item per line."""
+@dataclass(frozen=True)
+class Component:
+    """One cmake/thirdparty file (`name`.cmake), the pins it builds (`PAINTEDWALL_<pin>_*` in
+    cmake/ThirdParty.cmake), the platform families it is built for and whether cargo builds it."""
+
+    name: str
+    pins: tuple[str, ...]
+    families: tuple[str, ...]
+    rust: bool = False
+
+
+EVERYWHERE = ("linux", "android", "windows", "macos")
+COMPONENTS = (
+    Component("PyroWave", ("PYROWAVE", "GRANITE"), EVERYWHERE),
+    Component("Opus", ("OPUS",), ("android",)),
+    Component("Gamescope", ("GAMESCOPE",), ("linux",)),
+    Component("DBusProxy", ("DBUS_PROXY",), ("linux",)),
+    Component("SDL", ("SDL", "SDL_TTF", "SDL_IMAGE"), ("linux",)),
+    # Gamescope's frame generation library, from the Gamescope fork's source.
+    Component("FrameGen", ("GAMESCOPE",), ("linux", "android")),
+    Component("Librashader", ("LIBRASHADER",), EVERYWHERE, rust=True),
+    Component("Libzt", ("LIBZT",), EVERYWHERE),
+)
+
+
+def components(toolchain: Toolchain) -> list[Component]:
+    """The components `toolchain`'s platform builds, in build order."""
+    family = toolchain.platform.split("-", 1)[0]
+    return [component for component in COMPONENTS if family in component.families]
+
+
+def _pin_lines(pins: Sequence[str]) -> list[str]:
+    """The lines of cmake/ThirdParty.cmake that set `pins`; a pin it lacks is refused."""
+    text = PINS.read_text()
+    lines = []
+    for pin in pins:
+        found = re.findall(
+            rf"^set\(PAINTEDWALL_{pin}_(?:REPOSITORY|COMMIT) .*$", text, re.MULTILINE
+        )
+        if len(found) != 2:
+            raise RuntimeError(f"{PINS} does not pin {pin} (its repository and commit)")
+        lines += found
+    return lines
+
+
+def identity(component: Component, toolchain: Toolchain, env: Mapping[str, str]) -> str:
+    """Everything `component`'s prefix depends on, one item per line."""
     # Paths into the checkout are named relative to it, so every checkout shares one prefix.
     arguments = [arg.replace(str(REPO), "<checkout>") for arg in toolchain.arguments]
-    lines = [f"platform {toolchain.platform}", *(f"argument {arg}" for arg in arguments)]
+    lines = [
+        f"platform {toolchain.platform}",
+        f"component {component.name}",
+        *(f"argument {arg}" for arg in arguments),
+    ]
     if toolchain.image:
         lines.append(f"image {toolchain.image}")
-    files = [PINS, *(p for d in (SOURCE, TOOLCHAINS) for p in d.rglob("*") if p.is_file())]
+    lines += (f"pin {line}" for line in _pin_lines(component.pins))
+    own = [
+        SOURCE / f"{component.name}.cmake",
+        SOURCE / "CMakeLists.txt",
+        SOURCE / "PinnedSource.cmake",
+    ]
+    files = [*own, *(p for p in TOOLCHAINS.rglob("*") if p.is_file())]
     for path in sorted(files):
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         lines.append(f"file {path.relative_to(REPO).as_posix()} {digest}")
     for compiler in toolchain.compilers:
         lines.append(f"compiler {compiler}: {_version([compiler, '--version'], env).strip()}")
-    lines.append(f"rustc: {_version(['rustc', '-vV'], env).strip()}")
+    if component.rust:
+        lines.append(f"rustc: {_version(['rustc', '-vV'], env).strip()}")
     return "\n".join(lines) + "\n"
 
 
-def prefix(toolchain: Toolchain, env: Mapping[str, str], root: Path = DEFAULT_ROOT) -> Path:
-    """The prefix `toolchain` builds, whether or not it is built yet."""
-    digest = hashlib.sha256(identity(toolchain, env).encode()).hexdigest()[:16]
-    return root / f"{toolchain.platform}-{digest}"
+def prefix(
+    component: Component, toolchain: Toolchain, env: Mapping[str, str], root: Path = DEFAULT_ROOT
+) -> Path:
+    """`component`'s prefix for `toolchain`, whether or not it is built yet."""
+    digest = hashlib.sha256(identity(component, toolchain, env).encode()).hexdigest()[:16]
+    return root / f"{toolchain.platform}-{component.name.lower()}-{digest}"
 
 
-def require(toolchain: Toolchain, env: Mapping[str, str], root: Path = DEFAULT_ROOT) -> Path:
-    """The built prefix; refused when `deps` has not built it."""
-    path = prefix(toolchain, env, root)
-    if not (path / COMPLETE).is_file():
-        raise RuntimeError(f"no third-party prefix at {path}; `tools.check deps` builds it")
-    return path
+def prefixes(toolchain: Toolchain, env: Mapping[str, str], root: Path = DEFAULT_ROOT) -> list[Path]:
+    """Every prefix `toolchain` builds, whether or not they are built yet."""
+    return [prefix(component, toolchain, env, root) for component in components(toolchain)]
+
+
+def search_path(paths: Sequence[Path]) -> str:
+    """`paths` as one CMAKE_PREFIX_PATH value."""
+    return ";".join(str(path) for path in paths)
+
+
+def require(toolchain: Toolchain, env: Mapping[str, str], root: Path = DEFAULT_ROOT) -> list[Path]:
+    """The built prefixes; refused when `deps` has not built one."""
+    paths = prefixes(toolchain, env, root)
+    for path in paths:
+        if not (path / COMPLETE).is_file():
+            raise RuntimeError(f"no third-party prefix at {path}; `tools.check deps` builds it")
+    return paths
 
 
 def ensure(
     toolchain: Toolchain, env: Mapping[str, str], jobs: int, root: Path = DEFAULT_ROOT
+) -> list[Path]:
+    """The prefixes for `toolchain`, each built first when it is missing, with `jobs` compilers
+    at once (the Gamescope fork's ninja included)."""
+    return [_ensure(component, toolchain, env, jobs, root) for component in components(toolchain)]
+
+
+def _ensure(
+    component: Component,
+    toolchain: Toolchain,
+    env: Mapping[str, str],
+    jobs: int,
+    root: Path,
 ) -> Path:
-    """The prefix for `toolchain`, built first when it is missing, with `jobs` compilers at once
-    (the Gamescope fork's ninja included)."""
-    path = prefix(toolchain, env, root)
+    path = prefix(component, toolchain, env, root)
     if (path / COMPLETE).is_file():
         print(f"+ third-party prefix {path} (built)", flush=True)
         return path
@@ -117,6 +200,7 @@ def ensure(
         [
             "cmake", "-S", SOURCE, "-B", build_dir, "-G", "Ninja",
             "-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_INSTALL_PREFIX={stage}",
+            f"-DPAINTEDWALL_THIRDPARTY_COMPONENT={component.name}",
             f"-DPAINTEDWALL_GAMESCOPE_JOBS={jobs}", f"-DPAINTEDWALL_SOURCE_CACHE={root / SOURCES}",
             *toolchain.arguments,
         ],
@@ -124,7 +208,7 @@ def ensure(
     )  # fmt: skip
     process.run(["cmake", "--build", build_dir, "--parallel", str(jobs)], build_env)
     process.run(["cmake", "--install", build_dir], build_env)
-    (stage / COMPLETE).write_text(identity(toolchain, env))
+    (stage / COMPLETE).write_text(identity(component, toolchain, env))
     try:
         stage.rename(path)
     except OSError:
