@@ -38,7 +38,7 @@ ControlBridge::Input takeLater(ControlBridge& bridge) {
 }
 
 void aTapIsDownForAFrame() {
-    ControlBridge bridge;
+    ControlBridge bridge{true};
     bridge.inject({Button::A}, Device::Pad, 0ms, false);
     const ControlBridge::Input pressed = bridge.takeInput(ControlBridge::Clock::now() + 1s);
     expect(pressed.buttons.size() == 1 && pressed.buttons[0].first.pressed,
@@ -49,7 +49,7 @@ void aTapIsDownForAFrame() {
 }
 
 void inputIsTakenOnceInOrder() {
-    ControlBridge bridge;
+    ControlBridge bridge{true};
     bridge.inject({Button::A}, Device::Pad, 0ms, false);
     bridge.inject({Button::B}, Device::KeyboardMouse, 0ms, false);
     bridge.injectKey(paintedwall::input::Combo{1});
@@ -72,7 +72,7 @@ void inputIsTakenOnceInOrder() {
 }
 
 void heldButtonsAreAChord() {
-    ControlBridge bridge;
+    ControlBridge bridge{true};
     bridge.inject({Button::Guide, Button::A}, Device::Pad, 0ms, false);
     const ControlBridge::Input taken = takeLater(bridge);
     std::vector<std::pair<Button, bool>> edges;
@@ -88,7 +88,7 @@ void heldButtonsAreAChord() {
 }
 
 void stickMarksOnlyTheDirections() {
-    ControlBridge bridge;
+    ControlBridge bridge{true};
     bridge.inject({Button::Up, Button::A}, Device::Pad, 0ms, true);
     const ControlBridge::Input taken = takeLater(bridge);
     expect(taken.buttons.size() == 4 && taken.buttons[0].first.stick &&
@@ -98,7 +98,7 @@ void stickMarksOnlyTheDirections() {
 }
 
 void aHoldKeepsTheReleaseBack() {
-    ControlBridge bridge;
+    ControlBridge bridge{true};
     const ControlBridge::Clock::time_point start = ControlBridge::Clock::now();
     bridge.inject({Button::Guide}, Device::Pad, 3s, false);
     bridge.inject({Button::A}, Device::Pad, 0ms, false);
@@ -114,7 +114,7 @@ void aHoldKeepsTheReleaseBack() {
 }
 
 void reloadAndCloseAreRequests() {
-    ControlBridge bridge;
+    ControlBridge bridge{true};
     expect(!bridge.takeReload() && !bridge.closeRequested(), "nothing is requested at first");
     bridge.requestCatalogReload("library refreshed");
     expect(bridge.takeReload() == "library refreshed", "a reload carries its toast");
@@ -123,8 +123,19 @@ void reloadAndCloseAreRequests() {
     expect(bridge.closeRequested(), "close is requested");
 }
 
+void onlyAHiddenRunTakesALinkCap() {
+    ControlBridge hidden{true};
+    expect(hidden.capRemoteLink(15'000'000) &&
+               hidden.takeInput(std::chrono::steady_clock::now()).linkCap == 15'000'000,
+           "a hidden run queues the cap");
+    ControlBridge shown{false};
+    expect(!shown.capRemoteLink(15'000'000) &&
+               !shown.takeInput(std::chrono::steady_clock::now()).linkCap,
+           "a shown run refuses it and queues nothing");
+}
+
 void snapshotIsWhatWasPublished() {
-    ControlBridge bridge;
+    ControlBridge bridge{true};
     paintedwall::app::ShellSnapshot state;
     state.games = 7;
     bridge.publish(state);
@@ -132,7 +143,7 @@ void snapshotIsWhatWasPublished() {
 }
 
 void frameIsHandedAcross() {
-    ControlBridge bridge;
+    ControlBridge bridge{true};
     FramePixels frame;
     bool got = false;
     std::thread caller{[&] {
@@ -164,7 +175,7 @@ void frameIsHandedAcross() {
 }
 
 void abandoningReleasesTheCaller() {
-    ControlBridge bridge;
+    ControlBridge bridge{true};
     bool got = true;
     std::thread caller{[&] {
         FramePixels frame;
@@ -187,6 +198,7 @@ int main() try {
     stickMarksOnlyTheDirections();
     aHoldKeepsTheReleaseBack();
     reloadAndCloseAreRequests();
+    onlyAHiddenRunTakesALinkCap();
     snapshotIsWhatWasPublished();
     frameIsHandedAcross();
     abandoningReleasesTheCaller();

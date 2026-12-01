@@ -70,8 +70,9 @@ class FakeShell final : public ControlTarget {
     void injectPointer(PointerInjection pointer) override {
         pointers.push_back(pointer);
     }
-    void capRemoteLink(std::uint64_t bitsPerSecond) override {
+    bool capRemoteLink(std::uint64_t bitsPerSecond) override {
         linkCaps.push_back(bitsPerSecond);
+        return capsLink;
     }
     void endRemotePlay() override {
         ++remoteEnds;
@@ -112,6 +113,7 @@ class FakeShell final : public ControlTarget {
     std::vector<paintedwall::input::Combo> keys;
     std::vector<PointerInjection> pointers;
     std::vector<std::uint64_t> linkCaps;
+    bool capsLink{true};
     int remoteEnds{0};
     std::vector<RecordRequest> records;
     bool recording{false};
@@ -487,8 +489,7 @@ void testPointer() {
                    at(Kind::Wheel, 640.0f, 400.0f, PointerButton::Left, -2.0f),
                    at(Kind::Wheel, 640.0f, 400.0f, PointerButton::Left, 0.0f, 0.25f),
                    at(Kind::Down, 5.0f, 6.0f, PointerButton::Right),
-                   at(Kind::Up, 5.0f, 6.0f, PointerButton::Middle),
-                   at(Kind::Nudge, -12.0f, 3.0f)},
+                   at(Kind::Up, 5.0f, 6.0f, PointerButton::Middle), at(Kind::Nudge, -12.0f, 3.0f)},
            "each reaches the shell as that event, in window pixels");
     for (const char* refused :
          {"", "move", "move 1", "move 1 2 3", "click x 2", "wheel 1 2", "wheel 1 2 up",
@@ -507,6 +508,9 @@ void testPointer() {
            "a remote link cap is bits a second");
     expect(shell.linkCaps == std::vector<std::uint64_t>{60000000, 0},
            "each cap reaches the shell, a refused one none");
+    shell.capsLink = false;
+    expect(channel.handle(post("/remote/link", "15000000")).status == 409,
+           "a run that takes no cap says so rather than answering it was applied");
     expect(channel.handle(post("/remote/end", "")).status == 200 && shell.remoteEnds == 1,
            "POST /remote/end ends remote play");
 

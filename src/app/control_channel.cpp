@@ -431,9 +431,10 @@ lucent::http::Response ControlChannel::handle(const lucent::http::Request& reque
         }
         const std::optional<PointerInjection> pointer = pointerNamed(trimmed(request.body));
         if (!pointer) {
-            return refuse("body must be move X Y, nudge DX DY, click X Y, tap X Y, down X Y BUTTON, "
-                          "up X Y BUTTON or wheel X Y NOTCHES [SIDEWAYS], BUTTON left, middle or "
-                          "right");
+            return refuse(
+                "body must be move X Y, nudge DX DY, click X Y, tap X Y, down X Y BUTTON, "
+                "up X Y BUTTON or wheel X Y NOTCHES [SIDEWAYS], BUTTON left, middle or "
+                "right");
         }
         target_.injectPointer(*pointer);
         return lucent::http::Response::json(200, "OK",
@@ -452,7 +453,10 @@ lucent::http::Response ControlChannel::handle(const lucent::http::Request& reque
         if (digits.empty() || error != std::errc{} || end != digits.data() + digits.size()) {
             return refuse("body must be the bits a second the link carries, 0 for no cap");
         }
-        target_.capRemoteLink(bitsPerSecond);
+        if (!target_.capRemoteLink(bitsPerSecond)) {
+            return lucent::http::Response::json(409, "Conflict",
+                                                "{\"error\":\"a link cap is for hidden runs\"}");
+        }
         return lucent::http::Response::json(200, "OK",
                                             "{\"cap\":" + std::to_string(bitsPerSecond) + "}");
     }

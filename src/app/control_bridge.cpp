@@ -45,9 +45,13 @@ void ControlBridge::injectPointer(PointerInjection pointer) {
     input_.pointer.push_back(pointer);
 }
 
-void ControlBridge::capRemoteLink(std::uint64_t bitsPerSecond) {
+bool ControlBridge::capRemoteLink(std::uint64_t bitsPerSecond) {
+    if (!hidden_) {
+        return false;
+    }
     const std::lock_guard lock{inputMutex_};
     input_.linkCap = bitsPerSecond;
+    return true;
 }
 
 void ControlBridge::endRemotePlay() {
