@@ -66,9 +66,9 @@ enum class SteamPads : std::uint8_t {
 struct IntegrationChoices {
     bool steam{false};
     /// Absent in settings from before fumarole was a choice: the Steam client.
-    std::optional<SteamKind> steamKind;
+    std::optional<SteamKind> steamKind{};
     /// Absent until the player picks one; the default mode applies.
-    std::optional<SteamMode> steamMode;
+    std::optional<SteamMode> steamMode{};
     /// Absent until the player picks one; the default applies. Isolated only.
     std::optional<SteamPads> steamPads{};
     bool epic{false};
