@@ -81,7 +81,8 @@ def ship(cfg: VmConfig, guest: Guest, tarball: Path, packages: list[str]) -> Non
     )  # fmt: skip
     guest.run(f"mkdir -p {GUEST_PREFIX} && rm -rf {GUEST_PREFIX}/share/paintedwall")
     guest.put(tarball, "/tmp/paintedwall-stage.tar")
-    guest.run(f"tar -C {GUEST_PREFIX} -xf /tmp/paintedwall-stage.tar && rm /tmp/paintedwall-stage.tar")
+    stage = "/tmp/paintedwall-stage.tar"
+    guest.run(f"tar -C {GUEST_PREFIX} -xf {stage} && rm {stage}")
 
 
 def install_session_entry(guest: Guest) -> str:

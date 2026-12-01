@@ -1,9 +1,9 @@
 """The libretro runner's home: a freely licensed homebrew game played on a built-in core with a
 shader preset, so the README can show a game without a commercial ROM.
 
-The home is kept between runs, so the core and the shader pack Painted Wall downloads into it come down
-once. Saves go to that home, never the player's. A menu over the game is the runner's frame with
-the shell's overlay frame over it, as Gamescope composes them for the player.
+The home is kept between runs, so the core and the shader pack Painted Wall downloads into it come
+down once. Saves go to that home, never the player's. A menu over the game is the runner's frame
+with the shell's overlay frame over it, as Gamescope composes them for the player.
 """
 
 import json
@@ -77,12 +77,14 @@ def profile(root: Path, downloads: Path) -> Profile:
 
 
 def shader_pack_installed(home: Profile) -> bool:
-    """Whether Painted Wall has kept the shader pack's record (`library/shader_pack`) in the home."""
+    """Whether Painted Wall has kept the shader pack's record (`library/shader_pack`) in the
+    home."""
     return (home.home / ".local" / "share" / "paintedwall" / "shaders" / "slang.json").is_file()
 
 
 def runner_port(shell: HiddenShell, home: Profile | RealHome) -> int:
-    """The port the running game's `paintedwall-retro` announced in the control file `shell` gave it."""
+    """The port the running game's `paintedwall-retro` announced in the control file `shell` gave
+    it."""
     runtime = home.runtime() / "paintedwall"
     for control in sorted(runtime.glob(f"retro-{shell.pid}-*.json")):
         if control.name.endswith(".settings.json"):

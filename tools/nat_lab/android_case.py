@@ -1,5 +1,5 @@
-"""A hidden Painted Wall on this machine hosts Play online; Painted Wall on an Android Virtual Device joins by
-its code over ZeroTier alone, and each player's held A shows on both screens.
+"""A hidden Painted Wall on this machine hosts Play online; Painted Wall on an Android Virtual
+Device joins by its code over ZeroTier alone, and each player's held A shows on both screens.
 
 The desktop hosts because only a --hidden shell hands its code to tools; the device types it into
 its own code card. Neither side has a STUN server, so they meet only through the lab's own ZeroTier

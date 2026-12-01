@@ -1,5 +1,5 @@
-"""Painted Wall in the Windows guest: the CI installer installed as a player installs it, lavapipe as
-the machine's Vulkan driver, the shell started on the user's desktop and driven through its
+"""Painted Wall in the Windows guest: the CI installer installed as a player installs it, lavapipe
+as the machine's Vulkan driver, the shell started on the user's desktop and driven through its
 loopback control channel."""
 
 import os

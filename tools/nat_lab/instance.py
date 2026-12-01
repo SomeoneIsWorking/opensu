@@ -1,4 +1,5 @@
-"""One hidden Painted Wall in a namespace, driven over its control channel from inside that namespace."""
+"""One hidden Painted Wall in a namespace, driven over its control channel from inside that
+namespace."""
 
 import json
 import os
@@ -177,7 +178,8 @@ class Instance:
 
     def control_file(self) -> Path:
         assert self.process is not None
-        return Path(os.environ["XDG_RUNTIME_DIR"]) / "paintedwall" / f"retro-{self.process.pid}-0.json"
+        runtime = Path(os.environ["XDG_RUNTIME_DIR"])
+        return runtime / "paintedwall" / f"retro-{self.process.pid}-0.json"
 
     def signal_runner(self, stop: signal.Signals) -> None:
         os.kill(int(json.loads(self.control_file().read_text())["pid"]), stop)

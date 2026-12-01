@@ -1,5 +1,6 @@
-"""Runs a case of two hidden Painted Walls across simulated NATs, re-entering a user namespace first, or
-the Android case: an AVD's Painted Wall meets a hidden one on this machine's own network."""
+"""Runs a case of two hidden Painted Walls across simulated NATs, re-entering a user namespace
+first, or the Android case: an AVD's Painted Wall meets a hidden one on this machine's own
+network."""
 
 import argparse
 import os

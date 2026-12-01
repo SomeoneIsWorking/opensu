@@ -2,9 +2,9 @@
 
 Runs on a Windows host with Visual Studio (its C++ tools and SDK) and LLVM installed, as the
 `windows-2025` runner image has them. vcpkg is checked out at the manifest's own baseline commit,
-so the commit is the checksum, and builds every port through Painted Wall's clang-cl triplet. The tests'
-hidden windows draw through Mesa's lavapipe from a pinned mesa-dist-win release, since a hosted
-runner has no GPU; an elevated run (a runner's) registers it as a machine Vulkan driver.
+so the commit is the checksum, and builds every port through Painted Wall's clang-cl triplet. The
+tests' hidden windows draw through Mesa's lavapipe from a pinned mesa-dist-win release, since a
+hosted runner has no GPU; an elevated run (a runner's) registers it as a machine Vulkan driver.
 """
 
 import shutil

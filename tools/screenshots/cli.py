@@ -1,14 +1,14 @@
 """Command line: `uv run --frozen python -m tools.screenshots [--profile demo|real] ...`.
 
-`--profile real` runs Painted Wall --hidden on the player's own home with the network, as their session
-has it, and writes the README's WebPs to docs/screenshots/. It refuses while another Painted Wall runs and
-puts the player's settings files back afterwards. A second run, in a home of its own kept in
-scratch/screenshots/retro/, plays a freely licensed homebrew game on a built-in core with a shader
-preset (retro.py): Painted Wall downloads the core and the shader pack into it the first time, and the
-game's saves stay there. `--game` and `--console` pick what the first run shows.
-`--console-theme THEME` shows another console art theme (iiSU's needs its file placed in Painted Wall's
-iiSU themes folder) and writes only Library in it, `library-<theme>`; the default run (Photos,
-Painted Wall's default) writes `library-photos` beside the README set.
+`--profile real` runs Painted Wall --hidden on the player's own home with the network, as their
+session has it, and writes the README's WebPs to docs/screenshots/. It refuses while another Painted
+Wall runs and puts the player's settings files back afterwards. A second run, in a home of its own
+kept in scratch/screenshots/retro/, plays a freely licensed homebrew game on a built-in core with a
+shader preset (retro.py): Painted Wall downloads the core and the shader pack into it the first
+time, and the game's saves stay there. `--game` and `--console` pick what the first run shows.
+`--console-theme THEME` shows another console art theme (iiSU's needs its file placed in Painted
+Wall's iiSU themes folder) and writes only Library in it, `library-<theme>`; the default run
+(Photos, Painted Wall's default) writes `library-photos` beside the README set.
 
 `--profile demo` (the default) builds the demo library, then runs Painted Wall --hidden offline in a
 throwaway home and writes one WebP per demo scene to scratch/screenshots/demo/. With --parity DIR,
@@ -94,7 +94,10 @@ def _parse(argv: list[str]) -> argparse.Namespace:
 def _capture_real(args: argparse.Namespace) -> int:
     magick = encode.require_magick()
     if not args.paintedwall.is_file():
-        print(f"no Painted Wall executable at {args.paintedwall}; build it or pass --paintedwall", file=sys.stderr)
+        missing = (
+            f"no Painted Wall executable at {args.paintedwall}; build it or pass --paintedwall"
+        )
+        print(missing, file=sys.stderr)
         return 1
     run = WORK / "real"
     frames = run / "frames"
@@ -134,7 +137,7 @@ def _capture_real(args: argparse.Namespace) -> int:
 
 
 def _retro_loaded(home: Profile) -> Callable[[HiddenShell], None]:
-    """Waits for the homebrew game, then has Painted Wall download the shader pack if it has none."""
+    """Waits for the homebrew game, then has Painted Wall fetch the shader pack if it has none."""
 
     def wait(shell: HiddenShell) -> None:
         shell.wait_for("installed", 1)
@@ -177,7 +180,10 @@ def _capture(args: argparse.Namespace) -> int:
     parity: Path | None = args.parity
     magick = None if parity else encode.require_magick()
     if not args.paintedwall.is_file():
-        print(f"no Painted Wall executable at {args.paintedwall}; build it or pass --paintedwall", file=sys.stderr)
+        missing = (
+            f"no Painted Wall executable at {args.paintedwall}; build it or pass --paintedwall"
+        )
+        print(missing, file=sys.stderr)
         return 1
     run = WORK / "run"
     if run.exists():

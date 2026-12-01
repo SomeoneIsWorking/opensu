@@ -101,7 +101,8 @@ class Rig:
     def start(
         self, context: Context, zerotier: bool, lan: bool, gateway: str, lease: int, any_core: bool
     ) -> None:
-        # Painted Wall's own ZeroTier node, through the lab's root; every other case plays without it.
+        # Painted Wall's own ZeroTier node, through the lab's root; every other case plays without
+        # it.
         online: dict[str, object] = {"onlineZeroTier": False}
         if self.embedded_zerotier:
             roots = context.out / "zerotier-roots"
@@ -677,8 +678,8 @@ def start_from_shelf(node, console: str, rom: str) -> None:
 
 
 def lan_busy(context: Context) -> None:
-    """A paired Painted Wall playing one game: asking it for another offers to continue that, or close it
-    and play the one asked for, nobody asked over there."""
+    """A paired Painted Wall playing one game: asking it for another offers to continue that, or
+    close it and play the one asked for, nobody asked over there."""
     with Rig(context, "restricted", "restricted", zerotier=True, lan=True, busy_host=True) as rig:
         for each in (rig.host, rig.friend):
             each.wait("seeing the other", lambda state: state["lanSeen"] >= 1, seconds=30)
@@ -801,7 +802,8 @@ def copy_host_profile(rig: Rig) -> None:
 
 
 def lan_versions(context: Context) -> None:
-    """A paired Painted Wall's copy of a game is a version of it here, by the way it launches there."""
+    """A paired Painted Wall's copy of a game is a version of it here, by the way it launches
+    there."""
     with Rig(context, "restricted", "restricted", zerotier=True, lan=True) as rig:
         for each in (rig.host, rig.friend):
             each.wait("seeing the other", lambda state: state["lanSeen"] >= 1, seconds=30)

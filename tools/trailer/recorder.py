@@ -1,5 +1,5 @@
-"""Takes Painted Wall records itself: `POST /record` on the shell's or the game runner's control channel
-writes every frame it draws, raw RGBA at a steady rate, into a named pipe that ffmpeg reads.
+"""Takes Painted Wall records itself: `POST /record` on the shell's or the game runner's control
+channel writes every frame it draws, raw RGBA at a steady rate, into a named pipe that ffmpeg reads.
 
 A take holds one or two streams: the shell alone, or the runner's game with the shell over it, as
 Gamescope composes them for the player. Both clocks are the machine's monotonic one, so the

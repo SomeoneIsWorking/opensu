@@ -172,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     ui = add(
         "ui",
         _ui,
-        "Painted Wall control channel: state | press BUTTON... | key CHORD | text TEXT | frame NAME",
+        "the control channel: state | press BUTTON... | key CHORD | text TEXT | frame NAME",
     )
     ui.add_argument("action", choices=["state", "press", "key", "text", "frame"])
     ui.add_argument("args", nargs="*")

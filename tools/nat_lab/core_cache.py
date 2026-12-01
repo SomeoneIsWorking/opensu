@@ -1,8 +1,8 @@
 """mGBA (built-in) as Painted Wall downloads it, once per catalog pin, for the lab's shells.
 
-The lab's namespaces have no internet, so a hidden Painted Wall outside them downloads the core through
-Settings › Emulators › Emulators and cores: the catalog's pinned release, checked as the product
-checks it. Each lab shell gets a copy of what that download left in its data dir.
+The lab's namespaces have no internet, so a hidden Painted Wall outside them downloads the core
+through Settings › Emulators › Emulators and cores: the catalog's pinned release, checked as the
+product checks it. Each lab shell gets a copy of what that download left in its data dir.
 """
 
 import hashlib

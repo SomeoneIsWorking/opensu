@@ -1,10 +1,10 @@
-"""The remote-play shot: this Painted Wall, in a headless Gamescope as a host must be, streams a game to
-a handheld's Painted Wall, and the handheld records its own screen.
+"""The remote-play shot: this Painted Wall, in a headless Gamescope as a host must be, streams a
+game to a handheld's Painted Wall, and the handheld records its own screen.
 
-The handheld runs Painted Wall --hidden as a guest whose control channel listens on GUEST_PORT, reached
-through an ssh tunnel, and has GUEST_RECORD: a script that records its screen for SECONDS to OUT.
-The host is the player's own Painted Wall run as usual, with its control channel on: a hidden run
-works on copies of the player's files and would forget the pairing. Once paired, later runs find
+The handheld runs Painted Wall --hidden as a guest whose control channel listens on GUEST_PORT,
+reached through an ssh tunnel, and has GUEST_RECORD: a script that records its screen for SECONDS to
+OUT. The host is the player's own Painted Wall run as usual, with its control channel on: a hidden
+run works on copies of the player's files and would forget the pairing. Once paired, later runs find
 the guest listing the host's games and skip pairing; until then the guest removes any stale half
 it keeps and pairs, and the host accepts. The host encodes
 H.264 through VA-API, so its environment needs a VA driver that has it (LIBVA_DRIVERS_PATH).
@@ -39,8 +39,8 @@ class _ControlledHome(RealHome):
 
 
 class _Host(HiddenShell):
-    """The player's Painted Wall, control channel on, inside the Gamescope Painted Wall ships, which remote
-    play captures."""
+    """The player's Painted Wall, control channel on, inside the Gamescope Painted Wall ships, which
+    remote play captures."""
 
     def __init__(self, executable: Path, log: Path) -> None:
         nested = HeadlessGamescope.beside(executable, 1920, 1080)

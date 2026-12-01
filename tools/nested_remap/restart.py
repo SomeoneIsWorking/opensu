@@ -1,5 +1,5 @@
-"""Check that Painted Wall's nested session comes back after Gamescope crashes, and gives up past the
-restart limit: `uv run --frozen python -m tools.nested_remap.restart`.
+"""Check that Painted Wall's nested session comes back after Gamescope crashes, and gives up past
+the restart limit: `uv run --frozen python -m tools.nested_remap.restart`.
 
 The real CompositorSession and the real Gamescope run inside the private headless KWin, with
 tests/session/nested_session_driver standing in for the shell (the shell would grab the

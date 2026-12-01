@@ -6,7 +6,8 @@ from pathlib import Path
 from tools.check import cmake, deps, process
 from tools.package.appimage import appdir, bundle, config, pack
 
-# Everything Painted Wall installs; session mode is staged by Painted Wall itself, naming the AppImage file.
+# Everything Painted Wall installs; session mode is staged by Painted Wall itself, naming the
+# AppImage file.
 INSTALL_COMPONENT = "Unspecified"
 SIGNIN_XPI = "paintedwall-signin.xpi"
 
