@@ -102,6 +102,11 @@ class GamePresentation {
     }
     /// The screen's own size, read before any game made it smaller.
     void setScreen(settings::ScreenSize screen);
+    /// The screen the player is on now: a remote guest's while one holds the player's seat, else
+    /// none for this one's. The running game sees it at once, fitted into this screen.
+    void showOn(std::optional<settings::ScreenSize> remote);
+    /// The screen the running game is sized from: the guest's, fitted into this one, or this one.
+    [[nodiscard]] std::optional<settings::ScreenSize> shownOn() const;
 
     /// The DLL found by the last look; nothing when Lossless Scaling is not installed.
     [[nodiscard]] const std::optional<std::filesystem::path>& dll() const noexcept {
@@ -169,9 +174,9 @@ class GamePresentation {
     /// What the game in front resolves to; nothing for off.
     [[nodiscard]] std::optional<FrameGenRequest> wantedFrameGen() const;
     void applyFrameGen();
-    /// What the running game resolves to on `screen`; the screen and Gamescope's defaults with no
-    /// game. A resize is written only when `resize`.
-    void applyScaling(settings::ScreenSize screen, bool resize);
+    /// What the running game resolves to on the screen it is shown on; this screen and
+    /// Gamescope's defaults with no game. A resize is written only when `resize`.
+    void applyScaling(bool resize);
     /// `text` with where it applies, when that is not now.
     [[nodiscard]] std::string noted(std::string text) const;
 
@@ -180,6 +185,7 @@ class GamePresentation {
     std::function<std::optional<std::filesystem::path>()> findDll_;
     std::optional<std::filesystem::path> dll_;
     std::optional<settings::ScreenSize> screen_;
+    std::optional<settings::ScreenSize> remote_;
 
     FollowedGame front_;
     LastWritten<std::optional<FrameGenRequest>> frameGen_;

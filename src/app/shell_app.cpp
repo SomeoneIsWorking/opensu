@@ -869,7 +869,8 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
             game,
             stream::wire::PadMapping{.map = padOwner_.forwarding(mappings_.forGame(game)),
                                      .holdDelay = input::holdDelay},
-            window_->importsDmabuf() ? stream::PictureMemory::Dmabuf : stream::PictureMemory::Cpu);
+            window_->importsDmabuf() ? stream::PictureMemory::Dmabuf : stream::PictureMemory::Cpu,
+            stream::PictureSize{.width = window_->size().width, .height = window_->size().height});
         return true;
     }
     if (game.launch.empty()) {
@@ -999,7 +1000,8 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
                        started.launch.environment.end());
     environment.insert(environment.end(), std::make_move_iterator(request.environment.begin()),
                        std::make_move_iterator(request.environment.end()));
-    // Before the game starts, so it reads the smaller screen as its own.
+    // Before the game starts, so it reads the screen it is played on as its own.
+    presentation_.showOn(request.screen);
     presentation_.follow(gameInFront(), &started);
     const library::roms::EmulatorEntry* builtIn = builtInOf(started, emulatorSettings_.catalog());
     GameLaunch::Convert convert;
@@ -1875,6 +1877,7 @@ int ShellApp::run() {
         shell_.setStandsIn(remotePlay_.streaming() ||
                            (shell_.inGame() && focusFollow_.following() &&
                             focusFollow_.holder() == display::FocusHolder::OpenSU));
+        presentation_.showOn(remotePlay_.playerScreen());
         presentation_.follow(gameInFront(), launches_.running() ? &launches_.game() : nullptr);
         nightLight_.service(preferences_.values().nightLight, std::chrono::system_clock::now());
         padOwner_.follow(focusFollow_.following(), focusFollow_.holder(),

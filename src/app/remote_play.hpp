@@ -48,6 +48,7 @@
 #include "library/game.hpp"
 #include "remote_frame_gen.hpp"
 #include "settings/framegen_settings.hpp"
+#include "settings/scaling_settings.hpp"
 #include "stream/audience.hpp"
 #include "stream/guest_audio.hpp"
 #include "stream/guest_stream.hpp"
@@ -88,9 +89,9 @@ class RemotePlay {
         /// The installed local game with `id`, as the catalog lists it now.
         std::function<std::optional<library::Game>(const std::string& id)> find;
         /// Starts `game` here through the normal launch path as `profile`, `environment` added to
-        /// its own; false when it was refused.
+        /// its own, seeing `screen` (its guest's) as its own; false when it was refused.
         std::function<bool(const library::Game& game, std::vector<std::string> environment,
-                           const std::string& profile)>
+                           const std::string& profile, std::optional<settings::ScreenSize> screen)>
             launch;
         /// Closes the game started here.
         std::function<void()> close;
@@ -163,6 +164,11 @@ class RemotePlay {
                                          const lan::StreamKeys& keys);
     /// Why a guest's game cannot be streamed from here now; empty when it can.
     [[nodiscard]] std::string hosting() const;
+    /// The screen of the guest in the player's seat of the game here (the guest a game was
+    /// started for, or one that took over the player's own seat): the pixels it last reported
+    /// showing the picture in, else the screen it asked from; nothing while the player here holds
+    /// it. Main loop only.
+    [[nodiscard]] std::optional<settings::ScreenSize> playerScreen() const;
     /// How `peer`'s ask to join `gameId` stands; let in now, with the port, when the player allowed
     /// it. Nothing when it has no ask. On the LAN listener's thread.
     [[nodiscard]] std::optional<lan::wire::PlayVerdict> playStatus(const lan::Peer& peer,
@@ -218,9 +224,10 @@ class RemotePlay {
     void answerInvitation(const std::string& hostId, bool join);
 
     /// Plays `game`, another openSU's, from here, the pad with `mapping` (this openSU's for the
-    /// game), its pictures decoded into `pictures`. Main loop only.
+    /// game), its pictures decoded into `pictures` and shown in `shownIn`, which the host's game
+    /// takes as its screen. Main loop only.
     void start(const library::Game& game, stream::wire::PadMapping mapping,
-               stream::PictureMemory pictures);
+               stream::PictureMemory pictures, stream::PictureSize shownIn);
     /// The screen could not sample a DMA-BUF picture: the rest of the session's are read back.
     void readPicturesBack();
     /// Ends the session this one plays. Main loop only.
@@ -377,6 +384,8 @@ class RemotePlay {
         std::chrono::steady_clock::time_point factsSent;
         /// The low-res picture sent at its own size; none for the screen's.
         stream::PictureSize native;
+        /// The screen of the guest in the player's seat (`playerScreen`); none for the player's.
+        stream::PictureSize leadScreen;
     };
     /// A guest's ask to join, until it hears the answer.
     struct Ask {
@@ -404,6 +413,8 @@ class RemotePlay {
     /// Makes `seat` a guest of `hosted` over a stream sealed with `keys`; its UDP port. Throws
     /// `std::runtime_error` when it cannot. Holding `hostMutex_`.
     std::uint16_t admit(Hosted& hosted, const Seat& seat, const lan::StreamKeys& keys);
+    /// `playerScreen` of `hosted`. Holding `hostMutex_`.
+    [[nodiscard]] static std::optional<settings::ScreenSize> playerScreenOf(const Hosted& hosted);
     /// Opens `guest`'s stream on the pad it has; its UDP port. Holding `hostMutex_`.
     std::uint16_t openStream(Hosted& hosted, Guest& guest, const lan::StreamKeys& keys);
     /// `peer` takes over `guest`'s seat: the pad stays and the stream moves, the device that had

@@ -4,8 +4,11 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
+
+#include "settings/scaling_settings.hpp"
 
 namespace opensu::app {
 
@@ -23,6 +26,8 @@ struct LaunchRequest {
     /// The profile it plays as.
     std::string profile{};
     LaunchAudience audience{LaunchAudience::Player};
+    /// The screen of the remote guest it is started for, which the game sees as its own.
+    std::optional<settings::ScreenSize> screen{};
 };
 
 } // namespace opensu::app

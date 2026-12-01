@@ -292,6 +292,8 @@ lan::PlayOutcome RemotePlay::offer(const lan::Peer& peer, const lan::wire::PlayC
         hosted->option = choice.option;
         hosted->profile = profile;
         hosted->forGuest = true;
+        hosted->leadScreen =
+            stream::PictureSize{.width = choice.screenWidth, .height = choice.screenHeight};
         const std::uint16_t port = admit(
             *hosted,
             Seat{
@@ -308,6 +310,37 @@ lan::PlayOutcome RemotePlay::offer(const lan::Peer& peer, const lan::wire::PlayC
         lucent::warn("remote", "cannot stream to {}: {}", peer.name, failure.what());
         return refuse(failure.what());
     }
+}
+
+std::optional<settings::ScreenSize> RemotePlay::playerScreen() const {
+    const std::lock_guard lock{hostMutex_};
+    if (!hosted_) {
+        return std::nullopt;
+    }
+    return playerScreenOf(*hosted_);
+}
+
+std::optional<settings::ScreenSize> RemotePlay::playerScreenOf(const Hosted& hosted) {
+    const auto lead = std::ranges::find_if(hosted.guests, [](const std::unique_ptr<Guest>& guest) {
+        return guest->own;
+    });
+    const Guest* seated = nullptr;
+    if (lead != hosted.guests.end()) {
+        seated = lead->get();
+    } else if (hosted.forGuest && !hosted.guests.empty()) {
+        seated = hosted.guests.front().get();
+    }
+    if (seated == nullptr) {
+        return std::nullopt;
+    }
+    stream::PictureSize screen = seated->stream ? seated->stream->shownIn() : stream::PictureSize{};
+    if (screen.width <= 0 || screen.height <= 0) {
+        screen = hosted.leadScreen;
+    }
+    if (screen.width <= 0 || screen.height <= 0) {
+        return std::nullopt;
+    }
+    return settings::ScreenSize{.width = screen.width, .height = screen.height};
 }
 
 std::optional<lan::wire::PlayVerdict> RemotePlay::playStatus(const lan::Peer& peer,
@@ -595,7 +628,7 @@ void RemotePlay::answerInvitation(const std::string& hostId, bool join) {
 }
 
 void RemotePlay::start(const library::Game& game, stream::wire::PadMapping mapping,
-                       stream::PictureMemory pictures) {
+                       stream::PictureMemory pictures, stream::PictureSize shownIn) {
     if (playing()) {
         hooks_.say("remote play is already on", true);
         return;
@@ -606,7 +639,11 @@ void RemotePlay::start(const library::Game& game, stream::wire::PadMapping mappi
     waiting_->store(false);
     saidWaiting_ = false;
     asking_ = hooks_.ask(
-        game.hostId, lan::wire::PlayChoice{game.sourceId, game.remote.option},
+        game.hostId,
+        lan::wire::PlayChoice{.game = game.sourceId,
+                              .option = game.remote.option,
+                              .screenWidth = shownIn.width,
+                              .screenHeight = shownIn.height},
         [waiting = waiting_] {
             waiting->store(true);
         },
@@ -751,7 +788,8 @@ void RemotePlay::serviceHost(const library::Game* running, const std::string& pr
         } else {
             hosted.title = game->title;
             lucent::info("remote", "{} plays {} from here", first.peer.name, game->title);
-            if (!hooks_.launch(*game, hosted.audio->environment(), hosted.profile)) {
+            if (!hooks_.launch(*game, hosted.audio->environment(), hosted.profile,
+                               playerScreenOf(hosted))) {
                 first.stream->end("the game could not start there");
             } else {
                 hosted.launched = true;

@@ -438,8 +438,10 @@ Response LanListener::playRoute(std::string_view body, const Signed& verified) {
                         .continued = false,
                         .refusal = "this openSU does not offer remote play"};
     if (sources_.play) {
-        outcome = sources_.play(verified.peer, wire::PlayChoice{game->id, asked->option},
-                                playing.id, linked.has_value(), keys);
+        outcome = sources_.play(
+            verified.peer,
+            wire::PlayChoice{game->id, asked->option, asked->screenWidth, asked->screenHeight},
+            playing.id, linked.has_value(), keys);
     }
     secrets::wipeBytes(keys.host.data(), keys.host.size());
     secrets::wipeBytes(keys.guest.data(), keys.guest.size());
