@@ -430,7 +430,12 @@ class ShellApp final {
                                    shell_.setToast(why, true);
                                }};
     /// Which integrations and which Steam mode are in force; before everything that asks.
-    IntegrationsInForce integrations_{preferences_, settings_.loginSession};
+    IntegrationsInForce integrations_{
+        preferences_, settings_.loginSession, [this] {
+            const auto fumarole = library::fumarole::Installs::find(environment_.executablePath,
+                                                                    environment_.fumaroleDataDir);
+            return !fumarole.games().empty() || fumarole.account().has_value();
+        }};
     /// The environment's configuration with what the player set in place of it: the roots the
     /// catalog and Steam read, fixed for the run but for the library folders
     /// (`libraryFoldersChanged`); the runner's saves where `files_` keeps them.
@@ -1564,33 +1569,39 @@ class ShellApp final {
         shell_.screens().chrome(),
         shell_.screens().images(),
         fumaroleSignIn_,
-        IntegrationWizard::Hooks{.add =
-                                     [this](const settings::IntegrationChoices& choices) {
-                                         // Unchanged choices mean a store in force just signed in.
-                                         if (!integrations_.choose(choices)) {
-                                             reloadCatalog();
-                                         }
-                                         applyIntegrations();
-                                     },
-                                 .signIn =
-                                     [this](Store store) {
-                                         startSignIn(store);
-                                     },
-                                 .toast =
-                                     [this](const std::string& text, bool error) {
-                                         shell_.setToast(text, error);
-                                     },
-                                 .peers =
-                                     [this] {
-                                         return lan_.announced();
-                                     },
-                                 .askLogin =
-                                     [this](std::string peerId, std::stop_token cancel,
-                                            IntegrationWizard::LoginAnswer answer) {
-                                         return lan_.askSteamLogin(std::move(peerId),
-                                                                   std::move(cancel),
-                                                                   std::move(answer));
-                                     }}};
+        IntegrationWizard::Hooks{
+            .add =
+                [this](const settings::IntegrationChoices& choices) {
+                    // Unchanged choices mean a store in force just signed in.
+                    if (!integrations_.choose(choices)) {
+                        reloadCatalog();
+                    }
+                    applyIntegrations();
+                },
+            .signIn =
+                [this](Store store) {
+                    startSignIn(store);
+                },
+            .toast =
+                [this](const std::string& text, bool error) {
+                    shell_.setToast(text, error);
+                },
+            .fumaroleAccount =
+                [this] {
+                    return library::fumarole::Installs::find(environment_.executablePath,
+                                                             environment_.fumaroleDataDir)
+                        .account();
+                },
+            .peers =
+                [this] {
+                    return lan_.announced();
+                },
+            .askLogin =
+                [this](std::string peerId, std::stop_token cancel,
+                       IntegrationWizard::LoginAnswer answer) {
+                    return lan_.askSteamLogin(std::move(peerId), std::move(cancel),
+                                              std::move(answer));
+                }}};
     /// Library's Add tile and the page it opens: the integrations not added, and what adds games.
     LibraryAdditions libraryAdditions_{
         integrations_, shell_.screens().navigator(), shell_.screens().chrome(),

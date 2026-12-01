@@ -100,6 +100,10 @@ own, so the Steam client need not be running.
 Adding Steam through fumarole (Library › Add › Steam) signs it in: a QR code for the Steam mobile
 app, this PC's Steam login, or **Copy from <name>**, the sign-in of another openSU paired with this
 one on your network, which that openSU's player allows first ([lan.md](lan.md#copying-the-steam-sign-in)).
+A fumarole that already keeps an account skips that step: Steam is added at once, signed in as
+that account. A setup from before fumarole was a way to get Steam, with Steam off, gets Steam
+through fumarole on its first start when fumarole has installs or an account, so its games stay
+listed.
 
 ## Downloads
 

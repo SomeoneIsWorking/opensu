@@ -5,6 +5,7 @@
 // reads or shows an integration asks this, nothing else.
 #pragma once
 
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -17,8 +18,11 @@ namespace opensu::app {
 
 class IntegrationsInForce {
   public:
-    /// `loginSession` is openSU running as the login session (`--session`).
-    IntegrationsInForce(Preferences& preferences, bool loginSession);
+    /// `loginSession` is openSU running as the login session (`--session`). Settings from before
+    /// fumarole was a way to get Steam, with Steam off, take Steam through fumarole and keep it
+    /// when `fumaroleInUse` (it has installs or an account), so fumarole's games stay listed.
+    IntegrationsInForce(Preferences& preferences, bool loginSession,
+                        const std::function<bool()>& fumaroleInUse);
 
     [[nodiscard]] const settings::Integrations& current() const noexcept {
         return current_;

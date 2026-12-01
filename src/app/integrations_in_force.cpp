@@ -28,10 +28,17 @@ std::vector<settings::SteamMode> builtModes() {
 
 } // namespace
 
-IntegrationsInForce::IntegrationsInForce(Preferences& preferences, bool loginSession)
-    : preferences_{preferences}, loginSession_{loginSession}, built_{builtModes()},
-      current_{settings::Integrations::inForce(preferences.values().integrations, loginSession,
-                                               built_)} {
+IntegrationsInForce::IntegrationsInForce(Preferences& preferences, bool loginSession,
+                                         const std::function<bool()>& fumaroleInUse)
+    : preferences_{preferences}, loginSession_{loginSession}, built_{builtModes()} {
+    settings::IntegrationChoices& choices = preferences_.values().integrations;
+    if (!choices.steam && !choices.steamKind && fumaroleInUse()) {
+        choices.steam = true;
+        choices.steamKind = settings::SteamKind::Fumarole;
+        preferences_.save();
+        lucent::info("integrations", "fumarole is in use here; Steam is now added through it");
+    }
+    current_ = settings::Integrations::inForce(choices, loginSession_, built_);
 }
 
 bool IntegrationsInForce::choose(const settings::IntegrationChoices& choices) {
