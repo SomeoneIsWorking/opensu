@@ -178,8 +178,9 @@ struct FramePixels {
 /// A pointer event `POST /pointer` injects, in window pixels.
 struct PointerInjection {
     /// A click is the left button down and up, a tap the same from a finger; down and up hold
-    /// `button` across frames.
-    enum class Kind : std::uint8_t { Move, Click, Tap, Down, Up, Wheel };
+    /// `button` across frames. A nudge is motion alone, `x` and `y` the mouse's counts, as a held
+    /// pointer reports it.
+    enum class Kind : std::uint8_t { Move, Click, Tap, Down, Up, Wheel, Nudge };
     enum class Button : std::uint8_t { Left, Middle, Right };
     Kind kind{Kind::Move};
     float x{};
