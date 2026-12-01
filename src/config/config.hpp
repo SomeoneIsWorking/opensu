@@ -27,10 +27,10 @@ enum class HomeMode : std::uint8_t {
     /// One horizontal grid that scrolls continuously (iiSU ap6 Flow); iiSU's default.
     Standard,
     /// Horizontal pages with neighbour peeks and page dots (iiSU ap6 Paged).
-    WiiSu,
+    Pages,
 };
 
-/// The mode's spelling in OPENSU_HOME_MODE and the settings file: `standard` or `wiisu`.
+/// The mode's spelling in OPENSU_HOME_MODE and the settings file: `standard` or `pages`.
 [[nodiscard]] std::string_view key(HomeMode mode) noexcept;
 /// The mode spelled `text`, or nothing for another spelling.
 [[nodiscard]] std::optional<HomeMode> homeModeOf(std::string_view text) noexcept;
@@ -134,7 +134,7 @@ struct Config {
     /// The files libretro cores look up by name, BIOS images among them: `<dataDir>/system`.
     std::filesystem::path retroSystemDir;
 
-    /// The home grid's dashboard mode, from OPENSU_HOME_MODE (`standard` or `wiisu`); none
+    /// The home grid's dashboard mode, from OPENSU_HOME_MODE (`standard` or `pages`); none
     /// leaves it to the player's choice and then the interface theme.
     std::optional<HomeMode> homeMode;
 

@@ -29,7 +29,7 @@ Visible deltas from the baseline:
   tile listing the integrations not added and what adds games.
 - A dock (Home, Library) switches sections with L1/R1; Library has Standard, XMB and Carousel
   layouts, chosen with START and kept in the config dir.
-- Delta from iiSU: the dock's Home and Library icons (and the XMB's section icon) are openSU's own
+- The dock's Home and Library icons (and the XMB's section icon) are openSU's own
   drawings, a house and a controller, shipped as SVG, not iiSU's nav drawables.
 - Each launcher's state is a small logo with a status dot, inline in the top-right status pill
   with the clock and battery (a divider between them), where iiSU has its notification bell (openSU
@@ -37,28 +37,28 @@ Visible deltas from the baseline:
   `clock | NN% battery`; the launchers take the bell's column, drawn by the one status pill
   painter, without a circle of their own. A badge is a pointer target: hover lights it, a click
   selects that store's tile in Library.
-- Delta from iiSU, deliberate: while a finger or mouse gave the latest input the shell shows a
+- While a finger or mouse gave the latest input the shell shows a
   Back button before the trail and a Menu button before the status pill, and its hints become
   48 dp buttons; iiSU has neither button and keeps its prompts as they are (S048).
-- Delta from iiSU, deliberate: a shelf with fewer items than a screen holds takes only the rows it
+- A shelf with fewer items than a screen holds takes only the rows it
   needs (`HomeLayout`, any platform), so a few tiles spread across the screen; iiSU keeps its rows
   and stacks them in the first columns. Cell size still follows the configured rows.
-- Delta from iiSU, deliberate: Home draws no blank placeholder cells; iiSU's `ou4.q` fills at least
+- Home draws no blank placeholder cells; iiSU's `ou4.q` fills at least
   four pages with them, which on a fresh start made Home three rows of grey tiles. A grid holds
   only its items (one cell when it has none), and a Home with nothing on it holds Library's add
   tiles (`library::homeShelf`, from `app::LibraryAdditions`) once no store is still loading its
   first listing. Checked 2026-11-04 in a hidden run on scratch XDG dirs: the fresh Home showed Add
   a game, Add a ROM folder and the Set up tiles; Add a ROM folder from Home added a folder with one
   ROM, and once that ROM was added to Home the add tiles left Home and stayed in Library.
-- Delta from iiSU: the status pill is sized to what it shows (launcher column, the measured
+- The status pill is sized to what it shows (launcher column, the measured
   `clock | NN% battery` row, padding at each end), not iiSU's fixed width, so a PC without a
   battery gets a pill that fits its clock. It stays right-aligned.
-- Delta from iiSU, deliberate: the top row is one band, `TopBarMetrics::rowTop`/`rowHeight`
+- The top row is one band, `TopBarMetrics::rowTop`/`rowHeight`
   (8 + `hs7.c`, `hs7.d`), and `TopBarLayout` places it. The status pill, the title pill, the trail
   and the touch buttons all fill it, so they share one height and centre line; iiSU pins the status
   pill to the row's top, `hs7.c` above its title pill. A touch button's circle is the row's height
   and its hit stays the 52 dp finger's room around it, which the trail keeps clear of.
-- Delta from iiSU: the battery icon is filled to the exact percentage, not iiSU's five drawables,
+- The battery icon is filled to the exact percentage, not iiSU's five drawables,
   and charging keeps the level under the bolt.
 - A details page replaces the direct launch: A (Enter, left click) on a game opens it, as do Y and
   the context menu's Details. It is a toolkit screen (`app/details_screen`): the cover, title,
@@ -181,9 +181,9 @@ game has been observed running yet.
 | --- | --- | --- | --- | --- |
 | S001 | Library model and catalog aggregate over every source | verified | — | G001 |
 | S002 | Steam library source: manifests, install state, artwork, playtime, favourites | verified | — | G001 |
-| S003 | Gamepad input from evdev, hot-plugged, with iiSU's repeat | partial | — | G003 |
+| S003 | Gamepad input from evdev, hot-plugged, with held-direction repeat | partial | — | G003 |
 | S004 | Launch handoff into a running game, with the shell returning | partial | S002 | G001, G003 |
-| S005 | iiSU home grid: Standard (Flow) and WiiSu (Paged) modes, top bar, prompts | partial | S001 | G002 |
+| S005 | Home grid: Standard (scrolling) and Pages modes, top bar, prompts | partial | S001 | G002 |
 | S012 | Loopback control channel: state, injected input, frame capture | verified | S001 | G003 |
 | S006 | Epic source via Legendary: owned titles (`list --json`), install state (`list-installed --json`) | verified | — | G001 |
 | S007 | GOG source: openSU's own sign-in, token, owned-games listing, installs through gogdl | partial | S018 | G001 |
@@ -197,7 +197,7 @@ game has been observed running yet.
 | S017 | Per-game render resolution with Gamescope FSR upscaling, Deck-style | partial | S013 | G004 |
 | S016 | Steam client started and owned by openSU, with its state in the top bar | partial | S015 | G003, G004 |
 | S011 | Steam's own components kept out of the game grid | partial | S002 | G001 |
-| S019 | openSU's own UI sounds on the events openSU shares with iiSU | verified | S005 | G002 |
+| S019 | openSU's own UI sounds on focus, panels, menus, launches and section changes | verified | S005 | G002 |
 | S020 | Settings screen with every user-meaningful preference, mouse, keyboard and pad | partial | S005 | G002 |
 | S021 | Install folders: one default plus Steam, Epic and GOG overrides from one resolver | partial | S020 | G001 |
 | S022 | PC volume and mute, volume overlay, remappable shortcut chords (game actions, Guide chords page, chords kept from the game), interface scale | partial | S020 | G002, G003 |
@@ -299,7 +299,7 @@ Rebuilt from iiSU's decompiled code (`reference/iisu/home-grid.md`, `motion.md`,
 - `standard` (default) is iiSU's Flow grid: 3 rows, column-major, square cells,
   scrolling horizontally with iiSU's lead margin and eased scroll (`hx2.g`,
   `hx2.L`, `hx2.P`).
-- `wiisu` is the Paged grid: whole 3-row pages sized by `zj2`, the next page
+- `pages` is the Paged grid: whole 3-row pages sized by `zj2`, the next page
   peeking past a 36 dp gap, page changes instant, and the page pill (`wf7`).
 
 Owners: `HomeLayout` (geometry, pure), `GridFocus` (neighbour search with

@@ -59,7 +59,7 @@ struct Rig {
     gpu2d::ImageLoader images;
     ui::IconAtlas icons{".", images};
     input::Prompts prompts;
-    ui::HomeGrid grid{config::HomeMode::WiiSu, face, icons, images};
+    ui::HomeGrid grid{config::HomeMode::Pages, face, icons, images};
     ui::Hud hud{prompts, ui.text, icons};
     ui::TopBarChrome topBar{hud};
     ui::HomeDock dock{prompts, ui.text, icons};

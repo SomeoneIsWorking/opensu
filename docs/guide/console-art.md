@@ -32,7 +32,7 @@ openSU does not ship or download iiSU's art or sounds.
 
 ## Interface sounds
 
-openSU plays its own UI sounds on the events it shares with iiSU: focus moving, a panel opening and
+openSU plays its own UI sounds on these events: focus moving, a panel opening and
 closing, the context menu, a launch, entering and leaving a console, and switching sections (the
 list is in [assets/sounds/README.md](../../assets/sounds/README.md)). They are synthesized by
 `tools/sounds/` and MIT like the rest of openSU. Settings › Audio › Interface sounds chooses one of

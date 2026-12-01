@@ -193,7 +193,7 @@ ui::SettingsCategory SettingsController::appearancePage() const {
     const config::HomeMode mode = interfaceThemes_.homeMode(defaults_.homeMode);
     page.rows.push_back(ui::makeChoice(
         scrollModeId, "Scroll mode", "How the home grid scrolls",
-        ui::Options{{"Scrolling", "Pages"}, mode == config::HomeMode::WiiSu ? 1U : 0U}));
+        ui::Options{{"Scrolling", "Pages"}, mode == config::HomeMode::Pages ? 1U : 0U}));
     page.rows.push_back(shelf_.pin("Keep the dock up on Library"));
     for (const SystemControl setting : {SystemControl::Brightness, SystemControl::NightLight,
                                         SystemControl::InterfaceSize, SystemControl::Screen}) {
@@ -687,9 +687,9 @@ void SettingsController::run(const std::string& id, int step) {
 void SettingsController::runAppearance(const std::string& id) {
     settings::Settings& v = preferences_.values();
     if (id == scrollModeId) {
-        v.homeMode = interfaceThemes_.homeMode(defaults_.homeMode) == config::HomeMode::WiiSu
+        v.homeMode = interfaceThemes_.homeMode(defaults_.homeMode) == config::HomeMode::Pages
                          ? config::HomeMode::Standard
-                         : config::HomeMode::WiiSu;
+                         : config::HomeMode::Pages;
     } else {
         v.uiSounds = !v.uiSounds;
     }

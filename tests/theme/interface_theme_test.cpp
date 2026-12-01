@@ -45,18 +45,18 @@ void shippedThemesOpen() {
     const InterfaceThemes themes{fs::path{OPENSU_ASSETS_DIR} / "interface-themes",
                                  fs::path{OPENSU_TEST_SCRATCH} / "no-user-themes"};
     const std::vector<std::shared_ptr<const InterfaceTheme>> listed = themes.list();
-    expect(!listed.empty() && listed.front()->id == "iisu" && listed.front()->name == "iiSU",
-           "iiSU's look is shipped and listed first");
+    expect(!listed.empty() && listed.front()->id == "glass" && listed.front()->name == "Glass",
+           "the default, Glass, is shipped and listed first");
     std::string error;
     const std::shared_ptr<const InterfaceTheme> fallback = themes.open({}, error);
-    expect(fallback != nullptr && fallback->id == "iisu", "no choice opens iiSU's look: " + error);
+    expect(fallback != nullptr && fallback->id == "glass", "no choice opens Glass: " + error);
     InterfaceTheme defaults;
     defaults.id = fallback->id;
     defaults.name = fallback->name;
     defaults.author = fallback->author;
     defaults.note = fallback->note;
     defaults.folder = fallback->folder;
-    expect(*fallback == defaults, "iiSU's look is the tokens' defaults");
+    expect(*fallback == defaults, "Glass is the tokens' defaults");
     for (const std::shared_ptr<const InterfaceTheme>& theme : listed) {
         expect(themes.open(theme->id, error) != nullptr, theme->id + " opens: " + error);
     }
@@ -154,7 +154,7 @@ void brokenManifestsAreRefused(const fs::path& root) {
 }
 
 void idsNameOnlyThemeFolders(const fs::path& root) {
-    write(root / "shipped" / "iisu" / "theme.json", R"({"format": 1, "name": "iiSU"})");
+    write(root / "shipped" / "glass" / "theme.json", R"({"format": 1, "name": "Glass"})");
     write(root / "shipped" / "calm" / "theme.json", R"({"format": 1, "name": "Calm"})");
     write(root / "user" / "own" / "theme.json", R"({"format": 1, "name": "Own"})");
     write(root / "user" / "bad" / "theme.json", R"({"format": 1, "name": "Bad", "x": 1})");
@@ -163,7 +163,7 @@ void idsNameOnlyThemeFolders(const fs::path& root) {
     for (const std::shared_ptr<const InterfaceTheme>& theme : themes.list()) {
         ids.push_back(theme->id);
     }
-    expect(ids == std::vector<std::string>{"iisu", "calm", "user/own"},
+    expect(ids == std::vector<std::string>{"glass", "calm", "user/own"},
            "the default leads the shipped, then the player's, a broken one left out");
     std::string error;
     for (const char* id :
@@ -173,7 +173,7 @@ void idsNameOnlyThemeFolders(const fs::path& root) {
                std::string{id} + " names no theme");
     }
     const std::shared_ptr<const InterfaceTheme> broken = themes.openOrDefault("user/bad");
-    expect(broken != nullptr && broken->id == "iisu", "a broken choice falls back to the default");
+    expect(broken != nullptr && broken->id == "glass", "a broken choice falls back to the default");
 }
 
 void soundFilesStayInTheFolder(const fs::path& root) {

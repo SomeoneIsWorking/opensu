@@ -656,6 +656,10 @@ Settings readDocument(const json& document, const std::string& file) {
     read.quickLayout(quickSettingsKey, settings.quickSettings);
     read.text(consoleThemeKey, settings.consoleTheme, "showing the default console art theme");
     read.text(interfaceThemeKey, settings.interfaceTheme, "showing the default interface theme");
+    // The default's id before it was named Glass.
+    if (settings.interfaceTheme == "iisu") {
+        settings.interfaceTheme.clear();
+    }
     read.text(lanNameKey, settings.lanName, "going by the machine's name on the LAN");
     read.boolean(streamMeterKey, settings.streamMeter, "the stream meter shows");
     read.text(onlineStunServersKey, settings.onlineStunServers, "asking the default STUN servers");
@@ -684,6 +688,10 @@ Settings readDocument(const json& document, const std::string& file) {
     read.boolean(menuMusicKey, settings.menuMusic, "no menu music");
     std::string homeSpelling;
     read.text(homeModeKey, homeSpelling, "using the environment's");
+    // Pages' spelling before it was named for what it shows.
+    if (homeSpelling == "wiisu") {
+        homeSpelling = config::key(config::HomeMode::Pages);
+    }
     if (!homeSpelling.empty()) {
         settings.homeMode = config::homeModeOf(homeSpelling);
         if (!settings.homeMode) {

@@ -13,11 +13,11 @@ openSU never reimplements a store's authentication, download or cloud sync.
 
 openSU's look, layout and sound come as themes the player picks, each a whole console-menu feel
 on one shell, driven equally well by a pad, a pointer (mouse, touch, a Wii Remote through a
-DolphinBar) and a keyboard. The first two: the iiSU look already built (the default), and one
-in the spirit of the Wii's menu (pages of rounded live tiles, a soft light look, rounded type,
-gentle sounds, pointer-first). A theme takes a design language, not assets: art, sounds and type
-are openSU's own or openly licensed, never Nintendo's or iiSU's, and no pixel-level copy. Which
-theme leads, or whether openSU grows its own, is open (2026-11-11).
+DolphinBar) and a keyboard. The first two: Glass, the default (glass tiles on a dotted ground),
+and Channels, in the spirit of the Wii's menu (pages of rounded live tiles, a soft light look,
+rounded type, gentle sounds, pointer-first). A theme takes a design language, not assets: art,
+sounds and type are openSU's own or openly licensed, never another product's, and no pixel-level
+copy.
 
 ## G003 — Gamepad in, game out
 
