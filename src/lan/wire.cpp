@@ -15,6 +15,9 @@ namespace {
 
 using nlohmann::json;
 
+/// The longest side a guest's screen is taken at; past it the ask says nothing of its screen.
+constexpr int maxScreenSide = 16384;
+
 /// `body` as a JSON object; nothing when it is not one.
 std::optional<json> objectOf(std::string_view body) {
     json document = json::parse(body, nullptr, false);
@@ -409,6 +412,9 @@ std::string write(const PlayRequest& request) {
     if (!request.option.empty()) {
         document["option"] = request.option;
     }
+    if (request.screenWidth > 0 && request.screenHeight > 0) {
+        document["screen"] = json::array({request.screenWidth, request.screenHeight});
+    }
     return document.dump();
 }
 
@@ -423,8 +429,19 @@ std::optional<PlayRequest> readPlayRequest(std::string_view body) {
     if (!salt || game.empty()) {
         return std::nullopt;
     }
-    return PlayRequest{std::move(game), textField(*document, "option"),
-                       textField(*document, "profile"), std::move(*salt)};
+    PlayRequest request{std::move(game), textField(*document, "option"),
+                        textField(*document, "profile"), std::move(*salt)};
+    const auto screen = document->find("screen");
+    if (screen != document->end() && screen->is_array() && screen->size() == 2 &&
+        (*screen)[0].is_number_integer() && (*screen)[1].is_number_integer()) {
+        const int width = (*screen)[0].get<int>();
+        const int height = (*screen)[1].get<int>();
+        if (width > 0 && height > 0 && width <= maxScreenSide && height <= maxScreenSide) {
+            request.screenWidth = width;
+            request.screenHeight = height;
+        }
+    }
+    return request;
 }
 
 std::string write(const PlayAnswer& answer) {

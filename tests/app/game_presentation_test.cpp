@@ -1,9 +1,10 @@
 // Frame generation and scaling through their one owner, against a recording output: each part
 // follows its own game, writes only what changed, a value change reaches the game at once except a
-// resolution, and with no game Gamescope's defaults come back. A remote game's stream rate resolves
-// from its layers.
+// resolution, and with no game Gamescope's defaults come back. The running game follows the
+// screen the player is on. A remote game's stream rate resolves from its layers.
 #include "game_presentation.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -118,6 +119,36 @@ void followsAndWritesChangesOnly(const fs::path& root) {
            "the screen and Gamescope's defaults come back when the game is over");
 }
 
+void theGameSeesThePlayersScreen(const fs::path& root) {
+    app::GameSettings gameSettings{settings::GameSettingsStore{root / "played-screen.json"},
+                                   root / "played-screen-settings.json", [](const std::string&) {
+                                   }};
+    std::vector<std::string> writes;
+    app::GamePresentation presentation{gameSettings, std::make_unique<RecordingOutput>(writes), [] {
+                                           return std::optional<fs::path>{};
+                                       }};
+    presentation.setScreen(settings::ScreenSize{1920, 1080});
+    presentation.showOn(settings::ScreenSize{1280, 800});
+    const library::Game game = gameNamed("guest");
+    presentation.follow(nullptr, &game);
+    expect(std::ranges::find(writes, "resize 1280x800") != writes.end(),
+           "a game started for a guest renders at the guest's screen");
+    writes.clear();
+
+    presentation.showOn(settings::ScreenSize{2560, 1600});
+    expect(std::ranges::find(writes, "resize 1728x1080") != writes.end(),
+           "a guest screen larger than this one keeps its shape inside it");
+    writes.clear();
+
+    presentation.showOn(std::nullopt);
+    expect(std::ranges::find(writes, "resize 1920x1080") != writes.end(),
+           "the running game follows the player back to this screen");
+    writes.clear();
+
+    presentation.showOn(std::nullopt);
+    expect(writes.empty(), "the same screen writes nothing");
+}
+
 void summariesNoteTheSession(const fs::path& root) {
     app::GameSettings gameSettings{settings::GameSettingsStore{root / "outside.json"},
                                    root / "settings.json", [](const std::string&) {
@@ -161,6 +192,7 @@ void streamRateResolves(const fs::path& root) {
 int main() try {
     const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "game_presentation"};
     followsAndWritesChangesOnly(scratch.path());
+    theGameSeesThePlayersScreen(scratch.path());
     summariesNoteTheSession(scratch.path());
     streamRateResolves(scratch.path());
     std::puts("game_presentation: ok");

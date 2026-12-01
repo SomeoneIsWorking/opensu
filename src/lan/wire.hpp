@@ -197,6 +197,9 @@ inline constexpr std::string_view playRoute = "/lan/play";
 struct PlayChoice {
     std::string game;
     std::string option{};
+    /// The pixels the guest shows the game in, which the game sees as its screen; 0 unknown.
+    int screenWidth{0};
+    int screenHeight{0};
 };
 
 struct PlayRequest {
@@ -207,6 +210,9 @@ struct PlayRequest {
     /// guest.
     std::string profile;
     secrets::crypto::Bytes salt;
+    /// `PlayChoice::screenWidth` and `screenHeight`.
+    int screenWidth{0};
+    int screenHeight{0};
 };
 [[nodiscard]] std::string write(const PlayRequest& request);
 [[nodiscard]] std::optional<PlayRequest> readPlayRequest(std::string_view body);

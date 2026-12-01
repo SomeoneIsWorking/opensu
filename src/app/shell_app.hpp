@@ -948,10 +948,11 @@ class ShellApp final {
                 },
             .launch =
                 [this](const library::Game& game, std::vector<std::string> environment,
-                       const std::string& profile) {
+                       const std::string& profile, std::optional<settings::ScreenSize> screen) {
                     return launch(game, LaunchRequest{.environment = std::move(environment),
                                                       .profile = profile,
-                                                      .audience = LaunchAudience::RemoteGuest});
+                                                      .audience = LaunchAudience::RemoteGuest,
+                                                      .screen = screen});
                 },
             .close =
                 [this] {

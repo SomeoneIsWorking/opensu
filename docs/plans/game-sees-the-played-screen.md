@@ -16,6 +16,24 @@ arguments of the nested Gamescope, its live mode and the stream's encode size al
 - The stream may be encoded below the guest's size when the measured link or encoder needs it; the
   guest upscales it (FSR 1).
 
+## Built
+
+- A guest's ask to play carries the pixels its window shows the picture in (`PlayRequest`
+  `screen`). A game started for that guest launches at that size (`LaunchRequest::screen`).
+- `RemotePlay::playerScreen` names the guest in the player's seat: the one a game was started for,
+  or one that took over the player's own seat. Its screen is the size it last reported (`Report`),
+  or failing that the screen it asked from.
+- `GamePresentation::showOn` follows that screen every frame. The running game is resized when it
+  changes or when the player comes back here. A guest screen larger than this one keeps its shape
+  inside it, since Xwayland takes no mode larger than the nested Gamescope's output.
+
+Not built yet:
+
+- A live nested output size (the fork), so a guest larger than this screen is not shrunk.
+- Following the local monitor's mode while a game runs. Inside the nested Gamescope,
+  `ShellWindow::output()` reports the mode the game set, so this needs a source outside Xwayland.
+- The stream encoded below the guest's size.
+
 ## Asked
 
 2026-11-26:
