@@ -158,6 +158,25 @@ def compiler_id(cmake_dir: Path, language: str = "CXX") -> str:
     return ""
 
 
+# What a tree's found packages are found in; a cache that names other ones keeps paths into them.
+DEPENDENCY_ROOTS = ("CMAKE_PREFIX_PATH", "VCPKG_TARGET_TRIPLET")
+
+
+def moved_roots(cmake_dir: Path, args: Sequence[str]) -> list[str]:
+    """The dependency roots `args` set to other values than a configured tree's cache holds."""
+    cache = cmake_dir / "CMakeCache.txt"
+    if not cache.is_file():
+        return []
+    text = cache.read_text()
+    moved = []
+    for name in DEPENDENCY_ROOTS:
+        wanted = next((a.split("=", 1)[1] for a in args if a.startswith(f"-D{name}=")), None)
+        held = re.search(rf"^{name}:[A-Z]+=(.*)$", text, re.MULTILINE)
+        if wanted is not None and held is not None and held.group(1) != wanted:
+            moved.append(f"{name} {held.group(1)} -> {wanted}")
+    return moved
+
+
 def configured_source(cmake_dir: Path) -> Path | None:
     """The source directory a configured tree was generated from, None before configure."""
     cache = cmake_dir / "CMakeCache.txt"
@@ -187,7 +206,11 @@ def configure(plan: Plan, env: Mapping[str, str]) -> None:
     expected = "AppleClang" if plan.platform == "macos" else "Clang"
     args = plan.configure_args(env)
     # CMake drops the -D arguments when it resets a cache whose compiler changed.
-    if any(compiler_id(plan.cmake_dir, lang) not in ("", expected) for lang in languages):
+    fresh = any(compiler_id(plan.cmake_dir, lang) not in ("", expected) for lang in languages)
+    if moved := moved_roots(plan.cmake_dir, args):
+        print(f"+ starting {plan.cmake_dir}'s cache afresh: {'; '.join(moved)}", flush=True)
+        fresh = True
+    if fresh:
         args.append("--fresh")
     process.run(args, env)
     for language in languages:

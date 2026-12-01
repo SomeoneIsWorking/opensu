@@ -16,3 +16,7 @@ triplet `arm64-osx-paintedwall`, but `OPENSSL_CRYPTO_LIBRARY`, `OPENSSL_INCLUDE_
 install step did not touch. Deleting `build/check` fixed it; a Windows tree from before the rename
 would meet the same.
 
+Fixed 2026-12-01: `tools/check/cmake.py` `configure` compares the tree's cached `CMAKE_PREFIX_PATH` and
+`VCPKG_TARGET_TRIPLET` with the ones it passes and starts the cache afresh (`--fresh`) when either
+moved. Shown on fedora with `build/agent`'s cache pointed at an old `opensu-thirdparty` prefix: the
+step printed the move and configured against the current prefix.
