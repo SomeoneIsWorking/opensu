@@ -121,7 +121,7 @@ void gameActionsTakeChords() {
                    .rebind(input::Action::CloseGame, input::PadChord{Button::Guide, Button::L1})
                    .empty() &&
                rig.shortcuts
-                   .rebind(input::Action::SaveState, input::PadChord{Button::Guide, Button::Y})
+                   .rebind(input::Action::SaveState, input::PadChord{Button::Guide, Button::R3})
                    .empty() &&
                rig.shortcuts.rebind(input::Action::Home, input::PadChord{Button::R3, Button::A})
                    .empty(),
@@ -150,7 +150,7 @@ void gameActionsTakeChords() {
     expect(rig.closed == 1, "with a game it closes it");
     chord(rig, Button::Guide, Button::X);
     expect(rig.keyboards == 1, "Guide + X opens the keyboard over it");
-    chord(rig, Button::Guide, Button::Y);
+    chord(rig, Button::Guide, Button::R3);
     expect(rig.said.back() == std::pair<std::string, bool>{"the game has no control channel", true},
            "Save state on a game not on opensu-retro is refused with a toast");
 }

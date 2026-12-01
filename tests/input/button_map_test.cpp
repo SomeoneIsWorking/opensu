@@ -68,11 +68,14 @@ void thePadsGetButtonsAndPadChords() {
     expect(forward.outputOf(Button::A) == std::set{Button::B} &&
                forward.outputOf(Button::Y) == std::set{Button::Y},
            "the pads send what the map says and the rest as it is");
-    expect(forward.chords.size() == 1 &&
+    const Chord guideToGame{Button::Guide, Button::Y};
+    expect(forward.chords.size() == 2 &&
                forward.chords.at(Chord{Button::Select, Button::L1}) == std::set{Button::Start},
            "only a chord that sends buttons is the pads' to play");
+    expect(forward.chords.at(guideToGame) == std::set{Button::Guide},
+           "Guide to the game is the pads' to play, as Guide");
     expect(shell.rebind(Action::Devices, PadChord{Button::Select, Button::L1}).empty() &&
-               forwardMap(map, shell).chords.empty(),
+               !forwardMap(map, shell).chords.contains(Chord{Button::Select, Button::L1}),
            "a chord the shell binds stays the shell's");
 }
 

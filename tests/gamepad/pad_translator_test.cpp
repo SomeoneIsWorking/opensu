@@ -300,6 +300,21 @@ void guideIsNeverMapped() {
            "Guide sends nothing to the game whatever the map says");
 }
 
+void aChordSendsGuideToTheGame() {
+    PadTranslator pad{dualSense()};
+    pad.setChords(shippedChords());
+    pad.setForwardMap(ForwardMap{{}, {{Chord{Button::Guide, Button::Y}, {Button::Guide}}}});
+    Run run = feed(pad, {{EV_KEY, BTN_MODE, 1}, {EV_KEY, BTN_WEST, 1}}, start);
+    expect(run.forward == Events{{EV_KEY, BTN_MODE, 1}},
+           "Guide + Y presses Guide on the virtual pad, and no Y");
+    run = feed(pad, {{EV_KEY, BTN_WEST, 0}}, start + 50ms);
+    expect(run.forward == Events{{EV_KEY, BTN_MODE, 0}}, "releasing Y releases it");
+    run = feed(pad, {{EV_KEY, BTN_MODE, 0}}, start + 100ms);
+    expect(run.forward.empty(), "Guide's own release is swallowed with the chord");
+    run = feed(pad, {{EV_KEY, BTN_MODE, 1}, {EV_KEY, BTN_MODE, 0}}, start + 1s);
+    expect(!moved(run, EV_KEY, BTN_MODE), "a Guide tap still stays with opensu");
+}
+
 void aGameChordHoldsItsButtons() {
     PadTranslator pad{switchPro()};
     pad.setChords(shippedChords());
@@ -541,6 +556,7 @@ int main() try {
     aMappedButtonSendsItsOutput();
     aMappedTriggerKeepsItsTravel();
     guideIsNeverMapped();
+    aChordSendsGuideToTheGame();
     aGameChordHoldsItsButtons();
     aMappedStartTapSendsItsOutput();
     hallCorrectionTakesOutTheTriggerPull();

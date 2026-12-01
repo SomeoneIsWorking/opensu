@@ -56,6 +56,8 @@ enum class Action : std::uint8_t {
     Downloads,
     /// The on-screen keyboard over the running game, typing into it.
     Keyboard,
+    /// A Guide press for the running game, whose own menu opens on Guide; the pads send it.
+    GuideToGame,
 };
 
 inline constexpr std::array allActions{
@@ -64,7 +66,7 @@ inline constexpr std::array allActions{
     Action::L1,        Action::R1,         Action::Search,     Action::Guide,     Action::QuickMenu,
     Action::VolumeUp,  Action::VolumeDown, Action::VolumeMute, Action::CloseGame, Action::SaveState,
     Action::LoadState, Action::ResetGame,  Action::Devices,    Action::Home,      Action::Downloads,
-    Action::Keyboard};
+    Action::Keyboard,  Action::GuideToGame};
 
 /// The action's name in the Settings screen.
 [[nodiscard]] std::string_view label(Action action) noexcept;

@@ -1,6 +1,6 @@
 # Godot games and the PSX ports have no controller when started from openSU
 
-Status: controller fixed; the Guide passthrough chord is open.
+Status: fixed.
 
 Reported by the player (2026-12-01, Ally):
 
@@ -30,9 +30,14 @@ hold (`EvdevDevice::Grab::Elsewhere`); the running game's processes are its laun
 hint's (`launch::Handoff::processes`), for focus as for the launch's own window wait.
 
 Guide passthrough: psxport opens its RmlUi menu on a plain Guide press on the pad it reads, or Esc
-on its window (psxport issue 0213); openSU's chord is still to be built.
+on its window (psxport issue 0213). The chord Guide to the game (Settings › Guide chords, Guide + Y
+as shipped) presses Guide on the game's virtual pad (`input::forwardMap`); a Guide tap still opens
+openSU's Guide menu.
 
 Shown (2026-12-01, Ally): Spyro's log opens openSU's virtual pad in slot 0 alone, its window is
 "the game" to focus, and D-pad Right sent through InputPlumber's composite device moves its title
 picker from Spyro the Dragon to Spyro 2; in Nebula Reset D-pad Down moves the menu from New Run to
 Extras.
+
+Guide + Y sent through InputPlumber in Spyro (2026-12-01, Ally) opens psxport's own menu (Display,
+Debug, Game, About) and leaves openSU's Guide menu closed.

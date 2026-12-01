@@ -101,6 +101,9 @@ gamepad::ForwardMap forwardMap(const ButtonMap& map, const Shortcuts& shell) {
             forward.chords[mapping.chord] = *buttons;
         }
     }
+    if (const std::optional<PadChord> guide = shell.padChord(Action::GuideToGame)) {
+        forward.chords[*guide] = {gamepad::Button::Guide};
+    }
     return forward;
 }
 

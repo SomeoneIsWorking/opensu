@@ -54,6 +54,9 @@ void ShortcutRouter::perform(input::Action action) {
     case Action::Keyboard:
         onGame(hooks_.openKeyboard);
         break;
+    // The game's virtual pads send it (`input::forwardMap`).
+    case Action::GuideToGame:
+        break;
     // The button actions come out as pad events in route.
     case Action::Up:
     case Action::Down:
