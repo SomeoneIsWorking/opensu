@@ -9,9 +9,9 @@
 
 namespace {
 
-using opensu::retro::CoreEnvironment;
-using opensu::retro::CoreOptions;
-using opensu::test::expect;
+using paintedwall::retro::CoreEnvironment;
+using paintedwall::retro::CoreOptions;
+using paintedwall::test::expect;
 
 bool same(const char* a, const char* b) {
     return a != nullptr && b != nullptr && std::strcmp(a, b) == 0;
@@ -282,11 +282,11 @@ void withoutData() {
     expect(!environment.answer(RETRO_ENVIRONMENT_GET_HW_RENDER_INTERFACE, nullptr),
            "no render interface before the presenter is up");
     expect(!environment.answer(RETRO_ENVIRONMENT_GET_NETPLAY_CLIENT_INDEX, nullptr) &&
-               !environment.answer(opensu::retro::getNetplayClock, nullptr),
+               !environment.answer(paintedwall::retro::getNetplayClock, nullptr),
            "no netplay answers outside a session");
     environment.joinNetplay(1, {});
     expect(environment.answer(RETRO_ENVIRONMENT_GET_NETPLAY_CLIENT_INDEX, nullptr) &&
-               environment.answer(opensu::retro::getNetplayClock, nullptr),
+               environment.answer(paintedwall::retro::getNetplayClock, nullptr),
            "and both in one");
     expect(!environment.answer(RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE, nullptr),
            "a refused command stays refused");
@@ -326,5 +326,5 @@ int main() try {
     std::printf("core_environment: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

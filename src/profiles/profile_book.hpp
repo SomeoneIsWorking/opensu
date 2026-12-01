@@ -1,8 +1,8 @@
-// profile_book — the players of this openSU, `profiles.json` in the config dir: each profile's id,
-// name, picture and the paired openSUs it is linked with (a copy of it there, whose saves sync with
-// these), and which one is active. The first profile is made silently the first time, so there is
-// always one. Names are kept as given; callers pass them through `lan::shownName`, the rule every
-// name that crosses the LAN follows. Safe to use from any thread.
+// profile_book — the players of this Painted Wall, `profiles.json` in the config dir: each
+// profile's id, name, picture and the paired Painted Walls it is linked with (a copy of it there,
+// whose saves sync with these), and which one is active. The first profile is made silently the
+// first time, so there is always one. Names are kept as given; callers pass them through
+// `lan::shownName`, the rule every name that crosses the LAN follows. Safe to use from any thread.
 #pragma once
 
 #include <cstddef>
@@ -14,7 +14,7 @@
 #include <string_view>
 #include <vector>
 
-namespace opensu::profiles {
+namespace paintedwall::profiles {
 
 /// The file the profiles are kept in, under the config dir.
 inline constexpr std::string_view profilesFile = "profiles.json";
@@ -39,7 +39,7 @@ struct Profile {
     std::string name;
     /// Below `pictureCount`.
     std::uint8_t picture{0};
-    /// The paired openSUs (peer ids) holding a linked copy of it.
+    /// The paired Painted Walls (peer ids) holding a linked copy of it.
     std::vector<std::string> links;
 
     [[nodiscard]] bool linkedWith(std::string_view peer) const;
@@ -73,8 +73,8 @@ class ProfileBook {
     /// `peer` holds a linked copy of `id` from now on, or no longer.
     [[nodiscard]] bool link(std::string_view id, std::string_view peer, bool on,
                             std::string& error);
-    /// `copy`, the profile of another openSU `peer` allowed this one to copy, linked with it: added
-    /// with that id, or linked again when a profile with the id is here already (its name and
+    /// `copy`, the profile of another Painted Wall `peer` allowed this one to copy, linked with it:
+    /// added with that id, or linked again when a profile with the id is here already (its name and
     /// picture kept).
     [[nodiscard]] bool adopt(const Profile& copy, std::string_view peer, std::string& error);
     /// Drops every link with `peer`, which is no longer paired.
@@ -95,4 +95,4 @@ class ProfileBook {
     Kept kept_;
 };
 
-} // namespace opensu::profiles
+} // namespace paintedwall::profiles

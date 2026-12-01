@@ -8,12 +8,12 @@
 
 namespace {
 
-using opensu::test::expect;
-using opensu::test::fail;
-using opensu::test::near;
-using opensu::ui::HomeLayout;
-using opensu::ui::HomeLayoutInput;
-using opensu::ui::ScrollMode;
+using paintedwall::test::expect;
+using paintedwall::test::fail;
+using paintedwall::test::near;
+using paintedwall::ui::HomeLayout;
+using paintedwall::ui::HomeLayoutInput;
+using paintedwall::ui::ScrollMode;
 
 /// A 1280 x 800 window at 1.5 px per dp with a 60 px top bar and 40 px prompt row.
 HomeLayoutInput window(std::size_t items, ScrollMode mode) {
@@ -67,7 +67,7 @@ void iconSizeScalesTheCells() {
     for (const ScrollMode mode : {ScrollMode::Flow, ScrollMode::Paged}) {
         HomeLayoutInput input = window(60, mode);
         const HomeLayout base{input};
-        input.iconLevel = opensu::ui::defaultIconLevel;
+        input.iconLevel = paintedwall::ui::defaultIconLevel;
         const HomeLayout same{input};
         expect(same.rows() == base.rows() && same.cellWidth() == base.cellWidth(),
                "the default level is the unscaled grid");
@@ -75,7 +75,8 @@ void iconSizeScalesTheCells() {
 
         float lastCell = 0.0f;
         int lastRows = 7;
-        for (int level = opensu::ui::minIconLevel; level <= opensu::ui::maxIconLevel; ++level) {
+        for (int level = paintedwall::ui::minIconLevel; level <= paintedwall::ui::maxIconLevel;
+             ++level) {
             input.iconLevel = level;
             const HomeLayout layout{input};
             near(layout.cellWidth(), layout.cellHeight(), "cells stay square");
@@ -93,9 +94,9 @@ void iconSizeScalesTheCells() {
             const HomeLayout small{input};
             input.iconLevel = 20;
             const HomeLayout large{input};
-            near(small.cellHeight() / base.cellHeight(), opensu::ui::relativeIconScale(1),
+            near(small.cellHeight() / base.cellHeight(), paintedwall::ui::relativeIconScale(1),
                  "level 1 scales the cell by iiSU's factor");
-            near(large.cellHeight() / base.cellHeight(), opensu::ui::relativeIconScale(20),
+            near(large.cellHeight() / base.cellHeight(), paintedwall::ui::relativeIconScale(20),
                  "and level 20 likewise");
             expect(small.rows() > base.rows() && large.rows() == 1,
                    "the smallest fits more rows than the default, the largest one");
@@ -108,15 +109,15 @@ void iconSizeKeepsHitTestsAndWindowsConsistent() {
         HomeLayoutInput input = window(80, ScrollMode::Flow);
         input.iconLevel = level;
         const HomeLayout layout{input};
-        const opensu::ui::SlotRange seen = layout.visibleSlots(0.0f, 1280.0f);
+        const paintedwall::ui::SlotRange seen = layout.visibleSlots(0.0f, 1280.0f);
         expect(seen.size() > 0, "some slots are in view");
         for (std::size_t slot = seen.first; slot < seen.last; ++slot) {
-            const opensu::ui::Rect rect = layout.canvasRect(slot, 0.0f);
+            const paintedwall::ui::Rect rect = layout.canvasRect(slot, 0.0f);
             const auto hit = layout.slotAt(0.0f, rect.centreX(), rect.centreY());
             expect(hit && *hit == slot, "the slot under a cell's centre is that slot");
         }
         const auto rows = static_cast<std::size_t>(layout.rows());
-        const opensu::ui::GridCell cell = layout.cellOf(rows + 1);
+        const paintedwall::ui::GridCell cell = layout.cellOf(rows + 1);
         expect(static_cast<std::size_t>(cell.left) == (rows + 1) / rows &&
                    static_cast<std::size_t>(cell.top) == (rows + 1) % rows,
                "slots still fill column-major at the new rows");
@@ -157,7 +158,7 @@ void flowMetrics() {
 void columnMajor() {
     const HomeLayout layout{window(12, ScrollMode::Flow)};
     const auto cell = [&layout](std::size_t index, int column, int row) {
-        const opensu::ui::GridCell got = layout.cellOf(index);
+        const paintedwall::ui::GridCell got = layout.cellOf(index);
         return got.left == column && got.top == row && got.page == 0;
     };
     expect(cell(0, 0, 0) && cell(1, 0, 1) && cell(2, 0, 2) && cell(3, 1, 0) && cell(11, 3, 2),
@@ -174,7 +175,7 @@ void flowScrollKeepsFocusVisible() {
     const float viewport = layout.viewportWidth();
     float target = 0.0f;
     const auto visible = [&](std::size_t index) {
-        const opensu::ui::Rect rect = layout.contentRect(index);
+        const paintedwall::ui::Rect rect = layout.contentRect(index);
         return rect.x >= target - 0.01f && rect.right() <= target + viewport + 0.01f;
     };
     for (std::size_t column = 1; column < 13; ++column) {
@@ -237,7 +238,7 @@ void largerScreen() {
     const HomeLayout layout{big};
     expect(layout.rows() == 4, "a 1536 x 864 dp screen takes a fourth row");
     expect(layout.cellHeight() <= 220.0f * 2.5f, "and no cell passes 220 dp");
-    big.page = opensu::ui::SetPage{.columns = 4, .aspect = 1.5f};
+    big.page = paintedwall::ui::SetPage{.columns = 4, .aspect = 1.5f};
     big.mode = ScrollMode::Paged;
     const HomeLayout channels{big};
     expect(channels.columns() == 4 && channels.rows() == 3, "a set page of 4 by 3 stays there");
@@ -262,7 +263,7 @@ void columnGrowth() {
 
 void pill() {
     expect(HomeLayout{window(37, ScrollMode::Flow)}.pagePill(0).dots.empty(), "no pill in Flow");
-    const opensu::ui::PagePill pill = HomeLayout{window(60, ScrollMode::Paged)}.pagePill(1);
+    const paintedwall::ui::PagePill pill = HomeLayout{window(60, ScrollMode::Paged)}.pagePill(1);
     // 800 / 1.5 = 533 dp short side, so not compact: 25 dp tall, 9 dp padding, 10 dp slots.
     near(pill.body.height, 37.5f, "pill is 25 dp tall");
     near(pill.body.width, 111.75f, "pill hugs four dots");
@@ -277,13 +278,13 @@ void pill() {
     near(pill.haloRadius, 5.0f * 1.5f, "halo radius 5 dp");
 
     // 480 dp short side: compactness 0.25, scale 0.96.
-    const opensu::ui::PagePill compact = HomeLayout{
-        HomeLayoutInput{
-            .width = 853.0f,
-            .height = 480.0f,
-            .dp = 1.0f,
-            .items = 60,
-            .mode = ScrollMode::Paged}}.pagePill(0);
+    const paintedwall::ui::PagePill compact = HomeLayout{
+        HomeLayoutInput{.width = 853.0f,
+                        .height = 480.0f,
+                        .dp = 1.0f,
+                        .items = 60,
+                        .mode =
+                            ScrollMode::Paged}}.pagePill(0);
     near(compact.body.height, 24.0f, "compact pill shrinks by the scale");
     near(compact.body.y, 31.25f, "compact pill moves up by 11 dp x compactness");
 }
@@ -320,7 +321,7 @@ void arrows() {
     // 1920 x 1080 at 2.25 px/dp, as iiSU's reference capture: 64 x 96 px, 26 px from the edge.
     const HomeLayout layout{HomeLayoutInput{
         .width = 1920.0f, .height = 1080.0f, .dp = 2.25f, .items = 84, .mode = ScrollMode::Paged}};
-    const opensu::ui::PageArrows first = layout.pageArrows(0);
+    const paintedwall::ui::PageArrows first = layout.pageArrows(0);
     expect(!first.previous, "the first page only points on");
     if (!first.next) {
         fail("the first page only points on");
@@ -329,22 +330,22 @@ void arrows() {
     near(first.next->y, 492.0f, "arrows are vertically centred");
     near(first.next->width, 64.0f, "arrow width is capped at 64 px");
     near(first.next->height, 96.0f, "arrow height is 1.52 x width, capped at 96 px");
-    const opensu::ui::PageArrows middle = layout.pageArrows(1);
+    const paintedwall::ui::PageArrows middle = layout.pageArrows(1);
     if (!middle.previous || !middle.next) {
         fail("a middle page points both ways");
     }
     near(middle.previous->x, 26.0f, "previous arrow sits 26 px from the left edge");
-    const opensu::ui::PageArrows last = layout.pageArrows(layout.pageCount() - 1);
+    const paintedwall::ui::PageArrows last = layout.pageArrows(layout.pageCount() - 1);
     expect(last.previous && !last.next, "the last page only points back");
 }
 
 void slotsUnderThePointer() {
     const HomeLayout layout{window(37, ScrollMode::Flow)};
     const float scroll = 0.0f;
-    const opensu::ui::Rect first = layout.canvasRect(0, scroll);
+    const paintedwall::ui::Rect first = layout.canvasRect(0, scroll);
     const auto hit = layout.slotAt(scroll, first.centreX(), first.centreY());
     expect(hit && *hit == 0, "a cell's centre hits it");
-    const opensu::ui::Rect third = layout.canvasRect(2, scroll);
+    const paintedwall::ui::Rect third = layout.canvasRect(2, scroll);
     const auto lower = layout.slotAt(scroll, third.x + 1.0f, third.bottom() - 1.0f);
     expect(lower && *lower == 2, "so does its corner");
     expect(!layout.slotAt(scroll, first.right() + layout.gap() * 0.5f, first.centreY()),
@@ -352,20 +353,20 @@ void slotsUnderThePointer() {
     expect(!layout.slotAt(scroll, first.x - 1.0f, first.centreY()), "nor does the margin");
     // Scrolled until it is on the canvas.
     const float lastScroll = layout.canvasRect(36, scroll).x - 200.0f;
-    const opensu::ui::Rect last = layout.canvasRect(36, lastScroll);
+    const paintedwall::ui::Rect last = layout.canvasRect(36, lastScroll);
     const auto end = layout.slotAt(lastScroll, last.centreX(), last.centreY());
     expect(end && *end == 36, "the last slot is hit once scrolled to");
     expect(
         !layout.slotAt(lastScroll, last.right() + layout.gap() + last.width * 0.5f, last.centreY()),
         "past the last item there is no slot");
-    const opensu::ui::Rect scrolled = layout.canvasRect(0, 100.0f);
+    const paintedwall::ui::Rect scrolled = layout.canvasRect(0, 100.0f);
     const auto moved = layout.slotAt(100.0f, scrolled.centreX(), scrolled.centreY());
     expect(moved && *moved == 0, "the scroll offset moves the cells");
 }
 
 void pagesUnderThePointer() {
     const HomeLayout layout{window(37, ScrollMode::Paged)};
-    const opensu::ui::PageArrows arrows = layout.pageArrows(1);
+    const paintedwall::ui::PageArrows arrows = layout.pageArrows(1);
     if (!arrows.previous || !arrows.next) {
         fail("a middle page has both arrows");
     }
@@ -375,7 +376,7 @@ void pagesUnderThePointer() {
     expect(next && *next == 2, "the right arrow goes on");
     expect(!layout.pageAt(0, arrows.previous->centreX(), arrows.previous->centreY()),
            "the first page has no left arrow");
-    const opensu::ui::PagePill pill = layout.pagePill(1);
+    const paintedwall::ui::PagePill pill = layout.pagePill(1);
     for (std::size_t i = 0; i < pill.dots.size(); ++i) {
         const auto dot = layout.pageAt(1, pill.dots[i].x, pill.dots[i].y);
         expect(dot && *dot == static_cast<int>(i), "a dot goes to its page");
@@ -395,7 +396,7 @@ void slotOnPage() {
 /// The window with a theme's page: 4 x 3 cells half again as wide as tall, filled by rows.
 HomeLayoutInput setPage(std::size_t items) {
     HomeLayoutInput input = window(items, ScrollMode::Paged);
-    input.page = opensu::ui::SetPage{.columns = 4, .aspect = 1.5f, .rowMajor = true};
+    input.page = paintedwall::ui::SetPage{.columns = 4, .aspect = 1.5f, .rowMajor = true};
     return input;
 }
 
@@ -405,15 +406,15 @@ void aSetPage() {
            "the page is the columns and rows asked for");
     near(layout.cellWidth(), layout.cellHeight() * 1.5f, "cells keep the shape asked for");
     expect(layout.pageCount() == 3 && layout.slotCount() == 30, "30 items take three pages of 12");
-    const opensu::ui::Rect first = layout.canvasRect(0, 0.0f);
-    const opensu::ui::Rect last = layout.canvasRect(11, 0.0f);
+    const paintedwall::ui::Rect first = layout.canvasRect(0, 0.0f);
+    const paintedwall::ui::Rect last = layout.canvasRect(11, 0.0f);
     near(first.x, 1280.0f - last.right(), "the page is centred");
-    const opensu::ui::PageArrows arrows = layout.pageArrows(1);
+    const paintedwall::ui::PageArrows arrows = layout.pageArrows(1);
     expect(arrows.previous && arrows.next && first.x > arrows.previous->right() &&
                last.right() < arrows.next->x,
            "and stands clear of both arrows");
     expect(last.bottom() <= 800.0f - 40.0f && first.y >= 60.0f, "between the top and bottom bars");
-    const opensu::ui::Rect pill = layout.pagePill(1).body;
+    const paintedwall::ui::Rect pill = layout.pagePill(1).body;
     expect(pill.y > last.bottom() && pill.bottom() < 800.0f - 40.0f,
            "its page pill stands under it, above the bottom bar");
     near(pill.centreX(), 640.0f, "centred");
@@ -427,13 +428,13 @@ void aSetPage() {
     near(layout.maxScroll(), layout.pageScroll(2), "the furthest scroll shows the last page");
 
     HomeLayoutInput byColumns = setPage(30);
-    byColumns.page = opensu::ui::SetPage{.columns = 4, .aspect = 1.5f, .rowMajor = false};
+    byColumns.page = paintedwall::ui::SetPage{.columns = 4, .aspect = 1.5f, .rowMajor = false};
     const HomeLayout columns{byColumns};
     expect(columns.cellOf(1).left == 0 && columns.cellOf(1).top == 1 && columns.cellOf(3).left == 1,
            "a page may fill column by column instead");
 
     HomeLayoutInput scaled = setPage(30);
-    scaled.iconLevel = opensu::ui::maxIconLevel;
+    scaled.iconLevel = paintedwall::ui::maxIconLevel;
     expect(HomeLayout{scaled}.cellWidth() == layout.cellWidth(),
            "the icon size leaves a set page alone");
 }
@@ -446,7 +447,7 @@ void aSetPageOnATallScreen() {
     expect(layout.columns() == 3, "a tall screen takes the lesser of columns and rows across");
     expect(layout.rows() > 3, "and as many rows as fit");
     near(layout.cellWidth(), layout.cellHeight() * 1.5f, "in the same shape");
-    const opensu::ui::Rect last =
+    const paintedwall::ui::Rect last =
         layout.canvasRect(layout.slotOnPage(0, layout.rows() - 1, true), 0.0f);
     expect(last.bottom() <= 1280.0f - 40.0f && last.right() < 800.0f, "the page fits the screen");
 }
@@ -454,24 +455,24 @@ void aSetPageOnATallScreen() {
 void aSetPagesWindowAndWells() {
     const HomeLayout layout{setPage(30)};
     const float scroll = layout.pageScroll(1);
-    const opensu::ui::SlotRange seen = layout.visibleSlots(scroll, 1280.0f);
+    const paintedwall::ui::SlotRange seen = layout.visibleSlots(scroll, 1280.0f);
     expect(seen.first == 12 && seen.last == 24, "a page at rest shows its own slots");
-    const opensu::ui::SlotRange turning = layout.visibleSlots(scroll + 640.0f, 1280.0f);
+    const paintedwall::ui::SlotRange turning = layout.visibleSlots(scroll + 640.0f, 1280.0f);
     expect(turning.first == 12 && turning.last == 30, "half way through a turn, both pages");
     for (std::size_t slot = 0; slot < layout.slotCount(); ++slot) {
-        const opensu::ui::Rect rect = layout.canvasRect(slot, scroll);
+        const paintedwall::ui::Rect rect = layout.canvasRect(slot, scroll);
         expect(!(rect.right() > 0.0f && rect.x < 1280.0f) || seen.contains(slot),
                "every slot on the canvas is in the range");
         const float own = layout.pageScroll(layout.pageOf(slot));
-        const opensu::ui::Rect rest = layout.canvasRect(slot, own);
+        const paintedwall::ui::Rect rest = layout.canvasRect(slot, own);
         const auto hit = layout.slotAt(own, rest.centreX(), rest.centreY());
         expect(hit && *hit == slot, "hit-testing finds each slot on its page");
     }
     expect(layout.emptyCells(layout.pageScroll(0)).size() == 6 &&
                layout.emptyCells(layout.pageScroll(2)).size() == 6,
            "the last page's six empty cells are its wells");
-    const opensu::ui::Rect well = layout.emptyCells(layout.pageScroll(2)).front();
-    const opensu::ui::Rect under = layout.canvasRect(26, layout.pageScroll(2));
+    const paintedwall::ui::Rect well = layout.emptyCells(layout.pageScroll(2)).front();
+    const paintedwall::ui::Rect under = layout.canvasRect(26, layout.pageScroll(2));
     near(well.x, under.x, "the first well follows the last item, a row down");
     near(well.y, under.y + layout.cellHeight() + layout.gap(), "in the next row");
     expect(HomeLayout{setPage(24)}.emptyCells(0.0f).empty(), "a full last page has none");
@@ -497,17 +498,17 @@ void visibleWindowIsSmallWhateverTheLibrary() {
         const HomeLayout layout{window(5000, mode)};
         const float scroll = mode == ScrollMode::Flow ? layout.maxScroll() * 0.5f
                                                       : layout.pageScroll(layout.pageCount() / 2);
-        const opensu::ui::SlotRange seen = layout.visibleSlots(scroll, 1280.0f);
+        const paintedwall::ui::SlotRange seen = layout.visibleSlots(scroll, 1280.0f);
         expect(seen.size() > 0 && seen.size() < 60, "a 5000-item grid shows a screenful");
         for (std::size_t slot = 0; slot < layout.slotCount(); slot += 7) {
-            const opensu::ui::Rect rect = layout.canvasRect(slot, scroll);
+            const paintedwall::ui::Rect rect = layout.canvasRect(slot, scroll);
             const bool onCanvas = rect.right() > 0.0f && rect.x < 1280.0f;
             expect(onCanvas == seen.contains(slot), "the range is exactly the slots on the canvas");
         }
-        const opensu::ui::SlotRange wide = layout.visibleSlots(scroll, 1280.0f, 640.0f);
+        const paintedwall::ui::SlotRange wide = layout.visibleSlots(scroll, 1280.0f, 640.0f);
         expect(wide.first <= seen.first && wide.last >= seen.last && wide.size() < 120,
                "a margin widens it by a bounded amount");
-        const opensu::ui::Rect middle = layout.canvasRect(seen.first, scroll);
+        const paintedwall::ui::Rect middle = layout.canvasRect(seen.first, scroll);
         const auto hit = layout.slotAt(scroll, middle.centreX(), middle.centreY());
         expect(hit && *hit == seen.first, "hit-testing finds a visible slot");
     }
@@ -546,5 +547,5 @@ int main() try {
     std::printf("home_layout: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

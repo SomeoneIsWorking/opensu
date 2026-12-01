@@ -10,8 +10,8 @@
 
 namespace {
 
-using opensu::save_sync::cloudSaveIn;
-using opensu::save_sync::cloudSaveTime;
+using paintedwall::save_sync::cloudSaveIn;
+using paintedwall::save_sync::cloudSaveTime;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -55,5 +55,5 @@ int main() try {
     std::printf("epic_cloud: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

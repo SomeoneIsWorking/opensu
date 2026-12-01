@@ -2,7 +2,7 @@
 
 #include "rom_systems.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 namespace {
 
@@ -73,4 +73,4 @@ void applyMatchPicks(const settings::SettingLayers& layers, std::vector<Game>& g
     }
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

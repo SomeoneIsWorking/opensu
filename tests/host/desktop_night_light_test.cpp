@@ -15,11 +15,11 @@ namespace {
 namespace fs = std::filesystem;
 using namespace std::chrono_literals;
 using Clock = std::chrono::system_clock;
-using opensu::host::nightColorKelvin;
-using opensu::host::NightColorSettings;
-using opensu::host::NightTimeDay;
-using opensu::host::parseNightColor;
-using opensu::host::parseNightTimeSchedule;
+using paintedwall::host::nightColorKelvin;
+using paintedwall::host::NightColorSettings;
+using paintedwall::host::NightTimeDay;
+using paintedwall::host::parseNightColor;
+using paintedwall::host::parseNightTimeSchedule;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -112,29 +112,28 @@ struct Calls {
     std::vector<std::string> arguments;
 };
 
-opensu::host::Runner knighttimed(Calls& calls, const std::optional<std::string>& output) {
-    return [&calls, output](
-               const std::string& program,
-               const std::vector<std::string>& args) -> std::optional<opensu::launch::Captured> {
+paintedwall::host::Runner knighttimed(Calls& calls, const std::optional<std::string>& output) {
+    return [&calls, output](const std::string& program, const std::vector<std::string>& args)
+               -> std::optional<paintedwall::launch::Captured> {
         ++calls.count;
         calls.arguments = args;
         calls.arguments.insert(calls.arguments.begin(), program);
         if (!output) {
-            return opensu::launch::Captured{1, "Call failed: The name is not activatable\n"};
+            return paintedwall::launch::Captured{1, "Call failed: The name is not activatable\n"};
         }
-        return opensu::launch::Captured{0, *output};
+        return paintedwall::launch::Captured{0, *output};
     };
 }
 
 void reader() {
-    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "desktop_night_light";
+    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "desktop_night_light";
     fs::remove_all(root);
     fs::create_directories(root);
     const fs::path kwinrc = root / "kwinrc";
     std::ofstream{kwinrc} << "[NightColor]\nActive=true\n";
 
     Calls calls;
-    opensu::host::DesktopNightLight desktop{knighttimed(calls, schedule(2)), kwinrc};
+    paintedwall::host::DesktopNightLight desktop{knighttimed(calls, schedule(2)), kwinrc};
     expect(desktop.kelvinAt(dayOne + 22h) == 4500 && calls.count == 1,
            "the schedule is asked for once and gives night");
     expect(calls.arguments.size() > 8 && calls.arguments[0] == "busctl" &&
@@ -147,7 +146,7 @@ void reader() {
 
     Calls failing;
     std::ofstream{kwinrc} << "[NightColor]\nActive=true\nDayTemperature=6000\n";
-    opensu::host::DesktopNightLight absent{knighttimed(failing, std::nullopt), kwinrc};
+    paintedwall::host::DesktopNightLight absent{knighttimed(failing, std::nullopt), kwinrc};
     expect(absent.kelvinAt(dayOne + 22h) == 6000 && failing.count == 1,
            "without knighttimed the day temperature stands");
     expect(absent.kelvinAt(dayOne + 22h + 5min) == 6000 && failing.count == 1,
@@ -167,5 +166,5 @@ int main() try {
     std::printf("desktop_night_light: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

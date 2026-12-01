@@ -1,11 +1,11 @@
-# Copy a paired openSU's game to this device
+# Copy a paired Painted Wall's game to this device
 
 Requested 2026-11-20: "[quote removed]"copy to this device"?" and, after the ROM version
 landed, "[quote removed]".
 
 ## What it does
 
-A paired openSU's game, on its details page, has **Copy to this device** whenever this device can
+A paired Painted Wall's game, on its details page, has **Copy to this device** whenever this device can
 play the copy: the files come over the LAN (`lan::RomImport`'s sealed, resumable, SHA-256 checked
 chunks), are placed where this device's owner of that kind of game keeps it, and that owner adopts
 them, so the game shows as installed here and launches like one installed here. The row shows the

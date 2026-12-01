@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace opensu::display {
+namespace paintedwall::display {
 namespace {
 
 namespace fs = std::filesystem;
@@ -50,4 +50,4 @@ Panel connectedPanel() {
     return panelOf(edid, builtIn(names.front()));
 }
 
-} // namespace opensu::display
+} // namespace paintedwall::display

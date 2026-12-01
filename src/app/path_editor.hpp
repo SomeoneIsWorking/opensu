@@ -18,17 +18,17 @@
 #include "ui/folder_chooser.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class PathEditor {
   public:
     /// What one choice asks.
     struct Request {
-        /// The chooser's title ("Default install folder").
+        /// The chooser's title ("[quote removed]").
         std::string title;
         /// Where the chooser opens: the folder now chosen, or where to look first.
         std::filesystem::path start;
-        /// The entry that drops the choice ("Follow the default"); empty for none.
+        /// The entry that drops the choice ("[quote removed]"); empty for none.
         std::string clearLabel;
         /// Why a folder (or file) is refused, or empty when it is fine.
         std::function<std::string(const std::filesystem::path&)> refusal;
@@ -107,4 +107,4 @@ class PathEditor {
     bool asking_{false};
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

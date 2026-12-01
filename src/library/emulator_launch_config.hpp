@@ -1,6 +1,7 @@
 // emulator_launch_config — the one owner of what a standalone emulator's own settings say for a
-// launch openSU starts. Each emulator with a rule has its settings applied to the files it names,
-// written in place before the run and left there; every other setting in them stays the player's.
+// launch Painted Wall starts. Each emulator with a rule has its settings applied to the files it
+// names, written in place before the run and left there; every other setting in them stays the
+// player's.
 #pragma once
 
 #include <filesystem>
@@ -13,7 +14,7 @@
 #include "game.hpp"
 #include "wii_controls.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 /// What a launch's emulator rule works from.
 struct LaunchSetup {
@@ -59,4 +60,4 @@ settingsWriteOf(const std::filesystem::path& file,
 /// be written is logged and stays as it was.
 void writeLaunchSettings(const LaunchSetup& setup);
 
-} // namespace opensu::library
+} // namespace paintedwall::library

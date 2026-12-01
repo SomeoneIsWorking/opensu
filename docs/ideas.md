@@ -17,14 +17,14 @@ profile finds a game playing and asks to join it without pairing first. With it,
 launch to play a game without sharing it, so nobody finds it or asks to join. A first sketch, kept
 for then:
 
-What an unpaired openSU learns today is `GET /lan/hello` (id, name) and nothing else; every other
+What an unpaired Painted Wall learns today is `GET /lan/hello` (id, name) and nothing else; every other
 route needs a pairing, whose keys sign the requests and seal the stream. The design keeps that and
 folds pairing into the join:
 
 - The announcement's TXT record carries the title of the game playing there, if any, and whether
   it takes guests (`playing`, `joinable`): no ids, no profile, nothing an unpaired one can act on.
-  An openSU that does not want to be seen playing turns it off in Settings › LAN.
-- An unpaired openSU lists it on Home as "<name> is playing <game>", with **Ask to join**.
+  A Painted Wall that does not want to be seen playing turns it off in Settings › LAN.
+- An unpaired Painted Wall lists it on Home as "<name> is playing <game>", with **Ask to join**.
 - Ask to join runs the pairing handshake (`/lan/pair`, the commitment and reveal) with a join
   flag and the game. The host does not show the pairing question: it shows "[quote removed]"
 to the player, wherever they play it (step 2's passing). Let in pairs the two as
@@ -45,7 +45,7 @@ context, its threads onto `retro_run`), kept in a fork pinned by revision. Until
 
 ## Native ports of console games
 
-Fan-made native PC ports built from decompilations exist for some titles; openSU could offer one as
+Fan-made native PC ports built from decompilations exist for some titles; Painted Wall could offer one as
 another way to run a game it lists, beside the emulator, on the player's own game data. What exists
 for Super Mario Galaxy is in `docs/prior-art.md` ("[quote removed]").
 
@@ -58,7 +58,7 @@ its Steam copy, and a ROM to its game. What would replace it where IDs exist:
   Epic (P6278) ids; asked per unmatched GOG or Epic game and kept, so a GOG or Epic copy becomes the
   Steam app it is (`steamAppOf`) and groups by it. IGDB was the other choice and was not taken: it
   needs a Twitch developer key on every machine.
-- ROMs: the CRC or serial against the libretro database openSU already downloads, for the canonical
+- ROMs: the CRC or serial against the libretro database Painted Wall already downloads, for the canonical
   name, in place of the file name's.
 
 Why it waits: title grouping's real mistakes are fixed (an added game takes art only from its own
@@ -80,10 +80,10 @@ The same manifest could declare the game's controls and multiplayer: its actions
 action sets and layers ("on foot", "menu", "bow equipped"), each with default pad and touch
 layouts, and its local seats, split screen and online play. Touch controls that change with the
 game's state follow Steam Input's model: the manifest holds every set, and the game names the
-active one at run time (one line on openSU's control channel, as Steam's `ActivateActionSet`),
+active one at run time (one line on Painted Wall's control channel, as Steam's `ActivateActionSet`),
 so the overlay swaps layouts; a game that says nothing keeps its one default set.
 
-## An openSU distro
+## A Painted Wall distro
 
 The player (2026-11-24): "[quote removed]"
 

@@ -16,7 +16,7 @@
 #include "lucent/log.h"
 #include "lucent/text.h"
 
-namespace opensu::config {
+namespace paintedwall::config {
 namespace {
 
 // Lucent's reader: the platform's own call (getenv is deprecated in the UCRT), read once.
@@ -191,22 +191,23 @@ std::filesystem::path inPrefixOf(const std::filesystem::path& executable, const 
 } // namespace
 
 std::filesystem::path gamescopeBeside(const std::filesystem::path& executable) {
-    return inPrefixOf(executable, OPENSU_GAMESCOPE_RELATIVE);
+    return inPrefixOf(executable, PAINTEDWALL_GAMESCOPE_RELATIVE);
 }
 
 std::filesystem::path dbusProxyBeside(const std::filesystem::path& executable) {
-    return inPrefixOf(executable, OPENSU_DBUS_PROXY_RELATIVE);
+    return inPrefixOf(executable, PAINTEDWALL_DBUS_PROXY_RELATIVE);
 }
 
 std::filesystem::path retroRunnerBeside(const std::filesystem::path& executable) {
     if (executable.empty()) {
         return {};
     }
-    return executable.parent_path() / (std::string{"opensu-retro"} + OPENSU_EXECUTABLE_SUFFIX);
+    return executable.parent_path() /
+           (std::string{"paintedwall-retro"} + PAINTEDWALL_EXECUTABLE_SUFFIX);
 }
 
 std::filesystem::path librashaderBeside(const std::filesystem::path& executable) {
-    return inPrefixOf(executable, OPENSU_LIBRASHADER_RELATIVE);
+    return inPrefixOf(executable, PAINTEDWALL_LIBRASHADER_RELATIVE);
 }
 
 Config read() {
@@ -217,10 +218,10 @@ Config read() {
     } else if (const std::string_view profile = env("USERPROFILE"); !profile.empty()) {
         value.home = std::filesystem::path{profile};
     }
-    value.steamRoots = splitPaths(env("OPENSU_STEAM_ROOTS"));
-    value.romRoots = splitPaths(env("OPENSU_ROM_ROOTS"));
-    value.emulators = parseEmulators(env("OPENSU_EMULATORS"));
-    const InstallLayout layout = installLayout(env("OPENSU_ASSETS"));
+    value.steamRoots = splitPaths(env("PAINTEDWALL_STEAM_ROOTS"));
+    value.romRoots = splitPaths(env("PAINTEDWALL_ROM_ROOTS"));
+    value.emulators = parseEmulators(env("PAINTEDWALL_EMULATORS"));
+    const InstallLayout layout = installLayout(env("PAINTEDWALL_ASSETS"));
     value.assetsDir = layout.assetsDir;
     value.executable = layout.executable;
     const std::string_view appImage = env("APPIMAGE");
@@ -252,6 +253,7 @@ Config read() {
         .xdg_state_home = env("XDG_STATE_HOME"),
     };
     const Locations locations = Locations::resolve(platformEnvironment);
+    value.formerLocations = Locations::resolveFormer(platformEnvironment);
     value.fumaroleDataDir =
         lucent::platform::resolve_data_directory("fumarole", platformEnvironment)
             .value_or(std::filesystem::path{});
@@ -260,7 +262,7 @@ Config read() {
     value.configDir = locations.configDir;
     value.runtimeDir = locations.runtimeDir;
     value.stateDir = locations.stateDir;
-    value.logFile = value.stateDir / "opensu.log";
+    value.logFile = value.stateDir / "paintedwall.log";
     value.savesDir = value.dataDir / "saves";
     value.retroSystemDir = value.dataDir / "system";
     if (const std::string_view legendary = env("LEGENDARY_CONFIG_PATH"); !legendary.empty()) {
@@ -268,14 +270,14 @@ Config read() {
     } else {
         value.legendaryConfigDir = value.configDir.parent_path() / "legendary";
     }
-    value.homeMode = envHomeMode("OPENSU_HOME_MODE");
+    value.homeMode = envHomeMode("PAINTEDWALL_HOME_MODE");
     value.clock24Hour = clock::localeClock24Hour();
-    value.width = envInt("OPENSU_WIDTH", value.width);
-    value.height = envInt("OPENSU_HEIGHT", value.height);
+    value.width = envInt("PAINTEDWALL_WIDTH", value.width);
+    value.height = envInt("PAINTEDWALL_HEIGHT", value.height);
     value.displayScale = envScale(display::scaleVariable);
-    value.controlPort = envPort("OPENSU_CONTROL_PORT", value.controlPort);
-    value.lanPort = envPort("OPENSU_LAN_PORT", value.lanPort);
-    value.controlChannel = envBool("OPENSU_CONTROL_CHANNEL", value.controlChannel);
+    value.controlPort = envPort("PAINTEDWALL_CONTROL_PORT", value.controlPort);
+    value.lanPort = envPort("PAINTEDWALL_LAN_PORT", value.lanPort);
+    value.controlChannel = envBool("PAINTEDWALL_CONTROL_CHANNEL", value.controlChannel);
     value.gamescopeWaylandDisplay = std::string{env("GAMESCOPE_WAYLAND_DISPLAY")};
     value.insideGamescope = !value.gamescopeWaylandDisplay.empty();
     value.desktopWaylandDisplay = std::string{env(display::desktopWaylandVariable)};
@@ -283,7 +285,7 @@ Config read() {
         value.desktopWaylandDisplay = std::string{env("WAYLAND_DISPLAY")};
     }
     value.x11Display = std::string{env("DISPLAY")};
-    value.session = std::string{env("OPENSU_SESSION")};
+    value.session = std::string{env("PAINTEDWALL_SESSION")};
     value.sessionInherited = !value.session.empty();
     if (value.session.empty()) {
         value.session = std::string{launch::sessionFamily} + std::to_string(launch::ownProcessId());
@@ -294,7 +296,7 @@ Config read() {
     }
     value.desktopRequest = value.runtimeDir / "desktop";
     value.gameOutputDir = value.runtimeDir / "games";
-    value.retroControl = std::filesystem::path{env("OPENSU_RETRO_CONTROL")};
+    value.retroControl = std::filesystem::path{env("PAINTEDWALL_RETRO_CONTROL")};
     value.executablePath = splitPaths(env("PATH"));
     std::vector<std::filesystem::path> userBins{value.home / ".local/bin"};
 #ifdef __APPLE__
@@ -306,22 +308,22 @@ Config read() {
             value.executablePath.push_back(std::move(bin));
         }
     }
-    value.steamGridDbApi = std::string{env("OPENSU_STEAMGRIDDB_API")};
-    value.libretroThumbnails = std::string{env("OPENSU_LIBRETRO_THUMBNAILS")};
-    value.steamStandIn = std::string{env("OPENSU_STEAM_STAND_IN")};
-    value.geProtonRelease = std::string{env("OPENSU_GE_PROTON_RELEASE")};
-    value.batteryStandIn = envBattery("OPENSU_BATTERY");
-    value.keyring = env("OPENSU_SECRET_STORE") != "file";
+    value.steamGridDbApi = std::string{env("PAINTEDWALL_STEAMGRIDDB_API")};
+    value.libretroThumbnails = std::string{env("PAINTEDWALL_LIBRETRO_THUMBNAILS")};
+    value.steamStandIn = std::string{env("PAINTEDWALL_STEAM_STAND_IN")};
+    value.geProtonRelease = std::string{env("PAINTEDWALL_GE_PROTON_RELEASE")};
+    value.batteryStandIn = envBattery("PAINTEDWALL_BATTERY");
+    value.keyring = env("PAINTEDWALL_SECRET_STORE") != "file";
     for (const char* name : {"LC_ALL", "LC_MESSAGES", "LANG"}) {
         if (const std::string_view locale = env(name); !locale.empty()) {
             value.messageLocale = std::string{locale};
             break;
         }
     }
-    value.rootStepStandIn = std::filesystem::path{env("OPENSU_ROOT_STEP")};
-    value.sessionRootStandIn = std::filesystem::path{env("OPENSU_SESSION_ROOT")};
-    value.ledsStandIn = std::filesystem::path{env("OPENSU_LEDS")};
-    value.polkitHelperStandIn = std::filesystem::path{env("OPENSU_POLKIT_HELPER")};
+    value.rootStepStandIn = std::filesystem::path{env("PAINTEDWALL_ROOT_STEP")};
+    value.sessionRootStandIn = std::filesystem::path{env("PAINTEDWALL_SESSION_ROOT")};
+    value.ledsStandIn = std::filesystem::path{env("PAINTEDWALL_LEDS")};
+    value.polkitHelperStandIn = std::filesystem::path{env("PAINTEDWALL_POLKIT_HELPER")};
     return value;
 }
 
@@ -366,4 +368,4 @@ std::string shownPath(const std::filesystem::path& path, const std::filesystem::
     return text;
 }
 
-} // namespace opensu::config
+} // namespace paintedwall::config

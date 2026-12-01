@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 ui::SettingsRow interfaceSizeRow(std::string id, const settings::Settings& values) {
     return ui::makeSlider(std::move(id), "Interface size", {},
@@ -18,4 +18,4 @@ void setInterfaceSize(Preferences& preferences, int percent) {
     preferences.save();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

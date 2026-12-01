@@ -2,9 +2,9 @@
 
 Status: open. Decided 2026-10-22: frame generation runs inside our Gamescope fork with our own MIT
 generator (see "Decision"). Phases A (mechanism), B (adaptive pacing) and the generator
-(`CLosslessSynthesizer`) are in the fork, pinned at `7bc32a74`. Phase C (openSU settings and the
+(`CLosslessSynthesizer`) are in the fork, pinned at `7bc32a74`. Phase C (Painted Wall settings and the
 atoms for the game in front) is shown with a libretro game in headless Gamescope and with a store
-game in openSU's nested Gamescope (`docs/project-state.md` S041, "Nested proof" below); Settings ›
+game in Painted Wall's nested Gamescope (`docs/project-state.md` S041, "Nested proof" below); Settings ›
 Emulators rows and the DRM backend are still open.
 
 The player: "[quote removed]". lsfg-vk is the Vulkan layer that runs
@@ -22,7 +22,7 @@ The player chose the compositor-side route and then: "[quote removed]"
   between at any timestamp in (0, 1), and shows them on its own vblank. Nothing per game process,
   no layer, no WSI or FIFO latch change.
 - Nothing from lsfg-vk (GPL-3) goes into the fork, and the fork does not link it. The pushed
-  `SomeoneIsWorking/lsfg-vk` commit `a7edf87` (branch `opensu`, per-frame timestamps in its
+  `SomeoneIsWorking/lsfg-vk` commit `a7edf87` (branch `paintedwall`, per-frame timestamps in its
   backend) is not used.
 - The generator is our own MIT code, written clean-room from a behaviour spec derived from the
   player's own `Lossless.dll` (Ghidra) and public docs, by an implementer who has not read lsfg-vk.
@@ -88,7 +88,7 @@ Gamescope's device, queue, timestamps and textures (`docs/plans/remote-frame-gen
 - `LinearBlendSynthesizer`: `previous * (1 - t) + current * t` through Gamescope's own compositor,
   only when chosen with `GAMESCOPE_FRAMEGEN_GENERATOR` 1. It moves nothing; it makes each image's
   timestamp measurable apart from the generator.
-- Root atoms, all CARDINAL, set by openSU: `GAMESCOPE_FRAMEGEN` (0/1), `GAMESCOPE_FRAMEGEN_MODE`
+- Root atoms, all CARDINAL, set by Painted Wall: `GAMESCOPE_FRAMEGEN` (0/1), `GAMESCOPE_FRAMEGEN_MODE`
   (0 fixed, 1 adaptive), `GAMESCOPE_FRAMEGEN_RATIO` (thousandths, default 2000),
   `GAMESCOPE_FRAMEGEN_TARGET` (thousandths of fps, 0 the display's refresh),
   `GAMESCOPE_FRAMEGEN_MAX` (generated per real frame, default 3, 1 to 15),
@@ -142,13 +142,13 @@ Found while proving, all fixed in `FramePacer` and `FrameGenerator`:
   up late: hence one claimed vblank per output.
 
 Not proven: DRM and nested (Wayland) backends; HDR and 10-bit content (refused, shown unchanged);
-windows with non-opaque alpha (the blend assumes opaque); the real generator; a game in openSU.
+windows with non-opaque alpha (the blend assumes opaque); the real generator; a game in Painted Wall.
 Under heavy machine load the sources stall and burst; the history then restarts and real frames
 show until it refills, which the log shows as `Pacing measuring`.
 
 ## Nested proof (2026-10-28)
 
-Absolute Drift (GOG, native Linux, Unity GL) at 3840x2160 in openSU's nested Gamescope on a
+Absolute Drift (GOG, native Linux, Unity GL) at 3840x2160 in Painted Wall's nested Gamescope on a
 private 60 Hz KWin, the player's own `Lossless.dll` 3.2.2.0 (balanced, FP16), the game capped by
 MangoHud's GL limiter, title flythrough with its "[quote removed]" text. Shown/s, holds (a vblank
 with nothing new while an output was queued) and arrival-to-screen latency from the fork's debug
@@ -229,7 +229,7 @@ RX 6700 XT (RADV), `DISABLE_LSFG=1`, frames from its PipeWire stream. Scripts an
 Not proven: the FP32 modules (this GPU has FP16), HDR or 10-bit input (refused before the
 generator), UI detection's effect on a real HUD, quality against Lossless Scaling's own output on
 the same input, RenderDoc (installed, but headless Gamescope has no present to delimit a capture),
-DRM and nested backends, and a game in openSU.
+DRM and nested backends, and a game in Painted Wall.
 
 ## Base rate after a change (2026-10-22)
 
@@ -252,7 +252,7 @@ switch into Fixed read a base of 210 to 1735 fps, and one adaptive restart read 
   no frame over 43.07. Steady runs (`runs/{baseline,fixed}_{f40x15,f30x2,a43to60,vka43to60}`,
   `scripts/steady.sh`, `scripts/steady_analyze.py`): the same advance per shown frame (0.667,
   0.500, 0.717), 60 shown/s, the same generated counts per real frame.
-- Gamescope's exit: the -11 in phase C's reports is openSU's (`docs/issues/shell-sigterm-crash-with-game.md`),
+- Gamescope's exit: the -11 in phase C's reports is Painted Wall's (`docs/issues/shell-sigterm-crash-with-game.md`),
   not Gamescope's, which exited 0 in every run. `scripts/exit.sh` (`runs/exit-*`): SIGTERM to
   Gamescope, with and without the client ended first, frame generation on and off at `d155d8c9`
   and off at `e297b648`: 18 of 18 exit 0, no core.
@@ -330,7 +330,7 @@ From the player, the bar for adaptive:
 - **Gamescope.** Its troubleshooting doc (fork `docs/Troubleshooting.md`, `docs/Configuration.md`)
   says Gamescope does not respect the forced V-Sync, which skips generated frames. The workaround
   is `ENABLE_GAMESCOPE_WSI=0` on Gamescope or Steam Deck, which pulls the Gamescope WSI layer out
-  of the game. In openSU every game keeps that layer (`launch/child_environment` strips
+  of the game. In Painted Wall every game keeps that layer (`launch/child_environment` strips
   `DISABLE_GAMESCOPE_WSI`, which only the shell sets). So inside our nested Gamescope, the layer's
   extra presents go through the Gamescope WSI layer, and implicit-layer order decides which layer
   sees which present. Tested in step 1: the layer sits above Gamescope WSI, and Gamescope drops
@@ -463,10 +463,10 @@ math. It covers nothing on pacing.
    are still unchecked.
 
 An alternative, not a substitute: Lossless Scaling's own model is a compositor that captures the
-game and paces its own output. openSU already owns a Gamescope fork that sees every game commit
+game and paces its own output. Painted Wall already owns a Gamescope fork that sees every game commit
 and knows its vblank. Generating frames in Gamescope's compositor would pace against real vblank,
 reach Steam, Wine and runner games with no layer injection, and take its per-game setting from an
-openSU root atom.
+Painted Wall root atom.
 - Cost: porting the lsfg-vk backend into Gamescope's Vulkan renderer, per-surface frame history,
   and the Gamescope fork becoming GPL-3 by linking it.
 - Size: comparable to step 3, and it replaces steps 3-4 and the delivery work below.
@@ -484,17 +484,17 @@ Build-order step 1, run on 2026-10-22. Evidence and scripts are in gitignored
   (`active_in = 'vkcube'`, multiplier 2, flow scale 1.0, pacing `none`). Its `dll` names
   `~/.local/share/Steam/steamapps/common/Lossless Scaling/Lossless.dll` (default branch, build
   19655272), read in place. The DLL's SHA-256 is in `lossless-dll.sha256`.
-- Gamescope: openSU's pinned fork `e297b648` on `--backend headless -W 1280 -H 720 -w 1280 -h 720
-  -r 60`. The game is Gamescope's child with Gamescope WSI on, as openSU's child environment has
+- Gamescope: Painted Wall's pinned fork `e297b648` on `--backend headless -W 1280 -H 720 -w 1280 -h 720
+  -r 60`. The game is Gamescope's child with Gamescope WSI on, as Painted Wall's child environment has
   it. Hardware: RX 6700 XT, RADV, Mesa 26.2.5.
 - The game: `vkcube --c N` (vulkan-tools 1.4.341). Its spin advances per frame, not per time, so a
   generated frame shows as a half step.
-- Why not `opensu-retro`: with `--hidden` the runner draws into an offscreen image and never
+- Why not `paintedwall-retro`: with `--hidden` the runner draws into an offscreen image and never
   creates a swapchain (`retro/presenter`). The layer works only in `vkCreateSwapchainKHR` and
   `vkQueuePresentKHR`, so it has nothing to apply to. The runner was therefore not used.
 - The player's desktop-wide lsfg-vk v1 layer
   (`~/.local/share/vulkan/implicit_layer.d/VkLayer_LS_frame_generation.json`, no
-  `enable_environment`) loads into every Vulkan process, openSU's games included. Its profile only
+  `enable_environment`) loads into every Vulkan process, Painted Wall's games included. Its profile only
   matches `decky-lsfg-vk`. The runs kept it out with `DISABLE_LSFG=1`, and delivery has to do the
   same for any game that gets the fork's layer.
 
@@ -511,7 +511,7 @@ Build-order step 1, run on 2026-10-22. Evidence and scripts are in gitignored
 | Run | Real frames | Commits at Gamescope (steady) | Shown |
 |-----|-------------|-------------------------------|-------|
 | vkcube alone, WSI on (`base`) | 59.8/s | 60.0/s | every commit |
-| Layer 2x, WSI on, openSU's default (`fg2x`) | 60/s, one pair per vblank | 120/s | 60/s, about 3 in 4 generated frames dropped |
+| Layer 2x, WSI on, Painted Wall's default (`fg2x`) | 60/s, one pair per vblank | 120/s | 60/s, about 3 in 4 generated frames dropped |
 | Layer 2x, `DISABLE_GAMESCOPE_WSI=1` (`fg2x-nowsi`) | 29.9/s | 60.0/s (Xwayland's surface) | every commit, generated and real alternating |
 
 **Answers**
@@ -559,7 +559,7 @@ Build-order step 1, run on 2026-10-22. Evidence and scripts are in gitignored
   - None of the errors come from the layer.
 - **Not checked.** The nested (Wayland backend) Gamescope: the latch code is the same and only
   the vblank source differs. Also unchecked: present-wait and present timing through the WSI, a
-  game openSU's shell starts itself, and Steam or pressure-vessel.
+  game Painted Wall's shell starts itself, and Steam or pressure-vessel.
 
 **For the layer-or-Gamescope decision**
 - The layer route needs a change in our Gamescope fork before any generated frame shows with WSI
@@ -567,7 +567,7 @@ Build-order step 1, run on 2026-10-22. Evidence and scripts are in gitignored
   - The change: a FIFO commit must not be latched while an older commit of the same window is
     still pending. It sits in `handle_done_commits_xwayland` and `handle_done_commit`. It looks
     small but has not been tried.
-  - Turning WSI off for frame-gen games works today. It gives up what openSU keeps WSI for, and
+  - Turning WSI off for frame-gen games works today. It gives up what Painted Wall keeps WSI for, and
     real frames go through Xwayland.
 - Even with that fix, both images of a pair arrive back to back from one `vkQueuePresentKHR`, so
   Gamescope paces them only by FIFO vblank. That suits fixed integer multipliers. Adaptive output
@@ -576,7 +576,7 @@ Build-order step 1, run on 2026-10-22. Evidence and scripts are in gitignored
   frames itself. Step 1 does not settle the choice. It adds one Gamescope fix to the layer route's
   cost and shows that route working today only with WSI off.
 
-## Lossless.dll for openSU
+## Lossless.dll for Painted Wall
 
 Never copied. `library/lossless_scaling` looks for
 `steamapps/common/Lossless Scaling/Lossless.dll` in every library folder the Steam library owner
@@ -588,19 +588,19 @@ when the game settings tabs open. The path goes to Gamescope in `GAMESCOPE_FRAME
 - Path visibility: the Steam Runtime container does not matter here, since Gamescope reads the
   DLL outside every game's container.
 
-## Per game in openSU
+## Per game in Painted Wall
 
 Written for the layer route. Under "Decision" only the layered settings below still hold; the
 layer, `conf.toml` and per-process environment are not needed.
 
-- **The layer.** Ship the fork's layer beside the runner with its own manifest in openSU's data
-  dir. Load it only in processes openSU starts, through `VK_ADD_IMPLICIT_LAYER_PATH` or an
+- **The layer.** Ship the fork's layer beside the runner with its own manifest in Painted Wall's data
+  dir. Load it only in processes Painted Wall starts, through `VK_ADD_IMPLICIT_LAYER_PATH` or an
   `enable_environment` key in the fork's manifest, never the player's desktop-wide
   `implicit_layer.d`. Without a matching profile the layer does nothing.
-- **Config.** openSU writes one generated `conf.toml` (in its runtime or config dir) and points
+- **Config.** Painted Wall writes one generated `conf.toml` (in its runtime or config dir) and points
   `LSFGVK_CONFIG` at it. The file holds a profile per game with frame generation on. A change
   from the game settings page rewrites it, and the layer reloads it at the next present.
-- **Steam games** (Managed or Isolated Steam, openSU's own client):
+- **Steam games** (Managed or Isolated Steam, Painted Wall's own client):
   - Games inherit the Steam client's environment, so `LSFGVK_CONFIG` and the layer path are set
     once on the client.
   - Profiles match by `active_in`: the Linux binary, or the Proton `.exe` (the fork already
@@ -608,8 +608,8 @@ layer, `conf.toml` and per-process environment are not needed.
     small addition to the fork's `detection.cpp`.
   - Not verified: whether pressure-vessel imports a layer from `VK_ADD_IMPLICIT_LAYER_PATH`. It
     does import the host's standard layer dirs. This needs a check in the product.
-- **Wine/Proton** (GOG, Epic via `library/wine`) and **libretro** (`opensu-retro`, raw Vulkan):
-  openSU starts the process, so the per-launch environment carries `LSFGVK_CONFIG` and
+- **Wine/Proton** (GOG, Epic via `library/wine`) and **libretro** (`paintedwall-retro`, raw Vulkan):
+  Painted Wall starts the process, so the per-launch environment carries `LSFGVK_CONFIG` and
   `LSFGVK_PROFILE=<game id>`.
   - Runner caveat: a core that draws at 20 or 30 but presents every 60 Hz frame gives the layer
     repeated frames, so it gains nothing.
@@ -639,7 +639,7 @@ superseded by "Decision". Step 1's finding stands as the reason.
 2. Phase B, adaptive pacing in `FramePacer`: done ("Proof").
 3. Our MIT generator behind `IFrameSynthesizer`, clean-room from the `Lossless.dll` behaviour spec:
    done ("Lossless generator").
-4. Phase C, openSU: the `framegen.*` setting keys on the layers, the atoms set for the game in
+4. Phase C, Painted Wall: the `framegen.*` setting keys on the layers, the atoms set for the game in
    front, rows on the game settings tabs: done (`docs/project-state.md` S041), with a store game in
    the nested backend ("Nested proof"). Open: rows on Settings › Emulators, the DRM backend.
 5. Record: the codemap rows, project-state rows, this card closed.

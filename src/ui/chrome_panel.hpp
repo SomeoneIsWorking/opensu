@@ -13,7 +13,7 @@
 
 #include "gpu2d/ui/layout.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 class ChromePanel final : public gpu2d::ui::Container {
   public:
@@ -87,4 +87,4 @@ struct ChromeFrame {
     std::chrono::steady_clock::time_point now{};
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

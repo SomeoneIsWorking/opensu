@@ -46,7 +46,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 using settings::IntegrationChoices;
 using settings::SteamUse;
 using test::expect;
@@ -305,8 +305,8 @@ void wizardAddsIntegrations(const fs::path& root, bool loginSession) {
            "Epic is added and its sign-in opens");
 }
 
-/// Steam's sign-in copied from a paired openSU: its row on the Login page, the page a copy waits
-/// on, a refusal and Back leaving the Login page as it was, and an allowed copy piped into
+/// Steam's sign-in copied from a paired Painted Wall: its row on the Login page, the page a copy
+/// waits on, a refusal and Back leaving the Login page as it was, and an allowed copy piped into
 /// fumarole's `auth --import`, which adds Steam. The LAN is a stand-in that answers as told.
 void wizardCopiesASignIn(const fs::path& root) {
     app::Preferences preferences = preferencesIn(root / "copy");
@@ -376,7 +376,7 @@ void wizardCopiesASignIn(const fs::path& root) {
     const ui::SettingsCategory login = wizard.page(app::IntegrationWizard::Step::Login);
     const ui::SettingsRow* copy = rowOf(login, "wizard.login.copy:den-id");
     expect(copy != nullptr && copy->label == "Copy from Den" && &login.rows.back() == copy,
-           "the Login page offers a copy from each paired openSU, last");
+           "the Login page offers a copy from each paired Painted Wall, last");
 
     wizard.run("wizard.login.copy:den-id", 0);
     screens.frame();
@@ -463,8 +463,8 @@ void steamRowsTakeEffect(const fs::path& root) {
     expect(changes == 1 && inForce.current().steam == SteamUse::Isolated,
            "a picked mode is in force at once");
     const std::optional<ui::SettingsRow> pads = rowIn(rows.steamRows(), "integrations.steamPads");
-    expect(pads && pads->value == "openSU's virtual pads",
-           "Isolated shows what Steam sees, openSU's virtual pads by default");
+    expect(pads && pads->value == "Painted Wall's virtual pads",
+           "Isolated shows what Steam sees, Painted Wall's virtual pads by default");
     rows.run("integrations.steamPads", 1);
     expect(changes == 2 && inForce.current().steamPads == settings::SteamPads::All,
            "and its pick is in force at once");
@@ -549,11 +549,11 @@ void theSwitchAppliesAChange(const fs::path& root) {
     steam::Client client{
         steam::Client::Options{.home = config.home,
                                .executablePath = {},
-                               .session = "opensu-integration-test",
+                               .session = "paintedwall-integration-test",
                                .steamRoots = {},
                                .mayStart = false,
                                .devToolsPort = 1,
-                               .containment = opensu::launch::chooseContainment()}};
+                               .containment = paintedwall::launch::chooseContainment()}};
     std::vector<library::CatalogStores> built;
     const auto catalogOf = [&built](const library::CatalogStores& stores) {
         built.push_back(stores);
@@ -590,12 +590,12 @@ void theSwitchAppliesAChange(const fs::path& root) {
     const input::Shortcuts shortcuts;
     input::ChordSet chords{shortcuts};
     const std::unique_ptr<gamepad::PadSource> pads =
-        gamepad::openPadSource(app::PadOwner::padsFor(OPENSU_TEST_SCRATCH, true));
+        gamepad::openPadSource(app::PadOwner::padsFor(PAINTEDWALL_TEST_SCRATCH, true));
     app::PadOwner padOwner{*pads, chords};
     app::FocusFollow focus{
         app::FocusFollow::Hooks{.gamePids =
                                     [] {
-                                        return std::vector<opensu::launch::ProcessId>{};
+                                        return std::vector<paintedwall::launch::ProcessId>{};
                                     },
                                 .closeBigPicture =
                                     [] {
@@ -742,7 +742,7 @@ void oldSettingsKeepFumarole(const fs::path& root) {
 } // namespace
 
 int main() try {
-    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "integration-flow";
+    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "integration-flow";
     libraryAddListsWhatIsOff(root);
     oldSettingsKeepFumarole(root);
     wizardAddsIntegrations(root, false);
@@ -758,5 +758,5 @@ int main() try {
     std::printf("integration_flow: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

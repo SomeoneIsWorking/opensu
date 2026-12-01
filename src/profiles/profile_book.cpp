@@ -15,7 +15,7 @@
 #include "secrets/crypto.hpp"
 #include "secrets/secret.hpp"
 
-namespace opensu::profiles {
+namespace paintedwall::profiles {
 namespace {
 
 namespace fs = std::filesystem;
@@ -79,7 +79,8 @@ ProfileBook::ProfileBook(fs::path file) : file_{std::move(file)} {
             }
             kept_.active = textField(document, "active");
         } else {
-            lucent::warn("profiles", "{} is not openSU's profiles; starting again", file_.string());
+            lucent::warn("profiles", "{} is not Painted Wall's profiles; starting again",
+                         file_.string());
         }
     }
     if (!kept_.profiles.empty()) {
@@ -254,4 +255,4 @@ bool ProfileBook::keep(Kept next, std::string& error) {
     return true;
 }
 
-} // namespace opensu::profiles
+} // namespace paintedwall::profiles

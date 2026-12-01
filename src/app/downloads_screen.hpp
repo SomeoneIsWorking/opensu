@@ -1,7 +1,7 @@
 // downloads_screen — the Downloads screen on the interface toolkit: a card per download with its
 // title, where it comes from, its state and figures, a progress bar while it is measured, and the
-// buttons its owner allows. iiSU's Active Tasks list (`ye4`) is the model; the screen is openSU's
-// own.
+// buttons its owner allows. iiSU's Active Tasks list (`ye4`) is the model; the screen is Painted
+// Wall's own.
 #pragma once
 
 #include <memory>
@@ -13,7 +13,7 @@
 #include "downloads_controller.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class DownloadsScreen final : public gpu2d::ui::Screen {
   public:
@@ -34,4 +34,4 @@ class DownloadsScreen final : public gpu2d::ui::Screen {
 /// The id of button `action` on the row `key`.
 [[nodiscard]] std::string downloadButtonId(const std::string& key, std::size_t action);
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -7,7 +7,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using ui::RowKind;
@@ -68,7 +68,7 @@ void LanProfiles::ask(const std::string& peerId) {
     listing.asking = asked;
     if (!asked) {
         listing.error =
-            lan_.node() == nullptr ? "LAN is off" : "busy with another openSU; try again";
+            lan_.node() == nullptr ? "LAN is off" : "busy with another Painted Wall; try again";
     }
 }
 
@@ -291,4 +291,4 @@ void LanProfiles::answerQuestion(bool allow) {
     hooks_.refresh();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

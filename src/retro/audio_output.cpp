@@ -7,7 +7,7 @@
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_init.h>
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 DeviceOutput::DeviceOutput(AudioSink& sink) : sink_{sink} {
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
@@ -71,4 +71,4 @@ void ClockOutput::hold(bool /*held*/) {
     last_ = {};
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

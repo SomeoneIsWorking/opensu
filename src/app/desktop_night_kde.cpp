@@ -3,7 +3,7 @@
 #include "host/desktop_night_light.hpp"
 #include "host/runner.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 /// KDE Plasma's night light: KWin's settings and knighttimed's schedule.
@@ -30,4 +30,4 @@ std::unique_ptr<DesktopNight> openDesktopNight(const std::filesystem::path& xdgC
     return std::make_unique<KdeDesktopNight>(xdgConfigHome);
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

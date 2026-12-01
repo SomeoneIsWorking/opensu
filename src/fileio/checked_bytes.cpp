@@ -1,6 +1,6 @@
 #include "checked_bytes.hpp"
 
-namespace opensu::fileio {
+namespace paintedwall::fileio {
 namespace {
 
 constexpr std::uint32_t replacement = 0xFFFDU;
@@ -71,4 +71,4 @@ std::string CheckedBytes::ansi(std::size_t at, std::size_t most) const {
     return out;
 }
 
-} // namespace opensu::fileio
+} // namespace paintedwall::fileio

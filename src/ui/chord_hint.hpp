@@ -1,6 +1,7 @@
 // chord_hint — the list of a held modifier's chords: shown once the modifier has been held alone
 // for the hold delay (`input::PadChords::longHeld`), hidden when that hold ends. iiSU has no hold
-// (docs/reference/iisu/input-sound.md); this is openSU's own, after SteamOS's held-STEAM list.
+// (docs/reference/iisu/input-sound.md); this is Painted Wall's own, after SteamOS's held-STEAM
+// list.
 #pragma once
 
 #include <chrono>
@@ -12,7 +13,7 @@
 #include "input/chord_set.hpp"
 #include "panel_fade.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// One chord on the list: the partner button's glyph key and what the chord does.
 struct ChordHintRow {
@@ -63,4 +64,4 @@ class ChordHint {
     std::vector<ChordHintRow> rows_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

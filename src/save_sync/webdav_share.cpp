@@ -5,7 +5,7 @@
 #include "save_bundle.hpp"
 #include "secrets/secret.hpp"
 
-namespace opensu::save_sync {
+namespace paintedwall::save_sync {
 namespace {
 
 constexpr long created = 201;
@@ -143,4 +143,4 @@ bool WebDavShare::write(const std::stop_token& stop, const std::string& name,
     return true;
 }
 
-} // namespace opensu::save_sync
+} // namespace paintedwall::save_sync

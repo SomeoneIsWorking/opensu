@@ -1,6 +1,6 @@
-# Installing openSU
+# Installing Painted Wall
 
-Every [release](https://github.com/SomeoneIsWorking/opensu/releases) carries one package per
+Every [release](https://github.com/SomeoneIsWorking/painted-wall/releases) carries one package per
 platform whose build passed, each with a `.sha256`; the release notes name any platform missing
 from it. Check a download with `sha256sum -c <file>.sha256`. v0.3.0, the latest release, carries
 the Linux AppImage, the Windows installer and the Android APK. The macOS app is built by CI but has
@@ -24,25 +24,25 @@ not shipped in a release yet.
 | Gamescope: nested and login session, FSR, frame generation, Alt+F4 | yes | no | no | no |
 | Power list, Bluetooth and brightness tabs | yes | no | no | no |
 
-Elsewhere than Linux openSU acts as a launcher: it lowers its window when a game starts and raises
+Elsewhere than Linux Painted Wall acts as a launcher: it lowers its window when a game starts and raises
 it for the Guide menu or when the game ends.
 
 ## Linux: the AppImage
 
-`openSU-<version>-x86_64.AppImage`, with its `.sha256`, a `.zsync` for AppImageUpdate and the
-sign-in extension `opensu-signin.xpi`:
+`Painted Wall-<version>-x86_64.AppImage`, with its `.sha256`, a `.zsync` for AppImageUpdate and the
+sign-in extension `paintedwall-signin.xpi`:
 
 ```sh
-sha256sum -c openSU-<version>-x86_64.AppImage.sha256
-chmod +x openSU-<version>-x86_64.AppImage
-./openSU-<version>-x86_64.AppImage
+sha256sum -c Painted Wall-<version>-x86_64.AppImage.sha256
+chmod +x Painted Wall-<version>-x86_64.AppImage
+./Painted Wall-<version>-x86_64.AppImage
 ```
 
-The AppImage holds openSU, its assets, the sign-in extension (`usr/share/opensu/opensu-signin.xpi`)
+The AppImage holds Painted Wall, its assets, the sign-in extension (`usr/share/paintedwall/paintedwall-signin.xpi`)
 and the pinned Gamescope fork. It is signed with the key in
 [`packaging/appimage/signing-key.asc`](../../packaging/appimage/signing-key.asc) (fingerprint
 `0604 E249 E180 039C 3BA2 FEF3 419F 535F 9867 0291`);
-`./openSU-<version>-x86_64.AppImage --appimage-signature` prints the signature. Session mode
+`./Painted Wall-<version>-x86_64.AppImage --appimage-signature` prints the signature. Session mode
 (Power › Install session mode) works from the AppImage too: its session entry names the
 AppImage file, not its mount.
 
@@ -59,7 +59,7 @@ mesa-vulkan-drivers xorg-x11-server-Xwayland`. On Ubuntu: `sudo apt install fuse
 libssl3t64 libpipewire-0.3-0t64 libasound2t64 libpulse0 mesa-vulkan-drivers xwayland`.
 
 Tested on Fedora 44 and Ubuntu 24.04 (clean containers with only the runtime libraries above: the
-AppImage mounts, every bundled library resolves, the Gamescope binary loads and openSU renders a
+AppImage mounts, every bundled library resolves, the Gamescope binary loads and Painted Wall renders a
 frame; a Gamescope session itself is not run there). Other distributions with glibc 2.39 or newer
 should work but are untested. On Fedora the dynamic loader prints "no version information
 available" for libcurl on every start, since Fedora's libcurl has no symbol versions; it is
@@ -72,22 +72,22 @@ To build and install from source instead, see [building.md](building.md).
 
 ## Windows
 
-`openSU-<version>-x86_64-setup.exe`: a per-user installer (no administrator rights) for Windows 10
+`Painted Wall-<version>-x86_64-setup.exe`: a per-user installer (no administrator rights) for Windows 10
 or newer on x64, with a Start-menu entry. It is not code-signed, so SmartScreen asks once before it
 runs.
 
 ## macOS (not released yet)
 
-`openSU-<version>-macos-arm64.zip`: `openSU.app` for Apple silicon, macOS 14 or newer. It is signed
+`Painted Wall-<version>-macos-arm64.zip`: `PaintedWall.app` for Apple silicon, macOS 14 or newer. It is signed
 ad hoc, not notarised, so the first start is right-click › Open. MoltenVK and librashader are inside
 the app. Wine is not offered on macOS; a store's Mac builds are installed and run.
 
 ## Android
 
-`openSU-<version>-android.apk` for arm64-v8a and x86_64, Android 9 or newer, signed with the
+`Painted Wall-<version>-android.apk` for arm64-v8a and x86_64, Android 9 or newer, signed with the
 certificate whose SHA-256 is
 `BDC838D582DDC695CDAB431D2053B636EB93A0C2E1C3F468DD002D1011E43238`. Install it with the system
-installer (allow installs from your browser or file manager when asked). To point openSU at your
+installer (allow installs from your browser or file manager when asked). To point Painted Wall at your
 ROMs, open Library (the controller icon in the dock) and tap Add a ROM folder: Android's folder
 picker opens; pick the folder that holds one folder per console (`gb`, `snes`, `nes`, ...) and
 allow access, and each console's tile appears in Library with its games. Settings › Library › Add
@@ -97,13 +97,13 @@ controls that hide when a controller is used and come back at a touch (Touch con
 emulators that are installed are started by intent with the game. Steam, Epic, GOG and the sign-in
 extension are not on Android.
 
-## Where openSU keeps your files
+## Where Painted Wall keeps your files
 
 | | Settings and data | Cache |
 | --- | --- | --- |
-| Linux | `$XDG_CONFIG_HOME/opensu`, `$XDG_DATA_HOME/opensu` (`~/.config/opensu`, `~/.local/share/opensu`) | `$XDG_CACHE_HOME/opensu` (`~/.cache/opensu`) |
-| Windows | `%APPDATA%\openSU` | `%LOCALAPPDATA%\openSU\cache` |
-| macOS | `~/Library/Application Support/openSU` | `~/Library/Caches/openSU` |
+| Linux | `$XDG_CONFIG_HOME/paintedwall`, `$XDG_DATA_HOME/paintedwall` (`~/.config/paintedwall`, `~/.local/share/paintedwall`) | `$XDG_CACHE_HOME/paintedwall` (`~/.cache/paintedwall`) |
+| Windows | `%APPDATA%\Painted Wall` | `%LOCALAPPDATA%\Painted Wall\cache` |
+| macOS | `~/Library/Application Support/Painted Wall` | `~/Library/Caches/Painted Wall` |
 | Android | the app's own files folder | the app's cache folder |
 
 Nothing is kept inside the AppImage or the app.

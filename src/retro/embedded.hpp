@@ -4,8 +4,8 @@
 
 #include <string_view>
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 inline constexpr std::string_view embeddedArgument = "--embedded";
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

@@ -9,14 +9,14 @@
 #include "secrets/secret.hpp"
 #include "steam/steamgriddb_openid.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 /// The secret's name in the store, and what the keyring's own manager shows for it.
 constexpr std::string_view keyName = "steamgriddb-api-key";
-constexpr std::string_view keyLabel = "openSU: SteamGridDB API key";
+constexpr std::string_view keyLabel = "Painted Wall: SteamGridDB API key";
 constexpr std::chrono::seconds browserTimeout{60};
-/// How long Connect waits for openSU's own Steam to log on, as a launch does.
+/// How long Connect waits for Painted Wall's own Steam to log on, as a launch does.
 constexpr std::chrono::minutes steamStartLimit{3};
 
 std::string placeText(secrets::SecretPlace place) {
@@ -184,7 +184,8 @@ void SteamGridDbAccount::perform(const Connect& connect, const std::stop_token& 
         askForKey("no Steam to sign in with", stop);
         return;
     }
-    // openSU's own Steam has no desktop window in openSU's Gamescope; Big Picture shows the page.
+    // Painted Wall's own Steam has no desktop window in Painted Wall's Gamescope; Big Picture shows
+    // the page.
     const bool own = connect.steam->ownsClient();
     if (own) {
         if (std::optional<News> failed = bringUp(*connect.steam, cancelled)) {
@@ -207,7 +208,7 @@ void SteamGridDbAccount::perform(const Connect& connect, const std::stop_token& 
         return;
     }
     lucent::info("steamgriddb", "signing in through {} Steam",
-                 own ? "openSU's own" : "the desktop");
+                 own ? "Painted Wall's own" : "the desktop");
     std::optional<std::string> key = signIn.run(
         cancelled,
         [this](steam::SteamGridDbSignIn::Step step) {
@@ -330,4 +331,4 @@ void SteamGridDbAccount::perform(const Disconnect& /*disconnect*/,
     finish(State::Disconnected, {"SteamGridDB disconnected", false, true});
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

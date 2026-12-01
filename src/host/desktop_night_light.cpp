@@ -15,7 +15,7 @@
 #include "lucent/log.h"
 #include "lucent/text.h"
 
-namespace opensu::host {
+namespace paintedwall::host {
 namespace {
 
 using json = nlohmann::json;
@@ -224,4 +224,4 @@ int DesktopNightLight::kelvinAt(Clock::time_point now) {
     return nightColorKelvin(desktop, schedule_, now).value_or(desktop.dayKelvin);
 }
 
-} // namespace opensu::host
+} // namespace paintedwall::host

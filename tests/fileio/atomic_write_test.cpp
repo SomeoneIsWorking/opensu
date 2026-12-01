@@ -13,7 +13,7 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 using test::expect;
 namespace fs = std::filesystem;
 
@@ -23,7 +23,7 @@ std::string read(const fs::path& file) {
 }
 
 void madeAndReplaced() {
-    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "atomic_write"};
+    const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "atomic_write"};
     const fs::path file = scratch.path() / "deep" / "settings.ini";
     std::string error;
     expect(fileio::writeWhole(file, "first\n", error) && read(file) == "first\n",
@@ -34,7 +34,7 @@ void madeAndReplaced() {
 }
 
 void leftAsItWas() {
-    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "atomic_write_fail"};
+    const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "atomic_write_fail"};
     const fs::path folder = scratch.path() / "taken";
     fs::create_directories(folder / "inside");
     std::string error;
@@ -52,5 +52,5 @@ int main() try {
     std::printf("atomic_write: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

@@ -7,7 +7,7 @@
 #include "json_text.hpp"
 #include "secrets/secret.hpp"
 
-namespace opensu::save_sync {
+namespace paintedwall::save_sync {
 namespace {
 
 using library::saves::SaveKey;
@@ -91,7 +91,7 @@ const secrets::crypto::Bytes* ShareTarget::unlock(const std::stop_token& stop, s
     const std::optional<secrets::crypto::Bytes> check =
         document.is_object() ? secrets::hexBytes(textField(document, "check")) : std::nullopt;
     if (!salt || !nonce || !check || nonce->size() != secrets::crypto::sealNonceBytes) {
-        error = keyFile() + " in " + name_ + " is not openSU's";
+        error = keyFile() + " in " + name_ + " is not Painted Wall's";
         return nullptr;
     }
     secrets::crypto::Bytes key = secrets::crypto::scryptKey(passphrase_, *salt);
@@ -124,7 +124,7 @@ std::optional<std::string> ShareTarget::opened(const std::stop_token& stop, cons
         return std::nullopt;
     }
     if (read.bytes.size() < secrets::crypto::sealNonceBytes) {
-        error = name + " is not sealed by openSU";
+        error = name + " is not sealed by Painted Wall";
         return std::nullopt;
     }
     const auto* bytes = reinterpret_cast<const std::uint8_t*>(read.bytes.data());
@@ -201,4 +201,4 @@ SaveTarget::Given ShareTarget::give(const std::stop_token& stop, const SaveKey& 
     return Given::Kept;
 }
 
-} // namespace opensu::save_sync
+} // namespace paintedwall::save_sync

@@ -19,7 +19,7 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 using test::expect;
 
 } // namespace
@@ -109,7 +109,7 @@ int main() try {
         expect(std::chrono::steady_clock::now() - begun < std::chrono::seconds{2},
                (what + " ends as its stop is requested, not when the answer comes").c_str());
     };
-    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "web_client"};
+    const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "web_client"};
     const std::filesystem::path file = scratch.path() / "body";
     const net::WebClient::Progress any = [](std::uint64_t, std::uint64_t) {
         return true;
@@ -149,5 +149,5 @@ int main() try {
     std::printf("web_client: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace opensu::library::steam_items {
+namespace paintedwall::library::steam_items {
 
 inline constexpr std::string_view itemsApi =
     "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/";
@@ -46,4 +46,4 @@ struct Item {
 [[nodiscard]] std::vector<Item> parseItems(std::string_view body,
                                            std::string_view host = assetHost);
 
-} // namespace opensu::library::steam_items
+} // namespace paintedwall::library::steam_items

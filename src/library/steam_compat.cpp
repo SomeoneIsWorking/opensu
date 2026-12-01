@@ -10,7 +10,7 @@
 #include "steam_appinfo.hpp"
 #include "vdf/node.hpp"
 
-namespace opensu::library::steam {
+namespace paintedwall::library::steam {
 namespace {
 
 namespace fs = std::filesystem;
@@ -158,4 +158,4 @@ std::map<std::string, CompatTool, std::less<>> compatTools(const Library& librar
     return tools;
 }
 
-} // namespace opensu::library::steam
+} // namespace paintedwall::library::steam

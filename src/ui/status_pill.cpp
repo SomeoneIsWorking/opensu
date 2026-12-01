@@ -9,7 +9,7 @@
 #include "battery_icon.hpp"
 #include "round_shape.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 // iiSU res/drawable/battery_*_dark.png ink.
@@ -162,4 +162,4 @@ void StatusPillPainter::paintBattery(Canvas& canvas, float x, float centreY, flo
     }
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

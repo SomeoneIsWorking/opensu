@@ -15,11 +15,11 @@ Requested 2026-11-25 from the Ally: "[quote removed]"
    `audio::VolumeBackend`): pick the default of each, and each one's own volume and mute.
 3. **Per-game audio**: a game setting for its output device (and volume), applied to the game's
    streams when it starts.
-4. **One volume display**: outside openSU's own session, where the desktop shows its own volume
-   display (KDE Plasma's plasma-pa), openSU's overlay stays hidden; in session mode it is the only
+4. **One volume display**: outside Painted Wall's own session, where the desktop shows its own volume
+   display (KDE Plasma's plasma-pa), Painted Wall's overlay stays hidden; in session mode it is the only
    one.
 
-## Found on the Ally (Bazzite), not openSU's
+## Found on the Ally (Bazzite), not Painted Wall's
 
 Bazzite's ROG Ally DSP is a PipeWire filter chain: a virtual sink "ROG Ally" feeding "ROG Ally
 corrected" into the hardware sink (Ryzen HD Audio Controller Analog Stereo). What is heard is the

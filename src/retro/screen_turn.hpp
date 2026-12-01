@@ -5,7 +5,7 @@
 // A press is left in the control file, from where the shell keeps it as the game's setting.
 #pragma once
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 class ControlServer;
 class Presenter;
@@ -29,4 +29,4 @@ class ScreenTurn {
     bool turned_;
 };
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

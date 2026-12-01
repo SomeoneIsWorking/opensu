@@ -9,10 +9,10 @@
 | `--hidden` | A maintainer run: an unmapped window, no Gamescope, no pads and a free control port, which it logs. |
 | `--steam` | With `--hidden`, starts the Steam client in its mode; end the run with `POST /quit` so Steam shuts down with it. |
 | `--sound` | With `--hidden`, plays the UI sounds on the default audio device (`PIPEWIRE_NODE` can move them to another sink). |
-| `--session` | openSU is the login session, started by the display manager on a top-level Gamescope. |
+| `--session` | Painted Wall is the login session, started by the display manager on a top-level Gamescope. |
 | `--help` | Lists these. |
 
-Only one openSU runs per user: a second interactive start leaves the first to it.
+Only one Painted Wall runs per user: a second interactive start leaves the first to it.
 
 A hidden run only reads the system volume and never starts the Steam client unless `--steam` asks
 (Steam shows as stopped); it never sleeps, restarts, shuts down, scans, pairs, connects or forgets
@@ -26,48 +26,48 @@ All optional.
 
 | Variable | Meaning |
 | --- | --- |
-| `OPENSU_STEAM_ROOTS` | Colon-separated Steam install roots. Discovered when unset. |
-| `OPENSU_ROM_ROOTS` | Colon-separated ROM roots, each holding one folder per system. Discovered when unset. |
-| `OPENSU_EMULATORS` | Per-system command overriding the one found: `ps2=pcsx2-qt -batch {rom};gc=dolphin-emu -b -e {rom}`. |
-| `OPENSU_WIDTH`, `OPENSU_HEIGHT` | Window size, default 1280x800: dp for a window on a display (multiplied by the display's scale, kept inside its usable area), pixels for a `--hidden` or `--render` run. |
-| `OPENSU_DISPLAY_SCALE` | Pixels per dp of the screen, in place of the display's own scale. Unset, a window on a desktop takes the desktop's scale, and a `--hidden` or `--render` run or openSU's own session takes the recommended scale for the screen (2.5 at 3840x2160, 1 at 1280x800); the desktop's own scale never reaches a hidden run. A phone is `OPENSU_WIDTH=1080 OPENSU_HEIGHT=2400 OPENSU_DISPLAY_SCALE=2.625`. Interface size in the Guide menu multiplies it. |
-| `OPENSU_ASSETS` | Directory holding the typeface. Defaults to `share/opensu` beside the executable's directory. |
-| `OPENSU_HOME_MODE` | `standard` (scrolling grid, default) or `pages` (pages with peeks and page dots). |
-| `OPENSU_CONTROL_PORT` | The control channel's port, default 7311. |
-| `OPENSU_LAN_PORT` | The port other openSUs reach this one on while LAN is on, default 7312; a hidden run takes a free one ([lan.md](lan.md)). |
-| `OPENSU_SESSION` | The name of the session's scopes, default `opensu-<pid>`; a nested session sets it for the openSU inside. |
-| `OPENSU_SECRET_STORE` | `file` keeps secrets (the SteamGridDB key, LAN pairings) in an owner-only file under the config dir instead of the desktop keyring. |
-| `OPENSU_STEAMGRIDDB_API` | SteamGridDB's API root, for pointing a test run at a stand-in. |
-| `OPENSU_LIBRETRO_THUMBNAILS` | libretro-thumbnails' root, for pointing a test run at a stand-in. |
-| `OPENSU_STEAM_STAND_IN` | A root standing in for Steam's store, `/cdn`, `/items` (`GetItems`) and `/assets/`, for a test run. |
-| `OPENSU_BATTERY` | The level shown as the system battery, for a test run: `65`, or `65,charging`. The machine's own when unset. |
-| `OPENSU_GE_PROTON_RELEASE` | The GE-Proton release to install, as GitHub release JSON, for a test run; the latest when unset. |
-| `OPENSU_ROOT_STEP` | A harmless program session mode's install runs through pkexec in place of its installer, for a test run: polkit still asks openSU's agent, nothing is installed. |
-| `OPENSU_POLKIT_HELPER` | A program openSU's polkit agent runs in place of `polkit-agent-helper-1`, for a test run: it gets the user as its argument and polkit's cookie on stdin and writes the helper's lines (`PAM_TEXT_INFO`, `PAM_ERROR_MSG`, `PAM_PROMPT_ECHO_OFF`/`ON`, `SUCCESS`, `FAILURE`). It cannot answer polkit, so the action itself is refused. |
-| `OPENSU_LEDS` | A folder standing in for `/sys/class/leds` where the stick lights are looked for, for a test run: a `x:rgb:joystick_rings` folder there shows Devices › Controllers' stick light rows. |
-| `OPENSU_SESSION_ROOT` | A folder standing in for `/` where session mode looks for its entry (`usr/local/share/wayland-sessions`, `usr/share/wayland-sessions`) and its selector (`usr/local/libexec/opensu-session-select`), for a test run: an empty folder shows Install session mode whatever this machine has installed. |
+| `PAINTEDWALL_STEAM_ROOTS` | Colon-separated Steam install roots. Discovered when unset. |
+| `PAINTEDWALL_ROM_ROOTS` | Colon-separated ROM roots, each holding one folder per system. Discovered when unset. |
+| `PAINTEDWALL_EMULATORS` | Per-system command overriding the one found: `ps2=pcsx2-qt -batch {rom};gc=dolphin-emu -b -e {rom}`. |
+| `PAINTEDWALL_WIDTH`, `PAINTEDWALL_HEIGHT` | Window size, default 1280x800: dp for a window on a display (multiplied by the display's scale, kept inside its usable area), pixels for a `--hidden` or `--render` run. |
+| `PAINTEDWALL_DISPLAY_SCALE` | Pixels per dp of the screen, in place of the display's own scale. Unset, a window on a desktop takes the desktop's scale, and a `--hidden` or `--render` run or Painted Wall's own session takes the recommended scale for the screen (2.5 at 3840x2160, 1 at 1280x800); the desktop's own scale never reaches a hidden run. A phone is `PAINTEDWALL_WIDTH=1080 PAINTEDWALL_HEIGHT=2400 PAINTEDWALL_DISPLAY_SCALE=2.625`. Interface size in the Guide menu multiplies it. |
+| `PAINTEDWALL_ASSETS` | Directory holding the typeface. Defaults to `share/paintedwall` beside the executable's directory. |
+| `PAINTEDWALL_HOME_MODE` | `standard` (scrolling grid, default) or `pages` (pages with peeks and page dots). |
+| `PAINTEDWALL_CONTROL_PORT` | The control channel's port, default 7311. |
+| `PAINTEDWALL_LAN_PORT` | The port other Painted Walls reach this one on while LAN is on, default 7312; a hidden run takes a free one ([lan.md](lan.md)). |
+| `PAINTEDWALL_SESSION` | The name of the session's scopes, default `paintedwall-<pid>`; a nested session sets it for the Painted Wall inside. |
+| `PAINTEDWALL_SECRET_STORE` | `file` keeps secrets (the SteamGridDB key, LAN pairings) in an owner-only file under the config dir instead of the desktop keyring. |
+| `PAINTEDWALL_STEAMGRIDDB_API` | SteamGridDB's API root, for pointing a test run at a stand-in. |
+| `PAINTEDWALL_LIBRETRO_THUMBNAILS` | libretro-thumbnails' root, for pointing a test run at a stand-in. |
+| `PAINTEDWALL_STEAM_STAND_IN` | A root standing in for Steam's store, `/cdn`, `/items` (`GetItems`) and `/assets/`, for a test run. |
+| `PAINTEDWALL_BATTERY` | The level shown as the system battery, for a test run: `65`, or `65,charging`. The machine's own when unset. |
+| `PAINTEDWALL_GE_PROTON_RELEASE` | The GE-Proton release to install, as GitHub release JSON, for a test run; the latest when unset. |
+| `PAINTEDWALL_ROOT_STEP` | A harmless program session mode's install runs through pkexec in place of its installer, for a test run: polkit still asks Painted Wall's agent, nothing is installed. |
+| `PAINTEDWALL_POLKIT_HELPER` | A program Painted Wall's polkit agent runs in place of `polkit-agent-helper-1`, for a test run: it gets the user as its argument and polkit's cookie on stdin and writes the helper's lines (`PAM_TEXT_INFO`, `PAM_ERROR_MSG`, `PAM_PROMPT_ECHO_OFF`/`ON`, `SUCCESS`, `FAILURE`). It cannot answer polkit, so the action itself is refused. |
+| `PAINTEDWALL_LEDS` | A folder standing in for `/sys/class/leds` where the stick lights are looked for, for a test run: a `x:rgb:joystick_rings` folder there shows Devices › Controllers' stick light rows. |
+| `PAINTEDWALL_SESSION_ROOT` | A folder standing in for `/` where session mode looks for its entry (`usr/local/share/wayland-sessions`, `usr/share/wayland-sessions`) and its selector (`usr/local/libexec/paintedwall-session-select`), for a test run: an empty folder shows Install session mode whatever this machine has installed. |
 | `LEGENDARY_CONFIG_PATH` | Legendary's configuration, as Legendary itself reads it. |
 
 The environment seeds defaults; Settings (from the Guide menu) saves your choices (interface size,
 volume, shortcuts, install folders, integrations, ...) in `settings.json` and per-game settings in
-`game-settings.json`, both in openSU's config folder, and those win.
+`game-settings.json`, both in Painted Wall's config folder, and those win.
 
 ## Testing polkit's questions
 
-To bring openSU's polkit agent a BeginAuthentication on any machine, with or without session mode
+To bring Painted Wall's polkit agent a BeginAuthentication on any machine, with or without session mode
 installed, and change nothing:
 
 ```sh
 mkdir -p scratch/polkit-test/root
-DISABLE_LSFG=1 OPENSU_SESSION_ROOT="$PWD/scratch/polkit-test/root" OPENSU_ROOT_STEP=/bin/true \
-    OPENSU_POLKIT_HELPER=<stand-in helper> opensu --hidden
+DISABLE_LSFG=1 PAINTEDWALL_SESSION_ROOT="$PWD/scratch/polkit-test/root" PAINTEDWALL_ROOT_STEP=/bin/true \
+    PAINTEDWALL_POLKIT_HELPER=<stand-in helper> paintedwall --hidden
 ```
 
-Leave `OPENSU_POLKIT_HELPER` out to use the real helper and the system's `polkit-1` PAM stack.
+Leave `PAINTEDWALL_POLKIT_HELPER` out to use the real helper and the system's `polkit-1` PAM stack.
 On the control port the run logs, `POST /input` with `guide`, then `down` five times and `a`
 (Power), then `down` three times; `GET /state` must show `"screenFocus": "power.installSession"`
 before going on, then `a` (the Install question) and `a` (Install). pkexec then runs `/bin/true`
-through polkit, which asks openSU's agent, and the card shows. A hidden run refuses Switch to
+through polkit, which asks Painted Wall's agent, and the card shows. A hidden run refuses Switch to
 session mode and Switch to desktop whatever it is pressed ("[quote removed]"),
 and the empty folder means neither is offered.
 
@@ -80,7 +80,7 @@ that service in front of the card. It cannot answer polkit, so polkit then refus
 
 ## Control channel
 
-openSU listens on loopback only (port 7311, or the free port a hidden run logs). It is how the
+Painted Wall listens on loopback only (port 7311, or the free port a hidden run logs). It is how the
 sign-in extension hands over codes and how maintainer tools drive the shell:
 
 The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/settings*`, `/devices/open`, `/library/add`, `/wizard/pick`, `/quick/open`) do by name what the buttons do,
@@ -95,8 +95,8 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `POST /key` | A key combination, such as `ctrl+up`, posted to the window's event queue as a real keyboard's. |
 | `POST /text` | Text typed as a real keyboard's, so Enter in a field being edited submits it. |
 | `GET /frame.png` | The next frame, as PNG. |
-| `POST /record`, `POST /record/stop` | `FPS PATH`: every frame from now on written raw (RGBA, the size the answer gives) to PATH at FPS a second, paced by the clock, the last repeated for a tick with none; for a named pipe an encoder reads. Stop closes it and says how many frames were written and repeated. `opensu-retro`'s channel takes the same two. |
-| `GET /frame.rgba` | The next frame as raw RGBA, its size in the `X-Opensu-Width` and `X-Opensu-Height` headers; for recordings, which grab frames faster than PNG compresses them. |
+| `POST /record`, `POST /record/stop` | `FPS PATH`: every frame from now on written raw (RGBA, the size the answer gives) to PATH at FPS a second, paced by the clock, the last repeated for a tick with none; for a named pipe an encoder reads. Stop closes it and says how many frames were written and repeated. `paintedwall-retro`'s channel takes the same two. |
+| `GET /frame.rgba` | The next frame as raw RGBA, its size in the `X-PaintedWall-Width` and `X-PaintedWall-Height` headers; for recordings, which grab frames faster than PNG compresses them. |
 | `POST /game/launch` | A game id (`steam:504230`): launches it as its details page's Play does. 404 for an unknown id, 409 while a game runs or when the launch is refused (`/state`'s `toast` says why). `/state`'s `gameId` is the game launched or running. |
 | `POST /game/close` | Ends the running game, or remote play, as Guide › Close game does, without its question. 409 when none runs. |
 | `POST /details/open` | A game id: opens its details page, searching for its title when it is not on the shelf shown. |
@@ -111,15 +111,15 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `POST /quit` | Closes the shell. |
 | `POST /signin/gog/start`, `/signin/epic/start` | Opens the store's sign-in page ([stores.md](stores.md#signing-in-to-gog-and-epic)). |
 
-`opensu-retro` has a channel of its own for each launch, on a free loopback port it announces in
-the file `OPENSU_RETRO_CONTROL` names: `/status`, `/state/save`, `/state/load`, `/reset`, `/video`,
+`paintedwall-retro` has a channel of its own for each launch, on a free loopback port it announces in
+the file `PAINTEDWALL_RETRO_CONTROL` names: `/status`, `/state/save`, `/state/load`, `/reset`, `/video`,
 `/option`, `/options`, `/input`, and `/frame.png`, `/frame.rgba` and `/record` in hidden runs. The shell's quick menu uses it.
 
 `uv run --frozen python -m tools.screenshots` drives hidden runs through both channels to make the
 README's screenshots (`--profile real` on your own library, the default `demo` on a freely
 licensed one, offline).
 `uv run --frozen --group sounds python -m tools.trailer` records hidden runs on your own library
-as video, each take written by openSU itself through `/record`, and cuts them, with title cards,
-captions and music it synthesizes, into `scratch/trailer/opensu-trailer.mp4`; `--only NAME,...`
-records just those shots again. `--guest HOST` adds remote play: openSU in a headless Gamescope
-streams a game to the openSU guest on that ssh host, which records its own screen.
+as video, each take written by Painted Wall itself through `/record`, and cuts them, with title cards,
+captions and music it synthesizes, into `scratch/trailer/paintedwall-trailer.mp4`; `--only NAME,...`
+records just those shots again. `--guest HOST` adds remote play: Painted Wall in a headless Gamescope
+streams a game to the Painted Wall guest on that ssh host, which records its own screen.

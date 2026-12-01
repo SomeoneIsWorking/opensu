@@ -1,17 +1,17 @@
 # Controllers: the shell's controls, the pads, and key repeat. The pads come from this OS's
 # `PadSource`: evdev on Linux, with uinput virtual pads a game reads while they are held; SDL's
 # gamepads elsewhere. The SDL backend is portable, so it is compiled on Linux too.
-add_library(opensu_pad STATIC
+add_library(paintedwall_pad STATIC
     event.cpp chord_gate.cpp forward_map.cpp direction_repeat.cpp sdl_pads.cpp sdl_guid.cpp
     wii_pointer_range.cpp hall_correction.cpp pad_calibration.cpp)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_sources(opensu_pad PRIVATE pad_translator.cpp evdev_device.cpp virtual_pad.cpp evdev_pads.cpp
+    target_sources(paintedwall_pad PRIVATE pad_translator.cpp evdev_device.cpp virtual_pad.cpp evdev_pads.cpp
         pad_source_evdev.cpp remote_pad.cpp wii_remote_layout.cpp wii_slot.cpp)
 else()
-    target_sources(opensu_pad PRIVATE pad_source_sdl.cpp)
+    target_sources(paintedwall_pad PRIVATE pad_source_sdl.cpp)
 endif()
-add_library(opensu::pad ALIAS opensu_pad)
-target_include_directories(opensu_pad PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(opensu_pad PUBLIC PkgConfig::SDL3 opensu::device PRIVATE lucent::lucent)
-target_compile_features(opensu_pad PUBLIC cxx_std_20)
-opensu_warnings(opensu_pad)
+add_library(paintedwall::pad ALIAS paintedwall_pad)
+target_include_directories(paintedwall_pad PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(paintedwall_pad PUBLIC PkgConfig::SDL3 paintedwall::device PRIVATE lucent::lucent)
+target_compile_features(paintedwall_pad PUBLIC cxx_std_20)
+paintedwall_warnings(paintedwall_pad)

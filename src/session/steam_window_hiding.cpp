@@ -2,7 +2,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 SteamWindowHiding::SteamWindowHiding() : root_{"hide Steam's windows"} {
 }
@@ -15,4 +15,4 @@ void SteamWindowHiding::hide(bool hides) {
                  value, hides ? "hidden" : "shown");
 }
 
-} // namespace opensu::session
+} // namespace paintedwall::session

@@ -1,7 +1,7 @@
 // library_query — the one owner of what the player sees of the library: the search text, the
 // filters, the sort and the hidden games, applied to the catalog before any shelf is built from
 // it. Home, Library, a folder and All games all take their games from here, so a rule is written
-// once. The filters and the sort are openSU's own; iiSU has none of them.
+// once. The filters and the sort are Painted Wall's own; iiSU has none of them.
 #pragma once
 
 #include <array>
@@ -14,7 +14,7 @@
 #include "game.hpp"
 #include "shelf.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 /// How games are ordered. `Recent` is the catalog's own order: installed first, then the latest
 /// played, then by title.
@@ -108,8 +108,8 @@ struct LibraryView {
 [[nodiscard]] std::string describeResult(const ShelfItem& item);
 
 /// Whether the shelf's tiles stand for themselves and not their game's preferred version: a
-/// console's ROMs, the player's own games or another openSU's, as the open folder, or the source
-/// filter while a search or Home is shown.
+/// console's ROMs, the player's own games or another Painted Wall's, as the open folder, or the
+/// source filter while a search or Home is shown.
 [[nodiscard]] bool keepsOwnCopy(const ShelfBrowser& browser, const ViewOptions& options);
 
 /// The shelf the grid shows: the search's results when there is a search, else the browser's
@@ -120,4 +120,4 @@ visibleShelf(ShelfBrowser& browser, const std::vector<Game>& games,
              const std::vector<SourceStatus>& sources, const std::vector<AddTile>& adds,
              const ViewOptions& options, const HiddenGames& hidden, const HomeChoices& home);
 
-} // namespace opensu::library
+} // namespace paintedwall::library

@@ -1,4 +1,4 @@
-# GE-Proton is the default Wine runner, kept up to date by openSU
+# GE-Proton is the default Wine runner, kept up to date by Painted Wall
 
 Status: partial. Built and shown in the hidden product (below), including an Epic game on the
 player's setup under each fallback; a GOG game is not. Project state S038.
@@ -14,7 +14,7 @@ that waited for the download: "[quote removed]"
 
 - Plain Wine (system `wine`): unchanged, `--wine <binary> --wine-prefix <prefix>` to gogdl or
   legendary.
-- A Proton build (openSU's GE-Proton, or a Proton found in Steam's folders): through umu-launcher,
+- A Proton build (Painted Wall's GE-Proton, or a Proton found in Steam's folders): through umu-launcher,
   the documented way to run Proton outside Steam. gogdl and legendary get `--no-wine --wrapper
   '<umu-run>'`; the launch environment gets `WINEPREFIX=<prefix>`, `PROTONPATH=<build folder>`,
   `GAMEID=<the game's umu id>` (`library/umu_database`; `umu-0` when the database lacks it),
@@ -25,9 +25,9 @@ that waited for the download: "[quote removed]"
   DXVK/VKD3D setup, unlike the old path that used a Proton build's bare `files/bin/wine`.
 - One rule picks a game's runner (`library::wine::resolve`): the game's pin (`settings.json`
   `wineRunnerPins`), else the runner picked in Settings › Wine (`wineRunner`), else Automatic, the
-  first that can run of: the newest GE-Proton openSU installed; the newest Proton in Steam's
+  first that can run of: the newest GE-Proton Painted Wall installed; the newest Proton in Steam's
   folders (`compatibilitytools.d` and `steamapps/common`, by the version in the name); what Lutris
-  uses; system Wine. A Proton build counts only with a `umu-run` (openSU's, else one on PATH, else
+  uses; system Wine. A Proton build counts only with a `umu-run` (Painted Wall's, else one on PATH, else
   Lutris's `runtime/umu`). A launch never waits: it runs under what Automatic finds now, and picks
   GE-Proton up once the background download has installed it. The launch, Test the runner and
   Settings' game counts all use this rule.
@@ -36,7 +36,7 @@ that waited for the download: "[quote removed]"
   `PROTONPATH=GE-Proton`, which umu resolves to the newest GE-Proton in
   `~/.local/share/Steam/compatibilitytools.d` and downloads when there is none. `runners/wine.yml`
   `wine: version:` overrides it (here `{}`, unset); `runners/wine` (empty here) holds Lutris's own
-  builds. openSU takes Lutris's choice only when it is on disk; on this machine that is a GE-Proton
+  builds. Painted Wall takes Lutris's choice only when it is on disk; on this machine that is a GE-Proton
   in `compatibilitytools.d`, which the Steam step already takes, so the Lutris step adds nothing
   here.
 
@@ -70,11 +70,11 @@ that waited for the download: "[quote removed]"
   (GE-Proton 11-5)"), or an explicit pick by name; Check for GE-Proton now with the download in
   progress ("Downloading GE-Proton 11-11 · 7%"[quote removed]"Up to date: GE-Proton 11-11"); Test the runner (`cmd /c ver` in
   `<data>/wine/test-prefix` through the same invocation a launch uses), then "Runners and
-  runtimes"[quote removed]"Downloaded by openSU", "[quote removed]"
+  runtimes"[quote removed]"Downloaded by Painted Wall", "[quote removed]"
 for Valve's Proton in `steamapps/common`, "[quote removed]" for a build in
-  `compatibilitytools.d`, "From Lutris", "[quote removed]"), size for openSU's builds, and how many games use it by store ("[quote removed]"
+  `compatibilitytools.d`, "From Lutris", "[quote removed]"), size for Painted Wall's builds, and how many games use it by store ("[quote removed]"
 , "Not used"); umu-launcher and the Steam Linux Runtime with their sizes and
-  the GOG and Epic games openSU runs on Proton. Each opens a page: where, size, why kept, the
+  the GOG and Epic games Painted Wall runs on Proton. Each opens a page: where, size, why kept, the
   games using it under a heading per store (Steam's "[quote removed]";
   A unpins a pinned GOG or Epic one; pins of games the library does not list now) and "Pin a
   game to it" for the other Windows games.
@@ -87,7 +87,7 @@ for Valve's Proton in `steamapps/common`, "[quote removed]" for a build in
   official Proton's from its app manifest. A tool Steam names but that is not installed counts
   nowhere. Checked on the player's setup: Hollow Knight (367520, native, Valve-mapped to
   `proton-stable`) was under no runner; it is now listed under Proton 11.0 "From Steam" in
-  Settings › Wine (hidden run, main vs fix). "Kept because …" still counts only openSU's pins and
+  Settings › Wine (hidden run, main vs fix). "Kept because …" still counts only Painted Wall's pins and
   pick.
 - "[quote removed]" (`keepGeProtonCurrent`, default on): off, no scheduled check,
   background download or rotation (`WineRunners::service`); the installed builds stay and
@@ -110,9 +110,9 @@ for Valve's Proton in `steamapps/common`, "[quote removed]" for a build in
     `drive_c/ProgramData`, made the first time; saves made there stay there.
   - Proton to another Proton: Proton relinks on a version change ("Upgrading prefix").
 
-## Shown in the product (2026-10-27, `opensu --hidden`, scratch XDG dirs)
+## Shown in the product (2026-10-27, `paintedwall --hidden`, scratch XDG dirs)
 
-Frames and logs in `scratch/ge-proton/`. `OPENSU_GE_PROTON_RELEASE` named an older release's API URL
+Frames and logs in `scratch/ge-proton/`. `PAINTEDWALL_GE_PROTON_RELEASE` named an older release's API URL
 for the first two runs and the fifth.
 
 1. GE-Proton11-9: downloaded with its row on Downloads (`downloads-ge-proton11-9.png`), "matches
@@ -148,11 +148,11 @@ On the player's own setup (installed data dirs, `--hidden` inside a headless Gam
 running; `scratch/ge-proton-real/ge3/`), Nuclear Throne (Epic) on Automatic, runners moved aside on
 their own filesystems for each run and restored after:
 
-1. No openSU GE-Proton: Settings › Wine showed Automatic resolving to Steam's GE-Proton 11-5
+1. No Painted Wall GE-Proton: Settings › Wine showed Automatic resolving to Steam's GE-Proton 11-5
    while GE-Proton downloaded (`frames/A2-no-ge-1-settings-wine.png`); Play started at once, "runs under
    GE-Proton11-5-x86_64 through umu-run", window shown, while GE-Proton11-11 downloaded behind it
    (`logs/A2-no-ge.log`).
-2. No openSU GE-Proton and no Steam Proton: Lutris's default (GE-Proton latest) is not on disk, so
+2. No Painted Wall GE-Proton and no Steam Proton: Lutris's default (GE-Proton latest) is not on disk, so
    Automatic is system Wine
    (`frames/B2-no-ge-no-steam-1-settings-wine.png`). The shared prefix is Proton's, so the saves
    were copied to `wine-prefix.plain-wine` and the game ran there under system Wine and showed its
@@ -165,7 +165,7 @@ their own filesystems for each run and restored after:
 Runner names read as words everywhere the player sees one (`library::wine::displayName`: the CPU
 suffix dropped, a space before the version, parentheses dropped, so "GE-Proton 11-5" and "Proton
 9.0 Beta"). On the same setup with the gate build (`scratch/ge-proton-real/ge4/frames/`):
-openSU's GE-Proton moved aside, "Automatic (GE-Proton 11-5)" with "[quote removed]"
+Painted Wall's GE-Proton moved aside, "Automatic (GE-Proton 11-5)" with "[quote removed]"
 on the Check row (`dl-0.png`); restored, "Automatic (GE-Proton 11-11)" and "[quote removed]"
 (`idle-0.png`); every pick stepped through, Proton 9.0 Beta and Automatic
 (GE-Proton 11-11) fit between the arrows at 1280x800 (`idle-picks-strip.png`).
@@ -176,12 +176,12 @@ GE-Proton 11-11 with Nuclear Throne from Epic, Steam's other builds "Not used" a
 (`frames/look-wine.png`, `look-rows.png`); Proton 10.0's page lists them under "From Steam"
 (`look-page.png`, `look-page-down.png`), GE-Proton 11-11's lists Nuclear Throne under "From Epic"
 (`off-page.png`). The games Steam maps to GE-Proton10-29 and 10-34, not installed, count nowhere.
-"Keep GE-Proton up to date" turned off and openSU restarted: no `[wine]` line in 40 s and Check
+"Keep GE-Proton up to date" turned off and Painted Wall restarted: no `[wine]` line in 40 s and Check
 now reads "Downloads only when pressed", "Not checked yet" (`logs/restart-off.log`,
 `frames/restart-off-wine.png`); turned back on, the check ran at once (`logs/on.log`).
 
 Who put each build there, same setup (`scratch/ge-proton-real/ge6/frames/rows-rows.png`,
-`rows-rows2.png`): GE-Proton 11-11 "Downloaded by openSU · 1.5 GB", GE-Proton 11-5, 11-3 and 11-1
+`rows-rows2.png`): GE-Proton 11-11 "Downloaded by Painted Wall · 1.5 GB", GE-Proton 11-5, 11-3 and 11-1
 "Added to Steam's tools folder", Proton 11.0, 10.0 and 9.0 Beta "Installed by Steam".
 
 "None → system" is case 2 on this machine: with no Proton the Lutris step finds nothing on disk.
@@ -206,4 +206,4 @@ against a release URL answering HTTP 403 logged one `[wine:warn]` line, no toast
   its protonfixes; so does every game while the player keeps GE-Proton's checks off and never
   presses Check now.
 - The Steam Linux Runtime is fetched by umu itself on the first Proton run, without progress in
-  openSU; umu keeps it current on later runs.
+  Painted Wall; umu keeps it current on later runs.

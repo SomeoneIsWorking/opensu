@@ -13,7 +13,7 @@
 #include "support/test_main.hpp"
 
 int main(int argc, char** argv) try {
-    if (opensu::config::read().insideGamescope) {
+    if (paintedwall::config::read().insideGamescope) {
         lucent::info("driver", "child up in gamescope (pid {})", getpid());
         pause();
         return 0;
@@ -23,15 +23,15 @@ int main(int argc, char** argv) try {
         lucent::error("driver", "usage: <session> <gamescope> <desktop note> <width> <height>");
         return 2;
     }
-    const opensu::config::Config config = opensu::config::read();
-    opensu::session::CompositorSession session{args[0],
-                                               args[1],
-                                               config.stateDir,
-                                               opensu::launch::chooseContainment(),
-                                               opensu::host::DesktopRequest{args[2]},
-                                               config.desktopWaylandDisplay};
-    const opensu::display::Output output{std::stoi(args[3]), std::stoi(args[4]), 60};
+    const paintedwall::config::Config config = paintedwall::config::read();
+    paintedwall::session::CompositorSession session{args[0],
+                                                    args[1],
+                                                    config.stateDir,
+                                                    paintedwall::launch::chooseContainment(),
+                                                    paintedwall::host::DesktopRequest{args[2]},
+                                                    config.desktopWaylandDisplay};
+    const paintedwall::display::Output output{std::stoi(args[3]), std::stoi(args[4]), 60};
     return session.run(output, {});
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

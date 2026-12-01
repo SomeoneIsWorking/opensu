@@ -4,7 +4,7 @@
 
 #include "fileio/folder_access.hpp"
 
-namespace opensu::settings {
+namespace paintedwall::settings {
 
 std::filesystem::path InstallFolders::storeFolder(library::Source store) const {
     const auto found = stores_.find(store);
@@ -58,4 +58,4 @@ std::string refusal(const std::filesystem::path& folder, Need need) {
     return {};
 }
 
-} // namespace opensu::settings
+} // namespace paintedwall::settings

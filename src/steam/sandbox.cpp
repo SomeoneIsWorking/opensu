@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <charconv>
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 namespace {
 
 namespace fs = std::filesystem;
@@ -56,8 +56,8 @@ std::vector<std::string> sandboxArguments(const SandboxPlaces& places,
                                           std::string& failure) {
     const std::optional<int> number = x11DisplayNumber(places.display);
     if (!number) {
-        failure =
-            "Isolated Steam needs openSU's Gamescope display; DISPLAY is '" + places.display + "'";
+        failure = "Isolated Steam needs Painted Wall's Gamescope display; DISPLAY is '" +
+                  places.display + "'";
         return {};
     }
     const std::string x11 = "/tmp/.X11-unix/X" + std::to_string(*number);
@@ -104,4 +104,4 @@ std::vector<std::string> sandboxArguments(const SandboxPlaces& places,
     return args;
 }
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

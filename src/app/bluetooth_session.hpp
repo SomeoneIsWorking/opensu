@@ -11,7 +11,7 @@
 
 #include "host/bluetooth.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 /// A change that finished, for the player to be told.
 struct BluetoothNotice {
@@ -96,4 +96,4 @@ class BluetoothSession {
     std::optional<BluetoothNotice> notice_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

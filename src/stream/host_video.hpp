@@ -29,7 +29,7 @@
 #include "screen_capture.hpp"
 #include "video_codec.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 class HostVideo {
   public:
@@ -110,4 +110,4 @@ class HostVideo {
     ScreenCapture capture_;
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

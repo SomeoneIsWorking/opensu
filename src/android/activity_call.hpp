@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace opensu::android {
+namespace paintedwall::android {
 
 class ActivityCall {
   public:
@@ -45,4 +45,4 @@ class ActivityCall {
     bool framed_{false};
 };
 
-} // namespace opensu::android
+} // namespace paintedwall::android

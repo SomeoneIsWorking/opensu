@@ -10,7 +10,7 @@
 #include "gamepad/event.hpp"
 #include "touch/touch_surface.hpp"
 
-namespace opensu::touch {
+namespace paintedwall::touch {
 
 /// An image rasterised at the size it is drawn, RGBA, unpremultiplied.
 struct Art {
@@ -96,4 +96,4 @@ struct ControlPlan {
 /// The most of an upright target the controls take; beyond it they shrink.
 inline constexpr float uprightShare = 0.5F;
 
-} // namespace opensu::touch
+} // namespace paintedwall::touch

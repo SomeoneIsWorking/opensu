@@ -8,7 +8,7 @@
 
 #include "gamepad/event.hpp"
 
-namespace opensu::touch {
+namespace paintedwall::touch {
 
 /// Keys and mouse buttons held: bit 0 left, 1 middle, 2 right, as `stream::wire::MouseState`.
 struct DeskInput {
@@ -26,4 +26,4 @@ struct DeskInput {
 /// Mouse counts for a swipe of one dp across the look area.
 inline constexpr float lookCountsPerDp = 4.0F;
 
-} // namespace opensu::touch
+} // namespace paintedwall::touch

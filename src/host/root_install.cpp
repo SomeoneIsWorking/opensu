@@ -9,7 +9,7 @@
 #include "lucent/log.h"
 #include "session_scripts.hpp"
 
-namespace opensu::host {
+namespace paintedwall::host {
 namespace {
 
 std::string lastLine(const std::string& output) {
@@ -104,4 +104,4 @@ InstallResult runRootStep(const Runner& run, const RootStepPlan& plan,
             reason.empty() ? "pkexec refused to install " + plan.what : reason};
 }
 
-} // namespace opensu::host
+} // namespace paintedwall::host

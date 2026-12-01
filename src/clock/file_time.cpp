@@ -1,6 +1,6 @@
 #include "file_time.hpp"
 
-namespace opensu::clock {
+namespace paintedwall::clock {
 
 std::chrono::nanoseconds sinceEpoch(std::filesystem::file_time_type written) {
 #if defined(__cpp_lib_chrono) && __cpp_lib_chrono >= 201907L
@@ -20,4 +20,4 @@ std::filesystem::file_time_type fileTimeOf(std::chrono::system_clock::time_point
     return std::chrono::time_point_cast<std::filesystem::file_time_type::duration>(file);
 }
 
-} // namespace opensu::clock
+} // namespace paintedwall::clock

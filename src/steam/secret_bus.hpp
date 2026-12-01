@@ -13,7 +13,7 @@
 
 #include "launch/process_launcher.hpp"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 
 /// The names `steam-runtime-launcher-service` takes, one per Steam instance; refused, it exits 69
 /// and Steam with it.
@@ -45,4 +45,4 @@ class SecretBus {
     std::filesystem::path socket_;
 };
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

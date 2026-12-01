@@ -22,13 +22,13 @@
 
 namespace {
 
-using opensu::input::Action;
-using opensu::input::Combo;
-using opensu::input::Shortcuts;
-using opensu::session::GameKeys;
+using paintedwall::input::Action;
+using paintedwall::input::Combo;
+using paintedwall::input::Shortcuts;
+using paintedwall::session::GameKeys;
 
 int code(const char* name) {
-    return opensu::test::need(opensu::input::comboNamed(name), "a key name").key;
+    return paintedwall::test::need(paintedwall::input::comboNamed(name), "a key name").key;
 }
 
 void expect(bool condition, const char* what) {
@@ -163,5 +163,5 @@ int rawKeysFromAServer() {
 } // namespace
 
 int main() try { return rawKeysFromAServer(); } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace opensu::device {
+namespace paintedwall::device {
 
 /// Where the HID devices are read from.
 struct HidPlaces {
@@ -62,4 +62,4 @@ struct WiiRemotes {
 /// The real Wii Remotes `places` show; none off Linux (`wii_remotes_none.cpp`).
 [[nodiscard]] WiiRemotes findWiiRemotes(const HidPlaces& places);
 
-} // namespace opensu::device
+} // namespace paintedwall::device

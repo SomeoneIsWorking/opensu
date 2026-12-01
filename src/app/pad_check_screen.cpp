@@ -5,7 +5,7 @@
 
 #include "ui/pad_preview.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -54,4 +54,4 @@ std::vector<tk::Hint> PadCheckScreen::hints() const {
     return {tk::Hint{{tk::Action::Back}, "Keep"}};
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

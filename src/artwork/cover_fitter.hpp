@@ -22,7 +22,7 @@
 #include "net/web_client.hpp"
 #include "steamgriddb.hpp"
 
-namespace opensu::artwork {
+namespace paintedwall::artwork {
 
 /// A game's fitted cover, now on disk.
 struct FittedCover {
@@ -92,4 +92,4 @@ class CoverFitter {
     std::jthread worker_;
 };
 
-} // namespace opensu::artwork
+} // namespace paintedwall::artwork

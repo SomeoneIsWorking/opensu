@@ -26,11 +26,11 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu::library::roms;
-using opensu::library::EmulatorOption;
-using opensu::library::LaunchSpec;
-using opensu::test::expect;
-using opensu::test::need;
+using namespace paintedwall::library::roms;
+using paintedwall::library::EmulatorOption;
+using paintedwall::library::LaunchSpec;
+using paintedwall::test::expect;
+using paintedwall::test::need;
 
 /// `core`'s library file on this OS: `mgba_libretro.so`, `.dll` or `.dylib`.
 std::string sha256Of(std::string_view bytes) {
@@ -96,7 +96,7 @@ void lookupOrder(const fs::path& root) {
            "RetroArch's folder comes before the system's");
     put(root / "ours" / lib("mgba_libretro"), "stray");
     expect(!need(search.find("mgba_libretro"), "found").downloaded,
-           "a core in openSU's folder without a record is not openSU's download");
+           "a core in Painted Wall's folder without a record is not Painted Wall's download");
     const DownloadedCores store{root / "ours"};
     std::string error;
     expect(store.install({"mgba_libretro", "2026-10-01", 7, "u"}, "ours", "", error),
@@ -104,25 +104,26 @@ void lookupOrder(const fs::path& root) {
     const FoundCore ours = need(search.find("mgba_libretro"), "found");
     expect(ours.file == root / "ours" / lib("mgba_libretro") && ours.downloaded &&
                ours.downloaded->date == "2026-10-01" && read(ours.file) == "ours",
-           "openSU's download comes first, with its record");
+           "Painted Wall's download comes first, with its record");
     const CoreSearch infos{root / "mine", {}, {root / "info"}};
     put(root / "info" / "mgba_libretro.info", "theirs");
     fs::create_directories(root / "mine");
     expect(infos.info("mgba_libretro") == "theirs", "a core installed another way has its info");
     expect(DownloadedCores{root / "mine"}.installInfo("mgba_libretro", "mine", error) &&
                infos.info("mgba_libretro") == "mine",
-           "openSU's info comes first");
+           "Painted Wall's info comes first");
     expect(!infos.info("snes9x_libretro"), "a core without info has none");
 }
 
-/// Linux's standard search (`core_search_linux.cpp`); other OSes look in openSU's folder alone.
+/// Linux's standard search (`core_search_linux.cpp`); other OSes look in Painted Wall's folder
+/// alone.
 void linuxStandardSearch() {
-    const CoreSearch standard = CoreSearch::standard("/home/p", "/data/opensu");
-    expect(standard.downloads == "/data/opensu/cores" &&
+    const CoreSearch standard = CoreSearch::standard("/home/p", "/data/paintedwall");
+    expect(standard.downloads == "/data/paintedwall/cores" &&
                standard.folders == std::vector<fs::path>{"/home/p/.config/retroarch/cores",
                                                          "/usr/lib64/libretro", "/usr/lib/libretro",
                                                          "/usr/lib/x86_64-linux-gnu/libretro"},
-           "the standard search is openSU's downloads, RetroArch's, then the system's "
+           "the standard search is Painted Wall's downloads, RetroArch's, then the system's "
            "folders");
     expect(standard.infoFolders ==
                std::vector<fs::path>{"/home/p/.config/retroarch/info", "/usr/share/libretro/info"},
@@ -130,8 +131,8 @@ void linuxStandardSearch() {
 }
 
 void downloadChecksAndSwitches(const fs::path& root) {
-    opensu::test::BuildbotServer buildbot;
-    const opensu::net::WebClient web;
+    paintedwall::test::BuildbotServer buildbot;
+    const paintedwall::net::WebClient web;
     const CoreDownload download{web, buildbot.base()};
     const DownloadedCores store{root / "cores"};
     std::string error;
@@ -195,9 +196,9 @@ void downloadChecksAndSwitches(const fs::path& root) {
 }
 
 void releasedCoreIsChecked(const fs::path& root) {
-    opensu::test::BuildbotServer buildbot;
-    opensu::test::ReleaseServer server;
-    const opensu::net::WebClient web;
+    paintedwall::test::BuildbotServer buildbot;
+    paintedwall::test::ReleaseServer server;
+    const paintedwall::net::WebClient web;
     const CoreDownload download{web, buildbot.base()};
     const EmulatorRelease release{web};
     const DownloadedCores store{root / "cores"};
@@ -207,7 +208,7 @@ void releasedCoreIsChecked(const fs::path& root) {
     const ReleaseSource source{server.base() + "/api/mame2010", "^mame2010_libretro-.+\\.zip$",
                                server.base() + "/dl/"};
     const auto zipped = [&core](const std::string& library) {
-        return opensu::test::zipfixture::buildZip({{lib(core), library, true, {}}});
+        return paintedwall::test::zipfixture::buildZip({{lib(core), library, true, {}}});
     };
 
     server.publish("mame2010", "2026-11-07", 1, "mame2010_libretro-x.zip", zipped("ours"));
@@ -245,8 +246,8 @@ void releasedCoreIsChecked(const fs::path& root) {
 }
 
 void cancelKeepsNothing(const fs::path& root) {
-    opensu::test::BuildbotServer buildbot;
-    const opensu::net::WebClient web;
+    paintedwall::test::BuildbotServer buildbot;
+    const paintedwall::net::WebClient web;
     const CoreDownload download{web, buildbot.base()};
     const DownloadedCores store{root / "cores"};
     buildbot.publish("mesen_libretro", "2026-10-01", std::string(std::size_t{512} * 1024, 'x'));
@@ -271,7 +272,7 @@ void foundCoreIsAnEmulator(const fs::path& root) {
     const EmulatorCatalog catalog{{entry}};
     EmulatorSearch search;
     search.cores = CoreSearch{root / "cores", {root / "system"}, {}};
-    search.runner = root / "bin" / "opensu-retro";
+    search.runner = root / "bin" / "paintedwall-retro";
     const fs::path rom = root / "Kirby.gba";
 
     expect(Emulators::discover(catalog, search, {}).installed("gba-core") == nullptr,
@@ -285,9 +286,10 @@ void foundCoreIsAnEmulator(const fs::path& root) {
     put(root / "system" / lib("mgba_libretro"), "core");
     const Emulators noRunner = Emulators::discover(catalog, search, {});
     expect(noRunner.installed("gba-core") != nullptr &&
-               noRunner.installed("gba-core")->problem.find("opensu-retro") != std::string::npos &&
+               noRunner.installed("gba-core")->problem.find("paintedwall-retro") !=
+                   std::string::npos &&
                !noRunner.launch("gba", rom),
-           "a core without openSU's runner cannot start, and says why");
+           "a core without Painted Wall's runner cannot start, and says why");
 
     put(search.runner, "#!/bin/sh\n");
     fs::permissions(search.runner, fs::perms::owner_all);
@@ -295,12 +297,12 @@ void foundCoreIsAnEmulator(const fs::path& root) {
     const EmulatorInstall& install = *found.installed("gba-core");
     const std::string core = (root / "system" / lib("mgba_libretro")).string();
     expect(install.source == InstallSource::Core && install.where == core &&
-               install.problem.empty() && !downloadedByOpensu(install.source),
-           "a core in a system folder is installed, not openSU's to remove");
+               install.problem.empty() && !downloadedByPaintedWall(install.source),
+           "a core in a system folder is installed, not Painted Wall's to remove");
     const LaunchSpec spec = need(found.launch("gba", rom), "the system's games start on it");
     expect(spec.program == search.runner.string() &&
                spec.args == std::vector<std::string>{"--core", core, rom.string()},
-           "as opensu-retro --core <core> <rom>; the shell names its saves at launch");
+           "as paintedwall-retro --core <core> <rom>; the shell names its saves at launch");
     const std::vector<EmulatorOption> options = found.options("gba", rom);
     expect(options.size() == 1 && options[0].installed && options[0].launch.program == spec.program,
            "and the ROM's emulator options show it installed");
@@ -309,12 +311,12 @@ void foundCoreIsAnEmulator(const fs::path& root) {
     std::string error;
     expect(DownloadedCores{root / "cores"}.install({"mgba_libretro", "2026-10-05", 9, "u"}, "ours",
                                                    "", error),
-           "openSU downloads one");
+           "Painted Wall downloads one");
     const Emulators downloaded = Emulators::discover(catalog, search, {});
     const EmulatorInstall& ours = *downloaded.installed("gba-core");
     expect(ours.source == InstallSource::DownloadedCore && ours.version == "2026-10-05" &&
-               label(ours.source) == "libretro buildbot" && downloadedByOpensu(ours.source),
-           "openSU's download is used first, from the libretro buildbot, with its date");
+               label(ours.source) == "libretro buildbot" && downloadedByPaintedWall(ours.source),
+           "Painted Wall's download is used first, from the libretro buildbot, with its date");
 }
 
 void releasedCoreLinks(const fs::path& root) {
@@ -328,7 +330,7 @@ void releasedCoreLinks(const fs::path& root) {
     const EmulatorCatalog catalog{{entry}};
     EmulatorSearch search;
     search.cores = CoreSearch{root / "cores", {}, {}};
-    search.runner = root / "bin" / "opensu-retro";
+    search.runner = root / "bin" / "paintedwall-retro";
     put(search.runner, "#!/bin/sh\n");
     fs::permissions(search.runner, fs::perms::owner_all);
     const fs::path rom = root / "Kirby.gba";
@@ -338,7 +340,7 @@ void releasedCoreLinks(const fs::path& root) {
     expect(
         store.install({"mgba_libretro", "2026-10-05", 9, "https://buildbot/mgba_libretro.so.zip"},
                       "theirs", "", error),
-        "a buildbot core openSU downloaded before");
+        "a buildbot core Painted Wall downloaded before");
     const Emulators buildbot = Emulators::discover(catalog, search, {});
     expect(buildbot.installed("mgba-core")->source == InstallSource::DownloadedCore &&
                !buildbot.options("gba", rom).front().links,
@@ -349,8 +351,8 @@ void releasedCoreLinks(const fs::path& root) {
            "the release's core");
     const Emulators released = Emulators::discover(catalog, search, {});
     expect(released.installed("mgba-core")->source == InstallSource::ReleasedCore &&
-               label(InstallSource::ReleasedCore) == "openSU build",
-           "the release's core is openSU's build");
+               label(InstallSource::ReleasedCore) == "Painted Wall build",
+           "the release's core is Painted Wall's build");
     expect(released.options("gba", rom).front().links && !released.options("gb", rom).front().links,
            "it links the systems the catalog names, no other");
     expect(released.chosenName("gba") == "mGBA (built-in)", "and serves its systems unpicked");
@@ -365,7 +367,7 @@ int main(int argc, char** argv) try {
             std::puts("libretro_cores: linux standard search ok");
             return 0;
         }
-        const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "libretro_cores"};
+        const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "libretro_cores"};
         listingIsRead();
         lookupOrder(scratch.path() / "lookup");
         downloadChecksAndSwitches(scratch.path() / "download");
@@ -380,5 +382,5 @@ int main(int argc, char** argv) try {
         return 1;
     }
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

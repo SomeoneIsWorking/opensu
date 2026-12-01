@@ -6,7 +6,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace opensu::settings {
+namespace paintedwall::settings {
 namespace {
 
 constexpr std::string_view landscapeArtKey = "video.art.landscape";
@@ -31,15 +31,16 @@ nlohmann::json frameGenJson(const std::optional<FrameGenSettings>& settings) {
     if (!settings) {
         return nullptr;
     }
-    return nlohmann::json{
-        {"mode", settings->mode == FrameGenMode::Fixed ? "fixed" : "adaptive"},
-        {"generator", settings->generator == FrameGenGenerator::OpenSU ? "opensu" : "lossless"},
-        {"performance", settings->performance},
-        {"flow-scale", settings->flowScalePercent},
-        {"ratio", settings->ratioThousandths},
-        {"target", settings->targetThousandths},
-        {"max", settings->maxGenerated},
-        {"tolerance", settings->toleranceThousandths}};
+    return nlohmann::json{{"mode", settings->mode == FrameGenMode::Fixed ? "fixed" : "adaptive"},
+                          {"generator", settings->generator == FrameGenGenerator::PaintedWall
+                                            ? "paintedwall"
+                                            : "lossless"},
+                          {"performance", settings->performance},
+                          {"flow-scale", settings->flowScalePercent},
+                          {"ratio", settings->ratioThousandths},
+                          {"target", settings->targetThousandths},
+                          {"max", settings->maxGenerated},
+                          {"tolerance", settings->toleranceThousandths}};
 }
 
 bool parseFrameGen(const nlohmann::json& found, std::optional<FrameGenSettings>& settings,
@@ -59,8 +60,11 @@ bool parseFrameGen(const nlohmann::json& found, std::optional<FrameGenSettings>&
         return refused();
     }
     const auto generator = found.find("generator");
+    // The project's own generator was spelled "opensu" before the rename.
+    const bool ownGenerator =
+        generator != found.end() && (*generator == "paintedwall" || *generator == "opensu");
     if (generator == found.end() || !generator->is_string() ||
-        (*generator != "opensu" && *generator != "lossless")) {
+        (!ownGenerator && *generator != "lossless")) {
         return refused();
     }
     const auto performance = found.find("performance");
@@ -79,8 +83,7 @@ bool parseFrameGen(const nlohmann::json& found, std::optional<FrameGenSettings>&
     }
     settings = FrameGenSettings{
         .mode = *mode == "fixed" ? FrameGenMode::Fixed : FrameGenMode::Adaptive,
-        .generator =
-            *generator == "opensu" ? FrameGenGenerator::OpenSU : FrameGenGenerator::Lossless,
+        .generator = ownGenerator ? FrameGenGenerator::PaintedWall : FrameGenGenerator::Lossless,
         .ratioThousandths = numbers[0],
         .targetThousandths = numbers[1],
         .maxGenerated = numbers[2],
@@ -468,4 +471,4 @@ std::optional<VideoSettings> parseVideoJson(std::string_view text, std::string& 
     };
 }
 
-} // namespace opensu::settings
+} // namespace paintedwall::settings

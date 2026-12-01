@@ -13,7 +13,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::library::steam {
+namespace paintedwall::library::steam {
 namespace {
 
 static_assert(std::endian::native == std::endian::little, "appinfo.vdf is little-endian");
@@ -201,4 +201,4 @@ readAppInfo(const std::filesystem::path& file, const std::set<std::string, std::
     }
 }
 
-} // namespace opensu::library::steam
+} // namespace paintedwall::library::steam

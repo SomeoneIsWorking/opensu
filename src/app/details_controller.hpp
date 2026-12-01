@@ -4,9 +4,9 @@
 // prefix or the shared one, add it to Home or remove it, hide it, uninstall it (asking first),
 // rename, change the file of or remove a game the player added
 // (`OwnGamesController`), choose its cover, open its button mapping, copy its saves between
-// emulators (`SaveCopyController`), sync them with paired openSUs (`SharedSaves`), say where Save
-// and close left it and Start fresh without that (asking first), go back. Opens
-// for the focused game and keeps what it shows current while the library changes under it.
+// emulators (`SaveCopyController`), sync them with paired Painted Walls (`SharedSaves`), say where
+// Save and close left it and Start fresh without that (asking first), go back. Opens for the
+// focused game and keeps what it shows current while the library changes under it.
 #pragma once
 
 #include <functional>
@@ -28,7 +28,7 @@
 #include "uninstall_prompt.hpp"
 #include "update_request.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class DetailsController final : public ui::RowActions {
   public:
@@ -45,7 +45,7 @@ class DetailsController final : public ui::RowActions {
         std::function<void(const library::Game& game, bool hidden)> setHidden;
         /// Whether `game` is on Home.
         std::function<bool(const library::Game& game)> onHome;
-        /// Whether `game`, running on another openSU, has a seat of the profile played here.
+        /// Whether `game`, running on another Painted Wall, has a seat of the profile played here.
         std::function<bool(const library::Game& game)> continues;
         /// Puts `game` on Home or takes it off, and shows the shelf again.
         std::function<void(const library::Game& game, bool on)> setOnHome;
@@ -76,7 +76,8 @@ class DetailsController final : public ui::RowActions {
         std::function<std::string(const library::Game& game)> copySavesOffer;
         /// Opens Copy saves for `game` over the page.
         std::function<void(const library::Game& game)> copySaves;
-        /// How `game`'s saves stand with the openSUs sharing them, and the row that syncs them.
+        /// How `game`'s saves stand with the Painted Walls sharing them, and the row that syncs
+        /// them.
         std::function<SharedSaves::View(const library::Game& game)> sharedSaves;
         /// That row: syncs now, or asks which save to keep.
         std::function<void(const library::Game& game)> syncSaves;
@@ -84,9 +85,9 @@ class DetailsController final : public ui::RowActions {
         std::function<std::optional<retro::ResumeHeader>(const library::Game& game)> resume;
         /// Throws that state away: empty when it is gone, else why not.
         std::function<std::string(const library::Game& game)> startFresh;
-        /// The paired openSUs a linked game can be played with now.
+        /// The paired Painted Walls a linked game can be played with now.
         std::function<std::vector<ui::GameSettingsView::Partner>()> partners;
-        /// Asks the paired openSU `peerId` to play `game` linked.
+        /// Asks the paired Painted Wall `peerId` to play `game` linked.
         std::function<void(const library::Game& game, const std::string& peerId)> playWith;
         /// Offers `game` to a friend over the internet.
         std::function<void(const library::Game& game)> playOnline;
@@ -186,4 +187,4 @@ class DetailsController final : public ui::RowActions {
     std::vector<std::string> openOrder_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

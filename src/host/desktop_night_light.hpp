@@ -1,6 +1,6 @@
 // desktop_night_light — the night light KDE Plasma's desktop is set to, read where KWin is not
-// running (openSU's login session): KWin's own settings from kwinrc's [NightColor] group (on or
-// off, constant or day and night, the two temperatures) and the day and night schedule from
+// running (Painted Wall's login session): KWin's own settings from kwinrc's [NightColor] group (on
+// or off, constant or day and night, the two temperatures) and the day and night schedule from
 // knighttimed (org.kde.NightTime on the session bus, which KWin follows too and which keeps the
 // location and the transition times), with KWin's rule for the temperature at a moment.
 #pragma once
@@ -14,7 +14,7 @@
 
 #include "runner.hpp"
 
-namespace opensu::host {
+namespace paintedwall::host {
 
 /// KWin's night light settings (`nightlightsettings.kcfg`).
 struct NightColorSettings {
@@ -70,4 +70,4 @@ class DesktopNightLight {
     std::optional<std::chrono::system_clock::time_point> lastAsked_;
 };
 
-} // namespace opensu::host
+} // namespace paintedwall::host

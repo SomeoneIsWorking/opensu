@@ -9,7 +9,7 @@
 #include "lucent/log.h"
 #include "rom_systems.hpp"
 
-namespace opensu::artwork {
+namespace paintedwall::artwork {
 namespace {
 
 namespace fs = std::filesystem;
@@ -201,4 +201,4 @@ void ArtworkStore::saveIndex(std::string_view system, const std::vector<std::str
     }
 }
 
-} // namespace opensu::artwork
+} // namespace paintedwall::artwork

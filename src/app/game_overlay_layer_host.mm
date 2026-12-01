@@ -1,7 +1,7 @@
 // The macOS overlay. A Wine game whose winemac.drv says hello on the launch's `EmbedSocket` is
 // drawn inside the shell's window: each window it reports is a CALayerHost showing that window's
 // CAContext, in a view under SDL's Metal view, so the window server composites the game's own
-// frames under openSU's interface with no copy and no Screen Recording permission. While the game
+// frames under Painted Wall's interface with no copy and no Screen Recording permission. While the game
 // has the input (no menu or page up) the keyboard, mouse and wheel over it go to the socket instead
 // of the shell, and the shortcuts that work in-game are watched on the way. Any other game (a
 // native one, a runner without the socket, or a Wine game that shows no window within 10 s) gets
@@ -24,7 +24,7 @@
 #include "input/shortcut_chord.hpp"
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -184,9 +184,9 @@ class LayerHostOverlay final : public GameOverlay {
             // The game's own window may have taken the front; the shell's is the one it plays in.
             window_.raise();
             if (embed_.sawWindow()) {
-                lucent::info("embed", "the game is shown inside openSU's window");
+                lucent::info("embed", "the game is shown inside Painted Wall's window");
             } else {
-                lucent::info("embed", "the game said hello; its window shows inside openSU's "
+                lucent::info("embed", "the game said hello; its window shows inside Painted Wall's "
                                       "window when it sends one");
             }
             return;
@@ -494,4 +494,4 @@ std::unique_ptr<GameOverlay> openGameOverlay(ShellWindow& window, EmbedSocket& e
     return std::make_unique<LayerHostOverlay>(window, embed);
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

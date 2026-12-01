@@ -12,7 +12,7 @@
 #include "lan_roms.hpp"
 #include "ui/entry_screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using ui::RowKind;
@@ -33,10 +33,11 @@ ui::SettingsCategory LanSettings::page() const {
     ui::SettingsCategory page{std::string{categoryId}, "LAN", {}};
     const lan::LanNode* node = lan_.node();
     page.rows.push_back(ui::makeRow(std::string{nameId}, RowKind::Action, "Name",
-                                    "How other openSUs on the LAN list this one", lan_.name()));
+                                    "How other Painted Walls on the LAN list this one",
+                                    lan_.name()));
     page.rows.push_back(
         ui::makeToggle(std::string{streamMeterId}, "Stream meter",
-                       "Latency, bitrate and frames over a game streamed from another openSU",
+                       "Latency, bitrate and frames over a game streamed from another Painted Wall",
                        preferences_.values().streamMeter));
     if (node == nullptr) {
         page.rows.push_back(ui::makeRow("lan.status", RowKind::Info, "Not running",
@@ -66,8 +67,9 @@ ui::SettingsCategory LanSettings::page() const {
                                         sighting.name, "At " + sighting.address, "Pair"));
     }
     if (unpaired == 0) {
-        page.rows.push_back(ui::makeRow("lan.found.none", RowKind::Info, "No other openSUs found",
-                                        "An openSU on this network with LAN on shows here", ""));
+        page.rows.push_back(
+            ui::makeRow("lan.found.none", RowKind::Info, "No other Painted Walls found",
+                        "A Painted Wall on this network with LAN on shows here", ""));
     }
 
     page.rows.push_back(ui::makeHeading("Paired"));
@@ -86,7 +88,8 @@ ui::SettingsCategory LanSettings::page() const {
     }
     if (paired.empty()) {
         page.rows.push_back(ui::makeRow("lan.paired.none", RowKind::Info, "None yet",
-                                        "Pair with an openSU found here to list its games", ""));
+                                        "Pair with a Painted Wall found here to list its games",
+                                        ""));
     }
     return page;
 }
@@ -127,7 +130,7 @@ void LanSettings::run(const std::string& id, int step) {
     sounds_.play(audio::Effect::Open);
     navigator_.push(gpu2d::ui::confirm(
         "Remove " + peer->name + "?",
-        "This openSU forgets the pairing, and tells " + peer->name +
+        "This Painted Wall forgets the pairing, and tells " + peer->name +
             " to forget it too. Its games leave Library. Pairing again shows a new code.",
         "Remove", [this, forgotten = std::make_shared<const std::string>(peerId)] {
             lan_.forget(*forgotten);
@@ -139,8 +142,8 @@ void LanSettings::askName() {
     sounds_.play(audio::Effect::Open);
     navigator_.push(std::make_unique<ui::EntryScreen>(ui::Entry{
         .id = std::string{nameCardId},
-        .title = "Name this openSU",
-        .note = "Other openSUs on the LAN list this one, and its games, under this name.",
+        .title = "Name this Painted Wall",
+        .note = "Other Painted Walls on the LAN list this one, and its games, under this name.",
         .label = "Name",
         .placeholder = lan::machineName(),
         .secret = false,
@@ -178,4 +181,4 @@ void LanSettings::closeName() {
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

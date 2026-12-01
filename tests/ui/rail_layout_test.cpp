@@ -10,12 +10,12 @@
 
 namespace {
 
-using opensu::test::expect;
-using opensu::test::near;
-using opensu::ui::CarouselLayout;
-using opensu::ui::RailInput;
-using opensu::ui::Rect;
-using opensu::ui::XmbLayout;
+using paintedwall::test::expect;
+using paintedwall::test::near;
+using paintedwall::ui::CarouselLayout;
+using paintedwall::ui::RailInput;
+using paintedwall::ui::Rect;
+using paintedwall::ui::XmbLayout;
 
 RailInput input(float width, float height, std::size_t items, float focus) {
     return RailInput{width,
@@ -49,15 +49,15 @@ void railsFollowTheIconSize() {
 }
 
 void iconScales() {
-    near(opensu::ui::iconScale(9), 1.34, "level 9 is 1.34");
-    near(opensu::ui::iconScale(10), 1.45, "level 10 is 1.45");
-    near(opensu::ui::iconScale(1), 0.67, "level 1 floors at 0.67");
-    near(opensu::ui::iconScale(20), 2.55, "level 20 caps at 2.55");
-    near(opensu::ui::iconScale(0), 0.67, "a level under 1 reads as 1");
-    near(opensu::ui::iconScale(99), 2.55, "a level over 20 reads as 20");
-    near(opensu::ui::relativeIconScale(9), 1.0, "the default level is the unscaled size");
-    near(opensu::ui::relativeIconScale(20), 2.55 / 1.34, "level 20 is 1.9 times it");
-    near(opensu::ui::relativeIconScale(1), 0.67 / 1.34, "level 1 is half of it");
+    near(paintedwall::ui::iconScale(9), 1.34, "level 9 is 1.34");
+    near(paintedwall::ui::iconScale(10), 1.45, "level 10 is 1.45");
+    near(paintedwall::ui::iconScale(1), 0.67, "level 1 floors at 0.67");
+    near(paintedwall::ui::iconScale(20), 2.55, "level 20 caps at 2.55");
+    near(paintedwall::ui::iconScale(0), 0.67, "a level under 1 reads as 1");
+    near(paintedwall::ui::iconScale(99), 2.55, "a level over 20 reads as 20");
+    near(paintedwall::ui::relativeIconScale(9), 1.0, "the default level is the unscaled size");
+    near(paintedwall::ui::relativeIconScale(20), 2.55 / 1.34, "level 20 is 1.9 times it");
+    near(paintedwall::ui::relativeIconScale(1), 0.67 / 1.34, "level 1 is half of it");
 }
 
 void xmbWorkedNumbers() {
@@ -202,23 +202,23 @@ void tileUnderThePointer() {
     const XmbLayout xmb{input(1920.0f, 1080.0f, 5, 2.0f)};
     const Rect& focused = xmb.rects()[2];
     const auto hit =
-        opensu::ui::railTileAt(xmb.rects(), 0, 2.0f, focused.centreX(), focused.centreY());
+        paintedwall::ui::railTileAt(xmb.rects(), 0, 2.0f, focused.centreX(), focused.centreY());
     expect(hit && *hit == 2, "the focused tile is hit at its centre");
     const Rect& above = xmb.rects()[1];
     const auto upper =
-        opensu::ui::railTileAt(xmb.rects(), 0, 2.0f, above.centreX(), above.centreY());
+        paintedwall::ui::railTileAt(xmb.rects(), 0, 2.0f, above.centreX(), above.centreY());
     expect(upper && *upper == 1, "so is a neighbour");
-    expect(!opensu::ui::railTileAt(xmb.rects(), 0, 2.0f, 5.0f, 5.0f), "the corner hits none");
+    expect(!paintedwall::ui::railTileAt(xmb.rects(), 0, 2.0f, 5.0f, 5.0f), "the corner hits none");
     // Where two rectangles overlap, the one nearer the focus is drawn last and wins.
     const std::vector<Rect> stacked{Rect{0.0f, 0.0f, 100.0f, 100.0f},
                                     Rect{50.0f, 0.0f, 100.0f, 100.0f}};
-    const auto lowFocus = opensu::ui::railTileAt(stacked, 0, 0.0f, 75.0f, 50.0f);
-    const auto highFocus = opensu::ui::railTileAt(stacked, 0, 1.0f, 75.0f, 50.0f);
+    const auto lowFocus = paintedwall::ui::railTileAt(stacked, 0, 0.0f, 75.0f, 50.0f);
+    const auto highFocus = paintedwall::ui::railTileAt(stacked, 0, 1.0f, 75.0f, 50.0f);
     expect(lowFocus && *lowFocus == 0 && highFocus && *highFocus == 1,
            "the tile nearer the focus is on top");
     const CarouselLayout row{input(1920.0f, 1080.0f, 4, 1.0f)};
-    const auto across = opensu::ui::railTileAt(row.rects(), 0, 1.0f, row.rects()[3].centreX(),
-                                               row.rects()[3].centreY());
+    const auto across = paintedwall::ui::railTileAt(row.rects(), 0, 1.0f, row.rects()[3].centreX(),
+                                                    row.rects()[3].centreY());
     expect(across && *across == 3, "the carousel hits by the same rule");
 }
 
@@ -264,5 +264,5 @@ int main() try {
     std::printf("rail_layout: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

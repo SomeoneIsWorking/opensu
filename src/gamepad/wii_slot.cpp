@@ -11,7 +11,7 @@
 
 #include <linux/input-event-codes.h>
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 namespace {
 
 // Output reports.
@@ -403,4 +403,4 @@ std::vector<WiiPartEvent> WiiSlot::state() const {
     return events;
 }
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

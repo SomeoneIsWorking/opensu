@@ -2,7 +2,7 @@
 
 #include "frame_parity.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 bool PredictedFrames::push(const wire::VideoPacket& packet) {
     if (packet.frame < frame_) {
@@ -51,4 +51,4 @@ std::string PredictedFrames::coded() const {
     return all;
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

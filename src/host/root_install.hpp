@@ -1,8 +1,9 @@
-// root_install — something openSU puts in place as root in one step: its files are put together,
-// owner only, in a stage directory of its own under the runtime dir, and the installer among them
-// runs there through polkit's pkexec, which asks openSU's own agent (`polkit_agent`) for the
-// password. What came of it is told apart: installed, cancelled at authentication, or failed with
-// the installer's or polkit's last line. Session mode and the stick lights' helper install this way.
+// root_install — something Painted Wall puts in place as root in one step: its files are put
+// together, owner only, in a stage directory of its own under the runtime dir, and the installer
+// among them runs there through polkit's pkexec, which asks Painted Wall's own agent
+// (`polkit_agent`) for the password. What came of it is told apart: installed, cancelled at
+// authentication, or failed with the installer's or polkit's last line. Session mode and the stick
+// lights' helper install this way.
 #pragma once
 
 #include <cstdint>
@@ -13,12 +14,12 @@
 
 #include "runner.hpp"
 
-namespace opensu::host {
+namespace paintedwall::host {
 
 /// pkexec's exit status when the player dismissed the password dialog.
 inline constexpr int pkexecDismissed = 126;
-/// The first line every installer prints, which tells openSU that polkit let it run.
-inline constexpr const char* installerMarker = "opensu-install: start";
+/// The first line every installer prints, which tells Painted Wall that polkit let it run.
+inline constexpr const char* installerMarker = "paintedwall-install: start";
 /// The shared steps every installer sources from its stage (`packaging/root-install.sh`).
 inline constexpr const char* rootInstallName = "root-install.sh";
 
@@ -92,4 +93,4 @@ class RootInstall {
     virtual InstallResult install() = 0;
 };
 
-} // namespace opensu::host
+} // namespace paintedwall::host

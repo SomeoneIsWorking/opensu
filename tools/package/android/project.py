@@ -20,8 +20,8 @@ def stage(layout: config.Layout, port: ModuleType) -> Path:
     wrapper.mkdir(parents=True)
     shutil.copy2(config.SOURCE / "gradle-wrapper.properties", wrapper)
     port.stage_gradle_runtime(layout.prefix(config.ABIS[0]), project)
-    # The Activity copies these to filesDir/share/opensu, where the shell reads them as files.
-    shutil.copytree(REPO / "assets", project / "app/src/main/assets/opensu")
+    # The Activity copies these to filesDir/share/paintedwall, where the shell reads them as files.
+    shutil.copytree(REPO / "assets", project / "app/src/main/assets/paintedwall")
     return project
 
 
@@ -31,9 +31,9 @@ def stage_libraries(layout: config.Layout, port: ModuleType, profile: object, ab
     port.stage_package_runtime(profile)
     built = layout.native_dir(abi)
     for library in (
-        built / "src" / "libopensu-retro.so",
-        built / "lib" / "opensu" / "librashader.so",
-        built / "lib" / "opensu" / "libpyrowave-shared.so",
+        built / "src" / "libpaintedwall-retro.so",
+        built / "lib" / "paintedwall" / "librashader.so",
+        built / "lib" / "paintedwall" / "libpyrowave-shared.so",
     ):
         if not library.is_file():
             raise config.refuse(f"the {abi} build has no {library.name}")

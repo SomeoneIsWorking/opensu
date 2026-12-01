@@ -4,8 +4,8 @@
 // to the artwork source; Disconnect forgets it. Every step runs on its own worker; the loop takes
 // what happened with `take`, the news and the state it left together.
 //
-// Which browser Connect uses: openSU's own Steam (Managed, Isolated) is started in its mode when
-// it is not up and waited for until logged on, then signs in through Big Picture's browser; a
+// Which browser Connect uses: Painted Wall's own Steam (Managed, Isolated) is started in its mode
+// when it is not up and waited for until logged on, then signs in through Big Picture's browser; a
 // desktop Steam that refuses it (Blocked) or a Steam that does not start is an error, not the
 // default browser. Normal signs in through the desktop Steam when its DevTools answer, else the
 // default browser. Only with no Steam to use (off, not installed, a hidden run starting none) does
@@ -30,7 +30,7 @@
 #include "secrets/secret_store.hpp"
 #include "steam/steamgriddb_sign_in.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class SteamGridDbAccount {
   public:
@@ -39,7 +39,7 @@ class SteamGridDbAccount {
         /// The saved key is being read.
         Loading,
         Disconnected,
-        /// openSU's own Steam is started, or waited for until it is logged on.
+        /// Painted Wall's own Steam is started, or waited for until it is logged on.
         StartingSteam,
         /// Steam's browser is being asked to open SteamGridDB.
         OpeningSteam,
@@ -135,8 +135,8 @@ class SteamGridDbAccount {
     void run(const std::stop_token& stop);
     void perform(const Load& load, const std::stop_token& stop);
     void perform(const Connect& connect, const std::stop_token& stop);
-    /// Starts openSU's own Steam when it is not up and waits until it is logged on; what to tell
-    /// the player when it does not get there, nothing when it does.
+    /// Starts Painted Wall's own Steam when it is not up and waits until it is logged on; what to
+    /// tell the player when it does not get there, nothing when it does.
     [[nodiscard]] std::optional<News> bringUp(launch::SteamGate& steam,
                                               const std::stop_token& cancelled);
     /// The key through fumarole's Steam web login; nothing when fumarole has none or the sign-in
@@ -168,4 +168,4 @@ class SteamGridDbAccount {
     std::jthread worker_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

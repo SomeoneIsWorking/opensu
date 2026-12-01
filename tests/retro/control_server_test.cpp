@@ -14,9 +14,9 @@
 
 namespace {
 
-using opensu::retro::ControlServer;
-using opensu::test::expect;
-using opensu::test::ScratchDir;
+using paintedwall::retro::ControlServer;
+using paintedwall::test::expect;
+using paintedwall::test::ScratchDir;
 
 std::string read(const std::filesystem::path& file) {
     std::ifstream in{file};
@@ -74,7 +74,7 @@ void failureBeforeAnyChannel(const std::filesystem::path& dir) {
 } // namespace
 
 int main() try {
-    const ScratchDir scratch{OPENSU_TEST_SCRATCH, "control_server"};
+    const ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "control_server"};
     announcedThenRemoved(scratch.path());
     failureOutlivesTheChannel(scratch.path());
     failureBeforeAnyChannel(scratch.path());
@@ -82,5 +82,5 @@ int main() try {
     std::printf("control_server: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

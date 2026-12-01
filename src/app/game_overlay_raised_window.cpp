@@ -1,6 +1,6 @@
 #include "game_overlay.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 /// The shell's own window kept behind the game (Windows): lowered while the game plays, raised in
@@ -48,4 +48,4 @@ std::unique_ptr<GameOverlay> openGameOverlay(ShellWindow& window, EmbedSocket& /
     return std::make_unique<RaisedWindowOverlay>(window);
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

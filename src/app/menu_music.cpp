@@ -7,7 +7,7 @@
 #include "audio/sound_clip.hpp"
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 void MenuMusic::service(const std::shared_ptr<const theme::InterfaceTheme>& theme, bool wanted) {
     if (wanted && theme != theme_) {
@@ -32,4 +32,4 @@ void MenuMusic::service(const std::shared_ptr<const theme::InterfaceTheme>& them
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -3,7 +3,7 @@
 #include "session/night_mode.hpp"
 #include "session/root_properties.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 /// The Gamescope fork's night mode atom on the root: amount, hue and saturation as float bits.
@@ -34,4 +34,4 @@ std::unique_ptr<NightLightOutput> openNightLightOutput(bool loginSession, bool i
     return std::make_unique<GamescopeNightLight>();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -20,10 +20,10 @@
 
 namespace {
 
-using opensu::retro::SaveError;
-using opensu::retro::SaveMemory;
-using opensu::test::expect;
-using opensu::test::ScratchDir;
+using paintedwall::retro::SaveError;
+using paintedwall::retro::SaveMemory;
+using paintedwall::test::expect;
+using paintedwall::test::ScratchDir;
 
 std::string read(const std::filesystem::path& file) {
     std::ifstream in{file, std::ios::binary};
@@ -177,7 +177,7 @@ void failedWrite(const std::filesystem::path& dir) {
 } // namespace
 
 int main() try {
-    const ScratchDir scratch{OPENSU_TEST_SCRATCH, "save_memory"};
+    const ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "save_memory"};
     roundTrip(scratch.path());
     keptWhole(scratch.path());
     smallerFile(scratch.path());
@@ -188,5 +188,5 @@ int main() try {
     std::printf("save_memory: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

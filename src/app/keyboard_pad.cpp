@@ -6,7 +6,7 @@
 #include "gpu2d/ui/widgets.hpp"
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 /// The face a face button types on a petal.
@@ -267,4 +267,4 @@ void KeyboardPad::onWheel(gamepad::Button button) {
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

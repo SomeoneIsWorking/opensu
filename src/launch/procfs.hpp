@@ -9,7 +9,7 @@
 
 #include "process_id.hpp"
 
-namespace opensu::launch::procfs {
+namespace paintedwall::launch::procfs {
 
 /// `/proc/<pid>/<entry>` whole; empty when the process is gone, even mid-read.
 [[nodiscard]] std::string read(ProcessId pid, std::string_view entry);
@@ -25,4 +25,4 @@ namespace opensu::launch::procfs {
 /// one. A sandbox's command lines name only its command (`bwrap --args 75 -- eden`).
 [[nodiscard]] std::string flatpakApp(ProcessId pid);
 
-} // namespace opensu::launch::procfs
+} // namespace paintedwall::launch::procfs

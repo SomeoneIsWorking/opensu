@@ -11,7 +11,7 @@
 
 #include "sound_clip.hpp"
 
-namespace opensu::audio {
+namespace paintedwall::audio {
 
 class SoundLoop {
   public:
@@ -42,4 +42,4 @@ class SoundLoop {
     std::size_t at_{0};
 };
 
-} // namespace opensu::audio
+} // namespace paintedwall::audio

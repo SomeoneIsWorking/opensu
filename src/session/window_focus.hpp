@@ -2,8 +2,9 @@
 //
 // Gamescope names the focused window in GAMESCOPE_FOCUSED_WINDOW on the root and lists each window
 // it could focus in GAMESCOPE_FOCUSABLE_WINDOWS as (window, app id, pid) triples. Outside Steam
-// mode (`-e`, which openSU does not pass) a window's app id is its own window id, except one that
-// carries STEAM_BIGPICTURE, whose app id is Steam's, 769 (steamcompmgr.cpp:5825-5839, 6930-6939).
+// mode (`-e`, which Painted Wall does not pass) a window's app id is its own window id, except one
+// that carries STEAM_BIGPICTURE, whose app id is Steam's, 769 (steamcompmgr.cpp:5825-5839,
+// 6930-6939).
 #pragma once
 
 #include <cstdint>
@@ -13,7 +14,7 @@
 #include "display/focus.hpp"
 #include "launch/process_id.hpp"
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 /// One entry of GAMESCOPE_FOCUSABLE_WINDOWS.
 struct FocusableWindow {
@@ -31,4 +32,4 @@ struct FocusableWindow {
 [[nodiscard]] display::FocusedWindow describeFocus(std::uint64_t window,
                                                    const std::vector<FocusableWindow>& focusable);
 
-} // namespace opensu::session
+} // namespace paintedwall::session

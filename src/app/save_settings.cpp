@@ -10,7 +10,7 @@
 #include "secrets/secret.hpp"
 #include "ui/entry_screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using ui::RowKind;
@@ -50,7 +50,7 @@ ui::SettingsCategory SaveSettings::page() const {
     kinds.chosen = static_cast<std::size_t>(v.saveShare);
     page.rows.push_back(ui::makeChoice(std::string{kindId}, "Share saves",
                                        "Beside the LAN: a synced folder or a WebDAV share every "
-                                       "openSU of yours reaches",
+                                       "Painted Wall of yours reaches",
                                        std::move(kinds)));
     if (v.saveShare == settings::SaveShareKind::Off) {
         return page;
@@ -72,7 +72,7 @@ ui::SettingsCategory SaveSettings::page() const {
     }
     page.rows.push_back(
         ui::makeRow(std::string{passphraseId}, RowKind::Action, "Passphrase",
-                    "Seals the saves there; the same on every openSU that shares them",
+                    "Seals the saves there; the same on every Painted Wall that shares them",
                     hasSecret(sharePassphraseSecret) ? "Change" : "Set"));
     return page;
 }
@@ -139,7 +139,7 @@ void SaveSettings::run(const std::string& id, int step) {
     } else if (id == passphraseId) {
         ask(Field{.title = "Saves passphrase",
                   .note = "The saves are sealed with it where they are shared. Use the same one on "
-                          "every openSU; a lost one cannot be recovered.",
+                          "every Painted Wall; a lost one cannot be recovered.",
                   .label = "Passphrase",
                   .secret = true,
                   .secretName = std::string{sharePassphraseSecret},
@@ -198,4 +198,4 @@ void SaveSettings::closeEntry() {
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

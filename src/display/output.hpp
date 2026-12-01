@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace opensu::display {
+namespace paintedwall::display {
 
 /// A display's mode. A default (zero-sized) output is the native one: a top-level Gamescope on the
 /// DRM backend takes the connector's own mode.
@@ -29,4 +29,4 @@ struct Output {
 /// when SDL cannot read its mode.
 [[nodiscard]] std::optional<Output> displayOutput(std::uint32_t display);
 
-} // namespace opensu::display
+} // namespace paintedwall::display

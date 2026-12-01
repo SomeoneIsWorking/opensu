@@ -1,4 +1,4 @@
-# Play a paired openSU's Windows game from where it is installed
+# Play a paired Painted Wall's Windows game from where it is installed
 
 Requested 2026-11-24: "[quote removed]"
 , "for easier
@@ -13,7 +13,7 @@ Asked again 2026-12-01 (relayed from the Mac session): "[quote removed]"
 
 ## What it does
 
-A paired openSU's Windows game (Steam through fumarole, GOG, Epic, Own), on its details page, has
+A paired Painted Wall's Windows game (Steam through fumarole, GOG, Epic, Own), on its details page, has
 **Play from <host>** wherever this device runs Windows games under Wine: the game runs here, on
 this device's CPU and GPU, with its files read from the host as Wine asks for them. Nothing is
 copied first, and nothing is set up: no share, no mount, no password beyond the pairing.
@@ -38,7 +38,7 @@ write layer. Each OS exposes it as a folder in the way that OS allows without ro
 | OS | Exposed as | Needs |
 | --- | --- | --- |
 | Linux | FUSE (`libfuse3`, `fusermount3`, unprivileged) | the fuse3 package; refused naming it when missing |
-| macOS | a WebDAV server on loopback inside openSU, mounted with the system's `mount_webdav` on a folder openSU owns | to verify on the Mac: a user mount without root or a prompt |
+| macOS | a WebDAV server on loopback inside Painted Wall, mounted with the system's `mount_webdav` on a folder Painted Wall owns | to verify on the Mac: a user mount without root or a prompt |
 | Android | no mounts exist for an app: the FEX syscall layer that runs Wine maps the game folder's path to `InstallDrive` | `windows-games-on-android.md`'s Wine and FEX first |
 
 Only one implementation of the reads, cache and write layer exists (`InstallDrive`); each OS piece only
@@ -47,9 +47,9 @@ translates its file system calls to it.
 ## Order
 
 1. `InstallDrive` with its cache and write layer, tested against a fake host's file service.
-2. Linux FUSE, proven with two hidden openSUs: a GOG or Own Windows game installed only on the
+2. Linux FUSE, proven with two hidden Painted Walls: a GOG or Own Windows game installed only on the
    host, played from the guest under Wine, its first scene shown on the guest's `/frame.png`.
-3. macOS `mount_webdav` on the Mac (opensu-mac), the same proof against fedora's host.
+3. macOS `mount_webdav` on the Mac (paintedwall-mac), the same proof against fedora's host.
 4. Android after `windows-games-on-android.md` runs a local Windows game on the tablet.
 
 ## State

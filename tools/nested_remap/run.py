@@ -33,7 +33,7 @@ class RunSpec:
 
 
 def gamescope_command(spec: RunSpec) -> list[str]:
-    """openSU's nested command line (src/session/gamescope.cpp) with the window-cycle child."""
+    """Painted Wall's nested command line (src/session/gamescope.cpp) with the window-cycle child."""
     size = [str(spec.width), str(spec.height)]
     child = [sys.executable, "-m", "tools.nested_remap.child", spec.scenario, str(spec.cycles),
              str(spec.seed)]  # fmt: skip

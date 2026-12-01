@@ -7,7 +7,7 @@
 
 #include "settings/settings.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 template <typename T, std::size_t N> std::vector<T> listOf(const std::array<T, N>& all) {
@@ -138,4 +138,4 @@ void ShelfOptions::lookChanged() {
     preferences_.save();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

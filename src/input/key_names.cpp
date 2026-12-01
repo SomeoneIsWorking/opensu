@@ -4,7 +4,7 @@
 #include <array>
 #include <cctype>
 
-namespace opensu::input {
+namespace paintedwall::input {
 namespace {
 
 struct NamedKey {
@@ -168,4 +168,4 @@ std::string x11Name(int key) {
     return keyName(key).value_or("");
 }
 
-} // namespace opensu::input
+} // namespace paintedwall::input

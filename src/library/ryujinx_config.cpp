@@ -8,7 +8,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::library {
+namespace paintedwall::library {
 namespace {
 
 namespace fs = std::filesystem;
@@ -314,7 +314,8 @@ std::string ryujinxLaunchSettings(std::string_view json, std::string_view padGui
     const int at = version.is_number_integer() ? version.get<int>() : 0;
     if (at > ryujinxNewestRead) {
         lucent::warn("ryujinx",
-                     "settings version {} is newer than openSU reads; they stay the player's", at);
+                     "settings version {} is newer than Painted Wall reads; they stay the player's",
+                     at);
         return std::string{json};
     }
     if (at == ryujinxNewestRead) {
@@ -352,4 +353,4 @@ std::vector<SettingsWrite> ryujinxWrites(const LaunchSetup& setup) {
     return {std::move(*run)};
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

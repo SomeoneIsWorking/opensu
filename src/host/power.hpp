@@ -9,7 +9,7 @@
 
 #include "runner.hpp"
 
-namespace opensu::host {
+namespace paintedwall::host {
 
 enum class PowerAction : std::uint8_t { Suspend, Restart, ShutDown };
 
@@ -40,4 +40,4 @@ class Power {
 /// A backend that refuses every action with `reason`; for hidden runs.
 [[nodiscard]] std::unique_ptr<Power> makeRefusingPower(std::string reason);
 
-} // namespace opensu::host
+} // namespace paintedwall::host

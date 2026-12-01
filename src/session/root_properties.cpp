@@ -7,7 +7,7 @@
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 struct RootProperties::Connection {
     Display* display{};
@@ -55,4 +55,4 @@ void RootProperties::flush() {
     XFlush(connection_->display);
 }
 
-} // namespace opensu::session
+} // namespace paintedwall::session

@@ -1,5 +1,5 @@
-// login_session — openSU as the display manager's login session: the top-level Gamescope, and what
-// the next login is once it ends.
+// login_session — Painted Wall as the display manager's login session: the top-level Gamescope, and
+// what the next login is once it ends.
 #pragma once
 
 #include <filesystem>
@@ -9,7 +9,7 @@
 #include "compositor_session.hpp"
 #include "host/login_session_end.hpp"
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 class LoginSession {
   public:
@@ -28,4 +28,4 @@ class LoginSession {
     std::vector<std::filesystem::path> executablePath_;
 };
 
-} // namespace opensu::session
+} // namespace paintedwall::session

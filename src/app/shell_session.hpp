@@ -1,6 +1,6 @@
-// shell_session — the session openSU's shell runs in and what it offers: its own compositor started
-// around the shell, the windows a launched game shows, the focus, and Steam's own windows kept out
-// of sight. One backend per OS, picked in CMakeLists.txt: Gamescope on Linux
+// shell_session — the session Painted Wall's shell runs in and what it offers: its own compositor
+// started around the shell, the windows a launched game shows, the focus, and Steam's own windows
+// kept out of sight. One backend per OS, picked in CMakeLists.txt: Gamescope on Linux
 // (`shell_session_gamescope.cpp`, the only user of `src/session`); the Windows or macOS desktop,
 // whose windows tell when a game shows (`shell_session_desktop.cpp`); Android's Activity tasks
 // (`shell_session_android.cpp`).
@@ -19,7 +19,7 @@
 
 struct SDL_Window;
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class ShellSession {
   public:
@@ -32,15 +32,15 @@ class ShellSession {
 
     /// Tells the handoff when a game shows a window; null where the session cannot tell.
     [[nodiscard]] virtual launch::GameWindows* gameWindows() noexcept = 0;
-    /// Keeps openSU's own Steam's windows out of sight, or lets them show again.
+    /// Keeps Painted Wall's own Steam's windows out of sight, or lets them show again.
     virtual void hideSteamWindows(bool hides) = 0;
     /// A reader of the window in focus, for `FocusFollow`; null where there is none.
     [[nodiscard]] virtual std::unique_ptr<display::FocusSource> focusSource() = 0;
     /// Whether the shell's window covers its monitor: Gamescope composites a window as the overlay
     /// only when it spans the screen.
     [[nodiscard]] virtual bool coversMonitor() const noexcept = 0;
-    /// Whether the shell's window can leave the desktop while openSU goes on running: a desktop
-    /// window or a Gamescope nested on a desktop, not a session of its own.
+    /// Whether the shell's window can leave the desktop while Painted Wall goes on running: a
+    /// desktop window or a Gamescope nested on a desktop, not a session of its own.
     [[nodiscard]] virtual bool hidesWindow() const noexcept = 0;
     /// Takes the shell's window `shell` off the desktop, or puts it back; only where
     /// `hidesWindow`.
@@ -52,8 +52,8 @@ class ShellSession {
 /// std::runtime_error when the display cannot be opened.
 [[nodiscard]] std::unique_ptr<ShellSession> openShellSession(const config::Config& config);
 
-/// Runs openSU inside a compositor of its own when this OS has one: the run's exit status. Nothing
-/// when the shell is to run here as it is.
+/// Runs Painted Wall inside a compositor of its own when this OS has one: the run's exit status.
+/// Nothing when the shell is to run here as it is.
 [[nodiscard]] std::optional<int> runInOwnSession(const config::Config& config,
                                                  const config::Arguments& arguments,
                                                  const std::vector<std::string>& args);
@@ -70,4 +70,4 @@ struct SessionHelp {
 
 [[nodiscard]] SessionHelp sessionHelp() noexcept;
 
-} // namespace opensu::app
+} // namespace paintedwall::app

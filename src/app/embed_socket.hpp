@@ -1,9 +1,10 @@
-// embed_socket — openSU's end of the socket a Wine game's winemac.drv shows its windows through on
-// macOS (docs/plans/mac-wine-embed.md): one listening socket per launch, made in the runtime
-// directory before the game starts and named to it in `OPENSU_EMBED_SOCKET`, read on the shell's
-// loop. It keeps the windows winemac reports and the processes that said hello, answers each hello
-// with the screen and the focus, and sends the keys, mouse and wheel it is given to the game. What
-// the windows look like and when the game has the input belong to the overlay that hosts them
+// embed_socket — Painted Wall's end of the socket a Wine game's winemac.drv shows its windows
+// through on macOS (docs/plans/mac-wine-embed.md): one listening socket per launch, made in the
+// runtime directory before the game starts and named to it in `PAINTEDWALL_EMBED_SOCKET`, read on
+// the shell's loop. It keeps the windows winemac reports and the processes that said hello, answers
+// each hello with the screen and the focus, and sends the keys, mouse and wheel it is given to the
+// game. What the windows look like and when the game has the input belong to the overlay that hosts
+// them
 // (`game_overlay_layer_host.mm`); the on-screen keyboard types through it
 // (`game_typing_layer_host.cpp`). JSON lines on Lucent's `LineSocketServer`.
 #pragma once
@@ -22,7 +23,7 @@ namespace lucent::net {
 class LineSocketServer;
 }
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class EmbedSocket {
   public:
@@ -50,7 +51,7 @@ class EmbedSocket {
         /// Its program's file name, as its command line names it.
         std::string program;
     };
-    /// The display openSU gives the game, in points.
+    /// The display Painted Wall gives the game, in points.
     struct Screen {
         double width{};
         double height{};
@@ -145,4 +146,4 @@ class EmbedSocket {
     bool focused_{true};
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

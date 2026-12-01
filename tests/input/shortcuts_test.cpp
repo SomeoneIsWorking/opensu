@@ -14,11 +14,11 @@
 
 namespace {
 
-using namespace opensu::input;
-using opensu::gamepad::Button;
-using opensu::gamepad::Event;
-using opensu::test::expect;
-using opensu::test::need;
+using namespace paintedwall::input;
+using paintedwall::gamepad::Button;
+using paintedwall::gamepad::Event;
+using paintedwall::test::expect;
+using paintedwall::test::need;
 
 void promptsNameTheBoundKeys() {
     const Shortcuts shortcuts;
@@ -95,7 +95,7 @@ void shippedKeysAreUnchanged() {
            "Ctrl+F is the search, not X");
     expect(presses(s, FakeKeys{{keys::F}, {keys::F}}, Action::X), "a bare F is X");
     expect(!s.actionFor(Combo{keys::Q}) && !s.actionFor(Combo{keys::Q, true, false}),
-           "Q is no shortcut: the OS's own close quits openSU");
+           "Q is no shortcut: the OS's own close quits Painted Wall");
     expect(!s.actionFor(Combo{keys::W}) && !s.actionFor(Combo{keys::A}) &&
                !s.actionFor(Combo{keys::D}),
            "only the arrows move focus: no WASD");
@@ -208,9 +208,9 @@ void quickMenuHasItsDefaults() {
 }
 
 void pasteIsCtrlVCommandVOrShiftInsert() {
-    using opensu::input::KeyFrame;
-    using opensu::input::pastePressed;
-    namespace keys = opensu::input::keys;
+    using paintedwall::input::KeyFrame;
+    using paintedwall::input::pastePressed;
+    namespace keys = paintedwall::input::keys;
     const auto with = [](int held, int key) {
         KeyFrame frame;
         frame.keyDown(held, false);
@@ -324,7 +324,7 @@ void chordsAreToldFromPresses() {
 void triggersAreTheBoundChords() {
     Shortcuts s;
     const ChordSet set{s};
-    const opensu::gamepad::ChordTriggers shipped = set.triggers();
+    const paintedwall::gamepad::ChordTriggers shipped = set.triggers();
     expect(shipped.holdDelay == holdDelay && shipped.chords.size() == 6 &&
                shipped.chords.contains(PadChord{Button::Guide, Button::A}),
            "the gate is given every bound chord and the hold delay");
@@ -389,7 +389,7 @@ void gameChordsJoinTheShells() {
     set.setGame({ChordMapping{save, Action::SaveState},
                  ChordMapping{hotkey, PadOutput{Button::Select, Button::Start}},
                  ChordMapping{taken, PadOutput{Button::X}}});
-    const opensu::gamepad::ChordTriggers triggers = set.triggers();
+    const paintedwall::gamepad::ChordTriggers triggers = set.triggers();
     expect(triggers.chords.contains(save) && triggers.chords.contains(hotkey) &&
                triggers.chords.size() == 8,
            "the gates are given the game's chords beside the shell's");
@@ -445,5 +445,5 @@ int main() try {
     std::printf("shortcuts: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

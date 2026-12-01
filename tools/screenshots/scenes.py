@@ -693,7 +693,7 @@ def theme_scenes(picks: Picks, theme: str) -> tuple[Scene, ...]:
 
 # The homebrew game's title screen is up and its city scrolling by then.
 RUNNER_FRAMES = 480
-# A store download through openSU: the shader pack is about 54 MB.
+# A store download through Painted Wall: the shader pack is about 54 MB.
 DOWNLOAD_TIMEOUT = 600.0
 
 
@@ -702,7 +702,7 @@ def _downloaded(key: str) -> Callable[[dict[str, object]], bool]:
 
 
 def shader_pack(shell: HiddenShell) -> None:
-    """Settings › Emulators › Shader presets, downloaded through openSU."""
+    """Settings › Emulators › Shader presets, downloaded through Painted Wall."""
     _settings_page("Emulators")(shell)
     shell.press("a")
     for _ in range(LONGEST_WALK):

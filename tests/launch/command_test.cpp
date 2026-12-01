@@ -17,10 +17,10 @@ namespace {
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
-using opensu::launch::resolveExecutable;
-using opensu::launch::runCaptured;
-using opensu::launch::runCommand;
-using opensu::launch::runStreaming;
+using paintedwall::launch::resolveExecutable;
+using paintedwall::launch::runCaptured;
+using paintedwall::launch::runCommand;
+using paintedwall::launch::runStreaming;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -32,8 +32,8 @@ void expect(bool condition, const char* what) {
 } // namespace
 
 int main() try {
-    const fs::path scratch =
-        fs::path{OPENSU_TEST_SCRATCH} / ("opensu-command-test-" + std::to_string(getpid()));
+    const fs::path scratch = fs::path{PAINTEDWALL_TEST_SCRATCH} /
+                             ("paintedwall-command-test-" + std::to_string(getpid()));
     fs::create_directories(scratch);
     std::ofstream{scratch / "plain.txt"} << "not a program";
 
@@ -42,7 +42,8 @@ int main() try {
     expect(resolveExecutable("sh", path).filename() == "sh", "the result names the program");
     expect(resolveExecutable("plain.txt", path).empty(), "a non-executable file is not found");
     expect(resolveExecutable("/bin/sh", {}) == fs::path{"/bin/sh"}, "an absolute path is kept");
-    expect(resolveExecutable("no-such-program-opensu", path).empty(), "a missing program is empty");
+    expect(resolveExecutable("no-such-program-paintedwall", path).empty(),
+           "a missing program is empty");
     expect(resolveExecutable("", path).empty(), "an empty name is empty");
 
     const std::chrono::milliseconds generous{10000};
@@ -77,7 +78,7 @@ int main() try {
         expect(captured->output == "out\ntail\n", "only stdout is captured");
     }
     const auto merged = runCaptured("/bin/sh", {"-c", "echo out; echo err >&2; exit 2"},
-                                    opensu::launch::CaptureErrors::Merged);
+                                    paintedwall::launch::CaptureErrors::Merged);
     expect(merged && merged->status == 2 && merged->output == "out\nerr\n",
            "merged capture keeps stderr in the output");
     expect(!runCaptured("/no/such/program", {}).has_value(), "a captured missing program fails");
@@ -108,8 +109,8 @@ int main() try {
 
     // The shell's own Gamescope WSI switch is not handed to what it runs; the rest is.
     setenv("DISABLE_GAMESCOPE_WSI", "1", 1);
-    setenv("OPENSU_COMMAND_TEST", "kept", 1);
-    const std::string probe = "echo ${DISABLE_GAMESCOPE_WSI-unset} $OPENSU_COMMAND_TEST";
+    setenv("PAINTEDWALL_COMMAND_TEST", "kept", 1);
+    const std::string probe = "echo ${DISABLE_GAMESCOPE_WSI-unset} $PAINTEDWALL_COMMAND_TEST";
     const auto environment = runCaptured("/bin/sh", {"-c", probe});
     const fs::path ranFile = scratch / "ran-environment";
     const auto ran =
@@ -127,5 +128,5 @@ int main() try {
     std::printf("command: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

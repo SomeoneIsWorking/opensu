@@ -8,7 +8,7 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 using test::expect;
 
 void withoutABacklightThereIsNoBrightness() {
@@ -34,5 +34,5 @@ int main() try {
     std::printf("brightness_control: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

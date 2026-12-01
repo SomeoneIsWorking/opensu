@@ -10,7 +10,7 @@ Reported by the player (2026-12-01, Mac):
 Steam; a game fumarole installed (`src/library/fumarole_installs.*`) has to go through fumarole.
 
 The game was Dust: An Elysian Tail, fumarole's only install on the Mac; the attempt logged
-nothing in `opensu.log` or fumarole's logs (read 2026-12-01 through `mac-rc`). fumarole had no
+nothing in `paintedwall.log` or fumarole's logs (read 2026-12-01 through `mac-rc`). fumarole had no
 `uninstall` command.
 
 Fixed: fumarole gained `fumarole uninstall <appid>` (fumarole a5a1709), and `UninstallJob` sends

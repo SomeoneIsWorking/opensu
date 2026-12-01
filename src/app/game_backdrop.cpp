@@ -6,7 +6,7 @@
 #include "gpu2d/image/decode.hpp"
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 void GameBackdrop::follow(bool wanted, RetroSession& game) {
     if (wanted == wanted_) {
@@ -41,4 +41,4 @@ std::optional<gpu2d::TextureView> GameBackdrop::view() const {
     return std::nullopt;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

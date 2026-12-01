@@ -2,7 +2,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::session {
+namespace paintedwall::session {
 
 NestedWindowHiding::NestedWindowHiding() : root_{"hide Gamescope's window"} {
 }
@@ -15,4 +15,4 @@ void NestedWindowHiding::hide(bool hides) {
                  value, hides ? "hidden" : "shown");
 }
 
-} // namespace opensu::session
+} // namespace paintedwall::session

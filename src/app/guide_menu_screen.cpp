@@ -7,7 +7,7 @@
 
 #include "ui/row_widgets.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -72,4 +72,4 @@ void GuideListScreen::paintBackdrop(tk::Painter& painter, const gpu2d::Rect& vie
     tk::paintScrim(painter, viewport);
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

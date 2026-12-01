@@ -2,7 +2,7 @@
 
 Store titles are fake Steam installs (an app manifest and an install folder) whose cover is the
 project's own freely licensed art from Wikimedia Commons, never Steam's store art. ROM titles are
-empty placeholder files, so their tiles keep openSU's own fallback.
+empty placeholder files, so their tiles keep Painted Wall's own fallback.
 """
 
 from dataclasses import dataclass

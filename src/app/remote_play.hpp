@@ -1,28 +1,30 @@
 // remote_play — LAN remote play on the shell's loop, both ways. As host: a session streams the game
-// here to up to `maxGuests` paired openSUs, the Gamescope this openSU runs in captured once
+// here to up to `maxGuests` paired Painted Walls, the Gamescope this Painted Wall runs in captured
+// once
 // (`HostVideo`) and the game's sound once (`HostAudio`: a sink of the session's own for a game
 // started for a guest, this computer's output for the player's own game), both sent to every
 // guest of its `Audience`, each guest with a `HostStream` and a pad (`HostInput`) of its own. A
-// paired openSU's request to play (`offer`, on the LAN listener's thread) starts the game for it
-// through the normal launch path when nothing runs here; while the same game runs here, started by
-// the player or for another guest, the guest asks to join, the player is asked (`joinQuestion`,
+// paired Painted Wall's request to play (`offer`, on the LAN listener's thread) starts the game for
+// it through the normal launch path when nothing runs here; while the same game runs here, started
+// by the player or for another guest, the guest asks to join, the player is asked (`joinQuestion`,
 // `answerJoin`), on the device it plays from when that is another (`passAsks`, `answeredThere`),
 // and the guest is let in when it next asks how its ask stands (`playStatus`). A
 // guest leaving frees its pad and the game goes on; the game ending ends every guest's stream, and
 // a game no one plays any more closes (`GameLeftEmpty`): one started for a guest when its last
 // guest leaves, the player's own once the device that took over its seat left cleanly and no
-// guest is still in it. As guest: Play on another openSU's
+// guest is still in it. As guest: Play on another Painted Wall's
 // game asks that host (`start`), waiting while its player is asked when the game runs there, and
 // once it agrees a `GuestStream` carries the session, its pictures decoded by `GuestVideo` for the
 // loop to show and its sound by `GuestAudio` for the shell's device; with frame generation set for
 // the game, the host is asked for its player's shaders and the frames between the host's are made
 // here (`RemoteFrameGen`), the host asked for the game's stream rate; until the player ends it from
 // the Guide menu (`end`) or the host does. One session at a time either way. The player here
-// invites a paired openSU to the game that runs here (`invite`), which lets it in without asking
-// for 120 s; that openSU's player is asked (`invited`, `invitation`, `answerInvitation`) and Join
-// plays the game as above. `kick` ends one guest's stream. A seat is a player in the game: its
-// pad, its profile and who plays it. A device whose profile is linked with a seat's takes it over
-// without a question: the pad stays, so the game keeps its player, and the stream moves
+// invites a paired Painted Wall to the game that runs here (`invite`), which lets it in without
+// asking for 120 s; that Painted Wall's player is asked (`invited`, `invitation`,
+// `answerInvitation`) and Join plays the game as above. `kick` ends one guest's stream. A seat is a
+// player in the game: its pad, its profile and who plays it. A device whose profile is linked with
+// a seat's takes it over without a question: the pad stays, so the game keeps its player, and the
+// stream moves
 // (`takeOver`). That goes for the seat of the player here as well, whose pad is lent. A guest that
 // goes quiet leaves its seat held for `seatHold`, the game and pad waiting, for its profile to
 // come back from any device.
@@ -60,7 +62,7 @@
 #include "stream/link_hold.hpp"
 #include "stream/stream_meter.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class RemotePlay {
   public:
@@ -105,14 +107,14 @@ class RemotePlay {
         /// Where a remote game's sound plays: 48 kHz stereo on the shell's device, or none
         /// where the shell plays no sound.
         std::function<std::unique_ptr<audio::LiveSound>()> speaker;
-        /// Tells the paired openSU `peerId` of `game`, `refused` called with why off the loop when
-        /// it will not be asked; false when it cannot be told now.
+        /// Tells the paired Painted Wall `peerId` of `game`, `refused` called with why off the loop
+        /// when it will not be asked; false when it cannot be told now.
         std::function<bool(const std::string& peerId, const lan::wire::Invitation& game,
                            std::function<void(std::string)> refused)>
             invite;
-        /// Passes a guest's ask to join the game here to the paired openSU `peerId` the player
-        /// plays it from, `refused` called with why off the loop when it was not taken; false when
-        /// it cannot be passed now.
+        /// Passes a guest's ask to join the game here to the paired Painted Wall `peerId` the
+        /// player plays it from, `refused` called with why off the loop when it was not taken;
+        /// false when it cannot be passed now.
         std::function<bool(const std::string& peerId, const lan::wire::JoinAsk& ask,
                            std::function<void(std::string)> refused)>
             passAsk;
@@ -122,10 +124,10 @@ class RemotePlay {
         std::function<GameFacts()> facts;
         /// Asks the running game's window to take its picture's own size.
         std::function<void()> nativeWindow;
-        /// The name this openSU goes by.
+        /// The name this Painted Wall goes by.
         std::function<std::string()> name;
-        /// The first pad's virtual pad for a player who continues from another openSU, and given
-        /// back (`gamepad::PadSource::lendPad`, `returnPad`).
+        /// The first pad's virtual pad for a player who continues from another Painted Wall, and
+        /// given back (`gamepad::PadSource::lendPad`, `returnPad`).
         std::function<std::shared_ptr<gamepad::VirtualPad>()> lendPad;
         std::function<void()> returnPad;
         /// A free kept pad for a guest (`gamepad::PadSource::seatPad`).
@@ -142,9 +144,9 @@ class RemotePlay {
             frameGenModules;
     };
 
-    /// Where a host's game is shown: the Wayland socket of the Gamescope this openSU runs in, whose
-    /// screen it streams (empty outside one, where nothing is offered), and that Gamescope's X
-    /// display, which the keys and pointer of the guest a game was started for go to.
+    /// Where a host's game is shown: the Wayland socket of the Gamescope this Painted Wall runs in,
+    /// whose screen it streams (empty outside one, where nothing is offered), and that Gamescope's
+    /// X display, which the keys and pointer of the guest a game was started for go to.
     struct Screen {
         std::filesystem::path gamescopeSocket;
         std::string x11Display;
@@ -181,11 +183,11 @@ class RemotePlay {
 
         bool operator==(const JoinQuestion&) const = default;
     };
-    /// The oldest ask that waits for the player here; one passed to the openSU the player plays
-    /// from is asked there. Main loop only.
+    /// The oldest ask that waits for the player here; one passed to the Painted Wall the player
+    /// plays from is asked there. Main loop only.
     [[nodiscard]] std::optional<JoinQuestion> joinQuestion() const;
-    /// The openSU `peer`, which the player plays the game here from, answers the ask passed to it:
-    /// why it was not taken, or nothing. On the LAN listener's thread.
+    /// The Painted Wall `peer`, which the player plays the game here from, answers the ask passed
+    /// to it: why it was not taken, or nothing. On the LAN listener's thread.
     [[nodiscard]] std::optional<std::string> answeredThere(const lan::Peer& peer,
                                                            const lan::wire::JoinAnswer& answer);
     /// The player's answer to `peerId`'s ask. Main loop only.
@@ -202,7 +204,7 @@ class RemotePlay {
     [[nodiscard]] bool closesWithGuest() const;
     /// Invites `peer` to the game that runs here. Main loop only.
     void invite(const lan::Peer& peer);
-    /// Ends `peerId`'s stream; it is told this openSU's player removed it. Main loop only.
+    /// Ends `peerId`'s stream; it is told this Painted Wall's player removed it. Main loop only.
     void kick(const std::string& peerId);
 
     /// `peer` invites this one to its game: why that will not be put to the player, or nothing.
@@ -223,9 +225,9 @@ class RemotePlay {
     /// The player's answer to `hostId`'s invitation; Join plays its game. Main loop only.
     void answerInvitation(const std::string& hostId, bool join);
 
-    /// Plays `game`, another openSU's, from here, the pad with `mapping` (this openSU's for the
-    /// game), its pictures decoded into `pictures` and shown in `shownIn`, which the host's game
-    /// takes as its screen. Main loop only.
+    /// Plays `game`, another Painted Wall's, from here, the pad with `mapping` (this Painted Wall's
+    /// for the game), its pictures decoded into `pictures` and shown in `shownIn`, which the host's
+    /// game takes as its screen. Main loop only.
     void start(const library::Game& game, stream::wire::PadMapping mapping,
                stream::PictureMemory pictures, stream::PictureSize shownIn);
     /// The screen could not sample a DMA-BUF picture: the rest of the session's are read back.
@@ -398,7 +400,8 @@ class RemotePlay {
         std::chrono::steady_clock::time_point at;
         Verdict verdict{Verdict::Waiting};
         std::string why;
-        /// The openSU the player plays from, which was passed the ask; empty when it is asked here.
+        /// The Painted Wall the player plays from, which was passed the ask; empty when it is asked
+        /// here.
         std::string askedOn;
         /// Passing it failed, so it is asked here.
         bool askedHere{false};
@@ -435,18 +438,18 @@ class RemotePlay {
     /// Asks that waited too long are declined, and answers no guest came for are dropped. Holding
     /// `hostMutex_`.
     void lapseAsks();
-    /// The guest playing as the player of the game here, from another openSU; null when the
+    /// The guest playing as the player of the game here, from another Painted Wall; null when the
     /// player is here. Holding `hostMutex_`.
     [[nodiscard]] const Guest* playerThere(const Hosted& hosted) const;
-    /// Passes the waiting asks to the openSU the player plays from, and asks here again those it
-    /// no longer plays from or that could not be passed. Holding `hostMutex_`.
+    /// Passes the waiting asks to the Painted Wall the player plays from, and asks here again those
+    /// it no longer plays from or that could not be passed. Holding `hostMutex_`.
     void passAsks(const Hosted& hosted);
     /// Lets go of the guest at `at`, giving back the pad of the seat of the player here; the guest
     /// after it. Holding `hostMutex_`.
     GuestList::iterator free(Hosted& hosted, GuestList::iterator at);
     /// Keeps the seat of the guest that went quiet at `guest`. Holding `hostMutex_`.
     void hold(Hosted& hosted, Guest& guest);
-    /// Tells the paired openSUs when who may continue what changed. Holding `hostMutex_`.
+    /// Tells the paired Painted Walls when who may continue what changed. Holding `hostMutex_`.
     void publishSeats();
     /// Sends the guests `facts`, and a low-res picture at its own size.
     void tellGuests(Hosted& hosted, const GameFacts& facts);
@@ -472,7 +475,7 @@ class RemotePlay {
     std::string runningId_;
     std::string runningTitle_;
     std::string runningProfile_;
-    /// The seats as last told to the paired openSUs.
+    /// The seats as last told to the paired Painted Walls.
     std::pair<std::string, std::vector<std::string>> published_;
 
     library::Game game_;
@@ -530,4 +533,4 @@ class RemotePlay {
     std::optional<stream::StreamReading> reading_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

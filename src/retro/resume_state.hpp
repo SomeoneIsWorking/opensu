@@ -12,7 +12,7 @@
 #include "core.hpp"
 #include "save_state.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 /// How the start went with the game's resume state.
 struct ResumeReport {
@@ -38,4 +38,4 @@ class ResumeState {
     std::string core_;
 };
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

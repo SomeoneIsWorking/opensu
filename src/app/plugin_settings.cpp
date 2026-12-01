@@ -5,7 +5,7 @@
 #include "config/config.hpp"
 #include "lucent/text.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using plugin::PluginInfo;
@@ -131,4 +131,4 @@ void PluginSettings::ask(const PluginInfo& info) {
                                        }));
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

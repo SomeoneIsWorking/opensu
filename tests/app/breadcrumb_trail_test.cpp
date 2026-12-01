@@ -9,7 +9,7 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 using test::expect;
 
 void settingsReplacesTheSectionTrail() {
@@ -69,5 +69,5 @@ int main() try {
     std::printf("breadcrumb_trail: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

@@ -12,7 +12,7 @@
 
 #include <SDL3/SDL_audio.h>
 
-namespace opensu::audio {
+namespace paintedwall::audio {
 
 struct SoundClip {
     /// The samples' format, channels and rate, as SDL_AudioStream takes them.
@@ -34,4 +34,4 @@ inline constexpr std::size_t decodedLimit = std::size_t{64} << 20U;
 /// The WAV or OGG in `file`, by its extension; nothing (logged) when unreadable.
 [[nodiscard]] std::optional<SoundClip> decodeSound(const std::filesystem::path& file);
 
-} // namespace opensu::audio
+} // namespace paintedwall::audio

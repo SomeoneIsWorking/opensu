@@ -7,9 +7,9 @@ Asked by the player (2026-12-01, Mac):
 > [quote removed]
 > [quote removed]
 
-What it is: Windows games on macOS run through openSU's Wine runner; DXMT translates Direct3D
+What it is: Windows games on macOS run through Painted Wall's Wine runner; DXMT translates Direct3D
 10/11 to Metal directly, where DXVK goes through Vulkan and MoltenVK. The "one thing" is a single
-Direct3D layer openSU ships as a download (never bundled), DXMT where it covers the game and DXVK
+Direct3D layer Painted Wall ships as a download (never bundled), DXMT where it covers the game and DXVK
 where it does not; one combined build is optional.
 
 Work runs on the Mac through the `mac-rc` session; Xcode is installed there.
@@ -22,7 +22,7 @@ game, and the D3D11 game [mac-wine-embed](mac-wine-embed.md) asks for).
 ## What DXMT is (read 2026-12-01 from github.com/3Shain/dxmt)
 
 - LGPL-2.1-or-later, Copyright Feifan He for CodeWeavers. Copyleft: our fork may be pinned and
-  its build shipped as a download, its code never copied into openSU's files. openSU bundles no
+  its build shipped as a download, its code never copied into Painted Wall's files. Painted Wall bundles no
   runner (Wine, DXMT or DXVK); it downloads them.
 - Direct3D 10 and 11 only, to Metal. Releases: `dxmt-v0.80-builtin.tar.gz` (2026-04-23), Windows
   PE DLLs plus `winemetal.so`, a Wine unixlib, so it is built against a Wine build (Wine 8+).
@@ -31,7 +31,7 @@ game, and the D3D11 game [mac-wine-embed](mac-wine-embed.md) asks for).
 
 ## Where it stands (2026-12-01, read on the Mac through `mac-rc`)
 
-The Mac runner openSU uses, GE-Proton11-12-macos-x86_64, is built by our own
+The Mac runner Painted Wall uses, GE-Proton11-12-macos-x86_64, is built by our own
 `SomeoneIsWorking/geproton-mac` (GE-Proton11-12's Wine for macOS on Apple silicon under
 Rosetta 2), and it already carries DXMT (3Shain/dxmt `0df86108`): `d3d11`, `dxgi` and
 `d3d10core` are DXMT's in both `x86_64-windows` and `i386-windows`, with `winemetal`, and Wine's
@@ -39,7 +39,7 @@ own are kept in `lib/wine/wined3d/`. No DXVK is in it: Direct3D 9 and older (Dus
 Zuma's DirectDraw/D3D7) go through wined3d on a legacy OpenGL context, which logs GL errors and
 plays laggy (the player on Zuma, 2026-12-01: "very laggy", the balls don't rotate in software mode).
 Step 1 shown 2026-12-01 by mac-rc: The Big Catch: Tacklebox (2985610, Unity 6, D3D11) runs on
-DXMT embedded in openSU's window; Unity's log reads "[quote removed]"
+DXMT embedded in Painted Wall's window; Unity's log reads "[quote removed]"
 , and the Metal HUD log gives about 120 fps (412 frames in 3.44 s, 7-13 ms frames). DXMT's own
 logs (`<exe>_d3d11.log`, `_dxgi.log`) stayed empty at `DXMT_LOG_LEVEL=info`: the level's spelling
 or buffering until exit is still to check.
@@ -47,8 +47,8 @@ or buffering until exit is still to check.
 ## Steps
 
 1. **DXMT shown.** A D3D11 game (The Big Catch: Tacklebox, Unity, 565 MB) installed on the Mac
-   and played through openSU on the runner as it is: frames, and the DXMT log showing it drew.
+   and played through Painted Wall on the runner as it is: frames, and the DXMT log showing it drew.
 2. **DXVK beside DXMT in geproton-mac.** DXVK's `d3d9` (and `d3d8` through it) on MoltenVK in
    the same runner package, DXMT keeping D3D10/11; Dust and Zuma compared against wined3d.
-3. **openSU downloads the runner** (it is put in place by hand now): a release of geproton-mac
+3. **Painted Wall downloads the runner** (it is put in place by hand now): a release of geproton-mac
    fetched by checksum by `WineRunners` on the Mac, as GE-Proton is on Linux.

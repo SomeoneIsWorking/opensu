@@ -25,7 +25,7 @@
 #include "ui/progress_screen.hpp"
 #include "ui/setting_row.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class PadCalibrationFlow {
   public:
@@ -97,4 +97,4 @@ class PadCalibrationFlow {
     Clock::time_point now_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -8,7 +8,7 @@
 
 #include "game.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 class VersionDefaults {
   public:
@@ -31,4 +31,4 @@ class VersionDefaults {
     std::set<std::string> ids_;
 };
 
-} // namespace opensu::library
+} // namespace paintedwall::library

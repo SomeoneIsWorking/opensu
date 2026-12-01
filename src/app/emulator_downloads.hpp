@@ -1,11 +1,12 @@
-// emulator_downloads — downloading, updating and removing what openSU installs for emulators, off
-// the main loop: official AppImages, built-in emulators' libretro cores with the system files the
-// catalog pins for them (`core_system_files`), libretro's shader pack
+// emulator_downloads — downloading, updating and removing what Painted Wall installs for emulators,
+// off the main loop: official AppImages, built-in emulators' libretro cores with the system files
+// the catalog pins for them (`core_system_files`), libretro's shader pack
 // (`shaderPackId`) and the visual presets' art (`overlayArtId`), one download at a time with its
-// progress and cancel, the update check (at start and daily while openSU downloaded something, and
-// when asked), and the news the loop hands to the screens (`service`). Nothing updates unless the
-// player asks, but for one move: a buildbot core openSU downloaded for an emulator whose catalog
-// now names a release is replaced by the release's once a check reads it (`moveToReleases`).
+// progress and cancel, the update check (at start and daily while Painted Wall downloaded
+// something, and when asked), and the news the loop hands to the screens (`service`). Nothing
+// updates unless the player asks, but for one move: a buildbot core Painted Wall downloaded for an
+// emulator whose catalog now names a release is replaced by the release's once a check reads it
+// (`moveToReleases`).
 #pragma once
 
 #include <chrono>
@@ -27,7 +28,7 @@
 #include "library/libretro_cores.hpp"
 #include "net/web_client.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class EmulatorDownloads {
   public:
@@ -104,7 +105,7 @@ class EmulatorDownloads {
 
     /// Downloads the latest release, core build, shader pack (`shaderPackId`) or the missing
     /// overlay art (`overlayArtId`) of `id` and switches to it. Refused, with the reason, while
-    /// another download runs or for an emulator openSU cannot download.
+    /// another download runs or for an emulator Painted Wall cannot download.
     [[nodiscard]] std::string start(std::string_view id);
     /// Stops the running download of `id`; the version in use stays.
     void cancel(std::string_view id);
@@ -118,13 +119,14 @@ class EmulatorDownloads {
     [[nodiscard]] Check check() const;
     /// The latest version of `id` as the last check read it.
     [[nodiscard]] std::optional<Build> latest(std::string_view id) const;
-    /// A newer version than the one openSU downloaded.
+    /// A newer version than the one Painted Wall downloaded.
     struct Update {
         std::string id;
         Build have;
         Build newest;
     };
-    /// Whether the last check found a newer version than the one openSU downloaded. Main loop only.
+    /// Whether the last check found a newer version than the one Painted Wall downloaded. Main loop
+    /// only.
     [[nodiscard]] bool updateAvailable(std::string_view id) const;
     /// Every update the last check found for what counts now, in catalog order after the shader
     /// pack; kept current as checks, downloads and removals end. Main loop only.
@@ -132,11 +134,11 @@ class EmulatorDownloads {
         return updates_;
     }
 
-    /// Removes the AppImage or core openSU downloaded for `id`; an emulator installed another way
-    /// is never touched. Empty on success, else why not.
+    /// Removes the AppImage or core Painted Wall downloaded for `id`; an emulator installed another
+    /// way is never touched. Empty on success, else why not.
     [[nodiscard]] std::string remove(std::string_view id);
 
-    /// The version openSU downloaded for `id`.
+    /// The version Painted Wall downloaded for `id`.
     [[nodiscard]] std::optional<Build> downloaded(std::string_view id) const;
 
     /// `id`'s name as the player reads it: the emulator's, the shader pack's or the art's.
@@ -193,20 +195,20 @@ class EmulatorDownloads {
     void runCheck(const std::stop_token& stop, bool standalone);
     /// Reads the buildbot's listing once for every built-in emulator without a release.
     void checkCores(const std::stop_token& stop, std::vector<std::string>& failures);
-    /// Fetches the info of each core openSU downloaded without one, the archive once.
+    /// Fetches the info of each core Painted Wall downloaded without one, the archive once.
     void fetchMissingInfo(const std::stop_token& stop, std::vector<std::string>& failures);
     /// Installs the pinned system files of each core found without them.
     void fetchMissingSystemFiles(const std::stop_token& stop, std::vector<std::string>& failures);
     void remember(const std::string& id, Build build);
     /// The ids an update can be offered for: the shader pack and the catalog's that count now.
     [[nodiscard]] std::vector<std::string> updatable() const;
-    /// Whether openSU downloaded any of them.
+    /// Whether Painted Wall downloaded any of them.
     [[nodiscard]] bool anyDownloaded() const;
     /// Reads `updates_` again.
     void listUpdates();
     /// Starts the update check once a day, the first at start, while something is downloaded.
     void checkWhenDue(Clock::time_point now);
-    /// Replaces each buildbot core openSU downloaded for an emulator with a release by the
+    /// Replaces each buildbot core Painted Wall downloaded for an emulator with a release by the
     /// release's, once per emulator and run, while no game plays. False while it has to wait.
     [[nodiscard]] bool moveToReleases();
 
@@ -241,4 +243,4 @@ class EmulatorDownloads {
     std::jthread downloader_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 /// Under the saves folder: one folder per profile.
 inline constexpr std::string_view profilesFolder = "profiles";
@@ -45,4 +45,4 @@ inline constexpr std::string_view profilesFolder = "profiles";
 [[nodiscard]] std::filesystem::path resumeStateFile(const std::filesystem::path& folder,
                                                     const std::filesystem::path& rom);
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

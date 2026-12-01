@@ -21,9 +21,9 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 using gpu2d::ui::Action;
-using opensu::test::expect;
+using paintedwall::test::expect;
 
 library::Game rom(const std::string& id) {
     library::Game game;
@@ -616,7 +616,7 @@ void sharedSavesShow(const fs::path& dir) {
     expect(ui::factOf(*rig.controller.details(), "Saves") == nullptr &&
                ui::settingsRowOf(*rig.controller.details(), rig.game.id, ui::detailsSyncSavesId) ==
                    nullptr,
-           "no Saves fact or row while no openSU shares the game's saves");
+           "no Saves fact or row while no Painted Wall shares the game's saves");
     rig.sharedSaves = app::SharedSaves::View{"Conflict with Desk", "Pick which save to keep"};
     rig.controller.refresh();
     const ui::SettingsRow* fact = ui::factOf(*rig.controller.details(), "Saves");
@@ -666,7 +666,7 @@ void filters() {
 } // namespace
 
 int main() try {
-    const fs::path dir = fs::path{OPENSU_TEST_SCRATCH} / "details-flow";
+    const fs::path dir = fs::path{PAINTEDWALL_TEST_SCRATCH} / "details-flow";
     fs::remove_all(dir);
     fs::create_directories(dir);
     buttonsDoWhatTheyName(dir);
@@ -687,5 +687,5 @@ int main() try {
     std::puts("details_page_flow: ok");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

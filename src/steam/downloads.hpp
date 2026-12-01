@@ -10,7 +10,7 @@
 
 #include "devtools.hpp"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 
 /// One app with an install or update Steam has not finished.
 struct Download {
@@ -59,4 +59,4 @@ class DownloadQueue {
     DevTools& devTools_;
 };
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

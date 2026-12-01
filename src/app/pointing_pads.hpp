@@ -10,7 +10,7 @@
 
 #include "gamepad/event.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class PointingPads {
   public:
@@ -42,4 +42,4 @@ class PointingPads {
     std::map<std::string, Spot> spots_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

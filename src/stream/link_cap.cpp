@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 namespace {
 
 /// The queue: 20 ms of the rate, as a link's would hold.
@@ -51,4 +51,4 @@ std::optional<std::uint64_t> LinkCap::nextUs() const {
     return queued_.front().leftUs;
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

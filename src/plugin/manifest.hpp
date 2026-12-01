@@ -10,9 +10,9 @@
 #include <string_view>
 #include <vector>
 
-namespace opensu::plugin {
+namespace paintedwall::plugin {
 
-/// The one host API version this openSU runs.
+/// The one host API version this Painted Wall runs.
 inline constexpr int apiVersion = 1;
 
 /// The directories path tokens stand for: `{home}`, `{xdg_data}`, `{xdg_config}`, `{xdg_cache}`,
@@ -54,4 +54,4 @@ struct ManifestRead {
 [[nodiscard]] std::optional<std::filesystem::path> expandPath(std::string_view pattern,
                                                               const PathTokens& tokens);
 
-} // namespace opensu::plugin
+} // namespace paintedwall::plugin

@@ -4,7 +4,7 @@
 #include <array>
 #include <cstdint>
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 class BatteryIcon {
   public:
@@ -20,4 +20,4 @@ class BatteryIcon {
                                                               0xFF0000};
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

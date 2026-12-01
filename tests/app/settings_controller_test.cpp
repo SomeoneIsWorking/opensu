@@ -44,7 +44,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 using gamepad::Button;
 using test::expect;
 using test::need;
@@ -119,7 +119,7 @@ struct Rig {
                                                       [this] {
                                                           ++consoleArtChanges;
                                                       }}},
-          interfaceThemeSettings{preferences, fs::path{OPENSU_ASSETS_DIR} / "interface-themes",
+          interfaceThemeSettings{preferences, fs::path{PAINTEDWALL_ASSETS_DIR} / "interface-themes",
                                  config.home / "interface-themes",
                                  [this] {
                                      ++themeChanges;
@@ -385,7 +385,7 @@ struct Rig {
     app::ShortcutEditor shortcutEditor;
     app::EmulatorDownloads downloads{
         library::roms::EmulatorSetup{
-            library::roms::EmulatorCatalog::shipped(OPENSU_ASSETS_DIR, config.home),
+            library::roms::EmulatorCatalog::shipped(PAINTEDWALL_ASSETS_DIR, config.home),
             downloadsIn(config.dataDir / "emulators"),
             {}},
         app::EmulatorDownloads::Hooks{[this](const std::string& text, bool error) {
@@ -633,7 +633,7 @@ struct Rig {
     app::ShelfOptions shelf;
     /// A hidden run's pads: none linked, no bar.
     std::unique_ptr<gamepad::PadSource> pads{
-        gamepad::openPadSource(app::PadOwner::padsFor(OPENSU_TEST_SCRATCH, true))};
+        gamepad::openPadSource(app::PadOwner::padsFor(PAINTEDWALL_TEST_SCRATCH, true))};
     app::WiiRemoteSettings wiiRemotes{preferences, *pads, [this] {
                                           controller.refresh();
                                       }};
@@ -908,7 +908,7 @@ void installFoldersPersistPerStore(const fs::path& root) {
                rig.rowOf("install.Epic").note == "Epic's own default",
            "Epic shows legendary's own default folder, marked as the store's");
     expect(rig.rowOf("install.GOG").value == (rig.config.dataDir / "gog-games").string(),
-           "GOG shows where gogdl installs under openSU's data");
+           "GOG shows where gogdl installs under Painted Wall's data");
     expect(rig.rowOf("install.Steam").value.starts_with("Steam's default library"),
            "Steam's default is named as unknown while Steam is not running");
 
@@ -1545,7 +1545,7 @@ void pluginsAskBeforeTheyRun(const fs::path& root) {
     const std::string manifest = R"({"id": "probe", "name": "Probe", "version": "0.1", "api": 1,
         "permissions": {"read": {"data": ["{xdg_data}/probe"]}}})";
     writeFile(dir / "plugin.json", manifest);
-    writeFile(dir / "main.lua", "opensu.register_playtime_source{claims = {source = 'rom', "
+    writeFile(dir / "main.lua", "paintedwall.register_playtime_source{claims = {source = 'rom', "
                                 "systems = {'switch'}}, read = function() return {} end}");
     {
         Rig rig{root};
@@ -1703,8 +1703,9 @@ void interfaceThemeIsChosen(const fs::path& root) {
            "Right wraps back to the default, kept as no choice");
 }
 
-/// Settings > Audio: Interface sounds offer the theme's, openSU's three sets, and iiSU's only once
-/// its release is placed; a starter pack holds no sounds, so it adds none. Menu music is a switch.
+/// Settings > Audio: Interface sounds offer the theme's, Painted Wall's three sets, and iiSU's only
+/// once its release is placed; a starter pack holds no sounds, so it adds none. Menu music is a
+/// switch.
 void interfaceSoundsAreChosen(const fs::path& root) {
     Rig rig{root};
     fs::create_directories(rig.config.home);
@@ -1714,12 +1715,13 @@ void interfaceSoundsAreChosen(const fs::path& root) {
     const ui::SettingsRow sounds = rig.rowOf("audio.interfacesounds");
     expect(sounds.choices == std::vector<std::string>{"Theme's", "Marimba", "Glass", "Pluck"} &&
                sounds.chosen == 0 && sounds.note == "As Glass brings them",
-           "with no sounds placed the theme's and openSU's sets are offered, the theme's chosen");
+           "with no sounds placed the theme's and Painted Wall's sets are offered, the theme's "
+           "chosen");
     rig.focus("audio.interfacesounds");
     rig.pick(1);
     rig.pick(1);
     expect(rig.onDisk().interfaceSounds == settings::SoundSet::Glass && rig.soundChanges == 2 &&
-               rig.rowOf("audio.interfacesounds").note == "openSU's own sounds",
+               rig.rowOf("audio.interfacesounds").note == "Painted Wall's own sounds",
            "Right takes Marimba, then Glass");
 
     placeIisu(rig, "iiSU-Alpha-7.4.apk", iisuRelease());
@@ -1926,7 +1928,7 @@ void steamGridDbThroughSteam(const fs::path& root) {
            "the key is handed on and Steam's view closed");
 }
 
-/// Connect with openSU's own Steam kept out by a desktop Steam: the reason, not the browser.
+/// Connect with Painted Wall's own Steam kept out by a desktop Steam: the reason, not the browser.
 void steamGridDbBlockedSteamSaysWhy(const fs::path& root) {
     Rig rig{root, true, 9};
     rig.steamGate.set(launch::SteamState::Blocked);
@@ -2009,7 +2011,7 @@ void viewPinsARowToQuickSettings(const fs::path& root) {
 }
 
 int main() try {
-    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "settings_controller"};
+    const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "settings_controller"};
     const fs::path& root = scratch.path();
     categoriesFollowTheSavedSettings(root);
     pagesFollowTheIntegrations(root);
@@ -2043,5 +2045,5 @@ int main() try {
     std::printf("settings_controller: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

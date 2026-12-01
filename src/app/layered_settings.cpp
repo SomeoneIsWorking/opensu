@@ -11,7 +11,7 @@
 #include "settings/scaling_settings.hpp"
 #include "settings/video_settings.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using settings::Layer;
@@ -221,8 +221,8 @@ LayeredSettings::summaryOf(std::string_view section, const EditorContext& contex
             return PresentationSummary{
                 .id = "framegen.summary",
                 .line = settings::frameGenSummary(resolved),
-                .note = resolved.generator == settings::FrameGenGenerator::OpenSU
-                            ? std::string{"Generated here, by openSU"}
+                .note = resolved.generator == settings::FrameGenGenerator::PaintedWall
+                            ? std::string{"Generated here, by Painted Wall"}
                             : "Generated here, with the Lossless Scaling shaders of " +
                                   game->hostName + "'s Steam install"};
         }
@@ -343,4 +343,4 @@ void LayeredSettings::applyToRunning() {
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

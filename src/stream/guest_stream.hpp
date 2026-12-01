@@ -27,7 +27,7 @@
 #include "udp_socket.hpp"
 #include "video_codec.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 class GuestStream {
   public:
@@ -166,4 +166,4 @@ class GuestStream {
     std::jthread pinger_;
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

@@ -28,7 +28,7 @@ out as raw Vulkan images and views in `GENERAL` layout.
 - Gamescope links it in-tree; what stays in `src/FrameGen/` is Gamescope's: capturing the focused
   window's commits (`CFrameGenerator`), the linear-blend stand-in on Gamescope's compositor, and an
   adapter from `CVulkanDevice` and `CVulkanTexture` to the seam.
-- openSU builds it from the fork at the commit `cmake/ThirdParty.cmake` already pins
+- Painted Wall builds it from the fork at the commit `cmake/ThirdParty.cmake` already pins
   (`OPENSU_GAMESCOPE_COMMIT`), into the shared third-party prefix, and finds it as
   `OpensuFrameGen`. The guest and the host's Gamescope therefore always run one revision of one
   generator; there is no second copy and no second pin.
@@ -147,7 +147,7 @@ device samples through gpu2d's DMA-BUF import (the SDL fork's), an RGBA single-p
 ## Status
 
 - Step 1: this file (2026-11-11).
-- Step 2: done in fork `78dd9fb3` (branch `opensu`, pushed); openSU pins it from `24f646aa`, with
+- Step 2: done in fork `78dd9fb3` (branch `paintedwall`, pushed); Painted Wall pins it from `24f646aa`, with
   step 3 its first consumer. `framegen/include/framegen/` is the public part
   (`Device.h`: `DeviceDesc_t`, `IQueue`, `CDevice`; `FramePacer.h`; `LosslessGenerator.h`:
   `CLosslessGenerator::Create`, `BeginSession`, `AddRealFrame`, `Generate` with output hooks,
@@ -162,7 +162,7 @@ device samples through gpu2d's DMA-BUF import (the SDL fork's), an RGBA single-p
   Both binaries settle sometimes on a phase where every shown frame is generated (t 0.25 and 0.75:
   60 generated/s, `gs-before-2x-r3`, `gs-after-2x-r4`), which is the pacer's, unchanged by the move.
 
-- Step 3: built against the fork at `34bab3a8` (openSU pin `eef48b2f`): the wire report carries
+- Step 3: built against the fork at `34bab3a8` (Painted Wall pin `eef48b2f`): the wire report carries
   the guest's wanted rate, `HostVideo` codes each codec group at the highest rate any of its
   guests wants (all frames if one wants the game's own), `/lan/framegen/modules` serves the
   modules to paired guests, `RemoteFrameGen` (`remote_frame_gen_vulkan.cpp`, a stub elsewhere)
@@ -187,7 +187,7 @@ device samples through gpu2d's DMA-BUF import (the SDL fork's), an RGBA single-p
   right place and width (46 to 58 of 255 off the band, 0 in both real frames), once a scroll cycle
   at the same place; the other 8 flagged were the dump reading a real frame's slot after it was
   reused. So the LSFG 3 shaders draw it on a hard white edge over black, and the guest's copy,
-  upload and draw add nothing; openSU has no fix for it. Grabbed frames' split bands were the edge
+  upload and draw add nothing; Painted Wall has no fix for it. Grabbed frames' split bands were the edge
   wrap.
 - Before the grabs in `h-grab2`, the pacer held a phase where every present is generated
   (t 0.19 and 0.69) for 8 s, as Gamescope's runs did. Replaying the run's logged arrivals and
@@ -216,10 +216,10 @@ device samples through gpu2d's DMA-BUF import (the SDL fork's), an RGBA single-p
 
 - Step 5, first part: the generator runs on the tablet (Huawei BKY-W09, Android 12, Maleoon 910,
   Vulkan 1.1 with no robustness2). An absent input binds a cleared 1x1 image instead of a null
-  descriptor (fork `4192c16a`, openSU `8406c31b`), the device opens on 1.1 with
+  descriptor (fork `4192c16a`, Painted Wall `8406c31b`), the device opens on 1.1 with
   `VK_KHR_timeline_semaphore` and `VK_KHR_shader_float16_int8` (`a34a3bb3`), and framegen,
-  `frame_gen` and `opensu-framegen-pairs` build for arm64 (`c2447719`); each is bit-identical to
-  the one before on the Linux quality scenes. Proof: `opensu-framegen-pairs --generator flow
+  `frame_gen` and `paintedwall-framegen-pairs` build for arm64 (`c2447719`); each is bit-identical to
+  the one before on the Linux quality scenes. Proof: `paintedwall-framegen-pairs --generator flow
   --core-frames --step 2` from `/data/local/tmp` on five 1280x720 frames of Super Metroid's demo
   exits 0 and logs "flow generated 2 frames on Maleoon 910", 15.7 M invocations and 474 MB read per
   generated frame, as on Linux; the two frames against Linux's: PSNR 56.0 and 57.7 dB, 99.97% of
@@ -228,10 +228,10 @@ device samples through gpu2d's DMA-BUF import (the SDL fork's), an RGBA single-p
   bad read. Paths given to it are absolute: SDL's file reads on Android take a relative path
   for an app's storage, which needs JNI.
 - Step 5 (a): `remote_frame_gen_vulkan.cpp` and the runner's `frame_generation_vulkan.cpp` build
-  wherever `opensu::frame_gen` does, Android included, so the guest and the runner switch
+  wherever `paintedwall::frame_gen` does, Android included, so the guest and the runner switch
   together (`RemoteFrameGen::built()` also decides whether a local game shows frame generation).
   Proof: a hidden host on this PC streamed the scrolling NES ROM to the tablet's release build
-  with Smooth 60, openSU's generator and a 30 fps stream rate on that game; the guest logged
+  with Smooth 60, Painted Wall's generator and a 30 fps stream rate on that game; the guest logged
   "pacing generating at real frame 15: base 30.00 fps, target 60.00 fps", and over 19.5 s its
   `remoteVideo` counted 581 real frames, 571 generated and 910 shown, with 253 generated frames
   dropped and a ready need of 37 to 42 ms per real frame.
@@ -248,7 +248,7 @@ device samples through gpu2d's DMA-BUF import (the SDL fork's), an RGBA single-p
   (37 to 42 ms) exceeds the 33 ms between real frames, so about 44% of in-betweens are dropped.
   Measure where the need goes (the CPU RGBA upload and readback (c) removes, against the
   dispatches) before changing anything.
-- The tablet's runner with openSU's generator on a local game, the other half of (a)'s proof.
+- The tablet's runner with Painted Wall's generator on a local game, the other half of (a)'s proof.
 
 - The generator's ready need per real frame in the probe's log, so a remote run replays through
   `CFramePacer` exactly: the product shows about 62% of `p-after3`'s presents one vblank later
@@ -273,14 +273,14 @@ device samples through gpu2d's DMA-BUF import (the SDL fork's), an RGBA single-p
 
 ## Quality
 
-Asked for 2026-11-12: openSU's frame generation measurably better than Lossless Scaling's.
+Asked for 2026-11-12: Painted Wall's frame generation measurably better than Lossless Scaling's.
 
 ### The harness
 
 `tools/framegen_quality` (`uv run --frozen --group framegen python -m tools.framegen_quality
---scenes FILE`): each scene is recorded once at the full rate by a hidden `opensu-retro
+--scenes FILE`): each scene is recorded once at the full rate by a hidden `paintedwall-retro
 --frame-pngs` (1280x720, its own home, presses over its control channel), every other frame is
-left out, `opensu-framegen-pairs` makes it again from the real frames on either side through
+left out, `paintedwall-framegen-pairs` makes it again from the real frames on either side through
 `frame_gen::Interpolator` (the same `GeneratorDevice`, images and Lossless generator remote play's
 guest runs), and each made frame is scored against the real one: PSNR over RGB, SSIM over luma and
 NVIDIA's FLIP (lower is better). Those score a frame alone and charge a missing shape less than a
@@ -308,15 +308,15 @@ references, run `base1`: on every scene with real motion Lossless is far ahead o
 other frame (the scroll test ROM, which misses a vblank each frame and so moves every second one),
 the frame left out equals a real one and `repeat` is perfect while every interpolator is not.
 
-Of the three ways forward, openSU's own generator (d) came first: Lossless takes no motion
+Of the three ways forward, Painted Wall's own generator (d) came first: Lossless takes no motion
 vectors and only interpolates (`Generate` takes t in (0, 1)), so host-supplied vectors (b) and
-extrapolation (c) both need a generator of openSU's own anyway; PyroWave is intra only, so the
+extrapolation (c) both need a generator of Painted Wall's own anyway; PyroWave is intra only, so the
 host has no encoder vectors to send, only a second motion search of its own. (d) also removes the
 dependency on the player's DLL. FSR 3's interpolator needs the game's motion vectors and depth,
 which neither a libretro core nor a stream has; its optical flow (MIT at FidelityFX SDK `v1.1.4`,
 `docs/prior-art.md`) is the candidate to port if this generator's search falls short.
 
-### openSU's generator (`flow`)
+### Painted Wall's generator (`flow`)
 
 `src/frame_gen/flow_interpolator.cpp`, `shaders/flow_*.comp`, written from scratch: each real
 frame's luma in a 4-level pyramid; on its arrival the motion from the earlier real frame, one
@@ -392,16 +392,16 @@ size with `SourcePixel` scaled to match, and `flow_make` makes only the centre o
 pixel, written straight into the frame at the core's size. That frame then goes through the
 runner's compositor and the player's shaders like a real one. `python -m
 tools.framegen_quality.core_frames --frames DIR` checks the writing back loses nothing: on Super
-Metroid's demo at 256x224 (`opensu-framegen-pairs --core-frames`) all 60 generated frames equal,
+Metroid's demo at 256x224 (`paintedwall-framegen-pairs --core-frames`) all 60 generated frames equal,
 bit for bit, the centres of what `flow` makes from the same frames scaled up 4x beforehand. A
 generated frame then costs 975 K invocations and 159 M texels read, against 1.84 M and 187 M for
 the 4x frame it equals; the real frame's ingest is the 4x one's, 1.84 M invocations.
 
 ### In the product
 
-`framegen.generator` picks Lossless Scaling (the default) or openSU. openSU's runs in the built-in
+`framegen.generator` picks Lossless Scaling (the default) or Painted Wall. Painted Wall's runs in the built-in
 runner (`retro/frame_generation`) and on the remote play guest (`RemoteFrameGen`), never in
-Gamescope: a game the player launches here outside the runner with openSU's chosen runs without
+Gamescope: a game the player launches here outside the runner with Painted Wall's chosen runs without
 frame generation, and the launch says so in a toast (`GamePresentation::wantsOwnGenerator`); a
 launch for a remote play guest does not, since the guest generates. In the runner the core's frame goes to `flow` before the compositor, and each present
 at the display's refresh shows the real frame or a generated one through the compositor and the
@@ -418,7 +418,7 @@ the walk (42.5 with the delay held from the start). The delays that land real fr
 are a few ms apart (R/5 at 50 fps, R/3 at 45), so a run settles in whichever one its arrival phase
 gives: over 64 phases of the same walk the replay puts the walk's average at 36.1 to 43.4 ms, and
 the settled delay at 33.3 to 43.0. Without frame generation it shows right away. On the remote
-play guest, Lossless and openSU's generator each show 60.0 frames a second from the host's 30
+play guest, Lossless and Painted Wall's generator each show 60.0 frames a second from the host's 30
 (19 s, TwoPlayers ROM, a hidden host in headless Gamescope); their needs settle at 3.1 and 1.9 ms
 and capture to submit falls with them, from 50.5 to 34.2 ms and from 51.0 to 34.6 ms. On a busy desktop the Lossless
 guest drops 0 to 52 generated frames a run with or without the need-fall step; the drops come from
@@ -437,7 +437,7 @@ at the worst phase.
 
 ### GPU cost
 
-`opensu-framegen-pairs` ends with `[perf]` lines (`frame_gen::GpuSpans`, compared with
+`paintedwall-framegen-pairs` ends with `[perf]` lines (`frame_gen::GpuSpans`, compared with
 `perf_compare.py`), per real frame (`ingest`) and per generated frame (`generate`), and for `flow`
 per dispatch too (`ingest 256x224 search 0`, `generate 256x224 choose`, ...): dispatches, shader
 invocations (each workgroup at its own threads) and the bytes of the images each dispatch binds (a
@@ -468,7 +468,7 @@ on the quality scenes 1.00 on Monster Pocket to 2.30 on the Metroid cave), `flow
 content's 256x224 centres 57 K and 1.78 M; of a real frame's, the finest search is 459 K
 invocations, 14.0 M texels and 96.5 M shared values, the take 918 K invocations writing the 4x
 frame and its luma (two runs, every count the same). On the CPU,
-`opensu-retro --perf` counts frame generation's own work on the runner's thread: Super Metroid
+`paintedwall-retro --perf` counts frame generation's own work on the runner's thread: Super Metroid
 from boot, 1500 frames, 133 K instructions per real frame and 511 per present at p50, the same at
 1280x720 and 1920x1080, and the meter itself is under the 0.008% spread of the whole run's
 instructions.
@@ -547,7 +547,7 @@ Lossless's at every size.
   the compiler keeps the first pass's values for the second. Rolling the loop over rows in both
   passes, which no compiler can merge across, is not tried.
 - `flow` in Gamescope: Gamescope's generator is Lossless's; a game outside the built-in runner
-  with openSU chosen gets no frame generation (the summary's note says where openSU's runs).
+  with Painted Wall chosen gets no frame generation (the summary's note says where Painted Wall's runs).
 - The source pixel on remote play: `RemoteFrameGen` runs `flow` at scale 1 with a 1 x 1 pixel.
   Tried and not in: a datagram kind of its own (older guests drop an unknown kind unopened)
   carrying a versioned core frame size, a later version's fields skipped; the host sending it only
@@ -603,7 +603,7 @@ Lossless's at every size.
 
 ## Found while planning step 3
 
-- openSU's PyroWave decoder runs on a Vulkan device of its own (`pyrowave_create_default_device`)
+- Painted Wall's PyroWave decoder runs on a Vulkan device of its own (`pyrowave_create_default_device`)
   and reads every picture back to CPU RGBA (`decode_cpu_buffer_synchronous`); the shell draws it
   on SDL GPU's device. So the decoded frame is not yet a Vulkan image the guest can use: stage A
   uploads it, and stage B decodes with PyroWave's direct API on the generator's device.

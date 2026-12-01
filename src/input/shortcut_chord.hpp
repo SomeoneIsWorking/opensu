@@ -9,7 +9,7 @@
 
 #include "key_names.hpp"
 
-namespace opensu::input {
+namespace paintedwall::input {
 
 /// Turns key edges into key combinations. A held key's repeats fire once, and a modifier alone
 /// fires nothing.
@@ -24,4 +24,4 @@ class ShortcutChord {
     std::set<int> down_;
 };
 
-} // namespace opensu::input
+} // namespace paintedwall::input

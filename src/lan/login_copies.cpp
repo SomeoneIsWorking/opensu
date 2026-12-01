@@ -3,7 +3,7 @@
 #include "lucent/log.h"
 #include "secrets/secret.hpp"
 
-namespace opensu::lan {
+namespace paintedwall::lan {
 namespace {
 
 /// What every ask of this kind is about.
@@ -13,20 +13,20 @@ constexpr std::string_view steam = "steam";
 
 bool LoginCopies::ask(const Peer& peer, Clock::time_point now, std::string& refusal) {
     if (!exported_) {
-        refusal = "this openSU has no fumarole to sign in to Steam with";
+        refusal = "this Painted Wall has no fumarole to sign in to Steam with";
         return false;
     }
     std::string why;
     std::optional<std::string> login = exported_(why);
     if (!login) {
-        refusal = why.empty() ? "this openSU is not signed in to Steam" : why;
+        refusal = why.empty() ? "this Painted Wall is not signed in to Steam" : why;
         return false;
     }
     secrets::wipe(*login);
     if (!asks_.ask(peer, std::string{steam}, {}, now, refusal)) {
         return false;
     }
-    lucent::info("lan", "{} asks for this openSU's Steam sign-in", peer.name);
+    lucent::info("lan", "{} asks for this Painted Wall's Steam sign-in", peer.name);
     return true;
 }
 
@@ -50,7 +50,7 @@ std::optional<wire::LoginVerdict> LoginCopies::status(std::string_view peerId,
         return verdict;
     }
     verdict.login = std::move(*login);
-    lucent::info("lan", "sending the Steam sign-in to the openSU allowed it");
+    lucent::info("lan", "sending the Steam sign-in to the Painted Wall allowed it");
     return verdict;
 }
 
@@ -64,10 +64,10 @@ std::optional<Peer> LoginCopies::question(Clock::time_point now) const {
 
 bool LoginCopies::decide(std::string_view peerId, bool allow, Clock::time_point now) {
     return asks_.decide(peerId, steam, now, [allow](const Peer& peer, std::monostate) {
-        lucent::info("lan", "{} {} this openSU's Steam sign-in", peer.name,
+        lucent::info("lan", "{} {} this Painted Wall's Steam sign-in", peer.name,
                      allow ? "may take" : "was refused");
         return allow ? Verdict::Accepted : Verdict::Declined;
     });
 }
 
-} // namespace opensu::lan
+} // namespace paintedwall::lan

@@ -6,7 +6,7 @@
 #include "dock_motion.hpp"
 #include "round_shape.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 // The badges' ink: the corner hints' (iiSU bell_icon.png).
@@ -80,4 +80,4 @@ void DockPainter::paint(Canvas& canvas, const DockLayout& layout, const DockMetr
     glyphs_.paint(canvas, "RB", Point{right.centreX(), right.centreY()}, right.width, ink);
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

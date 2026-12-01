@@ -15,7 +15,7 @@
 #include "fileio/little_endian.hpp"
 #include "switch_keys.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 
 using fileio::littleEndian;
 
@@ -57,4 +57,4 @@ class SwitchPackage {
     std::vector<PackageFile> files_;
 };
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

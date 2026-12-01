@@ -4,7 +4,7 @@ Runs on an Apple silicon Mac with Xcode's command line tools (Apple Clang 21 or 
 has std::jthread) and Ninja, as the `macos-26` runner image has them. Xcode ships no clang-tidy, so
 only `lint` needs one: Homebrew's `llvm@22`, the Linux gate's LLVM, when it is installed, else the
 one on PATH, else lint is refused with the install command. vcpkg is checked out at the manifest's
-own baseline commit and builds every port as a dylib through openSU's arm64 triplet (macOS 14 and
+own baseline commit and builds every port as a dylib through Painted Wall's arm64 triplet (macOS 14 and
 newer); libcurl
 is the system's, which trusts the Keychain. SDL_shadercross, which gpu2d needs for its Metal
 shaders, is built by gpu2d's own script against vcpkg's SDL3. The runner's Vulkan driver is MoltenVK
@@ -67,7 +67,7 @@ def xcode_clang(env: Mapping[str, str]) -> Path:
     )
     if major < MIN_APPLE_CLANG:
         raise RuntimeError(
-            f"{clang} is {version.splitlines()[0]}; openSU needs Apple Clang {MIN_APPLE_CLANG} or "
+            f"{clang} is {version.splitlines()[0]}; Painted Wall needs Apple Clang {MIN_APPLE_CLANG} or "
             "newer for std::jthread: update Xcode's command line tools "
             "(softwareupdate --list, or xcode-select --install)"
         )

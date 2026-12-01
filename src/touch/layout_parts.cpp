@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace opensu::touch {
+namespace paintedwall::touch {
 
 Piece labelIn(const Box& box, Art art, std::vector<gamepad::Button> lit, float idle) {
     const auto width = static_cast<float>(art.width);
@@ -16,4 +16,4 @@ Piece labelIn(const Box& box, Art art, std::vector<gamepad::Button> lit, float i
         .lean = 0.0F};
 }
 
-} // namespace opensu::touch
+} // namespace paintedwall::touch

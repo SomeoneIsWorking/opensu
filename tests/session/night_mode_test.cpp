@@ -10,8 +10,8 @@
 
 namespace {
 
-using opensu::session::nightModeOf;
-using opensu::session::whitePointOf;
+using paintedwall::session::nightModeOf;
+using paintedwall::session::whitePointOf;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -56,7 +56,7 @@ int main() try {
 
     expect(nightModeOf(6500).amount == 0.0F && nightModeOf(7000).amount == 0.0F,
            "neutral is no night mode");
-    const opensu::session::NightMode mode = nightModeOf(4500);
+    const paintedwall::session::NightMode mode = nightModeOf(4500);
     expect(mode.amount == 1.0F, "a warm temperature is the night mode at full amount");
     // HSV with the red channel largest: red is v, blue v (1 - s), green v (1 - s (1 - 6h)).
     expect(near(mode.value, at4500[0]) && near(mode.value * (1.0F - mode.saturation), at4500[2]) &&
@@ -71,5 +71,5 @@ int main() try {
     std::printf("night_mode: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

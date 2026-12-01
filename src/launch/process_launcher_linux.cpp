@@ -8,7 +8,7 @@
 
 #include "launch_group.hpp"
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 
 int exitStatusOf(int waitStatus) {
     return WIFEXITED(waitStatus) ? WEXITSTATUS(waitStatus) : 128 + WTERMSIG(waitStatus);
@@ -65,4 +65,4 @@ int ProcessLauncher::exitStatus() const {
     return exitStatus_;
 }
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

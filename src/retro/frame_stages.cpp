@@ -7,7 +7,7 @@
 #include "clock/percentile.hpp"
 #include "lucent/log.h"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 namespace {
 
 constexpr std::array<const char*, FrameStages::stageCount> stageNames{
@@ -62,4 +62,4 @@ void FrameStages::log(Clock::duration over) {
     audio_.clear();
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

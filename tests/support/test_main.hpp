@@ -4,9 +4,9 @@
 #include <cstdio>
 #include <exception>
 
-namespace opensu::test {
+namespace paintedwall::test {
 
-/// For `int main() try { ... } catch (...) { return opensu::test::escaped(); }`: names the
+/// For `int main() try { ... } catch (...) { return paintedwall::test::escaped(); }`: names the
 /// exception on stderr and gives main's failing exit code.
 inline int escaped() noexcept {
     try {
@@ -19,4 +19,4 @@ inline int escaped() noexcept {
     return 1;
 }
 
-} // namespace opensu::test
+} // namespace paintedwall::test

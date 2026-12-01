@@ -11,7 +11,7 @@
 
 #include "zip/zip_archive.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 namespace {
 
 namespace fs = std::filesystem;
@@ -438,4 +438,4 @@ CoreBios biosIn(const std::vector<CoreFirmware>& firmware, WithoutBios without, 
     return bios;
 }
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

@@ -11,19 +11,22 @@
 #include "fileio/atomic_write.hpp"
 #include "zip/zip_archive.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 namespace {
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::system_clock;
 
-constexpr std::string_view formatLine = "opensu-resume 1";
+constexpr std::string_view formatLine = "paintedwall-resume 1";
+// The same format, written before the project was named Painted Wall.
+constexpr std::string_view formerFormatLine = "opensu-resume 1";
 
 /// The header on `in`'s first two lines; nothing when they are not a resume state's.
 std::optional<ResumeHeader> headerOn(std::istream& in) {
     std::string format;
     std::string line;
-    if (!std::getline(in, format) || format != formatLine || !std::getline(in, line)) {
+    if (!std::getline(in, format) || (format != formatLine && format != formerFormatLine) ||
+        !std::getline(in, line)) {
         return std::nullopt;
     }
     const nlohmann::json json = nlohmann::json::parse(line, nullptr, false);
@@ -114,4 +117,4 @@ bool discardResume(const fs::path& file, std::string& error) {
     return true;
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

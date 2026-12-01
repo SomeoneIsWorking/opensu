@@ -1,6 +1,6 @@
-// control_server — opensu-retro's loopback control channel for the shell: the control file that
-// announces its port (or the load failure), the routes, and the hand-over that runs each command
-// on the frame loop between frames, never beside retro_run.
+// control_server — paintedwall-retro's loopback control channel for the shell: the control file
+// that announces its port (or the load failure), the routes, and the hand-over that runs each
+// command on the frame loop between frames, never beside retro_run.
 #pragma once
 
 #include <chrono>
@@ -23,7 +23,7 @@
 
 #include "lucent/http.h"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 enum class ControlCommand : std::uint8_t {
     SaveState,
@@ -218,4 +218,4 @@ class ControlServer {
     lucent::http::Server server_;
 };
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

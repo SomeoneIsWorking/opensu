@@ -1,6 +1,6 @@
 #include "mapping_scopes.hpp"
 
-namespace opensu::input {
+namespace paintedwall::input {
 
 const ButtonMap* MappingScopes::at(const settings::Layer& layer) const {
     const auto found = maps_.find(layer);
@@ -64,4 +64,4 @@ bool MappingScopes::steamInput(const std::string& game) const {
     return steamInputOf(game).value_or(steamInputGlobal_);
 }
 
-} // namespace opensu::input
+} // namespace paintedwall::input

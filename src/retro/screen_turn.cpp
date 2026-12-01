@@ -5,7 +5,7 @@
 #include "presenter.hpp"
 #include "shell_handoff.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 ScreenTurn::ScreenTurn(Presenter& presenter, ControlServer* control, bool turned)
     : presenter_{presenter}, control_{control}, turned_{turned} {
@@ -35,4 +35,4 @@ void ScreenTurn::apply() const {
     }
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

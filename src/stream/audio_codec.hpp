@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 inline constexpr int audioRate = 48000;
 inline constexpr int audioChannels = 2;
@@ -55,4 +55,4 @@ class AudioDecoder {
     std::unique_ptr<Codec> codec_;
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

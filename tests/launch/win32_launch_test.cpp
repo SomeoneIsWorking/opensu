@@ -22,7 +22,7 @@
 namespace {
 
 using Clock = std::chrono::steady_clock;
-namespace launch = opensu::launch;
+namespace launch = paintedwall::launch;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -107,9 +107,9 @@ void exitCodeAndOutput(const std::filesystem::path& scratch) {
     const std::filesystem::path output = scratch / "output.txt";
     launch::ProcessLauncher launcher{launch::Containment::platform};
     std::string failure;
-    expect(launcher.start("opensu-test-exit", "cmd.exe",
-                          {"/d", "/c", "echo %OPENSU_TEST_SET%& exit 7"}, failure,
-                          {"OPENSU_TEST_SET=from-the-launcher"}, scratch, output),
+    expect(launcher.start("paintedwall-test-exit", "cmd.exe",
+                          {"/d", "/c", "echo %PAINTEDWALL_TEST_SET%& exit 7"}, failure,
+                          {"PAINTEDWALL_TEST_SET=from-the-launcher"}, scratch, output),
            "cmd starts in a job");
     expect(waitUntil(
                [&launcher] {
@@ -126,7 +126,7 @@ void jobOwnsGrandchild() {
     const std::string tag = "job-tree-" + std::to_string(launch::ownProcessId());
     launch::ProcessLauncher launcher{launch::Containment::platform};
     std::string failure;
-    expect(launcher.start("opensu-test-tree", ownPath(), {"spawn", tag}, failure),
+    expect(launcher.start("paintedwall-test-tree", ownPath(), {"spawn", tag}, failure),
            "the spawner starts in a job");
     expect(waitUntil(
                [&launcher] {
@@ -153,7 +153,7 @@ int main(int argc, char** argv) try {
     if (argc == 3) {
         return child(argv[1], argv[2]);
     }
-    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "win32-launch"};
+    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "win32-launch"};
     commands();
     table();
     exitCodeAndOutput(scratch.path());
@@ -161,5 +161,5 @@ int main(int argc, char** argv) try {
     std::puts("win32 launch: ok");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

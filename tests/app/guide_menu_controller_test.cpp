@@ -20,13 +20,13 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 using gpu2d::ui::Action;
 using test::expect;
 
 struct Rig {
     explicit Rig(const app::GuideContext& context = {}, bool machine = true)
-        : scratch{OPENSU_TEST_SCRATCH, "guide-menu"}, retro{scratch.path() / "retro"},
+        : scratch{PAINTEDWALL_TEST_SCRATCH, "guide-menu"}, retro{scratch.path() / "retro"},
           controller{ui.navigator,
                      {machine ? &power : nullptr, machine ? &session : nullptr, retro},
                      sounds,
@@ -328,12 +328,12 @@ void sessionInstalledOffersTheSwitch() {
     expect(login.session.calls == std::vector<std::string>{"desktop"},
            "as the login session, Switch to desktop ends it");
     const std::vector<ui::SettingsRow> loginPower = login.controller.power();
-    expect(
-        std::ranges::none_of(loginPower,
-                             [](const ui::SettingsRow& row) {
-                                 return row.id == "power.quit";
-                             }),
-        "as the login session there is no Quit openSU: the display manager would start it again");
+    expect(std::ranges::none_of(loginPower,
+                                [](const ui::SettingsRow& row) {
+                                    return row.id == "power.quit";
+                                }),
+           "as the login session there is no Quit Painted Wall: the display manager would start it "
+           "again");
 }
 
 void quitAsksFirst() {
@@ -341,10 +341,10 @@ void quitAsksFirst() {
     rig.open();
     rig.choose("guide.power");
     rig.choose("power.quit");
-    expect(rig.calls.empty(), "Quit openSU asks before it closes anything");
+    expect(rig.calls.empty(), "Quit Painted Wall asks before it closes anything");
     rig.confirm();
     expect(rig.calls == std::vector<std::string>{"quit"} && !rig.controller.isOpen(),
-           "confirmed, Quit openSU closes the menu and quits");
+           "confirmed, Quit Painted Wall closes the menu and quits");
 }
 
 void withoutPowerOrSessionPowerOnlyQuits() {
@@ -353,7 +353,7 @@ void withoutPowerOrSessionPowerOnlyQuits() {
     const std::vector<ui::SettingsRow> power = rig.controller.power();
     expect(power.size() == 1 && power.front().id == "power.quit" &&
                std::ranges::count(rig.places(), "guide.power") == 1,
-           "without power or session mode, Power holds Quit openSU alone");
+           "without power or session mode, Power holds Quit Painted Wall alone");
 }
 
 } // namespace
@@ -372,5 +372,5 @@ int main() try {
     std::printf("guide menu controller: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

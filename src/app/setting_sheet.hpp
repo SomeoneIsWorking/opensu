@@ -15,7 +15,7 @@
 #include "layered_settings.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 /// `value` of `setting` as a row reads it.
 [[nodiscard]] std::string valueLabel(const settings::Setting& setting, const std::string& value);
@@ -66,4 +66,4 @@ class SettingSheet final : public gpu2d::ui::Screen {
     std::string focus_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

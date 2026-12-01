@@ -8,7 +8,7 @@
 
 #include "core.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 enum class StateResult : std::uint8_t {
     Done,
@@ -48,4 +48,4 @@ class SaveState {
     bool exists_{false};
 };
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

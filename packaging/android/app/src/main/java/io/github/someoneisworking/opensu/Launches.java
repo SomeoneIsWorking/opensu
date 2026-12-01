@@ -17,12 +17,12 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The launches the shell starts: openSU's runner in the `:retro` process, or another app by an
+ * The launches the shell starts: Painted Wall's runner in the `:retro` process, or another app by an
  * explicit intent. A program ending in {@link #RUNNER_LIBRARY} is the runner; anything else is a
  * component, `package/class` or a bare package, with am-start style options for its intent.
  */
 final class Launches {
-    static final String RUNNER_LIBRARY = "/libopensu-retro.so";
+    static final String RUNNER_LIBRARY = "/libpaintedwall-retro.so";
     /** Runs the game in the shell's window; retro/embedded.hpp's embeddedArgument. */
     private static final String EMBEDDED = "--embedded";
     private static final long START_MILLIS = 10_000;

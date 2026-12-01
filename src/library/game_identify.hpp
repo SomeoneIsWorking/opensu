@@ -15,7 +15,7 @@
 
 #include "own_games.hpp"
 
-namespace opensu::library::identify {
+namespace paintedwall::library::identify {
 
 /// Steam's store.
 inline constexpr std::string_view steamStore = "https://store.steampowered.com";
@@ -94,4 +94,4 @@ struct Guess {
 [[nodiscard]] std::string storeSearchUrl(std::string_view name,
                                          std::string_view store = steamStore);
 
-} // namespace opensu::library::identify
+} // namespace paintedwall::library::identify

@@ -10,14 +10,14 @@
 
 namespace {
 
-using opensu::library::EmulatorOption;
-using opensu::library::Game;
-using opensu::test::expect;
-namespace library = opensu::library;
+using paintedwall::library::EmulatorOption;
+using paintedwall::library::Game;
+using paintedwall::test::expect;
+namespace library = paintedwall::library;
 
 Game gbaGame() {
     Game game;
-    game.source = opensu::library::Source::Rom;
+    game.source = paintedwall::library::Source::Rom;
     game.installed = true;
     game.emulator = "mGBA";
     game.launch.args = {"--core", "mgba.so", "rom.gba"};
@@ -30,7 +30,7 @@ Game gbaGame() {
     link.id = "mgba-core";
     link.installed = true;
     link.links = true;
-    link.launch.program = "opensu-retro";
+    link.launch.program = "paintedwall-retro";
     link.launch.args = {"--core", "link.so", "rom.gba"};
     game.emulatorOptions = {official, link};
     return game;
@@ -58,17 +58,17 @@ void linkableNeedsTheCore() {
 }
 
 void splitScreen() {
-    const Game game = opensu::test::need(library::splitScreenGame(gbaGame()), "a linked game");
+    const Game game = paintedwall::test::need(library::splitScreenGame(gbaGame()), "a linked game");
     expect(game.emulator == "mGBA link", "the link core is picked");
-    expect(game.launch.program == "opensu-retro" && holds(game, "link.so"), "and its command");
+    expect(game.launch.program == "paintedwall-retro" && holds(game, "link.so"), "and its command");
     expect(holds(game, "--players") && holds(game, "2"), "two players");
     expect(holds(game, "mgba_multiplayer_splitscreen=Side by Side"), "side by side");
     expect(game.launch.args.back() == "rom.gba", "the ROM stays last");
 }
 
 void netplay() {
-    const Game game =
-        opensu::test::need(library::netplayGame(gbaGame(), "session.json"), "a session's game");
+    const Game game = paintedwall::test::need(library::netplayGame(gbaGame(), "session.json"),
+                                              "a session's game");
     expect(holds(game, "--netplay") && holds(game, "session.json"), "the session's file");
     expect(holds(game, "mgba_multiplayer_av=Self"), "only this machine's player shows");
     expect(!holds(game, "--players"), "the session says how many play");
@@ -100,5 +100,5 @@ int main() try {
     std::printf("linked_play: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

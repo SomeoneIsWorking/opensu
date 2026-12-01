@@ -2,7 +2,7 @@
 #include "game_overlay.hpp"
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using android::ActivityCall;
@@ -70,4 +70,4 @@ std::unique_ptr<GameOverlay> openGameOverlay(ShellWindow& /*window*/, EmbedSocke
     return std::make_unique<ActivityTaskOverlay>();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

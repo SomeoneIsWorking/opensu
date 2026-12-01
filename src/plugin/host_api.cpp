@@ -17,12 +17,12 @@
 #include "lua_json.hpp"
 #include "lucent/log.h"
 
-namespace opensu::plugin {
+namespace paintedwall::plugin {
 namespace {
 
 namespace fs = std::filesystem;
 
-/// The most names `opensu.fs.list` returns.
+/// The most names `paintedwall.fs.list` returns.
 constexpr std::size_t listLimit = 10'000;
 
 HostContext& contextOf(lua_State* state) {
@@ -375,9 +375,9 @@ bool installHostApi(LuaRuntime& runtime, HostContext& context, std::string& erro
             setFunctions(state, context, {{"key", guarded<titleKey>}});
             lua_setfield(state, -2, "titles");
 
-            lua_setglobal(state, "opensu");
+            lua_setglobal(state, "paintedwall");
         },
         error);
 }
 
-} // namespace opensu::plugin
+} // namespace paintedwall::plugin

@@ -1,6 +1,6 @@
 #include "shortcut_editor.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 void ShortcutEditor::begin(input::Action action) {
     target_ = action;
@@ -77,4 +77,4 @@ void ShortcutEditor::save() {
     changed_();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

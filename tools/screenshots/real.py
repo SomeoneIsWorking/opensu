@@ -1,7 +1,7 @@
-"""The real profile's guard: one openSU per user, and the player's settings as they were.
+"""The real profile's guard: one Painted Wall per user, and the player's settings as they were.
 
 The console art theme the run shows is set in the player's settings files first, so they are put
-back afterwards; the hidden openSU itself writes none of them.
+back afterwards; the hidden Painted Wall itself writes none of them.
 """
 
 import json
@@ -11,13 +11,13 @@ from types import TracebackType
 from tools.screenshots.locations import config_dir
 
 PROC = Path("/proc")
-EXECUTABLE = "opensu"
+EXECUTABLE = "paintedwall"
 SETTINGS = config_dir(Path.home())
 KEPT = ("settings.json", "game-settings.json")
 
 
-def running_opensu() -> list[int]:
-    """The PIDs of every openSU this user can see."""
+def running_paintedwall() -> list[int]:
+    """The PIDs of every Painted Wall this user can see."""
     found = []
     for entry in PROC.iterdir():
         if not entry.name.isdigit():
@@ -39,9 +39,9 @@ class KeptSettings:
         self._saved: dict[str, bytes | None] = {}
 
     def __enter__(self) -> "KeptSettings":
-        others = running_opensu()
+        others = running_paintedwall()
         if others:
-            raise SystemExit(f"openSU is already running ({others}); one openSU per user")
+            raise SystemExit(f"Painted Wall is already running ({others}); one Painted Wall per user")
         self._backup.mkdir(parents=True, exist_ok=True)
         for name in KEPT:
             source = SETTINGS / name
@@ -69,12 +69,12 @@ class KeptSettings:
             print(f"restored {target}")
 
 
-# openSU's default console art theme (`artwork::defaultConsoleTheme`), kept as no key.
+# Painted Wall's default console art theme (`artwork::defaultConsoleTheme`), kept as no key.
 DEFAULT_CONSOLE_THEME = "photos"
 
 
 def choose_interface_theme(theme: str) -> None:
-    """Sets the interface theme openSU shows (`interfaceTheme`) for the run; empty for the
+    """Sets the interface theme Painted Wall shows (`interfaceTheme`) for the run; empty for the
     default."""
     target = SETTINGS / KEPT[0]
     values = json.loads(target.read_text()) if target.exists() else {}
@@ -83,7 +83,7 @@ def choose_interface_theme(theme: str) -> None:
 
 
 def choose_console_theme(theme: str) -> None:
-    """Sets the console art theme openSU shows (`consoleTheme`) for the run."""
+    """Sets the console art theme Painted Wall shows (`consoleTheme`) for the run."""
     target = SETTINGS / KEPT[0]
     values = json.loads(target.read_text()) if target.exists() else {}
     values["consoleTheme"] = "" if theme == DEFAULT_CONSOLE_THEME else theme

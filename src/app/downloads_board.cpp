@@ -4,7 +4,7 @@
 #include <array>
 #include <tuple>
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 using Phase = InstallJob::Phase;
@@ -104,7 +104,8 @@ std::vector<DownloadAction> actionsFor(const DownloadRow& row) {
         return {DownloadAction::Update};
     }
     if (row.store != library::Source::Steam || !row.inSteamQueue) {
-        // An install openSU runs (Steam's before its download is queued) or an emulator download.
+        // An install Painted Wall runs (Steam's before its download is queued) or an emulator
+        // download.
         return {DownloadAction::Cancel};
     }
     switch (row.state) {
@@ -508,4 +509,4 @@ void DownloadsBoard::order() {
     }
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

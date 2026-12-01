@@ -16,7 +16,7 @@
 #include "plugin/plugin_host.hpp"
 #include "preferences.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class PluginService {
   public:
@@ -74,4 +74,4 @@ class PluginService {
     bool turnedOff_{false};
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

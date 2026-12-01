@@ -6,7 +6,7 @@
 
 #include "lauxlib.h"
 
-namespace opensu::plugin {
+namespace paintedwall::plugin {
 namespace {
 
 void setText(lua_State* state, const char* field, const std::string& value) {
@@ -200,4 +200,4 @@ std::vector<library::EmulatorGameEntry> readGameList(lua_State* state, int index
     return entries;
 }
 
-} // namespace opensu::plugin
+} // namespace paintedwall::plugin

@@ -1,6 +1,6 @@
-// steam_tags — the store tags of the Steam games openSU shows, most voted first, as Steam's public
-// `GetItems` gives them, asked in the background and kept in a file between runs. Auto's touch
-// layout reads a game's genre from them.
+// steam_tags — the store tags of the Steam games Painted Wall shows, most voted first, as Steam's
+// public `GetItems` gives them, asked in the background and kept in a file between runs. Auto's
+// touch layout reads a game's genre from them.
 #pragma once
 
 #include <condition_variable>
@@ -18,7 +18,7 @@
 #include "library/game.hpp"
 #include "net/web_client.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 class SteamTags {
   public:
@@ -50,4 +50,4 @@ class SteamTags {
     std::jthread worker_;
 };
 
-} // namespace opensu::library
+} // namespace paintedwall::library

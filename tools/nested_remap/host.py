@@ -65,7 +65,7 @@ class HostCompositor:
         return env
 
     def share_user_manager(self) -> None:
-        """Lets clients reach the user's systemd manager, which owns openSU's scopes."""
+        """Lets clients reach the user's systemd manager, which owns Painted Wall's scopes."""
         (self.runtime / "systemd").symlink_to(Path(os.environ["XDG_RUNTIME_DIR"]) / "systemd")
 
     def load_script(self, qml: Path, name: str) -> None:

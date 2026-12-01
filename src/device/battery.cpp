@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace opensu::device {
+namespace paintedwall::device {
 
 std::optional<BatteryStatus> BatteryReader::read() const {
     if (standIn_) {
@@ -22,4 +22,4 @@ std::optional<BatteryStatus> BatteryReader::statusOf(SDL_PowerState state, int p
     return BatteryStatus{std::clamp(percent, 0, 100), state == SDL_POWERSTATE_CHARGING};
 }
 
-} // namespace opensu::device
+} // namespace paintedwall::device

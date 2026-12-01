@@ -11,7 +11,7 @@
 #include "shader_chain.hpp"
 #include "vulkan_device.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 class ReducedOutput {
   public:
@@ -47,4 +47,4 @@ class ReducedOutput {
     VkExtent2D extent_{};
 };
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

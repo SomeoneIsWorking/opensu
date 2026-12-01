@@ -14,11 +14,11 @@
 namespace {
 
 namespace fs = std::filesystem;
-using opensu::app::SignInResult;
-using opensu::app::Store;
-using opensu::app::StoreSignIn;
-using opensu::test::LoopbackServer;
-using opensu::test::reply;
+using paintedwall::app::SignInResult;
+using paintedwall::app::Store;
+using paintedwall::app::StoreSignIn;
+using paintedwall::test::LoopbackServer;
+using paintedwall::test::reply;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -107,5 +107,5 @@ int main() try {
     std::printf("sign-in: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

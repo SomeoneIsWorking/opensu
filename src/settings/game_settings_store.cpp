@@ -9,7 +9,7 @@
 #include "fileio/atomic_write.hpp"
 #include "lucent/log.h"
 
-namespace opensu::settings {
+namespace paintedwall::settings {
 namespace {
 
 using json = nlohmann::json;
@@ -108,4 +108,4 @@ bool GameSettingsStore::save(const SettingLayers& layers, std::string& error) co
     return fileio::writeWhole(file_, document.dump(2) + "\n", error);
 }
 
-} // namespace opensu::settings
+} // namespace paintedwall::settings

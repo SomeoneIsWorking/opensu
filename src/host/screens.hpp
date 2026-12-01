@@ -1,8 +1,8 @@
-// screens — the screens connected to the machine and the one openSU is shown on, through the
+// screens — the screens connected to the machine and the one Painted Wall is shown on, through the
 // desktop's display settings (KScreen's `kscreen-doctor` on KDE, which reaches KWin over D-Bus from
-// inside openSU's Gamescope too). Using a screen turns it on in the mode the desktop last gave it
-// and makes it the main one, and turns every other screen off. Where the desktop has no KScreen
-// (openSU's own session, another desktop) there are none to choose.
+// inside Painted Wall's Gamescope too). Using a screen turns it on in the mode the desktop last
+// gave it and makes it the main one, and turns every other screen off. Where the desktop has no
+// KScreen (Painted Wall's own session, another desktop) there are none to choose.
 #pragma once
 
 #include <memory>
@@ -13,7 +13,7 @@
 
 #include "runner.hpp"
 
-namespace opensu::host {
+namespace paintedwall::host {
 
 struct Screen {
     /// The connector, as the desktop names it (`eDP-1`, `DP-2`, `HDMI-A-1`).
@@ -22,7 +22,7 @@ struct Screen {
     std::string name;
     /// Its mode, "[quote removed]"; empty when the desktop gives none.
     std::string mode;
-    /// Whether openSU is shown on it: on, and the main screen among those on.
+    /// Whether Painted Wall is shown on it: on, and the main screen among those on.
     bool inUse{false};
 
     bool operator==(const Screen&) const = default;
@@ -38,7 +38,7 @@ class Screens {
 
     /// The connected screens now, or nothing when the desktop's display settings cannot be read.
     [[nodiscard]] virtual std::optional<std::vector<Screen>> read() = 0;
-    /// Shows openSU on screen `id` alone; empty when done, else why not.
+    /// Shows Painted Wall on screen `id` alone; empty when done, else why not.
     virtual std::string use(const std::string& id) = 0;
 };
 
@@ -50,4 +50,4 @@ class Screens {
 [[nodiscard]] std::unique_ptr<Screens> makeReadOnlyScreens(std::unique_ptr<Screens> inner,
                                                            std::string reason);
 
-} // namespace opensu::host
+} // namespace paintedwall::host

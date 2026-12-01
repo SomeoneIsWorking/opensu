@@ -9,7 +9,7 @@
 
 #include "lucent/log.h"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 namespace {
 
 using gamepad::Button;
@@ -195,4 +195,4 @@ std::int16_t Joypad::analog(unsigned port, unsigned index, unsigned id) const {
     return static_cast<std::int16_t>(std::clamp(furthest, -32768, 32767));
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

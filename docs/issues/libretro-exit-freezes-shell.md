@@ -2,16 +2,16 @@
 
 Status: open, investigating. Cause unknown.
 
-Observed: inside openSU's nested Gamescope, the user quit Kirby & the Amazing Mirror (mGBA core on
-`opensu-retro`) with the quick menu's Close game; the shell froze and never drew again.
+Observed: inside Painted Wall's nested Gamescope, the user quit Kirby & the Amazing Mirror (mGBA core on
+`paintedwall-retro`) with the quick menu's Close game; the shell froze and never drew again.
 
 ## Evidence
 
-Journal of session `opensu-1476366` (shell pid 1476401, runner pid 1481804), 2026-10-16:
+Journal of session `paintedwall-1476366` (shell pid 1476401, runner pid 1481804), 2026-10-16:
 
 ```
 20:06:23.928 [launch] closing Kirby & the Amazing Mirror from a menu
-20:06:23.985 [session] focus on 0x0: openSU
+20:06:23.985 [session] focus on 0x0: Painted Wall
 20:06:23.990 [launch] Kirby & the Amazing Mirror finished
 20:06:23.990 [launch] Kirby & the Amazing Mirror is over: Kirby & the Amazing Mirror closed
 20:06:24.048 [gamepad:warn] open /dev/input/event22: No such file or directory
@@ -20,7 +20,7 @@ Journal of session `opensu-1476366` (shell pid 1476401, runner pid 1481804), 202
 ```
 
 - Every earlier quit in that session handed focus back to the shell's own window
-  (`focus on 0x60002f: openSU` at 20:04:18, 20:04:48 and 20:05:26). This one reports window `0x0`.
+  (`focus on 0x60002f: Painted Wall` at 20:04:18, 20:04:48 and 20:05:26). This one reports window `0x0`.
 - The close itself returned: the kill, the focus line, the pads release (the runner's virtual pads
   22 and 23 are already gone) and the play-time plugin all ran within 125 ms.
 - After 20:06:24.052 the main loop logs nothing. The Steam watcher thread still logs at 20:07:02 to
@@ -31,7 +31,7 @@ Journal of session `opensu-1476366` (shell pid 1476401, runner pid 1481804), 202
 
 ## Hidden runs inside Gamescope
 
-A plain `opensu --hidden` has no Gamescope, so the path above never runs there. Inside a headless
+A plain `paintedwall --hidden` has no Gamescope, so the path above never runs there. Inside a headless
 Gamescope, a hidden shell used to skip it as well: `ShellApp` attached `GameScreen`'s overlay and
 `FocusFollow` only to a shown window. It now attaches both whenever it runs in Gamescope, and only
 its window stays unmapped.
@@ -62,7 +62,7 @@ that session):
 
 - Gamescope's own screenshot (`gamescopectl screenshot`) during play shows Kirby's title screen
   drawn by the runner, before the change and after (`runner-surface/before|after/frames/game-gamescope.png`).
-- The runner's arguments carry `--silent`; PipeWire lists no `opensu-retro` stream for it, where
+- The runner's arguments carry `--silent`; PipeWire lists no `paintedwall-retro` stream for it, where
   the same runner without the flag in a headless Gamescope has two `Stream/Output/Audio` nodes
   (`runner-surface/player-mode/`).
 - `freeze.py`, four rounds: each `/frame.png` after a close answered in 56 to 84 ms. No freeze.
@@ -72,13 +72,13 @@ that session):
 Leave the frozen shell running and, from a desktop terminal:
 
 ```
-ps -C opensu,opensu-retro,gamescope -o pid,ppid,stat,wchan:32,args
-# the shell is the opensu whose parent is gamescope
+ps -C paintedwall,paintedwall-retro,gamescope -o pid,ppid,stat,wchan:32,args
+# the shell is the paintedwall whose parent is gamescope
 pid=<that pid>
 gdb -p $pid -batch -ex 'set pagination off' -ex 'info threads' -ex 'thread apply all bt full' \
   > [quote removed]
 cat /proc/$pid/task/*/wchan; echo
-journalctl --user -b -o short-precise --since '-10 min' > ~/opensu-freeze-journal.txt
+journalctl --user -b -o short-precise --since '-10 min' > ~/paintedwall-freeze-journal.txt
 ```
 
 Attach to the shell's main thread first: thread 1 in `info threads` is where the loop stopped.

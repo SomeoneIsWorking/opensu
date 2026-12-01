@@ -1,6 +1,7 @@
-// lan_login_asks — a paired openSU's ask for this openSU's Steam sign-in, put to the player here on
-// the shell's loop as a question (Decline focused, Allow); the node's `lan::LoginCopies` hands the
-// sign-in to the asker once allowed. The asker's side is the integration wizard's Copy from <name>.
+// lan_login_asks — a paired Painted Wall's ask for this Painted Wall's Steam sign-in, put to the
+// player here on the shell's loop as a question (Decline focused, Allow); the node's
+// `lan::LoginCopies` hands the sign-in to the asker once allowed. The asker's side is the
+// integration wizard's Copy from <name>.
 #pragma once
 
 #include <functional>
@@ -15,7 +16,7 @@
 #include "lan_service.hpp"
 #include "peer_question.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class LanLoginAsks {
   public:
@@ -34,10 +35,10 @@ class LanLoginAsks {
     void answer(bool allow);
 
     LanService& lan_;
-    /// The openSU asking now, and its question.
+    /// The Painted Wall asking now, and its question.
     std::optional<lan::Peer> asked_;
     PeerQuestion question_;
     Say say_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -20,7 +20,7 @@ submits its own command buffers through `set_command_buffers` (handled, not prov
 | Eden | the player's fork, `gitlab.com/bobbyjunior/eden` | GitLab only | Switch; keys from the player's `prod.keys`/`title.keys`, read-only as `library/switch_keys` does |
 | Ryujinx | the player's Ryubing fork, `gitlab.com/bobbyjunior/ryubing` | GitLab only | C#/.NET: the core is a native shim hosting the runtime; the largest of the set |
 
-Each core is a libretro build target in its fork, pinned by revision in openSU the way the Gamescope
+Each core is a libretro build target in its fork, pinned by revision in Painted Wall the way the Gamescope
 fork is, and listed in `assets/emulators.json` beside the standalone emulators. A title's
 enhancement pack is switched per game by the layered settings in `retro-shaders-overlays.md`.
 
@@ -28,11 +28,11 @@ Order: phase 3, then Eden, then Ryujinx. GitLab-hosted cores are built and downl
 
 ## Later: the PSX ports
 
-The player would like the psxport titles (`~/repo/psx`) in openSU, "[quote removed]"
+The player would like the psxport titles (`~/repo/psx`) in Painted Wall, "[quote removed]"
 . Not a core per port: psxport (`~/repo/psx/psxport`) is already the shared PS1 runtime
 (Lightrec dynarec, devices, HLE, rendering, audio), so the core is psxport itself, a PS1 emulator
 that runs any disc. Each title's native overrides and enhancements load as that game's enhancement
-pack when its disc is recognised. That makes it openSU's PS1 core outright, with no fallback core,
+pack when its disc is recognised. That makes it Painted Wall's PS1 core outright, with no fallback core,
 and psxport's HLE is the PS1 HLE BIOS (`bios-provisioning.md`). Enhancement packs are the game
 layer of the layered settings (`retro-shaders-overlays.md`): on by default, switchable per game.
 

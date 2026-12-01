@@ -15,7 +15,7 @@
 #include "frame_gen/compute_pass.hpp"
 #include "frame_gen/interpolator.hpp"
 
-namespace opensu::frame_gen {
+namespace paintedwall::frame_gen {
 namespace {
 
 constexpr std::uint32_t takeCode[] = {
@@ -127,9 +127,9 @@ Pass passOf(VkDevice device, std::span<const std::uint32_t> code,
     return computePass(device, code, sets, sizeof(FlowPush), &specialization, shape.threads);
 }
 
-/// openSU's own generator: block motion between the two real frames, searched coarse to fine on
-/// a luma pyramid when a real frame comes, and each frame between made from it by the pixels that
-/// agree best, the real pixels no motion takes shown in place (`shaders/flow_*.comp`).
+/// Painted Wall's own generator: block motion between the two real frames, searched coarse to fine
+/// on a luma pyramid when a real frame comes, and each frame between made from it by the pixels
+/// that agree best, the real pixels no motion takes shown in place (`shaders/flow_*.comp`).
 class FlowInterpolator final : public Interpolator {
   public:
     FlowInterpolator(GeneratorDevice& gpu, std::uint32_t scale)
@@ -682,4 +682,4 @@ std::unique_ptr<Interpolator> flow(GeneratorDevice& gpu, std::uint32_t scale, st
     }
 }
 
-} // namespace opensu::frame_gen
+} // namespace paintedwall::frame_gen

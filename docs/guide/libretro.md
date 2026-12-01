@@ -1,12 +1,12 @@
 # The built-in libretro runner
 
-`opensu-retro` runs one game in a libretro core, in its own window drawn with Vulkan (MoltenVK on
-macOS): the built-in emulator openSU launches like any other. It reads every pad without grabbing
+`paintedwall-retro` runs one game in a libretro core, in its own window drawn with Vulkan (MoltenVK on
+macOS): the built-in emulator Painted Wall launches like any other. It reads every pad without grabbing
 it, the keyboard and, on Android, its own touch controls; plays the core's sound at 48 kHz; and
-keeps save RAM in `<data>/opensu/saves/profiles/<profile>/<system>/<rom>.srm`, one folder per
+keeps save RAM in `<data>/paintedwall/saves/profiles/<profile>/<system>/<rom>.srm`, one folder per
 player profile, written when it changes and at exit. Saves from before profiles move into the
-first profile's folder once, backed up first under `~/.local/state/opensu/save-backups/before-profiles/`.
-It and the ROM library are the two parts of openSU that are always on.
+first profile's folder once, backed up first under `~/.local/state/paintedwall/save-backups/before-profiles/`.
+It and the ROM library are the two parts of Painted Wall that are always on.
 
 ![uCity with the crt-royale preset](../screenshots/retro-crt.webp)
 
@@ -21,13 +21,13 @@ console's standalone emulators come first, so turning on standalone emulators do
 an installed one runs on. GPU cores (Beetle PSX HW, SwanStation, Mupen64Plus-Next, ParaLLEl N64, Azahar, Dolphin, PCSX2)
 draw on the runner's Vulkan device; a core that asks for OpenGL is refused by name.
 
-A core is found in `<data>/opensu/cores/` (openSU's own downloads), then on Linux in
+A core is found in `<data>/paintedwall/cores/` (Painted Wall's own downloads), then on Linux in
 `~/.config/retroarch/cores`, `/usr/lib64/libretro`, `/usr/lib/libretro` and
 `/usr/lib/x86_64-linux-gnu/libretro`. A missing core is downloaded from libretro's buildbot from the
 game's details page ("Download <core>") or Settings › Emulators › Emulators and cores: every hop
 stays on the buildbot's host and the library is checked against the CRC-32 the buildbot lists.
 Check for updates compares the listed CRC-32 with the one recorded; nothing updates by itself, but
-for one move: a buildbot core openSU downloaded for an emulator that now comes from openSU's own
+for one move: a buildbot core Painted Wall downloaded for an emulator that now comes from Painted Wall's own
 build (mGBA) is replaced by that build after the first check that reads it while no game plays.
 
 ## Arcade romsets
@@ -36,7 +36,7 @@ Each arcade core names its romset listing: FinalBurn Neo's arcade and Neo Geo da
 2012's 0.2.97.29 datafile, MAME 2003-Plus's and MAME 2010's `-listxml`, and current MAME's from
 mamedev's latest release
 (SHA-256 checked). They are downloaded in the background, shown on the Downloads page, kept under
-`<cache>/opensu/romsets/` and fetched again after 30 days. Each arcade zip is matched against every
+`<cache>/paintedwall/romsets/` and fetched again after 30 days. Each arcade zip is matched against every
 listing, with its parent's, BIOS's and devices' zips in the same folder counted. A FinalBurn listing
 names every BIOS a game could use, so one of them is enough there. A BIOS's own zip (`neogeo.zip`)
 serves the games beside it and is not listed as a game. The game runs on
@@ -48,22 +48,22 @@ it when it starts. FB Alpha 2012 keeps no `.srm`: a game's settings and high sco
 
 A set made for an older emulator can run on a newer core too. When its files can be turned into what
 that core's listing asks for, the details page reads "[quote removed]"
-and the first start builds a new zip under `<cache>/opensu/romsets/converted/`. That takes
+and the first start builds a new zip under `<cache>/paintedwall/romsets/converted/`. That takes
 a moment once; your own zip is never changed, and the cache keeps up to 2 GiB of rebuilt zips, oldest
 dropped first. CPS2 games get their `.key` file written for them.
 
 ## BIOS
 
 Settings › Emulators › BIOS files lists what each built-in core runs on: the files it looks for,
-which of them you have in `<data>/opensu/system/`, and whether it has a built-in HLE BIOS
+which of them you have in `<data>/paintedwall/system/`, and whether it has a built-in HLE BIOS
 (PCSX ReARMed's PlayStation BIOS is "HLE built in" until you add a file). PCSX2 needs a
-PlayStation 2 BIOS image in `<data>/opensu/system/pcsx2/bios/` (any name; it boots the first one it
-finds there, and keeps its NVRAM under `<data>/opensu/system/pcsx2/`). Its memory card is one per
-game in your profile's saves, `<data>/opensu/saves/profiles/<profile>/ps2/<game>.ps2`; a game you
+PlayStation 2 BIOS image in `<data>/paintedwall/system/pcsx2/bios/` (any name; it boots the first one it
+finds there, and keeps its NVRAM under `<data>/paintedwall/system/pcsx2/`). Its memory card is one per
+game in your profile's saves, `<data>/paintedwall/saves/profiles/<profile>/ps2/<game>.ps2`; a game you
 played before on the shared card `system/pcsx2/memcards/Mcd001.ps2` starts from a copy of it.
 Dolphin's `Sys` folder (GameCube fonts, the Wii shared folders, game settings) is downloaded with
-the core into `<data>/opensu/system/dolphin-emu/Sys/`, from Dolphin's source at the revision the
-core is built from. openSU ships and downloads no BIOS, keys or firmware.
+the core into `<data>/paintedwall/system/dolphin-emu/Sys/`, from Dolphin's source at the revision the
+core is built from. Painted Wall ships and downloads no BIOS, keys or firmware.
 
 ## Picture: video settings and shader presets
 
@@ -84,7 +84,7 @@ Every built-in core's game has, under Video:
   screen's resolution, however slow.
 
 The presets come from libretro's slang shader pack (about 54 MB, each shader under its own
-licence): Settings › Emulators › Shader presets downloads it into `<data>/opensu/shaders/slang/`,
+licence): Settings › Emulators › Shader presets downloads it into `<data>/paintedwall/shaders/slang/`,
 checks for a newer build and removes it. The preset picker browses its folders (`crt › crt-royale`,
 `pixel-art-scaling › sharp-bilinear-simple`, `bezel › Mega_Bezel` and the rest). The runner builds
 presets with librashader, shipped beside it; without it a game with a preset refuses to start and
@@ -99,7 +99,7 @@ preset: the NES controller frame, or the PlayStation console frame; a console wi
 None.
 
 The frames are never shipped. Each image is pinned to a libretro common-overlays commit by URL,
-size and SHA-256 and downloads on demand into `<data>/opensu/overlays/<id>.png`: on the first
+size and SHA-256 and downloads on demand into `<data>/paintedwall/overlays/<id>.png`: on the first
 launch with a preset whose art is missing (the game runs without its frame and a toast says the
 frame shows from the next launch), when a preset is chosen over a running game, or from Settings ›
 Emulators › Overlay art, which also removes it. The frames are CC BY 4.0; the Visual preset row and
@@ -129,7 +129,7 @@ with an × to remove it (X on a controller), then Add override for each level th
 In the editor, choosing a value sets it at the tab's layer; every list starts with "Use <value>
 from <layer>", which removes the tab's own value (Y does the same, and Y again puts it back); X goes
 to the tab the value comes from; LB and RB change tabs. Each change is saved at once. The settings
-live in `game-settings.json` in openSU's config folder.
+live in `game-settings.json` in Painted Wall's config folder.
 
 A core's own options (Color Correction on mGBA, the renderer on Mupen64Plus-Next, ...) are settings
 of the core's and the game's layers, remembered per core so they can be edited while nothing runs.
@@ -143,7 +143,7 @@ toasted by name, and a game that fails to load by its reason.
 
 Save and close keeps the game where it is in a resume state of its own
 (`<rom>.resume` beside the profile's `.srm`, never your Save state slot; each profile has
-its own), writes its save RAM and closes it. It travels with the game's save to paired openSUs and
+its own), writes its save RAM and closes it. It travels with the game's save to paired Painted Walls and
 shared folders, so Play on another machine picks the game up where you left it; a game that keeps
 no save of its own resumes only on the machine it was closed on. Starting
 the game again puts you back there; the Guide menu then shows "Resumed session" with
@@ -160,10 +160,10 @@ undone by it). Close game keeps no resume state.
 ## Two players
 
 On a GBA game's details page, Play linked (2 players) runs two linked GBAs side by side on mGBA
-(built-in), each pad its own player. It needs openSU's own build of mGBA, the one Settings ›
+(built-in), each pad its own player. It needs Painted Wall's own build of mGBA, the one Settings ›
 Emulators downloads; an mGBA core from RetroArch or an older buildbot download plays alone until
 you update it there. Player 2's save is `<rom>.p2.srm` beside player 1's. Play with
-<name> does the same with a paired openSU ([LAN](lan.md)), a cartridge's clock following the emulated
+<name> does the same with a paired Painted Wall ([LAN](lan.md)), a cartridge's clock following the emulated
 game there rather than your computer's. Game Boy games do not link yet, and single play stays on the
 emulator you picked.
 
@@ -192,7 +192,7 @@ build crashes on load, so a set only it matches reads "[quote removed]". Back, a
 pad's Guide or the pause button
 brings the shell's Guide menu in front of the paused game; Resume goes back to it.
 
-Settings › Emulators › Embedded draws the game inside openSU's own window instead, with the core
+Settings › Emulators › Embedded draws the game inside Painted Wall's own window instead, with the core
 still in its own process: there is no switch of apps, the card shows the cover and "Starting…" until
 the first frame, and a core that crashes leaves the shell up with its toast. It is off by default.
 

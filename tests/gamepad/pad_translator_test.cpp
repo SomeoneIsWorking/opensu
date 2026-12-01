@@ -1,4 +1,4 @@
-// One physical pad's events as the virtual Xbox 360 pad and opensu's controls see them.
+// One physical pad's events as the virtual Xbox 360 pad and Painted Wall's controls see them.
 #include "pad_translator.hpp"
 
 #include <algorithm>
@@ -17,16 +17,16 @@
 namespace {
 
 using namespace std::chrono_literals;
-using opensu::gamepad::Button;
-using opensu::gamepad::Chord;
-using opensu::gamepad::ChordGate;
-using opensu::gamepad::ChordTriggers;
-using opensu::gamepad::Event;
-using opensu::gamepad::ForwardMap;
-using opensu::gamepad::PadCapabilities;
-using opensu::gamepad::PadEvent;
-using opensu::gamepad::PadTranslator;
-using opensu::test::expect;
+using paintedwall::gamepad::Button;
+using paintedwall::gamepad::Chord;
+using paintedwall::gamepad::ChordGate;
+using paintedwall::gamepad::ChordTriggers;
+using paintedwall::gamepad::Event;
+using paintedwall::gamepad::ForwardMap;
+using paintedwall::gamepad::PadCapabilities;
+using paintedwall::gamepad::PadEvent;
+using paintedwall::gamepad::PadTranslator;
+using paintedwall::test::expect;
 
 using Events = std::vector<PadEvent>;
 
@@ -99,12 +99,12 @@ void faceButtonsPassThrough() {
     const auto run = feed(pad, {{EV_KEY, BTN_SOUTH, 1}, {EV_SYN, SYN_REPORT, 0}});
     expect(run.forward == Events{{EV_KEY, BTN_SOUTH, 1}, {EV_SYN, SYN_REPORT, 0}},
            "A is forwarded with its report");
-    expect(reports(run, Button::A, true), "A is reported to opensu");
+    expect(reports(run, Button::A, true), "A is reported to paintedwall");
     const auto repeat = feed(pad, {{EV_KEY, BTN_SOUTH, 2}});
     expect(repeat.forward.empty() && repeat.controls.empty(), "autorepeat is dropped");
 }
 
-void guideStaysWithOpensu() {
+void guideStaysWithPaintedWall() {
     PadTranslator pad{dualSense()};
     const auto run = feed(pad, {{EV_KEY, BTN_MODE, 1}, {EV_KEY, BTN_MODE, 0}});
     expect(run.forward.empty(), "Guide never reaches the game");
@@ -129,7 +129,7 @@ void dpadButtonsBecomeHat() {
     PadTranslator pad{switchPro()};
     auto run = feed(pad, {{EV_KEY, BTN_DPAD_UP, 1}});
     expect(run.forward == Events{{EV_ABS, ABS_HAT0Y, -1}}, "d-pad up is the hat up");
-    expect(reports(run, Button::Up, true), "and Up for opensu");
+    expect(reports(run, Button::Up, true), "and Up for paintedwall");
     run = feed(pad, {{EV_KEY, BTN_DPAD_DOWN, 1}, {EV_KEY, BTN_DPAD_UP, 0}});
     expect(run.forward == Events{{EV_ABS, ABS_HAT0Y, 0}, {EV_ABS, ABS_HAT0Y, 1}},
            "up and down together cancel, then down alone is down");
@@ -139,7 +139,7 @@ void digitalTriggersDriveAxes() {
     PadTranslator pad{switchPro()};
     const auto run = feed(pad, {{EV_KEY, BTN_TR2, 1}});
     expect(run.forward == Events{{EV_ABS, ABS_RZ, 255}}, "ZR pulls the right trigger fully");
-    expect(reports(run, Button::R2, true), "and is R2 for opensu");
+    expect(reports(run, Button::R2, true), "and is R2 for paintedwall");
 }
 
 void chordsStayFromTheGame() {
@@ -147,7 +147,7 @@ void chordsStayFromTheGame() {
     pad.setChords(shippedChords());
     Run run = feed(pad, {{EV_KEY, BTN_MODE, 1}, {EV_KEY, BTN_SOUTH, 1}});
     expect(run.forward.empty(), "Guide + A sends no A to the game");
-    expect(reports(run, Button::A, true), "opensu still hears the edges, to play the chord");
+    expect(reports(run, Button::A, true), "paintedwall still hears the edges, to play the chord");
     run = feed(pad, {{EV_KEY, BTN_SOUTH, 0}, {EV_KEY, BTN_MODE, 0}}, start + 50ms);
     expect(run.forward.empty(), "nor its release");
 
@@ -263,10 +263,10 @@ void aMappedButtonSendsItsOutput() {
     Run run = feed(pad, {{EV_KEY, BTN_SOUTH, 1}});
     expect(run.forward == Events{{EV_KEY, BTN_EAST, 1}}, "A mapped to B reaches the game as B");
     expect(reports(run, Button::A, true) && !reports(run, Button::B, true),
-           "while opensu's own controls still hear A");
+           "while Painted Wall's own controls still hear A");
     run = feed(pad, {{EV_KEY, BTN_EAST, 1}});
     expect(run.forward.empty() && reports(run, Button::B, true),
-           "B mapped to nothing sends nothing, and opensu still hears B");
+           "B mapped to nothing sends nothing, and paintedwall still hears B");
     run = feed(pad, {{EV_KEY, BTN_SOUTH, 0}});
     expect(run.forward == Events{{EV_KEY, BTN_EAST, 0}}, "A's release releases B");
     feed(pad, {{EV_KEY, BTN_EAST, 0}});
@@ -276,7 +276,7 @@ void aMappedButtonSendsItsOutput() {
     expect(run.forward == Events{{EV_KEY, BTN_SOUTH, 1}, {EV_ABS, ABS_RZ, 255}},
            "d-pad Up can send A and L2 can send R2, with no hat and no L2");
     expect(reports(run, Button::Up, true) && reports(run, Button::L2, true),
-           "and opensu hears Up and L2");
+           "and paintedwall hears Up and L2");
     feed(pad, {{EV_KEY, BTN_DPAD_UP, 0}, {EV_KEY, BTN_TL2, 0}});
 
     pad.setForwardMap({});
@@ -312,7 +312,7 @@ void aChordSendsGuideToTheGame() {
     run = feed(pad, {{EV_KEY, BTN_MODE, 0}}, start + 100ms);
     expect(run.forward.empty(), "Guide's own release is swallowed with the chord");
     run = feed(pad, {{EV_KEY, BTN_MODE, 1}, {EV_KEY, BTN_MODE, 0}}, start + 1s);
-    expect(!moved(run, EV_KEY, BTN_MODE), "a Guide tap still stays with opensu");
+    expect(!moved(run, EV_KEY, BTN_MODE), "a Guide tap still stays with paintedwall");
 }
 
 void aGameChordHoldsItsButtons() {
@@ -325,7 +325,7 @@ void aGameChordHoldsItsButtons() {
     run = feed(pad, {{EV_KEY, BTN_TR, 1}}, start + 50ms);
     expect(run.forward == Events{{EV_KEY, BTN_SELECT, 1}, {EV_KEY, BTN_START, 1}},
            "Select + R1 holds Select and Start on the virtual pad, and no R1");
-    expect(reports(run, Button::R1, true), "opensu hears every edge");
+    expect(reports(run, Button::R1, true), "paintedwall hears every edge");
     run = feed(pad, {{EV_KEY, BTN_TR, 0}}, start + 100ms);
     expect(run.forward == Events{{EV_KEY, BTN_SELECT, 0}, {EV_KEY, BTN_START, 0}},
            "releasing R1 releases them");
@@ -392,7 +392,7 @@ void hallCorrectionTakesOutTheTriggerPull() {
     PadTranslator plain{allyPad()};
     expect(lastLeftX(feed(plain, pulled)) == -14090, "without terms the pull reaches the game");
     PadTranslator ally{allyPad()};
-    ally.setHallTerms(opensu::gamepad::HallTerms{});
+    ally.setHallTerms(paintedwall::gamepad::HallTerms{});
     expect(lastLeftX(feed(ally, pulled)) == 0,
            "with them the stick the trigger pulled reads centred");
     expect(lastLeftX(feed(ally, {{EV_ABS, ABS_X, 32767}})) == 32767,
@@ -403,12 +403,12 @@ void hallCorrectionTakesOutTheTriggerPull() {
     // Measured on an Ally (2026-11-27), its calibrated pull -0.12: held at -0.532, a full pull
     // read -0.663.
     PadTranslator measured{allyPad()};
-    measured.setHallTerms(opensu::gamepad::HallTerms{.leftIdleX = 0.0f,
-                                                     .rightIdleX = 0.0f,
-                                                     .triggerPullX = -0.12f,
-                                                     .leftDeadzone = 0.0f,
-                                                     .rightDeadzone = 0.0f,
-                                                     .remapDeadzone = false});
+    measured.setHallTerms(paintedwall::gamepad::HallTerms{.leftIdleX = 0.0f,
+                                                          .rightIdleX = 0.0f,
+                                                          .triggerPullX = -0.12f,
+                                                          .leftDeadzone = 0.0f,
+                                                          .rightDeadzone = 0.0f,
+                                                          .remapDeadzone = false});
     const std::int32_t held =
         lastLeftX(feed(measured, {{EV_ABS, ABS_Z, 255}, {EV_ABS, ABS_X, -21729}}));
     expect(std::abs(held - std::lround((-0.663 + 0.12) * 32767)) <= 40,
@@ -431,7 +431,7 @@ std::int32_t lastOn(const Run& run, std::uint16_t code) {
 void calibrationStretchesAShortStickAndTrigger() {
     // The Ally measured: its right stick rests at 2700 and stops at -26000 to the left, its right
     // trigger ends at 228.
-    opensu::gamepad::PadCalibration measured;
+    paintedwall::gamepad::PadCalibration measured;
     measured.axes[ABS_RX] = {-26000, 2700, 32767};
     measured.axes[ABS_RZ] = {0, 0, 228};
     PadTranslator ally{allyPad()};
@@ -450,15 +450,15 @@ void calibrationStretchesAShortStickAndTrigger() {
 }
 
 void captureMeasuresWhatWasSwept() {
-    using opensu::gamepad::RawAxes;
+    using paintedwall::gamepad::RawAxes;
     RawAxes raw;
-    raw.range = {opensu::gamepad::AxisRange{-32768, 32767},
+    raw.range = {paintedwall::gamepad::AxisRange{-32768, 32767},
                  {-32768, 32767},
                  {0, 255},
                  {-32768, 32767},
                  {-32768, 32767},
                  {0, 255}};
-    opensu::gamepad::CalibrationCapture capture;
+    paintedwall::gamepad::CalibrationCapture capture;
     raw.value = {-3000, -1800, 0, 2700, 0, 0};
     capture.still(raw);
     capture.still(raw);
@@ -468,7 +468,7 @@ void captureMeasuresWhatWasSwept() {
         raw.value = value;
         capture.sweep(raw);
     }
-    const opensu::gamepad::PadCalibration result = capture.result();
+    const paintedwall::gamepad::PadCalibration result = capture.result();
     expect(result.axes.at(ABS_RX).rest == 2700, "a stick's rest is where it was left");
     expect(result.axes.at(ABS_RX).low > -26000 && result.axes.at(ABS_RX).low < -24000,
            "its end is brought a little in, so a full push always reaches it");
@@ -479,15 +479,15 @@ void captureMeasuresWhatWasSwept() {
 }
 
 void captureMeasuresTheTriggersPull() {
-    using opensu::gamepad::RawAxes;
+    using paintedwall::gamepad::RawAxes;
     RawAxes raw;
-    raw.range = {opensu::gamepad::AxisRange{-32768, 32767},
+    raw.range = {paintedwall::gamepad::AxisRange{-32768, 32767},
                  {-32768, 32767},
                  {0, 255},
                  {-32768, 32767},
                  {-32768, 32767},
                  {0, 255}};
-    opensu::gamepad::CalibrationCapture capture;
+    paintedwall::gamepad::CalibrationCapture capture;
     raw.value = {0, 0, 0, 0, 0, 0};
     capture.still(raw);
     for (const std::array<std::int32_t, 6> value :
@@ -508,7 +508,7 @@ void captureMeasuresTheTriggersPull() {
     expect(pull && *pull > -0.31f && *pull < -0.29f,
            "the pull is the uncut end's shift, and a half pressed trigger does not count");
     expect(capture.missed().empty(), "nothing is missed");
-    opensu::gamepad::CalibrationCapture shy;
+    paintedwall::gamepad::CalibrationCapture shy;
     shy.still(raw);
     raw.value = {0, 0, 0, 0, 0, 0};
     shy.pull(raw);
@@ -520,7 +520,7 @@ void captureMeasuresTheTriggersPull() {
 }
 
 void calibrationTakesTheHallTermsPlace() {
-    opensu::gamepad::PadCalibration measured;
+    paintedwall::gamepad::PadCalibration measured;
     measured.axes[ABS_X] = {-30000, 0, 30000};
     measured.axes[ABS_Z] = {0, 0, 220};
     measured.axes[ABS_RX] = {-30000, 2700, 32767};
@@ -535,14 +535,14 @@ void calibrationTakesTheHallTermsPlace() {
     plain.setCalibration(measured);
     expect(lastOn(feed(plain, {{EV_ABS, ABS_Z, 220}, {EV_ABS, ABS_X, -9000}}), ABS_X) < 0,
            "without a measured pull nothing is taken off");
-    plain.setHallTerms(opensu::gamepad::HallTerms{});
+    plain.setHallTerms(paintedwall::gamepad::HallTerms{});
     expect(lastOn(feed(plain, {{EV_ABS, ABS_Z, 0}, {EV_ABS, ABS_RX, 2700}}), ABS_RX) == 0,
            "a calibrated stick's rest is not taken off a second time");
 }
 
 int main() try {
     faceButtonsPassThrough();
-    guideStaysWithOpensu();
+    guideStaysWithPaintedWall();
     axesRescale();
     dpadButtonsBecomeHat();
     digitalTriggersDriveAxes();
@@ -567,5 +567,5 @@ int main() try {
     std::printf("pad_translator: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

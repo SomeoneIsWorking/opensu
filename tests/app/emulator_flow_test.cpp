@@ -30,7 +30,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace opensu;
+using namespace paintedwall;
 using gpu2d::ui::Action;
 using test::expect;
 
@@ -71,7 +71,7 @@ struct Rig {
         return games.at(0);
     }
 
-    /// The version of `id` that openSU downloaded, or empty.
+    /// The version of `id` that Painted Wall downloaded, or empty.
     std::string versionInUse(std::string_view id) const {
         const std::optional<app::EmulatorDownloads::Build> record = downloads.downloaded(id);
         return record ? record->version : std::string{};
@@ -345,7 +345,7 @@ void settingsUpdateRemoveAndDefault(const fs::path& root) {
     rig.emulators.run("emulators.run.emu", 0);
     rig.settle();
     page = downloadsOf(rig.emulators);
-    expect(rowOf(page, "emulators.run.emu").note.starts_with("AppImage (openSU) v1") &&
+    expect(rowOf(page, "emulators.run.emu").note.starts_with("AppImage (Painted Wall) v1") &&
                hasRow(page, "emulators.remove.emu"),
            "once downloaded it shows its source and version, and can be removed");
 
@@ -401,7 +401,7 @@ void settingsUpdateRemoveAndDefault(const fs::path& root) {
 
 int main() try {
     try {
-        const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "emulator_flow";
+        const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "emulator_flow";
         std::error_code ec;
         fs::remove_all(root, ec);
         detailsDownloadsTheMissingEmulator(root / "details");
@@ -415,5 +415,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

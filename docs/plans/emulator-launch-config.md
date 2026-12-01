@@ -7,15 +7,15 @@ Requested 2026-11-10: "[quote removed]"
 
 ## What it does
 
-- Every standalone emulator openSU starts takes input from the virtual pads the game is given, with
+- Every standalone emulator Painted Wall starts takes input from the virtual pads the game is given, with
   no setup in the emulator: the player's own profile bound to those pads when one exists, a default
   pad profile written when none does.
 - No emulator stops on a dialog a pad cannot close at start: its own update check, first-run
-  wizard or "new version" prompt is off for openSU's launches.
-- openSU's settings stay in the emulator's own files: decided by the player on 2026-11-11 ("[quote removed]"
+  wizard or "new version" prompt is off for Painted Wall's launches.
+- Painted Wall's settings stay in the emulator's own files: decided by the player on 2026-11-11 ("[quote removed]"
 ). Starting the emulator outside
-  openSU then runs with them too.
-- Updates come from openSU: Settings › Emulators checks and installs each emulator's official
+  Painted Wall then runs with them too.
+- Updates come from Painted Wall: Settings › Emulators checks and installs each emulator's official
   build (`library/emulator_release`, `app/emulator_downloads`), for every emulator that publishes
   one.
 
@@ -64,7 +64,7 @@ Requested 2026-11-10: "[quote removed]"
    and what its config binds by (SDL index, name or GUID): Ryujinx, Dolphin, PCSX2, RPCS3,
    DuckStation, PPSSPP, Azahar, melonDS, xemu, Xenia Canary, shadPS4, mGBA. One emulator per change.
 
-   Survey, 2026-11-10, before any per-emulator rule. Runs: openSU `--hidden` in a headless
+   Survey, 2026-11-10, before any per-emulator rule. Runs: Painted Wall `--hidden` in a headless
    Gamescope launching the game for a hidden guest, the emulator on a scratch copy of the player's
    config, eight guest presses (Start, A, A, Down, A, Start, A, B) with a frame before and after
    each, and the input nodes the emulator held (`scratch/pad-survey/`). "Source" is read from
@@ -126,12 +126,12 @@ Requested 2026-11-10: "[quote removed]"
    as the Nunchuk's stick, but the run's shakes did not break the hut open, so Donkey Kong walking
    by the stick is not seen. The player's folder holds no other Wii game. Real files byte-identical
    in every run; only Dolphin's `TimePlayed.ini` and `btdinf.bak` changed in the copies.
-5. Release sources for every emulator with an official Linux build, so openSU's own Update covers
-   them, and an update openSU finds shown on Downloads. Built: Ryujinx (Ryubing's Forgejo,
+5. Release sources for every emulator with an official Linux build, so Painted Wall's own Update covers
+   them, and an update Painted Wall finds shown on Downloads. Built: Ryujinx (Ryubing's Forgejo,
    `git.ryujinx.app`, no digest), Citron (`citron-neo/CI`'s `nightly-linux` release, the only Linux
    build its site links), Xenia Canary (`xenia-canary/xenia-canary`), and shadPS4 and melonDS,
    whose AppImage ships alone in a zip (`"member"`; shadPS4's is its SDL build, so a downloaded
-   AppImage takes the launcher its name matches). The check runs at start and daily while openSU
+   AppImage takes the launcher its name matches). The check runs at start and daily while Painted Wall
    downloaded something; each update it finds is a Downloads row with an Update button. No source:
    Dolphin (Linux builds are its Flatpak repositories only), sudachi (no reachable official
    release: its site serves no working HTTPS and its GitHub repositories are gone). Shown with

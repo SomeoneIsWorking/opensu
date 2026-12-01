@@ -5,7 +5,7 @@
 #include <optional>
 #include <utility>
 
-namespace opensu::touch {
+namespace paintedwall::touch {
 
 void composeOver(std::vector<unsigned char>& pixels, int width, int height, const Art& art,
                  const ArtSpot& spot) {
@@ -55,4 +55,4 @@ Art ArtSource::svg(const char* file, const Box& box, std::span<const svg::Colour
     return Art{std::move(*rgba), width, height};
 }
 
-} // namespace opensu::touch
+} // namespace paintedwall::touch

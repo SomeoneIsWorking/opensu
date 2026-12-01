@@ -4,7 +4,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace opensu::library::gog {
+namespace paintedwall::library::gog {
 namespace {
 
 using nlohmann::json;
@@ -99,4 +99,4 @@ bool behind(std::string_view installed, const std::optional<std::string>& offere
     return !installed.empty() && offered && *offered != installed;
 }
 
-} // namespace opensu::library::gog
+} // namespace paintedwall::library::gog

@@ -13,7 +13,7 @@ The player: "[quote removed]"
 FinalBurn Neo (`fbneo_libretro`), FB Alpha 2012 (`fbalpha2012_libretro`, 0.2.97.29 sets), MAME
 2003-Plus (`mame2003_plus_libretro`, 0.78 sets), MAME 2010 (`mame2010_libretro`, 0.139) and MAME
 (`mame_libretro`, 0.289). All are on the buildbot's x86_64 Linux and Android arm64 nightly folders,
-none asks for hardware rendering, and each loaded in `opensu-retro`; none was dropped. Current
+none asks for hardware rendering, and each loaded in `paintedwall-retro`; none was dropped. Current
 MAME's core is 416 MB, so the core zip reader takes libraries up to 1 GB.
 
 FB Alpha 2012 is the full core, not `fbalpha2012_cps1`, `_cps2` or `_neogeo`: its zip is 4.5 MB
@@ -30,7 +30,7 @@ Next, by what the runner can already host (software rendering):
 ## GPU cores (Vulkan)
 
 Built with phase 3 of `docs/design/libretro.md` (§4 GPU cores). Every buildbot core whose
-`required_hw_api` lists Vulkan, or whose options offer a Vulkan renderer, for a system openSU has:
+`required_hw_api` lists Vulkan, or whose options offer a Vulkan renderer, for a system Painted Wall has:
 
 | Entry | Core | System | Vulkan by | Proof |
 |---|---|---|---|---|
@@ -56,14 +56,14 @@ and whether Flycast really picks Vulkan here.
 for the existing `nds` system (`.nds`), after the standalone melonDS. The other candidate was
 DeSmuME (`desmume_libretro`). Both are in the buildbot's x86_64 Linux nightly folder (2026-10-20,
 CRC-32 78c08a1d and 75dcc4c4) and both core infos say `hw_render = "true"` with every BIOS and
-firmware file optional. Both ran Dawn of Sorrow in `opensu-retro --hidden` as it is: neither asked
+firmware file optional. Both ran Dawn of Sorrow in `paintedwall-retro --hidden` as it is: neither asked
 for `RETRO_ENVIRONMENT_SET_HW_RENDER` (melonDS DS's Render Mode defaults to Software; the refused
 commands, with `LUCENT_DEBUG=retro`, are rotation, rumble, username, language, controller and
 subsystem info and the like). melonDS DS is taken: it boots without any file ("[quote removed]"
 , "[quote removed]"), it reads the right stick and a pointer for the
 touch screen, and it is the maintained one (DeSmuME's libretro core reports "git 95b4d79" and needs
 an option to use real BIOS files). So no refusal is needed: a player's `bios7.bin`, `bios9.bin`
-and `firmware.bin` would go in `<data>/opensu/system/` (not tried).
+and `firmware.bin` would go in `<data>/paintedwall/system/` (not tried).
 
 Touch screen: melonDS DS's Touch Mode defaults to Auto, joystick or pointer whichever moved last.
 In joystick mode the right stick moves its cursor and R2 touches (R3 cycles its screen layouts, L2
@@ -76,12 +76,12 @@ Top/Bottom, 256 × 384, letterboxed on the screen (533 × 800 at 1280 × 800); k
 The runner's control channel has `POST /input` (`{"buttons": [...], "left": [x, y], "right":
 [x, y]}`), held on a pad of its own until the next post, so a hidden run can be driven.
 
-Proof (`scratch/nds/evidence/`, hidden shell, `OPENSU_ROM_ROOTS=/mnt/Boy/ROM`, XDG and HOME under
+Proof (`scratch/nds/evidence/`, hidden shell, `PAINTEDWALL_ROM_ROOTS=/mnt/Boy/ROM`, XDG and HOME under
 `scratch/nds/`): the Library's Nintendo DS tile reads 4 games and its shelf lists the four ROMs
 (`shell-01-nds-console.png`, `shell-02-nds-shelf.png`); the details page offered "Download melonDS
-DS (built-in)" and downloaded it into `scratch/nds/data/opensu/cores/` (log `melondsds_libretro
+DS (built-in)" and downloaded it into `scratch/nds/data/paintedwall/cores/` (log `melondsds_libretro
 2026-10-20 installed … (CRC-32 78c08a1d)`, `shell-05-core-installed.png`); Play started
-`opensu-retro --core …/melondsds_libretro.so --hidden --saves …/saves/nds` (`shell-06-runner-args.txt`)
+`paintedwall-retro --core …/melondsds_libretro.so --hidden --saves …/saves/nds` (`shell-06-runner-args.txt`)
 whose `/status` frame went 155, 276, 397 two seconds apart (`shell-06-runner-status.txt`, again in
 `run2-runner-status.txt`), and Close game from the quick menu ended it ("Castlevania - Dawn of
 Sorrow closed", an 8 KB `.srm` kept; `shell-08-quickmenu-close.png`, `run2-04-closed-toast.png`).
@@ -111,7 +111,7 @@ reads silence.
 
 Play (`play_libretro`) is OpenGL only, so PS2 is LRPS2. Cores from the buildbot's x86_64 Linux
 nightlies (2026-11-10, CRC-32 pcsx2 d6105afd, azahar a69606a5, dolphin 6b3d386d). Each run went
-through `opensu-retro --hidden` on the shipping build (`scratch/builtin-cores/run/<name>/`) and
+through `paintedwall-retro --hidden` on the shipping build (`scratch/builtin-cores/run/<name>/`) and
 exited 0:
 
 - PCSX2: `Bios Found: USA v01.60`, `the core draws with Vulkan`; PRESS START BUTTON, Start to the
@@ -132,14 +132,14 @@ Gaps:
   a's card adopted the shared one (`starts from a copy of the shared card` in the log), profile b's
   was made by the core in b's saves, the fresh system's `memcards` stayed empty
   (`scratch/core-files/run/ps2-profile-{a,b}/`). The card is now a `game_saves` slot
-  (`SlotKind::Card`): two hidden openSUs with one profile id and a folder share, the attic played
+  (`SlotKind::Card`): two hidden Painted Walls with one profile id and a folder share, the attic played
   Twinsanity (its card made, 8650752 bytes), the sync after play gave an 8650858-byte bundle, and
   the den's Sync saves now took it (`took shared's saves (version 1, 8650752 bytes)`), its card the
   attic's byte for byte (`scratch/ps2-card/run/proof.txt`). Left: no in-game save was written in
   either proof; Copy saves is not offered for PS2, as standalone PCSX2 has no `SaveStore`.
 - Dolphin's `Sys` comes with the core (`"systemFiles"`, `libretro/dolphin` `Data/Sys` at the core's
   commit `32c61f9d`). Before: `Core file codehandler.bin missing!`, `Post-processing shader not
-  found` and on Wii `ScanDirectoryTree error on .../Sys/Wii`; after, a hidden openSU's update check
+  found` and on Wii `ScanDirectoryTree error on .../Sys/Wii`; after, a hidden Painted Wall's update check
   wrote 2639 files and none of the three lines appears on Luigi's Mansion or Donkey Kong Country
   Returns (`scratch/core-files/run/{gc,wii}-{before,after}/runner.log`). PPSSPP's `PPSSPP/` assets
   can use the same field; not pinned (no PSP game here to prove it).
@@ -151,7 +151,7 @@ Gaps:
 
 Built (`library/romset_dat`, `romset_dats`, `romset_match`; `docs/design/libretro.md` §4
 Romsets). A MAME romset matches one MAME version; a zip made for 0.78 fails on current MAME and the
-reverse. openSU picks the core per game rather than per system:
+reverse. Painted Wall picks the core per game rather than per system:
 
 1. Read each zip's central directory: member names, sizes and CRC32s, without decompressing.
 2. Compare with each arcade core's listing: the core whose set for that short name has every
@@ -211,8 +211,8 @@ cache; frames `02`, `10`-`15`, `armwar-runner-status.txt`, `shell-run1.log`, `sh
 MAME 2010 crashes on load on Android, on any game by the code: the buildbot's arm64 core is built
 from `jni/Android.mk`, which lacks the Makefile's `-fno-delete-null-pointer-checks`, so clang drops
 the `(this)` test in `device_config::subtag` and `machine_config::detokenize` reads a null owner.
-On Android openSU downloads it from openSU's own build instead: the fork
-`SomeoneIsWorking/mame2010-libretro` (branch `opensu`) adds the flag, and its CI publishes each
+On Android Painted Wall downloads it from Painted Wall's own build instead: the fork
+`SomeoneIsWorking/mame2010-libretro` (branch `paintedwall`) adds the flag, and its CI publishes each
 tag's arm64-v8a and x86_64 cores as a release, named in the catalog entry's `"release"` by build.
 The flag is also offered upstream (libretro/mame2010-libretro#174). Shown on an Honor phone (arm64-v8a, Android 16): MAME 2010 downloaded from release
 `2026-11-07` ("[quote removed]") and Alien vs. Predator (`avspu`) reached its attract mode;
@@ -231,7 +231,7 @@ See `integrations-opt-in.md`.
 ## Older romsets rebuilt for a stock core
 
 The player: "[quote removed]". No fork:
-at launch openSU rebuilds a set that matches no listing into the zip stock FinalBurn Neo asks for
+at launch Painted Wall rebuilds a set that matches no listing into the zip stock FinalBurn Neo asks for
 (`library/romset_convert`), so the buildbot's core runs it.
 
 Proof, 2026-11-06, a hidden shell on the buildbot's `fbneo_libretro.so` (CRC-32 92a99e81), the

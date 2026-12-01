@@ -14,7 +14,7 @@
 #include <string_view>
 #include <vector>
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 /// What a datagram carries; the payload's layout is `stream_wire`'s.
 enum class PacketKind : std::uint8_t {
@@ -109,4 +109,4 @@ class PacketOpener {
     std::bitset<window> seen_;
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

@@ -5,7 +5,7 @@
 
 #include <string>
 
-namespace opensu::net {
+namespace paintedwall::net {
 
 class TrustStore {
   public:
@@ -20,4 +20,4 @@ class TrustStore {
     std::string pem_;
 };
 
-} // namespace opensu::net
+} // namespace paintedwall::net

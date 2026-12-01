@@ -7,7 +7,7 @@
 
 #include "config/config.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -96,4 +96,4 @@ void ImportPicksScreen::import() {
     hooks_.imported(std::move(picked));
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

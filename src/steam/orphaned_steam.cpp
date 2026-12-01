@@ -12,14 +12,14 @@
 #include "launch/procfs.hpp"
 #include "lucent/log.h"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 namespace {
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
 
 /// The program whose scopes these are, as `/proc/<pid>/comm` names it.
-constexpr std::string_view program = "opensu";
+constexpr std::string_view program = "paintedwall";
 /// The client's scope, then Isolated's Secret Service relay, in the order they are ended.
 constexpr std::string_view suffixes[] = {"-steam.scope", "-steam-bus.scope"};
 constexpr auto systemctlWait = std::chrono::seconds{30};
@@ -43,8 +43,8 @@ long ownerPid(const std::string& unit, std::string_view prefix, std::string_view
     return digits.size() > 9 ? 0 : std::stol(digits);
 }
 
-/// True when `pid` is a live (not exited) openSU.
-bool liveOpenSu(launch::ProcessId pid) {
+/// True when `pid` is a live (not exited) Painted Wall.
+bool livePaintedWall(launch::ProcessId pid) {
     return launch::procfs::running(pid) && launch::procfs::name(pid) == program;
 }
 
@@ -73,7 +73,7 @@ std::vector<std::string> OrphanedSteam::find() const {
         while (lines >> unit) {
             const long pid = ownerPid(unit, family_, suffix);
             if (pid > 0 && pid != launch::ownProcessId() &&
-                !liveOpenSu(static_cast<launch::ProcessId>(pid))) {
+                !livePaintedWall(static_cast<launch::ProcessId>(pid))) {
                 orphans.push_back(unit);
             }
             lines.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -85,7 +85,7 @@ std::vector<std::string> OrphanedSteam::find() const {
 int OrphanedSteam::stop(const fs::path& steam, std::chrono::milliseconds wait) const {
     const std::vector<std::string> orphans = find();
     for (const std::string& unit : orphans) {
-        lucent::warn("steam", "ending {}, left behind by an openSU that died", unit);
+        lucent::warn("steam", "ending {}, left behind by a Painted Wall that died", unit);
         const std::optional<launch::ProcessId> steamPid = desktop_.running();
         if (steamPid && launch::procfs::inUnit(*steamPid, unit)) {
             const auto asked =
@@ -102,4 +102,4 @@ int OrphanedSteam::stop(const fs::path& steam, std::chrono::milliseconds wait) c
     return static_cast<int>(orphans.size());
 }
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

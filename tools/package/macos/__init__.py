@@ -1,1 +1,1 @@
-"""The openSU macOS app: built with Xcode's Clang and vcpkg, carrying MoltenVK, signed ad hoc."""
+"""The Painted Wall macOS app: built with Xcode's Clang and vcpkg, carrying MoltenVK, signed ad hoc."""

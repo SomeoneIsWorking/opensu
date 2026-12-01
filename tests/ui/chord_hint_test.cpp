@@ -8,15 +8,15 @@
 
 namespace {
 
-using namespace opensu::ui;
-using opensu::gamepad::Button;
-using opensu::input::Action;
-using opensu::input::ChordMapping;
-using opensu::input::ChordSet;
-using opensu::input::PadChord;
-using opensu::input::PadOutput;
-using opensu::input::Shortcuts;
-using opensu::test::expect;
+using namespace paintedwall::ui;
+using paintedwall::gamepad::Button;
+using paintedwall::input::Action;
+using paintedwall::input::ChordMapping;
+using paintedwall::input::ChordSet;
+using paintedwall::input::PadChord;
+using paintedwall::input::PadOutput;
+using paintedwall::input::Shortcuts;
+using paintedwall::test::expect;
 using Clock = ChordHint::Clock;
 using Rows = std::vector<ChordHintRow>;
 
@@ -27,13 +27,14 @@ void rowsAreExactlyTheModifiersChords() {
                                                         {"UP", "Volume up"},
                                                         {"DOWN", "Volume down"},
                                                         {"LEFT", "Mute"},
-                                                        {"X", "Keyboard"}},
+                                                        {"X", "Keyboard"},
+                                                        {"Y", "Guide to the game"}},
            "Guide lists the shipped chords: partner glyph and action");
     expect(shortcuts.rebind(Action::CloseGame, PadChord{Button::L2, Button::Start}).empty(),
            "Close game on L2 + Start");
     expect(chordHintRows(chords, Button::L2) == Rows{{"+", "Close game"}},
            "L2 lists its one chord, Start by its glyph");
-    expect(chordHintRows(chords, Button::Guide).size() == 5, "and Guide does not list it");
+    expect(chordHintRows(chords, Button::Guide).size() == 6, "and Guide does not list it");
     expect(chordHintRows(chords, Button::B).empty(), "a button with no chords lists none");
 }
 
@@ -60,12 +61,12 @@ void followsTheHold() {
     const Clock::time_point start{std::chrono::seconds{10}};
     expect(!hint.visible(start) && !hint.modifier(), "nothing shown at first");
     hint.follow(Button::Guide, chords, start);
-    expect(hint.visible(start) && hint.modifier() == Button::Guide && hint.rows().size() == 5 &&
+    expect(hint.visible(start) && hint.modifier() == Button::Guide && hint.rows().size() == 6 &&
                hint.modifierGlyph() == "GUIDE",
            "a long hold shows the modifier's chords");
     const auto ended = start + std::chrono::seconds{1};
     hint.follow(std::nullopt, chords, ended);
-    expect(!hint.modifier() && hint.visible(ended) && hint.rows().size() == 5,
+    expect(!hint.modifier() && hint.visible(ended) && hint.rows().size() == 6,
            "its end starts the fade, the list kept while it fades");
     expect(!hint.visible(ended + std::chrono::seconds{1}), "and it is gone");
 }
@@ -79,5 +80,5 @@ int main() try {
     std::printf("chord_hint: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

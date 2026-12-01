@@ -1,4 +1,4 @@
-// screen_capture — what the Gamescope this openSU runs in shows, frame by frame, from that
+// screen_capture — what the Gamescope this Painted Wall runs in shows, frame by frame, from that
 // Gamescope's PipeWire stream (the node its process owns, found through the peer of its Wayland
 // socket): NV12 in shared memory, BT.709 full range, at the size Gamescope composes or, once asked
 // for less, scaled down by Gamescope on the GPU to fit that size.
@@ -12,7 +12,7 @@
 #include <span>
 #include <string>
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 /// A picture's width and height in pixels; zero for none.
 struct PictureSize {
@@ -64,4 +64,4 @@ class ScreenCapture {
     std::unique_ptr<Stream> stream_;
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

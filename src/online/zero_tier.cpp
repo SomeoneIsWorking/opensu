@@ -8,7 +8,7 @@
 #include "lucent/log.h"
 #include "lucent/p2p/zerotier.h"
 
-namespace opensu::online {
+namespace paintedwall::online {
 
 ZeroTier::ZeroTier(std::filesystem::path storage, std::filesystem::path roots)
     : storage_{std::move(storage)}, roots_{std::move(roots)} {
@@ -45,4 +45,4 @@ void ZeroTier::start() {
     }
 }
 
-} // namespace opensu::online
+} // namespace paintedwall::online

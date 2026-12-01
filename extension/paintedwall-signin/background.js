@@ -1,11 +1,11 @@
-// Watches two sign-in endings and hands the code to opensu's control channel on loopback.
+// Watches two sign-in endings and hands the code to Painted Wall's control channel on loopback.
 //   GOG:  https://embed.gog.com/on_login_success?origin=client&code=<code>
 //   Epic: https://www.epicgames.com/id/api/redirect?clientId=...&responseType=code answers JSON
 //         holding "authorizationCode" (Legendary's login, https://legendary.gl/epiclogin)
-// The code is never logged or kept; the tab closes only once opensu accepted it.
+// The code is never logged or kept; the tab closes only once paintedwall accepted it.
 
-// opensu's default control port (OPENSU_CONTROL_PORT); change it here if opensu runs on another.
-const OPENSU_PORT = 7311;
+// Painted Wall's default control port (PAINTEDWALL_CONTROL_PORT); change it here if paintedwall runs on another.
+const PAINTEDWALL_PORT = 7311;
 
 const handed = new Set();
 
@@ -16,17 +16,17 @@ async function hand(store, code, tabId) {
   }
   handed.add(key);
   try {
-    const answer = await fetch(`http://127.0.0.1:${OPENSU_PORT}/signin/${store}`, {
+    const answer = await fetch(`http://127.0.0.1:${PAINTEDWALL_PORT}/signin/${store}`, {
       method: "POST",
       body: code,
     });
     if (answer.ok) {
       await browser.tabs.remove(tabId);
     } else {
-      console.error(`opensu refused the ${store} sign-in: HTTP ${answer.status}`);
+      console.error(`paintedwall refused the ${store} sign-in: HTTP ${answer.status}`);
     }
   } catch (error) {
-    console.error(`opensu is not reachable on port ${OPENSU_PORT}: ${error.name}`);
+    console.error(`paintedwall is not reachable on port ${PAINTEDWALL_PORT}: ${error.name}`);
   }
 }
 

@@ -11,7 +11,7 @@
 #include "ui/screen_images.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class FumaroleQrScreen final : public gpu2d::ui::Screen {
   public:
@@ -29,4 +29,4 @@ class FumaroleQrScreen final : public gpu2d::ui::Screen {
     const ui::Chrome& chrome_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

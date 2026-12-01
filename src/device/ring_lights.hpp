@@ -13,7 +13,7 @@
 #include <string_view>
 #include <utility>
 
-namespace opensu::device {
+namespace paintedwall::device {
 
 /// Where the kernel lists its LEDs on Linux.
 inline constexpr std::string_view ledsDir{"/sys/class/leds"};
@@ -29,8 +29,8 @@ struct RingColour {
 class RingLights {
   public:
     /// The first `*:rgb:joystick_rings` LED under `leds` whose colour layout is known, else none.
-    [[nodiscard]] static std::optional<RingLights> find(
-        const std::filesystem::path& leds = std::filesystem::path{ledsDir});
+    [[nodiscard]] static std::optional<RingLights>
+    find(const std::filesystem::path& leds = std::filesystem::path{ledsDir});
 
     /// Every zone `colour` at `percent` of full brightness; 0 turns them off. Empty when
     /// written, else why not.
@@ -61,4 +61,4 @@ class RingLights {
     bool colours_;
 };
 
-} // namespace opensu::device
+} // namespace paintedwall::device

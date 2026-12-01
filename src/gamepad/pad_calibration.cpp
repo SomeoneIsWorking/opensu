@@ -4,14 +4,14 @@
 #include <cmath>
 #include <limits>
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 namespace {
 
 /// Axes 2 and 5 (`ABS_Z`, `ABS_RZ`) are the triggers; the rest are sticks.
 constexpr std::array<bool, 6> isTrigger{false, false, true, false, false, true};
-constexpr std::array<const char*, 6> axisNames{"left stick across", "left stick up and down",
-                                               "left trigger",      "right stick across",
-                                               "right stick up and down", "right trigger"};
+constexpr std::array<const char*, 6> axisNames{
+    "left stick across",  "left stick up and down",  "left trigger",
+    "right stick across", "right stick up and down", "right trigger"};
 /// How far towards each end of its range an axis must be swept to count as measured.
 constexpr double sweptEnough = 0.5;
 /// The measured ends are brought this far in, so a full push reaches full travel every time.
@@ -37,8 +37,8 @@ std::int32_t stickValue(std::int32_t value, const AxisCalibration& axis, AxisRan
         if (axis.high <= axis.rest) {
             return centre;
         }
-        const double share = std::min(1.0, static_cast<double>(value - axis.rest) /
-                                               (axis.high - axis.rest));
+        const double share =
+            std::min(1.0, static_cast<double>(value - axis.rest) / (axis.high - axis.rest));
         return along(centre, to.max, share);
     }
     if (axis.low >= axis.rest) {
@@ -82,8 +82,8 @@ void CalibrationCapture::sweep(const RawAxes& raw) {
 void CalibrationCapture::pull(const RawAxes& raw) {
     pullAsked_ = true;
     const std::optional<AxisCalibration> trigger = measured(leftTrigger);
-    if (!trigger || raw.value[leftTrigger] - trigger->rest <
-                        pulledEnough * (trigger->high - trigger->rest)) {
+    if (!trigger ||
+        raw.value[leftTrigger] - trigger->rest < pulledEnough * (trigger->high - trigger->rest)) {
         return;
     }
     const std::int32_t x = raw.value[leftX];
@@ -164,4 +164,4 @@ std::vector<std::string> CalibrationCapture::missed() const {
     return names;
 }
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

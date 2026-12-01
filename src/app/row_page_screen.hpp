@@ -14,7 +14,7 @@
 #include "ui/screen_stack.hpp"
 #include "ui/setting_row.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class RowPageScreen final : public gpu2d::ui::Screen {
   public:
@@ -44,4 +44,4 @@ class RowPageScreen final : public gpu2d::ui::Screen {
     std::string title_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

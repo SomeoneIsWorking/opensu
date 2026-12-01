@@ -12,7 +12,7 @@
 #include "library/steam.hpp"
 #include "lucent/log.h"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 namespace {
 
 namespace fs = std::filesystem;
@@ -162,8 +162,8 @@ bool Client::sandbox(const SandboxDevices& devices, std::string& command,
     proxy = options_.secretBusProxy;
     if (std::error_code error; proxy.empty() || !std::filesystem::is_regular_file(proxy, error)) {
         lucent::error("steam",
-                      "Isolated Steam needs openSU's xdg-dbus-proxy at {}, which this "
-                      "build does not hold (OPENSU_BUILD_DBUS_PROXY=OFF)",
+                      "Isolated Steam needs Painted Wall's xdg-dbus-proxy at {}, which this "
+                      "build does not hold (PAINTEDWALL_BUILD_DBUS_PROXY=OFF)",
                       proxy.string());
         return false;
     }
@@ -204,7 +204,7 @@ void Client::startOwn(Mode mode, const SandboxDevices& devices) {
 
     orphans_.stop(program_, shutdownWait);
     if (desktop_.runningOutside("")) {
-        lucent::warn("steam", "a Steam client already runs outside opensu");
+        lucent::warn("steam", "a Steam client already runs outside paintedwall");
         setState(SteamState::Blocked);
         return;
     }
@@ -420,4 +420,4 @@ void Client::shutdownLocked() {
     setState(SteamState::Stopped);
 }
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

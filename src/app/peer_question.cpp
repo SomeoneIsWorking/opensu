@@ -6,7 +6,7 @@
 
 #include "gpu2d/ui/screen.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 void PeerQuestion::ask(std::string title, const std::string& body, std::string grant,
                        std::function<void(bool)> answered) {
@@ -48,4 +48,4 @@ void PeerQuestion::close() {
     title_.clear();
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

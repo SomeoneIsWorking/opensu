@@ -1,6 +1,6 @@
 #include "steam_host.hpp"
 
-namespace opensu::library::steam {
+namespace paintedwall::library::steam {
 
 /// The one place Steam for macOS keeps its client files and the default library.
 std::vector<std::filesystem::path> standardRoots(const std::filesystem::path& home) {
@@ -19,4 +19,4 @@ std::string processHint(const std::string& /*appId*/, const std::string& install
     return "/common/" + installDir + "/";
 }
 
-} // namespace opensu::library::steam
+} // namespace paintedwall::library::steam

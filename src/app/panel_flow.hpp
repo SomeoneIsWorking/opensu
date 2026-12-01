@@ -18,7 +18,7 @@
 #include "ui/progress_screen.hpp"
 #include "ui/screen_images.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class PanelFlow {
   public:
@@ -105,4 +105,4 @@ class PanelFlow {
     bool eulaWaiting_{false};
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -1,7 +1,7 @@
 // button_map — one button mapping: what each pad button sends to the game, and the game chords (a
 // held modifier and a partner) with what each does. A button sends virtual pad buttons, one,
 // several pressed together, or none; a chord sends virtual pad buttons or performs a shell action.
-// A button left out sends itself. Guide is openSU's and is never mapped. `forwardMap` turns a
+// A button left out sends itself. Guide is Painted Wall's and is never mapped. `forwardMap` turns a
 // mapping into what the held pads apply. A keyboard output (`Combo`, for a standalone emulator's
 // hotkeys) would be a third `ChordOutput` alternative; it is not built yet.
 #pragma once
@@ -16,7 +16,7 @@
 #include "gamepad/forward_map.hpp"
 #include "shortcuts.hpp"
 
-namespace opensu::input {
+namespace paintedwall::input {
 
 /// Virtual pad buttons pressed together; empty sends nothing.
 using PadOutput = std::set<gamepad::Button>;
@@ -75,4 +75,4 @@ class ButtonMap {
 /// chords `shell` binds, which stay the shell's.
 [[nodiscard]] gamepad::ForwardMap forwardMap(const ButtonMap& map, const Shortcuts& shell);
 
-} // namespace opensu::input
+} // namespace paintedwall::input

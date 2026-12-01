@@ -9,7 +9,7 @@ Reported by the player (2026-11-24, Ally, desktop mode): "[quote removed]"
 [quote removed]"[quote removed]"
 (2026-11-26, Fedora).
 
-On a KDE desktop (the Ally in Bazzite's desktop mode), openSU's nested Gamescope hands KWin some
+On a KDE desktop (the Ally in Bazzite's desktop mode), Painted Wall's nested Gamescope hands KWin some
 frames in pairs: one present waits two refreshes and the next returns at once, so motion steps at
 half rate for a moment. The shell's own presents are even; the pairs come from the nested
 Gamescope.
@@ -25,7 +25,7 @@ Gamescope.
 
 ## Suspected cause (unproven)
 
-KWin's automatic adaptive sync turns VRR on for fullscreen windows, and openSU starts the nested
+KWin's automatic adaptive sync turns VRR on for fullscreen windows, and Painted Wall starts the nested
 Gamescope with `-f`. With VRR on, KWin reports `refresh=0` in `wp_presentation` feedback; the fork's
 `WaylandBackend.cpp:Wayland_PresentationFeedback_Presented` passes each feedback to `MarkVBlank`,
 which re-anchors the fixed vblank timer (`vblankmanager.cpp:CalcNextWakeupTime`) and produces the
@@ -58,18 +58,18 @@ both connections: the shell to the nested Gamescope, and the nested Gamescope to
 The layer SDL's GPU debug mode asked for (dropped in 8eda043e) is not installed on the Ally, so
 that change does not explain the difference from the 2026-11-26 runs. The TV path (DP-2, 60 Hz)
 is not checked again: the TV was off. If the player still sees it, the next run needs the screen
-it happens on and whether openSU started docked or undocked (the fixed `-r` below).
+it happens on and whether Painted Wall started docked or undocked (the fixed `-r` below).
 
-Method: start openSU with `WAYLAND_DEBUG=client` in the unit's environment; the nested log
-(`~/.local/state/opensu/gamescope-nested.log`) then holds both connections, Gamescope's with
+Method: start Painted Wall with `WAYLAND_DEBUG=client` in the unit's environment; the nested log
+(`~/.local/state/paintedwall/gamescope-nested.log`) then holds both connections, Gamescope's with
 `[ms]` stamps and the shell's with `[HH:MM:SS.us]` stamps (the AppImage's libwayland against the
 host's).
 
 ## The player's direction
 
 "Should also be able to dynamically adjust but gamescope doesn't support that right? So we might
-need to mod gamescope OR openSU itself doesn't run under gamescope but uses gamescope as a layer
-underneath hmm idk about this, maybe openSU should have its own compositor".
+need to mod gamescope OR Painted Wall itself doesn't run under gamescope but uses gamescope as a layer
+underneath hmm idk about this, maybe Painted Wall should have its own compositor".
 
 ## Also
 

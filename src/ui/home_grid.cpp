@@ -10,7 +10,7 @@
 #include "lucent/text.h"
 #include "tile_geometry.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 namespace {
 
 // navigation.md §5.3: a console's card sits 2 dp inside its slot in an XMB and a Carousel.
@@ -943,4 +943,4 @@ void HomeGrid::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) 
     }
 }
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

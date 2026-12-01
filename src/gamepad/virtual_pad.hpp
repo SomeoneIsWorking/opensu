@@ -10,11 +10,13 @@
 
 #include "pad_translator.hpp"
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 
 class VirtualPad {
   public:
-    /// What marks opensu's own virtual pads, so they are never grabbed or read as a controller.
+    /// What marks Painted Wall's own virtual pads, so they are never grabbed or read as a
+    /// controller; named before the rename, since the name makes the SDL GUID Steam and emulators
+    /// know them by.
     static constexpr std::string_view phys{"opensu/virtual-pad"};
     static constexpr std::string_view name{"opensu virtual pad"};
     /// Xbox 360 wired: the identity every game and SDL's mapping database knows.
@@ -54,4 +56,4 @@ class VirtualPad {
     std::filesystem::path node_;
 };
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

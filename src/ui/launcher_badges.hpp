@@ -1,5 +1,5 @@
-// launcher_badges — the launchers opensu depends on, as icons inline in the top bar's status pill
-// where iiSU has its bell: each launcher's logo with a presence dot for its state, then the
+// launcher_badges — the launchers paintedwall depends on, as icons inline in the top bar's status
+// pill where iiSU has its bell: each launcher's logo with a presence dot for its state, then the
 // Downloads badge while anything downloads, ringed with its progress. The status pill painter
 // draws them with the clock.
 #pragma once
@@ -15,7 +15,7 @@
 #include "library/game.hpp"
 #include "vector_icon.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// How a launcher is doing, as its badge shows it.
 enum class ServiceState : std::uint8_t {
@@ -25,7 +25,7 @@ enum class ServiceState : std::uint8_t {
     Ready,
     /// Unusable until the player acts, such as signing in, or broken.
     Failed,
-    /// Something outside opensu holds it.
+    /// Something outside paintedwall holds it.
     Blocked,
 };
 
@@ -66,4 +66,4 @@ class LauncherBadgePainter {
     IconAtlas& icons_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

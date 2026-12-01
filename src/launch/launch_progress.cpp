@@ -1,6 +1,6 @@
 #include "launch_progress.hpp"
 
-namespace opensu::launch {
+namespace paintedwall::launch {
 namespace {
 
 std::string percent(double fraction) {
@@ -29,4 +29,4 @@ std::string describe(const LaunchProgress& progress) {
     return "Starting…";
 }
 
-} // namespace opensu::launch
+} // namespace paintedwall::launch

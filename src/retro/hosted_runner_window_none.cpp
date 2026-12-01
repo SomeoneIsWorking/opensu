@@ -2,10 +2,10 @@
 
 #include <stdexcept>
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 std::unique_ptr<RunnerWindow> openHostedWindow() {
     throw std::runtime_error{"only Android hosts the runner in the shell's window"};
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

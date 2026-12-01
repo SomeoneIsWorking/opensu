@@ -10,18 +10,18 @@
 
 namespace {
 
-using opensu::app::DownloadAction;
-using opensu::app::DownloadKind;
-using opensu::app::DownloadRow;
-using opensu::app::DownloadsBoard;
-using opensu::app::DownloadState;
-using opensu::app::EmulatorEnd;
-using opensu::app::EmulatorLook;
-using opensu::app::InstallJob;
-using opensu::app::Installs;
-using opensu::app::UpdateLook;
-using opensu::library::Source;
-using opensu::steam::Download;
+using paintedwall::app::DownloadAction;
+using paintedwall::app::DownloadKind;
+using paintedwall::app::DownloadRow;
+using paintedwall::app::DownloadsBoard;
+using paintedwall::app::DownloadState;
+using paintedwall::app::EmulatorEnd;
+using paintedwall::app::EmulatorLook;
+using paintedwall::app::InstallJob;
+using paintedwall::app::Installs;
+using paintedwall::app::UpdateLook;
+using paintedwall::library::Source;
+using paintedwall::steam::Download;
 using Phase = InstallJob::Phase;
 
 void expect(bool condition, const char* what) {
@@ -293,7 +293,7 @@ void testUpdateStates() {
     const DownloadRow* row = shown.find("epic:Fortnite");
     expect(row != nullptr && row->update && row->state == DownloadState::Downloading &&
                actionsFor(*row) == std::vector{DownloadAction::Cancel},
-           "a store update openSU runs is listed as an update with Cancel");
+           "a store update Painted Wall runs is listed as an update with Cancel");
     updating.job.phase = Phase::Done;
     shown.update({.install = updating});
     expect(shown.find("epic:Fortnite")->state == DownloadState::Finished,
@@ -325,7 +325,7 @@ void testSteamInstallJoinsItsQueueRow() {
     shown.update({.steamReady = true, .install = install(Source::Steam, "480", Phase::Licence)});
     expect(shown.find("steam:480")->state == DownloadState::Queued &&
                actionsFor(*shown.find("steam:480")) == std::vector{DownloadAction::Cancel},
-           "Steam's installer before its download is queued is cancelled through openSU");
+           "Steam's installer before its download is queued is cancelled through Painted Wall");
     shown.update({.steamReady = true,
                   .steam = {Download{.appId = "480", .active = true, .queueIndex = 0}},
                   .install = install(Source::Steam, "480", Phase::Done)});
@@ -408,7 +408,7 @@ void testLabels() {
 }
 
 void testRomsetLists() {
-    using opensu::app::RomsetListLook;
+    using paintedwall::app::RomsetListLook;
     DownloadsBoard shown = board();
     const auto look = [](std::string id, DownloadState state, std::uint64_t received,
                          std::uint64_t total, std::string detail = {}) {
@@ -427,7 +427,7 @@ void testRomsetLists() {
                a->title == "Romset list · Core a" && a->state == DownloadState::Downloading &&
                a->fraction == 0.25 && a->bytesDone == 25 && a->bytesTotal == 100,
            "a romset list downloading is a row with its bytes");
-    expect(opensu::app::actionsFor(*a).empty(), "a romset list has no buttons");
+    expect(paintedwall::app::actionsFor(*a).empty(), "a romset list has no buttons");
     expect(shown.find("romsets:b")->state == DownloadState::Queued, "a waiting list is queued");
     shown.update({.romsetLists = {look("a", DownloadState::Queued, 0, 0),
                                   look("b", DownloadState::Queued, 0, 0),
@@ -511,5 +511,5 @@ int main() try {
     std::printf("downloads_board: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

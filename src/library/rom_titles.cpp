@@ -4,7 +4,7 @@
 #include <cctype>
 #include <cstddef>
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 namespace {
 
 /// The articles No-Intro and Redump move behind a comma in every language they name titles in.
@@ -93,4 +93,4 @@ std::string withoutTrademarks(std::string title) {
     return title;
 }
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace opensu::theme {
+namespace paintedwall::theme {
 
 /// A player's theme's id is this and its folder's name.
 inline constexpr std::string_view userThemePrefix = "user/";
@@ -56,4 +56,4 @@ class ThemeFolders {
     std::string default_;
 };
 
-} // namespace opensu::theme
+} // namespace paintedwall::theme

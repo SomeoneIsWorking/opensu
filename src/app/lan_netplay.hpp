@@ -1,6 +1,6 @@
-// lan_netplay — two paired openSUs playing one ROM linked, on the shell's loop. As the asker: Play
-// with <name> hashes the ROM and hands over its save, asks, and waits (`play`). As the asked: the
-// question put to the player, the same ROM looked for by console, name and hash, and refused at
+// lan_netplay — two paired Painted Walls playing one ROM linked, on the shell's loop. As the asker:
+// Play with <name> hashes the ROM and hands over its save, asks, and waits (`play`). As the asked:
+// the question put to the player, the same ROM looked for by console, name and hash, and refused at
 // once when the core, its options or the BIOS differ. Each side takes the other's save and starts
 // the session through `NetplayRun`, with the clock both run from, the asker's: the asked side
 // first, its runner binding a UDP port of the system's choosing, which the asker is then told. The
@@ -25,7 +25,7 @@
 #include "netplay_run.hpp"
 #include "ui/game_details.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class LanNetplay {
   public:
@@ -41,7 +41,7 @@ class LanNetplay {
     LanNetplay(LanService& lan, gpu2d::ui::Navigator& navigator, audio::SdlSoundPlayer& sounds,
                NetplayRun& run, Hooks hooks);
 
-    /// The paired openSUs that can be asked now.
+    /// The paired Painted Walls that can be asked now.
     [[nodiscard]] std::vector<ui::GameSettingsView::Partner> partners() const;
 
     /// Asks `peerId` to play `game` together.
@@ -101,4 +101,4 @@ class LanNetplay {
     std::optional<Starting> starting_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

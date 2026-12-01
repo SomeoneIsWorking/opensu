@@ -1,8 +1,8 @@
-# root-install.sh — what every openSU installer run through pkexec shares, sourced from the stage
-# directory the installer runs in (`host/root_install`). It prints the marker that tells openSU
+# root-install.sh — what every Painted Wall installer run through pkexec shares, sourced from the stage
+# directory the installer runs in (`host/root_install`). It prints the marker that tells Painted Wall
 # polkit let the installer run, then sets `root` (the target prefix, empty on a real machine) and
 # `user` (who pkexec ran it for, fit for a sudoers rule).
-# OPENSU_SELECT_ROOT prefixes the targets, but only for a non-root caller (tests): pkexec drops it.
+# PAINTEDWALL_SELECT_ROOT prefixes the targets, but only for a non-root caller (tests): pkexec drops it.
 
 set -eu
 umask 022
@@ -10,19 +10,19 @@ PATH=/usr/sbin:/usr/bin:/sbin:/bin
 LC_ALL=C
 export PATH LC_ALL
 
-# The first line, which tells openSU that polkit let it run and the installer began.
-echo "opensu-install: start"
+# The first line, which tells Painted Wall that polkit let it run and the installer began.
+echo "paintedwall-install: start"
 
 fail() {
-    echo "opensu-install: $*" >&2
+    echo "paintedwall-install: $*" >&2
     exit 1
 }
 
 root=
 if [ "$(id -u)" -eq 0 ]; then
     :
-elif [ -n "${OPENSU_SELECT_ROOT:-}" ]; then
-    root=$OPENSU_SELECT_ROOT
+elif [ -n "${PAINTEDWALL_SELECT_ROOT:-}" ]; then
+    root=$PAINTEDWALL_SELECT_ROOT
 else
     fail "must run as root, through pkexec"
 fi
@@ -54,7 +54,7 @@ sudoers_rule() {
     staged=$root/etc/sudoers.d/.$(basename "$1").new
     trap 'rm -f -- "$staged"' EXIT
     {
-        echo "# Installed by openSU: $2"
+        echo "# Installed by Painted Wall: $2"
         echo "$3"
     } >"$staged"
     chmod 0440 "$staged"

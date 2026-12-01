@@ -6,7 +6,7 @@
 
 #include "fileio/little_endian.hpp"
 
-namespace opensu::stream::wire {
+namespace paintedwall::stream::wire {
 namespace {
 
 using fileio::appendLittleEndian;
@@ -366,4 +366,4 @@ std::string readText(std::string_view payload) {
     return text;
 }
 
-} // namespace opensu::stream::wire
+} // namespace paintedwall::stream::wire

@@ -1,19 +1,19 @@
 #!/bin/sh
-# opensu-session-select opensu|restore
+# paintedwall-session-select paintedwall|restore
 #
-# Installed root-owned as /usr/local/libexec/opensu-session-select and run by the user through one
+# Installed root-owned as /usr/local/libexec/paintedwall-session-select and run by the user through one
 # sudoers rule (see install-session.sh). Chooses which session SDDM starts at the next login.
-# POSIX sh on purpose: it runs as root on a machine openSU does not control, so it needs no
+# POSIX sh on purpose: it runs as root on a machine Painted Wall does not control, so it needs no
 # interpreter beyond /bin/sh, no module path and no environment.
 #
-#   opensu   the next login is openSU. With SDDM autologin this writes the drop-in
-#            /etc/sddm.conf.d/zz-opensu-session.conf (it sorts after kde_settings.conf, so its
+#   paintedwall   the next login is Painted Wall. With SDDM autologin this writes the drop-in
+#            /etc/sddm.conf.d/zz-paintedwall-session.conf (it sorts after kde_settings.conf, so its
 #            Session= wins); without autologin it sets SDDM's remembered last session instead
 #            (/var/lib/sddm/state.conf, [Last] Session=).
 #   restore  undoes that: removes the drop-in and puts the remembered last session back.
 #
-# What was there before is kept in /var/lib/opensu/previous-session the first time.
-# OPENSU_SELECT_ROOT prefixes every path, but only for a non-root caller (tests): sudo drops it.
+# What was there before is kept in /var/lib/paintedwall/previous-session the first time.
+# PAINTEDWALL_SELECT_ROOT prefixes every path, but only for a non-root caller (tests): sudo drops it.
 
 set -eu
 umask 022
@@ -22,21 +22,21 @@ LC_ALL=C
 export PATH LC_ALL
 
 fail() {
-    echo "opensu-session-select: $*" >&2
+    echo "paintedwall-session-select: $*" >&2
     exit 1
 }
 
-[ "$#" -eq 1 ] || fail "usage: opensu-session-select opensu|restore"
+[ "$#" -eq 1 ] || fail "usage: paintedwall-session-select paintedwall|restore"
 case $1 in
-opensu | restore) mode=$1 ;;
-*) fail "the argument must be opensu or restore" ;;
+paintedwall | restore) mode=$1 ;;
+*) fail "the argument must be paintedwall or restore" ;;
 esac
 
 root=
 if [ "$(id -u)" -eq 0 ]; then
     :
-elif [ -n "${OPENSU_SELECT_ROOT:-}" ]; then
-    root=$OPENSU_SELECT_ROOT
+elif [ -n "${PAINTEDWALL_SELECT_ROOT:-}" ]; then
+    root=$PAINTEDWALL_SELECT_ROOT
 else
     fail "must run as root, through sudo"
 fi
@@ -47,11 +47,11 @@ case $user in
 '' | root | [!A-Za-z_]* | *[!A-Za-z0-9_.-]*) fail "run it through sudo as a normal user" ;;
 esac
 
-entry=/usr/local/share/wayland-sessions/opensu.desktop
-dropin=$root/etc/sddm.conf.d/zz-opensu-session.conf
+entry=/usr/local/share/wayland-sessions/paintedwall.desktop
+dropin=$root/etc/sddm.conf.d/zz-paintedwall-session.conf
 main_conf=$root/etc/sddm.conf
 state_conf=$root/var/lib/sddm/state.conf
-memory=$root/var/lib/opensu/previous-session
+memory=$root/var/lib/paintedwall/previous-session
 
 # SDDM's config files in the order it reads them, the last assignment winning; without our own.
 config_stream() {
@@ -132,8 +132,8 @@ remembered_last() {
 }
 
 case $mode in
-opensu)
-    [ -f "$root$entry" ] || fail "the openSU session entry is not installed ($entry)"
+paintedwall)
+    [ -f "$root$entry" ] || fail "the Painted Wall session entry is not installed ($entry)"
     remember
     if [ -n "$autologin_user" ]; then
         [ "$autologin_user" = "$user" ] || fail "SDDM autologin belongs to another user"
@@ -142,13 +142,13 @@ opensu)
             fail "/etc/sddm.conf sets the autologin session, which overrides the drop-in"
         fi
         mkdir -p "$(dirname "$dropin")"
-        printf '%s\n' '# Written by opensu-session-select; "restore" removes it.' \
-            '[Autologin]' 'Session=opensu' >"$dropin.new"
+        printf '%s\n' '# Written by paintedwall-session-select; "restore" removes it.' \
+            '[Autologin]' 'Session=paintedwall' >"$dropin.new"
         mv -f "$dropin.new" "$dropin"
-        echo "opensu-session-select: autologin session is now opensu"
+        echo "paintedwall-session-select: autologin session is now paintedwall"
     else
         set_last_session "$entry"
-        echo "opensu-session-select: last session is now $entry"
+        echo "paintedwall-session-select: last session is now $entry"
     fi
     ;;
 restore)
@@ -159,6 +159,6 @@ restore)
         fi
         rm -f -- "$memory"
     fi
-    echo "opensu-session-select: the previous session is back"
+    echo "paintedwall-session-select: the previous session is back"
     ;;
 esac

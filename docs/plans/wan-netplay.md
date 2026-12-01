@@ -37,7 +37,7 @@ Options weighed:
    which takes a third party for the last resort only.
 4. **Invite, then a reply only if it is needed.** The chosen one.
 
-The friend pastes the invite. openSU tries the host at once. If that lands, which it does in the
+The friend pastes the invite. Painted Wall tries the host at once. If that lands, which it does in the
 first three rows of the table, both screens move on and there is one code. If nothing lands within
 three seconds the friend's screen shows a reply code to send back; the host pastes it and both
 punch. For two people on a chat app the rule is short: *send your code; if your friend gets a reply
@@ -79,21 +79,21 @@ and set up Tailscale or ZeroTier themselves; the player chose a relay they do no
   punching fails, are only on the path when nothing else worked.
 - The ad-hoc network is public. Its traffic is taken only after the same Hello and Welcome under
   the code's secret, so anyone else on it gets nothing that opens.
-- It is a library linked into openSU and its runner (the process that plays owns the node), not a
+- It is a library linked into Painted Wall and its runner (the process that plays owns the node), not a
   runner, so G001's rule is not touched.
 
 Licence, read through `gh api` on 2026-11-11: libzt `main` at `a707ea6a` (2024-11-07) is under the
 Business Source License 1.1, Change Date 2026-01-01, Change License Apache 2.0; its ZeroTierOne
 submodule at `c53c6bd9` is BSL 1.1 (version 1.4.4's text), Change Date 2025-01-01, Apache 2.0. Both
 dates have passed, so that code is Apache 2.0 now; lwIP is BSD. Lucent's pinned revision is checked
-again against its own `LICENSE.txt` files before openSU consumes it.
+again against its own `LICENSE.txt` files before Painted Wall consumes it.
 
 ## Why not libjuice
 
 Read at v1.7.4 through `gh api` (`agent.c`, `conn_mux.c`, `ice.c`, `juice.h`). It is good code and
 does not fit, for reasons in its shape rather than its quality:
 
-- **The socket.** An agent owns its socket and the game runs in another process (`opensu-retro`).
+- **The socket.** An agent owns its socket and the game runs in another process (`paintedwall-retro`).
   What must survive from the rendezvous to the game is a local port, which our `UdpSocket` hands
   over by closing it and letting the runner bind it. An agent would have to live in the runner,
   which has no UI to take a code from, or be torn down, leaving it with nothing to do after the
@@ -109,7 +109,7 @@ does not fit, for reasons in its shape rather than its quality:
 What is left to write is a STUN Binding client (one request, one attribute) and a loop of sealed
 datagrams to a few addresses. That is less code than the glue, and no new dependency on three
 platforms. **So no libjuice, and nothing new in the prefix.** It also does not go in Lucent: it
-rests on `stream::UdpSocket`, `stream::PacketSeal` and `secrets`, which are openSU's. If a second
+rests on `stream::UdpSocket`, `stream::PacketSeal` and `secrets`, which are Painted Wall's. If a second
 product wants it, it moves with them.
 
 UPnP and NAT-PMP are written here too. NAT-PMP is a 12-byte request. UPnP is SSDP over a `UdpSocket`
@@ -119,7 +119,7 @@ address that answered.
 ## Design
 
 ```
-shell (online::Meeting, a thread)                  runner (opensu-retro --netplay)
+shell (online::Meeting, a thread)                  runner (paintedwall-retro --netplay)
   STUN x2, PortLease                                 UdpTransport on the same local port
   Rendezvous: Hello/Welcome/Knock on one UdpSocket      netplay::Session
   ReliableLink: ask, answer, saves, go

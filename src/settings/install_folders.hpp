@@ -11,13 +11,13 @@
 
 #include "library/game.hpp"
 
-namespace opensu::settings {
+namespace paintedwall::settings {
 
-/// The stores opensu installs from.
+/// The stores paintedwall installs from.
 inline constexpr std::array installStores{library::Source::Steam, library::Source::Epic,
                                           library::Source::Gog};
 
-/// Where each store installs when openSU names no folder, as far as it is known here.
+/// Where each store installs when Painted Wall names no folder, as far as it is known here.
 using StoreFolders = std::map<library::Source, std::filesystem::path>;
 
 /// Which rule a store's folder comes from.
@@ -76,4 +76,4 @@ enum class Need : std::uint8_t { Read, Write };
 /// read (or, for `Write`, written). Empty when it can.
 [[nodiscard]] std::string refusal(const std::filesystem::path& folder, Need need = Need::Write);
 
-} // namespace opensu::settings
+} // namespace paintedwall::settings

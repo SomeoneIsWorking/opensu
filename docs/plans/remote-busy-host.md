@@ -25,7 +25,7 @@ play: nobody need be at the computer that runs the game.
 ## State
 
 - Built: the launcher says "Playing <game>" (`library::playingOn`, `Launcher::playing`).
-- Built: asking for another game on a busy openSU asks on the device asking (`app/busy_host`). The
+- Built: asking for another game on a busy Painted Wall asks on the device asking (`app/busy_host`). The
   same profile: Continue it here, Close it and play <game>, Cancel. Another profile: Ask to join it,
   Cancel.
 - Built: the same profile continues it with no question (`RemotePlay::continueSeat`).
@@ -50,9 +50,9 @@ play: nobody need be at the computer that runs the game.
 
 ## Order
 
-1. The rules above for the same profile, and the busy question. Shown with two hidden openSUs
+1. The rules above for the same profile, and the busy question. Shown with two hidden Painted Walls
    (`tools.nat_lab lan-busy`): another profile is offered Ask to join; after copying the host's
    profile, the same profile closes the host's game with nothing asked there.
 2. The join question on the device the player plays on: the host passes a friend's ask to the
    guest holding the player's seat, which answers it. Left: a lab rig whose host runs in a nested
-   Gamescope, to walk it with three openSUs.
+   Gamescope, to walk it with three Painted Walls.

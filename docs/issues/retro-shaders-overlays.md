@@ -1,4 +1,4 @@
-# Shaders, filters, overlays and per-console/core/game settings for opensu-retro
+# Shaders, filters, overlays and per-console/core/game settings for paintedwall-retro
 
 Status: open. Build order steps 1–5 built; step 7 built except preset parameters; steps 6, 8 and
 9 not started.
@@ -16,7 +16,7 @@ The player: "[quote removed]", "overlays", "[quote removed]"
   bilinear, sharp-bilinear in `shaders/sharp_bilinear.frag`) and filter (none, scanlines, LCD grid,
   CRT; `retro/frame_filter`) come from `--settings <file>`, which the shell writes per launch.
 - `retro/core_options` holds the core's defaults only; `GET_VARIABLE_UPDATE` never reports a change.
-- openSU has no touch UI; the runner takes no mouse or touch (`RETRO_DEVICE_POINTER` reads 0).
+- Painted Wall has no touch UI; the runner takes no mouse or touch (`RETRO_DEVICE_POINTER` reads 0).
 
 ## What steps 1–3 built
 
@@ -72,7 +72,7 @@ The player: "[quote removed]", "overlays", "[quote removed]"
     them at `vkDestroyDevice`).
 - The build runs `cargo build --locked --profile optimized --features runtime-vulkan` for
   `librashader-capi` (Rust 1.88 or newer; refused with the install command otherwise, or
-  `-DOPENSU_BUILD_LIBRASHADER=OFF`), stages `<libdir>/opensu/librashader.so` in the build tree and
+  `-DOPENSU_BUILD_LIBRASHADER=OFF`), stages `<libdir>/paintedwall/librashader.so` in the build tree and
   installs it there. The header comes from the same revision, checked by SHA-256.
 - `retro/librashader_library` opens that file by its path (`Config::librashader`, beside the
   runner), checks ABI and API, and turns librashader errors into `ShaderError`. Without the file
@@ -85,7 +85,7 @@ The player: "[quote removed]", "overlays", "[quote removed]"
   and the first frame clears the history images.
 - `video.shader` at every layer holds a path in the pack (`crt/crt-royale.slangp`); `""` is an
   explicit None, so a game can turn off a console's preset. The shell resolves it against
-  `<data>/opensu/shaders/slang/` and writes the absolute path into the launch file.
+  `<data>/paintedwall/shaders/slang/` and writes the absolute path into the launch file.
 - How it combines with the built-ins: a preset replaces Sampling and Filter (the rows say "not
   used with a shader preset"[quote removed]"Not used"). Aspect and Integer scale
   still place the preset's output rectangle.
@@ -131,7 +131,7 @@ The player turned down "Save to…": "[quote removed]"
 
 . So there is no unsaved state and no save step.
 
-- One page, two doors: the quick menu's "Game settings" row (while a game runs on `opensu-retro`)
+- One page, two doors: the quick menu's "Game settings" row (while a game runs on `paintedwall-retro`)
   and the details page's "Game settings" button open `app/game_settings_page` on the Game tab. It
   replaces the details page's per-button "not set" cycling.
 - Tabs Global, the game's console ("Super Nintendo") and Game, each with Aspect, Integer scale,
@@ -187,7 +187,7 @@ None of them merges per setting, and none has all four layers. Neither is a clea
 so the design adds one owner and moves `emulator_choice` into it. A third layered mechanism next
 to these would break the one-owner rule.
 
-### The owner: `settings/setting_layers` (new), store `<config>/opensu/game-settings.json`
+### The owner: `settings/setting_layers` (new), store `<config>/paintedwall/game-settings.json`
 
 - `Layer { Global, System(key), Emulator(catalog id), Game(id) }` (the core layer is `Emulator`).
   Resolution per key: Game → Emulator → System → Global → built-in default. Each layer keeps only the keys it sets, so "inherit" is
@@ -224,7 +224,7 @@ to these would break the one-owner rule.
 - Core options live in `retroarch-core-options.cfg`, with game (and content-directory) `.opt` files
   over it. [docs.libretro.com/guides/overrides]
 - Where we differ:
-  - We have a System layer, because openSU's library is by system and RetroArch is by core.
+  - We have a System layer, because Painted Wall's library is by system and RetroArch is by core.
   - We have no content-directory layer.
   - Every layer of every key lives in one store with the source shown, instead of files spread
     over folders.
@@ -234,7 +234,7 @@ to these would break the one-owner rule.
 
 - At launch the shell resolves the layers (beside `MappingEditor::forGame`) and writes the
   resolved values to a per-launch file next to the control file. It passes that file as
-  `opensu-retro --settings <file>`, which `main.cpp` reads into typed options.
+  `paintedwall-retro --settings <file>`, which `main.cpp` reads into typed options.
 - Live changes from the game settings tabs go over the control channel:
   - `POST /video` (built) takes the resolved video settings and rebuilds the compositor between
     frames.
@@ -256,7 +256,7 @@ to these would break the one-owner rule.
   - Sampling: nearest, bilinear, sharp-bilinear (integer prescale then bilinear).
   - Built-in single-pass filters: scanlines, LCD grid (handhelds), one CRT.
   - These are compiled by glslc at build time like `frame.frag`.
-- Licences of the built-in filters: openSU is MIT. GPL shaders (crt-geom, crt-royale and
+- Licences of the built-in filters: Painted Wall is MIT. GPL shaders (crt-geom, crt-royale and
   crt-easymode are GPL-2+ or GPL) are not copied into the tree. crt-lottes says "PUBLIC DOMAIN"
   and can be ported. Scanlines and the LCD grid are small enough to write ourselves.
 
@@ -312,7 +312,7 @@ to these would break the one-owner rule.
   - libretro's buildbot ships `https://buildbot.libretro.com/assets/frontend/shaders_slang.zip`
     (54 MB on 2026-10-21; also `overlays.zip`, 27 MB).
   - It would be downloaded on request through the core download path (HTTPS, same-origin
-    redirects, a Downloads page row) into `<data>/opensu/shaders/slang/`, with a record for
+    redirects, a Downloads page row) into `<data>/paintedwall/shaders/slang/`, with a record for
     update and removal.
   - The buildbot publishes no digest for it (see "[quote removed]" for what is checked).
   - `libretro/slang-shaders` has no repository licence (GitHub reports none). Each shader carries
@@ -352,7 +352,7 @@ to these would break the one-owner rule.
   - The bezel is drawn over the game with `overlayOpacity`. A load pass keeps the chain's output.
 - Touch overlays: descriptors map to `RETRO_DEVICE_JOYPAD` and analog as one more source in
   `retro/joypad` (beside the control pad), from SDL finger events in the presenter. There is no
-  openSU touch UI to reuse or conflict with. They come last: the hardware has pads, and touch over
+  Painted Wall touch UI to reuse or conflict with. They come last: the hardware has pads, and touch over
   the runner inside Gamescope has not been tried.
 
 ## UI
@@ -367,11 +367,11 @@ All of these use the existing `settings_page` row types (choice, toggle, slider,
 - **Details page** (`app/details_controller`): "Game settings" with the same rows. Each value
   reads "From Super Nintendo", "From snes9x", "Automatic (romset)" or "Set for this game". The
   row's action menu has "Clear (use <layer below>)".
-- **Quick menu** (`app/quick_menu_controller`, only while a game answers on `opensu-retro`'s
+- **Quick menu** (`app/quick_menu_controller`, only while a game answers on `paintedwall-retro`'s
   channel): a "Game settings" row opens the layered editor as a panel over the game; changes
   apply live and are saved to the tab's layer at once. Still to come there: preset parameters as
   sliders, Bezel.
-- The shader picker browses `<data>/opensu/shaders/slang/` by folder; the built-in filters keep
+- The shader picker browses `<data>/paintedwall/shaders/slang/` by folder; the built-in filters keep
   their own Filter row. The bezel picker will browse the overlay folders.
 
 ## Build order

@@ -1,4 +1,4 @@
-# Gaps in building openSU on a Mac
+# Gaps in building Painted Wall on a Mac
 
 Status: open.
 

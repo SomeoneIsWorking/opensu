@@ -5,7 +5,7 @@
 
 #include <time.h>
 
-namespace opensu::host::sdbus {
+namespace paintedwall::host::sdbus {
 namespace {
 
 /// The time on sd-bus's clock, in microseconds.
@@ -36,4 +36,4 @@ int pollTimeout(sd_bus* bus) {
                                            microsecondsPerMillisecond);
 }
 
-} // namespace opensu::host::sdbus
+} // namespace paintedwall::host::sdbus

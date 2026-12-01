@@ -9,9 +9,9 @@
 
 namespace {
 
-using opensu::test::near;
-using opensu::ui::StatusPillMetrics;
-using opensu::ui::TopBarMetrics;
+using paintedwall::test::near;
+using paintedwall::ui::StatusPillMetrics;
+using paintedwall::ui::TopBarMetrics;
 
 void phone640() {
     const TopBarMetrics m{640.0f, 360.0f};
@@ -70,7 +70,7 @@ void promptRow() {
 
 void hintPanels() {
     // The emulator capture's 853 x 456 dp: dl3 fields a = 0.82156, b = 0.8789, c = 0.79101.
-    const opensu::ui::HintPanelMetrics p = TopBarMetrics{853.0f, 456.0f}.hintPanels();
+    const paintedwall::ui::HintPanelMetrics p = TopBarMetrics{853.0f, 456.0f}.hintPanels();
     near(p.paddingHorizontal, 8.2156, "hint panel: horizontal padding 10 a");
     near(p.paddingVertical, 6.57248, "hint panel: vertical padding 8 a");
     near(p.entrySpacing, 1.64312, "hint panel: row spacing 2 a");
@@ -100,12 +100,12 @@ void wide1280() {
 
 void titlePill() {
     // f = 0.9 + 0.1 clamp((w - 538) / 294): 0.93469 at 640, 1 from 832 up.
-    const opensu::ui::TitlePillMetrics phone = TopBarMetrics{640.0f, 360.0f}.titlePill();
+    const paintedwall::ui::TitlePillMetrics phone = TopBarMetrics{640.0f, 360.0f}.titlePill();
     near(phone.paddingHorizontal, 20.56327, "640: title pill padding");
     near(phone.minWidth, 130.85714, "640: title pill min width");
     near(phone.maxTextWidth, 478.87347, "640: title text max width");
     near(phone.fontSize, 14.95510, "640: title font");
-    const opensu::ui::TitlePillMetrics wide = TopBarMetrics{853.0f, 480.0f}.titlePill();
+    const paintedwall::ui::TitlePillMetrics wide = TopBarMetrics{853.0f, 480.0f}.titlePill();
     near(wide.minWidth, 140.0, "853: title pill min width");
     near(wide.fontSize, 16.0, "853: title font");
     near(TopBarMetrics::avatarSize(), 31.570, "a32.e avatar");
@@ -123,5 +123,5 @@ int main() try {
     std::printf("top_bar_metrics: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

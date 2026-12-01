@@ -8,7 +8,7 @@
 #include "library/titles.hpp"
 #include "lucent/text.h"
 
-namespace opensu::giveaways {
+namespace paintedwall::giveaways {
 namespace {
 
 constexpr std::array storeOrder{library::Source::Steam, library::Source::Gog,
@@ -86,4 +86,4 @@ std::string whenText(const Offer& offer, Seconds now) {
     return "Ends in " + spanText(offer.ends - now);
 }
 
-} // namespace opensu::giveaways
+} // namespace paintedwall::giveaways

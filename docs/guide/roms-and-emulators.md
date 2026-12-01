@@ -3,11 +3,11 @@
 ## ROM folders
 
 ROMs live in a ROM root with one folder per system (`PS2`, `GameCube`, `Switch`, `PSX CHD`, ...).
-openSU finds the roots itself: a folder named `ROM`, `ROMs` or `roms` in the home folder, in
+Painted Wall finds the roots itself: a folder named `ROM`, `ROMs` or `roms` in the home folder, in
 `~/Emulation`, or at the top of a mounted drive. Library's Add a ROM folder tile, or Settings ›
 Library › Add a ROM folder, adds one (on Android through the system's folder picker), and Find ROM
 folders automatically forgets the added ones; either is read at once, without a restart.
-`OPENSU_ROM_ROOTS` overrides the search ([environment.md](environment.md)).
+`PAINTEDWALL_ROM_ROOTS` overrides the search ([environment.md](environment.md)).
 
 A game file directly in a ROM root, with no console folder, is placed by an extension only one
 console uses: `.nes`, `.fds`, `.sfc`, `.smc`, `.gb`, `.gbc`, `.gba`, `.z64`, `.n64`, `.v64`,
@@ -40,7 +40,7 @@ Built-in cores ([libretro.md](libretro.md)) are always available. Standalone emu
 integration, off until added from Library's Add page. Then they are found on PATH, as
 AppImages in `~/Applications`, `~/AppImages` or `~/.local/bin`, or as Flatpaks: Dolphin, Cemu,
 Eden, Ryujinx, Citron, sudachi, PCSX2, RPCS3, shadPS4, DuckStation, PPSSPP, melonDS, Azahar, mGBA, xemu and Xenia
-Canary. On Windows openSU finds and launches the installed ones; on macOS it finds their app
+Canary. On Windows Painted Wall finds and launches the installed ones; on macOS it finds their app
 bundles in `/Applications` and `~/Applications` (DuckStation.app and the others, all but Citron,
 sudachi, shadPS4 and Xenia Canary) and starts the program inside; on Android it starts an
 installed emulator app by intent with the game.
@@ -48,7 +48,7 @@ installed emulator app by intent with the game.
 A game whose system has no emulator still appears, and pressing play names the emulator to
 install. The Emulator row on a game's Game settings page picks one per game, Settings › Emulators per console (both
 are setting layers, so a console's pick shows on its games as inherited), and Settings › Library ›
-Reset emulator choices forgets every game's own pick. `OPENSU_EMULATORS` overrides the command per
+Reset emulator choices forgets every game's own pick. `PAINTEDWALL_EMULATORS` overrides the command per
 system.
 
 ## Copying saves between emulators
@@ -63,7 +63,7 @@ the target's saves of that game with the source's: for Switch the save of the em
 play as ([profiles.md](profiles.md#switch-emulators)) and the device save, for other consoles the
 game's save file or memory card. A target without one gets it made where that emulator makes it,
 for that user. The target's saves are backed up first
-under `~/.local/state/opensu/save-backups/profiles/<profile>/<console>/<game>/<emulator>/<time>/`, and Undo copy on the same card puts the newest backup back exactly as it
+under `~/.local/state/paintedwall/save-backups/profiles/<profile>/<console>/<game>/<emulator>/<time>/`, and Undo copy on the same card puts the newest backup back exactly as it
 was and removes what the copy made. The row shows how far a copy or an undo is. Nothing is copied
 while either emulator is running: close it first, as the message says.
 
@@ -80,7 +80,7 @@ whole; a card of another size is refused.
 
 ## Sharing saves through a folder or WebDAV
 
-Settings › Saves shares your games' saves through a place every openSU of yours reaches, beside
+Settings › Saves shares your games' saves through a place every Painted Wall of yours reaches, beside
 the LAN, with the same rules as [shared saves on the LAN](lan.md#shared-saves): taken before a game
 starts if newer there, given after it ends, a conflict left for you to pick, the replaced save
 backed up first.
@@ -89,7 +89,7 @@ backed up first.
   mounted share) or **WebDAV** (a Nextcloud, ownCloud or NAS folder's address, user and password;
   HTTPS only).
 - **Passphrase**: the saves are sealed with it where they are shared, under `opensu-saves/` there.
-  Set the same one on every openSU; one with another passphrase says it cannot open them. A lost
+  Set the same one on every Painted Wall; one with another passphrase says it cannot open them. A lost
   passphrase cannot be recovered: choose a new folder and set a new one.
 - The password and the passphrase are kept in the keyring (or an owner-only file without one),
   never in `settings.json`.
@@ -102,11 +102,11 @@ Emulators that publish an official AppImage (Cemu, Eden, PCSX2, RPCS3, DuckStati
 mGBA, xemu) download by themselves when you press Play on a ROM that needs one, and the game starts
 when the download ends; Cancel on that card stops it. A romset still being checked waits on the same
 card. They can also be downloaded from a ROM's details page ("Download <emulator>") or from Settings ›
-Emulators, into `~/.local/share/opensu/emulators/<id>/`. A download is checked against the
+Emulators, into `~/.local/share/paintedwall/emulators/<id>/`. A download is checked against the
 release's published SHA-256 and refused on a mismatch; without one, only HTTPS from the project's
 own host is accepted and the checksum seen is recorded. Settings › Emulators also checks for
-updates (nothing updates by itself) and removes openSU's AppImages. openSU links no BIOS, keys or
+updates (nothing updates by itself) and removes Painted Wall's AppImages. Painted Wall links no BIOS, keys or
 firmware. An AppImage needs FUSE (`/dev/fuse`, `fusermount`); one built on the older runtime also
-needs libfuse2, and openSU names the package to install when it is missing.
+needs libfuse2, and Painted Wall names the package to install when it is missing.
 
 Every download, with its progress, is on the Downloads page ([stores.md](stores.md#downloads)).

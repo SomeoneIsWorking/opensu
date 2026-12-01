@@ -8,14 +8,14 @@
 
 #include "game.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 /// A store's Windows build runs as it is, without the Wine runner (`wine::prepare`).
-inline constexpr bool windowsBuildsNative = OPENSU_WINDOWS_BUILDS_NATIVE != 0;
+inline constexpr bool windowsBuildsNative = PAINTEDWALL_WINDOWS_BUILDS_NATIVE != 0;
 /// A store's Windows build runs here at all, natively or under Wine.
-inline constexpr bool windowsBuildsRun = OPENSU_WINDOWS_BUILDS_RUN != 0;
+inline constexpr bool windowsBuildsRun = PAINTEDWALL_WINDOWS_BUILDS_RUN != 0;
 /// gogdl's name for this OS's own builds.
-inline constexpr std::string_view gogOwnPlatform = OPENSU_GOG_OWN_PLATFORM;
+inline constexpr std::string_view gogOwnPlatform = PAINTEDWALL_GOG_OWN_PLATFORM;
 /// This OS as a game's version names it ("Linux · AppImage").
 inline constexpr std::string_view ownSystemName = gogOwnPlatform == "linux" ? "Linux"
                                                   : gogOwnPlatform == "osx" ? "macOS"
@@ -23,7 +23,7 @@ inline constexpr std::string_view ownSystemName = gogOwnPlatform == "linux" ? "L
 /// fumarole's name for this OS's own builds where it installs them (macOS); empty elsewhere.
 inline constexpr std::string_view fumaroleOwnOs = gogOwnPlatform == "osx" ? "macos" : "";
 /// The builds a GOG install can take here, as a refusal names them.
-inline constexpr std::string_view gogPlatformsText = OPENSU_GOG_PLATFORMS_TEXT;
+inline constexpr std::string_view gogPlatformsText = PAINTEDWALL_GOG_PLATFORMS_TEXT;
 
 /// Whether a game with `builds` has a build of this OS's own.
 [[nodiscard]] constexpr bool hasOwnBuild(const Game::Builds& builds) {
@@ -73,4 +73,4 @@ inline constexpr std::string_view gogPlatformsText = OPENSU_GOG_PLATFORMS_TEXT;
     return {};
 }
 
-} // namespace opensu::library
+} // namespace paintedwall::library

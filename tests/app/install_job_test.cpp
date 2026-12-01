@@ -28,12 +28,12 @@ namespace {
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
-using opensu::app::EpicInstallJob;
-using opensu::app::FumaroleInstallJob;
-using opensu::app::GogInstallJob;
-using opensu::app::InstallJob;
-using opensu::app::Installs;
-using opensu::library::Source;
+using paintedwall::app::EpicInstallJob;
+using paintedwall::app::FumaroleInstallJob;
+using paintedwall::app::GogInstallJob;
+using paintedwall::app::InstallJob;
+using paintedwall::app::Installs;
+using paintedwall::library::Source;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -44,7 +44,8 @@ void expect(bool condition, const char* what) {
 
 /// The refusal of a GOG install with no build this OS takes.
 std::string noGogBuild() {
-    return "GOG lists no " + std::string{opensu::library::gogPlatformsText} + " build of this game";
+    return "GOG lists no " + std::string{paintedwall::library::gogPlatformsText} +
+           " build of this game";
 }
 
 /// The reports of a job until it finishes, in order, as the loop would take them.
@@ -352,15 +353,15 @@ exit 9
 fs::path gogData(const fs::path& dir, const char* name) {
     const fs::path data = dir / name;
     fs::create_directories(data);
-    opensu::library::gog::TokenStore::under(data).save(
-        opensu::library::gog::Token{"ACCESS-1", "REFRESH-1", "4242", 4'000'000'000});
+    paintedwall::library::gog::TokenStore::under(data).save(
+        paintedwall::library::gog::Token{"ACCESS-1", "REFRESH-1", "4242", 4'000'000'000});
     return data;
 }
 
 void testGog(const fs::path& dir) {
     const fs::path gogdl = writeGogdl(dir / "bin");
-    using opensu::library::gogOwnPlatform;
-    constexpr opensu::library::Game::Builds everyBuild{
+    using paintedwall::library::gogOwnPlatform;
+    constexpr paintedwall::library::Game::Builds everyBuild{
         .windows = true, .linuxNative = true, .mac = true};
     const std::string own{gogOwnPlatform};
 
@@ -384,7 +385,7 @@ void testGog(const fs::path& dir) {
     expect(firstLine(data / "auth-mode") == "-rw-------", "gogdl read an owner-only token file");
     expect(!fs::exists(data / "gogdl-auth.json"), "the token file is gone afterwards");
     const auto record =
-        opensu::library::gog::InstallRecords{data / "gog-installs.json"}.find("native");
+        paintedwall::library::gog::InstallRecords{data / "gog-installs.json"}.find("native");
     expect(record && record->platform == own &&
                record->path == data / "gog-games/native/Game Folder",
            "the install is recorded with gogdl's folder and platform");
@@ -401,7 +402,7 @@ void testGog(const fs::path& dir) {
                    (placedFolder / "native").string(),
            "gogdl downloads under the folder it is given");
     const auto placedRecord =
-        opensu::library::gog::InstallRecords{placedData / "gog-installs.json"}.find("native");
+        paintedwall::library::gog::InstallRecords{placedData / "gog-installs.json"}.find("native");
     expect(placedRecord && placedRecord->path == placedFolder / "native/Game Folder",
            "the install is recorded where gogdl put it");
 
@@ -409,13 +410,14 @@ void testGog(const fs::path& dir) {
     GogInstallJob windows{GogInstallJob::Options{.dataDir = windowsData, .gogdl = gogdl.string()}};
     windows.setBuilds({.windows = true, .linuxNative = false}, false);
     expect(windows.start("winonly", "Win"), "a Windows-only install starts");
-    if (opensu::library::windowsBuildsRun) {
+    if (paintedwall::library::windowsBuildsRun) {
         expect(drain(windows).back().failure.empty(), "it finishes installed");
         expect(firstLine(windowsData / "download-args").find("--platform windows") !=
                    std::string::npos,
                "a game without this OS's build downloads the Windows build");
         const auto windowsRecord =
-            opensu::library::gog::InstallRecords{windowsData / "gog-installs.json"}.find("winonly");
+            paintedwall::library::gog::InstallRecords{windowsData / "gog-installs.json"}.find(
+                "winonly");
         expect(windowsRecord && windowsRecord->platform == "windows", "and is recorded as Windows");
     } else {
         expect(drain(windows).back().failure == noGogBuild(),
@@ -429,20 +431,21 @@ void testGog(const fs::path& dir) {
     expect(picked.start("native", "Native"), "an install of the picked Windows build starts");
     expect(drain(picked).back().failure.empty(), "it finishes installed");
     expect(firstLine(pickedData / "download-args")
-                   .find("--platform " + std::string{opensu::library::offersBuildChoice(everyBuild)
-                                                         ? "windows"
-                                                         : own}) != std::string::npos,
+                   .find("--platform " +
+                         std::string{paintedwall::library::offersBuildChoice(everyBuild) ? "windows"
+                                                                                         : own}) !=
+               std::string::npos,
            "the Windows build is taken where the player can pick it, this OS's own elsewhere");
 
-    // gogdl refreshed the token while it downloaded; opensu keeps the new one.
+    // gogdl refreshed the token while it downloaded; paintedwall keeps the new one.
     const fs::path rotatedData = gogData(dir, "gog-rotated");
     GogInstallJob rotated{GogInstallJob::Options{.dataDir = rotatedData, .gogdl = gogdl.string()}};
     rotated.setBuilds(everyBuild, false);
     expect(rotated.start("rotate", "Rotate"), "a long install starts");
     expect(drain(rotated).back().failure.empty(), "it finishes installed");
-    const auto kept = opensu::library::gog::TokenStore::under(rotatedData).load();
+    const auto kept = paintedwall::library::gog::TokenStore::under(rotatedData).load();
     expect(kept && kept->refreshToken == "REFRESH-9",
-           "the refresh token gogdl rotated is saved in opensu's token store");
+           "the refresh token gogdl rotated is saved in Painted Wall's token store");
 
     const fs::path fullData = gogData(dir, "gog-full");
     GogInstallJob full{GogInstallJob::Options{.dataDir = fullData, .gogdl = gogdl.string()}};
@@ -477,8 +480,9 @@ void testFumarole(const fs::path& dir) {
     const fs::path stub = writeStub(dir / "fumarole", R"(echo "$@" > ')" + args.string() + R"('
 exit 0
 )");
-    const std::string own{opensu::library::fumaroleOwnOs.empty() ? std::string_view{"windows"}
-                                                                 : opensu::library::fumaroleOwnOs};
+    const std::string own{paintedwall::library::fumaroleOwnOs.empty()
+                              ? std::string_view{"windows"}
+                              : paintedwall::library::fumaroleOwnOs};
     FumaroleInstallJob job{stub.string()};
     job.setBuilds({.windows = true, .mac = true}, false);
     expect(job.start("357300", "Snakebird"), "a fumarole install starts");
@@ -499,12 +503,12 @@ exit 0
 
 void testInstalls(const fs::path& dir) {
     const fs::path slow = writeStub(dir / "legendary-routed", "sleep 0.3\nexit 0\n");
-    opensu::steam::Client steam{
-        opensu::steam::Client::Options{.home = dir / "home",
-                                       .executablePath = {},
-                                       .session = "install-test",
-                                       .steamRoots = {},
-                                       .containment = opensu::launch::chooseContainment()}};
+    paintedwall::steam::Client steam{paintedwall::steam::Client::Options{
+        .home = dir / "home",
+        .executablePath = {},
+        .session = "install-test",
+        .steamRoots = {},
+        .containment = paintedwall::launch::chooseContainment()}};
     std::vector<Source> asked;
     Installs installs{steam,
                       slow.string(),
@@ -514,18 +518,18 @@ void testInstalls(const fs::path& dir) {
                           asked.push_back(store);
                           return std::nullopt;
                       },
-                      [](const opensu::library::Game&) {
+                      [](const paintedwall::library::Game&) {
                           return false;
                       },
-                      [](const opensu::library::Game&) {
+                      [](const paintedwall::library::Game&) {
                           return false;
                       }};
 
-    opensu::library::Game epic;
+    paintedwall::library::Game epic;
     epic.source = Source::Epic;
     epic.sourceId = "Fortnite";
     epic.title = "Fortnite";
-    opensu::library::Game rom = epic;
+    paintedwall::library::Game rom = epic;
     rom.source = Source::Rom;
     expect(!installs.start(rom), "a ROM is not installed");
     expect(!installs.running(), "and nothing runs for it");
@@ -569,7 +573,7 @@ void testInstalls(const fs::path& dir) {
 
     // The listing's builds reach the GOG job: with this OS's own the install goes on to need a
     // sign-in.
-    opensu::library::Game gog = epic;
+    paintedwall::library::Game gog = epic;
     gog.source = Source::Gog;
     gog.sourceId = "1";
     for (const bool own : {false, true}) {
@@ -590,12 +594,12 @@ void testInstalls(const fs::path& dir) {
 
 void testFolderRefusal(const fs::path& dir) {
     const fs::path stub = writeStub(dir / "legendary-refusal", "exit 0\n");
-    opensu::steam::Client steam{
-        opensu::steam::Client::Options{.home = dir / "home",
-                                       .executablePath = {},
-                                       .session = "install-refusal",
-                                       .steamRoots = {},
-                                       .containment = opensu::launch::chooseContainment()}};
+    paintedwall::steam::Client steam{paintedwall::steam::Client::Options{
+        .home = dir / "home",
+        .executablePath = {},
+        .session = "install-refusal",
+        .steamRoots = {},
+        .containment = paintedwall::launch::chooseContainment()}};
     const fs::path good = dir / "good-games";
     fs::create_directories(good);
     std::optional<fs::path> chosen;
@@ -606,10 +610,10 @@ void testFolderRefusal(const fs::path& dir) {
                       [&chosen](Source) {
                           return chosen;
                       },
-                      [](const opensu::library::Game&) {
+                      [](const paintedwall::library::Game&) {
                           return false;
                       },
-                      [](const opensu::library::Game&) {
+                      [](const paintedwall::library::Game&) {
                           return false;
                       }};
     expect(installs.folderRefusal(Source::Epic).empty(), "a store that chooses is not refused");
@@ -647,5 +651,5 @@ int main() try {
     std::printf("install_job: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

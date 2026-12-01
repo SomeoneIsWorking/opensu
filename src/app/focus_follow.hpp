@@ -1,9 +1,9 @@
 // focus_follow — follows the window Gamescope has focused (`display::FocusSource`) and answers it.
-// openSU's own Steam's Big Picture is never wanted (Managed, Isolated): whenever it takes the
+// Painted Wall's own Steam's Big Picture is never wanted (Managed, Isolated): whenever it takes the
 // focus, by Guide, a steam:// link or Steam itself, it is closed through the Steam client and the
 // shell's window is put back in front. The desktop's Steam (Normal) is never closed. Guide pressed
 // while another window is in front of the shell brings the shell back. Without a source (outside
-// Gamescope, a hidden run) openSU always holds the focus.
+// Gamescope, a hidden run) Painted Wall always holds the focus.
 #pragma once
 
 #include <condition_variable>
@@ -19,7 +19,7 @@
 #include "display/focus.hpp"
 #include "launch/process_id.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class FocusFollow {
   public:
@@ -37,12 +37,12 @@ class FocusFollow {
     explicit FocusFollow(Hooks hooks) : hooks_{std::move(hooks)} {
     }
 
-    /// Starts following `source`; `ownWindow` is openSU's X window.
+    /// Starts following `source`; `ownWindow` is Painted Wall's X window.
     void attach(std::unique_ptr<display::FocusSource> source, std::uint64_t ownWindow);
     [[nodiscard]] bool following() const noexcept {
         return source_ != nullptr;
     }
-    /// Whether Big Picture taking the focus is closed: only openSU's own Steam's.
+    /// Whether Big Picture taking the focus is closed: only Painted Wall's own Steam's.
     void closeBigPicture(bool closes) noexcept {
         closesBigPicture_ = closes;
     }
@@ -69,7 +69,7 @@ class FocusFollow {
     std::uint64_t ownWindow_{};
     std::optional<display::FocusedWindow> focused_;
     bool game_{false};
-    display::FocusHolder holder_{display::FocusHolder::OpenSU};
+    display::FocusHolder holder_{display::FocusHolder::PaintedWall};
     bool closesBigPicture_{true};
     std::mutex closeMutex_;
     std::condition_variable_any closeWanted_;
@@ -79,4 +79,4 @@ class FocusFollow {
     std::jthread closer_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

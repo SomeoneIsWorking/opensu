@@ -1,8 +1,8 @@
 // own_games — the games the player added themselves: a Linux program, a script or an AppImage, a
 // Windows `.exe` (run under Wine by `wine::prepare`, in a prefix of its own), or an entry imported
-// from Steam's non-Steam shortcuts (`steam_shortcuts`) or from Lutris (`lutris_games`). openSU
-// keeps the entries in `<data dir>/own-games.json` and never writes in the game's folder; removing
-// an entry leaves the files alone.
+// from Steam's non-Steam shortcuts (`steam_shortcuts`) or from Lutris (`lutris_games`). Painted
+// Wall keeps the entries in `<data dir>/own-games.json` and never writes in the game's folder;
+// removing an entry leaves the files alone.
 #pragma once
 
 #include <cstdint>
@@ -15,7 +15,7 @@
 #include "game.hpp"
 #include "lutris_wine.hpp"
 
-namespace opensu::library::own {
+namespace paintedwall::library::own {
 
 /// Where an entry came from.
 enum class Origin : std::uint8_t {
@@ -23,7 +23,8 @@ enum class Origin : std::uint8_t {
     File,
     /// One of Steam's non-Steam shortcuts.
     SteamShortcut,
-    /// A Lutris game, started as its Lutris config says, or by Lutris for a runner openSU lacks.
+    /// A Lutris game, started as its Lutris config says, or by Lutris for a runner Painted Wall
+    /// lacks.
     Lutris,
     /// Found on this listing in a games folder (`folder::scan`) or among the installed Flatpaks
     /// (`folder::flatpakGames`), and never kept in the records.
@@ -32,7 +33,7 @@ enum class Origin : std::uint8_t {
 
 /// One game the player added.
 struct Entry {
-    /// openSU's id for it, unique in the records; the game's `sourceId`.
+    /// Painted Wall's id for it, unique in the records; the game's `sourceId`.
     std::string id;
     std::string title;
     /// The program, script, AppImage or `.exe`; for a Lutris game, what its config names on this
@@ -58,8 +59,8 @@ struct Entry {
     /// The file name of the game Lutris starts, which shows it is running; read from Lutris, never
     /// saved.
     std::string lutrisProgram{};
-    /// The program Lutris's config names, whether openSU or Lutris starts it; read from Lutris,
-    /// never saved.
+    /// The program Lutris's config names, whether Painted Wall or Lutris starts it; read from
+    /// Lutris, never saved.
     std::filesystem::path lutrisExe{};
     /// The prefix Lutris keeps the game in; read from Lutris, never saved.
     std::filesystem::path winePrefix{};
@@ -86,7 +87,7 @@ enum class Kind : std::uint8_t {
     Windows,
 };
 
-/// What `file` is, by its extension and execute bit; nothing for a file openSU cannot start.
+/// What `file` is, by its extension and execute bit; nothing for a file Painted Wall cannot start.
 [[nodiscard]] std::optional<Kind> kindOf(const std::filesystem::path& file);
 
 /// Why `file` cannot be added as a game, in words for the player; empty when it can.
@@ -175,4 +176,4 @@ class Provider final : public library::Provider {
     std::filesystem::path applications_;
 };
 
-} // namespace opensu::library::own
+} // namespace paintedwall::library::own

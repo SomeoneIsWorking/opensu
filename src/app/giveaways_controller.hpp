@@ -19,7 +19,7 @@
 #include "offer_claim.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class GiveawaysController {
   public:
@@ -76,4 +76,4 @@ class GiveawaysController {
     std::optional<std::set<std::string>> known_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

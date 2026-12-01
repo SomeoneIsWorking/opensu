@@ -1,6 +1,6 @@
 #include "update_request.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 void UpdateRequest::request(const library::Game& game) {
     if (const std::string refused = hooks_.start(game); !refused.empty()) {
@@ -10,4 +10,4 @@ void UpdateRequest::request(const library::Game& game) {
     hooks_.say("updating " + game.title, false);
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

@@ -1,5 +1,5 @@
-// pad_source — every controller openSU reads, whatever reads them, and who else sees them. One
-// backend per OS, opened by `openPadSource` (picked in CMakeLists.txt): evdev on Linux
+// pad_source — every controller Painted Wall reads, whatever reads them, and who else sees them.
+// One backend per OS, opened by `openPadSource` (picked in CMakeLists.txt): evdev on Linux
 // (`EvdevPads`), which can grab the pads and give a game virtual pads of them; SDL's gamepads
 // elsewhere (`SdlPads`), which only reads them, so its claims never take a pad from anyone. A
 // game that plays real Wii Remotes itself (Dolphin on a Wii game) is held with them let go.
@@ -21,7 +21,7 @@
 #include "pad_translator.hpp"
 #include "wii_pointer_range.hpp"
 
-namespace opensu::gamepad {
+namespace paintedwall::gamepad {
 
 /// A connected controller.
 struct PadInfo {
@@ -39,7 +39,7 @@ struct PadInfo {
 enum class Claim : std::uint8_t {
     /// Everyone reads them.
     Free,
-    /// Grabbed for opensu's own screens.
+    /// Grabbed for Painted Wall's own screens.
     Shell,
     /// Grabbed, with a virtual pad each for the game.
     Game,
@@ -47,8 +47,8 @@ enum class Claim : std::uint8_t {
     Away,
 };
 
-/// Whether a reader takes opensu's own virtual pads: the shell skips them, a game process reads
-/// them.
+/// Whether a reader takes Painted Wall's own virtual pads: the shell skips them, a game process
+/// reads them.
 enum class OwnVirtualPads : std::uint8_t {
     Skip,
     Read,
@@ -58,7 +58,8 @@ enum class OwnVirtualPads : std::uint8_t {
 enum class WiiRemoteHold : std::uint8_t {
     /// They are pads like any other.
     AsPads,
-    /// The game plays them itself: they are closed, so nothing of openSU's reaches them or their
+    /// The game plays them itself: they are closed, so nothing of Painted Wall's reaches them or
+    /// their
     /// driver, and opened again when the hold ends.
     ToGame,
 };
@@ -121,14 +122,15 @@ class PadSource {
     /// Where the screen is in the Wii Remotes' camera views (`WiiPointer::setRange`), for every
     /// remote now and to come. Any thread.
     virtual void setWiiPointerRange(const WiiPointerRange& range) = 0;
-    /// Takes the first pad's virtual pad from it, for a player on another openSU to play the seat:
-    /// it rests for the pad until `returnPad`. Null when no virtual pad serves a game. Returns once
-    /// applied.
+    /// Takes the first pad's virtual pad from it, for a player on another Painted Wall to play the
+    /// seat: it rests for the pad until `returnPad`. Null when no virtual pad serves a game.
+    /// Returns once applied.
     virtual std::shared_ptr<VirtualPad> lendPad() = 0;
     /// The pad plays its virtual pad again. Returns once applied.
     virtual void returnPad() = 0;
     /// The first kept virtual pad no controller drives, for a player with no pad here; games that
-    /// started with the kept pads see no other. Null when none is free. It is free again once let go.
+    /// started with the kept pads see no other. Null when none is free. It is free again once let
+    /// go.
     virtual std::shared_ptr<VirtualPad> seatPad() = 0;
     /// Keeps `count` virtual pads, making or ending them, and returns their nodes once applied;
     /// fewer when they cannot be made. 0 lets every kept pad go. Any thread.
@@ -148,4 +150,4 @@ struct PadSourceOptions {
 /// This OS's pads. Throws std::system_error when they cannot be watched.
 [[nodiscard]] std::unique_ptr<PadSource> openPadSource(const PadSourceOptions& options);
 
-} // namespace opensu::gamepad
+} // namespace paintedwall::gamepad

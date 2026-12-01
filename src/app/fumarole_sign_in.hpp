@@ -1,9 +1,9 @@
 // fumarole_sign_in — signing fumarole in to the player's Steam account, on its own worker: with a
 // QR code the Steam mobile app scans (`fumarole auth --qr <png>`, which rewrites the picture as
 // Steam refreshes the code and deletes it once the sign-in is approved), or with the login this
-// PC's Steam client saved (`fumarole auth --from-steam`), or with one another openSU's fumarole
-// exported, piped into `fumarole auth --import`. fumarole keeps the account; the loop takes how
-// it ended with `take`.
+// PC's Steam client saved (`fumarole auth --from-steam`), or with one another Painted Wall's
+// fumarole exported, piped into `fumarole auth --import`. fumarole keeps the account; the loop
+// takes how it ended with `take`.
 #pragma once
 
 #include <cstdint>
@@ -14,7 +14,7 @@
 #include <thread>
 #include <vector>
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class FumaroleSignIn {
   public:
@@ -61,4 +61,4 @@ class FumaroleSignIn {
     std::jthread worker_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

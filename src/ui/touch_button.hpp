@@ -8,7 +8,7 @@
 #include "glass.hpp"
 #include "paint.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 enum class TouchButton : std::uint8_t { Back, Menu };
 
@@ -24,4 +24,4 @@ class TouchButtonPainter {
     GlassPainter glass_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

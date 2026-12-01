@@ -7,7 +7,7 @@
 #include "lauxlib.h"
 #include "lualib.h"
 
-namespace opensu::plugin {
+namespace paintedwall::plugin {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -261,4 +261,4 @@ bool Activation::results(const std::function<void(lua_State* state, int count)>&
         error);
 }
 
-} // namespace opensu::plugin
+} // namespace paintedwall::plugin

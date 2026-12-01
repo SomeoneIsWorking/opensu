@@ -9,7 +9,7 @@
 
 #include "shader_preset_tree.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -250,4 +250,4 @@ std::string SettingSheet::initialFocus() const {
     return focus_;
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

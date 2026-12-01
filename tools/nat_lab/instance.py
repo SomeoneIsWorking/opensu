@@ -1,4 +1,4 @@
-"""One hidden openSU in a namespace, driven over its control channel from inside that namespace."""
+"""One hidden Painted Wall in a namespace, driven over its control channel from inside that namespace."""
 
 import json
 import os
@@ -39,8 +39,8 @@ class Instance:
         self.log = self.home / "shell.log"
 
     def install_core(self, core: Path) -> None:
-        """Puts a downloaded core where this openSU's own downloads are."""
-        cores = self.home / ".local" / "share" / "opensu" / "cores"
+        """Puts a downloaded core where this Painted Wall's own downloads are."""
+        cores = self.home / ".local" / "share" / "paintedwall" / "cores"
         cores.mkdir(parents=True, exist_ok=True)
         for each in (core, core.with_suffix(".json")):
             shutil.copy(each, cores)
@@ -59,8 +59,8 @@ class Instance:
             "XDG_CACHE_HOME": str(self.home / ".cache"),
             "XDG_STATE_HOME": str(self.home / ".local" / "state"),
             "DISABLE_LSFG": "1",
-            "OPENSU_ROM_ROOTS": str(self.roms),
-            "OPENSU_SECRET_STORE": "file",
+            "PAINTEDWALL_ROM_ROOTS": str(self.roms),
+            "PAINTEDWALL_SECRET_STORE": "file",
         }
         if self.bus:
             env["DBUS_SYSTEM_BUS_ADDRESS"] = self.bus
@@ -177,7 +177,7 @@ class Instance:
 
     def control_file(self) -> Path:
         assert self.process is not None
-        return Path(os.environ["XDG_RUNTIME_DIR"]) / "opensu" / f"retro-{self.process.pid}-0.json"
+        return Path(os.environ["XDG_RUNTIME_DIR"]) / "paintedwall" / f"retro-{self.process.pid}-0.json"
 
     def signal_runner(self, stop: signal.Signals) -> None:
         os.kill(int(json.loads(self.control_file().read_text())["pid"]), stop)

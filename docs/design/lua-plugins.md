@@ -5,25 +5,25 @@ plugin). Phases 2 and 3 below are proposals.
 
 ## 1. What it owns
 
-`src/plugin/` (`opensu_plugin`) runs sandboxed Lua 5.4 plugins described by a JSON manifest. Each
+`src/plugin/` (`paintedwall_plugin`) runs sandboxed Lua 5.4 plugins described by a JSON manifest. Each
 plugin has one `lua_State` on its own worker thread; the frame loop never runs Lua. A plugin
-answers the host through a versioned `opensu` table. `src/app/plugin_service` composes the host
+answers the host through a versioned `paintedwall` table. `src/app/plugin_service` composes the host
 into the shell, and `src/app/plugin_settings` is the Settings › Plugins page.
 
 | Owner | Owns |
 | --- | --- |
-| `cmake/Lua.cmake` | `opensu_lua`: Lua 5.4.9 from the lua.org tarball (FetchContent, SHA-256 pinned), every source compiled as C++, only the core plus the base, string, table, math and utf8 libraries |
+| `cmake/Lua.cmake` | `paintedwall_lua`: Lua 5.4.9 from the lua.org tarball (FetchContent, SHA-256 pinned), every source compiled as C++, only the core plus the base, string, table, math and utf8 libraries |
 | `plugin/manifest` | `plugin.json` parsing and validation, path-token expansion, the permission list a user grants |
 | `plugin/permissions` | Read-path checks (absolute, `weakly_canonical`, component prefix) and URL checks (HTTPS, no credentials, declared host) |
 | `plugin/lua_runtime` | One sandboxed state: allocator cap, count hook, opened libraries, protected calls, coroutine activations that yield on I/O |
 | `plugin/lua_json` | JSON between Lua values and nlohmann, depth capped at 64 |
 | `plugin/sources` | The Lua shape of a game, a game-list entry and a play-time report; source claims |
-| `plugin/host_api` | The `opensu` table |
+| `plugin/host_api` | The `paintedwall` table |
 | `plugin/io_pool` | Two threads shared by all plugins for file reads and HTTP |
 | `plugin/plugin_worker` | One plugin's thread: load, refresh (list, match, read), fault counting |
 | `plugin/plugin_host` | Discovery of bundled and user plugin dirs, start/stop, `take()` of plain C++ results |
 | `library/play_time` | `PlayTimeReports`: the merge of every source's report into `Game::playtimeMinutes` |
-| `library/emulator_game_list` | `matchGameList`: an emulator's game list against openSU's games |
+| `library/emulator_game_list` | `matchGameList`: an emulator's game list against Painted Wall's games |
 | `net/web_client` | `request()` with a body cap and a per-hop redirect check |
 | `settings/settings` | `plugins`: `{id: {enabled, granted}}` |
 | `app/plugin_service` | Which plugins run, refresh requests, reports applied to the library, stop toasts |
@@ -59,16 +59,16 @@ ShellApp loop ── PluginService::service() ◀── PluginHost::take() ◀�
 
 ## 3. Host API, version 1
 
-`opensu.api_version == 1`. A manifest whose `api` is not 1 is refused.
+`paintedwall.api_version == 1`. A manifest whose `api` is not 1 is refused.
 
 ### Registration (only while `main.lua` runs)
 
 ```lua
-opensu.register_game_list{
+paintedwall.register_game_list{
   claims = { source = "rom", systems = { "switch" } },
   list = function() ... end,  -- returns { { id, title?, path?, metadata = { [k] = "v" } }, ... }
 }
-opensu.register_playtime_source{
+paintedwall.register_playtime_source{
   claims = { source = "rom", systems = { "switch" } },
   read = function(games) ... end,  -- returns { [game.id] = { seconds = n } }, or nil
 }
@@ -77,13 +77,13 @@ opensu.register_playtime_source{
 Each kind can be registered once. A plugin that registers neither is stopped.
 
 The **emulator game list** is the emulator's own record of the games it knows: its ID for each
-game, plus whatever title, path and metadata it keeps. The host matches it to openSU's games in C++
+game, plus whatever title, path and metadata it keeps. The host matches it to Painted Wall's games in C++
 (`library::matchGameList`): first by path (lexically normal), then by `titles::titleKey` where the
 key is unique on both sides. No launch is needed to match a game.
 
 A game handed to `read` is a copy with `id`, `title`, `source`, `system`, `path` (the ROM file),
 `emulator`, and `listed` (`{id, title, path, metadata}`) when its emulator entry matched. Only games
-the claims cover are passed. `read` returning `nil` means "no new answer", and the host keeps the
+the claims cover are passed. `read` returning `nil` means "[quote removed]", and the host keeps the
 previous report. A report naming an id that was not passed is a fault.
 
 ### Services
@@ -92,14 +92,14 @@ The calls marked "waits" suspend the calling coroutine until the I/O pool answer
 
 | Call | Behaviour |
 | --- | --- |
-| `opensu.log.info/warn/error(text)` | Lucent, channel `plugin.<id>`, one line |
-| `opensu.json.decode(s)` / `encode(t)` | `nil, err` on failure; depth 64; JSON `null` is `opensu.json.null` |
-| `opensu.fs.read(path)` (waits) | Bytes, or `nil, err`; capped at 16 MiB |
-| `opensu.fs.stat(path)` (waits) | `{size, mtime, kind}` (`mtime` in ns, `kind` `"file"` or `"directory"`), or `nil, err` |
-| `opensu.fs.list(dir)` (waits) | File names, or `nil, err` |
-| `opensu.paths.read.<group>` | The manifest's read paths for that group, expanded, that exist as directories |
-| `opensu.http.get(url, {headers = {...}})` (waits) | `{status, body}`, or `nil, err`; HTTPS to declared hosts only, each redirect hop checked, body capped at 8 MiB |
-| `opensu.titles.key(title)` | `library::titleKey`, the one title matcher |
+| `paintedwall.log.info/warn/error(text)` | Lucent, channel `plugin.<id>`, one line |
+| `paintedwall.json.decode(s)` / `encode(t)` | `nil, err` on failure; depth 64; JSON `null` is `paintedwall.json.null` |
+| `paintedwall.fs.read(path)` (waits) | Bytes, or `nil, err`; capped at 16 MiB |
+| `paintedwall.fs.stat(path)` (waits) | `{size, mtime, kind}` (`mtime` in ns, `kind` `"file"` or `"directory"`), or `nil, err` |
+| `paintedwall.fs.list(dir)` (waits) | File names, or `nil, err` |
+| `paintedwall.paths.read.<group>` | The manifest's read paths for that group, expanded, that exist as directories |
+| `paintedwall.http.get(url, {headers = {...}})` (waits) | `{status, body}`, or `nil, err`; HTTPS to declared hosts only, each redirect hop checked, body capped at 8 MiB |
+| `paintedwall.titles.key(title)` | `library::titleKey`, the one title matcher |
 
 Every path is checked after `weakly_canonical`, so `..` and symlinks that leave a read path are
 refused, as are relative paths. There is no write, `require`, or event API in v1.
@@ -154,7 +154,7 @@ does not reach the count hook. It stalls only that plugin's worker, never the UI
 ```
 
 - `id` is `[a-z0-9-]+`. Read paths are named groups so the plugin can find them in
-  `opensu.paths.read`. Tokens: `{home}`, `{xdg_data}`, `{xdg_config}`, `{xdg_cache}`,
+  `paintedwall.paths.read`. Tokens: `{home}`, `{xdg_data}`, `{xdg_config}`, `{xdg_cache}`,
   `{flatpak_data:<app id>}` (`~/.var/app/<id>/data`), `{flatpak_cache:<app id>}`
   (`~/.var/app/<id>/cache`), or an absolute path. A pattern containing `..` is refused.
 - The token values come from `config::Config` (`xdgDataHome`, `xdgConfigHome`, `xdgCacheHome`).
@@ -206,7 +206,7 @@ next step; it needs read permission on the ROM folders.
 `library::PlayTimeReports` holds the latest report per source. For a ROM game,
 `playtimeMinutes = Σ seconds / 60` over the sources that report it. Each emulator counts only its
 own sessions, so summing counts each session once, and reports are keyed by source and game, so a
-repeated report replaces rather than adds. openSU measures no session length of its own, so nothing
+repeated report replaces rather than adds. Painted Wall measures no session length of its own, so nothing
 is double counted. Store games keep the store's value. Last played is unchanged.
 
 ## 7. How to test

@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 
 class PortInput {
   public:
@@ -22,4 +22,4 @@ class PortInput {
     [[nodiscard]] virtual std::int16_t analog(unsigned port, unsigned index, unsigned id) const = 0;
 };
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro

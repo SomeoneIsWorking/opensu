@@ -4,7 +4,7 @@
 #include "lucent/text.h"
 #include "steam_json.hpp"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 namespace {
 
 using json = nlohmann::json;
@@ -107,4 +107,4 @@ std::string Libraries::remove(const SteamLibrary& library) {
     return {};
 }
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

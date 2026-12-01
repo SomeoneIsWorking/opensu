@@ -2,7 +2,7 @@
 
 #include "codec_backends.hpp"
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 std::string_view nameOf(VideoCodec codec) noexcept {
     switch (codec) {
@@ -37,7 +37,7 @@ std::string decoderMissing() {
     if (backend::pyroWaveBuilt() || backend::hardwareDecoders() != 0) {
         return {};
     }
-    return "this openSU is built without a video decoder for remote play";
+    return "this Painted Wall is built without a video decoder for remote play";
 }
 
 std::unique_ptr<VideoDecoder> openDecoder(VideoCodec codec) {
@@ -45,4 +45,4 @@ std::unique_ptr<VideoDecoder> openDecoder(VideoCodec codec) {
                                          : backend::openHardwareDecoder(codec);
 }
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

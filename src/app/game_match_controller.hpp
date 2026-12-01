@@ -30,7 +30,7 @@
 #include "ui/screen_images.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 class GameMatchController {
   public:
@@ -183,4 +183,4 @@ class GameMatchController {
     std::jthread finder_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

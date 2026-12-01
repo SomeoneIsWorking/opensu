@@ -9,7 +9,7 @@
 #include "gpu2d/ui/typesetter.hpp"
 #include "paint.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 /// A glyph key ("A") and what its button does ("Close").
 using HintPrompt = std::pair<const char*, const char*>;
@@ -22,4 +22,4 @@ using HintPrompt = std::pair<const char*, const char*>;
 void paintHintRow(Canvas& canvas, const ButtonGlyphPainter& glyphs, gpu2d::ui::Typesetter& text,
                   std::span<const HintPrompt> hints, Point centre, float dp, Colour ink);
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

@@ -12,7 +12,7 @@
 #include "zip/zip_archive.hpp"
 #include "zip/zip_writer.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 namespace {
 
 namespace fs = std::filesystem;
@@ -229,4 +229,4 @@ void RomsetConverter::trim(const fs::path& keep) const {
     }
 }
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

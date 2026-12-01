@@ -9,7 +9,7 @@
 #include "secrets/crypto.hpp"
 #include "secrets/secret.hpp"
 
-namespace opensu::save_sync {
+namespace paintedwall::save_sync {
 namespace {
 
 namespace fs = std::filesystem;
@@ -117,7 +117,7 @@ std::optional<SaveSync::Local> SaveSync::localOf(const library::Game& game,
                                                  const std::string& profile, std::string& error) {
     const std::optional<SaveKey> key = library::saves::keyOf(game, profile);
     if (!key) {
-        error = game.title + " keeps no saves openSU can find";
+        error = game.title + " keeps no saves Painted Wall can find";
         return std::nullopt;
     }
     const std::optional<std::size_t> seat = setup_.seatOf(profile);
@@ -139,7 +139,7 @@ std::optional<SaveSync::Local> SaveSync::localOf(const library::Game& game,
         library::saves::launchedSaves(local.all, game, catalog);
     if (launched == nullptr) {
         error = game.emulator.empty() ? "no emulator runs this game yet"
-                                      : game.emulator + " keeps no saves openSU can find";
+                                      : game.emulator + " keeps no saves Painted Wall can find";
         return std::nullopt;
     }
     local.launched = *launched;
@@ -531,4 +531,4 @@ std::string SaveSync::take(const Job& job, const SaveTarget& target, const SaveB
     return {};
 }
 
-} // namespace opensu::save_sync
+} // namespace paintedwall::save_sync

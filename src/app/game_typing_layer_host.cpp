@@ -6,7 +6,7 @@
 #include "embed_socket.hpp"
 #include "game_typing.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 namespace {
 
 /// The Mac's virtual key codes on the US layout (Carbon's kVK_*), which winemac turns into the
@@ -48,7 +48,7 @@ Stroke strokeOf(char character) {
     return {};
 }
 
-/// Types into the Wine game embedded in openSU's window: each character a key down and up, as
+/// Types into the Wine game embedded in Painted Wall's window: each character a key down and up, as
 /// the Mac keyboard would send it, to the process whose window is on top.
 class EmbeddedGameTyping final : public GameTyping {
   public:
@@ -105,4 +105,4 @@ std::unique_ptr<GameTyping> openGameTyping(const std::string& /*x11Display*/, Em
     return std::make_unique<EmbeddedGameTyping>(embed);
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

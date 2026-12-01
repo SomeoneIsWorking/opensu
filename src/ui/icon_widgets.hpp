@@ -13,7 +13,7 @@
 #include "screen_images.hpp"
 #include "vector_icon.hpp"
 
-namespace opensu::ui {
+namespace paintedwall::ui {
 
 class IconItem final : public gpu2d::ui::Item {
   public:
@@ -68,4 +68,4 @@ class IconTab final : public gpu2d::ui::Button {
     Icon icon_;
 };
 
-} // namespace opensu::ui
+} // namespace paintedwall::ui

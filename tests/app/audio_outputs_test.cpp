@@ -9,7 +9,7 @@
 
 namespace {
 
-using namespace opensu;
+using namespace paintedwall;
 using test::expect;
 
 void listsAndChooses() {
@@ -38,5 +38,5 @@ int main() try {
     std::printf("audio_outputs: all checks passed\n");
     return 0;
 } catch (...) {
-    return opensu::test::escaped();
+    return paintedwall::test::escaped();
 }

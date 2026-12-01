@@ -1,7 +1,8 @@
-// store_page — a Steam store page in Big Picture's browser on openSU's own Steam, for the player
-// to claim a free game in: Big Picture shown first (opened and waited for when it is not up), the
-// page opened with `steam://openurl`, then watched over DevTools until the player leaves it, after
-// which Big Picture is closed again when this opened it. Nothing on the page is read or pressed.
+// store_page — a Steam store page in Big Picture's browser on Painted Wall's own Steam, for the
+// player to claim a free game in: Big Picture shown first (opened and waited for when it is not
+// up), the page opened with `steam://openurl`, then watched over DevTools until the player leaves
+// it, after which Big Picture is closed again when this opened it. Nothing on the page is read or
+// pressed.
 #pragma once
 
 #include <chrono>
@@ -12,7 +13,7 @@
 #include "big_picture.hpp"
 #include "devtools.hpp"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 
 /// Steam's store; the page counts as open while a view shows a page of it.
 inline constexpr std::string_view storeOrigin = "https://store.steampowered.com/";
@@ -42,4 +43,4 @@ class StorePage {
     BigPicture bigPicture_{shared_};
 };
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

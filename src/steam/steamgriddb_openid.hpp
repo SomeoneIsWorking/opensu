@@ -11,7 +11,7 @@
 
 #include "net/web_client.hpp"
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 
 /// Names and values, in the order they came.
 using Pairs = std::vector<std::pair<std::string, std::string>>;
@@ -36,4 +36,4 @@ using Pairs = std::vector<std::pair<std::string, std::string>>;
                                                                      const std::string& login,
                                                                      std::string& error);
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

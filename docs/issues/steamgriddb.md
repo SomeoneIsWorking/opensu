@@ -20,25 +20,25 @@ Decided:
   confirm; the login is held only for the sign-in and wiped. Checked: a hidden run with an empty
   config and no Steam connected in 3 s. Not checked: the make-a-key step (the account has a key).
   The Steam paths below remain for a device without fumarole.
-- Getting the key through Steam: Settings › Artwork › "Connect SteamGridDB". openSU opens SteamGridDB's sign-in
+- Getting the key through Steam: Settings › Artwork › "Connect SteamGridDB". Painted Wall opens SteamGridDB's sign-in
   in Steam's own browser through the DevTools channel it already drives (`steam/devtools`), so the
   Steam login the client already holds signs in; the player only confirms Steam's "Sign in" page.
-  openSU then opens the API page in that view, makes the key if there is none, reads it, and closes
-  the view. No Steam credential, cookie or token is read by openSU; only the SteamGridDB key.
+  Painted Wall then opens the API page in that view, makes the key if there is none, reads it, and closes
+  the view. No Steam credential, cookie or token is read by Painted Wall; only the SteamGridDB key.
 - Which Steam, by mode:
-  - Managed, Isolated: openSU's own Steam. Connect starts it in its mode when it is not up (it
+  - Managed, Isolated: Painted Wall's own Steam. Connect starts it in its mode when it is not up (it
     stops when Steam exits; the client owner restarts it, as a launch does) and waits until it is
-    logged on (status "Starting Steam", Cancel works). That Steam runs `-silent` inside openSU's
+    logged on (status "Starting Steam", Cancel works). That Steam runs `-silent` inside Painted Wall's
     Gamescope and its desktop UI shows no window for `steam://openurl`, so the sign-in opens Big
     Picture, whose browser shows the page, and closes Big Picture after unless the player had it
     up. While the sign-in runs, `IntegrationSwitch` shows Steam's windows
     (GAMESCOPE_HIDE_STEAM_CLIENT 0) and does not close Big Picture; both guards come back when it
-    ends. A desktop Steam keeping openSU's out (Blocked) or a Steam that does not start is an
+    ends. A desktop Steam keeping Painted Wall's out (Blocked) or a Steam that does not start is an
     error naming why; the system browser does not open.
   - Normal: the desktop Steam when its DevTools answer (only when it was started with
     `-cef-enable-debugging`), in its own window; otherwise the system browser and the key field.
     Normal is the desktop launcher, so the desktop's browser is the right fallback there, and
-    openSU never switches a desktop Steam to Big Picture.
+    Painted Wall never switches a desktop Steam to Big Picture.
   - No Steam to use (Steam off, not installed, or a hidden run that starts none): the system
     browser and a field to paste the key with the on-screen keyboard. "[quote removed]" opens the same
     page in any mode.
@@ -47,11 +47,11 @@ Decided:
 - Use: the existing sources already give every game art, so SteamGridDB does not replace them.
   It is for two things:
   - Art that does not fit: when a game's saved cover has a shape other than its tile's (it would
-    be letterboxed or cropped), openSU fetches a SteamGridDB grid of the tile's shape (by Steam app
+    be letterboxed or cropped), Painted Wall fetches a SteamGridDB grid of the tile's shape (by Steam app
     id, else by title search) and shows that instead; the original stays on disk.
   - Alternatives: a per-game "Choose artwork" picker listing SteamGridDB's covers beside the
     current one; the choice is kept per game and survives refreshes. Covers only for now, since
-    the cover is what openSU shows; heroes and logos join the picker with the Steam-style details
+    the cover is what Painted Wall shows; heroes and logos join the picker with the Steam-style details
     theme (`details-themes.md`).
 
 Built:
@@ -67,14 +67,14 @@ Checked:
 - Unit: the DevTools flow against `tests/support/fake_steam.hpp` with browser pages (sign-in,
   generate, read, window closed by the player, cancel, time limit, no Steam); the API, fitting
   and the picker against `tests/support/steamgriddb_server.hpp`; the secret file's modes.
-- Hidden run (`opensu --hidden`, offline, `OPENSU_STEAMGRIDDB_API` at
-  `steamgriddb_api_stand_in`, `OPENSU_SECRET_STORE=file`): a key typed in Settings › Artwork,
+- Hidden run (`paintedwall --hidden`, offline, `PAINTEDWALL_STEAMGRIDDB_API` at
+  `steamgriddb_api_stand_in`, `PAINTEDWALL_SECRET_STORE=file`): a key typed in Settings › Artwork,
   six demo covers replaced by square grids, the picker open, a pick shown on the details page.
 
 - The player's report "[quote removed]" (Isolated, journal of
   2026-10-22/23), reproduced in a hidden run with the player's Steam in the headless Gamescope
   fork (`scratch/steamgriddb-signin/drive.py`, frames from Gamescope's PipeWire stream):
-  - The system browser at 21:06:25: that openSU was in Isolated with its Steam Blocked by a
+  - The system browser at 21:06:25: that Painted Wall was in Isolated with its Steam Blocked by a
     desktop Steam an earlier Normal run had started, so nothing answered on 8080 and
     `SteamGridDbAccount::perform(Connect)` took any unreachable DevTools as "no Steam" and opened
     the default browser. Fixed: own Steam is started and waited for, Blocked is an error.
@@ -96,7 +96,7 @@ Checked:
     opens, Steam's OpenID "Sign In" page for www.steamgriddb.com shows in front, Cancel closes
     Big Picture and hides Steam again; no system browser.
   - The pads during the sign-in: in Isolated with "[quote removed]" Steam's sandbox sees only
-    openSU's kept virtual pads, which rest unless a game holds them, so the player's pad could not
+    Painted Wall's kept virtual pads, which rest unless a game holds them, so the player's pad could not
     reach Big Picture. Fixed: `PadOwner::lendToSteam` holds the pads for Big Picture while the
     sign-in runs, by the same claim rule as a game (`serves` = Big Picture), and releases them when
     it ends. Shown in a hidden run with a scratch uinput pad linked into `hidden-pads`
@@ -106,10 +106,10 @@ Checked:
     next item, back, and down into the page (Gamescope frames); after Cancel the hide atom was 1
     and a press reached no virtual pad.
 
-- Live on the player's account (2026-10-28, `scratch/steamgriddb-live/live.py`: hidden openSU
+- Live on the player's account (2026-10-28, `scratch/steamgriddb-live/live.py`: hidden Painted Wall
   with `--steam` in the headless Gamescope fork, the real HOME, XDG dirs and keyring, frames from
   `/frame.png` and Gamescope's PipeWire stream):
-  - Settings › Artwork › Connect: openSU's Steam logged on, Big Picture opened Steam's OpenID page
+  - Settings › Artwork › Connect: Painted Wall's Steam logged on, Big Picture opened Steam's OpenID page
     for www.steamgriddb.com (realm and `return_to` on www.steamgriddb.com) already signed in to
     the player's account; "Sign In" was pressed through DevTools, as the pad cannot reach it.
     `/login/steam` redirected to the API page, the key was read about 2 s later, Big Picture
@@ -137,9 +137,9 @@ Checked:
       reads the details page again.
     - The picker looked a game up by Steam app id or title only, the fitter also by an own game's
       matched app id; both use `steamGridDbGameOf`.
-    - Running ctest while an openSU ran stopped that openSU's Steam: `OrphanedSteam` took a scope
+    - Running ctest while a Painted Wall ran stopped that Painted Wall's Steam: `OrphanedSteam` took a scope
       as orphaned when its pid was not the caller's program, which in a test binary is every live
-      openSU. It now names `opensu`.
+      Painted Wall. It now names `paintedwall`.
   - Second pass (`scratch/steamgriddb-live/run5`):
     - Games with no art at all: the fitter took only own games as coverless, so a ROM libretro
       has no thumbnail for (Gears of War and Marvel Ultimate Alliance on Xbox 360, Time Crisis 4)
@@ -164,7 +164,7 @@ Not checked:
 - Whether the account had a key already or the sign-in pressed Generate (not logged).
 - Disconnect's dialog opens with its Disconnect button focused, so A then A forgets the key; the
   toolkit's confirm dialog does that for every destructive row.
-- In a real session (not hidden): openSU's own window under Big Picture, FocusFollow leaving
+- In a real session (not hidden): Painted Wall's own window under Big Picture, FocusFollow leaving
   Big Picture open during the sign-in, the lent virtual pads resting while the shell is in front,
   and Guide over Big Picture bringing the shell back (a hidden run follows no focus).
 - Reaching the page's "Sign In" with the pad: the D-pad moves Big Picture's focus through its top

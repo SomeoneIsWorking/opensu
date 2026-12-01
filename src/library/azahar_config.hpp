@@ -1,5 +1,5 @@
-// azahar_config — Azahar's launch rule: `qt-config.ini` set for a launch openSU starts. Its update
-// check on start is off, since the dialog it opens takes a mouse or a keyboard to close. The
+// azahar_config — Azahar's launch rule: `qt-config.ini` set for a launch Painted Wall starts. Its
+// update check on start is off, since the dialog it opens takes a mouse or a keyboard to close. The
 // active input profile's SDL bindings, `engine:sdl,guid:<GUID>,port:<k>,...`, are made the first
 // virtual pad's: Azahar keys a pad by SDL's full GUID and numbers pads of one GUID by the order
 // they attach. A profile without SDL bindings gets the standard layout on the first virtual pad,
@@ -13,7 +13,7 @@
 
 #include "emulator_launch_config.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 /// The catalog's Azahar.
 inline constexpr std::string_view azaharId{"azahar"};
@@ -27,4 +27,4 @@ inline constexpr std::string_view azaharSettingsFile{"qt-config.ini"};
 /// `qt-config.ini` as the launch reads it; made when the player has none.
 [[nodiscard]] std::vector<SettingsWrite> azaharWrites(const LaunchSetup& setup);
 
-} // namespace opensu::library
+} // namespace paintedwall::library

@@ -2,7 +2,7 @@
 
 #include <thread>
 
-namespace opensu::steam {
+namespace paintedwall::steam {
 namespace {
 
 namespace fs = std::filesystem;
@@ -45,4 +45,4 @@ void SecretBus::stop() {
     }
 }
 
-} // namespace opensu::steam
+} // namespace paintedwall::steam

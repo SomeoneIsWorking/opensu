@@ -19,7 +19,7 @@
 #include "lucent/log.h"
 #include "zip/zip_archive.hpp"
 
-namespace opensu::library::roms {
+namespace paintedwall::library::roms {
 namespace {
 
 using json = nlohmann::json;
@@ -402,4 +402,4 @@ net::Result<DownloadedCore> CoreDownload::install(const std::stop_token& stop,
     return place(build, std::move(*bytes), *info, true, {}, store);
 }
 
-} // namespace opensu::library::roms
+} // namespace paintedwall::library::roms

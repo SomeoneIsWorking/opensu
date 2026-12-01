@@ -1,11 +1,11 @@
-// integrations — which of openSU's optional integrations the player turned on, and the one rule
-// for what is in force from that choice: the ROM library and the libretro runner are always on;
-// Steam, Epic, GOG, standalone emulators, Lua plugins and the LAN only when chosen. Steam comes
+// integrations — which of Painted Wall's optional integrations the player turned on, and the one
+// rule for what is in force from that choice: the ROM library and the libretro runner are always
+// on; Steam, Epic, GOG, standalone emulators, Lua plugins and the LAN only when chosen. Steam comes
 // through fumarole (no Steam client) or through the Steam client, which runs in a mode: Normal uses
-// the player's desktop Steam, Managed is openSU's own in its Gamescope, Isolated is openSU's own in
-// a sandbox that shows it only openSU's display and the controllers it is given. Only the modes the
-// build's Steam client has are offered (`steam::clientModes`), and a login session has no desktop
-// Steam, so there Normal is not offered.
+// the player's desktop Steam, Managed is Painted Wall's own in its Gamescope, Isolated is Painted
+// Wall's own in a sandbox that shows it only Painted Wall's display and the controllers it is
+// given. Only the modes the build's Steam client has are offered (`steam::clientModes`), and a
+// login session has no desktop Steam, so there Normal is not offered.
 #pragma once
 
 #include <cstdint>
@@ -16,15 +16,16 @@
 
 #include "library/game.hpp"
 
-namespace opensu::settings {
+namespace paintedwall::settings {
 
-/// How openSU uses Steam once it is on.
+/// How Painted Wall uses Steam once it is on.
 enum class SteamMode : std::uint8_t {
     /// The player's own Steam on the desktop: attached to, or started there, never ended.
     Normal,
-    /// openSU's own Steam, started with `-silent` in its Gamescope scope and ended with it.
+    /// Painted Wall's own Steam, started with `-silent` in its Gamescope scope and ended with it.
     Managed,
-    /// As Managed, inside a bwrap sandbox: the player's home and login, openSU's Gamescope as its
+    /// As Managed, inside a bwrap sandbox: the player's home and login, Painted Wall's Gamescope as
+    /// its
     /// only display, no desktop session bus, and only the controllers `SteamPads` names.
     Isolated,
 };
@@ -47,9 +48,10 @@ enum class SteamKind : std::uint8_t {
 
 /// The controllers Isolated Steam's sandbox has.
 enum class SteamPads : std::uint8_t {
-    /// openSU's four fixed virtual pads alone; the player's controllers are not in its /dev.
+    /// Painted Wall's four fixed virtual pads alone; the player's controllers are not in its /dev.
     VirtualOnly,
-    /// Every input node, as on the desktop; openSU grabs the player's pads while it is in front.
+    /// Every input node, as on the desktop; Painted Wall grabs the player's pads while it is in
+    /// front.
     All,
 };
 
@@ -74,7 +76,7 @@ struct IntegrationChoices {
     /// Standalone emulators: their downloads and finding them on this machine.
     bool emulators{false};
     bool plugins{false};
-    /// Finding other openSUs on the LAN, pairing with them and listing their games.
+    /// Finding other Painted Walls on the LAN, pairing with them and listing their games.
     bool lan{false};
 
     bool operator==(const IntegrationChoices&) const = default;
@@ -96,7 +98,7 @@ struct Integrations {
     bool plugins{false};
     bool lan{false};
 
-    /// What `choices` puts in force. `loginSession` is openSU running as the login session
+    /// What `choices` puts in force. `loginSession` is Painted Wall running as the login session
     /// (`--session`); `built` the modes the build has, none keeping the Steam client off.
     [[nodiscard]] static Integrations inForce(const IntegrationChoices& choices, bool loginSession,
                                               std::span<const SteamMode> built);
@@ -108,11 +110,11 @@ struct Integrations {
     /// The controller choices Isolated offers, the default first.
     [[nodiscard]] static std::vector<SteamPads> padsOffered();
 
-    /// Whether the catalog lists `source`; ROMs and the player's own games always, other openSUs'
-    /// with the LAN on.
+    /// Whether the catalog lists `source`; ROMs and the player's own games always, other Painted
+    /// Walls' with the LAN on.
     [[nodiscard]] bool lists(library::Source source) const noexcept;
 
     bool operator==(const Integrations&) const = default;
 };
 
-} // namespace opensu::settings
+} // namespace paintedwall::settings

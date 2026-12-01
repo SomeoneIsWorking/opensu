@@ -3,7 +3,7 @@
 #include "launch/process_id.hpp"
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 using display::FocusHolder;
 
@@ -34,7 +34,7 @@ void FocusFollow::service(bool game) {
         return;
     }
     lucent::info("session", "focus on 0x{:x}: {}", focused_->window,
-                 holder_ == FocusHolder::OpenSU       ? "openSU"
+                 holder_ == FocusHolder::PaintedWall  ? "Painted Wall"
                  : holder_ == FocusHolder::Game       ? "the game"
                  : holder_ == FocusHolder::BigPicture ? "Big Picture"
                                                       : "another window");
@@ -73,4 +73,4 @@ bool FocusFollow::guideReturns(bool inGame) const noexcept {
     return !inGame && (holder_ == FocusHolder::Other || holder_ == FocusHolder::BigPicture);
 }
 
-} // namespace opensu::app
+} // namespace paintedwall::app

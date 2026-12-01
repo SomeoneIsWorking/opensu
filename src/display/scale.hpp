@@ -9,15 +9,15 @@
 
 #include "letterbox.hpp"
 
-namespace opensu::display {
+namespace paintedwall::display {
 
 /// The environment variable a scale is stated in: by a tool for a hidden run, by the player, and
-/// by openSU for what runs in its nested Gamescope, which has the desktop's.
-inline constexpr const char* scaleVariable = "OPENSU_DISPLAY_SCALE";
+/// by Painted Wall for what runs in its nested Gamescope, which has the desktop's.
+inline constexpr const char* scaleVariable = "PAINTEDWALL_DISPLAY_SCALE";
 
-/// The desktop's WAYLAND_DISPLAY, which a nested session hands the openSU inside its Gamescope,
-/// whose own socket its children otherwise get.
-inline constexpr const char* desktopWaylandVariable = "OPENSU_DESKTOP_WAYLAND_DISPLAY";
+/// The desktop's WAYLAND_DISPLAY, which a nested session hands the Painted Wall inside its
+/// Gamescope, whose own socket its children otherwise get.
+inline constexpr const char* desktopWaylandVariable = "PAINTEDWALL_DESKTOP_WAYLAND_DISPLAY";
 
 struct ScaleSource {
     /// Stated from outside (`Config::displayScale`); it wins.
@@ -44,4 +44,4 @@ class DisplayScale {
     float decided_{0.0F};
 };
 
-} // namespace opensu::display
+} // namespace paintedwall::display

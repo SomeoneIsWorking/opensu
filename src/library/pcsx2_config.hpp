@@ -1,9 +1,9 @@
-// pcsx2_config — PCSX2's launch rule: `inis/PCSX2.ini` set for a launch openSU starts. Its setup
-// wizard is off, since it opens on a config without `[UI] SetupWizardIncomplete = false` and takes
-// a mouse to finish. PCSX2 binds a pad as `SDL-<n>/<input>`, n the SDL player index, which counts
-// only the virtual pads a launch lets SDL see: `[PadN]`'s SDL bindings are made `SDL-<N-1>`, their
-// inputs kept, and a DualShock 2 bound only to the keyboard or to nothing gets PCSX2's own SDL
-// layout on `SDL-<N-1>`. Input profiles under `inputprofiles/` are bound the same way.
+// pcsx2_config — PCSX2's launch rule: `inis/PCSX2.ini` set for a launch Painted Wall starts. Its
+// setup wizard is off, since it opens on a config without `[UI] SetupWizardIncomplete = false` and
+// takes a mouse to finish. PCSX2 binds a pad as `SDL-<n>/<input>`, n the SDL player index, which
+// counts only the virtual pads a launch lets SDL see: `[PadN]`'s SDL bindings are made `SDL-<N-1>`,
+// their inputs kept, and a DualShock 2 bound only to the keyboard or to nothing gets PCSX2's own
+// SDL layout on `SDL-<N-1>`. Input profiles under `inputprofiles/` are bound the same way.
 #pragma once
 
 #include <filesystem>
@@ -13,7 +13,7 @@
 
 #include "emulator_launch_config.hpp"
 
-namespace opensu::library {
+namespace paintedwall::library {
 
 /// The catalog's PCSX2.
 inline constexpr std::string_view pcsx2Id{"pcsx2"};
@@ -39,4 +39,4 @@ inline constexpr int pcsx2Pads{8};
 /// them.
 [[nodiscard]] std::vector<SettingsWrite> pcsx2Writes(const LaunchSetup& setup);
 
-} // namespace opensu::library
+} // namespace paintedwall::library

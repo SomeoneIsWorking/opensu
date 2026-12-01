@@ -149,7 +149,7 @@
 #include "update_request.hpp"
 #include "volume_control.hpp"
 
-namespace opensu::app {
+namespace paintedwall::app {
 
 /// What the shell needs from the host, so the shell can be drawn without a
 /// running store client.
@@ -160,7 +160,8 @@ struct Settings {
     display::ScaleSource scale;
     /// Where the loopback control channel listens. Zero asks for a free port.
     std::uint16_t controlPort{0};
-    /// Where other openSUs on the LAN reach this one while LAN is on. Zero asks for a free port.
+    /// Where other Painted Walls on the LAN reach this one while LAN is on. Zero asks for a free
+    /// port.
     std::uint16_t lanPort{0};
     /// Whether the control channel runs. It is how an automated run drives the
     /// shell, so it is on unless configuration turns it off.
@@ -169,7 +170,7 @@ struct Settings {
     std::optional<config::HomeMode> homeMode;
     /// The window is never mapped and no pad is read, for maintainer runs and tests.
     bool hidden{false};
-    /// openSU is the login session (`--session`), not an app on a desktop.
+    /// Painted Wall is the login session (`--session`), not an app on a desktop.
     bool loginSession{false};
     /// Whether `run` starts the Steam client, when a Steam install exists.
     bool startSteam{true};
@@ -227,7 +228,8 @@ class ShellApp final {
     void serviceCatalog();
     /// Lists every store and waits for all of them; for a still render only.
     void loadCatalogNow();
-    /// The catalog of `stores`: the stores' providers, and the paired openSUs' games with LAN on.
+    /// The catalog of `stores`: the stores' providers, and the paired Painted Walls' games with LAN
+    /// on.
     [[nodiscard]] library::Catalog catalogOf(const library::CatalogStores& stores);
     void applyCatalog(library::CatalogSnapshot snapshot);
     /// Shows the chosen console art and asks the fetcher for what the store still wants.
@@ -270,8 +272,8 @@ class ShellApp final {
     /// domino cue sized by what the section shows at once.
     void cycleSection(int delta);
     /// Launches `game` as `request` asks, or offers to install it; the request's profile's saves
-    /// are synced with the openSUs sharing them first, and another openSU's game is asked of it.
-    /// False when it was refused.
+    /// are synced with the Painted Walls sharing them first, and another Painted Wall's game is
+    /// asked of it. False when it was refused.
     bool launch(const library::Game& game, LaunchRequest request);
     /// The installed game here with this id.
     [[nodiscard]] std::optional<library::Game> localGame(const std::string& id) const;
@@ -346,9 +348,9 @@ class ShellApp final {
     [[nodiscard]] bool menusBlocked();
     /// Ends the running game from a menu.
     void closeRunningGame();
-    /// Whether the loop goes on, `closeAsked` when the OS asked openSU to close: a close, from the
-    /// OS, the Guide's Quit openSU or the control channel, ends the running game first and openSU
-    /// once it is gone; a second one while it ends leaves at once.
+    /// Whether the loop goes on, `closeAsked` when the OS asked Painted Wall to close: a close,
+    /// from the OS, the Guide's Quit Painted Wall or the control channel, ends the running game
+    /// first and Painted Wall once it is gone; a second one while it ends leaves at once.
     [[nodiscard]] bool stillOpen(bool closeAsked);
     /// Shows the newest picture of a remote game and hands it to the shell to draw.
     void showGamePicture();
@@ -393,17 +395,17 @@ class ShellApp final {
     /// Runs ROM `game` on emulator `name` from now on, and keeps the pick.
     /// The store copies with a launch button each on `game`'s page here.
     [[nodiscard]] std::vector<library::Game> copiesOffered(const library::Game& game) const;
-    /// Lists the games to the paired openSUs with the covers they show here.
+    /// Lists the games to the paired Painted Walls with the covers they show here.
     void shareLibrary();
-    /// Answers what the paired openSUs ask about the covers and matches of games here.
+    /// Answers what the paired Painted Walls ask about the covers and matches of games here.
     void serveGuests();
     /// Keeps `key`, titled `title`, as what `game` is for its artwork (Match a different game), on
     /// its host for a remote game.
     void keepMatch(const library::Game& game, const std::string& key, const std::string& title);
     /// The game with `id` as the grid shows it now.
     [[nodiscard]] std::optional<library::Game> shownGame(const std::string& id) const;
-    /// Closes the running game for a paired openSU, saving it first on a built-in core; why it
-    /// did not, or empty.
+    /// Closes the running game for a paired Painted Wall, saving it first on a built-in core; why
+    /// it did not, or empty.
     [[nodiscard]] std::string closeForPeer();
     /// The game with `id` as its source lists it, its own cover in `artwork`; null when gone.
     [[nodiscard]] const library::Game* ownGame(const std::string& id) const;
@@ -412,8 +414,8 @@ class ShellApp final {
     void pushCatalogToShell();
     /// Puts a change of the integrations into effect and shows it.
     void applyIntegrations();
-    /// Takes a Library tile's store or openSU out of the library: the store's integration off, or
-    /// the openSU forgotten.
+    /// Takes a Library tile's store or Painted Wall out of the library: the store's integration
+    /// off, or the Painted Wall forgotten.
     void removeLibrary(const library::Launcher& launcher);
     const config::Config& environment_;
     Settings settings_;
@@ -453,7 +455,8 @@ class ShellApp final {
                                    openPresentationOutput(environment_.insideGamescope), [this] {
                                        return losslessDll();
                                    }};
-    /// The paired openSUs' games, which `lan_` fills and the catalog lists; before the catalog.
+    /// The paired Painted Walls' games, which `lan_` fills and the catalog lists; before the
+    /// catalog.
     std::shared_ptr<lan::RemoteLibrary> remoteGames_{
         std::make_shared<lan::RemoteLibrary>(environment_.cacheDir / "lan-library.json")};
     /// Lists every store off the loop; the loop takes what has arrived.
@@ -872,12 +875,12 @@ class ShellApp final {
         host_.bluetooth ? std::make_unique<BluetoothSession>(*host_.bluetooth) : nullptr};
     AudioOutputs outputs_{volume_.system()};
     BrightnessControl brightness_{host_.backlight.get()};
-    /// The night light the player chose, shown by openSU's Gamescope when openSU is the login
-    /// session; on a desktop the desktop's own warms the nested Gamescope.
+    /// The night light the player chose, shown by Painted Wall's Gamescope when Painted Wall is the
+    /// login session; on a desktop the desktop's own warms the nested Gamescope.
     NightLight nightLight_{
         openDesktopNight(environment_.xdgConfigHome),
         openNightLightOutput(settings_.loginSession, environment_.insideGamescope)};
-    /// The running game's opensu-retro control channel, when it runs on one.
+    /// The running game's paintedwall-retro control channel, when it runs on one.
     RetroSession retro_{environment_.runtimeDir};
     /// The player's input while a game draws in this window.
     RunnerRelay relay_{[this](const std::string& route, const std::string& body) {
@@ -944,7 +947,8 @@ class ShellApp final {
                                   [this] {
                                       reloadCatalog();
                                   }}};
-    /// Remote play with the paired openSUs, both ways; before `lan_`, whose listener offers to it.
+    /// Remote play with the paired Painted Walls, both ways; before `lan_`, whose listener offers
+    /// to it.
     RemotePlay remotePlay_{
         RemotePlay::Screen{.gamescopeSocket = environment_.gamescopeWaylandDisplay.empty()
                                                   ? std::filesystem::path{}
@@ -1085,7 +1089,7 @@ class ShellApp final {
     library::roms::RomsetConverter romsetConverter_{
         resolved_.cacheDir, romTree_,
         library::roms::RomsetConversions::shipped(environment_.assetsDir), romsetLists_.dats()};
-    /// Saves shared with the share Settings › Saves names and the paired openSUs.
+    /// Saves shared with the share Settings › Saves names and the paired Painted Walls.
     SaveSharing saveSharing_{
         save_sync::SaveSync::Setup{.versionsFile = files_.saveVersionsFile(),
                                    .backups = files_.stateDir(),
@@ -1101,7 +1105,8 @@ class ShellApp final {
         files_.secrets(environment_.keyring), profiles_.book(), [this] {
             details_.refresh();
         }};
-    /// A paired openSU's closes of the game here; before `lan_`, whose listener hands them in.
+    /// A paired Painted Wall's closes of the game here; before `lan_`, whose listener hands them
+    /// in.
     CloseAsks closeAsks_{[this] {
         return closeForPeer();
     }};
@@ -1125,7 +1130,7 @@ class ShellApp final {
             [this](const std::string& text, bool error) {
                 shell_.setToast(text, error);
             }}};
-    /// This openSU on the LAN while LAN is on: pairing, and the paired openSUs' games.
+    /// This Painted Wall on the LAN while LAN is on: pairing, and the paired Painted Walls' games.
     LanService lan_{
         LanService::Places{.bookFile = files_.lanBookFile(),
                            .secrets = files_.secrets(environment_.keyring),
@@ -1208,7 +1213,7 @@ class ShellApp final {
                             [this](const library::Game& game, const LaunchRequest& request) {
                                 static_cast<void>(launch(game, request));
                             }}};
-    /// The details page's Saves fact and row for saves shared with paired openSUs.
+    /// The details page's Saves fact and row for saves shared with paired Painted Walls.
     SharedSaves sharedSaves_{saveSharing_, shell_.screens().navigator(), sounds_};
     /// Settings › Saves.
     SaveSettings saveSettings_{SaveSettings::Services{.sharing = saveSharing_,
@@ -1248,7 +1253,7 @@ class ShellApp final {
         lan_, preferences_, shell_.screens().navigator(), keyboardPad_, sounds_, [this] {
             settingsScreen_.refresh();
         }};
-    /// Where a paired openSU's install copied here goes, and whether it can be taken over.
+    /// Where a paired Painted Wall's install copied here goes, and whether it can be taken over.
     CopyPlaces copyPlaces_{CopyPlaces::Places{
         .fumaroleApps =
             [this] {
@@ -1268,7 +1273,7 @@ class ShellApp final {
             [this] {
                 return resolved_.gameFolders;
             }}};
-    /// ROMs offered to paired openSUs, and those of theirs imported here.
+    /// ROMs offered to paired Painted Walls, and those of theirs imported here.
     LanRoms lanRoms_{
         lan_, paths_, romTree_, resolved_.home,
         LanRoms::Hooks{.say =
@@ -1317,7 +1322,7 @@ class ShellApp final {
                                   std::string_view platform) {
                                return panels_.installs().adopt(game, folder, platform);
                            }}};
-    /// Profiles copied to and from paired openSUs, and their links.
+    /// Profiles copied to and from paired Painted Walls, and their links.
     LanProfiles lanProfiles_{lan_,
                              profiles_.book(),
                              saveSharing_.engine(),
@@ -1331,7 +1336,7 @@ class ShellApp final {
                                                     [this] {
                                                         settingsScreen_.refresh();
                                                     }}};
-    /// Paired openSUs' asks for this one's Steam sign-in, put to the player.
+    /// Paired Painted Walls' asks for this one's Steam sign-in, put to the player.
     LanLoginAsks lanLoginAsks_{lan_, shell_.screens().navigator(), sounds_,
                                [this](const std::string& text, bool isError) {
                                    shell_.setToast(text, isError);
@@ -1369,7 +1374,7 @@ class ShellApp final {
                 [this](std::string_view id) {
                     return emulatorSettings_.catalog().find(id);
                 }}};
-    /// Playing a ROM linked with a paired openSU.
+    /// Playing a ROM linked with a paired Painted Wall.
     LanNetplay lanNetplay_{
         lan_, shell_.screens().navigator(), sounds_, netplayRun_,
         LanNetplay::Hooks{.say =
@@ -1743,7 +1748,7 @@ class ShellApp final {
                                    shell_.setToast(text, isError);
                                })
                          : nullptr};
-    /// The password polkit asks openSU's own agent for. Null without the agent.
+    /// The password polkit asks Painted Wall's own agent for. Null without the agent.
     std::unique_ptr<PolkitPromptController> polkitPrompt_{
         host_.polkit ? std::make_unique<PolkitPromptController>(
                            shell_.screens().navigator(), keyboardPad_, sounds_, *host_.polkit)
@@ -1995,7 +2000,8 @@ class ShellApp final {
                                     }}};
     /// The session the shell runs in (Gamescope's windows and focus); null outside one.
     std::unique_ptr<ShellSession> session_;
-    /// openSU's tray icon where the session can put the window away; made once the window shows.
+    /// Painted Wall's tray icon where the session can put the window away; made once the window
+    /// shows.
     std::unique_ptr<ShellTray> tray_;
     launch::Handoff handoff_;
     /// A Play waiting for its emulator or romset, on the launch card. Main loop only.
@@ -2179,12 +2185,12 @@ class ShellApp final {
     GameLaunch launches_{handoff_, mailbox_, retro_, embed_};
     /// The profile the game `launches_` started last plays as: the active one, or a remote guest's.
     std::string playingAs_;
-    /// openSU was asked to close and waits for the running game to end.
+    /// Painted Wall was asked to close and waits for the running game to end.
     bool quitting_{false};
-    /// The Guide's Quit openSU, taken by the next `stillOpen` as the OS's close.
+    /// The Guide's Quit Painted Wall, taken by the next `stillOpen` as the OS's close.
     bool quitAsked_{false};
     /// Opens a store's sign-in page; after the mailbox it posts to, so it is joined first.
     std::jthread signInOpener_;
 };
 
-} // namespace opensu::app
+} // namespace paintedwall::app

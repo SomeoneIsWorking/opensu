@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace opensu::stream {
+namespace paintedwall::stream {
 
 class TokenBucket {
   public:
@@ -30,4 +30,4 @@ class TokenBucket {
     std::uint64_t filledUs_{0};
 };
 
-} // namespace opensu::stream
+} // namespace paintedwall::stream

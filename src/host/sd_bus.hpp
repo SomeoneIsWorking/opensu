@@ -1,5 +1,5 @@
 // sd_bus — owning handles over sd-bus's bus, message and slot references, its error, and how long
-// a poll may wait for the bus's next timeout. Shared by everything openSU puts on D-Bus.
+// a poll may wait for the bus's next timeout. Shared by everything Painted Wall puts on D-Bus.
 #pragma once
 
 #include <memory>
@@ -7,7 +7,7 @@
 
 #include <systemd/sd-bus.h>
 
-namespace opensu::host::sdbus {
+namespace paintedwall::host::sdbus {
 
 struct BusClose {
     void operator()(sd_bus* bus) const noexcept {
@@ -55,4 +55,4 @@ class BusError {
 /// How long `poll` may wait for `bus`'s next timeout, in milliseconds; -1 for none.
 [[nodiscard]] int pollTimeout(sd_bus* bus);
 
-} // namespace opensu::host::sdbus
+} // namespace paintedwall::host::sdbus

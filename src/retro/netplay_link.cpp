@@ -12,7 +12,7 @@
 #include "secrets/secret.hpp"
 #include "zip/zip_archive.hpp"
 
-namespace opensu::retro {
+namespace paintedwall::retro {
 namespace {
 
 using json = nlohmann::json;
@@ -252,4 +252,4 @@ std::int16_t NetplayLink::analog(unsigned port, unsigned index, unsigned id) con
     return session_.input(port).sticks[axis];
 }
 
-} // namespace opensu::retro
+} // namespace paintedwall::retro
