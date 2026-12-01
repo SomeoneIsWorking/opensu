@@ -45,7 +45,7 @@ TileKind kindOf(const library::ShelfItem& item) noexcept {
 }
 
 ScrollMode scrollModeFor(config::HomeMode mode) noexcept {
-    return mode == config::HomeMode::WiiSu ? ScrollMode::Paged : ScrollMode::Flow;
+    return mode == config::HomeMode::Pages ? ScrollMode::Paged : ScrollMode::Flow;
 }
 
 /// What a tile stands for across a catalogue update: a game by its id, a folder by its key.

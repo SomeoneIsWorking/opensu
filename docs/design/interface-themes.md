@@ -10,7 +10,7 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 
 ## Where themes live
 
-- Shipped: `assets/interface-themes/<id>/`. `iisu` is the default; `channels` is the second
+- Shipped: `assets/interface-themes/<id>/`. `glass` is the default; `channels` is the second
   (`docs/plans/channels-theme.md`).
 - The player's: `<data dir>/interface-themes/<folder>/` (on Linux
   `~/.local/share/opensu/interface-themes/`), listed after the shipped ones with the id
@@ -39,7 +39,7 @@ UTF-8 JSON, at most 64 KiB. Every key below is optional but `format` and `name`;
 does not know, a value of the wrong type or out of its range, a colour that is not `#RRGGBB` or
 `#RRGGBBAA`, or a path that is not inside the folder refuses the whole theme, with why in the log
 (`theme` tag), and the shell stays on (or falls back to) the default. A theme sets only what it
-changes; everything else keeps the default, which is iiSU's look.
+changes; everything else keeps the default, Glass.
 
 | Key | Value |
 | --- | --- |
@@ -58,12 +58,12 @@ changes; everything else keeps the default, which is iiSU's look.
 `palette` keys: the toolkit's `ground`, `surface`, `control`, `controlFocused`, `selected`, `ink`,
 `inkMuted`, `inkFaint`, `accent`, `onAccent`, `track`, `focusRing`, `scrim`, `toast`,
 `toastError`, `onToast`, `danger` (gpu2d `ui::Palette` says what each colours), and the shell's
-`groundTop` and `groundBottom` (Home's ground, washed top to bottom), `groundDots` (iiSU's dot
+`groundTop` and `groundBottom` (Home's ground, washed top to bottom), `groundDots` (a dot
 grid, `true` or `false`) and `chromeInk` (the title pill, corner prompts and their glyphs).
 
 ### The page
 
-Without `home.columns` a page of pages mode is iiSU's: as many square tiles across as fit, filled
+Without `home.columns` a page of Pages mode is the default's: as many square tiles across as fit, filled
 column by column, the next page peeking in. With it the page is set: `columns` by `rows` tiles of
 `tiles.aspect`, as large as fit between the page arrows and the bars, centred, one page to a
 screen. It fills in `fill` order, its cells past the last tile are drawn as empty slots (wells in

@@ -66,7 +66,7 @@ config::HomeMode InterfaceThemeSettings::homeMode(std::optional<config::HomeMode
     if (environment) {
         return *environment;
     }
-    return current()->home.pages ? config::HomeMode::WiiSu : config::HomeMode::Standard;
+    return current()->home.pages ? config::HomeMode::Pages : config::HomeMode::Standard;
 }
 
 } // namespace opensu::app

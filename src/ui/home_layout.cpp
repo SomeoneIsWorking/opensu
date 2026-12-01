@@ -11,12 +11,12 @@ constexpr float gapFraction = 0.12f;
 constexpr float minGapPx = 10.0f;
 // iiSU ul2.F: horizontal flow viewport inset 8 dp.
 constexpr float horizontalFlowInsetDp = 8.0f;
-// iiSU do2: WiiSu content padding 12 dp, page gap 36 dp, peek 6 dp, minPageCellScale 0.92.
+// iiSU do2: Pages' content padding 12 dp, page gap 36 dp, peek 6 dp, minPageCellScale 0.92.
 constexpr float wiiSuPaddingDp = 12.0f;
 constexpr float wiiSuPageGapDp = 36.0f;
 constexpr float wiiSuPeekDp = 6.0f;
 constexpr float wiiSuMinPageCellScale = 0.92f;
-// iiSU zj2: a WiiSu page has at least 3 columns.
+// iiSU zj2: a page has at least 3 columns.
 constexpr int wiiSuMinColumns = 3;
 // A set page keeps this share of an arrow's width between the arrow and its first cell.
 constexpr float setPageArrowGap = 0.5f;
@@ -71,7 +71,7 @@ int HomeLayout::clampColumns(int columns) noexcept {
     return std::max(columns, 1);
 }
 
-int HomeLayout::wiiSuPageColumns(const WiiSuPageInput& page) noexcept {
+int HomeLayout::pageColumns(const PageInput& page) noexcept {
     const auto& [width, availableHeight, rows, spacing, pageGap, peek] = page;
     // iiSU zj2 works in whole pixels.
     const int lanes = std::max(rows, 1);
@@ -105,8 +105,8 @@ HomeLayout::HomeLayout(const HomeLayoutInput& input)
     : mode_{input.mode}, width_{std::max(input.width, 1.0f)}, height_{std::max(input.height, 1.0f)},
       dp_{input.dp}, items_{input.items} {
     const bool paged = mode_ == ScrollMode::Paged;
-    // iiSU zj2 subtracts WiiSu's content padding when it counts columns; hx2.g lays the grid out
-    // without it (reference capture: WiiSu and Standard grids start at the same y).
+    // iiSU zj2 subtracts Pages' content padding when it counts columns; hx2.g lays the grid out
+    // without it (reference capture: Pages and Standard grids start at the same y).
     const float pad = paged ? wiiSuPaddingDp * dp_ : 0.0f;
     const float topInsetIn = input.topInset;
     const float bottomInsetIn = input.bottomInset;
@@ -180,8 +180,8 @@ HomeLayout::HomeLayout(const HomeLayoutInput& input)
         slots_ = slotsFor();
     } else if (paged) {
         // STOPGAP: use the grid gap as zj2's spacing because the value iiSU passes is not traced.
-        columns_ = clampColumns(wiiSuPageColumns(
-            {width_, height_ - top - bottom - 2.0f * pad, rows_, gap_, pageGap, peek}));
+        columns_ = clampColumns(
+            pageColumns({width_, height_ - top - bottom - 2.0f * pad, rows_, gap_, pageGap, peek}));
         const auto reserved = static_cast<float>(columns_);
         const float between = static_cast<float>(columns_ - 1) * gap_;
         // iiSU hx2.g: cells shrink so a whole page plus both peeks and gaps fit.

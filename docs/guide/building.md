@@ -2,8 +2,7 @@
 
 openSU is C++20 on SDL3 and [gpu2d](https://github.com/SomeoneIsWorking/gpu2d), a 2D canvas on SDL3
 GPU (Vulkan on Linux). The shell is drawn from geometry rather than composed from images, so the
-layout is resolution independent and every size is derived from the window, following iiSU's own
-layout rules.
+layout is resolution independent and every size is derived from the window.
 
 ## Dependencies
 

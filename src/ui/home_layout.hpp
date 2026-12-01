@@ -81,8 +81,8 @@ struct ScrollRequest {
     int dx{};
 };
 
-/// What zj2 sizes a WiiSu page from, in pixels.
-struct WiiSuPageInput {
+/// What a page of Pages is sized from (iiSU zj2), in pixels.
+struct PageInput {
     float width{};
     float availableHeight{};
     int rows{};
@@ -120,11 +120,11 @@ struct HomeLayoutInput {
     int iconLevel{defaultIconLevel};
     /// Paged only: the page is `page->columns` by `rows`, centred between the arrows, a page to a
     /// screen; a tall screen takes the lesser of the two across and as many rows as fit. The icon
-    /// size does not apply. Unset, a page is iiSU's WiiSu page.
+    /// size does not apply. Unset, a page is sized by `pageColumns`.
     std::optional<SetPage> page{};
 };
 
-/// WiiSu's page arrows; an arrow is absent when there is no page that way (iiSU ys8.l).
+/// Pages' page arrows; an arrow is absent when there is no page that way (iiSU ys8.l).
 struct PageArrows {
     std::optional<Rect> previous;
     std::optional<Rect> next;
@@ -158,8 +158,8 @@ class HomeLayout {
     /// The columns a persisted viewport becomes for a horizontal grid (iiSU ul2.F).
     [[nodiscard]] static int clampColumns(int columns) noexcept;
 
-    /// The column count WiiSu sizes a page to (iiSU zj2).
-    [[nodiscard]] static int wiiSuPageColumns(const WiiSuPageInput& page) noexcept;
+    /// The column count a page is sized to (iiSU zj2).
+    [[nodiscard]] static int pageColumns(const PageInput& page) noexcept;
 
     [[nodiscard]] ScrollMode mode() const noexcept {
         return mode_;

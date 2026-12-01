@@ -1,4 +1,4 @@
-// page_arrow — draws WiiSu's previous and next page arrows (iiSU nx2.o).
+// page_arrow — draws Pages' previous and next page arrows (iiSU nx2.o).
 #pragma once
 
 #include "home_layout.hpp"

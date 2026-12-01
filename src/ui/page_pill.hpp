@@ -1,4 +1,4 @@
-// page_pill — draws WiiSu's page indicator (iiSU wf7.l, wf7.n).
+// page_pill — draws Pages' page indicator (iiSU wf7.l, wf7.n).
 #pragma once
 
 #include "home_layout.hpp"

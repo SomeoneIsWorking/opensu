@@ -78,7 +78,7 @@ std::optional<HomeMode> envHomeMode(const char* name) {
     if (const std::optional<HomeMode> mode = homeModeOf(raw)) {
         return mode;
     }
-    lucent::warn("config", "{} is not standard or wiisu; the interface theme's stands", name);
+    lucent::warn("config", "{} is not standard or pages; the interface theme's stands", name);
     return std::nullopt;
 }
 
@@ -151,15 +151,15 @@ EmulatorCommands parseEmulators(std::string_view raw) {
 } // namespace
 
 std::string_view key(HomeMode mode) noexcept {
-    return mode == HomeMode::WiiSu ? "wiisu" : "standard";
+    return mode == HomeMode::Pages ? "pages" : "standard";
 }
 
 std::optional<HomeMode> homeModeOf(std::string_view text) noexcept {
     if (text == "standard") {
         return HomeMode::Standard;
     }
-    if (text == "wiisu") {
-        return HomeMode::WiiSu;
+    if (text == "pages") {
+        return HomeMode::Pages;
     }
     return std::nullopt;
 }
