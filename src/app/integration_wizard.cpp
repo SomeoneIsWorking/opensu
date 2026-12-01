@@ -59,8 +59,7 @@ void IntegrationWizard::start(std::string_view entry) {
     *on = true;
     if (entry == "steam") {
         if (integrations_.modesOffered().empty()) {
-            staged_.steamKind = SteamKind::Fumarole;
-            show(Step::Login);
+            chooseFumarole();
         } else {
             show(Step::Kind);
         }
@@ -211,8 +210,7 @@ void IntegrationWizard::run(const std::string& id, int step) {
         return;
     }
     if (id == kindFumaroleId) {
-        staged_.steamKind = SteamKind::Fumarole;
-        show(Step::Login);
+        chooseFumarole();
     } else if (id == kindClientId) {
         staged_.steamKind = SteamKind::Client;
         const std::vector<SteamMode> modes = integrations_.modesOffered();
@@ -270,6 +268,16 @@ void IntegrationWizard::closeFrom(std::string_view id) {
             return;
         }
     }
+}
+
+void IntegrationWizard::chooseFumarole() {
+    staged_.steamKind = SteamKind::Fumarole;
+    // A fumarole already signed in needs no sign-in step.
+    if (const std::optional<std::string> account = hooks_.fumaroleAccount()) {
+        finish("Steam added through fumarole, signed in as " + *account);
+        return;
+    }
+    show(Step::Login);
 }
 
 void IntegrationWizard::finish(const std::string& text) {

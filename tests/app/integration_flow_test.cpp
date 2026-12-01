@@ -29,6 +29,7 @@
 #include "integration_wizard.hpp"
 #include "integrations_in_force.hpp"
 #include "lan/peer_book.hpp"
+#include "library/fumarole_installs.hpp"
 #include "library_additions.hpp"
 #include "pad_owner.hpp"
 #include "plugin_service.hpp"
@@ -56,6 +57,10 @@ app::Preferences preferencesIn(const fs::path& dir) {
                             }};
 }
 
+bool noFumarole() {
+    return false;
+}
+
 const ui::SettingsRow* rowOf(const ui::SettingsCategory& page, const std::string& id) {
     for (const ui::SettingsRow& row : page.rows) {
         if (row.id == id) {
@@ -67,7 +72,7 @@ const ui::SettingsRow* rowOf(const ui::SettingsCategory& page, const std::string
 
 void libraryAddListsWhatIsOff(const fs::path& root) {
     app::Preferences preferences = preferencesIn(root / "tiles");
-    app::IntegrationsInForce inForce{preferences, false};
+    app::IntegrationsInForce inForce{preferences, false, noFumarole};
     expect(inForce.current() == settings::Integrations{}, "a fresh start has nothing in force");
     test::InterfaceRig screens;
     const ui::Chrome chrome{.width = 1280.0f};
@@ -101,8 +106,8 @@ void libraryAddListsWhatIsOff(const fs::path& root) {
                                          },
                                      .signIn =
                                          [&pressed](library::Source source) {
-                                             pressed.emplace_back("sign in " +
-                                                                  std::string{library::label(source)});
+                                             pressed.emplace_back(
+                                                 "sign in " + std::string{library::label(source)});
                                          }}};
     expect(additions.tiles().size() == 1 && additions.tiles().front().id == "add",
            "Library has one Add tile");
@@ -152,15 +157,19 @@ void libraryAddListsWhatIsOff(const fs::path& root) {
 
 bool waitFor(const std::function<bool()>& holds);
 
-/// A stand-in fumarole whose `auth --qr <png>` writes the picture and signs in, and whose
-/// `auth --import` keeps what it reads in `imported` beside it, refusing what has no token.
+/// A stand-in fumarole whose `auth --qr <png>` writes the picture and signs in, whose
+/// `auth --import` keeps what it reads in `imported` beside it, refusing what has no token, and
+/// whose `auth --status` names the account in `account` beside it, signed out without one.
 fs::path fakeFumarole(const fs::path& dir) {
     fs::create_directories(dir);
     const fs::path program = dir / "fumarole";
     const std::string imported = (dir / "imported").string();
+    const std::string account = (dir / "account").string();
     {
         std::ofstream out{program};
-        out << "#!/bin/sh\n[ \"$2\" = --qr ] && printf qr > \"$3\"\n"
+        out << "#!/bin/sh\nif [ \"$2\" = --status ]; then cat '" << account
+            << "' 2>/dev/null || exit 1; exit 0; fi\n"
+            << "[ \"$2\" = --qr ] && printf qr > \"$3\"\n"
             << "if [ \"$2\" = --import ]; then cat > '" << imported << "'; grep -q refresh_token '"
             << imported << "' || { echo 'logon refused'; exit 1; }; fi\nexit 0\n";
     }
@@ -177,13 +186,14 @@ std::string topId(const test::InterfaceRig& screens) {
 /// the other integrations added at once.
 void wizardAddsIntegrations(const fs::path& root, bool loginSession) {
     app::Preferences preferences = preferencesIn(root / "wizard");
-    app::IntegrationsInForce inForce{preferences, loginSession};
+    app::IntegrationsInForce inForce{preferences, loginSession, noFumarole};
     test::InterfaceRig screens;
     gpu2d::ImageLoader loader;
     ui::IconAtlas icons{{}, loader};
     ui::ScreenImages images{loader, icons};
     const ui::Chrome chrome{.width = 1280.0f};
-    app::FumaroleSignIn fumarole{fakeFumarole(root / "wizard-bin"), root / "wizard-qr" / "qr.png"};
+    const fs::path program = fakeFumarole(root / "wizard-bin");
+    app::FumaroleSignIn fumarole{program, root / "wizard-qr" / "qr.png"};
     std::vector<std::string> toasts;
     std::vector<app::Store> signIns;
     app::IntegrationWizard wizard{
@@ -192,20 +202,25 @@ void wizardAddsIntegrations(const fs::path& root, bool loginSession) {
         chrome,
         images,
         fumarole,
-        app::IntegrationWizard::Hooks{.add =
-                                          [&inForce](const IntegrationChoices& choices) {
-                                              inForce.choose(choices);
-                                          },
-                                      .signIn =
-                                          [&signIns](app::Store store) {
-                                              signIns.push_back(store);
-                                          },
-                                      .toast =
-                                          [&toasts](const std::string& text, bool) {
-                                              toasts.push_back(text);
-                                          },
-                                      .peers = {},
-                                      .askLogin = {}}};
+        app::IntegrationWizard::Hooks{
+            .add =
+                [&inForce](const IntegrationChoices& choices) {
+                    inForce.choose(choices);
+                },
+            .signIn =
+                [&signIns](app::Store store) {
+                    signIns.push_back(store);
+                },
+            .toast =
+                [&toasts](const std::string& text, bool) {
+                    toasts.push_back(text);
+                },
+            .fumaroleAccount =
+                [&program] {
+                    return library::fumarole::Installs{.program = program, .dataDir = {}}.account();
+                },
+            .peers = {},
+            .askLogin = {}}};
     const bool client = !inForce.modesOffered().empty();
 
     wizard.start("steam");
@@ -270,6 +285,19 @@ void wizardAddsIntegrations(const fs::path& root, bool loginSession) {
         expect(topId(screens).empty(), "the client's steps close once added");
     }
 
+    // A fumarole that already keeps an account adds Steam without the sign-in step.
+    inForce.choose({});
+    std::ofstream{root / "wizard-bin" / "account"} << "player\n";
+    wizard.start("steam");
+    if (client) {
+        wizard.run("wizard.kind.fumarole", 0);
+    }
+    screens.frame();
+    expect(inForce.current().steam == SteamUse::Fumarole && topId(screens).empty() &&
+               toasts.back() == "Steam added through fumarole, signed in as player",
+           "a signed-in fumarole adds Steam at once");
+    fs::remove(root / "wizard-bin" / "account");
+
     wizard.start("lan");
     expect(inForce.choices().lan && toasts.back() == "LAN added", "LAN is added at once");
     wizard.start("epic");
@@ -282,7 +310,7 @@ void wizardAddsIntegrations(const fs::path& root, bool loginSession) {
 /// fumarole's `auth --import`, which adds Steam. The LAN is a stand-in that answers as told.
 void wizardCopiesASignIn(const fs::path& root) {
     app::Preferences preferences = preferencesIn(root / "copy");
-    app::IntegrationsInForce inForce{preferences, false};
+    app::IntegrationsInForce inForce{preferences, false, noFumarole};
     test::InterfaceRig screens;
     gpu2d::ImageLoader loader;
     ui::IconAtlas icons{{}, loader};
@@ -290,7 +318,8 @@ void wizardCopiesASignIn(const fs::path& root) {
     const ui::Chrome chrome{.width = 1280.0f};
     const fs::path bin = root / "copy-bin";
     fs::remove_all(bin);
-    app::FumaroleSignIn fumarole{fakeFumarole(bin), root / "copy-qr" / "qr.png"};
+    const fs::path program = fakeFumarole(bin);
+    app::FumaroleSignIn fumarole{program, root / "copy-qr" / "qr.png"};
     std::vector<std::string> toasts;
     struct Ask {
         std::string peer;
@@ -315,6 +344,10 @@ void wizardCopiesASignIn(const fs::path& root) {
             .toast =
                 [&toasts](const std::string& text, bool) {
                     toasts.push_back(text);
+                },
+            .fumaroleAccount =
+                [&program] {
+                    return library::fumarole::Installs{.program = program, .dataDir = {}}.account();
                 },
             .peers =
                 [] {
@@ -411,7 +444,7 @@ std::optional<ui::SettingsRow> rowIn(const std::vector<ui::SettingsRow>& rows,
 /// pick takes effect at once; Remove asks first.
 void steamRowsTakeEffect(const fs::path& root) {
     app::Preferences preferences = preferencesIn(root / "page");
-    app::IntegrationsInForce inForce{preferences, false};
+    app::IntegrationsInForce inForce{preferences, false, noFumarole};
     test::InterfaceRig screens;
     int changes = 0;
     app::IntegrationSettings rows{inForce, screens.navigator, [&changes] {
@@ -451,7 +484,7 @@ void steamRowsTakeEffect(const fs::path& root) {
     app::Preferences session = preferencesIn(root / "session");
     session.values().integrations =
         IntegrationChoices{.steam = true, .steamMode = settings::SteamMode::Normal};
-    app::IntegrationsInForce sessionForce{session, true};
+    app::IntegrationsInForce sessionForce{session, true, noFumarole};
     app::IntegrationSettings sessionRows{sessionForce, screens.navigator, [] {
                                          }};
     const std::optional<ui::SettingsRow> sessionMode =
@@ -467,7 +500,7 @@ void steamRowsTakeEffect(const fs::path& root) {
 /// A build whose Steam has one mode (Normal) offers no choice.
 void oneModeHasNoChoice(const fs::path& root) {
     app::Preferences preferences = preferencesIn(root / "one-mode");
-    app::IntegrationsInForce inForce{preferences, false};
+    app::IntegrationsInForce inForce{preferences, false, noFumarole};
     test::InterfaceRig screens;
     app::IntegrationSettings rows{inForce, screens.navigator, [] {
                                   }};
@@ -508,7 +541,7 @@ void theSwitchAppliesAChange(const fs::path& root) {
     const fs::path dir = root / "switch";
     app::Preferences preferences = preferencesIn(dir);
     preferences.values().integrations = IntegrationChoices{};
-    app::IntegrationsInForce inForce{preferences, false};
+    app::IntegrationsInForce inForce{preferences, false, noFumarole};
     config::Config config;
     config.home = dir / "home";
     config.dataDir = dir / "data";
@@ -673,11 +706,45 @@ void theSwitchAppliesAChange(const fs::path& root) {
            "only the ROM library is listed");
 }
 
+/// Settings from before fumarole was a way to get Steam, with Steam off, take Steam through
+/// fumarole when fumarole is in use, and keep it; a Steam kind the player chose is left alone.
+void oldSettingsKeepFumarole(const fs::path& root) {
+    {
+        app::Preferences preferences = preferencesIn(root / "migrate");
+        const app::IntegrationsInForce inForce{preferences, false, [] {
+                                                   return true;
+                                               }};
+        expect(inForce.current().steam == SteamUse::Fumarole && inForce.choices().steam &&
+                   inForce.choices().steamKind == settings::SteamKind::Fumarole,
+               "fumarole in use takes Steam through it");
+    }
+    app::Preferences reopened{settings::Store{root / "migrate" / "settings.json"},
+                              [](const std::string&) {
+                              }};
+    expect(reopened.values().integrations.steamKind == settings::SteamKind::Fumarole,
+           "and keeps it");
+
+    app::Preferences idle = preferencesIn(root / "migrate-idle");
+    const app::IntegrationsInForce idleForce{idle, false, noFumarole};
+    expect(idleForce.current().steam == SteamUse::Off, "fumarole not in use leaves Steam off");
+
+    app::Preferences chosen = preferencesIn(root / "migrate-chosen");
+    chosen.values().integrations.steamKind = settings::SteamKind::Client;
+    bool asked = false;
+    const app::IntegrationsInForce chosenForce{chosen, false, [&asked] {
+                                                   asked = true;
+                                                   return true;
+                                               }};
+    expect(!asked && chosenForce.current().steam == SteamUse::Off,
+           "a Steam kind the player chose is left alone");
+}
+
 } // namespace
 
 int main() try {
     const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "integration-flow";
     libraryAddListsWhatIsOff(root);
+    oldSettingsKeepFumarole(root);
     wizardAddsIntegrations(root, false);
     wizardAddsIntegrations(root, true);
     wizardCopiesASignIn(root);

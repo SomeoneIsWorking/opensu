@@ -355,7 +355,9 @@ struct Rig {
     steam::DevTools devTools;
     std::vector<library::steam::LibraryFolder> recorded;
     app::Preferences preferences;
-    app::IntegrationsInForce inForce{everyIntegration(preferences), false};
+    app::IntegrationsInForce inForce{everyIntegration(preferences), false, [] {
+                                         return false;
+                                     }};
     test::InterfaceRig screens;
     app::IntegrationSettings integrationSettings{inForce, screens.navigator, [this] {
                                                      controller.refresh();
