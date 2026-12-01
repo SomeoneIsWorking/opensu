@@ -25,4 +25,4 @@ Painted Wall"".
 
 ## State
 
-- Recorded; the name is the user's "probably", not settled.
+- 2026-12-01: the user chose the full rename, visible name first, then the identifiers.
