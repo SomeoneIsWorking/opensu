@@ -1,0 +1,8 @@
+# No probe shows an embedded Windows game's frame
+
+Status: open.
+
+Found 2026-12-01 on the Mac by mac-rc: a Wine game embedded in openSU's window (winemac, DXMT) is not
+in `/frame.png`, so a check cannot see whether it reached its menu. The user's rule is to see the
+screen through probes, never a screen capture; the control channel needs the embedded game's
+frame.
