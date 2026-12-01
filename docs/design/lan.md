@@ -446,7 +446,10 @@ that profile's; the host's own active profile does not change.
   it asks for the highest of 60, 45 and 30
   frames a second under the rate that arrived (`GuestStream::keepsUpWith`, sent as the slower of
   it and the game's stream rate), and after three calm windows (under 2 %) for the step above,
-  twice as many windows each time a raise had to be taken back. A step down whose next window
+  twice as many windows each time a raise had to be taken back. When it asks for fewer and no generator runs, the guest
+  reads its pictures back and starts Painted Wall's generator (Adaptive, up to the display's rate),
+  unless the game's or the global "[quote removed]" (`remote.when-slowed`) is "[quote removed]"
+(`RemotePlay::fillSlowed`). A step down whose next window
   does not halve the share lost is taken back at once and none is tried for a minute, twice as
   long each time, for loss a lower rate does not cure. The host codes an asked rate by a running
   schedule (`stream::FramePace`): a frame is due at each step of it, met by the first capture

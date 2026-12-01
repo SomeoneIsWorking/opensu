@@ -155,7 +155,7 @@ settings::Schema LayeredSettings::schemaOf(const EditorContext& context) const {
     if (game && !game->hostId.empty()) {
         if (RemoteFrameGen::built()) {
             settings::declareFrameGen(schema);
-            settings::declareRemoteStreamRate(schema);
+            settings::declareRemoteStream(schema);
         }
     } else if (GamePresentation::supported()) {
         settings::declareFrameGen(schema);

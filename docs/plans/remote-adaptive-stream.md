@@ -64,5 +64,11 @@ lifted.
   fewer bytes on the wire. On the Mac's Wi-Fi, even 50 % stayed slower than HEVC, and falling back
   was correct (`docs/issues/mac-pyrowave-falls-back.md`).
 - Step 5 done 2026-12-02: the guest's `/state` `remoteVideo` carries `scale=`, `fps=` and `fit="…"`,
-  the reason the last change was made (`fit="PyroWave's frames were decoded 72 ms after their send:
-  asking for 50% of the picture"` on Fedora).
+  the reason the last change was made (`fit="[quote removed]"
+` on Fedora).
+- Step 4 done 2026-12-02: when the guest asks for fewer frames and no generator runs, it starts
+  Painted Wall's generator (Adaptive, up to the display's rate). "[quote removed]"
+  (`remote.when-slowed`, "Generate frames" by default) lets the player keep it off. Proof on Fedora
+  with the link capped at 15 Mbit/s: 49 % lost asked for 45 frames a second, the generator started
+  at once ("[quote removed]"), and it showed
+  2053 frames for 1285 real ones. Still open: lateness on a hardware codec stepping the picture.

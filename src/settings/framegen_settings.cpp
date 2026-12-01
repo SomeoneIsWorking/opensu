@@ -138,11 +138,22 @@ void declareFrameGen(Schema& schema) {
     schema.add(std::move(flow));
 }
 
-void declareRemoteStreamRate(Schema& schema) {
+void declareRemoteStream(Schema& schema) {
     schema.add(settings::choiceSetting(remoteStreamRateKey,
                                        "Fewer frames a second lighten the link and the host's "
                                        "encoding; frame generation fills them in here",
                                        std::string{frameGenSection}, SettingType::Choice));
+    schema.add(settings::choiceSetting(remoteSlowedKey,
+                                       "When this device asks for fewer frames to keep up, "
+                                       "generate the missing ones",
+                                       std::string{frameGenSection}, SettingType::Choice));
+}
+
+bool resolveRemoteFillsSlowed(const SettingLayers& layers, const LayerKeys& keys) {
+    const std::string kept =
+        layers.resolve(keys, remoteSlowedKey.key, std::string{remoteSlowedKey.defaultKey()}).value;
+    return remoteSlowedChoices[choiceIndexOrDefault(remoteSlowedKey, kept, keys.game)].key ==
+           "generate";
 }
 
 std::uint8_t resolveRemoteStreamRate(const SettingLayers& layers, const LayerKeys& keys) {
