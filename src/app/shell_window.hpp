@@ -5,6 +5,8 @@
 // keyboard's and mouse's do.
 #pragma once
 
+#include <utility>
+
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -109,9 +111,15 @@ class ShellWindow {
     /// Minimizes the window, so whatever is behind it comes to the front.
     void lower();
 
-    /// Takes the window's events since the last call; true when the OS asked openSU to close among
-    /// them (Alt+F4, ⌘Q, the window's close button).
+    /// Takes the window's events since the last call; true when the OS asked openSU to quit among
+    /// them (⌘Q, a stop signal).
     [[nodiscard]] bool pollEvents();
+    /// Whether the window's own close (its close button, Alt+F4) was asked since the last call.
+    [[nodiscard]] bool takeWindowClose() noexcept {
+        return std::exchange(windowClose_, false);
+    }
+    /// The SDL window, for the session that hides it.
+    [[nodiscard]] SDL_Window* sdlWindow() const noexcept;
     /// The keyboard and text the last `pollEvents` gave.
     [[nodiscard]] const input::KeyFrame& keys() const noexcept {
         return keys_;
@@ -241,8 +249,9 @@ class ShellWindow {
     /// until the event naming it was taken.
     std::deque<Stroke> strokes_;
     bool strokeDown_{false};
-    /// The OS asked openSU to close among the last poll's events.
+    /// The OS asked openSU to quit among the last poll's events.
     bool closeAsked_{false};
+    bool windowClose_{false};
     bool systemBack_{false};
     bool screenKeyboard_{false};
     bool screenKeyboardHidden_{false};

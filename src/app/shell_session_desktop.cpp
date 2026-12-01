@@ -1,6 +1,8 @@
 #include "launch/desktop_windows.hpp"
 #include "shell_session.hpp"
 
+#include <SDL3/SDL_video.h>
+
 namespace opensu::app {
 namespace {
 
@@ -19,6 +21,17 @@ class DesktopSession final : public ShellSession {
     }
     [[nodiscard]] bool coversMonitor() const noexcept override {
         return false;
+    }
+    [[nodiscard]] bool hidesWindow() const noexcept override {
+        return true;
+    }
+    void hideWindow(SDL_Window* shell, bool hidden) override {
+        if (hidden) {
+            SDL_HideWindow(shell);
+        } else {
+            SDL_ShowWindow(shell);
+            SDL_RaiseWindow(shell);
+        }
     }
 
   private:
