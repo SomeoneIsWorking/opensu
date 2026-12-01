@@ -746,8 +746,9 @@ empty, the user's `XDG_RUNTIME_DIR` for PipeWire) and the guest as a plain `--hi
 them and press Play on the host's game in the guest's Library. `/state` reports `remotePlay`
 (`asking`, `playing`, `hosting`), `remotePeer`, `remoteRoundTripUs` and `remoteBytesPerSecond`;
 on the host `remoteVideo` is the link (codec, rate, delivered, loss, switches, probes, and `paced=` the video datagrams the pacer held back of those sent), on the guest
-the codec and switches, frames decoded, dropped and late, and each stage's p50/p95 in ms from
-capture to the submitted frame and `remoteAudio` (packets, lost, arrival p50/p95). On both
+the codec and switches, frames decoded, dropped and late, the share of the picture (`scale`) and
+the frames a second (`fps`, 0 for all) it asks for, why it last changed what it asks for (`fit`),
+and each stage's p50/p95 in ms from capture to the submitted frame and `remoteAudio` (packets, lost, arrival p50/p95). On both
 sides `/remote/frame.png` returns the newest remote picture, numbered in `X-PaintedWall-Frame`: the one
 sent on the host and the one decoded on the guest (read back from the GPU, the one shown, when it
 stays there), so the same number can be compared. The `shell` log line names whether the window
