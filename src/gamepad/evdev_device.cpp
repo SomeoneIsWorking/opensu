@@ -180,13 +180,17 @@ void EvdevDevice::ungrab() {
     ioctl(fd_, EVIOCGRAB, 0);
 }
 
-bool EvdevDevice::grab() {
-    if (ioctl(fd_, EVIOCGRAB, 1) < 0) {
-        lucent::warn("gamepad", "cannot grab {} ({}): {}", name_, node_.string(),
-                     std::generic_category().message(errno));
-        return false;
+EvdevDevice::Grab EvdevDevice::grab() {
+    if (ioctl(fd_, EVIOCGRAB, 1) == 0) {
+        return Grab::Held;
     }
-    return true;
+    if (errno == EBUSY) {
+        lucent::info("gamepad", "{} ({}) is held by another reader", name_, node_.string());
+        return Grab::Elsewhere;
+    }
+    lucent::warn("gamepad", "cannot grab {} ({}): {}", name_, node_.string(),
+                 std::generic_category().message(errno));
+    return Grab::Failed;
 }
 
 std::vector<PadEvent> EvdevDevice::state() const {

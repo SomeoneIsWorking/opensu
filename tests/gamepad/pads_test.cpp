@@ -629,7 +629,8 @@ int main() try {
                                 }),
            "a motion node is no pad");
     // EVIOCGRAB fails with EBUSY while another reader holds the grab.
-    expect(motionNode->grab(), "holding the pads leaves the motion node ungrabbed");
+    expect(motionNode->grab() == EvdevDevice::Grab::Held,
+           "holding the pads leaves the motion node ungrabbed");
     motionNode->ungrab();
     std::vector<PadEvent> tilted;
     motion.tilt(1200);
@@ -769,12 +770,13 @@ int main() try {
     leaked.clear();
     expect(readUntil(*other, {EV_KEY, BTN_NORTH, 1}, leaked), "a released pad reaches others");
     physical->send({{EV_KEY, BTN_NORTH, 0}});
-    expect(other->grab(), "a free pad is no one's");
+    expect(other->grab() == EvdevDevice::Grab::Held, "a free pad is no one's");
     other->ungrab();
 
     // The shell's claim: opensu reads the pad and nothing else does, Guide above all.
     pads.claim(Claim::Shell);
-    expect(!other->grab(), "a shell-held pad cannot be grabbed by another reader");
+    expect(other->grab() == EvdevDevice::Grab::Elsewhere,
+           "a shell-held pad cannot be grabbed by another reader");
     leaked.clear();
     other->read(leaked);
     seen.clear();
@@ -1032,6 +1034,28 @@ int main() try {
         heard.clear();
         barPads.release(Claim::Free);
         expect(serveUntil(came), "the game over, the slot's remote is a pad again");
+    }
+
+    {
+        // A pad another reader holds alone, as InputPlumber holds a handheld's own pad.
+        const InputDir heldInputs{"held"};
+        EvdevPads heldPads{heldInputs.path(), std::nullopt, OwnVirtualPads::Read};
+        const FakePad taken{"opensu taken pad", 0x045e, 0x028e};
+        std::optional<EvdevDevice> owner{std::in_place, taken.node()};
+        expect(owner->grab() == EvdevDevice::Grab::Held, "another reader holds the pad");
+        heldInputs.add(taken.node());
+        std::vector<Event> heard;
+        expect(collect(heldPads, heard,
+                       [&] {
+                           return has(heard, Event::Kind::Connected, "opensu taken pad");
+                       }),
+               "the pad is listed");
+        const std::vector<fs::path> before = ownUinputNodes({});
+        const HeldPads given = heldPads.hold({}, WiiRemoteHold::AsPads);
+        expect(!given.environment.empty(),
+               "a pad held elsewhere still lets the game be told to read only the virtual pads");
+        expect(ownUinputNodes({}) == before, "and gets no virtual pad");
+        heldPads.release(Claim::Free);
     }
 
     std::printf("pads: all checks passed\n");
