@@ -160,7 +160,7 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
     writeRecord(data, "357303", "macos", apps / "Mac");
     const fs::path program = fixture.base / "bin" / "fumarole";
     opensu::library::steam::Provider provider{
-        library, opensu::library::fumarole::Installs{.program = program, .dataDir = data}};
+        library, opensu::library::fumarole::Installs{.program = program, .dataDir = data}, true};
     const std::vector<Game> games = provider.list(std::stop_token{});
     const Game* snakebird = find(games, "steam:357300");
     expect(snakebird != nullptr && snakebird->installed && snakebird->windowsInstall &&
@@ -172,6 +172,17 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
     const Game* portal = find(games, "steam:440");
     expect(portal != nullptr && portal->launch.program == "steam" && !portal->fromFumarole,
            "a game Steam has installed stays Steam's");
+    opensu::library::steam::Provider noClient{
+        library, opensu::library::fumarole::Installs{.program = program, .dataDir = data}, false};
+    const std::vector<Game> steamless = noClient.list(std::stop_token{});
+    const Game* portalHere = find(steamless, "steam:440");
+    if (opensu::library::fumaroleOwnOs.empty()) {
+        expect(portalHere != nullptr && portalHere->fromFumarole && portalHere->windowsInstall &&
+                   portalHere->launch.program == program.string() &&
+                   portalHere->launch.args == std::vector<std::string>{"launch", "440"} &&
+                   portalHere->processHint.starts_with("Z:\\"),
+               "in a run with no Steam client, a game Steam installed launches through fumarole");
+    }
     expect(find(games, "steam:357301") == nullptr && find(games, "steam:357302") == nullptr,
            "a Linux install, or one whose folder is gone, is not listed");
     const Game* mac = find(games, "steam:357303");
@@ -184,10 +195,12 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
                "a macOS install fumarole made runs as it is, watched by its folder");
     }
     opensu::library::steam::Provider without{
-        library, opensu::library::fumarole::Installs{.program = {}, .dataDir = data}};
+        library, opensu::library::fumarole::Installs{.program = {}, .dataDir = data}, false};
     const std::vector<Game> plain = without.list(std::stop_token{});
     expect(find(plain, "steam:357300") == nullptr,
            "without the fumarole program its records are not read");
+    expect(find(plain, "steam:440") != nullptr && !find(plain, "steam:440")->fromFumarole,
+           "without the fumarole program a game Steam installed stays Steam's");
 }
 
 /// With no Steam here, fumarole's owned games it can install are listed, not installed, once.
@@ -205,7 +218,7 @@ void fumaroleOwnedWithoutSteam(const Fixture& fixture) {
     fs::permissions(program, fs::perms::owner_exec, fs::perm_options::add);
     const Library none = Library::discover(fixture.base / "no-steam-home", {});
     opensu::library::steam::Provider provider{
-        none, opensu::library::fumarole::Installs{.program = program, .dataDir = data}};
+        none, opensu::library::fumarole::Installs{.program = program, .dataDir = data}, true};
     std::vector<Game> games = provider.list(std::stop_token{});
     const Game* gravity = find(games, "steam:858710");
     expect(gravity != nullptr && !gravity->installed && gravity->fromFumarole &&
@@ -253,7 +266,7 @@ int main() try {
     }
     expect(rootCount == 1, "the install root appears once");
 
-    opensu::library::steam::Provider provider{library, {}};
+    opensu::library::steam::Provider provider{library, {}, true};
     const std::vector<Game> games = provider.list(std::stop_token{});
 
     // Four games: the three manifests in the root that are games, plus the extra

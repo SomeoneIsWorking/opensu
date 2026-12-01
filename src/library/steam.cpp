@@ -1,5 +1,6 @@
 #include "steam.hpp"
 #include "steam_host.hpp"
+#include "store_builds.hpp"
 
 #include <algorithm>
 #include <array>
@@ -521,8 +522,8 @@ std::vector<Game> Library::list() const {
     return games;
 }
 
-Provider::Provider(Library library, fumarole::Installs fumarole)
-    : library_{std::move(library)}, fumarole_{std::move(fumarole)} {
+Provider::Provider(Library library, fumarole::Installs fumarole, bool steamClient)
+    : library_{std::move(library)}, fumarole_{std::move(fumarole)}, steamClient_{steamClient} {
 }
 
 std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
@@ -559,6 +560,14 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
             known->fromFumarole = true;
             known->launch = std::move(installed.launch);
             known->processHint = std::move(installed.processHint);
+        }
+    }
+    if (!steamClient_ && !fumarole_.program.empty()) {
+        for (Game& game : games) {
+            if (game.installed && !game.fromFumarole && !game.installFolder.empty()) {
+                // Here fumarole runs a game's Windows build; on macOS Steam installs its own.
+                fumarole::launchThrough(game, fumarole_.program, fumaroleOwnOs.empty());
+            }
         }
     }
     return games;

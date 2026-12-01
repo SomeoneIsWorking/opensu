@@ -68,7 +68,9 @@ class Library {
 /// in), which the catalog reports as needing the player.
 class Provider final : public library::Provider {
   public:
-    Provider(Library library, fumarole::Installs fumarole);
+    /// Without `steamClient` (a run that starts and attaches to no Steam), the games Steam
+    /// installed launch through fumarole when it is here.
+    Provider(Library library, fumarole::Installs fumarole, bool steamClient);
 
     [[nodiscard]] Source source() const override {
         return Source::Steam;
@@ -78,6 +80,7 @@ class Provider final : public library::Provider {
   private:
     Library library_;
     fumarole::Installs fumarole_;
+    bool steamClient_;
     /// fumarole's owned games, asked on the first listing without Steam.
     std::optional<std::vector<Game>> owned_;
 };

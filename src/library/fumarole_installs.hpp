@@ -33,8 +33,8 @@ struct Installs {
     [[nodiscard]] std::vector<Game> games() const;
 
     /// The account's owned games fumarole can install here (`parseOwned`), as Steam games not
-    /// installed here that `fumarole install` installs. Throws when fumarole is not signed in, cannot
-    /// be reached or prints an unreadable list.
+    /// installed here that `fumarole install` installs. Throws when fumarole is not signed in,
+    /// cannot be reached or prints an unreadable list.
     [[nodiscard]] std::vector<Game> owned() const;
 
     /// The account's Steam web login, the `steamLoginSecure` cookie `fumarole web-session`
@@ -57,6 +57,10 @@ struct Installs {
 
 /// Why an install failed, from one line fumarole logs: its error.
 [[nodiscard]] std::optional<std::string> installFailure(std::string_view line);
+
+/// `game`, installed in its `installFolder`, launched by `fumarole launch` from `program`: a
+/// `windows` install under the player's Wine, whose processes are named by their Windows path.
+void launchThrough(Game& game, const std::filesystem::path& program, bool windows);
 
 /// The game of one record, read from `record`; nothing when it is not a complete Windows install
 /// or one of this OS's own build (`fumaroleOwnOs`), which fumarole launches without Wine.

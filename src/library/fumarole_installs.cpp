@@ -176,15 +176,19 @@ std::optional<Game> gameOf(const fs::path& record, const fs::path& program) {
     game.sourceId = *appId;
     game.title = *name;
     game.installed = true;
+    game.installFolder = *path;
+    launchThrough(game, program, windows);
+    return game;
+}
+
+void launchThrough(Game& game, const fs::path& program, bool windows) {
     game.windowsInstall = windows;
     game.fromFumarole = true;
-    game.installFolder = *path;
-    game.launch = LaunchSpec{.program = program.string(), .args = {"launch", *appId}};
+    game.launch = LaunchSpec{.program = program.string(), .args = {"launch", game.sourceId}};
     // Wine starts the game's programs outside fumarole's process group, named by their Windows
     // path.
     game.processHint =
-        windows ? fileio::pathInWine(fs::path{*path} / "") : (fs::path{*path} / "").string();
-    return game;
+        windows ? fileio::pathInWine(game.installFolder / "") : (game.installFolder / "").string();
 }
 
 } // namespace opensu::library::fumarole
