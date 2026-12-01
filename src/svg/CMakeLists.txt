@@ -7,7 +7,7 @@ target_link_libraries(opensu_svg PUBLIC gpu2d::image PRIVATE opensu::nanosvg)
 target_compile_features(opensu_svg PUBLIC cxx_std_20)
 opensu_warnings(opensu_svg)
 
-# The macOS package's app icon, rendered from packaging/opensu.svg by tools/package/macos.
+# The macOS package's app icon, rendered from assets/icons/opensu.svg by tools/package/macos.
 if(APPLE)
     add_executable(opensu-svg-png svg_png.cpp)
     target_link_libraries(opensu-svg-png PRIVATE opensu::svg lucent::lucent)

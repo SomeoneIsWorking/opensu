@@ -1,5 +1,5 @@
 """openSU.app from the stage: `cmake --install` of the default component into Contents, its icon
-drawn from packaging/opensu.svg, the dylibs it links copied into Frameworks, MoltenVK as its Vulkan
+drawn from assets/icons/opensu.svg, the dylibs it links copied into Frameworks, MoltenVK as its Vulkan
 driver, ad-hoc signed and zipped with its SHA-256 beside it."""
 
 import json
