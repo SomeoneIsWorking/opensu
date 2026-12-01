@@ -370,7 +370,8 @@ class RemotePlay {
         GuestList guests;
         std::unique_ptr<stream::HostVideo> video;
         std::unique_ptr<stream::HostAudio> audio;
-        /// Whether the game hides its cursor, and what the guests last heard of it.
+        /// The game's window as the X display sees it; whether it hides its cursor, as the guests
+        /// last heard it.
         std::unique_ptr<stream::GameWindow> window;
         bool cursorHidden{false};
         std::string gameId;

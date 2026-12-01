@@ -374,8 +374,12 @@ that profile's; the host's own active profile does not change.
   asks Gamescope, through the fork's `exact_size` format key, for the largest of those among its
   planned guests, a hardware codec's held to 1920 on the longest side: frames of the guests'
   shape with the focused window fitted into them, so a 5:3 game on a 16:9 host fills a 5:3 guest
-  window; the fork scales a size larger than its output down to fit it, the shape kept. Gamescope
-  scales on the GPU and the capture reconnects when the size changes.
+  window; the fork scales a size larger than its output down to fit it, the shape kept. No codec's
+  picture is larger than the focused game window itself (`stream::GameWindow::size`, Gamescope's
+  `GAMESCOPE_FOCUSED_WINDOW`), which would only carry Gamescope's upscale; the guest upscales
+  instead. Until a guest's report arrives the game window stands for its size, since remote play
+  gave the window the guest's shape. Gamescope scales on the GPU and the capture reconnects when the
+  size changes.
 - A game started for a guest: `HostVideo` sends nothing until it shows a window, so the first
   picture is the game's; until then the host sends each launch step as a `Stage` datagram, every
   500 ms, and the guest's launch card shows it. Touch controls wait for the first picture.

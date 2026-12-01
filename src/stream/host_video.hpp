@@ -47,6 +47,12 @@ class HostVideo {
         native_ = size;
     }
 
+    /// The game window's own size, 0 by 0 for unknown: no picture is coded larger, since one
+    /// would only carry Gamescope's upscale of it. Main loop only.
+    void game(PictureSize size) noexcept {
+        game_ = size;
+    }
+
     /// While `held`, nothing is sent: the Gamescope still shows the shell, not the game. The
     /// newest frame held back is sent when the hold ends, since Gamescope sends a window again only
     /// when it draws again. Any thread.
@@ -91,6 +97,7 @@ class HostVideo {
     Audience& audience_;
     std::atomic<bool> held_{false};
     PictureSize native_;
+    PictureSize game_;
     /// Sending, from the capture thread or from the hold's end.
     std::mutex sendMutex_;
     /// The newest frame captured while held, its planes copied; under `sendMutex_`.

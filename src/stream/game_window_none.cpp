@@ -16,4 +16,8 @@ bool GameWindow::hidesCursor() {
     return false;
 }
 
+PictureSize GameWindow::size() {
+    return {};
+}
+
 } // namespace paintedwall::stream
