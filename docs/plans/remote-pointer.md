@@ -3,6 +3,9 @@
 Requested 2026-11-24 from the Mac: "We didn't add any mouse lock so playing KB&M is difficult for
 games that have mouse lock" and "Stream mouse position is not reflected correctly".
 
+Reported again 2026-12-01 from the Mac, playing remotely (a Fedora host, the game borderless):
+"Game's own mouse cursor and mac's own are in different positions" and "Still no cursor lock".
+
 ## What is wrong today
 
 Reproduced on fedora's host (Gamescope 1920x1080) with a hidden 1440x900 guest:
