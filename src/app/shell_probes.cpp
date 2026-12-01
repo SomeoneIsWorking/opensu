@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cctype>
 #include <nlohmann/json.hpp>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -92,27 +93,39 @@ std::variant<std::string, ControlAnswer> ShellApp::probeGame(const std::string& 
     if (ownGame(named) != nullptr) {
         return named;
     }
+    std::vector<const library::Game*> whole;
     std::vector<const library::Game*> holding;
     for (const library::Game& game : games_) {
         if (sameWords(game.title, named)) {
-            return game.id;
-        }
-        if (holdsWords(game.title, named)) {
+            whole.push_back(&game);
+        } else if (holdsWords(game.title, named)) {
             holding.push_back(&game);
         }
     }
-    if (holding.size() == 1) {
-        return holding.front()->id;
+    std::vector<const library::Game*> found = whole.empty() ? holding : whole;
+    // A title on this machine and a paired openSU's copy of it: this machine's, and of several
+    // here the installed one.
+    const auto narrow = [&found](auto keep) {
+        std::vector<const library::Game*> kept;
+        std::ranges::copy_if(found, std::back_inserter(kept), keep);
+        if (!kept.empty()) {
+            found = std::move(kept);
+        }
+    };
+    narrow([](const library::Game* game) { return game->hostId.empty(); });
+    narrow([](const library::Game* game) { return game->installed; });
+    if (found.size() == 1) {
+        return found.front()->id;
     }
-    if (holding.empty()) {
+    if (found.empty()) {
         return refused(404, "no game " + named + ", by id or title");
     }
-    std::string reason = named + " names " + std::to_string(holding.size()) + " games:";
-    for (std::size_t index = 0; index < holding.size() && index < 8; ++index) {
+    std::string reason = named + " names " + std::to_string(found.size()) + " games:";
+    for (std::size_t index = 0; index < found.size() && index < 8; ++index) {
         reason.append(index == 0 ? " " : "; ")
-            .append(holding[index]->title)
+            .append(found[index]->title)
             .append(" (")
-            .append(holding[index]->id)
+            .append(found[index]->id)
             .append(")");
     }
     return refused(409, reason);
