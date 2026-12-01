@@ -107,27 +107,29 @@ void GuestVideo::noteFit() {
     if (!fit_.take(counts, pyroWave, wire::nowMicros())) {
         return;
     }
+    std::string why;
     if (fit_.pyroWaveGivenUp() && !pyroWaveGivenUp_) {
         pyroWaveGivenUp_ = true;
         scaleFit_ = fit_.scale();
-        lucent::warn("video",
-                     "PyroWave lost or skipped {:.0f}% of its frames and decoded them {} ms after "
-                     "their send: asking for a hardware codec",
-                     fit_.missed() * 100, fit_.arrivalUs() / 1000);
-        return;
-    }
-    if (fit_.scale() != scaleFit_.load()) {
+        why = std::format("PyroWave lost or skipped {:.0f}% of its frames and decoded them {} ms "
+                          "after their send: asking for a hardware codec",
+                          fit_.missed() * 100, fit_.arrivalUs() / 1000);
+        lucent::warn("video", "{}", why);
+    } else if (fit_.scale() != scaleFit_.load()) {
         scaleFit_ = fit_.scale();
-        lucent::info("video",
-                     "PyroWave's frames were decoded {} ms after their send: asking for {:.0f}% of "
-                     "the picture",
-                     fit_.arrivalUs() / 1000, fit_.scale() * 100);
-        return;
+        why = std::format("PyroWave's frames were decoded {} ms after their send: asking for "
+                          "{:.0f}% of the picture",
+                          fit_.arrivalUs() / 1000, fit_.scale() * 100);
+        lucent::info("video", "{}", why);
+    } else {
+        framesPerSecondFit_ = fit_.framesPerSecond();
+        why = std::format("{:.0f}% of frames were lost or late: asking for {} frames a second "
+                          "(0 is all)",
+                          fit_.missed() * 100, fit_.framesPerSecond());
+        lucent::info("video", "{}", why);
     }
-    framesPerSecondFit_ = fit_.framesPerSecond();
-    lucent::info("video",
-                 "{:.0f}% of frames were lost or late: asking for {} frames a second (0 is all)",
-                 fit_.missed() * 100, fit_.framesPerSecond());
+    const std::lock_guard lock{mutex_};
+    fitWhy_ = std::move(why);
 }
 
 void GuestVideo::decode(const Queued& queued) {
@@ -378,10 +380,11 @@ void GuestVideo::presented(std::uint32_t number, std::uint64_t submittedUs, bool
 
 std::string GuestVideo::summary() const {
     const std::lock_guard lock{mutex_};
-    std::string out = std::format(
-        "codec={} switches={} decoded={} dropped={} late={} submitted={} drawn={} "
-        "presents={} repeats={}",
-        codec_, switches_, decoded_, dropped_, late_, presented_, drawn_, passes_, repeats_);
+    std::string out =
+        std::format("codec={} switches={} decoded={} dropped={} late={} submitted={} drawn={} "
+                    "presents={} repeats={} scale={:.2f} fps={}",
+                    codec_, switches_, decoded_, dropped_, late_, presented_, drawn_, passes_,
+                    repeats_, scaleFit_.load(), framesPerSecondFit_.load());
     const auto stage = [this, &out](const char* name, double Stages::* field) {
         std::vector<double> values;
         values.reserve(shown_.size());
@@ -401,6 +404,9 @@ std::string GuestVideo::summary() const {
         stage("wait", &Stages::wait);
         stage("show", &Stages::show);
         stage("total", &Stages::total);
+    }
+    if (!fitWhy_.empty()) {
+        out += " fit=\"" + fitWhy_ + "\"";
     }
     return out;
 }
