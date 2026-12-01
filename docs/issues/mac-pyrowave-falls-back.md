@@ -1,6 +1,6 @@
 # PyroWave gives way to HEVC on the Mac guest
 
-Status: open: the scale steps work, but 50 % is still late on the Mac.
+Status: closed 2026-12-02: on this Mac's Wi-Fi, HEVC is the faster codec, and falling back to it is correct.
 
 Reported 2026-12-02 by the user (MacBook Air M2 as guest of the Fedora host): "[quote removed]"
 .
@@ -47,3 +47,13 @@ took 15.4 ms (107 of 172 frames over 15 ms), because each frame was still about 
 the picture's size. Fix: PyroWave is coded at no more than 1.5 bits a pixel. Fedora's log now reads
 "coding 1470x924 pictures, at most 254 KB each", against 416 KB at 2206x1384. The Mac check is
 pending.
+
+Mac check of the cap, 2026-12-02 (host e6a1ff5b): at 50 % the wire fell from 15.4 to 13.6 ms
+(frames over 15 ms went from 107 of 172 to 26 of 132), but sent to decoded was 24.6 ms median and
+33.9 ms at p98, so it still fell back. On the same link HEVC takes 0.4 ms to send, 6.6 on the
+network and 4.4 to decode, about 11.4 ms from send to decoded and 26 ms from capture to screen.
+PyroWave at half size is no faster than HEVC at 1920x1206, and looks worse. So falling back is the
+right outcome on this Mac over Wi-Fi. PyroWave's lower latency needs a link with more headroom
+than this one has. The scale steps still help a guest whose PyroWave cost is decode, not wire, as
+on Fedora, where 50 % decoded on time. Not chased: frames at 50 % arrived about every 24.5 ms
+(around 40 a second) in that run, against 17 ms in the one before.
