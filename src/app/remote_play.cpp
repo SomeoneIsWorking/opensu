@@ -1037,12 +1037,14 @@ void RemotePlay::serviceFrameGen() {
 }
 
 void RemotePlay::fillSlowed() {
-    if (!fillsSlowed_ || !RemoteFrameGen::built() || frameGen_ || modulesAsked_ ||
-        !frameGenOff_.empty() || video_->framesPerSecondFit() == 0) {
+    if (!fillsSlowed_ || frameGen_ || modulesAsked_ || !frameGenOff_.empty() ||
+        video_->framesPerSecondFit() == 0) {
         return;
     }
-    // The generator takes CPU RGBA.
-    video_->readBack();
+    // The generator takes CPU RGBA; a build without one says why once and keeps GPU pictures.
+    if (RemoteFrameGen::built()) {
+        video_->readBack();
+    }
     generation_ = settings::FrameGenSettings{.mode = settings::FrameGenMode::Adaptive,
                                              .generator = settings::FrameGenGenerator::PaintedWall};
     startFrameGen(std::string{}, {}, "Painted Wall, since the stream slowed");
