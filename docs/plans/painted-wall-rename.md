@@ -25,4 +25,4 @@ the repo because it's really not a clone atp and probably rename it, I was think
 
 ## State
 
-- Recorded; the name is the user's "probably", not settled.
+- 2026-12-01: the user chose the full rename, visible name first, then the identifiers.
