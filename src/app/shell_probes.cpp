@@ -3,8 +3,8 @@
 // Settings, Preferences), so a run can drive and check the shell without walking its screens.
 #include <algorithm>
 #include <cctype>
-#include <nlohmann/json.hpp>
 #include <iterator>
+#include <nlohmann/json.hpp>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -48,8 +48,8 @@ std::vector<std::string> steps(std::string_view text) {
     std::vector<std::string> out;
     for (std::size_t start = 0;;) {
         const std::size_t at = text.find('>', start);
-        std::string_view part = text.substr(start, at == std::string_view::npos ? text.npos
-                                                                                 : at - start);
+        std::string_view part =
+            text.substr(start, at == std::string_view::npos ? text.npos : at - start);
         while (!part.empty() && part.front() == ' ') {
             part.remove_prefix(1);
         }
@@ -112,8 +112,12 @@ std::variant<std::string, ControlAnswer> ShellApp::probeGame(const std::string& 
             found = std::move(kept);
         }
     };
-    narrow([](const library::Game* game) { return game->hostId.empty(); });
-    narrow([](const library::Game* game) { return game->installed; });
+    narrow([](const library::Game* game) {
+        return game->hostId.empty();
+    });
+    narrow([](const library::Game* game) {
+        return game->installed;
+    });
     if (found.size() == 1) {
         return found.front()->id;
     }

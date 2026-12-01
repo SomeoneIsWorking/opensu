@@ -11,10 +11,10 @@
 #include <memory>
 #include <mutex>
 #include <optional>
-#include <variant>
 #include <string>
 #include <thread>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "artwork_delivery.hpp"
@@ -207,7 +207,8 @@ class ShellApp final {
     [[nodiscard]] std::optional<std::size_t> tileOfGame(const std::string& id) const;
     /// The id of the game a probe names, by its id or its title (whole, else the one title that
     /// holds it, ignoring case); else why not, as the probe's refusal.
-    [[nodiscard]] std::variant<std::string, ControlAnswer> probeGame(const std::string& named) const;
+    [[nodiscard]] std::variant<std::string, ControlAnswer>
+    probeGame(const std::string& named) const;
     /// Opens game `id`'s details page over its tile, searched for by its title when it is off the
     /// shelf shown now; else why not.
     [[nodiscard]] std::optional<ControlAnswer> openDetailsOf(const std::string& id);
