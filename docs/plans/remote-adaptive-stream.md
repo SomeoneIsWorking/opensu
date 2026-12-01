@@ -1,0 +1,51 @@
+# Remote play adapts resolution, frame rate and bitrate together
+
+Asked for 2026-12-02 (Fedora session, after the Mac guest dropped PyroWave for its 63 ms decode):
+"[quote removed]"
+.
+
+## Target
+
+- The stream's resolution, frame rate and bitrate all follow what the guest and the link can
+  handle while it plays, in both directions.
+- The guest scales a smaller picture up to its screen (FSR 1, or the runner's own sampling).
+- When the frame rate is lowered, frame generation fills the guest's display back up to its rate.
+- A slow guest lowers resolution and rate first. It gives a codec up only when the lowest of those
+  still can't keep up.
+
+## What exists
+
+- Bitrate follows the link's loss and queue on the host (`stream::LinkRate`, `lan.md` › Remote
+  play).
+- Frame rate: `stream::GuestFit` asks for 60, 45 or 30 a second when frames are lost or late, and
+  the host codes the asked rate (`stream::FramePace`).
+- Codec: a guest decoding PyroWave frames more than 25 ms after their send gives PyroWave up for
+  the session (`stream::GuestFit`, `pyroWaveArrivalLimitUs`).
+- Upscaling: a picture smaller than the guest's screen goes through FSR 1
+  (`gpu2d::Canvas::upscaled`).
+- Frame generation on the guest (`RemoteFrameGen`, `docs/plans/remote-frame-generation.md`),
+  opt-in per game and global.
+- The coded size never changes during a session: PyroWave codes the guest's whole shown size, and a
+  hardware codec caps it at 1920 on its longest side (`HostVideo::fit`). It is never capped at the
+  game window's own size (`docs/issues/mac-pyrowave-falls-back.md`).
+
+## To build
+
+1. The coded picture never exceeds the game window's own size, for every codec.
+2. Resolution as a step the guest asks for, like the frame rate: a scale of the fitted size (1,
+   0.75, 0.5), sent in the guest's report and applied by `HostVideo::fit`. Late decoding (send to
+   decoded past the limit) steps the scale down before the codec is given up, and calm windows step
+   it back up. Loss keeps stepping the rate, and the host keeps stepping the bitrate.
+3. One owner on the guest decides the step order (scale, rate, then codec), so the rules don't
+   fight. `GuestFit` grows into it rather than a second judge beside it.
+4. When the guest has lowered the rate below its display's, frame generation turns on for that
+   stretch, where the guest's device can run it. A game or player that turned frame generation off
+   keeps it off.
+5. `/state` on the guest shows the current scale, rate and codec, and why each last changed.
+
+## Proof
+
+On the Mac guest with Roboquest: the stream keeps PyroWave at a lower scale instead of falling back
+to HEVC, or falls back only after the lowest scale; the log shows each step and why it was taken.
+On a capped link (`POST /remote/link`), the scale and rate drop and come back up once the cap is
+lifted.
