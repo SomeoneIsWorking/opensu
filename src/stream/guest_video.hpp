@@ -168,6 +168,8 @@ class GuestVideo {
     std::atomic<bool> pyroWaveGivenUp_{false};
     std::atomic<std::uint8_t> framesPerSecondFit_{0};
     std::atomic<double> scaleFit_{1.0};
+    /// Why the last fit verdict changed what this guest asks for; under `mutex_`.
+    std::string fitWhy_;
 
     std::mutex queueMutex_;
     std::condition_variable_any queued_;

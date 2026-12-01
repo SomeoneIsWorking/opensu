@@ -60,3 +60,9 @@ lifted.
   then at 2205x1384 (46 ms), and held at 1470x923 with no fallback. 15 s later it tried 75 % again,
   was late, and went back to 50 %. Still open: lateness on a hardware codec, and step 4 (frame
   generation when the rate is lowered).
+- PyroWave is coded at no more than 1.5 bits a pixel (e6a1ff5b), so a smaller picture is also
+  fewer bytes on the wire. On the Mac's Wi-Fi, even 50 % stayed slower than HEVC, and falling back
+  was correct (`docs/issues/mac-pyrowave-falls-back.md`).
+- Step 5 done 2026-12-02: the guest's `/state` `remoteVideo` carries `scale=`, `fps=` and `fit="…"`,
+  the reason the last change was made (`fit="PyroWave's frames were decoded 72 ms after their send:
+  asking for 50% of the picture"` on Fedora).
