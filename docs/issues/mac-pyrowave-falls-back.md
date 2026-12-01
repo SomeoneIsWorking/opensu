@@ -1,6 +1,6 @@
 # PyroWave gives way to HEVC on the Mac guest
 
-Status: open: the scale steps are in; the Mac check is pending.
+Status: open: the scale steps work, but 50 % is still late on the Mac.
 
 Reported 2026-12-02 by the user (MacBook Air M2 as guest of the Fedora host): "PyroWave can't
 decode on macOS".
@@ -33,3 +33,10 @@ Mac check of the cap, 2026-12-02: Roboquest in Borderless sizes its own window t
 screen (2940x1846), so the cap doesn't apply there. PyroWave at 2940x1846 and 200 Mbit/s decoded
 59 ms after its send and fell back to HEVC as before. HEVC at 1920x1206 then took 32 ms from capture
 to screen. The fix is the picture scale steps (`docs/plans/remote-adaptive-stream.md`, step 2).
+
+Mac check of the scale steps, 2026-12-02 (5ed9da84, Roboquest, M2 Air): late at 2940x1846 (64 ms),
+at 2206x1384 (46 ms) and at 1470x924 (31 ms), then fell back to HEVC as designed. A quarter of
+the pixels only halved the delay. Two suspects, next to measure with `LUCENT_DEBUG=videotrace`:
+PyroWave's rate stays at 200 Mbit/s (about 417 KB a frame) whatever the picture's size, so its wire
+time doesn't shrink, and the judged number is the playout delay's 98th percentile, which carries
+Wi-Fi stalls too.
