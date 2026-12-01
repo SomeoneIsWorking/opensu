@@ -7,6 +7,8 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <variant>
+#include <vector>
 
 #include "library/linked_play.hpp"
 #include "shell_app.hpp"
@@ -33,6 +35,41 @@ bool sameWords(std::string_view a, std::string_view b) {
     });
 }
 
+bool holdsWords(std::string_view text, std::string_view part) {
+    return !std::ranges::search(text, part, [](char x, char y) {
+                return std::tolower(static_cast<unsigned char>(x)) ==
+                       std::tolower(static_cast<unsigned char>(y));
+            }).empty();
+}
+
+/// The words of `text` between ` > `, each trimmed of spaces.
+std::vector<std::string> steps(std::string_view text) {
+    std::vector<std::string> out;
+    for (std::size_t start = 0;;) {
+        const std::size_t at = text.find('>', start);
+        std::string_view part = text.substr(start, at == std::string_view::npos ? text.npos
+                                                                                 : at - start);
+        while (!part.empty() && part.front() == ' ') {
+            part.remove_prefix(1);
+        }
+        while (!part.empty() && part.back() == ' ') {
+            part.remove_suffix(1);
+        }
+        out.emplace_back(part);
+        if (at == std::string_view::npos) {
+            return out;
+        }
+        start = at + 1;
+    }
+}
+
+/// The details rows that open a page of their own rather than act.
+bool opensPage(std::string_view row) {
+    return row == ui::detailsMoreId || row == ui::detailsSettingsId ||
+           row == ui::detailsArtworkId || row == ui::detailsControlsId ||
+           row == ui::detailsMatchId || row == ui::detailsSavesId;
+}
+
 } // namespace
 
 std::optional<std::size_t> ShellApp::tileOfGame(const std::string& id) const {
@@ -51,9 +88,67 @@ std::optional<std::size_t> ShellApp::tileOfGame(const std::string& id) const {
     return std::nullopt;
 }
 
+std::variant<std::string, ControlAnswer> ShellApp::probeGame(const std::string& named) const {
+    if (ownGame(named) != nullptr) {
+        return named;
+    }
+    std::vector<const library::Game*> holding;
+    for (const library::Game& game : games_) {
+        if (sameWords(game.title, named)) {
+            return game.id;
+        }
+        if (holdsWords(game.title, named)) {
+            holding.push_back(&game);
+        }
+    }
+    if (holding.size() == 1) {
+        return holding.front()->id;
+    }
+    if (holding.empty()) {
+        return refused(404, "no game " + named + ", by id or title");
+    }
+    std::string reason = named + " names " + std::to_string(holding.size()) + " games:";
+    for (std::size_t index = 0; index < holding.size() && index < 8; ++index) {
+        reason.append(index == 0 ? " " : "; ")
+            .append(holding[index]->title)
+            .append(" (")
+            .append(holding[index]->id)
+            .append(")");
+    }
+    return refused(409, reason);
+}
+
+std::optional<ControlAnswer> ShellApp::openDetailsOf(const std::string& id) {
+    const library::Game* own = ownGame(id);
+    if (own == nullptr) {
+        return refused(404, "no game " + id);
+    }
+    closePages();
+    std::optional<std::size_t> tile = tileOfGame(id);
+    if (!tile) {
+        // Off this shelf: searched for by its title, as the player would find it.
+        search_.edit(own->title);
+        tile = tileOfGame(id);
+    }
+    if (!tile) {
+        return refused(404, id + " has no tile, even searched for by its title");
+    }
+    shell_.grid().focusTile(*tile);
+    details_.open();
+    return std::nullopt;
+}
+
 ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
     using Kind = ControlCommand::Kind;
-    const std::string& argument = command.argument;
+    std::string argument = command.argument;
+    if (command.kind == Kind::LaunchGame || command.kind == Kind::OpenDetails ||
+        command.kind == Kind::OpenGameSettings) {
+        std::variant<std::string, ControlAnswer> game = probeGame(argument);
+        if (auto* refusal = std::get_if<ControlAnswer>(&game)) {
+            return *refusal;
+        }
+        argument = std::get<std::string>(game);
+    }
     switch (command.kind) {
     case Kind::LaunchGame: {
         if (launches_.running()) {
@@ -89,28 +184,45 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
     }
     case Kind::OpenDetails:
     case Kind::OpenGameSettings: {
-        const library::Game* own = ownGame(argument);
-        if (own == nullptr) {
-            return refused(404, "no game " + argument);
+        if (std::optional<ControlAnswer> refusal = openDetailsOf(argument)) {
+            return *refusal;
         }
-        closePages();
-        std::optional<std::size_t> tile = tileOfGame(argument);
-        if (!tile) {
-            // Off this shelf: searched for by its title, as the player would find it.
-            search_.edit(own->title);
-            tile = tileOfGame(argument);
-        }
-        if (!tile) {
-            return refused(404, argument + " has no tile, even searched for by its title");
-        }
-        shell_.grid().focusTile(*tile);
-        details_.open();
         if (command.kind == Kind::OpenGameSettings) {
             // Details' Game settings row.
             details_.openPage(ui::copyRowId(argument, ui::detailsSettingsId));
             return done({{"gameSettings", argument}});
         }
         return done({{"details", argument}});
+    }
+    case Kind::DetailsRow: {
+        const std::vector<std::string> parts = steps(argument);
+        if (parts.size() < 2 || parts.front().empty()) {
+            return refused(400, "body must be a game, then rows, ` > ` between them: "
+                                "Dust > more > uninstall");
+        }
+        std::variant<std::string, ControlAnswer> game = probeGame(parts.front());
+        if (auto* refusal = std::get_if<ControlAnswer>(&game)) {
+            return *refusal;
+        }
+        const std::string id = std::get<std::string>(game);
+        if (std::optional<ControlAnswer> refusal = openDetailsOf(id)) {
+            return *refusal;
+        }
+        json picked = json::array();
+        for (std::size_t index = 1; index < parts.size(); ++index) {
+            std::string row = parts[index];
+            if (!row.starts_with("details.")) {
+                row.insert(0, "details.");
+            }
+            // A on the row: a page row opens its page, any other row acts.
+            if (opensPage(row)) {
+                details_.openPage(ui::copyRowId(id, row));
+            } else {
+                details_.run(ui::copyRowId(id, row), 0);
+            }
+            picked.push_back(row);
+        }
+        return done({{"details", id}, {"rows", picked}});
     }
     case Kind::Search: {
         closePages();
