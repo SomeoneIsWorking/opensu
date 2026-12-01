@@ -22,8 +22,10 @@ Add a game, libX11 and libXi (`libX11-devel libXi-devel`) read the in-game short
 Linux sd-bus from libsystemd (`systemd-devel`) serves Painted Wall's own polkit agent.
 
 Remote play on Linux captures Gamescope and the game's sound through PipeWire (`pipewire-devel`),
-codes the sound with Opus (`opus-devel`), and plays the guest's keys and pointer through XTest
-(`libXtst-devel`); Debian and Ubuntu name them `libpipewire-0.3-dev libopus-dev libxtst-dev`. Its
+codes the sound with Opus (`opus-devel`), plays the guest's keys through XTest (`libXtst-devel`)
+and pointer through Gamescope's input emulation (`libei-devel`; the Gamescope fork needs `libeis`),
+and sees a game hide its cursor through XFixes (`libXfixes-devel`); Debian and Ubuntu name them
+`libpipewire-0.3-dev libopus-dev libxtst-dev libei-dev libeis-dev libxfixes-dev`. Its
 video codec is PyroWave, from the pinned [fork](https://github.com/SomeoneIsWorking/pyrowave) and
 pinned Granite (`-DPAINTEDWALL_BUILD_PYROWAVE=OFF` builds without it). For links too slow for PyroWave
 it codes H.264, HEVC or AV1 through libavcodec on VA-API (`libavcodec-free-devel

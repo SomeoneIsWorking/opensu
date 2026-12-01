@@ -623,6 +623,10 @@ void ShellApp::handlePointer() {
         actOn(remoteHasControls() || relay_.forwarding() ? gamepad::Button::Guide
                                                          : gamepad::Button::B);
     }
+    // A remote game that hides its cursor locks the mouse: the window holds it while the game
+    // has the controls, so the guest sends motion; any menu over the game lets it go.
+    window_->holdPointer(remoteHasControls() && remotePlay_.pointerHidden() &&
+                         !window_->pointer().touch);
     if (!relay_.forwarding()) {
         pointer(window_->pointer());
     }
@@ -667,7 +671,7 @@ void ShellApp::pointer(const PointerFrame& frame) {
         shell_.inputDevice().notePointer(frame.delta.x, frame.delta.y, !frame.primary.empty(),
                                          frame.touch);
         if (!frame.touch || !remoteTouch_->shown()) {
-            remoteInput_.pointer(frame, remotePlacement());
+            remoteInput_.pointer(frame, remotePlacement(), remotePlay_.pointerHidden());
         } else {
             remoteInput_.releasePointer();
         }
