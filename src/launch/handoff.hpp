@@ -97,6 +97,10 @@ class Handoff {
     /// `show` and returns.
     void forceClose();
 
+    /// The running game's processes: its launch group's, whatever the started program exec'd
+    /// into, and every tree its hint names. Any thread.
+    [[nodiscard]] std::vector<ProcessId> processes(const library::Game& game);
+
   private:
     /// How a launch got on: Returned is a game Steam already ran, which was not asked for again.
     enum class Begun : std::uint8_t { Started, Returned, Cancelled, Failed };

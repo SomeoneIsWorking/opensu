@@ -293,7 +293,8 @@ std::shared_ptr<VirtualPad> EvdevPads::seatPad() {
     const std::lock_guard lock{mutex_};
     // The first free one: a game with one player reads the first controller.
     for (const auto& seat : seats_) {
-        if (seat.use_count() == unseated && std::ranges::find(driven_, seat.get()) == driven_.end()) {
+        if (seat.use_count() == unseated &&
+            std::ranges::find(driven_, seat.get()) == driven_.end()) {
             return seat;
         }
     }
@@ -569,12 +570,13 @@ void EvdevPads::letGoOfWiiRemotes() {
 
 bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
     const bool grab = wanted.claim == Claim::Shell || wanted.claim == Claim::Game;
-    const bool virtualPad = wanted.claim == Claim::Game || wanted.claim == Claim::Away;
     bool held = true;
     if (grab && !pad.grabbed) {
         // Nothing grabs a hidraw node; the bar's slot is openSU's while it is open.
-        pad.grabbed = !pad.device || pad.device->grab();
-        held = pad.grabbed;
+        const EvdevDevice::Grab result = pad.device ? pad.device->grab() : EvdevDevice::Grab::Held;
+        pad.grabbed = result == EvdevDevice::Grab::Held;
+        pad.elsewhere = result == EvdevDevice::Grab::Elsewhere;
+        held = result != EvdevDevice::Grab::Failed;
         for (std::optional<EvdevDevice>* part : {&pad.extension, &pad.camera}) {
             if (pad.grabbed && *part) {
                 static_cast<void>((*part)->grab());
@@ -588,6 +590,8 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
         }
         pad.grabbed = false;
     }
+    const bool virtualPad =
+        (wanted.claim == Claim::Game || wanted.claim == Claim::Away) && !pad.elsewhere;
     if (!virtualPad) {
         // A kept pad outlives this claim, so it must not keep the last press.
         if (pad.live) {

@@ -173,6 +173,12 @@ Handoff::Shown Handoff::awaitSteamWindow(const library::Game& game, int baseline
     return Shown::Forced;
 }
 
+std::vector<ProcessId> Handoff::processes(const library::Game& game) {
+    std::vector<ProcessId> owners = instance_.members();
+    std::ranges::copy(ProcessTree::treesMatching(game.processHint), std::back_inserter(owners));
+    return owners;
+}
+
 Handoff::Shown Handoff::awaitScopeWindow(const library::Game& game, const Hooks& hooks,
                                          const Report& report, std::string& failure) {
     // The started process says nothing useful about a successful launch, but the instance
@@ -180,19 +186,17 @@ Handoff::Shown Handoff::awaitScopeWindow(const library::Game& game, const Hooks&
     const Clock::time_point deadline = Clock::now() + Handoff::startTimeout;
     bool appeared = false;
     while (!forced_.load()) {
-        const std::vector<ProcessId> hinted = ProcessTree::treesMatching(game.processHint);
         // The group holds the game whatever a wrapper exec'd into (`sh -c`, `env`), which the
         // hint may not name; only its window tells it from a launcher still waiting there.
-        std::vector<ProcessId> owners = instance_.members();
-        std::ranges::copy(hinted, std::back_inserter(owners));
+        const std::vector<ProcessId> owners = processes(game);
+        const bool hinted = ProcessTree::anyMatches(game.processHint);
         // An embedded game's window may sit at any level, which the display's list does not
         // count; its own report does.
         const bool windowed =
             !hooks.shown && windows_ != nullptr &&
             ((hooks.embedded && hooks.embedded()) || windows_->anyOwnedBy(owners));
         // Without a process table the started program is all there is to watch.
-        if (windowed || !hinted.empty() ||
-            (!ProcessTree::available() && instance_.startedRunning())) {
+        if (windowed || hinted || (!ProcessTree::available() && instance_.startedRunning())) {
             if (!appeared) {
                 lucent::info("launch", "{} is running", game.title);
             }

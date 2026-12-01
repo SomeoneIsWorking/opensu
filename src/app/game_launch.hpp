@@ -53,6 +53,10 @@ class GameLaunch {
     [[nodiscard]] const library::Game& game() const noexcept {
         return game_;
     }
+    /// The running game's processes (`launch::Handoff::processes`). Main loop only.
+    [[nodiscard]] std::vector<launch::ProcessId> processes() const {
+        return handoff_.processes(game_);
+    }
     /// The game whose launch ended since last asked, once. Main loop only.
     [[nodiscard]] std::optional<library::Game> takeEnded();
     /// Abandons a launch whose game has not appeared yet, such as one waiting on a Steam update;

@@ -76,7 +76,8 @@ class EvdevPads final : public PadSource {
     /// Claims every pad for a game (Game), its virtual pads sending what `map` says. Returns what
     /// the game needs in its environment to read only the virtual pads: SDL hides every other
     /// controller, the grabbed ones included. Empty when a pad could not be grabbed, since hiding
-    /// it would leave the game without it.
+    /// it would leave the game without it; a pad another reader holds alone reaches no game
+    /// anyway, so it is left to that reader and gets no virtual pad.
     HeldPads hold(ForwardMap map, WiiRemoteHold remotes) override;
     /// The game is over: the map is dropped and `after` (Free or Shell) applies; the virtual pads
     /// are gone on return.
@@ -145,6 +146,8 @@ class EvdevPads final : public PadSource {
         /// The virtual pad made for this pad when no kept one was free.
         std::shared_ptr<VirtualPad> made;
         bool grabbed{false};
+        /// Another reader holds it alone: no virtual pad, and a hold does not miss it.
+        bool elsewhere{false};
         /// The virtual pad follows the pad, rather than resting.
         bool live{false};
     };

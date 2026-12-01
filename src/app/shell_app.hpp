@@ -2092,8 +2092,7 @@ class ShellApp final {
     /// overlay can embed; before the overlay, which keeps it.
     EmbedSocket embed_{environment_.runtimeDir, [this] {
                            std::string tree;
-                           for (const launch::ProcessId pid :
-                                launch::ProcessTree::treesMatching(launches_.game().processHint)) {
+                           for (const launch::ProcessId pid : launches_.processes()) {
                                std::string line = launch::table::commandLine(pid);
                                std::ranges::replace(line, '\0', ' ');
                                tree +=
@@ -2108,8 +2107,7 @@ class ShellApp final {
     /// Gamescope's focus, inside it; after steam_, so a Big Picture close in flight ends first.
     FocusFollow focusFollow_{FocusFollow::Hooks{.gamePids =
                                                     [this] {
-                                                        return launch::ProcessTree::treesMatching(
-                                                            launches_.game().processHint);
+                                                        return launches_.processes();
                                                     },
                                                 .closeBigPicture =
                                                     [this] {

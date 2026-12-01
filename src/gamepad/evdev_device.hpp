@@ -67,8 +67,16 @@ class EvdevDevice {
         return parent_;
     }
 
-    /// Makes opensu the device's only reader. False when another process holds it.
-    [[nodiscard]] bool grab();
+    enum class Grab {
+        /// opensu is the device's only reader.
+        Held,
+        /// Another reader holds it alone (InputPlumber holds a handheld's own pad it presents
+        /// again), so nothing else reads it either.
+        Elsewhere,
+        Failed,
+    };
+    /// Makes opensu the device's only reader.
+    [[nodiscard]] Grab grab();
     /// Lets every reader see the device again.
     void ungrab();
 
