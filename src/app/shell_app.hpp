@@ -1075,6 +1075,11 @@ class ShellApp final {
                     return settings::resolveRemoteStreamRate(gameSettings_.layers(),
                                                              library::layerKeysOf(game));
                 },
+            .fillsSlowed =
+                [this](const library::Game& game) {
+                    return settings::resolveRemoteFillsSlowed(gameSettings_.layers(),
+                                                              library::layerKeysOf(game));
+                },
             .frameGenModules =
                 [this](const std::string& hostId,
                        std::function<void(std::optional<std::string>, std::string)> answer) {

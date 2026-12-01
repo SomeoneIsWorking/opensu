@@ -928,6 +928,7 @@ void RemotePlay::serviceGuest() {
             return;
         }
         generation_ = hooks_.frameGen ? hooks_.frameGen(game_) : settings::FrameGenSettings{};
+        fillsSlowed_ = hooks_.fillsSlowed && hooks_.fillsSlowed(game_);
         try {
             link_ = std::make_unique<stream::LinkHold>();
             // The generator takes CPU RGBA.
@@ -1002,6 +1003,7 @@ void RemotePlay::serviceGuest() {
             guest_->withdraw(stream::VideoCodec::PyroWave);
         }
         guest_->keepsUpWith(video_->framesPerSecondFit());
+        fillSlowed();
         stream::StreamCounts counts = video_->counts();
         const stream::GuestStream::Timing timing = guest_->timing();
         counts.roundTripUs = timing.roundTripUs;
@@ -1032,6 +1034,18 @@ void RemotePlay::serviceFrameGen() {
     modulesAsked_ = false;
     startFrameGen(std::move(answer->first), std::move(answer->second),
                   game_.hostName + "'s shaders");
+}
+
+void RemotePlay::fillSlowed() {
+    if (!fillsSlowed_ || frameGen_ || modulesAsked_ || !frameGenOff_.empty() ||
+        video_->framesPerSecondFit() == 0) {
+        return;
+    }
+    // The generator takes CPU RGBA.
+    video_->readBack();
+    generation_ = settings::FrameGenSettings{.mode = settings::FrameGenMode::Adaptive,
+                                             .generator = settings::FrameGenGenerator::PaintedWall};
+    startFrameGen(std::string{}, {}, "Painted Wall, since the stream slowed");
 }
 
 void RemotePlay::startFrameGen(std::optional<std::string> packed, std::string why,

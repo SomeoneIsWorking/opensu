@@ -186,6 +186,11 @@ void streamRateResolves(const fs::path& root) {
     layers.set(settings::Layer{settings::Layer::Kind::Game, "lan:host:game"},
                settings::remoteStreamRateKey.key, "game");
     expect(settings::resolveRemoteStreamRate(layers, keys) == 0, "the game's own layer wins");
+    expect(settings::resolveRemoteFillsSlowed(layers, keys),
+           "a guest generates frames when it slows the stream by default");
+    layers.set(settings::Layer{settings::Layer::Kind::Game, "lan:host:game"},
+               settings::remoteSlowedKey.key, "as-is");
+    expect(!settings::resolveRemoteFillsSlowed(layers, keys), "the player can show it as it comes");
 }
 
 } // namespace

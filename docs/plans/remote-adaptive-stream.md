@@ -66,3 +66,9 @@ lifted.
 - Step 5 done 2026-12-02: the guest's `/state` `remoteVideo` carries `scale=`, `fps=` and `fit="…"`,
   the reason the last change was made (`fit="PyroWave's frames were decoded 72 ms after their send:
   asking for 50% of the picture"` on Fedora).
+- Step 4 done 2026-12-02: when the guest asks for fewer frames and no generator runs, it starts
+  Painted Wall's generator (Adaptive, up to the display's rate). "When the stream slows"
+  (`remote.when-slowed`, "Generate frames" by default) lets the player keep it off. Proof on Fedora
+  with the link capped at 15 Mbit/s: 49 % lost asked for 45 frames a second, the generator started
+  at once ("pacing generating at real frame 15: base 44.96 fps, target 60.00 fps"), and it showed
+  2053 frames for 1285 real ones. Still open: lateness on a hardware codec stepping the picture.

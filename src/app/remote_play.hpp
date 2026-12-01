@@ -138,6 +138,8 @@ class RemotePlay {
         /// The frame generation and the stream rate (0 for the game's own) set for a remote game.
         std::function<settings::FrameGenSettings(const library::Game&)> frameGen;
         std::function<std::uint8_t(const library::Game&)> streamRate;
+        /// Whether frames are generated when this guest asks for fewer to keep up.
+        std::function<bool(const library::Game&)> fillsSlowed;
         /// Asks host `hostId` for its frame generation shaders, `answer` called off the loop with
         /// them or why not; false when it cannot be asked now.
         std::function<bool(const std::string& hostId,
@@ -470,6 +472,9 @@ class RemotePlay {
     /// Frame generation for this game by `by`, from the host's modules `packed` for Lossless;
     /// off with `why` when it cannot start.
     void startFrameGen(std::optional<std::string> packed, std::string why, const std::string& by);
+    /// Starts Painted Wall's generator once this guest asks for fewer frames to keep up, when
+    /// `fillsSlowed_` and none runs or was refused.
+    void fillSlowed();
     /// Ends the guest's session here, the stream first.
     void drop();
 
@@ -526,6 +531,8 @@ class RemotePlay {
     /// The session's frame generation: as set, the host's answer for its shaders while asked, the
     /// generator, and why it is off when it was wanted.
     settings::FrameGenSettings generation_;
+    /// Painted Wall's generator starts when this guest asks for fewer frames to keep up.
+    bool fillsSlowed_{false};
     bool modulesAsked_{false};
     std::shared_ptr<std::mutex> modulesMutex_{std::make_shared<std::mutex>()};
     std::shared_ptr<std::optional<std::pair<std::optional<std::string>, std::string>>> modules_{
