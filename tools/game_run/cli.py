@@ -1,7 +1,7 @@
 """Run one library game hidden and capture its screen.
 
-Painted Wall --hidden runs on the player's own home as the only client of a headless Gamescope, so the
-game it launches shows there and nothing reaches the desktop. The game is launched through the
+Painted Wall --hidden runs on the player's own home as the only client of a headless Gamescope, so
+the game it launches shows there and nothing reaches the desktop. The game is launched through the
 control channel as the player's Play would, given WAIT seconds, captured from Gamescope's
 composited screen to OUT, then closed. Prints the run's launch lines and the screenshot's path;
 exits 1 when the game is over before the capture.
@@ -38,7 +38,9 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = _parse(argv)
     if not args.paintedwall.is_file():
-        raise SystemExit(f"no Painted Wall executable at {args.paintedwall}; install it or pass --paintedwall")
+        raise SystemExit(
+            f"no Painted Wall executable at {args.paintedwall}; install it or pass --paintedwall"
+        )
     name = args.game.replace(":", "-")
     out = args.out or WORK / f"{name}.png"
     log = WORK / f"{name}.log"

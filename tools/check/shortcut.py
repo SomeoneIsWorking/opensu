@@ -1,6 +1,6 @@
 """The per-machine desktop shortcut: the application menu entry the install wrote under the prefix,
-copied to the user's desktop, so both run the installed Painted Wall. Never committed; `install` writes
-it again each time."""
+copied to the user's desktop, so both run the installed Painted Wall. Never committed; `install`
+writes it again each time."""
 
 import shutil
 import subprocess

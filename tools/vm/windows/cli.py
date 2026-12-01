@@ -148,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
     get.add_argument("local")
     deploy = add("deploy", _deploy, "lavapipe, the installer run silently, the test ROM")
     deploy.add_argument("installer", help="the CI artifact's PaintedWall-*-setup.exe")
-    run = add("paintedwall", _paintedwall, "start Painted Wall on the desktop, or stop it by its PID")
+    run = add("paintedwall", _paintedwall, "start Painted Wall on the desktop, or stop it by PID")
     run.add_argument("action", choices=["start", "stop"])
     run.add_argument("arguments", nargs="*")
     ui = add("ui", _ui, "Painted Wall's control channel: state | press BUTTON... | frame NAME")

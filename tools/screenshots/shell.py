@@ -39,7 +39,8 @@ class Home(Protocol):
 
 @dataclass(frozen=True)
 class Profile:
-    """A throwaway home: every directory Painted Wall reads or writes for the player lives under it."""
+    """A throwaway home: every directory Painted Wall reads or writes for the player lives under
+    it."""
 
     home: Path
     steam_root: Path
@@ -106,8 +107,8 @@ class RealHome:
 
 @dataclass(frozen=True)
 class HeadlessGamescope:
-    """A Gamescope with no output that Painted Wall runs in: the games it launches show there, never on
-    the desktop, and its composited screen is read with `gamescopectl screenshot`."""
+    """A Gamescope with no output that Painted Wall runs in: the games it launches show there, never
+    on the desktop, and its composited screen is read with `gamescopectl screenshot`."""
 
     executable: Path
     width: int = 1280
@@ -116,8 +117,8 @@ class HeadlessGamescope:
 
     @staticmethod
     def beside(paintedwall: Path, width: int = 1280, height: int = 720) -> "HeadlessGamescope":
-        """The Gamescope an installed Painted Wall ships (`<prefix>/libexec/paintedwall/gamescope`), else the
-        one on PATH."""
+        """The Gamescope an installed Painted Wall ships (`<prefix>/libexec/paintedwall/gamescope`),
+        else the one on PATH."""
         shipped = paintedwall.resolve().parent.parent / "libexec" / "paintedwall" / "gamescope"
         found = shipped if shipped.is_file() else shutil.which("gamescope")
         if found is None:

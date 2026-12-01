@@ -116,5 +116,6 @@ class WinConfig:
 
 def load() -> WinConfig:
     root = Path(os.environ.get("PAINTEDWALL_WINDOWS_VM_DIR", "/mnt/Boy/vm/paintedwall-windows"))
-    shots = Path(os.environ.get("PAINTEDWALL_VM_SHOTS", str(REPO / "scratch" / "vm" / "windows-shots")))
+    default_shots = REPO / "scratch" / "vm" / "windows-shots"
+    shots = Path(os.environ.get("PAINTEDWALL_VM_SHOTS", str(default_shots)))
     return WinConfig(root=root, shots=shots)

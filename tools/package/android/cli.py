@@ -3,10 +3,11 @@
 Builds Painted Wall for arm64-v8a and x86_64 against the shared android-port prefix (built once when
 missing), stages the Gradle project, assembles and signs the release APK with the key in
 PAINTEDWALL_ANDROID_KEYSTORE (base64) or PAINTEDWALL_ANDROID_KEYSTORE_FILE, with
-PAINTEDWALL_ANDROID_KEYSTORE_PASSWORD, PAINTEDWALL_ANDROID_KEY_ALIAS and PAINTEDWALL_ANDROID_KEY_PASSWORD, checks
-it and writes D/out/PaintedWall-<version>-android.apk and its .sha256 (D: build/android). `--debuggable`
-makes the same release-signed APK debuggable (PaintedWall-<version>-android-debuggable.apk), so it
-installs over a player's without wiping its data and `run-as` reads its log; it is never published.
+PAINTEDWALL_ANDROID_KEYSTORE_PASSWORD, PAINTEDWALL_ANDROID_KEY_ALIAS and
+PAINTEDWALL_ANDROID_KEY_PASSWORD, checks it and writes D/out/PaintedWall-<version>-android.apk and
+its .sha256 (D: build/android). `--debuggable` makes the same release-signed APK debuggable
+(PaintedWall-<version>-android-debuggable.apk), so it installs over a player's without wiping its
+data and `run-as` reads its log; it is never published.
 """
 
 import argparse

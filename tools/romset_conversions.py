@@ -2,7 +2,8 @@
 """Generate assets/romset_conversions.json and assets/cps2_keys.json.
 
 Reads listings only: names, sizes and CRCs. A layout is written when CRC arithmetic proves it, or
-for CPS3's fixed SIMM layout. Painted Wall checks every rebuilt ROM by CRC against the target listing.
+for CPS3's fixed SIMM layout. Painted Wall checks every rebuilt ROM by CRC against the target
+listing.
 """
 
 import argparse
