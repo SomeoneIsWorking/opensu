@@ -11,7 +11,6 @@ H.264 through VA-API, so its environment needs a VA driver that has it (LIBVA_DR
 """
 
 import json
-import os
 import re
 import subprocess
 import time
@@ -20,7 +19,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from tools.screenshots import scenes
-from tools.screenshots.shell import HiddenShell, RealHome
+from tools.screenshots.shell import HeadlessGamescope, HiddenShell, RealHome
 from tools.trailer.shots import Shot
 
 GUEST_PORT = 17398
@@ -32,27 +31,20 @@ SECONDS = 9
 SHOT = Shot("remote", "Stream games from your PC to a handheld", scenes._nothing, longest=6.0)
 
 
+class _ControlledHome(RealHome):
+    """The player's own home with the control channel on, as a host's openSU runs."""
+
+    def environment(self) -> dict[str, str]:
+        return dict(super().environment(), OPENSU_CONTROL_CHANNEL="1")
+
+
 class _Host(HiddenShell):
     """The player's openSU, control channel on, inside the Gamescope openSU ships, which remote
     play captures."""
 
     def __init__(self, executable: Path, log: Path) -> None:
-        super().__init__(executable, RealHome(), log)
-        self._gamescope = executable.parent.parent / "libexec" / "opensu" / "gamescope"
-
-    def __enter__(self) -> "_Host":
-        env = dict(os.environ, WAYLAND_DISPLAY="", OPENSU_CONTROL_CHANNEL="1")
-        self._log.parent.mkdir(parents=True, exist_ok=True)
-        with self._log.open("wb") as log:
-            self._process = subprocess.Popen(
-                [str(self._gamescope), "--backend", "headless", "-W", "1920", "-H", "1080"]
-                + ["-r", "60", "--", str(self._executable)],
-                env=env,
-                stdout=log,
-                stderr=subprocess.STDOUT,
-            )
-        self._base = f"http://127.0.0.1:{self._wait_port(60)}"
-        return self
+        nested = HeadlessGamescope.beside(executable, 1920, 1080)
+        super().__init__(executable, _ControlledHome(), log, nested=nested, arguments=())
 
     def peer_id(self) -> str:
         found = re.search(r"listening for other openSUs on port (\d+)", self._log.read_text())
