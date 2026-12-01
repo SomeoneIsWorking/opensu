@@ -27,6 +27,17 @@ PictureSize within(PictureSize size, int side) {
                        .height = size.height * side / longest};
 }
 
+/// `size` scaled down, its shape kept, until it fits within `box`; as it is when it does.
+PictureSize inside(PictureSize size, PictureSize box) {
+    if (size.width <= box.width && size.height <= box.height) {
+        return size;
+    }
+    const double scale = std::min(static_cast<double>(box.width) / size.width,
+                                  static_cast<double>(box.height) / size.height);
+    return PictureSize{.width = static_cast<int>(size.width * scale),
+                       .height = static_cast<int>(size.height * scale)};
+}
+
 /// All a hardware codec's picture can use: at a constant rate it pads a small one up to the plan.
 constexpr double mostBitsPerPixel = 2;
 
@@ -89,15 +100,20 @@ void HostVideo::fit() {
         return;
     }
     PictureSize largest;
-    audience_.visit([&largest](std::span<HostStream* const> streams) {
+    audience_.visit([this, &largest](std::span<HostStream* const> streams) {
         for (const HostStream* stream : streams) {
             const std::optional<LinkPlan> plan = stream->plan();
             if (!plan) {
                 continue;
             }
-            const PictureSize shown = stream->shownIn();
-            const PictureSize wanted =
+            // Until the guest says, the game's window, which remote play gave the guest's shape.
+            const PictureSize said = stream->shownIn();
+            const PictureSize shown = said.width > 0 && said.height > 0 ? said : game_;
+            PictureSize wanted =
                 plan->codec == VideoCodec::PyroWave ? shown : within(shown, hardwareSide);
+            if (game_.width > 0 && game_.height > 0) {
+                wanted = inside(wanted, game_);
+            }
             largest.width = std::max(largest.width, wanted.width);
             largest.height = std::max(largest.height, wanted.height);
         }

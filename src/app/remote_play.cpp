@@ -817,6 +817,9 @@ void RemotePlay::serviceHost(const library::Game* running, const std::string& pr
     }
     if (hosted.video) {
         hosted.video->hold(held);
+        if (hosted.window) {
+            hosted.video->game(hosted.window->size());
+        }
         try {
             hosted.video->fit();
         } catch (const std::runtime_error& failure) {
