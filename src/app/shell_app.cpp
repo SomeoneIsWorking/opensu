@@ -193,6 +193,7 @@ void ShellApp::buildHome() {
                                                      .launcher =
                                                          [this](const ui::LauncherBadge& badge) {
                                                              if (badge.source) {
+                                                                 closePages();
                                                                  selectLauncher(*badge.source);
                                                              } else {
                                                                  openDownloads();
@@ -1421,7 +1422,6 @@ void ShellApp::syncChrome() {
     shell_.setLaunchers(
         launcherBadges(steamClientState(), downloadsScreen_.board().rows(), sources_));
     const gpu2d::ui::Navigator& navigator = shell_.screens().navigator();
-    const bool home = navigator.atRoot() && !shell_.inGame();
     // iiSU's Home has no title (pl3.q); opensu's names the focused tile, except over a screen,
     // whose trail names where it is.
     shell_.setTitle(navigator.atRoot() ? shell_.grid().pillTitle() : std::string{});
@@ -1432,8 +1432,9 @@ void ShellApp::syncChrome() {
         .back = touch && (!navigator.atRoot() || corner.back || corner.clearSearch),
         .menu = touch && (guideMenu_.inFront() || !menusBlocked()),
         .prompts = touch});
-    shell_.topBar().setLive(ui::TopBarChrome::Live{
-        .crumbs = !shell_.inGame() && free, .launchers = home && free, .buttons = touch});
+    shell_.topBar().setLive(ui::TopBarChrome::Live{.crumbs = !shell_.inGame() && free,
+                                                   .launchers = !shell_.inGame() && free,
+                                                   .buttons = touch});
     shell_.cornerHints().setLive(free);
 }
 
