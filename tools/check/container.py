@@ -22,7 +22,7 @@ from tools.check import process, thirdparty
 from tools.checkout import REPO
 
 CONTAINERFILE = REPO / "packaging" / "ci" / "Containerfile"
-IMAGE_NAME = "localhost/opensu-build"
+IMAGE_NAME = "localhost/paintedwall-build"
 # The steps that need the build tools; the tests run where the product runs.
 IN_IMAGE = ("deps", "configure", "build", "lint", "install")
 OS_RELEASE = Path("/etc/os-release")

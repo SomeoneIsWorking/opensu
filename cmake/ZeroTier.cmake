@@ -9,9 +9,9 @@ option(PAINTEDWALL_BUILD_ZEROTIER
     ON)
 
 if(PAINTEDWALL_BUILD_ZEROTIER)
-    opensu_require_thirdparty(OpensuLibzt "${OPENSU_LIBZT_COMMIT}" PAINTEDWALL_BUILD_ZEROTIER)
+    paintedwall_require_thirdparty(PaintedWallLibzt "${PAINTEDWALL_LIBZT_COMMIT}" PAINTEDWALL_BUILD_ZEROTIER)
     # Lucent finds libzt itself: the one beside the commit just checked, not a prefix cached before.
-    set(libzt_DIR "${OpensuLibzt_DIR}/../libzt" CACHE PATH "libzt from the pinned prefix" FORCE)
+    set(libzt_DIR "${PaintedWallLibzt_DIR}/../libzt" CACHE PATH "libzt from the pinned prefix" FORCE)
 endif()
 set(LUCENT_BUILD_ZEROTIER ${PAINTEDWALL_BUILD_ZEROTIER} CACHE BOOL
     "Painted Wall dials over Lucent's embedded ZeroTier" FORCE)

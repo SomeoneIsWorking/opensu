@@ -4,8 +4,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from tools.checkout import REPO
+from tools.package import FILE_STEM
 
-APP_NAME = "Painted Wall"
 ARCH = "x86_64"
 SCRIPT = REPO / "packaging" / "windows" / "paintedwall.iss"
 # Inno Setup 6's compiler where its installer puts it, as on the windows-2025 runner image.
@@ -35,4 +35,4 @@ class Layout:
         return self.root / "smoke"
 
     def installer(self, version: str) -> Path:
-        return self.out / f"{APP_NAME}-{version}-{ARCH}-setup.exe"
+        return self.out / f"{FILE_STEM}-{version}-{ARCH}-setup.exe"

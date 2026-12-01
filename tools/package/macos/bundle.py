@@ -1,4 +1,4 @@
-"""PaintedWall.app from the stage: `cmake --install` of the default component into Contents, its icon
+"""Painted Wall.app from the stage: `cmake --install` of the default component into Contents, its icon
 drawn from assets/icons/paintedwall.svg, the dylibs it links copied into Frameworks, MoltenVK as its Vulkan
 driver, ad-hoc signed and zipped with its SHA-256 beside it."""
 
@@ -75,7 +75,7 @@ def add_moltenvk(contents: Path, root: Path) -> None:
 
 
 def add_icon(layout: config.Layout, env: Mapping[str, str]) -> None:
-    """Contents/Resources/PaintedWall.icns: the iconset drawn by paintedwall-svg-png, packed by the system's
+    """Contents/Resources/Painted Wall.icns: the iconset drawn by paintedwall-svg-png, packed by the system's
     iconutil."""
     iconset = layout.iconset
     if iconset.exists():

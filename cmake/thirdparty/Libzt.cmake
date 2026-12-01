@@ -13,11 +13,9 @@ foreach(variable IN ITEMS CMAKE_C_COMPILER CMAKE_CXX_COMPILER CMAKE_TOOLCHAIN_FI
     endif()
 endforeach()
 
-ExternalProject_Add(opensu_libzt
-    GIT_REPOSITORY "${OPENSU_LIBZT_REPOSITORY}"
-    GIT_TAG "${OPENSU_LIBZT_COMMIT}"
-    GIT_SUBMODULES_RECURSE ON
-    GIT_PROGRESS ON
+paintedwall_pinned_source("${root}/source"
+    REPOSITORY "${PAINTEDWALL_LIBZT_REPOSITORY}" COMMIT "${PAINTEDWALL_LIBZT_COMMIT}" RECURSE)
+ExternalProject_Add(paintedwall_libzt
     SOURCE_DIR "${root}/source"
     BINARY_DIR "${root}/build"
     INSTALL_DIR "${stage}"
@@ -28,14 +26,13 @@ ExternalProject_Add(opensu_libzt
         "-DBUILD_SHARED_LIB=OFF"
         "-DBUILD_HOST_SELFTEST=OFF"
         "-DZTS_NDK_ONLY=ON"
-    USES_TERMINAL_DOWNLOAD ON
     USES_TERMINAL_BUILD ON
 )
 
-file(CONFIGURE OUTPUT "${root}/OpensuLibztConfig.cmake" @ONLY CONTENT [=[
-# libzt from openSU's shared third-party prefix, at the commit openSU pins; the prefix also holds
+file(CONFIGURE OUTPUT "${root}/PaintedWallLibztConfig.cmake" @ONLY CONTENT [=[
+# libzt from Painted Wall's shared third-party prefix, at the commit Painted Wall pins; the prefix also holds
 # libzt's own package (`find_package(libzt)`, `libzt::zt`), which Lucent finds.
-set(OpensuLibzt_COMMIT "@OPENSU_LIBZT_COMMIT@")
+set(PaintedWallLibzt_COMMIT "@PAINTEDWALL_LIBZT_COMMIT@")
 ]=])
 install(DIRECTORY "${stage}/" DESTINATION .)
-install(FILES "${root}/OpensuLibztConfig.cmake" DESTINATION lib/cmake/OpensuLibzt)
+install(FILES "${root}/PaintedWallLibztConfig.cmake" DESTINATION lib/cmake/PaintedWallLibzt)

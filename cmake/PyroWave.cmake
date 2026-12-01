@@ -1,6 +1,6 @@
 # PyroWave, remote play's video codec (Vulkan compute wavelets, intra-only): the pinned fork's C API,
 # `libpyrowave-shared`, from the shared third-party prefix (cmake/thirdparty, built by
-# `tools.check deps`), found as `find_package(OpensuPyroWave)`. The library is staged where the
+# `tools.check deps`), found as `find_package(PaintedWallPyroWave)`. The library is staged where the
 # executables load it, in the build tree as installed: `<prefix>/<libdir>/paintedwall/` on Linux, which
 # Painted Wall's RPATH names; the app's Frameworks on macOS (`@executable_path/../Frameworks`); beside
 # `paintedwall.exe` on Windows, whose tests find it through PATH (`paintedwall_pyrowave_path`).
@@ -25,16 +25,16 @@ else()
 endif()
 
 function(paintedwall_add_pyrowave)
-    opensu_require_thirdparty(OpensuPyroWave "${OPENSU_PYROWAVE_COMMIT}" PAINTEDWALL_BUILD_PYROWAVE)
+    paintedwall_require_thirdparty(PaintedWallPyroWave "${PAINTEDWALL_PYROWAVE_COMMIT}" PAINTEDWALL_BUILD_PYROWAVE)
     # Beside paintedwall.exe in the build tree, where Windows looks first.
     if(WIN32)
-        set(staged "${CMAKE_BINARY_DIR}/src/${OpensuPyroWave_SONAME}")
+        set(staged "${CMAKE_BINARY_DIR}/src/${PaintedWallPyroWave_SONAME}")
     else()
-        set(staged "${CMAKE_BINARY_DIR}/${PAINTEDWALL_PYROWAVE_DIR}/${OpensuPyroWave_SONAME}")
+        set(staged "${CMAKE_BINARY_DIR}/${PAINTEDWALL_PYROWAVE_DIR}/${PaintedWallPyroWave_SONAME}")
     endif()
     add_custom_command(OUTPUT "${staged}"
-        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${OpensuPyroWave_LIBRARY}" "${staged}"
-        DEPENDS "${OpensuPyroWave_LIBRARY}"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${PaintedWallPyroWave_LIBRARY}" "${staged}"
+        DEPENDS "${PaintedWallPyroWave_LIBRARY}"
         COMMENT "Staging PyroWave"
         VERBATIM)
     add_custom_target(paintedwall_pyrowave DEPENDS "${staged}")
@@ -43,15 +43,15 @@ function(paintedwall_add_pyrowave)
     add_library(paintedwall::pyrowave ALIAS paintedwall_pyrowave_library)
     set_target_properties(paintedwall_pyrowave_library PROPERTIES
         IMPORTED_LOCATION "${staged}"
-        IMPORTED_SONAME "${OpensuPyroWave_SONAME}"
-        INTERFACE_INCLUDE_DIRECTORIES "${OpensuPyroWave_INCLUDE_DIR}")
+        IMPORTED_SONAME "${PaintedWallPyroWave_SONAME}"
+        INTERFACE_INCLUDE_DIRECTORIES "${PaintedWallPyroWave_INCLUDE_DIR}")
     if(WIN32)
         set_target_properties(paintedwall_pyrowave_library PROPERTIES
-            IMPORTED_IMPLIB "${OpensuPyroWave_IMPORT_LIBRARY}")
+            IMPORTED_IMPLIB "${PaintedWallPyroWave_IMPORT_LIBRARY}")
     elseif(APPLE)
         # So CMake gives the build tree's executables an rpath to the staged library.
         set_target_properties(paintedwall_pyrowave_library PROPERTIES
-            IMPORTED_SONAME "@rpath/${OpensuPyroWave_SONAME}")
+            IMPORTED_SONAME "@rpath/${PaintedWallPyroWave_SONAME}")
     endif()
     set(PAINTEDWALL_PYROWAVE_STAGED "${staged}" PARENT_SCOPE)
 

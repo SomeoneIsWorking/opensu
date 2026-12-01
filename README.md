@@ -73,9 +73,9 @@ belongs to its owners. Credits: [docs/screenshots/CREDITS.md](docs/screenshots/C
 
 From [Releases](https://github.com/SomeoneIsWorking/painted-wall/releases/latest):
 
-- **Linux**: `Painted Wall-<version>-x86_64.AppImage` (x86_64, glibc 2.39 or newer); `chmod +x` and run it.
-- **Windows**: `Painted Wall-<version>-x86_64-setup.exe`, a per-user installer for Windows 10 or newer.
-- **Android**: `Painted Wall-<version>-android.apk`, Android 9 or newer, arm64 or x86_64.
+- **Linux**: `PaintedWall-<version>-x86_64.AppImage` (x86_64, glibc 2.39 or newer); `chmod +x` and run it.
+- **Windows**: `PaintedWall-<version>-x86_64-setup.exe`, a per-user installer for Windows 10 or newer.
+- **Android**: `PaintedWall-<version>-android.apk`, Android 9 or newer, arm64 or x86_64.
 - **macOS**: not released yet.
 
 Checksums, signatures and requirements: [docs/guide/install.md](docs/guide/install.md).

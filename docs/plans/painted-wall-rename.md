@@ -42,10 +42,7 @@ the repo because it's really not a clone atp and probably rename it, I was think
   - The virtual pad's device name `opensu virtual pad`: it makes the SDL GUID Steam and the
     emulators know the pad by.
   - The save share's folder and bundle header `opensu-saves`: shares already hold them.
-  - The dependency layer (`cmake/ThirdParty.cmake`, `cmake/thirdparty/`, `cmake/toolchains/`, the
-    build image's `Containerfile`, `opensu-thirdparty`, the `opensu-build` images): their bytes
-    key the prebuilt dependency prefix and image, so renaming them alone rebuilds every dependency
-    and fetches each from GitHub again. They take the name at their next pin change, which rebuilds
-    them anyway.
   - Records that quote the player keep the words as said.
-
+- 2026-12-01: the dependency layer took the name too (`PAINTEDWALL_*` pins, `PaintedWall*` packages,
+  `paintedwall-thirdparty`, the `paintedwall-build` images, the macOS triplet), in the change that
+  fetches each pinned source once into a shared cache, which rebuilt every prefix anyway.

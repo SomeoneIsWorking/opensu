@@ -29,8 +29,8 @@ out as raw Vulkan images and views in `GENERAL` layout.
   window's commits (`CFrameGenerator`), the linear-blend stand-in on Gamescope's compositor, and an
   adapter from `CVulkanDevice` and `CVulkanTexture` to the seam.
 - Painted Wall builds it from the fork at the commit `cmake/ThirdParty.cmake` already pins
-  (`OPENSU_GAMESCOPE_COMMIT`), into the shared third-party prefix, and finds it as
-  `OpensuFrameGen`. The guest and the host's Gamescope therefore always run one revision of one
+  (`PAINTEDWALL_GAMESCOPE_COMMIT`), into the shared third-party prefix, and finds it as
+  `PaintedWallFrameGen`. The guest and the host's Gamescope therefore always run one revision of one
   generator; there is no second copy and no second pin.
 - Why not a repository of its own: it would add a pin that can drift from the fork's, and the
   fork is the one third-party repository this work may push to. The cost is that a guest build

@@ -17,13 +17,13 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif()
 
-# A macOS install is the inside of PaintedWall.app, its prefix the bundle's Contents: the executables in
+# A macOS install is the inside of Painted Wall.app, its prefix the bundle's Contents: the executables in
 # MacOS, the assets in Resources, librashader and the Vulkan loader in Frameworks. Set before any
 # project includes GNUInstallDirs, in the build tree as installed.
 if(APPLE)
-    set(CMAKE_INSTALL_BINDIR "MacOS" CACHE PATH "Executables in PaintedWall.app/Contents")
-    set(CMAKE_INSTALL_DATADIR "Resources" CACHE PATH "Assets in PaintedWall.app/Contents")
-    set(CMAKE_INSTALL_LIBDIR "Frameworks" CACHE PATH "Libraries in PaintedWall.app/Contents")
+    set(CMAKE_INSTALL_BINDIR "MacOS" CACHE PATH "Executables in Painted Wall.app/Contents")
+    set(CMAKE_INSTALL_DATADIR "Resources" CACHE PATH "Assets in Painted Wall.app/Contents")
+    set(CMAKE_INSTALL_LIBDIR "Frameworks" CACHE PATH "Libraries in Painted Wall.app/Contents")
     set(CMAKE_INSTALL_RPATH "@executable_path/../Frameworks")
 endif()
 

@@ -5,5 +5,5 @@
 include(ThirdParty)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR ANDROID)
-    opensu_require_thirdparty(OpensuFrameGen "${OPENSU_GAMESCOPE_COMMIT}")
+    paintedwall_require_thirdparty(PaintedWallFrameGen "${PAINTEDWALL_GAMESCOPE_COMMIT}")
 endif()
