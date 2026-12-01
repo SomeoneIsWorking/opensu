@@ -1592,7 +1592,7 @@ void ShellApp::serviceControlRequests() {
         postPointer(injected);
     }
     if (queued.linkCap) {
-        capRemoteLink(*queued.linkCap);
+        remotePlay_.capLink(*queued.linkCap);
     }
     if (queued.endRemote) {
         remotePlay_.end();
@@ -1710,15 +1710,6 @@ void ShellApp::postPointer(const PointerInjection& injected) {
         window_->nudgePointer(at);
         break;
     }
-}
-
-void ShellApp::capRemoteLink(std::uint64_t bitsPerSecond) {
-    if (!settings_.hidden) {
-        lucent::warn("remote", "a link cap is for hidden runs; {} bit/s is not applied",
-                     bitsPerSecond);
-        return;
-    }
-    remotePlay_.capLink(bitsPerSecond);
 }
 
 bool ShellApp::remoteHasControls() {
