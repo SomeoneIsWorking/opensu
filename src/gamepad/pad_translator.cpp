@@ -10,13 +10,14 @@ namespace opensu::gamepad {
 namespace {
 
 /// Face, shoulder, menu and stick buttons the virtual pad carries, with opensu's name for each.
-/// BTN_NORTH and BTN_WEST are BTN_X and BTN_Y, as xpad reports the Xbox X and Y.
+/// BTN_NORTH and BTN_WEST are BTN_X and BTN_Y, as xpad reports the Xbox X and Y. Guide reaches
+/// the game only as a chord's output: the physical Guide is read before this table.
 using KeyButton = std::pair<std::uint16_t, Button>;
 constexpr KeyButton forwardedKeys[] = {
     {BTN_SOUTH, Button::A},       {BTN_EAST, Button::B},      {BTN_NORTH, Button::X},
     {BTN_WEST, Button::Y},        {BTN_TL, Button::L1},       {BTN_TR, Button::R1},
     {BTN_SELECT, Button::Select}, {BTN_START, Button::Start}, {BTN_THUMBL, Button::L3},
-    {BTN_THUMBR, Button::R3},
+    {BTN_THUMBR, Button::R3},     {BTN_MODE, Button::Guide},
 };
 
 bool isStick(std::uint16_t code) {
@@ -72,11 +73,10 @@ PadAxes PadTranslator::axes() const {
         const auto found = triggers_.find(trigger);
         return found != triggers_.end() ? found->second : 0;
     };
-    return PadAxes{
-        .sticks = correctedSticks(),
-        .leftTrigger = travel(Button::L2),
-        .rightTrigger = travel(Button::R2),
-        .raw = raw_};
+    return PadAxes{.sticks = correctedSticks(),
+                   .leftTrigger = travel(Button::L2),
+                   .rightTrigger = travel(Button::R2),
+                   .raw = raw_};
 }
 
 void PadTranslator::setChords(ChordTriggers chords) {
@@ -154,10 +154,9 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
             raw_.value.at(measured) = in.value;
         }
         if (isStick(in.code)) {
-            const std::int32_t value =
-                calibrated != calibration_.axes.end()
-                    ? stickValue(in.value, calibrated->second, virtualStick)
-                    : rescale(in.value, range->second, virtualStick);
+            const std::int32_t value = calibrated != calibration_.axes.end()
+                                           ? stickValue(in.value, calibrated->second, virtualStick)
+                                           : rescale(in.value, range->second, virtualStick);
             stickAxis(sticks_, in.code) = value;
             if (sticksTerms_) {
                 forwardSticks(forward);

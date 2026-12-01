@@ -120,12 +120,14 @@ void everyActionHasAHandlerNameAndKey() {
                                 action == Action::LoadState || action == Action::ResetGame ||
                                 action == Action::Devices || action == Action::Home ||
                                 action == Action::Downloads;
-        expect(s.primary(action).has_value() != (gameAction || action == Action::Keyboard),
-               "an action has a key, but the game actions and the keyboard ship without one");
+        const bool padOnly = action == Action::Keyboard || action == Action::GuideToGame;
+        expect(s.primary(action).has_value() != (gameAction || padOnly),
+               "an action has a key, but the game actions, the keyboard and Guide to the game ship "
+               "without one");
         expect(buttonOf(action).has_value() ==
                    !(action == Action::VolumeUp || action == Action::VolumeDown ||
-                     action == Action::VolumeMute || action == Action::QuickMenu ||
-                     action == Action::Keyboard || gameAction),
+                     action == Action::VolumeMute || action == Action::QuickMenu || padOnly ||
+                     gameAction),
                "an action is a pad button or one of the shell's own");
         expect(!gameAction || (worksInGame(action) && takesPadChord(action) && !s.padChord(action)),
                "a game action works over a game and takes a chord, none shipped");
@@ -323,7 +325,7 @@ void triggersAreTheBoundChords() {
     Shortcuts s;
     const ChordSet set{s};
     const opensu::gamepad::ChordTriggers shipped = set.triggers();
-    expect(shipped.holdDelay == holdDelay && shipped.chords.size() == 5 &&
+    expect(shipped.holdDelay == holdDelay && shipped.chords.size() == 6 &&
                shipped.chords.contains(PadChord{Button::Guide, Button::A}),
            "the gate is given every bound chord and the hold delay");
     expect(s.rebind(Action::VolumeUp, PadChord{Button::R3, Button::Up}).empty() &&
@@ -339,7 +341,8 @@ void chordsOnAModifier() {
                                          {Action::VolumeUp, {Button::Guide, Button::Up}},
                                          {Action::VolumeDown, {Button::Guide, Button::Down}},
                                          {Action::VolumeMute, {Button::Guide, Button::Left}},
-                                         {Action::Keyboard, {Button::Guide, Button::X}}},
+                                         {Action::Keyboard, {Button::Guide, Button::X}},
+                                         {Action::GuideToGame, {Button::Guide, Button::Y}}},
            "Guide holds the shipped chords, in action order");
     expect(s.rebind(Action::CloseGame, PadChord{Button::L2, Button::X}).empty() &&
                s.rebind(Action::VolumeMute, PadChord{Button::L2, Button::Left}).empty(),
@@ -348,7 +351,7 @@ void chordsOnAModifier() {
                std::vector<ChordBinding>{{Action::VolumeMute, {Button::L2, Button::Left}},
                                          {Action::CloseGame, {Button::L2, Button::X}}},
            "L2 lists exactly its own");
-    expect(s.chordsOn(Button::Guide).size() == 4, "and Guide no longer the moved one");
+    expect(s.chordsOn(Button::Guide).size() == 5, "and Guide no longer the moved one");
     expect(s.chordsOn(Button::A).empty(), "a button no chord starts with holds none");
 }
 
@@ -388,7 +391,7 @@ void gameChordsJoinTheShells() {
                  ChordMapping{taken, PadOutput{Button::X}}});
     const opensu::gamepad::ChordTriggers triggers = set.triggers();
     expect(triggers.chords.contains(save) && triggers.chords.contains(hotkey) &&
-               triggers.chords.size() == 7,
+               triggers.chords.size() == 8,
            "the gates are given the game's chords beside the shell's");
     expect(set.actionFor(save) == Action::SaveState && !set.actionFor(hotkey) &&
                set.actionFor(taken) == Action::QuickMenu,
@@ -396,7 +399,7 @@ void gameChordsJoinTheShells() {
     expect(set.on(Button::Start) ==
                std::vector<ChordListing>{{hotkey, "Sends Select + Start", true}},
            "Start lists the game chord it holds");
-    expect(set.on(Button::Guide).size() == 5, "a game chord the shell has is not listed");
+    expect(set.on(Button::Guide).size() == 6, "a game chord the shell has is not listed");
 
     PadChords chords{set};
     auto fed = chords.feed({press(Button::Select), press(Button::R1)}, start);
@@ -417,7 +420,7 @@ void gameChordsJoinTheShells() {
            "Start held long is reported, so its chords are listed");
 
     set.setGame({});
-    expect(set.triggers().chords.size() == 5 && set.on(Button::Start).empty(),
+    expect(set.triggers().chords.size() == 6 && set.on(Button::Start).empty(),
            "the game's chords go with it");
 }
 
