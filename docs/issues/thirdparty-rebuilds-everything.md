@@ -1,6 +1,6 @@
 # One dependency's change rebuilds every dependency
 
-Status: open.
+Status: fixed.
 
 Asked by the player (2026-12-01, Fedora): "Why are we rebuilding dependencies everytime?"
 
