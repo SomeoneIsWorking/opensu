@@ -30,7 +30,9 @@ the pads (`gamepad/pad_translator:PadTranslator`, chords given by `Pads::setChor
   pad until it is let out, then reports its travel.
 - The left stick's directions are edges like the d-pad's, so they play chords, but the stick axis
   itself still reaches the game.
-- Guide never reaches the game; a Guide tap opens the Guide menu, a long Guide hold does nothing.
+- Guide reaches the game only through Guide to the game (Guide + Y as shipped), which presses
+  Guide on the virtual pad for a game whose own menu opens on it; a Guide tap opens the Guide
+  menu, a long Guide hold does nothing.
 
 ## Causes and fixes
 
