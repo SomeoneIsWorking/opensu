@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "launch/command.hpp"
+#include "library/fumarole_installs.hpp"
 #include "library/install_log.hpp"
 #include "lucent/log.h"
 
@@ -24,9 +25,10 @@ constexpr std::string_view uninstalled = "uninstalled";
 
 } // namespace
 
-UninstallJob::UninstallJob(steam::Client& steam, std::string legendary, const fs::path& dataDir)
-    : steam_{steam}, legendary_{std::move(legendary)}, paths_{library::gog::Paths::under(dataDir)},
-      records_{paths_.records} {
+UninstallJob::UninstallJob(steam::Client& steam, std::string legendary, std::string fumarole,
+                           const fs::path& dataDir)
+    : steam_{steam}, legendary_{std::move(legendary)}, fumarole_{std::move(fumarole)},
+      paths_{library::gog::Paths::under(dataDir)}, records_{paths_.records} {
 }
 
 UninstallJob::~UninstallJob() {
@@ -37,6 +39,9 @@ Removal UninstallJob::removal(const library::Game& game,
                               const std::optional<fs::path>& folder) const {
     switch (game.source) {
     case library::Source::Steam:
+        if (game.fromFumarole) {
+            return Removal{.what = "fumarole deletes the copy it installed"};
+        }
         if (steam_.state() != launch::SteamState::Ready) {
             return Removal{.refusal = "Steam is not running"};
         }
@@ -72,7 +77,11 @@ Removal UninstallJob::removal(const library::Game& game,
 void UninstallJob::run(const std::stop_token& stop, const std::string& appId) {
     switch (store_) {
     case library::Source::Steam:
-        uninstallSteam(stop, appId);
+        if (fromFumarole_) {
+            uninstallFumarole(stop, appId);
+        } else {
+            uninstallSteam(stop, appId);
+        }
         return;
     case library::Source::Epic:
         uninstallEpic(stop, appId);
@@ -114,6 +123,33 @@ void UninstallJob::uninstallSteam(const std::stop_token& stop, const std::string
             return;
         }
         std::this_thread::sleep_for(pollInterval);
+    }
+}
+
+void UninstallJob::uninstallFumarole(const std::stop_token& stop, const std::string& appId) {
+    post(Report{.line = "fumarole is removing it"});
+    std::optional<std::string> failure;
+    const std::optional<int> status = launch::runStreaming(
+        fumarole_, {"uninstall", appId},
+        [&failure](std::string_view line) {
+            if (std::optional<std::string> reason = library::fumarole::installFailure(line);
+                reason && !failure) {
+                failure = std::move(reason);
+            }
+        },
+        stop);
+    if (stop.stop_requested()) {
+        return;
+    }
+    if (!status) {
+        post(Report{.finished = true, .failure = "fumarole is not installed"});
+    } else if (*status != 0) {
+        post(Report{.finished = true,
+                    .failure = failure.value_or("fumarole stopped with status " +
+                                                std::to_string(*status))});
+    } else {
+        lucent::info("fumarole", "{} is uninstalled", title());
+        post(Report{.line = std::string{uninstalled}, .finished = true});
     }
 }
 

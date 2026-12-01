@@ -107,8 +107,8 @@ void testEpic(const fs::path& dir) {
 echo "[cli] INFO: Removing game files..." >&2
 exit 0
 )");
-    UninstallJob job{steam, ok.string(), dir / "data"};
-    job.setStore(Source::Epic, std::nullopt);
+    UninstallJob job{steam, ok.string(), "fumarole", dir / "data"};
+    job.setGame(game(Source::Epic, "Fortnite", "Fortnite"), std::nullopt);
     expect(job.removal(game(Source::Epic, "Fortnite", "Fortnite"), std::nullopt).what ==
                "legendary deletes the Epic copy",
            "the confirm names what legendary removes");
@@ -124,13 +124,13 @@ exit 0
         writeStub(dir / "legendary-fails", R"(echo "[cli] ERROR: Game is not installed" >&2
 exit 1
 )");
-    UninstallJob failed{steam, failing.string(), dir / "data"};
-    failed.setStore(Source::Epic, std::nullopt);
+    UninstallJob failed{steam, failing.string(), "fumarole", dir / "data"};
+    failed.setGame(game(Source::Epic, "Fortnite", "Fortnite"), std::nullopt);
     expect(failed.start("Fortnite", "Fortnite"), "a failing uninstall starts");
     expect(finish(failed).failure == "Game is not installed", "it fails with legendary's reason");
 
-    UninstallJob missing{steam, (dir / "no-legendary").string(), dir / "data"};
-    missing.setStore(Source::Epic, std::nullopt);
+    UninstallJob missing{steam, (dir / "no-legendary").string(), "fumarole", dir / "data"};
+    missing.setGame(game(Source::Epic, "Fortnite", "Fortnite"), std::nullopt);
     expect(missing.start("Fortnite", "Fortnite"), "an uninstall without legendary starts");
     expect(finish(missing).failure == "legendary is not installed", "it says legendary is missing");
 }
@@ -147,7 +147,7 @@ void testGog(const fs::path& dir) {
     fs::create_directories(inside / "bin");
     std::ofstream{inside / "bin" / "game"} << "x";
     records.add("1", Installed{.path = inside, .platform = "windows"});
-    UninstallJob job{steam, "legendary", data};
+    UninstallJob job{steam, "legendary", "fumarole", data};
     const Game one = game(Source::Gog, "1", "One");
     const fs::path shared = opensu::library::wine::sharedPrefix(data) / "drive_c";
     const fs::path ownPrefix = opensu::library::wine::ownPrefix(data, one) / "drive_c";
@@ -155,7 +155,7 @@ void testGog(const fs::path& dir) {
     fs::create_directories(ownPrefix);
     expect(job.removal(one, folder).what == "deletes the GOG copy at " + inside.string(),
            "the confirm names the folder it deletes");
-    job.setStore(Source::Gog, folder);
+    job.setGame(one, folder);
     expect(job.start("1", "One"), "a GOG uninstall starts");
     const InstallJob::Report removed = finish(job);
     expect(removed.failure.empty() && removed.line == "uninstalled", "it ends uninstalled");
@@ -173,7 +173,7 @@ void testGog(const fs::path& dir) {
     expect(job.removal(two, folder).what ==
                "forgets the GOG copy; " + outside.string() + " is kept",
            "the confirm says a folder outside the root is kept");
-    job.setStore(Source::Gog, folder);
+    job.setGame(two, folder);
     expect(job.start("2", "Two"), "an uninstall of a game outside the root starts");
     const InstallJob::Report forgotten = finish(job);
     expect(forgotten.failure.empty() && forgotten.line.starts_with("forgotten; "),
@@ -188,7 +188,7 @@ void testGog(const fs::path& dir) {
     const fs::path link = paths.gameRoot(folder, "3") / "Game Three";
     fs::create_directory_symlink(target, link);
     records.add("3", Installed{.path = link, .platform = "linux"});
-    job.setStore(Source::Gog, folder);
+    job.setGame(game(Source::Gog, "3", "Three"), folder);
     expect(job.start("3", "Three"), "an uninstall of a symlinked game starts");
     expect(finish(job).line.starts_with("forgotten; "), "a symlink out of the root is forgotten");
     expect(fs::exists(target / "save") && !records.find("3"),
@@ -198,7 +198,7 @@ void testGog(const fs::path& dir) {
     const fs::path own = paths.gameRoot(std::nullopt, "4") / "Game Four";
     fs::create_directories(own);
     records.add("4", Installed{.path = own, .platform = "linux"});
-    job.setStore(Source::Gog, std::nullopt);
+    job.setGame(game(Source::Gog, "4", "Four"), std::nullopt);
     expect(job.start("4", "Four"), "an uninstall from the data directory starts");
     expect(finish(job).line == "uninstalled" && !fs::exists(own),
            "a game under the data directory is deleted");
@@ -210,13 +210,43 @@ void testGog(const fs::path& dir) {
 
 void testSteamWithoutSteam(const fs::path& dir) {
     opensu::steam::Client steam{stoppedSteam(dir)};
-    UninstallJob job{steam, "legendary", dir / "data"};
+    UninstallJob job{steam, "legendary", "fumarole", dir / "data"};
     expect(job.removal(game(Source::Steam, "480", "Spacewar"), std::nullopt).refusal ==
                "Steam is not running",
            "a Steam game is not uninstalled while Steam is not running");
-    job.setStore(Source::Steam, std::nullopt);
+    job.setGame(game(Source::Steam, "480", "Spacewar"), std::nullopt);
     expect(job.start("480", "Spacewar"), "a Steam uninstall starts");
     expect(finish(job).failure == "Steam is not running", "it fails without asking Steam");
+}
+
+void testFumarole(const fs::path& dir) {
+    opensu::steam::Client steam{stoppedSteam(dir)};
+    const fs::path ok =
+        writeStub(dir / "fumarole-ok", R"(echo "$@" > ')" + (dir / "fumarole-args").string() + R"('
+exit 0
+)");
+    Game dust = game(Source::Steam, "236090", "Dust");
+    dust.fromFumarole = true;
+    UninstallJob job{steam, "legendary", ok.string(), dir / "data"};
+    expect(job.removal(dust, std::nullopt).what == "fumarole deletes the copy it installed",
+           "a game fumarole installed is uninstalled with no Steam");
+    job.setGame(dust, std::nullopt);
+    expect(job.start("236090", "Dust"), "a fumarole uninstall starts");
+    const InstallJob::Report end = finish(job);
+    expect(end.failure.empty() && end.line == "uninstalled", "it ends uninstalled");
+    expect(firstLine(dir / "fumarole-args") == "uninstall 236090",
+           "it runs `fumarole uninstall <appid>`");
+
+    const fs::path failing = writeStub(
+        dir / "fumarole-fails",
+        R"(echo "[2026-12-01T10:00:00Z] [fumarole:error] app 236090 is not installed by fumarole" >&2
+exit 1
+)");
+    UninstallJob failed{steam, "legendary", failing.string(), dir / "data"};
+    failed.setGame(dust, std::nullopt);
+    expect(failed.start("236090", "Dust"), "a failing fumarole uninstall starts");
+    expect(finish(failed).failure == "app 236090 is not installed by fumarole",
+           "it fails with fumarole's reason");
 }
 
 void testInstallsRefuse(const fs::path& dir) {
@@ -296,6 +326,7 @@ int main() try {
     testEpic(scratch.path() / "epic");
     testGog(scratch.path() / "gog");
     testSteamWithoutSteam(scratch.path() / "steam");
+    testFumarole(scratch.path() / "fumarole");
     testInstallsRefuse(scratch.path() / "installs");
     std::printf("uninstall_job: all checks passed\n");
     return 0;

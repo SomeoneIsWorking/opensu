@@ -1,6 +1,6 @@
 # A fumarole game cannot be uninstalled: "Steam is not installed"
 
-Status: open.
+Status: fixed here; the Mac check is open.
 
 Reported by the player (2026-12-01, Mac):
 
@@ -12,3 +12,8 @@ Steam; a game fumarole installed (`src/library/fumarole_installs.*`) has to go t
 The game was Dust: An Elysian Tail, fumarole's only install on the Mac; the attempt logged
 nothing in `opensu.log` or fumarole's logs (read 2026-12-01 through `mac-rc`). fumarole had no
 `uninstall` command.
+
+Fixed: fumarole gained `fumarole uninstall <appid>` (fumarole a5a1709), and `UninstallJob` sends
+a game with `fromFumarole` to it instead of Steam. Shown in a hidden run on a scratch copy of
+Zuma Deluxe's fumarole install: the confirm reads "fumarole deletes the copy it installed", the
+toast "Zuma Deluxe uninstalled", and the copy and its record are gone.
