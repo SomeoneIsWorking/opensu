@@ -16,7 +16,7 @@ Installs::Installs(steam::Client& steam, const std::string& legendary,
           return steam.state() == launch::SteamState::Ready;
       }},
       steam_{steam}, steamUpdate_{steamReady_, steam.downloadControl()}, epic_{legendary},
-      gog_{gog}, fumarole_{fumarole}, uninstall_{steam, legendary, gog.dataDir},
+      gog_{gog}, fumarole_{fumarole}, uninstall_{steam, legendary, fumarole, gog.dataDir},
       gogRecords_{library::gog::Paths::under(gog.dataDir).records}, folders_{std::move(folders)},
       windowsBuild_{std::move(windowsBuild)}, playing_{std::move(playing)} {
 }
@@ -213,7 +213,7 @@ std::string Installs::uninstall(const library::Game& game) {
     if (std::string refused = removal(game).refusal; !refused.empty()) {
         return refused;
     }
-    uninstall_.setStore(game.source, folders_(game.source));
+    uninstall_.setGame(game, folders_(game.source));
     if (!begin(uninstall_, game, Work::Uninstall)) {
         return busy();
     }
