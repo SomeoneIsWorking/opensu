@@ -39,8 +39,9 @@ struct CatalogStores {
 /// read at all. A `hidden` shell's ROMs start silent, no sound device and no pads, and
 /// outside a Gamescope also hidden (`roms::RunnerMode`). Arcade romsets are matched with the
 /// listings `romsets` keeps, which outlives the catalog. The player's own games are read from
-/// `ownGames`.
-[[nodiscard]] Catalog makeCatalog(const config::Config& config, bool hidden,
+/// `ownGames`. Without `steamClient` (a run that starts and attaches to no Steam), the games Steam
+/// installed launch through fumarole.
+[[nodiscard]] Catalog makeCatalog(const config::Config& config, bool hidden, bool steamClient,
                                   const std::filesystem::path& ownGames, roms::RomsetLists& romsets,
                                   const CatalogStores& stores);
 
