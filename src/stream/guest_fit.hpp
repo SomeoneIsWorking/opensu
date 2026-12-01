@@ -1,14 +1,17 @@
 // guest_fit — whether a guest keeps up with what the host sends, judged over each
 // `guestFitWindowUs` of its frame counts. A PyroWave frame that misses one datagram is dropped
 // whole and one decoded late is skipped, neither of which the host's datagram loss shows: past
-// `pyroWaveFitLimit` of them, or with its frames decoded later than `pyroWaveArrivalLimitUs` after
-// their send, the guest gives PyroWave up for the session, so the host codes a hardware codec with
-// its parity. Past `behindLimit` of any codec's frames lost or late it asks
-// the host for fewer frames a second (`frameRateSteps`, under the rate that arrived), and after
-// `cleanWindows` calm windows for more again, twice as many each time a raise had to be taken back.
-// A step down whose next window did not halve the share lost is taken back at once, and no step
-// down is tried for `heldOffWindows` windows, twice as long each time: a Wi-Fi stall loses as much
-// at 45 frames a second as at 60. Pure state with the time passed in.
+// `pyroWaveFitLimit` of them the guest gives PyroWave up for the session, so the host codes a
+// hardware codec with its parity. With its frames decoded later than `pyroWaveArrivalLimitUs` after
+// their send it first asks for a smaller picture (`pictureScaleSteps`, which it upscales), and
+// gives PyroWave up only at the smallest; `cleanWindows` windows decoded under
+// `pyroWaveArrivalCalmUs` ask for the next size up, twice as many each time a raise was taken back.
+// Past `behindLimit` of any codec's frames lost or late it asks the host for fewer frames a second
+// (`frameRateSteps`, under the rate that arrived), and after `cleanWindows` calm windows for more
+// again, twice as many each time a raise had to be taken back. A step down whose next window did
+// not halve the share lost is taken back at once, and no step down is tried for `heldOffWindows`
+// windows, twice as long each time: a Wi-Fi stall loses as much at 45 frames a second as at 60.
+// Pure state with the time passed in.
 #pragma once
 
 #include <array>
@@ -31,6 +34,10 @@ inline constexpr std::uint64_t pyroWaveArrivalLimitUs = 25'000;
 /// How soon into a stretch PyroWave's arrival is judged: once its decoder's first frames, slow
 /// while it starts, have left the playout window.
 inline constexpr std::uint64_t pyroWaveArrivalJudgedUs = playoutWindowUs + 500'000;
+/// The shares of the picture's size a guest steps down through while PyroWave decodes late.
+inline constexpr std::array<double, 3> pictureScaleSteps{1.0, 0.75, 0.5};
+/// Under this after their send, PyroWave's frames are on time enough for a larger picture.
+inline constexpr std::uint64_t pyroWaveArrivalCalmUs = pyroWaveArrivalLimitUs / 2;
 /// The share of frames lost or late that asks for fewer, and under which a window is calm.
 inline constexpr double behindLimit = 0.10;
 inline constexpr double behindCalm = 0.02;
@@ -69,6 +76,10 @@ class GuestFit {
     [[nodiscard]] bool pyroWaveGivenUp() const noexcept {
         return pyroWaveGivenUp_;
     }
+    /// The share of its screen's size to ask the host's picture for, 1 for all of it.
+    [[nodiscard]] double scale() const noexcept {
+        return pictureScaleSteps.at(scaleStep_);
+    }
     /// The frames a second to ask the host for, 0 for all.
     [[nodiscard]] std::uint8_t framesPerSecond() const noexcept {
         return frameRateSteps.at(step_);
@@ -83,6 +94,10 @@ class GuestFit {
     }
 
   private:
+    /// PyroWave decoded `arrivalUs` after its send: a smaller picture, or a hardware codec when it
+    /// is the smallest. A new size starts a new stretch at `nowUs`.
+    void late(Counts totals, std::uint64_t nowUs);
+
     struct Mark {
         std::uint64_t atUs{0};
         Counts counts;
@@ -90,6 +105,10 @@ class GuestFit {
     };
     std::optional<Mark> start_;
     bool pyroWaveGivenUp_{false};
+    std::size_t scaleStep_{0};
+    int scaleCalm_{0};
+    int scaleCalmNeeded_{cleanWindows};
+    bool scaleRaised_{false};
     std::size_t step_{0};
     int calm_{0};
     int calmNeeded_{cleanWindows};

@@ -1133,7 +1133,9 @@ std::string RemotePlay::panel() const {
 
 void RemotePlay::showsIn(int width, int height) {
     if (guest_) {
-        guest_->showsIn(width, height);
+        // A smaller picture asked for is upscaled here.
+        const double scale = video_ ? video_->scaleFit() : 1.0;
+        guest_->showsIn(static_cast<int>(width * scale), static_cast<int>(height * scale));
     }
 }
 
