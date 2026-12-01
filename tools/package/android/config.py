@@ -74,8 +74,8 @@ class Layout:
 
     @property
     def emulator_lock(self) -> Path:
-        """The shared emulator's lock in the shared android-port checkout beside the main Painted Wall
-        checkout, the one every worktree of it shares."""
+        """The shared emulator's lock in the shared android-port checkout beside the main Painted
+        Wall checkout, the one every worktree of it shares."""
         common = subprocess.run(
             ["git", "-C", str(REPO), "rev-parse", "--path-format=absolute", "--git-common-dir"],
             capture_output=True,
@@ -130,8 +130,8 @@ def refuse(message: str) -> SystemExit:
 
 
 def layout_from_environment(root: Path = DEFAULT_BUILD) -> Layout:
-    """ANDROID_HOME (or ANDROID_SDK_ROOT) and PAINTEDWALL_ANDROID_DEPS, the shared prefix's root, for
-    a build in `root`."""
+    """ANDROID_HOME (or ANDROID_SDK_ROOT) and PAINTEDWALL_ANDROID_DEPS, the shared prefix's root,
+    for a build in `root`."""
     sdk_value = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
     if not sdk_value or not Path(sdk_value).is_dir():
         raise refuse(

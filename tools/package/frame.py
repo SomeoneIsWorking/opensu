@@ -3,8 +3,8 @@
 import struct
 from pathlib import Path
 
-# What `--render` draws without PAINTEDWALL_WIDTH and PAINTEDWALL_HEIGHT, in points: a high-density screen
-# (a Retina Mac's) draws it at a whole multiple in pixels.
+# What `--render` draws without PAINTEDWALL_WIDTH and PAINTEDWALL_HEIGHT, in points: a high-density
+# screen (a Retina Mac's) draws it at a whole multiple in pixels.
 RENDER_SIZE = (1280, 800)
 
 

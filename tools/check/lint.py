@@ -112,8 +112,8 @@ def compile_entries(cmake_dir: Path) -> list[dict[str, str]]:
 
 
 def compiled_sources(cmake_dir: Path, env: Mapping[str, str]) -> list[Path]:
-    """Painted Wall's translation units in the build's compile_commands.json that the build compiles;
-    none is an error."""
+    """Painted Wall's translation units in the build's compile_commands.json that the build
+    compiles; none is an error."""
     require_own_tree(cmake_dir)
     own = [REPO / root for root in OWN_ROOTS]
     built = built_inputs(cmake_dir, env)

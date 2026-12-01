@@ -41,7 +41,7 @@ class KeptSettings:
     def __enter__(self) -> "KeptSettings":
         others = running_paintedwall()
         if others:
-            raise SystemExit(f"Painted Wall is already running ({others}); one Painted Wall per user")
+            raise SystemExit(f"Painted Wall is already running ({others}); one per user")
         self._backup.mkdir(parents=True, exist_ok=True)
         for name in KEPT:
             source = SETTINGS / name

@@ -1,14 +1,14 @@
 """Command line: `uv run --frozen --group sounds python -m tools.trailer [--only NAME,...]`.
 
-Records the trailer's shots from Painted Wall --hidden on the player's own profile and games, each take
-recorded by Painted Wall itself (`POST /record`) at a steady frame rate, and cuts them with a title card,
-captions, an end card and music made for it (music.py) into scratch/trailer/. With `--guest`, it
-also records remote play: this Painted Wall, in a headless Gamescope, streams a game to a handheld's
-Painted Wall (remote.py).
+Records the trailer's shots from Painted Wall --hidden on the player's own profile and games, each
+take recorded by Painted Wall itself (`POST /record`) at a steady frame rate, and cuts them with a
+title card, captions, an end card and music made for it (music.py) into scratch/trailer/. With
+`--guest`, it also records remote play: this Painted Wall, in a headless Gamescope, streams a game
+to a handheld's Painted Wall (remote.py).
 
 `--only` records just those shots again and reuses the kept clips of the rest; `--cut-only`
-records nothing. Like the screenshot tool's real profile, it refuses while another Painted Wall runs and
-puts the player's settings files back afterwards.
+records nothing. Like the screenshot tool's real profile, it refuses while another Painted Wall runs
+and puts the player's settings files back afterwards.
 """
 
 import argparse
@@ -144,9 +144,10 @@ def main(argv: list[str] | None = None) -> int:
     (WORK / "clips").mkdir(parents=True, exist_ok=True)
     if wanted:
         if not args.paintedwall.is_file():
-            print(
-                f"no Painted Wall executable at {args.paintedwall}; build it or pass --paintedwall", file=sys.stderr
+            missing = (
+                f"no Painted Wall executable at {args.paintedwall}; build it or pass --paintedwall"
             )
+            print(missing, file=sys.stderr)
             return 1
         log = WORK / "paintedwall.log"
         with real.KeptSettings(WORK / "settings-backup"):
