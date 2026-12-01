@@ -3,6 +3,9 @@
 Requested 2026-11-24 from the Mac: "[quote removed]"
 and "[quote removed]".
 
+Reported again 2026-12-01 from the Mac, playing remotely (a Fedora host, the game borderless):
+"[quote removed]" and "[quote removed]".
+
 ## What is wrong today
 
 Reproduced on fedora's host (Gamescope 1920x1080) with a hidden 1440x900 guest:
