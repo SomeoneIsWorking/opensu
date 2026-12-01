@@ -72,3 +72,6 @@ lifted.
   with the link capped at 15 Mbit/s: 49 % lost asked for 45 frames a second, the generator started
   at once ("pacing generating at real frame 15: base 44.96 fps, target 60.00 fps"), and it showed
   2053 frames for 1285 real ones. Still open: lateness on a hardware codec stepping the picture.
+- Open: a macOS guest has no frame generation (`frame_gen` is built for Linux and Android only, so
+  the Mac links `remote_frame_gen_none.cpp`); there the stream slows without filling the frames
+  back in.
