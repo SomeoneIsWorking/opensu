@@ -3,7 +3,8 @@
 // download, the romset lists, the emulator updates found) into `DownloadsBoard`, keeps the rows the
 // screen shows from it, and sends a chosen action to the row's owner: a cancel to `Installs`,
 // `EmulatorDownloads` or `WineRunners`, an update to `EmulatorDownloads`, a pause, resume, move or
-// remove to Steam through `steam::DownloadControl`, which runs off the loop as Steam answers.
+// remove to Steam through `steam::DownloadControl`, which runs off the loop as Steam answers; a
+// game's Game page opens its details page.
 #pragma once
 
 #include <cstddef>
@@ -42,7 +43,7 @@ struct DownloadsEntry {
     /// 0 to 1 when measured; the bar shows only then.
     std::optional<double> fraction{};
     bool failed{false};
-    /// Over: shown quieter, with no buttons.
+    /// Over: shown quieter, with no buttons but Game page.
     bool ended{false};
     std::vector<std::string> actions{};
 
@@ -74,6 +75,8 @@ class DownloadsController {
         std::function<void(const std::string& text, bool error)> say;
         /// A romset list fetch ended: the library is matched again.
         std::function<void()> romsetListsEnded;
+        /// Opens the page of the library's game `id` of `store`, closing this screen.
+        std::function<void(library::Source store, const std::string& id)> openGame;
     };
 
     /// The screen goes on `navigator`'s stack, under `chrome`.

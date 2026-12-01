@@ -318,6 +318,12 @@ void DownloadsController::press(const std::string& key, std::size_t action) {
 }
 
 void DownloadsController::perform(const DownloadRow& row, DownloadAction action) {
+    if (action == DownloadAction::OpenGame) {
+        if (row.store) {
+            hooks_.openGame(*row.store, row.id);
+        }
+        return;
+    }
     if (action == DownloadAction::Update) {
         if (const std::string refused = sources_.emulators.start(row.id); !refused.empty()) {
             hooks_.say(refused, true);
@@ -383,6 +389,7 @@ void DownloadsController::askSteam(const DownloadRow& row, DownloadAction action
             break;
         case DownloadAction::Cancel:
         case DownloadAction::Update:
+        case DownloadAction::OpenGame:
             break;
         }
         const std::lock_guard lock{mutex_};
