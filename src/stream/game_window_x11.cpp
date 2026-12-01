@@ -1,4 +1,4 @@
-#include "game_cursor.hpp"
+#include "game_window.hpp"
 
 #include <span>
 #include <stdexcept>
@@ -15,7 +15,7 @@ constexpr unsigned long alphaMask = 0xff000000UL;
 
 } // namespace
 
-struct GameCursor::Connection {
+struct GameWindow::Connection {
     Display* display{};
     int fixesEvent{};
     bool hidden{false};
@@ -38,7 +38,7 @@ struct GameCursor::Connection {
     }
 };
 
-GameCursor::GameCursor(const std::string& x11Display)
+GameWindow::GameWindow(const std::string& x11Display)
     : connection_{std::make_unique<Connection>()} {
     connection_->display = XOpenDisplay(x11Display.c_str());
     if (connection_->display == nullptr) {
@@ -54,11 +54,11 @@ GameCursor::GameCursor(const std::string& x11Display)
     connection_->read();
 }
 
-GameCursor::~GameCursor() {
+GameWindow::~GameWindow() {
     XCloseDisplay(connection_->display);
 }
 
-bool GameCursor::hidden() {
+bool GameWindow::hidesCursor() {
     bool changed = false;
     while (XPending(connection_->display) > 0) {
         XEvent event;
