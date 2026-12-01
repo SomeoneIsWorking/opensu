@@ -93,7 +93,10 @@ bool ended(DownloadState state) noexcept {
            state == DownloadState::Cancelled || state == DownloadState::Uninstalled;
 }
 
-std::vector<DownloadAction> actionsFor(const DownloadRow& row) {
+namespace {
+
+/// What the row's owner lets the player do with the download itself.
+std::vector<DownloadAction> ownerActions(const DownloadRow& row) {
     // An uninstall stopped half way leaves half a game, so it has no Cancel; a romset list is
     // fetched for the library, not on the player's request.
     if (ended(row.state) || row.state == DownloadState::Uninstalling ||
@@ -140,6 +143,16 @@ std::vector<DownloadAction> actionsFor(const DownloadRow& row) {
     return {};
 }
 
+} // namespace
+
+std::vector<DownloadAction> actionsFor(const DownloadRow& row) {
+    std::vector<DownloadAction> actions = ownerActions(row);
+    if (row.kind == DownloadKind::Game && row.inLibrary) {
+        actions.push_back(DownloadAction::OpenGame);
+    }
+    return actions;
+}
+
 std::string_view label(DownloadAction action) noexcept {
     switch (action) {
     case DownloadAction::Pause:
@@ -158,6 +171,8 @@ std::string_view label(DownloadAction action) noexcept {
         return "Cancel";
     case DownloadAction::Update:
         return "Update";
+    case DownloadAction::OpenGame:
+        return "Game page";
     }
     return "";
 }
@@ -255,7 +270,16 @@ void DownloadsBoard::update(const Sources& sources) {
     applyRomsetLists(sources.romsetLists, live);
     applyUpdates(sources.updates, live);
     settle(live, sources.steamReady);
+    markLibraryGames();
     order();
+}
+
+void DownloadsBoard::markLibraryGames() {
+    for (auto& [key, at] : entries_) {
+        DownloadRow& row = at.row;
+        row.inLibrary =
+            row.kind == DownloadKind::Game && row.store && !titles_(*row.store, row.id).empty();
+    }
 }
 
 void DownloadsBoard::applyInstall(const Installs::Status& install, std::set<std::string>& live) {

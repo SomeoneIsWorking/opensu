@@ -1188,6 +1188,22 @@ void ShellApp::openDownloads() {
     downloadsScreen_.open();
 }
 
+void ShellApp::openGameOf(library::Source store, const std::string& id) {
+    const library::Game* game = storeGame(store, id);
+    if (game == nullptr) {
+        shell_.setToast("the library no longer lists that game", true);
+        return;
+    }
+    // A copy: opening the page can search, which reads the library again.
+    const std::string gameId = game->id;
+    // Downloads may be open over the Guide; the game's page is the shell's own.
+    guideMenu_.close();
+    if (const std::optional<ControlAnswer> refusal = openDetailsOf(gameId)) {
+        shell_.setToast("can't open that game's page", true);
+        lucent::warn("downloads", "cannot open {}: {}", gameId, refusal->body);
+    }
+}
+
 void ShellApp::openGameKeyboard() {
     if (remotePlay_.streaming() || !launches_.running()) {
         shell_.setToast("the keyboard types only into a game running here", true);
@@ -1341,6 +1357,13 @@ std::optional<library::Game> ShellApp::shownGame(const std::string& id) const {
 
 const library::Game* ShellApp::ownGame(const std::string& id) const {
     const auto found = std::ranges::find(games_, id, &library::Game::id);
+    return found == games_.end() ? nullptr : &*found;
+}
+
+const library::Game* ShellApp::storeGame(library::Source store, const std::string& sourceId) const {
+    const auto found = std::ranges::find_if(games_, [store, &sourceId](const library::Game& one) {
+        return one.source == store && one.sourceId == sourceId;
+    });
     return found == games_.end() ? nullptr : &*found;
 }
 

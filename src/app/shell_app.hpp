@@ -214,6 +214,8 @@ class ShellApp final {
     /// Opens game `id`'s details page over its tile, searched for by its title when it is off the
     /// shelf shown now; else why not.
     [[nodiscard]] std::optional<ControlAnswer> openDetailsOf(const std::string& id);
+    /// Opens the details page of the library's game `id` of `store`, from the Downloads page.
+    void openGameOf(library::Source store, const std::string& id);
     /// Hands the record a frame when one is due. After the frame is presented.
     void recordFrame();
     void serviceRequests();
@@ -409,6 +411,9 @@ class ShellApp final {
     [[nodiscard]] std::string closeForPeer();
     /// The game with `id` as its source lists it, its own cover in `artwork`; null when gone.
     [[nodiscard]] const library::Game* ownGame(const std::string& id) const;
+    /// The game `store` lists as `sourceId`; null when the library has none.
+    [[nodiscard]] const library::Game* storeGame(library::Source store,
+                                                 const std::string& sourceId) const;
     /// What each button does now, for the corner prompts: the same tests the actions make.
     [[nodiscard]] ui::HintContext hints() const;
     void pushCatalogToShell();
@@ -2086,28 +2091,24 @@ class ShellApp final {
     /// lists. After the sources it reads.
     DownloadsController downloadsScreen_{
         shell_.screens().navigator(), shell_.screens().chrome(),
-        DownloadsController::Sources{
-            .installs = panels_.installs(),
-            .emulators = emulatorDownloads_,
-            .runners = wineRunners_,
-            .romsetLists = romsetLists_,
-            .steam = steam_.downloadControl(),
-            .steamReady =
-                [this] {
-                    return steam_.state() == launch::SteamState::Ready;
-                },
-            .steamQueue =
-                [this] {
-                    return steam_.downloads();
-                },
-            .titles =
-                [this](library::Source store, const std::string& id) {
-                    const auto game =
-                        std::ranges::find_if(games_, [store, &id](const library::Game& one) {
-                            return one.source == store && one.sourceId == id;
-                        });
-                    return game != games_.end() ? game->title : std::string{};
-                }},
+        DownloadsController::Sources{.installs = panels_.installs(),
+                                     .emulators = emulatorDownloads_,
+                                     .runners = wineRunners_,
+                                     .romsetLists = romsetLists_,
+                                     .steam = steam_.downloadControl(),
+                                     .steamReady =
+                                         [this] {
+                                             return steam_.state() == launch::SteamState::Ready;
+                                         },
+                                     .steamQueue =
+                                         [this] {
+                                             return steam_.downloads();
+                                         },
+                                     .titles =
+                                         [this](library::Source store, const std::string& id) {
+                                             const library::Game* game = storeGame(store, id);
+                                             return game != nullptr ? game->title : std::string{};
+                                         }},
         sounds_,
         DownloadsController::Hooks{.say =
                                        [this](const std::string& text, bool isError) {
@@ -2116,6 +2117,10 @@ class ShellApp final {
                                    .romsetListsEnded =
                                        [this] {
                                            reloadCatalog();
+                                       },
+                                   .openGame =
+                                       [this](library::Source store, const std::string& id) {
+                                           openGameOf(store, id);
                                        }}};
     /// The socket a Wine game on macOS shows its windows through, opened for each launch the
     /// overlay can embed; before the overlay, which keeps it.
