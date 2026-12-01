@@ -219,6 +219,12 @@ void testProbes() {
                shell.commands.back().kind == Kind::OpenGameSettings &&
                shell.commands.back().argument == "gog:1",
            "/details/settings reaches the shell with the game");
+    expect(channel.handle(post("/details/row", "Dust > more > uninstall")).status == 200 &&
+               shell.commands.back().kind == Kind::DetailsRow &&
+               shell.commands.back().argument == "Dust > more > uninstall",
+           "/details/row reaches the shell with the game and its rows");
+    expect(channel.handle(post("/details/row")).status == 400,
+           "/details/row needs a game and its rows");
     expect(channel.handle(post("/search")).status == 200 &&
                shell.commands.back().kind == Kind::Search && shell.commands.back().argument.empty(),
            "an empty search opens the card");
