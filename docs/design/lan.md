@@ -398,6 +398,8 @@ that profile's; the host's own active profile does not change.
   streams of the game's processes, read from each node's info, into the sink (`GameSound::adopt`, the `default` metadata's
   `target.object`).
 - A hardware rate is at most 2 bits a pixel, since a constant rate pads a small picture to the plan.
+  PyroWave's is at most 1.5 bits a pixel, so a smaller picture asked for is also fewer bytes on
+  the wire: at 200 Mbit/s a frame is about 417 KB whatever its size.
 - Scaling on the guest: every built-in runner game sends the player's sampling in `Shape`, whatever
   its size, and the guest scales by it, nearest or smooth. Any other game is upscaled through
   FSR 1 (`gpu2d::Canvas::upscaled`).

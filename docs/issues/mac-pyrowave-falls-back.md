@@ -40,3 +40,10 @@ the pixels only halved the delay. Two suspects, next to measure with `LUCENT_DEB
 PyroWave's rate stays at 200 Mbit/s (about 417 KB a frame) whatever the picture's size, so its wire
 time doesn't shrink, and the judged number is the playout delay's 98th percentile, which carries
 Wi-Fi stalls too.
+
+Traced on the Mac (videotrace, 2026-12-02): at 1470x924 decode took 6.3 ms median, but the wire
+took 15.4 ms (107 of 172 frames over 15 ms), because each frame was still about 417 KB at
+200 Mbit/s. Cause: `src/stream/host_video.cpp` `codedBits` gave PyroWave the whole plan whatever
+the picture's size. Fix: PyroWave is coded at no more than 1.5 bits a pixel. Fedora's log now reads
+"coding 1470x924 pictures, at most 254 KB each", against 416 KB at 2206x1384. The Mac check is
+pending.

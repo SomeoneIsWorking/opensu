@@ -74,7 +74,8 @@ class Encoder final : public VideoEncoder {
             check(pyrowave_encoder_create(&info, &encoder_), "make an encoder");
             width_ = width;
             height_ = height;
-            lucent::info("video", "coding {}x{} pictures", width, height);
+            lucent::info("video", "coding {}x{} pictures, at most {} KB each", width, height,
+                         frameBytes(bitsPerSecond) / 1000);
         }
         pyrowave_cpu_buffer planes{};
         planes.data[0] = const_cast<std::uint8_t*>(frame.luma.data());

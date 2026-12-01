@@ -40,16 +40,19 @@ PictureSize inside(PictureSize size, PictureSize box) {
 
 /// All a hardware codec's picture can use: at a constant rate it pads a small one up to the plan.
 constexpr double mostBitsPerPixel = 2;
+/// The most a PyroWave picture is coded at, so a smaller picture is also fewer bytes on the wire.
+constexpr double pyroWaveMostBitsPerPixel = 1.5;
 
-/// The rate an encoder codes `frame` at: the plan's, less the parity sent beside it.
+/// The rate an encoder codes `frame` at: the plan's, less the parity sent beside a hardware
+/// codec's, and no more than its pixels can use.
 std::uint64_t codedBits(const CapturedFrame& frame, VideoCodec codec, std::uint64_t bitsPerSecond) {
-    if (codec == VideoCodec::PyroWave) {
-        return bitsPerSecond;
-    }
-    const double most =
-        static_cast<double>(frame.width) * frame.height * videoFramesPerSecond * mostBitsPerPixel;
-    return static_cast<std::uint64_t>(
-        std::min(static_cast<double>(bitsPerSecond) / (1 + parityShare), most));
+    const bool pyroWave = codec == VideoCodec::PyroWave;
+    const double pixelsPerSecond =
+        static_cast<double>(frame.width) * frame.height * videoFramesPerSecond;
+    const double most = pixelsPerSecond * (pyroWave ? pyroWaveMostBitsPerPixel : mostBitsPerPixel);
+    const double planned = pyroWave ? static_cast<double>(bitsPerSecond)
+                                    : static_cast<double>(bitsPerSecond) / (1 + parityShare);
+    return static_cast<std::uint64_t>(std::min(planned, most));
 }
 
 } // namespace
