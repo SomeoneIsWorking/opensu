@@ -6,6 +6,11 @@ testing": the Mac and the tablet run fedora's installed Windows games under thei
 runner change there is checked against real games without copying each one over first. Players get
 the same row.
 
+Asked again 2026-12-01 (relayed from the Mac session): "Also macOS has low disk space and not many
+games installed there so I was thinking maybe we make something for DXMT tests where macOS can play
+the games on here directly like a network drive thing when testing DXMT". The Mac's DXMT work
+(`dxmt.md`) is the first user: Direct3D 11 games installed on fedora, run on the Mac's runner.
+
 ## What it does
 
 A paired openSU's Windows game (Steam through fumarole, GOG, Epic, Own), on its details page, has
@@ -46,3 +51,7 @@ translates its file system calls to it.
    host, played from the guest under Wine, its first scene shown on the guest's `/frame.png`.
 3. macOS `mount_webdav` on the Mac (opensu-mac), the same proof against fedora's host.
 4. Android after `windows-games-on-android.md` runs a local Windows game on the tablet.
+
+## State
+
+- Missing: nothing of `InstallDrive` is built yet.
