@@ -8,3 +8,11 @@ Reported by the Mac session (2026-12-01, Mac), building 46dbf0a8:
   `brew install rust`.
 - `docs/guide/building.md` goes from `deps` to `build`, but `build` refuses a tree that is not
   configured; `configure` is missing from the sequence.
+
+Reported by the Mac session (2026-12-01, Mac), configuring 68b40ef7 in a `build/check` from before
+it: configure stopped with "Painted Wall needs libcrypto (OpenSSL 3)". The cache named the new
+triplet `arm64-osx-paintedwall`, but `OPENSSL_CRYPTO_LIBRARY`, `OPENSSL_INCLUDE_DIR` and
+`pkgcfg_lib__OPENSSL_crypto` still pointed into `vcpkg_installed/arm64-osx-opensu`, which vcpkg's
+install step did not touch. Deleting `build/check` fixed it; a Windows tree from before the rename
+would meet the same.
+
