@@ -1,5 +1,5 @@
-"""The shared native prefix and Painted Wall's libraries per ABI: libmain.so, libpaintedwall-retro.so and
-librashader.so."""
+"""The shared native prefix and Painted Wall's libraries per ABI: libmain.so,
+libpaintedwall-retro.so and librashader.so."""
 
 import os
 from collections.abc import Mapping
@@ -66,9 +66,9 @@ def build(layout: config.Layout, sources: Deps, abi: str, env: Mapping[str, str]
             *toolchain,
             "-DCMAKE_BUILD_TYPE=Release",
             # The NDK's toolchain finds packages under these roots only.
-            f"-DCMAKE_FIND_ROOT_PATH={prefix};{shared}",
+            f"-DCMAKE_FIND_ROOT_PATH={prefix};{thirdparty.search_path(shared)}",
             "-DPKG_CONFIG_ARGN=--static",
-            # Painted Wall's own std::jthread and std::stop_token are experimental in the NDK's libc++.
+            # Painted Wall's std::jthread and std::stop_token are experimental in the NDK's libc++.
             "-DCMAKE_CXX_FLAGS=-fexperimental-library",
             f"-DLUCENT_ROOT={sources.lucent}",
             f"-DGPU2D_ROOT={sources.gpu2d}",

@@ -91,20 +91,23 @@ libraries, and builds by hand instead. CI's `tools.check ci` runs `all` in the s
 pinned Fedora 44, with systemd as PID 1 for the tests.
 
 PyroWave, librashader and the Gamescope and SDL forks are not built in a build tree. `deps` builds
-`cmake/thirdparty` once per pinned revision, toolchain and build image into a prefix of their own,
-`~/.local/share/paintedwall-thirdparty/<platform>-<digest>` (the digest covers `cmake/thirdparty`, the
-pins in `cmake/ThirdParty.cmake`, `cmake/toolchains`, the compiler arguments and versions, the
-build image's tag, which each image's run names in `PAINTEDWALL_BUILD_IMAGE`, and `rustc -vV`), and
-`configure` hands it to CMake as `CMAKE_PREFIX_PATH`, where `find_package(PaintedWallPyroWave)`,
-`find_package(PaintedWallLibrashader)`, `find_package(PaintedWallGamescope)` and `find_package(PaintedWallSDL)`
-find them; every build tree
-and checkout with the same pins, compilers and image shares it. An Android build does the same per
+each `cmake/thirdparty` component the platform needs (`COMPONENTS` in `tools/check/thirdparty.py`)
+once per pinned revision, toolchain and build image into a prefix of its own,
+`~/.local/share/paintedwall-thirdparty/<platform>-<component>-<digest>` (the digest covers the
+component's own file with the shared `CMakeLists.txt` and `PinnedSource.cmake`, its own pins in
+`cmake/ThirdParty.cmake`, `cmake/toolchains`, the compiler arguments and versions, the build
+image's tag, which each image's run names in `PAINTEDWALL_BUILD_IMAGE`, and for librashader
+`rustc -vV`), so a pin bump rebuilds only the components that pin names, while a new build image
+rebuilds them all. `configure` hands the prefixes to CMake as `CMAKE_PREFIX_PATH`, where
+`find_package(PaintedWallPyroWave)`, `find_package(PaintedWallLibrashader)`,
+`find_package(PaintedWallGamescope)` and `find_package(PaintedWallSDL)` find them; every build tree
+and checkout with the same pins, compilers and image shares them. An Android build does the same per
 ABI with the NDK's toolchain, and the AppImage's container mounts this root over its own. Each pinned
 commit is fetched once, at depth 1 with only the submodules it needs, into the root's `sources/`
 (`cmake/thirdparty/PinnedSource.cmake`), and every prefix copies its sources from there, so a pin
-bump fetches only the source that changed. `configure` starts a tree's cache afresh when the third-party
-prefix or the vcpkg triplet it was configured against has changed, so no find result points into the
-old one.
+bump fetches only the source that changed. `configure` starts a tree's cache afresh when the
+third-party prefixes or the vcpkg triplet it was configured against have changed, so no find
+result points into the old ones.
 
 The tool checks the checkout its own code is in, which `python -m` takes from the current
 directory, so another checkout is named with `uv run --frozen --directory <checkout> python -m

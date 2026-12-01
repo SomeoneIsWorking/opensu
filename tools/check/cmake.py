@@ -81,7 +81,8 @@ class Plan:
             raise ValueError(f"platform must be one of {PLATFORMS}, not {self.platform}")
         if self.gamescope not in GAMESCOPE_MODES:
             raise ValueError(f"gamescope must be one of {GAMESCOPE_MODES}, not {self.gamescope}")
-        found = f"-DCMAKE_PREFIX_PATH={thirdparty.require(self.toolchain(env), env)}"
+        prefixes = thirdparty.require(self.toolchain(env), env)
+        found = f"-DCMAKE_PREFIX_PATH={thirdparty.search_path(prefixes)}"
         if self.platform == "windows":
             return [
                 "cmake", "-S", str(REPO), "-B", str(self.cmake_dir), "-G", "Ninja",
@@ -195,7 +196,7 @@ def require_own_tree(cmake_dir: Path) -> None:
 
 
 def prepare(plan: Plan, env: Mapping[str, str]) -> None:
-    """The pinned sources, then the shared third-party prefix built with the tree's compilers."""
+    """The pinned sources, then the shared third-party prefixes built with the tree's compilers."""
     deps.fetch(plan.deps, env, plan.platform)
     thirdparty.ensure(plan.toolchain(env), env, plan.jobs)
 
@@ -233,11 +234,11 @@ def require_configured(plan: Plan, env: Mapping[str, str]) -> None:
             "(or `all`, which runs every step)"
         )
     match = re.search(r"^CMAKE_PREFIX_PATH:[A-Z]+=(.*)$", cache.read_text(), re.MULTILINE)
-    configured = Path(match.group(1)) if match else None
-    wanted = thirdparty.prefix(plan.toolchain(env), env)
+    configured = match.group(1) if match else None
+    wanted = thirdparty.search_path(thirdparty.prefixes(plan.toolchain(env), env))
     if configured != wanted:
         raise RuntimeError(
-            f"{plan.cmake_dir} is configured against {configured or 'no'} third-party prefix, "
+            f"{plan.cmake_dir} is configured against third-party prefixes {configured or 'none'}, "
             f"and the pins now name {wanted}: run the deps and configure steps"
         )
     if moved := deps.stale(plan.deps, env):
