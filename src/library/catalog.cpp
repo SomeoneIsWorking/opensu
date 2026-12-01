@@ -19,7 +19,7 @@ std::vector<std::filesystem::path> romRootsOf(const config::Config& config) {
     return roms::discoverRoots(config.home, roms::standardMountDirs(config.home));
 }
 
-Catalog makeCatalog(const config::Config& config, bool hidden,
+Catalog makeCatalog(const config::Config& config, bool hidden, bool steamClient,
                     const std::filesystem::path& ownGames, roms::RomsetLists& romsets,
                     const CatalogStores& stores) {
     Catalog catalog;
@@ -30,7 +30,7 @@ Catalog makeCatalog(const config::Config& config, bool hidden,
         catalog.add(std::make_unique<steam::Provider>(
             stores.steam ? steam::Library::discover(config.home, config.steamRoots)
                          : steam::Library{},
-            std::move(fumaroleInstalls)));
+            std::move(fumaroleInstalls), steamClient));
     }
     if (stores.epic) {
         catalog.add(std::make_unique<epic::Provider>());
