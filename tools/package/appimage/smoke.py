@@ -81,7 +81,7 @@ def check_runtime(appimage: Path) -> None:
 def smoke_image(name: str, distro: Distro, env: Mapping[str, str]) -> str:
     packages = " ".join(distro.packages)
     recipe = f"FROM {distro.image}\nRUN {distro.install.format(packages=packages)}\n"
-    tag = podman.content_tag(f"localhost/opensu-appimage-smoke-{name}", recipe)
+    tag = podman.content_tag(f"localhost/paintedwall-appimage-smoke-{name}", recipe)
     return podman.ensure_image(tag, env, recipe=recipe)
 
 

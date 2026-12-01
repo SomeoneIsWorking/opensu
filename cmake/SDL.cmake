@@ -14,14 +14,14 @@ option(PAINTEDWALL_BUILD_SDL_FORK
 SDL3, and remote play's guest copies each hardware-decoded picture through the CPU" ON)
 
 if(PAINTEDWALL_BUILD_SDL_FORK AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    opensu_require_thirdparty(OpensuSDL "${OPENSU_SDL_COMMIT}" PAINTEDWALL_BUILD_SDL_FORK)
-    set(ENV{PKG_CONFIG_PATH} "${OpensuSDL_PKGCONFIG_DIR}:$ENV{PKG_CONFIG_PATH}")
+    paintedwall_require_thirdparty(PaintedWallSDL "${PAINTEDWALL_SDL_COMMIT}" PAINTEDWALL_BUILD_SDL_FORK)
+    set(ENV{PKG_CONFIG_PATH} "${PaintedWallSDL_PKGCONFIG_DIR}:$ENV{PKG_CONFIG_PATH}")
     set(PAINTEDWALL_SDL_DIR "${CMAKE_INSTALL_LIBDIR}/paintedwall")
     list(APPEND CMAKE_INSTALL_RPATH "\$ORIGIN/../${PAINTEDWALL_SDL_DIR}")
     # Each soname is a link to the versioned file; the file goes in under the soname.
     foreach(name IN ITEMS SDL3 SDL3_ttf SDL3_image)
         set(soname "${CMAKE_SHARED_LIBRARY_PREFIX}${name}${CMAKE_SHARED_LIBRARY_SUFFIX}.0")
-        file(REAL_PATH "${OpensuSDL_LIBRARY_DIR}/${soname}" library)
+        file(REAL_PATH "${PaintedWallSDL_LIBRARY_DIR}/${soname}" library)
         install(FILES "${library}" DESTINATION "${PAINTEDWALL_SDL_DIR}" RENAME "${soname}")
     endforeach()
 endif()

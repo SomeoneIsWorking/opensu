@@ -4,7 +4,7 @@
 # Alt+F4 in KDE ends the whole session. The fork adds --close-focused-window, which sends
 # the close to the focused game instead. It is built once per pinned commit and build image in the
 # shared third-party prefix (cmake/thirdparty, built by `tools.check deps`) and found here as
-# `find_package(OpensuGamescope)`; a tree only copies the binary.
+# `find_package(PaintedWallGamescope)`; a tree only copies the binary.
 #
 # Layout: the binary is staged at <build>/<libexecdir>/paintedwall/gamescope, which is where the
 # running build-tree executable looks (<exe dir>/../<libexecdir>/paintedwall/gamescope), and it is
@@ -21,13 +21,13 @@ the rest of paintedwall: the nested session then refuses to start" ON)
 set(PAINTEDWALL_GAMESCOPE_RELATIVE "${CMAKE_INSTALL_LIBEXECDIR}/paintedwall/gamescope")
 
 function(paintedwall_add_gamescope)
-    opensu_require_thirdparty(OpensuGamescope "${OPENSU_GAMESCOPE_COMMIT}" PAINTEDWALL_BUILD_GAMESCOPE)
+    paintedwall_require_thirdparty(PaintedWallGamescope "${PAINTEDWALL_GAMESCOPE_COMMIT}" PAINTEDWALL_BUILD_GAMESCOPE)
     set(staged "${CMAKE_BINARY_DIR}/${PAINTEDWALL_GAMESCOPE_RELATIVE}")
     add_custom_command(OUTPUT "${staged}"
-        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${OpensuGamescope_EXECUTABLE}" "${staged}"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${PaintedWallGamescope_EXECUTABLE}" "${staged}"
         COMMAND "${CMAKE_COMMAND}" "-DBINARY=${staged}"
             -P "${CMAKE_SOURCE_DIR}/cmake/GamescopeLddCheck.cmake"
-        DEPENDS "${OpensuGamescope_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/cmake/GamescopeLddCheck.cmake"
+        DEPENDS "${PaintedWallGamescope_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/cmake/GamescopeLddCheck.cmake"
         COMMENT "Staging Gamescope"
         VERBATIM)
     add_custom_target(paintedwall_gamescope DEPENDS "${staged}")

@@ -69,7 +69,9 @@ class Plan:
             )
         arguments = ["-DCMAKE_C_COMPILER=clang", "-DCMAKE_CXX_COMPILER=clang++"]
         if self.gamescope_meson_options:
-            arguments.append(f"-DOPENSU_GAMESCOPE_MESON_OPTIONS={self.gamescope_meson_options}")
+            arguments.append(
+                f"-DPAINTEDWALL_GAMESCOPE_MESON_OPTIONS={self.gamescope_meson_options}"
+            )
         return thirdparty.Toolchain(
             f"linux-{platform.machine()}", arguments, ["clang", "clang++"], image
         )
@@ -139,7 +141,9 @@ class Plan:
             ]  # fmt: skip
         if self.lld:
             if shutil.which("ld.lld", path=env.get("PATH")) is None:
-                raise SystemExit(f"Painted Wall links with lld, and ld.lld is not on PATH; {LLD_INSTALL}")
+                raise SystemExit(
+                    f"Painted Wall links with lld, and ld.lld is not on PATH; {LLD_INSTALL}"
+                )
             args.append("-DCMAKE_LINKER_TYPE=LLD")
         return args
 

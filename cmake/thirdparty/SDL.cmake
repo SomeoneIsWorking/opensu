@@ -2,16 +2,15 @@
 # plane as a texture on Vulkan, with SDL_ttf and SDL_image (zlib, upstream releases) built against
 # it, so every library linking SDL3 comes from one directory. Built shared, with every backend
 # each finds in the build environment (tools.check's build image installs Fedora's build
-# dependencies for them), relocatable, and installed under `opensu-sdl/` so nothing finds them by
+# dependencies for them), relocatable, and installed under `paintedwall-sdl/` so nothing finds them by
 # accident through CMAKE_PREFIX_PATH.
 
 set(root "${CMAKE_BINARY_DIR}/sdl")
 set(stage "${root}/prefix")
 
-ExternalProject_Add(opensu_sdl
-    GIT_REPOSITORY "${OPENSU_SDL_REPOSITORY}"
-    GIT_TAG "${OPENSU_SDL_COMMIT}"
-    GIT_PROGRESS ON
+paintedwall_pinned_source("${root}/source"
+    REPOSITORY "${PAINTEDWALL_SDL_REPOSITORY}" COMMIT "${PAINTEDWALL_SDL_COMMIT}")
+ExternalProject_Add(paintedwall_sdl
     SOURCE_DIR "${root}/source"
     BINARY_DIR "${root}/build"
     INSTALL_DIR "${stage}"
@@ -28,8 +27,7 @@ ExternalProject_Add(opensu_sdl
         "-DSDL_EXAMPLES=OFF"
         "-DSDL_RELOCATABLE=ON"
         "-DSDL_RPATH=OFF"
-        "-DSDL_VENDOR_INFO=openSU fork ${OPENSU_SDL_COMMIT}"
-    USES_TERMINAL_DOWNLOAD ON
+        "-DSDL_VENDOR_INFO=Painted Wall fork ${PAINTEDWALL_SDL_COMMIT}"
     USES_TERMINAL_BUILD ON
 )
 
@@ -43,12 +41,10 @@ set(satellite_args
     "-DBUILD_SHARED_LIBS=ON"
 )
 
-ExternalProject_Add(opensu_sdl_ttf
-    DEPENDS opensu_sdl
-    GIT_REPOSITORY "${OPENSU_SDL_TTF_REPOSITORY}"
-    GIT_TAG "${OPENSU_SDL_TTF_COMMIT}"
-    GIT_SUBMODULES ""
-    GIT_PROGRESS ON
+paintedwall_pinned_source("${root}/ttf-source"
+    REPOSITORY "${PAINTEDWALL_SDL_TTF_REPOSITORY}" COMMIT "${PAINTEDWALL_SDL_TTF_COMMIT}")
+ExternalProject_Add(paintedwall_sdl_ttf
+    DEPENDS paintedwall_sdl
     SOURCE_DIR "${root}/ttf-source"
     BINARY_DIR "${root}/ttf-build"
     INSTALL_DIR "${stage}"
@@ -59,16 +55,13 @@ ExternalProject_Add(opensu_sdl_ttf
         "-DSDLTTF_PLUTOSVG=OFF"
         "-DSDLTTF_SAMPLES=OFF"
         "-DSDLTTF_RELOCATABLE=ON"
-    USES_TERMINAL_DOWNLOAD ON
     USES_TERMINAL_BUILD ON
 )
 
-ExternalProject_Add(opensu_sdl_image
-    DEPENDS opensu_sdl
-    GIT_REPOSITORY "${OPENSU_SDL_IMAGE_REPOSITORY}"
-    GIT_TAG "${OPENSU_SDL_IMAGE_COMMIT}"
-    GIT_SUBMODULES ""
-    GIT_PROGRESS ON
+paintedwall_pinned_source("${root}/image-source"
+    REPOSITORY "${PAINTEDWALL_SDL_IMAGE_REPOSITORY}" COMMIT "${PAINTEDWALL_SDL_IMAGE_COMMIT}")
+ExternalProject_Add(paintedwall_sdl_image
+    DEPENDS paintedwall_sdl
     SOURCE_DIR "${root}/image-source"
     BINARY_DIR "${root}/image-build"
     INSTALL_DIR "${stage}"
@@ -77,17 +70,16 @@ ExternalProject_Add(opensu_sdl_image
         "-DSDLIMAGE_SAMPLES=OFF"
         "-DSDLIMAGE_TESTS=OFF"
         "-DSDLIMAGE_RELOCATABLE=ON"
-    USES_TERMINAL_DOWNLOAD ON
     USES_TERMINAL_BUILD ON
 )
 
-file(CONFIGURE OUTPUT "${root}/OpensuSDLConfig.cmake" @ONLY CONTENT [=[
-# The SDL fork, SDL_ttf and SDL_image from openSU's shared third-party prefix, at openSU's pins.
-get_filename_component(_opensu_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
-set(OpensuSDL_COMMIT "@OPENSU_SDL_COMMIT@")
-set(OpensuSDL_PKGCONFIG_DIR "${_opensu_prefix}/opensu-sdl/lib/pkgconfig")
-set(OpensuSDL_LIBRARY_DIR "${_opensu_prefix}/opensu-sdl/lib")
-unset(_opensu_prefix)
+file(CONFIGURE OUTPUT "${root}/PaintedWallSDLConfig.cmake" @ONLY CONTENT [=[
+# The SDL fork, SDL_ttf and SDL_image from Painted Wall's shared third-party prefix, at Painted Wall's pins.
+get_filename_component(_paintedwall_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+set(PaintedWallSDL_COMMIT "@PAINTEDWALL_SDL_COMMIT@")
+set(PaintedWallSDL_PKGCONFIG_DIR "${_paintedwall_prefix}/paintedwall-sdl/lib/pkgconfig")
+set(PaintedWallSDL_LIBRARY_DIR "${_paintedwall_prefix}/paintedwall-sdl/lib")
+unset(_paintedwall_prefix)
 ]=])
-install(DIRECTORY "${stage}/" DESTINATION opensu-sdl)
-install(FILES "${root}/OpensuSDLConfig.cmake" DESTINATION lib/cmake/OpensuSDL)
+install(DIRECTORY "${stage}/" DESTINATION paintedwall-sdl)
+install(FILES "${root}/PaintedWallSDLConfig.cmake" DESTINATION lib/cmake/PaintedWallSDL)

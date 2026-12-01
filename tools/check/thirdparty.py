@@ -6,7 +6,8 @@ A prefix is named for the platform and a digest of what decides its contents: cm
 cmake/ThirdParty.cmake (the pins) and cmake/toolchains, the toolchain's CMake arguments, the build
 image it is built in (Linux), each compiler's `--version` and `rustc -vV`. It is built in a
 directory of its own beside it and moved into place whole, so a reader never sees half of one and
-two builds of the same one cannot mix.
+two builds of the same one cannot mix. Every prefix under a root takes its sources from the root's
+`sources/`, where each pinned commit is fetched once.
 """
 
 import hashlib
@@ -24,7 +25,11 @@ from tools.checkout import REPO
 SOURCE = REPO / "cmake" / "thirdparty"
 PINS = REPO / "cmake" / "ThirdParty.cmake"
 TOOLCHAINS = REPO / "cmake" / "toolchains"
-DEFAULT_ROOT = Path.home() / ".local" / "share" / "opensu-thirdparty"
+# Under HOME, so a build container whose HOME is elsewhere can mount the host's root there.
+ROOT_IN_HOME = Path(".local", "share", "paintedwall-thirdparty")
+DEFAULT_ROOT = Path.home() / ROOT_IN_HOME
+# Pinned sources fetched once for every prefix under a root (cmake/thirdparty/PinnedSource.cmake).
+SOURCES = "sources"
 # Written last, so its presence says the prefix is whole.
 COMPLETE = "complete.txt"
 # The build image a Linux step runs in names itself here (tools/check/container.py, the AppImage's).
@@ -112,7 +117,8 @@ def ensure(
         [
             "cmake", "-S", SOURCE, "-B", build_dir, "-G", "Ninja",
             "-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_INSTALL_PREFIX={stage}",
-            f"-DOPENSU_GAMESCOPE_JOBS={jobs}", *toolchain.arguments,
+            f"-DPAINTEDWALL_GAMESCOPE_JOBS={jobs}", f"-DPAINTEDWALL_SOURCE_CACHE={root / SOURCES}",
+            *toolchain.arguments,
         ],
         build_env,
     )  # fmt: skip

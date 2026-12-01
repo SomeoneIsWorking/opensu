@@ -45,5 +45,7 @@ def build(layout: config.Layout, version: str) -> Path:
     appdir.finish(layout.appdir)
     appimage = pack.pack(layout, version, env)
     # The browser loads the sign-in extension, so the release carries it beside the AppImage.
-    shutil.copy2(layout.appdir / "usr" / "share" / "paintedwall" / SIGNIN_XPI, layout.out / SIGNIN_XPI)
+    shutil.copy2(
+        layout.appdir / "usr" / "share" / "paintedwall" / SIGNIN_XPI, layout.out / SIGNIN_XPI
+    )
     return appimage

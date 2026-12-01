@@ -5,6 +5,7 @@ from pathlib import Path
 
 from tools.check import macos
 from tools.checkout import REPO
+from tools.package import FILE_STEM
 
 APP_NAME = "Painted Wall"
 ARCH = "arm64"
@@ -70,4 +71,4 @@ class Layout:
         return self.build_dir / "cmake" / "tests" / "retro" / "fake_core.dylib"
 
     def archive(self, version: str) -> Path:
-        return self.out / f"{APP_NAME}-{version}-macos-{ARCH}.zip"
+        return self.out / f"{FILE_STEM}-{version}-macos-{ARCH}.zip"

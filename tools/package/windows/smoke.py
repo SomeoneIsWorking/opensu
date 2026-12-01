@@ -31,7 +31,9 @@ def run(layout: config.Layout, installer: Path, env: Mapping[str, str]) -> Path:
     usage = subprocess.run([paintedwall, "--help"], env=user, capture_output=True, text=True,
                            check=False, timeout=60)  # fmt: skip
     if "paintedwall" not in (usage.stdout + usage.stderr):
-        raise RuntimeError(f"`paintedwall.exe --help` printed no usage:\n{usage.stdout}{usage.stderr}")
+        raise RuntimeError(
+            f"`paintedwall.exe --help` printed no usage:\n{usage.stdout}{usage.stderr}"
+        )
     rendered = layout.smoke / "frame.png"
     # A GUI program only writes its log to handles it is given.
     drawn = subprocess.run([paintedwall, "--render", rendered], env=user, capture_output=True,

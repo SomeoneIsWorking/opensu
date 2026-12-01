@@ -4,8 +4,8 @@ Builds Painted Wall for arm64-v8a and x86_64 against the shared android-port pre
 missing), stages the Gradle project, assembles and signs the release APK with the key in
 PAINTEDWALL_ANDROID_KEYSTORE (base64) or PAINTEDWALL_ANDROID_KEYSTORE_FILE, with
 PAINTEDWALL_ANDROID_KEYSTORE_PASSWORD, PAINTEDWALL_ANDROID_KEY_ALIAS and PAINTEDWALL_ANDROID_KEY_PASSWORD, checks
-it and writes D/out/Painted Wall-<version>-android.apk and its .sha256 (D: build/android). `--debuggable`
-makes the same release-signed APK debuggable (Painted Wall-<version>-android-debuggable.apk), so it
+it and writes D/out/PaintedWall-<version>-android.apk and its .sha256 (D: build/android). `--debuggable`
+makes the same release-signed APK debuggable (PaintedWall-<version>-android-debuggable.apk), so it
 installs over a player's without wiping its data and `run-as` reads its log; it is never published.
 """
 
@@ -15,6 +15,7 @@ import shutil
 from pathlib import Path
 
 from tools.check import deps, process
+from tools.package import FILE_STEM
 from tools.package.android import apk, config, native, port, project, signing, version
 
 
@@ -50,7 +51,7 @@ def build(debuggable: bool, build_dir: Path) -> int:
     built = gradle_project / "app/build/outputs/apk/release/app-release.apk"
     signer = apk.inspect(built, layout, android_port)
     layout.out.mkdir(parents=True, exist_ok=True)
-    final = layout.out / f"Painted Wall-{name}-android{'-debuggable' if debuggable else ''}.apk"
+    final = layout.out / f"{FILE_STEM}-{name}-android{'-debuggable' if debuggable else ''}.apk"
     shutil.copy2(built, final)
     digest = hashlib.sha256(final.read_bytes()).hexdigest()
     (layout.out / f"{final.name}.sha256").write_text(f"{digest}  {final.name}\n")
