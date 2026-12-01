@@ -37,6 +37,10 @@ struct Installs {
     /// cannot be reached or prints an unreadable list.
     [[nodiscard]] std::vector<Game> owned() const;
 
+    /// The Steam account fumarole keeps (`fumarole auth --status`, offline): its name, else
+    /// nothing, also when fumarole is not installed.
+    [[nodiscard]] std::optional<std::string> account() const;
+
     /// The account's Steam web login, the `steamLoginSecure` cookie `fumarole web-session`
     /// prints; a secret, never logged. Nothing when fumarole is not signed in or cannot be reached.
     [[nodiscard]] std::optional<std::string> webLogin() const;

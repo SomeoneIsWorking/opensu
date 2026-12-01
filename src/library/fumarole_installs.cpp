@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <system_error>
+#include <utility>
 
 #include "lucent/log.h"
 #include <nlohmann/json.hpp>
@@ -54,6 +55,21 @@ std::vector<Game> Installs::owned() const {
         throw std::runtime_error{std::string{"fumarole's owned games list is unreadable: "} +
                                  error.what()};
     }
+}
+
+std::optional<std::string> Installs::account() const {
+    if (program.empty()) {
+        return std::nullopt;
+    }
+    std::optional<launch::Captured> status =
+        launch::runCaptured(program.string(), {"auth", "--status"});
+    if (!status || status->status != 0) {
+        return std::nullopt;
+    }
+    while (!status->output.empty() && status->output.back() == '\n') {
+        status->output.pop_back();
+    }
+    return std::move(status->output);
 }
 
 std::optional<std::string> Installs::webLogin() const {

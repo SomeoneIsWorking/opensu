@@ -45,6 +45,8 @@ class IntegrationWizard final : public ui::RowActions {
         /// Opens `store`'s sign-in.
         std::function<void(Store store)> signIn;
         std::function<void(const std::string& text, bool error)> toast;
+        /// The Steam account fumarole already keeps, else nothing (`Installs::account`).
+        std::function<std::optional<std::string>()> fumaroleAccount;
         /// The paired openSUs on the LAN now, each offered to copy the Steam sign-in from.
         std::function<std::vector<lan::Peer>()> peers;
         /// Asks `peerId` for its Steam sign-in off the loop (`LanService::askSteamLogin`); false
@@ -90,6 +92,8 @@ class IntegrationWizard final : public ui::RowActions {
     /// Takes what a copy's ask brought back.
     void serviceCopy();
     /// Adds what is staged, closes the steps and says `text`.
+    /// Steam through fumarole: added at once when fumarole is signed in, else its sign-in step.
+    void chooseFumarole();
     void finish(const std::string& text);
     /// Closes the first open page whose id starts with `id` and every page over it.
     void closeFrom(std::string_view id);
