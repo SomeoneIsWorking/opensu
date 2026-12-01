@@ -309,6 +309,7 @@ void HostStream::handle(const Opened& opened) {
     case PacketKind::Stage:
     case PacketKind::Panel:
     case PacketKind::Shape:
+    case PacketKind::Pointer:
         break;
     }
 }

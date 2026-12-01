@@ -40,6 +40,8 @@ struct PointerFrame {
     std::optional<ui::Point> point;
     /// How far it moved since the last frame.
     ui::Point delta{};
+    /// The same in the mouse's own counts, as a held pointer moves too (`holdPointer`).
+    ui::Point counts{};
     /// Wheel notches this frame: positive is away from the player.
     float wheel{};
     /// Buttons that went down this frame.
@@ -132,6 +134,9 @@ class ShellWindow {
     [[nodiscard]] const PointerFrame& pointer() const noexcept {
         return pointer_;
     }
+    /// Holds the pointer in the window, hidden, so it reports only motion (`PointerFrame::counts`),
+    /// or lets it go.
+    void holdPointer(bool held);
     /// The system's own Back (Android's gesture or button) came this frame.
     [[nodiscard]] bool systemBack() const noexcept {
         return systemBack_;
@@ -233,6 +238,7 @@ class ShellWindow {
     std::vector<std::uint8_t> keysHeld_;
     std::vector<touch::Finger> fingers_;
     PointerFrame pointer_;
+    bool pointerLocked_{false};
     /// The mouse's buttons held, as `PointerFrame::held`; kept across frames.
     std::uint8_t pointerHeld_{0};
     /// The pointer's latest event came from a finger, as `PointerFrame::touch`; kept across frames.

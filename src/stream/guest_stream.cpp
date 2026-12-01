@@ -185,6 +185,11 @@ float GuestStream::shape() const {
     return shape_;
 }
 
+bool GuestStream::pointerHidden() const {
+    const std::lock_guard lock{mutex_};
+    return pointerHidden_;
+}
+
 std::string GuestStream::panel() const {
     const std::lock_guard lock{mutex_};
     return panel_;
@@ -399,6 +404,11 @@ void GuestStream::handle(const Opened& opened, std::uint64_t receivedUs) {
     case PacketKind::Stage: {
         const std::lock_guard lock{mutex_};
         stage_ = wire::readText(opened.payload);
+        break;
+    }
+    case PacketKind::Pointer: {
+        const std::lock_guard lock{mutex_};
+        pointerHidden_ = opened.payload == "1";
         break;
     }
     case PacketKind::Ping:

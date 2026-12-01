@@ -35,7 +35,7 @@ ExternalProject_Add(paintedwall_gamescope
     BINARY_DIR "${root}/build"
     CONFIGURE_COMMAND ${compilers} "${PAINTEDWALL_GAMESCOPE_meson}" setup "${root}/build"
         "${root}/source" --buildtype=release -Denable_gamescope_wsi_layer=false
-        -Denable_tests=false ${extra_meson_options}
+        -Dinput_emulation=enabled -Denable_tests=false ${extra_meson_options}
     BUILD_COMMAND ${compilers} "${PAINTEDWALL_GAMESCOPE_ninja}" -C "${root}/build" ${jobs} src/gamescope
     BUILD_BYPRODUCTS "${built}"
     INSTALL_COMMAND ""

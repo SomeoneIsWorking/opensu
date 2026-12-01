@@ -218,6 +218,19 @@ void ShellWindow::showScreenKeyboard(bool shown) {
     lucent::info("shell", "system keyboard {}", shown ? "shown" : "hidden");
 }
 
+void ShellWindow::holdPointer(bool held) {
+    if (held == pointerLocked_) {
+        return;
+    }
+    if (!SDL_SetWindowRelativeMouseMode(window_.window(), held)) {
+        lucent::warn("shell", "cannot {} the pointer: {}", held ? "hold" : "let go of",
+                     SDL_GetError());
+        return;
+    }
+    pointerLocked_ = held;
+    lucent::info("shell", "pointer {}", held ? "held" : "let go");
+}
+
 SDL_Window* ShellWindow::sdlWindow() const noexcept {
     return window_.window();
 }
@@ -306,6 +319,8 @@ void ShellWindow::handle(const SDL_Event& event) {
         pointer_.point = ui::Point{event.motion.x * density, event.motion.y * density};
         pointer_.delta.x += event.motion.xrel * density;
         pointer_.delta.y += event.motion.yrel * density;
+        pointer_.counts.x += event.motion.xrel;
+        pointer_.counts.y += event.motion.yrel;
         pointerTouch_ = event.motion.which == SDL_TOUCH_MOUSEID && hasTouchscreen();
         break;
     case SDL_EVENT_MOUSE_BUTTON_UP:

@@ -52,6 +52,7 @@
 #include "settings/framegen_settings.hpp"
 #include "settings/scaling_settings.hpp"
 #include "stream/audience.hpp"
+#include "stream/game_cursor.hpp"
 #include "stream/guest_audio.hpp"
 #include "stream/guest_stream.hpp"
 #include "stream/guest_video.hpp"
@@ -145,11 +146,11 @@ class RemotePlay {
     };
 
     /// Where a host's game is shown: the Wayland socket of the Gamescope this Painted Wall runs in,
-    /// whose screen it streams (empty outside one, where nothing is offered), and that Gamescope's
-    /// X display, which the keys and pointer of the guest a game was started for go to.
+    /// whose screen it streams (empty outside one, where nothing is offered), and where in that
+    /// Gamescope the keys and pointer of the guest a game was started for go.
     struct Screen {
         std::filesystem::path gamescopeSocket;
-        std::string x11Display;
+        stream::HostInput::Screen input;
     };
     RemotePlay(Screen screen, Hooks hooks);
     ~RemotePlay();
@@ -278,6 +279,8 @@ class RemotePlay {
     /// The shape the host's picture is shown at, width over height; 0 for the frames' own. Main
     /// loop only.
     [[nodiscard]] float shape() const;
+    /// Whether the host's game hides its cursor, as it does to lock the mouse. Main loop only.
+    [[nodiscard]] bool pointerHidden() const;
     /// Whether a built-in runner's game scales by nearest neighbour; nothing for another game.
     /// Main loop only.
     [[nodiscard]] std::optional<bool> nearest() const;
@@ -367,6 +370,9 @@ class RemotePlay {
         GuestList guests;
         std::unique_ptr<stream::HostVideo> video;
         std::unique_ptr<stream::HostAudio> audio;
+        /// Whether the game hides its cursor, and what the guests last heard of it.
+        std::unique_ptr<stream::GameCursor> cursor;
+        bool cursorHidden{false};
         std::string gameId;
         /// The way the guest asked it be launched (`PlayChoice::option`); empty for its pick.
         std::string option;
@@ -453,6 +459,9 @@ class RemotePlay {
     void publishSeats();
     /// Sends the guests `facts`, and a low-res picture at its own size.
     void tellGuests(Hosted& hosted, const GameFacts& facts);
+    /// Tells the guests who point whether the game hides its cursor: when that changed, or always
+    /// with `again`.
+    void tellCursor(Hosted& hosted, bool again);
     void serviceHost(const library::Game* running, const std::string& profile);
     void serviceGuest();
     /// Opens frame generation once the host's shaders came.

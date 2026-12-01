@@ -285,6 +285,7 @@ Config read() {
         value.desktopWaylandDisplay = std::string{env("WAYLAND_DISPLAY")};
     }
     value.x11Display = std::string{env("DISPLAY")};
+    value.eiSocket = std::string{env("LIBEI_SOCKET")};
     value.session = std::string{env("PAINTEDWALL_SESSION")};
     value.sessionInherited = !value.session.empty();
     if (value.session.empty()) {

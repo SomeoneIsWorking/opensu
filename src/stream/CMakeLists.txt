@@ -3,7 +3,8 @@
 # slow link); what the host's Gamescope shows (`screen_capture`, PipeWire) coded with PyroWave or a
 # hardware codec through VA-API (`video_codec`); the game's sound from a sink of its own
 # (`game_sound`) coded with Opus (`audio_codec`); and the guest's pad, keys and pointer played into
-# the game (`host_input`). Linux builds all of it; Windows, macOS and Android build the guest's end,
+# the game (`host_input`) with its pointer held when the game hides its cursor (`game_cursor`).
+# Linux builds all of it; Windows, macOS and Android build the guest's end,
 # and their host's parts refuse (`remote_reach` says so to the owners that offer it).
 # Sealed datagrams on a UDP socket, apart so the runner's netplay takes them without the rest.
 add_library(paintedwall_datagram STATIC packet_seal.cpp udp_address.cpp)
@@ -43,12 +44,18 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         paintedwall_missing_package("[quote removed]"
             FEDORA pipewire-devel DEBIAN libpipewire-0.3-dev)
     endif()
+    find_package(X11 REQUIRED)
+    if(NOT X11_Xfixes_FOUND)
+        paintedwall_missing_package("[quote removed]"
+            FEDORA libXfixes-devel DEBIAN libxfixes-dev)
+    endif()
     target_sources(paintedwall_stream PRIVATE pipewire_session.cpp screen_capture_pipewire.cpp
-        game_sound_pipewire.cpp host_input.cpp)
-    target_link_libraries(paintedwall_stream PRIVATE PkgConfig::PIPEWIRE paintedwall::session)
+        game_sound_pipewire.cpp host_input.cpp game_cursor_x11.cpp)
+    target_link_libraries(paintedwall_stream PRIVATE PkgConfig::PIPEWIRE paintedwall::session
+        X11::X11 X11::Xfixes)
 else()
     target_sources(paintedwall_stream PRIVATE screen_capture_none.cpp game_sound_none.cpp
-        host_input_none.cpp)
+        host_input_none.cpp game_cursor_none.cpp)
 endif()
 # Opus from the system, from vcpkg, or on Android from the shared third-party prefix.
 target_sources(paintedwall_stream PRIVATE audio_codec_opus.cpp)
