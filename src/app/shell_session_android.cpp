@@ -19,6 +19,11 @@ class ActivityTaskSession final : public ShellSession {
     [[nodiscard]] bool coversMonitor() const noexcept override {
         return false;
     }
+    [[nodiscard]] bool hidesWindow() const noexcept override {
+        return false;
+    }
+    void hideWindow(SDL_Window* /*shell*/, bool /*hidden*/) override {
+    }
 };
 
 } // namespace

@@ -115,6 +115,13 @@ a save. Other games match by ROM name on the built-in emulators.
 
 ## Remote play
 
+The openSU that hosts can run with no window. On a desktop, openSU puts its icon in the tray:
+closing its window hides the window instead of quitting, and openSU keeps serving its library and
+remote play; the icon's menu has **Show openSU** (or **Hide openSU**) and **Quit openSU**. Games
+started from another device while it is hidden run there unseen and still stream. The tray needs
+the desktop's StatusNotifierItem host (KDE Plasma has one; GNOME needs the AppIndicator
+extension); without it the window's close quits openSU as before.
+
 A game's page lays out this device's versions as if no other openSU had it: Play, Install and
 Versions are this device's. Each other openSU's copy gets its own rows below Play: **Play on
 Desk: DuckStation**, and **Copy to this device** while none is installed here. The facts say

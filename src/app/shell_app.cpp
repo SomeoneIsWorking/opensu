@@ -1125,6 +1125,13 @@ void ShellApp::closeRunningGame() {
 }
 
 bool ShellApp::stillOpen(bool closeAsked) {
+    // With a tray the window's close only puts it away; openSU goes on serving remote play.
+    const bool windowClosed = window_->takeWindowClose();
+    if (tray_) {
+        closeAsked = tray_->service(windowClosed) || closeAsked;
+    } else {
+        closeAsked = closeAsked || windowClosed;
+    }
     // The control channel's close stays asked, so it counts once.
     const bool guideQuit = std::exchange(quitAsked_, false);
     const bool asked = closeAsked || guideQuit || (bridge_.closeRequested() && !quitting_);
@@ -1844,6 +1851,10 @@ int ShellApp::run() {
         }
         gameScreen_.attachOverlay(embed_);
         focusFollow_.attach(session_->focusSource(), window_->x11Window());
+        if (!settings_.hidden) {
+            tray_ = ShellTray::open(environment_.assetsDir / "icons" / "opensu.svg", *session_,
+                                    window_->sdlWindow());
+        }
     }
     if (settings_.playSounds) {
         sounds_.open();

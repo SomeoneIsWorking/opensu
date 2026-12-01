@@ -1,5 +1,7 @@
 #include "shell_session.hpp"
 
+#include <optional>
+
 #include "host/desktop_request.hpp"
 #include "host/input_plumber.hpp"
 #include "host/login_session_end.hpp"
@@ -10,6 +12,7 @@
 #include "session/gamescope_windows.hpp"
 #include "session/login_session.hpp"
 #include "session/monitor.hpp"
+#include "session/nested_window_hiding.hpp"
 #include "session/steam_window_hiding.hpp"
 
 namespace opensu::app {
@@ -17,6 +20,12 @@ namespace {
 
 class GamescopeShellSession final : public ShellSession {
   public:
+    explicit GamescopeShellSession(bool nested) {
+        if (nested) {
+            nestedHiding_.emplace();
+        }
+    }
+
     launch::GameWindows* gameWindows() noexcept override {
         return &windows_;
     }
@@ -29,10 +38,20 @@ class GamescopeShellSession final : public ShellSession {
     bool coversMonitor() const noexcept override {
         return true;
     }
+    bool hidesWindow() const noexcept override {
+        return nestedHiding_.has_value();
+    }
+    void hideWindow(SDL_Window* /*shell*/, bool hidden) override {
+        if (nestedHiding_) {
+            nestedHiding_->hide(hidden);
+        }
+    }
 
   private:
     session::GamescopeWindows windows_;
     session::SteamWindowHiding steamWindowHiding_;
+    /// Only a Gamescope nested on a desktop has a window there to hide.
+    std::optional<session::NestedWindowHiding> nestedHiding_;
 };
 
 } // namespace
@@ -41,7 +60,7 @@ std::unique_ptr<ShellSession> openShellSession(const config::Config& config) {
     if (!config.insideGamescope) {
         return nullptr;
     }
-    return std::make_unique<GamescopeShellSession>();
+    return std::make_unique<GamescopeShellSession>(!config.desktopWaylandDisplay.empty());
 }
 
 SessionHelp sessionHelp() noexcept {

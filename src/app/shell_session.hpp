@@ -17,6 +17,8 @@
 #include "display/focus.hpp"
 #include "launch/game_windows.hpp"
 
+struct SDL_Window;
+
 namespace opensu::app {
 
 class ShellSession {
@@ -37,6 +39,12 @@ class ShellSession {
     /// Whether the shell's window covers its monitor: Gamescope composites a window as the overlay
     /// only when it spans the screen.
     [[nodiscard]] virtual bool coversMonitor() const noexcept = 0;
+    /// Whether the shell's window can leave the desktop while openSU goes on running: a desktop
+    /// window or a Gamescope nested on a desktop, not a session of its own.
+    [[nodiscard]] virtual bool hidesWindow() const noexcept = 0;
+    /// Takes the shell's window `shell` off the desktop, or puts it back; only where
+    /// `hidesWindow`.
+    virtual void hideWindow(SDL_Window* shell, bool hidden) = 0;
 };
 
 /// The session the shell runs in: inside Gamescope, its windows and focus; on Windows and macOS,
