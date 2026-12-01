@@ -1677,6 +1677,26 @@ void anOfflineHostStaysListed(const fs::path& scratch) {
            "a forgotten host's games leave");
 }
 
+void aMovedCacheKeepsItsCovers(const fs::path& scratch) {
+    const fs::path before = scratch / "cache-before";
+    const fs::path after = scratch / "cache-after";
+    const lan::Peer host{"host", "Den"};
+    const lan::wire::ListedGame listed{.id = "g", .title = "Game", .cover = {}, .playingAs = {}};
+    fs::create_directories(before);
+    {
+        lan::RemoteLibrary library{before / "lan-library.json"};
+        expect(library.update(lan::remoteVersions(host, listed, before / "lan" / "host" / "c.png",
+                                                  {}, std::nullopt),
+                              {host}),
+               "a host lists a game with a cached cover");
+    }
+    fs::rename(before, after);
+    const lan::RemoteLibrary moved{after / "lan-library.json"};
+    expect(moved.games().size() == 1 &&
+               moved.games().front().artwork == after / "lan" / "host" / "c.png",
+           "after the cache folder moves, the listing's cover is the one in its new place");
+}
+
 } // namespace
 
 int main(int argc, char** argv) try {
@@ -1692,6 +1712,7 @@ int main(int argc, char** argv) try {
     aStuckSecretDoesNotKeepAPeer(scratch.path());
     pairedNodesListEachOthersGames(scratch.path());
     anOfflineHostStaysListed(scratch.path());
+    aMovedCacheKeepsItsCovers(scratch.path());
     bundlesStayInTheirSlots();
     sharedSavesFollowThePlayer(scratch.path());
     romsComeOverInChunks(scratch.path());
