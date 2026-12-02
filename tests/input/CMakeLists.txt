@@ -1,4 +1,4 @@
-foreach(name button_map last_device shortcuts shortcut_chord)
+foreach(name button_map guide_stand_in last_device shortcuts shortcut_chord)
     add_executable(${name}_test ${name}_test.cpp)
     target_link_libraries(${name}_test PRIVATE paintedwall::input)
     target_include_directories(${name}_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
