@@ -1,6 +1,6 @@
 # A hardware codec's rate saws at the link's ceiling and drops frames there
 
-Status: fixed 2026-12-02; the Mac check is pending.
+Status: fixed 2026-12-02.
 
 Seen 2026-12-02 by the Mac session (MacBook Air M2 guest, host 046335b8 on Fedora, hidden run,
 link capped at 15 Mbit/s, Roboquest on HEVC, about 90 s). The host's rate went 9.4, 11.6, 13.9,
@@ -22,3 +22,8 @@ reading runs a few Mbit/s under the link's rate), and a raise stops at 85 % of i
 Fedora at a 15 Mbit/s cap for 70 s: the host settled at 12.4 Mbit/s after its first failed probe,
 with no lossy step after that. The guest dropped 66 of about 4300 frames (395 in the run before the
 change, most of them as the codec changed over) and never asked for fewer frames.
+
+Mac check, 2026-12-02 (host e468e46b, 15 Mbit/s cap, Roboquest, about 87 s): the host went 9.4,
+10.4, 11.2 with no lossy step at all, its failed probes delivering at most 13. The guest dropped 47
+of 4917 frames (732 before). It asked for 45 frames a second once, on a Wi-Fi blip with no host
+loss, and took that back within 30 s.
