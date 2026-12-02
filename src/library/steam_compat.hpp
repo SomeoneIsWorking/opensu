@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -30,5 +31,10 @@ struct CompatTool {
 /// The tool Steam runs each of `appIds` under, by app id; a game Steam runs as it is is absent.
 [[nodiscard]] std::map<std::string, CompatTool, std::less<>>
 compatTools(const Library& library, const std::vector<std::string>& appIds);
+
+/// Which of `appIds` Steam runs as a Windows build: under a tool the player or Valve picked, or
+/// with no Linux build, under Steam's default.
+[[nodiscard]] std::set<std::string, std::less<>>
+windowsBuilds(const Library& library, const std::vector<std::string>& appIds);
 
 } // namespace paintedwall::library::steam

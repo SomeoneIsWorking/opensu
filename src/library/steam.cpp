@@ -1,4 +1,5 @@
 #include "steam.hpp"
+#include "steam_compat.hpp"
 #include "steam_host.hpp"
 #include "store_builds.hpp"
 
@@ -10,6 +11,7 @@
 #include <map>
 #include <numeric>
 #include <ranges>
+#include <set>
 #include <span>
 #include <stdexcept>
 #include <string_view>
@@ -522,8 +524,10 @@ std::vector<Game> Library::list() const {
     return games;
 }
 
-Provider::Provider(Library library, fumarole::Installs fumarole, bool steamClient)
-    : library_{std::move(library)}, fumarole_{std::move(fumarole)}, steamClient_{steamClient} {
+Provider::Provider(Library library, fumarole::Installs fumarole, bool steamClient,
+                   bool throughFumarole)
+    : library_{std::move(library)}, fumarole_{std::move(fumarole)}, steamClient_{steamClient},
+      throughFumarole_{throughFumarole} {
 }
 
 std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
@@ -538,13 +542,16 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
             throw;
         }
     }
-    // With no Steam here, fumarole is the store: every owned game it can install is listed.
-    if (!steamHere && !owned_) {
+    // fumarole is the store with no Steam here, or when Steam is added through it: every owned
+    // game it can install is listed.
+    const bool ownedListed = !fumarole_.program.empty() && (!steamHere || throughFumarole_);
+    if (ownedListed && !owned_) {
         owned_ = fumarole_.owned();
     }
-    if (!steamHere) {
+    if (ownedListed) {
         for (const Game& game : *owned_) {
-            if (std::ranges::find(fumarole, game.id, &Game::id) == fumarole.end()) {
+            if (std::ranges::find(fumarole, game.id, &Game::id) == fumarole.end() &&
+                std::ranges::find(games, game.id, &Game::id) == games.end()) {
                 games.push_back(game);
             }
         }
@@ -563,9 +570,23 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
         }
     }
     if (!steamClient_ && !fumarole_.program.empty()) {
+        const auto steamInstalled = [](const Game& game) {
+            return game.installed && !game.fromFumarole && !game.installFolder.empty();
+        };
+        // On Linux fumarole runs only a Windows build.
+        std::set<std::string, std::less<>> windows;
+        if (fumaroleOwnOs.empty()) {
+            std::vector<std::string> ids;
+            for (const Game& game : games) {
+                if (steamInstalled(game)) {
+                    ids.push_back(game.sourceId);
+                }
+            }
+            windows = windowsBuilds(library_, ids);
+        }
         for (Game& game : games) {
-            if (game.installed && !game.fromFumarole && !game.installFolder.empty()) {
-                // Here fumarole runs a game's Windows build; on macOS Steam installs its own.
+            if (steamInstalled(game) &&
+                (!fumaroleOwnOs.empty() || windows.contains(game.sourceId))) {
                 fumarole::launchThrough(game, fumarole_.program, fumaroleOwnOs.empty());
             }
         }

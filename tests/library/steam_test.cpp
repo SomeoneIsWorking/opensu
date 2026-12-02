@@ -173,17 +173,27 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
     const Game* portal = find(games, "steam:440");
     expect(portal != nullptr && portal->launch.program == "steam" && !portal->fromFumarole,
            "a game Steam has installed stays Steam's");
+    // Steam runs 440 under Proton, so its Windows build is the one installed; 777 is native.
+    const fs::path config = fixture.root / "config" / "config.vdf";
+    write(config, R"("InstallConfigStore" { "Software" { "Valve" { "Steam" { "CompatToolMapping" {
+              "440" { "name" "proton_9" "config" "" "priority" "250" } } } } } })");
     paintedwall::library::steam::Provider noClient{
         library, paintedwall::library::fumarole::Installs{.program = program, .dataDir = data},
         false};
     const std::vector<Game> steamless = noClient.list(std::stop_token{});
+    fs::remove(config);
     const Game* portalHere = find(steamless, "steam:440");
+    const Game* native = find(steamless, "steam:777");
     if (paintedwall::library::fumaroleOwnOs.empty()) {
         expect(portalHere != nullptr && portalHere->fromFumarole && portalHere->windowsInstall &&
                    portalHere->launch.program == program.string() &&
                    portalHere->launch.args == std::vector<std::string>{"launch", "440"} &&
                    portalHere->processHint.starts_with("Z:\\"),
-               "in a run with no Steam client, a game Steam installed launches through fumarole");
+               "in a run with no Steam client, a Windows build Steam installed launches through "
+               "fumarole");
+        expect(native != nullptr && native->installed && !native->fromFumarole &&
+                   native->launch.program == "steam",
+               "a native install, which fumarole cannot run, stays Steam's");
     }
     expect(find(games, "steam:357301") == nullptr && find(games, "steam:357302") == nullptr,
            "a Linux install, or one whose folder is gone, is not listed");
@@ -249,6 +259,29 @@ void fumaroleOwnedWithoutSteam(const Fixture& fixture) {
     expect(installFailure("[2026-11-20T08:04:26.933Z] [fumarole:error] app 1 is not owned by this "
                           "account") == "app 1 is not owned by this account",
            "fumarole's error line is the failure");
+}
+
+/// With Steam added through fumarole, the Steam client's installs are listed installed beside the
+/// owned games fumarole can install, each once.
+void fumaroleOwnedBesideSteam(const Fixture& fixture, const Library& library) {
+    const fs::path data = fixture.base / "fumarole-beside";
+    fs::create_directories(data / "installed");
+    const fs::path program = fixture.base / "bin" / "fumarole-beside";
+    write(program, "#!/bin/sh\necho '[{\"app_id\":440,\"name\":\"Team Fortress 2\",\"os\":["
+                   "\"windows\"]},{\"app_id\":858710,\"name\":\"Gravity Circuit\",\"os\":["
+                   "\"windows\"]}]'\n");
+    fs::permissions(program, fs::perms::owner_exec, fs::perm_options::add);
+    paintedwall::library::steam::Provider provider{
+        library, paintedwall::library::fumarole::Installs{.program = program, .dataDir = data},
+        false, true};
+    const std::vector<Game> games = provider.list(std::stop_token{});
+    const Game* portal = find(games, "steam:440");
+    expect(portal != nullptr && portal->installed &&
+               std::ranges::count(games, std::string{"steam:440"}, &Game::id) == 1,
+           "a game the Steam client installed is listed once, installed");
+    const Game* gravity = find(games, "steam:858710");
+    expect(gravity != nullptr && !gravity->installed && gravity->fromFumarole,
+           "an owned game only fumarole can install is listed beside it");
 }
 
 int main() try {
@@ -330,6 +363,7 @@ int main() try {
     expect(missingRoot.roots().empty(), "a missing root is not an install root");
 
     fumaroleInstallsAreSteamGames(fixture, library);
+    fumaroleOwnedBesideSteam(fixture, library);
     std::printf("steam: all checks passed\n");
     return 0;
 } catch (...) {

@@ -247,9 +247,9 @@ void wizardAddsIntegrations(const fs::path& root, bool loginSession) {
            "a signed-in fumarole adds Steam");
     expect(topId(screens).empty() && toasts.back() == "Steam added. Signed in to Steam",
            "and closes the steps");
-    expect(inForce.current().steam == SteamUse::Fumarole && !inForce.catalogStores().steam &&
+    expect(inForce.current().steam == SteamUse::Fumarole && inForce.catalogStores().steam &&
                inForce.catalogStores().fumarole,
-           "the catalog lists fumarole's games, not the Steam client's");
+           "the catalog lists fumarole's games beside what the Steam client installed");
 
     wizard.signInToSteam();
     expect(topId(screens) == "wizard/steam-login", "Steam added but signed out opens the sign-in");
