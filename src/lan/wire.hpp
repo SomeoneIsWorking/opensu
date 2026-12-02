@@ -18,6 +18,8 @@ namespace paintedwall::lan::wire {
 
 /// A string field of a document, empty when it is absent or not a string.
 [[nodiscard]] std::string textField(const nlohmann::json& document, const char* key);
+/// `key`'s boolean in `document`, or `otherwise` when it is missing or not a boolean.
+[[nodiscard]] bool flagField(const nlohmann::json& document, const char* key, bool otherwise);
 
 /// `GET /lan/hello`: who answers, the one thing an unpaired Painted Wall learns.
 struct Hello {
@@ -94,6 +96,8 @@ struct Listing {
     std::string hosting{};
     /// The ids of the listed games on this Painted Wall's Home, in its order.
     std::vector<std::string> home{};
+    /// Whether the Painted Wall asking may start games here and continue or close the running one.
+    bool control{false};
 
     bool operator==(const Listing&) const = default;
 };

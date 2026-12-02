@@ -14,7 +14,8 @@
 // routes (`RomShelf`: `GET /lan/roms`, `POST /lan/roms/file`, `/chunk`), and the frame generation
 // shaders of the player's Lossless.dll (`GET /lan/framegen/modules`). A request
 // that fails its signature, comes late, repeats or does not open is refused with 403, as are the
-// save routes of a profile not linked with the peer.
+// save routes of a profile not linked with the peer, `/lan/close` from a peer not let control
+// games here and the ROM and install file routes from one not let copy (`Peer::control`, `copy`).
 #pragma once
 
 #include <cstdint>

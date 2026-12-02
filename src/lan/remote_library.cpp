@@ -17,7 +17,8 @@ namespace {
 bool sameListing(const library::Game& a, const library::Game& b) {
     return a.id == b.id && a.title == b.title && a.hostName == b.hostName &&
            a.artwork == b.artwork && a.playingAs == b.playingAs && a.hostOnline == b.hostOnline &&
-           a.matchAs == b.matchAs && a.remote == b.remote && a.unavailable == b.unavailable;
+           a.hostControl == b.hostControl && a.matchAs == b.matchAs && a.remote == b.remote &&
+           a.unavailable == b.unavailable;
 }
 
 library::Game savedGame(const nlohmann::json& entry, const std::filesystem::path& folder) {
@@ -64,7 +65,7 @@ class RemoteProvider final : public library::Provider {
 
 std::vector<library::Game> remoteVersions(const Peer& host, const wire::ListedGame& listed,
                                           const std::filesystem::path& cover,
-                                          const std::string& hosting,
+                                          const std::string& hosting, bool control,
                                           std::optional<std::size_t> home) {
     library::Game game;
     game.id = "lan:" + host.id + ":" + listed.id;
@@ -74,6 +75,7 @@ std::vector<library::Game> remoteVersions(const Peer& host, const wire::ListedGa
     game.hostId = host.id;
     game.hostName = host.name;
     game.playingAs = listed.playingAs;
+    game.hostControl = control;
     game.matchAs = listed.match;
     game.remote = library::RemoteVersion{
         .platform = listed.platform, .source = listed.source, .option = {}, .home = home};

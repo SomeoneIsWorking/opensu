@@ -20,10 +20,10 @@ namespace paintedwall::lan {
 
 /// `listed` on `host`, its cover at `cover` (empty for none), at `home` on that host's Home: one
 /// version per way it can be launched there, each unavailable with `hosting` when that host
-/// cannot stream.
+/// cannot stream, and `control` when that host lets this Painted Wall control its games.
 [[nodiscard]] std::vector<library::Game>
 remoteVersions(const Peer& host, const wire::ListedGame& listed, const std::filesystem::path& cover,
-               const std::string& hosting, std::optional<std::size_t> home);
+               const std::string& hosting, bool control, std::optional<std::size_t> home);
 
 class RemoteLibrary {
   public:

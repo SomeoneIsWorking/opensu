@@ -758,8 +758,9 @@ std::vector<library::Game> LanNode::fetch(const std::stop_token& stop,
                 onHome == listing->home.end()
                     ? std::nullopt
                     : std::optional{static_cast<std::size_t>(onHome - listing->home.begin())};
-            std::ranges::move(remoteVersions(host, listed, cover, listing->hosting, home),
-                              std::back_inserter(games));
+            std::ranges::move(
+                remoteVersions(host, listed, cover, listing->hosting, listing->control, home),
+                std::back_inserter(games));
         }
         secrets::wipeBytes(secret->data(), secret->size());
         lucent::info("lan", "{} lists {} games{}{}", host.name, listing->games.size(),

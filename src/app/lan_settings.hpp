@@ -40,6 +40,8 @@ class LanSettings {
     void run(const std::string& id, int step);
 
   private:
+    /// Flips the control or copy switch row `id` names.
+    void allow(lan::LanNode& node, const std::string& id);
     void askName();
     void closeName();
 

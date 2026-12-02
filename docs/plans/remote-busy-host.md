@@ -11,6 +11,9 @@ play: nobody need be at the computer that runs the game.
 
 ## The rules
 
+Since 2026-12-02 who may continue or close a game is the device's permission, not the profile's
+([paired-device-permissions](paired-device-permissions.md)); linking now decides shared saves.
+
 - A profile is a person; a device is only a screen. A profile linked with another on a paired
   openSU is the same person there.
 - **The same profile, any device: as if it sat there.** Asking for the game it plays continues it
