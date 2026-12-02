@@ -139,8 +139,9 @@ struct GameSettingsView {
     std::vector<Partner> partners;
     /// Whether it can be offered to a friend over the internet: the Play online row.
     bool online{false};
-    /// It is being installed or downloaded, so its store's section shows.
-    bool installing{false};
+    /// It is being installed or downloaded, so its store's section shows and Install reads
+    /// Installing; with how far it is ("42%"), empty before that is measured.
+    std::optional<std::string> installing;
     /// The player picked its Windows build over this OS's own (`library::offersBuildChoice`).
     bool windowsBuild{false};
 };

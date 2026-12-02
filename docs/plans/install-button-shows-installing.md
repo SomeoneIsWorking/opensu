@@ -6,7 +6,11 @@ on click and maybe clicking on that opens the downloads thing"
 
 ## Status
 
-Asked.
+Built 2026-12-03 (`d9328b11` follow-up). `DetailsController::start` opens Downloads (hook
+`openDownloads`) for a game that is not installed while `Hooks::installing` has its progress, which
+the shell reads from the Downloads board (`DownloadsBoard::installing`, `percentOf`); the top
+button and More's Install read "Installing · 42%" (`GameSettingsView::installing`). Covered by
+`details_page_flow`'s `installShowsItsInstall`; not yet seen on a real install.
 
 ## Asked for
 

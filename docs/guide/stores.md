@@ -109,11 +109,14 @@ listed.
 
 Guide › Downloads lists every download Painted Wall knows of: Steam's queue (its updates too), the Epic,
 GOG or Steam install started from Painted Wall, an emulator, core, shader pack or romset listing
-download, and the Wine runners Painted Wall keeps, each with its progress and state. Steam's downloads
+download, the Wine runners Painted Wall keeps, and the games copied from a paired Painted Wall, each
+with its progress and state. Steam's downloads
 can be paused and resumed (the whole queue, as in Steam), started now, moved and removed; the
 others can be cancelled. Finished downloads stay listed until Painted Wall quits. While anything on it
 downloads or waits to, a Downloads badge shows in the top bar after the launchers, ringed with how
-far it all is (spinning when nothing measures it); a click on it opens the page.
+far it all is (spinning when nothing measures it); a click on it opens the page. While a game
+installs, its page's Install reads **Installing** with how far it is, and pressing it opens
+Downloads.
 
 ## Updating games
 

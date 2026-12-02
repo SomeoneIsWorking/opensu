@@ -95,8 +95,9 @@ class DetailsController final : public ui::RowActions {
         /// The versions with rows of their own on `game`'s page, top first; empty for a page of
         /// `game` alone.
         std::function<std::vector<library::Game>(const library::Game& game)> copies;
-        /// Whether `game` is being installed or downloaded.
-        std::function<bool(const library::Game& game)> installing;
+        /// How far `game`'s install or download is ("42%", empty before it is measured); nothing
+        /// when none runs.
+        std::function<std::optional<std::string>(const library::Game& game)> installing;
         /// Copies `game`, a paired host's game, to this device.
         std::function<void(const library::Game& game)> copyHere;
         /// Whether `game` can be copied here and how that stands: nothing when it cannot, empty
@@ -104,6 +105,8 @@ class DetailsController final : public ui::RowActions {
         std::function<std::optional<std::string>(const library::Game& game)> copyState;
         /// Makes `version` its game's default and shows the library again.
         std::function<void(const library::Game& version)> makeDefault;
+        /// Opens the Downloads page, where an install under way shows.
+        std::function<void()> openDownloads;
     };
 
     /// What the rows act on.
@@ -151,6 +154,8 @@ class DetailsController final : public ui::RowActions {
     void openPage(const std::string& id) override;
 
   private:
+    /// Plays or installs `game`, or opens Downloads while it installs.
+    void start(const library::Game& game);
     /// The page on the stack, or null.
     [[nodiscard]] const gpu2d::ui::Screen* page() const;
     [[nodiscard]] ui::GameDetails detailsOf(const library::Game& game) const;

@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <chrono>
-#include <cmath>
 #include <memory>
 #include <utility>
 
@@ -19,7 +18,6 @@ using ui::sizeText;
 
 constexpr int secondsPerMinute = 60;
 constexpr int secondsPerHour = 3600;
-constexpr double percentScale = 100.0;
 
 std::string timeText(int seconds) {
     if (seconds >= secondsPerHour) {
@@ -82,13 +80,6 @@ DownloadState stateOf(library::roms::RomsetFetch::Phase phase) {
         break;
     }
     return DownloadState::Failed;
-}
-
-std::optional<int> percentOf(const DownloadRow& row) {
-    if (!row.fraction) {
-        return std::nullopt;
-    }
-    return static_cast<int>(std::floor(std::clamp(*row.fraction, 0.0, 1.0) * percentScale));
 }
 
 void join(std::string& out, const std::string& part) {

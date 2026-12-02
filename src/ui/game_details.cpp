@@ -180,11 +180,16 @@ LaunchButton launchOf(const PageCopy& copy) {
         return LaunchButton{"Play on " + game.hostName + (way.empty() ? "" : ": " + way), game.id,
                             library::playsStreamed(game)};
     }
-    const std::string verb = !copy.game.installed      ? "Install"
-                             : copy.settings.continues ? "Continue here"
-                                                       : "Play";
-    return LaunchButton{copy.named ? verb + " (" + copy.store() + ")" : verb, copy.game.id,
-                        library::playsStreamed(copy.game)};
+    const std::optional<std::string>& installing = copy.settings.installing;
+    const std::string verb = copy.game.installed
+                                 ? (copy.settings.continues ? "Continue here" : "Play")
+                             : installing ? "Installing"
+                                          : "Install";
+    std::string label = copy.named ? verb + " (" + copy.store() + ")" : verb;
+    if (!copy.game.installed && installing && !installing->empty()) {
+        label += " · " + *installing;
+    }
+    return LaunchButton{std::move(label), copy.game.id, library::playsStreamed(copy.game)};
 }
 
 std::vector<SettingsRow> factsOf(const library::Game& game, const GameMarks& marks,
@@ -360,7 +365,7 @@ std::vector<SettingsRow> perCopy(const std::vector<PageCopy>& page,
     }
     for (const PageCopy& copy : page) {
         std::vector<SettingsRow> own =
-            copy.named && (copy.game.installed || copy.settings.installing)
+            copy.named && (copy.game.installed || copy.settings.installing.has_value())
                 ? rowsOf(copy)
                 : std::vector<SettingsRow>{};
         if (!own.empty()) {

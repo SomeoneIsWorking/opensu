@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <tuple>
 
 namespace paintedwall::app {
@@ -150,6 +151,14 @@ std::vector<DownloadAction> ownerActions(const DownloadRow& row) {
 }
 
 } // namespace
+
+std::optional<int> percentOf(const DownloadRow& row) {
+    constexpr double percentScale = 100.0;
+    if (!row.fraction) {
+        return std::nullopt;
+    }
+    return static_cast<int>(std::floor(std::clamp(*row.fraction, 0.0, 1.0) * percentScale));
+}
 
 std::vector<DownloadAction> actionsFor(const DownloadRow& row) {
     std::vector<DownloadAction> actions = ownerActions(row);

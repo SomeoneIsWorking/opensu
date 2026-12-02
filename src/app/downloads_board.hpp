@@ -111,6 +111,8 @@ struct DownloadRow {
     bool operator==(const DownloadRow&) const = default;
 };
 
+/// How far the row is in whole percent, rounded down; nothing when its owner does not measure it.
+[[nodiscard]] std::optional<int> percentOf(const DownloadRow& row);
 /// What the row's owner lets the player do with it now.
 [[nodiscard]] std::vector<DownloadAction> actionsFor(const DownloadRow& row);
 [[nodiscard]] std::string_view label(DownloadAction action) noexcept;
