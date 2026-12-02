@@ -213,6 +213,10 @@ std::string write(const Listing& listing) {
         if (!game.options.empty()) {
             entry["options"] = game.options;
         }
+        if (!game.runner.empty()) {
+            entry["runner"] = game.runner;
+            entry["runnerBuiltIn"] = game.runnerBuiltIn;
+        }
         list.push_back(std::move(entry));
     }
     json document{{"games", list}, {"control", listing.control}};
@@ -262,7 +266,9 @@ std::optional<Listing> readListing(std::string_view body) {
                         .match = textField(entry, "match"),
                         .platform = textField(entry, "platform"),
                         .source = textField(entry, "source"),
-                        .options = textsField(entry, "options")};
+                        .options = textsField(entry, "options"),
+                        .runner = textField(entry, "runner"),
+                        .runnerBuiltIn = flagField(entry, "runnerBuiltIn", false)};
         if (game.id.empty() || game.title.empty()) {
             continue;
         }

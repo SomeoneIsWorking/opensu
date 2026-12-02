@@ -7,6 +7,7 @@
 
 #include "context_menu_screen.hpp"
 #include "gpu2d/ui/screen.hpp"
+#include "ui/runner_mark.hpp"
 
 namespace paintedwall::app {
 namespace {
@@ -28,6 +29,7 @@ std::vector<ui::SettingsRow> contextEntriesFor(const library::ShelfItem& item, b
         ui::SettingsRow play =
             game->installed ? entry(menuLaunchId, "Launch") : entry(menuInstallId, "Install");
         play.streams = library::playsStreamed(*game);
+        play.runner = ui::runnerMark(*game);
         entries.push_back(std::move(play));
         if (game->installed && game->updateAvailable && game->source != library::Source::Rom) {
             entries.push_back(entry(menuUpdateId, "Update"));

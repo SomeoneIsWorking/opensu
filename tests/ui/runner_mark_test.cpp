@@ -65,11 +65,31 @@ void testMarks() {
     const auto there = runnerMark(desk);
     expect(there && there->icon == Icon::Steam && there->remote,
            "another Painted Wall's game carries its store's mark there, ringed");
-    desk.remote = {.platform = "PlayStation", .source = "rom", .option = "DuckStation", .home = {}};
+    desk.remote = {.platform = "PlayStation",
+                   .source = "rom",
+                   .option = "DuckStation",
+                   .home = {},
+                   .runner = {},
+                   .runnerBuiltIn = false};
     const auto rom = runnerMark(desk);
     expect(rom && rom->letters == "DS" && rom->remote,
            "its ROM, the initials of its emulator there");
-    desk.remote = {.platform = "Windows \xC2\xB7 Wine", .source = "own", .option = {}, .home = {}};
+    desk.remote.option.clear();
+    desk.remote.runner = "Painted Wall (Beetle PSX)";
+    desk.remote.runnerBuiltIn = true;
+    const auto builtIn = runnerMark(desk);
+    expect(builtIn && builtIn->icon == Icon::Libretro && builtIn->remote,
+           "its ROM played one way there, by what plays it: the built-in runner");
+    desk.remote.runner = "DuckStation";
+    desk.remote.runnerBuiltIn = false;
+    const auto oneWay = runnerMark(desk);
+    expect(oneWay && oneWay->letters == "DS", "or another emulator's initials");
+    desk.remote = {.platform = "Windows \xC2\xB7 Wine",
+                   .source = "own",
+                   .option = {},
+                   .home = {},
+                   .runner = {},
+                   .runnerBuiltIn = false};
     const auto wine = runnerMark(desk);
     expect(wine && wine->icon == Icon::Wine, "its own game, by what it runs as there");
 }

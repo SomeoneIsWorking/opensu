@@ -62,6 +62,8 @@ struct LaunchButton {
     std::string gameId;
     /// It plays the game streamed from another Painted Wall, and shows the stream icon.
     bool streams{false};
+    /// The mark of the library it plays from, as the game's tile shows it.
+    std::optional<RunnerMark> runner;
 
     bool operator==(const LaunchButton&) const = default;
 };

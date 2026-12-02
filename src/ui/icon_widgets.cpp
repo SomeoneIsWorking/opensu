@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 
 namespace paintedwall::ui {
 namespace {
@@ -30,24 +31,107 @@ void drawIcon(const tk::Painter& painter, ScreenImages& images, Icon icon, gpu2d
                          painter.fade(ink));
 }
 
+/// Initials against the mark's side.
+constexpr float letterShare = 0.6f;
+
+/// The width `count` marks take, gaps between them.
+float marksWidth(float side, std::size_t count) noexcept {
+    return count == 0
+               ? 0.0f
+               : static_cast<float>(count) * side + static_cast<float>(count - 1) * side * gapShare;
+}
+
+/// Draws one mark in the `side` square centred on `centre`: its picture in its own colours, else
+/// its icon or initials in `ink`.
+void drawMark(const tk::Painter& painter, ScreenImages& images, const RunnerMark& mark,
+              gpu2d::Point centre, float side, gpu2d::Colour ink) {
+    if (const gpu2d::Texture* picture =
+            mark.picture.empty() ? nullptr : images.find(mark.picture)) {
+        painter.canvas.image(
+            picture->view(),
+            gpu2d::Rect{0.0f, 0.0f, static_cast<float>(picture->width()),
+                        static_cast<float>(picture->height())},
+            gpu2d::Rect{centre.x - side * 0.5f, centre.y - side * 0.5f, side, side},
+            painter.fade(gpu2d::Colour{255, 255, 255, 255}));
+        return;
+    }
+    if (mark.icon) {
+        drawIcon(painter, images, *mark.icon, centre, side, ink);
+        return;
+    }
+    const float size = side * letterShare;
+    painter.text.drawCentred(
+        painter.canvas, mark.letters,
+        gpu2d::Point{centre.x - painter.text.measure(mark.letters, size) * 0.5f, centre.y}, size,
+        painter.fade(ink));
+}
+
+/// Draws `marks` left to right from `left`, centred on `middle`.
+void drawMarks(const tk::Painter& painter, ScreenImages& images,
+               const std::vector<RunnerMark>& marks, float left, float middle, float side,
+               gpu2d::Colour ink) {
+    float x = left + side * 0.5f;
+    for (const RunnerMark& mark : marks) {
+        drawMark(painter, images, mark, gpu2d::Point{x, middle}, side, ink);
+        x += side * (1.0f + gapShare);
+    }
+}
+
+void want(ScreenImages& images, const std::vector<RunnerMark>& marks) {
+    for (const RunnerMark& mark : marks) {
+        images.want(mark.picture);
+    }
+}
+
 } // namespace
+
+std::vector<RunnerMark> playMarks(const std::optional<RunnerMark>& runner, bool streams) {
+    std::vector<RunnerMark> marks;
+    if (runner) {
+        marks.push_back(*runner);
+    }
+    if (streams) {
+        marks.push_back(
+            RunnerMark{.icon = Icon::Stream, .picture = {}, .letters = {}, .remote = true});
+    }
+    return marks;
+}
+
+IconItem::IconItem(std::string id, Text text, ScreenImages& images, std::vector<RunnerMark> marks)
+    : Item{std::move(id), std::move(text)}, images_{images}, marks_{std::move(marks)} {
+    want(images_, marks_);
+}
+
+IconItem::IconItem(std::string id, Text text, ScreenImages& images, Icon icon)
+    : IconItem{
+          std::move(id), std::move(text), images,
+          std::vector{RunnerMark{.icon = icon, .picture = {}, .letters = {}, .remote = false}}} {
+}
 
 float IconItem::trailingWidth(tk::LayoutContext& context, float width) {
     const float side = iconSide(context.theme);
+    const float marks = marksWidth(side, marks_.size());
     const float gap = side * gapShare;
-    const float rest = Item::trailingWidth(context, std::max(0.0f, width - side - gap));
-    return rest + side + (rest > 0.0f ? gap : 0.0f);
+    const float rest = Item::trailingWidth(context, std::max(0.0f, width - marks - gap));
+    return rest + marks + (rest > 0.0f ? gap : 0.0f);
 }
 
 void IconItem::paintTrailing(tk::Painter& painter, const gpu2d::Rect& area) const {
     const float side = iconSide(painter.theme);
-    drawIcon(painter, images_, icon_,
-             gpu2d::Point{area.right() - side * 0.5f, area.y + area.height * 0.5f}, side,
-             painter.theme.colours.ink);
-    const float rest = area.width - side - side * gapShare;
+    const float marks = marksWidth(side, marks_.size());
+    drawMarks(painter, images_, marks_, area.right() - marks, area.y + area.height * 0.5f, side,
+              painter.theme.colours.ink);
+    const float rest = area.width - marks - side * gapShare;
     if (rest > 0.0f) {
         Item::paintTrailing(painter, gpu2d::Rect{area.x, area.y, rest, area.height});
     }
+}
+
+IconButton::IconButton(std::string id, std::string label, std::function<void()> pressed,
+                       tk::ButtonKind kind, ScreenImages& images, std::vector<RunnerMark> marks)
+    : Button{std::move(id), std::move(label), std::move(pressed), kind}, kind_{kind},
+      images_{images}, marks_{std::move(marks)} {
+    want(images_, marks_);
 }
 
 tk::Size IconButton::measure(tk::LayoutContext& context, float maxWidth) {
@@ -55,22 +139,20 @@ tk::Size IconButton::measure(tk::LayoutContext& context, float maxWidth) {
     if (fixedWidth()) {
         return base;
     }
-    // Both sides, so the centred label clears the icon.
+    // Both sides, so the centred label clears the marks.
     const float side = iconSide(context.theme);
-    return tk::Size{std::min(maxWidth, base.width + 2.0f * side * (1.0f + gapShare)), base.height};
+    const float marks = marksWidth(side, marks_.size()) + side * gapShare;
+    return tk::Size{std::min(maxWidth, base.width + 2.0f * marks), base.height};
 }
 
 void IconButton::paint(tk::Painter& painter) const {
     Button::paint(painter);
     const tk::Theme& theme = painter.theme;
-    const float side = iconSide(theme);
     const gpu2d::Rect& box = frame();
     const gpu2d::Colour ink =
         kind_ == tk::ButtonKind::Normal ? theme.colours.ink : theme.colours.onAccent;
-    drawIcon(painter, images_, icon_,
-             gpu2d::Point{box.x + painter.px(theme.spacing.pad) + side * 0.5f,
-                          box.y + box.height * 0.5f},
-             side, ink);
+    drawMarks(painter, images_, marks_, box.x + painter.px(theme.spacing.pad),
+              box.y + box.height * 0.5f, iconSide(theme), ink);
 }
 
 tk::Size IconTab::measure(tk::LayoutContext& context, float maxWidth) {
