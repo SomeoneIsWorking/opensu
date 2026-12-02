@@ -164,10 +164,6 @@ void ShellApp::buildHome() {
                                              [this] {
                                                  pressTile();
                                              },
-                                         .details =
-                                             [this] {
-                                                 details_.open();
-                                             },
                                          .refresh =
                                              [this] {
                                                  reloadCatalog();
@@ -1443,13 +1439,14 @@ ui::HintContext ShellApp::hints() const {
     const ui::HomeGrid& grid = shell_.grid();
     const bool game = grid.focusedGame() != nullptr;
     const bool folder = grid.focusedFolder().has_value();
-    return ui::HintContext{
-        .back = browser_.canBack(),
-        .clearSearch = search_.searching(),
-        .select = game || folder || grid.focusedGiveaways() || grid.focusedAdd() != nullptr,
-        .details = game,
-        .menu = game || folder,
-        .search = !shell_.inGame() && shell_.inputDevice().current() != input::Device::Pad};
+    return ui::HintContext{.back = browser_.canBack(),
+                           .clearSearch = search_.searching(),
+                           .select = game || folder || grid.focusedGiveaways() ||
+                                     grid.focusedAdd() != nullptr,
+                           .details = game,
+                           .menu = game || folder,
+                           .search = !shell_.inGame(),
+                           .pad = shell_.inputDevice().current() == input::Device::Pad};
 }
 
 std::optional<launch::SteamState> ShellApp::steamClientState() const {

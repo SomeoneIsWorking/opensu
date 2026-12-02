@@ -44,7 +44,8 @@ bool HomeScreen::act(Action action, gpu2d::ui::ActContext& /*context*/) {
         call(hooks_.press);
         return true;
     case Action::Tertiary:
-        call(hooks_.details);
+    case Action::Search:
+        call(hooks_.search);
         return true;
     case Action::Secondary:
         call(hooks_.refresh);
@@ -52,9 +53,6 @@ bool HomeScreen::act(Action action, gpu2d::ui::ActContext& /*context*/) {
     case Action::Options:
     case Action::Menu:
         call(hooks_.options);
-        return true;
-    case Action::Search:
-        call(hooks_.search);
         return true;
     default:
         return false;

@@ -3,7 +3,9 @@
 Reported 2026-12-02 (ROG Ally, Settings › Controls › Shortcuts, photo of the Search row waiting
 with "[quote removed]"): "[quote removed]"
 
-Status: open.
+Status: fixed 2026-12-02 by making Y the search on Home and Library, where it opened the same
+details page A does; the corner names it ("Y Search") when a pad was used last. Shortcuts still
+binds keys and Guide chords only; binding a plain pad button to a shell action is not built.
 
 The shortcut capture takes keyboard keys, and pad input only as Guide chords (Guide + A), so a
 shortcut cannot be a plain pad button. Related: with a pad, Home shows no way to search

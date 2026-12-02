@@ -26,12 +26,11 @@ class HomeScreen final : public gpu2d::ui::Screen {
         std::function<bool()> inGame;
         /// A on the focused tile.
         std::function<void()> press;
-        /// Y: the focused game's details.
-        std::function<void()> details;
         /// X: list the stores again.
         std::function<void()> refresh;
         /// Select, Start or a right click: the focused tile's menu.
         std::function<void()> options;
+        /// Y or Search: the search.
         std::function<void()> search;
         /// B: out of the search or the folder.
         std::function<void()> back;
