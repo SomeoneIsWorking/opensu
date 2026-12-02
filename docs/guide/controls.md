@@ -18,6 +18,7 @@ everywhere, and on Android touch: a click or tap focuses and presses.
 | LB / RB | `[` / `]` (R for next) | Previous / next section: Home, Library |
 | | S, `/`, Ctrl+F | Search across every store, from Home and Library; with the keyboard and mouse, or a finger, the bottom-left corner shows it (S, or a magnifier to tap). A pad opens it from the Guide menu |
 | Guide | Shift+Tab | The Guide menu: Home, Library, Search (off a game, over any page), Devices, Downloads, Settings, Power; places and actions only |
+| Hold Start and Select together | | Guide, after 0.7 s, in the shell and over a game, for a pad whose Guide button stops answering; both still reach the game as usual |
 | Guide + A | Ctrl+Tab | Quick settings: a panel at the right edge, over a game too, with icon tabs of categories of settings you arrange (see below) |
 | Guide + Up / Down / Left | Ctrl+Up / Ctrl+Down / Ctrl+M | Volume up / down / mute |
 | Hold Guide (or any chord's held button) | | After half a second, a list of that button's chords, also over a game in session mode; it goes when you let go or play a chord |
