@@ -79,10 +79,11 @@ lifted.
   and 50 % that gets 0.05 bits a pixel a frame (H.264 0.075), and a scale the guest asked for on
   PyroWave ends when a hardware codec takes over. Fedora, hidden host and guest, link capped at
   5 Mbit/s: HEVC started at the game's 1720x1080 (before, it kept PyroWave's 75 %), then coded
-  1290x810 once the rate fell to 4.4 Mbit/s. Still open: a decode-bound guest (a weak tablet) has
-  no step for its hardware decoder falling behind. Blocked on a reproduction: every guest here
-  decodes in hardware with room to spare, and the tablet (BKY-W09) was off the network on
-  2026-12-02.
+  1290x810 once the rate fell to 4.4 Mbit/s.
+- The decode-bound guest, reproduced 2026-12-02 on the tablet (BKY-W09): it fell to 48 fps because
+  the guest turned each decoded picture into RGBA on the CPU, not because MediaCodec fell behind
+  ([tablet-decode-bound-by-rgba](../issues/tablet-decode-bound-by-rgba.md)). With that fixed it holds
+  59.7 fps, so no decoder step is built; the rate and scale steps above still apply to it.
 - The Mac at a 5 Mbit/s cap (cf2973b7, Roboquest): the upscaled 1440x900 looked soft but clean, its
   HUD text readable. But the size flipped between 960x600 and 1920x1200, since halving the frame
   rate doubled each frame's bits and every new size cost a key frame and lost frames. Fixed: the
