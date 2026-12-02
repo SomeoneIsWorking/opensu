@@ -6,7 +6,7 @@ the running game and such, maybe we need like paired device permissions").
 
 ## Status
 
-Proposed (Fable, 2026-12-02); awaiting the player's decision. Nothing built.
+Decided 2026-12-02: the player said "Just do something"; built as proposed below.
 
 ## Proposed design
 

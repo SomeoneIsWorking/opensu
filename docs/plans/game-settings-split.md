@@ -11,8 +11,7 @@ design call. What do you think?"
 
 ## Status
 
-Design under discussion; nothing built. Guide › Game settings stays as it is until this is
-decided (guide-game-settings-opens-quick).
+Decided 2026-12-02 (the player: "Just do something"): building the design below.
 
 ## Asked for
 
@@ -24,7 +23,7 @@ decided (guide-game-settings-opens-quick).
 2026-12-02: the player asked for the design to be drawn up with Fable ("We can ask Fable for both
 things (this and game settings)").
 
-## Proposed design (Fable, 2026-12-02; awaiting the player's decision)
+## Design (Fable, 2026-12-02; the player: "Just do something")
 
 Principle: Game settings is how this one game runs; More is what the game is in the library;
 Settings › Emulators is the only place a value for many games is edited directly.
