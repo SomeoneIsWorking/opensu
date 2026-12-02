@@ -27,3 +27,15 @@ Mac check, 2026-12-02 (host e468e46b, 15 Mbit/s cap, Roboquest, about 87 s): the
 10.4, 11.2 with no lossy step at all, its failed probes delivering at most 13. The guest dropped 47
 of 4917 frames (732 before). It asked for 45 frames a second once, on a Wi-Fi blip with no host
 loss, and took that back within 30 s.
+
+Mac check with the cap on the host's send side, 2026-12-02 (a8b5aed0, 5 Mbit/s): 3.6 and 4.0 Mbit/s
+held, and each raise to 4.3 (86 %, from probes delivering just over 5) lost frames a few seconds
+later. A frame's burst is a larger part of a slow link's queue, so the share is now 80 %: 4.0 at
+5 Mbit/s, 12 at 15.
+
+Without PyroWave on both ends no probe runs, so nothing set the ceiling and the saw came back
+(Fedora, 5 Mbit/s: 4.0, 5.4 lost, 4.0, ...). A lossy window in which the hardware codec sent at
+least 90 % of its plan now sets it too, from what arrived, and a ceiling not found again for a
+minute lapses so a faster link is tried. `stream_test` `aFilledLinkBoundsRaisesWithoutProbes`:
+HEVC alone on 5 Mbit/s goes 5.3 lost, 4.0 held for a minute, one try at 5.4, back to 4.1. Fedora
+at 5 Mbit/s for 80 s: the host held 4.0 Mbit/s with no lossy step after the first.

@@ -57,10 +57,15 @@ constexpr int hardwareLossyWindows = 3;
 constexpr double hardwareBackOff = 0.75;
 /// The share of the most a failed probe saw delivered that a raise reaches: a Wi-Fi link's own
 /// wobble loses frames just under its full rate.
-constexpr double ceilingShare = 0.85;
+constexpr double ceilingShare = 0.8;
 /// A hardware codec's windows losing more than this are a full link, not a calm picture's noise:
 /// the rate falls to what arrived.
 constexpr double fullLoss = 0.5;
+/// A hardware codec sending this share of its plan in a lossy window filled the link, so what
+/// arrived is what it carries; a calm picture sends less and says nothing of the link.
+constexpr double filledShare = 0.9;
+/// How long a ceiling stands without being found again, so a link that got faster is tried.
+constexpr std::uint64_t ceilingKeptUs = 60'000'000;
 
 double megabits(double bitsPerSecond) {
     return bitsPerSecond / 1e6;
@@ -213,8 +218,13 @@ bool LinkRate::watch(Burst& burst, const wire::Report& report, std::uint64_t now
     return true;
 }
 
-void LinkRate::probeFailed(std::uint64_t nowUs) {
+void LinkRate::filled(std::uint64_t nowUs) {
     ceilingBps_ = std::max(ceilingBps_.value_or(0), deliveredBps_);
+    ceilingUs_ = nowUs;
+}
+
+void LinkRate::probeFailed(std::uint64_t nowUs) {
+    filled(nowUs);
     probeGapUs_ = std::min(2 * probeGapUs_, longestProbeGapUs);
     nextProbeUs_ = nowUs + probeGapUs_;
 }
@@ -267,6 +277,10 @@ void LinkRate::judge(std::uint64_t nowUs) {
     heard_.erase(heard_.begin(), heard_.end() - 1);
     const bool pyroWave = plan_->codec == VideoCodec::PyroWave;
     lossyWindows_ = loss_ > (pyroWave ? overLoss : hardwareOverLoss) ? lossyWindows_ + 1 : 0;
+    if (lossyWindows_ > 0 && !pyroWave && loss_ < 1 &&
+        deliveredBps_ / (1 - loss_) >= static_cast<double>(plan_->bitsPerSecond) * filledShare) {
+        filled(nowUs);
+    }
     if (lossyWindows_ > 0) {
         if (pyroWave) {
             choose(deliveredBps_, nowUs, "the link lost frames");
@@ -287,6 +301,9 @@ void LinkRate::judge(std::uint64_t nowUs) {
     }
     LinkPlan raised = *plan_;
     std::uint64_t top = pyroWave ? pyroWaveTop : hardwareTop;
+    if (ceilingBps_ && nowUs - ceilingUs_ >= ceilingKeptUs) {
+        ceilingBps_.reset();
+    }
     if (ceilingBps_) {
         top = std::min(top, static_cast<std::uint64_t>(*ceilingBps_ * ceilingShare));
     }

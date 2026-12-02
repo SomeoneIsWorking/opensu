@@ -422,14 +422,16 @@ that profile's; the host's own active profile does not change.
   while 80 % of what the link delivered is at least 100 Mbit/s (its budget that share, at most
   200 Mbit/s); below that the best hardware codec both ends have codes at 60 % of it, 2 to
   40 Mbit/s. While running, each second of reports is judged: over 5 % lost replans PyroWave at what
-  was delivered, and three such windows in a row take a hardware codec's rate down by a quarter, or to 85 % of
+  was delivered, and three such windows in a row take a hardware codec's rate down by a quarter, or to 80 % of
   what arrived when they lost more than half (a full link, not noise) (a Wi-Fi
   scan loses a second or two at any rate), since a calm picture delivers far less than the link
   carries; parity mends less than that, which a lower rate would not cure.
   Under 1 % (2 % on hardware) raises the rate (×1.25 PyroWave; ×1.35 hardware, at most every 10 s,
-  since each new rate reopens the encoder on a key frame), never past 85 % of the most the link
-  delivered when a failed probe filled it (Wi-Fi loses frames just under its full rate), until a
-  probe passes. On a
+  since each new rate reopens the encoder on a key frame), never past 80 % of the most the link
+  delivered when it was found full (a failed probe, or a lossy window in which a hardware codec
+  sent at least 90 % of its plan, which a calm picture does not), since a frame's burst fills a slow
+  link's queue just under its full rate; until a probe passes or a minute goes by without it being
+  found again. On a
   hardware codec a probe every 10 s (doubling to 20 s each time one fails) ramps what the host
   sends, video and probe datagrams together, from the plan's rate up to 131 Mbit/s over two seconds
   (geometrically, as BBR's bandwidth probe grows) and holds it 200 ms; it stops at the first report
