@@ -93,3 +93,6 @@ lifted.
   Once it had, 7 frames were dropped in 60 s (three losses, each mended by the next key frame), and
   the guest went from 45 frames a second back to all of them. A run before that went between 45 and
   30 with 64 frames decoded late; that didn't recur.
+- The Mac at a 5 Mbit/s cap (1a5a6387, Roboquest menu, 66 s): no lossy step, no frame-rate ask,
+  17 of 3911 frames dropped (482 the run before). The host rose 3.1, 3.5, 3.7, 3.8 Mbit/s, each
+  window "the link kept up"; the picture stayed 960x600, below the 3.9 Mbit/s a 75 % picture needs.
