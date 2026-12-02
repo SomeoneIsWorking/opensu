@@ -23,3 +23,8 @@ own menu) to see what the player sees as the switch, then trace Gamescope's focu
 
 2026-12-03 (ROG Ally): asked again, "[quote removed]"
 and "[quote removed]".
+
+2026-12-03 (ROG Ally), on the answer that the switch is the game's window closing and Painted
+Wall's taking focus back: "[quote removed]"
+The fix
+asked for is `plans/painted-wall-hosts-game-view.md`.
