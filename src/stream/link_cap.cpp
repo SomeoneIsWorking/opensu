@@ -18,6 +18,11 @@ void LinkCap::set(std::uint64_t bitsPerSecond) {
     room_.set(bytesPerSecond, depth_);
 }
 
+bool LinkCap::carriesAll() const {
+    const std::lock_guard lock{mutex_};
+    return bitsPerSecond_ == 0;
+}
+
 bool LinkCap::push(std::string_view datagram, std::uint64_t nowUs) {
     const std::lock_guard lock{mutex_};
     if (bitsPerSecond_ == 0) {

@@ -957,7 +957,10 @@ void RemotePlay::serviceGuest() {
                     },
                 .decoders = stream::decodableHere()});
             guest_->mapping(mapping_);
-            guest_->capLink(linkCap_);
+            // A new session's host sends uncapped.
+            if (linkCap_ > 0) {
+                guest_->capLink(linkCap_);
+            }
             guest_->wantRate(hooks_.streamRate ? hooks_.streamRate(game_) : 0);
         } catch (const std::runtime_error& failure) {
             drop();

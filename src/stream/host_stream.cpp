@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <utility>
 #include <vector>
@@ -111,6 +112,11 @@ void HostStream::pace(const std::stop_token& stop) {
         padded = pad(nowUs);
         paddedBurst = probing ? probing->burst : 0;
         std::chrono::microseconds wait = probeIdle;
+        if (const std::optional<std::uint64_t> nextUs = drainCap()) {
+            const std::uint64_t now = wire::nowMicros();
+            wait = std::min(wait, std::chrono::microseconds{std::max<std::uint64_t>(
+                                      *nextUs > now ? *nextUs - now : 0, 1)});
+        }
         if (!waiting_.empty()) {
             const std::uint64_t dueUs = pacer_.waitUs(sealedBytes(waiting_.front()), nowUs);
             wait = std::min(wait, std::chrono::microseconds{std::max<std::uint64_t>(dueUs, 1)});
@@ -181,10 +187,28 @@ void HostStream::sendFrame(std::vector<std::string> payloads) {
 }
 
 void HostStream::send(PacketKind kind, std::string_view payload) {
-    const std::lock_guard lock{sendMutex_};
-    if (guest_) {
-        static_cast<void>(socket_.send(*guest_, seal_.seal(kind, payload)));
+    {
+        const std::lock_guard lock{sendMutex_};
+        if (!guest_) {
+            return;
+        }
+        if (cap_.carriesAll()) {
+            static_cast<void>(socket_.send(*guest_, seal_.seal(kind, payload)));
+            return;
+        }
+        static_cast<void>(cap_.push(seal_.seal(kind, payload), wire::nowMicros()));
     }
+    static_cast<void>(drainCap());
+}
+
+std::optional<std::uint64_t> HostStream::drainCap() {
+    const std::lock_guard lock{sendMutex_};
+    while (std::optional<LinkCap::Out> out = cap_.pop(wire::nowMicros())) {
+        if (guest_) {
+            static_cast<void>(socket_.send(*guest_, out->datagram));
+        }
+    }
+    return cap_.nextUs();
 }
 
 void HostStream::end(std::string_view reason) {
@@ -295,6 +319,18 @@ void HostStream::handle(const Opened& opened) {
     case PacketKind::KeyFrame:
         keyFrame_ = true;
         break;
+    case PacketKind::LinkCap: {
+        std::uint64_t bitsPerSecond = 0;
+        const std::string_view text = opened.payload;
+        if (std::from_chars(text.data(), text.data() + text.size(), bitsPerSecond).ec ==
+            std::errc{}) {
+            cap_.set(bitsPerSecond);
+            lucent::info("stream",
+                         "a test run caps what this host sends at {:.1f} Mbit/s (0 is none)",
+                         static_cast<double>(bitsPerSecond) / 1e6);
+        }
+        break;
+    }
     case PacketKind::Mapping:
         if (const std::optional<wire::PadMapping> mapping = wire::readPadMapping(opened.payload);
             mapping && setup_.mapping) {

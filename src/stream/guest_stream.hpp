@@ -5,8 +5,8 @@
 // for the host's measure of the link, and every 20 ms while a probe comes; it sends the player's
 // pad, keys, pointer and pad mapping as they change and again with each ping, so a lost datagram is
 // mended, and asks for a key frame when the video says one is needed. The session is over when the
-// host says so, goes quiet, or the guest ends it (`end`, told to the host). A test run may put what
-// it takes through a slow link (`capLink`).
+// host says so, goes quiet, or the guest ends it (`end`, told to the host). A test run may ask the
+// host to send through a slow link (`capLink`).
 #pragma once
 
 #include <condition_variable>
@@ -21,7 +21,6 @@
 #include <thread>
 
 #include "lan/pairing_keys.hpp"
-#include "link_cap.hpp"
 #include "packet_seal.hpp"
 #include "stream_wire.hpp"
 #include "udp_socket.hpp"
@@ -86,9 +85,7 @@ class GuestStream {
     /// still offered, when it is the only one this guest decodes. Any thread.
     bool withdraw(VideoCodec codec);
     /// Takes at most `bitsPerSecond` from the host from now on, 0 for all: a test run's slow link.
-    void capLink(std::uint64_t bitsPerSecond) {
-        cap_.set(bitsPerSecond);
-    }
+    void capLink(std::uint64_t bitsPerSecond);
 
     /// Ends the session and tells the host `reason`. Any thread.
     void end(std::string_view reason);
@@ -147,7 +144,6 @@ class GuestStream {
     std::optional<bool> nearest_;
     bool pointerHidden_{false};
     Timing timing_;
-    LinkCap cap_;
     /// The quickest probe datagram of the burst and since the last report, how long each took on
     /// the clocks as they are (one offset in both), and when the last report went; under `mutex_`.
     std::optional<std::int64_t> probeQuickest_;

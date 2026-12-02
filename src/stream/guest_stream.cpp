@@ -20,7 +20,8 @@ constexpr std::chrono::milliseconds pingEvery{200};
 /// How long the host may stay silent before the session is over.
 constexpr std::chrono::seconds quietLimit{5};
 constexpr std::chrono::milliseconds readWait{100};
-constexpr int endRepeats = 3;
+/// An End or a link cap is sent this many times, so one lost datagram does not lose it.
+constexpr int toldRepeats = 3;
 /// The pongs the round trip is taken from: the fastest of the last few seconds.
 constexpr std::size_t pongsKept = 25;
 constexpr std::uint64_t microsPerSecond = 1000000;
@@ -115,7 +116,7 @@ void GuestStream::mapping(const wire::PadMapping& mapping) {
 
 void GuestStream::end(std::string_view reason) {
     const std::string payload = wire::write(wire::End{std::string{reason}});
-    for (int i = 0; i < endRepeats; ++i) {
+    for (int i = 0; i < toldRepeats; ++i) {
         send(PacketKind::End, payload);
     }
     finish(std::string{reason});
@@ -134,6 +135,13 @@ GuestStream::Timing GuestStream::timing() const {
 void GuestStream::send(PacketKind kind, std::string_view payload) {
     const std::lock_guard lock{sendMutex_};
     static_cast<void>(socket_.send(setup_.host, seal_.seal(kind, payload)));
+}
+
+void GuestStream::capLink(std::uint64_t bitsPerSecond) {
+    const std::string payload = std::to_string(bitsPerSecond);
+    for (int i = 0; i < toldRepeats; ++i) {
+        send(PacketKind::LinkCap, payload);
+    }
 }
 
 void GuestStream::finish(std::string reason) {
@@ -275,15 +283,8 @@ void GuestStream::receive(const std::stop_token& stop) {
     std::uint64_t secondStart = wire::nowMicros();
     std::uint64_t secondBytes = 0;
     while (!stop.stop_requested() && !over()) {
-        std::chrono::milliseconds wait = readWait;
-        if (const std::optional<std::uint64_t> nextUs = cap_.nextUs()) {
-            const std::uint64_t nowUs = wire::nowMicros();
-            const std::uint64_t leftUs = *nextUs > nowUs ? *nextUs - nowUs : 0;
-            wait = std::min(wait, std::chrono::ceil<std::chrono::milliseconds>(
-                                      std::chrono::microseconds{leftUs}));
-        }
         UdpAddress from;
-        const std::optional<std::size_t> got = socket_.receive(buffer, from, wait);
+        const std::optional<std::size_t> got = socket_.receive(buffer, from, readWait);
         const std::uint64_t receivedUs = wire::nowMicros();
         if (receivedUs - secondStart >= microsPerSecond) {
             const std::lock_guard lock{mutex_};
@@ -291,14 +292,9 @@ void GuestStream::receive(const std::stop_token& stop) {
             secondStart = receivedUs;
             secondBytes = 0;
         }
-        if (got && from == setup_.host) {
-            static_cast<void>(cap_.push({buffer.data(), *got}, receivedUs));
-        }
-        while (std::optional<LinkCap::Out> out = cap_.pop(wire::nowMicros())) {
-            if (take(out->datagram, out->leftUs)) {
-                heard = Clock::now();
-                secondBytes += out->datagram.size();
-            }
+        if (got && from == setup_.host && take({buffer.data(), *got}, receivedUs)) {
+            heard = Clock::now();
+            secondBytes += *got;
         }
         if (Clock::now() - heard > quietLimit) {
             finish("the host stopped answering");
@@ -411,6 +407,7 @@ void GuestStream::handle(const Opened& opened, std::uint64_t receivedUs) {
         pointerHidden_ = opened.payload == "1";
         break;
     }
+    case PacketKind::LinkCap:
     case PacketKind::Ping:
     case PacketKind::Pong:
     case PacketKind::Pad:

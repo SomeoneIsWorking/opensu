@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "lan/pairing_keys.hpp"
+#include "link_cap.hpp"
 #include "link_rate.hpp"
 #include "packet_seal.hpp"
 #include "stream_wire.hpp"
@@ -109,6 +110,8 @@ class HostStream {
     /// worth kept; how many. Holding `paceMutex_`.
     std::uint32_t pad(std::uint64_t nowUs);
     void handle(const Opened& opened);
+    /// Sends what the link cap lets through by now; when the next waits, if any.
+    std::optional<std::uint64_t> drainCap();
     void finish(std::string reason);
 
     Setup setup_;
@@ -117,6 +120,8 @@ class HostStream {
     std::mutex sendMutex_;
     PacketSeal seal_;
     std::optional<UdpAddress> guest_;
+    /// A test run's slow link in front of what is sent (`PacketKind::LinkCap`).
+    LinkCap cap_;
     std::atomic<bool> joined_{false};
     /// Over because a guest that had joined went quiet.
     std::atomic<bool> dropped_{false};

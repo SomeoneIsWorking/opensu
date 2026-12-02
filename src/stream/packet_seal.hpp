@@ -52,6 +52,8 @@ enum class PacketKind : std::uint8_t {
     Shape = 16,
     /// Whether the game hides its cursor, as it does to lock the mouse: `1` hidden, `0` shown.
     Pointer = 17,
+    /// A test run's cap on what the host sends the guest, in decimal bits a second; 0 lifts it.
+    LinkCap = 18,
 };
 
 /// Bytes a sealed datagram adds to its payload: the header and the tag.
