@@ -35,8 +35,14 @@ void GuestFit::late(Counts totals, std::uint64_t nowUs) {
 
 bool GuestFit::take(Counts totals, bool pyroWave, std::uint64_t nowUs) {
     if (!start_ || nowUs < start_->atUs || start_->pyroWave != pyroWave) {
+        // The picture's size is judged on PyroWave's decoding, so another codec drops it.
+        const bool scaled = !pyroWave && scaleStep_ > 0;
+        if (scaled) {
+            scaleStep_ = 0;
+            scaleCalm_ = 0;
+        }
         start_ = Mark{.atUs = nowUs, .counts = totals, .pyroWave = pyroWave};
-        return false;
+        return scaled;
     }
     if (pyroWave && !pyroWaveGivenUp_ && nowUs - start_->atUs >= pyroWaveArrivalJudgedUs &&
         totals.decoded - start_->counts.decoded >= guestFitLeast &&

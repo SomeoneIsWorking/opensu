@@ -856,6 +856,13 @@ void aGuestThatMissesPyroWaveFramesGivesItUp() {
     }
     expect(raised && recovers.scale() == 1.0 && !recovers.pyroWaveGivenUp(),
            "three windows decoded on time ask for the whole picture again");
+    stream::GuestFit switched;
+    expect(!switched.take({}, true, 0), "a new stretch");
+    expect(switched.take({.decoded = 300, .arrivalUs = 40'000}, true, 4 * second) &&
+               switched.scale() == 0.75,
+           "late PyroWave asks for a smaller picture");
+    expect(switched.take({.decoded = 400}, false, 5 * second) && switched.scale() == 1.0,
+           "and a hardware codec the host switched to gets the whole picture again");
     stream::GuestFit hardware;
     expect(!hardware.take({}, false, 0), "a new stretch");
     expect(!hardware.take({.decoded = 300, .arrivalUs = 90'000}, false, 5 * second) &&

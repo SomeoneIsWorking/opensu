@@ -115,6 +115,10 @@ void GuestVideo::noteFit() {
                           "after their send: asking for a hardware codec",
                           fit_.missed() * 100, fit_.arrivalUs() / 1000);
         lucent::warn("video", "{}", why);
+    } else if (fit_.scale() != scaleFit_.load() && !pyroWave) {
+        scaleFit_ = fit_.scale();
+        why = "a hardware codec takes over: asking for all of the picture";
+        lucent::info("video", "{}", why);
     } else if (fit_.scale() != scaleFit_.load()) {
         scaleFit_ = fit_.scale();
         why = std::format("PyroWave's frames were decoded {} ms after their send: asking for "
