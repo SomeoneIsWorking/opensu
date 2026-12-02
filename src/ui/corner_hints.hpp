@@ -20,8 +20,10 @@ struct HintContext {
     bool details{false};
     /// Start (and Select) open the focused tile's menu.
     bool menu{false};
-    /// The search key or a tap opens the search; a pad has no Search button.
+    /// The search key, Y or a tap opens the search.
     bool search{false};
+    /// A pad was used last: Y names the search, since most pads have no Search button.
+    bool pad{false};
 };
 
 struct Prompt {

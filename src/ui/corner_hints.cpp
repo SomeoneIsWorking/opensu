@@ -11,7 +11,8 @@ std::vector<Prompt> startPrompts(const HintContext& context) {
         prompts.push_back(Prompt{"B", "Back", gamepad::Button::B});
     }
     if (context.search) {
-        prompts.push_back(Prompt{"SEARCH", "Search", gamepad::Button::Search});
+        prompts.push_back(context.pad ? Prompt{"Y", "Search", gamepad::Button::Y}
+                                      : Prompt{"SEARCH", "Search", gamepad::Button::Search});
     }
     return prompts;
 }

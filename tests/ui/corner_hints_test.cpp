@@ -28,6 +28,9 @@ void searchAndOptions() {
     expect((paintedwall::ui::startPrompts(HintContext{.back = true, .search = true}) ==
             std::vector<Prompt>{{"B", "Back", Button::B}, {"SEARCH", "Search", Button::Search}}),
            "Search comes last, under Back");
+    expect((paintedwall::ui::startPrompts(HintContext{.search = true, .pad = true}) ==
+            std::vector<Prompt>{{"Y", "Search", Button::Y}}),
+           "with a pad Y names the search");
 }
 
 void endCorner() {

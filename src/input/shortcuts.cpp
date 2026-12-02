@@ -29,7 +29,7 @@ constexpr std::array<ActionInfo, allActions.size()> infos{{
     {Action::Confirm, "confirm", "Confirm", Button::A, false, false},
     {Action::Back, "back", "Back", Button::B, true, false},
     {Action::X, "x", "Refresh", Button::X, false, false},
-    {Action::Y, "y", "Details", Button::Y, false, false},
+    {Action::Y, "y", "Search on Home", Button::Y, false, false},
     {Action::Select, "select", "Options", Button::Select, false, false},
     {Action::Start, "start", "Menu", Button::Start, false, false},
     {Action::L1, "l1", "Previous section", Button::L1, false, false},

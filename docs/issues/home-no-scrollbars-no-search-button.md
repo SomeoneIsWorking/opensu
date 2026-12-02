@@ -3,7 +3,8 @@
 Reported 2026-12-02 (ROG Ally, Home with a pad, photo of the shelf): "No scrollbars and no search
 button display"
 
-Status: open.
+Status: search part fixed 2026-12-02: with a pad the corner shows "Y Search" on Home and Library,
+and Y opens it. Scrollbars open.
 
 - Scrollbars: the shelves and the games list have none; asked for before in
   [library-scrollbar.md](../plans/library-scrollbar.md) and not built.
