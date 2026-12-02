@@ -1,6 +1,6 @@
 # The guest gets no picture for seconds at a time after asking for 30 frames a second
 
-Status: open.
+Status: fixed 2026-12-02.
 
 Seen 2026-12-02 by the Mac session (MacBook Air M2 guest, a779db11, hidden run, host link capped
 at 15 Mbit/s, Roboquest on HEVC). After 33 % of frames were lost or late, the guest asked for

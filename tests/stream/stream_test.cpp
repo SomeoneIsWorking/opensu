@@ -736,6 +736,79 @@ void aCalmPictureKeepsItsRateAfterALoss() {
         "a loss on a calm picture backs off from the plan, not down to what it happened to send");
 }
 
+/// A 13 Mbit/s link under a hardware codec: once a probe stops there, the plan never rises past it.
+void aRaiseStopsWhereAProbeFoundTheLinkFull() {
+    using stream::VideoCodec;
+    // PyroWave on both ends, so the link is probed for it now and then.
+    const stream::VideoCodecs hevc =
+        stream::adding(stream::codecBit(VideoCodec::PyroWave), VideoCodec::Hevc);
+    constexpr double capacity = 13e6;
+    constexpr double datagramBytes = 1428;
+    stream::LinkRate link{hevc};
+    drive(link, 1'000'000, 1'760'000, [&](const Probed& probed) {
+        const auto heard = static_cast<std::uint32_t>(probed.sent * 0.07);
+        return stream::wire::Report{.decoders = hevc,
+                                    .datagrams = heard,
+                                    .bytes = 0,
+                                    .newest = probed.sent,
+                                    .probeBurst = probed.burst,
+                                    .probeDatagrams = heard,
+                                    .probeQueueUs = 0,
+                                    .pictureWidth = 0,
+                                    .pictureHeight = 0,
+                                    .framesPerSecond = 0};
+    });
+    expect(link.plan() && static_cast<double>(link.plan()->bitsPerSecond) < capacity,
+           "the opening probe plans under the link's rate");
+    double sent = 0;
+    double received = 0;
+    double owed = 0;
+    std::uint32_t burst = 0;
+    std::uint32_t probeSent = 0;
+    double sending = 0;
+    std::uint64_t highest = 0;
+    bool stopped = false;
+    for (std::uint64_t now = 2'000'000; now < 62'000'000; now += 1000) {
+        sending = static_cast<double>(link.plan()->bitsPerSecond);
+        if (const std::optional<stream::LinkRate::Probing> probing = link.probe(now)) {
+            burst = probing->burst;
+            sending = static_cast<double>(probing->bitsPerSecond);
+            owed += sending / 8 / 1000 / static_cast<double>(stream::probeDatagramBytes);
+            const auto count = static_cast<std::uint32_t>(owed);
+            owed -= count;
+            probeSent += count;
+            link.probed(burst, count);
+            stopped = stopped || sending > capacity;
+        }
+        const double datagrams = sending / 8 / datagramBytes / 1000;
+        sent += datagrams;
+        received += datagrams * std::min(1.0, capacity / sending);
+        if (stopped) {
+            highest = std::max(highest, link.plan()->bitsPerSecond);
+        }
+        if (now % 20'000 == 0) {
+            link.report(
+                stream::wire::Report{.decoders = hevc,
+                                     .datagrams = static_cast<std::uint64_t>(received),
+                                     .bytes = static_cast<std::uint64_t>(received * datagramBytes),
+                                     .newest = static_cast<std::uint64_t>(sent),
+                                     .probeBurst = burst,
+                                     .probeDatagrams = probeSent,
+                                     .probeQueueUs = sending > capacity ? 5'000U : 0U,
+                                     .pictureWidth = 0,
+                                     .pictureHeight = 0,
+                                     .framesPerSecond = 0},
+                now);
+        }
+    }
+    std::printf("stream: on a 13 Mbit/s link the plan reached %.1f Mbit/s after a probe stopped; "
+                "%s\n",
+                static_cast<double>(highest) / 1e6, link.summary().c_str());
+    expect(stopped, "a probe ran past the link's rate");
+    expect(static_cast<double>(highest) <= capacity * 1.05,
+           "and the plan never rose past what the link carried when the probe stopped");
+}
+
 void aGuestThatMissesPyroWaveFramesGivesItUp() {
     constexpr std::uint64_t second = 1'000'000;
     stream::GuestFit fit;
@@ -1177,6 +1250,7 @@ int main(int argc, char** argv) try {
     noCommonCodecEndsTheSession();
     lostPacketsComeBackFromParity();
     aCalmPictureKeepsItsRateAfterALoss();
+    aRaiseStopsWhereAProbeFoundTheLinkFull();
     theHostsEndReachesTheGuest();
     aPictureCodedElsewhereDecodes();
 #ifndef __APPLE__
