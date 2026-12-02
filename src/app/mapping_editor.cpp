@@ -114,8 +114,8 @@ std::vector<std::string> glyphsOf(const input::PadOutput& output) {
 
 MappingEditor::MappingEditor(ui::MappingPage& page, settings::MappingStore store,
                              audio::SdlSoundPlayer& sounds, const input::Shortcuts& shell,
-                             Hooks hooks)
-    : page_{page}, store_{std::move(store)}, sounds_{sounds}, shell_{shell},
+                             Hooks hooks, std::span<const gamepad::Button> back)
+    : page_{page}, store_{std::move(store)}, sounds_{sounds}, shell_{shell}, back_{back},
       hooks_{std::move(hooks)}, scopes_{store_.load()} {
 }
 
@@ -223,7 +223,7 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
     }
     const input::ButtonMap map = shown();
     std::vector<Button> sources{gamepad::padButtons.begin(), gamepad::padButtons.end()};
-    sources.insert(sources.end(), gamepad::backButtons.begin(), gamepad::backButtons.end());
+    sources.insert(sources.end(), back_.begin(), back_.end());
     for (const Button button : sources) {
         const input::ButtonOutput output = map.output(button);
         const auto* buttons = std::get_if<input::PadOutput>(&output);
@@ -258,8 +258,7 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
         ui::MappingItem reset;
         reset.id = resetRow;
         reset.trailing = true;
-        reset.label = target_.scope.kind == Kind::Global ? "Clear the mapping"
-                                                         : "Use the mapping it would inherit";
+        reset.label = target_.scope.kind == Kind::Global ? "Clear the mapping" : "Undo changes";
         items.push_back(std::move(reset));
     }
     return items;

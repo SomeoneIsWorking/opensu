@@ -442,6 +442,35 @@ void settingsControlsHoldsTheOtherScopes(const fs::path& dir) {
 
 } // namespace
 
+void anAllyListsItsTwoBackButtons(const fs::path& dir) {
+    fs::create_directories(dir);
+    audio::SdlSoundPlayer sounds;
+    const input::Shortcuts shortcuts;
+    ui::MappingPage page;
+    app::MappingEditor editor{
+        page,
+        settings::MappingStore{dir / "mappings.json"},
+        sounds,
+        shortcuts,
+        app::MappingEditor::Hooks{[](const std::string&, bool) {
+                                  },
+                                  [] {
+                                  },
+                                  [] {
+                                      return std::vector<app::MappingEditor::Emulator>{};
+                                  }},
+        gamepad::allyBackButtons};
+    editor.openGlobal();
+    const auto listed = [&page](std::string_view id) {
+        return std::ranges::any_of(page.items(), [id](const ui::MappingItem& item) {
+            return item.id == id;
+        });
+    };
+    expect(listed("button.l4") && listed("button.r4") && !listed("button.l5") &&
+               !listed("button.r5"),
+           "an Ally's card lists its two back buttons, L4 and R4, and not L5 or R5");
+}
+
 int main() try {
     try {
         const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "mapping_editor"};
@@ -450,6 +479,7 @@ int main() try {
         aChordIsHeardThenGivenAnOutput(scratch.path() / "chord");
         steamInputRefusesTheMapping(scratch.path() / "steam");
         settingsControlsHoldsTheOtherScopes(scratch.path() / "settings");
+        anAllyListsItsTwoBackButtons(scratch.path() / "ally");
         std::printf("mapping_editor: all checks passed\n");
         return 0;
     } catch (const std::exception& error) {
