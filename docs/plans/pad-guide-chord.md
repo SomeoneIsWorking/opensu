@@ -4,7 +4,7 @@ Asked for 2026-12-02 (ROG Ally, Bazzite): "My Ally breaks sometimes and for exam
 stops working until a restart, idk if it's Bazzite or Ally, anyway can you add something like hold
 start and select or something to act as guide".
 
-Status: built 2026-12-02 (`src/input/guide_stand_in.*`): held together for 0.7 s.
+Status: built 2026-12-02 (`src/gamepad/guide_stand_in.*`, fed ahead of each pad's chord gate): held together for 0.7 s, let go for a Guide tap.
 
 ## To build
 

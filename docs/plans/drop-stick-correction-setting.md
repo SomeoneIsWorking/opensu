@@ -8,3 +8,6 @@ calibration handles it now".
 - Settings › Controls › Sticks (Stick correction, `sticks.correction`) and its Quick settings row go;
   calibration's measured centre, travel and trigger pull are the only correction.
 - Saved `stickCorrection` settings are no longer read.
+
+Status: built 2026-12-02. `app::StickCorrectionSettings`, `HallMode` and `PadSource::setHallTerms`
+are gone; a calibration's measured pull is the one switch for `gamepad::HallTerms`.

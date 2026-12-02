@@ -179,7 +179,7 @@ std::vector<Event> SdlPads::takeEvents() {
     for (const SDL_Event& event : heard) {
         hear(event, events);
     }
-    return events;
+    return standIn_.feed(events, GuideStandIn::Clock::now());
 }
 
 void SdlPads::hear(const SDL_Event& event, std::vector<Event>& events) {
@@ -295,10 +295,6 @@ void SdlPads::claim(Claim /*claim*/) {
 }
 
 void SdlPads::setBlocked(bool /*blocked*/) {
-}
-
-void SdlPads::setHallTerms(std::optional<HallTerms> /*terms*/) {
-    // SDL's pads give games no virtual pad to correct.
 }
 
 void SdlPads::setCalibrations(PadCalibrations /*calibrations*/) {

@@ -114,8 +114,7 @@ QuickLayout QuickLayoutEditor::defaults() {
             {QuickCategory{"Controllers", {padsPin()}},
              QuickCategory{"Stick lights",
                            {{"controls", "lights.colour", "Stick lights"},
-                            {"controls", "lights.brightness", "Stick light brightness"}}},
-             QuickCategory{"Sticks", {{"controls", "sticks.correction", "Stick correction"}}}}),
+                            {"controls", "lights.brightness", "Stick light brightness"}}}}),
     }};
 }
 

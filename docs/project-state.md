@@ -633,11 +633,10 @@ InputPlumber-injected press and a SIGTERM to the session.
 With PowerStation (Bazzite, ChimeraOS) the Guide has a Power profile row: Quiet, Balanced or
 Performance set PowerStation's profile and a third, half or all of its most power
 (`host::PowerProfiles`); verified on the ROG Ally (Quiet: `quiet` at 10 W).
-On a ROG Ally, Settings › Controls › Sticks corrects the hall-effect interference on the built-in
-pad's virtual pad (`gamepad::HallTerms`, Off by default, Default or Manual): the left trigger's pull
-is taken off the left stick's x, each stick's rest offset is faded out near centre and a deadzone
-hides what is left; verified on the Ally's virtual pad (Off: the stick rests at -11% and jitters;
-Default: it reads 0, and a full injected trigger adds the 28% that cancels the magnet's pull).
+On a ROG Ally, calibrating a controller with the hall-effect correction measures the left trigger's
+pull, which is then taken off the left stick's x (`gamepad::HallTerms`), with a deadzone round each
+stick's centre; the Stick correction setting is gone since 2026-12-02
+(plans/drop-stick-correction-setting.md).
 Where the kernel exposes a handheld's stick ring lights (`*:rgb:joystick_rings`, writable by the
 user), Devices › Controllers sets them: As the system set them (the default, nothing written),
 Off, or one of nine colours at a brightness (`device::RingLights`). The ROG Ally's driver caps

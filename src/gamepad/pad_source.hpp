@@ -113,9 +113,6 @@ class PadSource {
     virtual void setBlocked(bool blocked) = 0;
     /// The chords whose buttons never reach the game (`ChordGate`); returns once applied.
     virtual void setChords(ChordTriggers chords) = 0;
-    /// The stick correction the built-in pad's virtual pad gets (`HallTerms`); none passes its
-    /// sticks as read. Returns once applied.
-    virtual void setHallTerms(std::optional<HallTerms> terms) = 0;
     /// Each pad's measured axes, found by its `calibrationKey`, for every pad now and to come.
     /// Returns once applied.
     virtual void setCalibrations(PadCalibrations calibrations) = 0;

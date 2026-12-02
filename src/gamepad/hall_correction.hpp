@@ -4,18 +4,7 @@
 // deadzone remapped to the full travel hides what is left.
 #pragma once
 
-#include <cstdint>
-
 namespace paintedwall::gamepad {
-
-/// Whether the correction runs, and with whose terms.
-enum class HallMode : std::uint8_t {
-    Off,
-    /// `HallTerms`' own defaults.
-    Default,
-    /// The player's terms.
-    Manual,
-};
 
 /// The correction's terms, as fractions of a stick's half travel.
 struct HallTerms {

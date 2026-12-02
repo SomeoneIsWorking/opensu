@@ -23,8 +23,9 @@ mouse there too; on Android that strip is kept from the Back gesture).
 | LB / RB | `[` / `]` (R for next) | Previous / next section: Home, Library |
 | | S, `/`, Ctrl+F | Search across every store, from Home and Library; with the keyboard and mouse, or a finger, the bottom-left corner shows it (S, or a magnifier to tap). A pad opens it from the Guide menu |
 | Guide | Shift+Tab | The Guide menu: Home, Library, Search (off a game, over any page), Devices, Downloads, Settings, Power; places and actions only |
-| Hold Start and Select together | | Guide, after 0.7 s, in the shell and over a game, for a pad whose Guide button stops answering; both still reach the game as usual |
+| Hold Start and Select together | | Guide, for a pad whose Guide button stops answering: held 0.7 s or more, letting go opens the Guide menu, and a button pressed while still holding them plays Guide's chord with it (Y sends Guide to the game, as Guide + Y does); both still reach the game as usual |
 | Guide + A | Ctrl+Tab | Quick settings: a panel at the right edge, over a game too, with icon tabs of categories of settings you arrange (see below) |
+| Guide + Y | | A Guide press for the game in front, whose own menu opens on Guide (a psxport port's RmlUi menu) |
 | Guide + Up / Down / Left | Ctrl+Up / Ctrl+Down / Ctrl+M | Volume up / down / mute |
 | Hold Guide (or any chord's held button) | | After half a second, a list of that button's chords, also over a game in session mode; it goes when you let go or play a chord |
 
@@ -117,8 +118,7 @@ row that works as it does in Settings. Until you change it there are four tabs:
   page; changes reach the game at once. Game settings in the Guide menu opens Quick settings here.
 - **View** (screen): the shelf's Sort by, Show, Installed games only, Hidden games only, Library
   layout and Icon size.
-- **Device** (pad): each connected controller with its player and battery, then the stick lights
-  and the stick correction on a ROG Ally.
+- **Device** (pad): each connected controller with its player and battery, then the stick lights.
 
 A setting this machine does not have (no backlight, no power profiles) is not shown, and is kept
 for another machine. **Customize** (its row, or View) arranges it:
@@ -165,9 +165,8 @@ each controller's Calibrate row shows the same at any time.
 On a ROG Ally the card first asks whether to calibrate for the hall-effect correction too. With it,
 a last step of eight seconds asks you to hold the left trigger all the way down and turn the left
 stick round its edge; how far that circle sits from the one without the trigger is the trigger's
-pull on the stick, which the correction then takes off for that controller even with Stick
-correction off (with the correction's own deadzones then). A calibrated stick's rest is already
-its centre, so Stick correction's rest offsets no longer apply to it.
+pull on the stick, which the correction then takes off for that controller, with a small deadzone
+round each stick's centre. Calibration is the only stick correction; there is no setting for it.
 
 ## Guide chords
 
