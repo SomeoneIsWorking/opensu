@@ -1,0 +1,10 @@
+# Take Stick correction out of the controls settings
+
+Asked for 2026-12-02 (ROG Ally): "You can also remove the stick correction from controls since
+calibration handles it now".
+
+## To build
+
+- Settings › Controls › Sticks (Stick correction, `sticks.correction`) and its Quick settings row go;
+  calibration's measured centre, travel and trigger pull are the only correction.
+- Saved `stickCorrection` settings are no longer read.
