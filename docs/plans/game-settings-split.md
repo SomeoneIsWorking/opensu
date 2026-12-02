@@ -23,3 +23,30 @@ decided (guide-game-settings-opens-quick).
 
 2026-12-02: the player asked for the design to be drawn up with Fable ("[quote removed]"
 ).
+
+## Proposed design (Fable, 2026-12-02; awaiting the player's decision)
+
+Principle: Game settings is how this one game runs; More is what the game is in the library;
+Settings › Emulators is the only place a value for many games is edited directly.
+
+- Details page rows stay: Play, Update, Download, Add to Home, Hide game, Game settings, More.
+- Game settings (one editor, two doors), each category only when it has rows: Emulator, Video,
+  Controls (Button mapping, Steam Input for Steam games, touch controls), Frame generation,
+  Resolution and upscaling, Core options, Compatibility (Build, Wine prefix; replaces "This game"),
+  Reset this game's settings, Defaults for other games.
+- More: Choose artwork, Match a different game, Rename, Change file, Copy saves and sync, version
+  rows, Uninstall or Remove from library.
+- The Game settings row reads "[quote removed]", "[quote removed]"
+or "[quote removed]".
+- On a game's page a row edits that game only: no level sheet; the chip says This game, From
+  PlayStation, From every game or Default; the first choice is "Use <value> from <level>", X does
+  the same. "[quote removed]" opens the editor at Every game, Built-in cores, the console
+  or the core, titled for who it affects. The level sheet stays in Settings › Emulators only.
+- Guide › Game settings opens the same editor as a panel beside the game, titled Game settings;
+  Quick settings' Game tab stays and shows the same categories. Rows that cannot change while
+  running say "[quote removed]".
+- Rejected: Game settings only under Guide › Settings (loses opening overrides without
+  launching); keeping the level sheet on a game's page; dropping Quick settings' Game tab.
+- Build order: game_details (split rows), mapping_editor (rows for the game's mapping),
+  layered_editor (categories for extra rows, Defaults, Reset), game-scope editing, the changed
+  summary in details_controller, the Guide's panel, probes, docs.
