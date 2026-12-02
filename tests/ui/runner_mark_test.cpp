@@ -51,9 +51,16 @@ void testMarks() {
     Game played = rom(duck);
     played.runnerIcon = "/kept/duckstation.png";
     const auto mark = runnerMark(played);
-    expect(mark && mark->icon == Icon::DuckStation && mark->picture == played.runnerIcon &&
+    expect(mark && mark->icon == Icon::DuckStation && mark->picture.empty() &&
                mark->letters == "DS",
-           "another emulator's own icon, over our mark of it and its initials");
+           "our mark of an emulator, over its own icon");
+    EmulatorOption eden;
+    eden.name = "Eden";
+    Game switchGame = rom(eden);
+    switchGame.runnerIcon = "/kept/eden.png";
+    const auto edenMark = runnerMark(switchGame);
+    expect(edenMark && !edenMark->icon && edenMark->picture == switchGame.runnerIcon,
+           "another emulator's own icon where we draw none");
     EmulatorOption other;
     other.name = "Ryujinx";
     const auto plain = runnerMark(rom(other));
@@ -91,8 +98,8 @@ void testMarks() {
     desk.remote.runnerBuiltIn = false;
     const auto oneWay = runnerMark(desk);
     expect(oneWay && oneWay->icon == Icon::DuckStation, "or another emulator's mark");
-    desk.runnerIcon = "/kept/pcsx2.png";
-    desk.remote.runner = "PCSX2";
+    desk.runnerIcon = "/kept/eden.png";
+    desk.remote.runner = "Eden";
     const auto kept = runnerMark(desk);
     expect(kept && kept->picture == desk.runnerIcon,
            "with the picture this device keeps of that emulator");

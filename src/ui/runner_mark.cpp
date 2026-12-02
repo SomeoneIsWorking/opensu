@@ -20,10 +20,11 @@ RunnerMark shipped(std::optional<Icon> icon) {
     return RunnerMark{.icon = icon, .picture = {}, .letters = {}, .remote = false};
 }
 
-/// Another emulator's mark: its own picture, else ours of it, else its initials.
+/// Another emulator's mark: ours of it, else its own picture, else its initials.
 RunnerMark emulatorMark(std::string_view name, std::filesystem::path picture) {
-    return RunnerMark{.icon = emulatorIcon(name),
-                      .picture = std::move(picture),
+    const std::optional<Icon> ours = emulatorIcon(name);
+    return RunnerMark{.icon = ours,
+                      .picture = ours ? std::filesystem::path{} : std::move(picture),
                       .letters = initials(name),
                       .remote = false};
 }

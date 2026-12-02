@@ -21,6 +21,7 @@ enum class Icon : std::uint8_t {
     AppImage,
     Libretro,
     DuckStation,
+    Pcsx2,
     Home,
     HomeSelected,
     Library,

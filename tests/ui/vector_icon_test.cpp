@@ -21,7 +21,7 @@ void testShippedIcons(const std::filesystem::path& assets) {
          {paintedwall::ui::Icon::Steam, paintedwall::ui::Icon::Epic, paintedwall::ui::Icon::Gog,
           paintedwall::ui::Icon::Linux, paintedwall::ui::Icon::Wine,
           paintedwall::ui::Icon::AppImage, paintedwall::ui::Icon::Libretro,
-          paintedwall::ui::Icon::DuckStation}) {
+          paintedwall::ui::Icon::DuckStation, paintedwall::ui::Icon::Pcsx2}) {
         const auto mask =
             paintedwall::svg::rasteriseMask(assets / paintedwall::ui::iconFile(icon), 48);
         if (!mask) {
