@@ -18,7 +18,8 @@ ui::SettingsCategory ChordSettings::page() const {
         if (!input::takesPadChord(action)) {
             continue;
         }
-        const bool listening = editor_.target() == action;
+        const bool listening =
+            editor_.target() == action && editor_.listening() == ShortcutEditor::Listen::Chord;
         const std::optional<input::PadChord> chord = shortcuts_.padChord(action);
         std::string value = chord ? input::describe(*chord) : "None";
         if (listening) {
@@ -46,7 +47,7 @@ void ChordSettings::run(const std::string& id, int step) {
         editor_.resetChords();
     } else if (const std::optional<input::Action> action =
                    input::actionOf(std::string_view{id}.substr(rowPrefix.size()))) {
-        editor_.begin(*action);
+        editor_.begin(*action, ShortcutEditor::Listen::Chord);
     }
 }
 

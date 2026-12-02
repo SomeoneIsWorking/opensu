@@ -312,6 +312,11 @@ void Shortcuts::resetPads() {
     build();
 }
 
+void Shortcuts::resetKeys() {
+    overrides_.keys.clear();
+    build();
+}
+
 std::string_view glyphOf(Button button) {
     switch (button) {
     case Button::Select:

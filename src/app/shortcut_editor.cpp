@@ -2,8 +2,9 @@
 
 namespace paintedwall::app {
 
-void ShortcutEditor::begin(input::Action action) {
+void ShortcutEditor::begin(input::Action action, Listen listen) {
     target_ = action;
+    listen_ = listen;
     capture_.begin();
 }
 
@@ -28,7 +29,7 @@ void ShortcutEditor::keep(const std::string& refused, const std::string& what) {
 }
 
 void ShortcutEditor::captureKey(const input::Combo& combo) {
-    if (!target_) {
+    if (!target_ || listen_ != Listen::Key) {
         return;
     }
     keep(shortcuts_.rebind(*target_, combo), input::describe(combo));
@@ -39,8 +40,8 @@ void ShortcutEditor::capturePad(const std::vector<gamepad::Event>& events) {
         if (!target_ || event.kind != gamepad::Event::Kind::Button) {
             continue;
         }
-        if (!input::takesPadChord(*target_)) {
-            // Only keys reach an action without a chord; B on the pad cancels.
+        if (listen_ == Listen::Key || !input::takesPadChord(*target_)) {
+            // A key is wanted; B on the pad cancels.
             if (event.pressed && event.button == gamepad::Button::B && !capture_.holding()) {
                 cancel();
             } else {
@@ -57,10 +58,10 @@ void ShortcutEditor::capturePad(const std::vector<gamepad::Event>& events) {
     }
 }
 
-void ShortcutEditor::resetAll() {
-    shortcuts_.resetAll();
+void ShortcutEditor::resetKeys() {
+    shortcuts_.resetKeys();
     save();
-    say_("shortcuts restored", false);
+    say_("keys restored", false);
     cancel();
 }
 
