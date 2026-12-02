@@ -250,8 +250,9 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
             navigator.paintChrome(canvas, topBar_);
             hud_.drawHints(canvas);
         }
-        navigator.paintChrome(canvas, mappingChrome_);
+        // The mapping card takes every press while up, so it stands over a panel too.
         screens_.paintOverlays(canvas);
+        navigator.paintChrome(canvas, mappingChrome_);
         navigator.paintChrome(canvas, keyboardChrome_);
         drawChordHint(canvas, size);
         navigator.paintChrome(canvas, edgeGuide_);
@@ -275,8 +276,8 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
     dock_.setScene(&scene);
     navigator.paintChrome(canvas, dock_);
     const float toastFloor = std::min(keyboardChrome_.top(), dock_.top().value_or(size.y));
-    navigator.paintChrome(canvas, mappingChrome_);
     screens_.paintOverlays(canvas);
+    navigator.paintChrome(canvas, mappingChrome_);
     navigator.paintChrome(canvas, keyboardChrome_);
     if (volumeOsd_.visible(now_)) {
         volumeOsdPainter_.paint(canvas, volumeOsd_.level(), size, dp(), hud_.topInset(),

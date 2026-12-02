@@ -199,8 +199,16 @@ std::string LayeredSettings::sectionsOf(const library::Game& game) const {
     return joined;
 }
 
-std::size_t LayeredSettings::kept(const library::Game& game) const {
-    return kept(forGame(game));
+std::vector<std::string> LayeredSettings::changed(const library::Game& game) const {
+    const EditorContext context = forGame(game);
+    std::vector<std::string> labels;
+    for (const settings::ScopedValue& row :
+         rows(schemaOf(context), context, context.scopes.back())) {
+        if (row.own) {
+            labels.push_back(row.setting->label);
+        }
+    }
+    return labels;
 }
 
 std::size_t LayeredSettings::kept(const EditorContext& context) const {

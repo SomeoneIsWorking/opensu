@@ -384,6 +384,34 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         quickPanel_.open(tab, customize);
         return done({{"tab", tab + 1}, {"customize", customize}});
     }
+    case Kind::GuidePick: {
+        const bool opened = !guideMenu_.isOpen();
+        if (opened) {
+            guideMenu_.toggle();
+        }
+        std::vector<ui::SettingsRow> rows = guideMenu_.places();
+        std::ranges::move(guideMenu_.power(), std::back_inserter(rows));
+        std::string listed;
+        for (const ui::SettingsRow& row : rows) {
+            if (row.kind == ui::RowKind::Heading) {
+                continue;
+            }
+            if (row.id == argument || sameWords(row.label, argument)) {
+                const std::string id = row.id;
+                if (row.kind == ui::RowKind::Page) {
+                    guideMenu_.openPage(id);
+                } else {
+                    guideMenu_.run(id, 0);
+                }
+                return done({{"guide", id}});
+            }
+            listed += (listed.empty() ? "" : ", ") + row.label;
+        }
+        if (opened) {
+            guideMenu_.close();
+        }
+        return refused(404, "The Guide menu has " + listed);
+    }
     }
     return refused(400, "unknown probe");
 }

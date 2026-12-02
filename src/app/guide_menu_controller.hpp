@@ -38,7 +38,7 @@ struct GuideContext {
     /// That game was running there before this one joined, and goes on when it leaves.
     bool joined{false};
     std::string title{};
-    /// The running game has settings to open (video, core options or frame generation).
+    /// The running game runs here, so its Game settings open beside it.
     bool gameSettings{false};
     /// The on-screen keyboard can type into the game: Keyboard.
     bool typesIntoGame{false};
@@ -77,7 +77,7 @@ class GuideMenuController final : public ui::RowActions {
         std::function<void()> openSearch;
         /// Ends the running game, or remote play.
         std::function<void()> closeGame;
-        /// Opens Quick settings on the running game's settings, once the menu has closed.
+        /// Opens the running game's Game settings beside it, once the menu has closed.
         std::function<void()> openGameSettings;
         /// Opens the on-screen keyboard over the running game, typing into it.
         std::function<void()> openKeyboard;

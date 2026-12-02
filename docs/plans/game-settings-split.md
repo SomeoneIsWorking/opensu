@@ -13,6 +13,13 @@ design call. What do you think?"
 
 Decided 2026-12-02 (the player: "[quote removed]"): building the design below.
 
+Built 2026-12-02: More holds the library rows; Game settings holds the settings with Button
+mapping leading Controls and Build and Wine prefix under Compatibility (replacing "This game");
+the details row reads what changed; Guide › Game settings opens the editor as a panel beside the
+game. Not built yet: Steam Input and touch controls under Controls, "Defaults for other games",
+game-scope editing without the level sheet (the This game / From … chips), "Applies next launch",
+and the game's own rows on Quick settings' Game tab.
+
 ## Asked for
 
 - The game's own things (cover art, match, rename and the like) move to the details page's More.

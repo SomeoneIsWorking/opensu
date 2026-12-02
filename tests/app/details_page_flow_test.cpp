@@ -67,7 +67,7 @@ struct Rig {
     std::string savesOffer;
     app::SharedSaves::View sharedSaves;
     /// What the last Game settings page opened holds besides its settings.
-    std::function<std::vector<ui::SettingsRow>()> settingsRows;
+    std::function<std::vector<ui::SettingsCategory>()> settingsRows;
     /// The copy on its way.
     std::string installingId;
     /// Whether a paired host's game can be copied here and how that stands.
@@ -154,12 +154,12 @@ struct Rig {
                              calls.push_back("controls " + opened.id);
                          },
                          [this](const library::Game& opened,
-                                std::function<std::vector<ui::SettingsRow>()> rows) {
+                                std::function<std::vector<ui::SettingsCategory>()> rows) {
                              calls.push_back("settings " + opened.id);
                              settingsRows = std::move(rows);
                          },
                          [](const library::Game&) {
-                             return std::optional<std::size_t>{};
+                             return std::optional<std::vector<std::string>>{};
                          },
                          [this](const library::Game& opened) {
                              calls.push_back("artwork " + opened.id);
@@ -315,12 +315,12 @@ void aRowPerStoreCopy(const fs::path& dir) {
     rig.calls.clear();
     rig.press({Action::Down});
     expect(rig.focused() == ui::detailsMoreId &&
-               ui::actionOf(*rig.controller.details(), ui::detailsMoreId)->label == "Versions",
-           "Versions follows it");
+               ui::actionOf(*rig.controller.details(), ui::detailsMoreId)->label == "More",
+           "More follows it");
     rig.press({Action::Accept});
     expect(rig.top() == "details.more" &&
                rig.focused() == ui::copyRowId("steam:1", ui::detailsLaunchId),
-           "Versions leads with the top version's Play");
+           "More leads with the top version's Play");
     rig.press({Action::Down});
     expect(rig.focused() == ui::copyRowId("epic:h", ui::detailsLaunchId),
            "then the other version's Play");
@@ -336,9 +336,9 @@ void aRowPerStoreCopy(const fs::path& dir) {
                rig.controller.details()->more[2].id ==
                    ui::copyRowId("steam:1", ui::detailsDefaultId),
            "the new default leads the page at once, its Play focused");
-    rig.press({Action::Down, Action::Down, Action::Down});
+    rig.press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Down});
     expect(rig.focused() == ui::copyRowId("epic:h", ui::detailsUninstallId),
-           "the uninstalls come last");
+           "the uninstalls come last, after the library rows");
     rig.press({Action::Accept});
     expect(rig.ui.navigator.top()->title() == "Uninstall the Epic copy of Hades?",
            "the confirmation names the copy");
@@ -374,9 +374,9 @@ void nothingInstalledLeadsWithInstall(const fs::path& dir) {
     rig.controller.openPage(std::string{ui::detailsMoreId});
     rig.ui.frame(1.0);
     const std::vector<ui::SettingsRow>& more = rig.controller.details()->more;
-    expect(more.size() == 3 && more[0].id == ui::copyRowId("steam:1", ui::detailsInstallId) &&
+    expect(more.size() == 5 && more[0].id == ui::copyRowId("steam:1", ui::detailsInstallId) &&
                more[1].id == ui::copyRowId("epic:h", ui::detailsInstallId),
-           "Versions has each copy's Install, the top one first");
+           "More has each copy's Install, the top one first");
 }
 
 void aStoreSectionFollowsItsInstall(const fs::path& dir) {
@@ -388,10 +388,12 @@ void aStoreSectionFollowsItsInstall(const fs::path& dir) {
     rig.game = rig.copies.front();
     rig.open();
     const auto heading = [&rig](const char* store) {
-        const std::vector<ui::SettingsRow>& rows = rig.controller.details()->settingsRows;
-        return std::ranges::any_of(rows, [store](const ui::SettingsRow& row) {
-            return row.kind == ui::RowKind::Heading && row.label == store;
-        });
+        return std::ranges::any_of(
+            rig.controller.details()->settingsRows, [store](const ui::SettingsCategory& category) {
+                return std::ranges::any_of(category.rows, [store](const ui::SettingsRow& row) {
+                    return row.kind == ui::RowKind::Heading && row.label == store;
+                });
+            });
     };
     expect(heading("GOG") && !heading("Epic"), "only what is installed has a section");
     rig.installingId = "epic:h";
@@ -468,7 +470,8 @@ void backClosesWithoutActing(const fs::path& dir) {
                rig.controller.isOpen(),
            "Controls opens the game's mapping over the page");
     rig.calls.clear();
-    rig.press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Accept});
+    rig.press(
+        {Action::Down, Action::Down, Action::Down, Action::Down, Action::Down, Action::Accept});
     expect(!rig.controller.isOpen() && rig.calls.empty(), "the Back row closes it too");
 }
 
@@ -487,8 +490,11 @@ void uninstallAsksFirst(const fs::path& dir) {
     rig.game = fortnite();
     rig.open();
     rig.press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Accept});
-    expect(rig.top() == "details.more" && rig.focused() == ui::detailsUninstallId,
-           "a one-store game's Uninstall is on More too");
+    expect(rig.top() == "details.more" &&
+               rig.focused() == ui::copyRowId(rig.game.id, ui::detailsMatchId),
+           "More leads with the library rows");
+    rig.press({Action::Down, Action::Down});
+    expect(rig.focused() == ui::detailsUninstallId, "a one-store game's Uninstall is on More too");
     rig.press({Action::Accept});
     expect(rig.calls.empty() && rig.top() == "dialog" &&
                rig.ui.navigator.top()->title() == "Uninstall Fortnite?" &&

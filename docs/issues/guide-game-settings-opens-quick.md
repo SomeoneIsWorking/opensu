@@ -3,4 +3,6 @@
 Reported 2026-12-02 (ROG Ally): "[quote removed]"
 
 
-Status: open.
+Status: fixed 2026-12-02. Guide › Game settings opens a Game settings panel beside the game
+(the layered editor with Controls › Button mapping, Frame generation and the rest); shown over
+Spyro on the ROG Ally, the mapping card drawn over the panel.

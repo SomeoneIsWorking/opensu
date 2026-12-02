@@ -90,8 +90,9 @@ struct GameDetails {
     std::vector<SettingsRow> more;
     /// The More row's and page's name: "Versions" with several versions, else "More".
     std::string moreTitle;
-    /// What the Game settings page holds besides its settings.
-    std::vector<SettingsRow> settingsRows;
+    /// What Game settings holds besides its settings, by the category it stands in: Controls
+    /// (the button mapping), Compatibility (each copy's build and Wine prefix).
+    std::vector<SettingsCategory> settingsRows;
 
     bool operator==(const GameDetails&) const = default;
 };
@@ -112,8 +113,8 @@ struct GameSettingsView {
     std::string emulatorSource;
     /// After the Emulator fact: the value of each setting a layer keeps and where it comes from.
     std::vector<SettingsRow> facts;
-    /// What the Game settings row reads ("Inherited", "[quote removed]"); nothing when the game
-    /// has nothing to set.
+    /// What the Game settings row reads ("[quote removed]", "[quote removed]"
+); nothing when the game has nothing to set.
     std::optional<std::string> gameSettings;
     /// What the Copy saves row reads, the emulators keeping a save of the game ("Eden, Ryujinx");
     /// empty, and no row, while fewer than two do.
@@ -192,7 +193,7 @@ struct GameMarks {
 
 /// The fact labelled `label`, or null.
 [[nodiscard]] const SettingsRow* factOf(const GameDetails& details, std::string_view label);
-/// The row `id` of `gameId` on the Game settings page, or null.
+/// The row `id` of `gameId` on the Game settings page or More, or null.
 [[nodiscard]] const SettingsRow* settingsRowOf(const GameDetails& details, std::string_view gameId,
                                                std::string_view id);
 /// The action row `id`, or null.

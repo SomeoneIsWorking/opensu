@@ -118,10 +118,13 @@ generation and resolution) is kept at five levels: all games, Libretro (every ga
 plays), the console, the core and the game. A value resolves game, then core, then console, then
 Libretro, then all games, then the default, and every row names the level it comes from. One editor
 shows them: Settings › Emulators (Global, Consoles, Built-in cores), a game's details page (Game
-settings) and the Game tab of Quick settings over a running game (Game settings in the Guide menu
-opens it; its pages stand beside the game, whose changes reach it at once). It opens on its categories (Emulator, Video, Controls, Frame
-generation, Resolution and upscaling, Core options, This game), each a page; Core options opens on
-the core's own groups. A setting opens on its value for all games, then the overrides it has, each
+settings), Game settings in the Guide menu over a running game (a panel beside the game, whose
+changes reach it at once) and the Game tab of Quick settings. It opens on its categories (Emulator,
+Video, Controls, Frame generation, Resolution and upscaling, Core options, Compatibility), each a
+page and each only when it has rows; Controls leads with the game's Button mapping, Compatibility
+holds each copy's Build and Wine prefix, and Core options opens on the core's own groups. The
+details page's Game settings row says what the game changes: "[quote removed]", "[quote removed]"
+, or "[quote removed]". A setting opens on its value for all games, then the overrides it has, each
 with an × to remove it (X on a controller), then Add override for each level that has none.
 
 ![The layered editor over a game](../screenshots/layered-editor.webp)
@@ -138,7 +141,7 @@ of the core's and the game's layers, remembered per core so they can be edited w
 
 The Guide menu over a built-in core's game adds Save and close, Save state, Load state (one slot,
 `<saves>/<rom>.state`) and Reset game, the last two asking first, and Game settings opens the
-editor above in Quick settings' Game tab. Close game stops the runner so it writes its save RAM first. A core that crashes is
+editor above as a panel beside the game. Close game stops the runner so it writes its save RAM first. A core that crashes is
 toasted by name, and a game that fails to load by its reason.
 
 Save and close keeps the game where it is in a resume state of its own
