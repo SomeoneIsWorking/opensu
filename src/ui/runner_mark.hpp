@@ -10,7 +10,7 @@
 #include <string_view>
 
 #include "library/game.hpp"
-#include "vector_icon.hpp"
+#include "icon_catalogue.hpp"
 
 namespace paintedwall::ui {
 
