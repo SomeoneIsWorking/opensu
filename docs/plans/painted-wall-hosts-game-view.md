@@ -11,6 +11,12 @@ Asked 2026-12-03 (ROG Ally), answering "[quote removed]"
 Chosen 2026-12-03 (ROG Ally) over drawing Home before the game's window goes: "build your design
 where Painted Wall hosts the Gamescope view" "try this". Being built.
 
+- Step 1 built 2026-12-03 (`session::GameStage`, `--stage-keeper`, the Appearance toggle). With the
+  toggle on, the stage reports its sockets about 0.2 s after it starts (Fedora 3840x2160 at 60 Hz,
+  the Ally 1920x1080 at 120 Hz: `DISPLAY=:3 WAYLAND_DISPLAY=gamescope-1
+  LIBEI_SOCKET=gamescope-1-ei`); a SIGSEGV to its Gamescope restarts it, and switching off leaves
+  no scope or report behind. Nothing runs on it yet.
+
 ## Asked for
 
 - Painted Wall stays the top window the whole time a game runs; starting, leaving or ending a game
