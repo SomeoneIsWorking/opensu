@@ -3,7 +3,7 @@
 Reported 2026-12-03 (ROG Ally): "[quote removed]"
 
 
-Status: open again 2026-12-03.
+Status: fixed 2026-12-03 (again).
 
 Cause: 1978 of the 2042 files in the Ally's `~/ROM/PSX CHD` are empty, names a download left
 without data; a Switch folder also holds macOS `._` files. `library/rom_systems.cpp:isGameFile`
@@ -22,3 +22,15 @@ qbit uses .incomplete ?"
 Still listed after the fix: 17 files in `~/ROM/PSX CHD` with their full size but most of it not
 written yet (Mega Man 8: 254 MB long, 11 MB on disk), which qBittorrent on the Ally is still
 downloading into place (no temporary folder or `.!qB` names in its settings).
+
+qBittorrent has no `.incomplete` (its source: an optional `.!qB` suffix, which no ROM extension
+matches, and an optional `temp` folder under the save path); the Ally uses neither, and its
+qBittorrent no longer lists these files, so no client record names them. What they share is holes:
+`library/rom_tree.cpp:FileTree::node` marks a file with one (`RomNode::unwritten`, `SEEK_HOLE`), and
+`rom_systems.cpp:holdsData` takes no compressed image (CHD, CSO, ZSO, RVZ, WIA, GCZ, zip, 7z, PBP,
+NSZ, XCZ) that has one, since such a file written whole never does. A plain image (ISO, BIN) with
+holes stays listed, as a sparse-aware copy can make them. This covers a download in any folder,
+temporary or not, while it runs.
+
+Shown on the Ally: 629 games to 612; Mega Man 8 and Mega Man X3 are gone, Vagrant Story and Tomba!
+stay.
