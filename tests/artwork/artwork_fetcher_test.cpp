@@ -471,6 +471,25 @@ void testShelfPicksUpLateArtwork(const fs::path& root) {
            "a shelf built after the download carries the game's art");
 }
 
+// Another Painted Wall's game run by an emulator this device keeps the icon of shows that icon.
+void testRemoteRunnerIcon(const fs::path& root) {
+    ArtworkStore store{root};
+    Game ben = game(Source::Remote, "lan:desk:rom:ben10", "ben10");
+    ben.remote.runner = "PCSX2";
+    ben.remote.runnerId = "pcsx2";
+    ben.remote.option = "PCSX2";
+    fs::create_directories(store.runnerIconFor("pcsx2").parent_path());
+    std::ofstream{store.runnerIconFor("pcsx2")} << "x";
+    std::vector<Game> games{ben};
+    store.apply(games);
+    expect(games[0].runnerIcon == store.runnerIconFor("pcsx2"),
+           "a remote game carries this device's icon of the emulator that runs it there");
+    ben.remote.option = "AetherSX2";
+    games = {ben};
+    store.apply(games);
+    expect(games[0].runnerIcon.empty(), "but not for another way to run it there");
+}
+
 } // namespace
 
 int main() try {
@@ -484,6 +503,7 @@ int main() try {
         testOwnGames(root / "own");
         testStages(root / "stages");
         testShelfPicksUpLateArtwork(root / "late");
+        testRemoteRunnerIcon(root / "remote");
         fs::remove_all(root);
         std::printf("artwork_fetcher: all checks passed\n");
         return 0;

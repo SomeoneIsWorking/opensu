@@ -76,6 +76,7 @@ void testMarks() {
                    .option = "DuckStation",
                    .home = {},
                    .runner = {},
+                   .runnerId = {},
                    .runnerBuiltIn = false};
     const auto rom = runnerMark(desk);
     expect(rom && rom->icon == Icon::DuckStation && rom->letters == "DS" && rom->remote,
@@ -90,11 +91,18 @@ void testMarks() {
     desk.remote.runnerBuiltIn = false;
     const auto oneWay = runnerMark(desk);
     expect(oneWay && oneWay->icon == Icon::DuckStation, "or another emulator's mark");
+    desk.runnerIcon = "/kept/pcsx2.png";
+    desk.remote.runner = "PCSX2";
+    const auto kept = runnerMark(desk);
+    expect(kept && kept->picture == desk.runnerIcon,
+           "with the picture this device keeps of that emulator");
+    desk.runnerIcon.clear();
     desk.remote = {.platform = "Windows \xC2\xB7 Wine",
                    .source = "own",
                    .option = {},
                    .home = {},
                    .runner = {},
+                   .runnerId = {},
                    .runnerBuiltIn = false};
     const auto wine = runnerMark(desk);
     expect(wine && wine->icon == Icon::Wine, "its own game, by what it runs as there");

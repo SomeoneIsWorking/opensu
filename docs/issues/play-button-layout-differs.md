@@ -3,7 +3,9 @@
 Reported 2026-12-03 (ROG Ally): "[quote removed]"
 
 
-Status: open.
+Status: fixed 2026-12-03. `ui/icon_widgets.cpp:IconButton::paint` draws the label at the row inset
+on the left and the marks at the right end, as `IconItem` rows do; the page's Play is always an
+`IconButton`, marks or not. Seen on the Ally (Tomba!, Ben 10).
 
 - Rows on a game's page put their words on the left and an icon on the right.
 - The page's Play button put the library mark on the left and centred its words.

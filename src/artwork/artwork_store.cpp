@@ -52,6 +52,18 @@ void recordMissAt(const fs::path& file) {
     }
 }
 
+/// The catalog id of the emulator that runs `game` by default, here or on the Painted Wall it is
+/// listed from; empty for none, the built-in runner, or another way than that one.
+std::string runnerIdOf(const library::Game& game) {
+    if (game.source == library::Source::Remote) {
+        const library::RemoteVersion& there = game.remote;
+        const bool byDefault = there.option.empty() || there.option == there.runner;
+        return there.runnerBuiltIn || !byDefault ? std::string{} : there.runnerId;
+    }
+    const library::EmulatorOption* runs = library::runningEmulator(game);
+    return runs == nullptr || runs->builtIn ? std::string{} : runs->id;
+}
+
 } // namespace
 
 ArtworkStore::ArtworkStore(const fs::path& root) : root_{root} {
@@ -140,9 +152,8 @@ void ArtworkStore::giveStored(library::Game& game) const {
     if (const fs::path icon = iconFor(game); !icon.empty() && isFile(icon)) {
         game.icon = icon;
     }
-    if (const library::EmulatorOption* runs = library::runningEmulator(game);
-        runs != nullptr && !runs->builtIn && !runs->id.empty()) {
-        if (const fs::path icon = runnerIconFor(runs->id); isFile(icon)) {
+    if (const std::string runner = runnerIdOf(game); !runner.empty()) {
+        if (const fs::path icon = runnerIconFor(runner); isFile(icon)) {
             game.runnerIcon = icon;
         }
     }
