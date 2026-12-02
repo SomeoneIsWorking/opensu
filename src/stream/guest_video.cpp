@@ -150,6 +150,7 @@ void GuestVideo::decode(const Queued& queued) {
             const std::lock_guard lock{mutex_};
             ++dropped_;
         }
+        keysSincePicture_ += packet.key ? 1 : 0;
         building_ = Times{.number = packet.frame,
                           .capturedUs = local(packet.capturedUs),
                           .encodedUs = local(packet.encodedUs),
@@ -183,6 +184,7 @@ void GuestVideo::decode(const Queued& queued) {
     if (!whole) {
         return;
     }
+    ++wholeSincePicture_;
     inFlight_.push_back(*building_);
     if (inFlight_.size() > waitingKept) {
         inFlight_.pop_front();
@@ -206,9 +208,11 @@ void GuestVideo::noteSilence() {
         return;
     }
     silent_ = true;
-    lucent::warn("video", "no picture for {} s: {} packets came in that time",
+    lucent::warn("video",
+                 "no picture for {} s: {} packets came in that time, {} key frames began, {} "
+                 "frames were decodable, waiting for a key frame: {}",
                  std::chrono::duration_cast<std::chrono::seconds>(quiet).count(),
-                 packetsSincePicture_);
+                 packetsSincePicture_, keysSincePicture_, wholeSincePicture_, keyWanted_.load());
 }
 
 bool GuestVideo::behind() const {
@@ -244,11 +248,16 @@ void GuestVideo::finish(VideoCodec codec, Picture picture, std::uint32_t number)
     inFlight_.erase(inFlight_.begin(), found + 1);
     times.decodedUs = static_cast<double>(wire::nowMicros());
     if (silent_) {
-        lucent::info("video", "pictures again after {} packets without one", packetsSincePicture_);
+        lucent::info("video",
+                     "pictures again after {} packets without one, {} key frames began, {} "
+                     "frames were decodable",
+                     packetsSincePicture_, keysSincePicture_, wholeSincePicture_);
     }
     silent_ = false;
     lastPictureAt_ = std::chrono::steady_clock::now();
     packetsSincePicture_ = 0;
+    keysSincePicture_ = 0;
+    wholeSincePicture_ = 0;
     Frame frame{.number = shows,
                 .picture = std::move(picture),
                 .capturedUs = static_cast<std::uint64_t>(std::max(times.capturedUs, 0.0)),

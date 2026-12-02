@@ -162,6 +162,9 @@ class GuestVideo {
     /// When the last picture came out, or the stream began; packets since; on the decoding thread.
     std::chrono::steady_clock::time_point lastPictureAt_;
     std::size_t packetsSincePicture_{0};
+    /// Key frames begun and frames the decoder took since the last picture.
+    std::size_t keysSincePicture_{0};
+    std::size_t wholeSincePicture_{0};
     /// The current stretch without a picture was warned about.
     bool silent_{false};
     GuestFit fit_;
