@@ -70,6 +70,8 @@ struct Rig {
     std::function<std::vector<ui::SettingsCategory>()> settingsRows;
     /// The copy on its way.
     std::string installingId;
+    /// How far `installingId`'s install is.
+    std::string installed;
     /// Whether a paired host's game can be copied here and how that stands.
     std::optional<std::string> copyState{std::string{}};
     /// The store copies with rows of their own.
@@ -211,7 +213,8 @@ struct Rig {
                              return copies;
                          },
                          [this](const library::Game& asked) {
-                             return asked.id == installingId;
+                             return asked.id == installingId ? std::optional{installed}
+                                                             : std::optional<std::string>{};
                          },
                          [this](const library::Game& wanted) {
                              calls.push_back("copy " + wanted.id);
@@ -226,6 +229,9 @@ struct Rig {
                              std::ranges::stable_partition(copies, [&](const library::Game& copy) {
                                  return copy.id == version.id;
                              });
+                         },
+                         [this] {
+                             calls.emplace_back("downloads");
                          }}} {
     }
 
@@ -377,6 +383,23 @@ void nothingInstalledLeadsWithInstall(const fs::path& dir) {
     expect(more.size() == 5 && more[0].id == ui::copyRowId("steam:1", ui::detailsInstallId) &&
                more[1].id == ui::copyRowId("epic:h", ui::detailsInstallId),
            "More has each copy's Install, the top one first");
+}
+
+void installShowsItsInstall(const fs::path& dir) {
+    Rig rig{dir};
+    rig.copies = {storeCopy(library::Source::Epic, "epic:h", false)};
+    rig.game = rig.copies.front();
+    rig.installingId = "epic:h";
+    rig.installed = "42%";
+    rig.open();
+    expect(rig.controller.details()->launch.label == "Installing · 42%",
+           "Install says the game is installing, and how far");
+    rig.press({Action::Accept});
+    expect(rig.calls == std::vector<std::string>{"downloads"},
+           "pressing it opens Downloads rather than asking to install again");
+    rig.installingId.clear();
+    rig.controller.refresh();
+    expect(rig.controller.details()->launch.label == "Install", "Install again once it is not");
 }
 
 void aStoreSectionFollowsItsInstall(const fs::path& dir) {
@@ -679,6 +702,7 @@ int main() try {
     aRowPerStoreCopy(dir / "store");
     nothingInstalledLeadsWithInstall(dir / "nothing-installed");
     aStoreSectionFollowsItsInstall(dir / "store-section");
+    installShowsItsInstall(dir / "installing");
     copyToThisDevice(dir);
     backClosesWithoutActing(dir);
     refreshFollowsTheGame(dir);

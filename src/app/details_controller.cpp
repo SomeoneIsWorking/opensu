@@ -250,8 +250,17 @@ DetailsController::settingsRowsOf(const library::Game& game) const {
 
 void DetailsController::launch(const std::string& id) {
     if (const std::optional<library::Game> game = rowGame(id)) {
-        hooks_.launch(*game);
+        start(*game);
     }
+}
+
+void DetailsController::start(const library::Game& game) {
+    // An install under way is shown where it runs.
+    if (!game.installed && hooks_.installing(game)) {
+        hooks_.openDownloads();
+        return;
+    }
+    hooks_.launch(game);
 }
 
 void DetailsController::run(const std::string& rowId, int /*step*/) {
@@ -266,7 +275,7 @@ void DetailsController::run(const std::string& rowId, int /*step*/) {
         return;
     }
     if (id == ui::detailsLaunchId || id == ui::detailsInstallId) {
-        hooks_.launch(*game);
+        start(*game);
     } else if (id == ui::detailsUpdateId) {
         update_.request(*game);
     } else if (id == ui::detailsDefaultId) {
