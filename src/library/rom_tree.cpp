@@ -6,6 +6,12 @@
 
 #include "fileio/folder_access.hpp"
 
+#ifndef _WIN32
+#include <fcntl.h>
+
+#include "launch/descriptor.hpp"
+#endif
+
 namespace paintedwall::library::roms {
 
 namespace fs = std::filesystem;
@@ -39,6 +45,22 @@ class LocalFile final : public RomFile {
     std::uint64_t size_;
 };
 
+/// Whether the `size` bytes of `path` have a hole, a part never written.
+bool hasHole(const fs::path& path, std::uintmax_t size) {
+#ifdef _WIN32
+    (void)path;
+    (void)size;
+    return false;
+#else
+    const launch::Descriptor file{::open(path.c_str(), O_RDONLY | O_CLOEXEC)};
+    if (file.get() < 0) {
+        return false;
+    }
+    const off_t hole = ::lseek(file.get(), 0, SEEK_HOLE);
+    return hole >= 0 && static_cast<std::uintmax_t>(hole) < size;
+#endif
+}
+
 } // namespace
 
 RomNode FileTree::node(const fs::path& path) {
@@ -47,6 +69,7 @@ RomNode FileTree::node(const fs::path& path) {
     if (!node.folder) {
         const std::uintmax_t size = fs::file_size(path, ec);
         node.size = ec ? 0 : size;
+        node.unwritten = node.size > 0 && hasHole(path, node.size);
         const fs::file_time_type modified = fs::last_write_time(path, ec);
         node.modified = ec ? 0 : static_cast<std::int64_t>(modified.time_since_epoch().count());
     }

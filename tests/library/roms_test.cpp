@@ -152,6 +152,9 @@ struct Fixture {
         // A name a download has not filled yet, and a macOS resource fork.
         write(root / "PSX CHD" / "Vagrant Story (USA).chd", 0);
         write(root / "PSX CHD" / "._Tomba! (USA).chd");
+        // A download left with most of it never written.
+        write(root / "PSX CHD" / "Mega Man 8 (USA).chd");
+        fs::resize_file(root / "PSX CHD" / "Mega Man 8 (USA).chd", 1U << 20U);
         write(root / "GameBoy" / "Final Fantasy Adventure (USA).gb");
         write(root / "GameBoy" / "Final Fantasy Adventure DX (USA).ips");
         write(root / "Switch" / "Kirby Star Allies" /
@@ -342,6 +345,8 @@ void providerLists(const Fixture& f) {
     expect(games.size() == 15, "every game of every known system is listed once");
     expect(find(games, "Vagrant Story") == nullptr,
            "an empty file, not downloaded yet, is no game, and neither is a hidden one");
+    expect(find(games, "Mega Man 8") == nullptr,
+           "a compressed image with holes, a download not finished, is no game");
     const Game* returns = find(games, "Donkey Kong Country Returns");
     const Game* galaxy = find(games, "Super Mario Galaxy");
     const Game* unreadDisc = find(games, "Unread");

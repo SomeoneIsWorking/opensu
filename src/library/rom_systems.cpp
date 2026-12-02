@@ -5,6 +5,7 @@
 #include <cctype>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <system_error>
 
 namespace paintedwall::library::roms {
@@ -37,10 +38,20 @@ std::string folderKey(std::string_view name) {
     return out;
 }
 
-/// A file that holds data: not hidden (a `._` resource fork, a tool's own file) and not empty (the
-/// name of a file a download has not filled yet).
+/// Compressed images, which never hold a hole once written whole.
+constexpr auto packedExtensions = std::to_array<std::string_view>(
+    {".chd", ".cso", ".zso", ".rvz", ".wia", ".gcz", ".zip", ".7z", ".pbp", ".nsz", ".xcz"});
+
+/// A file that holds data: not hidden (a `._` resource fork, a tool's own file), not empty (the
+/// name of a file a download has not filled yet) and, for a compressed image, written whole (a
+/// download still running or left unfinished leaves holes).
 bool holdsData(const RomNode& file) {
-    return !file.name.starts_with('.') && file.size > 0;
+    if (file.name.starts_with('.') || file.size == 0) {
+        return false;
+    }
+    const std::string extension = lower(fs::path{file.name}.extension().string());
+    return !file.unwritten ||
+           std::ranges::find(packedExtensions, extension) == packedExtensions.end();
 }
 
 bool isGameFile(const RomSystem& system, const RomNode& file) {
