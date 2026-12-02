@@ -7,7 +7,8 @@ shown when mapping an Ally. The Ally's back buttons are M1 and M2, not L4 and R4
 
 ## Status
 
-Asked.
+The M1 and M2 names are built (an Ally's card shows M1 and M2, left and right). The rest is
+asked.
 
 ## Asked for
 

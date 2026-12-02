@@ -12,4 +12,5 @@ Reopened: the card shows four back buttons on a pad with two, and a binding on t
 Cause (2026-12-03): InputPlumber's Ally map (`capability_maps/ally_type1.yaml`) presents the two
 back buttons as LeftPaddle1 and RightPaddle1 (L4 and R4); the card listed L5 and R5 as well, and
 the R5 binding in the photo is a button the Ally does not have. Fixed: on a ROG Ally the card lists
-L4 and R4 only (`gamepad::allyBackButtons`, chosen by `device::rogAlly`).
+L4 and R4 only (`gamepad::allyBackButtons`, chosen by `device::rogAlly`). 2026-12-03: named M1
+and M2 there, as ASUS names them (plans/mapping-overrides-per-button.md).

@@ -1679,7 +1679,7 @@ void interfaceThemeIsChosen(const fs::path& root) {
     rig.controller.open();
     rig.enter("Appearance");
     const ui::SettingsRow themes = rig.rowOf("appearance.interfacetheme");
-    expect(!themes.choices.empty() && themes.choices.front() == "Glass" &&
+    expect(!themes.choices.empty() && themes.choices.front() == "iiSU" &&
                themes.choices.back() == "Mine" && themes.chosen == 0,
            "Glass leads and is chosen, the player's own theme is offered, a broken one not");
     rig.preferences.values().interfaceSounds = settings::SoundSet::Pluck;
@@ -1707,7 +1707,7 @@ void interfaceSoundsAreChosen(const fs::path& root) {
     rig.enter("Audio");
     const ui::SettingsRow sounds = rig.rowOf("audio.interfacesounds");
     expect(sounds.choices == std::vector<std::string>{"Theme's", "Marimba", "Glass", "Pluck"} &&
-               sounds.chosen == 0 && sounds.note == "As Glass brings them",
+               sounds.chosen == 0 && sounds.note == "As iiSU brings them",
            "with no sounds placed the theme's and Painted Wall's sets are offered, the theme's "
            "chosen");
     rig.focus("audio.interfacesounds");
@@ -1736,7 +1736,7 @@ void interfaceSoundsAreChosen(const fs::path& root) {
            "Left steps back to iiSU's");
 
     const ui::SettingsRow music = rig.rowOf("audio.menumusic");
-    expect(music.kind == ui::RowKind::Toggle && !music.on && music.note == "Glass brings no music",
+    expect(music.kind == ui::RowKind::Toggle && !music.on && music.note == "iiSU brings no music",
            "Menu music is off, and the default theme brings none");
     rig.focus("audio.menumusic");
     rig.act(Button::A);

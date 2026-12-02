@@ -468,7 +468,15 @@ void anAllyListsItsTwoBackButtons(const fs::path& dir) {
     };
     expect(listed("button.l4") && listed("button.r4") && !listed("button.l5") &&
                !listed("button.r5"),
-           "an Ally's card lists its two back buttons, L4 and R4, and not L5 or R5");
+           "an Ally's card lists its two back buttons and not L5 or R5");
+    const auto named = [&page](std::string_view id) {
+        const auto item = std::ranges::find(page.items(), id, &ui::MappingItem::id);
+        return item != page.items().end() ? item->label : std::string{};
+    };
+    expect(named("button.l4") == "M1" && named("button.r4") == "M2",
+           "named as ASUS names them, M1 and M2");
+    const auto item = std::ranges::find(page.items(), "button.r4", &ui::MappingItem::id);
+    expect(item != page.items().end() && item->value == "M2", "and unmapped, it sends itself, M2");
 }
 
 int main() try {

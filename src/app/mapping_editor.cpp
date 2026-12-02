@@ -114,7 +114,7 @@ std::vector<std::string> glyphsOf(const input::PadOutput& output) {
 
 MappingEditor::MappingEditor(ui::MappingPage& page, settings::MappingStore store,
                              audio::SdlSoundPlayer& sounds, const input::Shortcuts& shell,
-                             Hooks hooks, std::span<const gamepad::Button> back)
+                             Hooks hooks, std::span<const gamepad::BackButton> back)
     : page_{page}, store_{std::move(store)}, sounds_{sounds}, shell_{shell}, back_{back},
       hooks_{std::move(hooks)}, scopes_{store_.load()} {
 }
@@ -222,20 +222,25 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
         items.push_back(std::move(steam));
     }
     const input::ButtonMap map = shown();
-    std::vector<Button> sources{gamepad::padButtons.begin(), gamepad::padButtons.end()};
+    std::vector<gamepad::BackButton> sources;
+    for (const Button button : gamepad::padButtons) {
+        sources.push_back(gamepad::BackButton{button, {}});
+    }
     sources.insert(sources.end(), back_.begin(), back_.end());
-    for (const Button button : sources) {
+    for (const auto& [button, named] : sources) {
         const input::ButtonOutput output = map.output(button);
         const auto* buttons = std::get_if<input::PadOutput>(&output);
-        items.push_back(
-            ui::MappingItem{std::string{buttonRow} + std::string{gamepad::name(button)},
-                            button,
-                            false,
-                            {std::string{input::glyphOf(button)}},
-                            input::buttonLabel(button),
-                            input::describe(output),
-                            buttons != nullptr ? glyphsOf(*buttons) : std::vector<std::string>{},
-                            output != input::ButtonOutput{input::PadOutput{button}}});
+        const bool itself = output == input::ButtonOutput{input::PadOutput{button}};
+        items.push_back(ui::MappingItem{
+            std::string{buttonRow} + std::string{gamepad::name(button)},
+            button,
+            false,
+            {named.empty() ? std::string{input::glyphOf(button)} : std::string{named}},
+            named.empty() ? input::buttonLabel(button) : std::string{named},
+            itself && !named.empty() ? std::string{named} : input::describe(output),
+            buttons != nullptr && !(itself && !named.empty()) ? glyphsOf(*buttons)
+                                                              : std::vector<std::string>{},
+            !itself});
     }
     for (const input::ChordMapping& mapping : map.chords()) {
         const auto* buttons = std::get_if<input::PadOutput>(&mapping.output);
