@@ -1,0 +1,172 @@
+#include "game_stage.hpp"
+
+#include <chrono>
+#include <format>
+#include <fstream>
+#include <sstream>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include <unistd.h>
+
+#include "fileio/atomic_write.hpp"
+#include "fileio/read_whole.hpp"
+#include "gamescope.hpp"
+#include "launch/process_launcher.hpp"
+#include "lucent/log.h"
+
+namespace paintedwall::session {
+namespace {
+
+namespace fs = std::filesystem;
+
+constexpr std::string_view x11Key = "DISPLAY";
+constexpr std::string_view waylandKey = "GAMESCOPE_WAYLAND_DISPLAY";
+constexpr std::string_view eiKey = "LIBEI_SOCKET";
+constexpr auto poll = std::chrono::milliseconds{200};
+
+std::vector<std::string> stageArgs(const display::Output& output, const std::string& self,
+                                   const fs::path& report) {
+    std::vector<std::string> args{"--backend", "headless",
+                                  "-W",        std::to_string(output.width),
+                                  "-H",        std::to_string(output.height)};
+    if (output.refreshHz > 0) {
+        args.emplace_back("-r");
+        args.push_back(std::to_string(output.refreshHz));
+    }
+    // Its children get its socket as WAYLAND_DISPLAY, so a Wayland game opens there.
+    args.emplace_back("--expose-wayland");
+    args.emplace_back("--");
+    args.push_back(self);
+    args.emplace_back("--stage-keeper");
+    args.push_back(report.string());
+    return args;
+}
+
+} // namespace
+
+bool writeStageReport(const fs::path& report, const StageDisplay& display) {
+    const std::string bytes =
+        std::format("{}={}\n{}={}\n{}={}\n", x11Key, display.x11Display, waylandKey,
+                    display.waylandDisplay, eiKey, display.eiSocket);
+    std::string error;
+    if (!fileio::writeWhole(report, bytes, error)) {
+        lucent::error("stage", "cannot write the stage's report {}: {}", report.string(), error);
+        return false;
+    }
+    return true;
+}
+
+std::optional<StageDisplay> readStageReport(const fs::path& report) {
+    std::string error;
+    const std::optional<std::string> bytes = fileio::readWhole(report, error);
+    if (!bytes) {
+        return std::nullopt;
+    }
+    StageDisplay display;
+    std::istringstream lines{*bytes};
+    for (std::string line; std::getline(lines, line);) {
+        const std::size_t equals = line.find('=');
+        if (equals == std::string::npos) {
+            continue;
+        }
+        const std::string_view key = std::string_view{line}.substr(0, equals);
+        std::string value = line.substr(equals + 1);
+        if (key == x11Key) {
+            display.x11Display = std::move(value);
+        } else if (key == waylandKey) {
+            display.waylandDisplay = std::move(value);
+        } else if (key == eiKey) {
+            display.eiSocket = std::move(value);
+        }
+    }
+    if (display.x11Display.empty() || display.waylandDisplay.empty()) {
+        return std::nullopt;
+    }
+    return display;
+}
+
+int runStageKeeper(const fs::path& report, const StageDisplay& display) {
+    if (!writeStageReport(report, display)) {
+        return 1;
+    }
+    // Ended by the stage's scope stopping, with SIGTERM.
+    for (;;) {
+        pause();
+    }
+}
+
+GameStage::GameStage(Options options)
+    : options_{std::move(options)}, report_{options_.runtimeDir / (options_.session + "-stage")},
+      keeper_{[this](const std::stop_token& stop) {
+          keep(stop);
+      }} {
+}
+
+std::optional<StageDisplay> GameStage::display() const {
+    const std::scoped_lock lock{mutex_};
+    return display_;
+}
+
+void GameStage::keep(const std::stop_token& stop) {
+    RestartBudget budget{options_.restarts};
+    while (runOnce(stop) && !stop.stop_requested()) {
+        if (!budget.spend(RestartBudget::Clock::now())) {
+            lucent::error("stage", "the stage ended {} times within {} s; giving up",
+                          options_.restarts.restarts + 1, options_.restarts.window.count());
+            return;
+        }
+        lucent::warn("stage", "the stage ended; starting it again");
+    }
+}
+
+bool GameStage::runOnce(const std::stop_token& stop) {
+    std::error_code ec;
+    fs::remove(report_, ec);
+    const fs::path log = options_.logDir / "gamescope-stage.log";
+    if (!std::ofstream{log, std::ios::trunc}) {
+        lucent::error("stage", "cannot write the stage's log {}", log.string());
+        return false;
+    }
+    const fs::path self = ownExecutable();
+    if (self.empty()) {
+        return false;
+    }
+    launch::ProcessLauncher stage{options_.containment};
+    std::string failure;
+    if (!stage.start(options_.session + "-stage.scope", options_.gamescope.string(),
+                     stageArgs(options_.output, self.string(), report_), failure, {}, {}, log)) {
+        lucent::error("stage", "cannot start the stage: {}", failure);
+        return false;
+    }
+    lucent::info("stage", "the stage starts at {}x{}, its output in {}", options_.output.width,
+                 options_.output.height, log.string());
+    bool reported = false;
+    while (!stop.stop_requested() && stage.running() && stage.exitStatus() < 0) {
+        if (!reported) {
+            if (std::optional<StageDisplay> display = readStageReport(report_)) {
+                reported = true;
+                lucent::info("stage",
+                             "the stage is up: DISPLAY={} WAYLAND_DISPLAY={} LIBEI_SOCKET={}",
+                             display->x11Display, display->waylandDisplay, display->eiSocket);
+                const std::scoped_lock lock{mutex_};
+                display_ = std::move(display);
+            }
+        }
+        std::unique_lock lock{mutex_};
+        wake_.wait_for(lock, stop, poll, [] {
+            return false;
+        });
+    }
+    {
+        const std::scoped_lock lock{mutex_};
+        display_.reset();
+    }
+    stage.stop();
+    fs::remove(report_, ec);
+    lucent::info("stage", "the stage ended (status {})", stage.exitStatus());
+    return true;
+}
+
+} // namespace paintedwall::session

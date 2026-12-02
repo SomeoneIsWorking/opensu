@@ -52,8 +52,8 @@ Gamescope ever shows:
 
 ## Steps
 
-1. The stage and its keeper, behind Settings › Interface "Games inside Painted Wall's window"
-   (`games.hosted`), off until step 6.
+1. The stage and its keeper, behind Settings › Appearance "Games inside Painted Wall's window"
+   (`games.hosted`, `hostedGames` in the settings file), off until step 6.
 2. Launch environment and the game display owners on the stage.
 3. Capture in DMA-BUF and the picture under the shell's UI.
 4. The hosted `GameOverlay`: input forwarding, pads, the Guide over the game.

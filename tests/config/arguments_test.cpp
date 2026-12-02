@@ -34,6 +34,9 @@ int main() try {
     const std::vector<std::string> session{"--session"};
     expect(Arguments::parse(session).loginSession && !none.loginSession,
            "--session asks for the login session");
+    const std::vector<std::string> keeper{"--stage-keeper", "/run/stage"};
+    expect(Arguments::parse(keeper).stageReport == "/run/stage" && !none.stageReport,
+           "--stage-keeper takes its report");
     const std::vector<std::string> render{"--render", "a.png", "--keyboard"};
     const Arguments rendered = Arguments::parse(render);
     expect(rendered.renderPath == "a.png" && rendered.keyboardPrompts && !rendered.hidden,

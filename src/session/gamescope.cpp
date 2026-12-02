@@ -1,6 +1,9 @@
 #include "gamescope.hpp"
 
 #include <string_view>
+#include <system_error>
+
+#include "lucent/log.h"
 
 namespace paintedwall::session {
 namespace {
@@ -33,6 +36,16 @@ std::vector<std::string> gamescopeArgs(const display::Output& output, const std:
     out.push_back(program);
     out.insert(out.end(), args.begin(), args.end());
     return out;
+}
+
+std::filesystem::path ownExecutable() {
+    std::error_code ec;
+    std::filesystem::path self = std::filesystem::read_symlink("/proc/self/exe", ec);
+    if (ec) {
+        lucent::error("session", "cannot find this executable: {}", ec.message());
+        return {};
+    }
+    return self;
 }
 
 } // namespace paintedwall::session
