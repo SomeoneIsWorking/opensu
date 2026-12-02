@@ -1329,6 +1329,14 @@ void installsComeOver(const fs::path& root) {
                readFile(mine / "Cave Story" / "Doukutsu.exe") == program,
            "the install's files arrive in the guest's folder");
 
+    lan::RomShelf asked;
+    asked.share(lan::RomShelf::Contents{.roots = {}, .games = {cave}, .bios = {}});
+    (void)asked.listing();
+    const std::optional<lan::wire::RomFacts> facts = asked.factsOf(
+        lan::wire::RomAsk{lan::wire::RomKind::Install, 0, "own:cave/data/Stage.pbm", 0, 0});
+    expect(facts && facts->bytes == 900 && facts->sha256.size() == 64,
+           "a small file's hash comes with its size the first time it is asked about");
+
     lan::RomImport::Item leak{"copy:leak", host.node.id(), "Host", "Cave Story", "own", {}};
     leak.files.push_back(lan::RomImport::File{lan::wire::RomKind::Install, 0, "own:cave/leak.txt",
                                               7, mine, "leak.txt"});

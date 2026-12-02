@@ -54,8 +54,8 @@ class RomShelf {
     /// Every file of listed install `id`, paths inside its folder; nothing when none is listed by
     /// that id or its folder cannot be read whole.
     [[nodiscard]] std::optional<std::vector<wire::RomFile>> installFiles(std::string_view id);
-    /// The size of the listed file `ask` names and its SHA-256, empty while it is being worked
-    /// out; nothing when no listed file has that name.
+    /// The size of the listed file `ask` names and its SHA-256; a big file's is empty while the
+    /// hasher works it out. Nothing when no listed file has that name.
     [[nodiscard]] std::optional<wire::RomFacts> factsOf(const wire::RomAsk& ask);
     /// At most `wire::romChunkBytes` of the listed file `ask` names, from its offset. Nothing, with
     /// `error`, when no listed file has that name, the offset is past its end, or it cannot be

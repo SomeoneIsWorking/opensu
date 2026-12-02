@@ -132,7 +132,7 @@ It never shares the loopback control channel's port.
 | `POST /lan/saves/news` | linked profile, signed | the caller holds newer saves of the game (`picked`: the player there chose them in a conflict); this one pulls them |
 | `POST /lan/saves/synced` | linked profile, signed | the caller took `hash` (`counter`) of the game from here |
 | `GET /lan/roms` | paired, signed | the ROM listing (below) and `installs`, at most 8 MiB |
-| `POST /lan/roms/file` | paired, signed | `{"kind","root","path"}` → `{"bytes","sha256"}`; `sha256` is empty while the host still hashes the file |
+| `POST /lan/roms/file` | paired, signed | `{"kind","root","path"}` → `{"bytes","sha256"}`; `sha256` is empty while the host still hashes a file over 16 MiB |
 | `POST /lan/roms/chunk` | paired, signed | `{"kind","root","path","offset","length"}` → at most 2 MiB of the file from `offset`, as raw bytes |
 | `POST /lan/roms/install` | paired, signed | `{"id"}` → `{"files":[{"path","bytes","x"}]}`, every file of that listed install's folder, links out of it left out |
 | `POST /lan/play` | paired, signed | `{"game","profile","salt"}` → `{"port","salt","waiting","joined","continued"}`: the host streams that listed game to the caller, played as `profile` (the caller's active one) when it is linked with the caller, else as the host's first profile; `joined` when the game already ran there, `waiting` (no port yet) while its player is asked; 404 for a game it does not list, 409 with why when it will not (another game running, four guests, outside Gamescope, no capture) |
@@ -608,17 +608,20 @@ there are several, nothing more when none is paired (`SettingsController::openLa
   `save_bundle` checks slots with. `RomShelf` answers a file or a chunk only for a key
   (kind, root, path) it listed, so a path outside the listed folders, or a file in them it does
   not list (`notes.txt`), is 403. It reads only the asked range; nothing holds a whole ROM.
-  Hashing runs on its own thread, one file at a time, kept by size and modification time; the
-  first `/lan/roms/file` of a file queues it.
+  A file's hash is kept by size and modification time. A file up to 16 MiB (`hashedAtOnce`) is
+  hashed when `/lan/roms/file` first asks about it, so a copy of many small files never waits; a
+  larger one is queued for the hashing thread, which works while the guest takes the chunks.
 - **Guest.** `lan::RomImport` (its own thread) fetches each picked game file by file in 2 MiB
   chunks (`wire::romChunkBytes`), each a signed, sealed request, appending to
   `<state>/lan-roms/<host id>/{rom-<root>|bios}/<path>.part`. A part already there is hashed and
   the transfer goes on from its end ("goes on from byte N"). When the part reaches the host's size
-  it waits for the host's SHA-256 and compares; a mismatch deletes the part and fails the game
+  compares it with the host's SHA-256 (a large file the host is still hashing makes it wait,
+  Checking, and ask again every 500 ms); a mismatch deletes the part and fails the game
   ("arrived different from <host>'s copy"). A whole file is placed through
   `library::roms::RomTree::place` into the destination folder, then the next. A network error, or
   the host off the LAN, leaves the game Waiting and tries again after 1 s, doubling to 30 s; a
-  refusal or a failed place fails it. Stop importing drops what has not arrived and its parts.
+  refusal or a failed place fails it. Stop importing drops what has not arrived and its parts;
+  `RomImport::drop` does the same for one item, which Cancel on its Downloads row calls.
 - **Destination.** The first ROM folder the catalog reads that `RomTree::writeRefusal` accepts;
   with none, the guest asks for one (the folder chooser on the desktop, the system picker on
   Android, which grants write access to the tree), and it joins the ROM folders
@@ -629,7 +632,11 @@ there are several, nothing more when none is paired (`SettingsController::openLa
   system folder lacks are offered as toggles; on when the core cannot start without one and the
   file is not optional, off otherwise.
 - **Progress.** Each game's row shows Queued, its percentage, Waiting with the reason, Checking,
-  Done or Failed with why; All shows the total. `/state` reports `lanImport` ("title state
+  Done or Failed with why; All shows the total. Every import is also a Downloads row
+  (`peer:<import id>`, "From <host>") with its bytes over the whole game and Cancel while it
+  transfers (`LanRoms::downloads`, `LanRoms::cancelCopy`); a cancelled install copy deletes the
+  files it already placed and the folders that leaves empty. Copy to this device on a game whose
+  copy is under way opens Downloads instead of starting it again. `/state` reports `lanImport` ("title state
   done/total" per game). Each arrival reloads the catalog.
 - **Android.** `RomTree::place` into a picked folder (`content://`) goes through
   `DocumentTree.place`: it makes the subfolders with `DocumentsContract.createDocument`, replaces a

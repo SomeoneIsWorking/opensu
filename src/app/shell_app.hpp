@@ -864,7 +864,10 @@ class ShellApp final {
                 return downloadsScreen_.board().installing(game.id);
             },
             [this](const library::Game& game) {
-                lanRoms_.copyHere(game);
+                // A copy under way is shown where it runs.
+                if (!lanRoms_.copyHere(game)) {
+                    openDownloads();
+                }
             },
             [this](const library::Game& game) {
                 return lanRoms_.copyState(game);
@@ -2103,8 +2106,8 @@ class ShellApp final {
                              [this] {
                                  return shell_.inGame();
                              }}};
-    /// The Downloads page: Steam's queue, the store install, the emulator download and the romset
-    /// lists. After the sources it reads.
+    /// The Downloads page: Steam's queue, the store install, the emulator download, the copies
+    /// from paired Painted Walls and the romset lists. After the sources it reads.
     DownloadsController downloadsScreen_{
         shell_.screens().navigator(), shell_.screens().chrome(),
         DownloadsController::Sources{.installs = panels_.installs(),
@@ -2124,6 +2127,14 @@ class ShellApp final {
                                          [this](library::Source store, const std::string& id) {
                                              const library::Game* game = storeGame(store, id);
                                              return game != nullptr ? game->title : std::string{};
+                                         },
+                                     .copies =
+                                         [this] {
+                                             return lanRoms_.downloads();
+                                         },
+                                     .cancelCopy =
+                                         [this](const std::string& id) {
+                                             lanRoms_.cancelCopy(id);
                                          }},
         sounds_,
         DownloadsController::Hooks{.say =

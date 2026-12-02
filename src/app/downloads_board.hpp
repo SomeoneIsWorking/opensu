@@ -1,12 +1,12 @@
 // downloads_board — every download Painted Wall knows of as one list, the Downloads page's model:
 // Steam's queue (its own auto-updates included), the store install, update or uninstall that runs
 // (Epic, GOG, Steam's installer; a Steam update joins Steam's queue row), the emulator, core or
-// shader pack download, the Wine runner download (GE-Proton, umu-launcher), the arcade cores'
-// romset lists (`library::roms::RomsetLists`), and the updates the emulator update check found for
-// what Painted Wall downloaded, each with its Update button (`update:<id>`). Each frame the
-// sources' state goes in and one row per download comes out, with its state, progress and the
-// actions its owner supports, and a game's a way to its page. A download that ended stays listed
-// until Painted Wall quits. Pure; no UI and no threads.
+// shader pack download, the Wine runner download (GE-Proton, umu-launcher), the copies taken from
+// paired Painted Walls (`LanRoms`), the arcade cores' romset lists (`library::roms::RomsetLists`),
+// and the updates the emulator update check found for what Painted Wall downloaded, each with its
+// Update button (`update:<id>`). Each frame the sources' state goes in and one row per download
+// comes out, with its state, progress and the actions its owner supports, and a game's a way to its
+// page. A download that ended stays listed until Painted Wall quits. Pure; no UI and no threads.
 #pragma once
 
 #include <cstdint>
@@ -26,6 +26,7 @@ namespace paintedwall::app {
 
 /// `Tool`: what Steam lists as a tool (Proton, a Steam Linux Runtime, the redistributables).
 /// `WineRunner`: GE-Proton or umu-launcher, which Painted Wall installs for Windows games.
+/// `LanCopy`: a game, ROM or BIOS file copied from a paired Painted Wall.
 enum class DownloadKind : std::uint8_t {
     Game,
     Tool,
@@ -34,7 +35,8 @@ enum class DownloadKind : std::uint8_t {
     ShaderPack,
     OverlayArt,
     RomsetList,
-    WineRunner
+    WineRunner,
+    LanCopy
 };
 
 enum class DownloadState : std::uint8_t {
@@ -74,7 +76,7 @@ enum class DownloadAction : std::uint8_t {
 /// One download as the page lists it.
 struct DownloadRow {
     /// `steam:<app id>`, `epic:<app name>`, `gog:<id>`, `emulator:<id>`, `wine:<id>`,
-    /// `romsets:<core id>`, `update:<id>`:
+    /// `romsets:<core id>`, `update:<id>`, `peer:<import id>`:
     /// stable across frames.
     std::string key{};
     /// The store, for a game; nothing for an emulator or a core.
@@ -96,6 +98,8 @@ struct DownloadRow {
     std::optional<int> secondsLeft{};
     /// The owner's own line: an install's stage, or why it failed.
     std::string detail{};
+    /// The paired Painted Wall a copy comes from.
+    std::string from{};
     /// Steam lists it, at this place of its queue (0 is the head, -1 out of the queue).
     bool inSteamQueue{false};
     int queueIndex{-1};
@@ -140,6 +144,21 @@ struct RomsetListLook {
     std::string detail{};
 };
 
+/// One copy from a paired Painted Wall, as `LanRoms` has it.
+struct CopyLook {
+    /// The import's id, which Cancel names.
+    std::string id{};
+    std::string title{};
+    std::string from{};
+    /// Queued, Downloading, Paused (waiting for the host), Installing (checking or taking over),
+    /// Finished or Failed.
+    DownloadState state{DownloadState::Queued};
+    std::uint64_t done{0};
+    std::uint64_t total{0};
+    /// Why it waits or failed.
+    std::string detail{};
+};
+
 /// A newer version of an emulator, core or the shader pack than the one Painted Wall downloaded.
 struct UpdateLook {
     std::string id{};
@@ -178,6 +197,8 @@ class DownloadsBoard {
         std::optional<EmulatorLook> runner{};
         std::optional<EmulatorEnd> runnerEnded{};
         std::vector<RomsetListLook> romsetLists{};
+        /// Every copy asked for this run; one gone while live was cancelled.
+        std::vector<CopyLook> copies{};
         /// Listed while no download of the same id runs.
         std::vector<UpdateLook> updates{};
     };
@@ -224,6 +245,7 @@ class DownloadsBoard {
                        const std::function<std::string(const std::string&)>& key,
                        std::set<std::string>& live);
     void applyRomsetLists(const std::vector<RomsetListLook>& lists, std::set<std::string>& live);
+    void applyCopies(const std::vector<CopyLook>& copies, std::set<std::string>& live);
     /// Lists `updates` and drops the ones no longer offered.
     void applyUpdates(const std::vector<UpdateLook>& updates, const std::set<std::string>& live);
     /// Marks the game rows whose game the library lists.

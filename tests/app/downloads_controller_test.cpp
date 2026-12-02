@@ -201,7 +201,18 @@ sleep 60
                 },
             .titles = [](library::Source store, const std::string& id) -> std::string {
                 return store == library::Source::Steam && id == "480" ? "Spacewar" : "";
-            }},
+            },
+            .copies =
+                [this] {
+                    return copies;
+                },
+            .cancelCopy =
+                [this](const std::string& id) {
+                    cancelledCopies.push_back(id);
+                    std::erase_if(copies, [&id](const app::CopyLook& copy) {
+                        return copy.id == id;
+                    });
+                }},
         sounds,
         app::DownloadsController::Hooks{.say =
                                             [this](const std::string& text, bool error) {
@@ -216,6 +227,8 @@ sleep 60
                                                 opened.emplace_back(store, id);
                                             }}};
     bool steamReady{false};
+    std::vector<app::CopyLook> copies;
+    std::vector<std::string> cancelledCopies;
     std::vector<std::pair<library::Source, std::string>> opened;
     int listsEnded{0};
 };
@@ -288,6 +301,28 @@ void cancelReachesEachOwner(const fs::path& root) {
     rig.ui.navigator.act(Action::Back);
     rig.ui.frame(1.0);
     expect(!rig.controller.isOpen(), "Back closes the screen");
+}
+
+void cancelReachesACopy(const fs::path& root) {
+    Rig rig{root};
+    rig.copies = {app::CopyLook{.id = "copy:pc:steam:504230",
+                                .title = "Celeste",
+                                .from = "Fedora",
+                                .state = DownloadState::Downloading,
+                                .done = 100,
+                                .total = 400}};
+    rig.controller.open();
+    rig.ui.frame(1.0);
+    rig.controller.service();
+    const app::DownloadsEntry& copy = rig.controller.entries().at(0);
+    expect(copy.title == "Celeste" && copy.source == "From Fedora" && copy.state == "Downloading" &&
+               copy.actions == std::vector<std::string>{"Cancel"},
+           "a copy from a paired Painted Wall is on the page with its source and a cancel");
+    rig.press("peer:copy:pc:steam:504230", "Cancel");
+    rig.controller.service();
+    expect(rig.cancelledCopies == std::vector<std::string>{"copy:pc:steam:504230"} &&
+               rig.stateOf("peer:copy:pc:steam:504230") == DownloadState::Cancelled,
+           "Cancel on the copy stops it at its owner");
 }
 
 void steamButtonsCallSteam(const fs::path& root) {
@@ -389,6 +424,13 @@ void steamRefusalIsSaid(const fs::path& root) {
             .titles =
                 [](library::Source, const std::string&) {
                     return std::string{};
+                },
+            .copies =
+                [] {
+                    return std::vector<app::CopyLook>{};
+                },
+            .cancelCopy =
+                [](const std::string&) {
                 }},
         rig.sounds,
         app::DownloadsController::Hooks{
@@ -537,6 +579,7 @@ int main() try {
         std::error_code ec;
         fs::remove_all(root, ec);
         cancelReachesEachOwner(root / "cancel");
+        cancelReachesACopy(root / "copy");
         steamButtonsCallSteam(root / "steam");
         steamRefusalIsSaid(root / "refusal");
         figures();
