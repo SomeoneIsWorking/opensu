@@ -51,8 +51,14 @@ void testMarks() {
     Game played = rom(duck);
     played.runnerIcon = "/kept/duckstation.png";
     const auto mark = runnerMark(played);
-    expect(mark && !mark->icon && mark->picture == played.runnerIcon && mark->letters == "DS",
-           "another emulator's icon, over its initials");
+    expect(mark && mark->icon == Icon::DuckStation && mark->picture == played.runnerIcon &&
+               mark->letters == "DS",
+           "another emulator's own icon, over our mark of it and its initials");
+    EmulatorOption other;
+    other.name = "Ryujinx";
+    const auto plain = runnerMark(rom(other));
+    expect(plain && !plain->icon && plain->letters == "Ry",
+           "an emulator with no mark of ours shows its initials");
 
     Game unpicked;
     unpicked.source = Source::Rom;
@@ -72,8 +78,8 @@ void testMarks() {
                    .runner = {},
                    .runnerBuiltIn = false};
     const auto rom = runnerMark(desk);
-    expect(rom && rom->letters == "DS" && rom->remote,
-           "its ROM, the initials of its emulator there");
+    expect(rom && rom->icon == Icon::DuckStation && rom->letters == "DS" && rom->remote,
+           "its ROM, the mark of its emulator there");
     desk.remote.option.clear();
     desk.remote.runner = "Painted Wall (Beetle PSX)";
     desk.remote.runnerBuiltIn = true;
@@ -83,7 +89,7 @@ void testMarks() {
     desk.remote.runner = "DuckStation";
     desk.remote.runnerBuiltIn = false;
     const auto oneWay = runnerMark(desk);
-    expect(oneWay && oneWay->letters == "DS", "or another emulator's initials");
+    expect(oneWay && oneWay->icon == Icon::DuckStation, "or another emulator's mark");
     desk.remote = {.platform = "Windows \xC2\xB7 Wine",
                    .source = "own",
                    .option = {},

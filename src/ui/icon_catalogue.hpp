@@ -20,6 +20,7 @@ enum class Icon : std::uint8_t {
     Wine,
     AppImage,
     Libretro,
+    DuckStation,
     Home,
     HomeSelected,
     Library,
@@ -44,6 +45,8 @@ enum class Icon : std::uint8_t {
 
 /// The store's icon, or nothing for a ROM.
 [[nodiscard]] std::optional<Icon> iconFor(library::Source source) noexcept;
+/// The shipped mark of the emulator named `name` (its catalog name), when one is drawn.
+[[nodiscard]] std::optional<Icon> emulatorIcon(std::string_view name) noexcept;
 /// The mark of a library of the player's own games: this OS's, or Windows' for those under Wine.
 [[nodiscard]] Icon systemIcon(bool wine) noexcept;
 /// A section's dock icon, as drawn while it is the active section or not.
