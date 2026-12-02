@@ -62,6 +62,8 @@ class LayerKinds {
 inline constexpr std::string_view emulatorSection = "Emulator";
 inline constexpr std::string_view videoSection = "Video";
 inline constexpr std::string_view controlsSection = "Controls";
+/// A game's own category for how each copy runs (build, Wine prefix); no setting stands in it.
+inline constexpr std::string_view compatibilitySection = "Compatibility";
 inline constexpr std::string_view frameGenSection = "Frame generation";
 inline constexpr std::string_view scalingSection = "Resolution and upscaling";
 inline constexpr std::string_view coreOptionSection = "Core options";

@@ -175,10 +175,10 @@ struct Rig {
             },
             [](const library::Game&) {
             },
-            [](const library::Game&, const std::function<std::vector<ui::SettingsRow>()>&) {
+            [](const library::Game&, const std::function<std::vector<ui::SettingsCategory>()>&) {
             },
             [](const library::Game&) {
-                return std::optional<std::size_t>{};
+                return std::optional<std::vector<std::string>>{};
             },
             [](const library::Game&) {
             },

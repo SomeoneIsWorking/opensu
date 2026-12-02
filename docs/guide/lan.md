@@ -126,7 +126,7 @@ the desktop's StatusNotifierItem host (KDE Plasma has one; GNOME needs the AppIn
 extension); without it the window's close quits Painted Wall as before.
 
 A game's page lays out this device's versions as if no other Painted Wall had it: Play, Install and
-Versions are this device's. Each other Painted Wall's copy gets its own rows below Play: **Play on
+the versions on More are this device's. Each other Painted Wall's copy gets its own rows below Play: **Play on
 Desk: DuckStation**, and **Copy to this device** while none is installed here. The facts say
 where else it is ("Also on: Desk"). A ROM there that it can run with more than one emulator has
 one Play per emulator. A game only other Painted Walls have plays there from its Play button.
@@ -166,7 +166,7 @@ Fedora, RPM Fusion's `mesa-va-drivers-freeworld`).
   and a mouse instead of a pad, so its prompts stay on the keyboard: a stick for WASD, Jump, Crouch,
   Reload, Use, Fire, Aim, Sprint, Q, G, Tab and Esc, and a swipe on the right half of the screen
   moves the mouse to aim. Keys and the mouse reach a game whose host has an X display.
-- Every Play that streams a game from another Painted Wall (the details page, Versions, a tile's menu)
+- Every Play that streams a game from another Painted Wall (the details page, More, a tile's menu)
   shows the stream icon.
 - While you play, a meter in the top right corner shows the stream: the picture's latency from
   the other Painted Wall's screen to yours, the network's round trip (ping), the bitrate, the frames a

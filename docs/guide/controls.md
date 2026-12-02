@@ -87,10 +87,12 @@ that subtitle. A store holds one version of a game, so two same-titled Steam gam
   one that is not, the one you last played, then Steam, GOG, Epic, your own, ROMs.
 - A console's shelf still lists its own ROMs, and All games lists each game once if any version is
   not a ROM.
-- A game with several versions has **Versions** on its details page in place of More, each row
-  named by what its version runs as: the Play of every version that plays now on top ("Play
-  (PlayStation 2 · LRPS2)"), the Install of every one that does not in the middle ("Install
-  (Steam)"), **Make default** for each version but the default, and each Uninstall at the bottom.
+- A game's details page has **More**: what the game is in the library (Match a different game,
+  Choose artwork, Rename and Change file for a game you added, Copy saves and Sync saves) and its
+  Uninstall or Remove from library at the bottom. A game with several versions lists them there
+  first, each row named by what its version runs as: the Play of every version that plays now on
+  top ("Play (PlayStation 2 · LRPS2)"), the Install of every one that does not ("Install
+  (Steam)"), and **Make default** for each version but the default.
   The default is kept in `settings.json` (`versions`) by version, so a rescan does not undo it.
 
 Settings › Controls › Shortcuts sets the key for every action (and the pad chord for those that
@@ -115,7 +117,8 @@ row that works as it does in Settings. Until you change it there are four tabs:
   (Playing as).
 - **Game** (play): the running game's settings, a row per category (Emulator, Video, Controls,
   ...), each opening that category's page beside the panel as Game settings does on its details
-  page; changes reach the game at once. Game settings in the Guide menu opens Quick settings here.
+  page; changes reach the game at once. Game settings in the Guide menu opens the same categories
+  as a panel of its own.
 - **View** (screen): the shelf's Sort by, Show, Installed games only, Hidden games only, Library
   layout and Icon size.
 - **Device** (pad): each connected controller with its player and battery, then the stick lights.

@@ -119,10 +119,6 @@ void QuickSettingsPanel::open(std::size_t tab, bool customize) {
     navigator_.push(std::make_unique<QuickSettingsScreen>(*this, tab, customize));
 }
 
-void QuickSettingsPanel::openGame() {
-    open(layout_.gameTab(), false);
-}
-
 const EditorPages* QuickSettingsPanel::gamePages() {
     const library::Game* game = hooks_.game ? hooks_.game() : nullptr;
     if (game == nullptr) {

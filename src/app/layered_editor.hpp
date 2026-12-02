@@ -32,9 +32,10 @@ enum class EditorLook : std::uint8_t {
     Panel,
 };
 
-/// Rows of a game beyond its settings, which the game's own tab shows after them.
+/// Rows of a game beyond its settings, each in the category it opens with (`SettingsCategory::id`
+/// a settings section, or one of its own).
 struct EditorRows {
-    std::function<std::vector<ui::SettingsRow>()> rows;
+    std::function<std::vector<ui::SettingsCategory>()> rows;
     /// What they do; outlives the editor.
     ui::RowActions* actions{nullptr};
 };
@@ -53,14 +54,16 @@ class EditorPages {
 
     /// The values `addCategories` lists: every setting the schema offers at the context's level.
     [[nodiscard]] std::vector<settings::ScopedValue> values() const;
-    /// A row per category with a setting in `values`, each opening its page; the game's own rows,
-    /// as a page of their own when there are settings too; then Clear. The first row's id.
+    /// A row per category with a setting in `values` or a row of the game's own, each opening its
+    /// page; then Clear. The first row's id.
     std::string addCategories(gpu2d::ui::Column& rows,
                               const std::vector<settings::ScopedValue>& values) const;
     /// The row opening the page of `section` (and `group` in it), with how many of its settings
-    /// are changed.
+    /// are changed, or the game's own rows it holds when it has no settings.
     void addPage(gpu2d::ui::Column& rows, const std::vector<settings::ScopedValue>& values,
                  const std::string& section, const std::string& group) const;
+    /// The game's own rows in `section`.
+    [[nodiscard]] std::vector<ui::SettingsRow> moreIn(std::string_view section) const;
 
   private:
     void addClear(gpu2d::ui::Column& rows) const;

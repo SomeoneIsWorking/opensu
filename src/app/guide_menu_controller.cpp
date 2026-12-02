@@ -385,7 +385,7 @@ void GuideMenuController::runPower(const std::string& id) {
 
 void GuideMenuController::openPage(const std::string& id) {
     if (id == gameSettingsId) {
-        // Quick settings' Game tab, in the Guide's place.
+        // The game's Game settings, a panel beside it in the Guide's place.
         close();
         hooks_.openGameSettings();
     } else if (id == powerId) {

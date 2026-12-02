@@ -53,12 +53,13 @@ class DetailsController final : public ui::RowActions {
         std::function<void(const std::string& text, bool error)> say;
         /// Opens `game`'s button mapping over the page.
         std::function<void(const library::Game& game)> controls;
-        /// Opens `game`'s settings over the page, with `rows` on the game's own tab.
+        /// Opens `game`'s settings over the page, with `rows` in their categories.
         std::function<void(const library::Game& game,
-                           std::function<std::vector<ui::SettingsRow>()> rows)>
+                           std::function<std::vector<ui::SettingsCategory>()> rows)>
             openGameSettings;
-        /// How many settings `game` keeps of its own; nothing when it has nothing to set.
-        std::function<std::optional<std::size_t>(const library::Game& game)> gameSettings;
+        /// The labels of what `game` changes from every game; nothing when it has nothing to set.
+        std::function<std::optional<std::vector<std::string>>(const library::Game& game)>
+            gameSettings;
         /// Opens "Choose artwork" for `game` over the page.
         std::function<void(const library::Game& game)> chooseArtwork;
         /// A game the player added: asks for its new title, its new file, or whether to remove it.
@@ -130,6 +131,9 @@ class DetailsController final : public ui::RowActions {
 
     /// Opens the page for the focused game; nothing when no game has focus.
     void open();
+    /// What `game`'s Game settings holds besides its settings, as its page lists it; this
+    /// controller acts on them, the page open or not.
+    [[nodiscard]] std::vector<ui::SettingsCategory> settingsRowsOf(const library::Game& game) const;
     /// Closes the page and what is over it with iiSU's Close sound.
     void close();
     [[nodiscard]] bool isOpen() const;

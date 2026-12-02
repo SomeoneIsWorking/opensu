@@ -70,8 +70,6 @@ class QuickSettingsPanel final : public ui::RowActions {
     void toggle();
     /// Opens the panel on tab `tab`, in Customize when `customize`; open already, it shows that.
     void open(std::size_t tab, bool customize);
-    /// Opens the panel on the Game tab.
-    void openGame();
     /// Closes the panel and what is over it.
     void close();
     [[nodiscard]] bool isOpen() const;

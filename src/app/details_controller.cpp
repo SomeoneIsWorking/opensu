@@ -25,6 +25,24 @@
 namespace paintedwall::app {
 namespace {
 
+inline constexpr std::size_t changedNamed = 3;
+
+/// "Same as every game", "2 changed: Shader, Button mapping", "5 changed: a, b and 3 more".
+std::string changedText(const std::vector<std::string>& changed) {
+    if (changed.empty()) {
+        return "Same as every game";
+    }
+    const std::size_t named = changed.size() <= changedNamed ? changed.size() : changedNamed - 1;
+    std::string text = std::to_string(changed.size()) + " changed: ";
+    for (std::size_t i = 0; i < named; ++i) {
+        text += (i == 0 ? "" : ", ") + changed[i];
+    }
+    if (named < changed.size()) {
+        text += " and " + std::to_string(changed.size() - named) + " more";
+    }
+    return text;
+}
+
 std::string emulatorSourceText(library::EmulatorSource source, const library::Game& game) {
     switch (source) {
     case library::EmulatorSource::Game:
@@ -86,10 +104,8 @@ ui::GameSettingsView DetailsController::settingsOf(const library::Game& game) co
                                                      sourceText(shader.from, catalog)));
         }
     }
-    if (const std::optional<std::size_t> kept = hooks_.gameSettings(game)) {
-        const std::size_t custom = *kept;
-        view.gameSettings = custom == 0 ? std::string{"Inherited"}
-                                        : lucent::text::counted(custom, "custom setting");
+    if (const std::optional<std::vector<std::string>> changed = hooks_.gameSettings(game)) {
+        view.gameSettings = changedText(*changed);
     }
     if (const std::optional<retro::ResumeHeader> kept =
             game.source == library::Source::Rom ? hooks_.resume(game) : std::nullopt) {
@@ -215,7 +231,8 @@ std::vector<library::Game> DetailsController::copiesOf(const library::Game& game
 
 std::optional<library::Game> DetailsController::rowGame(const std::string& gameId) const {
     if (!details_) {
-        return std::nullopt;
+        // The Game settings panel over a running game names its game in each row.
+        return gameId.empty() ? std::nullopt : hooks_.find(gameId);
     }
     std::optional<library::Game> game = hooks_.find(details_->gameId);
     if (!game || gameId.empty() || gameId == game->id) {
@@ -223,7 +240,12 @@ std::optional<library::Game> DetailsController::rowGame(const std::string& gameI
     }
     const std::vector<library::Game> copies = hooks_.copies(*game);
     const auto copy = std::ranges::find(copies, gameId, &library::Game::id);
-    return copy == copies.end() ? std::nullopt : std::optional{*copy};
+    return copy == copies.end() ? hooks_.find(gameId) : std::optional{*copy};
+}
+
+std::vector<ui::SettingsCategory>
+DetailsController::settingsRowsOf(const library::Game& game) const {
+    return detailsOf(game).settingsRows;
 }
 
 void DetailsController::launch(const std::string& id) {
@@ -318,7 +340,7 @@ void DetailsController::openPage(const std::string& rowId) {
             }));
     } else if (id == ui::detailsSettingsId) {
         hooks_.openGameSettings(*game, [this] {
-            return details_ ? details_->settingsRows : std::vector<ui::SettingsRow>{};
+            return details_ ? details_->settingsRows : std::vector<ui::SettingsCategory>{};
         });
     } else if (id == ui::detailsArtworkId) {
         hooks_.chooseArtwork(*game);

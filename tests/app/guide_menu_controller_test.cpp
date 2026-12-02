@@ -237,7 +237,7 @@ void gameStepsAskFirst() {
     rig.open();
     rig.choose("guide.gameSettings");
     expect(rig.calls.back() == "gameSettings" && !rig.controller.isOpen(),
-           "Game settings closes the menu and opens Quick settings on the game");
+           "Game settings closes the menu and opens the game's Game settings");
 }
 
 void keyboardTypesIntoTheGame() {

@@ -2,7 +2,7 @@
 // that may be kept at the scope's layer and whose condition holds on the values in effect at the
 // scope (its own, else what it inherits in the context it was opened in), each with the value in
 // effect at the scope, where it comes from, what the scope would inherit without its own, and the
-// layer above that wins over it for that game. "N custom settings" is the count of these rows the
+// layer above that wins over it for that game. A count of changed settings counts these rows the
 // scope keeps, so it never names a value no row shows.
 #pragma once
 

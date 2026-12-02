@@ -251,6 +251,8 @@ struct ControlCommand {
         WizardPick,
         /// `argument` is empty, a tab's number from 1, or `customize`: open Quick settings there.
         OpenQuickSettings,
+        /// `argument` is a Guide menu row by id or label: open the menu and pick it.
+        GuidePick,
     };
     Kind kind{Kind::CloseGame};
     std::string argument;

@@ -386,9 +386,9 @@ class ShellApp final {
     void syncChrome();
     /// The trail the top bar shows for where the shell is now.
     [[nodiscard]] ui::Trail currentTrail() const;
-    /// Opens `game`'s settings in the layered editor as a page, with the details page's `more`
-    /// rows.
-    void openGameSettings(const library::Game& game, EditorRows more);
+    /// Opens `game`'s settings in the layered editor, as a page or a panel beside the game, with
+    /// the details page's `more` rows.
+    void openGameSettings(const library::Game& game, EditorRows more, EditorLook look);
     /// The game whose window is in front: the running game, unless Gamescope's focus is on
     /// another window; null when none.
     [[nodiscard]] const library::Game* gameInFront() const;
@@ -785,14 +785,24 @@ class ShellApp final {
             [this](const library::Game& game) {
                 mappings_.openGame(game);
             },
-            [this](const library::Game& game, std::function<std::vector<ui::SettingsRow>()> rows) {
-                openGameSettings(game, EditorRows{std::move(rows), &details_});
+            [this](const library::Game& game,
+                   std::function<std::vector<ui::SettingsCategory>()> rows) {
+                openGameSettings(game, EditorRows{std::move(rows), &details_}, EditorLook::Page);
             },
-            [this](const library::Game& game) -> std::optional<std::size_t> {
-                if (!layered_.offers(game)) {
+            [this](const library::Game& game) -> std::optional<std::vector<std::string>> {
+                if (game.source == library::Source::Remote && !layered_.offers(game)) {
                     return std::nullopt;
                 }
-                return layered_.kept(game);
+                std::vector<std::string> changed;
+                if (game.source != library::Source::Remote &&
+                    mappings_.scopes().at(settings::Layer{settings::Layer::Kind::Game,
+                                                          library::dataId(game)}) != nullptr) {
+                    changed.emplace_back("Button mapping");
+                }
+                if (layered_.offers(game)) {
+                    std::ranges::move(layered_.changed(game), std::back_inserter(changed));
+                }
+                return changed;
             },
             [this](const library::Game& game) {
                 covers_.choose(game.id);
@@ -1811,8 +1821,7 @@ class ShellApp final {
                         .remote = remote,
                         .joined = remote && remotePlay_.joined(),
                         .title = remote ? remotePlay_.game().title : launches_.game().title,
-                        .gameSettings =
-                            inGame && !remote && !layered_.sectionsOf(launches_.game()).empty(),
+                        .gameSettings = here,
                         .typesIntoGame =
                             here && typesIntoGames(environment_.insideGamescope, embed_),
                         .loginSession = settings_.loginSession,
@@ -1880,7 +1889,13 @@ class ShellApp final {
                 },
             .openGameSettings =
                 [this] {
-                    quickPanel_.openGame();
+                    const library::Game game = launches_.game();
+                    openGameSettings(game,
+                                     EditorRows{[this, game] {
+                                                    return details_.settingsRowsOf(game);
+                                                },
+                                                &details_},
+                                     EditorLook::Panel);
                 },
             .openKeyboard =
                 [this] {

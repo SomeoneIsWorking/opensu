@@ -31,9 +31,6 @@ std::string phrased(const LayeredSettings& settings, const Layer& scope) {
     return scope.kind == Layer::Kind::Game ? std::string{"this game"} : settings.scopeName(scope);
 }
 
-/// The category holding the game's own rows beyond its settings.
-constexpr std::string_view thisGame = "This game";
-
 /// The row opening the page of `section`, or of `group` in it.
 std::string pageRowId(const std::string& section, const std::string& group) {
     return group.empty() ? "section/" + section : "group/" + group;
@@ -133,54 +130,53 @@ std::vector<settings::ScopedValue> EditorPages::values() const {
 std::string EditorPages::addCategories(tk::Column& rows,
                                        const std::vector<settings::ScopedValue>& values) const {
     std::string first;
+    const std::vector<ui::SettingsCategory> more =
+        more_.rows ? more_.rows() : std::vector<ui::SettingsCategory>{};
     std::vector<std::string> sections{settings::sectionOrder.begin(), settings::sectionOrder.end()};
-    for (const settings::ScopedValue& value : values) {
-        if (std::ranges::find(sections, value.setting->section) == sections.end()) {
-            sections.push_back(value.setting->section);
+    const auto list = [&sections](const std::string& section) {
+        if (std::ranges::find(sections, section) == sections.end()) {
+            sections.push_back(section);
         }
+    };
+    for (const settings::ScopedValue& value : values) {
+        list(value.setting->section);
+    }
+    for (const ui::SettingsCategory& category : more) {
+        list(category.id);
     }
     for (const std::string& section : sections) {
-        if (std::ranges::any_of(values, [&section](const settings::ScopedValue& value) {
-                return value.setting->section == section;
-            })) {
+        const bool settings = std::ranges::any_of(values, [&section](const auto& value) {
+            return value.setting->section == section;
+        });
+        const bool own = std::ranges::any_of(more, [&section](const ui::SettingsCategory& c) {
+            return c.id == section && !c.rows.empty();
+        });
+        if (settings || own) {
             if (first.empty()) {
                 first = pageRowId(section, {});
             }
             addPage(rows, values, section, {});
         }
     }
-    const std::vector<ui::SettingsRow> more =
-        more_.rows ? more_.rows() : std::vector<ui::SettingsRow>{};
-    if (values.empty() && more.empty()) {
+    if (first.empty()) {
         rows.add<tk::Item>("empty", tk::Item::Text{"Nothing to set here",
                                                    "None of these settings are kept for " +
                                                        phrased(settings_, context_.scopes.back())});
     }
-    // With no settings to open, the game's own rows are the page.
-    if (values.empty() && !more.empty()) {
-        for (const ui::SettingsRow& row : more) {
-            if (first.empty()) {
-                first = row.id;
-            }
-            ui::addRow(rows, row, *more_.actions);
-        }
-    } else if (!more.empty()) {
-        const std::string id = pageRowId(std::string{thisGame}, {});
-        if (first.empty()) {
-            first = id;
-        }
-        rows.add<tk::Item>(id, tk::Item::Text{std::string{thisGame},
-                                              "Artwork, its match, grouping and controls"})
-            .onPress(
-                [this] {
-                    navigator_.push(std::make_unique<LayeredEditor>(
-                        settings_, navigator_, chrome_, context_, look_, std::string{thisGame},
-                        more_, std::string{thisGame}));
-                },
-                "Open", true);
-    }
     addClear(rows);
     return first;
+}
+
+std::vector<ui::SettingsRow> EditorPages::moreIn(std::string_view section) const {
+    std::vector<ui::SettingsRow> rows;
+    if (more_.rows) {
+        for (ui::SettingsCategory& category : more_.rows()) {
+            if (category.id == section) {
+                std::ranges::move(category.rows, std::back_inserter(rows));
+            }
+        }
+    }
+    return rows;
 }
 
 void EditorPages::addPage(tk::Column& rows, const std::vector<settings::ScopedValue>& values,
@@ -193,16 +189,24 @@ void EditorPages::addPage(tk::Column& rows, const std::vector<settings::ScopedVa
             kept += value.from ? 1U : 0U;
         }
     }
+    std::string line = kept == 0 ? lucent::text::counted(settings, "setting")
+                                 : lucent::text::counted(kept, "changed setting");
+    if (settings == 0) {
+        line.clear();
+        for (const ui::SettingsRow& row : moreIn(section)) {
+            if (row.kind != ui::RowKind::Heading) {
+                line += (line.empty() ? "" : ", ") + row.label;
+            }
+        }
+    }
     const std::string& name = group.empty() ? section : group;
-    rows.add<tk::Item>(pageRowId(section, group),
-                       tk::Item::Text{name, kept == 0
-                                                ? lucent::text::counted(settings, "setting")
-                                                : lucent::text::counted(kept, "changed setting")})
+    rows.add<tk::Item>(pageRowId(section, group), tk::Item::Text{name, line})
         .onPress(
             [this, section = section, group = group] {
                 navigator_.push(std::make_unique<LayeredEditor>(
                     settings_, navigator_, chrome_, context_, look_,
-                    group.empty() ? section : group, EditorRows{}, section, group));
+                    group.empty() ? section : group, group.empty() ? more_ : EditorRows{}, section,
+                    group));
             },
             "Open", true);
 }
@@ -261,16 +265,14 @@ void LayeredEditor::addRows(tk::Column& rows, const std::vector<settings::Scoped
         firstRow_ = pages_.addCategories(rows, values);
         return;
     }
-    if (section_ == thisGame) {
-        for (const ui::SettingsRow& row : more_.rows()) {
-            if (firstRow_.empty()) {
+    if (group_.empty()) {
+        // The game's own rows lead their category: Button mapping above the controls settings.
+        for (const ui::SettingsRow& row : pages_.moreIn(section_)) {
+            if (firstRow_.empty() && row.kind != ui::RowKind::Heading) {
                 firstRow_ = row.id;
             }
             ui::addRow(rows, row, *more_.actions);
         }
-        return;
-    }
-    if (group_.empty()) {
         addSummary(rows, section_);
     }
     std::vector<std::string> listed;
