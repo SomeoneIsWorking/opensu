@@ -1,0 +1,31 @@
+# Paired devices: permissions for play and control, linked profiles for saves
+
+Asked 2026-12-02 (ROG Ally): see [remote-busy-host-no-close](../issues/remote-busy-host-no-close.md)
+for the player's words ("if a device can start a game remotely, they should also be able to close
+the running game and such, maybe we need like paired device permissions").
+
+## Status
+
+Proposed (Fable, 2026-12-02); awaiting the player's decision. Nothing built.
+
+## Proposed design
+
+- Pairing is about devices: a paired device may play and control games on the other. This
+  replaces "same profile" as the test for Continue it here and Close it.
+- Linking is about saves: a linked profile is the same player and its saves sync. An unlinked
+  profile on a controlling device plays the host's games with the host's saves; its own stay local.
+- Per paired device, held by the side that grants them, both on at pairing:
+  "Play and control games here" (start, continue, close, close and play another) and
+  "Copy games and ROMs from here" (ROM import, Copy to this device, BIOS).
+- With control off the device is a friend's: it sees "Playing <game>" and gets Ask to join it.
+- Pairing ends with "Is Player 1 on fedora you?" (Yes, share my saves / No, keep saves separate);
+  with several profiles, "Who are you on fedora?". Never linked silently.
+- Settings › LAN › <name>: the two switches, Saves (linked with whom, Unlink, Share a profile's
+  saves…), Profiles on <name>, ROMs on <name>, Remove.
+- Busy question with control on: Continue it here, Close it and play <game>, Cancel; closing
+  another profile's game asks once first.
+- Migration: existing pairings get both switches on; a one-time "Is Player 1 there you?" links
+  the existing profiles; a game with saves on both sides stands as a Conflict, never newest-wins.
+- Rejected: pairing auto-links matching profiles (silently merges two people's saves in one
+  household, and still leaves a device that can start a game unable to close it).
+- Optional, last: Game settings › Saves › "Keep this device's saves separate" per game.
