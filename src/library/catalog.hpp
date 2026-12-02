@@ -18,10 +18,10 @@ namespace paintedwall::library {
 /// always reads, and whether
 /// the ROMs' emulators include standalone ones or only the built-in ones.
 struct CatalogStores {
-    /// The Steam client's library.
+    /// Steam's games: the Steam client's libraries and fumarole's installs.
     bool steam{false};
-    /// fumarole's Steam installs, with Steam added either way; with no Steam client listed, also
-    /// the account's games fumarole can install.
+    /// Steam is added through fumarole: no Steam client runs, so the games it installed play
+    /// through fumarole, and the account's games fumarole can install are listed too.
     bool fumarole{false};
     bool epic{false};
     bool gog{false};
