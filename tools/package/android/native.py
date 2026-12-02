@@ -7,7 +7,7 @@ from pathlib import Path
 from types import ModuleType
 
 from tools.check import process, thirdparty
-from tools.check.cmake import DEFAULT_JOBS, require_own_tree
+from tools.check.cmake import DEFAULT_JOBS, missing_tools, moved_roots, require_own_tree
 from tools.check.deps import Deps
 from tools.checkout import REPO
 from tools.package.android import config
@@ -54,30 +54,31 @@ def build(layout: config.Layout, sources: Deps, abi: str, env: Mapping[str, str]
         "PKG_CONFIG_LIBDIR": str(prefix / "lib" / "pkgconfig"),
         "PKG_CONFIG_PATH": "",
     }
-    process.run(
-        [
-            "cmake",
-            "-S",
-            REPO,
-            "-B",
-            build_dir,
-            "-G",
-            "Ninja",
-            *toolchain,
-            "-DCMAKE_BUILD_TYPE=Release",
-            # The NDK's toolchain finds packages under these roots only.
-            f"-DCMAKE_FIND_ROOT_PATH={prefix};{thirdparty.search_path(shared)}",
-            "-DPKG_CONFIG_ARGN=--static",
-            # Painted Wall's std::jthread and std::stop_token are experimental in the NDK's libc++.
-            "-DCMAKE_CXX_FLAGS=-fexperimental-library",
-            f"-DLUCENT_ROOT={sources.lucent}",
-            f"-DGPU2D_ROOT={sources.gpu2d}",
-            "-DPAINTEDWALL_BUILD_GAMESCOPE=OFF",
-            "-DPAINTEDWALL_BUILD_LIBRASHADER=ON",
-            # The NDK's own shader compiler, so the host needs none.
-            f"-DGLSLC={layout.ndk / 'shader-tools' / 'linux-x86_64' / 'glslc'}",
-        ],
-        native_env,
-    )
+    args = [
+        "cmake",
+        "-S",
+        str(REPO),
+        "-B",
+        str(build_dir),
+        "-G",
+        "Ninja",
+        *toolchain,
+        "-DCMAKE_BUILD_TYPE=Release",
+        # The NDK's toolchain finds packages under these roots only.
+        f"-DCMAKE_FIND_ROOT_PATH={prefix};{thirdparty.search_path(shared)}",
+        "-DPKG_CONFIG_ARGN=--static",
+        # Painted Wall's std::jthread and std::stop_token are experimental in the NDK's libc++.
+        "-DCMAKE_CXX_FLAGS=-fexperimental-library",
+        f"-DLUCENT_ROOT={sources.lucent}",
+        f"-DGPU2D_ROOT={sources.gpu2d}",
+        "-DPAINTEDWALL_BUILD_GAMESCOPE=OFF",
+        "-DPAINTEDWALL_BUILD_LIBRASHADER=ON",
+        # The NDK's own shader compiler, so the host needs none.
+        f"-DGLSLC={layout.ndk / 'shader-tools' / 'linux-x86_64' / 'glslc'}",
+    ]
+    if moved := moved_roots(build_dir, args) + missing_tools(build_dir):
+        print(f"+ starting {build_dir}'s cache afresh: {'; '.join(moved)}", flush=True)
+        args.append("--fresh")
+    process.run(args, native_env)
     process.run(["cmake", "--build", build_dir, "--target", *TARGETS], native_env)
     return build_dir
