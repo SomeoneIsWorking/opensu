@@ -3,6 +3,7 @@
 #include <chrono>
 #include <span>
 #include <system_error>
+#include <utility>
 
 #include "library/match_pick.hpp"
 #include "library/titles.hpp"
@@ -53,6 +54,13 @@ std::vector<std::string> optionsOf(const library::Game& game) {
     return options;
 }
 
+/// What launches `game` here by default, for its listing's `runner`.
+std::pair<std::string, bool> runnerOf(const library::Game& game) {
+    const library::EmulatorOption* runs =
+        game.source == library::Source::Rom ? library::runningEmulator(game) : nullptr;
+    return runs == nullptr ? std::pair{std::string{}, false} : std::pair{runs->name, runs->builtIn};
+}
+
 } // namespace
 
 void SharedLibrary::share(const std::vector<library::Game>& games, std::string hosting,
@@ -63,13 +71,16 @@ void SharedLibrary::share(const std::vector<library::Game>& games, std::string h
         if (!game.installed || game.source == library::Source::Remote) {
             continue;
         }
+        auto [runner, runnerBuiltIn] = runnerOf(game);
         wire::ListedGame entry{.id = game.id,
                                .title = game.title,
                                .cover = coverToken(game),
                                .match = library::matchTargetOf(game),
                                .platform = library::versionPlatform(game),
                                .source = library::key(game.source),
-                               .options = optionsOf(game)};
+                               .options = optionsOf(game),
+                               .runner = std::move(runner),
+                               .runnerBuiltIn = runnerBuiltIn};
         if (!entry.cover.empty()) {
             covers.emplace(entry.cover, game.artwork);
         }

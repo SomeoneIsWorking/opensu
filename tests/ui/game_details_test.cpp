@@ -235,6 +235,8 @@ void romEmulator() {
                                                            false,
                                                            false,
                                                            {},
+                                                           false,
+                                                           {},
                                                            false});
     expect(valueOf(sourced, "Emulator") == "Eden · installed · Set for this game" &&
                actionOf(sourced, detailsSettingsId)->value == "Same as every game",
@@ -472,6 +474,12 @@ void remoteBeside() {
            "the other Painted Wall's play and copy are rows of their own");
     expect(details.actions[0].streams && !details.actions[1].streams && !details.launch.streams,
            "only the play on the other Painted Wall streams");
+    const std::optional<RunnerMark>& launchMark = details.launch.runner;
+    expect(launchMark && launchMark->icon == Icon::Steam && !launchMark->remote,
+           "Play shows the library it plays from");
+    const std::optional<RunnerMark>& deskMark = details.actions[0].runner;
+    expect(deskMark && deskMark->icon == Icon::Steam && deskMark->remote,
+           "the other Painted Wall's play shows its library beside the stream icon");
     expect(copyRowOf(details.actions[0].id).gameId == desk.id &&
                copyRowOf(details.actions[1].id).gameId == desk.id,
            "they act on its copy");

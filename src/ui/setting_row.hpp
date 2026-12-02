@@ -6,9 +6,12 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
+
+#include "runner_mark.hpp"
 
 namespace paintedwall::ui {
 
@@ -64,6 +67,8 @@ struct SettingsRow {
     /// An action that plays a game streamed from another Painted Wall (`library::playsStreamed`):
     /// it shows the stream icon.
     bool streams{false};
+    /// A Play's or Install's library mark, shown before the stream icon.
+    std::optional<RunnerMark> runner;
 
     bool operator==(const SettingsRow&) const = default;
 };

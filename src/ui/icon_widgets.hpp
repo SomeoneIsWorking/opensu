@@ -1,25 +1,33 @@
-// icon_widgets — the toolkit's row and button with one of the shipped icons (`Icon`) drawn in the
-// words' colour: a row's at its end, after its value; a button's at its left, its label centred as
-// any button's; a tab's alone, the chosen tab filled. The stream icon on every Play that streams
-// the game and Quick settings' tabs are drawn through them.
+// icon_widgets — the toolkit's row and button with marks drawn in the words' colour: shipped icons
+// (`Icon`), an emulator's own picture in its colours or its initials. A row's go at its end, after
+// its value; a button's at its left, its label centred as any button's; a tab's icon alone, the
+// chosen tab filled. Every Play's library mark and stream icon and Quick settings' tabs are drawn
+// through them.
 #pragma once
 
 #include <functional>
+#include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "gpu2d/ui/widgets.hpp"
 
+#include "runner_mark.hpp"
 #include "screen_images.hpp"
 #include "vector_icon.hpp"
 
 namespace paintedwall::ui {
 
+/// What a Play or Install draws, left to right: its library's mark, then the stream icon when it
+/// plays from another Painted Wall.
+[[nodiscard]] std::vector<RunnerMark> playMarks(const std::optional<RunnerMark>& runner,
+                                                bool streams);
+
 class IconItem final : public gpu2d::ui::Item {
   public:
-    IconItem(std::string id, Text text, ScreenImages& images, Icon icon)
-        : Item{std::move(id), std::move(text)}, images_{images}, icon_{icon} {
-    }
+    IconItem(std::string id, Text text, ScreenImages& images, std::vector<RunnerMark> marks);
+    IconItem(std::string id, Text text, ScreenImages& images, Icon icon);
 
   protected:
     [[nodiscard]] float trailingWidth(gpu2d::ui::LayoutContext& context, float width) override;
@@ -27,16 +35,13 @@ class IconItem final : public gpu2d::ui::Item {
 
   private:
     ScreenImages& images_;
-    Icon icon_;
+    std::vector<RunnerMark> marks_;
 };
 
 class IconButton final : public gpu2d::ui::Button {
   public:
     IconButton(std::string id, std::string label, std::function<void()> pressed,
-               gpu2d::ui::ButtonKind kind, ScreenImages& images, Icon icon)
-        : Button{std::move(id), std::move(label), std::move(pressed), kind}, kind_{kind},
-          images_{images}, icon_{icon} {
-    }
+               gpu2d::ui::ButtonKind kind, ScreenImages& images, std::vector<RunnerMark> marks);
 
     [[nodiscard]] gpu2d::ui::Size measure(gpu2d::ui::LayoutContext& context,
                                           float maxWidth) override;
@@ -45,7 +50,7 @@ class IconButton final : public gpu2d::ui::Button {
   private:
     gpu2d::ui::ButtonKind kind_;
     ScreenImages& images_;
-    Icon icon_;
+    std::vector<RunnerMark> marks_;
 };
 
 /// A tab shown by its icon alone, square; the chosen one is filled. `verb` is A's hint, never

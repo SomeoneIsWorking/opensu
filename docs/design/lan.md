@@ -118,7 +118,7 @@ It never shares the loopback control channel's port.
 | `POST /lan/pair` | anyone | `{"id","name","commitment"}` → `{"key","nonce"}` (host's X25519 key, 16-byte nonce); 409 while another guest pairs |
 | `POST /lan/pair/reveal` | anyone | `{"id","key","nonce"}`; 409 unless it matches the commitment |
 | `POST /lan/pair/status` | anyone | `{"id"}` → `{"verdict","signature"}`: `waiting`, `accepted` or `declined` |
-| `GET /lan/library` | paired, signed | `{"games":[{"id","title","cover","match","platform","source","options","playingAs"}],"hosting","home"}`, installed local games only; each game's `match` says what it can be matched to (`steam`, `added` or `rom:<system>`), `options` the ways it launches there; `hosting` why this Painted Wall cannot stream now (absent when it can); `home` the listed games' ids on this Painted Wall's Home, in its order (`library::homeGameIds`) |
+| `GET /lan/library` | paired, signed | `{"games":[{"id","title","cover","match","platform","source","options","runner","runnerBuiltIn","playingAs"}],"hosting","home"}`, installed local games only; each game's `match` says what it can be matched to (`steam`, `added` or `rom:<system>`), `options` the ways it launches there, `runner` what launches it there by default and `runnerBuiltIn` whether that is the built-in runner (the guest's tile badge and Play mark); `hosting` why this Painted Wall cannot stream now (absent when it can); `home` the listed games' ids on this Painted Wall's Home, in its order (`library::homeGameIds`) |
 | `GET /lan/cover/<token>` | paired, signed | one listed cover, at most 16 MiB |
 | `POST /lan/unpair` | paired, signed | the caller forgets this Painted Wall; this one forgets it |
 | `GET /lan/profiles` | paired, signed | `{"profiles":[{"id","name","picture","linked"}]}`: this Painted Wall's profiles, `linked` with the caller |
@@ -296,7 +296,8 @@ Play on another Painted Wall's game (`ShellApp::launch`, `library::playsStreamed
 `app::RemotePlay::start`, which asks that host over `/lan/play` with the active profile; the shell
 shows the host's picture until the session ends. Every Play of such a game (the details page's button
 and More, `ui::launchOf`; a tile's menu, `contextEntriesFor`) is marked `streams` by the same
-predicate and shows the stream icon (`ui::IconButton`, `ui::IconItem` through `ui::addRow`). A host runs one game at a time, and a guest plays
+predicate and shows its runner mark (`ui::runnerMark`) and then the stream icon (`ui::playMarks`
+drawn by `ui::IconButton`, `ui::IconItem` through `ui::addRow`). A host runs one game at a time, and a guest plays
 one remote game. The host's listener picks the profile the game plays as (the asked
 one while it is linked with the guest, else the first) and `RemotePlay` launches with it, so the
 runner's save folder and the saves synced before and after (`SaveSharing::before`, `ended`) are

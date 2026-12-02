@@ -178,7 +178,7 @@ LaunchButton launchOf(const PageCopy& copy) {
         const std::string way =
             game.remote.option.empty() ? library::versionPlatform(game) : game.remote.option;
         return LaunchButton{"Play on " + game.hostName + (way.empty() ? "" : ": " + way), game.id,
-                            library::playsStreamed(game)};
+                            library::playsStreamed(game), runnerMark(game)};
     }
     const std::optional<std::string>& installing = copy.settings.installing;
     const std::string verb = copy.game.installed
@@ -189,7 +189,8 @@ LaunchButton launchOf(const PageCopy& copy) {
     if (!copy.game.installed && installing && !installing->empty()) {
         label += " · " + *installing;
     }
-    return LaunchButton{std::move(label), copy.game.id, library::playsStreamed(copy.game)};
+    return LaunchButton{std::move(label), copy.game.id, library::playsStreamed(copy.game),
+                        runnerMark(copy.game)};
 }
 
 std::vector<SettingsRow> factsOf(const library::Game& game, const GameMarks& marks,
@@ -510,6 +511,7 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
         const LaunchButton launch = launchOf(copy);
         SettingsRow play = action(copyRowId(copy.game.id, detailsLaunchId), launch.label);
         play.streams = launch.streams;
+        play.runner = launch.runner;
         play.note = copy.game.unavailable;
         actions.push_back(std::move(play));
         for (SettingsRow& row : copyHereRows(copy.game, page, marks)) {
@@ -533,6 +535,7 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
                 action(copy.game.installed ? detailsLaunchId : detailsInstallId, launch.label);
             play.id = copyRowId(copy.game.id, play.id);
             play.streams = launch.streams;
+            play.runner = launch.runner;
             if (copy.game.source == library::Source::Remote && !copy.game.unavailable.empty()) {
                 play.note = copy.game.unavailable;
             }

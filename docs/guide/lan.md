@@ -169,7 +169,7 @@ Fedora, RPM Fusion's `mesa-va-drivers-freeworld`).
   Reload, Use, Fire, Aim, Sprint, Q, G, Tab and Esc, and a swipe on the right half of the screen
   moves the mouse to aim. Keys and the mouse reach a game whose host has an X display.
 - Every Play that streams a game from another Painted Wall (the details page, More, a tile's menu)
-  shows the stream icon.
+  shows the icon of the library it plays from there, then the stream icon.
 - While you play, a meter in the top right corner shows the stream: the picture's latency from
   the other Painted Wall's screen to yours, the network's round trip (ping), the bitrate, the frames a
   second and any frames lost, with a dot that is green, amber or red as the stream goes. Settings ›

@@ -36,7 +36,9 @@ library::Game savedGame(const nlohmann::json& entry, const std::filesystem::path
     game.remote = library::RemoteVersion{.platform = entry.value("platform", std::string{}),
                                          .source = entry.value("source", std::string{}),
                                          .option = entry.value("option", std::string{}),
-                                         .home = std::nullopt};
+                                         .home = std::nullopt,
+                                         .runner = entry.value("runner", std::string{}),
+                                         .runnerBuiltIn = entry.value("runnerBuiltIn", false)};
     if (const auto home = entry.find("home"); home != entry.end() && home->is_number_unsigned()) {
         game.remote.home = home->get<std::size_t>();
     }
@@ -77,8 +79,12 @@ std::vector<library::Game> remoteVersions(const Peer& host, const wire::ListedGa
     game.playingAs = listed.playingAs;
     game.hostControl = control;
     game.matchAs = listed.match;
-    game.remote = library::RemoteVersion{
-        .platform = listed.platform, .source = listed.source, .option = {}, .home = home};
+    game.remote = library::RemoteVersion{.platform = listed.platform,
+                                         .source = listed.source,
+                                         .option = {},
+                                         .home = home,
+                                         .runner = listed.runner,
+                                         .runnerBuiltIn = listed.runnerBuiltIn};
     game.installed = true;
     game.artwork = cover;
     if (!hosting.empty()) {
@@ -133,7 +139,9 @@ void RemoteLibrary::save() const {
                         {"artwork", artwork.generic_string()},
                         {"platform", game.remote.platform},
                         {"source", game.remote.source},
-                        {"option", game.remote.option}});
+                        {"option", game.remote.option},
+                        {"runner", game.remote.runner},
+                        {"runnerBuiltIn", game.remote.runnerBuiltIn}});
         if (game.remote.home) {
             list.back()["home"] = *game.remote.home;
         }
