@@ -736,7 +736,7 @@ void aCalmPictureKeepsItsRateAfterALoss() {
         "a loss on a calm picture backs off from the plan, not down to what it happened to send");
 }
 
-/// A 13 Mbit/s link under a hardware codec: once a probe stops there, the plan never rises past it.
+/// A 13 Mbit/s link under a hardware codec: once a probe stops there, the plan stays under it.
 void aRaiseStopsWhereAProbeFoundTheLinkFull() {
     using stream::VideoCodec;
     // PyroWave on both ends, so the link is probed for it now and then.
@@ -805,8 +805,8 @@ void aRaiseStopsWhereAProbeFoundTheLinkFull() {
                 "%s\n",
                 static_cast<double>(highest) / 1e6, link.summary().c_str());
     expect(stopped, "a probe ran past the link's rate");
-    expect(static_cast<double>(highest) <= capacity * 1.05,
-           "and the plan never rose past what the link carried when the probe stopped");
+    expect(static_cast<double>(highest) <= capacity * 0.9,
+           "and the plan stays under what the link carried when the probe stopped");
 }
 
 void aGuestThatMissesPyroWaveFramesGivesItUp() {

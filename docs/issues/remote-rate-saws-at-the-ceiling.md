@@ -1,6 +1,6 @@
 # A hardware codec's rate saws at the link's ceiling and drops frames there
 
-Status: open.
+Status: fixed 2026-12-02; the Mac check is pending.
 
 Seen 2026-12-02 by the Mac session (MacBook Air M2 guest, host 046335b8 on Fedora, hidden run,
 link capped at 15 Mbit/s, Roboquest on HEVC, about 90 s). The host's rate went 9.4, 11.6, 13.9,
@@ -15,3 +15,10 @@ Owner: `src/stream/link_rate.cpp` `LinkRate::judge`. A raise of 35 % reaches the
 delivered rate (the most the link carried, not what it carries without loss), and a loss takes it
 down a quarter. Not yet decided: how far under that rate a raise stops, measured against the
 loss it leaves on this link.
+
+Fix: the ceiling is the most any failed probe saw delivered since the last one passed (one probe's
+reading runs a few Mbit/s under the link's rate), and a raise stops at 85 % of it. On the Mac's run,
+13.3 Mbit/s held and 13.9 lost frames, with probes delivering up to 15. Hidden host and guest on
+Fedora at a 15 Mbit/s cap for 70 s: the host settled at 12.4 Mbit/s after its first failed probe,
+with no lossy step after that. The guest dropped 66 of about 4300 frames (395 in the run before the
+change, most of them as the codec changed over) and never asked for fewer frames.
