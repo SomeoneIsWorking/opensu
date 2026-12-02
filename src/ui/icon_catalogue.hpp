@@ -1,0 +1,55 @@
+// icon_catalogue — the shipped icons by name, which file under the assets folder each is, and
+// which one marks a store, a library of the player's own games or a dock section. `vector_icon`
+// draws them.
+#pragma once
+
+#include <cstdint>
+#include <optional>
+#include <string_view>
+
+#include "library/game.hpp"
+#include "library/sections.hpp"
+
+namespace paintedwall::ui {
+
+enum class Icon : std::uint8_t {
+    Steam,
+    Epic,
+    Gog,
+    Linux,
+    Wine,
+    AppImage,
+    Libretro,
+    Home,
+    HomeSelected,
+    Library,
+    LibrarySelected,
+    Downloads,
+    Windows,
+    MacOs,
+    Stream,
+    /// Quick settings' tab icons, and its "+" tab.
+    QuickSliders,
+    QuickSound,
+    QuickBrightness,
+    QuickPower,
+    QuickDisplay,
+    QuickGamepad,
+    QuickMoon,
+    QuickStar,
+    QuickNetwork,
+    QuickPlus,
+    QuickPlay,
+};
+
+/// The store's icon, or nothing for a ROM.
+[[nodiscard]] std::optional<Icon> iconFor(library::Source source) noexcept;
+/// The mark of a library of the player's own games: this OS's, or Windows' for those under Wine.
+[[nodiscard]] Icon systemIcon(bool wine) noexcept;
+/// A section's dock icon, as drawn while it is the active section or not.
+[[nodiscard]] Icon dockIcon(library::Section section, bool selected) noexcept;
+
+/// The icon's file under the assets folder.
+[[nodiscard]] std::string_view iconFile(Icon icon) noexcept;
+
+} // namespace paintedwall::ui

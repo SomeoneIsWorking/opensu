@@ -4,8 +4,6 @@
 #include <string>
 #include <utility>
 
-#include "library/store_builds.hpp"
-
 namespace paintedwall::ui {
 namespace {
 
@@ -22,94 +20,6 @@ bool sameSwaps(std::span<const ColourSwap> a, std::span<const ColourSwap> b) noe
 }
 
 } // namespace
-
-std::optional<Icon> iconFor(library::Source source) noexcept {
-    switch (source) {
-    case library::Source::Steam:
-        return Icon::Steam;
-    case library::Source::Epic:
-        return Icon::Epic;
-    case library::Source::Gog:
-        return Icon::Gog;
-    case library::Source::Rom:
-    case library::Source::Own:
-    case library::Source::Remote:
-        break;
-    }
-    return std::nullopt;
-}
-
-std::string_view iconFile(Icon icon) noexcept {
-    switch (icon) {
-    case Icon::Steam:
-        return "icons/steam.svg";
-    case Icon::Epic:
-        return "icons/epicgames.svg";
-    case Icon::Gog:
-        return "icons/gogdotcom.svg";
-    case Icon::Linux:
-        return "icons/linux.svg";
-    case Icon::Wine:
-        return "icons/wine.svg";
-    case Icon::AppImage:
-        return "icons/appimage.svg";
-    case Icon::Libretro:
-        return "icons/libretro.svg";
-    case Icon::Home:
-        return "icons/home.svg";
-    case Icon::HomeSelected:
-        return "icons/home_selected.svg";
-    case Icon::Library:
-        return "icons/library.svg";
-    case Icon::LibrarySelected:
-        return "icons/library_selected.svg";
-    case Icon::Downloads:
-        return "icons/downloads.svg";
-    case Icon::Windows:
-        return "icons/windows.svg";
-    case Icon::MacOs:
-        return "icons/macos.svg";
-    case Icon::Stream:
-        return "icons/stream.svg";
-    case Icon::QuickSliders:
-        return "icons/quick/sliders.svg";
-    case Icon::QuickSound:
-        return "icons/quick/sound.svg";
-    case Icon::QuickBrightness:
-        return "icons/quick/brightness.svg";
-    case Icon::QuickPower:
-        return "icons/quick/power.svg";
-    case Icon::QuickDisplay:
-        return "icons/quick/display.svg";
-    case Icon::QuickGamepad:
-        return "icons/quick/gamepad.svg";
-    case Icon::QuickMoon:
-        return "icons/quick/moon.svg";
-    case Icon::QuickStar:
-        return "icons/quick/star.svg";
-    case Icon::QuickNetwork:
-        return "icons/quick/network.svg";
-    case Icon::QuickPlus:
-        return "icons/quick/plus.svg";
-    case Icon::QuickPlay:
-        return "icons/quick/play.svg";
-    }
-    return {};
-}
-
-Icon systemIcon(bool wine) noexcept {
-    if (wine || library::ownSystemName == "Windows") {
-        return Icon::Windows;
-    }
-    return library::ownSystemName == "macOS" ? Icon::MacOs : Icon::Linux;
-}
-
-Icon dockIcon(library::Section section, bool selected) noexcept {
-    if (section == library::Section::Home) {
-        return selected ? Icon::HomeSelected : Icon::Home;
-    }
-    return selected ? Icon::LibrarySelected : Icon::Library;
-}
 
 const gpu2d::Texture* IconAtlas::mask(Icon icon, int pixels) {
     return find(iconFile(icon), pixels, pixels, true, {});

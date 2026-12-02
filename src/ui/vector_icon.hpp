@@ -1,7 +1,7 @@
-// vector_icon — the shipped SVG icons, rasterised at the size they are drawn so they stay sharp
-// at any resolution: the launcher logos and a console art theme's SVG cards and glyphs as white
-// masks to tint, Painted Wall's own dock icons in their colours, and Quick settings' tab icons.
-// `svg/svg_raster` rasterises them.
+// vector_icon — the shipped SVG icons (`icon_catalogue`), rasterised at the size they are drawn so
+// they stay sharp at any resolution: the launcher logos and a console art theme's SVG cards and
+// glyphs as white masks to tint, Painted Wall's own dock icons in their colours, and Quick
+// settings' tab icons. `svg/svg_raster` rasterises them.
 #pragma once
 
 #include <cstdint>
@@ -18,51 +18,10 @@
 #include "gpu2d/image_loader.hpp"
 #include "gpu2d/texture.hpp"
 
-#include "library/game.hpp"
-#include "library/sections.hpp"
+#include "icon_catalogue.hpp"
 #include "svg/svg_raster.hpp"
 
 namespace paintedwall::ui {
-
-enum class Icon : std::uint8_t {
-    Steam,
-    Epic,
-    Gog,
-    Linux,
-    Wine,
-    AppImage,
-    Libretro,
-    Home,
-    HomeSelected,
-    Library,
-    LibrarySelected,
-    Downloads,
-    Windows,
-    MacOs,
-    Stream,
-    /// Quick settings' tab icons, and its "+" tab.
-    QuickSliders,
-    QuickSound,
-    QuickBrightness,
-    QuickPower,
-    QuickDisplay,
-    QuickGamepad,
-    QuickMoon,
-    QuickStar,
-    QuickNetwork,
-    QuickPlus,
-    QuickPlay,
-};
-
-/// The store's icon, or nothing for a ROM.
-[[nodiscard]] std::optional<Icon> iconFor(library::Source source) noexcept;
-/// The mark of a library of the player's own games: this OS's, or Windows' for those under Wine.
-[[nodiscard]] Icon systemIcon(bool wine) noexcept;
-/// A section's dock icon, as drawn while it is the active section or not.
-[[nodiscard]] Icon dockIcon(library::Section section, bool selected) noexcept;
-
-/// The icon's file under the assets folder.
-[[nodiscard]] std::string_view iconFile(Icon icon) noexcept;
 
 /// The colours `library.svg` is drawn in, for swapping: its body gradient's top and bottom, and
 /// its extruded edge.
