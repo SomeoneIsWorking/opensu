@@ -22,3 +22,7 @@ time to the next keyframe the guest asks for.
 
 Not yet traced: whether the guest drops every frame waiting for a keyframe that never comes, or
 the host's 30 fps pacing throws the frames away.
+
+Mac check, 2026-12-02 (046335b8, hidden, 15 Mbit/s cap, Roboquest, about 90 s): the host peaked
+at 15.0 Mbit/s against 17.2 and 17.4 before, and no picture stopped after the first. What remains,
+the saw at the ceiling, is `docs/issues/remote-rate-saws-at-the-ceiling.md`.
