@@ -24,6 +24,7 @@ using ui::SettingsRow;
 constexpr const char* scrollModeId = "scrollMode";
 constexpr const char* shortcutId = "shortcut.";
 constexpr const char* shortcutsResetId = "shortcuts.reset";
+constexpr const char* shortcutsPageId = "shortcuts";
 constexpr const char* keyboardId = "keyboard";
 constexpr const char* hiddenId = "hidden";
 constexpr const char* emulatorsId = "emulators";
@@ -108,6 +109,9 @@ std::optional<ui::SettingsCategory> SettingsController::subPage(const std::strin
     }
     if (std::optional<ui::SettingsCategory> found = lanProfiles_.subPage(id)) {
         return found;
+    }
+    if (id == shortcutsPageId) {
+        return shortcutsPage();
     }
     return mappings_.settingsPage(id);
 }
@@ -307,9 +311,15 @@ ui::SettingsCategory SettingsController::controlsPage() const {
                                      [](input::KeyboardStyle style) {
                                          return std::string{input::label(style)};
                                      })));
+    page.rows.push_back(ui::makePage(shortcutsPageId, "Shortcuts",
+                                     "The keys and Guide chords that drive Painted Wall", {}));
     std::ranges::move(system_.rows(SystemControl::StickLights), std::back_inserter(page.rows));
     std::ranges::move(wiiRemotes_.rows(), std::back_inserter(page.rows));
-    page.rows.push_back(ui::makeHeading("Shortcuts"));
+    return page;
+}
+
+ui::SettingsCategory SettingsController::shortcutsPage() const {
+    ui::SettingsCategory page{shortcutsPageId, "Shortcuts", {}};
     for (const input::Action action : input::allActions) {
         const bool listening = shortcutEditor_.target() == action;
         std::string value = shortcutValue(shortcuts_, action);

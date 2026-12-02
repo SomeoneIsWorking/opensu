@@ -1145,6 +1145,16 @@ void shortcutsAreRemappedAndKept(const fs::path& root) {
     Rig rig{root / "controls"};
     rig.controller.open();
     rig.enter("Controls");
+    expect(std::ranges::none_of(rig.rows(),
+                                [](const ui::SettingsRow& row) {
+                                    return row.id.starts_with("shortcut.");
+                                }) &&
+               rig.rowOf("shortcuts").kind == ui::RowKind::Page,
+           "Controls lists Shortcuts as a page, not its rows");
+    rig.focus("shortcuts");
+    rig.act(Button::A);
+    expect(rig.top() == "shortcuts" && rig.controller.category() == "Controls › Shortcuts",
+           "A opens the shortcuts");
     expect(rig.rowOf("shortcut.y").value == "Y", "a row reads its key");
     expect(rig.rowOf("shortcut.volumeUp").value == "Ctrl+Up  Guide + Up", "and its pad chord");
 
@@ -1220,13 +1230,13 @@ void shortcutsAreRemappedAndKept(const fs::path& root) {
                rig.shortcuts.primary(input::Action::Y) == input::comboNamed("shift+f9"),
            "restoring asks first, Restore focused, and nothing is restored yet");
     rig.act(Button::B);
-    expect(rig.top() == "settings" && rig.focused() == "shortcuts.reset" &&
+    expect(rig.top() == "shortcuts" && rig.focused() == "shortcuts.reset" &&
                rig.shortcuts.primary(input::Action::Y) == input::comboNamed("shift+f9"),
            "Back cancels the question");
     rig.act(Button::A);
     rig.focus("dialog/1");
     rig.act(Button::A);
-    expect(rig.top() == "settings" && rig.onDisk().shortcuts == input::ShortcutOverrides{} &&
+    expect(rig.top() == "shortcuts" && rig.onDisk().shortcuts == input::ShortcutOverrides{} &&
                rig.shortcuts.primary(input::Action::Y) == input::comboNamed("y"),
            "restore puts every shortcut back");
 }

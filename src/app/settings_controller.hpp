@@ -193,6 +193,7 @@ class SettingsController final : public ui::RowActions {
     [[nodiscard]] bool clientSteam() const;
     [[nodiscard]] ui::SettingsCategory audioPage() const;
     [[nodiscard]] ui::SettingsCategory controlsPage() const;
+    [[nodiscard]] ui::SettingsCategory shortcutsPage() const;
     [[nodiscard]] ui::SettingsCategory installPage() const;
     [[nodiscard]] ui::SettingsCategory aboutPage() const;
     /// A page a row opens, built now.
