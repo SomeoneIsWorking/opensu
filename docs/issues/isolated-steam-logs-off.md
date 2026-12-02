@@ -18,3 +18,7 @@ starts.
 Not yet traced: what asked Steam to exit. Candidates: a `steam -shutdown` left pending from the
 instance before (its stop ran while its Steam was ending), or Steam's own single-instance handling
 on `~/.steam/steam.pipe`.
+
+Not the Gamescope capture crash (`gamescope-aborts-when-capture-ends.md`): that one killed Steam at
+06:40:30, but there is no Gamescope core dump between 06:28 and 06:32, and Steam logged off on its
+own while its Gamescope kept running.
