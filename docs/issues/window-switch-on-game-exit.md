@@ -23,3 +23,8 @@ own menu) to see what the player sees as the switch, then trace Gamescope's focu
 
 2026-12-03 (ROG Ally): asked again, "Why do I see a window switch when exiting a game, don't games
 run embedded inside painted wall gamescope" and "You also didn't answer this".
+
+2026-12-03 (ROG Ally), on the answer that the switch is the game's window closing and Painted
+Wall's taking focus back: "I was hoping for something like Painted Wall hosting the game window
+inside it so Painted Wall is always at the top of the window hierarchy without switching." The fix
+asked for is `plans/painted-wall-hosts-game-view.md`.
