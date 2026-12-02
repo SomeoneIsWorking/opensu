@@ -8,7 +8,8 @@ Painted Wall"
 
 ## Status
 
-Asked.
+Chosen 2026-12-03 (ROG Ally) over drawing Home before the game's window goes: "build your design
+where Painted Wall hosts the Gamescope view" "try this". Being built.
 
 ## Asked for
 
