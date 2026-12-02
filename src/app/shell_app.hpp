@@ -717,7 +717,9 @@ class ShellApp final {
                                  layered_};
     /// The button mappings, and their page over the details page and Settings › Controls.
     MappingEditor mappings_{
-        shell_.mappingPage(), settings::MappingStore{files_.mappingsFile()}, sounds_,
+        shell_.mappingPage(),
+        settings::MappingStore{files_.mappingsFile()},
+        sounds_,
         shell_.shortcuts(),
         MappingEditor::Hooks{[this](const std::string& text, bool isError) {
                                  shell_.setToast(text, isError);
@@ -731,7 +733,9 @@ class ShellApp final {
                                      emulators.push_back({entry.id, entry.name});
                                  }
                                  return emulators;
-                             }}};
+                             }},
+        device::rogAlly() ? std::span<const gamepad::Button>{gamepad::allyBackButtons}
+                          : std::span<const gamepad::Button>{gamepad::backButtons}};
     /// Copy saves over the details page; its backups under the state dir.
     SaveCopyController saveCopy_{
         shell_.screens().navigator(),

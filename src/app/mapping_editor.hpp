@@ -9,6 +9,7 @@
 
 #include <functional>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -46,9 +47,11 @@ class MappingEditor {
         std::function<std::vector<Emulator>()> emulators;
     };
 
-    /// `shell` is the shortcut table, whose chords a game chord may not take.
+    /// `shell` is the shortcut table, whose chords a game chord may not take; `back` the back
+    /// buttons this machine's pads have, which the page lists.
     MappingEditor(ui::MappingPage& page, settings::MappingStore store,
-                  audio::SdlSoundPlayer& sounds, const input::Shortcuts& shell, Hooks hooks);
+                  audio::SdlSoundPlayer& sounds, const input::Shortcuts& shell, Hooks hooks,
+                  std::span<const gamepad::Button> back = gamepad::backButtons);
 
     [[nodiscard]] const input::MappingScopes& scopes() const noexcept {
         return scopes_;
@@ -145,6 +148,7 @@ class MappingEditor {
     settings::MappingStore store_;
     audio::SdlSoundPlayer& sounds_;
     const input::Shortcuts& shell_;
+    std::span<const gamepad::Button> back_;
     Hooks hooks_;
     input::MappingScopes scopes_;
     /// What the page edits while it is open.

@@ -24,6 +24,8 @@ inline constexpr std::array padButtons{Button::A,  Button::B,    Button::X,     
 
 /// The back buttons a pad may have as well: a mapping takes them, the virtual pad has none.
 inline constexpr std::array backButtons{Button::L4, Button::R4, Button::L5, Button::R5};
+/// A ROG Ally's two back buttons, which InputPlumber presents as the upper ones.
+inline constexpr std::array allyBackButtons{Button::L4, Button::R4};
 
 struct ForwardMap {
     /// The virtual buttons a physical button presses; a button not listed presses itself, and an
