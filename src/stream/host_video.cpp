@@ -9,6 +9,7 @@
 #include <string>
 #include <utility>
 
+#include "guest_fit.hpp"
 #include "lucent/log.h"
 #include "stream_wire.hpp"
 
@@ -36,6 +37,27 @@ PictureSize inside(PictureSize size, PictureSize box) {
                                   static_cast<double>(box.height) / size.height);
     return PictureSize{.width = static_cast<int>(size.width * scale),
                        .height = static_cast<int>(size.height * scale)};
+}
+
+/// The fewest bits a pixel HEVC's frames get before a smaller picture, upscaled on the guest,
+/// looks better; H.264 needs half again.
+constexpr double leastBitsPerPixel = 0.05;
+constexpr double h264LeastBitsPerPixel = 0.075;
+
+/// The largest of `pictureScaleSteps` at which a hardware codec's `size` keeps its least bits a
+/// pixel at `bitsPerSecond` and `framesPerSecond` (0 for every frame captured).
+double rateScale(PictureSize size, VideoCodec codec, std::uint64_t bitsPerSecond,
+                 std::uint8_t framesPerSecond) {
+    const double least = codec == VideoCodec::H264 ? h264LeastBitsPerPixel : leastBitsPerPixel;
+    const double coded = static_cast<double>(bitsPerSecond) / (1 + parityShare);
+    const double frames = framesPerSecond == 0 ? videoFramesPerSecond : framesPerSecond;
+    const double pixels = static_cast<double>(size.width) * size.height;
+    for (const double step : pictureScaleSteps) {
+        if (coded / (pixels * step * step * frames) >= least) {
+            return step;
+        }
+    }
+    return pictureScaleSteps.back();
 }
 
 /// All a hardware codec's picture can use: at a constant rate it pads a small one up to the plan.
@@ -116,6 +138,12 @@ void HostVideo::fit() {
                 plan->codec == VideoCodec::PyroWave ? shown : within(shown, hardwareSide);
             if (game_.width > 0 && game_.height > 0) {
                 wanted = inside(wanted, game_);
+            }
+            if (plan->codec != VideoCodec::PyroWave) {
+                const double scale =
+                    rateScale(wanted, plan->codec, plan->bitsPerSecond, stream->wantedRate());
+                wanted = PictureSize{.width = static_cast<int>(wanted.width * scale),
+                                     .height = static_cast<int>(wanted.height * scale)};
             }
             largest.width = std::max(largest.width, wanted.width);
             largest.height = std::max(largest.height, wanted.height);
