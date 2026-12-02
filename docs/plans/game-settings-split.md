@@ -20,3 +20,6 @@ decided (guide-game-settings-opens-quick).
 - Game settings becomes the in-game settings, reached from the Guide.
 - The details page still shows which in-game settings the game overrides and opens them without
   launching the game.
+
+2026-12-02: the player asked for the design to be drawn up with Fable ("We can ask Fable for both
+things (this and game settings)").
