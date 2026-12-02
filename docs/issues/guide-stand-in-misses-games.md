@@ -10,3 +10,9 @@ psxport opens its RmlUi menu on the pad's Guide (`runtime/ui/rmlui_overlay.cpp`,
 `SDL_GAMEPAD_BUTTON_GUIDE`), read from the pad it is given. The Start and Select stand-in
 (`input::GuideStandIn`, plans/pad-guide-chord.md) adds its Guide only to the shell's own events in
 `ShellApp::handlePads`, so the game never sees a Guide press.
+
+2026-12-02, the user: "[quote removed]"
+
+. The stand-in's Guide is fed ahead of each pad's chord gate, so
+holding Start and Select then Y plays Guide + Y (Guide pass-through) as Guide does. A menu button of
+psxport's own is psxport's change, sent to its agent.
