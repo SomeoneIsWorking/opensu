@@ -6,7 +6,8 @@ the game rows with their Guide + X and Guide + Y chips): "[quote removed]"
 
 ## Status
 
-Asked; building.
+Built 2026-12-02: Shortcuts shows and takes keys only and restores keys only; Guide chords is a
+page of Controls beside Shortcuts (it was a Settings category of its own).
 
 ## Asked for
 

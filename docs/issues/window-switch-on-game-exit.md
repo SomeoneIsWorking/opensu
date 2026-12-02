@@ -20,3 +20,6 @@ Status: open.
 
 Capture the nested Gamescope's composite at frame rate across a close (and a quit from the game's
 own menu) to see what the player sees as the switch, then trace Gamescope's focus change.
+
+2026-12-03 (ROG Ally): asked again, "[quote removed]"
+and "[quote removed]".
