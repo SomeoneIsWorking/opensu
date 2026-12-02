@@ -102,9 +102,10 @@ struct RemoteVersion {
     std::string option;
     /// Its place on that Painted Wall's Home, first 0; nothing when it is not on it.
     std::optional<std::size_t> home;
-    /// What launches it there by default (an emulator's name), and whether that is the built-in
-    /// runner; empty when its listing does not say.
+    /// What launches it there by default: an emulator's name, its catalog id and whether it is the
+    /// built-in runner; empty when its listing does not say.
     std::string runner;
+    std::string runnerId;
     bool runnerBuiltIn{false};
 
     bool operator==(const RemoteVersion&) const = default;

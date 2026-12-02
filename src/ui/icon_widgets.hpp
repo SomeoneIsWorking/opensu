@@ -1,8 +1,7 @@
 // icon_widgets — the toolkit's row and button with marks drawn in the words' colour: shipped icons
-// (`Icon`), an emulator's own picture in its colours or its initials. A row's go at its end, after
-// its value; a button's at its left, its label centred as any button's; a tab's icon alone, the
-// chosen tab filled. Every Play's library mark and stream icon and Quick settings' tabs are drawn
-// through them.
+// (`Icon`), an emulator's own picture in its colours or its initials. A row's and a button's go at
+// its end, the words at its start as a row's are; a tab's icon alone, the chosen tab filled. Every
+// Play's library mark and stream icon and Quick settings' tabs are drawn through them.
 #pragma once
 
 #include <functional>
@@ -48,7 +47,7 @@ class IconButton final : public gpu2d::ui::Button {
     void paint(gpu2d::ui::Painter& painter) const override;
 
   private:
-    gpu2d::ui::ButtonKind kind_;
+    std::string label_;
     ScreenImages& images_;
     std::vector<RunnerMark> marks_;
 };

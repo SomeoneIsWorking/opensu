@@ -1,5 +1,7 @@
 #include "icon_widgets.hpp"
 
+#include "gpu2d/ui/text_fit.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -129,7 +131,7 @@ void IconItem::paintTrailing(tk::Painter& painter, const gpu2d::Rect& area) cons
 
 IconButton::IconButton(std::string id, std::string label, std::function<void()> pressed,
                        tk::ButtonKind kind, ScreenImages& images, std::vector<RunnerMark> marks)
-    : Button{std::move(id), std::move(label), std::move(pressed), kind}, kind_{kind},
+    : Button{std::move(id), label, std::move(pressed), kind}, label_{std::move(label)},
       images_{images}, marks_{std::move(marks)} {
     want(images_, marks_);
 }
@@ -139,20 +141,24 @@ tk::Size IconButton::measure(tk::LayoutContext& context, float maxWidth) {
     if (fixedWidth()) {
         return base;
     }
-    // Both sides, so the centred label clears the marks.
     const float side = iconSide(context.theme);
     const float marks = marksWidth(side, marks_.size()) + side * gapShare;
-    return tk::Size{std::min(maxWidth, base.width + 2.0f * marks), base.height};
+    return tk::Size{std::min(maxWidth, base.width + marks), base.height};
 }
 
 void IconButton::paint(tk::Painter& painter) const {
-    Button::paint(painter);
+    const gpu2d::Colour ink = paintFace(painter);
     const tk::Theme& theme = painter.theme;
     const gpu2d::Rect& box = frame();
-    const gpu2d::Colour ink =
-        kind_ == tk::ButtonKind::Normal ? theme.colours.ink : theme.colours.onAccent;
-    drawMarks(painter, images_, marks_, box.x + painter.px(theme.spacing.pad),
-              box.y + box.height * 0.5f, iconSide(theme), ink);
+    const float pad = painter.px(theme.spacing.pad);
+    const float side = iconSide(theme);
+    const float marks = marksWidth(side, marks_.size());
+    const float middle = box.y + box.height * 0.5f;
+    drawMarks(painter, images_, marks_, box.right() - pad - marks, middle, side, ink);
+    const float room = box.width - pad * 2.0f - (marks > 0.0f ? marks + side * gapShare : 0.0f);
+    const float size = painter.px(theme.type.body);
+    painter.label(tk::fitted(painter.text, label_, std::max(0.0f, room), size),
+                  gpu2d::Point{box.x + pad, middle}, theme.type.body, ink);
 }
 
 tk::Size IconTab::measure(tk::LayoutContext& context, float maxWidth) {

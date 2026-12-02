@@ -30,6 +30,7 @@ RunnerMark emulatorMark(std::string_view name, std::filesystem::path picture) {
 
 /// What runs another Painted Wall's game there, by what its listing says.
 std::optional<RunnerMark> remoteMark(const library::Game& game) {
+    // `runnerIcon` is this device's picture of the emulator that runs it there.
     const library::RemoteVersion& there = game.remote;
     RunnerMark mark;
     if (there.source == library::key(library::Source::Steam)) {
@@ -47,7 +48,7 @@ std::optional<RunnerMark> remoteMark(const library::Game& game) {
     } else if (there.runnerBuiltIn) {
         mark = shipped(Icon::Libretro);
     } else if (!there.runner.empty()) {
-        mark = emulatorMark(there.runner, {});
+        mark = emulatorMark(there.runner, game.runnerIcon);
     } else {
         return std::nullopt;
     }

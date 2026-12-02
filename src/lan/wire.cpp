@@ -215,6 +215,7 @@ std::string write(const Listing& listing) {
         }
         if (!game.runner.empty()) {
             entry["runner"] = game.runner;
+            entry["runnerId"] = game.runnerId;
             entry["runnerBuiltIn"] = game.runnerBuiltIn;
         }
         list.push_back(std::move(entry));
@@ -268,6 +269,7 @@ std::optional<Listing> readListing(std::string_view body) {
                         .source = textField(entry, "source"),
                         .options = textsField(entry, "options"),
                         .runner = textField(entry, "runner"),
+                        .runnerId = textField(entry, "runnerId"),
                         .runnerBuiltIn = flagField(entry, "runnerBuiltIn", false)};
         if (game.id.empty() || game.title.empty()) {
             continue;

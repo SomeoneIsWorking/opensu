@@ -6,5 +6,5 @@ their owners and identify the launcher whose state the top bar shows, and (`linu
 bar's Downloads badge), `windows.svg` and `macos.svg` (the marks of the player's own Windows and
 macOS games' libraries), `stream.svg` (a play that streams the game from another Painted Wall) and
 `libretro.svg` (the mark of a game Painted Wall's own runner plays), `duckstation.svg` (DuckStation's
-mark where its own icon is not found, a duck of cubes) are Painted Wall's own
+mark where its own icon is not found, a duck's head of cubes) are Painted Wall's own
 drawings, under the repository's MIT licence (`LICENSE`).
