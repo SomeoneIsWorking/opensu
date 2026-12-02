@@ -8,6 +8,13 @@ for the player's words ("[quote removed]"
 
 Decided 2026-12-02: the player said "[quote removed]"; built as proposed below.
 
+Built 2026-12-02: the two switches per paired device (`PeerBook::allow`, Settings › LAN), the
+host's listing telling a guest whether it may control (`Listing::control`, `Game::hostControl`),
+`/lan/close` and the start of a new game refused without control, continuing a running game as
+the profile playing it with control, the ROM and install file routes refused without copy, and the
+busy question (Continue it here, Close it and play, asking once before closing another profile's
+game). Not built yet: linking existing profiles ("[quote removed]") and its migration.
+
 ## Proposed design
 
 - Pairing is about devices: a paired device may play and control games on the other. This

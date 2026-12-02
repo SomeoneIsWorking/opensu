@@ -69,6 +69,11 @@ std::string textField(const json& document, const char* key) {
                                                          : std::string{};
 }
 
+bool flagField(const json& document, const char* key, bool otherwise) {
+    const auto found = document.find(key);
+    return found != document.end() && found->is_boolean() ? found->get<bool>() : otherwise;
+}
+
 std::string write(const Hello& hello) {
     return json{{"id", hello.id}, {"name", hello.name}, {"v", std::string{protocolVersion}}}.dump();
 }
@@ -210,7 +215,7 @@ std::string write(const Listing& listing) {
         }
         list.push_back(std::move(entry));
     }
-    json document{{"games", list}};
+    json document{{"games", list}, {"control", listing.control}};
     if (!listing.hosting.empty()) {
         document["hosting"] = listing.hosting;
     }
@@ -244,7 +249,8 @@ std::optional<Listing> readListing(std::string_view body) {
     }
     Listing listing{.games = {},
                     .hosting = textField(*document, "hosting"),
-                    .home = textsField(*document, "home")};
+                    .home = textsField(*document, "home"),
+                    .control = flagField(*document, "control", false)};
     for (const json& entry : (*document)["games"]) {
         if (!entry.is_object()) {
             continue;
