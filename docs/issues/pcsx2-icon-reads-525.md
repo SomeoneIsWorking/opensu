@@ -3,6 +3,11 @@
 Reported 2026-12-03 (ROG Ally), on our own PCSX2 mark (`plans/pcsx2-icon.md`): "[quote removed]"
 
 
+## Status
+
+Fixed 2026-12-03: one outlined track bent into a 2 inside an outlined rounded square, nothing
+filled; the isometric tilt went too, since at icon size it blurred.
+
 ## Observed
 
 `assets/icons/pcsx2.svg`: three meandering tracks side by side read as the digits 5 2 5, and the

@@ -5,10 +5,11 @@ Asked 2026-12-03 (ROG Ally), after seeing PCSX2's own icon on Ben 10's Play: "[q
 
 ## Status
 
-Built 2026-12-03: `assets/icons/pcsx2.svg`, our own drawing of the logo's idea (three meandering
-tracks and a solid square on a diamond) in the thin outline the duck uses, `Icon::Pcsx2` through
-`ui::emulatorIcon`. A mark of ours now wins over the emulator's own picture (`runner_mark.cpp:
-emulatorMark`), for DuckStation too. Seen on the Ally's Ben 10 Play and Play on fedora.
+Built 2026-12-03: `assets/icons/pcsx2.svg`, `Icon::Pcsx2` through `ui::emulatorIcon`. A mark of
+ours wins over the emulator's own picture (`runner_mark.cpp: emulatorMark`), for DuckStation too.
+The first drawing (three meandering tracks and a filled square on a diamond) read as "525" over a
+black box (`issues/pcsx2-icon-reads-525.md`); it is now one track bent into a 2 inside a rounded
+square, all thin outline like the duck.
 
 ## Asked for
 
