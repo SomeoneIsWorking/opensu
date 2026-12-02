@@ -4,7 +4,7 @@ Asked for 2026-12-02 (ROG Ally, Bazzite): "[quote removed]"
 
 .
 
-Status: built 2026-12-02 (`src/input/guide_stand_in.*`): held together for 0.7 s.
+Status: built 2026-12-02 (`src/gamepad/guide_stand_in.*`, fed ahead of each pad's chord gate): held together for 0.7 s, let go for a Guide tap.
 
 ## To build
 

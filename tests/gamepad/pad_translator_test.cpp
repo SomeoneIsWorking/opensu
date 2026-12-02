@@ -315,6 +315,23 @@ void aChordSendsGuideToTheGame() {
     expect(!moved(run, EV_KEY, BTN_MODE), "a Guide tap still stays with paintedwall");
 }
 
+void startAndSelectHeldAreGuide() {
+    PadTranslator pad{dualSense()};
+    pad.setChords(shippedChords());
+    pad.setForwardMap(ForwardMap{{}, {{Chord{Button::Guide, Button::Y}, {Button::Guide}}}});
+    Run run = feed(pad, {{EV_KEY, BTN_START, 1}, {EV_KEY, BTN_SELECT, 1}}, start);
+    expect(!reports(run, Button::Guide, true), "Start and Select alone are no Guide yet");
+    run = feed(pad, {{EV_KEY, BTN_SELECT, 0}}, start + 1500ms);
+    expect(reports(run, Button::Guide, true) && reports(run, Button::Guide, false),
+           "let go after the hold, however long, they are a Guide tap");
+    expect(!moved(run, EV_KEY, BTN_MODE), "and that Guide stays with paintedwall");
+    feed(pad, {{EV_KEY, BTN_START, 0}}, start + 1600ms);
+    feed(pad, {{EV_KEY, BTN_START, 1}, {EV_KEY, BTN_SELECT, 1}}, start + 2s);
+    run = feed(pad, {{EV_KEY, BTN_WEST, 1}}, start + 3s);
+    expect(run.forward == Events{{EV_KEY, BTN_MODE, 1}},
+           "Y while they stand in for Guide presses Guide on the virtual pad, as Guide + Y does");
+}
+
 void aGameChordHoldsItsButtons() {
     PadTranslator pad{switchPro()};
     pad.setChords(shippedChords());
@@ -390,11 +407,14 @@ void hallCorrectionTakesOutTheTriggerPull() {
     // The left trigger held, the untouched left stick read 0.43 to the left.
     const Events pulled{{EV_ABS, ABS_Z, 255}, {EV_ABS, ABS_X, -14090}};
     PadTranslator plain{allyPad()};
-    expect(lastLeftX(feed(plain, pulled)) == -14090, "without terms the pull reaches the game");
+    expect(lastLeftX(feed(plain, pulled)) == -14090,
+           "without a measured pull the pull reaches the game");
     PadTranslator ally{allyPad()};
-    ally.setHallTerms(paintedwall::gamepad::HallTerms{});
+    paintedwall::gamepad::PadCalibration pull;
+    pull.triggerPullX = paintedwall::gamepad::HallTerms{}.triggerPullX;
+    ally.setCalibration(pull);
     expect(lastLeftX(feed(ally, pulled)) == 0,
-           "with them the stick the trigger pulled reads centred");
+           "with one the stick the trigger pulled reads centred");
     expect(lastLeftX(feed(ally, {{EV_ABS, ABS_X, 32767}})) == 32767,
            "a full push still reaches the edge");
     // The stick held fully left reads its end whether or not the trigger pulls it further.
@@ -403,15 +423,15 @@ void hallCorrectionTakesOutTheTriggerPull() {
     // Measured on an Ally (2026-11-27), its calibrated pull -0.12: held at -0.532, a full pull
     // read -0.663.
     PadTranslator measured{allyPad()};
-    measured.setHallTerms(paintedwall::gamepad::HallTerms{.leftIdleX = 0.0f,
-                                                          .rightIdleX = 0.0f,
-                                                          .triggerPullX = -0.12f,
-                                                          .leftDeadzone = 0.0f,
-                                                          .rightDeadzone = 0.0f,
-                                                          .remapDeadzone = false});
+    paintedwall::gamepad::PadCalibration small;
+    small.axes[ABS_X] = {-32767, 0, 32767};
+    small.triggerPullX = -0.12f;
+    measured.setCalibration(small);
     const std::int32_t held =
         lastLeftX(feed(measured, {{EV_ABS, ABS_Z, 255}, {EV_ABS, ABS_X, -21729}}));
-    expect(std::abs(held - std::lround((-0.663 + 0.12) * 32767)) <= 40,
+    const double deadzone = paintedwall::gamepad::HallTerms{}.leftDeadzone;
+    expect(std::abs(held - std::lround(-(0.663 - 0.12 - deadzone) / (1.0 - deadzone) * 32767)) <=
+               40,
            "away from the left edge the pull comes out whole");
     expect(lastLeftX(feed(measured, {{EV_ABS, ABS_X, -32768}})) == -32767,
            "and the left edge stays the edge");
@@ -528,14 +548,15 @@ void calibrationTakesTheHallTermsPlace() {
     PadTranslator ally{allyPad()};
     ally.setCalibration(measured);
     expect(lastOn(feed(ally, {{EV_ABS, ABS_Z, 220}, {EV_ABS, ABS_X, -9000}}), ABS_X) == 0,
-           "the measured pull is taken off with the stick correction off");
+           "the measured pull is taken off");
     expect(ally.axes().sticks.leftX == 0, "and a remote host reads the sticks corrected too");
     PadTranslator plain{allyPad()};
     measured.triggerPullX.reset();
     plain.setCalibration(measured);
     expect(lastOn(feed(plain, {{EV_ABS, ABS_Z, 220}, {EV_ABS, ABS_X, -9000}}), ABS_X) < 0,
            "without a measured pull nothing is taken off");
-    plain.setHallTerms(paintedwall::gamepad::HallTerms{});
+    measured.triggerPullX = -0.3f;
+    plain.setCalibration(measured);
     expect(lastOn(feed(plain, {{EV_ABS, ABS_Z, 0}, {EV_ABS, ABS_RX, 2700}}), ABS_RX) == 0,
            "a calibrated stick's rest is not taken off a second time");
 }
@@ -557,6 +578,7 @@ int main() try {
     aMappedTriggerKeepsItsTravel();
     guideIsNeverMapped();
     aChordSendsGuideToTheGame();
+    startAndSelectHeldAreGuide();
     aGameChordHoldsItsButtons();
     aMappedStartTapSendsItsOutput();
     hallCorrectionTakesOutTheTriggerPull();

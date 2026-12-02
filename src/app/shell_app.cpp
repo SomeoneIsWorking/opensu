@@ -609,9 +609,7 @@ void ShellApp::typeIntoField(const input::TextInput& typed) {
 }
 
 void ShellApp::handlePads() {
-    // Before admit, so the stand-in works while a game has the pads, as Guide does.
-    const std::vector<gamepad::Event> events =
-        padOwner_.admit(guideStandIn_.feed(pads_->takeEvents(), input::GuideStandIn::Clock::now()));
+    const std::vector<gamepad::Event> events = padOwner_.admit(pads_->takeEvents());
     for (const gamepad::Event& event : events) {
         shell_.inputDevice().notePad(event);
         if (roster_.note(event)) {

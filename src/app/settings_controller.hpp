@@ -49,7 +49,6 @@
 #include "shelf_options.hpp"
 #include "shortcut_editor.hpp"
 #include "steam_library_settings.hpp"
-#include "stick_correction_settings.hpp"
 #include "system_controls.hpp"
 #include "ui/row_widgets.hpp"
 #include "ui/screen_stack.hpp"
@@ -105,7 +104,6 @@ class SettingsController final : public ui::RowActions {
         ProfileSettings& profiles;
         ShelfOptions& shelf;
         WiiRemoteSettings& wiiRemotes;
-        StickCorrectionSettings& sticks;
         /// Volume, brightness, the power profile, the interface size, the night light, the
         /// screen's turn and the stick lights.
         SystemControls& system;
@@ -129,10 +127,9 @@ class SettingsController final : public ui::RowActions {
           interfaceSounds_{services.interfaceSounds}, interfaceThemes_{services.interfaceThemes},
           lan_{services.lan}, online_{services.online}, lanRoms_{services.lanRoms},
           lanProfiles_{services.lanProfiles}, saves_{services.saves}, profiles_{services.profiles},
-          shelf_{services.shelf}, wiiRemotes_{services.wiiRemotes}, sticks_{services.sticks},
-          system_{services.system}, quick_{services.quick}, inForce_{services.inForce},
-          sounds_{sounds}, preferences_{preferences}, defaults_{defaults},
-          hooks_{std::move(hooks)} {
+          shelf_{services.shelf}, wiiRemotes_{services.wiiRemotes}, system_{services.system},
+          quick_{services.quick}, inForce_{services.inForce}, sounds_{sounds},
+          preferences_{preferences}, defaults_{defaults}, hooks_{std::move(hooks)} {
     }
 
     /// Opens the screen on its first category.
@@ -241,7 +238,6 @@ class SettingsController final : public ui::RowActions {
     ProfileSettings& profiles_;
     ShelfOptions& shelf_;
     WiiRemoteSettings& wiiRemotes_;
-    StickCorrectionSettings& sticks_;
     SystemControls& system_;
     QuickLayoutEditor& quick_;
     const IntegrationsInForce& inForce_;
