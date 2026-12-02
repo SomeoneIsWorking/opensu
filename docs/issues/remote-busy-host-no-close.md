@@ -19,3 +19,11 @@ makes a second profile on the Ally rather than linking the one already there.
 
 Let an existing profile be linked with one on a paired Painted Wall (the same person), so the
 busy question offers Continue it here and Close it and play.
+
+## The player's call (2026-12-02, ROG Ally)
+
+"Being paired but not linked is something I didn't think about. I guess if paired then we can do
+the game manage thing. It's a bit complicated to think about for me. Do we make it so pairing and
+linking are the same thing? Do we make sync optional so same profile can have different saves? How
+do we do that? We can ask Fable for both things (this and game settings)". A design is being drawn
+up with Fable.
