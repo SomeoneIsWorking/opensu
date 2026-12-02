@@ -317,6 +317,8 @@ class ShellApp final {
     void openFolder(const library::Folder& folder);
     /// Gives the screen the layout, pin and icon size the preferences hold.
     void applyLayout();
+    /// Starts or stops the stage games run on, as the hosted games setting says.
+    void applyHosting();
     /// The tiles the grid shows, as lines of the search results.
     [[nodiscard]] std::vector<SearchResult> searchResults() const;
     /// Focuses tile `index` and presses A on it.

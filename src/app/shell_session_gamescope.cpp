@@ -9,6 +9,7 @@
 #include "host/session_mode.hpp"
 #include "lucent/log.h"
 #include "session/compositor_session.hpp"
+#include "session/game_stage.hpp"
 #include "session/gamescope_windows.hpp"
 #include "session/login_session.hpp"
 #include "session/monitor.hpp"
@@ -20,8 +21,15 @@ namespace {
 
 class GamescopeShellSession final : public ShellSession {
   public:
-    explicit GamescopeShellSession(bool nested) {
-        if (nested) {
+    GamescopeShellSession(const config::Config& config, launch::Containment containment)
+        : stage_{.session = config.session,
+                 .gamescope = config.gamescope,
+                 .logDir = config.stateDir,
+                 .runtimeDir = config.runtimeDir,
+                 .containment = containment,
+                 .output = {},
+                 .restarts = {}} {
+        if (!config.desktopWaylandDisplay.empty()) {
             nestedHiding_.emplace();
         }
     }
@@ -46,21 +54,45 @@ class GamescopeShellSession final : public ShellSession {
             nestedHiding_->hide(hidden);
         }
     }
+    void hostGames(const std::optional<display::Output>& stage) override {
+        if (!stage) {
+            hosted_.reset();
+            return;
+        }
+        if (hosted_ && stage_.output.width == stage->width &&
+            stage_.output.height == stage->height && stage_.output.refreshHz == stage->refreshHz) {
+            return;
+        }
+        hosted_.reset();
+        stage_.output = *stage;
+        hosted_.emplace(stage_);
+    }
 
   private:
     session::GamescopeWindows windows_;
     session::SteamWindowHiding steamWindowHiding_;
     /// Only a Gamescope nested on a desktop has a window there to hide.
     std::optional<session::NestedWindowHiding> nestedHiding_;
+    session::GameStage::Options stage_;
+    std::optional<session::GameStage> hosted_;
 };
 
 } // namespace
 
-std::unique_ptr<ShellSession> openShellSession(const config::Config& config) {
+std::unique_ptr<ShellSession> openShellSession(const config::Config& config,
+                                               launch::Containment containment) {
     if (!config.insideGamescope) {
         return nullptr;
     }
-    return std::make_unique<GamescopeShellSession>(!config.desktopWaylandDisplay.empty());
+    return std::make_unique<GamescopeShellSession>(config, containment);
+}
+
+int runStageKeeper(const config::Config& config, const std::string& report) {
+    return session::runStageKeeper(report, session::StageDisplay{
+                                               .x11Display = config.x11Display,
+                                               .waylandDisplay = config.gamescopeWaylandDisplay,
+                                               .eiSocket = config.eiSocket,
+                                           });
 }
 
 SessionHelp sessionHelp() noexcept {

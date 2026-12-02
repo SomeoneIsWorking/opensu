@@ -15,6 +15,8 @@
 #include "config/arguments.hpp"
 #include "config/config.hpp"
 #include "display/focus.hpp"
+#include "display/output.hpp"
+#include "launch/containment.hpp"
 #include "launch/game_windows.hpp"
 
 struct SDL_Window;
@@ -45,18 +47,26 @@ class ShellSession {
     /// Takes the shell's window `shell` off the desktop, or puts it back; only where
     /// `hidesWindow`.
     virtual void hideWindow(SDL_Window* shell, bool hidden) = 0;
+    /// Runs games on a stage of the shell's own at `stage`'s size and rate, whose picture the
+    /// shell shows, or stops it when nothing; only inside Gamescope.
+    virtual void hostGames(const std::optional<display::Output>& stage) = 0;
 };
 
 /// The session the shell runs in: inside Gamescope, its windows and focus; on Windows and macOS,
 /// the desktop's windows; on Android, its Activity's task; null outside Gamescope on Linux. Throws
 /// std::runtime_error when the display cannot be opened.
-[[nodiscard]] std::unique_ptr<ShellSession> openShellSession(const config::Config& config);
+[[nodiscard]] std::unique_ptr<ShellSession> openShellSession(const config::Config& config,
+                                                             launch::Containment containment);
 
 /// Runs Painted Wall inside a compositor of its own when this OS has one: the run's exit status.
 /// Nothing when the shell is to run here as it is.
 [[nodiscard]] std::optional<int> runInOwnSession(const config::Config& config,
                                                  const config::Arguments& arguments,
                                                  const std::vector<std::string>& args);
+
+/// `--stage-keeper REPORT`: the stage's own child, which reports the display it runs on to `report`
+/// and waits; the run's exit status. 1 where this OS has no stage.
+[[nodiscard]] int runStageKeeper(const config::Config& config, const std::string& report);
 
 /// What `--help` says of this OS's session, each part whole help lines: the plain run, what a
 /// hidden run leaves out, where `--sound` plays, the options and environment only it has.

@@ -62,12 +62,11 @@ int CompositorSession::run(const display::Output& output, const std::vector<std:
             gamescope_.string());
         return 1;
     }
-    std::error_code ec;
-    const fs::path self = fs::read_symlink("/proc/self/exe", ec);
-    if (ec) {
-        lucent::error("session", "cannot find this executable: {}", ec.message());
+    const fs::path self = ownExecutable();
+    if (self.empty()) {
         return 1;
     }
+    std::error_code ec;
     const fs::path log = logOf(logDir_, output);
     fs::create_directories(logDir_, ec);
     if (ec || !std::ofstream{log, std::ios::trunc}) {
