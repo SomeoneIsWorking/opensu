@@ -628,10 +628,32 @@ void EvdevPads::write(Pad& pad, const std::vector<PadEvent>& events) {
     if (!pad.output) {
         return;
     }
-    // A virtual pad that cannot be written is a uinput failure the game cannot recover from
+    std::vector<PadEvent> padEvents;
+    std::vector<PadEvent> keyEvents;
+    for (const PadEvent& event : events) {
+        if (event.type == EV_SYN) {
+            // Each device's report closes where the batch's does.
+            for (std::vector<PadEvent>* batch : {&padEvents, &keyEvents}) {
+                if (!batch->empty() && batch->back().type != EV_SYN) {
+                    batch->push_back(event);
+                }
+            }
+        } else if (event.type == EV_KEY && event.code < BTN_MISC) {
+            keyEvents.push_back(event);
+        } else {
+            padEvents.push_back(event);
+        }
+    }
+    if (!keyEvents.empty() && keyEvents.back().type != EV_SYN) {
+        keyEvents.push_back(PadEvent{EV_SYN, SYN_REPORT, 0});
+    }
+    // A virtual device that cannot be written is a uinput failure the game cannot recover from
     // either; the pad stays held and the game sees it stop.
     try {
-        pad.output->write(events);
+        pad.output->write(padEvents);
+        if (keyboard_ && !keyEvents.empty()) {
+            keyboard_->write(keyEvents);
+        }
     } catch (const std::system_error& failure) {
         lucent::error("gamepad", "{}: {}", pad.name(), failure.what());
     }
@@ -718,6 +740,16 @@ void EvdevPads::run(const std::stop_token& stop) {
             // Before a hold, so a new virtual pad resumes from the mapped state.
             for (const auto& pad : pads_) {
                 pad->translator.setForwardMap(wanted.map);
+            }
+            if (wanted.map.pressesKeys() && !keyboard_) {
+                try {
+                    keyboard_ = std::make_unique<VirtualKeyboard>();
+                    lucent::info("gamepad", "the mapping presses keys: {} made",
+                                 VirtualKeyboard::name);
+                } catch (const std::system_error& failure) {
+                    lucent::error("gamepad", "the mapping's keys reach no game: {}",
+                                  failure.what());
+                }
             }
         }
         if (wanted.calibrations != applied_.calibrations) {

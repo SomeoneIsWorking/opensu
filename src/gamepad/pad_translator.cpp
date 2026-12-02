@@ -1,7 +1,9 @@
 #include "pad_translator.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <span>
 #include <utility>
 
 #include <linux/input-event-codes.h>
@@ -19,6 +21,46 @@ constexpr KeyButton forwardedKeys[] = {
     {BTN_SELECT, Button::Select}, {BTN_START, Button::Start}, {BTN_THUMBL, Button::L3},
     {BTN_THUMBR, Button::R3},     {BTN_MODE, Button::Guide},
 };
+
+/// The back buttons as an Xbox Elite pad's paddles, xpad's and InputPlumber's: P1 to P4 are
+/// R4, R5, L4 and L5. They reach the game only as what a mapping sends for them.
+constexpr KeyButton backKeys[] = {
+    {BTN_TRIGGER_HAPPY5, Button::R4},
+    {BTN_TRIGGER_HAPPY6, Button::R5},
+    {BTN_TRIGGER_HAPPY7, Button::L4},
+    {BTN_TRIGGER_HAPPY8, Button::L5},
+};
+
+/// Every button a mapping can take: the virtual pad's and the back buttons.
+constexpr std::array<Button, padButtons.size() + backButtons.size()> sources = [] {
+    std::array<Button, padButtons.size() + backButtons.size()> all{};
+    std::ranges::copy(backButtons, std::ranges::copy(padButtons, all.begin()).out);
+    return all;
+}();
+
+/// The button `code` is, among the pad keys and the back buttons; `None` for another code.
+Button keyButton(std::uint16_t code) {
+    for (const auto& table :
+         {std::span<const KeyButton>{forwardedKeys}, std::span<const KeyButton>{backKeys}}) {
+        if (const auto key = std::ranges::find(table, code, &KeyButton::first);
+            key != table.end()) {
+            return key->second;
+        }
+    }
+    return Button::None;
+}
+
+/// The code button `button` is read on, or 0.
+std::uint16_t keyCode(Button button) {
+    for (const auto& table :
+         {std::span<const KeyButton>{forwardedKeys}, std::span<const KeyButton>{backKeys}}) {
+        if (const auto key = std::ranges::find(table, button, &KeyButton::second);
+            key != table.end()) {
+            return key->first;
+        }
+    }
+    return 0;
+}
 
 bool isStick(std::uint16_t code) {
     return code == ABS_X || code == ABS_Y || code == ABS_RX || code == ABS_RY;
@@ -87,6 +129,7 @@ void PadTranslator::setChords(ChordTriggers chords) {
 void PadTranslator::setForwardMap(ForwardMap map) {
     map_ = std::move(map);
     chordHeld_.clear();
+    chordKeysHeld_.clear();
     applyTriggers();
     // The state follows the new map; the virtual pad takes it up on its next resume.
     std::vector<PadEvent> unsent;
@@ -96,6 +139,9 @@ void PadTranslator::setForwardMap(ForwardMap map) {
 void PadTranslator::applyTriggers() {
     ChordTriggers triggers = chords_;
     for (const auto& [chord, buttons] : map_.chords) {
+        triggers.chords.insert(chord);
+    }
+    for (const auto& [chord, codes] : map_.chordKeys) {
         triggers.chords.insert(chord);
     }
     gate_.setTriggers(std::move(triggers));
@@ -138,10 +184,9 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
             triggers_[button] = pressed ? virtualTrigger.max : 0;
             triggerHeld_[button] = pressed;
             control(button, pressed, edges);
-        } else if (const auto key = std::ranges::find(forwardedKeys, in.code, &KeyButton::first);
-                   key != std::end(forwardedKeys)) {
+        } else if (const Button button = keyButton(in.code); button != Button::None) {
             keys_[in.code] = pressed;
-            control(key->second, pressed, edges);
+            control(button, pressed, edges);
         }
     } else if (in.type == EV_ABS) {
         const auto range = physical_.axes.find(in.code);
@@ -212,12 +257,40 @@ void PadTranslator::gate(const std::vector<Event>& edges, std::vector<PadEvent>&
             chordHeld_.erase(chord);
             syncOutputs(outputs, forward);
         }
+        if (const auto chord = chordKeysHeld_.find(edge.button);
+            !edge.pressed && chord != chordKeysHeld_.end()) {
+            const std::vector<std::uint16_t> codes = std::move(chord->second);
+            chordKeysHeld_.erase(chord);
+            syncKeys(codes, forward);
+        }
         sync(edge.button, forward);
     }
 }
 
 void PadTranslator::sync(Button button, std::vector<PadEvent>& forward) {
     syncOutputs(map_.outputOf(button), forward);
+    syncKeys(map_.keysOf(button), forward);
+}
+
+void PadTranslator::syncKeys(const std::vector<std::uint16_t>& codes,
+                             std::vector<PadEvent>& forward) {
+    for (const std::uint16_t code : codes) {
+        forwardKey(code, keyDown(code) ? 1 : 0, forward);
+    }
+}
+
+bool PadTranslator::keyDown(std::uint16_t code) const {
+    const auto has = [code](const std::vector<std::uint16_t>& codes) {
+        return std::ranges::find(codes, code) != codes.end();
+    };
+    if (has(tappingKeys_) || std::ranges::any_of(chordKeysHeld_, [&has](const auto& chord) {
+            return has(chord.second);
+        })) {
+        return true;
+    }
+    return std::ranges::any_of(sources, [this, &has](Button source) {
+        return gate_.passes(source) && held(source) && has(map_.keysOf(source));
+    });
 }
 
 std::optional<PadEvent> virtualPadEvent(Button out,
@@ -260,22 +333,27 @@ void PadTranslator::syncOutputs(const std::set<Button>& outputs, std::vector<Pad
 void PadTranslator::tap(Button button, std::vector<PadEvent>& forward) {
     tapping_ = map_.outputOf(button);
     tapping_.erase(Button::Guide);
-    if (tapping_.empty()) {
+    tappingKeys_ = map_.keysOf(button);
+    if (tapping_.empty() && tappingKeys_.empty()) {
         return;
     }
     syncOutputs(tapping_, forward);
+    syncKeys(tappingKeys_, forward);
     tapping_.clear();
+    tappingKeys_.clear();
     // The release follows in a report of its own, so a game that polls sees the press.
     forward.push_back(PadEvent{EV_SYN, SYN_REPORT, 0});
 }
 
 void PadTranslator::holdChord(const Chord& chord, std::vector<PadEvent>& forward) {
-    const auto found = map_.chords.find(chord);
-    if (found == map_.chords.end()) {
-        return;
+    if (const auto found = map_.chords.find(chord); found != map_.chords.end()) {
+        chordHeld_[chord.trigger] = found->second;
+        syncOutputs(found->second, forward);
     }
-    chordHeld_[chord.trigger] = found->second;
-    syncOutputs(found->second, forward);
+    if (const auto found = map_.chordKeys.find(chord); found != map_.chordKeys.end()) {
+        chordKeysHeld_[chord.trigger] = found->second;
+        syncKeys(found->second, forward);
+    }
 }
 
 bool PadTranslator::held(Button button) const {
@@ -290,11 +368,7 @@ bool PadTranslator::held(Button button) const {
         button == Button::Right) {
         return in(hatHeld_);
     }
-    const auto key = std::ranges::find(forwardedKeys, button, &KeyButton::second);
-    if (key == std::end(forwardedKeys)) {
-        return false;
-    }
-    const auto found = keys_.find(key->first);
+    const auto found = keys_.find(keyCode(button));
     return found != keys_.end() && found->second;
 }
 
@@ -308,7 +382,7 @@ std::int32_t PadTranslator::level(Button out) const {
         return full;
     }
     std::int32_t value = 0;
-    for (const Button source : padButtons) {
+    for (const Button source : sources) {
         if (!map_.sends(source, out) || !gate_.passes(source)) {
             continue;
         }

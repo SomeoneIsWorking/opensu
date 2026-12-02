@@ -38,6 +38,7 @@ constexpr const char* chordsKey = "chords";
 constexpr const char* modifierKey = "modifier";
 constexpr const char* triggerKey = "trigger";
 constexpr const char* actionKey = "action";
+constexpr const char* keyKey = "key";
 
 json buttonsJson(const input::PadOutput& output) {
     json list = json::array();
@@ -50,7 +51,10 @@ json buttonsJson(const input::PadOutput& output) {
 json mapJson(const input::ButtonMap& map) {
     json buttons = json::object();
     for (const auto& [button, output] : map.buttons()) {
-        buttons[std::string{gamepad::name(button)}] = buttonsJson(output);
+        const auto* combo = std::get_if<input::Combo>(&output);
+        buttons[std::string{gamepad::name(button)}] =
+            combo != nullptr ? json{{keyKey, input::describe(*combo)}}
+                             : buttonsJson(std::get<input::PadOutput>(output));
     }
     json chords = json::array();
     for (const input::ChordMapping& mapping : map.chords()) {
@@ -58,6 +62,8 @@ json mapJson(const input::ButtonMap& map) {
                    {triggerKey, std::string{gamepad::name(mapping.chord.trigger)}}};
         if (const auto* action = std::get_if<input::Action>(&mapping.output)) {
             chord[actionKey] = std::string{input::spelling(*action)};
+        } else if (const auto* combo = std::get_if<input::Combo>(&mapping.output)) {
+            chord[keyKey] = input::describe(*combo);
         } else {
             chord[buttonsKey] = buttonsJson(std::get<input::PadOutput>(mapping.output));
         }
@@ -86,11 +92,11 @@ class MapReader {
         const json buttons = given.is_object() ? given : json::object();
         for (const auto& [name, output] : buttons.items()) {
             const Button button = gamepad::buttonNamed(name);
-            const std::optional<input::PadOutput> sends = padOutput(output);
+            const std::optional<input::ButtonOutput> sends = buttonOutput(output);
             if (button == Button::None || !sends) {
                 warn("button " + name +
                      (button == Button::None ? " is not a button"
-                                             : " does not send a list of buttons"));
+                                             : " does not send a list of buttons or a key"));
                 continue;
             }
             keep(map.setButton(button, *sends), "button " + name);
@@ -103,6 +109,19 @@ class MapReader {
     }
 
   private:
+    [[nodiscard]] static std::optional<input::Combo> combo(const json& value) {
+        const auto key = value.find(keyKey);
+        return key != value.end() && key->is_string() ? input::comboNamed(key->get<std::string>())
+                                                      : std::nullopt;
+    }
+
+    [[nodiscard]] static std::optional<input::ButtonOutput> buttonOutput(const json& value) {
+        if (value.is_object()) {
+            return combo(value);
+        }
+        return padOutput(value);
+    }
+
     [[nodiscard]] static std::optional<input::PadOutput> padOutput(const json& value) {
         if (!value.is_array()) {
             return std::nullopt;
@@ -142,11 +161,20 @@ class MapReader {
             keep(map.setChord(pair, *performs), what);
             return;
         }
+        if (chord.contains(keyKey)) {
+            const std::optional<input::Combo> presses = combo(chord);
+            if (!presses) {
+                warn(what + " has no such key");
+                return;
+            }
+            keep(map.setChord(pair, *presses), what);
+            return;
+        }
         const auto buttons = chord.find(buttonsKey);
         const std::optional<input::PadOutput> sends =
             buttons != chord.end() ? padOutput(*buttons) : std::nullopt;
         if (!sends) {
-            warn(what + " needs a list of buttons or an action");
+            warn(what + " needs a list of buttons, a key or an action");
             return;
         }
         keep(map.setChord(pair, *sends), what);

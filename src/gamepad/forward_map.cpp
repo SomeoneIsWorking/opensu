@@ -12,4 +12,9 @@ bool ForwardMap::sends(Button button, Button out) const {
     return found == buttons.end() ? button == out : found->second.contains(out);
 }
 
+std::vector<std::uint16_t> ForwardMap::keysOf(Button button) const {
+    const auto found = keys.find(button);
+    return found == keys.end() ? std::vector<std::uint16_t>{} : found->second;
+}
+
 } // namespace paintedwall::gamepad

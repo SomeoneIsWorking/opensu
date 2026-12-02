@@ -19,8 +19,9 @@ constexpr const char* service = "org.shadowblip.InputPlumber";
 constexpr const char* compositeInterface = "org.shadowblip.Input.CompositeDevice";
 constexpr const char* targetInterface = "org.shadowblip.Input.Target";
 constexpr std::string_view compositePrefix = "/org/shadowblip/InputPlumber/CompositeDevice";
-/// Not the Xbox 360 pad Painted Wall's virtual pads are, which a game must tell apart by its ids.
-constexpr std::string_view xboxSeries = "xbox-series";
+/// Not the Xbox 360 pad Painted Wall's virtual pads are, which a game must tell apart by its ids;
+/// the one InputPlumber pad with paddles, which carry a handheld's back buttons.
+constexpr std::string_view xboxElite = "xbox-elite";
 
 /// Target ids whose pad is a Steam Deck HID device: Steam reads it, nothing else does.
 constexpr std::array<std::string_view, 2> steamOnly{"deck", "deck-uhid"};
@@ -91,7 +92,7 @@ std::optional<std::vector<std::string>> readableTargets(const std::vector<std::s
     for (const std::string& target : targets) {
         const bool onlySteam = std::ranges::find(steamOnly, target) != steamOnly.end();
         replaced = replaced || onlySteam;
-        const std::string next = onlySteam ? std::string{xboxSeries} : target;
+        const std::string next = onlySteam ? std::string{xboxElite} : target;
         if (std::ranges::find(readable, next) == readable.end()) {
             readable.push_back(next);
         }

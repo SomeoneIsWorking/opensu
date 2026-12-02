@@ -27,7 +27,8 @@ using paintedwall::test::need;
 constexpr std::array padButtons{Button::A,  Button::B,    Button::X,      Button::Y,
                                 Button::L1, Button::R1,   Button::L2,     Button::R2,
                                 Button::L3, Button::R3,   Button::Select, Button::Start,
-                                Button::Up, Button::Down, Button::Left,   Button::Right};
+                                Button::Up, Button::Down, Button::Left,   Button::Right,
+                                Button::L4, Button::R4,   Button::L5,     Button::R5};
 
 MappingItem stripItem(std::string id, bool trailing, std::vector<std::string> glyphs = {}) {
     MappingItem item;
@@ -38,8 +39,8 @@ MappingItem stripItem(std::string id, bool trailing, std::vector<std::string> gl
     return item;
 }
 
-/// A game's items as the editor fills them: Steam Input, the pad buttons, `chords` chords, Add
-/// chord and Reset.
+/// A game's items as the editor fills them: Steam Input, the pad and back buttons, `chords` chords,
+/// Add chord and Reset.
 std::vector<MappingItem> gameItems(std::size_t chords) {
     std::vector<MappingItem> items{stripItem("steam", true)};
     for (const Button button : padButtons) {

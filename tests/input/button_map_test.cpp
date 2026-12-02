@@ -5,6 +5,10 @@
 
 #include <cstdio>
 
+#if defined(__linux__)
+#include <linux/input-event-codes.h>
+#endif
+
 #include "check.hpp"
 #include "input/mapping_scopes.hpp"
 #include "support/test_main.hpp"
@@ -27,17 +31,20 @@ ButtonMap sending(Button from, PadOutput to) {
 
 void aMapTakesPadButtonsOnly() {
     ButtonMap map;
-    expect(map.empty() && map.output(Button::A) == PadOutput{Button::A},
+    expect(map.empty() && map.output(Button::A) == ButtonOutput{PadOutput{Button::A}},
            "a button with nothing set sends itself");
-    expect(map.setButton(Button::A, {Button::B}).empty() &&
-               map.output(Button::A) == PadOutput{Button::B},
+    expect(map.setButton(Button::A, PadOutput{Button::B}).empty() &&
+               map.output(Button::A) == ButtonOutput{PadOutput{Button::B}},
            "A can send B");
-    expect(map.setButton(Button::X, {}).empty() && map.output(Button::X).empty(),
+    expect(map.setButton(Button::X, PadOutput{}).empty() &&
+               map.output(Button::X) == ButtonOutput{PadOutput{}},
            "X can send nothing");
-    expect(map.setButton(Button::A, {Button::A}).empty() && !map.buttons().contains(Button::A),
+    expect(map.setButton(Button::A, PadOutput{Button::A}).empty() &&
+               !map.buttons().contains(Button::A),
            "sending itself again leaves the map");
-    expect(!map.setButton(Button::Guide, {Button::A}).empty(), "Guide is Painted Wall's");
-    expect(!map.setButton(Button::A, {Button::Guide}).empty(), "and is never sent to a game");
+    expect(!map.setButton(Button::Guide, PadOutput{Button::A}).empty(), "Guide is Painted Wall's");
+    expect(!map.setButton(Button::A, PadOutput{Button::Guide}).empty(),
+           "and is never sent to a game");
     expect(!map.setChord(PadChord{Button::Guide, Button::X}, PadOutput{Button::A}).empty(),
            "Guide's chords are Painted Wall's");
     expect(!map.setChord(PadChord{Button::L1, Button::L1}, PadOutput{Button::A}).empty(),
@@ -56,6 +63,28 @@ void aMapTakesPadButtonsOnly() {
            "outputs have names");
     map.removeChord(PadChord{Button::L1, Button::R1});
     expect(map.chords().empty(), "a chord can be removed");
+}
+
+void aButtonOrChordCanSendAKey() {
+    ButtonMap map;
+    expect(map.setButton(Button::L4, Combo{keys::Escape}).empty() &&
+               map.output(Button::L4) == ButtonOutput{Combo{keys::Escape}},
+           "a back button can send Esc");
+    expect(describe(map.output(Button::L4)) == "Esc key", "and is named for the key");
+    expect(!map.setButton(Button::A, Combo{keys::LeftShift}).empty(),
+           "a key that cannot be bound cannot be sent");
+    expect(map.setChord(PadChord{Button::Select, Button::R1}, Combo{keys::S, true}).empty() &&
+               describe(map.chords().front().output) == "Ctrl+S key",
+           "a chord can press a key with Ctrl");
+#if defined(__linux__)
+    const paintedwall::gamepad::ForwardMap forward = forwardMap(map, Shortcuts{});
+    expect(forward.outputOf(Button::L4).empty() &&
+               forward.keysOf(Button::L4) == std::vector<std::uint16_t>{KEY_ESC},
+           "the pads press Esc for it and no pad button");
+    expect(forward.chordKeys.at(Chord{Button::Select, Button::R1}) ==
+               std::vector<std::uint16_t>{KEY_LEFTCTRL, KEY_S},
+           "and Ctrl before S for the chord");
+#endif
 }
 
 void thePadsGetButtonsAndPadChords() {
@@ -89,38 +118,38 @@ void theNearestScopeApplies() {
            "with nothing kept, nothing applies");
 
     scopes.set(Layer{}, sending(Button::A, {Button::B}));
-    expect(scopes.resolve(native).output(Button::A) == PadOutput{Button::B} &&
-               scopes.resolve(rom).output(Button::A) == PadOutput{Button::B},
+    expect(scopes.resolve(native).output(Button::A) == ButtonOutput{PadOutput{Button::B}} &&
+               scopes.resolve(rom).output(Button::A) == ButtonOutput{PadOutput{Button::B}},
            "the global mapping applies to native and emulated games alike");
 
     scopes.set(Layer{Kind::System, "gb"}, sending(Button::Y, {Button::X}));
-    expect(scopes.resolve(gambatte).output(Button::Y) == PadOutput{Button::X} &&
-               scopes.resolve(gambatte).output(Button::A) == PadOutput{Button::A} &&
-               scopes.resolve(rom).output(Button::Y) == PadOutput{Button::Y},
+    expect(scopes.resolve(gambatte).output(Button::Y) == ButtonOutput{PadOutput{Button::X}} &&
+               scopes.resolve(gambatte).output(Button::A) == ButtonOutput{PadOutput{Button::A}} &&
+               scopes.resolve(rom).output(Button::Y) == ButtonOutput{PadOutput{Button::Y}},
            "a system's mapping replaces the global one whole for that system's games alone");
 
     scopes.set(Layer{Kind::Emulator, "mgba"}, sending(Button::X, {Button::Y}));
-    expect(scopes.resolve(rom).output(Button::X) == PadOutput{Button::Y} &&
-               scopes.resolve(other).output(Button::X) == PadOutput{Button::Y},
+    expect(scopes.resolve(rom).output(Button::X) == ButtonOutput{PadOutput{Button::Y}} &&
+               scopes.resolve(other).output(Button::X) == ButtonOutput{PadOutput{Button::Y}},
            "every game an emulator runs shares its mapping");
-    expect(scopes.resolve(rom).output(Button::A) == PadOutput{Button::A},
+    expect(scopes.resolve(rom).output(Button::A) == ButtonOutput{PadOutput{Button::A}},
            "which replaces the global one whole");
-    expect(scopes.resolve(native).output(Button::A) == PadOutput{Button::B},
+    expect(scopes.resolve(native).output(Button::A) == ButtonOutput{PadOutput{Button::B}},
            "a native game keeps the global one");
 
     scopes.set(Layer{Kind::Game, rom.game}, sending(Button::L1, {Button::R1}));
-    expect(scopes.resolve(rom).output(Button::L1) == PadOutput{Button::R1} &&
-               scopes.resolve(rom).output(Button::X) == PadOutput{Button::X},
+    expect(scopes.resolve(rom).output(Button::L1) == ButtonOutput{PadOutput{Button::R1}} &&
+               scopes.resolve(rom).output(Button::X) == ButtonOutput{PadOutput{Button::X}},
            "a game's own mapping replaces its emulator's whole");
     expect(scopes.source(rom) == Layer{Kind::Game, rom.game} &&
                scopes.source(other) == Layer{Kind::Emulator, "mgba"} &&
                scopes.source(native) == Layer{},
            "the source is the nearest scope that keeps one");
-    expect(scopes.resolve(other).output(Button::L1) == PadOutput{Button::L1},
+    expect(scopes.resolve(other).output(Button::L1) == ButtonOutput{PadOutput{Button::L1}},
            "the other game of the emulator is not touched");
 
     scopes.clear(Layer{Kind::Game, rom.game});
-    expect(scopes.resolve(rom).output(Button::X) == PadOutput{Button::Y},
+    expect(scopes.resolve(rom).output(Button::X) == ButtonOutput{PadOutput{Button::Y}},
            "clearing the game's mapping gives it its emulator's again");
 }
 
@@ -135,7 +164,7 @@ void steamInputTakesTheGame() {
            "on for every game, no mapping applies, the game's own included");
     scopes.setSteamInput(game.game, false);
     expect(!scopes.steamInput(game.game) &&
-               scopes.resolve(game).output(Button::X) == PadOutput{Button::Y},
+               scopes.resolve(game).output(Button::X) == ButtonOutput{PadOutput{Button::Y}},
            "a game can turn it off for itself");
     scopes.setSteamInputGlobal(false);
     scopes.setSteamInput(game.game, true);
@@ -158,6 +187,7 @@ void steamInputTakesTheGame() {
 
 int main() try {
     aMapTakesPadButtonsOnly();
+    aButtonOrChordCanSendAKey();
     thePadsGetButtonsAndPadChords();
     theNearestScopeApplies();
     steamInputTakesTheGame();

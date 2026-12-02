@@ -4,6 +4,10 @@
 #include <array>
 #include <cctype>
 
+#if defined(__linux__)
+#include <linux/input-event-codes.h>
+#endif
+
 namespace paintedwall::input {
 namespace {
 
@@ -167,5 +171,61 @@ std::string x11Name(int key) {
     // Digits, F-keys, the arrows, Tab, Menu, Home and End are spelled as their caps are.
     return keyName(key).value_or("");
 }
+
+#if defined(__linux__)
+std::uint16_t evdevCode(int key) noexcept {
+    constexpr std::array<std::uint16_t, 26> letters{
+        KEY_A, KEY_B, KEY_C, KEY_D, KEY_E, KEY_F, KEY_G, KEY_H, KEY_I, KEY_J, KEY_K, KEY_L, KEY_M,
+        KEY_N, KEY_O, KEY_P, KEY_Q, KEY_R, KEY_S, KEY_T, KEY_U, KEY_V, KEY_W, KEY_X, KEY_Y, KEY_Z};
+    constexpr std::array<std::uint16_t, 10> digits{KEY_0, KEY_1, KEY_2, KEY_3, KEY_4,
+                                                   KEY_5, KEY_6, KEY_7, KEY_8, KEY_9};
+    constexpr std::array<std::uint16_t, 12> functions{KEY_F1, KEY_F2,  KEY_F3,  KEY_F4,
+                                                      KEY_F5, KEY_F6,  KEY_F7,  KEY_F8,
+                                                      KEY_F9, KEY_F10, KEY_F11, KEY_F12};
+    constexpr std::array<std::pair<int, std::uint16_t>, 26> others{{
+        {keys::Menu, KEY_COMPOSE},
+        {keys::Up, KEY_UP},
+        {keys::Down, KEY_DOWN},
+        {keys::Left, KEY_LEFT},
+        {keys::Right, KEY_RIGHT},
+        {keys::Enter, KEY_ENTER},
+        {keys::Space, KEY_SPACE},
+        {keys::Escape, KEY_ESC},
+        {keys::Tab, KEY_TAB},
+        {keys::Backspace, KEY_BACKSPACE},
+        {keys::LeftBracket, KEY_LEFTBRACE},
+        {keys::RightBracket, KEY_RIGHTBRACE},
+        {keys::Slash, KEY_SLASH},
+        {keys::Comma, KEY_COMMA},
+        {keys::Period, KEY_DOT},
+        {keys::Semicolon, KEY_SEMICOLON},
+        {keys::Minus, KEY_MINUS},
+        {keys::Equal, KEY_EQUAL},
+        {keys::Home, KEY_HOME},
+        {keys::End, KEY_END},
+        {keys::PageUp, KEY_PAGEUP},
+        {keys::PageDown, KEY_PAGEDOWN},
+        {keys::LeftShift, KEY_LEFTSHIFT},
+        {keys::RightShift, KEY_RIGHTSHIFT},
+        {keys::LeftControl, KEY_LEFTCTRL},
+        {keys::RightControl, KEY_RIGHTCTRL},
+    }};
+    if (key >= keys::A && key <= keys::Z) {
+        return letters.at(static_cast<std::size_t>(key - keys::A));
+    }
+    if (key >= keys::Zero && key <= keys::Nine) {
+        return digits.at(static_cast<std::size_t>(key - keys::Zero));
+    }
+    if (key >= keys::F1 && key <= keys::F12) {
+        return functions.at(static_cast<std::size_t>(key - keys::F1));
+    }
+    for (const auto& [named, code] : others) {
+        if (named == key) {
+            return code;
+        }
+    }
+    return 0;
+}
+#endif
 
 } // namespace paintedwall::input

@@ -9,10 +9,18 @@ Button mappings (controls.md, Button mappings) send pad buttons and chords to th
 pad; nothing sends a keyboard key, and the Ally's back buttons are not among the buttons a mapping
 can take.
 
-On the Ally (InputPlumber, Bazzite, 2026-12-02) the back buttons arrive as F14 and F15 from the
-ASUS keyboard device, which InputPlumber's capability map (`ally_type1.yaml`) turns into
-`LeftPaddle1` and `RightPaddle1`; its Xbox Series pad carries paddles as `BTN_TRIGGER_HAPPY1` to
-`4` (0x2c0 to 0x2c3) and Share as `KEY_RECORD`. `PadTranslator` drops those codes as unknown.
+On the Ally (InputPlumber 0.84, Bazzite, 2026-12-02) the back buttons arrive as F14 and F15 from
+the ASUS keyboard device, which InputPlumber's capability map (`ally_type1.yaml`) turns into
+`LeftPaddle1` and `RightPaddle1`. Its Xbox Series target has no paddles; its Xbox Elite target
+carries them as `BTN_TRIGGER_HAPPY5` to `8` (R4, R5, L4, L5), so Painted Wall asks InputPlumber
+for the Elite target.
+
+## Status
+
+Built 2026-12-02: back buttons L4, R4, L5 and R5 are mappable; a button or chord can press a
+keyboard key (with Ctrl or Shift) through a virtual keyboard, picked from the mapping editor's
+Keyboard rows. Linux only. A remote host's stream drops both: the wire carries the virtual pad's
+buttons alone.
 
 ## To build
 

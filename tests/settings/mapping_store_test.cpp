@@ -35,18 +35,21 @@ std::string read(const fs::path& file) {
 MappingScopes sample() {
     MappingScopes scopes;
     ButtonMap global;
-    expect(global.setButton(Button::A, {Button::B}).empty() &&
-               global.setButton(Button::B, {Button::A}).empty() &&
-               global.setButton(Button::X, {}).empty(),
-           "the global swap");
+    expect(global.setButton(Button::A, PadOutput{Button::B}).empty() &&
+               global.setButton(Button::B, PadOutput{Button::A}).empty() &&
+               global.setButton(Button::X, PadOutput{}).empty() &&
+               global.setButton(Button::L4, Combo{keys::Escape}).empty(),
+           "the global swap, and a back button sending Esc");
     scopes.set(Layer{}, global);
     ButtonMap emulator;
     expect(emulator.setChord(PadChord{Button::Select, Button::R1}, Action::SaveState).empty() &&
                emulator
                    .setChord(PadChord{Button::Start, Button::L2},
                              PadOutput{Button::Select, Button::Start})
+                   .empty() &&
+               emulator.setChord(PadChord{Button::Start, Button::R2}, Combo{keys::F1, false, true})
                    .empty(),
-           "an emulator's chords");
+           "an emulator's chords, one pressing Shift+F1");
     scopes.set(Layer{Kind::Emulator, "pcsx2"}, emulator);
     scopes.set(Layer{Kind::Game, "rom:/r/Kirby.gba"}, ButtonMap{});
     scopes.setSteamInputGlobal(true);
@@ -64,6 +67,8 @@ void roundTrip(const fs::path& dir) {
            "a game's empty mapping is kept: it still replaces its emulator's");
     expect(read(store.file()).find("\"saveState\"") != std::string::npos,
            "actions are kept by their settings spelling");
+    expect(read(store.file()).find("\"Shift+F1\"") != std::string::npos,
+           "keys are kept by their caps' names");
 }
 
 void damage(const fs::path& dir) {
@@ -82,7 +87,7 @@ void damage(const fs::path& dir) {
     const MappingScopes loaded = store.load();
     const ButtonMap* global = loaded.at(Layer{});
     expect(global != nullptr && global->buttons().size() == 1 &&
-               global->output(Button::A) == PadOutput{Button::B},
+               global->output(Button::A) == ButtonOutput{PadOutput{Button::B}},
            "the good button stays and the damaged ones are left out");
     expect(global->chords().size() == 1 &&
                global->chords().front().output == ChordOutput{Action::LoadState},

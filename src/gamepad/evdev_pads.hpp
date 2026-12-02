@@ -39,6 +39,7 @@
 #include "forward_map.hpp"
 #include "pad_source.hpp"
 #include "pad_translator.hpp"
+#include "virtual_keyboard.hpp"
 #include "virtual_pad.hpp"
 #include "wii_slot.hpp"
 
@@ -204,6 +205,8 @@ class EvdevPads final : public PadSource {
     [[nodiscard]] VirtualPad* freeKept() const;
     /// `output` is no longer driven by a controller (`driven_`).
     void undrive(const VirtualPad* output);
+    /// Writes a pad's translated events: its keyboard keys to the virtual keyboard, the rest to
+    /// its virtual pad.
     void write(Pad& pad, const std::vector<PadEvent>& events);
     void publish(std::vector<Event>& events);
 
@@ -226,6 +229,8 @@ class EvdevPads final : public PadSource {
     std::set<std::filesystem::path> refusedSlots_;
     std::chrono::steady_clock::time_point asked_{};
     std::vector<std::shared_ptr<VirtualPad>> kept_;
+    /// Made once a game's mapping presses keyboard keys.
+    std::unique_ptr<VirtualKeyboard> keyboard_;
     /// `kept_` for `seatPad`, under the mutex.
     std::vector<std::shared_ptr<VirtualPad>> seats_;
     /// The kept pads a controller drives, under the mutex.

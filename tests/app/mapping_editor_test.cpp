@@ -190,11 +190,13 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
     for (const ui::MappingItem& item : rig.page.items()) {
         ids.push_back(item.id);
     }
-    expect(ids == std::vector<std::string>{"steam", "button.a", "button.b", "button.x", "button.y",
-                                           "button.l1", "button.r1", "button.l2", "button.r2",
-                                           "button.l3", "button.r3", "button.select",
-                                           "button.start", "button.up", "button.down",
-                                           "button.left", "button.right", "add"},
+    expect(ids ==
+               std::vector<std::string>{"steam",        "button.a",  "button.b",    "button.x",
+                                        "button.y",     "button.l1", "button.r1",   "button.l2",
+                                        "button.r2",    "button.l3", "button.r3",   "button.select",
+                                        "button.start", "button.up", "button.down", "button.left",
+                                        "button.right", "button.l4", "button.r4",   "button.l5",
+                                        "button.r5",    "add"},
            "the items keep the control channel's ids");
     expect(reachable(rig.page) == rig.page.items().size(), "focus reaches every item");
 
@@ -202,8 +204,9 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
     expect(rig.page.state() == "picking" && rig.current() == "A" &&
                rig.page.picker().glyphs == std::vector<std::string>{"A"},
            "A puts up what the button can send, headed by its glyph, on what it sends now");
-    expect(rig.page.picker().choices.size() == 18 && reachable(rig.page) == 18,
-           "a tile per pad button, Nothing and Select + Start, every one reachable");
+    const std::size_t tiles = 18 + input::bindableKeys().size();
+    expect(rig.page.picker().choices.size() == tiles && reachable(rig.page) == tiles,
+           "a tile per pad button, Nothing, Select + Start and each key, every one reachable");
     rig.editor.act(Button::B);
     expect(rig.page.state() == "board" && rig.onDisk() == input::MappingScopes{},
            "B closes the picker without a change");
@@ -216,10 +219,12 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
            "the chip reads its new output, as a glyph");
     const input::MappingScopes saved = rig.onDisk();
     const input::ButtonMap* own = saved.at(settings::Layer{Kind::Game, game.id});
-    expect(own != nullptr && own->output(Button::A) == input::PadOutput{Button::B} &&
+    expect(own != nullptr &&
+               own->output(Button::A) == input::ButtonOutput{input::PadOutput{Button::B}} &&
                rig.changes == 1,
            "the game's own mapping is on disk and the shell told");
-    expect(rig.editor.forGame(game).output(Button::A) == input::PadOutput{Button::B} &&
+    expect(rig.editor.forGame(game).output(Button::A) ==
+                   input::ButtonOutput{input::PadOutput{Button::B}} &&
                rig.editor.forGame(romGame("rom:/r/Other.gba")).empty(),
            "it plays for the game alone");
 
@@ -234,6 +239,13 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
     rig.choose("Nothing");
     expect(rig.row("button.y").value == "Nothing" && rig.row("button.y").valueGlyphs.empty(),
            "or nothing");
+    rig.focus("button.l4");
+    rig.editor.act(Button::A);
+    rig.choose("Esc");
+    expect(rig.row("button.l4").value == "Esc key" &&
+               rig.editor.forGame(game).output(Button::L4) ==
+                   input::ButtonOutput{input::Combo{input::keys::Escape}},
+           "or a keyboard key");
 
     rig.focus("reset");
     rig.editor.act(Button::A);
@@ -251,9 +263,10 @@ void anEmulatorsMappingIsSharedAndCopied(const fs::path& dir) {
     rig.choose("R1");
     rig.editor.close();
     const library::Game kirby = romGame("rom:/r/Kirby.gba");
-    expect(rig.editor.forGame(kirby).output(Button::L1) == input::PadOutput{Button::R1} &&
+    expect(rig.editor.forGame(kirby).output(Button::L1) ==
+                   input::ButtonOutput{input::PadOutput{Button::R1}} &&
                rig.editor.forGame(romGame("rom:/r/Metroid.gba")).output(Button::L1) ==
-                   input::PadOutput{Button::R1},
+                   input::ButtonOutput{input::PadOutput{Button::R1}},
            "every game the emulator runs plays with its mapping");
     expect(rig.editor.forGame(steamGame()).empty(), "a native game does not");
 
@@ -264,11 +277,13 @@ void anEmulatorsMappingIsSharedAndCopied(const fs::path& dir) {
     rig.focus("button.a");
     rig.editor.act(Button::A);
     rig.choose("Y");
-    expect(rig.editor.forGame(kirby).output(Button::L1) == input::PadOutput{Button::R1} &&
-               rig.editor.forGame(kirby).output(Button::A) == input::PadOutput{Button::Y},
+    expect(rig.editor.forGame(kirby).output(Button::L1) ==
+                   input::ButtonOutput{input::PadOutput{Button::R1}} &&
+               rig.editor.forGame(kirby).output(Button::A) ==
+                   input::ButtonOutput{input::PadOutput{Button::Y}},
            "a change makes the game's own from the one it showed");
     expect(rig.onDisk().at(settings::Layer{Kind::Emulator, "mgba"})->output(Button::A) ==
-               input::PadOutput{Button::A},
+               input::ButtonOutput{input::PadOutput{Button::A}},
            "and leaves the emulator's alone");
 }
 
@@ -345,7 +360,8 @@ void steamInputRefusesTheMapping(const fs::path& dir) {
     rig.focus("button.a");
     rig.editor.act(Button::A);
     rig.choose("B");
-    expect(rig.editor.forGame(game).output(Button::A) == input::PadOutput{Button::B},
+    expect(rig.editor.forGame(game).output(Button::A) ==
+               input::ButtonOutput{input::PadOutput{Button::B}},
            "with Steam Input off the game is mapped");
 
     rig.focus("steam");
@@ -375,7 +391,8 @@ void steamInputRefusesTheMapping(const fs::path& dir) {
     rig.focus("steam");
     rig.editor.act(Button::A);
     rig.choose("Off");
-    expect(rig.editor.forGame(game).output(Button::A) == input::PadOutput{Button::B},
+    expect(rig.editor.forGame(game).output(Button::A) ==
+               input::ButtonOutput{input::PadOutput{Button::B}},
            "turned off, the kept mapping applies again");
 }
 
@@ -413,7 +430,8 @@ void settingsControlsHoldsTheOtherScopes(const fs::path& dir) {
     rig.choose("A");
     rig.editor.close();
     expect(rig.editor.settingsRows()[0].value == "Custom" &&
-               rig.editor.forGame(steamGame()).output(Button::B) == input::PadOutput{Button::A},
+               rig.editor.forGame(steamGame()).output(Button::B) ==
+                   input::ButtonOutput{input::PadOutput{Button::A}},
            "it applies to every game");
 
     rig.editor.runSetting("mapping.steamInput", 0);
