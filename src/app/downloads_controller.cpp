@@ -51,6 +51,8 @@ std::string sourceText(const DownloadRow& row) {
         return "Arcade";
     case DownloadKind::WineRunner:
         return "Wine runner";
+    case DownloadKind::LanCopy:
+        return "From " + row.from;
     case DownloadKind::Game:
     case DownloadKind::Tool:
     case DownloadKind::Emulator:
@@ -256,6 +258,7 @@ void DownloadsController::service() {
     }
 
     look.romsetLists = lookAtRomsetLists();
+    look.copies = sources_.copies();
     for (const EmulatorDownloads::Update& update : sources_.emulators.updates()) {
         look.updates.push_back(UpdateLook{.id = update.id,
                                           .name = sources_.emulators.nameOf(update.id),
@@ -335,6 +338,8 @@ void DownloadsController::perform(const DownloadRow& row, DownloadAction action)
             cancelInstall(row);
         } else if (row.kind == DownloadKind::WineRunner) {
             sources_.runners.cancel();
+        } else if (row.kind == DownloadKind::LanCopy) {
+            sources_.cancelCopy(row.id);
         } else {
             sources_.emulators.cancel(row.id);
         }

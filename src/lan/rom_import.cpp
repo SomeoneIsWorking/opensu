@@ -107,17 +107,30 @@ void RomImport::add(std::vector<Item> items) {
 }
 
 void RomImport::cancel(const std::string& host) {
+    dropWhere([&host](const Item& item) {
+        return item.host == host;
+    });
+}
+
+void RomImport::drop(const std::string& id) {
+    dropWhere([&id](const Item& item) {
+        return item.id == id;
+    });
+}
+
+void RomImport::dropWhere(const std::function<bool(const Item&)>& pick) {
     std::vector<Item> dropped;
     {
         const std::lock_guard lock{mutex_};
+        const auto goes = [&pick](const Entry& entry) {
+            return entry.progress.state != State::Done && pick(entry.item);
+        };
         for (const Entry& entry : entries_) {
-            if (entry.item.host == host && entry.progress.state != State::Done) {
+            if (goes(entry)) {
                 dropped.push_back(entry.item);
             }
         }
-        std::erase_if(entries_, [&](const Entry& entry) {
-            return entry.item.host == host && entry.progress.state != State::Done;
-        });
+        std::erase_if(entries_, goes);
     }
     wake_.notify_all();
     for (const Item& item : dropped) {
@@ -312,6 +325,10 @@ bool RomImport::fetchFile(const Item& item, const File& file, std::uint64_t befo
             if (stop.stop_requested() || !wanted(item.id)) {
                 wipe();
                 error = "stopped";
+                if (!wanted(item.id)) {
+                    out.close();
+                    fs::remove(part, ec);
+                }
                 return false;
             }
             ask.offset = have;
@@ -347,7 +364,10 @@ bool RomImport::fetchFile(const Item& item, const File& file, std::uint64_t befo
             reached(item.id, before + have);
         }
     }
-    update(item.id, State::Checking, {});
+    const bool hashing = facts->sha256.empty();
+    if (hashing) {
+        update(item.id, State::Checking, {});
+    }
     while (facts->sha256.empty()) {
         rest(hashPoll, item.id, stop);
         if (stop.stop_requested() || !wanted(item.id)) {
@@ -376,7 +396,9 @@ bool RomImport::fetchFile(const Item& item, const File& file, std::uint64_t befo
         return false;
     }
     fs::remove(part, ec);
-    update(item.id, State::Fetching, {});
+    if (hashing) {
+        update(item.id, State::Fetching, {});
+    }
     return true;
 }
 

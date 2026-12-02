@@ -86,7 +86,9 @@ over as its whole folder and is taken over by the store here: a Steam game by fu
 fetches only what differs), a GOG game by Painted Wall's own GOG installs, an Epic game by legendary's
 import, a game from a games folder into your first games folder. A Windows build comes to any
 desktop; a Linux or Mac build only to the same OS. The row shows the progress and goes once the
-game is here; a Steam or Epic game finishes on the Downloads page.
+game is here. The copy is also on the Downloads page, with its progress and **Cancel**, which
+removes what it copied so far; pressing Copy to this device again while it runs opens Downloads. A
+Steam or Epic game finishes on the Downloads page.
 
 - If the connection drops or the other Painted Wall closes, the game waits and goes on from where it
   stopped once it is back. **Stop importing** drops what has not arrived.

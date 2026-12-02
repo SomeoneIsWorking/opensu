@@ -20,6 +20,27 @@ namespace fs = std::filesystem;
 
 /// How much of a file is read at once while it is hashed.
 constexpr std::size_t hashPiece = std::size_t{1} << 20;
+/// Files up to this size are hashed when asked about, so a copy never waits on the hasher.
+constexpr std::uint64_t hashedAtOnce = std::uint64_t{16} << 20;
+
+/// The SHA-256 of `file` read whole at `bytes`; nothing when it cannot be, or `stop` asks.
+std::optional<std::string> hashOf(const fs::path& file, std::uint64_t bytes,
+                                  const std::stop_token& stop) {
+    std::ifstream in{file, std::ios::binary};
+    std::vector<char> piece(hashPiece);
+    secrets::crypto::Sha256 hash;
+    std::uint64_t read = 0;
+    while (in && !stop.stop_requested()) {
+        in.read(piece.data(), static_cast<std::streamsize>(piece.size()));
+        const auto got = static_cast<std::size_t>(in.gcount());
+        hash.add(std::string_view{piece.data(), got});
+        read += got;
+    }
+    if (read != bytes || !in.eof()) {
+        return std::nullopt;
+    }
+    return secrets::hexText(hash.finish());
+}
 
 /// Whether Painted Wall here can hand a copy of `game`'s install folder to another Painted Wall to
 /// adopt.
@@ -286,6 +307,20 @@ std::optional<wire::RomFacts> RomShelf::factsOf(const wire::RomAsk& ask) {
             facts.sha256 = hashed->second.sha256;
             return facts;
         }
+    }
+    if (stamp->first <= hashedAtOnce) {
+        std::optional<std::string> sha256 = hashOf(listed->file, stamp->first, {});
+        if (!sha256) {
+            lucent::warn("lan", "{} cannot be hashed to send", listed->file.string());
+            return facts;
+        }
+        const std::lock_guard lock{mutex_};
+        hashes_[listed->file] = Hashed{stamp->first, stamp->second, *sha256};
+        facts.sha256 = std::move(*sha256);
+        return facts;
+    }
+    {
+        const std::lock_guard lock{mutex_};
         if (std::ranges::find(toHash_, listed->file) == toHash_.end()) {
             toHash_.push_back(listed->file);
         }
@@ -319,7 +354,6 @@ std::optional<std::string> RomShelf::chunkOf(const wire::RomAsk& ask, std::strin
 }
 
 void RomShelf::hashAll(const std::stop_token& stop) {
-    std::vector<char> piece(hashPiece);
     while (!stop.stop_requested()) {
         fs::path file;
         {
@@ -332,20 +366,11 @@ void RomShelf::hashAll(const std::stop_token& stop) {
             file = toHash_.front();
         }
         const std::optional<std::pair<std::uint64_t, std::int64_t>> stamp = stampOf(file);
-        std::ifstream in{file, std::ios::binary};
-        secrets::crypto::Sha256 hash;
-        std::uint64_t read = 0;
-        while (in && !stop.stop_requested()) {
-            in.read(piece.data(), static_cast<std::streamsize>(piece.size()));
-            const auto got = static_cast<std::size_t>(in.gcount());
-            hash.add(std::string_view{piece.data(), got});
-            read += got;
-        }
-        const secrets::crypto::Bytes digest = hash.finish();
+        std::optional<std::string> sha256 = stamp ? hashOf(file, stamp->first, stop) : std::nullopt;
         const std::lock_guard lock{mutex_};
         std::erase(toHash_, file);
-        if (stamp && read == stamp->first && in.eof()) {
-            hashes_[file] = Hashed{stamp->first, stamp->second, secrets::hexText(digest)};
+        if (sha256) {
+            hashes_[file] = Hashed{stamp->first, stamp->second, std::move(*sha256)};
         } else {
             lucent::warn("lan", "{} cannot be hashed to send", file.string());
         }

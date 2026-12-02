@@ -146,15 +146,100 @@ std::string LanRoms::itemId(const std::string& peerId, const std::string& key) {
     return "rom:" + peerId + ":" + key;
 }
 
-void LanRoms::copyHere(const library::Game& game) {
+bool LanRoms::copyHere(const library::Game& game) {
     const std::string prefix = "lan:" + game.hostId + ":";
     if (game.source != library::Source::Remote || !game.id.starts_with(prefix)) {
-        return;
+        return true;
+    }
+    if (copying(game.id)) {
+        return false;
     }
     copies_.erase(game.id);
     // The host's own id: a game it runs more than one way is listed here once per way.
     wanted_[game.id] = Wanted{game.hostId, game.sourceId, game.id, game.title};
     ask(game.hostId);
+    hooks_.refresh();
+    return true;
+}
+
+bool LanRoms::copying(const std::string& remoteId) const {
+    if (wanted_.contains(remoteId) || listingFiles_.contains(remoteId)) {
+        return true;
+    }
+    const auto copy = copies_.find(remoteId);
+    const lan::LanNode* node = lan_.node();
+    if (copy == copies_.end() || node == nullptr) {
+        return false;
+    }
+    if (adopting_.contains(copy->second)) {
+        return true;
+    }
+    return std::ranges::any_of(node->imports().progress(),
+                               [&](const RomImport::Progress& progress) {
+                                   return progress.id == copy->second && !ended(progress);
+                               });
+}
+
+std::vector<CopyLook> LanRoms::downloads() const {
+    const lan::LanNode* node = lan_.node();
+    if (node == nullptr) {
+        return {};
+    }
+    std::vector<CopyLook> out;
+    for (const RomImport::Progress& progress : node->imports().progress()) {
+        CopyLook look{.id = progress.id,
+                      .title = progress.title,
+                      .from = lan_.peerName(progress.host),
+                      .state = DownloadState::Queued,
+                      .done = progress.done,
+                      .total = progress.total,
+                      .detail = progress.note};
+        switch (progress.state) {
+        case RomImport::State::Queued:
+            break;
+        case RomImport::State::Fetching:
+            look.state = DownloadState::Downloading;
+            break;
+        case RomImport::State::Waiting:
+            look.state = DownloadState::Paused;
+            break;
+        case RomImport::State::Checking:
+            look.state = DownloadState::Installing;
+            break;
+        case RomImport::State::Done:
+            look.state = adopting_.contains(progress.id) ? DownloadState::Installing
+                                                         : DownloadState::Finished;
+            break;
+        case RomImport::State::Failed:
+            look.state = DownloadState::Failed;
+            break;
+        }
+        out.push_back(std::move(look));
+    }
+    return out;
+}
+
+void LanRoms::cancelCopy(const std::string& id) {
+    lan::LanNode* node = lan_.node();
+    if (node == nullptr) {
+        return;
+    }
+    lucent::info("lan", "copy {} cancelled", id);
+    node->imports().drop(id);
+    if (const auto copy = adopting_.find(id); copy != adopting_.end()) {
+        const fs::path& folder = copy->second.folder;
+        std::error_code ec;
+        for (const std::string& file : copy->second.files) {
+            fs::path at = folder / file;
+            fs::remove(at, ec);
+            // The folders the copy made, emptied, go too.
+            for (at = at.parent_path(); at != folder.parent_path() && fs::is_empty(at, ec);
+                 at = at.parent_path()) {
+                fs::remove(at, ec);
+            }
+        }
+        adopting_.erase(copy);
+    }
     hooks_.refresh();
 }
 
@@ -217,7 +302,9 @@ void LanRoms::copyFiles(const std::string& remoteId, const InstallCopy& copy,
                          copy.install.title,
                          copy.install.store,
                          {}};
+    InstallCopy placed = copy;
     for (const lan::wire::RomFile& file : files) {
+        placed.files.push_back(file.path);
         item.files.push_back(RomImport::File{
             lan::wire::RomKind::Install, 0, copy.install.id + "/" + file.path, file.bytes,
             copy.folder.parent_path(), copy.folder.filename().generic_string() + "/" + file.path,
@@ -226,7 +313,7 @@ void LanRoms::copyFiles(const std::string& remoteId, const InstallCopy& copy,
     lucent::info("lan", "copying {} ({} files) from {} into {}", copy.install.title, files.size(),
                  host, copy.folder.string());
     copies_[remoteId] = item.id;
-    adopting_[item.id] = copy;
+    adopting_[item.id] = std::move(placed);
     node->imports().add({std::move(item)});
     hooks_.say("Copying " + copy.install.title + " from " + host, false);
 }
