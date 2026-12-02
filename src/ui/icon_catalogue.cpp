@@ -38,6 +38,8 @@ std::string_view iconFile(Icon icon) noexcept {
         return "icons/libretro.svg";
     case Icon::DuckStation:
         return "icons/duckstation.svg";
+    case Icon::Pcsx2:
+        return "icons/pcsx2.svg";
     case Icon::Home:
         return "icons/home.svg";
     case Icon::HomeSelected:
@@ -83,6 +85,9 @@ std::string_view iconFile(Icon icon) noexcept {
 std::optional<Icon> emulatorIcon(std::string_view name) noexcept {
     if (name == "DuckStation") {
         return Icon::DuckStation;
+    }
+    if (name == "PCSX2") {
+        return Icon::Pcsx2;
     }
     return std::nullopt;
 }
