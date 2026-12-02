@@ -208,6 +208,7 @@ bool LinkRate::watch(Burst& burst, const wire::Report& report, std::uint64_t now
 }
 
 void LinkRate::probeFailed(std::uint64_t nowUs) {
+    ceilingBps_ = deliveredBps_;
     probeGapUs_ = std::min(2 * probeGapUs_, longestProbeGapUs);
     nextProbeUs_ = nowUs + probeGapUs_;
 }
@@ -233,6 +234,7 @@ void LinkRate::probeHeard(Burst& burst, const wire::Report& report, std::uint64_
         return;
     }
     if (passed) {
+        ceilingBps_.reset();
         probeGapUs_ = firstProbeGapUs;
         choose(static_cast<double>(burst.toBps), nowUs, "a probe passed");
         return;
@@ -276,7 +278,10 @@ void LinkRate::judge(std::uint64_t nowUs) {
         return;
     }
     LinkPlan raised = *plan_;
-    const std::uint64_t top = pyroWave ? pyroWaveTop : hardwareTop;
+    std::uint64_t top = pyroWave ? pyroWaveTop : hardwareTop;
+    if (ceilingBps_) {
+        top = std::min(top, static_cast<std::uint64_t>(*ceilingBps_));
+    }
     if (raised.bitsPerSecond >= top || (!pyroWave && nowUs - changedUs_ < hardwareRaiseGapUs)) {
         return;
     }
