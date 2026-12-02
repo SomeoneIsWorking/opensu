@@ -62,6 +62,7 @@
 #include "guide_menu_controller.hpp"
 #include "home_screen.hpp"
 #include "host_services.hpp"
+#include "input/guide_stand_in.hpp"
 #include "input/keyboard_bindings.hpp"
 #include "integration_options.hpp"
 #include "integration_settings.hpp"
@@ -1659,6 +1660,7 @@ class ShellApp final {
     /// Who has the pads: the shell, the running launch with its mapping, or another window.
     /// Main loop only.
     PadOwner padOwner_{*pads_, shell_.chords()};
+    input::GuideStandIn guideStandIn_;
     /// Where the real Wii Remotes are looked for, for the Devices page and a Wii game's launch.
     device::HidPlaces hidPlaces_{device::HidPlaces::of(environment_.dataDir, settings_.hidden)};
     /// Settings › Controls › Wii Remotes, which sets the remotes' pointer range on the pads.
