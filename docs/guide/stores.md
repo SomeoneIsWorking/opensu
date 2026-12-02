@@ -93,9 +93,11 @@ Wine ([wine.md](wine.md)), a macOS build as it is. On macOS a game with both tak
 and shows the Build row described for GOG above; installing the other build replaces the install,
 and its saves stay. The owned list is read once per start of Painted Wall.
 
-A game the Steam client installed plays through fumarole too while Painted Wall does not start Steam
-(Settings › Steam off): fumarole finds the install in Steam's libraries and runs it as it runs its
-own, so the Steam client need not be running.
+With Steam added through fumarole, the games the Steam client installed are listed installed too,
+beside the owned games fumarole can install. One whose Windows build Steam installed (it runs under
+Proton) plays through fumarole: fumarole finds the install in Steam's libraries and runs it as it
+runs its own, so the Steam client need not be running. A native Linux install, which fumarole
+cannot run, still starts through Steam. The same holds while Painted Wall does not start Steam.
 
 Adding Steam through fumarole (Library › Add › Steam) signs it in: a QR code for the Steam mobile
 app, this PC's Steam login, or **Copy from <name>**, the sign-in of another Painted Wall paired with this

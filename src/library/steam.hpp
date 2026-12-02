@@ -61,16 +61,18 @@ class Library {
 };
 
 /// A Provider over a discovered installation and fumarole's installs: a game Steam has installed
-/// stays Steam's, one only fumarole installed starts through fumarole. With no Steam here, the
-/// account's other owned games fumarole can install are listed too, not installed (asked once).
-/// Throws when there is neither Steam nor fumarole, which the catalog reports as a problem rather
-/// than a failure, and when, with no Steam, fumarole cannot list the account's games (not signed
-/// in), which the catalog reports as needing the player.
+/// stays Steam's, one only fumarole installed starts through fumarole. With no Steam here, or
+/// with Steam added through fumarole, the account's other owned games fumarole can install are
+/// listed too, not installed (asked once). Throws when there is neither Steam nor fumarole, which
+/// the catalog reports as a problem rather than a failure, and when fumarole is to list the
+/// account's games and cannot (not signed in), which the catalog reports as needing the player.
 class Provider final : public library::Provider {
   public:
     /// Without `steamClient` (a run that starts and attaches to no Steam), the games Steam
-    /// installed launch through fumarole when it is here.
-    Provider(Library library, fumarole::Installs fumarole, bool steamClient);
+    /// installed launch through fumarole when it is here. `throughFumarole`: Steam is added
+    /// through fumarole, so its owned games are listed beside Steam's.
+    Provider(Library library, fumarole::Installs fumarole, bool steamClient,
+             bool throughFumarole = false);
 
     [[nodiscard]] Source source() const override {
         return Source::Steam;
@@ -81,7 +83,8 @@ class Provider final : public library::Provider {
     Library library_;
     fumarole::Installs fumarole_;
     bool steamClient_;
-    /// fumarole's owned games, asked on the first listing without Steam.
+    bool throughFumarole_;
+    /// fumarole's owned games, asked on the first listing that lists them.
     std::optional<std::vector<Game>> owned_;
 };
 

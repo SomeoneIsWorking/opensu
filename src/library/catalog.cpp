@@ -24,13 +24,12 @@ Catalog makeCatalog(const config::Config& config, bool hidden, bool steamClient,
                     const CatalogStores& stores) {
     Catalog catalog;
     fumarole::Installs fumaroleInstalls =
-        stores.fumarole ? fumarole::Installs::find(config.executablePath, config.fumaroleDataDir)
-                        : fumarole::Installs{};
-    if (stores.steam || !fumaroleInstalls.program.empty()) {
+        stores.steam ? fumarole::Installs::find(config.executablePath, config.fumaroleDataDir)
+                     : fumarole::Installs{};
+    if (stores.steam) {
         catalog.add(std::make_unique<steam::Provider>(
-            stores.steam ? steam::Library::discover(config.home, config.steamRoots)
-                         : steam::Library{},
-            std::move(fumaroleInstalls), steamClient));
+            steam::Library::discover(config.home, config.steamRoots), std::move(fumaroleInstalls),
+            steamClient && !stores.fumarole, stores.fumarole));
     }
     if (stores.epic) {
         catalog.add(std::make_unique<epic::Provider>());

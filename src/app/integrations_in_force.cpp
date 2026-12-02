@@ -59,8 +59,8 @@ bool IntegrationsInForce::choose(const settings::IntegrationChoices& choices) {
 
 library::CatalogStores IntegrationsInForce::catalogStores() const noexcept {
     const bool steam = current_.lists(library::Source::Steam);
-    return library::CatalogStores{.steam = steam && current_.steam != settings::SteamUse::Fumarole,
-                                  .fumarole = steam,
+    return library::CatalogStores{.steam = steam,
+                                  .fumarole = current_.steam == settings::SteamUse::Fumarole,
                                   .epic = current_.lists(library::Source::Epic),
                                   .gog = current_.lists(library::Source::Gog),
                                   .standaloneEmulators = current_.emulators,

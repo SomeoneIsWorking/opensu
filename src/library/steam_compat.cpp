@@ -107,39 +107,58 @@ bool windowsOnly(const vdf::Node& app) {
            platforms->find("linux") == std::string::npos;
 }
 
+/// Steam's records for some installed apps, read once.
+struct Records {
+    std::map<std::string, std::string, std::less<>> mapping;
+    std::map<std::string, vdf::Node, std::less<>> info;
+    std::optional<vdf::Node> official;
+    std::optional<vdf::Node> valve;
+};
+
+Records recordsOf(const Library& library, const std::vector<std::string>& appIds) {
+    Records records{.mapping = mappingOf(library.roots()), .info = {}, .official = {}, .valve = {}};
+    std::set<std::string, std::less<>> wanted{appIds.begin(), appIds.end()};
+    wanted.emplace(toolRegistryApp);
+    for (const fs::path& root : library.roots()) {
+        records.info.merge(readAppInfo(root / "appcache" / "appinfo.vdf", wanted));
+    }
+    if (const auto registry = records.info.find(toolRegistryApp); registry != records.info.end()) {
+        records.official = registry->second.block({"extended", "compat_tools"});
+        records.valve = registry->second.block({"extended", "app_mappings"});
+    }
+    return records;
+}
+
+/// The tool Steam runs `app` under, in Steam's order: the player's pick, Valve's mapping, else for
+/// a Windows-only game the player's default, empty when Steam's own default is not named.
+/// Nothing when Steam runs it as it is.
+std::optional<std::string> toolOf(const Records& records, const std::string& app) {
+    if (const auto picked = records.mapping.find(app); picked != records.mapping.end()) {
+        return picked->second;
+    }
+    if (std::string mapped = valveMapping(records.valve, app); !mapped.empty()) {
+        return mapped;
+    }
+    const auto known = records.info.find(app);
+    if (known == records.info.end() || !windowsOnly(known->second)) {
+        return std::nullopt;
+    }
+    const auto fallback = records.mapping.find(defaultKey);
+    return fallback != records.mapping.end() ? fallback->second : std::string{};
+}
+
 } // namespace
 
 std::map<std::string, CompatTool, std::less<>> compatTools(const Library& library,
                                                            const std::vector<std::string>& appIds) {
-    const std::map<std::string, std::string, std::less<>> mapping = mappingOf(library.roots());
-    const auto fallback = mapping.find(defaultKey);
-    std::set<std::string, std::less<>> wanted{appIds.begin(), appIds.end()};
-    wanted.emplace(toolRegistryApp);
-    std::map<std::string, vdf::Node, std::less<>> info;
-    for (const fs::path& root : library.roots()) {
-        info.merge(readAppInfo(root / "appcache" / "appinfo.vdf", wanted));
-    }
-    const auto registry = info.find(toolRegistryApp);
-    const std::optional<vdf::Node> official =
-        registry != info.end() ? registry->second.block({"extended", "compat_tools"})
-                               : std::nullopt;
-    const std::optional<vdf::Node> valve =
-        registry != info.end() ? registry->second.block({"extended", "app_mappings"})
-                               : std::nullopt;
-    const std::map<std::string, std::string, std::less<>> officialName = officialNames(official);
+    const Records records = recordsOf(library, appIds);
+    const std::map<std::string, std::string, std::less<>> officialName =
+        officialNames(records.official);
     const std::map<std::string, fs::path, std::less<>> custom = customTools(library.roots());
 
     std::map<std::string, CompatTool, std::less<>> tools;
     for (const std::string& app : appIds) {
-        std::string name;
-        if (const auto picked = mapping.find(app); picked != mapping.end()) {
-            name = picked->second;
-        } else if (std::string mapped = valveMapping(valve, app); !mapped.empty()) {
-            name = std::move(mapped);
-        } else if (const auto known = info.find(app);
-                   fallback != mapping.end() && known != info.end() && windowsOnly(known->second)) {
-            name = fallback->second;
-        }
+        std::string name = toolOf(records, app).value_or("");
         if (name.empty()) {
             continue;
         }
@@ -150,12 +169,24 @@ std::map<std::string, CompatTool, std::less<>> compatTools(const Library& librar
         if (const auto found = custom.find(name); found != custom.end()) {
             dir = found->second;
         } else if (const std::optional<std::string> toolApp =
-                       official ? official->str({name, "appid"}) : std::nullopt) {
+                       records.official ? records.official->str({name, "appid"}) : std::nullopt) {
             dir = installedApp(library, *toolApp);
         }
         tools.emplace(app, CompatTool{.name = std::move(name), .dir = std::move(dir)});
     }
     return tools;
+}
+
+std::set<std::string, std::less<>> windowsBuilds(const Library& library,
+                                                 const std::vector<std::string>& appIds) {
+    const Records records = recordsOf(library, appIds);
+    std::set<std::string, std::less<>> windows;
+    for (const std::string& app : appIds) {
+        if (toolOf(records, app)) {
+            windows.insert(app);
+        }
+    }
+    return windows;
 }
 
 } // namespace paintedwall::library::steam

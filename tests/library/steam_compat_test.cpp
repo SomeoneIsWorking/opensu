@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -165,6 +166,22 @@ void picksPerGame(const fs::path& base, bool table) {
     expect(at("800").name == "proton_10", "a mapping Valve emptied leaves the default");
 }
 
+void windowsBuildsFollowSteam(const fs::path& base) {
+    const fs::path root = fakeSteam(base / "builds", true);
+    const steam::Library library = steam::Library::discover(base, {root});
+    const std::vector<std::string> apps{"100", "200", "300", "500", "600", "700"};
+    expect(steam::windowsBuilds(library, apps) ==
+               std::set<std::string, std::less<>>{"100", "300", "500", "700"},
+           "Windows builds: picked or mapped to a tool, or with no Linux build");
+    // Steam's default for Windows-only games, unnamed until the player picks one.
+    write(root / "config" / "config.vdf",
+          R"("InstallConfigStore" { "Software" { "Valve" { "Steam" { "CompatToolMapping" {
+          } } } } })");
+    expect(steam::windowsBuilds(library, {"100"}).contains("100") &&
+               !steam::compatTools(library, {"100"}).contains("100"),
+           "a Windows-only game is a Windows build with no default named");
+}
+
 void readsOnlyWhatIsAsked(const fs::path& base) {
     const fs::path root = fakeSteam(base, true);
     const auto apps = steam::readAppInfo(root / "appcache" / "appinfo.vdf", {"200", "891390"});
@@ -183,6 +200,7 @@ int main() try {
     picksPerGame(scratch.path(), true);
     picksPerGame(scratch.path(), false);
     readsOnlyWhatIsAsked(scratch.path());
+    windowsBuildsFollowSteam(scratch.path());
     return 0;
 } catch (...) {
     return paintedwall::test::escaped();
