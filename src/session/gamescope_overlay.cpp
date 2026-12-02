@@ -4,6 +4,8 @@
 
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
+#include <X11/extensions/Xfixes.h>
+#include <X11/extensions/shape.h>
 
 #include "lucent/log.h"
 
@@ -15,6 +17,7 @@ struct GamescopeOverlay::Connection {
     Atom overlay{};
     Atom opacity{};
     Atom inputFocus{};
+    Atom edgeTouch{};
 
     /// A CARDINAL property value.
     struct Cardinal {
@@ -52,6 +55,7 @@ GamescopeOverlay::GamescopeOverlay(std::uint64_t window)
     connection_->overlay = XInternAtom(connection_->display, "STEAM_OVERLAY", False);
     connection_->opacity = XInternAtom(connection_->display, "_NET_WM_WINDOW_OPACITY", False);
     connection_->inputFocus = XInternAtom(connection_->display, "STEAM_INPUT_FOCUS", False);
+    connection_->edgeTouch = XInternAtom(connection_->display, "GAMESCOPE_EDGE_TOUCH_LEFT", False);
     XWindowAttributes attributes{};
     XGetWindowAttributes(connection_->display, connection_->window, &attributes);
     // Gamescope treats a 24-bit window as opaque (rendervulkan.cpp:2556-2575).
@@ -68,10 +72,13 @@ GamescopeOverlay::~GamescopeOverlay() {
 }
 
 void GamescopeOverlay::enter() {
+    game_ = true;
+    mode_ = display::OverlayMode::Hidden;
     ordinary();
 }
 
 void GamescopeOverlay::show(display::OverlayMode mode) {
+    mode_ = mode;
     if (mode == display::OverlayMode::Hidden) {
         ordinary();
         return;
@@ -80,14 +87,40 @@ void GamescopeOverlay::show(display::OverlayMode mode) {
     connection_->set(connection_->overlay, {1});
     connection_->set(connection_->inputFocus,
                      {mode == display::OverlayMode::Interactive ? 1UL : 0UL});
+    shapeInput();
     connection_->flush();
 }
 
 void GamescopeOverlay::leave() {
+    game_ = false;
     ordinary();
 }
 
+void GamescopeOverlay::touchEdge(int pixels) {
+    if (pixels == edge_) {
+        return;
+    }
+    edge_ = pixels;
+    connection_->set(connection_->edgeTouch, {static_cast<unsigned long>(pixels)});
+    shapeInput();
+    connection_->flush();
+}
+
+void GamescopeOverlay::shapeInput() {
+    // X gives a press to the window on top, which this one is while a game runs.
+    if (!game_ || mode_ == display::OverlayMode::Interactive || edge_ == 0) {
+        XFixesSetWindowShapeRegion(connection_->display, connection_->window, ShapeInput, 0, 0,
+                                   None);
+        return;
+    }
+    XRectangle band{0, 0, static_cast<unsigned short>(edge_), 0x7fff};
+    const XserverRegion region = XFixesCreateRegion(connection_->display, &band, 1);
+    XFixesSetWindowShapeRegion(connection_->display, connection_->window, ShapeInput, 0, 0, region);
+    XFixesDestroyRegion(connection_->display, region);
+}
+
 void GamescopeOverlay::ordinary() {
+    shapeInput();
     connection_->remove(connection_->overlay);
     connection_->remove(connection_->inputFocus);
     connection_->remove(connection_->opacity);

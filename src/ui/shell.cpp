@@ -23,6 +23,7 @@ Shell::Shell(int width, int height, config::HomeMode mode, const std::filesystem
     navigator.addChrome(dock_);
     navigator.addChrome(mappingChrome_);
     navigator.addChrome(keyboardChrome_);
+    navigator.addChrome(edgeGuide_);
 }
 
 void Shell::attach(SDL_GPUDevice& device) {
@@ -147,6 +148,7 @@ void Shell::tick(Clock::time_point now) {
     const ChromeFrame frame{width, height, dp(), now_};
     keyboardChrome_.setFrame(frame);
     mappingChrome_.setFrame(frame);
+    edgeGuide_.setFrame(frame, fingerDp(Density{.dp = dp(), .display = displayDp_}), safe_.left);
     const bool pages = navigator.pagesVisible();
     grid_.showPageControls(!pages);
     dock_.setFrame(HomeDock::Frame{.width = width,
@@ -252,6 +254,7 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
         screens_.paintOverlays(canvas);
         navigator.paintChrome(canvas, keyboardChrome_);
         drawChordHint(canvas, size);
+        navigator.paintChrome(canvas, edgeGuide_);
         hud_.drawToast(canvas, keyboardChrome_.top());
         return;
     }
@@ -280,6 +283,7 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
                                 volumeOsd_.look(now_));
     }
     drawChordHint(canvas, size);
+    navigator.paintChrome(canvas, edgeGuide_);
     hud_.drawToast(canvas, toastFloor);
 }
 

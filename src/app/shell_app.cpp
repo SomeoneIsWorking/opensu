@@ -209,6 +209,9 @@ void ShellApp::buildHome() {
     shell_.cornerHints().onPress([this](gamepad::Button button) {
         actOn(button);
     });
+    shell_.edgeGuide().onPress([this] {
+        actOn(gamepad::Button::Guide);
+    });
     shell_.dock().onChoose([this](library::Section section) {
         clickSection(section);
     });
@@ -619,6 +622,7 @@ void ShellApp::handlePads() {
 }
 
 void ShellApp::handlePointer() {
+    shell_.edgeGuide().follow(window_->fingers());
     // The phone's own navigation, not a keyboard: it leaves the touch controls up.
     if (window_->systemBack()) {
         // A remote game has no use for it, as a game on the runner has none: it opens the menu.
@@ -1236,11 +1240,15 @@ void ShellApp::syncOverlay() {
     const bool interactive = shell_.screens().navigator().active() ||
                              (shell_.keyboard().isOpen() && !typing) ||
                              shell_.mappingPage().isOpen();
-    const OverlayMode over = interactive                 ? OverlayMode::Interactive
-                             : typing                    ? OverlayMode::Typing
-                             : shell_.chordHintVisible() ? OverlayMode::Passive
-                                                         : OverlayMode::Hidden;
+    const bool passive = shell_.chordHintVisible() || shell_.edgeGuide().visible();
+    const OverlayMode over = interactive ? OverlayMode::Interactive
+                             : typing    ? OverlayMode::Typing
+                             : passive   ? OverlayMode::Passive
+                                         : OverlayMode::Hidden;
     gameScreen_.show(gameScreen_.running() ? over : OverlayMode::Hidden);
+    if (GameOverlay* overlay = gameScreen_.overlay()) {
+        overlay->touchEdge(static_cast<int>(std::ceil(shell_.edgeGuide().band())));
+    }
 }
 
 std::string ShellApp::outputLine() const {
@@ -1538,6 +1546,7 @@ void ShellApp::publishSnapshot() {
     next.inGame = shell_.inGame();
     next.gameId = launches_.running() ? launches_.game().id : std::string{};
     next.guideMenuOpen = guideMenu_.isOpen();
+    next.edgeGuide = shell_.edgeGuide().visible();
     next.devicesOpen = devicesScreen_.isOpen();
     next.devicesTab = devicesScreen_.tab();
     next.downloadsOpen = downloadsScreen_.isOpen();

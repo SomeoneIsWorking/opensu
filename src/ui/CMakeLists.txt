@@ -21,7 +21,7 @@ target_compile_features(paintedwall_hud_model PUBLIC cxx_std_20)
 paintedwall_warnings(paintedwall_hud_model)
 
 add_library(paintedwall_ui STATIC
-    shell.cpp home_grid.cpp home_dock.cpp chrome_panel.cpp top_bar_chrome.cpp corner_hints_chrome.cpp touch_button.cpp keyboard_chrome.cpp mapping_chrome.cpp hud.cpp breadcrumb_painter.cpp launcher_badges.cpp vector_icon.cpp runner_mark.cpp status_pill.cpp progress_spinner.cpp glass.cpp tile_painter.cpp console_art.cpp page_pill.cpp page_arrow.cpp
+    shell.cpp home_grid.cpp home_dock.cpp chrome_panel.cpp top_bar_chrome.cpp corner_hints_chrome.cpp edge_guide_chrome.cpp touch_button.cpp keyboard_chrome.cpp mapping_chrome.cpp hud.cpp breadcrumb_painter.cpp launcher_badges.cpp vector_icon.cpp runner_mark.cpp status_pill.cpp progress_spinner.cpp glass.cpp tile_painter.cpp console_art.cpp page_pill.cpp page_arrow.cpp
     button_glyph.cpp tile_artwork.cpp dock_painter.cpp on_screen_keyboard_painter.cpp rail_painter.cpp
     round_shape.cpp
     volume_osd_painter.cpp chord_hint_painter.cpp stream_meter_painter.cpp

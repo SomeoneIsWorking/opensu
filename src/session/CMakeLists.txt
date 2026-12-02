@@ -5,6 +5,10 @@ if(NOT X11_Xtst_FOUND)
     paintedwall_missing_package("Painted Wall needs libXtst to type into the game in front"
         FEDORA libXtst-devel DEBIAN libxtst-dev)
 endif()
+if(NOT X11_Xfixes_FOUND)
+    paintedwall_missing_package("Painted Wall needs libXfixes to take touches at the screen's edge over a game"
+        FEDORA libXfixes-devel DEBIAN libxfixes-dev)
+endif()
 pkg_check_modules(LIBEI IMPORTED_TARGET libei-1.0)
 if(NOT LIBEI_FOUND)
     paintedwall_missing_package("Painted Wall needs libei to point into a remote player's game"
@@ -15,6 +19,6 @@ add_library(paintedwall::session ALIAS paintedwall_session)
 target_include_directories(paintedwall_session PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(paintedwall_session
     PUBLIC paintedwall::display paintedwall::launch paintedwall::host paintedwall::input lucent::lucent
-    PRIVATE X11::X11 X11::Xi X11::Xtst PkgConfig::SDL3 PkgConfig::LIBEI
+    PRIVATE X11::X11 X11::Xfixes X11::Xi X11::Xtst PkgConfig::SDL3 PkgConfig::LIBEI
 )
 target_compile_features(paintedwall_session PUBLIC cxx_std_20)

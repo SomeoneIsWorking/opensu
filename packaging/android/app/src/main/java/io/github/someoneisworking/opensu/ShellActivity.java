@@ -3,6 +3,7 @@ package io.github.someoneisworking.opensu;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -11,11 +12,13 @@ import android.os.Looper;
 import android.os.Messenger;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.View;
 import android.view.ViewGroup;
 
 import org.libsdl.app.SDLSurface;
 
 import java.io.IOException;
+import java.util.Collections;
 
 /** The shell: libmain.so on SDL, with the launches native code asks for. */
 public final class ShellActivity extends LandscapeActivity {
@@ -32,6 +35,8 @@ public final class ShellActivity extends LandscapeActivity {
     private boolean menuRequested;
     /** The game opened the shell and nothing has come between them since. */
     private volatile boolean overGame;
+    /** Pixels from the left edge whose touches are the shell's rather than the Back gesture's. */
+    private int edgeTouch;
     private final Messenger runnerInbox = new Messenger(new Handler(Looper.getMainLooper(), message -> {
         if (message.what == RetroService.MENU) {
             requestMenu();
@@ -54,6 +59,30 @@ public final class ShellActivity extends LandscapeActivity {
         documents = new DocumentTree(this);
         super.onCreate(savedInstanceState);
         seeThrough(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            getContentView().addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> excludeEdge(view));
+        }
+    }
+
+    /** Called from native code: touches that start within `pixels` of the left edge are the shell's. */
+    public void touchEdge(int pixels) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            return;
+        }
+        runOnUiThread(() -> {
+            edgeTouch = pixels;
+            excludeEdge(getContentView());
+        });
+    }
+
+    // Android honours 200 dp of each edge at most, so the middle, where the shell's button shows.
+    private void excludeEdge(View content) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            return;
+        }
+        int reach = Math.round(200 * getResources().getDisplayMetrics().density);
+        int middle = content.getHeight() / 2;
+        content.setSystemGestureExclusionRects(Collections.singletonList(new Rect(0, middle - (reach / 2), edgeTouch, middle + (reach / 2))));
     }
 
     // Its alpha reaches the compositor, so what it leaves clear shows the game behind it.

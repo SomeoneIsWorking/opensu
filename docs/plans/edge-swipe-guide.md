@@ -6,6 +6,14 @@ opens something like guide and such are visible there hmm or from the right sinc
 used for Android, or from the left since guide is on the left. I mean button to open guide becomes
 visible when swiped from left".
 
+Status: built 2026-12-02 (`input/edge_swipe.*`, `ui/edge_guide_chrome.*`; Gamescope fork 034abf35 and
+cc0a1f28). Inside Gamescope the window takes the touches that start in the left edge band
+(`GAMESCOPE_EDGE_TOUCH_LEFT`), is kept above the game in X's stacking, and takes input only in that
+band while the game has it; on Android the band is kept off the Back gesture. Shown on the Ally
+over Super Metroid with a uinput touchscreen: the swipe showed the button, the tap opened the Guide.
+On the tablet (BKY-W09) an injected swipe (`adb shell input swipe`) showed the button on Home; a
+finger's swipe against EMUI's Back gesture is still to be seen.
+
 ## To build
 
 - A finger dragged in from the screen's left edge makes a Guide button visible at that edge, in the
