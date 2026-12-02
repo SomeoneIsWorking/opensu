@@ -264,6 +264,7 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
     flag("inGame", snapshot.inGame);
     text("gameId", snapshot.gameId);
     flag("guideMenuOpen", snapshot.guideMenuOpen);
+    flag("edgeGuide", snapshot.edgeGuide);
     text("screen", snapshot.screen);
     text("screenFocus", snapshot.screenFocus);
     flag("devicesOpen", snapshot.devicesOpen);

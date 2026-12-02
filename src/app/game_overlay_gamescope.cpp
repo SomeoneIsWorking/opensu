@@ -22,6 +22,9 @@ class GamescopeGameOverlay final : public GameOverlay {
     void leave() override {
         overlay_.leave();
     }
+    void touchEdge(int pixels) override {
+        overlay_.touchEdge(pixels);
+    }
     std::vector<input::Action> gameKeys(const input::Shortcuts& shortcuts) override {
         return keys_.poll(shortcuts);
     }

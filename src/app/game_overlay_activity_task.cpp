@@ -46,6 +46,23 @@ class ActivityTaskOverlay final : public GameOverlay {
             lucent::warn("shell", "the shell cannot come back to the front: {}", failure);
         }
     }
+    void touchEdge(int pixels) override {
+        if (pixels == edge_) {
+            return;
+        }
+        const ActivityCall call;
+        if (!call.ready()) {
+            lucent::warn("shell", "the left edge stays the Back gesture's: no Activity");
+            return;
+        }
+        call.env()->CallVoidMethod(call.activity(), call.method("touchEdge", "(I)V"),
+                                   static_cast<jint>(pixels));
+        if (const std::string failure = call.takeException(); !failure.empty()) {
+            lucent::warn("shell", "the left edge stays the Back gesture's: {}", failure);
+            return;
+        }
+        edge_ = pixels;
+    }
     std::vector<input::Action> gameKeys(const input::Shortcuts& /*shortcuts*/) override {
         const ActivityCall call;
         if (!call.ready()) {
@@ -58,6 +75,9 @@ class ActivityTaskOverlay final : public GameOverlay {
         }
         return {input::Action::Guide};
     }
+
+  private:
+    int edge_{0};
 };
 
 } // namespace

@@ -5,6 +5,11 @@ Controllers are read from evdev on Linux: any pad whose driver follows the kerne
 pad switched on while Painted Wall runs is picked up. Elsewhere pads come through SDL. The mouse works
 everywhere, and on Android touch: a click or tap focuses and presses.
 
+On a touch screen, a swipe in from the left edge shows a menu button at that edge for 3 seconds,
+in the shell and over a game; tapping it opens the Guide menu. Over a game, a touch that starts at
+the very left edge goes to Painted Wall rather than the game (inside Painted Wall's Gamescope, a
+mouse there too; on Android that strip is kept from the Back gesture).
+
 ## In the shell
 
 | Pad | Keyboard | Action |

@@ -108,6 +108,8 @@ struct ShellSnapshot {
     std::string gameId;
     /// Whether the Guide menu is open, over the home screen or a running game.
     bool guideMenuOpen{false};
+    /// The button a swipe in from the left edge shows is up.
+    bool edgeGuide{false};
     /// The interface toolkit's top screen (`settings`, a page's id, `dialog`, `choice`) and its
     /// focused widget; empty while none is open.
     std::string screen;

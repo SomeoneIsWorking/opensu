@@ -39,13 +39,22 @@ class GamescopeOverlay {
     void show(display::OverlayMode mode);
     /// The game's windows are gone: the window is an ordinary app and takes focus back.
     void leave();
+    /// Touches that start within `pixels` of the left edge go to the window whatever has the
+    /// focus (GAMESCOPE_EDGE_TOUCH_LEFT, Painted Wall's Gamescope fork), which keeps the window
+    /// above the game; while the game has the input the window takes input only in that band.
+    void touchEdge(int pixels);
 
   private:
     /// No overlay properties: a focus candidate Gamescope falls back to.
     void ordinary();
+    /// The window's input shape: the edge band while a game has the input, else all of it.
+    void shapeInput();
 
     struct Connection;
     std::unique_ptr<Connection> connection_;
+    int edge_{0};
+    bool game_{false};
+    display::OverlayMode mode_{display::OverlayMode::Hidden};
 };
 
 } // namespace paintedwall::session

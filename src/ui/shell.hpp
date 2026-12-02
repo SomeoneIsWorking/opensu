@@ -28,6 +28,7 @@
 #include "config/config.hpp"
 #include "corner_hints.hpp"
 #include "corner_hints_chrome.hpp"
+#include "edge_guide_chrome.hpp"
 #include "home_dock.hpp"
 #include "home_grid.hpp"
 #include "hud.hpp"
@@ -151,6 +152,10 @@ class Shell {
     }
     [[nodiscard]] KeyboardChrome& keyboardChrome() noexcept {
         return keyboardChrome_;
+    }
+    /// The button a swipe in from the left edge shows.
+    [[nodiscard]] EdgeGuideChrome& edgeGuide() noexcept {
+        return edgeGuide_;
     }
     /// The on-screen keyboard docked along the bottom edge, which types into the focused field
     /// and takes the place of the nav dock and the corner hints while it is up.
@@ -321,6 +326,7 @@ class Shell {
     CornerHintsChrome cornerHints_{hud_};
     KeyboardChrome keyboardChrome_{keyboard_, prompts_, text_};
     MappingChrome mappingChrome_{mapping_, prompts_, text_};
+    EdgeGuideChrome edgeGuide_;
 
     Clock::time_point now_{Clock::now()};
 
