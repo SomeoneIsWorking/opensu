@@ -149,6 +149,9 @@ struct Fixture {
         write(root / "Arcade" / "sf2.zip");
         write(root / "Arcade" / "unlisted.zip");
         write(root / "PSX CHD" / "Tomba! (USA).chd");
+        // A name a download has not filled yet, and a macOS resource fork.
+        write(root / "PSX CHD" / "Vagrant Story (USA).chd", 0);
+        write(root / "PSX CHD" / "._Tomba! (USA).chd");
         write(root / "GameBoy" / "Final Fantasy Adventure (USA).gb");
         write(root / "GameBoy" / "Final Fantasy Adventure DX (USA).ips");
         write(root / "Switch" / "Kirby Star Allies" /
@@ -337,6 +340,8 @@ void providerLists(const Fixture& f) {
     const std::vector<Game> games = provider.list(std::stop_token{});
 
     expect(games.size() == 15, "every game of every known system is listed once");
+    expect(find(games, "Vagrant Story") == nullptr,
+           "an empty file, not downloaded yet, is no game, and neither is a hidden one");
     const Game* returns = find(games, "Donkey Kong Country Returns");
     const Game* galaxy = find(games, "Super Mario Galaxy");
     const Game* unreadDisc = find(games, "Unread");

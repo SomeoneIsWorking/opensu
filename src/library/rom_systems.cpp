@@ -37,9 +37,16 @@ std::string folderKey(std::string_view name) {
     return out;
 }
 
-bool isGameFile(const RomSystem& system, const std::string& name) {
-    const std::string extension = lower(fs::path{name}.extension().string());
-    return std::ranges::find(system.extensions, extension) != system.extensions.end();
+/// A file that holds data: not hidden (a `._` resource fork, a tool's own file) and not empty (the
+/// name of a file a download has not filled yet).
+bool holdsData(const RomNode& file) {
+    return !file.name.starts_with('.') && file.size > 0;
+}
+
+bool isGameFile(const RomSystem& system, const RomNode& file) {
+    const std::string extension = lower(fs::path{file.name}.extension().string());
+    return holdsData(file) &&
+           std::ranges::find(system.extensions, extension) != system.extensions.end();
 }
 
 /// Matches one path component against a pattern with at most one `*`.
@@ -118,7 +125,7 @@ void collectGames(const RomTree& tree, const RomSystem& system, const fs::path& 
             if (depth > 0) {
                 collectGames(tree, system, entry.location, depth - 1, files);
             }
-        } else if (isGameFile(system, entry.name)) {
+        } else if (isGameFile(system, entry)) {
             files.push_back(std::move(entry));
         }
     }
@@ -288,10 +295,11 @@ std::optional<RootTop> readRoot(const RomTree& tree, const fs::path& root) {
             if (const RomSystem* system = systemForFolder(child.name)) {
                 top.folders.push_back({system, child});
             }
-        } else if (const RomSystem* system = systemForFile(child.name)) {
+        } else if (const RomSystem* system = systemForFile(child.name);
+                   system != nullptr && holdsData(child)) {
             top.loose.push_back({system, child});
         } else if (std::ranges::any_of(romSystems(), [&child](const RomSystem& any) {
-                       return isGameFile(any, child.name);
+                       return isGameFile(any, child);
                    })) {
             ++top.leftOut;
         }
@@ -320,7 +328,7 @@ const RomSystem* systemByKey(std::string_view key) {
 std::optional<fs::path> gameFile(const RomTree& tree, const RomSystem& system,
                                  const RomNode& entry) {
     if (!entry.folder) {
-        if (isGameFile(system, entry.name)) {
+        if (isGameFile(system, entry)) {
             return entry.location;
         }
         return std::nullopt;
