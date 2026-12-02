@@ -7,7 +7,7 @@ back for a tail, and block legs.
 
 ## Status
 
-Built 2026-12-03: `assets/icons/duckstation.svg`, our own drawing (outline cubes: body, head with
+Head only asked 2026-12-03 (below). First built 2026-12-03: `assets/icons/duckstation.svg`, our own drawing (outline cubes: body, head with
 eyes and a block bill, legs, a tail cube), shipped as `Icon::DuckStation`. `ui::emulatorIcon` names
 it by the catalog's emulator name, so a tile's runner badge and every Play carry it here and for
 another Painted Wall's game alike; DuckStation's own icon, when the artwork store finds it, still
@@ -19,3 +19,6 @@ Tomba! Play button.
 - A shipped DuckStation mark in that style: a blocky isometric duck in outline, drawn like the other
   shipped marks so it tints with the words and badge.
 - It stands where DuckStation's initials "DS" show today (a tile's runner badge, every Play).
+
+2026-12-03 (ROG Ally), on the first drawing: "Actually just use the Duck's head, remove the body"
+- The mark is the duck's head alone: the head cube, its eyes and its bill; no body, legs or tail.
