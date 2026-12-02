@@ -770,6 +770,46 @@ void aFullLinkFallsToWhatArrives() {
     expect(fell <= carried, "a full link's plan falls to what it carried within five seconds");
 }
 
+/// A 5 Mbit/s link under HEVC with no PyroWave to probe for: once the video that filled its plan
+/// lost frames, raises stay under what arrived.
+void aFilledLinkBoundsRaisesWithoutProbes() {
+    using stream::VideoCodec;
+    const stream::VideoCodecs hevc = stream::codecBit(VideoCodec::Hevc);
+    constexpr double capacity = 5e6;
+    constexpr double datagramBytes = 1428;
+    stream::LinkRate link{hevc};
+    drive(link, 0, 1'000'000, [&](const Probed& burst) {
+        const auto heard = static_cast<std::uint32_t>(burst.sent * 0.03);
+        stream::wire::Report back = reported(burst.sent, heard, 0, hevc);
+        back.probeBurst = burst.burst;
+        back.probeDatagrams = heard;
+        return back;
+    });
+    double sent = 0;
+    double received = 0;
+    bool lost = false;
+    std::uint64_t highest = 0;
+    for (std::uint64_t now = 2'000'000; now < 122'000'000; now += 100'000) {
+        const double rate = static_cast<double>(link.plan()->bitsPerSecond);
+        const double datagrams = rate / 8 / datagramBytes / 10;
+        sent += datagrams;
+        received += datagrams * std::min(1.0, capacity / rate);
+        lost = lost || rate > capacity;
+        if (lost) {
+            highest = std::max(highest, link.plan()->bitsPerSecond);
+        }
+        link.report(reported(static_cast<std::uint64_t>(sent), static_cast<std::uint64_t>(received),
+                             static_cast<std::uint64_t>(datagramBytes), hevc),
+                    now);
+    }
+    std::printf("stream: HEVC alone on a 5 Mbit/s link went to %.1f Mbit/s after its first loss; "
+                "%s\n",
+                static_cast<double>(highest) / 1e6, link.summary().c_str());
+    expect(lost, "a raise ran past the link's rate");
+    expect(static_cast<double>(highest) <= capacity * 1.1,
+           "and after it lost frames no raise went far past what arrived");
+}
+
 /// A 13 Mbit/s link under a hardware codec: once a probe stops there, the plan stays under it.
 void aRaiseStopsWhereAProbeFoundTheLinkFull() {
     using stream::VideoCodec;
@@ -1293,6 +1333,7 @@ int main(int argc, char** argv) try {
     aCalmPictureKeepsItsRateAfterALoss();
     aRaiseStopsWhereAProbeFoundTheLinkFull();
     aFullLinkFallsToWhatArrives();
+    aFilledLinkBoundsRaisesWithoutProbes();
     theHostsEndReachesTheGuest();
     aPictureCodedElsewhereDecodes();
 #ifndef __APPLE__

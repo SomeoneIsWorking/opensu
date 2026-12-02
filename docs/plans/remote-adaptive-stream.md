@@ -87,3 +87,8 @@ lifted.
   size follows the rate alone, at 0.04 bits a pixel a frame counted at 60 a second, and rises only
   with 25 % to spare. Fedora at 5 Mbit/s: one change to 1290x810 at 4.3 Mbit/s, which then held with
   no lossy step at 3.6 to 4.0 Mbit/s.
+- Open: at a 5 Mbit/s cap the host's rate held with under 2 % of datagrams lost, but the guest
+  still asked for 45, then 30 frames a second. A lost datagram that parity can't mend costs every
+  frame to the next key frame, so `GuestFit`'s share of frames lost or late runs far above the
+  link's loss. Next: trace which of its frames were lost to a missing key frame, against frames lost
+  outright.

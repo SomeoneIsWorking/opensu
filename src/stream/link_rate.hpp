@@ -101,8 +101,9 @@ class LinkRate {
     [[nodiscard]] static double rateAt(const Burst& burst, std::uint64_t elapsedUs);
     /// Takes a report heard during a watched probe; true when it stopped the probe.
     bool watch(Burst& burst, const wire::Report& report, std::uint64_t nowUs);
-    /// A probe that failed: what was delivered bounds a raise, and the next probe waits twice as
-    /// long.
+    /// The link was found full: what it delivered bounds a raise.
+    void filled(std::uint64_t nowUs);
+    /// A probe that failed: the link was full, and the next probe waits twice as long.
     void probeFailed(std::uint64_t nowUs);
     void probeHeard(Burst& burst, const wire::Report& report, std::uint64_t nowUs);
     /// The plan for a link that carries `capacity` bits a second.
@@ -131,8 +132,10 @@ class LinkRate {
     double loss_{0};
     /// What the link was last found to carry.
     double capacity_{0};
-    /// The most the link delivered when a failed probe filled it, until a probe passes.
+    /// The most the link delivered when a failed probe or the video filled it, and when that was
+    /// last found; until a probe passes or it goes `ceilingKeptUs` unfound.
     std::optional<double> ceilingBps_;
+    std::uint64_t ceilingUs_{0};
 };
 
 } // namespace paintedwall::stream
