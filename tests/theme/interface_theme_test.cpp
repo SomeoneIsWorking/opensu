@@ -45,8 +45,8 @@ void shippedThemesOpen() {
     const InterfaceThemes themes{fs::path{PAINTEDWALL_ASSETS_DIR} / "interface-themes",
                                  fs::path{PAINTEDWALL_TEST_SCRATCH} / "no-user-themes"};
     const std::vector<std::shared_ptr<const InterfaceTheme>> listed = themes.list();
-    expect(!listed.empty() && listed.front()->id == "glass" && listed.front()->name == "Glass",
-           "the default, Glass, is shipped and listed first");
+    expect(!listed.empty() && listed.front()->id == "glass" && listed.front()->name == "iiSU",
+           "the default, iiSU, is shipped and listed first");
     std::string error;
     const std::shared_ptr<const InterfaceTheme> fallback = themes.open({}, error);
     expect(fallback != nullptr && fallback->id == "glass", "no choice opens Glass: " + error);

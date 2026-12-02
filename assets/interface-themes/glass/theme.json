@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "name": "Glass",
+  "name": "iiSU",
   "author": "Painted Wall",
-  "note": "Glass tiles on a dotted ground, the default",
+  "note": "Made to resemble iiSU: glass tiles on a dotted ground, the default",
   "sounds": { "set": "marimba" }
 }

@@ -51,7 +51,7 @@ class MappingEditor {
     /// buttons this machine's pads have, which the page lists.
     MappingEditor(ui::MappingPage& page, settings::MappingStore store,
                   audio::SdlSoundPlayer& sounds, const input::Shortcuts& shell, Hooks hooks,
-                  std::span<const gamepad::Button> back = gamepad::backButtons);
+                  std::span<const gamepad::BackButton> back = gamepad::namedBackButtons);
 
     [[nodiscard]] const input::MappingScopes& scopes() const noexcept {
         return scopes_;
@@ -148,7 +148,7 @@ class MappingEditor {
     settings::MappingStore store_;
     audio::SdlSoundPlayer& sounds_;
     const input::Shortcuts& shell_;
-    std::span<const gamepad::Button> back_;
+    std::span<const gamepad::BackButton> back_;
     Hooks hooks_;
     input::MappingScopes scopes_;
     /// What the page edits while it is open.

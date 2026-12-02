@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <map>
 #include <set>
+#include <string_view>
 #include <vector>
 
 #include "chord_gate.hpp"
@@ -24,8 +25,18 @@ inline constexpr std::array padButtons{Button::A,  Button::B,    Button::X,     
 
 /// The back buttons a pad may have as well: a mapping takes them, the virtual pad has none.
 inline constexpr std::array backButtons{Button::L4, Button::R4, Button::L5, Button::R5};
-/// A ROG Ally's two back buttons, which InputPlumber presents as the upper ones.
-inline constexpr std::array allyBackButtons{Button::L4, Button::R4};
+/// A back button as the pad's maker names it.
+struct BackButton {
+    Button button{Button::None};
+    std::string_view name;
+};
+inline constexpr std::array namedBackButtons{
+    BackButton{Button::L4, "L4"}, BackButton{Button::R4, "R4"}, BackButton{Button::L5, "L5"},
+    BackButton{Button::R5, "R5"}};
+/// A ROG Ally's two back buttons, M1 on the left and M2 on the right, which InputPlumber presents
+/// as the upper ones.
+inline constexpr std::array allyBackButtons{BackButton{Button::L4, "M1"},
+                                            BackButton{Button::R4, "M2"}};
 
 struct ForwardMap {
     /// The virtual buttons a physical button presses; a button not listed presses itself, and an

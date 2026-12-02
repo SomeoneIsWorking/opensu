@@ -10,7 +10,7 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 
 ## Where themes live
 
-- Shipped: `assets/interface-themes/<id>/`. `glass` is the default; `channels` is the second
+- Shipped: `assets/interface-themes/<id>/`. `glass` (named iiSU, which it was made to resemble) is the default; `channels` is the second
   (`docs/plans/channels-theme.md`).
 - The player's: `<data dir>/interface-themes/<folder>/` (on Linux
   `~/.local/share/paintedwall/interface-themes/`), listed after the shipped ones with the id
@@ -39,7 +39,7 @@ UTF-8 JSON, at most 64 KiB. Every key below is optional but `format` and `name`;
 does not know, a value of the wrong type or out of its range, a colour that is not `#RRGGBB` or
 `#RRGGBBAA`, or a path that is not inside the folder refuses the whole theme, with why in the log
 (`theme` tag), and the shell stays on (or falls back to) the default. A theme sets only what it
-changes; everything else keeps the default, Glass.
+changes; everything else keeps the default, iiSU.
 
 | Key | Value |
 | --- | --- |
