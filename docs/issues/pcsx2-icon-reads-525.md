@@ -1,0 +1,14 @@
+# The PCSX2 icon reads as "525" over a black box
+
+Reported 2026-12-03 (ROG Ally), on our own PCSX2 mark (`plans/pcsx2-icon.md`): "[quote removed]"
+
+
+## Observed
+
+`assets/icons/pcsx2.svg`: three meandering tracks side by side read as the digits 5 2 5, and the
+solid square under them is a filled black diamond among outline marks.
+
+## Expected
+
+A PCSX2 mark that reads as one shape, in the same thin outline as the app's other marks, with
+nothing filled.
