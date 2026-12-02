@@ -14,6 +14,7 @@
 #pragma once
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -98,6 +99,8 @@ class HostVideo {
     std::atomic<bool> held_{false};
     PictureSize native_;
     PictureSize game_;
+    /// The step of `pictureScaleSteps` a hardware codec's picture is coded at for its rate.
+    std::size_t rateStep_{0};
     /// Sending, from the capture thread or from the hold's end.
     std::mutex sendMutex_;
     /// The newest frame captured while held, its planes copied; under `sendMutex_`.

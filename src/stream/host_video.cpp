@@ -39,25 +39,32 @@ PictureSize inside(PictureSize size, PictureSize box) {
                        .height = static_cast<int>(size.height * scale)};
 }
 
-/// The fewest bits a pixel HEVC's frames get before a smaller picture, upscaled on the guest,
-/// looks better; H.264 needs half again.
-constexpr double leastBitsPerPixel = 0.05;
-constexpr double h264LeastBitsPerPixel = 0.075;
+/// The fewest bits a pixel HEVC's frames get at every frame before a smaller picture, upscaled on
+/// the guest, looks better; H.264 needs half again. A larger picture needs this much more.
+constexpr double leastBitsPerPixel = 0.04;
+constexpr double h264LeastBitsPerPixel = 0.06;
+constexpr double raiseMargin = 1.25;
 
-/// The largest of `pictureScaleSteps` at which a hardware codec's `size` keeps its least bits a
-/// pixel at `bitsPerSecond` and `framesPerSecond` (0 for every frame captured).
-double rateScale(PictureSize size, VideoCodec codec, std::uint64_t bitsPerSecond,
-                 std::uint8_t framesPerSecond) {
+/// The step of `pictureScaleSteps` a hardware codec's `size` is coded at, from `current`: down
+/// while it gets less than its least bits a pixel at `bitsPerSecond`, up while the larger one gets
+/// that with `raiseMargin` to spare. Counted at every frame, so an asked frame rate moves it not.
+std::size_t rateStep(PictureSize size, VideoCodec codec, std::uint64_t bitsPerSecond,
+                     std::size_t current) {
     const double least = codec == VideoCodec::H264 ? h264LeastBitsPerPixel : leastBitsPerPixel;
     const double coded = static_cast<double>(bitsPerSecond) / (1 + parityShare);
-    const double frames = framesPerSecond == 0 ? videoFramesPerSecond : framesPerSecond;
-    const double pixels = static_cast<double>(size.width) * size.height;
-    for (const double step : pictureScaleSteps) {
-        if (coded / (pixels * step * step * frames) >= least) {
-            return step;
-        }
+    const double pixels = static_cast<double>(size.width) * size.height * videoFramesPerSecond;
+    const auto bits = [coded, pixels](std::size_t step) {
+        const double scale = pictureScaleSteps.at(step);
+        return coded / (pixels * scale * scale);
+    };
+    std::size_t step = current;
+    while (step + 1 < pictureScaleSteps.size() && bits(step) < least) {
+        ++step;
     }
-    return pictureScaleSteps.back();
+    while (step > 0 && bits(step - 1) >= least * raiseMargin) {
+        --step;
+    }
+    return step;
 }
 
 /// All a hardware codec's picture can use: at a constant rate it pads a small one up to the plan.
@@ -140,8 +147,8 @@ void HostVideo::fit() {
                 wanted = inside(wanted, game_);
             }
             if (plan->codec != VideoCodec::PyroWave) {
-                const double scale =
-                    rateScale(wanted, plan->codec, plan->bitsPerSecond, stream->wantedRate());
+                rateStep_ = rateStep(wanted, plan->codec, plan->bitsPerSecond, rateStep_);
+                const double scale = pictureScaleSteps.at(rateStep_);
                 wanted = PictureSize{.width = static_cast<int>(wanted.width * scale),
                                      .height = static_cast<int>(wanted.height * scale)};
             }

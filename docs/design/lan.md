@@ -378,10 +378,11 @@ that profile's; the host's own active profile does not change.
   picture is larger than the focused game window itself (`stream::GameWindow::size`, Gamescope's
   `GAMESCOPE_FOCUSED_WINDOW`), which would only carry Gamescope's upscale; the guest upscales
   instead. Until a guest's report arrives the game window stands for its size, since remote play
-  gave the window the guest's shape. A hardware codec's picture then takes the largest of the
-  guest's scale steps (100, 75 or 50 %) that still gets 0.05 bits a pixel a frame at the plan's
-  rate and the asked frame rate (0.075 for H.264), so a slow link codes a smaller picture the guest
-  upscales instead of a blocky large one. The guest's own steps, judged on PyroWave's decoding, end
+  gave the window the guest's shape. A hardware codec's picture then steps through the guest's
+  scale steps (100, 75 or 50 %) by its rate alone, counted at 60 frames a second so an asked frame
+  rate cannot move it: down while it gets under 0.04 bits a pixel a frame (0.06 for H.264), up only
+  when the larger size gets 25 % more than that, so a slow link codes a smaller picture the guest
+  upscales instead of a blocky large one, and a rate near a step does not flip the size. The guest's own steps, judged on PyroWave's decoding, end
   when the host switches to a hardware codec. Gamescope scales on the GPU and the capture reconnects
   when the size changes.
 - A game started for a guest: `HostVideo` sends nothing until it shows a window, so the first
