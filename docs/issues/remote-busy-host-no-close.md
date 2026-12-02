@@ -27,3 +27,6 @@ the game manage thing. It's a bit complicated to think about for me. Do we make 
 linking are the same thing? Do we make sync optional so same profile can have different saves? How
 do we do that? We can ask Fable for both things (this and game settings)". A design is being drawn
 up with Fable.
+
+2026-12-02 (ROG Ally): "But imo if a device can start a game remotely, they should also be able to
+close the running game and such, maybe we need like paired device permissions".
