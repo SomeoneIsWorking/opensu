@@ -8,6 +8,8 @@ Painted Wall finds the roots itself: a folder named `ROM`, `ROMs` or `roms` in t
 Library › Add a ROM folder, adds one (on Android through the system's folder picker), and Find ROM
 folders automatically forgets the added ones; either is read at once, without a restart.
 `PAINTEDWALL_ROM_ROOTS` overrides the search ([environment.md](environment.md)).
+Hidden files (a name starting with `.`, such as macOS `._` files) and empty files (names a download
+has not filled yet) are never listed as games.
 
 A game file directly in a ROM root, with no console folder, is placed by an extension only one
 console uses: `.nes`, `.fds`, `.sfc`, `.smc`, `.gb`, `.gbc`, `.gba`, `.z64`, `.n64`, `.v64`,
