@@ -6,7 +6,7 @@ for the player's words ("[quote removed]"
 
 ## Status
 
-Proposed (Fable, 2026-12-02); awaiting the player's decision. Nothing built.
+Decided 2026-12-02: the player said "[quote removed]"; built as proposed below.
 
 ## Proposed design
 
