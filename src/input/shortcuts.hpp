@@ -164,6 +164,8 @@ class Shortcuts {
     void resetAll();
     /// Puts every pad chord back to the defaults, keys as they are.
     void resetPads();
+    /// Puts every key back to the defaults, pad chords as they are.
+    void resetKeys();
 
   private:
     void build();

@@ -687,9 +687,8 @@ void pagesFollowTheIntegrations(const fs::path& root) {
         names.push_back(category.label);
     }
     expect(names == std::vector<std::string>{"Appearance", "Library", "Emulators", "Audio",
-                                             "Controls", "Guide chords", "Install folders",
-                                             "Artwork", "Play online", "Profiles", "Saves",
-                                             "About"},
+                                             "Controls", "Install folders", "Artwork",
+                                             "Play online", "Profiles", "Saves", "About"},
            "no Integrations page, and no Steam, Wine or Plugins with their integrations off");
     rig.enter("Library");
     expect(std::ranges::none_of(rig.rows(),
@@ -745,9 +744,9 @@ void categoriesFollowTheSavedSettings(const fs::path& root) {
         names.push_back(category.label);
     }
     expect(names == std::vector<std::string>{"Appearance", "Library", "Emulators", "Steam", "Audio",
-                                             "Controls", "Guide chords", "Install folders",
-                                             "Artwork", "Wine", "Plugins", "Play online",
-                                             "Profiles", "Saves", "About"},
+                                             "Controls", "Install folders", "Artwork", "Wine",
+                                             "Plugins", "Play online", "Profiles", "Saves",
+                                             "About"},
            "the fifteen categories");
     expect(rig.controller.isOpen() && rig.top() == "settings" &&
                rig.controller.category() == "Appearance" &&
@@ -1156,7 +1155,7 @@ void shortcutsAreRemappedAndKept(const fs::path& root) {
     expect(rig.top() == "shortcuts" && rig.controller.category() == "Controls › Shortcuts",
            "A opens the shortcuts");
     expect(rig.rowOf("shortcut.y").value == "Y", "a row reads its key");
-    expect(rig.rowOf("shortcut.volumeUp").value == "Ctrl+Up  Guide + Up", "and its pad chord");
+    expect(rig.rowOf("shortcut.volumeUp").value == "Ctrl+Up", "and only its key, no pad chord");
 
     rig.focus("shortcut.y");
     rig.act(Button::A);
@@ -1181,48 +1180,22 @@ void shortcutsAreRemappedAndKept(const fs::path& root) {
            "and kept through the preferences");
     expect(rig.rowOf("shortcut.y").value == "Shift+F9", "the row follows");
 
-    rig.focus("shortcut.volumeUp");
-    rig.act(Button::A);
-    expect(rig.rowOf("shortcut.volumeUp").value == "Press a key, or Guide + a button" &&
-               rig.rowOf("shortcut.volumeUp").note.find("Any button") != std::string::npos,
-           "a volume row offers the pad's chords");
     const auto event = [](Button button, bool pressed) {
         gamepad::Event made;
         made.button = button;
         made.pressed = pressed;
         return made;
     };
-    rig.shortcutEditor.capturePad({event(Button::A, true), event(Button::A, false)});
-    expect(rig.shortcutEditor.capturing(), "a button alone is not a chord");
-    rig.shortcutEditor.capturePad({event(Button::R2, true), event(Button::Y, true)});
-    expect(!rig.shortcutEditor.capturing() &&
-               rig.onDisk().shortcuts.pads.at(input::Action::VolumeUp) ==
-                   input::PadChord{Button::R2, Button::Y},
-           "hold R2 and press Y sets the chord");
-
-    rig.focus("shortcut.volumeDown");
+    rig.focus("shortcut.volumeUp");
     rig.act(Button::A);
-    rig.shortcutEditor.capturePad(
-        {event(Button::R2, false), event(Button::R2, true), event(Button::Y, true)});
-    expect(rig.shortcutEditor.capturing() && rig.said.back().error, "a clashing chord is refused");
-    rig.shortcutEditor.capturePad({event(Button::B, false), event(Button::Y, false),
-                                   event(Button::R2, false), event(Button::B, true)});
-    expect(rig.shortcutEditor.capturing(), "B may be the start of a chord");
-    rig.shortcutEditor.capturePad({event(Button::B, false)});
-    expect(!rig.shortcutEditor.capturing(), "B pressed and released alone cancels");
-
-    rig.focus("shortcut.volumeDown");
-    rig.act(Button::A);
-    rig.shortcutEditor.capturePad({event(Button::Start, true), event(Button::B, true)});
-    expect(!rig.shortcutEditor.capturing() && rig.shortcuts.padChord(input::Action::VolumeDown) ==
-                                                  input::PadChord{Button::Start, Button::B},
-           "any button can be held for a chord, Start too, and B can be its partner");
-
-    rig.focus("shortcut.confirm");
-    rig.act(Button::A);
-    rig.shortcutEditor.capturePad({event(Button::L2, true), event(Button::Up, true)});
-    expect(rig.shortcutEditor.capturing(), "an action that is a button takes no chord");
-    rig.shortcutEditor.cancel();
+    expect(rig.rowOf("shortcut.volumeUp").value == "Press the new key",
+           "a volume row listens for a key too");
+    rig.shortcutEditor.capturePad({event(Button::Guide, true), event(Button::Up, true)});
+    expect(rig.shortcutEditor.capturing() && rig.onDisk().shortcuts.pads.empty(),
+           "Shortcuts takes no Guide chord");
+    rig.shortcutEditor.capturePad({event(Button::Up, false), event(Button::Guide, false),
+                                   event(Button::B, true), event(Button::B, false)});
+    expect(!rig.shortcutEditor.capturing(), "B cancels");
 
     rig.focus("shortcuts.reset");
     rig.act(Button::A);
@@ -1238,7 +1211,7 @@ void shortcutsAreRemappedAndKept(const fs::path& root) {
     rig.act(Button::A);
     expect(rig.top() == "shortcuts" && rig.onDisk().shortcuts == input::ShortcutOverrides{} &&
                rig.shortcuts.primary(input::Action::Y) == input::comboNamed("y"),
-           "restore puts every shortcut back");
+           "restore puts every key back");
 }
 
 void mappingsAreReachedFromControls(const fs::path& root) {
@@ -1252,9 +1225,10 @@ void mappingsAreReachedFromControls(const fs::path& root) {
            "the Controls page starts with the mappings and the Steam Input switch");
     expect(std::ranges::none_of(rows,
                                 [](const ui::SettingsRow& row) {
-                                    return row.id == "chords.open";
-                                }),
-           "Guide chords is its own category, not a row here");
+                                    return row.id.starts_with("chord.");
+                                }) &&
+               rig.rowOf("chords").kind == ui::RowKind::Page,
+           "Guide chords is a page of Controls, beside Shortcuts");
     rig.focus("mapping.emulators");
     rig.act(Button::A);
     expect(rig.top() == "mapping.emulators" &&
@@ -1286,9 +1260,11 @@ void mappingsAreReachedFromControls(const fs::path& root) {
 void guideChordsAreSetOnTheirPage(const fs::path& root) {
     Rig rig{root / "chords"};
     rig.controller.open();
-    rig.enter("Guide chords");
-    expect(rig.controller.category() == "Guide chords" && !rig.focused().starts_with("categories/"),
-           "Guide chords is a category of its own");
+    rig.enter("Controls");
+    rig.focus("chords");
+    rig.act(Button::A);
+    expect(rig.top() == "chords" && rig.controller.category() == "Controls › Guide chords",
+           "Guide chords opens from Controls");
 
     std::vector<std::string> labels;
     for (const ui::SettingsRow& row : rig.rows()) {
@@ -1321,6 +1297,23 @@ void guideChordsAreSetOnTheirPage(const fs::path& root) {
                rig.chordChanges == 1,
            "Guide + B is kept, shown, and the pads are told");
 
+    rig.focus("chord.volumeUp");
+    rig.act(Button::A);
+    rig.shortcutEditor.capturePad({event(Button::R2, true), event(Button::Y, true)});
+    expect(!rig.shortcutEditor.capturing() &&
+               rig.onDisk().shortcuts.pads.at(input::Action::VolumeUp) ==
+                   input::PadChord{Button::R2, Button::Y},
+           "any button can be held for a chord: hold R2 and press Y");
+    rig.focus("chord.volumeDown");
+    rig.act(Button::A);
+    rig.shortcutEditor.capturePad({event(Button::B, true)});
+    expect(rig.shortcutEditor.capturing(), "B may be the start of a chord");
+    rig.shortcutEditor.capturePad({event(Button::B, false)});
+    expect(!rig.shortcutEditor.capturing(), "B pressed and released alone cancels");
+    rig.shortcutEditor.captureKey(input::Combo{input::keys::F9});
+    expect(rig.shortcuts.primary(input::Action::VolumeDown) != input::Combo{input::keys::F9},
+           "a key does not bind from Guide chords");
+
     rig.focus("chord.home");
     rig.act(Button::A);
     rig.shortcutEditor.capturePad({event(Button::Guide, true), event(Button::A, true)});
@@ -1335,7 +1328,7 @@ void guideChordsAreSetOnTheirPage(const fs::path& root) {
     rig.act(Button::A);
     expect(rig.onDisk().shortcuts.pads.empty() && rig.rowOf("chord.devices").value == "None" &&
                rig.onDisk().shortcuts.keys.at(input::Action::Y) == input::Combo{input::keys::F9} &&
-               rig.chordChanges == 2,
+               rig.chordChanges == 3,
            "restoring the chords leaves the keys");
 }
 
