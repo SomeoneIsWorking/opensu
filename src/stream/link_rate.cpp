@@ -58,6 +58,9 @@ constexpr double hardwareBackOff = 0.75;
 /// The share of the most a failed probe saw delivered that a raise reaches: a Wi-Fi link's own
 /// wobble loses frames just under its full rate.
 constexpr double ceilingShare = 0.85;
+/// A hardware codec's windows losing more than this are a full link, not a calm picture's noise:
+/// the rate falls to what arrived.
+constexpr double fullLoss = 0.5;
 
 double megabits(double bitsPerSecond) {
     return bitsPerSecond / 1e6;
@@ -270,9 +273,11 @@ void LinkRate::judge(std::uint64_t nowUs) {
         } else if (lossyWindows_ >= hardwareLossyWindows) {
             lossyWindows_ = 0;
             LinkPlan lowered = *plan_;
-            lowered.bitsPerSecond = std::max(
-                hardwareFloor, static_cast<std::uint64_t>(
-                                   static_cast<double>(lowered.bitsPerSecond) * hardwareBackOff));
+            double rate = static_cast<double>(lowered.bitsPerSecond) * hardwareBackOff;
+            if (loss_ > fullLoss) {
+                rate = std::min(rate, deliveredBps_ * ceilingShare);
+            }
+            lowered.bitsPerSecond = std::max(hardwareFloor, static_cast<std::uint64_t>(rate));
             adopt(lowered, nowUs, "the link lost frames");
         }
         return;

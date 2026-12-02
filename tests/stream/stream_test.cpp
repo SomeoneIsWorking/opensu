@@ -736,6 +736,40 @@ void aCalmPictureKeepsItsRateAfterALoss() {
         "a loss on a calm picture backs off from the plan, not down to what it happened to send");
 }
 
+/// A link that carries a third of the plan: once it has lost most of it for three windows, the plan
+/// falls to what arrived, not a quarter at a time.
+void aFullLinkFallsToWhatArrives() {
+    using stream::VideoCodec;
+    const stream::VideoCodecs hevc = stream::codecBit(VideoCodec::Hevc);
+    stream::LinkRate link{hevc};
+    drive(link, 0, 1'000'000, [&](const Probed& burst) {
+        stream::wire::Report back = reported(burst.sent, burst.sent, 0, hevc);
+        back.probeBurst = burst.burst;
+        back.probeDatagrams = burst.sent;
+        return back;
+    });
+    const std::uint64_t planned = link.plan()->bitsPerSecond;
+    const double carried = static_cast<double>(planned) / 3;
+    constexpr double datagramBytes = 1428;
+    std::uint64_t now = 3'000'000;
+    double sent = 0;
+    double received = 0;
+    for (int tick = 0; tick < 50; ++tick) {
+        now += 100'000;
+        const double rate = static_cast<double>(link.plan()->bitsPerSecond);
+        const double datagrams = rate / 8 / datagramBytes / 10;
+        sent += datagrams;
+        received += datagrams * std::min(1.0, carried / rate);
+        link.report(reported(static_cast<std::uint64_t>(sent), static_cast<std::uint64_t>(received),
+                             static_cast<std::uint64_t>(datagramBytes), hevc),
+                    now);
+    }
+    const double fell = static_cast<double>(link.plan()->bitsPerSecond);
+    std::printf("stream: a link carrying %.1f of %.1f Mbit/s planned %.1f after 5 s\n",
+                carried / 1e6, static_cast<double>(planned) / 1e6, fell / 1e6);
+    expect(fell <= carried, "a full link's plan falls to what it carried within five seconds");
+}
+
 /// A 13 Mbit/s link under a hardware codec: once a probe stops there, the plan stays under it.
 void aRaiseStopsWhereAProbeFoundTheLinkFull() {
     using stream::VideoCodec;
@@ -1258,6 +1292,7 @@ int main(int argc, char** argv) try {
     lostPacketsComeBackFromParity();
     aCalmPictureKeepsItsRateAfterALoss();
     aRaiseStopsWhereAProbeFoundTheLinkFull();
+    aFullLinkFallsToWhatArrives();
     theHostsEndReachesTheGuest();
     aPictureCodedElsewhereDecodes();
 #ifndef __APPLE__
