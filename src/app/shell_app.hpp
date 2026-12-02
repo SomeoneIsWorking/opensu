@@ -734,8 +734,8 @@ class ShellApp final {
                                  }
                                  return emulators;
                              }},
-        device::rogAlly() ? std::span<const gamepad::Button>{gamepad::allyBackButtons}
-                          : std::span<const gamepad::Button>{gamepad::backButtons}};
+        device::rogAlly() ? std::span<const gamepad::BackButton>{gamepad::allyBackButtons}
+                          : std::span<const gamepad::BackButton>{gamepad::namedBackButtons}};
     /// Copy saves over the details page; its backups under the state dir.
     SaveCopyController saveCopy_{
         shell_.screens().navigator(),

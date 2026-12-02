@@ -3,7 +3,7 @@
 Reported 2026-12-03: "[quote removed]"
 iiSU\""
 
-Status: open.
+Status: fixed 2026-12-03: the theme reads "iiSU" (id `glass` kept, so a saved choice stays).
 
 - The default theme, made to resemble iiSU, is listed as "Glass"[quote removed]"iiSU".
 - The rename came from the 2026-12-01 "[quote removed]" request (plans/painted-wall-rename.md);

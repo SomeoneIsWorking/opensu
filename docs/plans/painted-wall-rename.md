@@ -9,7 +9,7 @@ Painted Wall"".
 - The README, goals and guides describe the shell on its own terms. iiSU stays named where it is a
   credit or a reference the work is checked against (`docs/reference/iisu/`, `docs/prior-art.md`),
   not as what the project is.
-- The default theme is described by its own look, not as iiSU's.
+- The default theme is described by its own look. 2026-12-03: its name is "iiSU", the look it was made to resemble (issues/iisu-theme-named-glass.md).
 - 2026-12-01 (fedora session): "[quote removed]". The
   README's opening says Painted Wall was first inspired by iiSU.
 - Code comments that measure a layout against iiSU keep the reference where it is the source of a

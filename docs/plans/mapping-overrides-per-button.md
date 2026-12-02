@@ -7,7 +7,8 @@ Asked 2026-12-03 (ROG Ally): "[quote removed]"
 
 ## Status
 
-Asked.
+The M1 and M2 names are built (an Ally's card shows M1 and M2, left and right). The rest is
+asked.
 
 ## Asked for
 

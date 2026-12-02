@@ -187,8 +187,8 @@ for every game and one per emulator, shared by every game it runs. A game's own 
 its emulator's, which replaces the one for every game. Each button can send another, two together
 (Select + Start) or nothing, and a mapping can add chords that send buttons or do a chord action;
 they behave like the Guide chords and are listed when their button is held. A controller's back
-buttons are L4, R4, L5 and R5 on the board (the ROG Ally's M1 and M2 are L4 and R4; an Xbox Elite
-pad's paddles P3, P1, P4 and P2); they send nothing until mapped. With Steam Input on
+buttons are L4, R4, L5 and R5 on the board (an Xbox Elite pad's paddles P3, P1, P4 and P2); a ROG
+Ally's card shows its two, M1 and M2, by those names. They send nothing until mapped. With Steam Input on
 (for every game, or per game), Steam has the game's controls and Painted Wall applies no mapping to it.
 
 A button or chord can also press a keyboard key: the picker's last rows are the keys (Esc, Enter,

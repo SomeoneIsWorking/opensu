@@ -48,7 +48,7 @@ std::shared_ptr<const InterfaceTheme> InterfaceThemes::openOrDefault(std::string
     lucent::error("theme", "the default interface theme: {}; drawing the tokens' defaults", error);
     InterfaceTheme fallback;
     fallback.id = std::string{defaultInterfaceTheme};
-    fallback.name = "Glass";
+    fallback.name = "iiSU";
     return std::make_shared<const InterfaceTheme>(std::move(fallback));
 }
 
