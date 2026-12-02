@@ -25,3 +25,6 @@ Guide tap, and a press during it presses Guide just before it.
 Proof (2026-12-02, Fedora, Super Metroid in the built-in runner, a uinput test pad): Start and
 Select held 1.3 s and let go open the Guide menu; held 1 s, then Y, put `BTN_MODE` 1 then 0 on
 the game's virtual pad and leave the Guide menu shut.
+
+On the ROG Ally's install (2510e99e), over Spyro Classic Collection: Start and Select held 1 s,
+then Y, opened psxport's RmlUi menu, and Painted Wall's Guide menu stayed shut.
