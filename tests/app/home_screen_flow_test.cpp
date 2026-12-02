@@ -107,16 +107,15 @@ struct Rig {
                                                      (grid.focusedFolder() ? "open " : "details ") +
                                                      grid.focusedTitle());
                                              },
-                                         .details =
-                                             [this] {
-                                                 calls.push_back("details " + grid.focusedTitle());
-                                             },
                                          .refresh = {},
                                          .options =
                                              [this] {
                                                  calls.push_back("menu " + grid.focusedTitle());
                                              },
-                                         .search = {},
+                                         .search =
+                                             [this] {
+                                                 calls.emplace_back("search");
+                                             },
                                          .back =
                                              [this] {
                                                  calls.push_back("back");
@@ -225,7 +224,7 @@ void aAndYReachTheHooks() {
     rig.ui.navigator.act(Action::Accept);
     expect(rig.last() == "details " + game, "A on a game opens its details");
     rig.ui.navigator.act(Action::Tertiary);
-    expect(rig.last() == "details " + game, "and so does Y");
+    expect(rig.last() == "search", "Y opens the search");
     rig.ui.navigator.act(Action::Options);
     expect(rig.last() == "menu " + game, "Select asks for its menu");
     rig.ui.navigator.act(Action::Menu);
