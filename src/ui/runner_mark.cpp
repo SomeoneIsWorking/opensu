@@ -1,6 +1,7 @@
 #include "runner_mark.hpp"
 
 #include <cctype>
+#include <utility>
 
 #include "library/own_games.hpp"
 
@@ -19,6 +20,14 @@ RunnerMark shipped(std::optional<Icon> icon) {
     return RunnerMark{.icon = icon, .picture = {}, .letters = {}, .remote = false};
 }
 
+/// Another emulator's mark: its own picture, else ours of it, else its initials.
+RunnerMark emulatorMark(std::string_view name, std::filesystem::path picture) {
+    return RunnerMark{.icon = emulatorIcon(name),
+                      .picture = std::move(picture),
+                      .letters = initials(name),
+                      .remote = false};
+}
+
 /// What runs another Painted Wall's game there, by what its listing says.
 std::optional<RunnerMark> remoteMark(const library::Game& game) {
     const library::RemoteVersion& there = game.remote;
@@ -34,11 +43,11 @@ std::optional<RunnerMark> remoteMark(const library::Game& game) {
         const bool appImage = there.platform.find("AppImage") != std::string::npos;
         mark = shipped(wine ? Icon::Wine : appImage ? Icon::AppImage : Icon::Linux);
     } else if (!there.option.empty() && there.option != there.runner) {
-        mark.letters = initials(there.option);
+        mark = emulatorMark(there.option, {});
     } else if (there.runnerBuiltIn) {
         mark = shipped(Icon::Libretro);
     } else if (!there.runner.empty()) {
-        mark.letters = initials(there.runner);
+        mark = emulatorMark(there.runner, {});
     } else {
         return std::nullopt;
     }
@@ -67,10 +76,7 @@ std::optional<RunnerMark> runnerMark(const library::Game& game) {
         if (runs->builtIn) {
             return shipped(Icon::Libretro);
         }
-        return RunnerMark{.icon = std::nullopt,
-                          .picture = game.runnerIcon,
-                          .letters = initials(runs->name),
-                          .remote = false};
+        return emulatorMark(runs->name, game.runnerIcon);
     }
     case library::Source::Remote:
         return remoteMark(game);

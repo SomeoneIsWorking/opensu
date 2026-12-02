@@ -36,6 +36,8 @@ std::string_view iconFile(Icon icon) noexcept {
         return "icons/appimage.svg";
     case Icon::Libretro:
         return "icons/libretro.svg";
+    case Icon::DuckStation:
+        return "icons/duckstation.svg";
     case Icon::Home:
         return "icons/home.svg";
     case Icon::HomeSelected:
@@ -76,6 +78,13 @@ std::string_view iconFile(Icon icon) noexcept {
         return "icons/quick/play.svg";
     }
     return {};
+}
+
+std::optional<Icon> emulatorIcon(std::string_view name) noexcept {
+    if (name == "DuckStation") {
+        return Icon::DuckStation;
+    }
+    return std::nullopt;
 }
 
 Icon systemIcon(bool wine) noexcept {
