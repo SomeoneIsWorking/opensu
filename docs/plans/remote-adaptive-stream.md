@@ -87,8 +87,9 @@ lifted.
   size follows the rate alone, at 0.04 bits a pixel a frame counted at 60 a second, and rises only
   with 25 % to spare. Fedora at 5 Mbit/s: one change to 1290x810 at 4.3 Mbit/s, which then held with
   no lossy step at 3.6 to 4.0 Mbit/s.
-- Open: at a 5 Mbit/s cap the host's rate held with under 2 % of datagrams lost, but the guest
-  still asked for 45, then 30 frames a second. A lost datagram that parity can't mend costs every
-  frame to the next key frame, so `GuestFit`'s share of frames lost or late runs far above the
-  link's loss. Next: trace which of its frames were lost to a missing key frame, against frames lost
-  outright.
+- Measured 2026-12-02 (Fedora, 1a5a6387, 5 Mbit/s cap, a temporary trace of each dropped frame):
+  of 162 frames dropped after HEVC started, 158 were whole frames discarded while the decoder
+  waited for a key frame, nearly all in the 3 s before the host came down from 14.2 to 4.0 Mbit/s.
+  Once it had, 7 frames were dropped in 60 s (three losses, each mended by the next key frame), and
+  the guest went from 45 frames a second back to all of them. A run before that went between 45 and
+  30 with 64 frames decoded late; that didn't recur.
