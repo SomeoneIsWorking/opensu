@@ -81,8 +81,8 @@ class LayeredSettings {
     /// The headings `game`'s own rows stand under, joined: "Video, Frame generation, Core
     /// options"; empty when it has nothing to set.
     [[nodiscard]] std::string sectionsOf(const library::Game& game) const;
-    /// How many settings `game` keeps of its own, as its scope's rows show them.
-    [[nodiscard]] std::size_t kept(const library::Game& game) const;
+    /// The labels of the settings `game` keeps of its own, as its scope's rows show them.
+    [[nodiscard]] std::vector<std::string> changed(const library::Game& game) const;
     /// How many settings the context's own scope keeps, as its rows show them.
     [[nodiscard]] std::size_t kept(const EditorContext& context) const;
 

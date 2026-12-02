@@ -295,7 +295,7 @@ be reached, In sync with X.
 Play on another Painted Wall's game (`ShellApp::launch`, `library::playsStreamed`) goes to
 `app::RemotePlay::start`, which asks that host over `/lan/play` with the active profile; the shell
 shows the host's picture until the session ends. Every Play of such a game (the details page's button
-and Versions, `ui::launchOf`; a tile's menu, `contextEntriesFor`) is marked `streams` by the same
+and More, `ui::launchOf`; a tile's menu, `contextEntriesFor`) is marked `streams` by the same
 predicate and shows the stream icon (`ui::IconButton`, `ui::IconItem` through `ui::addRow`). A host runs one game at a time, and a guest plays
 one remote game. The host's listener picks the profile the game plays as (the asked
 one while it is linked with the guest, else the first) and `RemotePlay` launches with it, so the
