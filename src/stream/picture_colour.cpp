@@ -6,8 +6,6 @@ namespace paintedwall::stream {
 namespace {
 
 constexpr int half = 1 << 15;
-/// Fixed point's one; a quotient rounds toward zero, which the clamp to 0 hides.
-constexpr int fixedUnit = 1 << 16;
 constexpr float fixedOne = 65536.0F;
 /// Chroma's zero, as a sample in [0, 1].
 constexpr float chromaZero = 128.0F / 255.0F;
@@ -21,26 +19,35 @@ std::uint8_t clamped(int value) {
 void rgbaFromYcbcr(const YcbcrPlanes& planes, std::vector<std::uint8_t>& rgba) {
     const auto columns = static_cast<std::size_t>(planes.width);
     const auto rows = static_cast<std::size_t>(planes.height);
-    const std::span<const std::uint8_t> luma = planes.luma;
-    const std::span<const std::uint8_t> blue = planes.blue;
-    const std::span<const std::uint8_t> red = planes.red;
     const std::size_t step = planes.chromaStep;
     rgba.resize(columns * rows * 4);
+    // Each pixel's chroma terms, worked out once for the two rows that share them; the pass over a
+    // row is then one straight loop the compiler vectorises.
+    std::vector<int> redParts(columns);
+    std::vector<int> greenParts(columns);
+    std::vector<int> blueParts(columns);
     for (std::size_t y = 0; y < rows; ++y) {
-        const std::size_t lumaRow = y * planes.lumaStride;
-        const std::size_t chromaRow = (y / 2) * planes.chromaStride;
+        if (y % 2 == 0) {
+            const std::size_t chromaRow = (y / 2) * planes.chromaStride;
+            const std::uint8_t* blue = planes.blue.data() + chromaRow;
+            const std::uint8_t* red = planes.red.data() + chromaRow;
+            for (std::size_t x = 0; x < columns; ++x) {
+                const int cb = blue[(x / 2) * step] - 128;
+                const int cr = red[(x / 2) * step] - 128;
+                redParts[x] = bt709.redFromCr * cr + half;
+                greenParts[x] = half - bt709.greenFromCb * cb - bt709.greenFromCr * cr;
+                blueParts[x] = bt709.blueFromCb * cb + half;
+            }
+        }
+        const std::uint8_t* luma = planes.luma.data() + y * planes.lumaStride;
         std::uint8_t* out = rgba.data() + y * columns * 4;
         for (std::size_t x = 0; x < columns; ++x) {
-            const int lumaValue = luma[lumaRow + x] << 16;
-            const std::size_t chroma = chromaRow + (x / 2) * step;
-            const int cb = blue[chroma] - 128;
-            const int cr = red[chroma] - 128;
-            out[0] = clamped((lumaValue + bt709.redFromCr * cr + half) / fixedUnit);
-            out[1] = clamped((lumaValue - bt709.greenFromCb * cb - bt709.greenFromCr * cr + half) /
-                             fixedUnit);
-            out[2] = clamped((lumaValue + bt709.blueFromCb * cb + half) / fixedUnit);
-            out[3] = 255;
-            out += 4;
+            const int lumaValue = luma[x] << 16;
+            // A shift rounds down where a quotient rounds toward zero; both clamp to 0.
+            out[x * 4] = clamped((lumaValue + redParts[x]) >> 16);
+            out[x * 4 + 1] = clamped((lumaValue + greenParts[x]) >> 16);
+            out[x * 4 + 2] = clamped((lumaValue + blueParts[x]) >> 16);
+            out[x * 4 + 3] = 255;
         }
     }
 }
