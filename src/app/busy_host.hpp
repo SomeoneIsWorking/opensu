@@ -1,8 +1,9 @@
 // busy_host — a remote game asked for while its Painted Wall plays another: the question here
-// ("<host> is playing <game>"). The profile playing it continues it here or closes it and plays the
-// game asked for, as if it sat there; another profile asks to join it. The close goes to that
-// Painted Wall off the loop (`LanNode::askToClose`); once it closed and its listing here no longer
-// shows it playing, the game asked for starts.
+// ("<host> is playing <game>"). The profile playing it, or any profile here when that Painted Wall
+// lets this one control its games (`Game::hostControl`), continues it here or closes it and plays
+// the game asked for; closing another profile's game asks once more. Otherwise it asks to join it.
+// The close goes to that Painted Wall off the loop (`LanNode::askToClose`); once it closed and its
+// listing here no longer shows it playing, the game asked for starts.
 #pragma once
 
 #include <chrono>
@@ -61,6 +62,9 @@ class BusyHost {
     /// How long the listing here may take to show the host free once it closed.
     static constexpr std::chrono::seconds listingPatience{15};
 
+    /// Asks once before closing a game another profile plays.
+    void confirmClose(const library::Game& running, const library::Game& wanted,
+                      const LaunchRequest& request);
     void close(const library::Game& running, const library::Game& wanted,
                const LaunchRequest& request);
 

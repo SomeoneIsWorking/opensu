@@ -566,19 +566,23 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
            "a guest the host's player declines is told so");
     host.node.playing(listed.sourceId, {ana.id});
     std::string closeError;
-    expect(!guest.node.askToClose(std::stop_token{}, host.node.id(), listed.sourceId, guestPlayer,
+    std::string allowError;
+    expect(host.node.allow(guest.node.id(), false, true, allowError),
+           "the host can take control of its games from the guest");
+    expect(!guest.node.askToClose(std::stop_token{}, host.node.id(), listed.sourceId, ana.id,
                                   closeError) &&
-               closeError == "only the profile playing it closes it",
-           "another profile cannot close the game");
+               closeError == "this Painted Wall lets it only join games",
+           "a guest not let control games there cannot close one, even as the profile playing it");
     {
         const std::lock_guard lock{host.mutex};
         expect(host.closeAsked.empty(), "and the host's close is never reached");
         host.closeVerdicts = {{.verdict = "waiting", .port = 0, .why = {}},
                               {.verdict = "closed", .port = 0, .why = {}}};
     }
-    expect(guest.node.askToClose(std::stop_token{}, host.node.id(), listed.sourceId, ana.id,
+    expect(host.node.allow(guest.node.id(), true, true, allowError), "and give it back");
+    expect(guest.node.askToClose(std::stop_token{}, host.node.id(), listed.sourceId, guestPlayer,
                                  closeError),
-           "the profile playing it, linked with the guest, closes it and waits for it to close");
+           "a guest let control games there closes one as any profile and waits for it to close");
     {
         const std::lock_guard lock{host.mutex};
         expect(host.closeAsked == "Desk own:1", "the host hears who closes which game");
@@ -1458,7 +1462,7 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
     expect(lan::wire::readListing(lan::wire::write(ways)) == ways,
            "a listing carries each game's platform, source and ways, and why it cannot stream");
     const std::vector<library::Game> versions =
-        lan::remoteVersions(lan::Peer{"desk", "Desk"}, seated, {}, ways.hosting, 3);
+        lan::remoteVersions(lan::Peer{"desk", "Desk"}, seated, {}, ways.hosting, true, 3);
     expect(versions.size() == 2 && versions[0].remote.option == "DuckStation" &&
                versions[1].remote.option == "SwanStation" && versions[0].id != versions[1].id &&
                versions[0].sourceId == "game" && versions[0].remote.platform == "PlayStation",
@@ -1661,7 +1665,8 @@ void anOfflineHostStaysListed(const fs::path& scratch) {
     const lan::Peer other{"other", "Loft"};
     lan::RemoteLibrary library{file};
     const lan::wire::ListedGame listed{.id = "g", .title = "Game", .cover = {}, .playingAs = {}};
-    expect(library.update(lan::remoteVersions(host, listed, {}, {}, std::nullopt), {host, other}),
+    expect(library.update(lan::remoteVersions(host, listed, {}, {}, true, std::nullopt),
+                          {host, other}),
            "a host lists");
     expect(library.update({}, {host, other}) && library.games().size() == 1 &&
                !library.games().front().hostOnline,
@@ -1670,9 +1675,10 @@ void anOfflineHostStaysListed(const fs::path& scratch) {
     expect(restarted.games().size() == 1 && restarted.games().front().title == "Game" &&
                !restarted.games().front().hostOnline,
            "the listing survives a restart, offline until the host answers");
-    expect(restarted.update(lan::remoteVersions(host, listed, {}, {}, std::nullopt), {host}) &&
-               restarted.games().front().hostOnline,
-           "the host answers and is online");
+    expect(
+        restarted.update(lan::remoteVersions(host, listed, {}, {}, true, std::nullopt), {host}) &&
+            restarted.games().front().hostOnline,
+        "the host answers and is online");
     expect(restarted.update({}, {other}) && restarted.games().empty(),
            "a forgotten host's games leave");
 }
@@ -1686,7 +1692,7 @@ void aMovedCacheKeepsItsCovers(const fs::path& scratch) {
     {
         lan::RemoteLibrary library{before / "lan-library.json"};
         expect(library.update(lan::remoteVersions(host, listed, before / "lan" / "host" / "c.png",
-                                                  {}, std::nullopt),
+                                                  {}, true, std::nullopt),
                               {host}),
                "a host lists a game with a cached cover");
     }

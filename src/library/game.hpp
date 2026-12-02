@@ -161,6 +161,9 @@ struct Game {
     /// A remote game running there: the profiles playing a seat in it, which one of them here can
     /// continue.
     std::vector<std::string> playingAs;
+    /// A remote game: its host lets this Painted Wall start its games and continue or close the one
+    /// running there.
+    bool hostControl{false};
     /// A remote game: what its host says it can be matched to (`matchTargetOf`).
     std::string matchAs;
     /// A remote game: how it runs there.

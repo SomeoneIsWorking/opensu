@@ -207,7 +207,9 @@ std::optional<LanListener::Signed> LanListener::verify(const Request& request) {
 Response LanListener::peerRoute(const Request& request, const Signed& verified) {
     const std::string_view path = request.path();
     if (path == "/lan/library") {
-        return Response::json(ok, "OK", wire::write(sources_.library.listing()));
+        wire::Listing listing = sources_.library.listing();
+        listing.control = verified.peer.control;
+        return Response::json(ok, "OK", wire::write(listing));
     }
     if (path == wire::romListRoute) {
         return Response::json(ok, "OK", wire::write(sources_.roms.listing()));
@@ -375,6 +377,11 @@ Response LanListener::loginRoute(std::string_view path, const Signed& verified) 
 
 Response LanListener::romsRoute(std::string_view path, std::string_view body,
                                 const Signed& verified) {
+    if (!verified.peer.copy) {
+        lucent::info("lan", "refused {} from {}: it may not copy from here", path,
+                     verified.peer.name);
+        return refused(forbidden, "Forbidden", "this Painted Wall lets it copy nothing");
+    }
     const std::optional<wire::RomAsk> ask = wire::readRomAsk(body);
     if (!ask) {
         lucent::info("lan", "refused {} from {}: not a file inside a ROM or BIOS folder", path,
@@ -401,6 +408,11 @@ Response LanListener::romsRoute(std::string_view path, std::string_view body,
 }
 
 Response LanListener::installFilesRoute(std::string_view body, const Signed& verified) {
+    if (!verified.peer.copy) {
+        lucent::info("lan", "refused {} an install's files: it may not copy from here",
+                     verified.peer.name);
+        return refused(forbidden, "Forbidden", "this Painted Wall lets it copy nothing");
+    }
     const std::optional<std::string> id = wire::readInstallAsk(body);
     std::optional<std::vector<wire::RomFile>> files =
         id ? sources_.roms.installFiles(*id) : std::nullopt;
@@ -475,16 +487,11 @@ Response LanListener::closeRoute(std::string_view body, const Signed& verified) 
     if (!sources_.close) {
         return refused(conflict, "Conflict", "this Painted Wall closes no game for another");
     }
-    // Only a profile playing the game, linked with the asker, may close it; once nothing plays it,
-    // the asker hears it closed.
-    const std::vector<wire::ListedGame> listed = sources_.library.listing().games;
-    const auto game = std::ranges::find(listed, asked->game, &wire::ListedGame::id);
-    const bool playing = game != listed.end() && !game->playingAs.empty();
-    const bool seated =
-        playing && std::ranges::find(game->playingAs, asked->profile) != game->playingAs.end();
-    if (playing &&
-        (!seated || !sources_.profiles.linked(asked->profile, verified.peer.id).has_value())) {
-        return refused(forbidden, "Forbidden", "only the profile playing it closes it");
+    // A device let control games here closes one; once nothing plays it, the asker hears it closed.
+    if (!verified.peer.control) {
+        lucent::info("lan", "refused {} closing a game: it may only join games here",
+                     verified.peer.name);
+        return refused(forbidden, "Forbidden", "this Painted Wall lets it only join games");
     }
     return Response::json(ok, "OK", wire::write(sources_.close(verified.peer, asked->game)));
 }

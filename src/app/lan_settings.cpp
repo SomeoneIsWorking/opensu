@@ -10,6 +10,7 @@
 #include "lan/peer_book.hpp"
 #include "lan_profiles.hpp"
 #include "lan_roms.hpp"
+#include "lucent/log.h"
 #include "ui/entry_screen.hpp"
 
 namespace paintedwall::app {
@@ -21,6 +22,8 @@ constexpr std::string_view nameId = "lan.name";
 constexpr std::string_view streamMeterId = "lan.streamMeter";
 constexpr std::string_view pairPrefix = "lan.pair.";
 constexpr std::string_view forgetPrefix = "lan.forget.";
+constexpr std::string_view controlPrefix = "lan.control.";
+constexpr std::string_view copyPrefix = "lan.copy.";
 constexpr std::string_view nameCardId = "lan-name";
 
 std::string rowOf(std::string_view prefix, const std::string& peerId) {
@@ -78,6 +81,14 @@ ui::SettingsCategory LanSettings::page() const {
         page.rows.push_back(ui::makeRow(
             rowOf(forgetPrefix, peer.id), RowKind::Action, peer.name,
             online ? "On the LAN; its games are in Library" : "Not on the LAN now", "Remove"));
+        page.rows.push_back(ui::makeToggle(rowOf(controlPrefix, peer.id),
+                                           "Lets " + peer.name + " control games here",
+                                           "Start games here, and continue or close the one "
+                                           "running; off, it can only ask to join",
+                                           peer.control));
+        page.rows.push_back(ui::makeToggle(rowOf(copyPrefix, peer.id),
+                                           "Lets " + peer.name + " copy from here",
+                                           "Games, ROMs and BIOS files", peer.copy));
         page.rows.push_back(ui::makePage(
             LanRoms::pageOf(peer.id), "ROMs on " + peer.name,
             online ? "Its ROMs by console, to import here" : "Not on the LAN now", ""));
@@ -96,7 +107,8 @@ ui::SettingsCategory LanSettings::page() const {
 
 bool LanSettings::owns(const std::string& id) {
     return id == nameId || id == streamMeterId || id.starts_with(pairPrefix) ||
-           id.starts_with(forgetPrefix);
+           id.starts_with(forgetPrefix) || id.starts_with(controlPrefix) ||
+           id.starts_with(copyPrefix);
 }
 
 void LanSettings::run(const std::string& id, int step) {
@@ -117,8 +129,12 @@ void LanSettings::run(const std::string& id, int step) {
         lan_.pair(id.substr(pairPrefix.size()));
         return;
     }
-    const lan::LanNode* node = lan_.node();
+    lan::LanNode* node = lan_.node();
     if (node == nullptr) {
+        return;
+    }
+    if (id.starts_with(controlPrefix) || id.starts_with(copyPrefix)) {
+        allow(*node, id);
         return;
     }
     const std::string peerId = id.substr(forgetPrefix.size());
@@ -135,6 +151,21 @@ void LanSettings::run(const std::string& id, int step) {
         "Remove", [this, forgotten = std::make_shared<const std::string>(peerId)] {
             lan_.forget(*forgotten);
         }));
+}
+
+void LanSettings::allow(lan::LanNode& node, const std::string& id) {
+    const bool control = id.starts_with(controlPrefix);
+    const std::string peerId = id.substr(control ? controlPrefix.size() : copyPrefix.size());
+    const std::optional<lan::Peer> peer = node.find(peerId);
+    if (!peer) {
+        return;
+    }
+    std::string error;
+    if (!node.allow(peerId, control ? !peer->control : peer->control,
+                    control ? peer->copy : !peer->copy, error)) {
+        lucent::warn("lan", "cannot change what {} may do here: {}", peer->name, error);
+    }
+    changed_();
 }
 
 void LanSettings::askName() {

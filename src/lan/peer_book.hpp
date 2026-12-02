@@ -1,6 +1,6 @@
 // peer_book — who this Painted Wall is on the LAN and which Painted Walls it paired with: its own
-// peer id, made once and kept, and each paired peer's id, name and whether saves are shared with it
-// in `lan.json` under the config dir; each peer's secret in the secret store
+// peer id, made once and kept, and each paired peer's id, name and what this Painted Wall lets it
+// do (`control`, `copy`) in `lan.json` under the config dir; each peer's secret in the secret store
 // (`secrets::SecretStore`: the keyring, else an owner-only file), never in the file and never in a
 // log line. Safe to use from any thread.
 #pragma once
@@ -39,6 +39,10 @@ inline constexpr std::size_t longestName = 63;
 struct Peer {
     std::string id;
     std::string name;
+    /// It may start games here and continue or close the one running.
+    bool control{true};
+    /// It may copy games, ROMs and BIOS files from here.
+    bool copy{true};
 
     bool operator==(const Peer&) const = default;
 };
@@ -66,6 +70,9 @@ class PeerBook {
     /// `error` when the secret or the file could not be kept; the book is then as it was.
     [[nodiscard]] bool remember(const Peer& peer, const secrets::crypto::Bytes& secret,
                                 std::string& error);
+    /// Sets what the paired peer `id` may do here. False with `error` when it is not paired or the
+    /// file could not be written; the book is then as it was.
+    [[nodiscard]] bool allow(std::string_view id, bool control, bool copy, std::string& error);
     /// Forgets `id`, and its secret where that can be cleared: one left behind is never read for a
     /// peer not listed, and pairing again overwrites it. False with `error` when the list could not
     /// be written.

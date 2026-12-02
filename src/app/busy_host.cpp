@@ -13,20 +13,26 @@ void BusyHost::ask(const library::Game& running, const library::Game& wanted,
                    const LaunchRequest& request) {
     const bool mine =
         std::ranges::find(running.playingAs, request.profile) != running.playingAs.end();
+    const bool controls = mine || running.hostControl;
     std::vector<gpu2d::ui::Dialog::Choice> choices;
     choices.push_back(
-        gpu2d::ui::Dialog::Choice{.label = mine ? "Continue it here" : "Ask to join it",
+        gpu2d::ui::Dialog::Choice{.label = controls ? "Continue it here" : "Ask to join it",
                                   .chosen =
                                       [this, running, request] {
                                           hooks_.launch(running, request);
                                       },
                                   .kind = gpu2d::ui::ButtonKind::Normal,
                                   .exits = false});
-    if (mine) {
+    if (controls) {
         choices.push_back(gpu2d::ui::Dialog::Choice{.label = "Close it and play " + wanted.title,
                                                     .chosen =
-                                                        [this, running, wanted, request] {
-                                                            close(running, wanted, request);
+                                                        [this, mine, running, wanted, request] {
+                                                            if (mine) {
+                                                                close(running, wanted, request);
+                                                            } else {
+                                                                confirmClose(running, wanted,
+                                                                             request);
+                                                            }
                                                         },
                                                     .kind = gpu2d::ui::ButtonKind::Normal,
                                                     .exits = false});
@@ -39,10 +45,33 @@ void BusyHost::ask(const library::Game& running, const library::Game& wanted,
                                                 .exits = true});
     navigator_.push(std::make_unique<gpu2d::ui::Dialog>(
         running.hostName + " is playing " + running.title,
-        mine ? "You are playing it there. Continue it here and it goes on where it is; close it "
-               "and a game on a built-in core is saved first."
-             : "Another profile is playing it. Ask to join it and its player there is asked.",
+        mine       ? "You are playing it there. Continue it here and it goes on where it is; "
+                     "close it and a game on a built-in core is saved first."
+        : controls ? "Another profile is playing it. Continue it here and it goes on where it is; "
+                     "close it and a game on a built-in core is saved first."
+                   : "Another profile is playing it. Ask to join it and its player there is asked.",
         std::move(choices)));
+}
+
+void BusyHost::confirmClose(const library::Game& running, const library::Game& wanted,
+                            const LaunchRequest& request) {
+    std::vector<gpu2d::ui::Dialog::Choice> choices;
+    choices.push_back(gpu2d::ui::Dialog::Choice{.label = "Cancel",
+                                                .chosen =
+                                                    [] {
+                                                    },
+                                                .kind = gpu2d::ui::ButtonKind::Normal,
+                                                .exits = true});
+    choices.push_back(gpu2d::ui::Dialog::Choice{.label = "Close it",
+                                                .chosen =
+                                                    [this, running, wanted, request] {
+                                                        close(running, wanted, request);
+                                                    },
+                                                .kind = gpu2d::ui::ButtonKind::Normal,
+                                                .exits = false});
+    navigator_.push(std::make_unique<gpu2d::ui::Dialog>(
+        "Close " + running.title + "?",
+        "Another profile is playing it on " + running.hostName + ".", std::move(choices)));
 }
 
 void BusyHost::close(const library::Game& running, const library::Game& wanted,

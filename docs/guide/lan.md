@@ -38,6 +38,9 @@ until it is back. They are checked again every minute.
 - **Found here**: other Painted Walls on the network you have not paired with.
 - **Paired**: the ones you have. Remove forgets the pairing here and tells the other Painted Wall to
   forget it too. Its games leave Library on both sides. Pairing again shows a new code.
+  Under each, two switches, both on when you pair: **Lets <name> control games here** (start games
+  here, continue or close the one running; off, it can only ask to join) and **Lets <name> copy
+  from here** (games, ROMs and BIOS files).
 - **Profiles on <name>**: under each paired Painted Wall, its profiles. **Copy** asks it for a copy
   of one; the other Painted Wall asks its player, as pairing does. Allowed, the copy is a profile here
   linked with it ([Shared saves](#shared-saves)).
@@ -132,10 +135,11 @@ Press Play on another Painted Wall's game in Library. That Painted Wall starts t
 and sound here, and your controller, keyboard and mouse play it. A card says what it waits for until
 the picture comes, with Cancel; a host and guest with no video format in common end there and say so.
 While that Painted Wall plays a game, its launcher in Library says **Playing <game>**. Asking it for
-another game asks on your device. When it plays as your linked profile, it is yours as if you sat
-there: **Continue it here** moves it to this device where it is, and **Close it and play** closes
-it (a game on a built-in core is saved first) and starts the one you asked for; nothing is asked
-over there. When another profile plays it, **Ask to join it** asks that player.
+another game asks on your device. When that Painted Wall lets yours control its games (or it plays
+as your linked profile), it is yours as if you sat there: **Continue it here** moves it to this
+device where it is, and **Close it and play** closes it (a game on a built-in core is saved first)
+and starts the one you asked for; nothing is asked over there, though closing a game another
+profile plays asks you once. Otherwise **Ask to join it** asks its player.
 An Android guest decodes H.264 and HEVC only, so a Linux host needs a driver that encodes them (on
 Fedora, RPM Fusion's `mesa-va-drivers-freeworld`).
 

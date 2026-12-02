@@ -297,6 +297,11 @@ class LanNode {
     [[nodiscard]] bool answerJoinAsk(const std::stop_token& stop, const std::string& peerId,
                                      const wire::JoinAnswer& answer, std::string& error) const;
 
+    /// Sets what the paired `peerId` may do here (`PeerBook::allow`).
+    [[nodiscard]] bool allow(const std::string& peerId, bool control, bool copy,
+                             std::string& error) {
+        return book_.allow(peerId, control, copy, error);
+    }
     /// Forgets `peerId` here, and tells it to forget this one when it is announced. False with
     /// `error` when it could not be forgotten here.
     [[nodiscard]] bool forget(const std::string& peerId, std::string& error);
