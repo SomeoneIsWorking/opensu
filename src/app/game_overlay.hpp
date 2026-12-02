@@ -41,6 +41,10 @@ class GameOverlay {
     virtual void show(display::OverlayMode mode) = 0;
     /// The game's windows are gone: the window is an ordinary app again and takes focus back.
     virtual void leave() = 0;
+    /// Touches that start within `pixels` of the left edge come to the window, over the game too;
+    /// nothing where the window gets them already.
+    virtual void touchEdge(int /*pixels*/) {
+    }
     /// The actions `shortcuts` performs that work with a game up and were pressed since the last
     /// call. Never blocks.
     [[nodiscard]] virtual std::vector<input::Action>
