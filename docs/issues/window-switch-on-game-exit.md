@@ -4,3 +4,19 @@ Reported 2026-12-02 (ROG Ally): "Why do I see a window switch when exiting a gam
 embedded inside painted wall gamescope".
 
 Status: open.
+
+## Findings (2026-12-02, Ally, 5e39c9cf + local changes)
+
+- The game is embedded: Spyro's `spyro_port` runs with `WAYLAND_DISPLAY=gamescope-0`, `DISPLAY=:2`,
+  inside Painted Wall's nested Gamescope.
+- Closing it (`/game/close`): the log has `finished` at .908, `focus on 0x160002f: another window`
+  at .915 and `focus on 0xc0002f: Painted Wall` at .978. KDE screenshots every ~0.4 s show one
+  black frame between the game and Home.
+- Painted Wall's own frames (`/record` at 30 fps) go from transparent straight to Home in one
+  frame, so the black is in Gamescope's composite between the game's window going and Painted
+  Wall's taking focus, not in what Painted Wall draws.
+
+## Next
+
+Capture the nested Gamescope's composite at frame rate across a close (and a quit from the game's
+own menu) to see what the player sees as the switch, then trace Gamescope's focus change.
