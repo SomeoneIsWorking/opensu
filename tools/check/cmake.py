@@ -159,8 +159,30 @@ def compiler_id(cmake_dir: Path, language: str = "CXX") -> str:
     return ""
 
 
-# What a tree's found packages are found in; a cache that names other ones keeps paths into them.
-DEPENDENCY_ROOTS = ("CMAKE_PREFIX_PATH", "VCPKG_TARGET_TRIPLET")
+def missing_tools(cmake_dir: Path) -> list[str]:
+    """The toolchain file and compilers a configured tree recorded that are no longer there, as a
+    moved toolchain leaves them."""
+    recorded = {
+        "*/CMakeSystem.cmake": r'^include\("([^"]+)"\)',
+        "*/CMake*Compiler.cmake": r'^set\(CMAKE_[A-Z]+_COMPILER "([^"]+)"\)',
+    }
+    missing = []
+    for files, pattern in recorded.items():
+        for path in (cmake_dir / "CMakeFiles").glob(files):
+            match = re.search(pattern, path.read_text(), re.MULTILINE)
+            if match and not Path(match.group(1)).is_file():
+                missing.append(f"{match.group(1)} is gone")
+    return missing
+
+
+# What a tree's compilers and packages are found in; a cache that names other ones keeps paths into
+# them.
+DEPENDENCY_ROOTS = (
+    "CMAKE_PREFIX_PATH",
+    "CMAKE_FIND_ROOT_PATH",
+    "CMAKE_TOOLCHAIN_FILE",
+    "VCPKG_TARGET_TRIPLET",
+)
 
 
 def moved_roots(cmake_dir: Path, args: Sequence[str]) -> list[str]:
@@ -208,7 +230,7 @@ def configure(plan: Plan, env: Mapping[str, str]) -> None:
     args = plan.configure_args(env)
     # CMake drops the -D arguments when it resets a cache whose compiler changed.
     fresh = any(compiler_id(plan.cmake_dir, lang) not in ("", expected) for lang in languages)
-    if moved := moved_roots(plan.cmake_dir, args):
+    if moved := moved_roots(plan.cmake_dir, args) + missing_tools(plan.cmake_dir):
         print(f"+ starting {plan.cmake_dir}'s cache afresh: {'; '.join(moved)}", flush=True)
         fresh = True
     if fresh:
