@@ -75,3 +75,9 @@ lifted.
 - Open: a macOS guest has no frame generation (`frame_gen` is built for Linux and Android only, so
   the Mac links `remote_frame_gen_none.cpp`); there the stream slows without filling the frames
   back in.
+- A hardware codec's picture follows its rate, 2026-12-02: the host codes the largest of 100, 75
+  and 50 % that gets 0.05 bits a pixel a frame (H.264 0.075), and a scale the guest asked for on
+  PyroWave ends when a hardware codec takes over. Fedora, hidden host and guest, link capped at
+  5 Mbit/s: HEVC started at the game's 1720x1080 (before, it kept PyroWave's 75 %), then coded
+  1290x810 once the rate fell to 4.4 Mbit/s. Still open: a decode-bound guest (a weak tablet) has
+  no step for its hardware decoder falling behind.
