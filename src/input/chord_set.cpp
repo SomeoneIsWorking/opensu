@@ -39,7 +39,7 @@ std::vector<ChordListing> ChordSet::on(gamepad::Button modifier) const {
         if (mapping.chord.modifier != modifier || shell_->actionFor(mapping.chord)) {
             continue;
         }
-        const bool sends = std::holds_alternative<PadOutput>(mapping.output);
+        const bool sends = !std::holds_alternative<Action>(mapping.output);
         listed.push_back(
             ChordListing{mapping.chord, (sends ? "Sends " : "") + describe(mapping.output), true});
     }

@@ -28,6 +28,12 @@ enum class Button : std::uint8_t {
     Down,
     Left,
     Right,
+    /// The back buttons, as Steam names them: L4 and R4 the upper pair (the ROG Ally's M1 and M2,
+    /// an Elite pad's P3 and P1), L5 and R5 the lower. The virtual pad has none.
+    L4,
+    R4,
+    L5,
+    R5,
     /// Opens the search; no pad button is bound to it (the options panel has its entry).
     Search,
     /// The runner's Rotate screen touch button; it is no pad's and reaches no game.

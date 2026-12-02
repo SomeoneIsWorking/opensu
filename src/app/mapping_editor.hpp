@@ -104,7 +104,7 @@ class MappingEditor {
     struct Remove {
         bool operator==(const Remove&) const = default;
     };
-    using Choice = std::variant<input::PadOutput, input::Action, Remove>;
+    using Choice = std::variant<input::PadOutput, input::Action, input::Combo, Remove>;
     /// A choice and the picker group its tile is in.
     struct Tile {
         Choice choice;
@@ -125,6 +125,8 @@ class MappingEditor {
     void show();
     /// Acts on the focused item.
     void runItem(const ui::MappingItem& item);
+    /// Adds a tile for every key a keyboard output can press, from group `first` on.
+    static void addKeyTiles(std::vector<Tile>& tiles, std::size_t first);
     /// Puts up what `button` can send.
     void pickButton(gamepad::Button button);
     /// Puts up what `chord` can do, with Remove when the mapping has it.
