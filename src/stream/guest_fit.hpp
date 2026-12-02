@@ -6,6 +6,7 @@
 // their send it first asks for a smaller picture (`pictureScaleSteps`, which it upscales), and
 // gives PyroWave up only at the smallest; `cleanWindows` windows decoded under
 // `pyroWaveArrivalCalmUs` ask for the next size up, twice as many each time a raise was taken back.
+// Another codec codes the whole picture again.
 // Past `behindLimit` of any codec's frames lost or late it asks the host for fewer frames a second
 // (`frameRateSteps`, under the rate that arrived), and after `cleanWindows` calm windows for more
 // again, twice as many each time a raise had to be taken back. A step down whose next window did
