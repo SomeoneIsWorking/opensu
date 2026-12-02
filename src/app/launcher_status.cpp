@@ -58,6 +58,7 @@ std::string_view name(ui::Icon icon) {
     case ui::Icon::Library:
     case ui::Icon::LibrarySelected:
     case ui::Icon::DuckStation:
+    case ui::Icon::Pcsx2:
     case ui::Icon::Windows:
     case ui::Icon::MacOs:
     case ui::Icon::Stream:
