@@ -55,6 +55,9 @@ constexpr int hardwareLossyWindows = 3;
 /// A hardware codec's rate after a lossy window. What it delivered says nothing of the link: a calm
 /// picture sends far less than the plan allows.
 constexpr double hardwareBackOff = 0.75;
+/// The share of the most a failed probe saw delivered that a raise reaches: a Wi-Fi link's own
+/// wobble loses frames just under its full rate.
+constexpr double ceilingShare = 0.85;
 
 double megabits(double bitsPerSecond) {
     return bitsPerSecond / 1e6;
@@ -208,7 +211,7 @@ bool LinkRate::watch(Burst& burst, const wire::Report& report, std::uint64_t now
 }
 
 void LinkRate::probeFailed(std::uint64_t nowUs) {
-    ceilingBps_ = deliveredBps_;
+    ceilingBps_ = std::max(ceilingBps_.value_or(0), deliveredBps_);
     probeGapUs_ = std::min(2 * probeGapUs_, longestProbeGapUs);
     nextProbeUs_ = nowUs + probeGapUs_;
 }
@@ -280,7 +283,7 @@ void LinkRate::judge(std::uint64_t nowUs) {
     LinkPlan raised = *plan_;
     std::uint64_t top = pyroWave ? pyroWaveTop : hardwareTop;
     if (ceilingBps_) {
-        top = std::min(top, static_cast<std::uint64_t>(*ceilingBps_));
+        top = std::min(top, static_cast<std::uint64_t>(*ceilingBps_ * ceilingShare));
     }
     if (raised.bitsPerSecond >= top || (!pyroWave && nowUs - changedUs_ < hardwareRaiseGapUs)) {
         return;
