@@ -90,16 +90,9 @@ std::unique_ptr<tk::Widget> DetailsScreen::build(const tk::Theme& theme) {
     auto launch = [this, game = details->launch.gameId] {
         controller_.launch(game);
     };
-    if (std::vector<ui::RunnerMark> marks =
-            ui::playMarks(details->launch.runner, details->launch.streams);
-        !marks.empty()) {
-        list.rows().add<ui::IconButton>(std::string{ui::detailsLaunchId}, details->launch.label,
-                                        std::move(launch), tk::ButtonKind::Primary, images_,
-                                        std::move(marks));
-    } else {
-        list.rows().add<tk::Button>(std::string{ui::detailsLaunchId}, details->launch.label,
-                                    std::move(launch), tk::ButtonKind::Primary);
-    }
+    list.rows().add<ui::IconButton>(std::string{ui::detailsLaunchId}, details->launch.label,
+                                    std::move(launch), tk::ButtonKind::Primary, images_,
+                                    ui::playMarks(details->launch.runner, details->launch.streams));
     for (const ui::SettingsRow& row : details->actions) {
         ui::addRow(list.rows(), row, controller_, images_);
     }

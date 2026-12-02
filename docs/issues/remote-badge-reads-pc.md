@@ -2,7 +2,10 @@
 
 Reported 2026-12-03 (ROG Ally): "Ben10 also says PC idk why or what's PC"
 
-Status: open.
+Status: fixed 2026-12-03. The listing carries the default emulator's catalog id (`runnerId`), and
+`artwork/artwork_store.cpp:giveStored` gives another Painted Wall's game the icon this device keeps
+for that emulator (`runnerIdOf`), as it does its own games. On the Ally, Fedora's Ben 10 shows
+PCSX2's own icon (the user's picture of it, 2026-12-03, matches) beside the stream icon.
 
 - Fedora's Ben 10 - Protector of Earth (PS2, PCSX2 there) carries "PC" on the Ally: the first
   capitals of "PCSX2", shown because no picture of the emulator is given to another Painted Wall's

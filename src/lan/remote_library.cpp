@@ -38,6 +38,7 @@ library::Game savedGame(const nlohmann::json& entry, const std::filesystem::path
                                          .option = entry.value("option", std::string{}),
                                          .home = std::nullopt,
                                          .runner = entry.value("runner", std::string{}),
+                                         .runnerId = entry.value("runnerId", std::string{}),
                                          .runnerBuiltIn = entry.value("runnerBuiltIn", false)};
     if (const auto home = entry.find("home"); home != entry.end() && home->is_number_unsigned()) {
         game.remote.home = home->get<std::size_t>();
@@ -84,6 +85,7 @@ std::vector<library::Game> remoteVersions(const Peer& host, const wire::ListedGa
                                          .option = {},
                                          .home = home,
                                          .runner = listed.runner,
+                                         .runnerId = listed.runnerId,
                                          .runnerBuiltIn = listed.runnerBuiltIn};
     game.installed = true;
     game.artwork = cover;
@@ -141,6 +143,7 @@ void RemoteLibrary::save() const {
                         {"source", game.remote.source},
                         {"option", game.remote.option},
                         {"runner", game.remote.runner},
+                        {"runnerId", game.remote.runnerId},
                         {"runnerBuiltIn", game.remote.runnerBuiltIn}});
         if (game.remote.home) {
             list.back()["home"] = *game.remote.home;
