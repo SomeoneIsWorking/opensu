@@ -421,8 +421,9 @@ that profile's; the host's own active profile does not change.
   scan loses a second or two at any rate), since a calm picture delivers far less than the link
   carries; parity mends less than that, which a lower rate would not cure.
   Under 1 % (2 % on hardware) raises the rate (×1.25 PyroWave; ×1.35 hardware, at most every 10 s,
-  since each new rate reopens the encoder on a key frame), never past what the link delivered
-  when the last failed probe filled it, until a probe passes. On a
+  since each new rate reopens the encoder on a key frame), never past 85 % of the most the link
+  delivered when a failed probe filled it (Wi-Fi loses frames just under its full rate), until a
+  probe passes. On a
   hardware codec a probe every 10 s (doubling to 20 s each time one fails) ramps what the host
   sends, video and probe datagrams together, from the plan's rate up to 131 Mbit/s over two seconds
   (geometrically, as BBR's bandwidth probe grows) and holds it 200 ms; it stops at the first report
