@@ -17,3 +17,46 @@ where Painted Wall hosts the Gamescope view" "try this". Being built.
   is no window switch.
 - The game's picture is a view inside Painted Wall's window, from a Gamescope that Painted Wall
   hosts, instead of Painted Wall running as a client inside Gamescope as today.
+
+## Design
+
+Today Painted Wall's window is one client of its own Gamescope (nested on a desktop, top level in
+the login session) and every game, Steam and emulator is another; Gamescope shows the focused one
+and Painted Wall's window rides over it as the overlay (`session/gamescope_overlay`). A game that
+ends hands Gamescope's focus back, which is the switch the player sees.
+
+Hosted, games get a Gamescope of their own and Painted Wall's window is the only thing its outer
+Gamescope ever shows:
+
+- **The stage.** One headless Gamescope (`--backend headless`, the window's size and the display's
+  rate, `--expose-wayland`), started with the shell and kept for its life, holds Steam, the
+  emulators, the built-in runner and every game. Its only own child is a keeper
+  (`paintedwall --stage-keeper`) that reports the stage's `DISPLAY`, `WAYLAND_DISPLAY`,
+  `GAMESCOPE_WAYLAND_DISPLAY` and libei socket and waits; a crash restarts it on the compositor's
+  restart budget.
+- **Launches.** `launch/child_environment` sets the stage's display variables over every program
+  Painted Wall starts, so games, Steam and emulators open there.
+- **Game display owners.** What reads or drives "[quote removed]" takes the stage's
+  display: focus and the handoff (`GamescopeWindows`), presentation (resolution, upscaling, frame
+  generation atoms), Steam window hiding, typing into the game, remote play's capture and input.
+- **The picture.** The stage's PipeWire stream, DMA-BUF BGRx (`ScreenCapture`, a DMA-BUF mode
+  beside today's NV12 shared memory), imported as one texture (the SDL fork's DMA-BUF plane) and
+  drawn under the shell's UI each frame while a game is in front.
+- **The overlay.** A Linux `GameOverlay` backend for the hosted view: `enter`, `show` and `leave`
+  pick what the shell draws, never a window switch; while the game has the controls the window's
+  keys, pointer and wheel go to the stage through XTest on its Xwayland (libei), and the shell
+  still sees its own shortcuts. Pads stay the game's own (`PadOwner` from the view, not
+  Gamescope's focus).
+- **Exit.** A game's end is a frame of the shell's, drawn by the shell: Home over the last picture,
+  then without it.
+
+## Steps
+
+1. The stage and its keeper, behind Settings › Interface "Games inside Painted Wall's window"
+   (`games.hosted`), off until step 6.
+2. Launch environment and the game display owners on the stage.
+3. Capture in DMA-BUF and the picture under the shell's UI.
+4. The hosted `GameOverlay`: input forwarding, pads, the Guide over the game.
+5. Proof on the Ally: launch, Guide, quit from the game's menu and Close game with no switch in
+   frames; frame pacing and input delay against the shared Gamescope (`perf-units`).
+6. On by default; the shared-Gamescope game path removed.
