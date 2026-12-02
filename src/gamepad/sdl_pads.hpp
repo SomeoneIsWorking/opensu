@@ -14,6 +14,7 @@
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gamepad.h>
 
+#include "guide_stand_in.hpp"
 #include "pad_source.hpp"
 
 namespace paintedwall::gamepad {
@@ -68,7 +69,6 @@ class SdlPads final : public PadSource {
     void claim(Claim claim) override;
     void setBlocked(bool blocked) override;
     void setChords(ChordTriggers chords) override;
-    void setHallTerms(std::optional<HallTerms> terms) override;
     /// SDL applies its own calibration and gives games no virtual pad.
     void setCalibrations(PadCalibrations calibrations) override;
     /// SDL reads no Wii Remote's camera.
@@ -100,6 +100,7 @@ class SdlPads final : public PadSource {
     std::vector<SDL_Event> heard_;
     /// By SDL's joystick id, which also orders them as they connected.
     std::map<SDL_JoystickID, Pad> pads_;
+    GuideStandIn standIn_;
 };
 
 } // namespace paintedwall::gamepad

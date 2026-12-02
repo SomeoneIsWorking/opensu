@@ -33,12 +33,12 @@ std::system_error lastError(const char* what) {
 EvdevPads::Pad::Pad(EvdevDevice opened)
     : device{std::move(opened)}, layout{layoutNow()}, translator{capabilities()} {
     // The translator starts from the pad's present state, so the first resume is right.
-    restart({}, {}, {}, {});
+    restart({}, {}, {});
 }
 
 EvdevPads::Pad::Pad(WiiSlot& remote)
     : slot{&remote}, layout{layoutNow()}, translator{capabilities()} {
-    restart({}, {}, {}, {});
+    restart({}, {}, {});
 }
 
 std::string EvdevPads::Pad::id() const {
@@ -97,10 +97,6 @@ std::vector<PadEvent> EvdevPads::Pad::translatable(const std::vector<WiiPartEven
     return mapped;
 }
 
-bool EvdevPads::Pad::builtIn() const {
-    return device && device->xbox360() && device->uniq().empty();
-}
-
 PadCalibration EvdevPads::Pad::calibrationIn(const PadCalibrations& calibrations) const {
     if (!device) {
         return {};
@@ -110,13 +106,11 @@ PadCalibration EvdevPads::Pad::calibrationIn(const PadCalibrations& calibrations
 }
 
 void EvdevPads::Pad::restart(const ChordTriggers& chords, const ForwardMap& map,
-                             const std::optional<HallTerms>& hall,
                              const PadCalibrations& calibrations) {
     translator = PadTranslator{capabilities()};
     translator.setCalibration(calibrationIn(calibrations));
     translator.setChords(chords);
     translator.setForwardMap(map);
-    translator.setHallTerms(builtIn() ? hall : std::nullopt);
     std::vector<PadEvent> ignored;
     std::vector<Event> controls;
     const auto feed = [&](const std::vector<PadEvent>& events) {
@@ -246,12 +240,6 @@ void EvdevPads::setBlocked(bool blocked) {
 void EvdevPads::setChords(ChordTriggers chords) {
     std::unique_lock lock{mutex_};
     wanted_.chords = std::move(chords);
-    awaitApplied(lock, ++wanted_.serial);
-}
-
-void EvdevPads::setHallTerms(std::optional<HallTerms> terms) {
-    std::unique_lock lock{mutex_};
-    wanted_.hall = terms;
     awaitApplied(lock, ++wanted_.serial);
 }
 
@@ -396,7 +384,6 @@ void EvdevPads::add(const std::filesystem::path& node) {
 void EvdevPads::connect(std::unique_ptr<Pad> pad) {
     pad->translator.setChords(applied_.chords);
     pad->translator.setForwardMap(applied_.map);
-    pad->translator.setHallTerms(pad->builtIn() ? applied_.hall : std::nullopt);
     pad->translator.setCalibration(pad->calibrationIn(applied_.calibrations));
     pad->pointer.setRange(applied_.pointer);
     lucent::info("gamepad", "controller connected: {} ({})", pad->name(), pad->id());
@@ -469,7 +456,7 @@ void EvdevPads::relayout(Pad& pad) {
         write(pad, pad.translator.rest());
     }
     pad.layout = pad.layoutNow();
-    pad.restart(applied_.chords, applied_.map, applied_.hall, applied_.calibrations);
+    pad.restart(applied_.chords, applied_.map, applied_.calibrations);
     if (pad.live) {
         write(pad, pad.translator.resume());
     }
@@ -731,11 +718,6 @@ void EvdevPads::run(const std::stop_token& stop) {
             // Before a hold, so a new virtual pad resumes from the mapped state.
             for (const auto& pad : pads_) {
                 pad->translator.setForwardMap(wanted.map);
-            }
-        }
-        if (wanted.hall != applied_.hall) {
-            for (const auto& pad : pads_) {
-                pad->translator.setHallTerms(pad->builtIn() ? wanted.hall : std::nullopt);
             }
         }
         if (wanted.calibrations != applied_.calibrations) {

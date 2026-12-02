@@ -184,7 +184,6 @@ struct Rig {
                                                        profileSettings,
                                                        shelf,
                                                        wiiRemotes,
-                                                       sticks,
                                                        quick,
                                                        quickLayout,
                                                        inForce},
@@ -637,9 +636,6 @@ struct Rig {
     app::WiiRemoteSettings wiiRemotes{preferences, *pads, [this] {
                                           controller.refresh();
                                       }};
-    app::StickCorrectionSettings sticks{preferences, *pads, true, [this] {
-                                            controller.refresh();
-                                        }};
     app::BrightnessControl brightness{nullptr};
     app::RingLightSettings lights{preferences, std::nullopt, nullptr, {}};
     app::SystemControls quick{

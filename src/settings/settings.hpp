@@ -11,7 +11,6 @@
 #include <vector>
 
 #include "config/config.hpp"
-#include "gamepad/hall_correction.hpp"
 #include "gamepad/pad_calibration.hpp"
 #include "gamepad/wii_pointer_range.hpp"
 #include "input/keyboard_style.hpp"
@@ -160,8 +159,6 @@ struct Settings {
     /// Whether Wii games on Dolphin play the real Wii Remotes when they are here; off, they always
     /// play the emulated remote on a pad.
     bool realWiiRemotes{true};
-    /// The ROG Ally's stick correction (`gamepad::HallTerms`).
-    gamepad::HallMode stickCorrection{gamepad::HallMode::Off};
     /// The stick ring lights' colour by name (`app::RingLightSettings`' palette), "off", or empty
     /// to leave them as the system set them.
     std::string ringLightColour;
@@ -170,8 +167,6 @@ struct Settings {
     /// Where the screen is in a Wii Remote's camera view, from pointing at its corners; the
     /// camera's whole view until then.
     std::optional<gamepad::WiiPointerRange> wiiPointer;
-    /// The player's terms for the ROG Ally's stick correction when it is Manual.
-    gamepad::HallTerms stickTerms;
     /// Each calibrated pad's measured axes, by `gamepad::calibrationKey`.
     gamepad::PadCalibrations padCalibrations;
     /// The games pinned to a runner of their own, by game id: its Wine binary.

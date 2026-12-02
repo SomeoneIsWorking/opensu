@@ -187,7 +187,7 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
             hatControls({EV_ABS, in.code, std::clamp(in.value, -1, 1)}, edges);
         }
     }
-    gate(edges, forward, controls, at);
+    gate(standIn_.feed(edges, at), forward, controls, at);
 }
 
 void PadTranslator::gate(const std::vector<Event>& edges, std::vector<PadEvent>& forward,
@@ -365,21 +365,16 @@ void PadTranslator::forwardAxis(std::uint16_t code, std::int32_t value,
     forward.push_back(PadEvent{EV_ABS, code, value});
 }
 
-void PadTranslator::setHallTerms(std::optional<HallTerms> terms) {
-    hall_ = terms;
-    sticksTerms_ = hallInForce();
-}
-
 void PadTranslator::setCalibration(PadCalibration calibration) {
     calibration_ = std::move(calibration);
     sticksTerms_ = hallInForce();
 }
 
 std::optional<HallTerms> PadTranslator::hallInForce() const {
-    if (!hall_ && !calibration_.triggerPullX) {
+    if (!calibration_.triggerPullX) {
         return std::nullopt;
     }
-    HallTerms terms = hall_.value_or(HallTerms{});
+    HallTerms terms;
     // A calibrated stick already rests at centre.
     if (calibration_.axes.contains(ABS_X)) {
         terms.leftIdleX = 0.0f;
@@ -387,9 +382,7 @@ std::optional<HallTerms> PadTranslator::hallInForce() const {
     if (calibration_.axes.contains(ABS_RX)) {
         terms.rightIdleX = 0.0f;
     }
-    if (calibration_.triggerPullX) {
-        terms.triggerPullX = *calibration_.triggerPullX;
-    }
+    terms.triggerPullX = *calibration_.triggerPullX;
     return terms;
 }
 

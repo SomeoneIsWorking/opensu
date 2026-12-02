@@ -4,7 +4,7 @@ Asked for 2026-12-02 (ROG Ally, Bazzite): the Ally sometimes misbehaves and Guid
 stops working until a restart, whether from Bazzite or the Ally; a chord such as holding
 Start and Select should act as Guide.
 
-Status: built 2026-12-02 (`src/input/guide_stand_in.*`): held together for 0.7 s.
+Status: built 2026-12-02 (`src/gamepad/guide_stand_in.*`, fed ahead of each pad's chord gate): held together for 0.7 s, let go for a Guide tap.
 
 ## To build
 

@@ -4,12 +4,12 @@
 // Codes follow the kernel's gamepad API (BTN_SOUTH, ABS_X, ABS_HAT0X, ...), which xpad,
 // hid-playstation and hid-nintendo share; only ranges and d-pad style differ, so a pad's axes are
 // rescaled to the virtual pad's and a d-pad reported as buttons becomes the hat. Analogue triggers
-// are also L2 and R2 controls, with hysteresis. Guide is never forwarded: it belongs to
-// paintedwall. What the virtual pad gets passes a `ChordGate`, so a bound chord's buttons stay with
-// paintedwall, while the controls carry every edge. The game's mapping (`ForwardMap`) applies to
-// the virtual pad only: a button presses its mapped buttons, a tap of a modifier taps them, and a
-// game chord holds its buttons while its partner is down. Pure state, so it is tested without
-// devices.
+// are also L2 and R2 controls, with hysteresis. Start and Select held together stand in for Guide
+// (`GuideStandIn`). Guide is never forwarded: it belongs to paintedwall. What the virtual pad gets
+// passes a `ChordGate`, so a bound chord's buttons stay with paintedwall, while the controls carry
+// every edge. The game's mapping (`ForwardMap`) applies to the virtual pad only: a button presses
+// its mapped buttons, a tap of a modifier taps them, and a game chord holds its buttons while its
+// partner is down. Pure state, so it is tested without devices.
 #pragma once
 
 #include <chrono>
@@ -23,6 +23,7 @@
 #include "chord_gate.hpp"
 #include "event.hpp"
 #include "forward_map.hpp"
+#include "guide_stand_in.hpp"
 #include "hall_correction.hpp"
 #include "pad_calibration.hpp"
 
@@ -94,11 +95,8 @@ class PadTranslator {
     /// kept from the virtual pad as `setChords`'s are.
     void setForwardMap(ForwardMap map);
 
-    /// Corrects the sticks the virtual pad gets for hall-effect interference (`HallTerms`), or
-    /// passes them as read without terms unless the calibration measured the trigger's pull.
-    void setHallTerms(std::optional<HallTerms> terms);
     /// The pad's measured axes, applied before everything else, and the trigger's pull, which
-    /// takes the place of the hall terms' own; empty reads them as reported.
+    /// turns on the hall-effect correction (`HallTerms`); empty reads them as reported.
     void setCalibration(PadCalibration calibration);
 
     /// Translates one physical event read at `at`: what the virtual pad should receive goes to
@@ -123,8 +121,8 @@ class PadTranslator {
     /// The sticks as the virtual pad and a remote host get them: through the hall correction in
     /// force, if any.
     [[nodiscard]] Sticks correctedSticks() const;
-    /// The correction the sticks get: the player's terms, or the defaults when only the
-    /// calibration measured the trigger's pull, with what the calibration measured in their place.
+    /// The correction the sticks get once the calibration measured the trigger's pull: the
+    /// defaults, with what the calibration measured in their place.
     [[nodiscard]] std::optional<HallTerms> hallInForce() const;
     /// Hears `edges` through the chord gate: each goes to `controls`, and the virtual pad follows
     /// what the gate lets pass.
@@ -150,6 +148,7 @@ class PadTranslator {
     void stickControls(const PadEvent& axis, std::vector<Event>& controls);
 
     PadCapabilities physical_;
+    GuideStandIn standIn_;
     ChordGate gate_;
     ChordTriggers chords_;
     ForwardMap map_;
@@ -170,7 +169,6 @@ class PadTranslator {
     std::map<Button, bool> hatHeld_;
     std::map<Button, bool> stickHeld_;
     Sticks sticks_;
-    std::optional<HallTerms> hall_;
     PadCalibration calibration_;
     std::optional<HallTerms> sticksTerms_;
     RawAxes raw_;
