@@ -1465,17 +1465,20 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
     seated.platform = "PlayStation";
     seated.source = "rom";
     seated.options = {"DuckStation", "SwanStation"};
+    seated.runner = "DuckStation";
     const lan::wire::Listing ways{
         .games = {seated}, .hosting = "it does not run inside Gamescope", .home = {"game"}};
     expect(lan::wire::readListing(lan::wire::write(ways)) == ways,
-           "a listing carries each game's platform, source and ways, and why it cannot stream");
+           "a listing carries each game's platform, source, ways and runner, and why it cannot "
+           "stream");
     const std::vector<library::Game> versions =
         lan::remoteVersions(lan::Peer{"desk", "Desk"}, seated, {}, ways.hosting, true, 3);
     expect(versions.size() == 2 && versions[0].remote.option == "DuckStation" &&
                versions[1].remote.option == "SwanStation" && versions[0].id != versions[1].id &&
                versions[0].sourceId == "game" && versions[0].remote.platform == "PlayStation",
            "each way to launch a listed game is a version of its own");
-    expect(versions[0].remote.home == 3, "each knows its place on that Painted Wall's Home");
+    expect(versions[0].remote.home == 3 && versions[1].remote.runner == "DuckStation",
+           "each knows its place on that Painted Wall's Home and what plays it there by default");
     expect(versions[0].unavailable == "Desk cannot stream it: it does not run inside Gamescope",
            "a host that cannot stream says why on each version");
 

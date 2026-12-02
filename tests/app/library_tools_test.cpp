@@ -119,9 +119,12 @@ void menuEntriesFollowTheTile() {
            "a console can be added to Home");
     library::Game remote = hades();
     remote.source = library::Source::Remote;
+    remote.remote.source = "steam";
     const std::vector<ui::SettingsRow> streamed = app::contextEntriesFor(remote, false, false);
     expect(streamed.front().id == app::menuLaunchId && streamed.front().streams,
            "another Painted Wall's game launches as a stream, and its entry says so");
+    expect(streamed.front().runner && streamed.front().runner->remote,
+           "its Launch shows what runs it there");
     expect(!app::contextEntriesFor(installed, false, false).front().streams,
            "a game here does not stream");
 }

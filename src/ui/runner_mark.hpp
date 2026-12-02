@@ -9,8 +9,8 @@
 #include <string>
 #include <string_view>
 
-#include "library/game.hpp"
 #include "icon_catalogue.hpp"
+#include "library/game.hpp"
 
 namespace paintedwall::ui {
 
@@ -24,6 +24,8 @@ struct RunnerMark {
     std::string letters;
     /// It runs on another Painted Wall, which the badge's ring says.
     bool remote{false};
+
+    bool operator==(const RunnerMark&) const = default;
 };
 
 /// The mark of what runs `game`; for a game on another Painted Wall, what runs it there as its

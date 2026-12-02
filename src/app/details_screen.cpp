@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <memory>
 #include <utility>
+#include <vector>
 
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
@@ -89,10 +90,12 @@ std::unique_ptr<tk::Widget> DetailsScreen::build(const tk::Theme& theme) {
     auto launch = [this, game = details->launch.gameId] {
         controller_.launch(game);
     };
-    if (details->launch.streams) {
+    if (std::vector<ui::RunnerMark> marks =
+            ui::playMarks(details->launch.runner, details->launch.streams);
+        !marks.empty()) {
         list.rows().add<ui::IconButton>(std::string{ui::detailsLaunchId}, details->launch.label,
                                         std::move(launch), tk::ButtonKind::Primary, images_,
-                                        ui::Icon::Stream);
+                                        std::move(marks));
     } else {
         list.rows().add<tk::Button>(std::string{ui::detailsLaunchId}, details->launch.label,
                                     std::move(launch), tk::ButtonKind::Primary);

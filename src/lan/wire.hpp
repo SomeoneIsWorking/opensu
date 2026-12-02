@@ -85,6 +85,10 @@ struct ListedGame {
     /// The ways it can be launched here, which `/lan/play` may name: a ROM's installed
     /// emulators. Empty for a game with one way.
     std::vector<std::string> options{};
+    /// What launches it here by default (`library::runningEmulator`), and whether that is the
+    /// built-in runner; empty for a game no emulator runs.
+    std::string runner{};
+    bool runnerBuiltIn{false};
 
     bool operator==(const ListedGame&) const = default;
 };

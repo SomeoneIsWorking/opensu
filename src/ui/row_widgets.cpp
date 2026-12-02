@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <utility>
+#include <vector>
 
 #include "gpu2d/ui/widgets.hpp"
 
@@ -29,11 +30,12 @@ void addSecondary(tk::Item& item, const SettingsRow& row, RowActions& actions) {
     }
 }
 
-/// The row's item: with the stream icon for a Play that streams, when the screen has icons.
+/// The row's item: with a Play's library mark and stream icon, when the screen has icons.
 tk::Item& itemOf(tk::Column& rows, const SettingsRow& row, ScreenImages* images) {
     tk::Item::Text text{row.label, row.note};
-    if (row.streams && images != nullptr) {
-        return rows.add<IconItem>(row.id, std::move(text), *images, Icon::Stream);
+    std::vector<RunnerMark> marks = playMarks(row.runner, row.streams);
+    if (!marks.empty() && images != nullptr) {
+        return rows.add<IconItem>(row.id, std::move(text), *images, std::move(marks));
     }
     return rows.add<tk::Item>(row.id, std::move(text));
 }

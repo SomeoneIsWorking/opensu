@@ -33,8 +33,12 @@ std::optional<RunnerMark> remoteMark(const library::Game& game) {
         const bool wine = there.platform.find("Wine") != std::string::npos;
         const bool appImage = there.platform.find("AppImage") != std::string::npos;
         mark = shipped(wine ? Icon::Wine : appImage ? Icon::AppImage : Icon::Linux);
-    } else if (!there.option.empty()) {
+    } else if (!there.option.empty() && there.option != there.runner) {
         mark.letters = initials(there.option);
+    } else if (there.runnerBuiltIn) {
+        mark = shipped(Icon::Libretro);
+    } else if (!there.runner.empty()) {
+        mark.letters = initials(there.runner);
     } else {
         return std::nullopt;
     }
