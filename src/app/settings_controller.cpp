@@ -54,14 +54,10 @@ std::string percentOf(int percent) {
     return std::to_string(percent) + "%";
 }
 
-/// What a shortcut row reads: its key, and its pad chord when it has one.
+/// What a shortcut row reads: its key.
 std::string shortcutValue(const input::Shortcuts& shortcuts, input::Action action) {
     const std::optional<input::Combo> primary = shortcuts.primary(action);
-    std::string value = primary ? input::describe(*primary) : "";
-    if (const std::optional<input::PadChord> chord = shortcuts.padChord(action)) {
-        value += (value.empty() ? "" : "  ") + input::describe(*chord);
-    }
-    return value;
+    return primary ? input::describe(*primary) : "None";
 }
 
 /// Steps `value` by `step` (A is 1) around `count` choices.
@@ -95,6 +91,9 @@ const ui::SettingsCategory& SettingsController::page(const std::string& id) {
 }
 
 std::optional<ui::SettingsCategory> SettingsController::subPage(const std::string& id) const {
+    if (id == ChordSettings::categoryId) {
+        return chords_.page();
+    }
     if (std::optional<ui::SettingsCategory> found = emulators_.subPage(id)) {
         return found;
     }
@@ -166,7 +165,6 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
         pages.push_back({"power", "Power", std::move(power)});
     }
     pages.push_back(controlsPage());
-    pages.push_back(chords_.page());
     pages.push_back(installPage());
     pages.push_back(artwork_.page());
     // Wine runs the Windows builds of GOG and Epic games.
@@ -311,8 +309,10 @@ ui::SettingsCategory SettingsController::controlsPage() const {
                                      [](input::KeyboardStyle style) {
                                          return std::string{input::label(style)};
                                      })));
-    page.rows.push_back(ui::makePage(shortcutsPageId, "Shortcuts",
-                                     "The keys and Guide chords that drive Painted Wall", {}));
+    page.rows.push_back(
+        ui::makePage(shortcutsPageId, "Shortcuts", "The keys that drive Painted Wall", {}));
+    page.rows.push_back(ui::makePage(std::string{ChordSettings::categoryId}, "Guide chords",
+                                     "Guide + a button, for a pad", {}));
     std::ranges::move(system_.rows(SystemControl::StickLights), std::back_inserter(page.rows));
     std::ranges::move(wiiRemotes_.rows(), std::back_inserter(page.rows));
     return page;
@@ -321,13 +321,11 @@ ui::SettingsCategory SettingsController::controlsPage() const {
 ui::SettingsCategory SettingsController::shortcutsPage() const {
     ui::SettingsCategory page{shortcutsPageId, "Shortcuts", {}};
     for (const input::Action action : input::allActions) {
-        const bool listening = shortcutEditor_.target() == action;
+        const bool listening = shortcutEditor_.target() == action &&
+                               shortcutEditor_.listening() == ShortcutEditor::Listen::Key;
         std::string value = shortcutValue(shortcuts_, action);
         std::string note;
-        if (listening && input::takesPadChord(action)) {
-            value = "Press a key, or Guide + a button";
-            note = ShortcutEditor::listeningNote;
-        } else if (listening) {
+        if (listening) {
             value = "Press the new key";
             note = "Esc or B cancels";
         }
@@ -337,8 +335,8 @@ ui::SettingsCategory SettingsController::shortcutsPage() const {
     }
     ui::SettingsRow reset =
         ui::makeRow(shortcutsResetId, RowKind::Action, "Restore default shortcuts",
-                    "Every key and chord back to how it shipped", "");
-    reset.confirm = "Every key and chord goes back to how it shipped.";
+                    "Every key back to how it shipped; Guide chords stay", "");
+    reset.confirm = "Every key goes back to how it shipped.";
     page.rows.push_back(std::move(reset));
     return page;
 }
@@ -701,10 +699,10 @@ void SettingsController::runAppearance(const std::string& id) {
 
 void SettingsController::runControls(const std::string& id) {
     if (id == shortcutsResetId) {
-        shortcutEditor_.resetAll();
+        shortcutEditor_.resetKeys();
     } else if (const std::optional<input::Action> action = input::actionOf(
                    std::string_view{id}.substr(std::string_view{shortcutId}.size()))) {
-        shortcutEditor_.begin(*action);
+        shortcutEditor_.begin(*action, ShortcutEditor::Listen::Key);
     }
     refresh();
 }
