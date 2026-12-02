@@ -7,10 +7,30 @@ namespace {
 
 using gamepad::Button;
 
+/// Why `combo` cannot be sent, or empty.
+std::string refusal(const Combo& combo) {
+    return keyName(combo.key) ? std::string{} : "that key cannot be sent";
+}
+
+/// The evdev codes `combo` presses, Ctrl and Shift first.
+[[maybe_unused]] std::vector<std::uint16_t> keyCodes(const Combo& combo) {
+    std::vector<std::uint16_t> codes;
+#if defined(__linux__)
+    if (combo.ctrl) {
+        codes.push_back(evdevCode(keys::LeftControl));
+    }
+    if (combo.shift) {
+        codes.push_back(evdevCode(keys::LeftShift));
+    }
+    codes.push_back(evdevCode(combo.key));
+#endif
+    return codes;
+}
+
 /// Why `output` cannot be sent, or empty.
 std::string refusal(const PadOutput& output) {
     for (const Button button : output) {
-        if (!mappable(button)) {
+        if (std::ranges::find(gamepad::padButtons, button) == gamepad::padButtons.end()) {
             return buttonLabel(button) + " cannot be sent to a game";
         }
     }
@@ -20,7 +40,8 @@ std::string refusal(const PadOutput& output) {
 } // namespace
 
 bool mappable(Button button) noexcept {
-    return std::ranges::find(gamepad::padButtons, button) != gamepad::padButtons.end();
+    return std::ranges::find(gamepad::padButtons, button) != gamepad::padButtons.end() ||
+           std::ranges::find(gamepad::backButtons, button) != gamepad::backButtons.end();
 }
 
 std::string describe(const PadOutput& output) {
@@ -34,16 +55,26 @@ std::string describe(const PadOutput& output) {
     return text;
 }
 
-std::string describe(const ChordOutput& output) {
-    if (const auto* action = std::get_if<Action>(&output)) {
-        return std::string{label(*action)};
+std::string describe(const ButtonOutput& output) {
+    if (const auto* combo = std::get_if<Combo>(&output)) {
+        return describe(*combo) + " key";
     }
     return describe(std::get<PadOutput>(output));
 }
 
-PadOutput ButtonMap::output(Button button) const {
+std::string describe(const ChordOutput& output) {
+    if (const auto* action = std::get_if<Action>(&output)) {
+        return std::string{label(*action)};
+    }
+    if (const auto* combo = std::get_if<Combo>(&output)) {
+        return describe(*combo) + " key";
+    }
+    return describe(std::get<PadOutput>(output));
+}
+
+ButtonOutput ButtonMap::output(Button button) const {
     const auto found = buttons_.find(button);
-    return found == buttons_.end() ? PadOutput{button} : found->second;
+    return found == buttons_.end() ? ButtonOutput{PadOutput{button}} : found->second;
 }
 
 const ChordOutput* ButtonMap::chord(const PadChord& chord) const {
@@ -51,14 +82,19 @@ const ChordOutput* ButtonMap::chord(const PadChord& chord) const {
     return found == chords_.end() ? nullptr : &found->output;
 }
 
-std::string ButtonMap::setButton(Button button, PadOutput output) {
+std::string ButtonMap::setButton(Button button, ButtonOutput output) {
     if (!mappable(button)) {
         return buttonLabel(button) + " is Painted Wall's and cannot be mapped";
     }
-    if (std::string refused = refusal(output); !refused.empty()) {
+    if (std::string refused = std::visit(
+            [](const auto& value) {
+                return refusal(value);
+            },
+            output);
+        !refused.empty()) {
         return refused;
     }
-    if (output == PadOutput{button}) {
+    if (output == ButtonOutput{PadOutput{button}}) {
         buttons_.erase(button);
     } else {
         buttons_[button] = std::move(output);
@@ -73,6 +109,10 @@ std::string ButtonMap::setChord(const PadChord& chord, ChordOutput output) {
     if (const auto* action = std::get_if<Action>(&output); action != nullptr) {
         if (!takesPadChord(*action)) {
             return std::string{label(*action)} + " cannot be a chord";
+        }
+    } else if (const auto* combo = std::get_if<Combo>(&output); combo != nullptr) {
+        if (std::string refused = refusal(*combo); !refused.empty()) {
+            return refused;
         }
     } else if (std::string refused = refusal(std::get<PadOutput>(output)); !refused.empty()) {
         return refused;
@@ -94,11 +134,22 @@ void ButtonMap::removeChord(const PadChord& chord) {
 
 gamepad::ForwardMap forwardMap(const ButtonMap& map, const Shortcuts& shell) {
     gamepad::ForwardMap forward;
-    forward.buttons = map.buttons();
+    for (const auto& [button, output] : map.buttons()) {
+        if (const auto* combo = std::get_if<Combo>(&output)) {
+            forward.buttons[button] = {};
+            forward.keys[button] = keyCodes(*combo);
+        } else {
+            forward.buttons[button] = std::get<PadOutput>(output);
+        }
+    }
     for (const ChordMapping& mapping : map.chords()) {
-        const auto* buttons = std::get_if<PadOutput>(&mapping.output);
-        if (buttons != nullptr && !shell.actionFor(mapping.chord)) {
+        if (shell.actionFor(mapping.chord)) {
+            continue;
+        }
+        if (const auto* buttons = std::get_if<PadOutput>(&mapping.output)) {
             forward.chords[mapping.chord] = *buttons;
+        } else if (const auto* combo = std::get_if<Combo>(&mapping.output)) {
+            forward.chordKeys[mapping.chord] = keyCodes(*combo);
         }
     }
     if (const std::optional<PadChord> guide = shell.padChord(Action::GuideToGame)) {

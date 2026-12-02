@@ -257,6 +257,49 @@ void unknownCodesDropped() {
     expect(run.forward.empty() && run.controls.empty(), "scan codes and touchpad stay behind");
 }
 
+void backButtonsAreMappable() {
+    PadCapabilities elite = dualSense();
+    elite.keys.insert(
+        {BTN_TRIGGER_HAPPY5, BTN_TRIGGER_HAPPY6, BTN_TRIGGER_HAPPY7, BTN_TRIGGER_HAPPY8});
+    PadTranslator pad{elite};
+    Run run = feed(pad, {{EV_KEY, BTN_TRIGGER_HAPPY7, 1}});
+    expect(run.forward.empty() && reports(run, Button::L4, true),
+           "an Elite pad's P3 is L4, heard by paintedwall and sent to no game unmapped");
+    feed(pad, {{EV_KEY, BTN_TRIGGER_HAPPY7, 0}});
+    pad.setForwardMap(ForwardMap{{{Button::R4, {Button::B}}}, {}});
+    run = feed(pad, {{EV_KEY, BTN_TRIGGER_HAPPY5, 1}});
+    expect(run.forward == Events{{EV_KEY, BTN_EAST, 1}}, "R4 mapped to B reaches the game as B");
+    run = feed(pad, {{EV_KEY, BTN_TRIGGER_HAPPY5, 0}});
+    expect(run.forward == Events{{EV_KEY, BTN_EAST, 0}}, "and its release releases B");
+}
+
+void aButtonOrChordCanPressAKey() {
+    PadTranslator pad{switchPro()};
+    pad.setChords(shippedChords());
+    ForwardMap map;
+    map.buttons[Button::X] = {};
+    map.keys[Button::X] = {KEY_ESC};
+    map.chordKeys[Chord{Button::Select, Button::R1}] = {KEY_LEFTCTRL, KEY_S};
+    pad.setForwardMap(map);
+    Run run = feed(pad, {{EV_KEY, BTN_NORTH, 1}});
+    expect(run.forward == Events{{EV_KEY, KEY_ESC, 1}}, "X mapped to Esc presses Esc, and no X");
+    expect(reports(run, Button::X, true), "paintedwall still hears X");
+    run = feed(pad, {{EV_KEY, BTN_NORTH, 0}});
+    expect(run.forward == Events{{EV_KEY, KEY_ESC, 0}}, "and its release releases Esc");
+    feed(pad, {{EV_KEY, BTN_SELECT, 1}});
+    run = feed(pad, {{EV_KEY, BTN_TR, 1}}, start + 50ms);
+    expect(run.forward == Events{{EV_KEY, KEY_LEFTCTRL, 1}, {EV_KEY, KEY_S, 1}},
+           "Select + R1 holds Ctrl+S, Ctrl first");
+    run = feed(pad, {{EV_KEY, BTN_TR, 0}}, start + 100ms);
+    expect(std::ranges::count_if(run.forward,
+                                 [](const PadEvent& event) {
+                                     return event.value == 0 &&
+                                            (event.code == KEY_LEFTCTRL || event.code == KEY_S);
+                                 }) == 2,
+           "releasing R1 lets Ctrl+S go");
+    feed(pad, {{EV_KEY, BTN_SELECT, 0}}, start + 150ms);
+}
+
 void aMappedButtonSendsItsOutput() {
     PadTranslator pad{switchPro()};
     pad.setForwardMap(ForwardMap{{{Button::A, {Button::B}}, {Button::B, {}}}, {}});
@@ -574,6 +617,8 @@ int main() try {
     analogueTriggersAreModifiers();
     restAndResume();
     unknownCodesDropped();
+    backButtonsAreMappable();
+    aButtonOrChordCanPressAKey();
     aMappedButtonSendsItsOutput();
     aMappedTriggerKeepsItsTravel();
     guideIsNeverMapped();

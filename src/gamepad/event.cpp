@@ -7,14 +7,15 @@ namespace paintedwall::gamepad {
 
 namespace {
 
-constexpr std::array<std::pair<std::string_view, Button>, 19> names{{
+constexpr std::array<std::pair<std::string_view, Button>, 23> names{{
     {"a", Button::A},           {"b", Button::B},           {"x", Button::X},
     {"y", Button::Y},           {"l1", Button::L1},         {"r1", Button::R1},
     {"l2", Button::L2},         {"r2", Button::R2},         {"l3", Button::L3},
     {"r3", Button::R3},         {"select", Button::Select}, {"start", Button::Start},
     {"guide", Button::Guide},   {"up", Button::Up},         {"down", Button::Down},
     {"left", Button::Left},     {"right", Button::Right},   {"search", Button::Search},
-    {"rotate", Button::Rotate},
+    {"rotate", Button::Rotate}, {"l4", Button::L4},         {"r4", Button::R4},
+    {"l5", Button::L5},         {"r5", Button::R5},
 }};
 
 } // namespace
@@ -73,6 +74,14 @@ std::string_view prompt(Button button) {
         return "LEFT";
     case Button::Right:
         return "RIGHT";
+    case Button::L4:
+        return "L4";
+    case Button::R4:
+        return "R4";
+    case Button::L5:
+        return "L5";
+    case Button::R5:
+        return "R5";
     case Button::Search:
         return "SEARCH";
     case Button::Rotate:

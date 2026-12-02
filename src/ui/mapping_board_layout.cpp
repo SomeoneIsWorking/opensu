@@ -45,7 +45,7 @@ struct Place {
     float calloutWidth;
 };
 
-constexpr std::array<Place, 16> places{{
+constexpr std::array<Place, 20> places{{
     {Button::L2, 210.0f, 42.0f, CalloutSide::Above, shoulderCalloutDp},
     {Button::L1, 290.0f, 42.0f, CalloutSide::Above, shoulderCalloutDp},
     {Button::R1, 510.0f, 42.0f, CalloutSide::Above, shoulderCalloutDp},
@@ -62,6 +62,10 @@ constexpr std::array<Place, 16> places{{
     {Button::A, 545.0f, 168.0f, CalloutSide::Right, sideCalloutDp},
     {Button::L3, 352.0f, 204.0f, CalloutSide::Below, stickCalloutDp},
     {Button::R3, 448.0f, 204.0f, CalloutSide::Below, stickCalloutDp},
+    {Button::L4, 190.0f, 214.0f, CalloutSide::Left, sideCalloutDp},
+    {Button::L5, 190.0f, 252.0f, CalloutSide::Left, sideCalloutDp},
+    {Button::R4, 610.0f, 214.0f, CalloutSide::Right, sideCalloutDp},
+    {Button::R5, 610.0f, 252.0f, CalloutSide::Right, sideCalloutDp},
 }};
 
 // The strip.

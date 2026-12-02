@@ -184,8 +184,15 @@ game's details page has Controls for the game's own mapping; Settings › Contro
 for every game and one per emulator, shared by every game it runs. A game's own mapping replaces
 its emulator's, which replaces the one for every game. Each button can send another, two together
 (Select + Start) or nothing, and a mapping can add chords that send buttons or do a chord action;
-they behave like the Guide chords and are listed when their button is held. With Steam Input on
+they behave like the Guide chords and are listed when their button is held. A controller's back
+buttons are L4, R4, L5 and R5 on the board (the ROG Ally's M1 and M2 are L4 and R4; an Xbox Elite
+pad's paddles P3, P1, P4 and P2); they send nothing until mapped. With Steam Input on
 (for every game, or per game), Steam has the game's controls and Painted Wall applies no mapping to it.
+
+A button or chord can also press a keyboard key: the picker's last rows are the keys (Esc, Enter,
+the arrows, letters, digits, F1 to F12). Map M1 to Esc and it opens a standalone emulator's menu.
+Keys reach the game through a "Painted Wall keyboard" device that exists only while a mapping in
+force presses a key, so on Linux only; a remote host's stream carries neither keys nor back buttons.
 
 On Linux a mapping reaches any game through Painted Wall's virtual pads. On Windows, macOS and Android
 mappings apply to the built-in cores' games only, inside the runner.

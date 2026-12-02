@@ -23,9 +23,9 @@ void expect(bool condition, const char* what) {
 void mapping() {
     using paintedwall::host::readableTargets;
     expect(readableTargets({"deck-uhid", "keyboard", "mouse"}) ==
-               Targets{"xbox-series", "keyboard", "mouse"},
-           "a Steam Deck HID pad becomes an Xbox Series pad, not the virtual pads' Xbox 360");
-    expect(readableTargets({"deck", "xbox-series"}) == Targets{"xbox-series"},
+               Targets{"xbox-elite", "keyboard", "mouse"},
+           "a Steam Deck HID pad becomes an Xbox Elite pad, not the virtual pads' Xbox 360");
+    expect(readableTargets({"deck", "xbox-elite"}) == Targets{"xbox-elite"},
            "a pad already there is not doubled");
     expect(!readableTargets({"xbox-elite", "keyboard"}),
            "targets Painted Wall already reads are left alone");
@@ -71,8 +71,8 @@ void borrowsAndRestores() {
     {
         const auto pads = paintedwall::host::makeReadablePads(plumber.runner());
         expect(plumber.sets.size() == 1 &&
-                   plumber.sets[0] == Targets{"xbox-series", "keyboard", "mouse"},
-               "the Steam Deck pad is an Xbox Series pad while Painted Wall runs");
+                   plumber.sets[0] == Targets{"xbox-elite", "keyboard", "mouse"},
+               "the Steam Deck pad is an Xbox Elite pad while Painted Wall runs");
     }
     expect(plumber.sets.size() == 2 && plumber.sets[1] == Targets{"deck-uhid", "keyboard", "mouse"},
            "the targets it found are put back as Painted Wall ends");

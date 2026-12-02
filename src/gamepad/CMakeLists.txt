@@ -5,7 +5,7 @@ add_library(paintedwall_pad STATIC
     event.cpp chord_gate.cpp guide_stand_in.cpp forward_map.cpp direction_repeat.cpp sdl_pads.cpp sdl_guid.cpp
     wii_pointer_range.cpp hall_correction.cpp pad_calibration.cpp)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_sources(paintedwall_pad PRIVATE pad_translator.cpp evdev_device.cpp virtual_pad.cpp evdev_pads.cpp
+    target_sources(paintedwall_pad PRIVATE pad_translator.cpp evdev_device.cpp uinput_write.cpp virtual_pad.cpp virtual_keyboard.cpp evdev_pads.cpp
         pad_source_evdev.cpp remote_pad.cpp wii_remote_layout.cpp wii_slot.cpp)
 else()
     target_sources(paintedwall_pad PRIVATE pad_source_sdl.cpp)

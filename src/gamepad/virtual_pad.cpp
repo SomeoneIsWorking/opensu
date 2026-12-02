@@ -17,6 +17,7 @@
 
 #include "lucent/log.h"
 #include "sdl_guid.hpp"
+#include "uinput_write.hpp"
 
 namespace paintedwall::gamepad {
 namespace {
@@ -133,17 +134,7 @@ VirtualPad::~VirtualPad() {
 }
 
 void VirtualPad::write(const std::vector<PadEvent>& events) {
-    std::vector<input_event> out(events.size());
-    for (std::size_t i = 0; i < events.size(); ++i) {
-        out[i].type = events[i].type;
-        out[i].code = events[i].code;
-        out[i].value = events[i].value;
-    }
-    const auto bytes = out.size() * sizeof(input_event);
-    // uinput takes whole events or fails the write, so a short write cannot happen.
-    if (!out.empty() && ::write(fd_, out.data(), bytes) != static_cast<ssize_t>(bytes)) {
-        throw std::system_error{errno, std::generic_category(), "write uinput"};
-    }
+    writeUinput(fd_, events);
 }
 
 } // namespace paintedwall::gamepad

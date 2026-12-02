@@ -90,6 +90,11 @@ enum class Modifier : std::uint8_t { Neither, Ctrl, Shift };
 [[nodiscard]] std::string describe(const Combo& combo);
 /// The combination spelled `text` ("ctrl+up"), or nothing for another spelling.
 [[nodiscard]] std::optional<Combo> comboNamed(std::string_view text);
+#if defined(__linux__)
+/// The evdev code (`KEY_ESC`) of a bindable or modifier key, as a virtual keyboard sends it; 0
+/// for another key.
+[[nodiscard]] std::uint16_t evdevCode(int key) noexcept;
+#endif
 /// The X keysym name of a bindable or modifier key ("Return", "a", "Shift_L"), for
 /// XStringToKeysym; empty for another key.
 [[nodiscard]] std::string x11Name(int key);

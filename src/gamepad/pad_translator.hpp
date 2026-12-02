@@ -9,7 +9,8 @@
 // passes a `ChordGate`, so a bound chord's buttons stay with paintedwall, while the controls carry
 // every edge. The game's mapping (`ForwardMap`) applies to the virtual pad only: a button presses
 // its mapped buttons, a tap of a modifier taps them, and a game chord holds its buttons while its
-// partner is down. Pure state, so it is tested without devices.
+// partner is down. A mapped keyboard key goes to `forward` as its evdev key (below BTN_MISC), for
+// the reader to send on a virtual keyboard. Pure state, so it is tested without devices.
 #pragma once
 
 #include <chrono>
@@ -135,6 +136,8 @@ class PadTranslator {
     void sync(Button button, std::vector<PadEvent>& forward);
     /// Gives the virtual pad each of `outputs` as every source of it stands now.
     void syncOutputs(const std::set<Button>& outputs, std::vector<PadEvent>& forward);
+    /// Gives the virtual keyboard each of `codes` as every source of it stands now.
+    void syncKeys(const std::vector<std::uint16_t>& codes, std::vector<PadEvent>& forward);
     /// What `button` presses, in a report of its own, for a modifier let out as a tap.
     void tap(Button button, std::vector<PadEvent>& forward);
     /// Holds the buttons of game chord `chord` until its partner is released.
@@ -143,6 +146,8 @@ class PadTranslator {
     [[nodiscard]] bool held(Button button) const;
     /// Virtual button `out`'s value from every source of it: 0 or 1, or a trigger's travel.
     [[nodiscard]] std::int32_t level(Button out) const;
+    /// Whether any source of keyboard key `code` holds it.
+    [[nodiscard]] bool keyDown(std::uint16_t code) const;
     void control(Button button, bool pressed, std::vector<Event>& controls);
     void hatControls(const PadEvent& axis, std::vector<Event>& controls);
     void stickControls(const PadEvent& axis, std::vector<Event>& controls);
@@ -156,6 +161,9 @@ class PadTranslator {
     std::map<Button, std::set<Button>> chordHeld_;
     /// The buttons a tap presses for the length of its report.
     std::set<Button> tapping_;
+    /// The keyboard keys of each game chord played, by its partner, and those a tap presses.
+    std::map<Button, std::vector<std::uint16_t>> chordKeysHeld_;
+    std::vector<std::uint16_t> tappingKeys_;
     /// The virtual pad's state as last forwarded, by (type, code).
     std::map<std::pair<std::uint16_t, std::uint16_t>, std::int32_t> state_;
     /// The physical pad's keys held, by code.
