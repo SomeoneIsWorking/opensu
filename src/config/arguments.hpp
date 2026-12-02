@@ -25,6 +25,9 @@ struct Arguments {
     /// `--sound`: a hidden run plays the UI sounds on the default audio device as an ordinary run
     /// does; SDL's and the sound server's environment can route them elsewhere.
     bool sound{false};
+    /// `--stage-keeper FILE`: the keeper of the stage games run on, which reports its display to
+    /// FILE and waits (`session::GameStage`).
+    std::optional<std::string> stageReport;
     bool help{false};
 
     /// Whether the shell starts the Steam client: a hidden run only with `--steam`, so a killed

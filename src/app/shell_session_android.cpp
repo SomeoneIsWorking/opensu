@@ -1,3 +1,4 @@
+#include "lucent/log.h"
 #include "shell_session.hpp"
 
 namespace paintedwall::app {
@@ -24,11 +25,14 @@ class ActivityTaskSession final : public ShellSession {
     }
     void hideWindow(SDL_Window* /*shell*/, bool /*hidden*/) override {
     }
+    void hostGames(const std::optional<display::Output>& /*stage*/) override {
+    }
 };
 
 } // namespace
 
-std::unique_ptr<ShellSession> openShellSession(const config::Config& /*config*/) {
+std::unique_ptr<ShellSession> openShellSession(const config::Config& /*config*/,
+                                               launch::Containment /*containment*/) {
     return std::make_unique<ActivityTaskSession>();
 }
 
@@ -51,6 +55,11 @@ std::optional<int> runInOwnSession(const config::Config& /*config*/,
                                    const config::Arguments& /*arguments*/,
                                    const std::vector<std::string>& /*args*/) {
     return std::nullopt;
+}
+
+int runStageKeeper(const config::Config& /*config*/, const std::string& /*report*/) {
+    lucent::error("session", "this system has no stage for games");
+    return 1;
 }
 
 } // namespace paintedwall::app

@@ -98,6 +98,10 @@ int main(int argc, char** argv) try {
         printHelp();
         return 0;
     }
+    // Its output is the stage's log; it never touches the shell's.
+    if (arguments.stageReport) {
+        return paintedwall::app::runStageKeeper(config, *arguments.stageReport);
+    }
     if (config.formerLocations) {
         config.locations().adopt(*config.formerLocations);
     }

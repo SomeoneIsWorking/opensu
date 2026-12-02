@@ -1,4 +1,5 @@
 #include "launch/desktop_windows.hpp"
+#include "lucent/log.h"
 #include "shell_session.hpp"
 
 #include <SDL3/SDL_video.h>
@@ -33,6 +34,8 @@ class DesktopSession final : public ShellSession {
             SDL_RaiseWindow(shell);
         }
     }
+    void hostGames(const std::optional<display::Output>& /*stage*/) override {
+    }
 
   private:
     launch::DesktopWindows windows_;
@@ -40,7 +43,8 @@ class DesktopSession final : public ShellSession {
 
 } // namespace
 
-std::unique_ptr<ShellSession> openShellSession(const config::Config& /*config*/) {
+std::unique_ptr<ShellSession> openShellSession(const config::Config& /*config*/,
+                                               launch::Containment /*containment*/) {
     return std::make_unique<DesktopSession>();
 }
 
@@ -63,6 +67,11 @@ std::optional<int> runInOwnSession(const config::Config& /*config*/,
                                    const config::Arguments& /*arguments*/,
                                    const std::vector<std::string>& /*args*/) {
     return std::nullopt;
+}
+
+int runStageKeeper(const config::Config& /*config*/, const std::string& /*report*/) {
+    lucent::error("session", "this system has no stage for games");
+    return 1;
 }
 
 } // namespace paintedwall::app

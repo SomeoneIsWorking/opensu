@@ -32,3 +32,8 @@ target_link_libraries(nested_session_driver PRIVATE paintedwall::session painted
 add_executable(window_focus_test window_focus_test.cpp)
 target_link_libraries(window_focus_test PRIVATE paintedwall::session)
 add_test(NAME window_focus COMMAND window_focus_test)
+
+add_executable(game_stage_test game_stage_test.cpp)
+target_link_libraries(game_stage_test PRIVATE paintedwall::session)
+add_test(NAME game_stage COMMAND game_stage_test)
+target_compile_definitions(game_stage_test PRIVATE PAINTEDWALL_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")

@@ -184,6 +184,10 @@ struct Settings {
     /// The shell stands in portrait where the screen can be turned (`app::screen_orientation`).
     bool portrait{false};
 
+    /// Games run on a stage of Painted Wall's own and show inside its window, rather than beside it
+    /// in its Gamescope (`session::GameStage`).
+    bool hostedGames{false};
+
     /// Which on-screen keyboard Painted Wall's fields open.
     input::KeyboardStyle keyboardStyle{input::KeyboardStyle::DaisyWheel};
 

@@ -1,6 +1,7 @@
 // session — the Gamescope command that wraps paintedwall itself.
 #pragma once
 
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -16,5 +17,9 @@ namespace paintedwall::session {
 [[nodiscard]] std::vector<std::string> gamescopeArgs(const display::Output& output,
                                                      const std::string& program,
                                                      const std::vector<std::string>& args);
+
+/// This executable, which a Gamescope of Painted Wall's runs; empty, with the reason logged, when
+/// it cannot be found.
+[[nodiscard]] std::filesystem::path ownExecutable();
 
 } // namespace paintedwall::session
