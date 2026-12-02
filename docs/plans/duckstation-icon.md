@@ -22,3 +22,6 @@ Tomba! Play button.
 
 2026-12-03 (ROG Ally), on the first drawing: use only the duck's head, without the body
 - The mark is the duck's head alone: the head cube, its eyes and its bill; no body, legs or tail.
+
+2026-12-03 (ROG Ally): even the lighter stroke is too heavy for the duck
+- The duck's lines are thinner than the 1.4 stroke it shipped with.
