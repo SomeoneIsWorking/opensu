@@ -22,6 +22,7 @@
 #include <tuple>
 #include <vector>
 
+#include "downloads_board.hpp"
 #include "lan/rom_import.hpp"
 #include "lan/rom_shelf.hpp"
 #include "lan/wire.hpp"
@@ -99,7 +100,13 @@ class LanRoms {
     /// Copies `game`, a paired host's game, here: asks the host what it offers, then imports the
     /// ROM listed as it, with the BIOS files its console lacks here, or the install listed as it
     /// into the folder its store here keeps it in, which that store then takes over.
-    void copyHere(const library::Game& game);
+    /// False, starting nothing, while a copy of it is already under way.
+    [[nodiscard]] bool copyHere(const library::Game& game);
+    /// Every copy asked for this run, as Downloads lists it.
+    [[nodiscard]] std::vector<CopyLook> downloads() const;
+    /// Stops copy `id` (an import's id) and deletes what it took so far, the files an install copy
+    /// already placed included.
+    void cancelCopy(const std::string& id);
     /// Whether `game` can be copied here and how that stands: nothing when it cannot; empty while
     /// it is not being copied; "Asking <host>"[quote removed]"Taking over".
     [[nodiscard]] std::optional<std::string> copyState(const library::Game& game) const;
@@ -134,6 +141,8 @@ class LanRoms {
         bool picked{false};
     };
 
+    /// Whether the copy of paired game `remoteId` is asked for, under way or being taken over.
+    [[nodiscard]] bool copying(const std::string& remoteId) const;
     [[nodiscard]] static std::string gameKey(std::uint32_t root, const std::string& entry);
     /// The import item of game `key` from `peerId`.
     [[nodiscard]] static std::string itemId(const std::string& peerId, const std::string& key);
@@ -153,6 +162,8 @@ class LanRoms {
         std::string peerId;
         lan::wire::InstallCopy install;
         std::filesystem::path folder;
+        /// The files it brings, inside `folder`.
+        std::vector<std::string> files;
     };
     /// Imports `copy`'s files, which its host just listed.
     void copyFiles(const std::string& remoteId, const InstallCopy& copy,

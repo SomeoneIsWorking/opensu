@@ -44,6 +44,10 @@ std::string romsetListKey(const std::string& id) {
     return "romsets:" + id;
 }
 
+std::string copyKey(const std::string& id) {
+    return "peer:" + id;
+}
+
 std::string updateKey(const std::string& id) {
     return "update:" + id;
 }
@@ -99,8 +103,10 @@ namespace {
 std::vector<DownloadAction> ownerActions(const DownloadRow& row) {
     // An uninstall stopped half way leaves half a game, so it has no Cancel; a romset list is
     // fetched for the library, not on the player's request.
+    // A copy past its transfer is being checked or taken over by its store.
     if (ended(row.state) || row.state == DownloadState::Uninstalling ||
-        row.kind == DownloadKind::RomsetList) {
+        row.kind == DownloadKind::RomsetList ||
+        (row.kind == DownloadKind::LanCopy && row.state == DownloadState::Installing)) {
         return {};
     }
     if (row.state == DownloadState::Available) {
@@ -268,6 +274,7 @@ void DownloadsBoard::update(const Sources& sources) {
     applyDownload(sources.emulator, sources.emulatorEnded, emulatorKey, live);
     applyDownload(sources.runner, sources.runnerEnded, runnerKey, live);
     applyRomsetLists(sources.romsetLists, live);
+    applyCopies(sources.copies, live);
     applyUpdates(sources.updates, live);
     settle(live, sources.steamReady);
     markLibraryGames();
@@ -460,6 +467,41 @@ void DownloadsBoard::applyRomsetLists(const std::vector<RomsetListLook>& lists,
         if (at.live) {
             live.insert(row.key);
         } else if (wasLive) {
+            at.endedAt = tick_;
+        }
+    }
+}
+
+void DownloadsBoard::applyCopies(const std::vector<CopyLook>& copies, std::set<std::string>& live) {
+    std::set<std::string, std::less<>> listed;
+    for (const CopyLook& copy : copies) {
+        Entry& at = entry(copyKey(copy.id));
+        listed.insert(at.row.key);
+        DownloadRow& row = at.row;
+        const bool wasLive = at.live || at.endedAt == 0;
+        row.kind = DownloadKind::LanCopy;
+        row.id = copy.id;
+        row.title = copy.title;
+        row.from = copy.from;
+        row.state = copy.state;
+        row.bytesDone = copy.done;
+        row.bytesTotal = copy.total;
+        row.fraction =
+            copy.total > 0
+                ? std::optional{static_cast<double>(copy.done) / static_cast<double>(copy.total)}
+                : std::nullopt;
+        row.detail = copy.detail;
+        at.live = !ended(row.state);
+        if (at.live) {
+            live.insert(row.key);
+        } else if (wasLive) {
+            at.endedAt = tick_;
+        }
+    }
+    for (auto& [key, at] : entries_) {
+        if (at.row.kind == DownloadKind::LanCopy && at.live && !listed.contains(key)) {
+            at.live = false;
+            at.row.state = DownloadState::Cancelled;
             at.endedAt = tick_;
         }
     }

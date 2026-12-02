@@ -90,6 +90,8 @@ class RomImport {
     void add(std::vector<Item> items);
     /// Stops importing from `host`: its items are dropped and their parts deleted.
     void cancel(const std::string& host);
+    /// Stops importing item `id`, as `cancel` does; one that is done stays.
+    void drop(const std::string& id);
     /// Every item asked for this run, in order.
     [[nodiscard]] std::vector<Progress> progress() const;
 
@@ -99,6 +101,8 @@ class RomImport {
         Progress progress;
     };
 
+    /// Drops the items `pick` takes that are not done, and deletes their parts.
+    void dropWhere(const std::function<bool(const Item&)>& pick);
     void run(const std::stop_token& stop);
     /// Imports `item` (a copy of the queued one); its state is set as it goes.
     void fetch(const Item& item, const std::stop_token& stop);

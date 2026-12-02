@@ -431,6 +431,33 @@ void testLabels() {
     expect(ended(DownloadState::Cancelled) && !ended(DownloadState::Paused), "what is over");
 }
 
+void testCopies() {
+    using paintedwall::app::CopyLook;
+    DownloadsBoard shown = board();
+    const auto look = [](DownloadState state, std::uint64_t done) {
+        return CopyLook{.id = "copy:pc:steam:504230",
+                        .title = "Celeste",
+                        .from = "Fedora",
+                        .state = state,
+                        .done = done,
+                        .total = 400};
+    };
+    shown.update({.copies = {look(DownloadState::Downloading, 100)}});
+    const DownloadRow* row = shown.find("peer:copy:pc:steam:504230");
+    expect(row != nullptr && row->kind == DownloadKind::LanCopy && row->from == "Fedora" &&
+               row->fraction == 0.25 && row->bytesDone == 100 && row->bytesTotal == 400,
+           "a copy from a paired Painted Wall is a row with its bytes over the whole game");
+    expect(paintedwall::app::actionsFor(*row) == std::vector{DownloadAction::Cancel},
+           "a copy under way can be cancelled");
+    shown.update({.copies = {look(DownloadState::Installing, 400)}});
+    expect(paintedwall::app::actionsFor(*shown.find("peer:copy:pc:steam:504230")).empty(),
+           "a copy its store takes over has no Cancel");
+    shown.update({.copies = {look(DownloadState::Downloading, 200)}});
+    shown.update({});
+    expect(shown.find("peer:copy:pc:steam:504230")->state == DownloadState::Cancelled,
+           "a copy dropped while it ran reads as cancelled");
+}
+
 void testRomsetLists() {
     using paintedwall::app::RomsetListLook;
     DownloadsBoard shown = board();
@@ -532,6 +559,7 @@ int main() try {
     testEmulatorEnds();
     testLabels();
     testRomsetLists();
+    testCopies();
     testEmulatorUpdates();
     std::printf("downloads_board: all checks passed\n");
     return 0;

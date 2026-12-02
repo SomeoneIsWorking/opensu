@@ -68,6 +68,9 @@ class DownloadsController {
         std::function<std::vector<steam::Download>()> steamQueue;
         /// A game's title by store and id.
         DownloadsBoard::TitleOf titles;
+        /// The copies from paired Painted Walls, and Cancel on one by its id.
+        std::function<std::vector<CopyLook>()> copies;
+        std::function<void(const std::string& id)> cancelCopy;
     };
 
     struct Hooks {
