@@ -25,3 +25,4 @@ Tomba! Play button.
 
 2026-12-03 (ROG Ally): "Even your lighter stroke is too heavy for the duck"
 - The duck's lines are thinner than the 1.4 stroke it shipped with.
+- Done 2026-12-03: stroke 0.7 of the 24-unit box, half the first weight; seen on the Ally's Tomba! Play.
