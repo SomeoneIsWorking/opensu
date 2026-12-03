@@ -490,7 +490,8 @@ bool embedsGames() noexcept {
     return false;
 }
 
-std::unique_ptr<GameOverlay> openGameOverlay(ShellWindow& window, EmbedSocket& embed) {
+std::unique_ptr<GameOverlay> openGameOverlay(ShellWindow& window, EmbedSocket& embed,
+                                             bool /*hostsGames*/) {
     return std::make_unique<LayerHostOverlay>(window, embed);
 }
 

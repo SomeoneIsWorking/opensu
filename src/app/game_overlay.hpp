@@ -1,8 +1,9 @@
 // game_overlay — Painted Wall's window composited over a running game, where the platform has such
 // an overlay, and the shortcuts pressed while the game has the keyboard. One backend per OS, picked
-// in CMakeLists.txt: Gamescope's overlay and XInput2 game keys on Linux
-// (`game_overlay_gamescope.cpp`); on Windows and macOS the window itself, lowered behind the game
-// and raised over it, see-through where the window is translucent
+// in CMakeLists.txt: Gamescope's overlay and XInput2 game keys on Linux, or with the games on the
+// shell's stage only the game keys, the window staying in front (`game_overlay_gamescope.cpp`); on
+// Windows and macOS the window itself, lowered behind the game and raised over it, see-through
+// where the window is translucent
 // (`game_overlay_raised_window.cpp`); on Android the shell's translucent Activity brought over the
 // runner's, or a hosted game under the shell's own surface (`game_overlay_activity_task.cpp`). On
 // macOS a Wine game's windows are hosted under the shell's own interface instead, their pictures
@@ -64,7 +65,9 @@ class GameOverlay {
 [[nodiscard]] bool embedsGames() noexcept;
 
 /// The overlay over `window`, or null where the platform has none; a game it embeds talks to it
-/// through `embed`. Throws std::runtime_error when the platform has one that cannot be opened.
-[[nodiscard]] std::unique_ptr<GameOverlay> openGameOverlay(ShellWindow& window, EmbedSocket& embed);
+/// through `embed`. With `hostsGames` games run on the shell's stage and show inside `window`
+/// (Linux). Throws std::runtime_error when the platform has one that cannot be opened.
+[[nodiscard]] std::unique_ptr<GameOverlay> openGameOverlay(ShellWindow& window, EmbedSocket& embed,
+                                                           bool hostsGames);
 
 } // namespace paintedwall::app

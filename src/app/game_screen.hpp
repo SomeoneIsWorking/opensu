@@ -32,8 +32,8 @@ class GameScreen {
     }
     /// Inside the shell's session: the attached window becomes the overlay and keys are watched
     /// in-game, where the platform has the overlay (`openGameOverlay`); a game it embeds talks to
-    /// it through `embed`.
-    void attachOverlay(EmbedSocket& embed);
+    /// it through `embed`. With `hostsGames` the games show inside the window (`openGameOverlay`).
+    void attachOverlay(EmbedSocket& embed, bool hostsGames);
 
     /// A game started or ended. The window and the overlay follow; nothing is shown.
     void setRunning(bool running);
