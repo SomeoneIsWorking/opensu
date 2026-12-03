@@ -599,9 +599,6 @@ void theSwitchAppliesAChange(const fs::path& root) {
                                     },
                                 .closeBigPicture =
                                     [] {
-                                    },
-                                .takeFocus =
-                                    [] {
                                     }}};
     audio::SdlSoundPlayer sounds;
     test::InterfaceRig ui;

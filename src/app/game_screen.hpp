@@ -32,8 +32,8 @@ class GameScreen {
     }
     /// Inside the shell's session: the attached window becomes the overlay and keys are watched
     /// in-game, where the platform has the overlay (`openGameOverlay`); a game it embeds talks to
-    /// it through `embed`. With `hostsGames` the games show inside the window (`openGameOverlay`).
-    void attachOverlay(EmbedSocket& embed, bool hostsGames);
+    /// it through `embed`.
+    void attachOverlay(EmbedSocket& embed);
 
     /// A game started or ended. The window and the overlay follow; nothing is shown.
     void setRunning(bool running);
@@ -51,11 +51,6 @@ class GameScreen {
     [[nodiscard]] display::OverlayMode mode() const noexcept {
         return mode_;
     }
-    /// Inside Gamescope with no game running: puts the window back in front of whatever another
-    /// program mapped since. Gamescope focuses the most recently mapped window (steamcompmgr.cpp
-    /// is_focus_priority_greater), so the window is mapped again.
-    void takeFocus();
-
     /// The overlay, which watches the game-time keys; null outside Gamescope.
     [[nodiscard]] GameOverlay* overlay() noexcept {
         return overlay_.get();

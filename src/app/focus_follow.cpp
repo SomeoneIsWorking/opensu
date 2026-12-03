@@ -7,11 +7,9 @@ namespace paintedwall::app {
 
 using display::FocusHolder;
 
-void FocusFollow::attach(std::unique_ptr<display::FocusSource> source, std::uint64_t ownWindow,
-                         bool stage) {
+void FocusFollow::attach(std::unique_ptr<display::FocusSource> source, std::uint64_t ownWindow) {
     source_ = std::move(source);
     ownWindow_ = ownWindow;
-    stage_ = stage;
 }
 
 void FocusFollow::service(bool game) {
@@ -32,7 +30,7 @@ void FocusFollow::service(bool game) {
     };
     const FocusHolder was = seen_;
     seen_ = display::holderOf(*focused_, parties);
-    holder_ = stage_ && !game ? FocusHolder::PaintedWall : seen_;
+    holder_ = game ? seen_ : FocusHolder::PaintedWall;
     if (seen_ == was) {
         return;
     }
@@ -43,7 +41,6 @@ void FocusFollow::service(bool game) {
                                                     : "another window");
     if (seen_ == FocusHolder::BigPicture && closesBigPicture_) {
         requestClose();
-        hooks_.takeFocus();
     }
 }
 
@@ -73,10 +70,6 @@ void FocusFollow::closeOnRequest(const std::stop_token& stop) {
 }
 
 void FocusFollow::bringShellBack() {
-    if (!stage_) {
-        hooks_.takeFocus();
-        return;
-    }
     if (seen_ == FocusHolder::BigPicture) {
         requestClose();
     }

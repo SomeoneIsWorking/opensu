@@ -54,11 +54,11 @@ class ShellSession {
 };
 
 /// The session the shell runs in: inside Gamescope, its windows and focus; on Windows and macOS,
-/// the desktop's windows; on Android, its Activity's task; null outside Gamescope on Linux. With
-/// `hostsGames`, games run on a stage of the shell's own where this OS has one. Throws
-/// std::runtime_error when the display cannot be opened.
-[[nodiscard]] std::unique_ptr<ShellSession>
-openShellSession(const config::Config& config, launch::Containment containment, bool hostsGames);
+/// the desktop's windows; on Android, its Activity's task; null outside Gamescope on Linux. Inside
+/// Gamescope games run on a stage of the shell's own. Throws std::runtime_error when the display
+/// or the stage cannot be opened.
+[[nodiscard]] std::unique_ptr<ShellSession> openShellSession(const config::Config& config,
+                                                             launch::Containment containment);
 
 /// The Gamescope Painted Wall itself runs in, as the display games show on when they have no stage.
 [[nodiscard]] inline display::GameDisplay ownGameDisplay(const config::Config& config) {

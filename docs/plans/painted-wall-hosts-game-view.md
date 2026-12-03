@@ -9,7 +9,8 @@ Asked 2026-12-03 (ROG Ally), answering "[quote removed]"
 ## Status
 
 Chosen 2026-12-03 (ROG Ally) over drawing Home before the game's window goes: "build your design
-where Painted Wall hosts the Gamescope view" "try this". Being built.
+where Painted Wall hosts the Gamescope view" "try this". Built: since step 6 every game inside
+Gamescope runs on the stage.
 
 - Step 1 built 2026-12-03 (`session::GameStage`, `--stage-keeper`, the Appearance toggle). With the
   toggle on, the stage reports its sockets about 0.2 s after it starts (Fedora 3840x2160 at 60 Hz,
@@ -59,6 +60,12 @@ where Painted Wall hosts the Gamescope view" "try this". Being built.
   - Pacing: about 15% of the stage's frames were never drawn; since `HostedPicture` draws each
     once and in order (`issues/hosted-view-drops-frames.md`), 1 to 2%, a frame drawn p50 3.2 to
     6.1 ms, p99 16 to 23 ms, max 32 ms after the handover.
+  - A Steam game: Terraria (Steam, native) launched on the Ally shows its title screen in Painted
+    Wall's window, the Guide menu over it, and Close game ends it.
+- Step 6 built 2026-12-03: the toggle and `hostedGames` are gone, the session always opens the
+  stage (a stage that cannot start fails the start, as the display does), and the shared path's
+  overlay (`session::GamescopeOverlay`, `GameScreen::takeFocus`) is removed. Not yet seen on the
+  stage: the left-edge touch swipe for the Guide, which Gamescope's edge band gave the overlay.
 
 ## Asked for
 
@@ -101,8 +108,7 @@ Gamescope ever shows:
 
 ## Steps
 
-1. The stage and its keeper, behind Settings › Appearance "Games inside Painted Wall's window"
-   (`games.hosted`, `hostedGames` in the settings file), off until step 6.
+1. The stage and its keeper, behind a Settings › Appearance toggle until step 6.
 2. Launch environment and the game display owners on the stage.
 3. Capture in DMA-BUF and the picture under the shell's UI.
 4. The hosted `GameOverlay`: input forwarding, pads, the Guide over the game.
