@@ -31,6 +31,9 @@ where Painted Wall hosts the Gamescope view" "try this". Being built.
   (`ShellApp::stagePicture`), the capture open only while a game runs. On Fedora Ben 10's memory
   card screen fills Painted Wall's frame at 3840x2160, its blue cross in its colours, and Close game
   goes back to Home with the capture closed.
+  On the Ally Tomba! (PSX CHD in RetroArch) shows in Painted Wall's window on the real screen and
+  in its own frame, the GPU sampling the buffers; this needs the SDL fork, which the AppImage now
+  bundles.
 
 ## Asked for
 
