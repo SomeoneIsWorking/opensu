@@ -10,6 +10,7 @@
 #include <optional>
 #include <string>
 
+#include "screen_input.hpp"
 #include "stream_wire.hpp"
 
 namespace paintedwall::gamepad {
@@ -21,12 +22,7 @@ namespace paintedwall::stream {
 class HostInput {
   public:
     /// The Gamescope a guest's keys and pointer go to.
-    struct Screen {
-        /// Its X display, for the keys.
-        std::string x11Display;
-        /// Its libei socket (`LIBEI_SOCKET`), for the pointer.
-        std::string eiSocket;
-    };
+    using Screen = ScreenInput::Screen;
 
     /// Opens a virtual pad, or plays `seat`, one lent by the pads here, and `screen` when there is
     /// one for the keys and pointer (without, they are dropped); throws `std::runtime_error` (or
