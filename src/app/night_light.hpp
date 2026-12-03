@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <string>
 
 #include "settings/night_light_choice.hpp"
 
@@ -55,10 +56,11 @@ class NightLightOutput {
 /// Whether this platform can warm the screen at all; Settings offers the night light only then.
 [[nodiscard]] bool nightLightSupported();
 
-/// The platform's output when Painted Wall is the login session inside its Gamescope, else null.
-/// Throws std::runtime_error when it has one that cannot be opened.
-[[nodiscard]] std::unique_ptr<NightLightOutput> openNightLightOutput(bool loginSession,
-                                                                     bool insideGamescope);
+/// The platform's output when Painted Wall is the login session inside its Gamescope, on X display
+/// `x11Display` (Painted Wall's own), else null. Throws std::runtime_error when it has one that
+/// cannot be opened.
+[[nodiscard]] std::unique_ptr<NightLightOutput>
+openNightLightOutput(bool loginSession, bool insideGamescope, const std::string& x11Display);
 
 class NightLight {
   public:

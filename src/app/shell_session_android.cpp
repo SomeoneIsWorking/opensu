@@ -25,14 +25,16 @@ class ActivityTaskSession final : public ShellSession {
     }
     void hideWindow(SDL_Window* /*shell*/, bool /*hidden*/) override {
     }
-    void hostGames(const std::optional<display::Output>& /*stage*/) override {
+    [[nodiscard]] std::optional<display::GameDisplay> stageDisplay() const override {
+        return std::nullopt;
     }
 };
 
 } // namespace
 
 std::unique_ptr<ShellSession> openShellSession(const config::Config& /*config*/,
-                                               launch::Containment /*containment*/) {
+                                               launch::Containment /*containment*/,
+                                               bool /*hostsGames*/) {
     return std::make_unique<ActivityTaskSession>();
 }
 

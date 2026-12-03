@@ -19,7 +19,8 @@ constexpr long scalerInteger = 1;
 /// but the DLL's path.
 class GamescopePresentation final : public PresentationOutput {
   public:
-    GamescopePresentation() : root_{"set Gamescope's frame generation, resolution and upscaling"} {
+    explicit GamescopePresentation(const std::string& display)
+        : root_{display, "set Gamescope's frame generation, resolution and upscaling"} {
     }
 
     void generate(const FrameGenRequest& request) override {
@@ -87,11 +88,12 @@ bool presentationOnPlatform() noexcept {
     return true;
 }
 
-std::unique_ptr<PresentationOutput> openPresentationOutput(bool insideGamescope) {
+std::unique_ptr<PresentationOutput> openPresentationOutput(bool insideGamescope,
+                                                           const std::string& x11Display) {
     if (!insideGamescope) {
         return nullptr;
     }
-    return std::make_unique<GamescopePresentation>();
+    return std::make_unique<GamescopePresentation>(x11Display);
 }
 
 } // namespace paintedwall::app

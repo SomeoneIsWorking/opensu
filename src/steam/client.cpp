@@ -222,7 +222,7 @@ void Client::startOwn(Mode mode, const SandboxDevices& devices) {
     // Managed: Steam's tray icon needs the desktop's StatusNotifierWatcher: on a bus of its own
     // Steam falls back to XEmbed, which the desktop's proxy shows as an icon that ignores clicks.
     const std::string scope = options_.session + "-steam.scope";
-    if (!instance_.start(scope, command, args, failure)) {
+    if (!instance_.start(scope, command, args, failure, options_.displayEnvironment)) {
         lucent::error("steam", "{}", failure);
         secretBus_.stop();
         setState(SteamState::Failed);

@@ -15,7 +15,7 @@
 #include "config/arguments.hpp"
 #include "config/config.hpp"
 #include "display/focus.hpp"
-#include "display/output.hpp"
+#include "display/game_display.hpp"
 #include "launch/containment.hpp"
 #include "launch/game_windows.hpp"
 
@@ -47,16 +47,24 @@ class ShellSession {
     /// Takes the shell's window `shell` off the desktop, or puts it back; only where
     /// `hidesWindow`.
     virtual void hideWindow(SDL_Window* shell, bool hidden) = 0;
-    /// Runs games on a stage of the shell's own at `stage`'s size and rate, whose picture the
-    /// shell shows, or stops it when nothing; only inside Gamescope.
-    virtual void hostGames(const std::optional<display::Output>& stage) = 0;
+    /// The stage games run on and show from inside the shell's window; nothing when they run
+    /// beside the shell in its own Gamescope.
+    [[nodiscard]] virtual std::optional<display::GameDisplay> stageDisplay() const = 0;
 };
 
 /// The session the shell runs in: inside Gamescope, its windows and focus; on Windows and macOS,
-/// the desktop's windows; on Android, its Activity's task; null outside Gamescope on Linux. Throws
+/// the desktop's windows; on Android, its Activity's task; null outside Gamescope on Linux. With
+/// `hostsGames`, games run on a stage of the shell's own where this OS has one. Throws
 /// std::runtime_error when the display cannot be opened.
-[[nodiscard]] std::unique_ptr<ShellSession> openShellSession(const config::Config& config,
-                                                             launch::Containment containment);
+[[nodiscard]] std::unique_ptr<ShellSession>
+openShellSession(const config::Config& config, launch::Containment containment, bool hostsGames);
+
+/// The Gamescope Painted Wall itself runs in, as the display games show on when they have no stage.
+[[nodiscard]] inline display::GameDisplay ownGameDisplay(const config::Config& config) {
+    return {.x11Display = config.x11Display,
+            .waylandDisplay = config.gamescopeWaylandDisplay,
+            .eiSocket = config.eiSocket};
+}
 
 /// Runs Painted Wall inside a compositor of its own when this OS has one: the run's exit status.
 /// Nothing when the shell is to run here as it is.
