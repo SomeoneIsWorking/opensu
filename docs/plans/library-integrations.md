@@ -1,6 +1,8 @@
 # Library as integrations
 
-Status: built (2026-11-26).
+Status: built (2026-11-26), except the 2026-11-27 Steam and Epic settings below: Settings still
+has its Steam page. Asked again 2026-12-03 (Fedora): removing Steam from Settings, with Steam's settings reached
+from Steam's context menu in the library, was asked for before.
 
 The player: the library view shows no games at first, only sub-libraries such as Steam and
 consoles; the add buttons go, leaving one Add button at the end that
