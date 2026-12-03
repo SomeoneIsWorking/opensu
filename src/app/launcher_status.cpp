@@ -73,6 +73,17 @@ std::string_view name(ui::Icon icon) {
     case ui::Icon::QuickNetwork:
     case ui::Icon::QuickPlus:
     case ui::Icon::QuickPlay:
+    case ui::Icon::Palette:
+    case ui::Icon::Books:
+    case ui::Icon::Chip:
+    case ui::Icon::FolderDown:
+    case ui::Icon::Picture:
+    case ui::Icon::Glass:
+    case ui::Icon::Puzzle:
+    case ui::Icon::Globe:
+    case ui::Icon::Person:
+    case ui::Icon::Floppy:
+    case ui::Icon::Info:
         break;
     }
     return "unknown";

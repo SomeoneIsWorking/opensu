@@ -52,6 +52,10 @@ class IconButton final : public gpu2d::ui::Button {
     std::vector<RunnerMark> marks_;
 };
 
+/// A tab of a strip with `icon` before its label, in the label's colour.
+[[nodiscard]] gpu2d::ui::Tabs::Tab markedTab(std::string key, std::string label,
+                                             ScreenImages& images, Icon icon);
+
 /// A tab shown by its icon alone, square; the chosen one is filled. `verb` is A's hint, never
 /// drawn.
 class IconTab final : public gpu2d::ui::Button {

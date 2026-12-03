@@ -42,6 +42,18 @@ enum class Icon : std::uint8_t {
     QuickNetwork,
     QuickPlus,
     QuickPlay,
+    /// Menu rows' icons, drawn as Quick settings' are.
+    Palette,
+    Books,
+    Chip,
+    FolderDown,
+    Picture,
+    Glass,
+    Puzzle,
+    Globe,
+    Person,
+    Floppy,
+    Info,
 };
 
 /// The store's icon, or nothing for a ROM.
