@@ -362,7 +362,8 @@ class Catalog {
 
 /// The listings merged into the single catalog the home screen shows: games of the same id once,
 /// ordered by `order`, and each store's status in the order of `sources`. A store in `sources`
-/// without a listing is `Loading`.
+/// without a listing is `Loading`. While Steam is ready here, a paired Painted Wall's Steam game
+/// Steam does not list here gets a not installed Steam copy, to install here.
 [[nodiscard]] CatalogSnapshot assemble(const std::vector<Source>& sources,
                                        const std::vector<SourceListing>& listings);
 

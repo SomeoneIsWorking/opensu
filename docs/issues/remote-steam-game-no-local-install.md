@@ -16,4 +16,16 @@ device through Steam (the account owns it) beside Play on bazzite and Copy to th
 
 ## Cause
 
-Not traced yet.
+`src/library/steam.cpp:Provider::list` lists Steam's install manifests only while Steam is here; the
+account's other games are listed only when fumarole is the store (as on the Ally, where Snakebird,
+installed on fedora, shows Install). A game installed only on a paired device had no Steam copy
+here to install.
+
+## Fix
+
+`library::assemble` adds a not installed Steam copy of each paired device's Steam game Steam here
+does not list, while Steam is ready here. The page then shows Install (Steam) above Play on
+<device>, and Status is this device's. Shown 2026-12-03 on fedora with Halls of Torment (only on
+bazzite): Install, Play on bazzite: Steam, Copy to this device, Status Not installed. Install
+itself is Steam's existing install path and was not started; when the account does not own the
+game, Steam's installer refuses it.
