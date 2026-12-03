@@ -13,3 +13,6 @@ Asked by the player (2026-12-01, Mac):
 Said 2026-12-03, after the bar showed on a Paged Home:
 
 > scrollbar isn't needed in pages layout obviously
+
+2026-12-03: the scrollbar not being interactive may be fine; it was meant only to show
+the length of the wall. The bar is a mark of length only; it takes no drag or click.
