@@ -15,10 +15,18 @@ The copied game runs, as it would from Steam.
 
 ## Known so far
 
+Owner: fumarole's launch (`~/repo/fumarole`, `src/launch/wine_launch.*`), not Painted Wall: the
+command Painted Wall hands over is `fumarole launch 3620`.
+
 - fumarole's plan runs `fumarole-launch.exe` with `ZumasRevenge.exe` and no arguments (launch
   option 0, no arguments), so `-changedir` comes from inside the game's folder: it carries
   PopCap's `drm` folder and `PopInstallStub.exe`, which relaunch the game.
-- `-changedir` is the PopCap framework's own option, found in `ZumasRevenge.exe`: the game passes
-  it to itself.
+- `-changedir` is the PopCap framework's own option, found in `ZumasRevenge.exe`. A run of the
+  copy in a private headless Gamescope with `WINEDEBUG=+process` (same GE-Proton11-16) shows the
+  DRM wrapper `ZumasRevenge.exe`, started with no arguments, starting
+  `C:\ProgramData\PopCap Games\ZumasRevenge\popcapgame1.exe` with the command line
+  `" -changedir="Z:\...\Zuma's Revenge\"`: the quoted argument starts with a space, and the
+  folder's trailing `\"` escapes the closing quote, so popcapgame1 reads ` -changedir=...` and
+  refuses it.
 - On the Ally the Steam install runs (2026-12-03, launched through `/game/launch steam:3620`, the
   loading screen shown), so the failure is in the copy run through fumarole.
