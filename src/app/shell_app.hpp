@@ -323,6 +323,8 @@ class ShellApp final {
     void applyLayout();
     /// The tiles the grid shows, as lines of the search results.
     [[nodiscard]] std::vector<SearchResult> searchResults() const;
+    /// The Settings categories and rows `text` names, as lines of the search results.
+    [[nodiscard]] std::vector<SearchResult> settingResults(const std::string& text);
     /// Focuses tile `index` and presses A on it.
     void openTile(std::size_t index);
     /// A on the focused tile: opens its folder, the giveaways or its details.
@@ -616,20 +618,27 @@ class ShellApp final {
                                                                      return library::sourceChoices(
                                                                          games_, sources_);
                                                                  }}};
-    SearchController search_{SearchController::Parts{.navigator = shell_.screens().navigator(),
-                                                     .chrome = shell_.screens().chrome(),
-                                                     .keyboard = keyboardPad_,
-                                                     .sounds = sounds_,
-                                                     .preferences = preferences_},
-                             SearchController::Hooks{[this](std::size_t focus) {
-                                                         showShelf(focus);
-                                                     },
-                                                     [this] {
-                                                         return searchResults();
-                                                     },
-                                                     [this](std::size_t index) {
-                                                         openTile(index);
-                                                     }}};
+    SearchController search_{
+        SearchController::Parts{.navigator = shell_.screens().navigator(),
+                                .chrome = shell_.screens().chrome(),
+                                .keyboard = keyboardPad_,
+                                .sounds = sounds_,
+                                .preferences = preferences_},
+        SearchController::Hooks{[this](std::size_t focus) {
+                                    showShelf(focus);
+                                },
+                                [this] {
+                                    return searchResults();
+                                },
+                                [this](std::size_t index) {
+                                    openTile(index);
+                                },
+                                [this](const std::string& text) {
+                                    return settingResults(text);
+                                },
+                                [this](const std::string& category, const std::string& row) {
+                                    settingsScreen_.openAt(category, row);
+                                }}};
     /// Uninstall on the details page and the tile menu.
     UninstallPrompt uninstallPrompt_{
         UninstallPrompt::Hooks{[this](const library::Game& game) {
@@ -1868,7 +1877,9 @@ class ShellApp final {
     /// The menu Guide opens, over the home screen or a running game.
     GuideMenuController guideMenu_{
         shell_.screens().navigator(),
-        GuideMenuController::Services{host_.power.get(), host_.session.get(), retro_}, sounds_,
+        GuideMenuController::Services{host_.power.get(), host_.session.get(), retro_,
+                                      shell_.screens().images()},
+        sounds_,
         GuideMenuController::Hooks{
             .context =
                 [this] {

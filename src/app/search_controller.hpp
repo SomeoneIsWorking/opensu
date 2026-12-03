@@ -2,7 +2,8 @@
 // a card over the home screen with the search field and its results under it. It opens with the
 // on-screen keyboard up; the text goes into the view's search as it is typed, so the grid behind
 // narrows, and closing the card leaves the results showing. Submit (Enter, or the keyboard's Done)
-// goes to the first result; A on a result closes the card and presses A on its tile.
+// goes to the first result; A on a result closes the card and presses A on its tile. The Settings
+// categories and rows the text names follow the tiles, and A on one opens Settings there.
 #pragma once
 
 #include <cstddef>
@@ -22,10 +23,14 @@ namespace paintedwall::app {
 /// The most bytes a search holds.
 inline constexpr std::size_t searchMostLength = 64;
 
-/// A line of the results: a title and what it is.
+/// A line of the results: a title and what it is; a Settings category or row names where it is.
 struct SearchResult {
     std::string title;
     std::string detail;
+    /// Set for a Settings category or row: the category, and the row (empty for the category).
+    bool setting{false};
+    std::string category{};
+    std::string row{};
 
     bool operator==(const SearchResult&) const = default;
 };
@@ -39,6 +44,10 @@ class SearchController {
         std::function<std::vector<SearchResult>()> results;
         /// Focuses tile `index` and presses A on it.
         std::function<void(std::size_t index)> openTile;
+        /// The Settings categories and rows `text` matches, best first.
+        std::function<std::vector<SearchResult>(const std::string& text)> settings;
+        /// Opens Settings on `category` with its row `row` focused.
+        std::function<void(const std::string& category, const std::string& row)> openSetting;
     };
 
     /// What the search acts on and through.
@@ -79,7 +88,7 @@ class SearchController {
     }
     /// Submit: the focus goes to the first result.
     void toResults();
-    /// Opens result `index`: closes the card and presses A on its tile.
+    /// Opens result `index`: closes the card and presses A on its tile, or opens Settings there.
     void openResult(std::size_t index);
 
   private:

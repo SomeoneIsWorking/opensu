@@ -58,6 +58,16 @@
 
 namespace paintedwall::app {
 
+/// A category or row of Settings whose name matches a search.
+struct SettingHit {
+    std::string category;
+    /// Empty for the category itself.
+    std::string row;
+    std::string label;
+    /// Where it is: "Settings", or "Settings › <category>".
+    std::string where;
+};
+
 class SettingsController final : public ui::RowActions {
   public:
     /// What the screen asks of the shell app.
@@ -139,6 +149,10 @@ class SettingsController final : public ui::RowActions {
     [[nodiscard]] ui::ScreenImages& images() noexcept {
         return images_;
     }
+
+    /// The categories and their rows whose label matches `text`, best first: a name that starts
+    /// with it, then one with a word that does, then one that holds it.
+    [[nodiscard]] std::vector<SettingHit> find(std::string_view text);
 
     /// Opens the screen on its first category.
     void open();

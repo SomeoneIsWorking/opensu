@@ -100,6 +100,40 @@ std::string_view iconFile(Icon icon) noexcept {
         return "icons/menu/floppy.svg";
     case Icon::Info:
         return "icons/menu/info.svg";
+    case Icon::Keyboard:
+        return "icons/menu/keyboard.svg";
+    case Icon::Close:
+        return "icons/menu/close.svg";
+    case Icon::PersonPlus:
+        return "icons/menu/person-plus.svg";
+    case Icon::People:
+        return "icons/menu/people.svg";
+    case Icon::Rotate:
+        return "icons/menu/rotate.svg";
+    case Icon::StateLoad:
+        return "icons/menu/state-load.svg";
+    case Icon::Reset:
+        return "icons/menu/reset.svg";
+    case Icon::House:
+        return "icons/menu/house.svg";
+    case Icon::Search:
+        return "icons/menu/search.svg";
+    case Icon::Gear:
+        return "icons/menu/gear.svg";
+    case Icon::Bookmark:
+        return "icons/menu/bookmark.svg";
+    case Icon::Eye:
+        return "icons/menu/eye.svg";
+    case Icon::More:
+        return "icons/menu/more.svg";
+    case Icon::Back:
+        return "icons/menu/back.svg";
+    case Icon::Pencil:
+        return "icons/menu/pencil.svg";
+    case Icon::Sync:
+        return "icons/menu/sync.svg";
+    case Icon::Trash:
+        return "icons/menu/trash.svg";
     }
     return {};
 }

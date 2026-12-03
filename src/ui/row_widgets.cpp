@@ -40,6 +40,7 @@ tk::Item& itemOf(tk::Column& rows, const SettingsRow& row, ScreenImages* images)
     return rows.add<tk::Item>(row.id, std::move(text));
 }
 
+tk::Item* made(tk::Column& rows, const SettingsRow& row, RowActions& actions, ScreenImages* images);
 void add(tk::Column& rows, const SettingsRow& row, RowActions& actions, ScreenImages* images);
 
 } // namespace
@@ -54,56 +55,51 @@ void addRow(tk::Column& rows, const SettingsRow& row, RowActions& actions, Scree
 
 namespace {
 
-void add(tk::Column& rows, const SettingsRow& row, RowActions& actions, ScreenImages* images) {
+tk::Item* made(tk::Column& rows, const SettingsRow& row, RowActions& actions,
+               ScreenImages* images) {
     const tk::Item::Text text{row.label, row.note};
     switch (row.kind) {
     case RowKind::Heading:
         rows.add<tk::SectionHeading>(row.label);
-        return;
+        return nullptr;
     case RowKind::Toggle:
-        rows.add<tk::Toggle>(row.id, text, row.on, [&actions, id = row.id](bool) {
+        return &rows.add<tk::Toggle>(row.id, text, row.on, [&actions, id = row.id](bool) {
             actions.run(id, 0);
         });
-        return;
     case RowKind::Choice:
         if (row.choices.size() < 2) {
-            rows.add<tk::Item>(row.id, text).value(row.value);
-            return;
+            return &rows.add<tk::Item>(row.id, text).value(row.value);
         }
-        rows.add<tk::Choice>(row.id, text, row.choices, row.chosen,
-                             [&actions, id = row.id, chosen = row.chosen](std::size_t picked) {
-                                 if (picked != chosen) {
-                                     actions.run(id, static_cast<int>(picked) -
-                                                         static_cast<int>(chosen));
-                                 }
-                             });
-        return;
+        return &rows.add<tk::Choice>(
+            row.id, text, row.choices, row.chosen,
+            [&actions, id = row.id, chosen = row.chosen](std::size_t picked) {
+                if (picked != chosen) {
+                    actions.run(id, static_cast<int>(picked) - static_cast<int>(chosen));
+                }
+            });
     case RowKind::Slider:
-        rows.add<tk::Slider>(row.id, text, tk::Slider::Range{row.low, row.high, row.step},
-                             row.level,
-                             [&actions, id = row.id](int level) {
-                                 actions.setLevel(id, level);
-                             })
-            .unit(row.unit);
-        return;
+        return &rows.add<tk::Slider>(row.id, text, tk::Slider::Range{row.low, row.high, row.step},
+                                     row.level,
+                                     [&actions, id = row.id](int level) {
+                                         actions.setLevel(id, level);
+                                     })
+                    .unit(row.unit);
     case RowKind::Folder:
-        rows.add<tk::Item>(row.id, text)
-            .value(row.value)
-            .onPress(
-                [&actions, id = row.id] {
-                    actions.run(id, 0);
-                },
-                "Choose", true);
-        return;
+        return &rows.add<tk::Item>(row.id, text)
+                    .value(row.value)
+                    .onPress(
+                        [&actions, id = row.id] {
+                            actions.run(id, 0);
+                        },
+                        "Choose", true);
     case RowKind::Page:
-        rows.add<tk::Item>(row.id, text)
-            .value(row.value)
-            .onPress(
-                [&actions, id = row.id] {
-                    actions.openPage(id);
-                },
-                "Open", true);
-        return;
+        return &rows.add<tk::Item>(row.id, text)
+                    .value(row.value)
+                    .onPress(
+                        [&actions, id = row.id] {
+                            actions.openPage(id);
+                        },
+                        "Open", true);
     case RowKind::Action: {
         tk::Item& item =
             itemOf(rows, row, images).value(row.value).asButton().onPress([&actions, id = row.id] {
@@ -114,11 +110,18 @@ void add(tk::Column& rows, const SettingsRow& row, RowActions& actions, ScreenIm
                               row.confirmVerb.empty() ? verbOf(row.label) : row.confirmVerb);
         }
         addSecondary(item, row, actions);
-        return;
+        return &item;
     }
     case RowKind::Info:
-        rows.add<tk::Item>(row.id, text).value(row.value);
-        return;
+        return &rows.add<tk::Item>(row.id, text).value(row.value);
+    }
+    return nullptr;
+}
+
+void add(tk::Column& rows, const SettingsRow& row, RowActions& actions, ScreenImages* images) {
+    tk::Item* item = made(rows, row, actions, images);
+    if (item != nullptr && row.icon && images != nullptr) {
+        item->leading(iconMark(*images, *row.icon));
     }
 }
 

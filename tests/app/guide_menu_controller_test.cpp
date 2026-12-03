@@ -17,6 +17,7 @@
 #include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
 #include "ui/check.hpp"
+#include "ui/screen_images.hpp"
 
 namespace {
 
@@ -28,7 +29,7 @@ struct Rig {
     explicit Rig(const app::GuideContext& context = {}, bool machine = true)
         : scratch{PAINTEDWALL_TEST_SCRATCH, "guide-menu"}, retro{scratch.path() / "retro"},
           controller{ui.navigator,
-                     {machine ? &power : nullptr, machine ? &session : nullptr, retro},
+                     {machine ? &power : nullptr, machine ? &session : nullptr, retro, images},
                      sounds,
                      app::GuideMenuController::Hooks{
                          .context =
@@ -142,6 +143,9 @@ struct Rig {
 
     test::ScratchDir scratch;
     test::InterfaceRig ui;
+    gpu2d::ImageLoader loader;
+    ui::IconAtlas icons{{}, loader};
+    ui::ScreenImages images{loader, icons};
     test::FakePower power;
     test::FakeSessionMode session;
     app::RetroSession retro;

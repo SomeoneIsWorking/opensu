@@ -8,6 +8,7 @@
 #include "layered_editor.hpp"
 #include "library/add_game_offer.hpp"
 #include "library/steam.hpp"
+#include "library/text_fold.hpp"
 #include "lucent/text.h"
 #include "settings/install_folders.hpp"
 #include "settings_screen.hpp"
@@ -15,12 +16,6 @@
 
 namespace paintedwall::app {
 namespace {
-
-/// `page` with `icon` on its tab.
-ui::SettingsCategory withIcon(ui::SettingsCategory page, ui::Icon icon) {
-    page.icon = icon;
-    return page;
-}
 
 namespace fs = std::filesystem;
 using gpu2d::ui::Screen;
@@ -74,6 +69,36 @@ std::size_t around(std::size_t value, int step, std::size_t count) {
 }
 
 } // namespace
+
+std::vector<SettingHit> SettingsController::find(std::string_view text) {
+    const std::string needle = library::foldText(text);
+    if (needle.empty()) {
+        return {};
+    }
+    std::vector<std::pair<int, SettingHit>> ranked;
+    const auto consider = [&ranked, &needle](SettingHit hit) {
+        if (const std::optional<int> rank =
+                library::matchRank(library::foldText(hit.label), needle)) {
+            ranked.emplace_back(*rank, std::move(hit));
+        }
+    };
+    for (const ui::SettingsCategory& category : categories()) {
+        consider(SettingHit{category.id, {}, category.label, "Settings"});
+        for (const ui::SettingsRow& row : category.rows) {
+            if (row.kind != ui::RowKind::Heading && !row.id.empty()) {
+                consider(
+                    SettingHit{category.id, row.id, row.label, "Settings › " + category.label});
+            }
+        }
+    }
+    std::ranges::stable_sort(ranked, {}, &std::pair<int, SettingHit>::first);
+    std::vector<SettingHit> hits;
+    hits.reserve(ranked.size());
+    for (auto& [rank, hit] : ranked) {
+        hits.push_back(std::move(hit));
+    }
+    return hits;
+}
 
 const std::vector<ui::SettingsCategory>& SettingsController::categories() {
     if (!categories_) {
@@ -158,39 +183,39 @@ void headWith(ui::SettingsCategory& page, ui::SettingsRow row) {
 
 std::vector<ui::SettingsCategory> SettingsController::build() const {
     const settings::Integrations& in = inForce_.current();
-    std::vector<ui::SettingsCategory> pages{withIcon(appearancePage(), ui::Icon::Palette),
-                                            withIcon(libraryPage(), ui::Icon::Books),
-                                            withIcon(emulatorsPage(), ui::Icon::Chip)};
+    std::vector<ui::SettingsCategory> pages{ui::withIcon(appearancePage(), ui::Icon::Palette),
+                                            ui::withIcon(libraryPage(), ui::Icon::Books),
+                                            ui::withIcon(emulatorsPage(), ui::Icon::Chip)};
     if (in.emulators) {
         headWith(pages.back(), IntegrationSettings::removeRow("emulators"));
     }
     if (in.steam != settings::SteamUse::Off) {
-        pages.push_back(withIcon(steamPage(), ui::Icon::Steam));
+        pages.push_back(ui::withIcon(steamPage(), ui::Icon::Steam));
     }
-    pages.push_back(withIcon(audioPage(), ui::Icon::QuickSound));
+    pages.push_back(ui::withIcon(audioPage(), ui::Icon::QuickSound));
     if (std::vector<ui::SettingsRow> power = system_.rows(SystemControl::PowerProfile);
         !power.empty()) {
         pages.push_back({"power", "Power", std::move(power), ui::Icon::QuickPower});
     }
-    pages.push_back(withIcon(controlsPage(), ui::Icon::QuickGamepad));
-    pages.push_back(withIcon(installPage(), ui::Icon::FolderDown));
-    pages.push_back(withIcon(artwork_.page(), ui::Icon::Picture));
+    pages.push_back(ui::withIcon(controlsPage(), ui::Icon::QuickGamepad));
+    pages.push_back(ui::withIcon(installPage(), ui::Icon::FolderDown));
+    pages.push_back(ui::withIcon(artwork_.page(), ui::Icon::Picture));
     // Wine runs the Windows builds of GOG and Epic games.
     if (in.epic || in.gog) {
-        pages.push_back(withIcon(wine_.page(), ui::Icon::Glass));
+        pages.push_back(ui::withIcon(wine_.page(), ui::Icon::Glass));
     }
     if (in.plugins) {
-        pages.push_back(withIcon(plugins_.page(), ui::Icon::Puzzle));
+        pages.push_back(ui::withIcon(plugins_.page(), ui::Icon::Puzzle));
         headWith(pages.back(), IntegrationSettings::removeRow("plugins"));
     }
     if (in.lan) {
-        pages.push_back(withIcon(lan_.page(), ui::Icon::QuickNetwork));
+        pages.push_back(ui::withIcon(lan_.page(), ui::Icon::QuickNetwork));
         headWith(pages.back(), IntegrationSettings::removeRow("lan"));
     }
-    pages.push_back(withIcon(online_.page(), ui::Icon::Globe));
-    pages.push_back(withIcon(profiles_.page(), ui::Icon::Person));
-    pages.push_back(withIcon(saves_.page(), ui::Icon::Floppy));
-    pages.push_back(withIcon(aboutPage(), ui::Icon::Info));
+    pages.push_back(ui::withIcon(online_.page(), ui::Icon::Globe));
+    pages.push_back(ui::withIcon(profiles_.page(), ui::Icon::Person));
+    pages.push_back(ui::withIcon(saves_.page(), ui::Icon::Floppy));
+    pages.push_back(ui::withIcon(aboutPage(), ui::Icon::Info));
     return pages;
 }
 

@@ -54,6 +54,23 @@ enum class Icon : std::uint8_t {
     Person,
     Floppy,
     Info,
+    Keyboard,
+    Close,
+    PersonPlus,
+    People,
+    Rotate,
+    StateLoad,
+    Reset,
+    House,
+    Search,
+    Gear,
+    Bookmark,
+    Eye,
+    More,
+    Back,
+    Pencil,
+    Sync,
+    Trash,
 };
 
 /// The store's icon, or nothing for a ROM.
