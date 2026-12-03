@@ -62,6 +62,7 @@
 #include "guide_menu_controller.hpp"
 #include "home_screen.hpp"
 #include "host_services.hpp"
+#include "hosted_input.hpp"
 #include "hosted_picture.hpp"
 #include "input/keyboard_bindings.hpp"
 #include "integration_options.hpp"
@@ -360,6 +361,11 @@ class ShellApp final {
     /// The stage's picture while a game runs there; nothing without a stage, outside a game, or
     /// where it cannot be shown (logged once a game).
     [[nodiscard]] std::optional<gpu2d::TextureView> stagePicture();
+    /// Whether the game on the stage has the keyboard and mouse: its picture shows and no menu is
+    /// up.
+    [[nodiscard]] bool stageHasControls();
+    /// Sends the keys and pointer to the game on the stage, or lets go of them while a menu is up.
+    void sendStageInput();
     /// How often the window presents: the display's refresh, else `ShellWindow::shellHz`.
     [[nodiscard]] std::chrono::nanoseconds presentInterval() const;
     /// The player's Lossless.dll in their Steam libraries, or nothing.
@@ -517,6 +523,10 @@ class ShellApp final {
     std::unique_ptr<HostedPicture> hostedPicture_;
     /// The stage's picture could not be shown in this game.
     bool stagePictureRefused_{false};
+    /// The keyboard and mouse into the stage while its picture shows.
+    std::unique_ptr<HostedInput> hostedInput_;
+    /// They could not reach the stage in this game.
+    bool stageInputRefused_{false};
     std::unique_ptr<GameBackdrop> gameBackdrop_;
     /// The player's controls while a remote game has them.
     RemoteInput remoteInput_;

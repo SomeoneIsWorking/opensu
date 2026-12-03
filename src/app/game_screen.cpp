@@ -4,11 +4,11 @@
 
 namespace paintedwall::app {
 
-void GameScreen::attachOverlay(EmbedSocket& embed) {
+void GameScreen::attachOverlay(EmbedSocket& embed, bool hostsGames) {
     if (window_ == nullptr) {
         throw std::logic_error{"the overlay was attached before the window"};
     }
-    overlay_ = openGameOverlay(*window_, embed);
+    overlay_ = openGameOverlay(*window_, embed, hostsGames);
 }
 
 void GameScreen::showWindow(bool shown) {

@@ -153,7 +153,7 @@ void bigPictureIsClosedAndGuideComesBack() {
         follow.service(false);
         expect(!follow.following() && follow.holder() == FocusHolder::PaintedWall,
                "with nothing to follow, Painted Wall is in front");
-        follow.attach(std::make_unique<FakeFocus>(next), ownWindow);
+        follow.attach(std::make_unique<FakeFocus>(next), ownWindow, false);
         follow.service(false);
         expect(follow.holder() == FocusHolder::PaintedWall && !follow.guideReturns(false),
                "the shell in front: Guide opens the Guide menu");
@@ -205,7 +205,7 @@ void aSlowCloseDoesNotHoldTheNextFocus() {
                                .takeFocus =
                                    [] {
                                    }}};
-        follow.attach(std::make_unique<FakeFocus>(next), ownWindow);
+        follow.attach(std::make_unique<FakeFocus>(next), ownWindow, false);
         follow.service(false);
         next = FocusedWindow{.window = 0x600004, .appId = steamAppId, .pid = steam};
         follow.service(false);
@@ -246,13 +246,54 @@ void aDesktopBigPictureIsLeftAlone() {
                                        ++returns;
                                    }}};
         follow.closeBigPicture(false);
-        follow.attach(std::make_unique<FakeFocus>(next), ownWindow);
+        follow.attach(std::make_unique<FakeFocus>(next), ownWindow, false);
         follow.service(false);
         next = FocusedWindow{.window = 0x600004, .appId = steamAppId, .pid = steam};
         follow.service(false);
         expect(follow.holder() == FocusHolder::BigPicture, "Big Picture has the focus");
     }
     expect(closes == 0 && returns == 0, "it is neither closed nor taken back");
+}
+
+/// The stage shows only while a game runs: outside one the shell holds the focus whatever the stage
+/// focused, though Big Picture there is still closed.
+void theStageCountsOnlyInAGame() {
+    std::atomic<int> closes{0};
+    std::optional<FocusedWindow> next = FocusedWindow{.window = 0, .appId = {}, .pid = {}};
+    {
+        FocusFollow follow{
+            FocusFollow::Hooks{.gamePids =
+                                   [] {
+                                       return std::vector<paintedwall::launch::ProcessId>{game};
+                                   },
+                               .closeBigPicture =
+                                   [&closes] {
+                                       ++closes;
+                                   },
+                               .takeFocus =
+                                   [] {
+                                   }}};
+        follow.attach(std::make_unique<FakeFocus>(next), ownWindow, true);
+        follow.service(false);
+        expect(follow.holder() == FocusHolder::PaintedWall, "an empty stage leaves the shell");
+
+        next = FocusedWindow{.window = 0x600009, .appId = 0x600009, .pid = steam};
+        follow.service(false);
+        expect(follow.holder() == FocusHolder::PaintedWall && !follow.guideReturns(false),
+               "a Steam dialog on the stage is not seen at Home");
+
+        next = FocusedWindow{.window = 0x700001, .appId = 0x700001, .pid = game};
+        follow.service(true);
+        expect(follow.holder() == FocusHolder::Game, "the game on the stage holds it");
+        follow.service(false);
+        expect(follow.holder() == FocusHolder::PaintedWall, "its end gives the shell the focus");
+
+        next = FocusedWindow{.window = 0x600004, .appId = steamAppId, .pid = steam};
+        follow.service(false);
+        expect(follow.holder() == FocusHolder::PaintedWall, "Big Picture at Home is not seen");
+        expect(reaches(closes, 1), "but it is closed through Steam");
+    }
+    expect(closes == 1, "once");
 }
 
 } // namespace
@@ -263,6 +304,7 @@ int main() try {
     behindAnotherWindowOnlyGuideIsHeard();
     bigPictureIsClosedAndGuideComesBack();
     aSlowCloseDoesNotHoldTheNextFocus();
+    theStageCountsOnlyInAGame();
     std::printf("focus_owner: all checks passed\n");
     return 0;
 } catch (...) {

@@ -37,8 +37,10 @@ class FocusFollow {
     explicit FocusFollow(Hooks hooks) : hooks_{std::move(hooks)} {
     }
 
-    /// Starts following `source`; `ownWindow` is Painted Wall's X window.
-    void attach(std::unique_ptr<display::FocusSource> source, std::uint64_t ownWindow);
+    /// Starts following `source`; `ownWindow` is Painted Wall's X window. With `stage` the source
+    /// is the stage's, which shows only while a game runs: outside one Painted Wall holds the
+    /// focus whatever the stage focused, Big Picture still being closed.
+    void attach(std::unique_ptr<display::FocusSource> source, std::uint64_t ownWindow, bool stage);
     [[nodiscard]] bool following() const noexcept {
         return source_ != nullptr;
     }
@@ -67,8 +69,11 @@ class FocusFollow {
     Hooks hooks_;
     std::unique_ptr<display::FocusSource> source_;
     std::uint64_t ownWindow_{};
+    bool stage_{false};
     std::optional<display::FocusedWindow> focused_;
     bool game_{false};
+    /// Whose window the source has focused.
+    display::FocusHolder seen_{display::FocusHolder::PaintedWall};
     display::FocusHolder holder_{display::FocusHolder::PaintedWall};
     bool closesBigPicture_{true};
     std::mutex closeMutex_;

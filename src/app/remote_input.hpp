@@ -4,7 +4,8 @@
 // and the wheel's notches, and the keyboard's keys held. Each is sampled once a frame (`state`), so
 // a press and its release in one frame are sent held for that frame. Guide is never one of them: it
 // opens this Painted Wall's own menu. The game's mapping is applied on the host
-// (`stream::wire::PadMapping`).
+// (`stream::wire::PadMapping`). The keys and pointer also go to a game on the stage
+// (`HostedInput`).
 #pragma once
 
 #include <cstdint>

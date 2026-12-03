@@ -69,7 +69,7 @@ class GamescopeShellSession final : public ShellSession {
         steamWindowHiding_.hide(hides);
     }
     std::unique_ptr<display::FocusSource> focusSource() override {
-        return std::make_unique<session::GamescopeWindows>(shellDisplay_);
+        return std::make_unique<session::GamescopeWindows>(gameDisplay_.x11Display);
     }
     bool coversMonitor() const noexcept override {
         return true;
