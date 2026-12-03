@@ -205,7 +205,7 @@ ui::SettingsCategory SettingsController::appearancePage() const {
     // Only a shell inside Gamescope can hold a stage.
     if (defaults_.insideGamescope) {
         page.rows.push_back(ui::makeToggle(hostedGamesId, "Games inside Painted Wall's window",
-                                           "Being built: games run on a stage of its own",
+                                           "Being built; applies when Painted Wall starts again",
                                            preferences_.values().hostedGames));
     }
     return page;

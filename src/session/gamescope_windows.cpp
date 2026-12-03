@@ -38,8 +38,9 @@ struct GamescopeWindows::Connection {
     }
 };
 
-GamescopeWindows::GamescopeWindows() : connection_{std::make_unique<Connection>()} {
-    connection_->display = XOpenDisplay(nullptr);
+GamescopeWindows::GamescopeWindows(const std::string& display)
+    : connection_{std::make_unique<Connection>()} {
+    connection_->display = XOpenDisplay(display.c_str());
     if (connection_->display == nullptr) {
         throw std::runtime_error{"cannot open the X display to watch Gamescope's windows"};
     }

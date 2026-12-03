@@ -9,6 +9,7 @@
 
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "launch/game_windows.hpp"
@@ -18,9 +19,9 @@ namespace paintedwall::session {
 
 class GamescopeWindows final : public launch::GameWindows, public display::FocusSource {
   public:
-    /// Opens its own connection to the X display, for the thread that asks.
+    /// Opens its own connection to the X display `display`, for the thread that asks.
     /// Throws std::runtime_error when the display cannot be opened.
-    GamescopeWindows();
+    explicit GamescopeWindows(const std::string& display);
     ~GamescopeWindows() override;
 
     GamescopeWindows(const GamescopeWindows&) = delete;

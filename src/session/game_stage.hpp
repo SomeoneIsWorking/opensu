@@ -2,6 +2,7 @@
 // in while Painted Wall's window shows their picture (docs/plans/painted-wall-hosts-game-view.md).
 #pragma once
 
+#include <chrono>
 #include <condition_variable>
 #include <filesystem>
 #include <mutex>
@@ -10,32 +11,25 @@
 #include <string>
 #include <thread>
 
+#include "display/game_display.hpp"
 #include "display/output.hpp"
 #include "launch/containment.hpp"
 #include "restart_budget.hpp"
 
 namespace paintedwall::session {
 
-/// Where a program on the stage shows and is driven: its Xwayland, its Wayland socket (which
-/// Gamescope also names in WAYLAND_DISPLAY) and its libei socket.
-struct StageDisplay {
-    std::string x11Display;
-    std::string waylandDisplay;
-    std::string eiSocket;
-
-    bool operator==(const StageDisplay&) const = default;
-};
+using display::GameDisplay;
 
 /// Writes `display` to `report` whole, for the stage to read.
 [[nodiscard]] bool writeStageReport(const std::filesystem::path& report,
-                                    const StageDisplay& display);
+                                    const GameDisplay& display);
 
 /// The display a keeper wrote to `report`; nothing until it is there whole.
-[[nodiscard]] std::optional<StageDisplay> readStageReport(const std::filesystem::path& report);
+[[nodiscard]] std::optional<GameDisplay> readStageReport(const std::filesystem::path& report);
 
 /// The stage's own child: writes the display it was started on to `report` and waits for the
 /// stage to end it. Returns 1 when the report cannot be written.
-[[nodiscard]] int runStageKeeper(const std::filesystem::path& report, const StageDisplay& display);
+[[nodiscard]] int runStageKeeper(const std::filesystem::path& report, const GameDisplay& display);
 
 class GameStage {
   public:
@@ -63,7 +57,10 @@ class GameStage {
     ~GameStage() = default;
 
     /// The stage's display once its keeper has reported it; nothing while it starts or is down.
-    [[nodiscard]] std::optional<StageDisplay> display() const;
+    [[nodiscard]] std::optional<GameDisplay> display() const;
+
+    /// The stage's display once its keeper has reported it, waiting at most `wait`.
+    [[nodiscard]] std::optional<GameDisplay> waitForDisplay(std::chrono::milliseconds wait);
 
   private:
     void keep(const std::stop_token& stop);
@@ -74,7 +71,8 @@ class GameStage {
     std::filesystem::path report_;
     mutable std::mutex mutex_;
     std::condition_variable_any wake_;
-    std::optional<StageDisplay> display_;
+    std::condition_variable reported_;
+    std::optional<GameDisplay> display_;
     /// Last, so it stops the stage and everything in it before the rest goes.
     std::jthread keeper_;
 };

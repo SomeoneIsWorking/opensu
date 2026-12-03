@@ -4,7 +4,8 @@
 
 namespace paintedwall::session {
 
-NestedWindowHiding::NestedWindowHiding() : root_{"hide Gamescope's window"} {
+NestedWindowHiding::NestedWindowHiding(const std::string& display)
+    : root_{display, "hide Gamescope's window"} {
 }
 
 void NestedWindowHiding::hide(bool hides) {

@@ -34,7 +34,8 @@ class DesktopSession final : public ShellSession {
             SDL_RaiseWindow(shell);
         }
     }
-    void hostGames(const std::optional<display::Output>& /*stage*/) override {
+    [[nodiscard]] std::optional<display::GameDisplay> stageDisplay() const override {
+        return std::nullopt;
     }
 
   private:
@@ -44,7 +45,8 @@ class DesktopSession final : public ShellSession {
 } // namespace
 
 std::unique_ptr<ShellSession> openShellSession(const config::Config& /*config*/,
-                                               launch::Containment /*containment*/) {
+                                               launch::Containment /*containment*/,
+                                               bool /*hostsGames*/) {
     return std::make_unique<DesktopSession>();
 }
 

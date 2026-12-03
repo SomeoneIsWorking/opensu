@@ -74,6 +74,8 @@ class Client final : public launch::SteamGate {
         std::filesystem::path secretBusProxy{};
         /// What holds the client and the proxy (`launch::chooseContainment`).
         launch::Containment containment;
+        /// The "NAME=value"s that put the client on the display games show on.
+        std::vector<std::string> displayEnvironment{};
     };
 
     explicit Client(Options options);

@@ -317,8 +317,6 @@ class ShellApp final {
     void openFolder(const library::Folder& folder);
     /// Gives the screen the layout, pin and icon size the preferences hold.
     void applyLayout();
-    /// Starts or stops the stage games run on, as the hosted games setting says.
-    void applyHosting();
     /// The tiles the grid shows, as lines of the search results.
     [[nodiscard]] std::vector<SearchResult> searchResults() const;
     /// Focuses tile `index` and presses A on it.
@@ -431,6 +429,15 @@ class ShellApp final {
                              [this](const std::string& why) {
                                  shell_.setToast(why, true);
                              }};
+    /// What holds every program this process starts, decided once here.
+    const launch::Containment containment_{launch::chooseContainment()};
+    /// The session the shell runs in (Gamescope's windows and focus); null outside one.
+    std::unique_ptr<ShellSession> session_{
+        openShellSession(environment_, containment_, preferences_.values().hostedGames)};
+    /// Where games show and are driven: the session's stage, else the Gamescope the shell is in.
+    const display::GameDisplay gameDisplay_{
+        session_ ? session_->stageDisplay().value_or(ownGameDisplay(environment_))
+                 : ownGameDisplay(environment_)};
     /// The per-console, per-core and per-game setting layers, read at start and saved on change.
     GameSettings gameSettings_{settings::GameSettingsStore{files_.gameSettingsFile()},
                                files_.settingsFile(), [this](const std::string& why) {
@@ -456,10 +463,11 @@ class ShellApp final {
     library::roms::RomsetLists romsetLists_{resolved_.cacheDir};
     /// Frame generation for the game in front and the running game's resolution and upscaling:
     /// Gamescope's atoms, set from their layers.
-    GamePresentation presentation_{gameSettings_,
-                                   openPresentationOutput(environment_.insideGamescope), [this] {
-                                       return losslessDll();
-                                   }};
+    GamePresentation presentation_{
+        gameSettings_,
+        openPresentationOutput(environment_.insideGamescope, gameDisplay_.x11Display), [this] {
+            return losslessDll();
+        }};
     /// The paired Painted Walls' games, which `lan_` fills and the catalog lists; before the
     /// catalog.
     std::shared_ptr<lan::RemoteLibrary> remoteGames_{
@@ -907,9 +915,10 @@ class ShellApp final {
     BrightnessControl brightness_{host_.backlight.get()};
     /// The night light the player chose, shown by Painted Wall's Gamescope when Painted Wall is the
     /// login session; on a desktop the desktop's own warms the nested Gamescope.
-    NightLight nightLight_{
-        openDesktopNight(environment_.xdgConfigHome),
-        openNightLightOutput(settings_.loginSession, environment_.insideGamescope)};
+    NightLight nightLight_{openDesktopNight(environment_.xdgConfigHome),
+                           openNightLightOutput(settings_.loginSession,
+                                                environment_.insideGamescope,
+                                                environment_.x11Display)};
     /// The running game's paintedwall-retro control channel, when it runs on one.
     RetroSession retro_{environment_.runtimeDir};
     /// The player's input while a game draws in this window.
@@ -982,10 +991,10 @@ class ShellApp final {
     RemotePlay remotePlay_{
         RemotePlay::Screen{
             .gamescopeSocket =
-                environment_.gamescopeWaylandDisplay.empty()
+                gameDisplay_.waylandDisplay.empty()
                     ? std::filesystem::path{}
-                    : environment_.runtimeDir.parent_path() / environment_.gamescopeWaylandDisplay,
-            .input = {.x11Display = environment_.x11Display, .eiSocket = environment_.eiSocket}},
+                    : environment_.runtimeDir.parent_path() / gameDisplay_.waylandDisplay,
+            .input = {.x11Display = gameDisplay_.x11Display, .eiSocket = gameDisplay_.eiSocket}},
         RemotePlay::Hooks{
             .say =
                 [this](const std::string& text, bool isError) {
@@ -1968,8 +1977,6 @@ class ShellApp final {
     std::vector<library::SourceStatus> sources_;
     /// Home or the open folder. Main loop only.
     library::ShelfBrowser browser_;
-    /// What holds every program this process starts, decided once here.
-    const launch::Containment containment_{launch::chooseContainment()};
     /// Started in run(), before the loop, and shut down with the app.
     steam::Client steam_;
     /// The player's SteamGridDB key, handed to `steamGridDb_`; after the Steam client its sign-in
@@ -2033,8 +2040,6 @@ class ShellApp final {
                                     [this] {
                                         settingsScreen_.refresh();
                                     }}};
-    /// The session the shell runs in (Gamescope's windows and focus); null outside one.
-    std::unique_ptr<ShellSession> session_;
     /// Painted Wall's tray icon where the session can put the window away; made once the window
     /// shows.
     std::unique_ptr<ShellTray> tray_;

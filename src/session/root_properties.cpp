@@ -17,9 +17,9 @@ struct RootProperties::Connection {
     }
 };
 
-RootProperties::RootProperties(std::string_view purpose)
+RootProperties::RootProperties(const std::string& display, std::string_view purpose)
     : connection_{std::make_unique<Connection>()} {
-    connection_->display = XOpenDisplay(nullptr);
+    connection_->display = XOpenDisplay(display.c_str());
     if (connection_->display == nullptr) {
         throw std::runtime_error{"cannot open the X display to " + std::string{purpose}};
     }

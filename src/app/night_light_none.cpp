@@ -11,7 +11,8 @@ std::unique_ptr<DesktopNight> openDesktopNight(const std::filesystem::path& /*xd
 }
 
 std::unique_ptr<NightLightOutput> openNightLightOutput(bool /*loginSession*/,
-                                                       bool /*insideGamescope*/) {
+                                                       bool /*insideGamescope*/,
+                                                       const std::string& /*x11Display*/) {
     return nullptr;
 }
 

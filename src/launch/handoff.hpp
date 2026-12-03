@@ -45,7 +45,7 @@ class Handoff {
     /// (`ProcessLauncher::keepsOutput`); `containment` holds each game (`chooseContainment`).
     Handoff(std::vector<std::filesystem::path> executablePath, std::string session,
             SteamGate& steam, GameWindows* windows, std::filesystem::path outputDir,
-            Containment containment);
+            Containment containment, std::vector<std::string> displayEnvironment);
 
     /// What a launch tells its caller, from the thread running start().
     struct Hooks {
@@ -138,6 +138,8 @@ class Handoff {
     std::vector<std::filesystem::path> executablePath_;
     std::string session_;
     std::filesystem::path outputDir_;
+    /// Set over every launch: the display games show on.
+    std::vector<std::string> displayEnvironment_;
     SteamGate& steam_;
     GameWindows* windows_;
     ProcessLauncher instance_;
