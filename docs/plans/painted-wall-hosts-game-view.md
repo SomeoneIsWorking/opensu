@@ -68,6 +68,11 @@ Gamescope runs on the stage.
   touches, which Gamescope's edge band gave the overlay, are the shell's through `app::EdgeTouch`:
   on the Ally a swipe over Tomba! shows the Guide button and its tap opens the Guide
   (`issues/edge-guide-tap-over-hosted-game.md`).
+  Frame generation runs in the stage's Gamescope and its frames reach the picture: Tomba!'s intro
+  on the Ally (the player's adaptive setting, target 60) made about 41 real frames a second over a
+  12 s window and the stage showed about 57 (`framegen:` lines in `gamescope-stage.log`), while the
+  shell received 823 frames in those 12.0 s (68.7 a second, `[perf] stage frames per present`
+  between runs closed 20 and 32 s in).
 
 ## Asked for
 
