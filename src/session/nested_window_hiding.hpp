@@ -11,7 +11,8 @@ class NestedWindowHiding {
   public:
     /// Opens a connection to the X display Painted Wall's window lives on.
     /// Throws std::runtime_error when the display cannot be opened.
-    NestedWindowHiding();
+    /// On the nested Gamescope of X display `display`, Painted Wall's own.
+    explicit NestedWindowHiding(const std::string& display);
 
     void hide(bool hides);
 

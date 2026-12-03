@@ -1,21 +1,22 @@
-// root_properties — writes properties on the root window of the X display Painted Wall's window
-// lives on, which is how Painted Wall asks its Gamescope fork for things
-// (GAMESCOPE_HIDE_STEAM_CLIENT, the GAMESCOPE_FRAMEGEN_* atoms, GAMESCOPE_COLOR_NIGHT_MODE). One
-// connection per owner; a write is flushed at once.
+// root_properties — writes properties on the root window of a Gamescope's X display, which is how
+// Painted Wall asks its Gamescope fork for things (GAMESCOPE_HIDE_STEAM_CLIENT, the
+// GAMESCOPE_FRAMEGEN_* atoms, GAMESCOPE_COLOR_NIGHT_MODE). One connection per owner; a write is
+// flushed at once.
 #pragma once
 
 #include <cstdint>
 #include <memory>
 #include <span>
+#include <string>
 #include <string_view>
 
 namespace paintedwall::session {
 
 class RootProperties {
   public:
-    /// Opens a connection to the X display; `purpose` completes the error's "cannot open the X
-    /// display to ...". Throws std::runtime_error when it cannot be opened.
-    explicit RootProperties(std::string_view purpose);
+    /// Opens a connection to the X display `display`; `purpose` completes the error's "cannot open
+    /// the X display to ...". Throws std::runtime_error when it cannot be opened.
+    RootProperties(const std::string& display, std::string_view purpose);
     ~RootProperties();
 
     RootProperties(const RootProperties&) = delete;

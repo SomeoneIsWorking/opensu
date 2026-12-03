@@ -4,7 +4,8 @@
 
 namespace paintedwall::session {
 
-SteamWindowHiding::SteamWindowHiding() : root_{"hide Steam's windows"} {
+SteamWindowHiding::SteamWindowHiding(const std::string& display)
+    : root_{display, "hide Steam's windows"} {
 }
 
 void SteamWindowHiding::hide(bool hides) {

@@ -15,7 +15,15 @@ where Painted Wall hosts the Gamescope view" "try this". Being built.
   toggle on, the stage reports its sockets about 0.2 s after it starts (Fedora 3840x2160 at 60 Hz,
   the Ally 1920x1080 at 120 Hz: `DISPLAY=:3 WAYLAND_DISPLAY=gamescope-1
   LIBEI_SOCKET=gamescope-1-ei`); a SIGSEGV to its Gamescope restarts it, and switching off leaves
-  no scope or report behind. Nothing runs on it yet.
+  no scope or report behind.
+- Step 2 built 2026-12-03. Hosting is read at start, since Steam and the display owners bind to one
+  display: the session opens the stage before anything else and hands out its `GameDisplay`, which
+  the handoff's launches, Steam (and its sandbox), the handoff's window watch, Steam's window
+  hiding, presentation atoms, typing and remote play's capture and input take; focus, the night
+  light and the nested window stay on the shell's own Gamescope. On Fedora with it on: Steam starts
+  on `DISPLAY=:3`/`gamescope-1` and its windows are hidden there; Ben 10 (PCSX2) launches with the
+  stage's display, its window is the stage's focused one, the handoff sees it show and Close game
+  ends it. The shell meanwhile shows its empty backdrop: the picture is step 3.
 
 ## Asked for
 

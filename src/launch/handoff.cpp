@@ -37,9 +37,10 @@ std::string Error::message() const {
 
 Handoff::Handoff(std::vector<std::filesystem::path> executablePath, std::string session,
                  SteamGate& steam, GameWindows* windows, std::filesystem::path outputDir,
-                 Containment containment)
+                 Containment containment, std::vector<std::string> displayEnvironment)
     : executablePath_{std::move(executablePath)}, session_{std::move(session)},
-      outputDir_{std::move(outputDir)}, steam_{steam}, windows_{windows}, instance_{containment} {
+      outputDir_{std::move(outputDir)}, displayEnvironment_{std::move(displayEnvironment)},
+      steam_{steam}, windows_{windows}, instance_{containment} {
 }
 
 void Handoff::pause(std::chrono::milliseconds interval) {
@@ -108,8 +109,10 @@ Handoff::Begun Handoff::beginScope(const library::Game& game,
         output = outputDir_ / (name + ".log");
         lucent::info("launch", "{} writes its output to {}", game.title, output.string());
     }
-    if (!instance_.start(name + ".scope", game.launch.program, game.launch.args, failure,
-                         environment, game.launch.workingDirectory, output)) {
+    std::vector<std::string> set = displayEnvironment_;
+    set.insert(set.end(), environment.begin(), environment.end());
+    if (!instance_.start(name + ".scope", game.launch.program, game.launch.args, failure, set,
+                         game.launch.workingDirectory, output)) {
         return Begun::Failed;
     }
     return Begun::Started;

@@ -46,7 +46,7 @@ std::vector<std::string> stageArgs(const display::Output& output, const std::str
 
 } // namespace
 
-bool writeStageReport(const fs::path& report, const StageDisplay& display) {
+bool writeStageReport(const fs::path& report, const GameDisplay& display) {
     const std::string bytes =
         std::format("{}={}\n{}={}\n{}={}\n", x11Key, display.x11Display, waylandKey,
                     display.waylandDisplay, eiKey, display.eiSocket);
@@ -58,13 +58,13 @@ bool writeStageReport(const fs::path& report, const StageDisplay& display) {
     return true;
 }
 
-std::optional<StageDisplay> readStageReport(const fs::path& report) {
+std::optional<GameDisplay> readStageReport(const fs::path& report) {
     std::string error;
     const std::optional<std::string> bytes = fileio::readWhole(report, error);
     if (!bytes) {
         return std::nullopt;
     }
-    StageDisplay display;
+    GameDisplay display;
     std::istringstream lines{*bytes};
     for (std::string line; std::getline(lines, line);) {
         const std::size_t equals = line.find('=');
@@ -87,7 +87,7 @@ std::optional<StageDisplay> readStageReport(const fs::path& report) {
     return display;
 }
 
-int runStageKeeper(const fs::path& report, const StageDisplay& display) {
+int runStageKeeper(const fs::path& report, const GameDisplay& display) {
     if (!writeStageReport(report, display)) {
         return 1;
     }
@@ -104,8 +104,16 @@ GameStage::GameStage(Options options)
       }} {
 }
 
-std::optional<StageDisplay> GameStage::display() const {
+std::optional<GameDisplay> GameStage::display() const {
     const std::scoped_lock lock{mutex_};
+    return display_;
+}
+
+std::optional<GameDisplay> GameStage::waitForDisplay(std::chrono::milliseconds wait) {
+    std::unique_lock lock{mutex_};
+    reported_.wait_for(lock, wait, [this] {
+        return display_.has_value();
+    });
     return display_;
 }
 
@@ -145,13 +153,14 @@ bool GameStage::runOnce(const std::stop_token& stop) {
     bool reported = false;
     while (!stop.stop_requested() && stage.running() && stage.exitStatus() < 0) {
         if (!reported) {
-            if (std::optional<StageDisplay> display = readStageReport(report_)) {
+            if (std::optional<GameDisplay> display = readStageReport(report_)) {
                 reported = true;
                 lucent::info("stage",
                              "the stage is up: DISPLAY={} WAYLAND_DISPLAY={} LIBEI_SOCKET={}",
                              display->x11Display, display->waylandDisplay, display->eiSocket);
                 const std::scoped_lock lock{mutex_};
                 display_ = std::move(display);
+                reported_.notify_all();
             }
         }
         std::unique_lock lock{mutex_};

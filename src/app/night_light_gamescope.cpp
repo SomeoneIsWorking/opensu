@@ -9,7 +9,8 @@ namespace {
 /// The Gamescope fork's night mode atom on the root: amount, hue and saturation as float bits.
 class GamescopeNightLight final : public NightLightOutput {
   public:
-    GamescopeNightLight() : root_{"set Gamescope's night light"} {
+    explicit GamescopeNightLight(const std::string& display)
+        : root_{display, "set Gamescope's night light"} {
     }
 
     void show(int kelvin) override {
@@ -27,11 +28,12 @@ bool nightLightSupported() {
     return true;
 }
 
-std::unique_ptr<NightLightOutput> openNightLightOutput(bool loginSession, bool insideGamescope) {
+std::unique_ptr<NightLightOutput> openNightLightOutput(bool loginSession, bool insideGamescope,
+                                                       const std::string& x11Display) {
     if (!loginSession || !insideGamescope) {
         return nullptr;
     }
-    return std::make_unique<GamescopeNightLight>();
+    return std::make_unique<GamescopeNightLight>(x11Display);
 }
 
 } // namespace paintedwall::app
