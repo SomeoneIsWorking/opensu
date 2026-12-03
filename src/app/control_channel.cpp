@@ -157,6 +157,13 @@ std::optional<PointerInjection> pointerNamed(std::string_view body) {
         pointer.kind = PointerInjection::Kind::Tap;
         return pointer;
     }
+    if (count == 3 &&
+        (words[0] == "finger-down" || words[0] == "finger-move" || words[0] == "finger-up")) {
+        pointer.kind = words[0] == "finger-down"   ? PointerInjection::Kind::FingerDown
+                       : words[0] == "finger-move" ? PointerInjection::Kind::FingerMove
+                                                   : PointerInjection::Kind::FingerUp;
+        return pointer;
+    }
     if ((words[0] == "down" || words[0] == "up") && count == 4) {
         pointer.kind =
             words[0] == "down" ? PointerInjection::Kind::Down : PointerInjection::Kind::Up;

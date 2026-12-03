@@ -179,6 +179,8 @@ class ShellWindow {
     void leavePointer();
     /// Posts what SDL makes of a finger's tap at `at`.
     void tapPointer(ui::Point at);
+    /// Posts one finger touching, sliding to or lifting at `at`, and the mouse SDL makes of it.
+    void postFinger(ui::Point at, touch::Finger::Phase phase);
     /// Posts the wheel turning `notches` at `at`, positive away from the player, and `sideways`,
     /// positive to the right.
     void turnWheel(ui::Point at, float notches, float sideways);
