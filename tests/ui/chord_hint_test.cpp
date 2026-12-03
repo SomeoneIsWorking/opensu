@@ -30,7 +30,7 @@ void rowsAreExactlyTheModifiersChords() {
                                                         {"X", "Keyboard"},
                                                         {"Y", "Guide to the game"}},
            "Guide lists the shipped chords: partner glyph and action");
-    expect(shortcuts.rebind(Action::CloseGame, PadChord{Button::L2, Button::Start}).empty(),
+    expect(shortcuts.addChord(Action::CloseGame, PadChord{Button::L2, Button::Start}).empty(),
            "Close game on L2 + Start");
     expect(chordHintRows(chords, Button::L2) == Rows{{"+", "Close game"}},
            "L2 lists its one chord, Start by its glyph");
@@ -40,7 +40,7 @@ void rowsAreExactlyTheModifiersChords() {
 
 void rowsListTheGamesChords() {
     Shortcuts shortcuts;
-    expect(shortcuts.rebind(Action::CloseGame, PadChord{Button::L2, Button::Start}).empty(),
+    expect(shortcuts.addChord(Action::CloseGame, PadChord{Button::L2, Button::Start}).empty(),
            "Close game on L2 + Start");
     ChordSet chords{shortcuts};
     chords.setGame({ChordMapping{PadChord{Button::L2, Button::Y}, Action::SaveState},

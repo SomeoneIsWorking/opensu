@@ -7,7 +7,11 @@ level"
 
 ## Status
 
-Asked.
+Built 2026-12-03. Each action on Controls › Shortcuts and Controls › Guide chords opens a page of its
+keys or chords: A on one removes it, Add a key (or Add by pressing) takes the next one pressed, a
+chord can be named from two button lists (Hold, Then press), and Restore puts back the shipped
+ones (`app/shortcut_settings`, `input/shortcuts` keeping each action's list). Shortcuts are keys
+for the menus; Guide chords, which also work over a game, sit under Controls (built earlier).
 
 ## Asked for
 
