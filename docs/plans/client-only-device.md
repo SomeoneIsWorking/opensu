@@ -15,4 +15,7 @@ Asked 2026-12-03 (ROG Ally): "[quote removed]"
 
 ## Status
 
-Not started.
+Built 2026-12-03: Settings › LAN › Share games here (`lanShareGames`). Off, `LanService::offerGames`
+gives the node an empty listing, so peers' shelves empty on the next library news and
+`/lan/play` finds no game to start. Shown on the Ally: off, fedora logged "bazzite lists 0 games"
+(130 before). The Ally is left with it off.

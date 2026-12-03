@@ -108,6 +108,8 @@ class LanService {
     /// streamed from here (`hosting`, empty when they can), and the ids on Home in its order.
     void share(const std::vector<library::Game>& games, std::string hosting,
                std::vector<std::string> home);
+    /// Gives the paired peers the games shared last, or none while the settings keep them here.
+    void offerGames();
     /// Offers the ROMs and BIOS files of `contents` to paired peers to import.
     void shareRoms(lan::RomShelf::Contents contents);
     /// The game `id` runs here with `profiles` in its seats; the paired Painted Walls hear of it.
