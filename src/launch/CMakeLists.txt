@@ -16,7 +16,8 @@ target_include_directories(paintedwall_command PUBLIC "${CMAKE_CURRENT_SOURCE_DI
 target_link_libraries(paintedwall_command PUBLIC lucent::lucent)
 target_compile_features(paintedwall_command PUBLIC cxx_std_20)
 
-add_library(paintedwall_launch STATIC handoff.cpp launch_progress.cpp process_tree.cpp emulator_running.cpp)
+add_library(paintedwall_launch STATIC handoff.cpp launch_progress.cpp process_tree.cpp emulator_running.cpp
+    orphaned_scopes.cpp)
 add_library(paintedwall::launch ALIAS paintedwall_launch)
 # The process table: /proc on Linux, Toolhelp32 on Windows, libproc and sysctl on macOS; Android
 # has none, so no game is found by its hint there.
