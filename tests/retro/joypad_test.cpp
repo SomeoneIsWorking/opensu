@@ -113,6 +113,8 @@ void players() {
     Joypad joypad{2};
     joypad.sticks("one", {});
     expect(!joypad.portOf("one"), "a pad that has done nothing plays on no port yet");
+    joypad.sticks("drifting", {.leftX = 2500, .leftY = -1800, .rightX = 0, .rightY = 900});
+    expect(!joypad.portOf("drifting"), "a stick drifting near rest takes no port");
     joypad.apply(press(Button::Start, true, "two"));
     joypad.apply(press(Button::A, true, "one"));
     expect(joypad.portOf("two") == 0U && joypad.portOf("one") == 1U,
