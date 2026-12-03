@@ -115,24 +115,24 @@ void chord(Rig& rig, Button modifier, Button trigger) {
 
 void gameActionsTakeChords() {
     Rig rig;
-    expect(rig.shortcuts.rebind(input::Action::Devices, input::PadChord{Button::Guide, Button::B})
+    expect(rig.shortcuts.addChord(input::Action::Devices, input::PadChord{Button::Guide, Button::B})
                    .empty() &&
                rig.shortcuts
-                   .rebind(input::Action::CloseGame, input::PadChord{Button::Guide, Button::L1})
+                   .addChord(input::Action::CloseGame, input::PadChord{Button::Guide, Button::L1})
                    .empty() &&
                rig.shortcuts
-                   .rebind(input::Action::SaveState, input::PadChord{Button::Guide, Button::R3})
+                   .addChord(input::Action::SaveState, input::PadChord{Button::Guide, Button::R3})
                    .empty() &&
-               rig.shortcuts.rebind(input::Action::Home, input::PadChord{Button::R3, Button::A})
+               rig.shortcuts.addChord(input::Action::Home, input::PadChord{Button::R3, Button::A})
                    .empty(),
            "the game actions take chords");
     chord(rig, Button::Guide, Button::B);
     expect(rig.devices == 1, "Guide + B opens Devices");
     chord(rig, Button::R3, Button::A);
     expect(rig.homes == 1, "R3 + A goes home");
-    expect(!rig.shortcuts.padChord(input::Action::Downloads) &&
+    expect(rig.shortcuts.chordsOf(input::Action::Downloads).empty() &&
                rig.shortcuts
-                   .rebind(input::Action::Downloads, input::PadChord{Button::Guide, Button::R1})
+                   .addChord(input::Action::Downloads, input::PadChord{Button::Guide, Button::R1})
                    .empty(),
            "Downloads ships with no chord and takes one");
     chord(rig, Button::Guide, Button::R1);

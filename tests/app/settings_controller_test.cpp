@@ -164,13 +164,12 @@ struct Rig {
                      chrome,
                      app::SettingsController::Services{paths,
                                                        shortcutEditor,
-                                                       shortcuts,
                                                        emulatorSettings,
                                                        layerSettings,
                                                        layered,
                                                        steamLibrarySettings,
                                                        pluginSettings,
-                                                       chordSettings,
+                                                       shortcutSettings,
                                                        mappings,
                                                        wine,
                                                        integrationSettings,
@@ -471,7 +470,7 @@ struct Rig {
     app::PluginSettings pluginSettings{plugins, screens.navigator, sounds, config.home, [this] {
                                            controller.refresh();
                                        }};
-    app::ChordSettings chordSettings{shortcutEditor, shortcuts};
+    app::ShortcutSettings shortcutSettings{shortcutEditor, shortcuts};
     profiles::ProfileBook profiles{config.configDir / "profiles.json"};
     app::SaveSharing sharing{
         save_sync::SaveSync::Setup{.versionsFile = config.configDir / "save-sync.json",
@@ -1160,13 +1159,13 @@ void hiddenAndEmulatorsReset(const fs::path& root) {
            "show hidden games again clears them");
 }
 
-void shortcutsAreRemappedAndKept(const fs::path& root) {
+void shortcutsAreListedAddedAndRemoved(const fs::path& root) {
     Rig rig{root / "controls"};
     rig.controller.open();
     rig.enter("Controls");
     expect(std::ranges::none_of(rig.rows(),
                                 [](const ui::SettingsRow& row) {
-                                    return row.id.starts_with("shortcut.");
+                                    return row.id.starts_with("keys.");
                                 }) &&
                rig.rowOf("shortcuts").kind == ui::RowKind::Page,
            "Controls lists Shortcuts as a page, not its rows");
@@ -1174,31 +1173,42 @@ void shortcutsAreRemappedAndKept(const fs::path& root) {
     rig.act(Button::A);
     expect(rig.top() == "shortcuts" && rig.controller.category() == "Controls › Shortcuts",
            "A opens the shortcuts");
-    expect(rig.rowOf("shortcut.y").value == "Y", "a row reads its key");
-    expect(rig.rowOf("shortcut.volumeUp").value == "Ctrl+Up", "and only its key, no pad chord");
+    expect(rig.rowOf("keys.y").value == "Y" && rig.rowOf("keys.y").kind == ui::RowKind::Page,
+           "an action's row reads its key and opens its page");
+    expect(rig.rowOf("keys.confirm").value == "Enter, Space", "every key of an action is listed");
+    expect(std::ranges::none_of(rig.rows(),
+                                [](const ui::SettingsRow& row) {
+                                    return row.id == "keys.volumeUp" || row.id == "keys.closeGame";
+                                }),
+           "the actions that work over a game are not here but on Guide chords");
 
-    rig.focus("shortcut.y");
+    rig.focus("keys.y");
     rig.act(Button::A);
-    expect(rig.shortcutEditor.capturing() && rig.rowOf("shortcut.y").value == "Press the new key",
-           "A starts listening and the row says so");
+    expect(rig.top() == "keys.y" &&
+               rig.controller.category() == "Controls › Shortcuts › Search on Home",
+           "A opens the action's keys");
+    expect(rig.rowOf("keys.y.remove.0").label == "Y", "each key is a row");
+    rig.focus("keys.y.add");
+    rig.act(Button::A);
+    expect(rig.shortcutEditor.capturing() && rig.rowOf("keys.y.add").value == "Press the new key",
+           "Add a key listens and the row says so");
     rig.act(Button::A);
     expect(rig.shortcutEditor.capturing(), "buttons do nothing on the screen meanwhile");
 
-    const input::Combo taken = need(input::comboNamed("e"), "a key name");
-    rig.shortcutEditor.captureKey(taken);
+    rig.shortcutEditor.captureKey(need(input::comboNamed("e"), "a key name"));
     expect(rig.shortcutEditor.capturing() && rig.said.back().error &&
                rig.said.back().text.find("already Menu") != std::string::npos,
            "a key another action has is refused and the editor keeps listening");
-    expect(rig.shortcuts.primary(input::Action::Y) == input::comboNamed("y"), "nothing changed");
-
     rig.shortcutEditor.captureKey(need(input::comboNamed("shift+f9"), "a key name"));
-    expect(!rig.shortcutEditor.capturing() &&
-               rig.shortcuts.primary(input::Action::Y) == input::comboNamed("shift+f9"),
-           "a free combination is taken");
-    expect(rig.onDisk().shortcuts.keys.at(input::Action::Y) ==
-               need(input::comboNamed("shift+f9"), "a key name"),
+    const std::vector<input::Combo> both{need(input::comboNamed("y"), "a key name"),
+                                         need(input::comboNamed("shift+f9"), "a key name")};
+    expect(!rig.shortcutEditor.capturing() && rig.shortcuts.keysOf(input::Action::Y) == both,
+           "a free combination is added beside the key it had");
+    expect(rig.onDisk().shortcuts.keys.at(input::Action::Y) == both,
            "and kept through the preferences");
-    expect(rig.rowOf("shortcut.y").value == "Shift+F9", "the row follows");
+    expect(rig.rowOf("keys.y.remove.1").label == "Shift+F9" &&
+               rig.rowOf("keys.y.remove.0").note == "The one prompts show",
+           "the page lists both, the first named as the one prompts show");
 
     const auto event = [](Button button, bool pressed) {
         gamepad::Event made;
@@ -1206,10 +1216,8 @@ void shortcutsAreRemappedAndKept(const fs::path& root) {
         made.pressed = pressed;
         return made;
     };
-    rig.focus("shortcut.volumeUp");
+    rig.focus("keys.y.add");
     rig.act(Button::A);
-    expect(rig.rowOf("shortcut.volumeUp").value == "Press the new key",
-           "a volume row listens for a key too");
     rig.shortcutEditor.capturePad({event(Button::Guide, true), event(Button::Up, true)});
     expect(rig.shortcutEditor.capturing() && rig.onDisk().shortcuts.pads.empty(),
            "Shortcuts takes no Guide chord");
@@ -1217,20 +1225,53 @@ void shortcutsAreRemappedAndKept(const fs::path& root) {
                                    event(Button::B, true), event(Button::B, false)});
     expect(!rig.shortcutEditor.capturing(), "B cancels");
 
+    rig.focus("keys.y.remove.0");
+    rig.act(Button::A);
+    expect(rig.top() == "dialog" && rig.shortcuts.keysOf(input::Action::Y) == both,
+           "removing asks first");
+    rig.focus("dialog/1");
+    rig.act(Button::A);
+    expect(rig.shortcuts.primary(input::Action::Y) == input::comboNamed("shift+f9") &&
+               rig.shortcuts.keysOf(input::Action::Y).size() == 1,
+           "Remove takes the key away; the other becomes the one prompts show");
+    rig.focus("keys.y.remove.0");
+    rig.act(Button::A);
+    rig.focus("dialog/1");
+    rig.act(Button::A);
+    expect(rig.shortcuts.keysOf(input::Action::Y).empty() &&
+               rig.onDisk().shortcuts.keys.at(input::Action::Y).empty() &&
+               std::ranges::any_of(rig.rows(),
+                                   [](const ui::SettingsRow& row) {
+                                       return row.label == "No keys";
+                                   }),
+           "an action can be left with no key, and is kept so");
+    rig.focus("keys.y.reset");
+    rig.act(Button::A);
+    expect(rig.shortcuts.keysOf(input::Action::Y) ==
+                   std::vector<input::Combo>{need(input::comboNamed("y"), "a key name")} &&
+               rig.onDisk().shortcuts.keys.empty(),
+           "Restore its keys puts back the shipped one");
+
+    rig.focus("keys.y.remove.0");
+    rig.act(Button::A);
+    rig.focus("dialog/1");
+    rig.act(Button::A);
+    rig.act(Button::B);
+    expect(rig.top() == "shortcuts" && rig.rowOf("keys.y").value == "None",
+           "Back returns to the list, which follows");
     rig.focus("shortcuts.reset");
     rig.act(Button::A);
     expect(rig.top() == "dialog" && rig.focused() == "dialog/1" &&
-               rig.shortcuts.primary(input::Action::Y) == input::comboNamed("shift+f9"),
+               rig.shortcuts.keysOf(input::Action::Y).empty(),
            "restoring asks first, Restore focused, and nothing is restored yet");
     rig.act(Button::B);
-    expect(rig.top() == "shortcuts" && rig.focused() == "shortcuts.reset" &&
-               rig.shortcuts.primary(input::Action::Y) == input::comboNamed("shift+f9"),
+    expect(rig.top() == "shortcuts" && rig.focused() == "shortcuts.reset",
            "Back cancels the question");
     rig.act(Button::A);
     rig.focus("dialog/1");
     rig.act(Button::A);
     expect(rig.top() == "shortcuts" && rig.onDisk().shortcuts == input::ShortcutOverrides{} &&
-               rig.shortcuts.primary(input::Action::Y) == input::comboNamed("y"),
+               rig.rowOf("keys.y").value == "Y",
            "restore puts every key back");
 }
 
@@ -1297,7 +1338,7 @@ void guideChordsAreSetOnTheirPage(const fs::path& root) {
                                               "Devices: None", "Home: None", "Downloads: None",
                                               "Keyboard: Guide + X", "Guide to the game: Guide + Y",
                                               "Restore default chords: "},
-           "one row per action a chord can do, with its chord");
+           "one row per action a chord can do, with its chords");
 
     const auto event = [](Button button, bool pressed) {
         gamepad::Event made;
@@ -1305,50 +1346,103 @@ void guideChordsAreSetOnTheirPage(const fs::path& root) {
         made.pressed = pressed;
         return made;
     };
-    rig.focus("chord.devices");
+    rig.focus("guideChord.devices");
+    rig.act(Button::A);
+    expect(rig.top() == "guideChord.devices" &&
+               rig.controller.category() == "Controls › Guide chords › Devices",
+           "A opens the action's chords");
+    rig.focus("guideChord.devices.listen");
     rig.act(Button::A);
     expect(rig.shortcutEditor.capturing() &&
-               rig.rowOf("chord.devices").value == "Hold Guide and press a button",
-           "A listens for the chord");
+               rig.rowOf("guideChord.devices.listen").value == "Hold a button and press another",
+           "Add by pressing listens for the chord");
     rig.shortcutEditor.capturePad({event(Button::Guide, true), event(Button::B, true)});
-    expect(!rig.shortcutEditor.capturing() && rig.rowOf("chord.devices").value == "Guide + B" &&
+    expect(!rig.shortcutEditor.capturing() &&
+               rig.rowOf("guideChord.devices.remove.0").label == "Guide + B" &&
                rig.onDisk().shortcuts.pads.at(input::Action::Devices) ==
-                   input::PadChord{Button::Guide, Button::B} &&
+                   std::vector<input::PadChord>{{Button::Guide, Button::B}} &&
                rig.chordChanges == 1,
-           "Guide + B is kept, shown, and the pads are told");
+           "Guide + B is kept, listed, and the pads are told");
 
-    rig.focus("chord.volumeUp");
+    expect(rig.rowOf("guideChord.devices.add").label == "Add Guide + A",
+           "naming starts at Guide + A");
+    rig.focus("guideChord.devices.add");
+    rig.act(Button::A);
+    expect(rig.said.back().error &&
+               rig.said.back().text.find("already Quick settings") != std::string::npos,
+           "a named chord another action has is refused");
+    rig.focus("guideChord.devices.press");
+    rig.pick(4);
+    expect(rig.rowOf("guideChord.devices.add").label == "Add Guide + L1",
+           "the button pressed is picked from a list");
+    rig.focus("guideChord.devices.hold");
+    rig.pick(8);
+    expect(rig.rowOf("guideChord.devices.add").label == "Add R2 + L1", "and so is the one held");
+    rig.focus("guideChord.devices.add");
+    rig.act(Button::A);
+    expect(rig.shortcuts.chordsOf(input::Action::Devices) ==
+                   std::vector<input::PadChord>{{Button::Guide, Button::B},
+                                                {Button::R2, Button::L1}} &&
+               rig.chordChanges == 2,
+           "a named chord is added beside the pressed one");
+    rig.focus("guideChord.devices.remove.0");
+    rig.act(Button::A);
+    rig.focus("dialog/1");
+    rig.act(Button::A);
+    expect(rig.shortcuts.chordsOf(input::Action::Devices) ==
+                   std::vector<input::PadChord>{{Button::R2, Button::L1}} &&
+               rig.chordChanges == 3,
+           "Remove takes one chord away");
+    rig.act(Button::B);
+
+    rig.focus("guideChord.volumeUp");
+    rig.act(Button::A);
+    rig.focus("guideChord.volumeUp.listen");
     rig.act(Button::A);
     rig.shortcutEditor.capturePad({event(Button::R2, true), event(Button::Y, true)});
-    expect(!rig.shortcutEditor.capturing() &&
-               rig.onDisk().shortcuts.pads.at(input::Action::VolumeUp) ==
-                   input::PadChord{Button::R2, Button::Y},
-           "any button can be held for a chord: hold R2 and press Y");
-    rig.focus("chord.volumeDown");
+    expect(
+        !rig.shortcutEditor.capturing() &&
+            rig.onDisk().shortcuts.pads.at(input::Action::VolumeUp) ==
+                std::vector<input::PadChord>{{Button::Guide, Button::Up}, {Button::R2, Button::Y}},
+        "any button can be held for a chord: hold R2 and press Y");
+    rig.focus("guideChord.volumeUp.listen");
     rig.act(Button::A);
     rig.shortcutEditor.capturePad({event(Button::B, true)});
     expect(rig.shortcutEditor.capturing(), "B may be the start of a chord");
     rig.shortcutEditor.capturePad({event(Button::B, false)});
     expect(!rig.shortcutEditor.capturing(), "B pressed and released alone cancels");
-    rig.shortcutEditor.captureKey(input::Combo{input::keys::F9});
-    expect(rig.shortcuts.primary(input::Action::VolumeDown) != input::Combo{input::keys::F9},
-           "a key does not bind from Guide chords");
-
-    rig.focus("chord.home");
     rig.act(Button::A);
-    rig.shortcutEditor.capturePad({event(Button::Guide, true), event(Button::A, true)});
-    expect(rig.shortcutEditor.capturing() &&
-               rig.said.back().text.find("already Quick settings") != std::string::npos,
-           "a chord another action has is refused");
+    rig.shortcutEditor.captureKey(input::Combo{input::keys::F9});
+    expect(rig.shortcuts.keysOf(input::Action::VolumeUp) ==
+               std::vector<input::Combo>{{input::keys::Up, true, false}},
+           "a key does not bind from Guide chords");
     rig.shortcutEditor.cancel();
+    expect(rig.rowOf("keys.volumeUp.remove.0").label == "Ctrl+Up",
+           "a global action's keys are on its Guide chords page");
+    rig.shortcutEditor.cancel();
+    rig.focus("keys.volumeUp.add");
+    rig.act(Button::A);
+    rig.shortcutEditor.captureKey(input::Combo{input::keys::F9});
+    expect(rig.shortcuts.keysOf(input::Action::VolumeUp) ==
+               std::vector<input::Combo>{{input::keys::Up, true, false}, {input::keys::F9}},
+           "and a key is added there");
+    rig.focus("keys.volumeUp.reset");
+    rig.act(Button::A);
+    rig.focus("guideChord.volumeUp.reset");
+    rig.act(Button::A);
+    expect(rig.shortcuts.chordsOf(input::Action::VolumeUp) ==
+               std::vector<input::PadChord>{{Button::Guide, Button::Up}},
+           "Restore its chords puts back the shipped one");
+    rig.act(Button::B);
 
-    expect(rig.shortcuts.rebind(input::Action::Y, input::Combo{input::keys::F9}).empty(),
-           "a key is remapped too");
+    expect(rig.shortcuts.addKey(input::Action::Y, input::Combo{input::keys::F9}).empty(),
+           "a key is added too");
     rig.focus("chords.reset");
     rig.act(Button::A);
-    expect(rig.onDisk().shortcuts.pads.empty() && rig.rowOf("chord.devices").value == "None" &&
-               rig.onDisk().shortcuts.keys.at(input::Action::Y) == input::Combo{input::keys::F9} &&
-               rig.chordChanges == 3,
+    expect(rig.onDisk().shortcuts.pads.empty() && rig.rowOf("guideChord.devices").value == "None" &&
+               rig.onDisk().shortcuts.keys.at(input::Action::Y) ==
+                   std::vector<input::Combo>{{input::keys::Y}, {input::keys::F9}} &&
+               rig.chordChanges == 8,
            "restoring the chords leaves the keys");
 }
 
@@ -2040,7 +2134,7 @@ int main() try {
     oneRomFolderIsRemoved(root);
     aRemovedFolderGivesItsGrantBack(root);
     hiddenAndEmulatorsReset(root);
-    shortcutsAreRemappedAndKept(root);
+    shortcutsAreListedAddedAndRemoved(root);
     guideChordsAreSetOnTheirPage(root);
     mappingsAreReachedFromControls(root);
     steamLibrariesWhileSteamRuns(root / "steam");

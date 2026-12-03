@@ -21,7 +21,6 @@
 
 #include "artwork_settings.hpp"
 #include "audio/sdl_sound_player.hpp"
-#include "chord_settings.hpp"
 #include "config/config.hpp"
 #include "emulator_settings.hpp"
 #include "gamepad/event.hpp"
@@ -48,6 +47,7 @@
 #include "settings/install_folders.hpp"
 #include "shelf_options.hpp"
 #include "shortcut_editor.hpp"
+#include "shortcut_settings.hpp"
 #include "steam_library_settings.hpp"
 #include "system_controls.hpp"
 #include "ui/row_widgets.hpp"
@@ -93,13 +93,12 @@ class SettingsController final : public ui::RowActions {
     struct Services {
         PathEditor& paths;
         ShortcutEditor& shortcutEditor;
-        const input::Shortcuts& shortcuts;
         EmulatorSettings& emulators;
         LayerSettings& layers;
         LayeredSettings& layered;
         SteamLibrarySettings& steamLibraries;
         PluginSettings& plugins;
-        ChordSettings& chords;
+        ShortcutSettings& shortcutPages;
         MappingEditor& mappings;
         WineSettings& wine;
         IntegrationSettings& integrations;
@@ -131,11 +130,11 @@ class SettingsController final : public ui::RowActions {
                        audio::SdlSoundPlayer& sounds, Preferences& preferences,
                        const config::Config& defaults, Hooks hooks)
         : navigator_{navigator}, chrome_{chrome}, paths_{services.paths},
-          shortcutEditor_{services.shortcutEditor}, shortcuts_{services.shortcuts},
-          emulators_{services.emulators}, layers_{services.layers}, layered_{services.layered},
+          shortcutEditor_{services.shortcutEditor}, emulators_{services.emulators},
+          layers_{services.layers}, layered_{services.layered},
           steamLibraries_{services.steamLibraries}, plugins_{services.plugins},
-          chords_{services.chords}, mappings_{services.mappings}, wine_{services.wine},
-          integrations_{services.integrations}, artwork_{services.artwork},
+          shortcutPages_{services.shortcutPages}, mappings_{services.mappings},
+          wine_{services.wine}, integrations_{services.integrations}, artwork_{services.artwork},
           interfaceSounds_{services.interfaceSounds}, interfaceThemes_{services.interfaceThemes},
           lan_{services.lan}, online_{services.online}, lanRoms_{services.lanRoms},
           lanProfiles_{services.lanProfiles}, saves_{services.saves}, profiles_{services.profiles},
@@ -215,7 +214,6 @@ class SettingsController final : public ui::RowActions {
     [[nodiscard]] bool clientSteam() const;
     [[nodiscard]] ui::SettingsCategory audioPage() const;
     [[nodiscard]] ui::SettingsCategory controlsPage() const;
-    [[nodiscard]] ui::SettingsCategory shortcutsPage() const;
     [[nodiscard]] ui::SettingsCategory installPage() const;
     [[nodiscard]] ui::SettingsCategory aboutPage() const;
     /// A page a row opens, built now.
@@ -231,7 +229,6 @@ class SettingsController final : public ui::RowActions {
     void changed();
     void runAppearance(const std::string& id);
     void runLibrary(const std::string& id, int step);
-    void runControls(const std::string& id);
     void chooseFolder(const std::string& id);
     void editInstallFolder(const std::string& title, const std::string& id);
     void addRoot(const std::string& id);
@@ -240,13 +237,12 @@ class SettingsController final : public ui::RowActions {
     const ui::Chrome& chrome_;
     PathEditor& paths_;
     ShortcutEditor& shortcutEditor_;
-    const input::Shortcuts& shortcuts_;
     EmulatorSettings& emulators_;
     LayerSettings& layers_;
     LayeredSettings& layered_;
     SteamLibrarySettings& steamLibraries_;
     PluginSettings& plugins_;
-    ChordSettings& chords_;
+    ShortcutSettings& shortcutPages_;
     MappingEditor& mappings_;
     WineSettings& wine_;
     IntegrationSettings& integrations_;

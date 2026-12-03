@@ -340,8 +340,8 @@ class Reader {
         }
     }
 
-    /// The shortcut changes in `name`, each tried against the table so a clash or an unknown key is
-    /// reported and dropped.
+    /// The shortcut lists in `name`, each entry tried against the table so a clash or an unknown
+    /// key is reported and dropped.
     void shortcuts(const char* name, input::ShortcutOverrides& out) const {
         const auto found = document_.find(name);
         if (found == document_.end()) {
@@ -354,35 +354,68 @@ class Reader {
         input::Shortcuts table;
         const json keys = found->value(shortcutKeysKey, json::object());
         const json pads = found->value(shortcutPadsKey, json::object());
+        std::vector<std::string> refusals;
+        const auto listed = [&refusals](const std::string& spelling, const json& entry) {
+            const std::optional<input::Action> action = input::actionOf(spelling);
+            if (!action) {
+                refusals.push_back(spelling + ": no such action");
+            } else if (!entry.is_array()) {
+                refusals.push_back(spelling + ": needs a list");
+            }
+            return entry.is_array() ? action : std::nullopt;
+        };
+        // Every listed action is emptied first, so a key moved between two is not refused.
+        for (const auto& [spelling, entry] : keys.items()) {
+            if (const std::optional<input::Action> action = listed(spelling, entry)) {
+                for (const input::Combo& combo : table.keysOf(*action)) {
+                    table.removeKey(*action, combo);
+                }
+            }
+        }
+        for (const auto& [spelling, entry] : pads.items()) {
+            if (const std::optional<input::Action> action = listed(spelling, entry)) {
+                for (const input::PadChord& chord : table.chordsOf(*action)) {
+                    table.removeChord(*action, chord);
+                }
+            }
+        }
         for (const auto& [spelling, entry] : keys.items()) {
             const std::optional<input::Action> action = input::actionOf(spelling);
-            if (!entry.is_object()) {
-                lucent::warn("settings", "{}: shortcut {} needs a key", file_, spelling);
+            if (!action || !entry.is_array()) {
                 continue;
             }
-            const input::Combo combo{entry.value("key", 0), entry.value("ctrl", false),
-                                     entry.value("shift", false)};
-            const std::string refused =
-                action ? table.rebind(*action, combo) : "no such action " + spelling;
-            if (!refused.empty()) {
-                lucent::warn("settings", "{}: shortcut {}: {}", file_, spelling, refused);
+            for (const json& key : entry) {
+                std::string refused =
+                    key.is_object() ? table.addKey(*action, input::Combo{key.value("key", 0),
+                                                                         key.value("ctrl", false),
+                                                                         key.value("shift", false)})
+                                    : "needs a key";
+                if (!refused.empty()) {
+                    refusals.push_back(spelling + ": " + refused);
+                }
             }
         }
         for (const auto& [spelling, entry] : pads.items()) {
             const std::optional<input::Action> action = input::actionOf(spelling);
-            const bool pair = entry.is_array() && entry.size() == 2 && entry[0].is_string() &&
-                              entry[1].is_string();
-            std::string refused = "needs [modifier, trigger]";
-            if (action && pair) {
-                refused = table.rebind(
-                    *action, input::PadChord{gamepad::buttonNamed(entry[0].get<std::string>()),
-                                             gamepad::buttonNamed(entry[1].get<std::string>())});
-            } else if (!action) {
-                refused = "no such action " + spelling;
+            if (!action || !entry.is_array()) {
+                continue;
             }
-            if (!refused.empty()) {
-                lucent::warn("settings", "{}: shortcut {}: {}", file_, spelling, refused);
+            for (const json& chord : entry) {
+                const bool pair = chord.is_array() && chord.size() == 2 && chord[0].is_string() &&
+                                  chord[1].is_string();
+                std::string refused =
+                    pair ? table.addChord(
+                               *action,
+                               input::PadChord{gamepad::buttonNamed(chord[0].get<std::string>()),
+                                               gamepad::buttonNamed(chord[1].get<std::string>())})
+                         : "needs [modifier, trigger]";
+                if (!refused.empty()) {
+                    refusals.push_back(spelling + ": " + refused);
+                }
             }
+        }
+        for (const std::string& refusal : refusals) {
+            lucent::warn("settings", "{}: shortcut {}", file_, refusal);
         }
         out = table.overrides();
     }
@@ -692,14 +725,21 @@ json documentOf(const Settings& settings) {
         return list;
     };
     json shortcutKeys = json::object();
-    for (const auto& [action, combo] : settings.shortcuts.keys) {
-        shortcutKeys[std::string{input::spelling(action)}] = {
-            {"key", combo.key}, {"ctrl", combo.ctrl}, {"shift", combo.shift}};
+    for (const auto& [action, combos] : settings.shortcuts.keys) {
+        json list = json::array();
+        for (const input::Combo& combo : combos) {
+            list.push_back({{"key", combo.key}, {"ctrl", combo.ctrl}, {"shift", combo.shift}});
+        }
+        shortcutKeys[std::string{input::spelling(action)}] = std::move(list);
     }
     json shortcutPads = json::object();
-    for (const auto& [action, chord] : settings.shortcuts.pads) {
-        shortcutPads[std::string{input::spelling(action)}] = {
-            std::string{gamepad::name(chord.modifier)}, std::string{gamepad::name(chord.trigger)}};
+    for (const auto& [action, chords] : settings.shortcuts.pads) {
+        json list = json::array();
+        for (const input::PadChord& chord : chords) {
+            list.push_back(json::array({std::string{gamepad::name(chord.modifier)},
+                                        std::string{gamepad::name(chord.trigger)}}));
+        }
+        shortcutPads[std::string{input::spelling(action)}] = std::move(list);
     }
     json home = json::object();
     for (const auto& [item, choice] : settings.home.entries()) {

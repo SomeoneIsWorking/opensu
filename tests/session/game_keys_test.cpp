@@ -150,7 +150,9 @@ int rawKeysFromAServer() {
            "Ctrl+Up and Ctrl+M are the volume");
 
     Shortcuts remapped;
-    expect(remapped.rebind(Action::Guide, Combo{code("f9")}).empty(), "a remap");
+    remapped.removeKey(Action::Guide,
+                       paintedwall::test::need(remapped.primary(Action::Guide), "Guide's key"));
+    expect(remapped.addKey(Action::Guide, Combo{code("f9")}).empty(), "a remap");
     tap(injector, XK_Shift_L, XK_Tab);
     tap(injector, NoSymbol, XK_F9);
     expect(pollFor(keys, remapped, 1) == std::vector{Action::Guide},

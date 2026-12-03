@@ -104,11 +104,11 @@ struct KeyBinding {
     Combo combo;
 };
 
-/// The player's changes to the defaults: the combination an action's first binding is replaced by,
-/// and the pad chord an action has.
+/// The player's changes to the defaults: an action's whole list of keys, and of pad chords, in
+/// place of the shipped one; an empty list leaves it none.
 struct ShortcutOverrides {
-    std::map<Action, Combo> keys;
-    std::map<Action, PadChord> pads;
+    std::map<Action, std::vector<Combo>> keys;
+    std::map<Action, std::vector<PadChord>> pads;
 
     bool operator==(const ShortcutOverrides&) const = default;
 };
@@ -133,10 +133,16 @@ class Shortcuts {
     [[nodiscard]] std::span<const KeyBinding> bindings() const noexcept {
         return bindings_;
     }
-    /// The combination the action's prompts show.
+    /// The combination the action's prompts show: its first key.
     [[nodiscard]] std::optional<Combo> primary(Action action) const;
-    /// The pad chord of the action, or nothing for none.
-    [[nodiscard]] std::optional<PadChord> padChord(Action action) const;
+    /// The action's keys, the first being the one its prompts show.
+    [[nodiscard]] std::vector<Combo> keysOf(Action action) const;
+    /// The action's pad chords.
+    [[nodiscard]] std::vector<PadChord> chordsOf(Action action) const;
+    /// Every pad chord, in action order.
+    [[nodiscard]] std::span<const ChordBinding> chords() const noexcept {
+        return pads_;
+    }
     /// Every chord held on `modifier`, in action order.
     [[nodiscard]] std::vector<ChordBinding> chordsOn(gamepad::Button modifier) const;
 
@@ -154,25 +160,31 @@ class Shortcuts {
     /// The cap for a glyph key ("A", "LB"), or nothing when its button has no key.
     [[nodiscard]] std::optional<std::string> keyLabelForGlyph(std::string_view glyph) const;
 
-    /// Makes `combo` the action's first binding. Empty when done, else why it is refused: it is a
-    /// modifier alone, or another action has it.
-    [[nodiscard]] std::string rebind(Action action, const Combo& combo);
-    /// Makes `chord` the action's pad chord. Empty when done, else why it is refused.
-    [[nodiscard]] std::string rebind(Action action, const PadChord& chord);
-    /// Puts the action's key and pad chord back to the defaults.
-    void reset(Action action);
-    void resetAll();
-    /// Puts every pad chord back to the defaults, keys as they are.
-    void resetPads();
+    /// Adds `combo` to the action's keys. Empty when done or already there, else why it is
+    /// refused: it is a modifier alone, or another action has it.
+    [[nodiscard]] std::string addKey(Action action, const Combo& combo);
+    void removeKey(Action action, const Combo& combo);
+    /// Adds `chord` to the action's pad chords. Empty when done or already there, else why it is
+    /// refused.
+    [[nodiscard]] std::string addChord(Action action, const PadChord& chord);
+    void removeChord(Action action, const PadChord& chord);
+    /// Puts the action's keys back to the shipped ones.
+    void resetKeys(Action action);
+    /// Puts the action's pad chords back to the shipped ones.
+    void resetChords(Action action);
     /// Puts every key back to the defaults, pad chords as they are.
     void resetKeys();
+    /// Puts every pad chord back to the defaults, keys as they are.
+    void resetChords();
 
   private:
     void build();
+    void setKeys(Action action, std::vector<Combo> combos);
+    void setChords(Action action, std::vector<PadChord> chords);
 
     ShortcutOverrides overrides_;
     std::vector<KeyBinding> bindings_;
-    std::map<Action, PadChord> pads_;
+    std::vector<ChordBinding> pads_;
 };
 
 /// The glyph key `ui::ButtonGlyphPainter` draws for a button: "A", "-" for Select, "+" for Start,

@@ -207,12 +207,15 @@ void scaleAndShortcuts(const fs::path& root) {
     saved.uiScale = 125;
     saved.portrait = true;
     Shortcuts table;
-    expect(table.rebind(Action::VolumeMute, Combo{keys::F9}).empty(), "a remap");
+    expect(table.addKey(Action::VolumeMute, Combo{keys::F9}).empty(), "a key added");
+    table.removeKey(Action::Confirm, Combo{keys::Space});
     expect(table
-               .rebind(Action::VolumeUp,
-                       PadChord{paintedwall::gamepad::Button::R2, paintedwall::gamepad::Button::Up})
+               .addChord(Action::VolumeUp, PadChord{paintedwall::gamepad::Button::R2,
+                                                    paintedwall::gamepad::Button::Up})
                .empty(),
-           "a pad remap");
+           "a chord added");
+    table.removeChord(Action::VolumeMute, PadChord{paintedwall::gamepad::Button::Guide,
+                                                   paintedwall::gamepad::Button::Left});
     saved.shortcuts = table.overrides();
     std::string error;
     expect(store.save(saved, error), "saved");
@@ -220,17 +223,20 @@ void scaleAndShortcuts(const fs::path& root) {
     expect(loaded == saved && loaded.shortcuts == table.overrides(),
            "scale, orientation and shortcuts round trip");
 
-    write(
-        file,
-        R"({"uiScale": 400, "shortcuts": {"keys": {"quit": {"key": 81, "ctrl": false, "shift": false},
-        "nothing": {"key": 65}, "volumeUp": {"key": 69}, "volumeDown": 7}, "pads": {"volumeUp": ["a", "nothing"], "volumeMute": ["r2"]}}})");
+    write(file, R"({"uiScale": 400, "shortcuts": {"keys": {"quit": [{"key": 81}],
+        "nothing": [{"key": 65}], "volumeUp": [{"key": 69}, {"key": )" +
+                    std::to_string(keys::F9) + R"(}], "volumeDown": 7},
+        "pads": {"volumeUp": [["a", "nothing"], ["r2", "up"]], "volumeMute": [["r2"]]}}})");
     const Settings damagedFile = store.load();
     expect(damagedFile.uiScale == paintedwall::settings::defaultUiScale,
            "an out-of-range scale is dropped");
-    expect(
-        damagedFile.shortcuts == ShortcutOverrides{},
-        "an unknown action (Quit, which Painted Wall no longer has), a clash and a bad chord are "
-        "each dropped");
+    using paintedwall::gamepad::Button;
+    expect(damagedFile.shortcuts ==
+               ShortcutOverrides{{{Action::VolumeUp, {Combo{keys::F9}}}},
+                                 {{Action::VolumeUp, {PadChord{Button::R2, Button::Up}}},
+                                  {Action::VolumeMute, {}}}},
+           "an unknown action (Quit, which Painted Wall no longer has), a list that is not one, a "
+           "clash and a bad chord are each dropped, the rest of a list kept");
 
     write(file, R"({"shortcuts": 3})");
     expect(store.load().shortcuts == ShortcutOverrides{}, "a damaged table keeps the shipped one");

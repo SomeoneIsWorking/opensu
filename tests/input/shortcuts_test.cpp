@@ -150,7 +150,8 @@ void everyActionHasAHandlerNameAndKey() {
                      action == Action::VolumeMute || action == Action::QuickMenu || padOnly ||
                      gameAction),
                "an action is a pad button or one of the shell's own");
-        expect(!gameAction || (worksInGame(action) && takesPadChord(action) && !s.padChord(action)),
+        expect(!gameAction ||
+                   (worksInGame(action) && takesPadChord(action) && s.chordsOf(action).empty()),
                "a game action works over a game and takes a chord, none shipped");
     }
     expect(spellings.size() == allActions.size(), "spellings are distinct");
@@ -160,72 +161,92 @@ void everyActionHasAHandlerNameAndKey() {
     }
 }
 
-void remapReplacesTheFirstBinding() {
+void keysAreAddedAndRemoved() {
     Shortcuts s;
-    expect(s.rebind(Action::VolumeMute, Combo{keys::F9}).empty(), "a free key is taken");
-    expect(s.primary(Action::VolumeMute) == Combo{keys::F9} &&
-               !s.actionFor(Combo{keys::M, true, false}),
-           "the old key is gone");
+    expect(s.addKey(Action::VolumeMute, Combo{keys::F9}).empty(), "a free key is added");
+    expect(s.keysOf(Action::VolumeMute) ==
+               std::vector<Combo>{Combo{keys::M, true, false}, Combo{keys::F9}},
+           "beside the key it had, which prompts still show");
+    expect(s.actionFor(Combo{keys::F9}) == Action::VolumeMute, "and it plays the action");
     expect(s.overrides().keys.size() == 1, "one override is kept");
-    expect(s.rebind(Action::VolumeMute, Combo{keys::M, true, false}).empty() &&
+    s.removeKey(Action::VolumeMute, Combo{keys::F9});
+    expect(s.overrides().keys.empty(), "back to the shipped list keeps no override");
+    s.removeKey(Action::Confirm, Combo{keys::Enter});
+    expect(s.primary(Action::Confirm) == Combo{keys::Space} && !s.actionFor(Combo{keys::Enter}),
+           "removing the first makes the next the one prompts show");
+    expect(s.keyLabelFor(Button::A) == "Space", "the prompts follow");
+    s.removeKey(Action::Confirm, Combo{keys::Space});
+    expect(s.keysOf(Action::Confirm).empty() && s.overrides().keys.at(Action::Confirm).empty(),
+           "an action can be left with no key, kept as an empty list");
+    s.resetKeys(Action::Confirm);
+    expect(s.keysOf(Action::Confirm) ==
+                   std::vector<Combo>{Combo{keys::Enter}, Combo{keys::Space}} &&
                s.overrides().keys.empty(),
-           "choosing the default again keeps no override");
-    expect(s.rebind(Action::Confirm, Combo{keys::I}).empty() &&
-               s.primary(Action::Confirm) == Combo{keys::I} &&
-               s.actionFor(Combo{keys::Space}) == Action::Confirm,
-           "an action's other keys stay");
-    expect(s.keyLabelFor(Button::A) == "I", "the prompts follow");
-    s.reset(Action::Confirm);
-    expect(s.primary(Action::Confirm) == Combo{keys::Enter} && s.overrides().keys.empty(), "reset");
+           "reset puts the shipped keys back");
 }
 
 void conflictsAreRefused() {
     Shortcuts s;
-    const std::string taken = s.rebind(Action::VolumeMute, Combo{keys::E});
+    const std::string taken = s.addKey(Action::VolumeMute, Combo{keys::E});
     expect(taken.find("already Menu") != std::string::npos, "naming who has the key");
-    expect(s.primary(Action::VolumeMute) == Combo{keys::M, true, false}, "and nothing changed");
-    expect(!s.rebind(Action::VolumeUp, Combo{keys::LeftShift}).empty(),
+    expect(s.keysOf(Action::VolumeMute) == std::vector<Combo>{Combo{keys::M, true, false}},
+           "and nothing changed");
+    expect(!s.addKey(Action::VolumeUp, Combo{keys::LeftShift}).empty(),
            "a modifier alone is refused");
-    expect(!s.rebind(Action::VolumeUp, Combo{keys::LeftAlt}).empty(), "so is a key no cap names");
-    expect(s.rebind(Action::VolumeMute, Combo{keys::E, true, false}).empty(),
+    expect(!s.addKey(Action::VolumeUp, Combo{keys::LeftAlt}).empty(), "so is a key no cap names");
+    expect(s.addKey(Action::VolumeMute, Combo{keys::E, true, false}).empty(),
            "the same key with Ctrl is another combination");
-    expect(s.rebind(Action::VolumeMute, Combo{keys::E, true, false}).empty(), "again is fine");
+    expect(s.addKey(Action::VolumeMute, Combo{keys::E, true, false}).empty() &&
+               s.keysOf(Action::VolumeMute).size() == 2,
+           "adding it again is fine and adds nothing");
 }
 
-void padChordsCanBeRemapped() {
+void padChordsAreAddedAndRemoved() {
     Shortcuts s;
-    expect(s.padChord(Action::VolumeUp) == PadChord{Button::Guide, Button::Up},
+    expect(s.chordsOf(Action::VolumeUp) == std::vector<PadChord>{{Button::Guide, Button::Up}},
            "the default chord");
-    expect(!s.padChord(Action::Confirm), "a button action has none");
-    expect(!s.rebind(Action::Confirm, PadChord{Button::L2, Button::A}).empty(),
+    expect(s.chordsOf(Action::Confirm).empty(), "a button action has none");
+    expect(!s.addChord(Action::Confirm, PadChord{Button::L2, Button::A}).empty(),
            "a button action takes no chord");
-    expect(!s.rebind(Action::VolumeUp, PadChord{Button::None, Button::B}).empty(),
+    expect(!s.addChord(Action::VolumeUp, PadChord{Button::None, Button::B}).empty(),
            "a chord needs a held button");
-    expect(!s.rebind(Action::VolumeUp, PadChord{Button::L2, Button::L2}).empty(), "not itself");
-    expect(!s.rebind(Action::VolumeUp, PadChord{Button::Guide, Button::Down}).empty(),
+    expect(!s.addChord(Action::VolumeUp, PadChord{Button::L2, Button::L2}).empty(), "not itself");
+    expect(!s.addChord(Action::VolumeUp, PadChord{Button::Guide, Button::Down}).empty(),
            "another action's chord is refused");
-    expect(s.rebind(Action::VolumeUp, PadChord{Button::R2, Button::Up}).empty() &&
-               s.padChord(Action::VolumeUp) == PadChord{Button::R2, Button::Up},
-           "a free chord is taken");
-    expect(describe(need(s.padChord(Action::VolumeUp), "a chord")) == "R2 + Up", "its name");
-    expect(s.rebind(Action::VolumeDown, PadChord{Button::Start, Button::A}).empty(),
+    expect(s.addChord(Action::VolumeUp, PadChord{Button::R2, Button::Up}).empty() &&
+               s.chordsOf(Action::VolumeUp) ==
+                   std::vector<PadChord>{{Button::Guide, Button::Up}, {Button::R2, Button::Up}},
+           "a free chord is added beside the shipped one");
+    expect(s.actionFor(PadChord{Button::R2, Button::Up}) == Action::VolumeUp &&
+               s.actionFor(PadChord{Button::Guide, Button::Up}) == Action::VolumeUp,
+           "both play it");
+    expect(describe(PadChord{Button::R2, Button::Up}) == "R2 + Up", "its name");
+    s.removeChord(Action::VolumeUp, PadChord{Button::Guide, Button::Up});
+    expect(s.chordsOf(Action::VolumeUp) == std::vector<PadChord>{{Button::R2, Button::Up}},
+           "the shipped one can be removed");
+    expect(s.addChord(Action::VolumeDown, PadChord{Button::Start, Button::A}).empty(),
            "any button can be the held one, Start too");
-    s.resetAll();
+    s.resetChords(Action::VolumeUp);
+    expect(s.chordsOf(Action::VolumeUp) == std::vector<PadChord>{{Button::Guide, Button::Up}} &&
+               s.overrides().pads.size() == 1,
+           "one action's chords go back as shipped");
+    s.resetChords();
     expect(s.overrides() == ShortcutOverrides{}, "reset puts back the defaults");
 }
 
 void quickMenuHasItsDefaults() {
     const Shortcuts s;
-    expect(s.padChord(Action::QuickMenu) == PadChord{Button::Guide, Button::A},
+    expect(s.chordsOf(Action::QuickMenu) == std::vector<PadChord>{{Button::Guide, Button::A}},
            "Guide + A is the quick menu on a pad");
     expect(s.primary(Action::QuickMenu) == Combo{keys::Tab, true, false}, "Ctrl+Tab on a keyboard");
     expect(worksInGame(Action::QuickMenu) && takesPadChord(Action::QuickMenu),
            "it works over a game and takes a chord");
     Shortcuts changed;
-    expect(changed.rebind(Action::QuickMenu, Combo{keys::F9}).empty() &&
-               changed.overrides().keys.at(Action::QuickMenu) == Combo{keys::F9},
-           "it can be remapped like any action");
-    expect(!changed.rebind(Action::Guide, Combo{keys::F9}).empty(), "and holds its key");
+    expect(changed.addKey(Action::QuickMenu, Combo{keys::F9}).empty() &&
+               changed.overrides().keys.at(Action::QuickMenu) ==
+                   std::vector<Combo>{Combo{keys::Tab, true, false}, Combo{keys::F9}},
+           "it takes more keys like any action");
+    expect(!changed.addKey(Action::Guide, Combo{keys::F9}).empty(), "and holds its key");
 }
 
 void pasteIsCtrlVCommandVOrShiftInsert() {
@@ -306,9 +327,9 @@ void guideIsATapOrAModifier() {
 void chordsAreToldFromPresses() {
     // L2 as a modifier is the player's choice; the shipped chords hold Guide.
     Shortcuts s;
-    expect(s.rebind(Action::VolumeUp, PadChord{Button::L2, Button::Up}).empty() &&
-               s.rebind(Action::VolumeMute, PadChord{Button::L2, Button::Left}).empty(),
-           "the volume chords move to L2");
+    expect(s.addChord(Action::VolumeUp, PadChord{Button::L2, Button::Up}).empty() &&
+               s.addChord(Action::VolumeMute, PadChord{Button::L2, Button::Left}).empty(),
+           "the volume chords are added on L2");
     const ChordSet set{s};
     PadChords chords{set};
     auto fed = chords.feed({press(Button::Up), press(Button::Up, false)}, start);
@@ -349,10 +370,11 @@ void triggersAreTheBoundChords() {
     expect(shipped.holdDelay == holdDelay && shipped.chords.size() == 6 &&
                shipped.chords.contains(PadChord{Button::Guide, Button::A}),
            "the gate is given every bound chord and the hold delay");
-    expect(s.rebind(Action::VolumeUp, PadChord{Button::R3, Button::Up}).empty() &&
+    s.removeChord(Action::VolumeUp, PadChord{Button::Guide, Button::Up});
+    expect(s.addChord(Action::VolumeUp, PadChord{Button::R3, Button::Up}).empty() &&
                set.triggers().chords.contains(PadChord{Button::R3, Button::Up}) &&
-               !set.triggers().chords.contains(PadChord{Button::L2, Button::Up}),
-           "and follows a remap");
+               !set.triggers().chords.contains(PadChord{Button::Guide, Button::Up}),
+           "and follows a change");
 }
 
 void chordsOnAModifier() {
@@ -365,8 +387,9 @@ void chordsOnAModifier() {
                                          {Action::Keyboard, {Button::Guide, Button::X}},
                                          {Action::GuideToGame, {Button::Guide, Button::Y}}},
            "Guide holds the shipped chords, in action order");
-    expect(s.rebind(Action::CloseGame, PadChord{Button::L2, Button::X}).empty() &&
-               s.rebind(Action::VolumeMute, PadChord{Button::L2, Button::Left}).empty(),
+    s.removeChord(Action::VolumeMute, PadChord{Button::Guide, Button::Left});
+    expect(s.addChord(Action::CloseGame, PadChord{Button::L2, Button::X}).empty() &&
+               s.addChord(Action::VolumeMute, PadChord{Button::L2, Button::Left}).empty(),
            "two chords move to L2");
     expect(s.chordsOn(Button::L2) ==
                std::vector<ChordBinding>{{Action::VolumeMute, {Button::L2, Button::Left}},
@@ -452,9 +475,9 @@ int main() try {
     shippedKeysAreUnchanged();
     aReleaseEndsWhatItsPressStarted();
     everyActionHasAHandlerNameAndKey();
-    remapReplacesTheFirstBinding();
+    keysAreAddedAndRemoved();
     conflictsAreRefused();
-    padChordsCanBeRemapped();
+    padChordsAreAddedAndRemoved();
     combosHaveNames();
     pasteIsCtrlVCommandVOrShiftInsert();
     chordsAreToldFromPresses();

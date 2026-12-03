@@ -27,7 +27,6 @@
 #include "breadcrumb_trail.hpp"
 #include "brightness_control.hpp"
 #include "busy_host.hpp"
-#include "chord_settings.hpp"
 #include "close_asks.hpp"
 #include "config/config.hpp"
 #include "console_themes.hpp"
@@ -142,6 +141,7 @@
 #include "shell_window.hpp"
 #include "shortcut_editor.hpp"
 #include "shortcut_router.hpp"
+#include "shortcut_settings.hpp"
 #include "sign_in.hpp"
 #include "steam/client.hpp"
 #include "steam_library_settings.hpp"
@@ -1009,7 +1009,7 @@ class ShellApp final {
                                        padOwner_.syncChords();
                                    }};
     /// The Settings screen's Guide chords category.
-    ChordSettings chordSettings_{shortcutEditor_, shell_.shortcuts()};
+    ShortcutSettings shortcutSettings_{shortcutEditor_, shell_.shortcuts()};
     /// Chooses the folders the Settings screen asks for.
     PathEditor paths_{shell_.screens().navigator(), shell_.screens().chrome(), sounds_};
     /// The player's own games: Add a game, and their rows on the details page.
@@ -1595,13 +1595,12 @@ class ShellApp final {
         shell_.screens().chrome(),
         SettingsController::Services{paths_,
                                      shortcutEditor_,
-                                     shell_.shortcuts(),
                                      emulatorSettings_,
                                      layerSettings_,
                                      layered_,
                                      steamLibrarySettings_,
                                      pluginSettings_,
-                                     chordSettings_,
+                                     shortcutSettings_,
                                      mappings_,
                                      wineSettings_,
                                      integrationSettings_,

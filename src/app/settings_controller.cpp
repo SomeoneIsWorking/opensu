@@ -23,9 +23,6 @@ using ui::RowKind;
 using ui::SettingsRow;
 
 constexpr const char* scrollModeId = "scrollMode";
-constexpr const char* shortcutId = "shortcut.";
-constexpr const char* shortcutsResetId = "shortcuts.reset";
-constexpr const char* shortcutsPageId = "shortcuts";
 constexpr const char* keyboardId = "keyboard";
 constexpr const char* hiddenId = "hidden";
 constexpr const char* emulatorsId = "emulators";
@@ -53,12 +50,6 @@ std::string storeKeyOf(library::Source store) {
 
 std::string percentOf(int percent) {
     return std::to_string(percent) + "%";
-}
-
-/// What a shortcut row reads: its key.
-std::string shortcutValue(const input::Shortcuts& shortcuts, input::Action action) {
-    const std::optional<input::Combo> primary = shortcuts.primary(action);
-    return primary ? input::describe(*primary) : "None";
 }
 
 /// Steps `value` by `step` (A is 1) around `count` choices.
@@ -122,8 +113,8 @@ const ui::SettingsCategory& SettingsController::page(const std::string& id) {
 }
 
 std::optional<ui::SettingsCategory> SettingsController::subPage(const std::string& id) const {
-    if (id == ChordSettings::categoryId) {
-        return chords_.page();
+    if (std::optional<ui::SettingsCategory> found = shortcutPages_.page(id)) {
+        return found;
     }
     if (std::optional<ui::SettingsCategory> found = emulators_.subPage(id)) {
         return found;
@@ -139,9 +130,6 @@ std::optional<ui::SettingsCategory> SettingsController::subPage(const std::strin
     }
     if (std::optional<ui::SettingsCategory> found = lanProfiles_.subPage(id)) {
         return found;
-    }
-    if (id == shortcutsPageId) {
-        return shortcutsPage();
     }
     return mappings_.settingsPage(id);
 }
@@ -342,35 +330,12 @@ ui::SettingsCategory SettingsController::controlsPage() const {
                                      [](input::KeyboardStyle style) {
                                          return std::string{input::label(style)};
                                      })));
-    page.rows.push_back(
-        ui::makePage(shortcutsPageId, "Shortcuts", "The keys that drive Painted Wall", {}));
-    page.rows.push_back(ui::makePage(std::string{ChordSettings::categoryId}, "Guide chords",
+    page.rows.push_back(ui::makePage(std::string{ShortcutSettings::keysPageId}, "Shortcuts",
+                                     "The keys that drive Painted Wall's menus", {}));
+    page.rows.push_back(ui::makePage(std::string{ShortcutSettings::chordsPageId}, "Guide chords",
                                      "Guide + a button, for a pad", {}));
     std::ranges::move(system_.rows(SystemControl::StickLights), std::back_inserter(page.rows));
     std::ranges::move(wiiRemotes_.rows(), std::back_inserter(page.rows));
-    return page;
-}
-
-ui::SettingsCategory SettingsController::shortcutsPage() const {
-    ui::SettingsCategory page{shortcutsPageId, "Shortcuts", {}};
-    for (const input::Action action : input::allActions) {
-        const bool listening = shortcutEditor_.target() == action &&
-                               shortcutEditor_.listening() == ShortcutEditor::Listen::Key;
-        std::string value = shortcutValue(shortcuts_, action);
-        std::string note;
-        if (listening) {
-            value = "Press the new key";
-            note = "Esc or B cancels";
-        }
-        page.rows.push_back(
-            ui::makeRow((std::string{shortcutId} + std::string{input::spelling(action)}).c_str(),
-                        RowKind::Action, std::string{input::label(action)}, note, value));
-    }
-    ui::SettingsRow reset =
-        ui::makeRow(shortcutsResetId, RowKind::Action, "Restore default shortcuts",
-                    "Every key back to how it shipped; Guide chords stay", "");
-    reset.confirm = "Every key goes back to how it shipped.";
-    page.rows.push_back(std::move(reset));
     return page;
 }
 
@@ -618,10 +583,6 @@ void SettingsController::run(const std::string& id, int step) {
         changed();
         return;
     }
-    if (id.starts_with(shortcutId) || id == shortcutsResetId) {
-        runControls(id);
-        return;
-    }
     if (SystemControls::owns(id)) {
         system_.run(id, step);
         refresh();
@@ -636,8 +597,8 @@ void SettingsController::run(const std::string& id, int step) {
         refresh();
         return;
     }
-    if (ChordSettings::owns(id)) {
-        chords_.run(id, step);
+    if (ShortcutSettings::owns(id)) {
+        shortcutPages_.run(id, step);
         refresh();
         return;
     }
@@ -728,16 +689,6 @@ void SettingsController::runAppearance(const std::string& id) {
         v.uiSounds = !v.uiSounds;
     }
     changed();
-}
-
-void SettingsController::runControls(const std::string& id) {
-    if (id == shortcutsResetId) {
-        shortcutEditor_.resetKeys();
-    } else if (const std::optional<input::Action> action = input::actionOf(
-                   std::string_view{id}.substr(std::string_view{shortcutId}.size()))) {
-        shortcutEditor_.begin(*action, ShortcutEditor::Listen::Key);
-    }
-    refresh();
 }
 
 void SettingsController::runLibrary(const std::string& id, int step) {
