@@ -450,7 +450,8 @@ class ShellApp final {
     /// What holds every program this process starts, decided once here.
     const launch::Containment containment_{launch::chooseContainment()};
     /// The session the shell runs in (Gamescope's windows and focus); null outside one.
-    std::unique_ptr<ShellSession> session_{openShellSession(environment_, containment_)};
+    std::unique_ptr<ShellSession> session_{
+        openShellSession(environment_, containment_, settings_.hidden)};
     /// Where games show and are driven: the session's stage, else the Gamescope the shell is in.
     const display::GameDisplay gameDisplay_{
         session_ ? session_->stageDisplay().value_or(ownGameDisplay(environment_))
@@ -483,8 +484,7 @@ class ShellApp final {
     /// Frame generation for the game in front and the running game's resolution and upscaling:
     /// Gamescope's atoms, set from their layers.
     GamePresentation presentation_{
-        gameSettings_,
-        openPresentationOutput(environment_.insideGamescope, gameDisplay_.x11Display), [this] {
+        gameSettings_, openPresentationOutput(hostsGames_, gameDisplay_.x11Display), [this] {
             return losslessDll();
         }};
     /// The paired Painted Walls' games, which `lan_` fills and the catalog lists; before the
@@ -950,7 +950,7 @@ class ShellApp final {
     AudioOutputs outputs_{volume_.system()};
     BrightnessControl brightness_{host_.backlight.get()};
     /// The night light the player chose, shown by Painted Wall's Gamescope when Painted Wall is the
-    /// login session; on a desktop the desktop's own warms the nested Gamescope.
+    /// login session; on a desktop the desktop's own warms the shell's window.
     NightLight nightLight_{openDesktopNight(environment_.xdgConfigHome),
                            openNightLightOutput(settings_.loginSession,
                                                 environment_.insideGamescope,
@@ -1891,8 +1891,7 @@ class ShellApp final {
                         .joined = remote && remotePlay_.joined(),
                         .title = remote ? remotePlay_.game().title : launches_.game().title,
                         .gameSettings = here,
-                        .typesIntoGame =
-                            here && typesIntoGames(environment_.insideGamescope, embed_),
+                        .typesIntoGame = here && typesIntoGames(hostsGames_, embed_),
                         .loginSession = settings_.loginSession,
                         .sessionInstalled =
                             !settings_.loginSession && host_.session && host_.session->installed(),

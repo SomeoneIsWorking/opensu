@@ -69,10 +69,10 @@ class PresentationOutput {
 [[nodiscard]] bool presentationOnPlatform() noexcept;
 
 /// The platform's output for the games on X display `x11Display`, or null where it has none
-/// (another OS, or not inside Gamescope). Throws std::runtime_error when it has one that cannot be
+/// (another OS, or no Gamescope stage). Throws std::runtime_error when it has one that cannot be
 /// opened.
 [[nodiscard]] std::unique_ptr<PresentationOutput>
-openPresentationOutput(bool insideGamescope, const std::string& x11Display);
+openPresentationOutput(bool onGamescope, const std::string& x11Display);
 
 /// A summary line the editor shows over a section, and the note under it.
 struct PresentationSummary {

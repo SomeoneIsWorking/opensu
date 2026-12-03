@@ -38,9 +38,9 @@ class GameTyping {
 
 class EmbedSocket;
 
-/// Whether Painted Wall can type into the game in front here: inside Gamescope on Linux, into a
-/// game embedded through `embed` on macOS.
-[[nodiscard]] bool typesIntoGames(bool insideGamescope, const EmbedSocket& embed) noexcept;
+/// Whether Painted Wall can type into the game in front here: on the Gamescope stage on Linux, into
+/// a game embedded through `embed` on macOS.
+[[nodiscard]] bool typesIntoGames(bool onGamescope, const EmbedSocket& embed) noexcept;
 /// Typing into the games on the X display `x11Display`, or the game embedded through `embed`;
 /// throws std::runtime_error saying why it cannot.
 [[nodiscard]] std::unique_ptr<GameTyping> openGameTyping(const std::string& x11Display,

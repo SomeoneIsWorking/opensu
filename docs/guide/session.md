@@ -1,14 +1,16 @@
-# Gamescope: the nested session and the login session
+# Gamescope: the game stage and the login session
 
 On Linux Painted Wall runs games inside its own pinned
 [Gamescope fork](https://github.com/SomeoneIsWorking/gamescope) ([building.md](building.md#the-gamescope-fork)).
 Qt programs in it run through Xwayland (`QT_QPA_PLATFORM=xcb`): Gamescope shows a Wayland window's
 own surface only, so a Qt emulator's picture would stay blank.
 
-Started from a desktop, Painted Wall starts that Gamescope nested in the desktop, and Steam and games run
-inside it; Alt+F4 in KDE closes the game in front instead of ending the session. From Launch until
-the game is over everything stays in Painted Wall's window: a launcher or splash, and any gap while a game
-swaps one window for another, shows Painted Wall's own screen, never the desktop. With `--session`
+Started from a desktop, Painted Wall is a fullscreen window there, drawn by the desktop like any
+other (its cursor, its scaling). Steam and games run on a headless Gamescope of Painted Wall's own,
+the stage, whose picture Painted Wall draws in its window. Alt+F4 over a game closes the game; at
+rest, with the tray, it puts the window away. From Launch until the game is over everything stays in
+Painted Wall's window: a launcher or splash, and any gap while a game swaps one window for another,
+shows Painted Wall's own screen, never the desktop. With `--session`
 Painted Wall is the login session itself. Windows, macOS and Android have no Gamescope; there Painted Wall is a
 launcher ([install.md](install.md#what-each-platform-gets)).
 

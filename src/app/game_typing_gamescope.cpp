@@ -32,8 +32,8 @@ class XTestGameTyping final : public GameTyping {
 
 } // namespace
 
-bool typesIntoGames(bool insideGamescope, const EmbedSocket& /*embed*/) noexcept {
-    return insideGamescope;
+bool typesIntoGames(bool onGamescope, const EmbedSocket& /*embed*/) noexcept {
+    return onGamescope;
 }
 
 std::unique_ptr<GameTyping> openGameTyping(const std::string& x11Display, EmbedSocket& /*embed*/) {

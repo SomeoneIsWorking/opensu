@@ -161,10 +161,8 @@ std::optional<display::Output> ShellWindow::output() const {
 }
 
 gpu2d::PixelSize ShellWindow::fillMonitor() {
-    if (const std::optional<display::Output> monitor = output()) {
-        SDL_SetWindowSize(window_.window(), monitor->width, monitor->height);
-        SDL_SyncWindow(window_.window());
-    }
+    SDL_SetWindowFullscreen(window_.window(), true);
+    SDL_SyncWindow(window_.window());
     return size();
 }
 
