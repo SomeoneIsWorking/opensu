@@ -56,8 +56,9 @@ where Painted Wall hosts the Gamescope view" "try this". Being built.
     hidden window still does Home's work (`issues/shell-loop-costs-at-rest.md`).
   - Delay added: a frame is drawn p50 4.6 to 5.0 ms, p99 13.4 ms, max 16.4 ms after PipeWire
     hands it over, then waits for the shell's present and the outer Gamescope.
-  - Pacing: about 15% of the stage's frames are never drawn (`issues/hosted-view-drops-frames.md`),
-    which step 6 waits on.
+  - Pacing: about 15% of the stage's frames were never drawn; since `HostedPicture` draws each
+    once and in order (`issues/hosted-view-drops-frames.md`), 1 to 2%, a frame drawn p50 3.2 to
+    6.1 ms, p99 16 to 23 ms, max 32 ms after the handover.
 
 ## Asked for
 

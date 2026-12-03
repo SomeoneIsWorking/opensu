@@ -14,12 +14,14 @@ HostedPicture::HostedPicture(SDL_GPUDevice& device, const std::filesystem::path&
                             .frame = {},
                             .dmabuf =
                                 [this](gpu2d::DmabufYcbcr frame, std::uint64_t capturedUs) {
-                                    // The frame it replaces goes back to Gamescope as it is
-                                    // dropped.
                                     const std::scoped_lock lock{mutex_};
-                                    newest_ = std::move(frame);
-                                    newestUs_ = capturedUs;
+                                    pending_.push_back({std::move(frame), capturedUs});
                                     ++arrived_;
+                                    // One the draws fell behind on goes back to Gamescope.
+                                    if (pending_.size() > waiting + 1) {
+                                        pending_.pop_front();
+                                        ++skipped_;
+                                    }
                                 },
                         }} {
 }
@@ -32,23 +34,26 @@ HostedPicture::~HostedPicture() {
 }
 
 std::optional<gpu2d::TextureView> HostedPicture::view() {
-    std::optional<gpu2d::DmabufYcbcr> frame;
+    std::optional<Pending> next;
     std::uint64_t arrived = 0;
+    std::uint64_t skipped = 0;
     {
         const std::scoped_lock lock{mutex_};
-        frame = std::exchange(newest_, std::nullopt);
-        arrived = std::exchange(arrived_, 0);
-        if (frame) {
-            shownUs_ = newestUs_;
+        if (!pending_.empty()) {
+            next.emplace(std::move(pending_.front()));
+            pending_.pop_front();
         }
+        arrived = std::exchange(arrived_, 0);
+        skipped = std::exchange(skipped_, 0);
     }
-    if (frame) {
-        picture_.show(std::move(*frame), stream::rgbFromBt709());
-        ageUs_.add(stream::wire::nowMicros() - shownUs_);
+    if (next) {
+        picture_.show(std::move(next->frame), stream::rgbFromBt709());
+        ageUs_.add(stream::wire::nowMicros() - next->capturedUs);
+        drawn_ = true;
     }
-    if (shownUs_ != 0) {
+    if (drawn_) {
         arrivals_.add(arrived);
-        dropped_.add(arrived > 1 ? arrived - 1 : 0);
+        dropped_.add(skipped);
     }
     return picture_.view();
 }
