@@ -11,7 +11,12 @@ none yet. Search built 2026-12-03: the search card lists the Settings categories
 text names after the games, and A on one opens Settings there (`SettingsController::find`). Rows on
 Settings' deeper pages and the Guide's are not searched.
 
+Asked 2026-12-03 (ROG Ally): "oh and I want a search in settings and maybe also one in game
+settings or the main search can find items in game settings not sure"
+
 ## To build
 
 - Menu items (Settings categories and rows, Guide, details page rows) carry icons.
 - A search that finds any setting or menu item by name and opens it there.
+- A search inside Settings, and either one inside Game settings or the main search finding Game
+  settings' rows (to decide and report).
