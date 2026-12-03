@@ -247,8 +247,20 @@ void largeRailsPlaceOnlyWhatIsNearTheCanvas() {
 
 } // namespace
 
+void railScrollTracks() {
+    const XmbLayout column{input(1920.0f, 1080.0f, 40, 3.0f)};
+    expect(column.scrollTrack().height > column.scrollTrack().width &&
+               column.scrollTrack().right() < 1920.0f && column.scrollTrack().x > 1800.0f,
+           "the XMB's bar runs down the right edge");
+    const CarouselLayout row{input(1920.0f, 1080.0f, 40, 3.0f)};
+    expect(row.scrollTrack().width > row.scrollTrack().height &&
+               row.scrollTrack().y > row.markerY() && row.scrollTrack().bottom() < 1080.0f,
+           "the Carousel's runs across, under the marker");
+}
+
 int main() try {
     largeRailsPlaceOnlyWhatIsNearTheCanvas();
+    railScrollTracks();
     tileUnderThePointer();
     iconScales();
     railsFollowTheIconSize();

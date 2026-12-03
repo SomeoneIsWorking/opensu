@@ -874,7 +874,8 @@ std::vector<Rect> HomeGrid::railSlots(const std::vector<Rect>& rects, std::size_
     return slots;
 }
 
-void HomeGrid::drawRail(Canvas& canvas) {
+void HomeGrid::drawRail(gpu2d::ui::Painter& painter) {
+    Canvas& canvas = painter.canvas;
     const bool xmb = presentation() == Presentation::Xmb;
     const RailInput input = railInput();
     const XmbLayout column{input};
@@ -898,6 +899,9 @@ void HomeGrid::drawRail(Canvas& canvas) {
     if (tiles_.empty()) {
         return;
     }
+    const auto last = static_cast<float>(tiles_.size() - 1);
+    gpu2d::ui::paintScrollBar(painter, onCanvas(xmb ? column.scrollTrack() : row.scrollTrack()),
+                              gpu2d::ui::ScrollSpan{1.0f, railFocus_.value(), last});
     const std::size_t focused = std::min(focus_.index(), tiles_.size() - 1);
     const std::string title = focusedHeading();
     const RailStyle style{chromeDark(tokens_.palette), railAlpha(1)};
@@ -933,10 +937,13 @@ void HomeGrid::drawRail(Canvas& canvas) {
 void HomeGrid::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) {
     Canvas& canvas = painter.canvas;
     if (presentation() != Presentation::Grid) {
-        drawRail(canvas);
+        drawRail(painter);
         return;
     }
     drawGrid(canvas);
+    gpu2d::ui::paintScrollBar(
+        painter, onCanvas(layout_.scrollTrack()),
+        gpu2d::ui::ScrollSpan{layout_.viewportWidth(), scroll(), layout_.maxScroll()});
     if (pageControls_) {
         pillPainter_.paint(canvas, layout_.pagePill(page_), frame_.dp, chromeDark(tokens_.palette));
         arrowPainter_.paint(canvas, layout_.pageArrows(page_), chromeDark(tokens_.palette));

@@ -257,6 +257,8 @@ class HomeLayout {
     [[nodiscard]] PagePill pagePill(int currentPage) const;
     /// The page arrows for the current page; none outside Paged mode or with one page.
     [[nodiscard]] PageArrows pageArrows(int currentPage) const;
+    /// The scroll bar's track, across the viewport just above the bottom inset.
+    [[nodiscard]] Rect scrollTrack() const noexcept;
 
   private:
     /// Compactness of a small screen, 0 to 1 (iiSU ys8.h).

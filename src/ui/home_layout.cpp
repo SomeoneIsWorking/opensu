@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "gpu2d/ui/scroll_bar.hpp"
+
 namespace paintedwall::ui {
 namespace {
 
@@ -561,6 +563,11 @@ PageArrows HomeLayout::pageArrows(int currentPage) const {
         arrows.next = arrowRect(false);
     }
     return arrows;
+}
+
+Rect HomeLayout::scrollTrack() const noexcept {
+    const float thickness = gpu2d::ui::scrollBarDp * dp_;
+    return Rect{viewportX_, bottomEdge_ - thickness * 2.0f, viewportWidth_, thickness};
 }
 
 PagePill HomeLayout::pagePill(int currentPage) const {

@@ -21,6 +21,7 @@
 
 #include "gpu2d/image_loader.hpp"
 #include "gpu2d/ui/cell_grid.hpp"
+#include "gpu2d/ui/scroll_bar.hpp"
 
 #include "config/config.hpp"
 #include "console_art.hpp"
@@ -241,7 +242,8 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     void focusOn(std::size_t index, int dx);
     void startEntrance();
     void drawGrid(Canvas& canvas);
-    void drawRail(Canvas& canvas);
+    /// The XMB's or the Carousel's tiles, titles and scroll bar.
+    void drawRail(gpu2d::ui::Painter& painter);
 
     std::vector<Tile> tiles_;
     /// A game's tile in `tiles_`, by game id.

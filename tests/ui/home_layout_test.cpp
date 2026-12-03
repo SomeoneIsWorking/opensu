@@ -518,8 +518,20 @@ void visibleWindowIsSmallWhateverTheLibrary() {
 
 } // namespace
 
+void scrollTrackSitsUnderTheRows() {
+    for (const ScrollMode mode : {ScrollMode::Flow, ScrollMode::Paged}) {
+        const HomeLayout grid{window(60, mode)};
+        const paintedwall::ui::Rect track = grid.scrollTrack();
+        const float foot = grid.rowTop(grid.rows() - 1) + grid.cellHeight();
+        expect(track.width == grid.viewportWidth() && track.x == grid.viewportX() &&
+                   track.y > foot && track.bottom() < 800.0f - 40.0f,
+               "the bar runs across the viewport between the last row and the prompt row");
+    }
+}
+
 int main() try {
     visibleWindowIsSmallWhateverTheLibrary();
+    scrollTrackSitsUnderTheRows();
     defaultViewport();
     categoryLevel();
     iconSizeScalesTheCells();

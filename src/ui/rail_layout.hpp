@@ -98,6 +98,10 @@ class XmbLayout {
     [[nodiscard]] float titleCapHeight() const noexcept {
         return titleCapHeight_;
     }
+    /// The scroll bar's track: down the canvas's right edge.
+    [[nodiscard]] const Rect& scrollTrack() const noexcept {
+        return scrollTrack_;
+    }
 
   private:
     float focus_{};
@@ -109,6 +113,7 @@ class XmbLayout {
     float titleCapHeight_{};
     Rect sectionIcon_;
     Rect headerCard_;
+    Rect scrollTrack_;
     float focusedSize_{};
     float unfocusedSize_{};
     float gap_{};
@@ -161,6 +166,10 @@ class CarouselLayout {
     [[nodiscard]] float markerY() const noexcept {
         return markerY_;
     }
+    /// The scroll bar's track: across the middle of the canvas, under the marker.
+    [[nodiscard]] const Rect& scrollTrack() const noexcept {
+        return scrollTrack_;
+    }
 
     /// The widest and narrowest a tile's slot is, as a multiple of its height (iiSU `w70.U`).
     static constexpr float narrowestSlot = 0.55f;
@@ -174,6 +183,7 @@ class CarouselLayout {
     float titleCapTop_{};
     float titleCapHeight_{};
     float markerY_{};
+    Rect scrollTrack_;
     float focusedSize_{};
     float unfocusedSize_{};
     float gap_{};
