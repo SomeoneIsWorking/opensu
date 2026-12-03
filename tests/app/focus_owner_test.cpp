@@ -1,6 +1,6 @@
-// Who has the pads and what Guide does, from whose window Gamescope has focused: the pad claim
-// rule, the shell ignoring the pads behind another window, Big Picture closed whenever it takes the
-// focus, and Guide bringing the shell back.
+// Who has the pads and what Guide does, from whose window the game stage has focused: the pad
+// claim rule, the shell ignoring the pads behind another window, Big Picture closed whenever it
+// takes the focus, and the stage counting only in a game.
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -132,58 +132,6 @@ class FakeFocus final : public paintedwall::display::FocusSource {
     std::optional<FocusedWindow>& next_;
 };
 
-void bigPictureIsClosedAndGuideComesBack() {
-    std::atomic<int> closes{0};
-    int returns = 0;
-    std::optional<FocusedWindow> next = FocusedWindow{.window = ownWindow, .appId = {}, .pid = {}};
-    {
-        FocusFollow follow{
-            FocusFollow::Hooks{.gamePids =
-                                   [] {
-                                       return std::vector<paintedwall::launch::ProcessId>{game};
-                                   },
-                               .closeBigPicture =
-                                   [&closes] {
-                                       ++closes;
-                                   },
-                               .takeFocus =
-                                   [&returns] {
-                                       ++returns;
-                                   }}};
-        follow.service(false);
-        expect(!follow.following() && follow.holder() == FocusHolder::PaintedWall,
-               "with nothing to follow, Painted Wall is in front");
-        follow.attach(std::make_unique<FakeFocus>(next), ownWindow, false);
-        follow.service(false);
-        expect(follow.holder() == FocusHolder::PaintedWall && !follow.guideReturns(false),
-               "the shell in front: Guide opens the Guide menu");
-
-        next = FocusedWindow{.window = 0x600009, .appId = 0x600009, .pid = steam};
-        follow.service(false);
-        expect(follow.holder() == FocusHolder::Other && follow.guideReturns(false),
-               "a Steam dialog in front: Guide brings the shell back");
-        expect(!follow.guideReturns(true), "over a game, Guide opens the menu over it");
-        expect(closes == 0 && returns == 0, "a Steam dialog is left alone");
-
-        next = FocusedWindow{.window = 0x600004, .appId = steamAppId, .pid = steam};
-        follow.service(false);
-        follow.service(false);
-        expect(follow.holder() == FocusHolder::BigPicture, "Big Picture takes the focus");
-        expect(returns == 1, "the shell takes it back, once");
-        expect(reaches(closes, 1), "Big Picture is closed through Steam");
-
-        next = FocusedWindow{.window = 0x700001, .appId = 0x700001, .pid = game};
-        follow.service(true);
-        expect(follow.holder() == FocusHolder::Game, "the launched game in front holds it");
-        next = FocusedWindow{.window = 0x600004, .appId = steamAppId, .pid = steam};
-        follow.service(true);
-        expect(returns == 2, "Big Picture over a game is closed too");
-        follow.service(false);
-        expect(follow.holder() == FocusHolder::BigPicture, "a game's end alone changes nothing");
-    }
-    expect(closes == 2, "each time Big Picture took the focus it was closed through Steam");
-}
-
 /// Big Picture taking the focus while Steam is still closing it never waits for that close; it
 /// gets one more close once the first returns.
 void aSlowCloseDoesNotHoldTheNextFocus() {
@@ -201,11 +149,8 @@ void aSlowCloseDoesNotHoldTheNextFocus() {
                                    [&closes, released] {
                                        ++closes;
                                        released.wait();
-                                   },
-                               .takeFocus =
-                                   [] {
                                    }}};
-        follow.attach(std::make_unique<FakeFocus>(next), ownWindow, false);
+        follow.attach(std::make_unique<FakeFocus>(next), ownWindow);
         follow.service(false);
         next = FocusedWindow{.window = 0x600004, .appId = steamAppId, .pid = steam};
         follow.service(false);
@@ -221,7 +166,7 @@ void aSlowCloseDoesNotHoldTheNextFocus() {
         release.set_value();
         second.wait();
         expect(returned, "the second focus is answered while the first close runs");
-        expect(follow.holder() == FocusHolder::BigPicture, "Big Picture has the focus again");
+        expect(follow.holder() == FocusHolder::PaintedWall, "at Home the shell keeps the screen");
     }
     expect(closes == 2, "the second focus got a close of its own after the first");
 }
@@ -229,7 +174,6 @@ void aSlowCloseDoesNotHoldTheNextFocus() {
 /// The desktop's Big Picture is the player's: it is never closed, and the shell stays put.
 void aDesktopBigPictureIsLeftAlone() {
     int closes = 0;
-    int returns = 0;
     std::optional<FocusedWindow> next = FocusedWindow{.window = ownWindow, .appId = {}, .pid = {}};
     {
         FocusFollow follow{
@@ -240,19 +184,15 @@ void aDesktopBigPictureIsLeftAlone() {
                                .closeBigPicture =
                                    [&closes] {
                                        ++closes;
-                                   },
-                               .takeFocus =
-                                   [&returns] {
-                                       ++returns;
                                    }}};
         follow.closeBigPicture(false);
-        follow.attach(std::make_unique<FakeFocus>(next), ownWindow, false);
+        follow.attach(std::make_unique<FakeFocus>(next), ownWindow);
         follow.service(false);
         next = FocusedWindow{.window = 0x600004, .appId = steamAppId, .pid = steam};
-        follow.service(false);
-        expect(follow.holder() == FocusHolder::BigPicture, "Big Picture has the focus");
+        follow.service(true);
+        expect(follow.holder() == FocusHolder::BigPicture, "Big Picture has the stage's focus");
     }
-    expect(closes == 0 && returns == 0, "it is neither closed nor taken back");
+    expect(closes == 0, "it is not closed");
 }
 
 /// The stage shows only while a game runs: outside one the shell holds the focus whatever the stage
@@ -269,11 +209,8 @@ void theStageCountsOnlyInAGame() {
                                .closeBigPicture =
                                    [&closes] {
                                        ++closes;
-                                   },
-                               .takeFocus =
-                                   [] {
                                    }}};
-        follow.attach(std::make_unique<FakeFocus>(next), ownWindow, true);
+        follow.attach(std::make_unique<FakeFocus>(next), ownWindow);
         follow.service(false);
         expect(follow.holder() == FocusHolder::PaintedWall, "an empty stage leaves the shell");
 
@@ -308,7 +245,6 @@ int main() try {
     aDesktopBigPictureIsLeftAlone();
     theClaimFollowsTheFocus();
     behindAnotherWindowOnlyGuideIsHeard();
-    bigPictureIsClosedAndGuideComesBack();
     aSlowCloseDoesNotHoldTheNextFocus();
     theStageCountsOnlyInAGame();
     std::printf("focus_owner: all checks passed\n");

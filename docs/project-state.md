@@ -723,8 +723,9 @@ glxgears: the panel showed Loading and the shell hid at 7 s.
 Hiding is a request to the main loop, not a call from the handoff thread: the
 window belongs to the loop's thread, and there is no queue that makes its calls
 safe from elsewhere. The launch thread only raises a flag.
-Inside Gamescope "hidden" leaves the shell an ordinary window under the game's newer windows; it
-becomes `STEAM_OVERLAY` only while it draws over the game (`session::GamescopeOverlay`). An overlay
+Since 2026-12-03 games inside Gamescope run on the stage and show inside the shell's window, the
+only one its Gamescope shows (`plans/painted-wall-hosts-game-view.md`); what follows is the earlier
+shared Gamescope, where the shell was an overlay over the game's window. An overlay
 is never focused, and a nested Gamescope with nothing focused unmaps its host window, so a game
 between windows (a launcher or splash closing before its game window, Eden swapping windows, a
 Wine game's first windows) showed the desktop for seconds. Now Gamescope focuses the shell in

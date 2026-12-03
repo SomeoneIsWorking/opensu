@@ -37,7 +37,6 @@ constexpr const char* gameFoldersKey = "gameFolders";
 constexpr const char* steamRootsKey = "steamRoots";
 constexpr const char* uiScaleKey = "uiScale";
 constexpr const char* portraitKey = "portrait";
-constexpr const char* hostedGamesKey = "hostedGames";
 constexpr const char* keyboardStyleKey = "keyboard";
 constexpr const char* realWiiRemotesKey = "realWiiRemotes";
 constexpr const char* ringLightColourKey = "ringLightColour";
@@ -550,7 +549,6 @@ Settings readDocument(const json& document, const std::string& file) {
                         "every store installs where it chooses");
     read.integer(uiScaleKey, minUiScale, maxUiScale, settings.uiScale, "using 100%");
     read.boolean(portraitKey, settings.portrait, "standing in landscape");
-    read.boolean(hostedGamesKey, settings.hostedGames, "games show beside Painted Wall");
     read.boolean(realWiiRemotesKey, settings.realWiiRemotes, "Wii games play real remotes");
     read.pointerRange(wiiPointerKey, settings.wiiPointer, "the camera's whole view is the screen");
     read.padCalibrations(padCalibrationsKey, settings.padCalibrations,
@@ -731,7 +729,6 @@ json documentOf(const Settings& settings) {
         {installFoldersKey, folders},
         {uiScaleKey, settings.uiScale},
         {portraitKey, settings.portrait},
-        {hostedGamesKey, settings.hostedGames},
         {keyboardStyleKey, std::string{input::key(settings.keyboardStyle)}},
         {realWiiRemotesKey, settings.realWiiRemotes},
         {ringLightColourKey, settings.ringLightColour},

@@ -3,6 +3,7 @@
 #include <chrono>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 
 #include "host/desktop_request.hpp"
@@ -24,14 +25,13 @@ namespace {
 
 constexpr auto stageWait = std::chrono::seconds{10};
 
-/// The stage games run on, up and reporting its display; null, with the reason logged, when it
-/// cannot be started.
+/// The stage games run on, up and reporting its display. Throws std::runtime_error when it cannot
+/// be started.
 std::unique_ptr<session::GameStage> openStage(const config::Config& config,
                                               launch::Containment containment) {
     const std::optional<display::Output> output = session::readMonitor();
     if (!output) {
-        lucent::error("stage", "no display to size the stage by; games show beside Painted Wall");
-        return nullptr;
+        throw std::runtime_error{"no display to size the game stage by"};
     }
     auto stage = std::make_unique<session::GameStage>(session::GameStage::Options{
         .session = config.session,
@@ -43,20 +43,17 @@ std::unique_ptr<session::GameStage> openStage(const config::Config& config,
         .restarts = {},
     });
     if (!stage->waitForDisplay(stageWait)) {
-        lucent::error("stage", "the stage did not come up; games show beside Painted Wall");
-        return nullptr;
+        throw std::runtime_error{"the game stage did not come up"};
     }
     return stage;
 }
 
 class GamescopeShellSession final : public ShellSession {
   public:
-    GamescopeShellSession(const config::Config& config, launch::Containment containment,
-                          bool hostsGames)
-        : shellDisplay_{config.x11Display},
-          stage_{hostsGames ? openStage(config, containment) : nullptr},
-          gameDisplay_{stage_ ? *stage_->display() : ownGameDisplay(config)},
-          windows_{gameDisplay_.x11Display}, steamWindowHiding_{gameDisplay_.x11Display} {
+    GamescopeShellSession(const config::Config& config, launch::Containment containment)
+        : shellDisplay_{config.x11Display}, stage_{openStage(config, containment)},
+          gameDisplay_{*stage_->display()}, windows_{gameDisplay_.x11Display},
+          steamWindowHiding_{gameDisplay_.x11Display} {
         if (!config.desktopWaylandDisplay.empty()) {
             nestedHiding_.emplace(shellDisplay_);
         }
@@ -83,9 +80,6 @@ class GamescopeShellSession final : public ShellSession {
         }
     }
     std::optional<display::GameDisplay> stageDisplay() const override {
-        if (!stage_) {
-            return std::nullopt;
-        }
         return gameDisplay_;
     }
 
@@ -102,11 +96,11 @@ class GamescopeShellSession final : public ShellSession {
 } // namespace
 
 std::unique_ptr<ShellSession> openShellSession(const config::Config& config,
-                                               launch::Containment containment, bool hostsGames) {
+                                               launch::Containment containment) {
     if (!config.insideGamescope) {
         return nullptr;
     }
-    return std::make_unique<GamescopeShellSession>(config, containment, hostsGames);
+    return std::make_unique<GamescopeShellSession>(config, containment);
 }
 
 int runStageKeeper(const config::Config& config, const std::string& report) {

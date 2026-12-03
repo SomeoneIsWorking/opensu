@@ -445,8 +445,7 @@ class ShellApp final {
     /// What holds every program this process starts, decided once here.
     const launch::Containment containment_{launch::chooseContainment()};
     /// The session the shell runs in (Gamescope's windows and focus); null outside one.
-    std::unique_ptr<ShellSession> session_{
-        openShellSession(environment_, containment_, preferences_.values().hostedGames)};
+    std::unique_ptr<ShellSession> session_{openShellSession(environment_, containment_)};
     /// Where games show and are driven: the session's stage, else the Gamescope the shell is in.
     const display::GameDisplay gameDisplay_{
         session_ ? session_->stageDisplay().value_or(ownGameDisplay(environment_))
@@ -2213,10 +2212,6 @@ class ShellApp final {
                                                 .closeBigPicture =
                                                     [this] {
                                                         steam_.bigPicture().close();
-                                                    },
-                                                .takeFocus =
-                                                    [this] {
-                                                        gameScreen_.takeFocus();
                                                     }}};
     /// Puts the integrations in force into effect; after everything it drives.
     IntegrationSwitch integrationSwitch_{

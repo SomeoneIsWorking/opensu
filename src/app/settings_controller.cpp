@@ -22,7 +22,6 @@ using ui::RowKind;
 using ui::SettingsRow;
 
 constexpr const char* scrollModeId = "scrollMode";
-constexpr const char* hostedGamesId = "games.hosted";
 constexpr const char* shortcutId = "shortcut.";
 constexpr const char* shortcutsResetId = "shortcuts.reset";
 constexpr const char* shortcutsPageId = "shortcuts";
@@ -201,12 +200,6 @@ ui::SettingsCategory SettingsController::appearancePage() const {
     for (const SystemControl setting : {SystemControl::Brightness, SystemControl::NightLight,
                                         SystemControl::InterfaceSize, SystemControl::Screen}) {
         std::ranges::move(system_.rows(setting), std::back_inserter(page.rows));
-    }
-    // Only a shell inside Gamescope can hold a stage.
-    if (defaults_.insideGamescope) {
-        page.rows.push_back(ui::makeToggle(hostedGamesId, "Games inside Painted Wall's window",
-                                           "Being built; applies when Painted Wall starts again",
-                                           preferences_.values().hostedGames));
     }
     return page;
 }
@@ -682,7 +675,7 @@ void SettingsController::run(const std::string& id, int step) {
     } else if (id == RomFolderSettings::addId || id == steamAddId || id == gameAddId ||
                id.starts_with(installStoreId)) {
         chooseFolder(id);
-    } else if (id == scrollModeId || id == soundsId || id == hostedGamesId) {
+    } else if (id == scrollModeId || id == soundsId) {
         runAppearance(id);
         return;
     } else {
@@ -698,8 +691,6 @@ void SettingsController::runAppearance(const std::string& id) {
         v.homeMode = interfaceThemes_.homeMode(defaults_.homeMode) == config::HomeMode::Pages
                          ? config::HomeMode::Standard
                          : config::HomeMode::Pages;
-    } else if (id == hostedGamesId) {
-        v.hostedGames = !v.hostedGames;
     } else {
         v.uiSounds = !v.uiSounds;
     }

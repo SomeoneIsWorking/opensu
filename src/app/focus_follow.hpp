@@ -1,9 +1,9 @@
-// focus_follow — follows the window Gamescope has focused (`display::FocusSource`) and answers it.
-// Painted Wall's own Steam's Big Picture is never wanted (Managed, Isolated): whenever it takes the
-// focus, by Guide, a steam:// link or Steam itself, it is closed through the Steam client and the
-// shell's window is put back in front. The desktop's Steam (Normal) is never closed. Guide pressed
-// while another window is in front of the shell brings the shell back. Without a source (outside
-// Gamescope, a hidden run) Painted Wall always holds the focus.
+// focus_follow — follows the window the game stage has focused (`display::FocusSource`) and answers
+// it. The stage shows only while a game runs or Steam has the pads; otherwise Painted Wall holds
+// the focus whatever the stage focused. Painted Wall's own Steam's Big Picture is never wanted
+// (Managed, Isolated): whenever it takes the focus, by Guide, a steam:// link or Steam itself, it
+// is closed through the Steam client. The desktop's Steam (Normal) is never closed. Without a
+// source (outside Gamescope, a hidden run) Painted Wall always holds the focus.
 #pragma once
 
 #include <condition_variable>
@@ -29,18 +29,13 @@ class FocusFollow {
         /// Asks Steam to leave Big Picture; called on FocusFollow's own thread, one close at a
         /// time, as Steam may be slow.
         std::function<void()> closeBigPicture;
-        /// Puts the shell's window in front (`GameScreen::takeFocus`); over a running game it does
-        /// nothing, as Gamescope gives the game back the focus once Big Picture is gone.
-        std::function<void()> takeFocus;
     };
 
     explicit FocusFollow(Hooks hooks) : hooks_{std::move(hooks)} {
     }
 
-    /// Starts following `source`; `ownWindow` is Painted Wall's X window. With `stage` the source
-    /// is the stage's, which shows only while a game runs or Steam has the pads: otherwise Painted
-    /// Wall holds the focus whatever the stage focused, Big Picture still being closed.
-    void attach(std::unique_ptr<display::FocusSource> source, std::uint64_t ownWindow, bool stage);
+    /// Starts following the stage's `source`; `ownWindow` is Painted Wall's X window.
+    void attach(std::unique_ptr<display::FocusSource> source, std::uint64_t ownWindow);
     [[nodiscard]] bool following() const noexcept {
         return source_ != nullptr;
     }
@@ -56,8 +51,8 @@ class FocusFollow {
     [[nodiscard]] display::FocusHolder holder() const noexcept {
         return holder_;
     }
-    /// Guide behind another window: puts the shell back in front. On the stage, whose windows the
-    /// shell draws itself, Big Picture is closed instead.
+    /// Guide while Steam's page has the screen: closes Big Picture, as the shell draws the stage's
+    /// windows itself.
     void bringShellBack();
     /// What Guide does now: true when it puts the shell back in front, rather than toggling the
     /// Guide menu. Over a game the menu shows as the overlay whatever is focused.
@@ -72,7 +67,6 @@ class FocusFollow {
     Hooks hooks_;
     std::unique_ptr<display::FocusSource> source_;
     std::uint64_t ownWindow_{};
-    bool stage_{false};
     std::optional<display::FocusedWindow> focused_;
     bool game_{false};
     /// Whose window the source has focused.
