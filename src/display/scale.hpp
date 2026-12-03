@@ -11,13 +11,8 @@
 
 namespace paintedwall::display {
 
-/// The environment variable a scale is stated in: by a tool for a hidden run, by the player, and
-/// by Painted Wall for what runs in its nested Gamescope, which has the desktop's.
+/// The environment variable a scale is stated in: by a tool for a hidden run, or by the player.
 inline constexpr const char* scaleVariable = "PAINTEDWALL_DISPLAY_SCALE";
-
-/// The desktop's WAYLAND_DISPLAY, which a nested session hands the Painted Wall inside its
-/// Gamescope, whose own socket its children otherwise get.
-inline constexpr const char* desktopWaylandVariable = "PAINTEDWALL_DESKTOP_WAYLAND_DISPLAY";
 
 struct ScaleSource {
     /// Stated from outside (`Config::displayScale`); it wins.

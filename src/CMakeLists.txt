@@ -1,7 +1,7 @@
 # The paintedwall shell.
 #
 # Layout follows one owner per subsystem: the library model and its per-store
-# sources, the controller reader, the launch handoff, the Steam client, the nested
+# sources, the controller reader, the launch handoff, the Steam client, the Gamescope
 # session, host device state, and the drawn shell. Entry points compose; nothing here reaches into
 # another's internals.
 

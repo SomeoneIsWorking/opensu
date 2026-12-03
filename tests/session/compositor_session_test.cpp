@@ -1,4 +1,4 @@
-// The nested session against a fake `gamescope` in real systemd scopes: what it is
+// The login session's Gamescope as a fake `gamescope` in real systemd scopes: what it is
 // started with, that a leftover scope of the session is stopped when it ends, that
 // SIGTERM ends the session rather than this process, and that a crashed Gamescope is
 // started again within the restart limit but not after a requested end.
@@ -28,7 +28,6 @@ namespace {
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
-using paintedwall::display::Output;
 using paintedwall::host::DesktopRequest;
 using paintedwall::session::CompositorSession;
 using paintedwall::session::gamescopeArgs;
@@ -121,7 +120,6 @@ struct Fixture {
                                  base / "state",
                                  paintedwall::launch::chooseContainment(),
                                  DesktopRequest{desktopNote},
-                                 {},
                                  limit};
     }
 };
@@ -137,8 +135,7 @@ void testRunPassesArgumentsAndStopsLeftovers() {
 
     // No restarts: the failing status under test would otherwise start it again.
     CompositorSession session = fixture.compositor(RestartLimit{0, std::chrono::seconds{120}});
-    const Output output{2560, 1440, 144};
-    const int status = session.run(output, {"--flag"});
+    const int status = session.run({"--flag"});
 
     expect(status == 3, "Gamescope's exit status is returned");
     expect(
@@ -148,7 +145,7 @@ void testRunPassesArgumentsAndStopsLeftovers() {
     std::error_code ec;
     const std::string self = fs::read_symlink("/proc/self/exe", ec).string();
     std::string expected;
-    for (const std::string& arg : gamescopeArgs(output, self, {"--flag"})) {
+    for (const std::string& arg : gamescopeArgs(self, {"--flag"})) {
         expected += arg + "\n";
     }
     expect(slurp(fixture.argsFile) == expected,
@@ -162,7 +159,7 @@ void testRunPassesArgumentsAndStopsLeftovers() {
 void testLoginSessionIsTopLevel() {
     const Fixture fixture{"login", "echo picked HDMI-A-1\necho a warning >&2\nexit 0\n"};
     CompositorSession session = fixture.compositor();
-    expect(session.run(Output{}, {"--session"}) == 0, "the top-level run ends with Gamescope");
+    expect(session.run({"--session"}) == 0, "the top-level run ends with Gamescope");
     expect(
         slurp(fixture.envFile) == fixture.session + " 1\n",
         "PAINTEDWALL_SESSION names the session and the Gamescope WSI layer is off for the shell");
@@ -181,12 +178,10 @@ void testLoginSessionIsTopLevel() {
 /// A missing gamescope binary is refused, not run.
 void testMissingGamescope() {
     CompositorSession session{"paintedwall-test-missing-" + std::to_string(getpid()),
-                              "/nonexistent/gamescope",
-                              "/nonexistent/state",
+                              "/nonexistent/gamescope", "/nonexistent/state",
                               paintedwall::launch::chooseContainment(),
-                              DesktopRequest{"/nonexistent/desktop"},
-                              {}};
-    expect(session.run(Output{1280, 720, 0}, {}) == 1, "a missing gamescope fails");
+                              DesktopRequest{"/nonexistent/desktop"}};
+    expect(session.run({}) == 1, "a missing gamescope fails");
 }
 
 /// SIGTERM stops the session through its scopes; this process lives.
@@ -207,7 +202,7 @@ void testSignalStopsTheSession() {
 
     CompositorSession session = fixture.compositor();
     std::future<int> done = std::async(std::launch::async, [&] {
-        return session.run(Output{1280, 720, 0}, {});
+        return session.run({});
     });
     // The start count is the stand-in's last write before it sleeps.
     expect(waitUntil(
@@ -238,9 +233,9 @@ void testCrashedGamescopeRestarts() {
     expect(leftover.start(steamUnit, "/bin/sleep", {"600"}, failure), "the leftover scope starts");
 
     CompositorSession session = fixture.compositor();
-    expect(session.run(Output{1280, 720, 0}, {}) == 0, "the session ends with the last Gamescope");
+    expect(session.run({}) == 0, "the session ends with the last Gamescope");
     expect(starts(fixture.base) == 3, "two crashes, two restarts");
-    expect(slurp(fixture.base / "state" / "gamescope-nested.log") == "start\nstart\nstart\n",
+    expect(slurp(fixture.base / "state" / "gamescope-session.log") == "start\nstart\nstart\n",
            "the log keeps the crashed Gamescopes' output across the restarts");
     expect(!session.stopRequested(), "nobody asked for the end");
     expect(!scopeActive(steamUnit), "the crashed session's leftover scope was stopped");
@@ -250,8 +245,7 @@ void testCrashedGamescopeRestarts() {
 void testRestartsAreCapped() {
     const Fixture fixture{"cap", crashing(100, "exit 0\n")};
     CompositorSession session = fixture.compositor(RestartLimit{2, std::chrono::seconds{120}});
-    expect(session.run(Output{1280, 720, 0}, {}) == 128 + SIGABRT,
-           "the session gives up with the crash's status");
+    expect(session.run({}) == 128 + SIGABRT, "the session gives up with the crash's status");
     expect(starts(fixture.base) == 3, "the first start and two restarts");
     expect(!scopeActive(fixture.session + "-compositor.scope"), "the compositor scope is gone");
 }
@@ -261,7 +255,7 @@ void testDesktopRequestIsNotRestarted() {
     const Fixture fixture{"desktop", crashing(100, "exit 0\n")};
     std::ofstream{fixture.desktopNote} << "desktop\n";
     CompositorSession session = fixture.compositor();
-    expect(session.run(Output{1280, 720, 0}, {}) == 128 + SIGABRT, "the crash's status comes back");
+    expect(session.run({}) == 128 + SIGABRT, "the crash's status comes back");
     expect(starts(fixture.base) == 1, "no restart on the way to the desktop");
     expect(fs::exists(fixture.desktopNote), "the note is left for the login session");
 }
