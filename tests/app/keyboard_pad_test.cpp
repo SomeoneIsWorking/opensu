@@ -10,6 +10,7 @@
 
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/screen.hpp"
+#include "gpu2d/ui/widgets.hpp"
 
 #include "keyboard_pad.hpp"
 #include "support/fake_interface_text.hpp"
@@ -48,6 +49,22 @@ class CoverPage final : public gpu2d::ui::Screen {
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget>
     build(const gpu2d::ui::Theme& /*theme*/) override {
         return std::make_unique<gpu2d::ui::Column>();
+    }
+};
+
+class FieldPage final : public gpu2d::ui::Screen {
+  public:
+    FieldPage() : Screen{"field", "Field"} {
+    }
+    [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget>
+    build(const gpu2d::ui::Theme& /*theme*/) override {
+        auto column = std::make_unique<gpu2d::ui::Column>();
+        column->add<gpu2d::ui::TextField>("field", "Field", "", [](const std::string&) {
+        });
+        return column;
+    }
+    [[nodiscard]] std::string initialFocus() const override {
+        return "field";
     }
 };
 
@@ -119,12 +136,32 @@ void itClosesWhenAScreenOpensOrTheGameEnds() {
     expect(!rig.pad.isOpen() && !rig.pad.overGame(), "a game that ends takes it down");
 }
 
+void bOnAFieldTellsWhoAsked() {
+    Rig rig;
+    int dismissed = 0;
+    rig.pad.onDismissed([&dismissed] {
+        ++dismissed;
+    });
+    rig.ui.navigator.push(std::make_unique<FieldPage>());
+    rig.ui.frame();
+    rig.pad.open();
+    rig.pad.act(Button::B);
+    expect(!rig.pad.isOpen() && dismissed == 1, "B closes the wheel and says it was dismissed");
+    rig.pad.open();
+    rig.pad.act(Button::Start);
+    expect(!rig.pad.isOpen() && dismissed == 1, "Done is no dismissal");
+    rig.pad.openOverGame(rig.game);
+    rig.pad.act(Button::B);
+    expect(!rig.pad.isOpen() && dismissed == 1, "nor is B over a game");
+}
+
 } // namespace
 
 int main() try {
     theWheelTypesIntoTheGame();
     theGridClosesOnAnEmptyLine();
     itClosesWhenAScreenOpensOrTheGameEnds();
+    bOnAFieldTellsWhoAsked();
     std::printf("keyboard_pad: all checks passed\n");
     return 0;
 } catch (...) {

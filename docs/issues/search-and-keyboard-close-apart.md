@@ -19,4 +19,17 @@ also in daisy, dpad weirdly acts as left stick"
 
 ## Cause
 
-Not traced yet.
+- `src/gamepad/pad_translator.cpp:PadTranslator::hatControls` marked a hat d-pad's directions as
+  the left stick's (`Event::stick`), so the wheel took them as petals. The Ally's pad has a hat.
+  Remote play lost them too: `RemoteInput` keeps stick directions apart and drops them when the
+  pad's axes are sent.
+- `src/app/keyboard_pad.cpp`: B closed the keyboard alone; nothing told the search card.
+
+## Fix
+
+- Hat directions are d-pad directions.
+- B closing the keyboard on a field calls `KeyboardPad::onDismissed`; `SearchController` closes
+  the card when its field was the one. Done (Start) still goes to the results.
+
+Shown 2026-12-03 on the Ally through its own pad device: the hat held right picks no petal, and
+one B on the empty search closes the keyboard and the card together.

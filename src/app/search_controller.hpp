@@ -62,6 +62,9 @@ class SearchController {
     SearchController(Parts parts, Hooks hooks)
         : navigator_{parts.navigator}, chrome_{parts.chrome}, keyboard_{parts.keyboard},
           sounds_{parts.sounds}, preferences_{parts.preferences}, hooks_{std::move(hooks)} {
+        keyboard_.onDismissed([this] {
+            dismissed();
+        });
     }
 
     /// Opens the card on the search in use, with the keyboard up.
@@ -94,6 +97,8 @@ class SearchController {
   private:
     /// Searches again and lists the results.
     void refresh();
+    /// The card and its keyboard are one: B closing the keyboard on its field closes the card.
+    void dismissed();
 
     gpu2d::ui::Navigator& navigator_;
     const ui::Chrome& chrome_;
