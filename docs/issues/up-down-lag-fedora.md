@@ -5,7 +5,8 @@ pressing up and down, look at my open instance"
 
 ## Observed
 
-Moving the focus up and down lags noticeably on the Fedora install.
+Moving the focus up and down lags noticeably on the Fedora install: "lag meaning low framerate,
+not delayed inputs".
 
 ## Known so far
 

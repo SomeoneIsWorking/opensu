@@ -1,13 +1,15 @@
 # Nested Gamescope pairs frames on a KWin desktop
 
-Status: open. Not reproduced on a64e3707 on the Ally panel (2026-11-27); the VRR cause below is ruled out there.
+Status: open. Reproduced on the Fedora desktop (2026-12-03); not reproduced on a64e3707 on the Ally panel (2026-11-27); the VRR cause below is ruled out on 60 Hz screens.
 
 Reported by the player (2026-11-24, Ally, desktop mode): "UI also seems laggy like not really
 smooth, Ally is 120hz supposedly but these menu selection box movements look 30fps"; then
 "sometimes framerate goes back to normal but sometimes it's visibly low but try to test over the
 120hz Ally's own screen"; and (2026-11-26) "I said openSU UI feels like 30fps and you traced it to
 kwin and gamescope"; and, on being told running nested costs smoothness, "which should be fixed"
-(2026-11-26, Fedora).
+(2026-11-26, Fedora); and (2026-12-03, Fedora desktop) "weird, here there is noticable lag when
+pressing up and down, look at my open instance", then "lag meaning low framerate, not delayed
+inputs".
 
 On a KDE desktop (the Ally in Bazzite's desktop mode), Painted Wall's nested Gamescope hands KWin some
 frames in pairs: one present waits two refreshes and the next returns at once, so motion steps at
@@ -80,3 +82,10 @@ underneath hmm idk about this, maybe Painted Wall should have its own compositor
   `ShellApp::presentInterval` is read in `showGamePicture` and the nested `wl_output` gives its
   refresh when a client binds it.
 - Neither applies in session mode, where Gamescope is the top level on DRM.
+
+## Reproduced on the Fedora desktop (2026-12-03, 235d3c4b)
+
+HDMI-A-1 at 3840x2160@60, scale 2.5, `Vrr: incapable`; the nested Gamescope runs at 3840x2160
+`-r 60`. Stepping the details page's focus Up and Down twelve times, `/state` `worstFrameUs` read
+33263-33460 every time: each second has a frame held two refreshes. The GPU (RX 6700 XT) was
+17% busy and the shell's thread 25% of a core, so the shell is not short of time.
