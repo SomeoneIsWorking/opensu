@@ -33,10 +33,10 @@ struct BackButton {
 inline constexpr std::array namedBackButtons{
     BackButton{Button::L4, "L4"}, BackButton{Button::R4, "R4"}, BackButton{Button::L5, "L5"},
     BackButton{Button::R5, "R5"}};
-/// A ROG Ally's two back buttons, M1 on the left and M2 on the right, which InputPlumber presents
-/// as the upper ones.
-inline constexpr std::array allyBackButtons{BackButton{Button::L4, "M1"},
-                                            BackButton{Button::R4, "M2"}};
+/// A ROG Ally's two back buttons, M2 on the left and M1 on the right, which InputPlumber presents
+/// as the upper ones (its rog_ally driver remaps btn_m1 to the right paddle).
+inline constexpr std::array allyBackButtons{BackButton{Button::L4, "M2"},
+                                            BackButton{Button::R4, "M1"}};
 
 struct ForwardMap {
     /// The virtual buttons a physical button presses; a button not listed presses itself, and an

@@ -473,10 +473,10 @@ void anAllyListsItsTwoBackButtons(const fs::path& dir) {
         const auto item = std::ranges::find(page.items(), id, &ui::MappingItem::id);
         return item != page.items().end() ? item->label : std::string{};
     };
-    expect(named("button.l4") == "M1" && named("button.r4") == "M2",
-           "named as ASUS names them, M1 and M2");
+    expect(named("button.l4") == "M2" && named("button.r4") == "M1",
+           "named as ASUS names them, M2 on the left and M1 on the right");
     const auto item = std::ranges::find(page.items(), "button.r4", &ui::MappingItem::id);
-    expect(item != page.items().end() && item->value == "M2", "and unmapped, it sends itself, M2");
+    expect(item != page.items().end() && item->value == "M1", "and unmapped, it sends itself, M1");
 }
 
 int main() try {
