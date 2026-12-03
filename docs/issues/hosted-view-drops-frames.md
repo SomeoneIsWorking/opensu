@@ -20,7 +20,20 @@ about 52 s from launch, two runs:
 A 60 frames a second game on a 120 Hz shell should give every present 0 or 1 new frame and draw
 them all; in the shared Gamescope the display shows each of the game's frames.
 
-## Next
+## Traced
+
+2026-12-03, a handover and a draw logged for 16 s of Tomba! on the Ally:
+
+- The shell's draws are not one per vblank. Of 1957 gaps between draws, 1243 are 8 ms, but 287
+  come within 1 ms of the one before and 242 are 16 ms: the display paces the presents (FIFO), and
+  `acquire` returns at once while a swapchain image is free, so the loop draws twice back to back
+  and then waits two vblanks. A stage frame that lands in that wait is replaced before a draw.
+- The stage hands over 68 frames a second for a 60 frames a second game, 143 of them 1 to 2 ms
+  after the one before: Gamescope composites some game frames twice, or the game presents in pairs.
+- Trying one frame in flight (`SDL_SetGPUAllowedFramesInFlight(device, 1)` in `ShellWindow`):
+  frames never drawn fell to 162 of 1822 (8.9%, one run), the draws still bunched (157 gaps under
+  1 ms, 155 of 16 ms); not kept.
+
 
 Trace where two frames come together: the stage's own commits (Gamescope's headless 120 Hz clock
 against the game's), PipeWire's delivery to `stream::ScreenCapture` (two buffers in one process
