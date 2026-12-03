@@ -2,9 +2,10 @@
 // and the BIOS files its runner has for their consoles, offered to paired peers (`share`). As a
 // guest: Settings › LAN › ROMs on <host>, the host's ROMs by console with their sizes, picked a
 // game or a whole console at a time, with the BIOS files this Painted Wall's runner lacks for those
-// consoles, and Import, which copies them into this Painted Wall's first ROM folder it may write
-// (asking for one when there is none) through the ROM folders' owner (`library::roms::RomTree`),
-// showing each game's progress and the total; the catalog reads them as each one arrives.
+// consoles, and Import, on the host's page and each console's, which copies them into this Painted
+// Wall's first ROM folder it may write (asking for one when there is none) through the ROM folders'
+// owner (`library::roms::RomTree`), showing each game's progress on its console's page and the
+// total on the host's; the catalog reads them as each one arrives.
 #pragma once
 
 #include <atomic>
@@ -175,6 +176,9 @@ class LanRoms {
     [[nodiscard]] ui::SettingsCategory hostPage(const std::string& peerId) const;
     [[nodiscard]] ui::SettingsCategory consolePage(const std::string& peerId,
                                                    const std::string& system) const;
+    /// Import with what is picked from `peerId`, on its page and each console's; nothing while
+    /// nothing is.
+    [[nodiscard]] std::optional<ui::SettingsRow> importRow(const std::string& peerId) const;
     /// The BIOS files `peerId` has that the runner here lacks for the consoles `picks` has games
     /// of.
     [[nodiscard]] std::vector<OfferedBios> offeredBios(const std::string& peerId,
@@ -196,7 +200,8 @@ class LanRoms {
     Hooks hooks_;
     std::map<std::string, Listing, std::less<>> listings_;
     std::map<std::string, Picks, std::less<>> picks_;
-    /// This device's ROM games, as `console + "\n" + library::titleKey(title)`.
+    /// This device's ROM games, as `console + "\n" + library::titleKey(title)` and as
+    /// `console + "\nfile:" + file name`.
     std::set<std::string, std::less<>> romsHere_;
     /// Whether this device has `game` of the console `system` already.
     [[nodiscard]] bool here(const std::string& system, const lan::wire::RomGame& game) const;
