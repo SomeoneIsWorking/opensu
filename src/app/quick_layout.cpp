@@ -127,7 +127,7 @@ settings::QuickPin QuickLayoutEditor::bluetoothPin() {
 }
 
 bool QuickLayoutEditor::pinnable(const ui::SettingsRow& row) {
-    if (row.id.empty()) {
+    if (row.id.empty() || !row.pinnable) {
         return false;
     }
     switch (row.kind) {

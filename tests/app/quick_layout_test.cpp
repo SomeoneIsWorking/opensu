@@ -151,6 +151,14 @@ void aLayoutWithoutTheGameTabGetsIt() {
 
 } // namespace
 
+/// A row its owner keeps out of Quick settings is not offered there, though it is a switch.
+void aRowCanBeKeptOut() {
+    ui::SettingsRow pick = ui::makeToggle("lanroms.all:peer:snes", "Whole console", "", true);
+    expect(app::QuickLayoutEditor::pinnable(pick), "a switch can be pinned");
+    pick.pinnable = false;
+    expect(!app::QuickLayoutEditor::pinnable(pick), "one its owner keeps out cannot");
+}
+
 int main() try {
     defaultsAreTheAgreedTabs();
     itemsMoveAcrossCategories();
@@ -158,6 +166,7 @@ int main() try {
     aPinFromSettingsComesAndGoes();
     theLayoutIsKept();
     aLayoutWithoutTheGameTabGetsIt();
+    aRowCanBeKeptOut();
     std::printf("quick layout: all checks passed\n");
     return 0;
 } catch (...) {

@@ -541,7 +541,12 @@ std::optional<ui::SettingsCategory> LanRoms::subPage(const std::string& id) cons
         return std::nullopt;
     }
     const auto [peerId, system] = splitFirst(std::string_view{id}.substr(pagePrefix.size()));
-    return system.empty() ? hostPage(peerId) : consolePage(peerId, system);
+    ui::SettingsCategory page = system.empty() ? hostPage(peerId) : consolePage(peerId, system);
+    // What comes here from a paired device is picked on its page, never from Quick settings.
+    for (ui::SettingsRow& row : page.rows) {
+        row.pinnable = false;
+    }
+    return page;
 }
 
 ui::SettingsCategory LanRoms::hostsPage() const {
