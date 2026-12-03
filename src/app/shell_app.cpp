@@ -1985,6 +1985,16 @@ int ShellApp::run() {
 
     while (stillOpen(window_->pollEvents())) {
         frameTiming_.start(std::chrono::steady_clock::now());
+        if (gameCost_) {
+            gameCost_->pass();
+        }
+        if (shell_.inGame() != gameCost_.has_value()) {
+            if (shell_.inGame()) {
+                gameCost_.emplace(hostsGames_ ? "on the stage" : "beside the shell");
+            } else {
+                gameCost_.reset();
+            }
+        }
         // A resize changes the framebuffer, so the layout is recomputed before anything is drawn.
         if (const std::optional<gpu2d::PixelSize> size = window_->takeResize()) {
             shell_.setSize(size->width, size->height);
