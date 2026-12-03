@@ -96,8 +96,12 @@ that subtitle. A store holds one version of a game, so two same-titled Steam gam
   (Steam)"), and **Make default** for each version but the default.
   The default is kept in `settings.json` (`versions`) by version, so a rescan does not undo it.
 
-Settings › Controls › Shortcuts sets the key for every action; Restore default shortcuts puts the
-keys back. The pad chords are on Controls › Guide chords, beside it. The Controls page's Keyboard
+Settings › Controls › Shortcuts lists every action with its keys; an action's page lists each key
+(A removes one, after asking), Add a key takes the next key pressed (with Ctrl or Shift for a
+combination), and Restore its keys puts back the shipped ones. Restore default shortcuts puts every
+key back. These are the menus' keys; over a game only Guide's and Back's are heard, to open and
+close the Guide menu. The actions that also work over a game (Quick settings, the volume, Close
+game and the rest) are on Controls › Guide chords, beside it, each with its pad chords and keys. The Controls page's Keyboard
 row picks the on-screen keyboard the text fields open.
 
 ## The Guide menu on Home and Library
@@ -175,7 +179,9 @@ round each stick's centre. Calibration is the only stick correction; there is no
 ## Guide chords
 
 Chords are set on Settings › Controls › Guide chords: Quick settings, the volume, Close game, Save state, Load
-state, Reset game, Devices, Downloads and Home. Hold any button and press another to set one. A
+state, Reset game, Devices, Downloads and Home. An action can have several chords; its page lists
+them (A removes one) and adds one either by pressing it (hold any button and press another) or by
+naming it (pick the button held and the one pressed, then Add). A
 chord's buttons never reach the game. The held button still works on its own: tapped (released
 within 500 ms with no chord) it reaches the game as that button; held longer it shows its chords
 and, released alone, does nothing, and pressed with a button that is no chord it reaches the game

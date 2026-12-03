@@ -158,19 +158,31 @@ Shortcuts::Shortcuts(ShortcutOverrides overrides) : overrides_{std::move(overrid
 }
 
 void Shortcuts::build() {
-    bindings_.assign(defaultBindings.begin(), defaultBindings.end());
-    pads_.clear();
-    for (const DefaultPad& pad : defaultPads) {
-        pads_[pad.action] = pad.chord;
-    }
-    for (const auto& [action, combo] : overrides_.keys) {
-        const auto first = std::ranges::find(bindings_, action, &KeyBinding::action);
-        if (first != bindings_.end()) {
-            first->combo = combo;
+    bindings_.clear();
+    for (const KeyBinding& shipped : defaultBindings) {
+        if (!overrides_.keys.contains(shipped.action)) {
+            bindings_.push_back(shipped);
         }
     }
-    for (const auto& [action, chord] : overrides_.pads) {
-        pads_[action] = chord;
+    for (const auto& [action, combos] : overrides_.keys) {
+        for (const Combo& combo : combos) {
+            bindings_.push_back(KeyBinding{action, combo});
+        }
+    }
+    pads_.clear();
+    for (const Action action : allActions) {
+        const auto own = overrides_.pads.find(action);
+        if (own != overrides_.pads.end()) {
+            for (const PadChord& chord : own->second) {
+                pads_.push_back(ChordBinding{action, chord});
+            }
+            continue;
+        }
+        for (const DefaultPad& pad : defaultPads) {
+            if (pad.action == action) {
+                pads_.push_back(ChordBinding{action, pad.chord});
+            }
+        }
     }
 }
 
@@ -179,16 +191,31 @@ std::optional<Combo> Shortcuts::primary(Action action) const {
     return first == bindings_.end() ? std::nullopt : std::optional<Combo>{first->combo};
 }
 
-std::optional<PadChord> Shortcuts::padChord(Action action) const {
-    const auto found = pads_.find(action);
-    return found == pads_.end() ? std::nullopt : std::optional<PadChord>{found->second};
+std::vector<Combo> Shortcuts::keysOf(Action action) const {
+    std::vector<Combo> combos;
+    for (const KeyBinding& binding : bindings_) {
+        if (binding.action == action) {
+            combos.push_back(binding.combo);
+        }
+    }
+    return combos;
+}
+
+std::vector<PadChord> Shortcuts::chordsOf(Action action) const {
+    std::vector<PadChord> chords;
+    for (const ChordBinding& binding : pads_) {
+        if (binding.action == action) {
+            chords.push_back(binding.chord);
+        }
+    }
+    return chords;
 }
 
 std::vector<ChordBinding> Shortcuts::chordsOn(Button modifier) const {
     std::vector<ChordBinding> chords;
-    for (const auto& [action, chord] : pads_) {
-        if (chord.modifier == modifier) {
-            chords.push_back(ChordBinding{action, chord});
+    for (const ChordBinding& binding : pads_) {
+        if (binding.chord.modifier == modifier) {
+            chords.push_back(binding);
         }
     }
     return chords;
@@ -204,9 +231,9 @@ std::optional<Action> Shortcuts::actionFor(const Combo& combo) const {
 }
 
 std::optional<Action> Shortcuts::actionFor(const PadChord& chord) const {
-    for (const auto& [action, own] : pads_) {
-        if (own == chord) {
-            return action;
+    for (const ChordBinding& binding : pads_) {
+        if (binding.chord == chord) {
+            return binding.action;
         }
     }
     return std::nullopt;
@@ -257,26 +284,57 @@ std::optional<std::string> Shortcuts::keyLabelForGlyph(std::string_view glyph) c
     return keyLabelFor(button);
 }
 
-std::string Shortcuts::rebind(Action action, const Combo& combo) {
+void Shortcuts::setKeys(Action action, std::vector<Combo> combos) {
+    std::vector<Combo> shipped;
+    for (const KeyBinding& binding : defaultBindings) {
+        if (binding.action == action) {
+            shipped.push_back(binding.combo);
+        }
+    }
+    if (combos == shipped) {
+        overrides_.keys.erase(action);
+    } else {
+        overrides_.keys[action] = std::move(combos);
+    }
+    build();
+}
+
+void Shortcuts::setChords(Action action, std::vector<PadChord> chords) {
+    std::vector<PadChord> shipped;
+    for (const DefaultPad& pad : defaultPads) {
+        if (pad.action == action) {
+            shipped.push_back(pad.chord);
+        }
+    }
+    if (chords == shipped) {
+        overrides_.pads.erase(action);
+    } else {
+        overrides_.pads[action] = std::move(chords);
+    }
+    build();
+}
+
+std::string Shortcuts::addKey(Action action, const Combo& combo) {
     if (modifierOf(combo.key) != Modifier::Neither || !keyName(combo.key)) {
         return "that key cannot be a shortcut";
     }
-    if (const std::optional<Action> holder = actionFor(combo); holder && *holder != action) {
-        return describe(combo) + " is already " + std::string{label(*holder)};
+    if (const std::optional<Action> holder = actionFor(combo)) {
+        return *holder == action ? std::string{}
+                                 : describe(combo) + " is already " + std::string{label(*holder)};
     }
-    if (primary(action) == combo) {
-        return {};
-    }
-    overrides_.keys[action] = combo;
-    const auto shipped = std::ranges::find(defaultBindings, action, &KeyBinding::action);
-    if (shipped != defaultBindings.end() && shipped->combo == combo) {
-        overrides_.keys.erase(action);
-    }
-    build();
+    std::vector<Combo> combos = keysOf(action);
+    combos.push_back(combo);
+    setKeys(action, std::move(combos));
     return {};
 }
 
-std::string Shortcuts::rebind(Action action, const PadChord& chord) {
+void Shortcuts::removeKey(Action action, const Combo& combo) {
+    std::vector<Combo> combos = keysOf(action);
+    std::erase(combos, combo);
+    setKeys(action, std::move(combos));
+}
+
+std::string Shortcuts::addChord(Action action, const PadChord& chord) {
     if (!takesPadChord(action)) {
         return std::string{label(action)} + " has no pad chord";
     }
@@ -284,36 +342,39 @@ std::string Shortcuts::rebind(Action action, const PadChord& chord) {
         chord.trigger == chord.modifier) {
         return "hold a button and press another";
     }
-    if (const std::optional<Action> holder = actionFor(chord); holder && *holder != action) {
-        return describe(chord) + " is already " + std::string{label(*holder)};
+    if (const std::optional<Action> holder = actionFor(chord)) {
+        return *holder == action ? std::string{}
+                                 : describe(chord) + " is already " + std::string{label(*holder)};
     }
-    overrides_.pads[action] = chord;
-    const auto shipped = std::ranges::find(defaultPads, action, &DefaultPad::action);
-    if (shipped != defaultPads.end() && shipped->chord == chord) {
-        overrides_.pads.erase(action);
-    }
-    build();
+    std::vector<PadChord> chords = chordsOf(action);
+    chords.push_back(chord);
+    setChords(action, std::move(chords));
     return {};
 }
 
-void Shortcuts::reset(Action action) {
+void Shortcuts::removeChord(Action action, const PadChord& chord) {
+    std::vector<PadChord> chords = chordsOf(action);
+    std::erase(chords, chord);
+    setChords(action, std::move(chords));
+}
+
+void Shortcuts::resetKeys(Action action) {
     overrides_.keys.erase(action);
+    build();
+}
+
+void Shortcuts::resetChords(Action action) {
     overrides_.pads.erase(action);
-    build();
-}
-
-void Shortcuts::resetAll() {
-    overrides_ = {};
-    build();
-}
-
-void Shortcuts::resetPads() {
-    overrides_.pads.clear();
     build();
 }
 
 void Shortcuts::resetKeys() {
     overrides_.keys.clear();
+    build();
+}
+
+void Shortcuts::resetChords() {
+    overrides_.pads.clear();
     build();
 }
 

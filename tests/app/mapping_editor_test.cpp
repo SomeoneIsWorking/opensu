@@ -303,10 +303,10 @@ void aChordIsHeardThenGivenAnOutput(const fs::path& dir) {
            "a Guide chord is refused and the page keeps listening");
     rig.editor.capturePad({event(Button::X, false), event(Button::Guide, false)});
 
-    expect(
-        rig.shortcuts.rebind(input::Action::SaveState, input::PadChord{Button::Select, Button::R1})
-            .empty(),
-        "the shell takes Select + R1");
+    expect(rig.shortcuts
+               .addChord(input::Action::SaveState, input::PadChord{Button::Select, Button::R1})
+               .empty(),
+           "the shell takes Select + R1");
     rig.editor.capturePad({event(Button::Select, true), event(Button::R1, true)});
     expect(rig.editor.capturing() &&
                rig.said.back().text.find("already Save state") != std::string::npos,

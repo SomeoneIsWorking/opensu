@@ -6,10 +6,8 @@ namespace paintedwall::input {
 
 gamepad::ChordTriggers ChordSet::triggers() const {
     gamepad::ChordTriggers triggers{{}, holdDelay};
-    for (const Action action : allActions) {
-        if (const std::optional<PadChord> chord = shell_->padChord(action)) {
-            triggers.chords.insert(*chord);
-        }
+    for (const ChordBinding& binding : shell_->chords()) {
+        triggers.chords.insert(binding.chord);
     }
     for (const ChordMapping& mapping : game_) {
         triggers.chords.insert(mapping.chord);

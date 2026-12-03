@@ -56,7 +56,7 @@ the pads (`gamepad/pad_translator:PadTranslator`, chords given by `Pads::setChor
 - Shipped chords hold Guide, which no game receives: Guide + A quick menu, Guide + X keyboard
   (Steam's), Guide + Up/Down/Left volume (L2 before; as a modifier it would have kept a held L2
   from every game by default). The game actions ship with none.
-- Settings › Guide chords (`app/chord_settings`), next to Controls, which has a "Guide chords" row
+- Settings › Guide chords (`app/shortcut_settings`), next to Controls, which has a "Guide chords" row
   that opens it: one row per chord-capable action with its chord or "None"; A listens through
   `ShortcutEditor` (the first button held, then another; B alone cancels on its release), and
   "[quote removed]" puts the chords back and keeps the keys.

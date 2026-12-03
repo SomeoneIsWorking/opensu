@@ -17,14 +17,18 @@ void ShortcutEditor::cancel() {
     }
 }
 
-void ShortcutEditor::keep(const std::string& refused, const std::string& what) {
+void ShortcutEditor::keep(input::Action action, const std::string& refused,
+                          const std::string& what) {
     if (!refused.empty()) {
         say_(refused, true);
         return;
     }
+    done(std::string{input::label(action)} + ": " + what + " added");
+}
+
+void ShortcutEditor::done(const std::string& what) {
     save();
-    const std::string name{target_ ? input::label(*target_) : std::string_view{}};
-    say_(name + ": " + what, false);
+    say_(what, false);
     cancel();
 }
 
@@ -32,7 +36,7 @@ void ShortcutEditor::captureKey(const input::Combo& combo) {
     if (!target_ || listen_ != Listen::Key) {
         return;
     }
-    keep(shortcuts_.rebind(*target_, combo), input::describe(combo));
+    keep(*target_, shortcuts_.addKey(*target_, combo), input::describe(combo));
 }
 
 void ShortcutEditor::capturePad(const std::vector<gamepad::Event>& events) {
@@ -53,23 +57,42 @@ void ShortcutEditor::capturePad(const std::vector<gamepad::Event>& events) {
         if (heard && heard->cancelled) {
             cancel();
         } else if (heard) {
-            keep(shortcuts_.rebind(*target_, heard->chord), input::describe(heard->chord));
+            keep(*target_, shortcuts_.addChord(*target_, heard->chord),
+                 input::describe(heard->chord));
         }
     }
 }
 
-void ShortcutEditor::resetKeys() {
-    shortcuts_.resetKeys();
-    save();
-    say_("keys restored", false);
-    cancel();
+void ShortcutEditor::addChord(input::Action action, const input::PadChord& chord) {
+    keep(action, shortcuts_.addChord(action, chord), input::describe(chord));
 }
 
-void ShortcutEditor::resetChords() {
-    shortcuts_.resetPads();
-    save();
-    say_("chords restored", false);
-    cancel();
+void ShortcutEditor::removeKey(input::Action action, const input::Combo& combo) {
+    shortcuts_.removeKey(action, combo);
+    done(std::string{input::label(action)} + ": " + input::describe(combo) + " removed");
+}
+
+void ShortcutEditor::removeChord(input::Action action, const input::PadChord& chord) {
+    shortcuts_.removeChord(action, chord);
+    done(std::string{input::label(action)} + ": " + input::describe(chord) + " removed");
+}
+
+void ShortcutEditor::resetKeys(std::optional<input::Action> action) {
+    if (action) {
+        shortcuts_.resetKeys(*action);
+    } else {
+        shortcuts_.resetKeys();
+    }
+    done("keys restored");
+}
+
+void ShortcutEditor::resetChords(std::optional<input::Action> action) {
+    if (action) {
+        shortcuts_.resetChords(*action);
+    } else {
+        shortcuts_.resetChords();
+    }
+    done("chords restored");
 }
 
 void ShortcutEditor::save() {

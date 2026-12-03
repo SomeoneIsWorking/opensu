@@ -1,7 +1,8 @@
-// shortcut_editor — remapping a shortcut on the Settings screen: the player picks an action, then
-// presses the new key combination (or, for an action that takes a pad chord, holds any button and
-// presses another). A combination another action has is refused with the reason and the editor
-// keeps listening. What is chosen goes through `Preferences`, the one owner of the settings file.
+// shortcut_editor — changing an action's shortcuts on the Settings screen: the player adds a key by
+// pressing it (or a pad chord by holding any button and pressing another, or by naming both),
+// removes one, or puts an action's back as shipped. A combination another action has is refused
+// with the reason and the editor keeps listening. Every change is saved through `Preferences`, the
+// one owner of the settings file.
 #pragma once
 
 #include <functional>
@@ -37,7 +38,7 @@ class ShortcutEditor {
     /// What a capture takes: a key (Shortcuts) or a Guide chord (Guide chords).
     enum class Listen : std::uint8_t { Key, Chord };
 
-    /// Listens for `action`'s new key or chord.
+    /// Listens for a key or chord to add to `action`'s.
     void begin(input::Action action, Listen listen);
     [[nodiscard]] bool capturing() const noexcept {
         return target_.has_value();
@@ -58,13 +59,20 @@ class ShortcutEditor {
     /// pressed and released alone cancels either.
     void capturePad(const std::vector<gamepad::Event>& events);
 
-    /// Puts every key back to the shipped one, pad chords as they are.
-    void resetKeys();
-    /// Puts every pad chord back to the shipped one, keys as they are.
-    void resetChords();
+    /// Adds `chord` to `action`'s, named rather than pressed.
+    void addChord(input::Action action, const input::PadChord& chord);
+    void removeKey(input::Action action, const input::Combo& combo);
+    void removeChord(input::Action action, const input::PadChord& chord);
+    /// Puts `action`'s keys, or every action's, back as shipped; pad chords stay.
+    void resetKeys(std::optional<input::Action> action = std::nullopt);
+    /// Puts `action`'s pad chords, or every action's, back as shipped; keys stay.
+    void resetChords(std::optional<input::Action> action = std::nullopt);
 
   private:
-    void keep(const std::string& refused, const std::string& what);
+    /// Saves a change to `action`'s shortcuts, or says why `what` was refused.
+    void keep(input::Action action, const std::string& refused, const std::string& what);
+    /// Saves a change and says `what` happened.
+    void done(const std::string& what);
     /// Saves the table and tells `changed`.
     void save();
 
