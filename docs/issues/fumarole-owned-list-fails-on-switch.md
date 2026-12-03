@@ -20,3 +20,11 @@ fail the whole Steam source, installed games included.
 
 The switch lists the account's games. A failed owned list says why, and Steam's installed games
 stay listed.
+
+## Reproduction attempts
+
+2026-12-04 on fedora, switching `steamKind` to `client` and back to `fumarole` through
+`POST /settings`: once after 25 s, once after 150 s with Isolated Steam running. Both listed the
+account's games (810, then 1138), and six hand runs of `fumarole list --json` during the switch
+exited 0. Not reproduced; the next step is getting fumarole's stderr into the warning so a
+recurrence says why.
