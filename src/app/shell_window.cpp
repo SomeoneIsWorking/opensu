@@ -445,6 +445,35 @@ void ShellWindow::tapPointer(ui::Point at) {
     }
 }
 
+void ShellWindow::postFinger(ui::Point at, touch::Finger::Phase phase) {
+    SDL_Event finger = touch::eventOf(window_.window(),
+                                      touch::Finger{.id = 1, .x = at.x, .y = at.y, .phase = phase});
+    post(finger);
+    const float density = densityOf(window_.window());
+    SDL_Event mouse{};
+    if (phase == touch::Finger::Phase::Move) {
+        mouse.motion.type = SDL_EVENT_MOUSE_MOTION;
+        mouse.motion.windowID = SDL_GetWindowID(window_.window());
+        mouse.motion.which = SDL_TOUCH_MOUSEID;
+        mouse.motion.state = SDL_BUTTON_LMASK;
+        mouse.motion.x = at.x / density;
+        mouse.motion.y = at.y / density;
+        mouse.motion.xrel = 1.0f;
+        post(mouse);
+        return;
+    }
+    const bool down = phase == touch::Finger::Phase::Down;
+    mouse.button.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+    mouse.button.windowID = SDL_GetWindowID(window_.window());
+    mouse.button.which = SDL_TOUCH_MOUSEID;
+    mouse.button.button = SDL_BUTTON_LEFT;
+    mouse.button.down = down;
+    mouse.button.clicks = 1;
+    mouse.button.x = at.x / density;
+    mouse.button.y = at.y / density;
+    post(mouse);
+}
+
 void ShellWindow::turnWheel(ui::Point at, float notches, float sideways) {
     SDL_Event event{};
     event.wheel.type = SDL_EVENT_MOUSE_WHEEL;
