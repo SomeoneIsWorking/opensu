@@ -24,3 +24,6 @@ not leave on Start written into event4, while the virtual pad carried the press.
 
 A stick takes a port only when pushed as far as the shell's translator takes for a direction
 (`gamepad::stickDirectionAt`); `joypad_test` covers a drifting stick.
+
+Shown 2026-12-03 on the Ally (a83b56de): Super Metroid launched, A written into the pad's own
+device, and the runner logged `/dev/input/event8 plays port 1`.
