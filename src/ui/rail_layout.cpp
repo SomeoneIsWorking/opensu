@@ -5,6 +5,8 @@
 #include <functional>
 #include <utility>
 
+#include "gpu2d/ui/scroll_bar.hpp"
+
 #include "tile_motion.hpp"
 
 namespace paintedwall::ui {
@@ -40,6 +42,10 @@ constexpr float carouselTitleCapDp = 12.9f;
 constexpr float carouselMarkerY = 946.0f / 1080.0f;
 // The level the horizontal path's scale is taken against (lz3: k(L) / k(10)).
 constexpr int carouselReferenceLevel = 10;
+// The scroll bars: the XMB's spans the middle of the height, the Carousel's of the width, and
+// stands this far under the marker.
+constexpr float railTrackSpan = 0.7f;
+constexpr float carouselTrackDropDp = 14.0f;
 
 /// A tile's size at a fractional focus (iiSU `e39`, `lz3`): the two sizes blended by a smoothstep
 /// of how near the tile is to the focus.
@@ -157,6 +163,9 @@ XmbLayout::XmbLayout(const RailInput& input) : focus_{clampedFocus(input)}, dp_{
     titleLeft_ = leftMargin_ + focusedSize_ + xmbTitleGapDp * input.dp;
     titleCapTop_ = centreY_ - focusedSize_ * 0.5f + xmbTitleCapOffsetDp * input.dp;
     titleCapHeight_ = xmbTitleCapDp * input.dp;
+    const float bar = gpu2d::ui::scrollBarDp * input.dp;
+    scrollTrack_ = Rect{input.width - bar * 2.0f, input.height * (1.0f - railTrackSpan) * 0.5f, bar,
+                        input.height * railTrackSpan};
 
     // A tile wider than it is tall shrinks to the column's width (iiSU `w70.V`); a taller one
     // keeps the column's height and is as narrow as its art.
@@ -189,6 +198,10 @@ CarouselLayout::CarouselLayout(const RailInput& input)
     titleCapTop_ = carouselTitleCapTop * input.height;
     titleCapHeight_ = carouselTitleCapDp * input.dp;
     markerY_ = carouselMarkerY * input.height;
+    const float bar = gpu2d::ui::scrollBarDp * input.dp;
+    scrollTrack_ =
+        Rect{input.width * (1.0f - railTrackSpan) * 0.5f, markerY_ + carouselTrackDropDp * input.dp,
+             input.width * railTrackSpan, bar};
 
     const std::function<float(std::size_t)> width = [&](std::size_t i) {
         return sizeOf(i) * std::clamp(aspectOf(input, i), narrowestSlot, widestSlot);
