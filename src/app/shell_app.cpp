@@ -1749,6 +1749,33 @@ void ShellApp::sendRemoteInput() {
     remotePlay_.input(state.pad, state.keys, state.mouse);
 }
 
+std::optional<gpu2d::TextureView> ShellApp::stagePicture() {
+    if (!hostsGames_ || !shell_.inGame()) {
+        hostedPicture_.reset();
+        stagePictureRefused_ = false;
+        return std::nullopt;
+    }
+    if (stagePictureRefused_) {
+        return std::nullopt;
+    }
+    try {
+        if (!hostedPicture_) {
+            if (!window_->importsDmabuf()) {
+                throw std::runtime_error{"this GPU cannot sample DMA-BUFs"};
+            }
+            hostedPicture_ = std::make_unique<HostedPicture>(window_->device(),
+                                                             environment_.runtimeDir.parent_path() /
+                                                                 gameDisplay_.waylandDisplay);
+        }
+        return hostedPicture_->view();
+    } catch (const std::runtime_error& refused) {
+        lucent::error("stage", "cannot show the stage's picture: {}", refused.what());
+        hostedPicture_.reset();
+        stagePictureRefused_ = true;
+        return std::nullopt;
+    }
+}
+
 display::Placed ShellApp::remotePlacement() const {
     const gpu2d::PixelSize window = window_->size();
     return remotePicture_->placement({.width = window.width, .height = window.height},
@@ -1761,6 +1788,13 @@ void ShellApp::showGamePicture() {
     window_->presentEvery(refresh);
     if (!remotePlay_.streaming()) {
         remotePicture_->clear();
+        if (const std::optional<gpu2d::TextureView> stage = stagePicture()) {
+            shell_.setPicture(stage);
+            shell_.setPictureBand(0);
+            shell_.setPictureControls(std::nullopt);
+            shell_.setStreamMeter(std::nullopt);
+            return;
+        }
         const GameOverlay* overlay = gameScreen_.overlay();
         gameBackdrop_->follow(overlay != nullptr && !overlay->seesGame() &&
                                   gameScreen_.mode() == display::OverlayMode::Interactive,

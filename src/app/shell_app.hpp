@@ -62,6 +62,7 @@
 #include "guide_menu_controller.hpp"
 #include "home_screen.hpp"
 #include "host_services.hpp"
+#include "hosted_picture.hpp"
 #include "input/keyboard_bindings.hpp"
 #include "integration_options.hpp"
 #include "integration_settings.hpp"
@@ -356,6 +357,9 @@ class ShellApp final {
     [[nodiscard]] bool stillOpen(bool closeAsked);
     /// Shows the newest picture of a remote game and hands it to the shell to draw.
     void showGamePicture();
+    /// The stage's picture while a game runs there; nothing without a stage, outside a game, or
+    /// where it cannot be shown (logged once a game).
+    [[nodiscard]] std::optional<gpu2d::TextureView> stagePicture();
     /// How often the window presents: the display's refresh, else `ShellWindow::shellHz`.
     [[nodiscard]] std::chrono::nanoseconds presentInterval() const;
     /// The player's Lossless.dll in their Steam libraries, or nothing.
@@ -438,6 +442,8 @@ class ShellApp final {
     const display::GameDisplay gameDisplay_{
         session_ ? session_->stageDisplay().value_or(ownGameDisplay(environment_))
                  : ownGameDisplay(environment_)};
+    /// Games run on the session's stage and show inside the shell's window.
+    const bool hostsGames_{session_ && session_->stageDisplay().has_value()};
     /// The per-console, per-core and per-game setting layers, read at start and saved on change.
     GameSettings gameSettings_{settings::GameSettingsStore{files_.gameSettingsFile()},
                                files_.settingsFile(), [this](const std::string& why) {
@@ -507,6 +513,10 @@ class ShellApp final {
     ui::Shell shell_;
     /// The remote game's picture the shell draws, on the window's device once it is open.
     std::unique_ptr<RemotePicture> remotePicture_;
+    /// The stage's picture while a game runs there.
+    std::unique_ptr<HostedPicture> hostedPicture_;
+    /// The stage's picture could not be shown in this game.
+    bool stagePictureRefused_{false};
     std::unique_ptr<GameBackdrop> gameBackdrop_;
     /// The player's controls while a remote game has them.
     RemoteInput remoteInput_;

@@ -8,11 +8,14 @@
 #include <cerrno>
 #include <cstring>
 #include <map>
+#include <memory>
+#include <mutex>
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 #include <pipewire/pipewire.h>
 #include <spa/param/buffers.h>
@@ -28,6 +31,45 @@ namespace {
 
 /// The Painted Wall fork's key for a size of the consumer's own shape, scaled down to the output's.
 constexpr std::uint32_t exactSizeKey = 0x70002;
+/// DRM_FORMAT_MOD_LINEAR: Gamescope exports its NV12 frames linear, as one plane.
+constexpr std::int64_t linearModifier = 0;
+
+/// The DMA-BUF frames handed out and let go again, which the stream gives back to Gamescope on its
+/// loop's thread. Shared with the frames' owners, which may outlive the stream.
+class Returns {
+  public:
+    Returns(pw_loop* loop, spa_source* wake) : loop_{loop}, wake_{wake} {
+    }
+
+    /// From any thread: `buffer` is free again.
+    void give(pw_buffer* buffer) {
+        const std::scoped_lock lock{mutex_};
+        if (wake_ == nullptr) {
+            return;
+        }
+        given_.push_back(buffer);
+        pw_loop_signal_event(loop_, wake_);
+    }
+
+    /// The buffers given since the last call.
+    [[nodiscard]] std::vector<pw_buffer*> take() {
+        const std::scoped_lock lock{mutex_};
+        return std::exchange(given_, {});
+    }
+
+    /// The stream they belong to is gone: what is given later is dropped.
+    void close() {
+        const std::scoped_lock lock{mutex_};
+        wake_ = nullptr;
+        given_.clear();
+    }
+
+  private:
+    std::mutex mutex_;
+    pw_loop* loop_;
+    spa_source* wake_;
+    std::vector<pw_buffer*> given_;
+};
 
 /// The process at the other end of the Unix socket `path`.
 pid_t peerOf(const std::filesystem::path& path) {
@@ -104,9 +146,13 @@ class ScreenCapture::Stream {
         }
         requested_ = size;
         lucent::info("capture", "asking Gamescope for {}x{}", size.width, size.height);
+        closeReturns();
         pw_stream_destroy(stream_);
         stream_ = nullptr;
         openStream();
+        if (dmabuf()) {
+            returns_ = std::make_shared<Returns>(loop(), wake_);
+        }
     }
     Stream(const Stream&) = delete;
     Stream& operator=(const Stream&) = delete;
@@ -121,6 +167,13 @@ class ScreenCapture::Stream {
 
     /// Lists PipeWire's objects, finds Gamescope's screen among them and connects to it.
     void connect(const PipeWireSession::Lock& lock) {
+        if (dmabuf()) {
+            wake_ = pw_loop_add_event(loop(), &Stream::onReturned, this);
+            if (wake_ == nullptr) {
+                throw std::runtime_error{"cannot make a PipeWire event for returned frames"};
+            }
+            returns_ = std::make_shared<Returns>(loop(), wake_);
+        }
         registry_ = pw_core_get_registry(session_.core(), PW_VERSION_REGISTRY, 0);
         pw_registry_add_listener(registry_, &registryListener_, &registryEvents, this);
         session_.settle(lock);
@@ -145,7 +198,9 @@ class ScreenCapture::Stream {
         pw_properties* props = pw_properties_new(PW_KEY_MEDIA_TYPE, "Video", PW_KEY_MEDIA_CATEGORY,
                                                  "Capture", PW_KEY_MEDIA_ROLE, "Screen",
                                                  PW_KEY_TARGET_OBJECT, serial_.c_str(), nullptr);
-        stream_ = pw_stream_new(session_.core(), "Painted Wall remote play", props);
+        stream_ = pw_stream_new(session_.core(),
+                                dmabuf() ? "Painted Wall game picture" : "Painted Wall remote play",
+                                props);
         if (stream_ == nullptr) {
             throw std::runtime_error{"cannot make a PipeWire stream"};
         }
@@ -164,6 +219,11 @@ class ScreenCapture::Stream {
         id(SPA_FORMAT_mediaType, SPA_MEDIA_TYPE_video);
         id(SPA_FORMAT_mediaSubtype, SPA_MEDIA_SUBTYPE_raw);
         id(SPA_FORMAT_VIDEO_format, SPA_VIDEO_FORMAT_NV12);
+        if (dmabuf()) {
+            // A modifier makes Gamescope hand out its own DMA-BUFs rather than copy into memory.
+            spa_pod_builder_prop(&builder, SPA_FORMAT_VIDEO_modifier, SPA_POD_PROP_FLAG_MANDATORY);
+            spa_pod_builder_long(&builder, linearModifier);
+        }
         // Any size and rate Gamescope gives: the range's default, then its ends.
         spa_pod_frame choice{};
         spa_pod_builder_prop(&builder, SPA_FORMAT_VIDEO_size, 0);
@@ -190,8 +250,24 @@ class ScreenCapture::Stream {
         PipeWireSession::connectInput(stream_, params, "cannot connect to Gamescope's stream");
     }
 
+    [[nodiscard]] pw_loop* loop() const noexcept {
+        return pw_thread_loop_get_loop(session_.loop());
+    }
+
+    /// Frames of the stream now let go of later are dropped, not given back.
+    void closeReturns() noexcept {
+        if (returns_) {
+            returns_->close();
+        }
+    }
+
     /// Lets go of the stream and the registry; under the loop's lock.
     void drop() noexcept {
+        closeReturns();
+        if (wake_ != nullptr) {
+            pw_loop_destroy_source(loop(), wake_);
+            wake_ = nullptr;
+        }
         if (stream_ != nullptr) {
             pw_stream_destroy(stream_);
             stream_ = nullptr;
@@ -242,8 +318,10 @@ class ScreenCapture::Stream {
         spa_pod_builder_push_object(&builder, &object, SPA_TYPE_OBJECT_ParamBuffers,
                                     SPA_PARAM_Buffers);
         spa_pod_builder_prop(&builder, SPA_PARAM_BUFFERS_dataType, 0);
-        spa_pod_builder_int(&builder,
-                            static_cast<int>((1U << SPA_DATA_MemFd) | (1U << SPA_DATA_MemPtr)));
+        spa_pod_builder_int(
+            &builder,
+            static_cast<int>(self.dmabuf() ? (1U << SPA_DATA_DmaBuf)
+                                           : (1U << SPA_DATA_MemFd) | (1U << SPA_DATA_MemPtr)));
         std::array<const spa_pod*, 1> params{
             static_cast<const spa_pod*>(spa_pod_builder_pop(&builder, &object))};
         pw_stream_update_params(self.stream_, params.data(), params.size());
@@ -268,8 +346,60 @@ class ScreenCapture::Stream {
         if (newest == nullptr) {
             return;
         }
+        if (self.dmabuf()) {
+            self.hand(newest);
+            return;
+        }
         self.deliver(*newest->buffer);
         pw_stream_queue_buffer(self.stream_, newest);
+    }
+
+    /// Gives `buffer`'s picture to the consumer, which gives the buffer back by letting go of it.
+    void hand(pw_buffer* buffer) {
+        const std::uint64_t capturedUs = wire::nowMicros();
+        const spa_buffer& frame = *buffer->buffer;
+        const spa_data* plane = frame.n_datas >= 1 ? &frame.datas[0] : nullptr;
+        if (plane == nullptr || plane->type != SPA_DATA_DmaBuf || plane->chunk == nullptr ||
+            (static_cast<std::uint32_t>(plane->chunk->flags) &
+             std::uint32_t{SPA_CHUNK_FLAG_CORRUPTED}) != 0U ||
+            plane->chunk->stride <= 0 || format_.size.width < 2 || format_.size.height < 2) {
+            pw_stream_queue_buffer(stream_, buffer);
+            return;
+        }
+        const auto stride = static_cast<std::uint64_t>(plane->chunk->stride);
+        const std::uint64_t offset = plane->chunk->offset;
+        const gpu2d::DmabufPlane luma{.fd = static_cast<int>(plane->fd),
+                                      .offset = offset,
+                                      .pitch = stride,
+                                      .modifier = static_cast<std::uint64_t>(linearModifier)};
+        gpu2d::DmabufPlane chroma = luma;
+        // One linear plane: the chroma rows follow the luma rows at the same pitch.
+        chroma.offset = offset + stride * format_.size.height;
+        std::shared_ptr<Returns> returns = returns_;
+        setup_.dmabuf(
+            gpu2d::DmabufYcbcr{
+                .luma = luma,
+                .chroma = chroma,
+                .width = static_cast<int>(format_.size.width),
+                .height = static_cast<int>(format_.size.height),
+                .owner = std::shared_ptr<const void>{buffer,
+                                                     [returns](const void* held) {
+                                                         returns->give(const_cast<pw_buffer*>(
+                                                             static_cast<const pw_buffer*>(held)));
+                                                     }}},
+            capturedUs);
+    }
+
+    /// On the loop's thread: the buffers the consumer let go of go back to Gamescope.
+    static void onReturned(void* data, std::uint64_t /*count*/) {
+        auto& self = *static_cast<Stream*>(data);
+        for (pw_buffer* buffer : self.returns_->take()) {
+            pw_stream_queue_buffer(self.stream_, buffer);
+        }
+    }
+
+    [[nodiscard]] bool dmabuf() const noexcept {
+        return static_cast<bool>(setup_.dmabuf);
     }
 
     void deliver(const spa_buffer& buffer) const {
@@ -337,6 +467,9 @@ class ScreenCapture::Stream {
     /// Gamescope's node, and the size asked of it.
     std::string serial_;
     PictureSize requested_;
+    /// Wakes the loop when a DMA-BUF frame is let go of, and what was.
+    spa_source* wake_{};
+    std::shared_ptr<Returns> returns_;
 };
 
 std::string ScreenCapture::missing() {

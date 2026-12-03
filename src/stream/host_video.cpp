@@ -91,7 +91,8 @@ HostVideo::HostVideo(Audience& audience, const std::filesystem::path& gamescopeS
       capture_{ScreenCapture::Setup{.gamescopeSocket = gamescopeSocket,
                                     .frame = [this](const CapturedFrame& frame) {
                                         take(frame);
-                                    }}} {
+                                    },
+                                    .dmabuf = {}}} {
 }
 
 void HostVideo::hold(bool held) {
