@@ -34,6 +34,7 @@ constexpr const char* steamResetId = "steam.reset";
 constexpr const char* soundsId = "uiSounds";
 constexpr const char* installDefaultId = "install.default";
 constexpr const char* installStoreId = "install.";
+constexpr std::string_view storePageId = "store.";
 
 /// The paths of `folders` for a value, or `none` when there are no paths.
 std::string listed(const std::vector<fs::path>& folders, const std::string& none) {
@@ -46,6 +47,17 @@ std::string listed(const std::vector<fs::path>& folders, const std::string& none
 
 std::string storeKeyOf(library::Source store) {
     return std::string{installStoreId} + std::string{library::label(store)};
+}
+
+/// The page Configure on a store's tile opens.
+std::string storePageOf(library::Source store) {
+    return std::string{storePageId} + std::string{library::label(store)};
+}
+
+/// Whether `screen` is one of Settings': its tabs or a page of them.
+bool isSettings(const gpu2d::ui::Screen* screen) {
+    return dynamic_cast<const SettingsScreen*>(screen) != nullptr ||
+           dynamic_cast<const SettingsSubPage*>(screen) != nullptr;
 }
 
 std::string percentOf(int percent) {
@@ -131,6 +143,14 @@ std::optional<ui::SettingsCategory> SettingsController::subPage(const std::strin
     if (std::optional<ui::SettingsCategory> found = lanProfiles_.subPage(id)) {
         return found;
     }
+    if (id == SteamLibrarySettings::categoryId) {
+        return steamPage();
+    }
+    for (const library::Source store : settings::installStores) {
+        if (store != library::Source::Steam && id == storePageOf(store)) {
+            return storePage(store);
+        }
+    }
     return mappings_.settingsPage(id);
 }
 
@@ -155,9 +175,7 @@ std::string SettingsController::category() const {
 
 bool SettingsController::isOpen() const {
     const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
-    return std::ranges::any_of(open, [](const gpu2d::ui::Screen* screen) {
-        return dynamic_cast<const SettingsScreen*>(screen) != nullptr;
-    });
+    return std::ranges::any_of(open, isSettings);
 }
 
 namespace {
@@ -176,9 +194,6 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
                                             ui::withIcon(emulatorsPage(), ui::Icon::Chip)};
     if (in.emulators) {
         headWith(pages.back(), IntegrationSettings::removeRow("emulators"));
-    }
-    if (in.steam != settings::SteamUse::Off) {
-        pages.push_back(ui::withIcon(steamPage(), ui::Icon::Steam));
     }
     pages.push_back(ui::withIcon(audioPage(), ui::Icon::QuickSound));
     if (std::vector<ui::SettingsRow> power = system_.rows(SystemControl::PowerProfile);
@@ -296,7 +311,13 @@ ui::SettingsCategory SettingsController::steamPage() const {
         page.rows.push_back(ui::makeRow("steam.fumarole", RowKind::Info, "Through fumarole",
                                         "Steam's games without the Steam client", ""));
     }
+    page.rows.push_back(ui::makeHeading("Installs"));
+    page.rows.push_back(storeFolderRow(library::Source::Steam));
     return page;
+}
+
+ui::SettingsCategory SettingsController::storePage(library::Source store) const {
+    return {storePageOf(store), std::string{library::label(store)}, {storeFolderRow(store)}};
 }
 
 bool SettingsController::clientSteam() const {
@@ -341,7 +362,6 @@ ui::SettingsCategory SettingsController::controlsPage() const {
 
 ui::SettingsCategory SettingsController::installPage() const {
     const settings::InstallFolders& folders = preferences_.values().installFolders;
-    const settings::StoreFolders own = hooks_.storeFolders();
     ui::SettingsCategory page{"installs", "Install folders", {}};
     page.rows.push_back(ui::makeRow(installDefaultId, RowKind::Folder, "Default install folder",
                                     "Where games install unless a store has its own folder",
@@ -349,34 +369,37 @@ ui::SettingsCategory SettingsController::installPage() const {
                                         ? "Not set: each store's own"
                                         : folders.defaultFolder().string()));
     for (const library::Source store : settings::installStores) {
-        if (!inForce_.current().lists(store)) {
-            continue;
+        if (inForce_.current().lists(store)) {
+            page.rows.push_back(storeFolderRow(store));
         }
-        const settings::Destination destination = folders.resolve(store, own);
-        std::string note;
-        switch (destination.origin) {
-        case settings::FolderOrigin::Store:
-            note = "Set for this store";
-            break;
-        case settings::FolderOrigin::Default:
-            note = "From the default install folder";
-            break;
-        case settings::FolderOrigin::StoreOwn:
-            note = std::string{library::label(store)} + "'s own default";
-            break;
-        }
-        if (store == library::Source::Steam) {
-            note += "; added to Steam as a library";
-        }
-        std::string value = destination.folder.string();
-        if (value.empty()) {
-            value = "Steam's default library (shown while Steam runs)";
-        }
-        page.rows.push_back(ui::makeRow(storeKeyOf(store), RowKind::Folder,
-                                        std::string{library::label(store)} + " install folder",
-                                        note, value));
     }
     return page;
+}
+
+ui::SettingsRow SettingsController::storeFolderRow(library::Source store) const {
+    const settings::Destination destination =
+        preferences_.values().installFolders.resolve(store, hooks_.storeFolders());
+    std::string note;
+    switch (destination.origin) {
+    case settings::FolderOrigin::Store:
+        note = "Set for this store";
+        break;
+    case settings::FolderOrigin::Default:
+        note = "From the default install folder";
+        break;
+    case settings::FolderOrigin::StoreOwn:
+        note = std::string{library::label(store)} + "'s own default";
+        break;
+    }
+    if (store == library::Source::Steam) {
+        note += "; added to Steam as a library";
+    }
+    std::string value = destination.folder.string();
+    if (value.empty()) {
+        value = "Steam's default library (shown while Steam runs)";
+    }
+    return ui::makeRow(storeKeyOf(store), RowKind::Folder,
+                       std::string{library::label(store)} + " install folder", note, value);
 }
 
 ui::SettingsCategory SettingsController::aboutPage() const {
@@ -406,7 +429,7 @@ void SettingsController::openAt(const std::string& id, const std::string& row) {
     show(id, row);
 }
 
-void SettingsController::show(const std::string& category, const std::string& row) {
+void SettingsController::reread() {
     system_.read();
     emulators_.rescan();
     if (clientSteam()) {
@@ -416,6 +439,10 @@ void SettingsController::show(const std::string& category, const std::string& ro
         wine_.rescan();
     }
     refresh();
+}
+
+void SettingsController::show(const std::string& category, const std::string& row) {
+    reread();
     if (isOpen()) {
         dropScreens();
     }
@@ -448,9 +475,7 @@ void SettingsController::dropScreens() {
         return;
     }
     const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
-    const auto found = std::ranges::find_if(open, [](const gpu2d::ui::Screen* screen) {
-        return dynamic_cast<const SettingsScreen*>(screen) != nullptr;
-    });
+    const auto found = std::ranges::find_if(open, isSettings);
     if (found != open.end()) {
         navigator_.closeFrom(**found);
     }
@@ -519,12 +544,22 @@ void SettingsController::configure(const library::Folder& folder) {
     if (source == library::Source::Remote) {
         show(std::string{LanSettings::categoryId}, {});
     } else if (source == library::Source::Steam) {
-        show(std::string{SteamLibrarySettings::categoryId}, {});
+        openAlone(std::string{SteamLibrarySettings::categoryId});
     } else if (source == library::Source::Epic || source == library::Source::Gog) {
-        show(std::string{WineSettings::categoryId}, {});
+        openAlone(storePageOf(source));
     } else {
         show(libraryCategoryId, gameAddId);
     }
+}
+
+void SettingsController::openAlone(const std::string& id) {
+    reread();
+    if (isOpen()) {
+        dropScreens();
+    }
+    // input-sound.md 3.4 Open: a panel appears.
+    sounds_.play(audio::Effect::Open);
+    navigator_.push(std::make_unique<SettingsSubPage>(*this, chrome_, id));
 }
 
 void SettingsController::openPage(const std::string& id) {
