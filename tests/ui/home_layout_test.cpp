@@ -519,14 +519,14 @@ void visibleWindowIsSmallWhateverTheLibrary() {
 } // namespace
 
 void scrollTrackSitsUnderTheRows() {
-    for (const ScrollMode mode : {ScrollMode::Flow, ScrollMode::Paged}) {
-        const HomeLayout grid{window(60, mode)};
-        const paintedwall::ui::Rect track = grid.scrollTrack();
-        const float foot = grid.rowTop(grid.rows() - 1) + grid.cellHeight();
-        expect(track.width == grid.viewportWidth() && track.x == grid.viewportX() &&
-                   track.y > foot && track.bottom() < 800.0f - 40.0f,
-               "the bar runs across the viewport between the last row and the prompt row");
-    }
+    const HomeLayout flow{window(60, ScrollMode::Flow)};
+    const paintedwall::ui::Rect track = flow.scrollTrack();
+    const float foot = flow.rowTop(flow.rows() - 1) + flow.cellHeight();
+    expect(track.width == flow.viewportWidth() && track.x == flow.viewportX() && track.y > foot &&
+               track.bottom() < 800.0f - 40.0f,
+           "Flow's bar runs across the viewport between the last row and the prompt row");
+    expect(HomeLayout{window(60, ScrollMode::Paged)}.scrollTrack().width == 0.0f,
+           "Paged has its pill, not a bar");
 }
 
 int main() try {
