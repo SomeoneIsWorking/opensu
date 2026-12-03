@@ -23,6 +23,7 @@
 #include <variant>
 #include <vector>
 
+#include "app/default_browser.hpp"
 #include "artwork/steamgriddb.hpp"
 #include "launch/steam_gate.hpp"
 #include "library/fumarole_installs.hpp"
@@ -76,7 +77,7 @@ class SteamGridDbAccount {
         std::uint16_t devToolsPort{steam::devToolsPort};
         steam::SteamGridDbSignIn::Timing timing{};
         /// Opens a URL in the player's default browser.
-        std::string browser{"xdg-open"};
+        std::string browser{defaultBrowser};
         /// The Steam client in force, asked on the main loop at each Connect; null when there is
         /// none to use. It outlives this.
         std::function<launch::SteamGate*()> steam{[] {

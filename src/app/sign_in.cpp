@@ -27,7 +27,6 @@ StoreSignIn::StoreSignIn(Options options)
 
 SignInResult StoreSignIn::open(Store store) {
     const std::string url = store == Store::Gog ? gog_.loginUrl() : std::string{epicLoginUrl};
-    // xdg-open resolves the default browser, Flatpak ones included, as the desktop does.
     const std::optional<int> status =
         launch::runCommand(options_.browser, {url}, options_.commandTimeout);
     if (!status || *status != 0) {
