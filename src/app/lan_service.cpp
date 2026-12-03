@@ -107,7 +107,7 @@ void LanService::start() {
         hooks_.say("LAN cannot start: " + std::string{error.what()}, true);
         return;
     }
-    node_->share(shared_, hosting_, home_);
+    offerGames();
     node_->shareRoms(roms_);
 }
 
@@ -129,8 +129,17 @@ void LanService::share(const std::vector<library::Game>& games, std::string host
     shared_ = games;
     hosting_ = std::move(hosting);
     home_ = std::move(home);
-    if (node_ != nullptr) {
+    offerGames();
+}
+
+void LanService::offerGames() {
+    if (node_ == nullptr) {
+        return;
+    }
+    if (preferences_.values().lanShareGames) {
         node_->share(shared_, hosting_, home_);
+    } else {
+        node_->share({}, {}, {});
     }
 }
 

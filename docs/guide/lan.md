@@ -29,6 +29,10 @@ whether that Painted Wall is Online or Offline. While it is off the network its 
 its tile, where Play says so; Home, All games, search and other games' versions leave them out
 until it is back. They are checked again every minute.
 
+Settings › LAN › **Share games here** decides whether the paired Painted Walls list and play this
+one's games. Turned off, it only plays theirs: they drop its games from their Library and it refuses
+to start one for them. A handheld that only ever plays games from your PC keeps it off.
+
 ## Settings › LAN
 
 - **Name**: how other Painted Walls list this one. It is the computer's name until you change it.
