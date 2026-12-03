@@ -105,6 +105,7 @@ void LanRoms::share(const std::vector<library::Game>& games) {
             continue;
         }
         romsHere_.insert(game.sourceId + "\n" + library::titleKey(game.title));
+        romsHere_.insert(game.sourceId + "\nfile:" + game.file.filename().string());
         if (!contents.bios.contains(game.sourceId)) {
             contents.bios[game.sourceId] = hooks_.biosToShare(game.sourceId);
         }
@@ -113,7 +114,9 @@ void LanRoms::share(const std::vector<library::Game>& games) {
 }
 
 bool LanRoms::here(const std::string& system, const lan::wire::RomGame& game) const {
-    return romsHere_.contains(system + "\n" + library::titleKey(game.title));
+    // By title, or by file name where this catalog has not named the game yet (an arcade set).
+    return romsHere_.contains(system + "\n" + library::titleKey(game.title)) ||
+           romsHere_.contains(system + "\nfile:" + fs::path{game.entry}.filename().string());
 }
 
 std::string LanRoms::pageOf(const std::string& peerId) {
@@ -581,8 +584,6 @@ ui::SettingsCategory LanRoms::hostPage(const std::string& peerId) const {
         // Consoles by key; the host may keep one console's games in more than one folder.
         std::map<std::string, std::pair<std::size_t, std::uint64_t>> consoles;
         std::map<std::string, std::size_t> picked;
-        std::size_t games = 0;
-        std::uint64_t bytes = 0;
         for (const lan::wire::RomConsole& console : listing->second.consoles) {
             for (const lan::wire::RomGame& game : console.games) {
                 auto& [count, size] = consoles[console.system];
@@ -591,8 +592,6 @@ ui::SettingsCategory LanRoms::hostPage(const std::string& peerId) const {
                 if (picks != picks_.end() && !here(console.system, game) &&
                     picks->second.games.contains(gameKey(game.root, game.entry))) {
                     ++picked[console.system];
-                    ++games;
-                    bytes += game.bytes();
                 }
             }
         }
@@ -610,7 +609,6 @@ ui::SettingsCategory LanRoms::hostPage(const std::string& peerId) const {
         }
         const std::vector<OfferedBios> bios =
             offeredBios(peerId, picks != picks_.end() ? picks->second : Picks{});
-        std::size_t biosPicked = 0;
         if (!bios.empty()) {
             page.rows.push_back(ui::makeHeading("BIOS"));
         }
@@ -620,19 +618,9 @@ ui::SettingsCategory LanRoms::hostPage(const std::string& peerId) const {
                 "For " + library::roms::systemLabel(file.system) + " · " +
                     ui::sizeText(file.file.bytes) + " · the runner here lacks it",
                 file.picked));
-            if (file.picked) {
-                bytes += file.file.bytes;
-                ++biosPicked;
-            }
         }
-        if (games > 0 || biosPicked > 0) {
-            page.rows.push_back(ui::makeRow(
-                std::string{importPrefix} + peerId, RowKind::Action,
-                "Import " + (games > 0 ? lucent::text::counted(games, "game")
-                                       : lucent::text::counted(biosPicked, "BIOS file")),
-                ui::sizeText(bytes) + (games > 0 ? " into this Painted Wall's ROM folder"
-                                                 : " into the runner's BIOS folder"),
-                ""));
+        if (std::optional<ui::SettingsRow> import = importRow(peerId)) {
+            page.rows.push_back(std::move(*import));
         }
     }
     const lan::LanNode* node = lan_.node();
@@ -674,6 +662,41 @@ ui::SettingsCategory LanRoms::hostPage(const std::string& peerId) const {
     return page;
 }
 
+std::optional<ui::SettingsRow> LanRoms::importRow(const std::string& peerId) const {
+    const auto listing = listings_.find(peerId);
+    const auto picks = picks_.find(peerId);
+    if (listing == listings_.end() || picks == picks_.end()) {
+        return std::nullopt;
+    }
+    std::size_t games = 0;
+    std::uint64_t bytes = 0;
+    for (const lan::wire::RomConsole& console : listing->second.consoles) {
+        for (const lan::wire::RomGame& game : console.games) {
+            if (!here(console.system, game) &&
+                picks->second.games.contains(gameKey(game.root, game.entry))) {
+                ++games;
+                bytes += game.bytes();
+            }
+        }
+    }
+    std::size_t bios = 0;
+    for (const OfferedBios& file : offeredBios(peerId, picks->second)) {
+        if (file.picked) {
+            ++bios;
+            bytes += file.file.bytes;
+        }
+    }
+    if (games == 0 && bios == 0) {
+        return std::nullopt;
+    }
+    return ui::makeRow(std::string{importPrefix} + peerId, RowKind::Action,
+                       "Import " + (games > 0 ? lucent::text::counted(games, "game")
+                                              : lucent::text::counted(bios, "BIOS file")),
+                       ui::sizeText(bytes) + (games > 0 ? " into this Painted Wall's ROM folder"
+                                                        : " into the runner's BIOS folder"),
+                       "");
+}
+
 ui::SettingsCategory LanRoms::consolePage(const std::string& peerId,
                                           const std::string& system) const {
     ui::SettingsCategory page{
@@ -702,20 +725,43 @@ ui::SettingsCategory LanRoms::consolePage(const std::string& peerId,
     for (const lan::wire::RomGame* game : games) {
         bytes += game->bytes();
     }
-    page.rows.push_back(ui::makeToggle(
-        std::string{allPrefix} + peerId + ":" + system, "Whole console",
-        lucent::text::counted(games.size(), "game") + " · " + ui::sizeText(bytes),
-        !games.empty() && std::ranges::all_of(games, [&](const lan::wire::RomGame* game) {
-            return isPicked(*game);
-        })));
-    page.rows.push_back(ui::makeHeading("Games"));
-    for (const lan::wire::RomGame* game : games) {
+    if (!games.empty()) {
         page.rows.push_back(ui::makeToggle(
-            std::string{gamePrefix} + peerId + ":" + gameKey(game->root, game->entry), game->title,
+            std::string{allPrefix} + peerId + ":" + system, "Whole console",
+            lucent::text::counted(games.size(), "game") + " · " + ui::sizeText(bytes),
+            std::ranges::all_of(games, [&](const lan::wire::RomGame* game) {
+                return isPicked(*game);
+            })));
+    }
+    if (std::optional<ui::SettingsRow> import = importRow(peerId)) {
+        page.rows.push_back(std::move(*import));
+    }
+    const lan::LanNode* node = lan_.node();
+    const std::vector<RomImport::Progress> imports =
+        node == nullptr ? std::vector<RomImport::Progress>{} : node->imports().progress();
+    if (!games.empty()) {
+        page.rows.push_back(ui::makeHeading("Games"));
+    }
+    for (const lan::wire::RomGame* game : games) {
+        const std::string key = gameKey(game->root, game->entry);
+        std::string note =
             ui::sizeText(game->bytes()) +
-                (game->files.size() > 1 ? " · " + lucent::text::counted(game->files.size(), "file")
-                                        : ""),
-            isPicked(*game)));
+            (game->files.size() > 1 ? " · " + lucent::text::counted(game->files.size(), "file")
+                                    : "");
+        const auto progress =
+            std::ranges::find(imports, itemId(peerId, key), &RomImport::Progress::id);
+        if (progress != imports.end() && progress->state != RomImport::State::Failed) {
+            // On its way: how far, in place of its switch.
+            page.rows.push_back(ui::makeRow(std::string{gamePrefix} + peerId + ":" + key,
+                                            RowKind::Info, game->title, std::move(note),
+                                            valueOf(*progress)));
+            continue;
+        }
+        if (progress != imports.end()) {
+            note = "Failed: " + progress->note + " · switch it on and Import to try again";
+        }
+        page.rows.push_back(ui::makeToggle(std::string{gamePrefix} + peerId + ":" + key,
+                                           game->title, std::move(note), isPicked(*game)));
     }
     if (!already.empty()) {
         page.rows.push_back(ui::makeHeading("Already here"));
