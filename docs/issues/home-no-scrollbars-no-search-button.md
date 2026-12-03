@@ -3,8 +3,8 @@
 Reported 2026-12-02 (ROG Ally, Home with a pad, photo of the shelf): "[quote removed]"
 
 
-Status: search part fixed 2026-12-02: with a pad the corner shows "Y Search" on Home and Library,
-and Y opens it. Scrollbars open.
+Status: fixed. Search 2026-12-02: with a pad the corner shows "Y Search" on Home and Library,
+and Y opens it. Scrollbars 2026-12-03 ([plan](../plans/library-scrollbar.md)).
 
 - Scrollbars: the shelves and the games list have none; asked for before in
   [library-scrollbar.md](../plans/library-scrollbar.md) and not built.

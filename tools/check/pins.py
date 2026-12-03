@@ -18,7 +18,7 @@ LUCENT = GitPin(
 GPU2D = GitPin(
     "gpu2d",
     "https://github.com/SomeoneIsWorking/gpu2d.git",
-    "64f0fed1c25aa7608f2dc56576c7fbf411d8a54a",
+    "ad8a41fc01d8d3950f35bf9af0c1f41df3a11158",
 )
 ANDROID_PORT = GitPin(
     "android-port",
