@@ -25,10 +25,6 @@ add_test(NAME login_session COMMAND login_session_test)
 set_tests_properties(login_session PROPERTIES TIMEOUT 120)
 target_compile_definitions(login_session_test PRIVATE PAINTEDWALL_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 
-# Not a test: tools/nested_remap's restart check runs it inside a headless KWin.
-add_executable(nested_session_driver nested_session_driver.cpp)
-target_link_libraries(nested_session_driver PRIVATE paintedwall::session paintedwall::config lucent::lucent)
-
 add_executable(window_focus_test window_focus_test.cpp)
 target_link_libraries(window_focus_test PRIVATE paintedwall::session)
 add_test(NAME window_focus COMMAND window_focus_test)

@@ -14,9 +14,8 @@ should be like a system tray thing where it can run it background".
 
 - `app/shell_tray` makes SDL's tray (a StatusNotifierItem through libappindicator on Linux) once
   the window shows, where the session can hide the window and not for `--hidden`.
-- Hiding is the session's: inside Painted Wall's nested Gamescope, the fork's root property
-  `GAMESCOPE_NESTED_HIDDEN` keeps the Gamescope window unmapped on the desktop while it composites
-  on (`session/nested_window_hiding`); on Windows and macOS, `SDL_HideWindow`. A game that takes
+- Hiding is the session's: `SDL_HideWindow` on the desktop, where games run on the stage whether
+  the window shows or not. A game that takes
   focus while hidden does not bring the window back.
 - `ShellWindow` tells the window's own close (`takeWindowClose`) from a quit; SDL's quit on the
   last window's close is off.

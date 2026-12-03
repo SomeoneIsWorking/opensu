@@ -280,8 +280,7 @@ Config read() {
     value.controlChannel = envBool("PAINTEDWALL_CONTROL_CHANNEL", value.controlChannel);
     value.gamescopeWaylandDisplay = std::string{env("GAMESCOPE_WAYLAND_DISPLAY")};
     value.insideGamescope = !value.gamescopeWaylandDisplay.empty();
-    value.desktopWaylandDisplay = std::string{env(display::desktopWaylandVariable)};
-    if (value.desktopWaylandDisplay.empty() && !value.insideGamescope) {
+    if (!value.insideGamescope) {
         value.desktopWaylandDisplay = std::string{env("WAYLAND_DISPLAY")};
     }
     value.x11Display = std::string{env("DISPLAY")};
