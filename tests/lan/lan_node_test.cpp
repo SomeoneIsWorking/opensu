@@ -1676,9 +1676,11 @@ void anOfflineHostStaysListed(const fs::path& scratch) {
     const lan::Peer other{"other", "Loft"};
     lan::RemoteLibrary library{file};
     const lan::wire::ListedGame listed{.id = "g", .title = "Game", .cover = {}, .playingAs = {}};
-    expect(library.update(lan::remoteVersions(host, listed, {}, {}, true, std::nullopt),
-                          {host, other}),
-           "a host lists");
+    const auto answered = [&](std::set<std::string> hosts) {
+        return lan::RemoteLibrary::Answers{
+            lan::remoteVersions(host, listed, {}, {}, true, std::nullopt), std::move(hosts)};
+    };
+    expect(library.update(answered({host.id}), {host, other}), "a host lists");
     expect(library.update({}, {host, other}) && library.games().size() == 1 &&
                !library.games().front().hostOnline,
            "a host gone quiet stays, offline");
@@ -1686,10 +1688,12 @@ void anOfflineHostStaysListed(const fs::path& scratch) {
     expect(restarted.games().size() == 1 && restarted.games().front().title == "Game" &&
                !restarted.games().front().hostOnline,
            "the listing survives a restart, offline until the host answers");
-    expect(
-        restarted.update(lan::remoteVersions(host, listed, {}, {}, true, std::nullopt), {host}) &&
-            restarted.games().front().hostOnline,
-        "the host answers and is online");
+    expect(restarted.update(answered({host.id}), {host}) && restarted.games().front().hostOnline,
+           "the host answers and is online");
+    expect(restarted.update({{}, {host.id}}, {host, other}) && restarted.games().empty(),
+           "a host that answers with no games has none listed");
+    expect(restarted.update(answered({host.id}), {host}) && restarted.games().size() == 1,
+           "and lists them again once it shares them");
     expect(restarted.update({}, {other}) && restarted.games().empty(),
            "a forgotten host's games leave");
 }
@@ -1702,8 +1706,9 @@ void aMovedCacheKeepsItsCovers(const fs::path& scratch) {
     fs::create_directories(before);
     {
         lan::RemoteLibrary library{before / "lan-library.json"};
-        expect(library.update(lan::remoteVersions(host, listed, before / "lan" / "host" / "c.png",
-                                                  {}, true, std::nullopt),
+        expect(library.update({lan::remoteVersions(host, listed, before / "lan" / "host" / "c.png",
+                                                   {}, true, std::nullopt),
+                               {host.id}},
                               {host}),
                "a host lists a game with a cached cover");
     }

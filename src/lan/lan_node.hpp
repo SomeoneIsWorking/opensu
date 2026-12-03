@@ -318,8 +318,8 @@ class LanNode {
     /// Every announced paired peer's games, their covers fetched as needed and those of peers no
     /// longer paired dropped; `complete` false when a peer's could not be listed or `stop` ended
     /// its call.
-    [[nodiscard]] std::vector<library::Game>
-    fetch(const std::stop_token& stop, const std::vector<Sighting>& online, bool& complete);
+    [[nodiscard]] RemoteLibrary::Answers fetch(const std::stop_token& stop,
+                                               const std::vector<Sighting>& online, bool& complete);
     /// The cover `token` of `host`, kept in `folder`.
     [[nodiscard]] std::filesystem::path coverOf(const Peer& host, const PeerClient& client,
                                                 const secrets::crypto::Bytes& secret,

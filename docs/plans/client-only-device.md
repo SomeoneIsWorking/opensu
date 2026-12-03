@@ -19,3 +19,9 @@ Built 2026-12-03: Settings › LAN › Share games here (`lanShareGames`). Off, 
 gives the node an empty listing, so peers' shelves empty on the next library news and
 `/lan/play` finds no game to start. Shown on the Ally: off, fedora logged "bazzite lists 0 games"
 (130 before). The Ally is left with it off.
+
+Fixed the same day: fedora still kept bazzite's games as offline ones, because
+`RemoteLibrary::update` took a host that listed no games for one that did not answer. The hosts
+that answered now come with the games (`RemoteLibrary::Answers`); a host that answers with none
+has none listed. Shown on fedora: with bazzite sharing nothing, Halls of Torment (only on bazzite)
+is no game there.

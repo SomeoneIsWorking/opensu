@@ -10,6 +10,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <vector>
 
 #include "library/game.hpp"
@@ -34,9 +35,15 @@ class RemoteLibrary {
     [[nodiscard]] std::vector<library::Game> games() const;
     /// Lists `games` from now on, and nothing else; true when that changed what is listed.
     bool replace(std::vector<library::Game> games);
-    /// `online` are the games of the hosts that answered; the other `paired` hosts' stay listed as
+    /// What the hosts asked for their games answered.
+    struct Answers {
+        std::vector<library::Game> games;
+        /// The ids of the hosts that answered, those that listed none too.
+        std::set<std::string> hosts;
+    };
+    /// Lists the games of the hosts that answered; the other `paired` hosts' stay listed as
     /// offline. True when that changed what is listed.
-    bool update(std::vector<library::Game> online, const std::vector<Peer>& paired);
+    bool update(Answers online, const std::vector<Peer>& paired);
 
   private:
     void save() const;
