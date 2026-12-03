@@ -28,6 +28,7 @@
 #include "library/emulator_choice.hpp"
 #include "library/linked_play.hpp"
 #include "library/match_pick.hpp"
+#include "library/name_pick.hpp"
 #include "library/titles.hpp"
 #include "lucent/log.h"
 #include "retro/save_paths.hpp"
@@ -346,6 +347,7 @@ void ShellApp::applyCatalog(library::CatalogSnapshot snapshot) {
                             {gameSettings_.keptData(), mappings_.keptData(), covers_.keptData()});
     library::applyEmulatorPicks(gameSettings_.layers(), games_);
     library::applyMatchPicks(gameSettings_.layers(), games_);
+    library::applyNamePicks(gameSettings_.layers(), games_);
     plugins_.apply(games_);
     plugins_.request(games_);
     artworkStore_.apply(games_);
@@ -1354,6 +1356,18 @@ void ShellApp::keepMatch(const library::Game& game, const std::string& key,
     gameSettings_.save();
     shell_.setToast(game.title + " is now matched to " + title, false);
     // The source's own art comes back with a fresh read, for the match to replace.
+    reloadCatalog();
+}
+
+void ShellApp::keepName(const library::Game& game, const std::string& name) {
+    const settings::Layer layer{settings::Layer::Kind::Game, library::dataId(game)};
+    if (name == library::sourceTitleOf(game)) {
+        gameSettings_.layers().clear(layer, library::nameKey);
+    } else {
+        gameSettings_.layers().set(layer, library::nameKey, name);
+    }
+    gameSettings_.save();
+    shell_.setToast("Renamed to " + name, false);
     reloadCatalog();
 }
 

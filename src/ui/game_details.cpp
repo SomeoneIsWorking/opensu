@@ -390,8 +390,8 @@ std::vector<SettingsRow> libraryRows(const std::vector<PageCopy>& page) {
                                 "Match a different game", {}, {}));
     }
     rows.push_back(makePage(copyRowId(game.id, detailsArtworkId), "Choose artwork", {}, {}));
+    rows.push_back(action(copyRowId(game.id, detailsRenameId), "Rename"));
     if (ownedOutright(game)) {
-        rows.push_back(action(copyRowId(game.id, detailsRenameId), "Rename"));
         if (!game.file.empty() && !game.fromLutris) {
             rows.push_back(action(copyRowId(game.id, detailsChangeFileId), "Change file"));
         }

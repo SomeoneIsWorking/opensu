@@ -48,7 +48,7 @@ std::map<std::string, std::size_t> matchGameList(const std::vector<Game>& games,
         }
     }
     const auto gameTitles = byTitle(games, gamesTaken, [](const Game& game) {
-        return game.title;
+        return sourceTitleOf(game);
     });
     const auto entryTitles = byTitle(entries, entriesTaken, [](const EmulatorGameEntry& entry) {
         return entry.title;

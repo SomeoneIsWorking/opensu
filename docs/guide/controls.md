@@ -87,8 +87,10 @@ that subtitle. A store holds one version of a game, so two same-titled Steam gam
 - A console's shelf still lists its own ROMs, and All games lists each game once if any version is
   not a ROM.
 - A game's details page has **More**: what the game is in the library (Match a different game,
-  Choose artwork, Rename and Change file for a game you added, Copy saves and Sync saves) and its
-  Uninstall or Remove from library at the bottom. A game with several versions lists them there
+  Choose artwork, Rename, Change file for a game you added, Copy saves and Sync saves) and its
+  Uninstall or Remove from library at the bottom. Rename changes only the name the library shows
+  (kept with the game's settings); its source's name, which emulators and saves know it by, stays,
+  and naming it that again undoes the rename. A game with several versions lists them there
   first, each row named by what its version runs as: the Play of every version that plays now on
   top ("Play (PlayStation 2 · LRPS2)"), the Install of every one that does not ("Install
   (Steam)"), and **Make default** for each version but the default.

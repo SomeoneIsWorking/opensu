@@ -416,6 +416,8 @@ class ShellApp final {
     /// Keeps `key`, titled `title`, as what `game` is for its artwork (Match a different game), on
     /// its host for a remote game.
     void keepMatch(const library::Game& game, const std::string& key, const std::string& title);
+    /// Keeps `name` as the name the library shows for `game`; its source's name clears it.
+    void keepName(const library::Game& game, const std::string& name);
     /// The game with `id` as the grid shows it now.
     [[nodiscard]] std::optional<library::Game> shownGame(const std::string& id) const;
     /// Closes the running game for a paired Painted Wall, saving it first on a built-in core; why
@@ -1010,6 +1012,9 @@ class ShellApp final {
                                   },
                                   [this] {
                                       reloadCatalog();
+                                  },
+                                  [this](const library::Game& game, const std::string& name) {
+                                      keepName(game, name);
                                   }}};
     /// Remote play with the paired Painted Walls, both ways; before `lan_`, whose listener offers
     /// to it.

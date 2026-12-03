@@ -263,13 +263,11 @@ void OwnGamesController::importAll(std::vector<Entry> entries, std::string_view 
 }
 
 void OwnGamesController::rename(const library::Game& game) {
-    askTitle("Rename", "The name the library shows.", game.title,
-             [this, id = game.sourceId](const std::string& title) {
-                 apply(
-                     [this, &id, &title] {
-                         records_.rename(id, title);
-                     },
-                     "Renamed to " + title);
+    askTitle("Rename",
+             "The name the library shows. Name it " + library::sourceTitleOf(game) +
+                 " again to undo.",
+             game.title, [this, game](const std::string& title) {
+                 hooks_.renamed(game, title);
              });
 }
 

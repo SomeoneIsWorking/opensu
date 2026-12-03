@@ -342,7 +342,7 @@ void aRowPerStoreCopy(const fs::path& dir) {
                rig.controller.details()->more[2].id ==
                    ui::copyRowId("steam:1", ui::detailsDefaultId),
            "the new default leads the page at once, its Play focused");
-    rig.press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Down});
+    rig.press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Down, Action::Down});
     expect(rig.focused() == ui::copyRowId("epic:h", ui::detailsUninstallId),
            "the uninstalls come last, after the library rows");
     rig.press({Action::Accept});
@@ -380,7 +380,7 @@ void nothingInstalledLeadsWithInstall(const fs::path& dir) {
     rig.controller.openPage(std::string{ui::detailsMoreId});
     rig.ui.frame(1.0);
     const std::vector<ui::SettingsRow>& more = rig.controller.details()->more;
-    expect(more.size() == 5 && more[0].id == ui::copyRowId("steam:1", ui::detailsInstallId) &&
+    expect(more.size() == 6 && more[0].id == ui::copyRowId("steam:1", ui::detailsInstallId) &&
                more[1].id == ui::copyRowId("epic:h", ui::detailsInstallId),
            "More has each copy's Install, the top one first");
 }
@@ -516,7 +516,7 @@ void uninstallAsksFirst(const fs::path& dir) {
     expect(rig.top() == "details.more" &&
                rig.focused() == ui::copyRowId(rig.game.id, ui::detailsMatchId),
            "More leads with the library rows");
-    rig.press({Action::Down, Action::Down});
+    rig.press({Action::Down, Action::Down, Action::Down});
     expect(rig.focused() == ui::detailsUninstallId, "a one-store game's Uninstall is on More too");
     rig.press({Action::Accept});
     expect(rig.calls.empty() && rig.top() == "dialog" &&

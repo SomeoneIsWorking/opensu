@@ -100,7 +100,7 @@ std::optional<SaveSlot> fileSlot(roms::SaveLayout layout, const fs::path& folder
         format = SaveFormat::Mgba;
         break;
     case roms::SaveLayout::DuckStationCards:
-        file = duckStationCard(config, folder, game.title, game.file);
+        file = duckStationCard(config, folder, sourceTitleOf(game), game.file);
         format = SaveFormat::DuckStationCard;
         break;
     case roms::SaveLayout::YuzuNand:

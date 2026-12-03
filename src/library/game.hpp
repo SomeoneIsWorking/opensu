@@ -146,7 +146,11 @@ struct Game {
     /// The store's own identifier: a Steam app id, an Epic slug, a GOG app name,
     /// or the system a ROM belongs to.
     std::string sourceId;
+    /// The name the library shows: the player's (`applyNamePicks`), else the source's.
     std::string title;
+    /// The source's own name when the player renamed the game, which emulators and copies know it
+    /// by; empty when not renamed (`sourceTitleOf`).
+    std::string sourceTitle;
     /// A ROM's game file, the one its emulator starts, or the file of a game the player added;
     /// empty for a game of a store.
     std::filesystem::path file;
@@ -379,6 +383,11 @@ void order(std::vector<Game>& games);
 /// What `game` keeps its settings, controls and chosen cover under.
 [[nodiscard]] inline const std::string& dataId(const Game& game) {
     return game.sharedId.empty() ? game.id : game.sharedId;
+}
+
+/// The name `game`'s source gave it, whatever the player renamed it (`applyNamePicks`).
+[[nodiscard]] inline const std::string& sourceTitleOf(const Game& game) {
+    return game.sourceTitle.empty() ? game.title : game.sourceTitle;
 }
 
 /// Whether playing `game` streams it from the Painted Wall it is installed on (remote play) rather

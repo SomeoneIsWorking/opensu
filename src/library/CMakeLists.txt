@@ -78,7 +78,7 @@ add_library(paintedwall_library STATIC
     own_games.cpp own_games_command.cpp
     game_identify.cpp game_matches.cpp
     steam_shortcuts.cpp
-    match_pick.cpp
+    match_pick.cpp name_pick.cpp
     lutris_games.cpp
 )
 add_library(paintedwall::library ALIAS paintedwall_library)

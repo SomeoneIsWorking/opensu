@@ -77,6 +77,10 @@ add_executable(match_pick_test match_pick_test.cpp)
 target_link_libraries(match_pick_test PRIVATE paintedwall::library)
 add_test(NAME match_pick COMMAND match_pick_test)
 
+add_executable(name_pick_test name_pick_test.cpp)
+target_link_libraries(name_pick_test PRIVATE paintedwall::library)
+add_test(NAME name_pick COMMAND name_pick_test)
+
 add_executable(emulator_catalog_test emulator_catalog_test.cpp)
 target_link_libraries(emulator_catalog_test PRIVATE paintedwall::library)
 target_compile_definitions(emulator_catalog_test PRIVATE PAINTEDWALL_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets")

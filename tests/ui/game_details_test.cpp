@@ -120,7 +120,7 @@ void ownedInTwoStores() {
            "the page's rows are the top copy's");
     expect(labelsOf(details.more) ==
                std::vector<std::string>{"Play (Steam)", "Install (Epic)", "Make default (Epic)",
-                                        "Match a different game", "Choose artwork",
+                                        "Match a different game", "Choose artwork", "Rename",
                                         "Uninstall (Steam)"},
            "More has the plays, the installs, Make default, the library rows, then the uninstalls");
     const CopyRow install = copyRowOf(details.more[1].id);
@@ -137,7 +137,7 @@ void ownedInTwoStores() {
                labelsOf(nothing.more) ==
                    std::vector<std::string>{"Install (Steam)", "Install (Epic)",
                                             "Make default (Epic)", "Match a different game",
-                                            "Choose artwork"},
+                                            "Choose artwork", "Rename"},
            "with nothing installed More offers each version's Install and nothing to remove");
     expect(valueOf(details, "Last played (Epic)") == "Never played" &&
                valueOf(details, "Last played (Steam)") == "3 hours ago" &&
@@ -170,9 +170,10 @@ void storeGame() {
     expect(idsOf(details) == ids({detailsHomeId, detailsHiddenId, detailsSettingsId, detailsMoreId,
                                   detailsBackId}),
            "Remove from Home, Hide, Game settings, More, Back");
-    expect(labelsOf(details.more) ==
-               std::vector<std::string>{"Match a different game", "Choose artwork", "Uninstall"},
-           "a one-store game's library rows and Uninstall are on More");
+    expect(labelsOf(details.more) == std::vector<std::string>{"Match a different game",
+                                                              "Choose artwork", "Rename",
+                                                              "Uninstall"},
+           "a one-store game's library rows, Rename among them, and Uninstall are on More");
     expect(actionOf(details, detailsHomeId)->label == "Remove from Home",
            "a game on Home offers to be taken off it");
     const std::vector<SettingsRow> more = settingsPageRows(hades(), false);
@@ -216,7 +217,7 @@ void romEmulator() {
            "a ROM's badge is its system");
     expect(valueOf(details, "Emulator") == "Eden · installed",
            "the emulator fact names it and says it is installed");
-    expect(labelsOf(details.more) == std::vector<std::string>{"Choose artwork"},
+    expect(labelsOf(details.more) == std::vector<std::string>{"Choose artwork", "Rename"},
            "a ROM is never uninstalled; More holds its library rows");
     const GameDetails missing = detailsOf(kirby(false), GameMarks{.hidden = false}, now);
     expect(valueOf(missing, "Emulator") == "Eden · not installed",
