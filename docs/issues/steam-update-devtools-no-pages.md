@@ -11,3 +11,11 @@ Asking Painted Wall to update Terraria (Steam app 105600) fails with that toast.
 ## Expected
 
 The update starts through Steam and its progress shows on Downloads.
+
+## Cause (2026-12-03, Fedora)
+
+Port 8080 is qBittorrent's (`ss -ltnp`: `*:8080 qbittorrent`). Steam starts its web helper with
+`--remote-debugging-address=127.0.0.1 --remote-debugging-port=8080`, which cannot bind beside it,
+so `steam/devtools` asks qBittorrent's web UI for `/json` and gets "Not Found": no pages. Every
+Steam read through DevTools (downloads, launches, installs, updates) fails on a machine whose 8080
+is taken.
