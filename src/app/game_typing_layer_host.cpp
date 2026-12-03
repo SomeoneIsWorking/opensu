@@ -97,7 +97,7 @@ class EmbeddedGameTyping final : public GameTyping {
 
 } // namespace
 
-bool typesIntoGames(bool /*insideGamescope*/, const EmbedSocket& embed) noexcept {
+bool typesIntoGames(bool /*onGamescope*/, const EmbedSocket& embed) noexcept {
     return embed.isOpen() && !embed.windows().empty();
 }
 

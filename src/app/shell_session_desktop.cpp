@@ -45,7 +45,8 @@ class DesktopSession final : public ShellSession {
 } // namespace
 
 std::unique_ptr<ShellSession> openShellSession(const config::Config& /*config*/,
-                                               launch::Containment /*containment*/) {
+                                               launch::Containment /*containment*/,
+                                               bool /*hidden*/) {
     return std::make_unique<DesktopSession>();
 }
 

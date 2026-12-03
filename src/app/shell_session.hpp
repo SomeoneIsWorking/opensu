@@ -39,11 +39,11 @@ class ShellSession {
     /// A reader of the window in focus where games show, the stage's when there is one, for
     /// `FocusFollow`; null where there is none.
     [[nodiscard]] virtual std::unique_ptr<display::FocusSource> focusSource() = 0;
-    /// Whether the shell's window covers its monitor: Gamescope composites a window as the overlay
-    /// only when it spans the screen.
+    /// Whether the shell's window covers its monitor, fullscreen, as a console's screen does: on
+    /// Linux, where games show inside it.
     [[nodiscard]] virtual bool coversMonitor() const noexcept = 0;
     /// Whether the shell's window can leave the desktop while Painted Wall goes on running: a
-    /// desktop window or a Gamescope nested on a desktop, not a session of its own.
+    /// desktop window, not a session of its own.
     [[nodiscard]] virtual bool hidesWindow() const noexcept = 0;
     /// Takes the shell's window `shell` off the desktop, or puts it back; only where
     /// `hidesWindow`.
@@ -53,12 +53,12 @@ class ShellSession {
     [[nodiscard]] virtual std::optional<display::GameDisplay> stageDisplay() const = 0;
 };
 
-/// The session the shell runs in: inside Gamescope, its windows and focus; on Windows and macOS,
-/// the desktop's windows; on Android, its Activity's task; null outside Gamescope on Linux. Inside
-/// Gamescope games run on a stage of the shell's own. Throws std::runtime_error when the display
-/// or the stage cannot be opened.
-[[nodiscard]] std::unique_ptr<ShellSession> openShellSession(const config::Config& config,
-                                                             launch::Containment containment);
+/// The session the shell runs in: on Linux the stage games run on, the shell a window on the
+/// desktop or in the login session's Gamescope; on Windows and macOS, the desktop's windows; on
+/// Android, its Activity's task. Null for a `hidden` run on Linux. Throws std::runtime_error when
+/// the display or the stage cannot be opened.
+[[nodiscard]] std::unique_ptr<ShellSession>
+openShellSession(const config::Config& config, launch::Containment containment, bool hidden);
 
 /// The Gamescope Painted Wall itself runs in, as the display games show on when they have no stage.
 [[nodiscard]] inline display::GameDisplay ownGameDisplay(const config::Config& config) {
@@ -67,8 +67,8 @@ class ShellSession {
             .eiSocket = config.eiSocket};
 }
 
-/// Runs Painted Wall inside a compositor of its own when this OS has one: the run's exit status.
-/// Nothing when the shell is to run here as it is.
+/// Runs a login session's compositor with Painted Wall inside it (Gamescope on the seat, on Linux):
+/// the run's exit status. Nothing when the shell is to run here as it is, on a desktop.
 [[nodiscard]] std::optional<int> runInOwnSession(const config::Config& config,
                                                  const config::Arguments& arguments,
                                                  const std::vector<std::string>& args);

@@ -6,6 +6,8 @@
 #include <stdexcept>
 #include <string>
 
+#include <SDL3/SDL_video.h>
+
 #include "host/desktop_request.hpp"
 #include "host/input_plumber.hpp"
 #include "host/login_session_end.hpp"
@@ -17,7 +19,6 @@
 #include "session/gamescope_windows.hpp"
 #include "session/login_session.hpp"
 #include "session/monitor.hpp"
-#include "session/nested_window_hiding.hpp"
 #include "session/steam_window_hiding.hpp"
 
 namespace paintedwall::app {
@@ -51,12 +52,10 @@ std::unique_ptr<session::GameStage> openStage(const config::Config& config,
 class GamescopeShellSession final : public ShellSession {
   public:
     GamescopeShellSession(const config::Config& config, launch::Containment containment)
-        : shellDisplay_{config.x11Display}, stage_{openStage(config, containment)},
-          gameDisplay_{*stage_->display()}, windows_{gameDisplay_.x11Display},
-          steamWindowHiding_{gameDisplay_.x11Display} {
-        if (!config.desktopWaylandDisplay.empty()) {
-            nestedHiding_.emplace(shellDisplay_);
-        }
+        : onDesktop_{!config.insideGamescope},
+          pads_{onDesktop_ ? host::makeReadablePads(host::systemRunner()) : nullptr},
+          stage_{openStage(config, containment)}, gameDisplay_{*stage_->display()},
+          windows_{gameDisplay_.x11Display}, steamWindowHiding_{gameDisplay_.x11Display} {
     }
 
     launch::GameWindows* gameWindows() noexcept override {
@@ -72,11 +71,16 @@ class GamescopeShellSession final : public ShellSession {
         return true;
     }
     bool hidesWindow() const noexcept override {
-        return nestedHiding_.has_value();
+        return onDesktop_;
     }
-    void hideWindow(SDL_Window* /*shell*/, bool hidden) override {
-        if (nestedHiding_) {
-            nestedHiding_->hide(hidden);
+    void hideWindow(SDL_Window* shell, bool hidden) override {
+        if (!onDesktop_) {
+            return;
+        }
+        if (hidden) {
+            SDL_HideWindow(shell);
+        } else {
+            SDL_ShowWindow(shell);
         }
     }
     std::optional<display::GameDisplay> stageDisplay() const override {
@@ -84,20 +88,21 @@ class GamescopeShellSession final : public ShellSession {
     }
 
   private:
-    std::string shellDisplay_;
+    /// A window on a desktop, which can leave it; not the login session's Gamescope.
+    bool onDesktop_;
+    /// On a desktop the run's own; a login session's are held around its Gamescope.
+    std::unique_ptr<host::ReadablePads> pads_;
     std::unique_ptr<session::GameStage> stage_;
     display::GameDisplay gameDisplay_;
     session::GamescopeWindows windows_;
     session::SteamWindowHiding steamWindowHiding_;
-    /// Only a Gamescope nested on a desktop has a window there to hide.
-    std::optional<session::NestedWindowHiding> nestedHiding_;
 };
 
 } // namespace
 
 std::unique_ptr<ShellSession> openShellSession(const config::Config& config,
-                                               launch::Containment containment) {
-    if (!config.insideGamescope) {
+                                               launch::Containment containment, bool hidden) {
+    if (hidden) {
         return nullptr;
     }
     return std::make_unique<GamescopeShellSession>(config, containment);
@@ -109,8 +114,8 @@ int runStageKeeper(const config::Config& config, const std::string& report) {
 
 SessionHelp sessionHelp() noexcept {
     return {
-        .run = "  paintedwall                run the shell; from a desktop it starts its own\n"
-               "                        Gamescope, and Steam and games run inside it\n",
+        .run = "  paintedwall                run the shell in a window; Steam and games run on\n"
+               "                        its own headless Gamescope, shown in the window\n",
         .hidden = "  paintedwall --hidden       the shell with an unmapped window, no Gamescope, "
                   "no pads\n"
                   "                        and a free control port (logged), for maintainer runs\n",
@@ -128,9 +133,11 @@ SessionHelp sessionHelp() noexcept {
 
 std::optional<int> runInOwnSession(const config::Config& config, const config::Arguments& arguments,
                                    const std::vector<std::string>& args) {
-    // Without a Gamescope of its own, paintedwall makes one and runs inside it, so that Steam and
-    // every game share the one compositor that closing paintedwall ends. Held here, not by the
-    // shell: the shell dies with its display when the session is stopped.
+    // On a desktop the shell is a window there; only a login session needs a compositor.
+    if (!arguments.loginSession) {
+        return std::nullopt;
+    }
+    // Held here, not by the shell: the shell dies with its display when the session is stopped.
     const std::unique_ptr<host::ReadablePads> pads = host::makeReadablePads(host::systemRunner());
     session::CompositorSession session{config.session,
                                        config.gamescope,
@@ -138,22 +145,12 @@ std::optional<int> runInOwnSession(const config::Config& config, const config::A
                                        launch::chooseContainment(),
                                        host::DesktopRequest{config.desktopRequest},
                                        config.desktopWaylandDisplay};
-    if (arguments.loginSession) {
-        // No display yet: Gamescope takes the seat at the native mode.
-        session::LoginSession login{
-            std::move(session),
-            host::LoginSessionEnd{host::systemRunner(), host::selectorPath,
-                                  host::DesktopRequest{config.desktopRequest}},
-            config.executablePath};
-        return login.run(args);
-    }
-    std::optional<display::Output> output = session::readMonitor();
-    if (!output) {
-        lucent::error("session", "no display to read the monitor from");
-        return 1;
-    }
-    output->scale = config.displayScale.value_or(output->scale);
-    return session.run(*output, args);
+    // No display yet: Gamescope takes the seat at the native mode.
+    session::LoginSession login{std::move(session),
+                                host::LoginSessionEnd{host::systemRunner(), host::selectorPath,
+                                                      host::DesktopRequest{config.desktopRequest}},
+                                config.executablePath};
+    return login.run(args);
 }
 
 } // namespace paintedwall::app
