@@ -1,6 +1,7 @@
 #include "search_controller.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <memory>
 
 #include "search_screen.hpp"
@@ -38,7 +39,12 @@ void SearchController::close() {
 
 void SearchController::refresh() {
     hooks_.reshow(0);
-    results_ = searching() ? hooks_.results() : std::vector<SearchResult>{};
+    results_.clear();
+    if (!searching()) {
+        return;
+    }
+    results_ = hooks_.results();
+    std::ranges::move(hooks_.settings(text()), std::back_inserter(results_));
 }
 
 void SearchController::edit(std::string text) {
@@ -57,6 +63,11 @@ void SearchController::toResults() {
 
 void SearchController::openResult(std::size_t index) {
     close();
+    if (index < results_.size() && results_[index].setting) {
+        const SearchResult picked = results_[index];
+        hooks_.openSetting(picked.category, picked.row);
+        return;
+    }
     hooks_.openTile(index);
 }
 

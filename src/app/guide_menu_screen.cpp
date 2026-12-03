@@ -26,7 +26,7 @@ std::unique_ptr<tk::Widget> GuideMenuScreen::build(const tk::Theme& theme) {
     tk::List& places = root->add<tk::List>("guide/places", spacing.gap);
     places.grow();
     for (const ui::SettingsRow& row : controller_.places()) {
-        ui::addRow(places.rows(), row, controller_);
+        ui::addRow(places.rows(), row, controller_, controller_.images());
     }
     root->add<tk::HintBar>();
     return root;
@@ -63,7 +63,7 @@ std::unique_ptr<tk::Widget> GuideListScreen::build(const tk::Theme& theme) {
     tk::Column& rows = card.add<tk::Column>();
     rows.space(spacing.gap);
     for (const ui::SettingsRow& row : rows_()) {
-        ui::addRow(rows, row, controller_);
+        ui::addRow(rows, row, controller_, controller_.images());
     }
     return root;
 }

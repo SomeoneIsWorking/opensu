@@ -20,7 +20,7 @@ mouse there too; on Android that strip is kept from the Back gesture).
 | X | F | Refresh the library |
 | Select or Start | Tab, E, Menu key, Shift+F10, right click | The focused tile's menu |
 | LB / RB | `[` / `]` (R for next) | Previous / next section: Home, Library |
-| Y | S, `/`, Ctrl+F, Y | Search across every store, from Home and Library; the bottom-left corner shows it (Y with a pad, S or a magnifier to tap otherwise). The Guide menu has it too |
+| Y | S, `/`, Ctrl+F, Y | Search across every store and Settings (a category or row it names opens Settings there), from Home and Library; the bottom-left corner shows it (Y with a pad, S or a magnifier to tap otherwise). The Guide menu has it too |
 | Guide | Shift+Tab | The Guide menu: Home, Library, Search (off a game, over any page), Devices, Downloads, Settings, Power; places and actions only |
 | Hold Start and Select together | | Guide, for a pad whose Guide button stops answering: held 0.7 s or more, letting go opens the Guide menu, and a button pressed while still holding them plays Guide's chord with it (Y sends Guide to the game, as Guide + Y does); both still reach the game as usual |
 | Guide + A | Ctrl+Tab | Quick settings: a panel at the right edge, over a game too, with icon tabs of categories of settings you arrange (see below) |

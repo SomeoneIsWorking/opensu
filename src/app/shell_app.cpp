@@ -271,6 +271,18 @@ std::vector<SearchResult> ShellApp::searchResults() const {
     return results;
 }
 
+std::vector<SearchResult> ShellApp::settingResults(const std::string& text) {
+    std::vector<SearchResult> results;
+    for (SettingHit& hit : settingsScreen_.find(text)) {
+        results.push_back(SearchResult{.title = std::move(hit.label),
+                                       .detail = std::move(hit.where),
+                                       .setting = true,
+                                       .category = std::move(hit.category),
+                                       .row = std::move(hit.row)});
+    }
+    return results;
+}
+
 void ShellApp::openTile(std::size_t index) {
     shell_.grid().focusTile(index);
     pressTile();

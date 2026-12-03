@@ -326,24 +326,39 @@ void searchTypesAndCloses(const fs::path& root) {
     });
     std::size_t reshown = 0;
     std::vector<std::size_t> opened;
-    SearchController controller{SearchController::Parts{.navigator = ui.navigator,
-                                                        .chrome = chrome,
-                                                        .keyboard = pad,
-                                                        .sounds = rig.sounds,
-                                                        .preferences = rig.preferences},
-                                {.reshow =
-                                     [&](std::size_t) {
-                                         ++reshown;
-                                     },
-                                 .results =
-                                     [&] {
-                                         return std::vector<app::SearchResult>{{"Hades", "Steam"},
-                                                                               {"Hadean", "GOG"}};
-                                     },
-                                 .openTile =
-                                     [&](std::size_t index) {
-                                         opened.push_back(index);
-                                     }}};
+    std::string settingOpened;
+    SearchController controller{
+        SearchController::Parts{.navigator = ui.navigator,
+                                .chrome = chrome,
+                                .keyboard = pad,
+                                .sounds = rig.sounds,
+                                .preferences = rig.preferences},
+        {.reshow =
+             [&](std::size_t) {
+                 ++reshown;
+             },
+         .results =
+             [&] {
+                 return std::vector<app::SearchResult>{{"Hades", "Steam"}, {"Hadean", "GOG"}};
+             },
+         .openTile =
+             [&](std::size_t index) {
+                 opened.push_back(index);
+             },
+         .settings =
+             [](const std::string& text) {
+                 return text == "hap"
+                            ? std::vector<app::SearchResult>{{.title = "Haptics",
+                                                              .detail = "Settings › Controls",
+                                                              .setting = true,
+                                                              .category = "controls",
+                                                              .row = "haptics"}}
+                            : std::vector<app::SearchResult>{};
+             },
+         .openSetting =
+             [&](const std::string& category, const std::string& row) {
+                 settingOpened = category + "/" + row;
+             }}};
     const auto frame = [&] {
         ui.frame(1.0);
         pad.follow(false);
@@ -399,6 +414,21 @@ void searchTypesAndCloses(const fs::path& root) {
            "Start is Done on the field, the menu button elsewhere");
     act(Action::Back);
     expect(!controller.isOpen(), "and B again the card");
+
+    controller.open();
+    frame();
+    ui.navigator.text("hap");
+    frame();
+    expect(controller.results().size() == 3 && controller.results().back().setting,
+           "a setting the words name follows the tiles");
+    act(Action::Submit);
+    act(Action::Down);
+    act(Action::Down);
+    act(Action::Accept);
+    frame();
+    expect(settingOpened == "controls/haptics" && !controller.isOpen() && opened.size() == 1,
+           "A on it opens Settings there, not a tile");
+    controller.clear();
 
     controller.open();
     frame();

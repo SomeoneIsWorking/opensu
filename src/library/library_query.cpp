@@ -65,24 +65,6 @@ void sortGames(std::vector<Game>& games, SortKey sort) {
     games = std::move(sorted);
 }
 
-/// How well `folded` (a name, folded) matches the folded `needle`: 0 begins with it, 1 has a word
-/// that does, 2 holds it, or nothing for no match.
-std::optional<int> matchRank(const std::string& folded, const std::string& needle) {
-    const std::size_t first = folded.find(needle);
-    if (first == std::string::npos) {
-        return std::nullopt;
-    }
-    if (first == 0) {
-        return 0;
-    }
-    for (std::size_t at = first; at != std::string::npos; at = folded.find(needle, at + 1)) {
-        if (folded[at - 1] == ' ') {
-            return 1;
-        }
-    }
-    return 2;
-}
-
 /// A result and how it ranks.
 struct Hit {
     ShelfItem item;

@@ -5,8 +5,11 @@ proposal is adding icons to items. And also menu search probs."
 
 ## Status
 
-Settings categories carry icons on their tabs (2026-12-03). Guide and details rows, and the
-search, are still to build.
+Icons built 2026-12-03: Settings' category tabs, the Guide's rows and the details page's rows
+(`SettingsRow::icon`, drawn by `ui::addRow` on a screen that has icons). Settings' own rows have
+none yet. Search built 2026-12-03: the search card lists the Settings categories and rows the
+text names after the games, and A on one opens Settings there (`SettingsController::find`). Rows on
+Settings' deeper pages and the Guide's are not searched.
 
 ## To build
 

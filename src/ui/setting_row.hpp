@@ -70,6 +70,8 @@ struct SettingsRow {
     bool streams{false};
     /// A Play's or Install's library mark, shown before the stream icon.
     std::optional<RunnerMark> runner;
+    /// Drawn before the label, on a screen that has icons.
+    std::optional<Icon> icon{};
 
     bool operator==(const SettingsRow&) const = default;
 };
@@ -134,5 +136,16 @@ struct SettingsCategory {
 
     bool operator==(const SettingsCategory&) const = default;
 };
+
+/// `row` with `icon` before its label.
+[[nodiscard]] inline SettingsRow withIcon(SettingsRow row, Icon icon) {
+    row.icon = icon;
+    return row;
+}
+/// `page` with `icon` on its tab.
+[[nodiscard]] inline SettingsCategory withIcon(SettingsCategory page, Icon icon) {
+    page.icon = icon;
+    return page;
+}
 
 } // namespace paintedwall::ui

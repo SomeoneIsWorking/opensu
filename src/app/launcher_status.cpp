@@ -84,6 +84,23 @@ std::string_view name(ui::Icon icon) {
     case ui::Icon::Person:
     case ui::Icon::Floppy:
     case ui::Icon::Info:
+    case ui::Icon::Keyboard:
+    case ui::Icon::Close:
+    case ui::Icon::PersonPlus:
+    case ui::Icon::People:
+    case ui::Icon::Rotate:
+    case ui::Icon::StateLoad:
+    case ui::Icon::Reset:
+    case ui::Icon::House:
+    case ui::Icon::Search:
+    case ui::Icon::Gear:
+    case ui::Icon::Bookmark:
+    case ui::Icon::Eye:
+    case ui::Icon::More:
+    case ui::Icon::Back:
+    case ui::Icon::Pencil:
+    case ui::Icon::Sync:
+    case ui::Icon::Trash:
         break;
     }
     return "unknown";
