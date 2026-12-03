@@ -934,11 +934,11 @@ the transition times KWin 6.7's DarkLight mode follows too), KWin's rule for the
 blackbody white point at white's luminance (computed; at 4500 K 1.107, 0.983, 0.812 against KWin's
 1.124, 0.976, 0.828) as the fork's `GAMESCOPE_COLOR_NIGHT_MODE` (amount, hue, saturation, value),
 looked at every 10 s. On a desktop it computes the temperature for `/state` (`nightLightKelvin`)
-but shows nothing (`nightLightShown` false): KWin already warms the nested Gamescope. Without
+but shows nothing (`nightLightShown` false): KWin already warms Painted Wall's window. Without
 knighttimed the day temperature stands and a warning says why; GNOME's night light is not read.
 Without plane colour properties Gamescope scans SDR planes out with no LUT, so the fork composites
 while night mode is on (3f14f6e3). Gamescope's stdout and stderr, the shell's with them, go to
-`$XDG_STATE_HOME/paintedwall/gamescope-session.log` (`gamescope-nested.log` on a desktop), emptied at
+`$XDG_STATE_HOME/paintedwall/gamescope-session.log`, emptied at
 each run and kept across restarts. Verified: `paintedwall --hidden` on the desktop reported 4500 K,
 KWin's own `currentTemperature`; the Settings row in a real-setup frame; the desktop's KMS state
 above. Not verified: any of it on the TV in a real session-mode login. A headless Gamescope does
@@ -1099,12 +1099,8 @@ minutes (`session::RestartBudget`); past that it gives up with an error and retu
 status, which the login session then judges as before. Games are never wrapped in a Gamescope of
 their own. The argument vector and the session's run, leftover cleanup, signal path, restart, cap,
 no restart on a requested stop or on the way to the desktop (against a fake `gamescope` that
-crashes N times) are tested. `uv run --frozen python -m tools.nested_remap.restart` runs the real
-`CompositorSession` and the pinned Gamescope in the private headless KWin with a stand-in child
-(`tests/session/nested_session_driver`; the real shell would grab the machine's pads), SIGABRTs
-Gamescope by the PID in its scope once each child is up: 4 kills gave 3 restarts, each with a new
-Gamescope and child, then the give-up and exit 134. Not run: the restart with the real shell,
-Steam and a game in the user's KDE session.
+crashes N times) are tested. Not run: the restart with the real shell, Steam and a game in a real
+session-mode login.
 The binary is the pinned fork of S014, at `Config::gamescope`; a missing binary (Painted Wall
 configured with `PAINTEDWALL_BUILD_GAMESCOPE=OFF`) is a one-line error, not a PATH lookup. The
 fork is built in podman (S014), so the host needs podman and nothing else.

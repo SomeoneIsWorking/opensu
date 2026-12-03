@@ -3,7 +3,7 @@
 // temperature for now, looked at again as the schedule moves and handed to the platform's output
 // when it changes. The output is the Gamescope fork's GAMESCOPE_COLOR_NIGHT_MODE root atom when
 // Painted Wall is the login session on its top-level Gamescope (`night_light_gamescope.cpp`); there
-// is none on a desktop, whose compositor already warms Painted Wall's nested Gamescope, so nothing
+// is none on a desktop, whose compositor already warms Painted Wall's window and the stage's picture in it, so nothing
 // is warmed twice, and none on other systems (`night_light_none.cpp`). The desktop's own night
 // light is KDE Plasma's, read from kwinrc and knighttimed on Linux (`desktop_night_kde.cpp`);
 // elsewhere there is none and the desktop choice is neutral.

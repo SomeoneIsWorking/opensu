@@ -3,7 +3,6 @@
 #include <chrono>
 #include <csignal>
 #include <ctime>
-#include <format>
 #include <fstream>
 #include <utility>
 
@@ -11,7 +10,6 @@
 
 #include <string_view>
 
-#include "display/scale.hpp"
 #include "launch/child_environment.hpp"
 #include "launch/command.hpp"
 #include "launch/process_launcher.hpp"
@@ -22,6 +20,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
+constexpr std::string_view sessionLog = "gamescope-session.log";
 constexpr auto stopWait = std::chrono::milliseconds{60000};
 constexpr long pollNanoseconds = 200'000'000;
 /// Gamescope shows only a toplevel's own surface, so a Qt game's GL child window stays blank there.
@@ -34,17 +33,12 @@ bool takeSignal(const sigset_t& signals, const timespec& wait) {
 
 } // namespace
 
-fs::path logOf(const fs::path& logDir, const display::Output& output) {
-    return logDir / (output.native() ? "gamescope-session.log" : "gamescope-nested.log");
-}
-
 CompositorSession::CompositorSession(std::string session, fs::path gamescope, fs::path logDir,
                                      launch::Containment containment,
-                                     host::DesktopRequest desktopRequest,
-                                     std::string desktopWayland, RestartLimit restarts)
+                                     host::DesktopRequest desktopRequest, RestartLimit restarts)
     : session_{std::move(session)}, gamescope_{std::move(gamescope)}, logDir_{std::move(logDir)},
       containment_{containment}, desktopRequest_{std::move(desktopRequest)},
-      desktopWayland_{std::move(desktopWayland)}, restarts_{restarts} {
+      restarts_{restarts} {
 }
 
 void CompositorSession::stopLeftovers() const {
@@ -52,7 +46,7 @@ void CompositorSession::stopLeftovers() const {
     (void)launch::runCommand("systemctl", {"--user", "stop", session_ + "-*"}, stopWait);
 }
 
-int CompositorSession::run(const display::Output& output, const std::vector<std::string>& args) {
+int CompositorSession::run(const std::vector<std::string>& args) {
     stopRequested_ = false;
     if (launch::resolveExecutable(gamescope_.string(), {}).empty()) {
         lucent::error(
@@ -67,7 +61,7 @@ int CompositorSession::run(const display::Output& output, const std::vector<std:
         return 1;
     }
     std::error_code ec;
-    const fs::path log = logOf(logDir_, output);
+    const fs::path log = logDir_ / sessionLog;
     fs::create_directories(logDir_, ec);
     if (ec || !std::ofstream{log, std::ios::trunc}) {
         lucent::error("session", "cannot write Gamescope's log {}", log.string());
@@ -88,7 +82,7 @@ int CompositorSession::run(const display::Output& output, const std::vector<std:
     RestartBudget budget{restarts_};
     int status = 1;
     for (;;) {
-        status = runOnce(output, self.string(), args, signals);
+        status = runOnce(self.string(), args, signals);
         stopLeftovers();
         if (status < 0) {
             status = 1;
@@ -103,35 +97,20 @@ int CompositorSession::run(const display::Output& output, const std::vector<std:
     return status;
 }
 
-int CompositorSession::runOnce(const display::Output& output, const std::string& self,
-                               const std::vector<std::string>& args, const sigset_t& signals) {
+int CompositorSession::runOnce(const std::string& self, const std::vector<std::string>& args,
+                               const sigset_t& signals) {
     launch::ProcessLauncher compositor{containment_};
     std::string failure;
     std::vector<std::string> environment{std::string{sessionVariable} + "=" + session_,
                                          std::string{launch::gamescopeWsiOff} + "=1",
                                          std::string{qtOnXwayland}};
-    // Gamescope gives its children its own socket; the desktop's display settings need the
-    // desktop's.
-    if (!desktopWayland_.empty()) {
-        environment.push_back(std::string{display::desktopWaylandVariable} + "=" + desktopWayland_);
-    }
-    // A nested Gamescope's windows see no desktop, so they are told its scale.
-    if (output.scale > 0.0F) {
-        environment.push_back(std::string{display::scaleVariable} + "=" +
-                              std::format("{}", output.scale));
-    }
     if (!compositor.start(session_ + "-compositor.scope", gamescope_.string(),
-                          gamescopeArgs(output, self, args), failure, environment, {},
-                          logOf(logDir_, output))) {
+                          gamescopeArgs(self, args), failure, environment,
+                          {}, logDir_ / sessionLog)) {
         lucent::error("session", "{}", failure);
         return -1;
     }
-    if (output.native()) {
-        lucent::info("session", "{} runs in a top-level gamescope", session_);
-    } else {
-        lucent::info("session", "{} runs in a nested gamescope at {}x{}", session_, output.width,
-                     output.height);
-    }
+    lucent::info("session", "{} runs in a top-level gamescope", session_);
 
     // Gamescope's own exit ends the wait even when something it started is still in the scope.
     const timespec poll{0, pollNanoseconds};

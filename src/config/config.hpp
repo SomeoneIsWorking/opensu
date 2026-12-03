@@ -80,7 +80,7 @@ struct Config {
     /// from (APPIMAGE, set by the AppImage runtime), else `executable`.
     std::filesystem::path program;
 
-    /// The Gamescope fork the nested session runs, next to this executable's prefix; see
+    /// The Gamescope fork the stage and the login session run, next to this executable's prefix; see
     /// `gamescopeBeside`. May not exist when paintedwall was built without the fork.
     std::filesystem::path gamescope;
 
@@ -177,9 +177,8 @@ struct Config {
     /// player's pointer is made; empty outside one.
     std::string eiSocket;
 
-    /// The desktop's Wayland socket, where its display settings are reached: what a nested
-    /// session hands the Painted Wall inside it (`display::desktopWaylandVariable`), else
-    /// WAYLAND_DISPLAY outside Gamescope; empty in Painted Wall's own session.
+    /// The desktop's Wayland socket, where its display settings are reached: WAYLAND_DISPLAY
+    /// outside Gamescope; empty in Painted Wall's own session.
     std::string desktopWaylandDisplay;
 
     /// Gamescope's own Wayland socket under XDG_RUNTIME_DIR (GAMESCOPE_WAYLAND_DISPLAY), for the
@@ -187,7 +186,7 @@ struct Config {
     std::string gamescopeWaylandDisplay;
 
     /// Names every scope paintedwall creates, `<session>-<role>[-N].scope`. From
-    /// PAINTEDWALL_SESSION, which a nested session sets for the paintedwall inside it;
+    /// PAINTEDWALL_SESSION, which the login session sets for the paintedwall inside it;
     /// otherwise `paintedwall-<pid>`.
     std::string session;
 

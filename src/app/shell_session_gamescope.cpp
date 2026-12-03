@@ -143,8 +143,7 @@ std::optional<int> runInOwnSession(const config::Config& config, const config::A
                                        config.gamescope,
                                        config.stateDir,
                                        launch::chooseContainment(),
-                                       host::DesktopRequest{config.desktopRequest},
-                                       config.desktopWaylandDisplay};
+                                       host::DesktopRequest{config.desktopRequest}};
     // No display yet: Gamescope takes the seat at the native mode.
     session::LoginSession login{std::move(session),
                                 host::LoginSessionEnd{host::systemRunner(), host::selectorPath,
