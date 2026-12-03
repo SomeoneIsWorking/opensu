@@ -26,7 +26,7 @@ std::unique_ptr<tk::Widget> SearchScreen::build(const tk::Theme& theme) {
                             [this](std::string text) {
                                 controller_.edit(std::move(text));
                             })
-        .placeholder("ROMs, consoles, apps, collections, and folders")
+        .placeholder("Games, consoles, folders and settings")
         .limit(searchMostLength)
         .onSubmit(
             [this] {
@@ -41,6 +41,9 @@ std::unique_ptr<tk::Widget> SearchScreen::build(const tk::Theme& theme) {
     tk::List& list = card.add<tk::List>("search/results", theme.spacing.gap);
     list.grow();
     for (std::size_t i = 0; i < results.size(); ++i) {
+        if (results[i].setting && (i == 0 || !results[i - 1].setting)) {
+            list.rows().add<tk::SectionHeading>("Settings");
+        }
         list.rows()
             .add<tk::Item>(resultId(i), tk::Item::Text{results[i].title, results[i].detail})
             .onPress(

@@ -285,12 +285,13 @@ std::vector<SettingsRow> copyHereRows(const library::Game& game, std::span<const
     if (here || state == marks.copying.end()) {
         return {};
     }
-    return {action(detailsCopyHereId, "Copy to this device", state->second)};
+    return {
+        withIcon(action(detailsCopyHereId, "Copy to this device", state->second), Icon::Downloads)};
 }
 
 std::vector<SettingsRow> updateRows(const library::Game& game) {
     if (game.installed && game.updateAvailable && game.source != library::Source::Rom) {
-        return {action(detailsUpdateId, "Update")};
+        return {withIcon(action(detailsUpdateId, "Update"), Icon::Downloads)};
     }
     return {};
 }
@@ -300,20 +301,21 @@ std::vector<SettingsRow> playRows(const PageCopy& copy) {
     const GameSettingsView& settings = copy.settings;
     std::vector<SettingsRow> rows;
     if (!settings.resume.empty() && copy.game.installed) {
-        SettingsRow fresh = action(detailsStartFreshId, "Start fresh");
+        SettingsRow fresh = withIcon(action(detailsStartFreshId, "Start fresh"), Icon::Reset);
         fresh.confirm = "The game starts from the beginning; where Save and close left it is lost.";
         fresh.confirmVerb = "Start";
         rows.push_back(std::move(fresh));
     }
     if (settings.linked) {
-        rows.push_back(action(detailsLinkedId, "Play linked (2 players)"));
+        rows.push_back(withIcon(action(detailsLinkedId, "Play linked (2 players)"), Icon::People));
     }
     for (const GameSettingsView::Partner& partner : settings.partners) {
-        rows.push_back(
-            action(std::string{detailsPlayWithPrefix} + partner.id, "Play with " + partner.name));
+        rows.push_back(withIcon(
+            action(std::string{detailsPlayWithPrefix} + partner.id, "Play with " + partner.name),
+            Icon::PersonPlus));
     }
     if (settings.online) {
-        rows.push_back(action(detailsPlayOnlineId, "Play online"));
+        rows.push_back(withIcon(action(detailsPlayOnlineId, "Play online"), Icon::Globe));
     }
     return rows;
 }
@@ -343,11 +345,12 @@ std::vector<SettingsRow> runRows(const PageCopy& copy) {
 std::vector<SettingsRow> saveRows(const PageCopy& copy) {
     std::vector<SettingsRow> rows;
     if (!copy.settings.copySaves.empty()) {
-        rows.push_back(
-            makePage(std::string{detailsSavesId}, "Copy saves", {}, copy.settings.copySaves));
+        rows.push_back(withIcon(
+            makePage(std::string{detailsSavesId}, "Copy saves", {}, copy.settings.copySaves),
+            Icon::Floppy));
     }
     if (!copy.settings.syncSaves.empty()) {
-        rows.push_back(action(detailsSyncSavesId, copy.settings.syncSaves));
+        rows.push_back(withIcon(action(detailsSyncSavesId, copy.settings.syncSaves), Icon::Sync));
     }
     for (SettingsRow& row : rows) {
         row.id = copyRowId(copy.game.id, row.id);
@@ -386,14 +389,17 @@ std::vector<SettingsRow> libraryRows(const std::vector<PageCopy>& page) {
         return library::matchKindOf(copy.game) != library::MatchKind::None;
     });
     if (matchable != page.end()) {
-        rows.push_back(makePage(copyRowId(matchable->game.id, detailsMatchId),
-                                "Match a different game", {}, {}));
+        rows.push_back(withIcon(makePage(copyRowId(matchable->game.id, detailsMatchId),
+                                         "Match a different game", {}, {}),
+                                Icon::Search));
     }
-    rows.push_back(makePage(copyRowId(game.id, detailsArtworkId), "Choose artwork", {}, {}));
-    rows.push_back(action(copyRowId(game.id, detailsRenameId), "Rename"));
+    rows.push_back(withIcon(
+        makePage(copyRowId(game.id, detailsArtworkId), "Choose artwork", {}, {}), Icon::Picture));
+    rows.push_back(withIcon(action(copyRowId(game.id, detailsRenameId), "Rename"), Icon::Pencil));
     if (ownedOutright(game)) {
         if (!game.file.empty() && !game.fromLutris) {
-            rows.push_back(action(copyRowId(game.id, detailsChangeFileId), "Change file"));
+            rows.push_back(withIcon(action(copyRowId(game.id, detailsChangeFileId), "Change file"),
+                                    Icon::FolderDown));
         }
     }
     std::ranges::move(perCopy(page, saveRows), std::back_inserter(rows));
@@ -409,7 +415,8 @@ std::vector<SettingsCategory> settingsPageRows(const std::vector<PageCopy>& page
         categories.push_back(
             {std::string{settings::controlsSection},
              std::string{settings::controlsSection},
-             {makePage(copyRowId(game.id, detailsControlsId), "Button mapping", {}, {})}});
+             {withIcon(makePage(copyRowId(game.id, detailsControlsId), "Button mapping", {}, {}),
+                       Icon::QuickGamepad)}});
     }
     if (std::vector<SettingsRow> run = perCopy(page, runRows); !run.empty()) {
         categories.push_back({std::string{settings::compatibilitySection},
@@ -423,19 +430,20 @@ std::vector<SettingsRow> settingsRows(const std::vector<PageCopy>& page) {
     if (!top.settings.gameSettings && settingsPageRows(page).empty()) {
         return {};
     }
-    return {makePage(std::string{detailsSettingsId}, "Game settings", {},
-                     top.settings.gameSettings.value_or(std::string{}))};
+    return {withIcon(makePage(std::string{detailsSettingsId}, "Game settings", {},
+                              top.settings.gameSettings.value_or(std::string{})),
+                     Icon::QuickSliders)};
 }
 
 /// What takes the game off this machine or out of the library.
 std::vector<SettingsRow> uninstallRows(const library::Game& game) {
     if (ownedOutright(game)) {
-        return {action(detailsRemoveId, "Remove from library")};
+        return {withIcon(action(detailsRemoveId, "Remove from library"), Icon::Close)};
     }
     const library::Source source = game.source;
     if (game.installed && source != library::Source::Rom && source != library::Source::Own &&
         source != library::Source::Remote) {
-        return {action(detailsUninstallId, "Uninstall")};
+        return {withIcon(action(detailsUninstallId, "Uninstall"), Icon::Trash)};
     }
     return {};
 }
@@ -520,10 +528,13 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
         }
     }
     if (const library::EmulatorOption* missing = emulatorToDownload(top.game)) {
-        actions.push_back(action(detailsDownloadId, "Download " + missing->name, download));
+        actions.push_back(withIcon(action(detailsDownloadId, "Download " + missing->name, download),
+                                   Icon::Downloads));
     }
-    actions.push_back(action(detailsHomeId, marks.onHome ? "Remove from Home" : "Add to Home"));
-    actions.push_back(action(detailsHiddenId, marks.hidden ? "Show game" : "Hide game"));
+    actions.push_back(withIcon(
+        action(detailsHomeId, marks.onHome ? "Remove from Home" : "Add to Home"), Icon::House));
+    actions.push_back(
+        withIcon(action(detailsHiddenId, marks.hidden ? "Show game" : "Hide game"), Icon::Eye));
     std::ranges::move(settingsRows(page), std::back_inserter(actions));
     std::vector<SettingsRow>& more = details.more;
     const bool versions = page.size() > 1;
@@ -562,7 +573,8 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
         }
         for (const PageCopy& copy : page) {
             if (&copy != &top) {
-                more.push_back(copy.asNamed(action(detailsDefaultId, "Make default")));
+                more.push_back(copy.asNamed(
+                    withIcon(action(detailsDefaultId, "Make default"), Icon::QuickStar)));
             }
         }
         std::ranges::move(libraryRows(page), std::back_inserter(more));
@@ -576,9 +588,10 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     details.moreTitle = "More";
     details.settingsRows = settingsPageRows(page);
     if (!more.empty()) {
-        actions.push_back(makePage(std::string{detailsMoreId}, details.moreTitle, {}, {}));
+        actions.push_back(
+            withIcon(makePage(std::string{detailsMoreId}, details.moreTitle, {}, {}), Icon::More));
     }
-    actions.push_back(action(detailsBackId, "Back"));
+    actions.push_back(withIcon(action(detailsBackId, "Back"), Icon::Back));
     return details;
 }
 

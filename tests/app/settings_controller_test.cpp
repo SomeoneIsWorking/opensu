@@ -740,6 +740,21 @@ void leavingJustCloses(const fs::path& root) {
     expect(!rig.controller.isOpen(), "Back on the tabs just closes");
 }
 
+void findNamesCategoriesAndRows(const fs::path& root) {
+    Rig rig{root / "find"};
+    const std::vector<app::SettingHit> appearance = rig.controller.find("appear");
+    expect(!appearance.empty() && appearance.front().category == "appearance" &&
+               appearance.front().row.empty() && appearance.front().where == "Settings",
+           "a category is found by its name");
+    const std::vector<app::SettingHit> scroll = rig.controller.find("SCROLL");
+    expect(!scroll.empty() && scroll.front().label == "Scroll mode" &&
+               scroll.front().category == "appearance" &&
+               scroll.front().where == "Settings › Appearance",
+           "a row is found by its label, in any case, naming its category");
+    expect(rig.controller.find("").empty() && rig.controller.find("zzqq").empty(),
+           "nothing typed or nothing named finds nothing");
+}
+
 void categoriesFollowTheSavedSettings(const fs::path& root) {
     Rig rig{root / "categories"};
     rig.recorded = {library::steam::LibraryFolder{"/mnt/games/SteamLibrary", "", {{"10", 2000}}}};
@@ -2012,6 +2027,7 @@ int main() try {
     const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "settings_controller"};
     const fs::path& root = scratch.path();
     categoriesFollowTheSavedSettings(root);
+    findNamesCategoriesAndRows(root);
     pagesFollowTheIntegrations(root);
     leavingJustCloses(root);
     togglesChoicesAndSliderPersist(root);

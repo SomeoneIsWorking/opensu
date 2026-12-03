@@ -113,4 +113,20 @@ std::string foldText(std::string_view text) {
     return out;
 }
 
+std::optional<int> matchRank(std::string_view text, std::string_view needle) {
+    const std::size_t first = text.find(needle);
+    if (first == std::string_view::npos) {
+        return std::nullopt;
+    }
+    if (first == 0) {
+        return 0;
+    }
+    for (std::size_t at = first; at != std::string_view::npos; at = text.find(needle, at + 1)) {
+        if (text[at - 1] == ' ') {
+            return 1;
+        }
+    }
+    return 2;
+}
+
 } // namespace paintedwall::library

@@ -136,51 +136,65 @@ std::string GuideMenuController::title() const {
 std::vector<SettingsRow> GuideMenuController::places() const {
     std::vector<SettingsRow> rows;
     if (context_.inGame) {
-        rows.push_back(action(resumeId, "Resume"));
+        rows.push_back(ui::withIcon(action(resumeId, "Resume"), ui::Icon::QuickPlay));
         if (context_.typesIntoGame) {
-            rows.push_back(action(keyboardId, "Keyboard"));
+            rows.push_back(ui::withIcon(action(keyboardId, "Keyboard"), ui::Icon::Keyboard));
         }
         if (context_.remote && context_.joined) {
-            rows.push_back(asking(closeGameId, "Leave game",
-                                  "You leave the game; it goes on on the Painted Wall it runs on.",
-                                  "Leave"));
+            rows.push_back(ui::withIcon(
+                asking(closeGameId, "Leave game",
+                       "You leave the game; it goes on on the Painted Wall it runs on.", "Leave"),
+                ui::Icon::Close));
         } else if (context_.remote) {
-            rows.push_back(
+            rows.push_back(ui::withIcon(
                 asking(closeGameId, "End remote play",
                        "The game closes on the Painted Wall it runs on; anything it has not "
                        "saved is lost.",
-                       "End"));
+                       "End"),
+                ui::Icon::Close));
         } else {
-            rows.push_back(asking(closeGameId, "Close game",
-                                  "The game ends; anything it has not saved is lost.", "Close"));
+            rows.push_back(
+                ui::withIcon(asking(closeGameId, "Close game",
+                                    "The game ends; anything it has not saved is lost.", "Close"),
+                             ui::Icon::Close));
         }
         if (retroStatus_) {
-            rows.push_back(action(saveAndCloseId, "Save and close"));
+            rows.push_back(
+                ui::withIcon(action(saveAndCloseId, "Save and close"), ui::Icon::Floppy));
         }
         if (context_.takesGuests) {
-            rows.push_back(ui::makePage(std::string{inviteId}, "Invite to play", {}, {}));
+            rows.push_back(
+                ui::withIcon(ui::makePage(std::string{inviteId}, "Invite to play", {}, {}),
+                             ui::Icon::PersonPlus));
         }
         if (!context_.guests.empty()) {
-            rows.push_back(ui::makePage(std::string{playersId}, "Players", {},
-                                        std::to_string(context_.guests.size())));
+            rows.push_back(ui::withIcon(ui::makePage(std::string{playersId}, "Players", {},
+                                                     std::to_string(context_.guests.size())),
+                                        ui::Icon::People));
         }
         if (context_.gameSettings) {
-            rows.push_back(ui::makePage(gameSettingsId, "Game settings", {}, {}));
+            rows.push_back(ui::withIcon(ui::makePage(gameSettingsId, "Game settings", {}, {}),
+                                        ui::Icon::QuickSliders));
         }
         if (retroStatus_) {
-            rows.push_back(action(rotateScreenId, "Rotate screen"));
-            rows.push_back(action(saveStateId, "Save state"));
+            rows.push_back(ui::withIcon(action(rotateScreenId, "Rotate screen"), ui::Icon::Rotate));
+            rows.push_back(ui::withIcon(action(saveStateId, "Save state"), ui::Icon::Bookmark));
             if (retroStatus_->hasState) {
-                rows.push_back(asking(loadStateId, "Load state",
-                                      "The game goes back to the state saved last; play since "
-                                      "then is lost.",
-                                      "Load"));
-            } else {
                 rows.push_back(
-                    ui::makeRow(loadStateId, RowKind::Info, "Load state", "No state saved", {}));
+                    ui::withIcon(asking(loadStateId, "Load state",
+                                        "The game goes back to the state saved last; play since "
+                                        "then is lost.",
+                                        "Load"),
+                                 ui::Icon::StateLoad));
+            } else {
+                rows.push_back(ui::withIcon(
+                    ui::makeRow(loadStateId, RowKind::Info, "Load state", "No state saved", {}),
+                    ui::Icon::StateLoad));
             }
-            rows.push_back(asking(resetGameId, "Reset game",
-                                  "The game starts over; play it has not saved is lost.", "Reset"));
+            rows.push_back(ui::withIcon(
+                asking(resetGameId, "Reset game",
+                       "The game starts over; play it has not saved is lost.", "Reset"),
+                ui::Icon::Reset));
             if (retroStatus_->resumedFrom) {
                 rows.push_back(ui::makeRow(resumedId, RowKind::Info, "Resumed session",
                                            ui::momentText(*retroStatus_->resumedFrom), {}));
@@ -191,15 +205,15 @@ std::vector<SettingsRow> GuideMenuController::places() const {
         }
         rows.push_back(ui::makeHeading("Painted Wall"));
     } else {
-        rows.push_back(action(homeId, "Home"));
-        rows.push_back(action(libraryId, "Library"));
-        rows.push_back(action(searchId, "Search"));
+        rows.push_back(ui::withIcon(action(homeId, "Home"), ui::Icon::House));
+        rows.push_back(ui::withIcon(action(libraryId, "Library"), ui::Icon::Books));
+        rows.push_back(ui::withIcon(action(searchId, "Search"), ui::Icon::Search));
     }
-    rows.push_back(action(devicesId, "Devices"));
-    rows.push_back(action(downloadsId, "Downloads"));
-    rows.push_back(action(settingsId, "Settings"));
+    rows.push_back(ui::withIcon(action(devicesId, "Devices"), ui::Icon::QuickGamepad));
+    rows.push_back(ui::withIcon(action(downloadsId, "Downloads"), ui::Icon::Downloads));
+    rows.push_back(ui::withIcon(action(settingsId, "Settings"), ui::Icon::Gear));
     if (!power().empty()) {
-        rows.push_back(ui::makePage(powerId, "Power", {}, {}));
+        rows.push_back(ui::withIcon(ui::makePage(powerId, "Power", {}, {}), ui::Icon::QuickPower));
     }
     return rows;
 }
@@ -207,11 +221,14 @@ std::vector<SettingsRow> GuideMenuController::places() const {
 std::vector<SettingsRow> GuideMenuController::power() const {
     std::vector<SettingsRow> rows;
     if (power_ != nullptr) {
-        rows.push_back(action(sleepId, "Sleep"));
+        rows.push_back(ui::withIcon(action(sleepId, "Sleep"), ui::Icon::QuickMoon));
+        rows.push_back(ui::withIcon(
+            asking(restartId, "Restart", "This computer restarts; a running game ends."),
+            ui::Icon::Reset));
         rows.push_back(
-            asking(restartId, "Restart", "This computer restarts; a running game ends."));
-        rows.push_back(asking(shutDownId, "Shut down",
-                              "This computer turns off; a running game ends.", "Shut down"));
+            ui::withIcon(asking(shutDownId, "Shut down",
+                                "This computer turns off; a running game ends.", "Shut down"),
+                         ui::Icon::QuickPower));
     }
     // As the login session, quitting only ends it and the display manager starts it again.
     if (session_ != nullptr && context_.loginSession) {

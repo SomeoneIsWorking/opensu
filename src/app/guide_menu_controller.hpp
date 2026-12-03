@@ -25,6 +25,7 @@
 #include "library/sections.hpp"
 #include "retro_session.hpp"
 #include "ui/row_widgets.hpp"
+#include "ui/screen_images.hpp"
 #include "ui/setting_row.hpp"
 
 namespace paintedwall::app {
@@ -101,12 +102,20 @@ class GuideMenuController final : public ui::RowActions {
         /// Null where there is no session mode; its rows are left out.
         host::SessionMode* session;
         RetroSession& retro;
+        /// Where the rows' icons come from.
+        ui::ScreenImages& images;
     };
 
     GuideMenuController(gpu2d::ui::Navigator& navigator, Services services,
                         audio::SdlSoundPlayer& sounds, Hooks hooks)
         : navigator_{navigator}, power_{services.power}, session_{services.session},
-          retro_{services.retro}, sounds_{sounds}, hooks_{std::move(hooks)} {
+          retro_{services.retro}, images_{services.images}, sounds_{sounds},
+          hooks_{std::move(hooks)} {
+    }
+
+    /// Where the rows' icons come from.
+    [[nodiscard]] ui::ScreenImages& images() noexcept {
+        return images_;
     }
 
     /// Opens the menu over what the hooks say it is over, or closes it when open.
@@ -158,6 +167,7 @@ class GuideMenuController final : public ui::RowActions {
     host::Power* power_;
     host::SessionMode* session_;
     RetroSession& retro_;
+    ui::ScreenImages& images_;
     audio::SdlSoundPlayer& sounds_;
     Hooks hooks_;
     GuideContext context_;
