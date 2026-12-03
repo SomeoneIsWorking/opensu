@@ -16,6 +16,12 @@
 namespace paintedwall::app {
 namespace {
 
+/// `page` with `icon` on its tab.
+ui::SettingsCategory withIcon(ui::SettingsCategory page, ui::Icon icon) {
+    page.icon = icon;
+    return page;
+}
+
 namespace fs = std::filesystem;
 using gpu2d::ui::Screen;
 using ui::RowKind;
@@ -152,37 +158,39 @@ void headWith(ui::SettingsCategory& page, ui::SettingsRow row) {
 
 std::vector<ui::SettingsCategory> SettingsController::build() const {
     const settings::Integrations& in = inForce_.current();
-    std::vector<ui::SettingsCategory> pages{appearancePage(), libraryPage(), emulatorsPage()};
+    std::vector<ui::SettingsCategory> pages{withIcon(appearancePage(), ui::Icon::Palette),
+                                            withIcon(libraryPage(), ui::Icon::Books),
+                                            withIcon(emulatorsPage(), ui::Icon::Chip)};
     if (in.emulators) {
         headWith(pages.back(), IntegrationSettings::removeRow("emulators"));
     }
     if (in.steam != settings::SteamUse::Off) {
-        pages.push_back(steamPage());
+        pages.push_back(withIcon(steamPage(), ui::Icon::Steam));
     }
-    pages.push_back(audioPage());
+    pages.push_back(withIcon(audioPage(), ui::Icon::QuickSound));
     if (std::vector<ui::SettingsRow> power = system_.rows(SystemControl::PowerProfile);
         !power.empty()) {
-        pages.push_back({"power", "Power", std::move(power)});
+        pages.push_back({"power", "Power", std::move(power), ui::Icon::QuickPower});
     }
-    pages.push_back(controlsPage());
-    pages.push_back(installPage());
-    pages.push_back(artwork_.page());
+    pages.push_back(withIcon(controlsPage(), ui::Icon::QuickGamepad));
+    pages.push_back(withIcon(installPage(), ui::Icon::FolderDown));
+    pages.push_back(withIcon(artwork_.page(), ui::Icon::Picture));
     // Wine runs the Windows builds of GOG and Epic games.
     if (in.epic || in.gog) {
-        pages.push_back(wine_.page());
+        pages.push_back(withIcon(wine_.page(), ui::Icon::Glass));
     }
     if (in.plugins) {
-        pages.push_back(plugins_.page());
+        pages.push_back(withIcon(plugins_.page(), ui::Icon::Puzzle));
         headWith(pages.back(), IntegrationSettings::removeRow("plugins"));
     }
     if (in.lan) {
-        pages.push_back(lan_.page());
+        pages.push_back(withIcon(lan_.page(), ui::Icon::QuickNetwork));
         headWith(pages.back(), IntegrationSettings::removeRow("lan"));
     }
-    pages.push_back(online_.page());
-    pages.push_back(profiles_.page());
-    pages.push_back(saves_.page());
-    pages.push_back(aboutPage());
+    pages.push_back(withIcon(online_.page(), ui::Icon::Globe));
+    pages.push_back(withIcon(profiles_.page(), ui::Icon::Person));
+    pages.push_back(withIcon(saves_.page(), ui::Icon::Floppy));
+    pages.push_back(withIcon(aboutPage(), ui::Icon::Info));
     return pages;
 }
 

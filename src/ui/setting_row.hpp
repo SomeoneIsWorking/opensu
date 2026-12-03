@@ -11,6 +11,7 @@
 #include <string_view>
 #include <vector>
 
+#include "icon_catalogue.hpp"
 #include "runner_mark.hpp"
 
 namespace paintedwall::ui {
@@ -128,6 +129,8 @@ struct SettingsCategory {
     std::string id;
     std::string label;
     std::vector<SettingsRow> rows;
+    /// Drawn before the label on its tab.
+    std::optional<Icon> icon{};
 
     bool operator==(const SettingsCategory&) const = default;
 };
