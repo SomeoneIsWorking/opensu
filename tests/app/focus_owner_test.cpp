@@ -292,8 +292,14 @@ void theStageCountsOnlyInAGame() {
         follow.service(false);
         expect(follow.holder() == FocusHolder::PaintedWall, "Big Picture at Home is not seen");
         expect(reaches(closes, 1), "but it is closed through Steam");
+
+        follow.service(true);
+        expect(follow.holder() == FocusHolder::BigPicture && follow.guideReturns(false),
+               "lent the pads, Steam's page on the stage has the screen");
+        follow.bringShellBack();
+        expect(reaches(closes, 2), "Guide there closes Big Picture, which the shell draws itself");
     }
-    expect(closes == 1, "once");
+    expect(closes == 2, "once each");
 }
 
 } // namespace

@@ -57,9 +57,8 @@ gamepad::ForwardMap PadOwner::forwarding(const input::ButtonMap& map) const {
 }
 
 void PadOwner::lendToSteam(bool lend) {
-    const bool lent = situation_.game && situation_.serves == FocusHolder::BigPicture;
     const bool wanted = lend && situation_.guardsSteam && situation_.grabs && !held();
-    if (wanted == lent) {
+    if (wanted == lent()) {
         return;
     }
     if (wanted) {

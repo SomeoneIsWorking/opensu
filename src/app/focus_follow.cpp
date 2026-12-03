@@ -72,6 +72,16 @@ void FocusFollow::closeOnRequest(const std::stop_token& stop) {
     }
 }
 
+void FocusFollow::bringShellBack() {
+    if (!stage_) {
+        hooks_.takeFocus();
+        return;
+    }
+    if (seen_ == FocusHolder::BigPicture) {
+        requestClose();
+    }
+}
+
 bool FocusFollow::guideReturns(bool inGame) const noexcept {
     return !inGame && (holder_ == FocusHolder::Other || holder_ == FocusHolder::BigPicture);
 }

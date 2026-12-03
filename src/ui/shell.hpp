@@ -211,6 +211,11 @@ class Shell {
     void setStandsIn(bool standsIn) noexcept {
         standsIn_ = standsIn;
     }
+    /// Whether the picture has the screen outside a game, as Steam's page on the stage does: only
+    /// it and the toast are drawn.
+    void setPictureInFront(bool inFront) noexcept {
+        pictureInFront_ = inFront;
+    }
     /// The picture of a game another Painted Wall runs, shown whole under the in-game overlay in
     /// place of the ground; nothing for none. Its owner keeps it alive until the frame is
     /// submitted.
@@ -342,6 +347,7 @@ class Shell {
     int height_{};
     bool inGame_{false};
     bool standsIn_{false};
+    bool pictureInFront_{false};
     std::optional<gpu2d::TextureView> picture_;
     int pictureBand_{0};
     float pictureShape_{0.0F};
