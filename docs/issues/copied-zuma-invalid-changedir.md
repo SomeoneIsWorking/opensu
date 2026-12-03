@@ -18,4 +18,7 @@ The copied game runs, as it would from Steam.
 - fumarole's plan runs `fumarole-launch.exe` with `ZumasRevenge.exe` and no arguments (launch
   option 0, no arguments), so `-changedir` comes from inside the game's folder: it carries
   PopCap's `drm` folder and `PopInstallStub.exe`, which relaunch the game.
-- Not yet known whether it runs on the Ally through Steam (its page there said Never played).
+- `-changedir` is the PopCap framework's own option, found in `ZumasRevenge.exe`: the game passes
+  it to itself.
+- On the Ally the Steam install runs (2026-12-03, launched through `/game/launch steam:3620`, the
+  loading screen shown), so the failure is in the copy run through fumarole.

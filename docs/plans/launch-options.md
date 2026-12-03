@@ -3,10 +3,15 @@
 Asked 2026-12-03 (Fedora desktop): "[quote removed]"
 
 
+Asked 2026-12-03 (Fedora desktop): "[quote removed]"
+
+
 ## To build
 
 - A game's command line options (launch options), set per game and passed to the game when it
   starts, whatever launches it (Steam, fumarole, Wine, Epic, GOG, an own game, an emulator).
+- A game with several ways to start (Steam's launch options such as Play Game and Open Settings,
+  as Sonic Adventure has) offers each of them, not only the first.
 
 ## Status
 
