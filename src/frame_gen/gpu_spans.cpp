@@ -109,13 +109,6 @@ void GpuSpans::work(const std::string& key, const GpuWork& work) {
     }
 }
 
-void perfLine(const std::string& name, const lucent::perf::CountHistogram& histogram,
-              const std::string& unit, const std::string& per) {
-    lucent::info("perf", "{}: p50 {} p99 {} max {} {}/{}, total {} {}", name,
-                 histogram.percentile(0.5), histogram.percentile(0.99), histogram.max(), unit, per,
-                 histogram.total(), unit);
-}
-
 void GpuSpans::report() const {
     std::uint64_t spans = 0;
     for (const auto& [key, histogram] : nanoseconds_) {
@@ -124,17 +117,17 @@ void GpuSpans::report() const {
     lucent::info("perf", "framegen run-end measuring {}: {} spans timed, {} not, GPU ns per span",
                  counting() ? "counts" : "time", spans, dropped_);
     for (const auto& [key, counts] : work_) {
-        perfLine(key + " dispatches", counts.dispatches, "dispatches", "span");
-        perfLine(key + " invocations", counts.invocations, "invocations", "span");
-        perfLine(key + " read", counts.bytesRead, "bytes", "span");
-        perfLine(key + " written", counts.bytesWritten, "bytes", "span");
+        lucent::perf::log_line(key + " dispatches", counts.dispatches, "dispatches", "span");
+        lucent::perf::log_line(key + " invocations", counts.invocations, "invocations", "span");
+        lucent::perf::log_line(key + " read", counts.bytesRead, "bytes", "span");
+        lucent::perf::log_line(key + " written", counts.bytesWritten, "bytes", "span");
     }
     for (const auto& [key, counts] : reads_) {
-        perfLine(key + " texel reads", counts.texelReads, "texels", "span");
-        perfLine(key + " shared reads", counts.sharedReads, "values", "span");
+        lucent::perf::log_line(key + " texel reads", counts.texelReads, "texels", "span");
+        lucent::perf::log_line(key + " shared reads", counts.sharedReads, "values", "span");
     }
     for (const auto& [key, histogram] : nanoseconds_) {
-        perfLine(key + " GPU time", histogram, "ns", "span");
+        lucent::perf::log_line(key + " GPU time", histogram, "ns", "span");
     }
 }
 

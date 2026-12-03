@@ -48,6 +48,7 @@
 #include "frame_timing.hpp"
 #include "fumarole_sign_in.hpp"
 #include "game_backdrop.hpp"
+#include "game_cost.hpp"
 #include "game_launch.hpp"
 #include "game_match_controller.hpp"
 #include "game_presentation.hpp"
@@ -525,6 +526,8 @@ class ShellApp final {
     std::unique_ptr<HostedPicture> hostedPicture_;
     /// The stage's picture could not be shown in this game.
     bool stagePictureRefused_{false};
+    /// The loop's cost while a game runs.
+    std::optional<GameCost> gameCost_;
     /// The keyboard and mouse into the stage while its picture shows.
     std::unique_ptr<HostedInput> hostedInput_;
     /// They could not reach the stage in this game.

@@ -143,8 +143,8 @@ class PacedGeneration final : public FrameGeneration {
                      "framegen runner run-end: {} real frames, {} presents, {} on the "
                      "runner's thread",
                      realWork_.count(), presentWork_.count(), unit);
-        frame_gen::perfLine("framegen real", realWork_, unit, "real");
-        frame_gen::perfLine("framegen present", presentWork_, unit, "present");
+        lucent::perf::log_line("framegen real", realWork_, unit, "real");
+        lucent::perf::log_line("framegen present", presentWork_, unit, "present");
     }
 
   private:
