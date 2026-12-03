@@ -30,6 +30,10 @@ libraries as plugins"
 - Which integrations move first, and whether a built-in integration's speed or access needs
   native code behind the plugin.
 
+Then, 2026-12-03: plugins are uncertain for now; the unused Lua parts can go,
+or Lua can stay for work suited to it. Lua stays: the bundled
+`eden-playtime` plugin (`assets/plugins/`) reports Eden's Switch play time through it.
+
 ## Status
 
-Not started.
+On hold until the user decides on plugins.
