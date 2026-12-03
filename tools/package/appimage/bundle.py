@@ -62,8 +62,14 @@ def resolved(path: Path, env: Mapping[str, str]) -> dict[str, str]:
     return found
 
 
-def closure(roots: Sequence[Path], env: Mapping[str, str]) -> dict[str, Path]:
-    """Every library the roots reach that the host does not provide, by soname."""
+def closure(
+    roots: Sequence[Path], installed: Mapping[str, Path], env: Mapping[str, str]
+) -> dict[str, Path]:
+    """Every library the roots reach that the host does not provide, by soname.
+
+    One the install put in the AppDir (`installed`, by file name) is that file, whatever the build
+    environment's loader would find: Painted Wall's own SDL fork, not the container's SDL.
+    """
     bundled: dict[str, Path] = {}
     pending = list(roots)
     while pending:
@@ -72,7 +78,7 @@ def closure(roots: Sequence[Path], env: Mapping[str, str]) -> dict[str, Path]:
         for soname in needed(elf, env):
             if soname in HOST_PROVIDED or soname in bundled:
                 continue
-            path = where.get(soname, "")
+            path = str(installed[soname]) if soname in installed else where.get(soname, "")
             if not path:
                 raise RuntimeError(f"{elf} needs {soname}, which the build environment lacks")
             bundled[soname] = Path(path)
@@ -100,9 +106,12 @@ def bundle(usr: Path, glibc_floor: tuple[int, int], env: Mapping[str, str]) -> l
     lib = usr / "lib"
     lib.mkdir(parents=True, exist_ok=True)
     programs = elf_files(usr)
-    libraries = closure(programs, env)
+    installed = {path.name: path for path in programs if ".so" in path.name}
+    libraries = closure(programs, installed, env)
     for soname, source in sorted(libraries.items()):
         target = lib / soname
+        if source.resolve() == target.resolve():
+            continue
         shutil.copy2(source.resolve(), target)
         target.chmod(0o755)
     for elf in elf_files(usr):

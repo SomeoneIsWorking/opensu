@@ -25,8 +25,6 @@ def plan_for(layout: config.Layout, version: str) -> cmake.Plan:
             f"-DPAINTEDWALL_VERSION={version}",
             # The host's libavcodec is another library version on each distribution.
             "-DPAINTEDWALL_BUILD_VAAPI=OFF",
-            # The SDL fork only lets the hardware decoder's pictures reach the GPU unread.
-            "-DPAINTEDWALL_BUILD_SDL_FORK=OFF",
         ),
     )
 

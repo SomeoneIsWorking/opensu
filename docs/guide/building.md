@@ -195,14 +195,16 @@ Gamescope.
 On Linux the shell and the runner use Painted Wall's pinned
 [SDL fork](https://github.com/SomeoneIsWorking/SDL) (branch `paintedwall/release-3.4.18`): SDL 3.4.18
 whose GPU API also wraps a DMA-BUF plane as a Vulkan texture, so remote play's guest draws the
-hardware decoder's picture without copying it through the CPU. The shared third-party prefix builds
+hardware decoder's picture, and the shell the stage's picture (`app/hosted_picture`), without
+copying it through the CPU. The shared third-party prefix builds
 it (`cmake/thirdparty/SDL.cmake`) under `paintedwall-sdl/`, with the pinned SDL_ttf and SDL_image
 releases built against it, so no library Painted Wall links brings the system's SDL3 with it;
 `cmake/SDL.cmake` puts their pkg-config directory first and installs `libSDL3.so.0`,
 `libSDL3_ttf.so.0` and `libSDL3_image.so.0` into `<prefix>/lib64/paintedwall`, which the executables'
 RPATH names. A build-tree
 executable loads it from the prefix. `-DPAINTEDWALL_BUILD_SDL_FORK=OFF` builds against the system's
-SDL3 (the AppImage does, having no hardware decoder); the guest then reads each picture back.
+SDL3; the guest then reads each picture back, and games cannot show inside the shell's window. The
+AppImage bundles the fork.
 
 ## Installing from source
 
