@@ -566,6 +566,9 @@ PageArrows HomeLayout::pageArrows(int currentPage) const {
 }
 
 Rect HomeLayout::scrollTrack() const noexcept {
+    if (mode_ != ScrollMode::Flow) {
+        return {};
+    }
     const float thickness = gpu2d::ui::scrollBarDp * dp_;
     return Rect{viewportX_, bottomEdge_ - thickness * 2.0f, viewportWidth_, thickness};
 }
