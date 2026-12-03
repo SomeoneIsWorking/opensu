@@ -34,8 +34,10 @@ them all; in the shared Gamescope the display shows each of the game's frames.
   frames never drawn fell to 162 of 1822 (8.9%, one run), the draws still bunched (157 gaps under
   1 ms, 155 of 16 ms); not kept.
 
+## Next
 
-Trace where two frames come together: the stage's own commits (Gamescope's headless 120 Hz clock
-against the game's), PipeWire's delivery to `stream::ScreenCapture` (two buffers in one process
-callback), or the shell's presents (a late pass). Log each handover's and each draw's time for a
-few seconds and read which side bunches.
+- Pace the shell's draws to the display while the stage shows: take the picture once per vblank
+  just before the present (Gamescope's present timing or the swapchain's present-wait), rather
+  than when the loop happens to run.
+- Tell apart the stage's paired handovers: whether the second is a new game frame (compare the
+  game's own present count) or a recomposite of the same one, which a drop does not show.
