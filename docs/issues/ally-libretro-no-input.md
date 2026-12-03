@@ -13,5 +13,14 @@ The Ally's pad plays the game.
 
 ## Cause
 
-Not traced yet. The Ally build is the first with the shell as a desktop window and games on the
-stage (525e8032).
+`src/retro/joypad.cpp:Joypad::sticks` gave a port to any pad whose sticks read anything but exactly
+zero. The Ally's own pad (`/dev/input/event4`), which the shell grabs and forwards through its
+virtual pad, rests a little off zero, so the runner gave it port 1 at launch
+(`/dev/input/event4 plays port 1`, `/dev/input/event8 plays port 2`), and every press arrived on
+the virtual pad as player 2. Reproduced 2026-12-03 on the Ally: Super Metroid's attract demo did
+not leave on Start written into event4, while the virtual pad carried the press.
+
+## Fix
+
+A stick takes a port only when pushed as far as the shell's translator takes for a direction
+(`gamepad::stickDirectionAt`); `joypad_test` covers a drifting stick.
