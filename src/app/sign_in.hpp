@@ -12,6 +12,7 @@
 #include <string>
 #include <string_view>
 
+#include "app/default_browser.hpp"
 #include "library/gog_auth.hpp"
 #include "net/web_client.hpp"
 
@@ -47,7 +48,7 @@ class StoreSignIn final : public SignInService {
         std::filesystem::path dataDir;
         library::gog::Endpoints gog;
         /// Opens a URL in the player's default browser.
-        std::string browser{"xdg-open"};
+        std::string browser{defaultBrowser};
         std::string legendary{"legendary"};
         /// How long a browser opener or Legendary may take.
         std::chrono::milliseconds commandTimeout{std::chrono::seconds{60}};
