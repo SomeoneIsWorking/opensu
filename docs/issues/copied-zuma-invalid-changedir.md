@@ -30,3 +30,11 @@ command Painted Wall hands over is `fumarole launch 3620`.
   refuses it.
 - On the Ally the Steam install runs (2026-12-03, launched through `/game/launch steam:3620`, the
   loading screen shown), so the failure is in the copy run through fumarole.
+- fumarole's `fumarole-launch.exe` (`src/launcher/main.cpp:run`) starts the game with
+  `CreateProcessW(game, <its own arguments after its name>)` and inherits the working directory
+  fumarole chdir'd to (the game's folder); nothing there adds `-changedir`.
+- `ZumasRevenge.exe` holds the literal `-changedir="` and appends the folder and a closing quote
+  itself. Only the copy run through fumarole takes that relaunch into
+  `ProgramData\PopCap Games\...\popcapgame1.exe`; the Steam install on the Ally does not show the
+  message. Next: what the wrapper checks before taking PopCap's own DRM path (the Steam client it
+  looks for), decompiled from `ZumasRevenge.exe`.
