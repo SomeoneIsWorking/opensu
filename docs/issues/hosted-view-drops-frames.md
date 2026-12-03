@@ -4,7 +4,7 @@ Found 2026-12-03 (ROG Ally) by the step 5 meters of `plans/painted-wall-hosts-ga
 
 ## Status
 
-Open; blocks step 6 (the hosted view on by default).
+Fixed 2026-12-03: `HostedPicture` draws each frame once, in order, with at most one waiting.
 
 ## Observed
 
@@ -34,10 +34,21 @@ them all; in the shared Gamescope the display shows each of the game's frames.
   frames never drawn fell to 162 of 1822 (8.9%, one run), the draws still bunched (157 gaps under
   1 ms, 155 of 16 ms); not kept.
 
-## Next
+## Cause
 
-- Pace the shell's draws to the display while the stage shows: take the picture once per vblank
-  just before the present (Gamescope's present timing or the swapchain's present-wait), rather
-  than when the loop happens to run.
-- Tell apart the stage's paired handovers: whether the second is a new game frame (compare the
-  game's own present count) or a recomposite of the same one, which a drop does not show.
+`app/hosted_picture.cpp:HostedPicture` kept only the newest frame, so a frame that arrived before
+the next present while another was still waiting was replaced unseen, and the bunched presents and
+paired handovers above made that about one frame in six.
+
+## Fix
+
+`HostedPicture` queues the frames and each present draws the oldest; one more may wait, and only a
+frame beyond that goes back to Gamescope undrawn. Ally, Tomba! about 51 s from launch, two runs:
+
+- `[perf] stage frames never drawn`: 58 of 2957 and 38 of 3347 (2.0% and 1.1%).
+- `[perf] stage frame age at draw`: p50 6.1 and 3.2 ms, p99 23.0 and 16.1 ms, max 32.1 and
+  23.6 ms; the waiting frame costs up to two more vblanks of delay.
+
+Left: pacing the shell's draws to the display (one per vblank, just before the present) would
+remove the bunching and the extra delay; whether the paired handovers are new game frames is not
+yet told apart.
