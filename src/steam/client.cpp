@@ -347,7 +347,10 @@ void Client::refreshFromClient() {
 launch::SteamAppActivity Client::activity(std::string_view appId) const {
     const std::lock_guard lock{mutex_};
     const auto found = activities_.find(appId);
-    return found == activities_.end() ? launch::SteamAppActivity{} : found->second;
+    launch::SteamAppActivity activity =
+        found == activities_.end() ? launch::SteamAppActivity{} : found->second;
+    activity.unread = !queueError_.empty();
+    return activity;
 }
 
 void Client::cancelLaunch(std::string_view appId) {

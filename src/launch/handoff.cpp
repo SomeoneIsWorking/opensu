@@ -255,6 +255,11 @@ void Handoff::endSteamLaunch(const library::Game& game, int baseline, bool reque
         if (present) {
             ProcessTree::killMatching(game.processHint);
         }
+        if (steam.unread && !present) {
+            lucent::info("launch", "Steam's launches cannot be read; no process of {} is left",
+                         game.title);
+            return;
+        }
         taken = taken || ours || running || present;
         if (taken && !pending && !running && !present) {
             lucent::info("launch", "Steam let go of {}", game.title);

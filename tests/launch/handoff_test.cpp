@@ -1353,6 +1353,35 @@ void testSteamForceCloseCancelsSteamsLaunch() {
     expect(steam.cancels() == 1, "one action, one cancel");
 }
 
+/// forceClose() when Steam's launches cannot be read ends once no process of the game is left,
+/// not after waiting for a record that cannot come.
+void testSteamForceCloseWithUnreadLaunches() {
+    const Fixture fixture;
+    const FakeSteamProgram steamProgram{fixture, 600};
+    fs::remove(steamProgram.gate);
+    FakeSteam steam;
+    steam.setActivity(SteamAppActivity{.unread = true});
+    Handoff handoff{{steamProgram.bin},
+                    fixture.session(),
+                    steam,
+                    nullptr,
+                    fixture.base / "games",
+                    paintedwall::launch::chooseContainment(),
+                    {}};
+    Shell shell;
+    std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
+    expect(waitUntil(
+               [&steamProgram] {
+                   return fs::exists(steamProgram.launchLog);
+               },
+               std::chrono::seconds{10}),
+           "steam -applaunch was run");
+    handoff.forceClose();
+    const Outcome outcome = awaitStart(pending, "start() returns at once with nothing to wait for",
+                                       std::chrono::seconds{5});
+    expect(outcome.ok && outcome.failure.empty(), "a cancelled launch is not a failure");
+}
+
 /// forceClose() while the launch waits for Steam ends the wait without starting anything.
 void testSteamForceCloseCancelsTheWait() {
     const Fixture fixture;
@@ -1465,6 +1494,7 @@ int main() {
     testSteamForceCloseKillsTheGameNotTheClient();
     testSteamForceCloseCancelsTheWait();
     testSteamForceCloseCancelsSteamsLaunch();
+    testSteamForceCloseWithUnreadLaunches();
     testEmptyHintIsRefusedPromptly();
 
     std::printf("handoff: all checks passed\n");
