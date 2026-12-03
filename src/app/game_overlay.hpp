@@ -65,9 +65,8 @@ class GameOverlay {
 [[nodiscard]] bool embedsGames() noexcept;
 
 /// The overlay over `window`, or null where the platform has none; a game it embeds talks to it
-/// through `embed`. With `hostsGames` games run on the shell's stage and show inside `window`
-/// (Linux). Throws std::runtime_error when the platform has one that cannot be opened.
-[[nodiscard]] std::unique_ptr<GameOverlay> openGameOverlay(ShellWindow& window, EmbedSocket& embed,
-                                                           bool hostsGames);
+/// through `embed`. On Linux games run on the shell's stage and show inside `window`. Throws
+/// std::runtime_error when the platform has one that cannot be opened.
+[[nodiscard]] std::unique_ptr<GameOverlay> openGameOverlay(ShellWindow& window, EmbedSocket& embed);
 
 } // namespace paintedwall::app

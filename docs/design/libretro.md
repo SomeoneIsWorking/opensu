@@ -53,7 +53,7 @@ running under an open Guide, sound included, on its own frame clock; the shell o
 
 | Where | How | Game shown |
 | --- | --- | --- |
-| Linux, Gamescope | `GamescopeOverlay`: the window on a 32-bit visual, `STEAM_OVERLAY` | live, any game |
+| Linux, Gamescope | `HostedGameOverlay`: the game on the stage, its picture drawn under the shell's UI in the shell's own window | live, any game |
 | Android | `ShellActivity`'s window goes translucent (`Activity.setTranslucent`, under a `windowIsTranslucent` theme) as the runner starts and opaque when the game ends, on a `PixelFormat.TRANSLUCENT` `SurfaceView`; the shell's task comes over the runner's, which Android keeps visible, paused but not stopped | live, the built-in runner |
 | macOS | `RaisedWindowOverlay` over a window gpu2d made non-opaque with its Metal layer | live, any game, where the two windows overlap |
 | Windows | `RaisedWindowOverlay` over an opaque window; `GameBackdrop` reads the runner's last frame (`GET /frame.png`) as the menu opens and draws it behind the panels | the last frame, the built-in runner; nothing else |

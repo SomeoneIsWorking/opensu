@@ -1962,8 +1962,8 @@ int ShellApp::run() {
             const gpu2d::PixelSize size = window_->fillMonitor();
             shell_.setSize(size.width, size.height);
         }
-        gameScreen_.attachOverlay(embed_, hostsGames_);
-        focusFollow_.attach(session_->focusSource(), window_->x11Window(), hostsGames_);
+        gameScreen_.attachOverlay(embed_);
+        focusFollow_.attach(session_->focusSource(), window_->x11Window());
         if (!settings_.hidden) {
             tray_ = ShellTray::open(environment_.assetsDir / "icons" / "paintedwall.svg", *session_,
                                     window_->sdlWindow());
