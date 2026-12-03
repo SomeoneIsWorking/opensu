@@ -28,7 +28,7 @@ enum class Button : std::uint8_t {
     Down,
     Left,
     Right,
-    /// The back buttons, as Steam names them: L4 and R4 the upper pair (the ROG Ally's M1 and M2,
+    /// The back buttons, as Steam names them: L4 and R4 the upper pair (the ROG Ally's M2 and M1,
     /// an Elite pad's P3 and P1), L5 and R5 the lower. The virtual pad has none.
     L4,
     R4,

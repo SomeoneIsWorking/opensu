@@ -7,7 +7,8 @@ Asked 2026-12-03 (ROG Ally): "[quote removed]"
 
 ## Status
 
-The M1 and M2 names are built (an Ally's card shows M1 and M2, left and right). The rest is
+The M1 and M2 names are built (an Ally's card shows M2 on the left and M1 on the right, as iFixit's parts and InputPlumber's
+Ally driver place them). The rest is
 asked.
 
 ## Asked for
