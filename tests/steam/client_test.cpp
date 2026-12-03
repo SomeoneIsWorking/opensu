@@ -24,6 +24,7 @@
 #include <unistd.h>
 
 #include "launch/command.hpp"
+#include "launch/procfs.hpp"
 #include "steam/orphaned_steam.hpp"
 #include "support/test_main.hpp"
 
@@ -312,26 +313,26 @@ pid_t deadPid() {
     return child;
 }
 
-/// A process named `paintedwall` that sleeps, standing in for another live Painted Wall to every
-/// observer. The caller kills and reaps it.
+/// A `paintedwall` executable that sleeps, standing in for another live Painted Wall to every
+/// observer. It starts through a symlink named `AppRun`, as the AppImage does, which names its
+/// `comm` but not its executable. The caller kills and reaps it.
 pid_t startLivePaintedWall(const Fixture& fixture) {
     const fs::path live = fixture.base / "live";
     fs::create_directories(live);
     fs::copy_file("/bin/sleep", live / "paintedwall", fs::copy_options::overwrite_existing);
+    fs::remove(live / "AppRun");
+    fs::create_symlink("paintedwall", live / "AppRun");
     const pid_t paintedWall = fork();
     expect(paintedWall >= 0, "fork");
     if (paintedWall == 0) {
-        const std::string program = (live / "paintedwall").string();
+        const std::string program = (live / "AppRun").string();
         detachOutput();
-        execl(program.c_str(), "paintedwall", "120", static_cast<char*>(nullptr));
+        execl(program.c_str(), "AppRun", "120", static_cast<char*>(nullptr));
         _exit(127);
     }
     expect(waitUntil(
                [paintedWall] {
-                   std::ifstream comm{"/proc/" + std::to_string(paintedWall) + "/comm"};
-                   std::string name;
-                   std::getline(comm, name);
-                   return name == "paintedwall";
+                   return paintedwall::launch::procfs::executableName(paintedWall) == "paintedwall";
                },
                std::chrono::seconds{5}),
            "the stand-in live Painted Wall runs");

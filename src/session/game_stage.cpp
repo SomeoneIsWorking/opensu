@@ -13,12 +13,16 @@
 #include "fileio/atomic_write.hpp"
 #include "fileio/read_whole.hpp"
 #include "gamescope.hpp"
+#include "launch/orphaned_scopes.hpp"
+#include "launch/process_id.hpp"
 #include "launch/process_launcher.hpp"
 #include "lucent/log.h"
 
 namespace paintedwall::session {
 namespace {
 
+/// The stage's scope is `<session><stageSuffix>`.
+constexpr std::string_view stageSuffix = "-stage.scope";
 namespace fs = std::filesystem;
 
 constexpr std::string_view x11Key = "DISPLAY";
@@ -118,6 +122,8 @@ std::optional<GameDisplay> GameStage::waitForDisplay(std::chrono::milliseconds w
 }
 
 void GameStage::keep(const std::stop_token& stop) {
+    static_cast<void>(
+        launch::OrphanedScopes{std::string{launch::sessionFamily}}.stopAll(stageSuffix));
     RestartBudget budget{options_.restarts};
     while (runOnce(stop) && !stop.stop_requested()) {
         if (!budget.spend(RestartBudget::Clock::now())) {
@@ -143,7 +149,7 @@ bool GameStage::runOnce(const std::stop_token& stop) {
     }
     launch::ProcessLauncher stage{options_.containment};
     std::string failure;
-    if (!stage.start(options_.session + "-stage.scope", options_.gamescope.string(),
+    if (!stage.start(options_.session + std::string{stageSuffix}, options_.gamescope.string(),
                      stageArgs(options_.output, self.string(), report_), failure, {}, {}, log)) {
         lucent::error("stage", "cannot start the stage: {}", failure);
         return false;

@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "desktop_steam.hpp"
+#include "launch/orphaned_scopes.hpp"
 
 namespace paintedwall::steam {
 
@@ -30,7 +31,7 @@ class OrphanedSteam {
 
   private:
     DesktopSteam desktop_;
-    std::string family_;
+    launch::OrphanedScopes scopes_;
 };
 
 } // namespace paintedwall::steam

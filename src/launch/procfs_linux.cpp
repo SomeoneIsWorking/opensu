@@ -3,6 +3,8 @@
 #include <array>
 #include <cerrno>
 #include <charconv>
+#include <climits>
+#include <string_view>
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -44,6 +46,21 @@ std::string name(ProcessId pid) {
         comm.pop_back();
     }
     return comm;
+}
+
+std::string executableName(ProcessId pid) {
+    std::array<char, PATH_MAX> target{};
+    const std::string link = "/proc/" + std::to_string(pid) + "/exe";
+    const ssize_t length = ::readlink(link.c_str(), target.data(), target.size());
+    if (length <= 0) {
+        return {};
+    }
+    std::string_view path{target.data(), static_cast<std::size_t>(length)};
+    constexpr std::string_view replaced = " (deleted)";
+    if (path.ends_with(replaced)) {
+        path.remove_suffix(replaced.size());
+    }
+    return std::string{path.substr(path.rfind('/') + 1)};
 }
 
 std::optional<std::uint64_t> startTime(ProcessId pid) {
