@@ -1,7 +1,7 @@
-// screen_capture — what the Gamescope this Painted Wall runs in shows, frame by frame, from that
-// Gamescope's PipeWire stream (the node its process owns, found through the peer of its Wayland
-// socket): NV12 in shared memory, BT.709 full range, at the size Gamescope composes or, once asked
-// for less, scaled down by Gamescope on the GPU to fit that size.
+// screen_capture — what a Gamescope of Painted Wall's shows, frame by frame, from that Gamescope's
+// PipeWire stream (the node its process owns, found through the peer of its Wayland socket): NV12,
+// BT.709 full range, in shared memory or left in Gamescope's DMA-BUFs, at the size Gamescope
+// composes or, once asked for less, scaled down by Gamescope on the GPU to fit that size.
 #pragma once
 
 #include <cstddef>
@@ -11,6 +11,8 @@
 #include <memory>
 #include <span>
 #include <string>
+
+#include "gpu2d/dmabuf_picture.hpp"
 
 namespace paintedwall::stream {
 
@@ -41,6 +43,10 @@ class ScreenCapture {
         std::filesystem::path gamescopeSocket;
         /// Each frame, on the capture's thread; the planes are Gamescope's only during the call.
         std::function<void(const CapturedFrame&)> frame;
+        /// When set, frames stay in Gamescope's DMA-BUFs and come here instead, on the capture's
+        /// thread, with when they arrived; each one's buffer goes back to Gamescope once its
+        /// `owner` is let go, from any thread.
+        std::function<void(gpu2d::DmabufYcbcr picture, std::uint64_t capturedUs)> dmabuf;
     };
 
     /// Why this system has no stream to capture; empty where it has.
