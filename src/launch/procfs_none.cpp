@@ -14,6 +14,10 @@ std::string name(ProcessId /*pid*/) {
     return {};
 }
 
+std::string executableName(ProcessId /*pid*/) {
+    return {};
+}
+
 std::optional<std::uint64_t> startTime(ProcessId /*pid*/) {
     return std::nullopt;
 }
