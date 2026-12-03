@@ -1,0 +1,12 @@
+# Up and Down lag on the Fedora desktop
+
+Reported 2026-12-03 (Fedora desktop, the running install): here there is noticeable lag when
+pressing up and down, in the running instance
+
+## Observed
+
+Moving the focus up and down lags noticeably on the Fedora install.
+
+## Known so far
+
+Not yet traced.
