@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <iterator>
 #include <memory>
 #include <ranges>
 #include <string>
@@ -30,6 +31,34 @@ std::vector<Game> dedupe(std::vector<Game> games) {
         out.push_back(std::move(game));
     }
     return out;
+}
+
+/// A not installed Steam copy of each paired Painted Wall's Steam game Steam here does not list,
+/// so it can be installed here too.
+void addSteamCopiesOfRemote(std::vector<Game>& games) {
+    std::unordered_set<std::uint32_t> here;
+    for (const Game& game : games) {
+        if (game.source == Source::Steam) {
+            if (const std::optional<std::uint32_t> app = steamAppOf(game)) {
+                here.insert(*app);
+            }
+        }
+    }
+    std::vector<Game> added;
+    for (const Game& game : games) {
+        const std::optional<std::uint32_t> app =
+            game.source == Source::Remote ? steamAppOf(game) : std::nullopt;
+        if (!app || !here.insert(*app).second) {
+            continue;
+        }
+        Game copy;
+        copy.sourceId = std::to_string(*app);
+        copy.id = "steam:" + copy.sourceId;
+        copy.source = Source::Steam;
+        copy.title = game.title;
+        added.push_back(std::move(copy));
+    }
+    std::ranges::move(added, std::back_inserter(games));
 }
 
 } // namespace
@@ -124,6 +153,9 @@ CatalogSnapshot assemble(const std::vector<Source>& sources,
         all.insert(all.end(), found->games.begin(), found->games.end());
     }
     snapshot.games = dedupe(std::move(all));
+    if (isReady(snapshot.sources, Source::Steam)) {
+        addSteamCopiesOfRemote(snapshot.games);
+    }
     order(snapshot.games);
     return snapshot;
 }
