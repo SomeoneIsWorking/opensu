@@ -27,5 +27,5 @@ here to install.
 does not list, while Steam is ready here. The page then shows Install (Steam) above Play on
 <device>, and Status is this device's. Shown 2026-12-03 on fedora with Halls of Torment (only on
 bazzite): Install, Play on bazzite: Steam, Copy to this device, Status Not installed. Install
-itself is Steam's existing install path and was not started; when the account does not own the
-game, Steam's installer refuses it.
+itself is Steam's existing install path and was not started. A game the paired device's account
+owns and this one's does not also gets the row; what Steam's installer does then is not checked.
