@@ -699,7 +699,7 @@ Library on both sides.
   soname differs per distro), so it streams PyroWave only.
 - Hardware pictures stay on the GPU only with Painted Wall's SDL fork (`cmake/SDL.cmake`; upstream SDL
   GPU imports no external memory) on a Vulkan device with `VK_EXT_external_memory_dma_buf` and
-  `VK_EXT_image_drm_format_modifier`; the AppImage and system SDL read them back. PyroWave decodes
+  `VK_EXT_image_drm_format_modifier`; a build against the system's SDL reads them back. PyroWave decodes
   into CPU memory and uploads a new texture each frame.
 - The guest's Video settings do not apply to the stream.
 - A game whose sound ignores `PIPEWIRE_NODE` and `PULSE_SINK` plays on the host's speakers and
