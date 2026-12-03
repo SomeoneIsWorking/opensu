@@ -16,6 +16,8 @@
 // Start is Return and closes it, and it closes when a screen opens over it or the game ends.
 #pragma once
 
+#include <functional>
+
 #include "gpu2d/ui/navigator.hpp"
 
 #include "audio/sdl_sound_player.hpp"
@@ -46,6 +48,10 @@ class KeyboardPad {
     /// Opens the keyboard over the running game, typing into it through `game`.
     void openOverGame(GameTyping& game);
     void close();
+    /// Calls `dismissed` when B closes it on a field; Done and the focus leaving do not.
+    void onDismissed(std::function<void()> dismissed) {
+        dismissed_ = std::move(dismissed);
+    }
     /// Whether it is up over a game, typing into it.
     [[nodiscard]] bool overGame() const noexcept {
         return game_ != nullptr;
@@ -76,6 +82,8 @@ class KeyboardPad {
     void apply(const ui::KeyPress& press);
     void type(const std::string& typed);
     void erase();
+    /// B: closes the keyboard, and tells whoever asked on a field.
+    void dismiss();
     /// Done: closes the keyboard and submits the field.
     void done();
     /// The caret a character left or right; reports whether it moved.
@@ -90,6 +98,7 @@ class KeyboardPad {
     bool systemTyping_{false};
     /// What it types into while it is up over a game.
     GameTyping* game_{};
+    std::function<void()> dismissed_;
 };
 
 } // namespace paintedwall::app

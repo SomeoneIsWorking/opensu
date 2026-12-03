@@ -37,6 +37,12 @@ void SearchController::close() {
     }
 }
 
+void SearchController::dismissed() {
+    if (isOpen() && navigator_.focused() == SearchScreen::fieldId) {
+        close();
+    }
+}
+
 void SearchController::refresh() {
     hooks_.reshow(0);
     results_.clear();

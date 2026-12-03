@@ -94,6 +94,14 @@ bool reports(const Run& run, Button button, bool pressed) {
     return false;
 }
 
+/// Whether `button` was pressed as a left stick direction rather than a d-pad one.
+bool fromStick(const Run& run, Button button) {
+    return std::ranges::any_of(run.controls, [button](const Event& event) {
+        return event.kind == Event::Kind::Button && event.button == button && event.pressed &&
+               event.stick;
+    });
+}
+
 void faceButtonsPassThrough() {
     PadTranslator pad{dualSense()};
     const auto run = feed(pad, {{EV_KEY, BTN_SOUTH, 1}, {EV_SYN, SYN_REPORT, 0}});
@@ -119,10 +127,18 @@ void axesRescale() {
                Events{{EV_ABS, ABS_X, -32768}, {EV_ABS, ABS_RY, 32767}, {EV_ABS, ABS_Z, 255}},
            "sticks span the virtual pad's 16-bit range, triggers its 8-bit one");
     expect(reports(run, Button::Left, true), "the left stick held left is Left");
+    expect(fromStick(run, Button::Left), "and comes from the stick");
     const auto centre = feed(pad, {{EV_ABS, ABS_X, 128}});
     expect(reports(centre, Button::Left, false), "centring the stick releases Left");
     expect(pad.axes().sticks.rightY == 32767 && pad.axes().sticks.leftY == 0,
            "the sticks stand where the pad last put them");
+}
+
+void hatIsTheDpad() {
+    PadTranslator pad{dualSense()};
+    const auto run = feed(pad, {{EV_ABS, ABS_HAT0Y, -1}});
+    expect(reports(run, Button::Up, true), "the hat up is Up");
+    expect(!fromStick(run, Button::Up), "from the d-pad, not the stick");
 }
 
 void dpadButtonsBecomeHat() {
@@ -608,6 +624,7 @@ int main() try {
     faceButtonsPassThrough();
     guideStaysWithPaintedWall();
     axesRescale();
+    hatIsTheDpad();
     dpadButtonsBecomeHat();
     digitalTriggersDriveAxes();
     chordsStayFromTheGame();
