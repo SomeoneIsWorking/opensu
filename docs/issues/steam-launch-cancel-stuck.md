@@ -20,4 +20,14 @@ The game starts. A launch that does not start can be cancelled at once, and the 
 
 ## Cause
 
-Not traced yet.
+- The stuck cancel: `src/launch/handoff.cpp:Handoff::endSteamLaunch` waited until Steam's launch
+  record showed the launch taken and dropped. The record is read through Steam's DevTools, which
+  this PC cannot reach (qBittorrent holds 8080, [steam-update-devtools-no-pages](
+  steam-update-devtools-no-pages.md)), so no record ever came and the card waited the full 180 s.
+  Fixed: `SteamAppActivity::unread` says the record cannot be read, and a cancel then ends once
+  no process of the game is left. Shown 2026-12-04 on fedora: Guacamelee launched, closed 4 s in,
+  over 0.8 s later.
+- The launch that does not start: Steam's log shows the launch "waiting for user response to
+  ShowInterstitials", a dialog in Steam's own window, which Painted Wall hides in its Gamescope
+  and does not handle; without DevTools it cannot even see the task. Before that, "Standalone
+  evaluator returned error code for app 275390" (its install script). Not fixed yet.
