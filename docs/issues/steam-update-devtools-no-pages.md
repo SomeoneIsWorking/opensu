@@ -19,3 +19,8 @@ Port 8080 is qBittorrent's (`ss -ltnp`: `*:8080 qbittorrent`). Steam starts its 
 so `steam/devtools` asks qBittorrent's web UI for `/json` and gets "Not Found": no pages. Every
 Steam read through DevTools (downloads, launches, installs, updates) fails on a machine whose 8080
 is taken.
+
+## Decision (2026-12-04, Fedora desktop)
+
+The user: "You can switch fedora to fumarole too". Fedora's Steam integration runs through
+fumarole, as the Ally's does, so no Steam client and no DevTools port are needed there.
