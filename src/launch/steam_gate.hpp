@@ -69,6 +69,8 @@ struct SteamAppActivity {
     bool actionEnded{true};
     /// Whether Steam runs the app; nothing until Steam has said since paintedwall started watching.
     std::optional<bool> running;
+    /// Steam's launches cannot be read now (its DevTools unreachable), so the rest says nothing.
+    bool unread{false};
 
     bool operator==(const SteamAppActivity&) const = default;
 };
