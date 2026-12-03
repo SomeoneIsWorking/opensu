@@ -58,6 +58,8 @@ class OwnGamesController {
         std::function<void(const std::string& text, bool error)> say;
         /// The entries changed: the library is read again.
         std::function<void()> changed;
+        /// The player named `game` `name` (`library::nameKey`).
+        std::function<void(const library::Game& game, const std::string& name)> renamed;
     };
 
     OwnGamesController(Parts parts, Places places, Hooks hooks);
@@ -69,7 +71,7 @@ class OwnGamesController {
     /// Picks the file or shortcut of a new game.
     void chooseFile();
 
-    /// From a game's details.
+    /// From a game's details: asks any game's name, which only the library shows.
     void rename(const library::Game& game);
     void changeFile(const library::Game& game);
     void remove(const library::Game& game);
