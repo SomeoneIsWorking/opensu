@@ -20,6 +20,7 @@ using ui::RowKind;
 
 constexpr std::string_view nameId = "lan.name";
 constexpr std::string_view streamMeterId = "lan.streamMeter";
+constexpr std::string_view shareGamesId = "lan.shareGames";
 constexpr std::string_view pairPrefix = "lan.pair.";
 constexpr std::string_view forgetPrefix = "lan.forget.";
 constexpr std::string_view controlPrefix = "lan.control.";
@@ -42,6 +43,11 @@ ui::SettingsCategory LanSettings::page() const {
         ui::makeToggle(std::string{streamMeterId}, "Stream meter",
                        "Latency, bitrate and frames over a game streamed from another Painted Wall",
                        preferences_.values().streamMeter));
+    page.rows.push_back(ui::makeToggle(
+        std::string{shareGamesId}, "Share games here",
+        "Paired Painted Walls list and play the games installed here; off, this one only plays "
+        "theirs",
+        preferences_.values().lanShareGames));
     if (node == nullptr) {
         page.rows.push_back(ui::makeRow("lan.status", RowKind::Info, "Not running",
                                         "LAN could not start; see the log", "Off"));
@@ -106,9 +112,9 @@ ui::SettingsCategory LanSettings::page() const {
 }
 
 bool LanSettings::owns(const std::string& id) {
-    return id == nameId || id == streamMeterId || id.starts_with(pairPrefix) ||
-           id.starts_with(forgetPrefix) || id.starts_with(controlPrefix) ||
-           id.starts_with(copyPrefix);
+    return id == nameId || id == streamMeterId || id == shareGamesId ||
+           id.starts_with(pairPrefix) || id.starts_with(forgetPrefix) ||
+           id.starts_with(controlPrefix) || id.starts_with(copyPrefix);
 }
 
 void LanSettings::run(const std::string& id, int step) {
@@ -122,6 +128,13 @@ void LanSettings::run(const std::string& id, int step) {
     if (id == streamMeterId) {
         preferences_.values().streamMeter = !preferences_.values().streamMeter;
         preferences_.save();
+        changed_();
+        return;
+    }
+    if (id == shareGamesId) {
+        preferences_.values().lanShareGames = !preferences_.values().lanShareGames;
+        preferences_.save();
+        lan_.offerGames();
         changed_();
         return;
     }

@@ -202,6 +202,8 @@ struct Settings {
     std::string lanName;
     /// Whether a game streamed from another Painted Wall shows the stream's meter over its picture.
     bool streamMeter{true};
+    /// Whether paired Painted Walls see this one's games and may play them from here.
+    bool lanShareGames{true};
     /// The STUN servers Play online asks, `host:port` and comma-separated; empty for the default.
     std::string onlineStunServers;
     /// The Nostr relays public games are listed on, `wss://` URLs comma-separated; empty for
