@@ -1,11 +1,15 @@
 // hosted_picture — the stage's picture inside the shell's window: the stage's PipeWire stream left
-// in Gamescope's DMA-BUFs and drawn into RGBA on the GPU, newest frame only, for the shell to draw
-// under its UI while a game runs there (docs/plans/painted-wall-hosts-game-view.md). At its end it
-// logs how the frames came: how many arrived for each present (0 shows one again, 2 or more drop
-// some) and how old each new one was when drawn, from PipeWire handing it over to the draw.
+// in Gamescope's DMA-BUFs and drawn into RGBA on the GPU, for the shell to draw under its UI while
+// a game runs there (docs/plans/painted-wall-hosts-game-view.md). The stage's frames come with
+// jitter, two at times between the shell's presents, so each is drawn once and in order, at most
+// `waiting` held back; only a frame beyond that is never drawn. At its end it logs how the frames
+// came: how many arrived for each present, how many were never drawn, and how old each was when
+// drawn, from PipeWire handing it over to the draw.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <filesystem>
 #include <mutex>
 #include <optional>
@@ -36,17 +40,26 @@ class HostedPicture {
     /// nothing before the first. Throws gpu2d::GpuError when the device cannot sample the frame.
     [[nodiscard]] std::optional<gpu2d::TextureView> view();
 
+    /// Frames held for the next presents beyond the one drawn: one covers two arriving between
+    /// presents, and with the one drawn leaves Gamescope two of its four buffers.
+    static constexpr std::size_t waiting = 1;
+
   private:
+    struct Pending {
+        gpu2d::DmabufYcbcr frame;
+        /// When PipeWire handed it over.
+        std::uint64_t capturedUs;
+    };
+
     gpu2d::DmabufPicture picture_;
     std::mutex mutex_;
-    std::optional<gpu2d::DmabufYcbcr> newest_;
-    /// Frames come since the last draw, and when the newest was handed over.
+    /// Oldest first.
+    std::deque<Pending> pending_;
+    /// Frames come and frames given back undrawn since the last draw.
     std::uint64_t arrived_{0};
-    std::uint64_t newestUs_{0};
-    /// When the frame drawn now was handed over; 0 before the first.
-    std::uint64_t shownUs_{0};
+    std::uint64_t skipped_{0};
+    bool drawn_{false};
     lucent::perf::CountHistogram arrivals_;
-    /// Frames replaced by a newer one before any present drew them.
     lucent::perf::CountHistogram dropped_;
     lucent::perf::CountHistogram ageUs_;
     /// Last, so its thread stops before the rest goes.
