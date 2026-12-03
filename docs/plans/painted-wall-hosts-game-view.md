@@ -34,6 +34,16 @@ where Painted Wall hosts the Gamescope view" "try this". Being built.
   On the Ally Tomba! (PSX CHD in RetroArch) shows in Painted Wall's window on the real screen and
   in its own frame, the GPU sampling the buffers; this needs the SDL fork, which the AppImage now
   bundles.
+- Step 4 built 2026-12-03. Hosted, the overlay is `HostedGameOverlay`: the window stays in front
+  and what is over the game is only what the shell draws; the game-time keys are still
+  `GameKeys`. `FocusFollow` reads the stage, which counts only while a game runs (at Home the
+  shell holds the focus, Big Picture still closed), so `PadOwner` and presentation follow the
+  game there. While no menu is up the window's keys and pointer go to the stage
+  (`app::HostedInput`, `stream::ScreenInput` shared with remote play's host). On the Ally, Guide
+  over Tomba! draws the Guide menu over its picture, F1 pressed in the window loads DuckStation's
+  save slot in the game, and Close game shows Home with no switch. Not yet done: a game that locks
+  the pointer (relative motion), Steam's Big Picture sign-in shown from the stage, and the exit
+  frame of Home over the last picture.
 
 ## Asked for
 

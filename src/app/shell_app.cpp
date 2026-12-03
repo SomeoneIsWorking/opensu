@@ -582,6 +582,10 @@ void ShellApp::handleKeyboard() {
         handleEvents(guide);
         return;
     }
+    // The keys go to the game on the stage; its shortcuts come through `handleGameKeys`.
+    if (stageHasControls()) {
+        return;
+    }
     if (!keys.events.empty()) {
         remoteInput_.keepKeys();
     }
@@ -676,6 +680,12 @@ void ShellApp::pointer(const PointerFrame& frame) {
         } else {
             remoteInput_.releasePointer();
         }
+        return;
+    }
+    if (stageHasControls()) {
+        shell_.inputDevice().notePointer(frame.delta.x, frame.delta.y, !frame.primary.empty(),
+                                         frame.touch);
+        hostedInput_->pointer(frame, window_->size());
         return;
     }
     const bool moved = frame.delta.x != 0.0f || frame.delta.y != 0.0f;
@@ -1749,6 +1759,32 @@ void ShellApp::sendRemoteInput() {
     remotePlay_.input(state.pad, state.keys, state.mouse);
 }
 
+bool ShellApp::stageHasControls() {
+    return hostedInput_ != nullptr && hostedPicture_ != nullptr &&
+           !display::takesPads(gameScreen_.mode()) && !guideMenu_.isOpen() && !menusBlocked() &&
+           !shell_.screens().navigator().active();
+}
+
+void ShellApp::sendStageInput() {
+    if (hostedPicture_ == nullptr) {
+        hostedInput_.reset();
+        stageInputRefused_ = false;
+        return;
+    }
+    if (!hostedInput_ && !stageInputRefused_) {
+        try {
+            hostedInput_ = std::make_unique<HostedInput>(gameDisplay_);
+        } catch (const std::runtime_error& refused) {
+            lucent::error("stage", "the keyboard and mouse cannot reach the stage: {}",
+                          refused.what());
+            stageInputRefused_ = true;
+        }
+    }
+    if (hostedInput_) {
+        hostedInput_->send(stageHasControls(), window_->keysHeld());
+    }
+}
+
 std::optional<gpu2d::TextureView> ShellApp::stagePicture() {
     if (!hostsGames_ || !shell_.inGame()) {
         hostedPicture_.reset();
@@ -1911,8 +1947,8 @@ int ShellApp::run() {
             const gpu2d::PixelSize size = window_->fillMonitor();
             shell_.setSize(size.width, size.height);
         }
-        gameScreen_.attachOverlay(embed_);
-        focusFollow_.attach(session_->focusSource(), window_->x11Window());
+        gameScreen_.attachOverlay(embed_, hostsGames_);
+        focusFollow_.attach(session_->focusSource(), window_->x11Window(), hostsGames_);
         if (!settings_.hidden) {
             tray_ = ShellTray::open(environment_.assetsDir / "icons" / "paintedwall.svg", *session_,
                                     window_->sdlWindow());
@@ -1973,6 +2009,7 @@ int ShellApp::run() {
 
         serviceControlRequests();
         sendRemoteInput();
+        sendStageInput();
         serviceRequests();
         serviceCatalog();
         integrationWizard_.service();

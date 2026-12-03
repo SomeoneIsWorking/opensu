@@ -36,7 +36,8 @@ class ShellSession {
     [[nodiscard]] virtual launch::GameWindows* gameWindows() noexcept = 0;
     /// Keeps Painted Wall's own Steam's windows out of sight, or lets them show again.
     virtual void hideSteamWindows(bool hides) = 0;
-    /// A reader of the window in focus, for `FocusFollow`; null where there is none.
+    /// A reader of the window in focus where games show, the stage's when there is one, for
+    /// `FocusFollow`; null where there is none.
     [[nodiscard]] virtual std::unique_ptr<display::FocusSource> focusSource() = 0;
     /// Whether the shell's window covers its monitor: Gamescope composites a window as the overlay
     /// only when it spans the screen.

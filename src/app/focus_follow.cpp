@@ -7,9 +7,11 @@ namespace paintedwall::app {
 
 using display::FocusHolder;
 
-void FocusFollow::attach(std::unique_ptr<display::FocusSource> source, std::uint64_t ownWindow) {
+void FocusFollow::attach(std::unique_ptr<display::FocusSource> source, std::uint64_t ownWindow,
+                         bool stage) {
     source_ = std::move(source);
     ownWindow_ = ownWindow;
+    stage_ = stage;
 }
 
 void FocusFollow::service(bool game) {
@@ -28,17 +30,18 @@ void FocusFollow::service(bool game) {
         .ownWindow = ownWindow_,
         .game = game ? hooks_.gamePids() : std::vector<launch::ProcessId>{},
     };
-    const FocusHolder was = holder_;
-    holder_ = display::holderOf(*focused_, parties);
-    if (holder_ == was) {
+    const FocusHolder was = seen_;
+    seen_ = display::holderOf(*focused_, parties);
+    holder_ = stage_ && !game ? FocusHolder::PaintedWall : seen_;
+    if (seen_ == was) {
         return;
     }
     lucent::info("session", "focus on 0x{:x}: {}", focused_->window,
-                 holder_ == FocusHolder::PaintedWall  ? "Painted Wall"
-                 : holder_ == FocusHolder::Game       ? "the game"
-                 : holder_ == FocusHolder::BigPicture ? "Big Picture"
-                                                      : "another window");
-    if (holder_ == FocusHolder::BigPicture && closesBigPicture_) {
+                 seen_ == FocusHolder::PaintedWall  ? "Painted Wall"
+                 : seen_ == FocusHolder::Game       ? "the game"
+                 : seen_ == FocusHolder::BigPicture ? "Big Picture"
+                                                    : "another window");
+    if (seen_ == FocusHolder::BigPicture && closesBigPicture_) {
         requestClose();
         hooks_.takeFocus();
     }
