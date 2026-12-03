@@ -225,6 +225,12 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
     gpu2d::ui::Navigator& navigator = screens_.navigator();
     // Transparent, so a compositor shows what lies below wherever nothing is drawn.
     constexpr Colour clear{0, 0, 0, 0};
+    if (!inGame_ && pictureInFront_ && picture_) {
+        canvas.begin(target, clear);
+        drawPicture(canvas, *picture_, target);
+        hud_.drawToast(canvas, keyboardChrome_.top());
+        return;
+    }
     if (inGame_) {
         // Only the Guide menu and what it opens are drawn; the game shows through everywhere else.
         canvas.begin(target, clear);

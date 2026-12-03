@@ -570,20 +570,24 @@ void ShellApp::handleKeyboard() {
     if (keys.any) {
         shell_.inputDevice().noteKey();
     }
+    std::vector<gamepad::Event> guide;
+    std::ranges::copy_if(keys.events, std::back_inserter(guide), [](const gamepad::Event& e) {
+        return e.button == gamepad::Button::Guide;
+    });
     if (remoteHasControls()) {
         // The keys themselves go to the remote game; only Guide stays here.
-        std::vector<gamepad::Event> guide;
-        std::ranges::copy_if(keys.events, std::back_inserter(guide), [](const gamepad::Event& e) {
-            return e.button == gamepad::Button::Guide;
-        });
         if (!guide.empty()) {
             remoteInput_.keepKeys();
         }
         handleEvents(guide);
         return;
     }
-    // The keys go to the game on the stage; its shortcuts come through `handleGameKeys`.
+    // The keys go to the stage; a game's shortcuts come through `handleGameKeys`, and over
+    // Steam's page only Guide stays here.
     if (stageHasControls()) {
+        if (!shell_.inGame()) {
+            handleEvents(guide);
+        }
         return;
     }
     if (!keys.events.empty()) {
@@ -628,10 +632,11 @@ void ShellApp::handlePointer() {
         actOn(remoteHasControls() || relay_.forwarding() ? gamepad::Button::Guide
                                                          : gamepad::Button::B);
     }
-    // A remote game that hides its cursor locks the mouse: the window holds it while the game
-    // has the controls, so the guest sends motion; any menu over the game lets it go.
-    window_->holdPointer(remoteHasControls() && remotePlay_.pointerHidden() &&
-                         !window_->pointer().touch);
+    // A remote game, or one on the stage, that hides its cursor locks the mouse: the window holds
+    // it while the game has the controls, so its motion is sent; any menu over the game lets it go.
+    const bool locked = (remoteHasControls() && remotePlay_.pointerHidden()) ||
+                        (stageHasControls() && hostedInput_->hidesCursor());
+    window_->holdPointer(locked && !window_->pointer().touch);
     if (!relay_.forwarding()) {
         pointer(window_->pointer());
     }
@@ -685,7 +690,7 @@ void ShellApp::pointer(const PointerFrame& frame) {
     if (stageHasControls()) {
         shell_.inputDevice().notePointer(frame.delta.x, frame.delta.y, !frame.primary.empty(),
                                          frame.touch);
-        hostedInput_->pointer(frame, window_->size());
+        hostedInput_->pointer(frame, window_->size(), hostedInput_->hidesCursor() && !frame.touch);
         return;
     }
     const bool moved = frame.delta.x != 0.0f || frame.delta.y != 0.0f;
@@ -788,7 +793,7 @@ void ShellApp::handleGameKeys() {
 
 void ShellApp::actOn(gamepad::Button button) {
     if (button == gamepad::Button::Guide && focusFollow_.guideReturns(shell_.inGame())) {
-        gameScreen_.takeFocus();
+        focusFollow_.bringShellBack();
         return;
     }
     if (button == gamepad::Button::Guide) {
@@ -1759,9 +1764,19 @@ void ShellApp::sendRemoteInput() {
     remotePlay_.input(state.pad, state.keys, state.mouse);
 }
 
+bool ShellApp::stageInFront() const {
+    return hostsGames_ && (shell_.inGame() || padOwner_.lent());
+}
+
 bool ShellApp::stageHasControls() {
-    return hostedInput_ != nullptr && hostedPicture_ != nullptr &&
-           !display::takesPads(gameScreen_.mode()) && !guideMenu_.isOpen() && !menusBlocked() &&
+    if (hostedInput_ == nullptr || hostedPicture_ == nullptr) {
+        return false;
+    }
+    // Steam's page has them until the player leaves it.
+    if (!shell_.inGame()) {
+        return true;
+    }
+    return !display::takesPads(gameScreen_.mode()) && !guideMenu_.isOpen() && !menusBlocked() &&
            !shell_.screens().navigator().active();
 }
 
@@ -1786,7 +1801,7 @@ void ShellApp::sendStageInput() {
 }
 
 std::optional<gpu2d::TextureView> ShellApp::stagePicture() {
-    if (!hostsGames_ || !shell_.inGame()) {
+    if (!stageInFront()) {
         hostedPicture_.reset();
         stagePictureRefused_ = false;
         return std::nullopt;
@@ -1984,11 +1999,12 @@ int ShellApp::run() {
 
         integrationSwitch_.service();
         padOwner_.lendToSteam(steamGridDbAccount_.signingIn() || offerClaim_.inSteam());
-        focusFollow_.service(padOwner_.held());
+        focusFollow_.service(padOwner_.held() || padOwner_.lent());
         // Between a game's windows Gamescope focuses the shell's window, which then draws its own.
         shell_.setStandsIn(remotePlay_.streaming() ||
                            (shell_.inGame() && focusFollow_.following() &&
                             focusFollow_.holder() == display::FocusHolder::PaintedWall));
+        shell_.setPictureInFront(stageInFront() && !shell_.inGame());
         presentation_.showOn(remotePlay_.playerScreen());
         presentation_.follow(gameInFront(), launches_.running() ? &launches_.game() : nullptr);
         nightLight_.service(preferences_.values().nightLight, std::chrono::system_clock::now());
