@@ -1,0 +1,15 @@
+# A phone or handheld as the second screen of a dual-screen game
+
+Asked 2026-12-03 (device not stated): "[quote removed]"
+
+
+## To build
+
+- A dual-screen game (3DS, DS, Wii U) shows its second screen on another device: a phone, the
+  Ally or another Painted Wall, paired over the LAN.
+- That device is also a controller for the game: its buttons, and touch on the second screen as
+  the game's touch screen.
+
+## Status
+
+Not started.
