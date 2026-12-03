@@ -2,6 +2,7 @@
 
 #include <optional>
 #include <string>
+#include <utility>
 
 #include "gpu2d/ui/widgets.hpp"
 #include "lucent/log.h"
@@ -144,6 +145,14 @@ bool KeyboardPad::caret(bool left) {
     return true;
 }
 
+void KeyboardPad::dismiss() {
+    const bool onField = game_ == nullptr;
+    close();
+    if (onField && dismissed_) {
+        dismissed_();
+    }
+}
+
 void KeyboardPad::done() {
     if (game_ != nullptr) {
         game_->enter();
@@ -205,7 +214,7 @@ void KeyboardPad::onGrid(gamepad::Button button) {
     case gamepad::Button::B:
         // A character at a time; with none left B closes the keyboard.
         if (fieldEmpty()) {
-            close();
+            dismiss();
         } else {
             erase();
         }
@@ -247,7 +256,7 @@ void KeyboardPad::onWheel(gamepad::Button button) {
         }
         break;
     case gamepad::Button::B:
-        close();
+        dismiss();
         break;
     case gamepad::Button::X:
     case gamepad::Button::L1:
