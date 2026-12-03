@@ -169,14 +169,10 @@ bool RemoteLibrary::replace(std::vector<library::Game> games) {
     return !same;
 }
 
-bool RemoteLibrary::update(std::vector<library::Game> online, const std::vector<Peer>& paired) {
-    std::set<std::string> answered;
-    for (const library::Game& game : online) {
-        answered.insert(game.hostId);
-    }
-    std::vector<library::Game> listed = std::move(online);
+bool RemoteLibrary::update(Answers online, const std::vector<Peer>& paired) {
+    std::vector<library::Game> listed = std::move(online.games);
     for (library::Game& game : games()) {
-        if (!answered.contains(game.hostId) &&
+        if (!online.hosts.contains(game.hostId) &&
             std::ranges::find(paired, game.hostId, &Peer::id) != paired.end()) {
             game.hostOnline = false;
             game.playingAs.clear();
