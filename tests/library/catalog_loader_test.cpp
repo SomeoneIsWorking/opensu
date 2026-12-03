@@ -3,6 +3,7 @@
 #include "library/catalog_loader.hpp"
 #include "support/test_main.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
@@ -183,7 +184,46 @@ void replaceDropsAStore() {
 
 } // namespace
 
+Game remoteSteamGame(std::string app, std::string title) {
+    Game game;
+    game.id = "lan:peer:steam:" + app;
+    game.source = Source::Remote;
+    game.sourceId = "steam:" + app;
+    game.remote.source = "steam";
+    game.title = std::move(title);
+    game.installed = true;
+    return game;
+}
+
+void aPeersSteamGameCanBeInstalledHere() {
+    using paintedwall::library::SourceListing;
+    Game installed;
+    installed.id = "steam:504230";
+    installed.sourceId = "504230";
+    installed.source = Source::Steam;
+    installed.installed = true;
+    const std::vector<SourceListing> listings{
+        {{.source = Source::Steam, .availability = Availability::Ready, .detail = {}}, {installed}},
+        {{.source = Source::Remote, .availability = Availability::Ready, .detail = {}},
+         {remoteSteamGame("3620", "Zuma's Revenge"), remoteSteamGame("504230", "Celeste")}}};
+    const auto snapshot = paintedwall::library::assemble({Source::Steam, Source::Remote}, listings);
+    const auto zuma = std::ranges::find(snapshot.games, std::string{"steam:3620"}, &Game::id);
+    expect(zuma != snapshot.games.end() && !zuma->installed && zuma->source == Source::Steam &&
+               zuma->title == "Zuma's Revenge",
+           "a peer's Steam game Steam here does not list is a Steam game to install here");
+    expect(std::ranges::count(snapshot.games, std::string{"steam:504230"}, &Game::id) == 1,
+           "one Steam here lists is not added again");
+    std::vector<SourceListing> noSteam{listings[1]};
+    const auto without = paintedwall::library::assemble({Source::Remote}, noSteam);
+    expect(std::ranges::none_of(without.games,
+                                [](const Game& game) {
+                                    return game.source == Source::Steam;
+                                }),
+           "without Steam here none is added");
+}
+
 int main() try {
+    aPeersSteamGameCanBeInstalledHere();
     blockedStoreDoesNotBlockTheCaller();
     refreshKeepsWhatIsKnown();
     replaceDropsAStore();
