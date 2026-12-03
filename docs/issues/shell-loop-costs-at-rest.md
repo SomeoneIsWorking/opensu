@@ -23,7 +23,21 @@ On the Ally (1920x1080 at 120 Hz, AppImage 994f5fe0 plus the step 5 meters), Tom
 A loop pass with nothing new to draw costs next to nothing: Home at rest and a hidden window under a
 game do no per-frame work, as the stage path's own pass shows is possible.
 
+## Traced
+
+2026-12-03, the Ally at Home with nothing moving (three frames over 1.3 s byte-identical), the
+loop thread's user instructions split by checkpoints, mean per pass over 3091 passes:
+
+- The loop outside the present: about 0.5 M (services 0.28 M, `Shell::tick` 0.12 M).
+- `ShellWindow::present`: 4.94 M, of which acquiring the swapchain image 0.01 M, the driver's
+  submit 0.47 M and `Shell::draw` 4.2 to 4.6 M.
+- `Shell::draw` at Home: the pages 3.2 to 3.6 M (Home's grid of 12 tiles, `ui::TilePainter`
+  tessellating each tile's soft shadow, gradient chrome and text on the CPU every frame), the top
+  bar 0.49 M, the hints 0.20 M, the dock's glass 0.16 M, the clock bar 0.10 M, the ground 0.03 M.
+
+The whole picture is rebuilt every vblank though none of it changed.
+
 ## Next
 
-Count the pass by operation (`lucent::perf::OperationMeter`) on the Ally at Home and in a shared
-game to name the owner of the work, then remove it there.
+Draw only what changed: a frame whose inputs are the last frame's is not drawn again, and a tile
+whose look did not change is not tessellated again.
