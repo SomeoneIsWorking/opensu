@@ -1,6 +1,6 @@
 # Nested Gamescope pairs frames on a KWin desktop
 
-Status: open. Reproduced on the Fedora desktop (2026-12-03); not reproduced on a64e3707 on the Ally panel (2026-11-27); the VRR cause below is ruled out on 60 Hz screens.
+Status: fixed 2026-12-03 by running the shell outside Gamescope (below). Reproduced on the Fedora desktop (2026-12-03); not reproduced on a64e3707 on the Ally panel (2026-11-27); the VRR cause below is ruled out on 60 Hz screens.
 
 Reported by the player (2026-11-24, Ally, desktop mode): "UI also seems laggy like not really
 smooth, Ally is 120hz supposedly but these menu selection box movements look 30fps"; then
@@ -89,3 +89,10 @@ HDMI-A-1 at 3840x2160@60, scale 2.5, `Vrr: incapable`; the nested Gamescope runs
 `-r 60`. Stepping the details page's focus Up and Down twelve times, `/state` `worstFrameUs` read
 33263-33460 every time: each second has a frame held two refreshes. The GPU (RX 6700 XT) was
 17% busy and the shell's thread 25% of a core, so the shell is not short of time.
+
+## Fixed by leaving Gamescope (2026-12-03)
+
+The shell no longer runs in a nested Gamescope on a desktop
+([shell-outside-gamescope](../plans/shell-outside-gamescope.md)). On the Ally's TV (DP-2,
+1920x1080@60, VRR incapable), stepping Home ten times read `worstFrameUs` 17281-18182, one
+refresh, where the nested shell read 33 ms on the same kind of screen.

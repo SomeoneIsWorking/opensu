@@ -88,9 +88,9 @@ bool presentationOnPlatform() noexcept {
     return true;
 }
 
-std::unique_ptr<PresentationOutput> openPresentationOutput(bool insideGamescope,
+std::unique_ptr<PresentationOutput> openPresentationOutput(bool onGamescope,
                                                            const std::string& x11Display) {
-    if (!insideGamescope) {
+    if (!onGamescope) {
         return nullptr;
     }
     return std::make_unique<GamescopePresentation>(x11Display);

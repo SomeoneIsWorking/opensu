@@ -1160,8 +1160,13 @@ void ShellApp::closeRunningGame() {
 }
 
 bool ShellApp::stillOpen(bool closeAsked) {
-    // With a tray the window's close only puts it away; Painted Wall goes on serving remote play.
-    const bool windowClosed = window_->takeWindowClose();
+    // The window's close (Alt+F4) over a game closes the game; with a tray, at rest, it only puts
+    // the window away and Painted Wall goes on serving remote play.
+    bool windowClosed = window_->takeWindowClose();
+    if (windowClosed && launches_.running() && !quitting_) {
+        closeRunningGame();
+        windowClosed = false;
+    }
     if (tray_) {
         closeAsked = tray_->service(windowClosed) || closeAsked;
     } else {
@@ -1240,7 +1245,7 @@ void ShellApp::openGameKeyboard() {
         shell_.setToast("the keyboard types only into a game running here", true);
         return;
     }
-    if (!typesIntoGames(environment_.insideGamescope, embed_)) {
+    if (!typesIntoGames(hostsGames_, embed_)) {
         shell_.setToast("the keyboard can't type into this game here", true);
         return;
     }

@@ -104,7 +104,7 @@ class ShellWindow {
     /// The size and refresh rate of the monitor the window is on.
     [[nodiscard]] std::optional<display::Output> output() const;
 
-    /// Covers the window's monitor; returns the size it now has.
+    /// Covers the window's monitor, fullscreen; returns the size it now has.
     gpu2d::PixelSize fillMonitor();
     /// Maps or unmaps the window.
     void setShown(bool shown);
