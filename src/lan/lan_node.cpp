@@ -695,11 +695,11 @@ void LanNode::work(const std::stop_token& stop) {
         wasOnline = std::move(ids);
         fetched = now;
         bool complete = true;
-        std::vector<library::Game> games = fetch(stop, online, complete);
+        RemoteLibrary::Answers answers = fetch(stop, online, complete);
         if (stop.stop_requested()) {
             return;
         }
-        if (remote_->update(std::move(games), book_.paired())) {
+        if (remote_->update(std::move(answers), book_.paired())) {
             changed_();
         }
         if (complete) {
@@ -712,15 +712,15 @@ void LanNode::work(const std::stop_token& stop) {
     }
 }
 
-std::vector<library::Game> LanNode::fetch(const std::stop_token& stop,
-                                          const std::vector<Sighting>& online, bool& complete) {
+RemoteLibrary::Answers LanNode::fetch(const std::stop_token& stop,
+                                      const std::vector<Sighting>& online, bool& complete) {
     std::error_code ec;
     for (const fs::directory_entry& folder : fs::directory_iterator{coverCache_, ec}) {
         if (!book_.find(folder.path().filename().string())) {
             fs::remove_all(folder.path(), ec);
         }
     }
-    std::vector<library::Game> games;
+    RemoteLibrary::Answers answers;
     for (const Sighting& sighting : online) {
         std::optional<secrets::crypto::Bytes> secret = book_.secretOf(sighting.id);
         if (!secret) {
@@ -733,7 +733,7 @@ std::vector<library::Game> LanNode::fetch(const std::stop_token& stop,
         if (answer.stopped()) {
             secrets::wipeBytes(secret->data(), secret->size());
             complete = false;
-            return games;
+            return answers;
         }
         std::optional<wire::Listing> listing;
         if (answer && answer->status == ok) {
@@ -760,9 +760,10 @@ std::vector<library::Game> LanNode::fetch(const std::stop_token& stop,
                     : std::optional{static_cast<std::size_t>(onHome - listing->home.begin())};
             std::ranges::move(
                 remoteVersions(host, listed, cover, listing->hosting, listing->control, home),
-                std::back_inserter(games));
+                std::back_inserter(answers.games));
         }
         secrets::wipeBytes(secret->data(), secret->size());
+        answers.hosts.insert(host.id);
         lucent::info("lan", "{} lists {} games{}{}", host.name, listing->games.size(),
                      listing->hosting.empty() ? "" : ", not streamable: ", listing->hosting);
         for (const fs::directory_entry& kept : fs::directory_iterator{coverCache_ / host.id, ec}) {
@@ -771,7 +772,7 @@ std::vector<library::Game> LanNode::fetch(const std::stop_token& stop,
             }
         }
     }
-    return games;
+    return answers;
 }
 
 fs::path LanNode::coverOf(const Peer& host, const PeerClient& client,
