@@ -196,7 +196,7 @@ class SettingsController final : public ui::RowActions {
     /// Library › Import from a PC on your network: Settings › LAN, with the page `LanRoms::entry`
     /// names over it when there is one.
     void openLanImport();
-    /// Where a Library tile's Configure leads: the Steam page, Wine for Epic and GOG, LAN for
+    /// Where a Library tile's Configure leads: Steam's or Epic's or GOG's page by itself, LAN for
     /// another Painted Wall, Library's game folders for the player's own games, a console's
     /// settings.
     void configure(const library::Folder& folder);
@@ -215,12 +215,20 @@ class SettingsController final : public ui::RowActions {
     [[nodiscard]] ui::SettingsCategory audioPage() const;
     [[nodiscard]] ui::SettingsCategory controlsPage() const;
     [[nodiscard]] ui::SettingsCategory installPage() const;
+    /// Epic's or GOG's page, which Configure on its tile opens: its install folder.
+    [[nodiscard]] ui::SettingsCategory storePage(library::Source store) const;
+    /// The store's install folder and where it comes from.
+    [[nodiscard]] ui::SettingsRow storeFolderRow(library::Source store) const;
     [[nodiscard]] ui::SettingsCategory aboutPage() const;
     /// A page a row opens, built now.
     [[nodiscard]] std::optional<ui::SettingsCategory> subPage(const std::string& id) const;
     /// Pushes the root screen on `category` (its row `row` focused, if given), after reading what
     /// the categories show.
     void show(const std::string& category, const std::string& row = {});
+    /// Opens page `id` by itself, over what is shown, without the categories under it.
+    void openAlone(const std::string& id);
+    /// Reads again what the pages show from outside: the system, emulators, Steam and Wine.
+    void reread();
     /// Closes Settings with iiSU's Close sound.
     void closeAll();
     /// Takes Settings' screens off the stack, and all above the Guide or the root under them.

@@ -104,6 +104,7 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `POST /details/settings` | A game id: opens its details page, then its Game settings page, as that row does. |
 | `POST /search` | Text: opens the search card with it typed; the answer says how many results. |
 | `POST /settings/open` | `Category` or `Category/Row`, each by id or label (`Appearance/Interface size`): opens Settings there. A 404 lists the categories, or the category's rows. |
+| `POST /library/configure` | A store's key (`steam`, `epic`, `gog`): Configure on its Library tile, as Start's menu does there. |
 | `POST /library/add` | A row of Library's Add page by id (`set-up:steam`, `add-game`): opens the page and picks it, as the Add tile does. A 404 lists the rows. The answer names the screen on top (`wizard/steam-login` for Steam through fumarole). |
 | `POST /wizard/pick` | A row id on the integration wizard's page on top (`wizard.kind.fumarole`, `wizard.login.copy:<peer id>`): picks it as A on it does. 409 when no wizard page is on top. |
 | `POST /quick/open` | Empty, a tab's number from 1, `game` (the Game tab, wherever it is), or `customize`: opens Quick settings on that tab, or on the first tab in Customize, closing the Guide; open already, it opens again there. 404 for a tab it does not have. |

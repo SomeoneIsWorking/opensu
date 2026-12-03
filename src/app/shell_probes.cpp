@@ -355,6 +355,16 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         }
         return refused(404, "Library's Add page has no row " + argument + "; its rows: " + rows);
     }
+    case Kind::LibraryConfigure: {
+        const std::optional<library::Source> source = library::sourceOfKey(argument);
+        if (!source) {
+            return refused(404, "no store " + argument);
+        }
+        closePages();
+        settingsScreen_.configure(library::Launcher{.source = *source});
+        const gpu2d::ui::Screen* top = shell_.screens().navigator().top();
+        return done({{"configured", argument}, {"top", top == nullptr ? "" : top->id()}});
+    }
     case Kind::WizardPick: {
         const gpu2d::ui::Screen* top = shell_.screens().navigator().top();
         if (top == nullptr || !top->id().starts_with("wizard/")) {
