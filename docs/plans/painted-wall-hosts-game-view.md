@@ -41,9 +41,12 @@ where Painted Wall hosts the Gamescope view" "try this". Being built.
   game there. While no menu is up the window's keys and pointer go to the stage
   (`app::HostedInput`, `stream::ScreenInput` shared with remote play's host). On the Ally, Guide
   over Tomba! draws the Guide menu over its picture, F1 pressed in the window loads DuckStation's
-  save slot in the game, and Close game shows Home with no switch. Not yet done: a game that locks
-  the pointer (relative motion), Steam's Big Picture sign-in shown from the stage, and the exit
-  frame of Home over the last picture.
+  save slot in the game, and Close game shows Home with no switch. A game that hides its cursor
+  gets the window's pointer held and its motion (`stream::GameWindow` on the stage). While the pads
+  are lent to Steam (the SteamGridDB sign-in, a Steam giveaway's page) the stage has the screen:
+  the shell draws only its picture (`Shell::setPictureInFront`), the keys and pointer go there,
+  and Guide closes Big Picture (`FocusFollow::bringShellBack`); not yet seen in the product, as
+  neither page is opened without the player.
 
 ## Asked for
 
@@ -81,8 +84,8 @@ Gamescope ever shows:
   keys, pointer and wheel go to the stage through XTest on its Xwayland (libei), and the shell
   still sees its own shortcuts. Pads stay the game's own (`PadOwner` from the view, not
   Gamescope's focus).
-- **Exit.** A game's end is a frame of the shell's, drawn by the shell: Home over the last picture,
-  then without it.
+- **Exit.** A game's end is a frame of the shell's: the frame after it is Home, whose ground is
+  opaque, so nothing of the game's last picture shows and nothing switches.
 
 ## Steps
 

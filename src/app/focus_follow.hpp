@@ -38,8 +38,8 @@ class FocusFollow {
     }
 
     /// Starts following `source`; `ownWindow` is Painted Wall's X window. With `stage` the source
-    /// is the stage's, which shows only while a game runs: outside one Painted Wall holds the
-    /// focus whatever the stage focused, Big Picture still being closed.
+    /// is the stage's, which shows only while a game runs or Steam has the pads: otherwise Painted
+    /// Wall holds the focus whatever the stage focused, Big Picture still being closed.
     void attach(std::unique_ptr<display::FocusSource> source, std::uint64_t ownWindow, bool stage);
     [[nodiscard]] bool following() const noexcept {
         return source_ != nullptr;
@@ -49,13 +49,16 @@ class FocusFollow {
         closesBigPicture_ = closes;
     }
 
-    /// Reads a focus change and answers it. `game` is whether a game is launching or running;
-    /// its start and end also count as a change.
+    /// Reads a focus change and answers it. `game` is whether a game is launching or running, or
+    /// the pads are lent to Steam; its start and end also count as a change.
     void service(bool game);
 
     [[nodiscard]] display::FocusHolder holder() const noexcept {
         return holder_;
     }
+    /// Guide behind another window: puts the shell back in front. On the stage, whose windows the
+    /// shell draws itself, Big Picture is closed instead.
+    void bringShellBack();
     /// What Guide does now: true when it puts the shell back in front, rather than toggling the
     /// Guide menu. Over a game the menu shows as the overlay whatever is focused.
     [[nodiscard]] bool guideReturns(bool inGame) const noexcept;

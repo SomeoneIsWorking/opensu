@@ -358,11 +358,13 @@ class ShellApp final {
     [[nodiscard]] bool stillOpen(bool closeAsked);
     /// Shows the newest picture of a remote game and hands it to the shell to draw.
     void showGamePicture();
-    /// The stage's picture while a game runs there; nothing without a stage, outside a game, or
-    /// where it cannot be shown (logged once a game).
+    /// The stage's picture while it has the screen (`stageInFront`); nothing without a stage,
+    /// outside it, or where it cannot be shown (logged once a game).
     [[nodiscard]] std::optional<gpu2d::TextureView> stagePicture();
-    /// Whether the game on the stage has the keyboard and mouse: its picture shows and no menu is
-    /// up.
+    /// Whether the stage has the screen: a game runs there or Steam has the pads.
+    [[nodiscard]] bool stageInFront() const;
+    /// Whether the stage has the keyboard and mouse: its picture shows and no menu is up over a
+    /// game.
     [[nodiscard]] bool stageHasControls();
     /// Sends the keys and pointer to the game on the stage, or lets go of them while a menu is up.
     void sendStageInput();

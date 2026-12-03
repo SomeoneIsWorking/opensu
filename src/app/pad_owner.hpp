@@ -81,6 +81,10 @@ class PadOwner {
     [[nodiscard]] bool held() const noexcept {
         return situation_.game && situation_.serves == display::FocusHolder::Game;
     }
+    /// Whether the pads are lent to Painted Wall's own Steam.
+    [[nodiscard]] bool lent() const noexcept {
+        return situation_.game && situation_.serves == display::FocusHolder::BigPicture;
+    }
     /// Lends the pads to Painted Wall's own Steam while `lend`, as to a game shown by Big Picture,
     /// and takes them back after; nothing while a game holds them or Steam is not Painted Wall's.
     void lendToSteam(bool lend);
