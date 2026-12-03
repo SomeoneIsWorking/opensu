@@ -68,6 +68,8 @@ struct SettingsRow {
     /// An action that plays a game streamed from another Painted Wall (`library::playsStreamed`):
     /// it shows the stream icon.
     bool streams{false};
+    /// Whether Quick settings may take it.
+    bool pinnable{true};
     /// A Play's or Install's library mark, shown before the stream icon.
     std::optional<RunnerMark> runner;
     /// Drawn before the label, on a screen that has icons.
