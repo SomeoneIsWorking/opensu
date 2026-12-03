@@ -1,6 +1,8 @@
 # Library as integrations
 
-Status: built (2026-11-26).
+Status: built (2026-11-26), except the 2026-11-27 Steam and Epic settings below: Settings still
+has its Steam page. Asked again 2026-12-03 (Fedora): "[quote removed]"
+.
 
 The player: "[quote removed]"
 
