@@ -47,6 +47,17 @@ where Painted Wall hosts the Gamescope view" "try this". Being built.
   the shell draws only its picture (`Shell::setPictureInFront`), the keys and pointer go there,
   and Guide closes Big Picture (`FocusFollow::bringShellBack`); not yet seen in the product, as
   neither page is opened without the player.
+- Step 5 measured 2026-12-03 on the Ally, Tomba! for 30 s from 20 s after launch, two runs each
+  way, every line within 0.8% run to run (`tools/process_work.py` on the Gamescopes and the
+  shell; the shell's own `[perf] shell loop in game` and `[perf] stage …` lines at the game's end):
+  - Gamescope: 0.97 G user instructions shared; hosted 0.43 G (the outer) plus 0.78 G (the stage),
+    1.21 G, 25% more.
+  - The shell: 0.26 to 0.37 M instructions a pass at p50 hosted against 10.5 M shared, where the
+    hidden window still does Home's work (`issues/shell-loop-costs-at-rest.md`).
+  - Delay added: a frame is drawn p50 4.6 to 5.0 ms, p99 13.4 ms, max 16.4 ms after PipeWire
+    hands it over, then waits for the shell's present and the outer Gamescope.
+  - Pacing: about 15% of the stage's frames are never drawn (`issues/hosted-view-drops-frames.md`),
+    which step 6 waits on.
 
 ## Asked for
 
