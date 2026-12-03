@@ -18,6 +18,7 @@
 #include <thread>
 #include <vector>
 
+#include "app/default_browser.hpp"
 #include "giveaways/offer.hpp"
 #include "launch/steam_gate.hpp"
 #include "steam/devtools.hpp"
@@ -28,7 +29,7 @@ class OfferClaim {
   public:
     struct Parts {
         /// Opens a URL in the player's default browser.
-        std::string browser{"xdg-open"};
+        std::string browser{defaultBrowser};
         std::uint16_t devToolsPort{steam::devToolsPort};
         /// The Steam client in force, asked on the loop at each claim; null when there is none.
         std::function<launch::SteamGate*()> steam{[] {
