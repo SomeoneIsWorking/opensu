@@ -9,3 +9,8 @@ macOS games' libraries), `stream.svg` (a play that streams the game from another
 mark where its own icon is not found, a duck's head of cubes) and `pcsx2.svg` (PCSX2's mark, a track bent
 into a 2 inside a rounded square, in outline) are Painted Wall's own
 drawings, under the repository's MIT licence (`LICENSE`).
+
+`quick/` (Quick settings' tab icons) and `menu/` (the Settings categories' icons: a palette, books,
+a chip, a folder with a down arrow, a picture, a wine glass, a puzzle piece, a globe, a person, a
+floppy disk, an info mark) are Painted Wall's own 24 px stroke drawings, under the repository's MIT
+licence.

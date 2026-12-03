@@ -111,6 +111,8 @@ class SettingsController final : public ui::RowActions {
         QuickLayoutEditor& quick;
         /// Which pages and rows show: those of the integrations in force.
         const IntegrationsInForce& inForce;
+        /// Where the category tabs' icons come from.
+        ui::ScreenImages& images;
     };
 
     /// The Settings screens go on `navigator`'s stack, under `chrome`; `defaults` is the
@@ -128,8 +130,14 @@ class SettingsController final : public ui::RowActions {
           lan_{services.lan}, online_{services.online}, lanRoms_{services.lanRoms},
           lanProfiles_{services.lanProfiles}, saves_{services.saves}, profiles_{services.profiles},
           shelf_{services.shelf}, wiiRemotes_{services.wiiRemotes}, system_{services.system},
-          quick_{services.quick}, inForce_{services.inForce}, sounds_{sounds},
-          preferences_{preferences}, defaults_{defaults}, hooks_{std::move(hooks)} {
+          quick_{services.quick}, inForce_{services.inForce}, images_{services.images},
+          sounds_{sounds}, preferences_{preferences}, defaults_{defaults},
+          hooks_{std::move(hooks)} {
+    }
+
+    /// Where the category tabs' icons come from.
+    [[nodiscard]] ui::ScreenImages& images() noexcept {
+        return images_;
     }
 
     /// Opens the screen on its first category.
@@ -242,6 +250,7 @@ class SettingsController final : public ui::RowActions {
     SystemControls& system_;
     QuickLayoutEditor& quick_;
     const IntegrationsInForce& inForce_;
+    ui::ScreenImages& images_;
     audio::SdlSoundPlayer& sounds_;
     Preferences& preferences_;
     const config::Config& defaults_;

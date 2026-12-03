@@ -6,6 +6,7 @@
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
+#include "ui/icon_widgets.hpp"
 #include "ui/page_frame.hpp"
 #include "ui/row_widgets.hpp"
 
@@ -46,7 +47,9 @@ std::unique_ptr<tk::Widget> SettingsScreen::build(const tk::Theme& theme) {
         if (category.id == category_) {
             chosen = tabs.size();
         }
-        tabs.push_back(tk::Tabs::Tab{category.id, category.label});
+        tabs.push_back(category.icon ? ui::markedTab(category.id, category.label,
+                                                     controller_.images(), *category.icon)
+                                     : tk::Tabs::Tab{category.id, category.label});
         keys.push_back(category.id);
     }
     category_ = categories[chosen].id;

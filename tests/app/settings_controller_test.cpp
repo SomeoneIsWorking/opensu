@@ -39,6 +39,7 @@
 #include "support/zip_fixture.hpp"
 #include "ui/check.hpp"
 #include "ui/entry_screen.hpp"
+#include "ui/screen_images.hpp"
 #include "volume_control.hpp"
 
 namespace {
@@ -186,7 +187,8 @@ struct Rig {
                                                        wiiRemotes,
                                                        quick,
                                                        quickLayout,
-                                                       inForce},
+                                                       inForce,
+                                                       images},
                      sounds,
                      preferences,
                      config,
@@ -358,6 +360,9 @@ struct Rig {
                                          return false;
                                      }};
     test::InterfaceRig screens;
+    gpu2d::ImageLoader loader;
+    ui::IconAtlas icons{{}, loader};
+    ui::ScreenImages images{loader, icons};
     app::IntegrationSettings integrationSettings{inForce, screens.navigator, [this] {
                                                      controller.refresh();
                                                  }};

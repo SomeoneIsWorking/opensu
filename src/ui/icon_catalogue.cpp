@@ -78,6 +78,28 @@ std::string_view iconFile(Icon icon) noexcept {
         return "icons/quick/plus.svg";
     case Icon::QuickPlay:
         return "icons/quick/play.svg";
+    case Icon::Palette:
+        return "icons/menu/palette.svg";
+    case Icon::Books:
+        return "icons/menu/books.svg";
+    case Icon::Chip:
+        return "icons/menu/chip.svg";
+    case Icon::FolderDown:
+        return "icons/menu/folder-down.svg";
+    case Icon::Picture:
+        return "icons/menu/picture.svg";
+    case Icon::Glass:
+        return "icons/menu/glass.svg";
+    case Icon::Puzzle:
+        return "icons/menu/puzzle.svg";
+    case Icon::Globe:
+        return "icons/menu/globe.svg";
+    case Icon::Person:
+        return "icons/menu/person.svg";
+    case Icon::Floppy:
+        return "icons/menu/floppy.svg";
+    case Icon::Info:
+        return "icons/menu/info.svg";
     }
     return {};
 }

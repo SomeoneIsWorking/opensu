@@ -87,6 +87,16 @@ void want(ScreenImages& images, const std::vector<RunnerMark>& marks) {
 
 } // namespace
 
+tk::Tabs::Tab markedTab(std::string key, std::string label, ScreenImages& images, Icon icon) {
+    return tk::Tabs::Tab{
+        std::move(key), std::move(label),
+        [&images, icon](tk::Painter& painter, const gpu2d::Rect& box, gpu2d::Colour ink) {
+            drawIcon(painter, images, icon,
+                     gpu2d::Point{box.x + box.width * 0.5f, box.y + box.height * 0.5f}, box.width,
+                     ink);
+        }};
+}
+
 std::vector<RunnerMark> playMarks(const std::optional<RunnerMark>& runner, bool streams) {
     std::vector<RunnerMark> marks;
     if (runner) {
