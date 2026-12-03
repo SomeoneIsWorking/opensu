@@ -1,6 +1,8 @@
 #include "joypad.hpp"
 
 #include <algorithm>
+#include <array>
+#include <cstdint>
 #include <cstdlib>
 #include <utility>
 
@@ -39,6 +41,17 @@ constexpr std::pair<int, unsigned> keyIds[] = {
     {SDL_SCANCODE_RETURN, RETRO_DEVICE_ID_JOYPAD_START},
     {SDL_SCANCODE_RSHIFT, RETRO_DEVICE_ID_JOYPAD_SELECT},
 };
+
+/// A stick pushed this far counts as input: as far as the shell's translator takes for a direction.
+constexpr float stickJoinsAt =
+    gamepad::stickDirectionAt * static_cast<float>(gamepad::virtualStick.max);
+
+bool pushed(const gamepad::Sticks& sticks) {
+    return std::ranges::any_of(std::array{sticks.leftX, sticks.leftY, sticks.rightX, sticks.rightY},
+                               [](std::int32_t axis) {
+                                   return static_cast<float>(std::abs(axis)) >= stickJoinsAt;
+                               });
+}
 
 } // namespace
 
@@ -122,10 +135,10 @@ void Joypad::apply(const gamepad::Event& event) {
 }
 
 void Joypad::sticks(const std::string& source, const gamepad::Sticks& sticks) {
-    // A resting stick is no input, so a pad joins by moving one.
-    if (sticks != gamepad::Sticks{}) {
+    // A stick at rest, or drifting near it, is no input, so a pad joins by pushing one.
+    if (pushed(sticks)) {
         join(source);
-    } else if (!sticks_.contains(source)) {
+    } else if (!portOf(source)) {
         return;
     }
     sticks_.insert_or_assign(source, sticks);
