@@ -291,6 +291,11 @@ struct Rig {
         screens.frame();
         act(Button::Right);
     }
+    /// Configure on `source`'s Library tile.
+    void configure(library::Source source) {
+        controller.configure(library::Launcher{.source = source});
+        frame();
+    }
     /// Focuses the widget `id` on the top screen.
     void focus(const std::string& id) {
         expect(screens.navigator.focus(id), ("the row " + id + " takes the focus").c_str());
@@ -709,16 +714,26 @@ void pagesFollowTheIntegrations(const fs::path& root) {
     rig.inForce.choose(settings::IntegrationChoices{.steam = true, .emulators = true});
     rig.controller.open();
     const auto& categories = rig.controller.categories();
-    expect(std::ranges::any_of(categories,
-                               [](const ui::SettingsCategory& category) {
-                                   return category.label == "Steam";
-                               }),
-           "Steam's page is back once it is added");
-    rig.enter("Steam");
+    expect(std::ranges::none_of(categories,
+                                [](const ui::SettingsCategory& category) {
+                                    return category.label == "Steam";
+                                }),
+           "Settings has no Steam page, added or not");
+    rig.controller.close();
+    rig.configure(library::Source::Steam);
+    expect(rig.top() == "steamLibraries" && rig.controller.isOpen() &&
+               rig.rowOf("install.Steam").kind == ui::RowKind::Folder,
+           "Configure on Steam's tile opens its page by itself, its install folder on it");
     if (rig.inForce.modesOffered().size() > 1) {
         expect(rig.rowOf("integrations.steamMode").value == "Normal", "its mode heads its page");
     }
-    rig.controller.showCategories();
+    rig.configure(library::Source::Epic);
+    expect(rig.top() == "store.Epic" && rig.rows().size() == 1 &&
+               rig.rowOf("install.Epic").kind == ui::RowKind::Folder,
+           "Configure on Epic's tile opens Epic's own page, its install folder, not Wine");
+    rig.act(Button::B);
+    expect(!rig.controller.isOpen(), "Back closes it, back to the Library");
+    rig.controller.open();
     rig.enter("Emulators");
     expect(rig.rows().front().id == "integrations.remove.emulators",
            "Remove heads the page of an integration with no Library tile");
@@ -762,16 +777,16 @@ void categoriesFollowTheSavedSettings(const fs::path& root) {
     for (const ui::SettingsCategory& category : rig.controller.categories()) {
         names.push_back(category.label);
     }
-    expect(names == std::vector<std::string>{"Appearance", "Library", "Emulators", "Steam", "Audio",
+    expect(names == std::vector<std::string>{"Appearance", "Library", "Emulators", "Audio",
                                              "Controls", "Install folders", "Artwork", "Wine",
                                              "Plugins", "Play online", "Profiles", "Saves",
                                              "About"},
-           "the fifteen categories");
+           "every category, Steam's page only on its tile");
     expect(rig.controller.isOpen() && rig.top() == "settings" &&
                rig.controller.category() == "Appearance" &&
                rig.focused() == "categories/appearance",
            "opens on Appearance with its tab focused");
-    rig.enter("Steam");
+    rig.configure(library::Source::Steam);
     const std::vector<ui::SettingsRow> rows = libraryRows(rig);
     expect(rows.size() == 2 && rows[0].label == "Steam is not running" &&
                rows[1].kind == ui::RowKind::Info && rows[1].label == "/mnt/games/SteamLibrary" &&
@@ -1495,7 +1510,7 @@ void steamLibrariesWhileSteamRuns(const fs::path& root) {
     Rig rig{root, true, steam.port()};
     rig.steamReady = true;
     rig.controller.open();
-    rig.enter("Steam");
+    rig.configure(library::Source::Steam);
     settle(rig, [&rig] {
         return libraryRows(rig).size() == 6;
     });
@@ -1520,7 +1535,7 @@ void steamLibrariesWhileSteamRuns(const fs::path& root) {
            "the Install folders page shows Steam's default library as Steam's own");
     rig.controller.close();
     rig.controller.open();
-    rig.enter("Steam");
+    rig.configure(library::Source::Steam);
     settle(rig, [&rig] {
         return libraryRows(rig).size() == 6;
     });

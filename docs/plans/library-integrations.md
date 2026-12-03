@@ -1,7 +1,8 @@
 # Library as integrations
 
-Status: built (2026-11-26), except the 2026-11-27 Steam and Epic settings below: Settings still
-has its Steam page. Asked again 2026-12-03 (Fedora): "[quote removed]"
+Status: built (2026-11-26); the 2026-11-27 Steam and Epic settings below built 2026-12-03: Settings
+has no Steam page, Configure on Steam's tile opens it by itself (with Steam's install folder), and
+Configure on Epic's or GOG's opens that store's page with its install folder. Asked again 2026-12-03 (Fedora): "[quote removed]"
 .
 
 The player: "[quote removed]"

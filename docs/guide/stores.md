@@ -31,10 +31,12 @@ and download progress need that flag. Steam's Big Picture does not open inside P
 Guide in the shell never reaches Steam, and Big Picture opened any other way is closed and the
 shell put back in front.
 
-Settings › Steam libraries lists Steam's libraries with free space and games, adds one, sets the
-default and removes an empty one; it is read-only while Steam is not running. Settings › Install
-folders shows the folder each store installs into and whether it is the store's own, the default
-or an override.
+Steam's settings open only from its Library tile: Start on the Steam tile, then Configure. The page
+holds Steam's mode, its libraries with free space and games (add one, set the default, remove an
+empty one; read-only while Steam is not running) and the folder Steam installs into. Configure on
+the Epic or GOG tile opens that store's own page, its install folder, which follows Painted Wall's
+default install folder until you pick one. Settings › Install folders shows the folder each store
+installs into and whether it is the store's own, the default or an override.
 
 ## Signing in to GOG and Epic
 
