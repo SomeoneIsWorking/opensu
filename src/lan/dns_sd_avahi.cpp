@@ -152,6 +152,7 @@ class AvahiDiscovery final : public ServiceDiscovery {
             seen_.erase(keyOf(interface, name));
             return 0;
         }
+        lucent::info("lan", "Avahi lists {} on interface {}", name, interface);
         const int code = sd_bus_call_method_async(
             bus_.get(), nullptr, avahiName, serverPath, serverInterface, "ResolveService", resolved,
             this, "iisssiu", interface, protocol, name, type, domain, ipv4, std::uint32_t{0});
@@ -165,8 +166,8 @@ class AvahiDiscovery final : public ServiceDiscovery {
     int resolve(sd_bus_message* reply) {
         if (sd_bus_message_is_method_error(reply, nullptr) != 0) {
             const sd_bus_error* why = sd_bus_message_get_error(reply);
-            lucent::debug("lan", "a service did not resolve: {}",
-                          why != nullptr && why->message != nullptr ? why->message : "");
+            lucent::warn("lan", "a Painted Wall Avahi lists did not resolve: {}",
+                         why != nullptr && why->message != nullptr ? why->message : "");
             return 0;
         }
         std::int32_t interface = 0;

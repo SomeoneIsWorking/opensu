@@ -13,4 +13,7 @@ A paired Painted Wall Avahi lists is found, whenever either one started.
 
 ## Cause
 
-Not traced yet.
+Not traced yet. A failed `ResolveService` was logged only at debug and is never retried, so a lost
+mDNS answer would leave the peer unfound until its announcement changes; that is unproven. The log
+now says "Avahi lists <name>" for each `ItemNew` and warns when one does not resolve, so the next
+occurrence tells the two apart. Six restarts on the Ally right after found fedora each time.
