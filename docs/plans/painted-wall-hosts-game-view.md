@@ -64,8 +64,10 @@ Gamescope runs on the stage.
     Wall's window, the Guide menu over it, and Close game ends it.
 - Step 6 built 2026-12-03: the toggle and `hostedGames` are gone, the session always opens the
   stage (a stage that cannot start fails the start, as the display does), and the shared path's
-  overlay (`session::GamescopeOverlay`, `GameScreen::takeFocus`) is removed. Not yet seen on the
-  stage: the left-edge touch swipe for the Guide, which Gamescope's edge band gave the overlay.
+  overlay (`session::GamescopeOverlay`, `GameScreen::takeFocus`) is removed. The left edge's
+  touches, which Gamescope's edge band gave the overlay, are the shell's through `app::EdgeTouch`:
+  on the Ally a swipe over Tomba! shows the Guide button and its tap opens the Guide
+  (`issues/edge-guide-tap-over-hosted-game.md`).
 
 ## Asked for
 
