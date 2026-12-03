@@ -154,7 +154,7 @@ or another install or uninstall is under way, and shows on the Downloads page wh
 Library's Add a game tile picks a Linux program, script or AppImage, a Windows `.exe`, or a shortcut
 (`.lnk`, `.url`, `.desktop`), and identifies it (title, platform, Steam app and cover) for you to
 confirm. Steam's non-Steam shortcuts and Lutris's games are imported read-only. Painted Wall starts a Lutris game itself, in Lutris's prefix and with its environment, unless it needs a runner Painted Wall doesn't have; those still go through Lutris. An added game's details
-page has Remove from library under More, and its Game settings page Rename and Change file. Android has no Add a game.
+page has Remove from library under More, and its Game settings page Change file. Android has no Add a game.
 
 The same from a terminal or a script, for example a project's install step:
 
@@ -175,7 +175,8 @@ it. On Windows it takes the `.lnk` and `.url` shortcuts in the folder and one `.
 immediate subfolder; on Linux its `.desktop` entries and programs, and one program, Windows `.exe`s
 included, from each immediate subfolder; on macOS its `.app` bundles and those one folder down. A
 game is named by its shortcut, else by its folder or the program's version info. Hide game works on
-these; Rename, Change file and Remove do not, as the file is what keeps the game there.
+these, and so does Rename (every game has it under More); Change file and Remove do not, as the file is what keeps
+the game there.
 
 A `.desktop` entry can name the box art its game shows with `X-PaintedWall-BoxArt=<system>/<title>`,
 the libretro-thumbnails name, as `X-PaintedWall-BoxArt=psx/Mega Man X4 (USA)`: a port named for itself

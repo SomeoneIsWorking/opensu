@@ -5,7 +5,10 @@ able to, just the entry name"
 
 ## Status
 
-Asked; building.
+Built 2026-12-03: More offers Rename for every game; the name is the Game-layer `name` setting
+(`library/name_pick`), applied over the catalog as `title` while `Game::sourceTitle` keeps the
+source's for DuckStation's memory card and the emulator game list; a hand-added game's record no
+longer changes on rename.
 
 ## Asked for
 
