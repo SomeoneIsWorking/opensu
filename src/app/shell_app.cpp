@@ -676,7 +676,8 @@ void ShellApp::handlePointer() {
 void ShellApp::pointer(const PointerFrame& frame) {
     using gpu2d::ui::PointerEvent;
     using gpu2d::ui::PointerKind;
-    if (remoteHasControls()) {
+    const bool shells = edgeTouch_.shells(frame, shell_.edgeGuide().band());
+    if (remoteHasControls() && !shells) {
         // A finger brings the touch controls back after a controller's press hid them.
         shell_.inputDevice().notePointer(frame.delta.x, frame.delta.y, !frame.primary.empty(),
                                          frame.touch);
@@ -687,7 +688,7 @@ void ShellApp::pointer(const PointerFrame& frame) {
         }
         return;
     }
-    if (stageHasControls()) {
+    if (stageHasControls() && !shells) {
         shell_.inputDevice().notePointer(frame.delta.x, frame.delta.y, !frame.primary.empty(),
                                          frame.touch);
         hostedInput_->pointer(frame, window_->size(), hostedInput_->hidesCursor() && !frame.touch);
@@ -1720,6 +1721,15 @@ void ShellApp::postPointer(const PointerInjection& injected) {
         break;
     case Kind::Tap:
         window_->tapPointer(at);
+        break;
+    case Kind::FingerDown:
+        window_->postFinger(at, touch::Finger::Phase::Down);
+        break;
+    case Kind::FingerMove:
+        window_->postFinger(at, touch::Finger::Phase::Move);
+        break;
+    case Kind::FingerUp:
+        window_->postFinger(at, touch::Finger::Phase::Up);
         break;
     case Kind::Down:
     case Kind::Up:

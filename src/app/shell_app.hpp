@@ -40,6 +40,7 @@
 #include "device/handheld.hpp"
 #include "devices_controller.hpp"
 #include "downloads_controller.hpp"
+#include "edge_touch.hpp"
 #include "embed_socket.hpp"
 #include "emulator_downloads.hpp"
 #include "emulator_settings.hpp"
@@ -1718,6 +1719,8 @@ class ShellApp final {
     /// Who has the pads: the shell, the running launch with its mapping, or another window.
     /// Main loop only.
     PadOwner padOwner_{*pads_, shell_.chords()};
+    /// Touches at the left edge stay the shell's over a game.
+    EdgeTouch edgeTouch_;
     /// Where the real Wii Remotes are looked for, for the Devices page and a Wii game's launch.
     device::HidPlaces hidPlaces_{device::HidPlaces::of(environment_.dataDir, settings_.hidden)};
     /// Settings › Controls › Wii Remotes, which sets the remotes' pointer range on the pads.

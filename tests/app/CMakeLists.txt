@@ -251,3 +251,8 @@ target_link_libraries(quick_layout_test PRIVATE paintedwall::app)
 paintedwall_warnings(quick_layout_test)
 target_compile_definitions(quick_layout_test PRIVATE PAINTEDWALL_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME quick_layout COMMAND quick_layout_test)
+
+add_executable(edge_touch_test edge_touch_test.cpp)
+target_link_libraries(edge_touch_test PRIVATE paintedwall::app)
+paintedwall_warnings(edge_touch_test)
+add_test(NAME edge_touch COMMAND edge_touch_test)
