@@ -12,3 +12,6 @@ Painted Wall (20261204-141916, 20261204-142028, 20261205-002510). Painted Wall's
 
 Expected: a game launched from Painted Wall sees the player's motion sensors and its face buttons
 by position, as it does from a terminal.
+
+Priority, the user's words on 2026-12-05: "Even though I asked it a million times to add gyro
+support". Gyro passthrough comes first.
