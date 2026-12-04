@@ -169,7 +169,8 @@ paintedwall games remove own:3
 `add` takes what Add a game takes, named from its shortcut or files without asking the store, and
 prints the game's id and title. Adding a file already added keeps its game, renamed when `--title`
 differs, so it is safe to run every time. A running Painted Wall shows the change the next time its
-library loads.
+library loads. A game added from a shortcut starts as the shortcut says at that load, so editing its
+`Exec` is enough.
 
 Add a game folder, the tile beside it and in Settings › Library, keeps a folder in step with the
 library: it is read each time the library loads, so a new file adds a game and a deleted one removes

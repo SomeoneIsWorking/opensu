@@ -145,7 +145,8 @@ class Records {
 
 /// Lists the entries, what the games folders hold as games and the Flatpak games `flatpakExports`
 /// export; absent while there are none. A found game whose file is an entry's already is that
-/// entry. A Lutris entry takes how it starts from `lutrisGames` on each listing, read from
+/// entry. An entry added from a shortcut takes how it starts from the shortcut on each listing.
+/// A Lutris entry takes how it starts from `lutrisGames` on each listing, read from
 /// `lutris`, and, with no Steam app of its own, the app Lutris knows it as. So does a found
 /// Windows game whose `.exe` a Lutris game runs, which is dropped when that game is an entry. A
 /// found game one of the player's `.desktop` entries in `applications` runs (its program, or
