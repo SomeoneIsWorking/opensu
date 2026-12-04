@@ -20,3 +20,10 @@ renames it.
 ## Expected
 
 A game added from a shortcut starts the way the shortcut says now: each library load reads it again.
+
+## Fix
+
+Fixed 2026-12-04: `own::Provider::list` reads an entry added from a shortcut again on every
+listing and takes its program, arguments, command and folder from it; the record stays as added.
+Shown by `fitgirl-extract`'s launches at 11:19Z and 11:20Z: "[launch] env started" with the new
+Exec.
