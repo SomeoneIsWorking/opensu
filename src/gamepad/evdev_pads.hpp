@@ -190,6 +190,9 @@ class EvdevPads final : public PadSource {
     void readMotion(Pad& pad, const std::vector<PadEvent>& read);
     /// The virtual pad a pad is given: a DualShock 4 when it has motion sensors.
     [[nodiscard]] VirtualPad::Kind kindFor(const Pad& pad) const;
+    /// Makes `pad`'s virtual pad: its kind, or an Xbox 360 pad when a DualShock 4 cannot be made
+    /// (no access to /dev/uhid); throws std::system_error when neither can.
+    [[nodiscard]] std::shared_ptr<VirtualPad> makeVirtualPad(const Pad& pad) const;
     /// The DualShock 4 kind no connected pad shares an id with; the mutex held.
     [[nodiscard]] std::optional<VirtualPad::Kind>
     dualShock4Kind(const std::unique_lock<std::mutex>& held) const;
