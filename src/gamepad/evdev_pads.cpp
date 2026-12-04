@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cerrno>
+#include <format>
 #include <ranges>
 #include <system_error>
 #include <utility>
@@ -201,7 +202,13 @@ HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes) {
     if (appliedMissed_) {
         return {};
     }
-    return {.environment = {"SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x045e/0x028e"},
+    // Only the virtual pads: an Xbox 360 one, and a DualShock 4 for a pad with motion sensors.
+    std::string allowed = "0x045e/0x028e";
+    if (const std::optional<VirtualPad::Kind> dualShock4 = dualShock4Kind(lock)) {
+        const VirtualPad::UsbId id = VirtualPad::idOf(*dualShock4);
+        allowed += std::format(",0x{:04x}/0x{:04x}", id.vendor, id.product);
+    }
+    return {.environment = {"SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=" + allowed},
             .padGuid = VirtualPad::sdlGuid()};
 }
 
@@ -357,7 +364,8 @@ void EvdevPads::add(const std::filesystem::path& node) {
     for (const auto& pad : pads_) {
         if ((pad->device && pad->device->node() == node) ||
             (pad->extension && pad->extension->node() == node) ||
-            (pad->camera && pad->camera->node() == node)) {
+            (pad->camera && pad->camera->node() == node) ||
+            (pad->motion && pad->motion->node() == node)) {
             return;
         }
     }
@@ -371,6 +379,18 @@ void EvdevPads::add(const std::filesystem::path& node) {
     }
     std::optional<EvdevDevice> device = EvdevDevice::openPad(node, own_);
     if (!device) {
+        // A pad's motion sensors that came after it; one before it is found when it connects.
+        if (std::optional<EvdevDevice> motion = EvdevDevice::openMotion(node)) {
+            for (const auto& pad : pads_) {
+                if (!pad->motion && pad->device && !motion->parent().empty() &&
+                    pad->device->parent() == motion->parent()) {
+                    lucent::info("gamepad", "{} has motion sensors ({})", pad->name(),
+                                 motion->node().string());
+                    pad->motion = std::move(motion);
+                    return;
+                }
+            }
+        }
         return;
     }
     if (const std::optional<WiiRemotePart> part = device->wiiRemotePart();
@@ -387,6 +407,11 @@ void EvdevPads::connect(std::unique_ptr<Pad> pad) {
     pad->translator.setCalibration(pad->calibrationIn(applied_.calibrations));
     pad->pointer.setRange(applied_.pointer);
     lucent::info("gamepad", "controller connected: {} ({})", pad->name(), pad->id());
+    findMotion(*pad);
+    if (pad->device) {
+        const std::lock_guard lock{mutex_};
+        connectedIds_[pad->id()] = {pad->device->vendor(), pad->device->product()};
+    }
     if (!apply(*pad, applied_)) {
         missed_ = true;
     }
@@ -441,6 +466,75 @@ bool EvdevPads::attach(Pad& pad, EvdevDevice& part) {
         return true;
     }
     return false;
+}
+
+void EvdevPads::findMotion(Pad& pad) const {
+    if (!pad.device || pad.layout || pad.device->parent().empty()) {
+        return;
+    }
+    std::error_code error;
+    for (const auto& entry : std::filesystem::directory_iterator{inputDir_, error}) {
+        if (!entry.path().filename().string().starts_with("event") ||
+            entry.path() == pad.device->node()) {
+            continue;
+        }
+        std::optional<EvdevDevice> motion = EvdevDevice::openMotion(entry.path());
+        if (motion && motion->parent() == pad.device->parent()) {
+            lucent::info("gamepad", "{} has motion sensors ({})", pad.name(),
+                         motion->node().string());
+            pad.motion = std::move(motion);
+            return;
+        }
+    }
+}
+
+void EvdevPads::readMotion(Pad& pad, const std::vector<PadEvent>& read) {
+    if (!pad.motion) {
+        return;
+    }
+    const EvdevDevice& sensors = *pad.motion;
+    for (const PadEvent& event : read) {
+        if (event.type == EV_ABS && event.code <= ABS_RZ) {
+            const bool gyro = event.code >= ABS_RX;
+            const auto axis = static_cast<std::size_t>(event.code - (gyro ? ABS_RX : ABS_X));
+            (gyro ? pad.moved.gyro : pad.moved.accel).at(axis) = rescaled(
+                event.value, sensors.resolution(event.code), gyro ? gyroPerDegree : accelPerG);
+        } else if (event.type == EV_MSC && event.code == MSC_TIMESTAMP) {
+            pad.moved.timestampUs = static_cast<std::uint32_t>(event.value);
+        } else if (event.type == EV_SYN && event.code == SYN_REPORT && pad.live &&
+                   pad.output != nullptr) {
+            try {
+                pad.output->move(pad.moved);
+            } catch (const std::system_error& failure) {
+                lucent::error("gamepad", "{}: {}", pad.name(), failure.what());
+            }
+        }
+    }
+}
+
+VirtualPad::Kind EvdevPads::kindFor(const Pad& pad) const {
+    if (!pad.motion) {
+        return VirtualPad::Kind::Xbox360;
+    }
+    std::unique_lock lock{mutex_};
+    if (const std::optional<VirtualPad::Kind> kind = dualShock4Kind(lock)) {
+        return *kind;
+    }
+    lucent::warn("gamepad",
+                 "{} gets an Xbox 360 pad without motion: real pads hold both "
+                 "DualShock 4 ids",
+                 pad.name());
+    return VirtualPad::Kind::Xbox360;
+}
+
+std::optional<VirtualPad::Kind>
+EvdevPads::dualShock4Kind(const std::unique_lock<std::mutex>& /*held*/) const {
+    std::vector<VirtualPad::UsbId> ids;
+    ids.reserve(connectedIds_.size());
+    for (const auto& [id, usb] : connectedIds_) {
+        ids.push_back(usb);
+    }
+    return VirtualPad::dualShock4Beside(ids);
 }
 
 void EvdevPads::setExtension(Pad& pad, std::optional<EvdevDevice> extension) {
@@ -534,6 +628,7 @@ void EvdevPads::drop(std::size_t index, std::vector<Event>& events) {
             return info.id == id;
         });
         axes_.erase(id);
+        connectedIds_.erase(id);
     }
     pads_.erase(pads_.begin() + static_cast<std::ptrdiff_t>(index));
 }
@@ -599,7 +694,7 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
         }
         if (pad.output == nullptr) {
             try {
-                pad.made = std::make_unique<VirtualPad>();
+                pad.made = std::make_unique<VirtualPad>(kindFor(pad));
             } catch (const std::system_error& failure) {
                 lucent::error("gamepad", "cannot give {} a virtual pad: {}", pad.name(),
                               failure.what());
@@ -677,7 +772,7 @@ void EvdevPads::run(const std::stop_token& stop) {
         // camera, a part waiting for its remote, or a bar's slot.
         struct Polled {
             std::size_t index;
-            enum class Kind : std::uint8_t { Device, Extension, Camera, Loose, Slot } kind;
+            enum class Kind : std::uint8_t { Device, Extension, Camera, Motion, Loose, Slot } kind;
         };
         std::vector<Polled> polled;
         for (std::size_t i = 0; i < pads_.size(); ++i) {
@@ -692,6 +787,10 @@ void EvdevPads::run(const std::stop_token& stop) {
             if (pads_[i]->camera) {
                 fds.push_back(pollfd{pads_[i]->camera->fd(), POLLIN, 0});
                 polled.push_back({i, Polled::Kind::Camera});
+            }
+            if (pads_[i]->motion) {
+                fds.push_back(pollfd{pads_[i]->motion->fd(), POLLIN, 0});
+                polled.push_back({i, Polled::Kind::Motion});
             }
         }
         for (std::size_t i = 0; i < loose_.size(); ++i) {
@@ -796,6 +895,7 @@ void EvdevPads::run(const std::stop_token& stop) {
         std::vector<std::size_t> gone;
         std::vector<std::size_t> extensionGone;
         std::vector<std::size_t> cameraGone;
+        std::vector<std::size_t> motionGone;
         std::vector<std::size_t> looseGone;
         std::vector<std::size_t> slotsGone;
         for (std::size_t at = 0; at < polled.size(); ++at) {
@@ -852,6 +952,14 @@ void EvdevPads::run(const std::stop_token& stop) {
                 continue;
             }
             Pad& pad = *pads_[source.index];
+            if (source.kind == Polled::Kind::Motion) {
+                if (!pad.motion->read(read) || hungUp) {
+                    motionGone.push_back(source.index);
+                    continue;
+                }
+                readMotion(pad, read);
+                continue;
+            }
             if (source.kind == Polled::Kind::Camera) {
                 if (!pad.camera->read(read) || hungUp) {
                     cameraGone.push_back(source.index);
@@ -928,6 +1036,9 @@ void EvdevPads::run(const std::stop_token& stop) {
                                    .device = pad.name(),
                                    .source = pad.id(),
                                    .onScreen = false});
+        }
+        for (const std::size_t i : motionGone) {
+            pads_[i]->motion.reset();
         }
         for (const std::size_t i : std::views::reverse(looseGone)) {
             loose_.erase(loose_.begin() + static_cast<std::ptrdiff_t>(i));

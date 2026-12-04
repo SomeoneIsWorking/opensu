@@ -1,0 +1,52 @@
+// uhid_device — a HID device made through /dev/uhid: the kernel binds its driver to it as to a
+// plugged-in one, reads the input reports written here and asks for feature reports, which a
+// thread of its own answers from a fixed table.
+#pragma once
+
+#include <cstdint>
+#include <map>
+#include <span>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace paintedwall::gamepad {
+
+class UhidDevice {
+  public:
+    struct Identity {
+        std::string name;
+        std::string phys;
+        std::uint16_t bus{};
+        std::uint32_t vendor{};
+        std::uint32_t product{};
+        std::uint32_t version{};
+    };
+    /// Feature reports by id, each with its id as the first byte.
+    using Features = std::map<std::uint8_t, std::vector<std::uint8_t>>;
+
+    /// Creates the device; throws std::system_error when /dev/uhid cannot be opened or written.
+    UhidDevice(const Identity& identity, std::span<const std::uint8_t> descriptor,
+               Features features);
+    UhidDevice(const UhidDevice&) = delete;
+    UhidDevice& operator=(const UhidDevice&) = delete;
+    UhidDevice(UhidDevice&&) = delete;
+    UhidDevice& operator=(UhidDevice&&) = delete;
+    ~UhidDevice();
+
+    /// Writes one input report, its id first; throws std::system_error when the write fails.
+    void input(std::span<const std::uint8_t> report);
+
+  private:
+    /// Answers the kernel's requests until `stop` is woken.
+    void serve(const std::stop_token& stop);
+    /// Stops the serving thread and waits for it.
+    void stopServing();
+
+    int fd_{-1};
+    int stop_{-1};
+    Features features_;
+    std::jthread thread_;
+};
+
+} // namespace paintedwall::gamepad

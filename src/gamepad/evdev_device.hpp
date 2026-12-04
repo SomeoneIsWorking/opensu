@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -26,6 +27,9 @@ class EvdevDevice {
     ~EvdevDevice();
 
     /// The node opened, if it is a pad this user can read.
+    /// The motion sensors at `node` (INPUT_PROP_ACCELEROMETER), not one of Painted Wall's own;
+    /// nothing for another device or one this user cannot open.
+    [[nodiscard]] static std::optional<EvdevDevice> openMotion(const std::filesystem::path& node);
     [[nodiscard]] static std::optional<EvdevDevice> openPad(const std::filesystem::path& node,
                                                             OwnVirtualPads own);
 
@@ -52,6 +56,18 @@ class EvdevDevice {
     [[nodiscard]] const PadCapabilities& capabilities() const {
         return capabilities_;
     }
+    [[nodiscard]] std::uint16_t vendor() const noexcept {
+        return vendor_;
+    }
+    [[nodiscard]] std::uint16_t product() const noexcept {
+        return product_;
+    }
+    /// Whether it reports motion (INPUT_PROP_ACCELEROMETER) rather than controls.
+    [[nodiscard]] bool isMotion() const noexcept {
+        return motion_;
+    }
+    /// Axis `code`'s units per unit of what it measures (per g, per degree a second), or 0.
+    [[nodiscard]] std::int32_t resolution(std::uint16_t code) const;
     /// The part of a Wii Remote this is (hid-wiimote's devices); nothing for another device.
     [[nodiscard]] std::optional<WiiRemotePart> wiiRemotePart() const;
     /// The part of a Wii Remote `node` is, from sysfs without opening it: opening one turns its
@@ -94,6 +110,8 @@ class EvdevDevice {
     std::uint16_t product_{0};
     std::filesystem::path parent_;
     PadCapabilities capabilities_;
+    bool motion_{false};
+    std::map<std::uint16_t, std::int32_t> resolutions_;
 };
 
 } // namespace paintedwall::gamepad

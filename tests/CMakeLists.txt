@@ -64,7 +64,7 @@ if(WIN32)
         DIRECTORY steam PROPERTY DISABLED TRUE)
     set_property(TEST install_job settings_controller retro_session game_end downloads_controller
         update_job sign_in uninstall_job DIRECTORY app PROPERTY DISABLED TRUE)
-    set_property(TEST pad_translator pads wii_remote_layout wii_slot DIRECTORY gamepad
+    set_property(TEST pad_translator pads virtual_dualshock4 wii_remote_layout wii_slot DIRECTORY gamepad
         PROPERTY DISABLED TRUE)
     set_property(TEST secret_store DIRECTORY secrets PROPERTY DISABLED TRUE)
     set_property(TEST retro_save_memory retro_runner DIRECTORY retro PROPERTY DISABLED TRUE)
@@ -74,11 +74,11 @@ endif()
 # its own launch backends in tests/launch's darwin test and reads pads through SDL.
 if(APPLE)
     set_target_properties(handoff_test process_launcher_test process_tree_test desktop_steam_test
-        steam_client_test pad_translator_test pads_test wii_remote_layout_test wii_slot_test
+        steam_client_test pad_translator_test pads_test virtual_dualshock4_test wii_remote_layout_test wii_slot_test
         PROPERTIES EXCLUDE_FROM_ALL TRUE)
     set_property(TEST handoff process_launcher process_tree DIRECTORY launch PROPERTY DISABLED TRUE)
     set_property(TEST desktop_steam steam_client DIRECTORY steam PROPERTY DISABLED TRUE)
-    set_property(TEST pad_translator pads wii_remote_layout wii_slot DIRECTORY gamepad
+    set_property(TEST pad_translator pads virtual_dualshock4 wii_remote_layout wii_slot DIRECTORY gamepad
         PROPERTY DISABLED TRUE)
 endif()
 
