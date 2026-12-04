@@ -25,6 +25,14 @@ struct FocusableWindow {
     bool operator==(const FocusableWindow&) const = default;
 };
 
+/// The bit the fork sets on an xdg window's id, which names no X window.
+inline constexpr std::uint64_t xdgWindowBit = 0x80000000U;
+
+/// Whether Gamescope's `window` is an xdg (Wayland) one, which X requests cannot name.
+[[nodiscard]] constexpr bool isXdgWindow(std::uint64_t window) noexcept {
+    return (window & xdgWindowBit) != 0;
+}
+
 /// The triples of a GAMESCOPE_FOCUSABLE_WINDOWS value; a trailing partial triple is dropped.
 [[nodiscard]] std::vector<FocusableWindow> parseFocusable(std::span<const long> values);
 
