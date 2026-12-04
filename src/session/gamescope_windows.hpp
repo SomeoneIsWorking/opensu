@@ -14,13 +14,14 @@
 
 #include "launch/game_windows.hpp"
 #include "window_focus.hpp"
+#include "x_reconnecting.hpp"
 
 namespace paintedwall::session {
 
 class GamescopeWindows final : public launch::GameWindows, public display::FocusSource {
   public:
-    /// Opens its own connection to the X display `display`, for the thread that asks.
-    /// Throws std::runtime_error when the display cannot be opened.
+    /// Opens its own connection to the X display `display`, for the thread that asks, and again
+    /// after the stage restarts. Throws std::runtime_error when the display cannot be opened.
     explicit GamescopeWindows(const std::string& display);
     ~GamescopeWindows() override;
 
@@ -41,8 +42,7 @@ class GamescopeWindows final : public launch::GameWindows, public display::Focus
     [[nodiscard]] display::FocusedWindow focused();
 
     struct Connection;
-    std::unique_ptr<Connection> connection_;
-    bool watching_{false};
+    XReconnecting<Connection> connection_;
 };
 
 } // namespace paintedwall::session

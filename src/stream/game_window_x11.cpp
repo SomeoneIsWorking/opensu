@@ -4,6 +4,8 @@
 #include <stdexcept>
 
 #include "lucent/log.h"
+#include "window_focus.hpp"
+#include "x_display.hpp"
 
 // Last: Xlib defines None, Bool and the like as macros.
 #include <X11/Xatom.h>
@@ -19,7 +21,12 @@ constexpr unsigned long alphaMask = 0xff000000UL;
 } // namespace
 
 struct GameWindow::Connection {
-    Display* display{};
+    Connection(const std::string& name, std::string_view purpose)
+        : owner{name, purpose}, display{owner.get()} {
+    }
+
+    session::XDisplay owner;
+    Display* display;
     int fixesEvent{};
     bool hidden{false};
     Atom focusedAtom{};
@@ -41,6 +48,10 @@ struct GameWindow::Connection {
         }
         if (data != nullptr) {
             XFree(data);
+        }
+        // An xdg window has no X window to watch or measure.
+        if (window != 0 && session::isXdgWindow(window)) {
+            window = 0;
         }
         if (window != focused) {
             focused = window;
@@ -107,14 +118,9 @@ struct GameWindow::Connection {
 };
 
 GameWindow::GameWindow(const std::string& x11Display)
-    : connection_{std::make_unique<Connection>()} {
-    connection_->display = XOpenDisplay(x11Display.c_str());
-    if (connection_->display == nullptr) {
-        throw std::runtime_error{"cannot open the X display " + x11Display};
-    }
+    : connection_{std::make_unique<Connection>(x11Display, "to watch the game's window")} {
     int error = 0;
     if (XFixesQueryExtension(connection_->display, &connection_->fixesEvent, &error) == False) {
-        XCloseDisplay(connection_->display);
         throw std::runtime_error{"the X display " + x11Display + " has no XFixes"};
     }
     XFixesSelectCursorInput(connection_->display, DefaultRootWindow(connection_->display),
@@ -126,9 +132,7 @@ GameWindow::GameWindow(const std::string& x11Display)
     connection_->readFocus();
 }
 
-GameWindow::~GameWindow() {
-    XCloseDisplay(connection_->display);
-}
+GameWindow::~GameWindow() = default;
 
 bool GameWindow::hidesCursor() {
     connection_->pump();

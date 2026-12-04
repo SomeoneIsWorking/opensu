@@ -1,5 +1,7 @@
 #include "gamescope_windows.hpp"
 
+#include "x_display.hpp"
+
 #include <algorithm>
 #include <climits>
 #include <span>
@@ -11,9 +13,22 @@
 namespace paintedwall::session {
 
 struct GamescopeWindows::Connection {
-    Display* display{};
-    Atom focusable{};
-    Atom focused{};
+    Connection(const std::string& name, std::string_view purpose)
+        : owner{name, purpose}, display{owner.get()},
+          focusable{XInternAtom(display, "GAMESCOPE_FOCUSABLE_WINDOWS", False)},
+          focused{XInternAtom(display, "GAMESCOPE_FOCUSED_WINDOW", False)} {
+    }
+
+    [[nodiscard]] bool lost() const noexcept {
+        return owner.lost();
+    }
+
+    XDisplay owner;
+    Display* display;
+    Atom focusable;
+    Atom focused;
+    /// Whether the root's property changes are selected on this connection.
+    bool watching{false};
 
     /// The root's CARDINAL property, as longs: format-32 data is an array of long, whatever its
     /// width.
@@ -39,22 +54,14 @@ struct GamescopeWindows::Connection {
 };
 
 GamescopeWindows::GamescopeWindows(const std::string& display)
-    : connection_{std::make_unique<Connection>()} {
-    connection_->display = XOpenDisplay(display.c_str());
-    if (connection_->display == nullptr) {
-        throw std::runtime_error{"cannot open the X display to watch Gamescope's windows"};
-    }
-    connection_->focusable =
-        XInternAtom(connection_->display, "GAMESCOPE_FOCUSABLE_WINDOWS", False);
-    connection_->focused = XInternAtom(connection_->display, "GAMESCOPE_FOCUSED_WINDOW", False);
+    : connection_{display, "to watch Gamescope's windows"} {
 }
 
-GamescopeWindows::~GamescopeWindows() {
-    XCloseDisplay(connection_->display);
-}
+GamescopeWindows::~GamescopeWindows() = default;
 
 std::vector<FocusableWindow> GamescopeWindows::focusable() {
-    return parseFocusable(connection_->cardinals(connection_->focusable));
+    Connection& connection = connection_.get();
+    return parseFocusable(connection.cardinals(connection.focusable));
 }
 
 std::vector<launch::ProcessId> GamescopeWindows::owners() {
@@ -72,24 +79,26 @@ bool GamescopeWindows::anyOwnedBy(const std::vector<launch::ProcessId>& pids) {
 }
 
 display::FocusedWindow GamescopeWindows::focused() {
-    const std::vector<long> window = connection_->cardinals(connection_->focused);
+    Connection& connection = connection_.get();
+    const std::vector<long> window = connection.cardinals(connection.focused);
     return describeFocus(window.empty() ? 0 : static_cast<std::uint64_t>(window.front()),
                          focusable());
 }
 
 std::optional<display::FocusedWindow> GamescopeWindows::takeChange() {
-    Display* display = connection_->display;
-    if (!watching_) {
+    Connection& connection = connection_.get();
+    Display* display = connection.display;
+    if (!connection.watching) {
         XSelectInput(display, DefaultRootWindow(display), PropertyChangeMask);
-        watching_ = true;
+        connection.watching = true;
         return focused();
     }
     bool changed = false;
     while (XPending(display) > 0) {
         XEvent event{};
         XNextEvent(display, &event);
-        if (event.type == PropertyNotify && (event.xproperty.atom == connection_->focused ||
-                                             event.xproperty.atom == connection_->focusable)) {
+        if (event.type == PropertyNotify && (event.xproperty.atom == connection.focused ||
+                                             event.xproperty.atom == connection.focusable)) {
             changed = true;
         }
     }
