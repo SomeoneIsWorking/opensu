@@ -344,6 +344,28 @@ void lutrisGamesAreRead(const fs::path& dir) {
     expect(games[0].processHint == "re4.exe", "a Lutris game is watched by its program");
 }
 
+void aShortcutStartsAsItSaysNow(const fs::path& dir) {
+    const fs::path shortcut = file(dir / "astro.desktop",
+                                   "[Desktop Entry]\nType=Application\nName=Astro\n"
+                                   "Exec=old-launcher run\n",
+                                   false);
+    std::string refused;
+    const own::Records records{dir / "own-games.json"};
+    records.add(*own::pickedEntry(shortcut, refused));
+    file(shortcut,
+         "[Desktop Entry]\nType=Application\nName=Astro\nPath=/g/astro\n"
+         "Exec=new-launcher play\n",
+         false);
+    own::Provider provider{records, {}, {}, {}, dir / "no-applications"};
+    const std::vector<Game> games = provider.list(std::stop_token{});
+    expect(games.size() == 1 && games[0].launch.program == "new-launcher" &&
+               games[0].launch.args == std::vector<std::string>{"play"} &&
+               games[0].launch.workingDirectory == "/g/astro",
+           "an entry added from a shortcut starts as the shortcut says now");
+    expect(games[0].title == "Astro" && records.all()[0].command[0] == "old-launcher",
+           "its record is left as added");
+}
+
 } // namespace
 
 int main() try {
@@ -354,6 +376,7 @@ int main() try {
     windowsRunsInItsOwnPrefix(scratch.path() / "windows");
     steamShortcutsAreRead(scratch.path() / "shortcuts");
     lutrisGamesAreRead(scratch.path() / "lutris");
+    aShortcutStartsAsItSaysNow(scratch.path() / "shortcut-now");
     std::printf("own_games: all checks passed\n");
     return 0;
 } catch (...) {

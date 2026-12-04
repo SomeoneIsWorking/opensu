@@ -416,6 +416,18 @@ void Provider::takeFromLutris(std::vector<Entry>& entries) const {
 
 std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     std::vector<Entry> entries = records_.all();
+    for (Entry& entry : entries) {
+        // A shortcut says how its game starts now, not when it was added.
+        if (entry.origin != Origin::File || !folder::isShortcut(entry.file)) {
+            continue;
+        }
+        if (std::optional<Entry> now = folder::shortcutEntry(entry.file)) {
+            entry.file = std::move(now->file);
+            entry.args = std::move(now->args);
+            entry.command = std::move(now->command);
+            entry.workingDirectory = std::move(now->workingDirectory);
+        }
+    }
     std::vector<Entry> found = folder::flatpakGames(flatpakExports_);
     for (const fs::path& gameFolder : gameFolders_) {
         std::ranges::move(folder::scan(gameFolder), std::back_inserter(found));
