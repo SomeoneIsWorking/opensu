@@ -139,6 +139,9 @@ void theKernelReadsIt() {
     EvdevDevice gamepad{pad.node()};
     EvdevDevice motion{*motionNode};
     expect(motion.isMotion(), "the motion node says so");
+    expect(!gamepad.isPad(paintedwall::gamepad::OwnVirtualPads::Skip) &&
+               !EvdevDevice::openMotion(*motionNode),
+           "the shell reads neither as a controller's");
     std::vector<PadEvent> padRead;
     std::vector<PadEvent> motionRead;
     pad.write({{EV_KEY, BTN_SOUTH, 1}, {EV_ABS, ABS_X, 32767}, {EV_SYN, SYN_REPORT, 0}});

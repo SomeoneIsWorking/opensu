@@ -36,6 +36,12 @@ class VirtualPad {
     /// know them by.
     static constexpr std::string_view phys{"opensu/virtual-pad"};
     static constexpr std::string_view name{"opensu virtual pad"};
+    /// The DualShock 4's name, which every node hid-playstation makes for it starts with; those
+    /// nodes have no phys.
+    static constexpr std::string_view dualShock4Name{"opensu virtual DualShock 4"};
+
+    /// Whether the input device named `deviceName` with `devicePhys` is one of Painted Wall's own.
+    [[nodiscard]] static bool isOwn(std::string_view deviceName, std::string_view devicePhys);
     /// Xbox 360 wired: the identity every game and SDL's mapping database knows.
     static constexpr std::uint16_t vendor{0x045e};
     static constexpr std::uint16_t product{0x028e};
