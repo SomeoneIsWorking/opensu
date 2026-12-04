@@ -657,9 +657,9 @@ int main() try {
         physical->send({{EV_KEY, BTN_WEST, 1}});
         expect(collect(reader, heard,
                        [&] {
-                           return pressed(heard, Button::Y);
+                           return pressed(heard, Button::X);
                        }),
-               "it reads the held pad's presses through the virtual pad");
+               "it reads the held pad's Square, its west button, as X through the virtual pad");
         const auto readerPads = reader.connected();
         for (const Event& event : heard) {
             if (event.kind == Event::Kind::Button) {
@@ -669,10 +669,10 @@ int main() try {
             }
         }
         read.clear();
-        expect(readUntil(*game, {EV_KEY, BTN_WEST, 1}, read),
-               "reading takes nothing from the game");
+        expect(readUntil(*game, {EV_KEY, BTN_X, 1}, read),
+               "reading takes nothing from the game, which gets xpad's X");
         physical->send({{EV_KEY, BTN_WEST, 0}});
-        expect(readUntil(*game, {EV_KEY, BTN_WEST, 0}, read), "the release reaches the game too");
+        expect(readUntil(*game, {EV_KEY, BTN_X, 0}, read), "the release reaches the game too");
     }
 
     seen.clear();
@@ -718,19 +718,19 @@ int main() try {
                                  std::chrono::seconds{5}});
     physical->send({{EV_KEY, BTN_MODE, 1}, {EV_KEY, BTN_SOUTH, 1}});
     physical->send({{EV_KEY, BTN_SOUTH, 0}, {EV_KEY, BTN_MODE, 0}});
-    physical->send({{EV_KEY, BTN_TL2, 1}, {EV_KEY, BTN_NORTH, 1}});
-    physical->send({{EV_KEY, BTN_NORTH, 0}, {EV_KEY, BTN_TL2, 0}});
-    physical->send({{EV_KEY, BTN_WEST, 1}});
+    physical->send({{EV_KEY, BTN_TL2, 1}, {EV_KEY, BTN_WEST, 1}});
+    physical->send({{EV_KEY, BTN_WEST, 0}, {EV_KEY, BTN_TL2, 0}});
+    physical->send({{EV_KEY, BTN_NORTH, 1}});
     read.clear();
-    expect(readUntil(*game, {EV_KEY, BTN_WEST, 1}, read), "a plain press after the chords arrives");
+    expect(readUntil(*game, {EV_KEY, BTN_Y, 1}, read), "a plain press after the chords arrives");
     for (const PadEvent& event : read) {
         expect(!(event.type == EV_KEY && event.code == BTN_SOUTH && event.value == 1),
                "Guide + A sends no A to the game");
-        expect(!(event.type == EV_KEY && event.code == BTN_NORTH && event.value == 1),
+        expect(!(event.type == EV_KEY && event.code == BTN_X && event.value == 1),
                "L2 + X sends no X");
         expect(!(event.type == EV_ABS && event.code == ABS_Z && event.value != 0), "and no L2");
     }
-    physical->send({{EV_KEY, BTN_WEST, 0}});
+    physical->send({{EV_KEY, BTN_NORTH, 0}});
     physical->send({{EV_KEY, BTN_TL2, 1}});
     physical->send({{EV_KEY, BTN_TL2, 0}});
     read.clear();
@@ -749,20 +749,19 @@ int main() try {
     expect(readUntil(*other, {EV_KEY, BTN_NORTH, 1}, leaked), "the focused window reads the pad");
     expect(collect(pads, seen,
                    [&] {
-                       return pressed(seen, Button::X);
+                       return pressed(seen, Button::Y);
                    }),
            "and paintedwall still hears it");
     read.clear();
     game->read(read);
-    expect(std::ranges::find(read, PadEvent{EV_KEY, BTN_NORTH, 1}) == read.end(),
-           "the game does not");
+    expect(std::ranges::find(read, PadEvent{EV_KEY, BTN_Y, 1}) == read.end(), "the game does not");
     physical->send({{EV_KEY, BTN_NORTH, 0}});
     expect(readUntil(*other, {EV_KEY, BTN_NORTH, 0}, leaked), "the release reaches it too");
     pads.claim(Claim::Game);
     read.clear();
     expect(readUntil(*game, {EV_ABS, ABS_X, 32767}, read), "back in front, the game has the stick");
     physical->send({{EV_KEY, BTN_NORTH, 1}});
-    expect(readUntil(*game, {EV_KEY, BTN_NORTH, 1}, read), "and the presses");
+    expect(readUntil(*game, {EV_KEY, BTN_Y, 1}, read), "and the presses");
     leaked.clear();
     other->read(leaked);
     expect(leaked.empty(), "which nothing else reads");

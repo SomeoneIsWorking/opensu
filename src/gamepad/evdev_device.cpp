@@ -19,6 +19,8 @@
 namespace paintedwall::gamepad {
 namespace {
 
+/// Sony's USB vendor id; its pads report their face buttons by position.
+constexpr std::uint16_t sonyVendor = 0x054c;
 constexpr std::size_t bitsPerLong = sizeof(unsigned long) * CHAR_BIT;
 
 template <std::size_t Bits>
@@ -104,6 +106,7 @@ EvdevDevice::EvdevDevice(const std::filesystem::path& node) : node_{node} {
             capabilities_.keys.insert(static_cast<std::uint16_t>(code));
         }
     }
+    capabilities_.positionalFaces = vendor_ == sonyVendor;
     for (std::size_t code = 0; code < ABS_CNT; ++code) {
         input_absinfo info{};
         if (test<ABS_CNT>(axes, code) && ioctl(fd_, EVIOCGABS(code), &info) == 0) {

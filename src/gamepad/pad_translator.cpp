@@ -39,7 +39,10 @@ constexpr std::array<Button, padButtons.size() + backButtons.size()> sources = [
 }();
 
 /// The button `code` is, among the pad keys and the back buttons; `None` for another code.
-Button keyButton(std::uint16_t code) {
+Button keyButton(std::uint16_t code, bool positionalFaces) {
+    if (positionalFaces && (code == BTN_NORTH || code == BTN_WEST)) {
+        return code == BTN_WEST ? Button::X : Button::Y;
+    }
     for (const auto& table :
          {std::span<const KeyButton>{forwardedKeys}, std::span<const KeyButton>{backKeys}}) {
         if (const auto key = std::ranges::find(table, code, &KeyButton::first);
@@ -48,18 +51,6 @@ Button keyButton(std::uint16_t code) {
         }
     }
     return Button::None;
-}
-
-/// The code button `button` is read on, or 0.
-std::uint16_t keyCode(Button button) {
-    for (const auto& table :
-         {std::span<const KeyButton>{forwardedKeys}, std::span<const KeyButton>{backKeys}}) {
-        if (const auto key = std::ranges::find(table, button, &KeyButton::second);
-            key != table.end()) {
-            return key->first;
-        }
-    }
-    return 0;
 }
 
 bool isStick(std::uint16_t code) {
@@ -184,8 +175,9 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
             triggers_[button] = pressed ? virtualTrigger.max : 0;
             triggerHeld_[button] = pressed;
             control(button, pressed, edges);
-        } else if (const Button button = keyButton(in.code); button != Button::None) {
-            keys_[in.code] = pressed;
+        } else if (const Button button = keyButton(in.code, physical_.positionalFaces);
+                   button != Button::None) {
+            keys_[button] = pressed;
             control(button, pressed, edges);
         }
     } else if (in.type == EV_ABS) {
@@ -368,7 +360,7 @@ bool PadTranslator::held(Button button) const {
         button == Button::Right) {
         return in(hatHeld_);
     }
-    const auto found = keys_.find(keyCode(button));
+    const auto found = keys_.find(button);
     return found != keys_.end() && found->second;
 }
 

@@ -43,6 +43,9 @@ struct PadEvent {
 struct PadCapabilities {
     std::set<std::uint16_t> keys;
     std::map<std::uint16_t, AxisRange> axes;
+    /// Its west face button is BTN_WEST and its north BTN_NORTH, as Sony's drivers report them;
+    /// otherwise they are BTN_X and BTN_Y the other way round, as xpad reports them.
+    bool positionalFaces{false};
 
     /// A device is a gamepad when it has the south face button and a left stick.
     [[nodiscard]] bool isGamepad() const;
@@ -167,7 +170,7 @@ class PadTranslator {
     /// The virtual pad's state as last forwarded, by (type, code).
     std::map<std::pair<std::uint16_t, std::uint16_t>, std::int32_t> state_;
     /// The physical pad's keys held, by code.
-    std::map<std::uint16_t, bool> keys_;
+    std::map<Button, bool> keys_;
     /// The physical triggers on the virtual pad's scale, and whether each is L2 or R2 held.
     std::map<Button, std::int32_t> triggers_;
     std::map<Button, bool> triggerHeld_;
