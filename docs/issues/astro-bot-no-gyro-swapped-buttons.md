@@ -15,3 +15,23 @@ by position, as it does from a terminal.
 
 Priority, the user's words on 2026-12-05: "Even though I asked it a million times to add gyro
 support". Gyro passthrough comes first.
+
+## Cause
+
+- Buttons: `gamepad/pad_translator.cpp` read every pad's face buttons by xpad's codes (X is
+  BTN_X/BTN_NORTH). Sony's drivers report Square as BTN_WEST and Triangle as BTN_NORTH, so a
+  DualShock 4's Square became Y. Fixed by `PadCapabilities::positionalFaces` (bc56a691).
+- Gyro: the only virtual pad was a uinput Xbox 360 pad, and uinput cannot set the `uniq` SDL pairs
+  a pad's motion node by. A held pad with a motion node now drives a virtual DualShock 4 made
+  through uhid (`gamepad/virtual_pad`, `dualshock4_report`, `uhid_device`), fed the pad's motion
+  (dfbd0eb3, b9e861d1). Its calibration makes the kernel's own units, its version (0x0111) is the
+  one SDL's database maps by position, and its id is one no connected real pad has, which the
+  launch's `SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT` lists.
+
+## Checked
+
+- `virtual_dualshock4` test: hid-playstation binds it; buttons, sticks, gyro and accel come back
+  from its pad and motion nodes in the kernel's units.
+- An SDL2 probe under the launch's allow-list reads it as "PS4 Controller" with gyro at the sent
+  90 degrees a second and Square as the west button, through HIDAPI and through evdev.
+- Not yet: a launch of own:10 with the real pad (the `astrobot` session's play log).
