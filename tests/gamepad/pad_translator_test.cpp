@@ -30,7 +30,7 @@ using paintedwall::test::expect;
 
 using Events = std::vector<PadEvent>;
 
-/// A DualSense through hid-playstation: 0..255 sticks and triggers, a hat d-pad.
+/// A DualSense's keys and axes through hid-playstation: 0..255 sticks and triggers, a hat d-pad.
 PadCapabilities dualSense() {
     PadCapabilities caps;
     caps.keys = {BTN_SOUTH, BTN_EAST,   BTN_NORTH, BTN_WEST, BTN_TL,     BTN_TR,    BTN_TL2,
@@ -110,6 +110,21 @@ void faceButtonsPassThrough() {
     expect(reports(run, Button::A, true), "A is reported to paintedwall");
     const auto repeat = feed(pad, {{EV_KEY, BTN_SOUTH, 2}});
     expect(repeat.forward.empty() && repeat.controls.empty(), "autorepeat is dropped");
+}
+
+void aSonyPadsFacesAreByPosition() {
+    PadCapabilities caps = dualSense();
+    caps.positionalFaces = true;
+    PadTranslator pad{caps};
+    const auto square = feed(pad, {{EV_KEY, BTN_WEST, 1}, {EV_SYN, SYN_REPORT, 0}});
+    expect(reports(square, Button::X, true), "Square is the west button, X");
+    expect(moved(square, EV_KEY, BTN_X), "Square reaches the virtual pad as its X");
+    const auto triangle = feed(pad, {{EV_KEY, BTN_NORTH, 1}, {EV_SYN, SYN_REPORT, 0}});
+    expect(reports(triangle, Button::Y, true), "Triangle is the north button, Y");
+    expect(moved(triangle, EV_KEY, BTN_Y), "Triangle reaches the virtual pad as its Y");
+
+    PadTranslator xbox{dualSense()};
+    expect(reports(feed(xbox, {{EV_KEY, BTN_X, 1}}), Button::X, true), "xpad's BTN_X is X");
 }
 
 void guideStaysWithPaintedWall() {
@@ -622,6 +637,7 @@ void calibrationTakesTheHallTermsPlace() {
 
 int main() try {
     faceButtonsPassThrough();
+    aSonyPadsFacesAreByPosition();
     guideStaysWithPaintedWall();
     axesRescale();
     hatIsTheDpad();
