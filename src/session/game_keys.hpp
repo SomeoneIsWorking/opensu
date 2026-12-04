@@ -13,6 +13,7 @@
 
 #include "input/shortcut_chord.hpp"
 #include "input/shortcuts.hpp"
+#include "x_reconnecting.hpp"
 
 namespace paintedwall::session {
 
@@ -32,7 +33,7 @@ class GameKeys {
 
   private:
     struct Connection;
-    std::unique_ptr<Connection> connection_;
+    XReconnecting<Connection> connection_;
     input::ShortcutChord chord_;
 };
 

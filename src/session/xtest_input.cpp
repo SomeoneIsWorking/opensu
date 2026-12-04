@@ -1,5 +1,7 @@
 #include "xtest_input.hpp"
 
+#include "x_display.hpp"
+
 #include <stdexcept>
 
 // Last: Xlib defines None, Button1 and the like as macros.
@@ -11,7 +13,23 @@
 namespace paintedwall::session {
 
 struct XTestInput::Connection {
-    Display* display{};
+    Connection(const std::string& name, std::string_view purpose)
+        : owner{name, purpose}, display{owner.get()} {
+        int event = 0;
+        int error = 0;
+        int major = 0;
+        int minor = 0;
+        if (XTestQueryExtension(display, &event, &error, &major, &minor) == False) {
+            throw std::runtime_error{"the X display " + name + " has no XTest"};
+        }
+    }
+
+    [[nodiscard]] bool lost() const noexcept {
+        return owner.lost();
+    }
+
+    XDisplay owner;
+    Display* display;
 
     void key(KeyCode code, bool down) const {
         XTestFakeKeyEvent(display, code, down ? True : False, CurrentTime);
@@ -31,43 +49,31 @@ struct XTestInput::Connection {
     }
 };
 
-XTestInput::XTestInput(const std::string& name) : connection_{std::make_unique<Connection>()} {
-    connection_->display = XOpenDisplay(name.c_str());
-    if (connection_->display == nullptr) {
-        throw std::runtime_error{"cannot open the X display " + name};
-    }
-    int event = 0;
-    int error = 0;
-    int major = 0;
-    int minor = 0;
-    if (XTestQueryExtension(connection_->display, &event, &error, &major, &minor) == False) {
-        XCloseDisplay(connection_->display);
-        throw std::runtime_error{"the X display " + name + " has no XTest"};
-    }
+XTestInput::XTestInput(const std::string& name) : connection_{name, "to type into the game"} {
 }
 
-XTestInput::~XTestInput() {
-    XCloseDisplay(connection_->display);
-}
+XTestInput::~XTestInput() = default;
 
 void XTestInput::key(unsigned keycode, bool down) {
-    connection_->key(static_cast<KeyCode>(keycode), down);
+    Connection& connection = connection_.get();
+    connection.key(static_cast<KeyCode>(keycode), down);
 }
 
 bool XTestInput::type(char character) {
+    Connection& connection = connection_.get();
     // Printable ASCII's keysyms are its codes (X11/keysymdef.h, Latin 1).
     if (character < ' ' || character > '~') {
         return false;
     }
     const auto symbol = static_cast<KeySym>(static_cast<unsigned char>(character));
-    Display* display = connection_->display;
+    Display* display = connection.display;
     const KeyCode code = XKeysymToKeycode(display, symbol);
     if (code == 0) {
         return false;
     }
     for (const unsigned level : {0U, 1U}) {
         if (XkbKeycodeToKeysym(display, code, 0, static_cast<int>(level)) == symbol) {
-            connection_->tap(code, level == 1);
+            connection.tap(code, level == 1);
             return true;
         }
     }
@@ -75,20 +81,22 @@ bool XTestInput::type(char character) {
 }
 
 bool XTestInput::tap(EditKey key) {
+    Connection& connection = connection_.get();
     const KeySym symbol = key == EditKey::Backspace ? XK_BackSpace
                           : key == EditKey::Return  ? XK_Return
                           : key == EditKey::Left    ? XK_Left
                                                     : XK_Right;
-    const KeyCode code = XKeysymToKeycode(connection_->display, symbol);
+    const KeyCode code = XKeysymToKeycode(connection.display, symbol);
     if (code == 0) {
         return false;
     }
-    connection_->tap(code, false);
+    connection.tap(code, false);
     return true;
 }
 
 void XTestInput::flush() {
-    XFlush(connection_->display);
+    Connection& connection = connection_.get();
+    XFlush(connection.display);
 }
 
 } // namespace paintedwall::session

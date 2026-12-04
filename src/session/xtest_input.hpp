@@ -9,6 +9,8 @@
 #include <memory>
 #include <string>
 
+#include "x_reconnecting.hpp"
+
 namespace paintedwall::session {
 
 /// The editing keys a typist presses.
@@ -34,7 +36,7 @@ class XTestInput {
 
   private:
     struct Connection;
-    std::unique_ptr<Connection> connection_;
+    XReconnecting<Connection> connection_;
 };
 
 } // namespace paintedwall::session

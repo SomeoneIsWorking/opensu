@@ -38,6 +38,13 @@ void focusableWindowsAreTriples() {
     expect(describeFocus(0, listed) == FocusedWindow{}, "nothing focused");
 }
 
+void xdgWindowsAreNoXWindows() {
+    expect(paintedwall::session::isXdgWindow(0x80000001) &&
+               paintedwall::session::isXdgWindow(0xffffffff80000001),
+           "the fork's xdg ids carry the top bit");
+    expect(!paintedwall::session::isXdgWindow(0x600004), "an Xwayland window's id does not");
+}
+
 void theHolderFollowsTheFocusedWindow() {
     const FocusParties shell{.self = self, .ownWindow = ownWindow, .game = {}};
     const FocusParties playing{.self = self, .ownWindow = ownWindow, .game = {game, game + 1}};
@@ -73,6 +80,7 @@ void theHolderFollowsTheFocusedWindow() {
 
 int main() try {
     focusableWindowsAreTriples();
+    xdgWindowsAreNoXWindows();
     theHolderFollowsTheFocusedWindow();
     std::printf("window_focus: all checks passed\n");
     return 0;

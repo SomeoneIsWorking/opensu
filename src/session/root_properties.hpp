@@ -10,6 +10,8 @@
 #include <string>
 #include <string_view>
 
+#include "x_reconnecting.hpp"
+
 namespace paintedwall::session {
 
 class RootProperties {
@@ -35,7 +37,7 @@ class RootProperties {
 
   private:
     struct Connection;
-    std::unique_ptr<Connection> connection_;
+    XReconnecting<Connection> connection_;
 };
 
 } // namespace paintedwall::session

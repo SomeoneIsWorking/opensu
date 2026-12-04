@@ -26,3 +26,17 @@ already recovers from, takes the whole app down through that handler.
 A broken X connection to the stage ends that connection and the stage restarts as it does now;
 Painted Wall stays up. The GPU fault itself is not Painted Wall's to fix unless the devcoredump
 (root-only) says otherwise.
+
+## Fix
+
+Fixed 2026-12-04: `src/session/x_display.*` (`XDisplay`) owns every X connection and replaces
+Xlib's exiting handlers: a failed request is logged, a broken connection is logged and its calls
+fail. The long-lived owners (`GamescopeWindows`, `RootProperties`, `XTestInput`, `GameKeys`) reopen
+through `XReconnecting` once the display is back. The same walk found a second exit: the stage's
+window watcher (`stream::GameWindow`) asked X about a Wayland game's xdg window id, which X answers
+with BadWindow; it now skips xdg windows (`session::isXdgWindow`).
+
+Shown on fedora: the stage's Gamescope aborted by hand, Painted Wall logged "the X display :2 to
+watch Gamescope's windows was lost", restarted the stage, "is back" a second later, and then
+launched Final Fantasy Adventure (mGBA, an xdg window): "shows a window", streamed, closed, and
+Painted Wall stayed up. mGBA showed a white screen in a decorated window there, not looked into.
