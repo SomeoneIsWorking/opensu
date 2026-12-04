@@ -1,6 +1,6 @@
 // x_display — an X display connection, closed with it. Xlib ends the process on a failed request
 // or a broken connection; here a failed request is logged, and a broken connection is logged and
-// its calls fail until its owner lets it go (`XReconnecting` opens it again).
+// its calls fail until its owner lets it go (`Reconnecting` opens it again).
 #pragma once
 
 #include <string>

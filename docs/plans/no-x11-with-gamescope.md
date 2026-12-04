@@ -34,5 +34,5 @@ and the settings as requests. Painted Wall talks it on the stage's `gamescope-0`
    PipeWire stream's cursor metadata, which Gamescope already offers).
 5. Shortcuts over a game come from the pads and keyboards Painted Wall already reads, or the
    fork's `gamescope-action-binding` inside the stage; XInput2 goes.
-6. `session::XDisplay` and `XReconnecting` are deleted with the last X owner; games keep
+6. `session::XDisplay` is deleted with the last X owner; games keep
    Xwayland, Painted Wall has no X connection.
