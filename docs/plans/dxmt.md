@@ -58,5 +58,10 @@ or buffering until exit is still to check.
    own is kept beside it as DXMT's script does. wined3d's Vulkan renderer was tried first on Dust
    and fails: it has no Direct3D 9 shader path ("shader_spirv_compile_shader Failed to compile
    shader, ret -5", then "No pipeline layout set").
+   Decided by the player (2026-12-04, Mac, relayed by `mac-rc`) when the Mac's safety check
+   stopped Wine running the prebuilt DXVK-macOS `d3d9.dll`: "Pivot to DXMT". DXMT has no
+   Direct3D 9, so Dust's route under DXMT is open; asked of the player through `mac-rc`. Building
+   DXVK-macOS's `d3d9` from source in our fork (no downloaded binary) remains possible if the
+   player wants it.
 3. **Painted Wall downloads the runner** (it is put in place by hand now): a release of geproton-mac
    fetched by checksum by `WineRunners` on the Mac, as GE-Proton is on Linux.
