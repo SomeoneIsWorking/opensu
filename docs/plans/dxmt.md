@@ -50,5 +50,13 @@ or buffering until exit is still to check.
    and played through Painted Wall on the runner as it is: frames, and the DXMT log showing it drew.
 2. **DXVK beside DXMT in geproton-mac.** DXVK's `d3d9` (and `d3d8` through it) on MoltenVK in
    the same runner package, DXMT keeping D3D10/11; Dust and Zuma compared against wined3d.
+   Which DXVK (2026-12-04): upstream DXVK 2.x requires `geometryShader`, which MoltenVK does not
+   offer, so it is Gcenx/DXVK-macOS (zlib, the 1.10.x branch made for MoltenVK), release
+   `v1.10.3-20230507`, `dxvk-macOS-async-v1.10.3-20230507.tar.gz` sha256
+   `f67d99d0a8eeedd7d406b283a3df9f939b5965acb00efcb33d0c6235c195a516`, which has `x32/d3d9.dll`
+   and `x64/d3d9.dll` (its `-repack-builtin` tarball has no `d3d9`). Only `d3d9` is taken; Wine's
+   own is kept beside it as DXMT's script does. wined3d's Vulkan renderer was tried first on Dust
+   and fails: it has no Direct3D 9 shader path ("shader_spirv_compile_shader Failed to compile
+   shader, ret -5", then "No pipeline layout set").
 3. **Painted Wall downloads the runner** (it is put in place by hand now): a release of geproton-mac
    fetched by checksum by `WineRunners` on the Mac, as GE-Proton is on Linux.
