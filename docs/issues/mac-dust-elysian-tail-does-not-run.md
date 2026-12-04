@@ -1,6 +1,7 @@
 # Dust: An Elysian Tail does not run on the Mac
 
-Status: open; the Steam and .NET faults are fixed, Direct3D 9 is not.
+Status: parked by the player (2026-12-04, Mac, relayed by `mac-rc`): "[quote removed]"
+. Steam and .NET work through fumarole 82e5edc; Direct3D 9 is the only gap.
 
 Reported by the player (2026-12-01, Mac):
 
@@ -41,3 +42,7 @@ OpenGL context, which fails here; DXMT covers only Direct3D 10/11.
 A Direct3D 9 path that does not use macOS OpenGL ([dxmt plan](../plans/dxmt.md) step 2). The runner
 already has Vulkan (MoltenVK 1.4.2, `--with-vulkan`), so first wined3d's own Vulkan renderer
 (`WINE_D3D_CONFIG=renderer=vulkan`), then DXVK's `d3d9` on MoltenVK if that fails.
+
+Tried 2026-12-04: wined3d's Vulkan renderer has no Direct3D 9 shader path ("[quote removed]"
+); DXVK-macOS was dropped by the player ("[quote removed]"); DXMT has no
+Direct3D 9. Nothing is built for Dust until the player asks.
