@@ -14,7 +14,7 @@
 
 #include "launch/game_windows.hpp"
 #include "window_focus.hpp"
-#include "x_reconnecting.hpp"
+#include "reconnecting.hpp"
 
 namespace paintedwall::session {
 
@@ -42,7 +42,7 @@ class GamescopeWindows final : public launch::GameWindows, public display::Focus
     [[nodiscard]] display::FocusedWindow focused();
 
     struct Connection;
-    XReconnecting<Connection> connection_;
+    Reconnecting<Connection> connection_;
 };
 
 } // namespace paintedwall::session
