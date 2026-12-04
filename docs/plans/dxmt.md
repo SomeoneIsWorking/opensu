@@ -64,7 +64,7 @@ or buffering until exit is still to check.
    DXVK-macOS's `d3d9` from source in our fork (no downloaded binary) remains possible if the
    player wants it.
    The player on the DXVK-macOS options (2026-12-04, Fedora session): "I don't trust these
-   things". Gcenx's DXVK-macOS, prebuilt or forked, is dropped. Dust's Direct3D 9 stays on Wine's
-   own wined3d, and its macOS OpenGL failure is fixed in geproton-mac.
+   things". Gcenx's DXVK-macOS, prebuilt or forked, is dropped. Then on Dust: "Dust can stay broken as long
+   as needed" ([parked](../issues/mac-dust-elysian-tail-does-not-run.md)); DXMT work goes on.
 3. **Painted Wall downloads the runner** (it is put in place by hand now): a release of geproton-mac
    fetched by checksum by `WineRunners` on the Mac, as GE-Proton is on Linux.
