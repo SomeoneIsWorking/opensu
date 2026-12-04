@@ -107,10 +107,14 @@ EvdevDevice::EvdevDevice(const std::filesystem::path& node) : node_{node} {
         }
     }
     capabilities_.positionalFaces = vendor_ == sonyVendor;
+    BitSet<INPUT_PROP_CNT> properties{};
+    ioctl(fd_, EVIOCGPROP(sizeof(properties)), properties.data());
+    motion_ = test<INPUT_PROP_CNT>(properties, INPUT_PROP_ACCELEROMETER);
     for (std::size_t code = 0; code < ABS_CNT; ++code) {
         input_absinfo info{};
         if (test<ABS_CNT>(axes, code) && ioctl(fd_, EVIOCGABS(code), &info) == 0) {
             capabilities_.axes[static_cast<std::uint16_t>(code)] = {info.minimum, info.maximum};
+            resolutions_[static_cast<std::uint16_t>(code)] = info.resolution;
         }
     }
 }
@@ -119,7 +123,8 @@ EvdevDevice::EvdevDevice(EvdevDevice&& other) noexcept
     : fd_{std::exchange(other.fd_, -1)}, node_{std::move(other.node_)},
       name_{std::move(other.name_)}, phys_{std::move(other.phys_)}, uniq_{std::move(other.uniq_)},
       vendor_{other.vendor_}, product_{other.product_}, parent_{std::move(other.parent_)},
-      capabilities_{std::move(other.capabilities_)} {
+      capabilities_{std::move(other.capabilities_)}, motion_{other.motion_},
+      resolutions_{std::move(other.resolutions_)} {
 }
 
 EvdevDevice& EvdevDevice::operator=(EvdevDevice&& other) noexcept {
@@ -136,6 +141,8 @@ EvdevDevice& EvdevDevice::operator=(EvdevDevice&& other) noexcept {
         product_ = other.product_;
         parent_ = std::move(other.parent_);
         capabilities_ = std::move(other.capabilities_);
+        motion_ = other.motion_;
+        resolutions_ = std::move(other.resolutions_);
     }
     return *this;
 }
@@ -157,6 +164,25 @@ bool EvdevDevice::isPad(OwnVirtualPads own) const {
 
 std::optional<WiiRemotePart> EvdevDevice::wiiRemotePart() const {
     return wiiRemotePartOf(vendor_, product_, name_);
+}
+
+std::int32_t EvdevDevice::resolution(std::uint16_t code) const {
+    const auto found = resolutions_.find(code);
+    return found != resolutions_.end() ? found->second : 0;
+}
+
+std::optional<EvdevDevice> EvdevDevice::openMotion(const std::filesystem::path& node) {
+    try {
+        EvdevDevice device{node};
+        if (device.isMotion() && device.phys_ != VirtualPad::phys) {
+            return device;
+        }
+    } catch (const std::system_error& failure) {
+        if (failure.code() != std::errc::permission_denied) {
+            lucent::warn("gamepad", "{}", failure.what());
+        }
+    }
+    return std::nullopt;
 }
 
 std::optional<EvdevDevice> EvdevDevice::openPad(const std::filesystem::path& node,
