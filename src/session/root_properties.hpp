@@ -10,7 +10,7 @@
 #include <string>
 #include <string_view>
 
-#include "x_reconnecting.hpp"
+#include "reconnecting.hpp"
 
 namespace paintedwall::session {
 
@@ -37,7 +37,7 @@ class RootProperties {
 
   private:
     struct Connection;
-    XReconnecting<Connection> connection_;
+    Reconnecting<Connection> connection_;
 };
 
 } // namespace paintedwall::session
