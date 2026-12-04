@@ -35,3 +35,7 @@ support". Gyro passthrough comes first.
 - An SDL2 probe under the launch's allow-list reads it as "PS4 Controller" with gyro at the sent
   90 degrees a second and Square as the west button, through HIDAPI and through evdev.
 - Not yet: a launch of own:10 with the real pad (the `astrobot` session's play log).
+- Ally (Bazzite), 2026-12-05: a fake DualSense with motion gets an Xbox 360 pad, with no motion.
+  `/dev/uhid` is root-only there and a pad's motion node has no `uaccess`, so the shell can
+  neither read the motion nor make the DualShock 4. Gyro there needs a udev rule giving both
+  `uaccess` (`KERNEL=="uhid"` and `ENV{ID_INPUT_ACCELEROMETER}=="1"`), installed as root.
