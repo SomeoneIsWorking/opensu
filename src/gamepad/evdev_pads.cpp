@@ -512,6 +512,19 @@ void EvdevPads::readMotion(Pad& pad, const std::vector<PadEvent>& read) {
     }
 }
 
+std::shared_ptr<VirtualPad> EvdevPads::makeVirtualPad(const Pad& pad) const {
+    const VirtualPad::Kind kind = kindFor(pad);
+    if (kind != VirtualPad::Kind::Xbox360) {
+        try {
+            return std::make_shared<VirtualPad>(kind);
+        } catch (const std::system_error& failure) {
+            lucent::warn("gamepad", "{} gets an Xbox 360 pad without motion: {}", pad.name(),
+                         failure.what());
+        }
+    }
+    return std::make_shared<VirtualPad>(VirtualPad::Kind::Xbox360);
+}
+
 VirtualPad::Kind EvdevPads::kindFor(const Pad& pad) const {
     if (!pad.motion) {
         return VirtualPad::Kind::Xbox360;
@@ -694,7 +707,7 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
         }
         if (pad.output == nullptr) {
             try {
-                pad.made = std::make_unique<VirtualPad>(kindFor(pad));
+                pad.made = makeVirtualPad(pad);
             } catch (const std::system_error& failure) {
                 lucent::error("gamepad", "cannot give {} a virtual pad: {}", pad.name(),
                               failure.what());
