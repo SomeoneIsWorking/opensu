@@ -1,0 +1,38 @@
+# Talk to Gamescope over Wayland, not X11
+
+Asked 2026-12-04 (Fedora desktop session), after the X crash
+([x-io-error-exits-app](../issues/x-io-error-exits-app.md)): "[quote removed]"
+
+
+## Why it is X11 now
+
+Gamescope's control surface is X root properties on its Xwayland, so Painted Wall keeps X
+connections to the stage's display:
+
+- `session::GamescopeWindows`: `GAMESCOPE_FOCUSABLE_WINDOWS`, `GAMESCOPE_FOCUSED_WINDOW` (whether a
+  game shows a window, what has focus).
+- `session::RootProperties` (night mode, frame generation, scaling, `GAMESCOPE_HIDE_STEAM_CLIENT`):
+  writes on the root.
+- `session::XTestInput`: typing into the game through XTest.
+- `stream::GameWindow`: the focused window's size and cursor image (XFixes) for remote play.
+- `session::GameKeys`: shortcuts over a game from XInput2 raw keys on the desktop's own display.
+
+The pointer already goes through libei (`session::EiPointer`), not X.
+
+## Plan
+
+The Gamescope fork gets a private Wayland protocol (beside its `gamescope-control`) that carries
+what the root properties carry: the focusable windows with pids and the focused one as events,
+and the settings as requests. Painted Wall talks it on the stage's `gamescope-0` socket.
+
+1. The fork's protocol: focus and window list events, the property writes as requests; Xwayland
+   and xdg windows alike, so no xdg-id special case.
+2. Painted Wall's session owners move to it one by one behind their current interfaces
+   (`launch::GameWindows`, `display::FocusSource`, the setting writers), each shown on the stage.
+3. Typing goes through libei's keyboard beside its pointer; XTest goes.
+4. Remote play's window size and cursor come from the protocol (cursor image from the fork's
+   PipeWire stream's cursor metadata, which Gamescope already offers).
+5. Shortcuts over a game come from the pads and keyboards Painted Wall already reads, or the
+   fork's `gamescope-action-binding` inside the stage; XInput2 goes.
+6. `session::XDisplay` and `XReconnecting` are deleted with the last X owner; games keep
+   Xwayland, Painted Wall has no X connection.
