@@ -65,10 +65,11 @@ Requested: "[quote removed]"
 , and a button row or Add a chord is refused with "[quote removed]"
 . Shell chords keep working. A Steam game's page also notes
   that Steam may read the pad itself.
-- **Motion**: `Pads` grabs a pad's gamepad evdev node only. A "Motion Sensors" node has no
-  `BTN_SOUTH` and is never opened; hidraw is never opened. `pads_test` holds a fake motion node
-  (`INPUT_PROP_ACCELEROMETER`) while the pads are held: it is not a pad, the test's own grab of it
-  succeeds, and its events stay readable.
+- **Motion**: `Pads` grabs a pad's gamepad evdev node only. Its "Motion Sensors" node is read,
+  never grabbed, into the pad's virtual DualShock 4 (`astro-bot-no-gyro-swapped-buttons.md`);
+  hidraw is never opened. `pads_test` holds a fake motion node (`INPUT_PROP_ACCELEROMETER`) while
+  the pads are held: it is not a pad, the test's own grab of it succeeds, and its events stay
+  readable.
 
 ### Decisions
 

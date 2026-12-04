@@ -134,6 +134,9 @@ class EvdevPads final : public PadSource {
         std::optional<EvdevDevice> extension;
         /// A Wii Remote's IR camera, and where it says the remote points.
         std::optional<EvdevDevice> camera;
+        /// Its motion sensors, read but never grabbed, and their last sample.
+        std::optional<EvdevDevice> motion;
+        Motion moved;
         WiiPointer pointer;
         /// How a Wii Remote's devices read as a pad; nothing for another pad.
         std::optional<WiiRemoteLayout> layout;
@@ -181,6 +184,15 @@ class EvdevPads final : public PadSource {
     void addPart(EvdevDevice part);
     /// Gives `pad` the part when it is its remote's and that place is free; false otherwise.
     bool attach(Pad& pad, EvdevDevice& part);
+    /// Gives `pad` the motion sensors beside it in the input directory, if it has any.
+    void findMotion(Pad& pad) const;
+    /// Takes a motion sample's events into `pad`, its virtual pad moved at each report.
+    void readMotion(Pad& pad, const std::vector<PadEvent>& read);
+    /// The virtual pad a pad is given: a DualShock 4 when it has motion sensors.
+    [[nodiscard]] VirtualPad::Kind kindFor(const Pad& pad) const;
+    /// The DualShock 4 kind no connected pad shares an id with; the mutex held.
+    [[nodiscard]] std::optional<VirtualPad::Kind>
+    dualShock4Kind(const std::unique_lock<std::mutex>& held) const;
     /// Gives `pad` its extension, or takes it away when `extension` is nothing.
     void setExtension(Pad& pad, std::optional<EvdevDevice> extension);
     /// Reads `pad` with the layout for what its remote has plugged in now.
@@ -235,6 +247,8 @@ class EvdevPads final : public PadSource {
     std::vector<std::shared_ptr<VirtualPad>> seats_;
     /// The kept pads a controller drives, under the mutex.
     std::vector<const VirtualPad*> driven_;
+    /// Each connected pad's ids by its id, under the mutex.
+    std::map<std::string, VirtualPad::UsbId> connectedIds_;
     Wanted applied_;
     bool missed_{false};
 
