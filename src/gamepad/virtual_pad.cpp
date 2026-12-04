@@ -54,7 +54,6 @@ constexpr Axis axes[] = {
 constexpr std::uint16_t sony = 0x054c;
 constexpr VirtualPad::UsbId dualShock4V1{sony, 0x05c4};
 constexpr VirtualPad::UsbId dualShock4V2{sony, 0x09cc};
-constexpr std::string_view dualShock4Name{"opensu virtual DualShock 4"};
 /// A USB DualShock 4's; with hid-playstation's 0x8000 it is the version SDL maps by position.
 constexpr std::uint32_t dualShock4Version = 0x0111;
 
@@ -85,6 +84,10 @@ std::string uniqOf(const DualShock4Report::Mac& mac) {
 }
 
 } // namespace
+
+bool VirtualPad::isOwn(std::string_view deviceName, std::string_view devicePhys) {
+    return devicePhys == phys || deviceName.starts_with(dualShock4Name);
+}
 
 VirtualPad::UsbId VirtualPad::idOf(Kind kind) {
     switch (kind) {

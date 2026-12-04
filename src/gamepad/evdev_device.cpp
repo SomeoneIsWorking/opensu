@@ -158,7 +158,7 @@ bool EvdevDevice::isPad(OwnVirtualPads own) const {
     constexpr std::uint16_t valve = 0x28de;
     constexpr std::uint16_t steamVirtualGamepad = 0x11ff;
     return (capabilities_.isGamepad() || wiiRemotePart()) &&
-           (own == OwnVirtualPads::Read || phys_ != VirtualPad::phys) &&
+           (own == OwnVirtualPads::Read || !VirtualPad::isOwn(name_, phys_)) &&
            !(vendor_ == valve && product_ == steamVirtualGamepad);
 }
 
@@ -174,7 +174,7 @@ std::int32_t EvdevDevice::resolution(std::uint16_t code) const {
 std::optional<EvdevDevice> EvdevDevice::openMotion(const std::filesystem::path& node) {
     try {
         EvdevDevice device{node};
-        if (device.isMotion() && device.phys_ != VirtualPad::phys) {
+        if (device.isMotion() && !VirtualPad::isOwn(device.name_, device.phys_)) {
             return device;
         }
     } catch (const std::system_error& failure) {
