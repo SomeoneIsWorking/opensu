@@ -180,7 +180,11 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         if (!game) {
             return refused(404, "no game " + argument);
         }
-        // Details' Play button.
+        // Details' Play button, which offers the install of a game that is not installed.
+        if (!game->installed) {
+            panels_.offerInstall(*game);
+            return refused(409, game->title + " is not installed; its install was offered");
+        }
         if (!launch(*game, LaunchRequest{.profile = profiles_.book().active().id})) {
             return refused(409, "the launch was refused; /state's toast says why");
         }
@@ -428,6 +432,20 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         }
         keyboardPad_.type(argument);
         return done({{"typed", argument}, {"overGame", keyboardPad_.overGame()}});
+    }
+    case Kind::BrowserOpen: {
+        std::string failure;
+        if (!openWebPage(argument, {}, failure)) {
+            return refused(409, failure);
+        }
+        return done({{"opened", argument}});
+    }
+    case Kind::BrowserClose: {
+        if (!webBrowser_ || !webBrowser_->isOpen()) {
+            return refused(409, "the browser is not open");
+        }
+        webBrowser_->close();
+        return done({{"closed", true}});
     }
     }
     return refused(400, "unknown probe");

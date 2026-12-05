@@ -37,6 +37,7 @@ add_subdirectory(gamepad)
 add_subdirectory(input)
 add_subdirectory(app)
 add_subdirectory(retro)
+add_subdirectory(browser)
 
 # Tests whose fakes are POSIX: shell-script stand-ins for programs, signals, fork, raw sockets,
 # Unix file modes and execute bits, XDG directories, sysfs or evdev; and tests of Linux-only

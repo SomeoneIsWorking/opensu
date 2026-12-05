@@ -268,6 +268,10 @@ struct ControlCommand {
         GuidePick,
         /// `argument` is text: type it on the open on-screen keyboard, as its keys would.
         KeyboardType,
+        /// `argument` is an address or words to search: open it in Painted Wall's browser.
+        BrowserOpen,
+        /// Close Painted Wall's browser.
+        BrowserClose,
     };
     Kind kind{Kind::CloseGame};
     std::string argument;

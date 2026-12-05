@@ -83,7 +83,7 @@ that service in front of the card. It cannot answer polkit, so polkit then refus
 Painted Wall listens on loopback only (port 7311, or the free port a hidden run logs). It is how the
 sign-in extension hands over codes and how maintainer tools drive the shell:
 
-The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/settings*`, `/devices/open`, `/library/add`, `/wizard/pick`, `/quick/open`, `/guide/pick`, `/keyboard/type`) do by name what the buttons do,
+The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/settings*`, `/devices/open`, `/library/add`, `/wizard/pick`, `/quick/open`, `/guide/pick`, `/keyboard/type`, `/browser/*`) do by name what the buttons do,
 through the same code. A run that needs to get somewhere or change something uses them, and a
 missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/text` and
 `/pointer` are for testing input itself.
@@ -110,6 +110,8 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `POST /quick/open` | Empty, a tab's number from 1, `game` (the Game tab, wherever it is), or `customize`: opens Quick settings on that tab, or on the first tab in Customize, closing the Guide; open already, it opens again there. 404 for a tab it does not have. |
 | `POST /guide/pick` | A Guide menu row by id or label (`Game settings`, `Close game`): opens the menu and picks it, as A on it does. A 404 lists the rows. |
 | `POST /keyboard/type` | Text typed on the open on-screen keyboard, as its keys type it: into the field it edits, or into the game in front when it is open over one (`/guide/pick Keyboard`). A 409 when it is not open. |
+| `POST /browser/open` | An address, or words to search: opens it in Painted Wall's browser on the stage, in front of the game while one runs (`app::WebBrowser`). A 409 says why it cannot. |
+| `POST /browser/close` | Closes the browser; the game is in front again. A 409 when it is not open. |
 | `POST /devices/open` | `Tab` or `Tab/Row`, each by id or label (`Controllers/Stick lights`): opens Devices there. A 404 lists the tabs, or the tab's rows. |
 | `GET /settings`, `POST /settings` | The settings as `settings.json` holds them; a POST takes a JSON object of keys (`{"uiScale": 140}`, null for the default), saves and applies it as the Settings screen does, and answers with the result. A key or value the file would refuse is a 400 and nothing changes. |
 | `POST /quit` | Closes the shell. |

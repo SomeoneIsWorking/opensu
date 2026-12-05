@@ -87,8 +87,11 @@ struct Config {
     /// The xdg-dbus-proxy fork Isolated Steam's filtered bus runs; see `dbusProxyBeside`.
     std::filesystem::path dbusProxy;
 
-    /// The libretro runner built-in emulators start; see `retroRunnerBeside`.
+    /// The libretro runner built-in emulators start; see `helperBeside`.
     std::filesystem::path retroRunner;
+
+    /// Painted Wall's browser (`paintedwall-browser`); empty where there is none.
+    std::filesystem::path browser;
 
     /// The librashader the runner loads for a shader preset; see `librashaderBeside`. Missing when
     /// Painted Wall was built without it.
@@ -288,9 +291,11 @@ struct Config {
 /// `<prefix>/libexec/paintedwall/xdg-dbus-proxy`, as `gamescopeBeside`. Empty when `executable` is.
 [[nodiscard]] std::filesystem::path dbusProxyBeside(const std::filesystem::path& executable);
 
-/// Where the libretro runner sits for a paintedwall at `executable`: `paintedwall-retro` (`.exe`
-/// on Windows) in the same directory. Empty when `executable` is empty.
-[[nodiscard]] std::filesystem::path retroRunnerBeside(const std::filesystem::path& executable);
+/// Where Painted Wall's helper program `name` (`paintedwall-retro`, `paintedwall-browser`) sits for a
+/// paintedwall at `executable`: in the same directory, `.exe` on Windows. Empty when `executable` is
+/// empty.
+[[nodiscard]] std::filesystem::path helperBeside(const std::filesystem::path& executable,
+                                                 std::string_view name);
 
 /// Where librashader sits for an executable at `executable`:
 /// `<prefix>/<libdir>/paintedwall/librashader.so` for `<prefix>/bin/paintedwall-retro`, and
