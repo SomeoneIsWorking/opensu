@@ -139,30 +139,44 @@ const Game* find(const std::vector<Game>& games, const std::string& id) {
 
 } // namespace
 
-/// fumarole's record of one install, as `fumarole install` writes it.
-void writeRecord(const fs::path& data, const std::string& appId, const std::string& os,
-                 const fs::path& path) {
-    write(data / "installed" / appId / (os + ".vdf"),
-          "\"install\"\n{\n\t\"appid\"\t\t\"" + appId + "\"\n\t\"name\"\t\t\"App " + appId +
-              "\"\n\t\"path\"\t\t\"" + vdfText(path) + "\"\n\t\"os\"\t\t\"" + os +
-              "\"\n\t\"state\"\t\t\"installed\"\n}\n");
+/// One build in `fumarole installed --json`'s array.
+std::string installedBuild(const std::string& appId, const std::string& os, const fs::path& path,
+                           const std::string& name = "") {
+    return "{\"app_id\":" + appId + ",\"name\":\"" + (name.empty() ? "App " + appId : name) +
+           "\",\"os\":\"" + os + "\",\"path\":\"" + path.string() +
+           "\",\"state\":\"installed\",\"build_id\":\"1\"}";
+}
+
+/// A fumarole that lists `installed` builds and `owned` games, noting each `list` in `asked`.
+void writeFumarole(const fs::path& program, const std::vector<std::string>& installed,
+                   const std::string& owned = "[]", const fs::path& asked = {}) {
+    std::string builds = "[";
+    for (const std::string& build : installed) {
+        builds += (builds.size() > 1 ? "," : "") + build;
+    }
+    builds += "]";
+    const std::string note = asked.empty() ? "" : "echo x >> '" + asked.string() + "'; ";
+    write(program, "#!/bin/sh\ncase \"$1\" in\ninstalled) echo '" + builds + "' ;;\nlist) " + note +
+                       "echo '" + owned + "' ;;\nesac\n");
+    fs::permissions(program, fs::perms::owner_exec, fs::perm_options::add);
 }
 
 void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& library) {
     const fs::path data = fixture.base / "fumarole";
     const fs::path apps = data / "apps";
     fs::create_directories(apps / "Snakebird");
-    writeRecord(data, "357300", "windows", apps / "Snakebird");
-    writeRecord(data, "440", "windows", apps / "Snakebird");
-    writeRecord(data, "357301", "linux", apps / "Snakebird");
-    writeRecord(data, "357302", "windows", apps / "Gone");
     fs::create_directories(apps / "Mac");
-    writeRecord(data, "357303", "macos", apps / "Mac");
     fs::create_directories(apps / "macos" / "Both");
     fs::create_directories(apps / "windows" / "Both");
-    writeRecord(data, "357304", "macos", apps / "macos" / "Both");
-    writeRecord(data, "357304", "windows", apps / "windows" / "Both");
     const fs::path program = fixture.base / "bin" / "fumarole";
+    writeFumarole(program, {installedBuild("228980", "windows", apps / "Snakebird"),
+                            installedBuild("357300", "windows", apps / "Snakebird"),
+                            installedBuild("440", "windows", apps / "Snakebird"),
+                            installedBuild("357301", "linux", apps / "Snakebird"),
+                            installedBuild("357302", "windows", apps / "Gone"),
+                            installedBuild("357303", "macos", apps / "Mac"),
+                            installedBuild("357304", "macos", apps / "macos" / "Both"),
+                            installedBuild("357304", "windows", apps / "windows" / "Both")});
     paintedwall::library::steam::Provider provider{
         library, paintedwall::library::fumarole::Installs{.program = program, .dataDir = data},
         true};
@@ -212,6 +226,7 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
                    mac->processHint == (apps / "Mac" / "").string(),
                "a macOS install fumarole made runs as it is, watched by its folder");
     }
+    expect(find(games, "steam:228980") == nullptr, "Steam's redistributables are no game");
     const Game* both = find(games, "steam:357304");
     const std::string ownOs{paintedwall::library::fumaroleOwnOs};
     expect(both != nullptr &&
@@ -233,14 +248,13 @@ void fumaroleOwnedWithoutSteam(const Fixture& fixture) {
     const fs::path data = fixture.base / "fumarole-owned";
     const fs::path apps = data / "apps";
     fs::create_directories(apps / "Snakebird");
-    writeRecord(data, "357300", "windows", apps / "Snakebird");
     const fs::path program = fixture.base / "bin" / "fumarole-owned";
     const fs::path asked = fixture.base / "owned-asked";
-    write(program, "#!/bin/sh\necho x >> '" + asked.string() +
-                       "'\necho '[{\"app_id\":357300,\"name\":\"Snakebird\",\"os\":[\"windows\"]},"
-                       "{\"app_id\":858710,\"name\":\"Gravity Circuit\",\"os\":[\"windows\","
-                       "\"macos\"]},{\"app_id\":9,\"name\":\"Mac Only\",\"os\":[\"macos\"]}]'\n");
-    fs::permissions(program, fs::perms::owner_exec, fs::perm_options::add);
+    writeFumarole(program, {installedBuild("357300", "windows", apps / "Snakebird", "Snakebird")},
+                  "[{\"app_id\":357300,\"name\":\"Snakebird\",\"os\":[\"windows\"]},"
+                  "{\"app_id\":858710,\"name\":\"Gravity Circuit\",\"os\":[\"windows\","
+                  "\"macos\"]},{\"app_id\":9,\"name\":\"Mac Only\",\"os\":[\"macos\"]}]",
+                  asked);
     const Library none = Library::discover(fixture.base / "no-steam-home", {});
     paintedwall::library::steam::Provider provider{
         none, paintedwall::library::fumarole::Installs{.program = program, .dataDir = data}, true};
@@ -278,12 +292,11 @@ void fumaroleOwnedWithoutSteam(const Fixture& fixture) {
 /// owned games fumarole can install, each once.
 void fumaroleOwnedBesideSteam(const Fixture& fixture, const Library& library) {
     const fs::path data = fixture.base / "fumarole-beside";
-    fs::create_directories(data / "installed");
     const fs::path program = fixture.base / "bin" / "fumarole-beside";
-    write(program, "#!/bin/sh\necho '[{\"app_id\":440,\"name\":\"Team Fortress 2\",\"os\":["
-                   "\"windows\"]},{\"app_id\":858710,\"name\":\"Gravity Circuit\",\"os\":["
-                   "\"windows\"]}]'\n");
-    fs::permissions(program, fs::perms::owner_exec, fs::perm_options::add);
+    writeFumarole(program, {},
+                  "[{\"app_id\":440,\"name\":\"Team Fortress 2\",\"os\":["
+                  "\"windows\"]},{\"app_id\":858710,\"name\":\"Gravity Circuit\",\"os\":["
+                  "\"windows\"]}]");
     paintedwall::library::steam::Provider provider{
         library, paintedwall::library::fumarole::Installs{.program = program, .dataDir = data},
         false, true};

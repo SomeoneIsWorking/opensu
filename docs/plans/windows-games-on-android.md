@@ -16,7 +16,7 @@ run by Wine with FEX emulating x86. Today Android has no Steam, Epic or GOG at a
    How it is built:
    - fumarole's installs are Steam games (`Source::Steam`, `steam:<appid>`, so art, saves and
      profiles follow the app id): `library::steam` reads fumarole's records
-     (`<data>/installed/<appid>/<os>.vdf`, state `installed`, os `windows`) beside Steam's library
+     (`fumarole installed --json`, state `installed`, os `windows`) beside Steam's library
      folders, and a game Steam has installed stays Steam's.
    - Its launch is `fumarole launch <appid>`; `wine::prepare` adds `--wine <runner's wine>` from
      Settings › Wine, as it adds GOG's and Epic's runner. fumarole keeps its own prefix per app and
