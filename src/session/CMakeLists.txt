@@ -1,5 +1,5 @@
-# The session reads X11 input and window properties, follows Gamescope's windows over its
-# gamescope_windows Wayland protocol, types through XTest and points through Gamescope's input
+# The session reads X11 input, follows Gamescope's windows and sets its root properties over the
+# fork's Wayland protocols, types through XTest and points through Gamescope's input
 # emulation (libei).
 find_package(X11 REQUIRED)
 if(NOT X11_Xtst_FOUND)
@@ -15,7 +15,7 @@ if(NOT LIBEI_FOUND)
     paintedwall_missing_package("Painted Wall needs libei to point into a remote player's game"
         FEDORA libei-devel DEBIAN libei-dev)
 endif()
-add_library(paintedwall_session STATIC ei_pointer.cpp game_keys.cpp gamescope.cpp night_mode.cpp gamescope_windows.cpp steam_window_hiding.cpp root_properties.cpp window_focus.cpp monitor.cpp compositor_session.cpp restart_budget.cpp login_session.cpp xtest_input.cpp game_stage.cpp x_display.cpp)
+add_library(paintedwall_session STATIC ei_pointer.cpp game_keys.cpp gamescope.cpp night_mode.cpp gamescope_windows.cpp steam_window_hiding.cpp root_properties.cpp stage_wayland.cpp window_focus.cpp monitor.cpp compositor_session.cpp restart_budget.cpp login_session.cpp xtest_input.cpp game_stage.cpp x_display.cpp)
 add_library(paintedwall::session ALIAS paintedwall_session)
 paintedwall_add_gamescope_protocols(paintedwall_gamescope_protocols gamescope-windows)
 target_include_directories(paintedwall_session PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")

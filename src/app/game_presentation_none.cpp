@@ -7,7 +7,7 @@ bool presentationOnPlatform() noexcept {
 }
 
 std::unique_ptr<PresentationOutput> openPresentationOutput(bool /*onGamescope*/,
-                                                           const std::string& /*x11Display*/) {
+                                                           const std::string& /*waylandDisplay*/) {
     return nullptr;
 }
 

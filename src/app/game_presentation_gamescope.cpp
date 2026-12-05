@@ -89,11 +89,11 @@ bool presentationOnPlatform() noexcept {
 }
 
 std::unique_ptr<PresentationOutput> openPresentationOutput(bool onGamescope,
-                                                           const std::string& x11Display) {
+                                                           const std::string& waylandDisplay) {
     if (!onGamescope) {
         return nullptr;
     }
-    return std::make_unique<GamescopePresentation>(x11Display);
+    return std::make_unique<GamescopePresentation>(waylandDisplay);
 }
 
 } // namespace paintedwall::app

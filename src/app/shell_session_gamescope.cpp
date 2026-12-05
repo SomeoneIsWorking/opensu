@@ -55,7 +55,7 @@ class GamescopeShellSession final : public ShellSession {
         : onDesktop_{!config.insideGamescope},
           pads_{onDesktop_ ? host::makeReadablePads(host::systemRunner()) : nullptr},
           stage_{openStage(config, containment)}, gameDisplay_{*stage_->display()},
-          windows_{gameDisplay_.waylandDisplay}, steamWindowHiding_{gameDisplay_.x11Display} {
+          windows_{gameDisplay_.waylandDisplay}, steamWindowHiding_{gameDisplay_.waylandDisplay} {
     }
 
     launch::GameWindows* gameWindows() noexcept override {
