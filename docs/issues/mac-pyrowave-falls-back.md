@@ -57,3 +57,9 @@ right outcome on this Mac over Wi-Fi. PyroWave's lower latency needs a link with
 than this one has. The scale steps still help a guest whose PyroWave cost is decode, not wire, as
 on Fedora, where 50 % decoded on time. Not chased: frames at 50 % arrived about every 24.5 ms
 (around 40 a second) in that run, against 17 ms in the one before.
+
+The player asked, 2026-12-05 (Mac, streaming from Fedora): "[quote removed]"
+better"?" Answer from the measurements above: PyroWave has the lower delay only
+where the link has room for it. At about 1.5 bits a pixel each frame is hundreds of KB against tens
+for HEVC, so over this Mac's Wi-Fi its frames reach the Mac later than HEVC's whole frames do. That
+day's runs fell back after about 12 s each, as designed.
