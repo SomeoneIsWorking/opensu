@@ -314,15 +314,9 @@ void HomeLayout::computeMaxScroll() {
         return;
     }
     // Slots run left to right, so the last one reaches furthest.
-    const Rect last = contentRect(slotCount() - 1);
-    const float right = last.right();
-    const float lastWidth = last.width;
-    float endPadding = paddingLeft_;
-    if (mode_ == ScrollMode::Flow) {
-        // iiSU hx2.g: Flow may scroll until the last column is centred.
-        endPadding = std::max(endPadding, (viewportWidth_ - lastWidth) * 0.5f);
-    }
-    maxScroll_ = std::max(right + endPadding - viewportWidth_, 0.0f);
+    const float right = contentRect(slotCount() - 1).right();
+    // The last column stops at the right edge; nothing scrolls when every column fits.
+    maxScroll_ = std::max(right + paddingLeft_ - viewportWidth_, 0.0f);
 }
 
 std::size_t HomeLayout::slotCount() const noexcept {
