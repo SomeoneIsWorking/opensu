@@ -25,10 +25,12 @@ macOS + Silicone, I don't know what state this is in".
   (`airconv`). One front end over both would be a third project following neither upstream.
 - Mali support is DXVK's Vulkan side (driver gaps), not the Direct3D side, so it has nothing in
   common with DXMT; a shared front end would not help it.
-- The part that is backend-neutral is an API mapped onto a lower one. Microsoft's D3D9On12 (MIT,
-  maintained) maps Direct3D 9 onto Direct3D 12; over DXMT's Direct3D 12 it would give Direct3D 9
-  on Metal without writing Direct3D 9 into DXMT. Unchecked: whether DXMT's Direct3D 12 has what
-  D3D9On12 uses, and D3D9On12 compiles its shaders to DXIL while `airconv` reads DXBC.
+- D3D9On12 (Microsoft, MIT) over DXMT's Direct3D 12 does not work as a whole (checked by
+  `dxmt-mac`, 2026-12-05): it is a Direct3D 9 driver that Microsoft's closed `d3d9.dll` drives, not a
+  `d3d9.dll`; it builds only with MSVC and pre-release WDK headers and pulls two closed DLLs
+  (`DxbcSigner.dll`, `WinPixEventRuntime.dll`); DXMT's Direct3D 12 is off by default and incomplete.
+  Its shader converter (shader models 1 to 3 into DXBC) and fixed-function emulation are reusable:
+  `airconv` already reads DXBC.
 - Apple silicon: the Mac runner is x86_64 Wine under Rosetta 2 (shown: The Big Catch: Tacklebox
   on DXMT at about 120 fps). There is no arm64 Mac build. One would need the game's x86 code
   emulated inside an arm64 Wine, the FEX path the Android plan already takes, so an arm64 Mac
@@ -53,6 +55,8 @@ The player, 2026-12-05 (Fedora): "[quote removed]"
 
 - Keep one Direct3D backend per GPU API, each in its own fork: DXVK for Vulkan (Mali work there),
   DXMT for Metal.
-- Share only API-on-API layers that run above either: check D3D9On12 over DXMT's Direct3D 12
-  before Direct3D 9 is written into DXMT (dxmt.md route 2).
+- Direct3D 9 on the Mac is a front end of its own in our DXMT fork on DXMT's Metal core, as DXVK's
+  sits on its Vulkan core: D3D9On12's shader converter and fixed-function emulation feed `airconv`'s
+  DXBC path, and DXVK's Direct3D 9 (zlib) is the reference for the API's behaviour. No Direct3D 12
+  in between and no closed DLLs.
 - Share the runner across arm64 targets: Wine arm64 with FEX for Android and, later, the Mac.
