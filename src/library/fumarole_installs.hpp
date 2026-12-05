@@ -1,12 +1,13 @@
-// fumarole_installs — Steam games fumarole installed (`fumarole install`), read from its records,
-// one per build kept side by side (`<data>/installed/<appid>/<os>.vdf`: appid, name, path, os,
-// state). A complete install is a Steam game Painted Wall starts with
+// fumarole_installs — Steam games fumarole installed (`fumarole install`), one per build kept side
+// by side, as `fumarole installed --json` lists them offline (app id, name, os, path, state). A
+// complete install is a Steam game Painted Wall starts with
 // `fumarole launch <appid> --os <os>`, which signs in, syncs the app's cloud
 // and runs it with fumarole's own steamclient, no Steam client running: a Windows build under Wine,
 // a macOS one as it is (`fumaroleOwnOs`). Also the account's owned games (`fumarole list --json`),
 // which `fumarole install` puts here, and what its install prints.
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -28,9 +29,8 @@ struct Installs {
     [[nodiscard]] static Installs find(const std::vector<std::filesystem::path>& executablePath,
                                        const std::filesystem::path& dataDir);
 
-    /// Each game with a complete install of a build that runs here (`gameOf`) as a Steam game,
-    /// launched through fumarole: this OS's own build where both are kept, else the Windows one.
-    /// Unreadable records are skipped.
+    /// Each game with a complete install of a build that runs here (`parseInstalled`); nothing,
+    /// logged, when fumarole cannot list them.
     [[nodiscard]] std::vector<Game> games() const;
 
     /// The account's owned games fumarole can install here (`parseOwned`), as Steam games not
@@ -67,9 +67,14 @@ struct Installs {
 /// `windows` install under the player's Wine, whose processes are named by their Windows path.
 void launchThrough(Game& game, const std::filesystem::path& program, bool windows);
 
-/// The game of one record, read from `record`; nothing when it is not a complete Windows install
-/// or one of this OS's own build (`fumaroleOwnOs`), which fumarole launches without Wine.
-[[nodiscard]] std::optional<Game> gameOf(const std::filesystem::path& record,
-                                         const std::filesystem::path& program);
+/// Steam's shared redistributables, which fumarole installs as an app but is no game.
+inline constexpr std::uint64_t redistributablesAppId = 228980;
+
+/// The games in `fumarole installed --json`'s array, each a Steam game `program` launches with the
+/// build's `--os`: complete installs of a Windows build or this OS's own (`fumaroleOwnOs`), whose
+/// folder is there, this OS's own where both are kept. Throws std::runtime_error when `text` is not
+/// that array.
+[[nodiscard]] std::vector<Game> parseInstalled(std::string_view text,
+                                               const std::filesystem::path& program);
 
 } // namespace paintedwall::library::fumarole

@@ -11,7 +11,6 @@
 #include "fileio/host_path.hpp"
 #include "launch/command.hpp"
 #include "library/store_builds.hpp"
-#include "vdf/node.hpp"
 
 namespace paintedwall::library::fumarole {
 
@@ -23,26 +22,21 @@ Installs Installs::find(const std::vector<fs::path>& executablePath, const fs::p
 }
 
 std::vector<Game> Installs::games() const {
-    std::vector<Game> found;
-    std::error_code error;
-    if (program.empty() || !fs::is_directory(dataDir / "installed", error)) {
-        return found;
+    if (program.empty()) {
+        return {};
     }
-    for (const fs::directory_entry& app : fs::directory_iterator{dataDir / "installed", error}) {
-        // This OS's own build first, so it is the one launched where both are kept.
-        std::optional<Game> game =
-            fumaroleOwnOs.empty()
-                ? std::nullopt
-                : gameOf(app.path() / (std::string{fumaroleOwnOs} + ".vdf"), program);
-        if (!game) {
-            game = gameOf(app.path() / "windows.vdf", program);
-        }
-        if (game) {
-            found.push_back(std::move(*game));
-        }
+    const std::optional<launch::Captured> result =
+        launch::runCaptured(program.string(), {"installed", "--json"});
+    if (!result || result->status != 0) {
+        lucent::error("library", "fumarole could not list its installs");
+        return {};
     }
-    std::ranges::sort(found, {}, &Game::id);
-    return found;
+    try {
+        return parseInstalled(result->output, program);
+    } catch (const std::runtime_error& error) {
+        lucent::error("library", "fumarole's installs list is unreadable: {}", error.what());
+        return {};
+    }
 }
 
 std::vector<Game> Installs::owned() const {
@@ -171,37 +165,47 @@ std::optional<std::string> installFailure(std::string_view line) {
     return std::string{line.substr(at + marker.size())};
 }
 
-std::optional<Game> gameOf(const fs::path& record, const fs::path& program) {
-    const std::optional<vdf::Node> doc = vdf::parseFile(record);
-    const std::optional<vdf::Node> install = doc ? doc->block({"install"}) : std::nullopt;
-    if (!install) {
-        return std::nullopt;
+std::vector<Game> parseInstalled(std::string_view text, const fs::path& program) {
+    const nlohmann::json list = nlohmann::json::parse(text, nullptr, false);
+    if (!list.is_array()) {
+        throw std::runtime_error{"not a JSON array"};
     }
-    const std::optional<std::string> appId = install->str({"appid"});
-    const std::optional<std::string> name = install->str({"name"});
-    const std::optional<std::string> path = install->str({"path"});
-    const std::optional<std::string> os = install->str({"os"});
-    const bool windows = os == "windows";
-    if (!appId || appId->empty() || !name || !path ||
-        (!windows && (fumaroleOwnOs.empty() || os != fumaroleOwnOs)) ||
-        install->str({"state"}) != "installed") {
-        return std::nullopt;
+    std::vector<Game> games;
+    for (const nlohmann::json& build : list) {
+        if (!build.is_object() || !build.value("app_id", nlohmann::json{}).is_number_unsigned() ||
+            build.value("state", "") != "installed") {
+            continue;
+        }
+        const std::uint64_t appId = build["app_id"].get<std::uint64_t>();
+        const std::string os = build.value("os", "");
+        const std::string name = build.value("name", "");
+        const fs::path path = build.value("path", "");
+        const bool windows = os == "windows";
+        std::error_code error;
+        if (appId == redistributablesAppId || name.empty() ||
+            (!windows && (fumaroleOwnOs.empty() || os != fumaroleOwnOs)) ||
+            !fs::is_directory(path, error)) {
+            continue;
+        }
+        Game game;
+        game.sourceId = std::to_string(appId);
+        game.id = "steam:" + game.sourceId;
+        game.source = Source::Steam;
+        game.title = name;
+        game.installed = true;
+        game.installFolder = path;
+        launchThrough(game, program, windows);
+        // The build this is, where fumarole keeps more than one.
+        game.launch.args.insert(game.launch.args.end(), {"--os", os});
+        const auto kept = std::ranges::find(games, game.id, &Game::id);
+        if (kept == games.end()) {
+            games.push_back(std::move(game));
+        } else if (!windows) {
+            *kept = std::move(game);
+        }
     }
-    std::error_code error;
-    if (!fs::is_directory(*path, error)) {
-        return std::nullopt;
-    }
-    Game game;
-    game.id = "steam:" + *appId;
-    game.source = Source::Steam;
-    game.sourceId = *appId;
-    game.title = *name;
-    game.installed = true;
-    game.installFolder = *path;
-    launchThrough(game, program, windows);
-    // The build this record is, where fumarole keeps more than one.
-    game.launch.args.insert(game.launch.args.end(), {"--os", *os});
-    return game;
+    std::ranges::sort(games, {}, &Game::id);
+    return games;
 }
 
 void launchThrough(Game& game, const fs::path& program, bool windows) {
