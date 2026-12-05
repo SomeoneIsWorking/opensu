@@ -119,6 +119,11 @@ and before it: "I don't care about Dust running, I want fumarole + proton + DXMT
     (`dist/fna`) beside the game's exe, its XNA assemblies relinked, its WMV videos as `.ogv`,
     and `FNA3D_FORCE_DRIVER=D3D11 SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS=0`, all in an overlay so the
     install stays as Steam shipped it and `fumarole verify` passes.
+  - The player wants WMV videos played as they are, not converted (relayed by `fumarole-fedora`,
+    2026-12-05): Wine's Media Foundation decoding (`winedmo`) on an LGPL FFmpeg limited to the
+    WMV, VC-1 and WMA decoders, and a Media Foundation path for `.wmv` in our FNA fork's
+    VideoPlayer; the runner stops passing `--disable-winedmo --without-ffmpeg`. Queued on the Mac
+    after the window-close hang, `-3` and Direct3D 9's second step.
   - Left: hitches on heavy scenes (12 of about 10,000 frames over 20 ms), likely .NET's 32-bit JIT
     using x87; running the game 64-bit needs a 64-bit stand-in for its 32-bit `SteamWrapper.dll`.
 - OGLMT, OpenGL on Metal for native OpenGL games, is wanted but not scheduled.
