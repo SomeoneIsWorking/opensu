@@ -152,7 +152,10 @@ void flowMetrics() {
     near(layout.cellHeight(), 208.19328f, "cell height");
     near(layout.paddingTop(), 72.8f, "top padding is base padding plus the top inset");
     near(layout.paddingLeft(), 0.0f, "flow starts at the viewport inset");
-    near(layout.maxScroll(), 2972.64704f, "flow scrolls until the last column is centred", 1e-2);
+    near(layout.contentRect(layout.slotCount() - 1).right() - layout.maxScroll(),
+         layout.viewportWidth(), "flow scrolls until the last column reaches the right edge", 1e-2);
+    near(HomeLayout{window(4, ScrollMode::Flow)}.maxScroll(), 0.0f,
+         "columns that fit do not scroll");
 }
 
 void columnMajor() {
