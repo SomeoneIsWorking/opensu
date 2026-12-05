@@ -116,6 +116,7 @@ add_subdirectory("${GPU2D_ROOT}" "${CMAKE_BINARY_DIR}/gpu2d" EXCLUDE_FROM_ALL)
 # Linux's alone.
 include(GNUInstallDirs)
 include(Gamescope)
+include(GamescopeProtocols)
 include(DBusProxy)
 include(Lua)
 include(Libretro)

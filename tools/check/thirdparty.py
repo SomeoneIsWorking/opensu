@@ -87,6 +87,8 @@ COMPONENTS = (
     Component("PyroWave", ("PYROWAVE", "GRANITE"), EVERYWHERE),
     Component("Opus", ("OPUS",), ("android",)),
     Component("Gamescope", ("GAMESCOPE",), ("linux",)),
+    # The Gamescope fork's private Wayland protocols, as XML.
+    Component("GamescopeProtocols", ("GAMESCOPE",), ("linux",)),
     Component("DBusProxy", ("DBUS_PROXY",), ("linux",)),
     Component("SDL", ("SDL", "SDL_TTF", "SDL_IMAGE"), ("linux",)),
     # Gamescope's frame generation library, from the Gamescope fork's source.

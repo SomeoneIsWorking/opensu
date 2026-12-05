@@ -25,7 +25,8 @@ constexpr pid_t steam = 300;
 constexpr std::uint64_t ownWindow = 0x400002;
 
 void focusableWindowsAreTriples() {
-    const std::vector<long> values{0x400002, 0x400002, self, 0x600004, 769, steam, 0x700001};
+    const std::vector<std::uint32_t> values{0x400002, 0x400002, self,    0x600004,
+                                            769,      steam,    0x700001};
     expect(parseFocusable(values) ==
                std::vector<FocusableWindow>{{0x400002, 0x400002, self}, {0x600004, 769, steam}},
            "each (window, app id, pid) is read and a partial triple dropped");
