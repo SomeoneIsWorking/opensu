@@ -3,10 +3,10 @@
 // temperature for now, looked at again as the schedule moves and handed to the platform's output
 // when it changes. The output is the Gamescope fork's GAMESCOPE_COLOR_NIGHT_MODE root atom when
 // Painted Wall is the login session on its top-level Gamescope (`night_light_gamescope.cpp`); there
-// is none on a desktop, whose compositor already warms Painted Wall's window and the stage's picture in it, so nothing
-// is warmed twice, and none on other systems (`night_light_none.cpp`). The desktop's own night
-// light is KDE Plasma's, read from kwinrc and knighttimed on Linux (`desktop_night_kde.cpp`);
-// elsewhere there is none and the desktop choice is neutral.
+// is none on a desktop, whose compositor already warms Painted Wall's window and the stage's
+// picture in it, so nothing is warmed twice, and none on other systems (`night_light_none.cpp`).
+// The desktop's own night light is KDE Plasma's, read from kwinrc and knighttimed on Linux
+// (`desktop_night_kde.cpp`); elsewhere there is none and the desktop choice is neutral.
 #pragma once
 
 #include <chrono>
@@ -56,11 +56,11 @@ class NightLightOutput {
 /// Whether this platform can warm the screen at all; Settings offers the night light only then.
 [[nodiscard]] bool nightLightSupported();
 
-/// The platform's output when Painted Wall is the login session inside its Gamescope, on X display
-/// `x11Display` (Painted Wall's own), else null. Throws std::runtime_error when it has one that
-/// cannot be opened.
+/// The platform's output when Painted Wall is the login session inside its Gamescope, on that
+/// Gamescope's Wayland display `waylandDisplay`, else null. Throws std::runtime_error when it has
+/// one that cannot be opened.
 [[nodiscard]] std::unique_ptr<NightLightOutput>
-openNightLightOutput(bool loginSession, bool insideGamescope, const std::string& x11Display);
+openNightLightOutput(bool loginSession, bool insideGamescope, const std::string& waylandDisplay);
 
 class NightLight {
   public:
