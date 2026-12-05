@@ -1,7 +1,7 @@
 // host_input — what one guest's player does, done on the host: their pad as a virtual pad of
 // Painted Wall's own through their mapping for the game (`gamepad::RemotePad`), and for the guest
-// the game was started for their keys as XTest input on the X display of the Gamescope the game
-// runs in and their pointer through that Gamescope's input emulation over the picture they see, so
+// the game was started for their keys and their pointer through the input emulation of the
+// Gamescope the game runs in, the pointer over the picture they see, so
 // they reach the game alone and never the desktop. Each state arrives whole; only what changed is
 // done. Called from the stream's thread only.
 #pragma once

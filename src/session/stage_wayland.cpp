@@ -23,11 +23,12 @@ StageWayland::StageWayland(const std::string& display, std::string_view purpose,
     wl_registry_add_listener(registry_, &registryListener, this);
     const bool connected = wl_display_roundtrip(display_) >= 0;
     const bool offered = ((wanted_ & Windows) == 0 || windows_ != nullptr) &&
-                         ((wanted_ & RootProperties) == 0 || rootProperties_ != nullptr);
+                         ((wanted_ & RootProperties) == 0 || rootProperties_ != nullptr) &&
+                         ((wanted_ & Seat) == 0 || seat_ != nullptr);
     if (!connected || !offered) {
         close();
         throw std::runtime_error{"the Wayland display " + display +
-                                 (connected ? " lacks the fork's globals" : " closed")};
+                                 (connected ? " lacks a global Painted Wall needs" : " closed")};
     }
 }
 
@@ -41,6 +42,9 @@ void StageWayland::close() noexcept {
     }
     if (rootProperties_ != nullptr) {
         gamescope_root_properties_destroy(rootProperties_);
+    }
+    if (seat_ != nullptr) {
+        wl_seat_destroy(seat_);
     }
     if (registry_ != nullptr) {
         wl_registry_destroy(registry_);
@@ -86,6 +90,10 @@ void StageWayland::global(void* data, wl_registry* registry, std::uint32_t name,
                std::strcmp(interface, gamescope_root_properties_interface.name) == 0) {
         self->rootProperties_ = static_cast<gamescope_root_properties*>(
             wl_registry_bind(registry, name, &gamescope_root_properties_interface, 1));
+    } else if ((self->wanted_ & Seat) != 0 && self->seat_ == nullptr &&
+               std::strcmp(interface, wl_seat_interface.name) == 0) {
+        self->seat_ =
+            static_cast<wl_seat*>(wl_registry_bind(registry, name, &wl_seat_interface, 1));
     }
 }
 

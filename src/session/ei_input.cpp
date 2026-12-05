@@ -1,4 +1,4 @@
-#include "ei_pointer.hpp"
+#include "ei_input.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -8,14 +8,14 @@
 #include <utility>
 
 #include <libei.h>
+#include <poll.h>
 
 #include "lucent/log.h"
 
 namespace paintedwall::session {
 namespace {
 
-/// The client name our Gamescope fork maps over its stream's frame, and that frame's span.
-constexpr const char* pictureClient = "gamescope-picture-pointer";
+/// The span of the fork's stream frame.
 constexpr double pictureSpan = 65536.0;
 /// The last point inside the span: a region holds its offset but not its offset plus its size.
 constexpr double pictureLast = pictureSpan - 1.0;
@@ -24,7 +24,7 @@ constexpr std::int32_t notchSteps = 120;
 
 } // namespace
 
-struct EiPointer::Connection {
+struct EiInput::Connection {
     ei* context{};
     ei_device* device{};
     bool emulating{};
@@ -56,7 +56,7 @@ struct EiPointer::Connection {
             case EI_EVENT_SEAT_ADDED:
                 ei_seat_bind_capabilities(ei_event_get_seat(event), EI_DEVICE_CAP_POINTER,
                                           EI_DEVICE_CAP_POINTER_ABSOLUTE, EI_DEVICE_CAP_BUTTON,
-                                          EI_DEVICE_CAP_SCROLL, nullptr);
+                                          EI_DEVICE_CAP_SCROLL, EI_DEVICE_CAP_KEYBOARD, nullptr);
                 break;
             case EI_EVENT_DEVICE_ADDED:
                 if (device == nullptr) {
@@ -67,7 +67,7 @@ struct EiPointer::Connection {
                 if (ei_event_get_device(event) == device && !emulating) {
                     ei_device_start_emulating(device, ++sequence);
                     emulating = true;
-                    lucent::info("remote", "Gamescope's picture pointer is ready");
+                    lucent::info("session", "Gamescope's input emulation is ready");
                     if (point) {
                         absolute(point->first, point->second);
                         frame();
@@ -85,7 +85,7 @@ struct EiPointer::Connection {
                 }
                 break;
             case EI_EVENT_DISCONNECT:
-                lucent::warn("remote", "Gamescope closed its input-emulation socket");
+                lucent::warn("session", "Gamescope closed its input-emulation socket");
                 dropDevice();
                 break;
             default:
@@ -113,12 +113,13 @@ struct EiPointer::Connection {
     }
 };
 
-EiPointer::EiPointer(const std::string& socket) : connection_{std::make_unique<Connection>()} {
+EiInput::EiInput(const std::string& socket, const char* client)
+    : connection_{std::make_unique<Connection>()} {
     connection_->context = ei_new_sender(nullptr);
     if (connection_->context == nullptr) {
         throw std::runtime_error{"cannot make a libei context"};
     }
-    ei_configure_name(connection_->context, pictureClient);
+    ei_configure_name(connection_->context, client);
     if (const int failed = ei_setup_backend_socket(connection_->context, socket.c_str());
         failed != 0) {
         throw std::runtime_error{"cannot reach Gamescope's input emulation at " + socket + ": " +
@@ -127,9 +128,25 @@ EiPointer::EiPointer(const std::string& socket) : connection_{std::make_unique<C
     connection_->pump();
 }
 
-EiPointer::~EiPointer() = default;
+bool EiInput::awaitReady(std::chrono::milliseconds limit) {
+    const auto deadline = std::chrono::steady_clock::now() + limit;
+    connection_->pump();
+    while (!connection_->ready()) {
+        const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
+            deadline - std::chrono::steady_clock::now());
+        if (left.count() <= 0) {
+            return false;
+        }
+        pollfd events{ei_get_fd(connection_->context), POLLIN, 0};
+        ::poll(&events, 1, static_cast<int>(left.count()));
+        connection_->pump();
+    }
+    return true;
+}
 
-void EiPointer::move(double x, double y) {
+EiInput::~EiInput() = default;
+
+void EiInput::move(double x, double y) {
     connection_->pump();
     connection_->point = {x, y};
     if (connection_->ready()) {
@@ -137,7 +154,7 @@ void EiPointer::move(double x, double y) {
     }
 }
 
-void EiPointer::nudge(int dx, int dy) {
+void EiInput::nudge(int dx, int dy) {
     connection_->pump();
     if (connection_->ready()) {
         ei_device_pointer_motion(connection_->device, dx, dy);
@@ -145,7 +162,7 @@ void EiPointer::nudge(int dx, int dy) {
     }
 }
 
-void EiPointer::button(unsigned button, bool down) {
+void EiInput::button(unsigned button, bool down) {
     connection_->pump();
     if (connection_->ready()) {
         ei_device_button_button(connection_->device, button, down);
@@ -153,7 +170,7 @@ void EiPointer::button(unsigned button, bool down) {
     }
 }
 
-void EiPointer::wheel(int notches) {
+void EiInput::wheel(int notches) {
     connection_->pump();
     if (connection_->ready() && notches != 0) {
         // libei's y grows towards the player.
@@ -162,7 +179,15 @@ void EiPointer::wheel(int notches) {
     }
 }
 
-void EiPointer::flush() {
+void EiInput::key(unsigned key, bool down) {
+    connection_->pump();
+    if (connection_->ready()) {
+        ei_device_keyboard_key(connection_->device, key, down);
+        connection_->pending = true;
+    }
+}
+
+void EiInput::flush() {
     connection_->frame();
 }
 

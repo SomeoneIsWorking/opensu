@@ -15,7 +15,7 @@ in front (any program launched from the library, a browser among them), which ke
 | Drawing | `ui/on_screen_keyboard_painter` |
 | The style chosen | `input/keyboard_style`, saved as `keyboard` (`daisy`, `regular`) in `settings.json`, Settings › Controls › Keyboard |
 | Docking it under the screens, pointer on its keys | `ui/shell` (`keyboard`, `aboveKeyboard`) |
-| Typing into the game in front | `app/game_typing` (`GameTyping`; XTest through `session/xtest_input` on Linux, `key` messages through `app/embed_socket` to a Wine game shown inside Painted Wall's window on macOS, none elsewhere) |
+| Typing into the game in front | `app/game_typing` (`GameTyping`; Gamescope's input emulation through `session/ei_input` on the stage's key map (`session/stage_keymap`) on Linux, `key` messages through `app/embed_socket` to a Wine game shown inside Painted Wall's window on macOS, none elsewhere) |
 | What the overlay is while it types into a game | `app/game_screen` (`display::OverlayMode::Typing`) |
 | Opening it over a game | `app/guide_menu_controller` (Keyboard), `input/shortcuts` (`Action::Keyboard`, Guide + X), `ShellApp::openGameKeyboard` |
 
@@ -114,11 +114,12 @@ the first time, and `KeyboardPad::openOverGame` opens the keyboard in the chosen
 game and Painted Wall outside Gamescope are refused with a toast.
 
 - Gamescope gives keyboard focus to the overlay only while it carries `STEAM_INPUT_FOCUS`, so the
-  overlay is `Typing` (drawn, no input focus) and the X server delivers the injected keys to the
+  overlay is `Typing` (drawn, no input focus) and Gamescope delivers the emulated keys to the
   game's window. The game's pads are rested as for a menu (`display::takesPads`), so A types and
   does not also jump.
-- Each character goes out as XTest key presses on the display's own key map, with Shift where the
-  map puts it on its second level; Delete is BackSpace, the caret is Left and Right, Start is
+- Each character goes out as key presses of Gamescope's input emulation (libei, the
+  `paintedwall-typing` client) on the key map Gamescope gives its clients, read from its seat
+  keyboard (`session/stage_keymap`), with Shift where the map puts it on its second level; Delete is BackSpace, the caret is Left and Right, Start is
   Return and closes the keyboard. A character with no key on the map is not typed and logs a
   warning. Paste and Clear do nothing; the game owns its text.
 - The keyboard keeps a one-line echo of what it typed since it opened, on a preview line over the
@@ -126,7 +127,9 @@ game and Painted Wall outside Gamescope are refused with a toast.
   when the echo is empty.
 - It closes with Start or B, when any screen opens over it (Guide opens the menu) and when the game
   ends (`KeyboardPad::follow`).
-- A Wayland-native client inside Gamescope gets none of it: XTest reaches X clients only.
+- A Wayland-native client inside Gamescope gets the keys but not Shift: the fork's `wlserver_key`
+  sends a key without updating the keyboard's modifiers, which Xwayland tracks from the keys
+  itself.
 
 ## Invariants
 

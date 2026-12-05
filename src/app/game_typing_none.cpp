@@ -8,7 +8,7 @@ bool typesIntoGames(bool /*onGamescope*/, const EmbedSocket& /*embed*/) noexcept
     return false;
 }
 
-std::unique_ptr<GameTyping> openGameTyping(const std::string& /*x11Display*/,
+std::unique_ptr<GameTyping> openGameTyping(const display::GameDisplay& /*stage*/,
                                            EmbedSocket& /*embed*/) {
     throw std::runtime_error{"Painted Wall cannot type into games on this system"};
 }

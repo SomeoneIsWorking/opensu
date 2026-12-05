@@ -101,7 +101,8 @@ bool typesIntoGames(bool /*onGamescope*/, const EmbedSocket& embed) noexcept {
     return embed.isOpen() && !embed.windows().empty();
 }
 
-std::unique_ptr<GameTyping> openGameTyping(const std::string& /*x11Display*/, EmbedSocket& embed) {
+std::unique_ptr<GameTyping> openGameTyping(const display::GameDisplay& /*stage*/,
+                                           EmbedSocket& embed) {
     return std::make_unique<EmbeddedGameTyping>(embed);
 }
 

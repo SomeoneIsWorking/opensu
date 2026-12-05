@@ -317,8 +317,8 @@ that profile's; the host's own active profile does not change.
   round trips gives the clocks' offset for the latency stages. Five quiet seconds either way, or
   an End datagram (sent three times), ends the session.
 - Host (`app::RemotePlay::offer`, on the listener's thread): refuses outside a Gamescope (the
-  screen it would stream), then opens `stream::HostInput` (a `gamepad::RemotePad` on uinput, XTest
-  on that Gamescope's Xwayland for keys, and `session::EiPointer` on its libei socket for the
+  screen it would stream), then opens `stream::HostInput` (a `gamepad::RemotePad` on uinput, and
+  `session::EiInput` on that Gamescope's libei socket for the keys and the
   pointer: points over the picture the guest sees, which the Gamescope fork maps through its own fit
   of the game's window, so bars and a window larger than the screen land right), the stream, `stream::HostVideo`
   (Gamescope's PipeWire node, found as the one owned by the peer of its Wayland socket, NV12
@@ -681,7 +681,7 @@ Library on both sides.
 - A game whose emulator keeps no saves Painted Wall can find (store games, standalone emulators of
   consoles other than the Switch) shares none.
 - Only Linux hosts remote play: a host needs Gamescope's PipeWire stream, a PipeWire sink for the
-  game's sound, uinput and XTest. Windows and macOS have none of these and no backend for their
+  game's sound, uinput and libei. Windows and macOS have none of these and no backend for their
   own capture, sound or virtual pads, so `stream::hostingMissing` says so and `LanService::share`
   lists nothing there: no guest is offered their games.
 - Windows and macOS are guests: Winsock or POSIX UDP, Opus from vcpkg and PyroWave from the

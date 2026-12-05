@@ -10,8 +10,7 @@
 
 #include <linux/input-event-codes.h>
 
-#include "session/ei_pointer.hpp"
-#include "session/xtest_input.hpp"
+#include "session/ei_input.hpp"
 
 namespace paintedwall::stream {
 namespace {
@@ -48,30 +47,28 @@ constexpr std::array<std::pair<std::uint8_t, std::uint16_t>, 106> usageKeys{{
     {0xe6, KEY_RIGHTALT},   {0xe7, KEY_RIGHTMETA},
 }};
 
-/// X numbers its keycodes from 8 above evdev's.
-constexpr unsigned xKeycodeOffset = 8;
 /// The pointer's buttons in `MouseState` order (left, middle, right) as evdev numbers them.
 constexpr std::array<unsigned, 3> pointerButtons{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT};
 /// `MouseState`'s span across the picture.
 constexpr double pointerScale = 65535.0;
 
-std::optional<unsigned> xKeycodeOf(std::uint8_t usage) {
+std::optional<unsigned> keyOf(std::uint8_t usage) {
     const auto found =
         std::ranges::find(usageKeys, usage, &std::pair<std::uint8_t, std::uint16_t>::first);
     if (found == usageKeys.end()) {
         return std::nullopt;
     }
-    return found->second + xKeycodeOffset;
+    return found->second;
 }
 
 } // namespace
 
 struct ScreenInput::Devices {
-    explicit Devices(const Screen& screen) : display{screen.x11Display}, pointer{screen.eiSocket} {
+    explicit Devices(const Screen& screen)
+        : input{screen.eiSocket, session::EiInput::pictureClient} {
     }
 
-    session::XTestInput display;
-    session::EiPointer pointer;
+    session::EiInput input;
     std::vector<std::uint8_t> held;
     std::optional<wire::MouseState> mouse;
 };
@@ -86,20 +83,20 @@ ScreenInput::~ScreenInput() {
 void ScreenInput::keys(const wire::KeyState& state) {
     for (const std::uint8_t usage : devices_->held) {
         if (std::ranges::find(state.held, usage) == state.held.end()) {
-            if (const std::optional<unsigned> keycode = xKeycodeOf(usage)) {
-                devices_->display.key(*keycode, false);
+            if (const std::optional<unsigned> key = keyOf(usage)) {
+                devices_->input.key(*key, false);
             }
         }
     }
     for (const std::uint8_t usage : state.held) {
         if (std::ranges::find(devices_->held, usage) == devices_->held.end()) {
-            if (const std::optional<unsigned> keycode = xKeycodeOf(usage)) {
-                devices_->display.key(*keycode, true);
+            if (const std::optional<unsigned> key = keyOf(usage)) {
+                devices_->input.key(*key, true);
             }
         }
     }
     devices_->held = state.held;
-    devices_->display.flush();
+    devices_->input.flush();
 }
 
 void ScreenInput::mouse(const wire::MouseState& state) {
@@ -111,21 +108,21 @@ void ScreenInput::mouse(const wire::MouseState& state) {
                                                   .moveX = state.moveX,
                                                   .moveY = state.moveY});
     if (!devices_->mouse || before.x != state.x || before.y != state.y) {
-        devices_->pointer.move(state.x / pointerScale, state.y / pointerScale);
+        devices_->input.move(state.x / pointerScale, state.y / pointerScale);
     }
     if (state.moveX != before.moveX || state.moveY != before.moveY) {
-        devices_->pointer.nudge(state.moveX - before.moveX, state.moveY - before.moveY);
+        devices_->input.nudge(state.moveX - before.moveX, state.moveY - before.moveY);
     }
     for (std::size_t i = 0; i < pointerButtons.size(); ++i) {
         const bool was = (unsigned{before.buttons} >> i & 1U) != 0;
         const bool is = (unsigned{state.buttons} >> i & 1U) != 0;
         if (was != is) {
-            devices_->pointer.button(pointerButtons[i], is);
+            devices_->input.button(pointerButtons[i], is);
         }
     }
-    devices_->pointer.wheel(state.wheel - before.wheel);
+    devices_->input.wheel(state.wheel - before.wheel);
     devices_->mouse = state;
-    devices_->pointer.flush();
+    devices_->input.flush();
 }
 
 void ScreenInput::release() {
