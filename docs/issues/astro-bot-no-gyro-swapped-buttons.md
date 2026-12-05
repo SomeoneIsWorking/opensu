@@ -34,6 +34,7 @@ Priority, the user's words on 2026-12-05: "[quote removed]"
   from its pad and motion nodes in the kernel's units.
 - An SDL2 probe under the launch's allow-list reads it as "PS4 Controller" with gyro at the sent
   90 degrees a second and Square as the west button, through HIDAPI and through evdev.
+- Painted Wall on Fedora (2026-12-05): a fake DualSense with motion, then a probe launched as a game, reads one "PS4 Controller" with the gyro sent and Square pressed after launch as the west button.
 - Not yet: a launch of own:10 with the real pad (the `astrobot` session's play log).
 - Ally (Bazzite), 2026-12-05: a fake DualSense with motion gets an Xbox 360 pad, with no motion.
   `/dev/uhid` is root-only there and a pad's motion node has no `uaccess`, so the shell can
