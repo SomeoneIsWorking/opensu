@@ -1821,6 +1821,33 @@ bool ShellApp::stageHasControls() {
            !shell_.screens().navigator().active();
 }
 
+bool ShellApp::openWebPage(const std::string& url, const std::string& watch,
+                           std::string& failure) {
+    if (!webBrowser_) {
+        try {
+            webBrowser_ = openWebBrowser(
+                WebBrowserPlaces{.program = environment_.browser,
+                                 .profile = environment_.dataDir / "browser",
+                                 .output = environment_.runtimeDir / "browser.log",
+                                 .group = environment_.session + "-browser.scope",
+                                 .containment = containment_,
+                                 .stage = gameDisplay_});
+        } catch (const std::runtime_error& refused) {
+            failure = refused.what();
+            return false;
+        }
+    }
+    return webBrowser_->open(url, watch, failure);
+}
+
+void ShellApp::serviceWebBrowser() {
+    if (webBrowser_) {
+        if (const std::optional<std::string> reached = webBrowser_->poll()) {
+            lucent::info("browser", "reached the watched address");
+        }
+    }
+}
+
 void ShellApp::sendStageInput() {
     if (hostedPicture_ == nullptr) {
         hostedInput_.reset();
@@ -2077,6 +2104,7 @@ int ShellApp::run() {
         serviceControlRequests();
         sendRemoteInput();
         sendStageInput();
+        serviceWebBrowser();
         serviceRequests();
         serviceCatalog();
         integrationWizard_.service();

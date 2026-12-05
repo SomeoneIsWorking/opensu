@@ -198,12 +198,11 @@ std::filesystem::path dbusProxyBeside(const std::filesystem::path& executable) {
     return inPrefixOf(executable, PAINTEDWALL_DBUS_PROXY_RELATIVE);
 }
 
-std::filesystem::path retroRunnerBeside(const std::filesystem::path& executable) {
+std::filesystem::path helperBeside(const std::filesystem::path& executable, std::string_view name) {
     if (executable.empty()) {
         return {};
     }
-    return executable.parent_path() /
-           (std::string{"paintedwall-retro"} + PAINTEDWALL_EXECUTABLE_SUFFIX);
+    return executable.parent_path() / (std::string{name} + PAINTEDWALL_EXECUTABLE_SUFFIX);
 }
 
 std::filesystem::path librashaderBeside(const std::filesystem::path& executable) {
@@ -229,6 +228,7 @@ Config read() {
     value.gamescope = layout.gamescope;
     value.dbusProxy = layout.dbusProxy;
     value.retroRunner = layout.retroRunner;
+    value.browser = layout.browser;
     value.librashader = layout.librashader;
     const auto base = [&value](const char* variable, const char* fallback) {
         const std::string_view set = env(variable);

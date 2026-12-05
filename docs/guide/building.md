@@ -19,7 +19,9 @@ libcurl (`libcurl-devel`) downloads missing artwork; libcrypto (`openssl-devel`)
 game's own title and icon with the player's keys; zlib (`zlib-devel`) inflates zips, nlohmann/json
 (`json-devel`) reads and writes the settings, SQLite (`sqlite-devel`) reads Lutris's game list for
 Add a game, libX11 and libXi (`libX11-devel libXi-devel`) read the in-game shortcut keys, and on
-Linux sd-bus from libsystemd (`systemd-devel`) serves Painted Wall's own polkit agent.
+Linux sd-bus from libsystemd (`systemd-devel`) serves Painted Wall's own polkit agent, and
+WebKitGTK 4.1 (`webkit2gtk4.1-devel`; Debian and Ubuntu `libwebkit2gtk-4.1-dev`) is Painted Wall's
+browser, `paintedwall-browser`.
 
 Remote play on Linux captures Gamescope and the game's sound through PipeWire (`pipewire-devel`),
 codes the sound with Opus (`opus-devel`) and plays the guest's keys and pointer through

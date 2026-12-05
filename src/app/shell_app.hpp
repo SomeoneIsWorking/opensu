@@ -55,6 +55,7 @@
 #include "game_screen.hpp"
 #include "game_settings.hpp"
 #include "game_typing.hpp"
+#include "web_browser.hpp"
 #include "game_versions.hpp"
 #include "gamepad/direction_repeat.hpp"
 #include "gamepad/pad_source.hpp"
@@ -372,6 +373,11 @@ class ShellApp final {
     [[nodiscard]] bool stageHasControls();
     /// Sends the keys and pointer to the game on the stage, or lets go of them while a menu is up.
     void sendStageInput();
+    /// Opens `url` in Painted Wall's browser; false with `failure` when it cannot.
+    [[nodiscard]] bool openWebPage(const std::string& url, const std::string& watch,
+                                   std::string& failure);
+    /// Keeps the browser in front while it is open.
+    void serviceWebBrowser();
     /// How often the window presents: the display's refresh, else `ShellWindow::shellHz`.
     [[nodiscard]] std::chrono::nanoseconds presentInterval() const;
     /// The player's Lossless.dll in their Steam libraries, or nothing.
@@ -545,6 +551,8 @@ class ShellApp final {
     FrameTiming frameTiming_;
     /// What the keyboard types into the game with; opened the first time it is asked for.
     std::unique_ptr<GameTyping> gameTyping_;
+    /// Painted Wall's browser on the stage; opened the first time a page is.
+    std::unique_ptr<WebBrowser> webBrowser_;
     /// The on-screen keyboard the pad types into text fields with.
     KeyboardPad keyboardPad_{shell_.keyboard(), shell_.screens().navigator(), sounds_};
     /// Match a different game.

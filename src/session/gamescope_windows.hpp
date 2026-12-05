@@ -35,6 +35,10 @@ class GamescopeWindows final : public launch::GameWindows, public display::Focus
     /// The pids owning a focusable window now.
     [[nodiscard]] std::vector<launch::ProcessId> owners();
 
+    /// The first focusable X window one of `pids` owns, or nothing.
+    [[nodiscard]] std::optional<std::uint64_t> xWindowOwnedBy(
+        const std::vector<launch::ProcessId>& pids);
+
     /// The first call answers with the focus as it is; later calls only when it or the list
     /// changed.
     [[nodiscard]] std::optional<display::FocusedWindow> takeChange() override;
