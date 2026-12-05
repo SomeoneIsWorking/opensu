@@ -110,6 +110,17 @@ and before it: "[quote removed]".
      goes to fumarole's owner and this session before fumarole changes.
   2. A Direct3D 9 front end in our DXMT fork (`SomeoneIsWorking/dxmt`), pinned in geproton-mac.
 - Dust: An Elysian Tail's Windows build is the XNA test case.
+- The FNA route works (2026-12-05, `dxmt-mac`, the player tested it): Dust's Windows build on FNA
+  26.12 and FNA3D's Direct3D 11 through DXMT on `GE-Proton11-12-macos-2`, sound clean, window
+  switching working. geproton-mac 7f953e4 builds FNA and `fna-relink` (XNA references to FNA) and
+  converts WMV videos to Theora; 6fb89e5 builds FNA's natives with SSE, since x87 under Rosetta
+  made FAudio crackle. SDL is our fork's `geproton-mac/release-3.4.22`.
+  - The redirect belongs to fumarole's launch, the runner supplying the pieces: FNA's files
+    (`dist/fna`) beside the game's exe, its XNA assemblies relinked, its WMV videos as `.ogv`,
+    and `FNA3D_FORCE_DRIVER=D3D11 SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS=0`, all in an overlay so the
+    install stays as Steam shipped it and `fumarole verify` passes.
+  - Left: hitches on heavy scenes (12 of about 10,000 frames over 20 ms), likely .NET's 32-bit JIT
+    using x87; running the game 64-bit needs a 64-bit stand-in for its 32-bit `SteamWrapper.dll`.
 - OGLMT, OpenGL on Metal for native OpenGL games, is wanted but not scheduled.
 - Order on the Mac, one build at a time: `GE-Proton11-12-macos-2`, then the FNA route, then
   Direct3D 9 in DXMT.
