@@ -1,6 +1,7 @@
-// fumarole_installs — Steam games fumarole installed (`fumarole install`), read from its records
-// (`<data>/installed/<appid>.vdf`: appid, name, path, os, state). A complete install is a Steam
-// game Painted Wall starts with `fumarole launch <appid>`, which signs in, syncs the app's cloud
+// fumarole_installs — Steam games fumarole installed (`fumarole install`), read from its records,
+// one per build kept side by side (`<data>/installed/<appid>/<os>.vdf`: appid, name, path, os,
+// state). A complete install is a Steam game Painted Wall starts with
+// `fumarole launch <appid> --os <os>`, which signs in, syncs the app's cloud
 // and runs it with fumarole's own steamclient, no Steam client running: a Windows build under Wine,
 // a macOS one as it is (`fumaroleOwnOs`). Also the account's owned games (`fumarole list --json`),
 // which `fumarole install` puts here, and what its install prints.
@@ -27,8 +28,9 @@ struct Installs {
     [[nodiscard]] static Installs find(const std::vector<std::filesystem::path>& executablePath,
                                        const std::filesystem::path& dataDir);
 
-    /// Each complete install of a build that runs here (`gameOf`) as a Steam game, launched through
-    /// fumarole; unreadable records are skipped.
+    /// Each game with a complete install of a build that runs here (`gameOf`) as a Steam game,
+    /// launched through fumarole: this OS's own build where both are kept, else the Windows one.
+    /// Unreadable records are skipped.
     [[nodiscard]] std::vector<Game> games() const;
 
     /// The account's owned games fumarole can install here (`parseOwned`), as Steam games not
