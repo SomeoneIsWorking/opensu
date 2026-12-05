@@ -84,6 +84,13 @@ or buffering until exit is still to check.
    `PAINTEDWALL_EMBED_SOCKET`. `dxmt-mac` moves geproton-mac's ten `patches/macos` patches into
    commits on a `geproton-macos` branch of SomeoneIsWorking/wine (from fda79a58), with the
    rename and a build that leaves no home path in the binaries, and publishes `-2`.
+   `GE-Proton11-12-macos-2` is out (2026-12-05): sha256
+   `c1cce0b463b8931ce80775609f350ecf612ef3c63d02a90098bf5a7be81a7749`, from wine `geproton-macos`
+   474d1f2f and geproton-mac c690294, licences and sources in `share/licenses/`. It reads
+   `PAINTEDWALL_EMBED_SOCKET`; on the Mac it embedded The Big Catch: Tacklebox on DXMT at feature
+   level 11_1, about 120 fps. Left: geproton-mac is still private (the player's call), and the
+   first launch on a new runner stops behind a "[quote removed]" from wineboot's
+   prefix update loading the Microsoft mscoree.dll in fumarole's prefix (fumarole's to fix).
 
 ## XNA on DXMT, no OpenGL (2026-12-05, Mac, relayed by `dxmt-mac`)
 
