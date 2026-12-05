@@ -178,7 +178,7 @@ void RemotePlay::hostOwnGame(const std::string& gameId) {
     hosted->launched = true;
     hosted->video = std::make_unique<stream::HostVideo>(hosted->audience, screen_.gamescopeSocket);
     hosted->audio = std::make_unique<stream::HostAudio>(hosted->audience, std::string{});
-    hosted->window = std::make_unique<stream::GameWindow>(screen_.input.x11Display);
+    hosted->window = std::make_unique<stream::GameWindow>(screen_.input.waylandDisplay);
     lucent::info("remote", "streaming {} as it plays here", hosted->title);
     hosted_ = std::move(hosted);
 }
@@ -312,7 +312,7 @@ lan::PlayOutcome RemotePlay::offer(const lan::Peer& peer, const lan::wire::PlayC
             std::make_unique<stream::HostVideo>(hosted->audience, screen_.gamescopeSocket);
         hosted->audio = std::make_unique<stream::HostAudio>(
             hosted->audience, "paintedwall.remote." + std::to_string(port));
-        hosted->window = std::make_unique<stream::GameWindow>(screen_.input.x11Display);
+        hosted->window = std::make_unique<stream::GameWindow>(screen_.input.waylandDisplay);
         hosted_ = std::move(hosted);
         return lan::PlayOutcome{
             .port = port, .waiting = false, .joined = false, .continued = false, .refusal = {}};

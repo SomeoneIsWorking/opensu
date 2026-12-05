@@ -6,7 +6,7 @@ namespace paintedwall::stream {
 
 struct GameWindow::Connection {};
 
-GameWindow::GameWindow(const std::string& /*x11Display*/) {
+GameWindow::GameWindow(const std::string& /*waylandDisplay*/) {
     throw std::runtime_error{"this system cannot watch a game's cursor"};
 }
 

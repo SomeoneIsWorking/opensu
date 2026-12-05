@@ -1028,12 +1028,12 @@ class ShellApp final {
     /// Remote play with the paired Painted Walls, both ways; before `lan_`, whose listener offers
     /// to it.
     RemotePlay remotePlay_{
-        RemotePlay::Screen{
-            .gamescopeSocket =
-                gameDisplay_.waylandDisplay.empty()
-                    ? std::filesystem::path{}
-                    : environment_.runtimeDir.parent_path() / gameDisplay_.waylandDisplay,
-            .input = {.x11Display = gameDisplay_.x11Display, .eiSocket = gameDisplay_.eiSocket}},
+        RemotePlay::Screen{.gamescopeSocket = gameDisplay_.waylandDisplay.empty()
+                                                  ? std::filesystem::path{}
+                                                  : environment_.runtimeDir.parent_path() /
+                                                        gameDisplay_.waylandDisplay,
+                           .input = {.waylandDisplay = gameDisplay_.waylandDisplay,
+                                     .eiSocket = gameDisplay_.eiSocket}},
         RemotePlay::Hooks{
             .say =
                 [this](const std::string& text, bool isError) {

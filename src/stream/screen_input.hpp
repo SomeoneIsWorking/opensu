@@ -15,8 +15,8 @@ class ScreenInput {
   public:
     /// The Gamescope the keys and pointer go to.
     struct Screen {
-        /// Its X display, for the game's window (`GameWindow`).
-        std::string x11Display;
+        /// Its Wayland display, for the game's window (`GameWindow`).
+        std::string waylandDisplay;
         /// Its libei socket (`LIBEI_SOCKET`), for the keys and the pointer.
         std::string eiSocket;
     };

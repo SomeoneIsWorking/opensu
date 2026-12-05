@@ -5,10 +5,9 @@
 namespace paintedwall::app {
 
 HostedInput::HostedInput(const display::GameDisplay& stage)
-    : screen_{{.x11Display = stage.x11Display, .eiSocket = stage.eiSocket}},
-      window_{stage.x11Display} {
-    lucent::info("stage", "the window's keys go to X display {}, its pointer to {}",
-                 stage.x11Display, stage.eiSocket);
+    : screen_{{.waylandDisplay = stage.waylandDisplay, .eiSocket = stage.eiSocket}},
+      window_{stage.waylandDisplay} {
+    lucent::info("stage", "the window's keys and pointer go to {}", stage.eiSocket);
 }
 
 void HostedInput::pointer(const PointerFrame& frame, gpu2d::PixelSize window, bool held) {
