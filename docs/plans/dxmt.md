@@ -12,7 +12,10 @@ What it is: Windows games on macOS run through Painted Wall's Wine runner; DXMT 
 Direct3D layer Painted Wall ships as a download (never bundled), DXMT where it covers the game and DXVK
 where it does not; one combined build is optional.
 
-Work runs on the Mac through the `mac-rc` session; Xcode is installed there.
+Work runs on the Mac through the `dxmt-mac` session, which owns geproton-mac and the Mac-side
+runs; Painted Wall's source stays with the Fedora session. Xcode is installed there. The player
+(2026-12-05, Mac, relayed by `mac-rc`): "You can spawn an agent to do DXMT or other work here,
+collaborate with painted-wall agent".
 
 To settle first: which Wine the Mac runner uses and how its D3D is provided now, DXMT's licence
 and build (Xcode, its Wine requirement), and which games prove it ([Dust: An Elysian
@@ -68,3 +71,6 @@ or buffering until exit is still to check.
    as needed" ([parked](../issues/mac-dust-elysian-tail-does-not-run.md)); DXMT work goes on.
 3. **Painted Wall downloads the runner** (it is put in place by hand now): a release of geproton-mac
    fetched by checksum by `WineRunners` on the Mac, as GE-Proton is on Linux.
+   geproton-mac's one release (`dxmt-0df8610`) holds DXMT alone; a release of the whole runner,
+   with its sha256, comes first. geproton-mac also has a `patches/` directory, which the
+   no-patch-files rule moves into fork commits.
