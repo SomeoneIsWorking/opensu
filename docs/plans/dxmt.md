@@ -91,6 +91,9 @@ or buffering until exit is still to check.
    level 11_1, about 120 fps. Left: geproton-mac is still private (the player's call), and the
    first launch on a new runner stops behind a ".NET Framework Initialization Error" from wineboot's
    prefix update loading the Microsoft mscoree.dll in fumarole's prefix (fumarole's to fix).
+   fumarole fixed that dialog (80f171d). `GE-Proton11-12-macos-3` is out (2026-12-05): sha256
+   `44010346d7596df50f45303246b59500545c5ce310e6bcba45aaac94dde2bffd`, Wine c3d20419 (Cmd-Q quits,
+   the window-close hang and the no-hostname prefix update fixed), DXMT 0df86108, FNA in `fna/`.
 
 ## XNA on DXMT, no OpenGL (2026-12-05, Mac, relayed by `dxmt-mac`)
 
@@ -128,6 +131,8 @@ and before it: "I don't care about Dust running, I want fumarole + proton + DXMT
     WMV, VC-1 and WMA decoders, and a Media Foundation path for `.wmv` in our FNA fork's
     VideoPlayer; the runner stops passing `--disable-winedmo --without-ffmpeg`. Queued on the Mac
     after the window-close hang, `-3` and Direct3D 9's second step.
+  - The player does not want game files rewritten (relayed by `dxmt-mac`, 2026-12-05): the
+    relinked assemblies give way to a loader that sends XNA's references to FNA at run time.
   - Left: hitches on heavy scenes (12 of about 10,000 frames over 20 ms), likely .NET's 32-bit JIT
     using x87. A 64-bit stand-in for Dust's own `SteamWrapper.dll` is not built: the player's rule is
     "no work should be specific to Dust". Dust stops at its WMV splash until the runner plays WMV
