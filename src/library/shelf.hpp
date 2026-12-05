@@ -99,6 +99,9 @@ using ShelfItem = std::variant<Game, Console, Launcher, Giveaways, AddTile>;
 /// One console per system with ROMs, in the known systems' order.
 [[nodiscard]] std::vector<Console> consoles(const std::vector<Game>& games);
 
+/// Whether a store in `sources` is still loading its first listing.
+[[nodiscard]] bool anyLoading(const std::vector<SourceStatus>& sources);
+
 /// The ids of the games on Home, in its order, each its first version here, as another Painted Wall
 /// is told them.
 [[nodiscard]] std::vector<std::string> homeGameIds(const std::vector<Game>& games,

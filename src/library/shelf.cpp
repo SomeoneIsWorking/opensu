@@ -285,6 +285,12 @@ const Game* playingOn(const std::vector<Game>& games, std::string_view hostId) {
     return found == games.end() ? nullptr : &*found;
 }
 
+bool anyLoading(const std::vector<SourceStatus>& sources) {
+    return std::ranges::any_of(sources, [](const SourceStatus& status) {
+        return status.availability == Availability::Loading;
+    });
+}
+
 std::vector<ShelfItem> homeShelf(const std::vector<Game>& games,
                                  const std::vector<SourceStatus>& sources,
                                  const std::vector<AddTile>& adds, const HomeChoices& choices) {
@@ -300,10 +306,7 @@ std::vector<ShelfItem> homeShelf(const std::vector<Game>& games,
     for (const Title* title : home) {
         shelf.emplace_back(entry(*title, *title->copies.front()));
     }
-    const bool loading = std::ranges::any_of(sources, [](const SourceStatus& status) {
-        return status.availability == Availability::Loading;
-    });
-    if (shelf.empty() && !loading) {
+    if (shelf.empty() && !anyLoading(sources)) {
         shelf.assign(adds.begin(), adds.end());
     }
     appendPairedHomes(shelf, games, titles, sources, {home.begin(), home.end()});
