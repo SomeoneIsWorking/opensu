@@ -4,7 +4,7 @@ target_link_libraries(paintedwall_app PRIVATE nlohmann_json::nlohmann_json paint
 # The session the shell runs in, what Painted Wall's window is over a running game, where frame
 # generation, a game's scaling and the night light are switched, and the machine's services (power,
 # session mode, Bluetooth, the backlight, the desktop's night light) and how the keyboard types
-# into the game: Gamescope, logind, BlueZ, KDE and XTest on Linux; on Windows the desktop's windows
+# into the game: Gamescope, logind, BlueZ and KDE on Linux; on Windows the desktop's windows
 # and the shell's window raised over a game; on macOS the same, except that a Wine game's windows
 # are hosted inside the shell's (CALayerHost, docs/plans/mac-wine-embed.md) and typed into through
 # its socket; on Android the shell's Activity brought in front of the runner's.

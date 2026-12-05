@@ -266,6 +266,8 @@ struct ControlCommand {
         OpenQuickSettings,
         /// `argument` is a Guide menu row by id or label: open the menu and pick it.
         GuidePick,
+        /// `argument` is text: type it on the open on-screen keyboard, as its keys would.
+        KeyboardType,
     };
     Kind kind{Kind::CloseGame};
     std::string argument;

@@ -15,6 +15,10 @@ set_tests_properties(compositor_session PROPERTIES TIMEOUT 120)
 target_compile_definitions(compositor_session_test PRIVATE PAINTEDWALL_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 
 add_executable(game_keys_test game_keys_test.cpp)
+if(NOT X11_Xtst_FOUND)
+    paintedwall_missing_package("game_keys_test needs libXtst to press keys on its X server"
+        FEDORA libXtst-devel DEBIAN libxtst-dev)
+endif()
 target_link_libraries(game_keys_test PRIVATE paintedwall::session X11::X11 X11::Xtst)
 add_test(NAME game_keys COMMAND game_keys_test)
 set_tests_properties(game_keys PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30)

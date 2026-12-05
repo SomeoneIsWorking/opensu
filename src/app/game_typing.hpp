@@ -1,11 +1,10 @@
 // game_typing — the on-screen keyboard's way into the game in front, where Painted Wall has no
 // field of its own: each character, Backspace, Return and the caret keys go straight to the game's
-// window, which keeps the text. Inside Gamescope on Linux they are XTest input on Gamescope's
-// Xwayland
-// (`session::XTestInput`), which delivers them to the window Gamescope focused while the overlay
-// leaves it the keyboard (`display::OverlayMode::Typing`). On macOS they are `key` messages to a
-// Wine game embedded in Painted Wall's window, through the same `EmbedSocket` its keyboard goes
-// through
+// window, which keeps the text. Inside Gamescope on Linux they are keys of Gamescope's input
+// emulation (`session::EiInput`) found on the stage's own key map (`session::StageKeymap`), which
+// Gamescope gives the window it focused while the overlay leaves it the keyboard
+// (`display::OverlayMode::Typing`). On macOS they are `key` messages to a Wine game embedded in
+// Painted Wall's window, through the same `EmbedSocket` its keyboard goes through
 // (`game_typing_layer_host.cpp`). Elsewhere there is none (`game_typing_none.cpp`), so the
 // keyboard types only into Painted Wall's own fields.
 #pragma once
@@ -13,6 +12,8 @@
 #include <memory>
 #include <string>
 #include <string_view>
+
+#include "display/game_display.hpp"
 
 namespace paintedwall::app {
 
@@ -41,9 +42,9 @@ class EmbedSocket;
 /// Whether Painted Wall can type into the game in front here: on the Gamescope stage on Linux, into
 /// a game embedded through `embed` on macOS.
 [[nodiscard]] bool typesIntoGames(bool onGamescope, const EmbedSocket& embed) noexcept;
-/// Typing into the games on the X display `x11Display`, or the game embedded through `embed`;
+/// Typing into the games on the Gamescope stage `stage`, or the game embedded through `embed`;
 /// throws std::runtime_error saying why it cannot.
-[[nodiscard]] std::unique_ptr<GameTyping> openGameTyping(const std::string& x11Display,
+[[nodiscard]] std::unique_ptr<GameTyping> openGameTyping(const display::GameDisplay& stage,
                                                          EmbedSocket& embed);
 
 } // namespace paintedwall::app

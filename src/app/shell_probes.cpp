@@ -422,6 +422,13 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         }
         return refused(404, "The Guide menu has " + listed);
     }
+    case Kind::KeyboardType: {
+        if (!keyboardPad_.isOpen()) {
+            return refused(409, "the on-screen keyboard is not open");
+        }
+        keyboardPad_.type(argument);
+        return done({{"typed", argument}, {"overGame", keyboardPad_.overGame()}});
+    }
     }
     return refused(400, "unknown probe");
 }

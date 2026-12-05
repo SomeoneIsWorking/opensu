@@ -70,6 +70,8 @@ class KeyboardPad {
 
     /// A pad button while it is up.
     void act(gamepad::Button button);
+    /// Types `typed` into the field, or the game it is up over, as its own keys do.
+    void type(const std::string& typed);
     /// Whether the left stick picks petals now: the wheel is up.
     [[nodiscard]] bool takesStick() const noexcept;
     /// A left stick direction held or let go.
@@ -80,7 +82,6 @@ class KeyboardPad {
     void onWheel(gamepad::Button button);
     /// Sends what a key press asked for to the field.
     void apply(const ui::KeyPress& press);
-    void type(const std::string& typed);
     void erase();
     /// B: closes the keyboard, and tells whoever asked on a field.
     void dismiss();

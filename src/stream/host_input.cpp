@@ -35,8 +35,7 @@ class HostInput::Devices {
 HostInput::HostInput(const std::optional<Screen>& screen, std::shared_ptr<gamepad::VirtualPad> seat)
     : devices_{std::make_unique<Devices>(screen, std::move(seat))} {
     if (screen) {
-        lucent::info("remote", "the guest's keys go to X display {}, its pointer to {}",
-                     screen->x11Display, screen->eiSocket);
+        lucent::info("remote", "the guest's keys and pointer go to {}", screen->eiSocket);
     }
 }
 
