@@ -29,11 +29,11 @@ bool nightLightSupported() {
 }
 
 std::unique_ptr<NightLightOutput> openNightLightOutput(bool loginSession, bool insideGamescope,
-                                                       const std::string& x11Display) {
+                                                       const std::string& waylandDisplay) {
     if (!loginSession || !insideGamescope) {
         return nullptr;
     }
-    return std::make_unique<GamescopeNightLight>(x11Display);
+    return std::make_unique<GamescopeNightLight>(waylandDisplay);
 }
 
 } // namespace paintedwall::app

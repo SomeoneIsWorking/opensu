@@ -484,7 +484,7 @@ class ShellApp final {
     /// Frame generation for the game in front and the running game's resolution and upscaling:
     /// Gamescope's atoms, set from their layers.
     GamePresentation presentation_{
-        gameSettings_, openPresentationOutput(hostsGames_, gameDisplay_.x11Display), [this] {
+        gameSettings_, openPresentationOutput(hostsGames_, gameDisplay_.waylandDisplay), [this] {
             return losslessDll();
         }};
     /// The paired Painted Walls' games, which `lan_` fills and the catalog lists; before the
@@ -954,7 +954,7 @@ class ShellApp final {
     NightLight nightLight_{openDesktopNight(environment_.xdgConfigHome),
                            openNightLightOutput(settings_.loginSession,
                                                 environment_.insideGamescope,
-                                                environment_.x11Display)};
+                                                environment_.gamescopeWaylandDisplay)};
     /// The running game's paintedwall-retro control channel, when it runs on one.
     RetroSession retro_{environment_.runtimeDir};
     /// The player's input while a game draws in this window.

@@ -10,9 +10,8 @@ namespace paintedwall::session {
 
 class SteamWindowHiding {
   public:
-    /// Opens a connection to the X display Painted Wall's window lives on.
-    /// Throws std::runtime_error when the display cannot be opened.
-    /// On the Gamescope of X display `display`, where Steam runs.
+    /// On the Gamescope of Wayland display `display`, where Steam runs. Throws
+    /// std::runtime_error when the display cannot be opened.
     explicit SteamWindowHiding(const std::string& display);
 
     void hide(bool hides);
