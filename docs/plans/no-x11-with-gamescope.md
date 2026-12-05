@@ -13,7 +13,6 @@ connections to the stage's display:
   game shows a window, what has focus).
 - `session::RootProperties` (night mode, frame generation, scaling, `GAMESCOPE_HIDE_STEAM_CLIENT`):
   writes on the root (now through the fork's Wayland protocol).
-- `session::XTestInput`: typing into the game through XTest.
 - `stream::GameWindow`: the focused window's size and cursor image (XFixes) for remote play.
 - `session::GameKeys`: shortcuts over a game from XInput2 raw keys on the desktop's own display.
 
@@ -35,6 +34,8 @@ and the settings as requests. Painted Wall talks it on the stage's `gamescope-0`
 2. Painted Wall's session owners move to it one by one behind their current interfaces
    (`launch::GameWindows`, `display::FocusSource`, the setting writers), each shown on the stage.
 3. Typing goes through libei's keyboard beside its pointer; XTest goes.
+   Done: `session::EiInput` sends the keys, `session::StageKeymap` reads the key map from the
+   stage's seat keyboard; game typing and remote play's keys use them, and `XTestInput` is gone.
 4. Remote play's window size and cursor come from the protocol (cursor image from the fork's
    PipeWire stream's cursor metadata, which Gamescope already offers).
 5. Shortcuts over a game come from the pads and keyboards Painted Wall already reads, or the

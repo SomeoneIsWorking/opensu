@@ -1251,7 +1251,7 @@ void ShellApp::openGameKeyboard() {
     }
     if (!gameTyping_) {
         try {
-            gameTyping_ = openGameTyping(gameDisplay_.x11Display, embed_);
+            gameTyping_ = openGameTyping(gameDisplay_, embed_);
         } catch (const std::runtime_error& refused) {
             lucent::error("keyboard", "cannot type into the game: {}", refused.what());
             shell_.setToast(std::string{"cannot type into the game: "} + refused.what(), true);

@@ -64,6 +64,7 @@ constexpr ProbeRoute probeRoutes[] = {
     {"/wizard/pick", ControlCommand::Kind::WizardPick, true},
     {"/quick/open", ControlCommand::Kind::OpenQuickSettings, false},
     {"/guide/pick", ControlCommand::Kind::GuidePick, true},
+    {"/keyboard/type", ControlCommand::Kind::KeyboardType, true},
 };
 
 /// Quotes a JSON string, including the control characters a title may contain.
