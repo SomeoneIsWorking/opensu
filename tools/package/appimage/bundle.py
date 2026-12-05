@@ -30,6 +30,8 @@ HOST_PROVIDED = frozenset(
         "libgmodule-2.0.so.0",
         "libffi.so.8", "libexpat.so.1", "libcap.so.2", "libdbus-1.so.3", "libasound.so.2",
         "libpulse.so.0",
+        # the browser's engine, whose helper processes live at the system's own paths
+        "libwebkit2gtk-4.1.so.0", "libgtk-3.so.0",
     }
 )  # fmt: skip
 

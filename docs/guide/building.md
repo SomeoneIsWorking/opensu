@@ -231,3 +231,8 @@ runs from; see [session.md](session.md).
 `tools.package` builds each release package: `appimage` (in an Ubuntu 24.04 podman container),
 `windows` (the Inno Setup installer), `macos` (the zipped app) and `android` (the signed APK through
 the pinned android-port project), each into an `out/` folder of its build tree.
+
+The AppImage carries every library its programs need except what the system provides
+(`tools/package/appimage/bundle.py`, `HOST_PROVIDED`). The browser (`paintedwall-browser`) takes
+WebKitGTK 4.1 and GTK 3 from the system, since WebKit starts helper processes from the system's own
+paths; on a system without them, the browser does not start and the rest of Painted Wall runs.
