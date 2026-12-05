@@ -106,3 +106,8 @@ and before it: "[quote removed]".
 - OGLMT, OpenGL on Metal for native OpenGL games, is wanted but not scheduled.
 - Order on the Mac, one build at a time: `GE-Proton11-12-macos-2`, then the FNA route, then
   Direct3D 9 in DXMT.
+- Native FNA games on the Mac (Dust's macOS build bundles FNA3D on OpenGL 2.1) could run without
+  OpenGL with a source-built FNA, FNA3D and SDL3 swapped in: current FNA3D draws through SDL_GPU,
+  which is Metal on macOS. It is the FNA route's build for the other target. Keeping both OS builds
+  of a game installed ("[quote removed]", the
+  player, 2026-12-05, Mac) is fumarole's to build and went to its owner.
