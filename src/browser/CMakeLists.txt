@@ -15,6 +15,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID)
     add_executable(paintedwall-browser main.cpp browser_window.cpp)
     target_link_libraries(paintedwall-browser PRIVATE paintedwall_browser_options PkgConfig::WEBKIT
         lucent::lucent)
+    # Needs only what it calls: the AppImage takes WebKitGTK and GTK from the system.
+    target_link_options(paintedwall-browser PRIVATE "LINKER:--as-needed")
     paintedwall_warnings(paintedwall-browser)
     # Beside paintedwall, in the build tree as installed, where the shell looks for it.
     set_target_properties(paintedwall-browser PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/src")
