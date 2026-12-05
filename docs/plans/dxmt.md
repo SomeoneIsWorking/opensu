@@ -118,14 +118,20 @@ and before it: "I don't care about Dust running, I want fumarole + proton + DXMT
   - The redirect belongs to fumarole's launch, the runner supplying the pieces: FNA's files
     (`dist/fna`) beside the game's exe, its XNA assemblies relinked, its WMV videos as `.ogv`,
     and `FNA3D_FORCE_DRIVER=D3D11 SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS=0`, all in an overlay so the
-    install stays as Steam shipped it and `fumarole verify` passes.
+    install stays as Steam shipped it and `fumarole verify` passes. Built in fumarole d0b081f and
+    shown on the Mac with runner `-3` (2026-12-05): the overlay's relinked files match the
+    hand-tested ones, FNA3D draws on Direct3D 11, a second launch reuses it and `verify` stays
+    clean. Painted Wall runs `fumarole launch` as before; the first launch of such a game is
+    slower while the overlay is built.
   - The player wants WMV videos played as they are, not converted (relayed by `fumarole-fedora`,
     2026-12-05): Wine's Media Foundation decoding (`winedmo`) on an LGPL FFmpeg limited to the
     WMV, VC-1 and WMA decoders, and a Media Foundation path for `.wmv` in our FNA fork's
     VideoPlayer; the runner stops passing `--disable-winedmo --without-ffmpeg`. Queued on the Mac
     after the window-close hang, `-3` and Direct3D 9's second step.
   - Left: hitches on heavy scenes (12 of about 10,000 frames over 20 ms), likely .NET's 32-bit JIT
-    using x87; running the game 64-bit needs a 64-bit stand-in for its 32-bit `SteamWrapper.dll`.
+    using x87. A 64-bit stand-in for Dust's own `SteamWrapper.dll` is not built: the player's rule is
+    "no work should be specific to Dust". Dust stops at its WMV splash until the runner plays WMV
+    ("it can stay broken until then").
 - OGLMT, OpenGL on Metal for native OpenGL games, is wanted but not scheduled.
 - Order on the Mac, one build at a time: `GE-Proton11-12-macos-2`, then the FNA route, then
   Direct3D 9 in DXMT.
