@@ -1,0 +1,25 @@
+# Hold a button to aim with the gyro as a mouse
+
+Asked for 2026-12-05 (ROG Ally): "I wanted to know if currently we have the capability to map M1
+(back button Ally) to something like, when this button is held, Gyro acts like mouse for Gyro aim".
+
+Same message, on why the Z01 shows games a DualShock 4 rather than a generic pad with gyro: "why
+don't we just present them as an SDL controller with gyro, does that work or not?" A game sees
+devices through the system (evdev and hidraw on Linux, HID through Wine), never another process's
+SDL pad, and the Xbox 360 protocol has no motion; a pad that carries gyro to every game has to be a
+real motion pad's protocol, of which the DualShock 4 is the most widely read.
+
+## What exists
+
+- Mappings can bind the back buttons (L4, R4, L5, R5; the Ally's M1 is R4) to pad buttons, chords
+  and keyboard keys (mapping-keyboard-outputs.md).
+- Motion reaches games only through the virtual DualShock 4. Nothing turns motion into mouse
+  motion.
+
+## To build
+
+- A mapping output "Gyro as mouse while held": while the bound button (M1 by default on the Ally)
+  is held, the pad's gyro moves the pointer through the stage's mouse (libei, as remote play's
+  pointer does), yaw to horizontal and pitch to vertical.
+- Bound from the mapping editor like other outputs, per game, per emulator and for every game.
+- A sensitivity setting beside it.
