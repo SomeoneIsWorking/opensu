@@ -84,3 +84,25 @@ or buffering until exit is still to check.
    `PAINTEDWALL_EMBED_SOCKET`. `dxmt-mac` moves geproton-mac's ten `patches/macos` patches into
    commits on a `geproton-macos` branch of SomeoneIsWorking/wine (from fda79a58), with the
    rename and a build that leaves no home path in the binaries, and publishes `-2`.
+
+## XNA on DXMT, no OpenGL (2026-12-05, Mac, relayed by `dxmt-mac`)
+
+The player:
+
+> [quote removed]
+> [quote removed]
+> [quote removed]
+> [quote removed]
+
+and before it: "[quote removed]".
+
+- No game runs through OpenGL on the Mac: wined3d is out.
+- Windows XNA games under fumarole and the Mac runner reach Metal through DXMT, by two routes:
+  1. FNA in the runner: XNA's `Microsoft.Xna.Framework` served by FNA built from source, its
+     renderer on Direct3D 11 through DXMT. The redirect sits in fumarole's launch; its contract
+     goes to fumarole's owner and this session before fumarole changes.
+  2. A Direct3D 9 front end in our DXMT fork (`SomeoneIsWorking/dxmt`), pinned in geproton-mac.
+- Dust: An Elysian Tail's Windows build is the XNA test case.
+- OGLMT, OpenGL on Metal for native OpenGL games, is wanted but not scheduled.
+- Order on the Mac, one build at a time: `GE-Proton11-12-macos-2`, then the FNA route, then
+  Direct3D 9 in DXMT.
