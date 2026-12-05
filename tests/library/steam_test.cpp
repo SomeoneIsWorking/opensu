@@ -142,7 +142,7 @@ const Game* find(const std::vector<Game>& games, const std::string& id) {
 /// fumarole's record of one install, as `fumarole install` writes it.
 void writeRecord(const fs::path& data, const std::string& appId, const std::string& os,
                  const fs::path& path) {
-    write(data / "installed" / (appId + ".vdf"),
+    write(data / "installed" / appId / (os + ".vdf"),
           "\"install\"\n{\n\t\"appid\"\t\t\"" + appId + "\"\n\t\"name\"\t\t\"App " + appId +
               "\"\n\t\"path\"\t\t\"" + vdfText(path) + "\"\n\t\"os\"\t\t\"" + os +
               "\"\n\t\"state\"\t\t\"installed\"\n}\n");
@@ -158,6 +158,10 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
     writeRecord(data, "357302", "windows", apps / "Gone");
     fs::create_directories(apps / "Mac");
     writeRecord(data, "357303", "macos", apps / "Mac");
+    fs::create_directories(apps / "macos" / "Both");
+    fs::create_directories(apps / "windows" / "Both");
+    writeRecord(data, "357304", "macos", apps / "macos" / "Both");
+    writeRecord(data, "357304", "windows", apps / "windows" / "Both");
     const fs::path program = fixture.base / "bin" / "fumarole";
     paintedwall::library::steam::Provider provider{
         library, paintedwall::library::fumarole::Installs{.program = program, .dataDir = data},
@@ -166,7 +170,8 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
     const Game* snakebird = find(games, "steam:357300");
     expect(snakebird != nullptr && snakebird->installed && snakebird->windowsInstall &&
                snakebird->fromFumarole && snakebird->launch.program == program.string() &&
-               snakebird->launch.args == std::vector<std::string>{"launch", "357300"} &&
+               snakebird->launch.args ==
+                   std::vector<std::string>{"launch", "357300", "--os", "windows"} &&
                snakebird->processHint.starts_with("Z:\\") &&
                snakebird->processHint.ends_with("\\fumarole\\apps\\Snakebird\\"),
            "a Windows install fumarole made is a Steam game it launches, watched by its Wine path");
@@ -202,10 +207,18 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
         expect(mac == nullptr, "a macOS install is not listed where fumarole cannot run it");
     } else {
         expect(mac != nullptr && mac->installed && !mac->windowsInstall && mac->fromFumarole &&
-                   mac->launch.args == std::vector<std::string>{"launch", "357303"} &&
+                   mac->launch.args ==
+                       std::vector<std::string>{"launch", "357303", "--os", "macos"} &&
                    mac->processHint == (apps / "Mac" / "").string(),
                "a macOS install fumarole made runs as it is, watched by its folder");
     }
+    const Game* both = find(games, "steam:357304");
+    const std::string ownOs{paintedwall::library::fumaroleOwnOs};
+    expect(both != nullptr &&
+               std::ranges::count(games, std::string{"steam:357304"}, &Game::id) == 1 &&
+               both->launch.args.back() == (ownOs.empty() ? "windows" : ownOs) &&
+               both->windowsInstall == ownOs.empty(),
+           "a game with both builds kept is listed once, as this OS's own where it runs");
     paintedwall::library::steam::Provider without{
         library, paintedwall::library::fumarole::Installs{.program = {}, .dataDir = data}, false};
     const std::vector<Game> plain = without.list(std::stop_token{});

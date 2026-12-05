@@ -28,11 +28,16 @@ std::vector<Game> Installs::games() const {
     if (program.empty() || !fs::is_directory(dataDir / "installed", error)) {
         return found;
     }
-    for (const fs::directory_entry& entry : fs::directory_iterator{dataDir / "installed", error}) {
-        if (entry.path().extension() != ".vdf") {
-            continue;
+    for (const fs::directory_entry& app : fs::directory_iterator{dataDir / "installed", error}) {
+        // This OS's own build first, so it is the one launched where both are kept.
+        std::optional<Game> game =
+            fumaroleOwnOs.empty()
+                ? std::nullopt
+                : gameOf(app.path() / (std::string{fumaroleOwnOs} + ".vdf"), program);
+        if (!game) {
+            game = gameOf(app.path() / "windows.vdf", program);
         }
-        if (std::optional<Game> game = gameOf(entry.path(), program)) {
+        if (game) {
             found.push_back(std::move(*game));
         }
     }
@@ -194,6 +199,8 @@ std::optional<Game> gameOf(const fs::path& record, const fs::path& program) {
     game.installed = true;
     game.installFolder = *path;
     launchThrough(game, program, windows);
+    // The build this record is, where fumarole keeps more than one.
+    game.launch.args.insert(game.launch.args.end(), {"--os", *os});
     return game;
 }
 
