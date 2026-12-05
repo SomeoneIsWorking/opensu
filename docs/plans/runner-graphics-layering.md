@@ -34,6 +34,20 @@ macOS on Apple silicon too, whose state is unknown.
   emulated inside an arm64 Wine, the FEX path the Android plan already takes, so an arm64 Mac
   runner and Android would share Wine and FEX.
 
+## FEX in place of Rosetta 2
+
+The player, 2026-12-05 (Fedora): whether to add FEX came up because Rosetta is going away,
+and Android needs something like FEX anyway since it has no Rosetta;
+the doubt is whether FEX will perform well enough, though that may be unfounded.
+
+- In an arm64 Wine, FEX runs as ARM64EC: Wine, DXVK or DXMT and the system DLLs run natively and
+  only the game's own x86 code is translated, as Windows on Arm does with Prism.
+- Rosetta 2 has Apple's hardware x86 memory ordering (TSO) and translates ahead of time; FEX on
+  macOS or a phone pays for x86 ordering with barriers, so it should be slower on CPU-bound games.
+- Settled by measurement, not belief: the same game's instructions and frames per logic tick
+  (perf-units) under FEX and under Rosetta on the Mac, and under FEX on the test tablet, before
+  the Mac runner changes.
+
 ## Proposal
 
 - Keep one Direct3D backend per GPU API, each in its own fork: DXVK for Vulkan (Mali work there),
