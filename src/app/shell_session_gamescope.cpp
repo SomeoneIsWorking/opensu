@@ -55,7 +55,7 @@ class GamescopeShellSession final : public ShellSession {
         : onDesktop_{!config.insideGamescope},
           pads_{onDesktop_ ? host::makeReadablePads(host::systemRunner()) : nullptr},
           stage_{openStage(config, containment)}, gameDisplay_{*stage_->display()},
-          windows_{gameDisplay_.x11Display}, steamWindowHiding_{gameDisplay_.x11Display} {
+          windows_{gameDisplay_.waylandDisplay}, steamWindowHiding_{gameDisplay_.x11Display} {
     }
 
     launch::GameWindows* gameWindows() noexcept override {
@@ -65,7 +65,7 @@ class GamescopeShellSession final : public ShellSession {
         steamWindowHiding_.hide(hides);
     }
     std::unique_ptr<display::FocusSource> focusSource() override {
-        return std::make_unique<session::GamescopeWindows>(gameDisplay_.x11Display);
+        return std::make_unique<session::GamescopeWindows>(gameDisplay_.waylandDisplay);
     }
     bool coversMonitor() const noexcept override {
         return true;
@@ -139,9 +139,7 @@ std::optional<int> runInOwnSession(const config::Config& config, const config::A
     }
     // Held here, not by the shell: the shell dies with its display when the session is stopped.
     const std::unique_ptr<host::ReadablePads> pads = host::makeReadablePads(host::systemRunner());
-    session::CompositorSession session{config.session,
-                                       config.gamescope,
-                                       config.stateDir,
+    session::CompositorSession session{config.session, config.gamescope, config.stateDir,
                                        launch::chooseContainment(),
                                        host::DesktopRequest{config.desktopRequest}};
     // No display yet: Gamescope takes the seat at the native mode.

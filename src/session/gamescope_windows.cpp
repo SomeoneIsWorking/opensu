@@ -1,56 +1,120 @@
 #include "gamescope_windows.hpp"
 
-#include "x_display.hpp"
-
 #include <algorithm>
-#include <climits>
+#include <cerrno>
+#include <cstring>
 #include <span>
 #include <stdexcept>
 
-#include <X11/Xatom.h>
-#include <X11/Xlib.h>
+#include <poll.h>
+#include <wayland-client.h>
+
+#include "gamescope-windows-client-protocol.h"
 
 namespace paintedwall::session {
 
 struct GamescopeWindows::Connection {
     Connection(const std::string& name, std::string_view purpose)
-        : owner{name, purpose}, display{owner.get()},
-          focusable{XInternAtom(display, "GAMESCOPE_FOCUSABLE_WINDOWS", False)},
-          focused{XInternAtom(display, "GAMESCOPE_FOCUSED_WINDOW", False)} {
+        : display{wl_display_connect(name.c_str())} {
+        if (display == nullptr) {
+            throw std::runtime_error{"cannot open the Wayland display " + name + " " +
+                                     std::string{purpose}};
+        }
+        registry = wl_display_get_registry(display);
+        wl_registry_add_listener(registry, &registryListener, this);
+        // The first round binds; the second brings what the bind sends.
+        if (wl_display_roundtrip(display) < 0 || windows == nullptr ||
+            wl_display_roundtrip(display) < 0) {
+            const bool offered = windows != nullptr;
+            close();
+            throw std::runtime_error{offered ? "the Wayland display " + name + " closed"
+                                             : "the Wayland display " + name +
+                                                   " offers no gamescope_windows"};
+        }
+    }
+
+    Connection(const Connection&) = delete;
+    Connection& operator=(const Connection&) = delete;
+    Connection(Connection&&) = delete;
+    Connection& operator=(Connection&&) = delete;
+
+    ~Connection() {
+        close();
     }
 
     [[nodiscard]] bool lost() const noexcept {
-        return owner.lost();
+        return wl_display_get_error(display) != 0;
     }
 
-    XDisplay owner;
-    Display* display;
-    Atom focusable;
-    Atom focused;
-    /// Whether the root's property changes are selected on this connection.
-    bool watching{false};
-
-    /// The root's CARDINAL property, as longs: format-32 data is an array of long, whatever its
-    /// width.
-    [[nodiscard]] std::vector<long> cardinals(Atom property) const {
-        Atom type = None;
-        int format = 0;
-        unsigned long count = 0;
-        unsigned long remaining = 0;
-        unsigned char* data = nullptr;
-        const int status =
-            XGetWindowProperty(display, DefaultRootWindow(display), property, 0, LONG_MAX, False,
-                               XA_CARDINAL, &type, &format, &count, &remaining, &data);
-        std::vector<long> values;
-        if (status == Success && data != nullptr && format == 32) {
-            const std::span<const long> read{reinterpret_cast<const long*>(data), count};
-            values.assign(read.begin(), read.end());
+    /// Takes in whatever events have come, without waiting.
+    void dispatch() {
+        if (lost()) {
+            return;
         }
-        if (data != nullptr) {
-            XFree(data);
+        while (wl_display_prepare_read(display) != 0) {
+            wl_display_dispatch_pending(display);
         }
-        return values;
+        wl_display_flush(display);
+        pollfd ready{wl_display_get_fd(display), POLLIN, 0};
+        if (::poll(&ready, 1, 0) > 0) {
+            wl_display_read_events(display);
+        } else {
+            wl_display_cancel_read(display);
+        }
+        wl_display_dispatch_pending(display);
     }
+
+    wl_display* display;
+    wl_registry* registry{nullptr};
+    gamescope_windows* windows{nullptr};
+    std::vector<FocusableWindow> focusable;
+    std::uint64_t focused{0};
+    bool changed{true};
+
+  private:
+    void close() noexcept {
+        if (windows != nullptr) {
+            gamescope_windows_destroy(windows);
+        }
+        if (registry != nullptr) {
+            wl_registry_destroy(registry);
+        }
+        wl_display_disconnect(display);
+    }
+
+    static void global(void* data, wl_registry* registry, std::uint32_t name, const char* interface,
+                       std::uint32_t /*version*/) {
+        auto* self = static_cast<Connection*>(data);
+        if (std::strcmp(interface, gamescope_windows_interface.name) != 0 ||
+            self->windows != nullptr) {
+            return;
+        }
+        self->windows = static_cast<gamescope_windows*>(
+            wl_registry_bind(registry, name, &gamescope_windows_interface, 1));
+        gamescope_windows_add_listener(self->windows, &windowsListener, self);
+    }
+
+    static void globalRemove(void* /*data*/, wl_registry* /*registry*/, std::uint32_t /*name*/) {
+    }
+
+    static void onFocusable(void* data, gamescope_windows* /*windows*/, wl_array* list) {
+        auto* self = static_cast<Connection*>(data);
+        const std::span<const std::uint32_t> values{static_cast<const std::uint32_t*>(list->data),
+                                                    list->size / sizeof(std::uint32_t)};
+        self->focusable = parseFocusable(values);
+        self->changed = true;
+    }
+
+    static void onFocused(void* data, gamescope_windows* /*windows*/, std::uint32_t window) {
+        auto* self = static_cast<Connection*>(data);
+        self->focused = window;
+        self->changed = true;
+    }
+
+    static constexpr wl_registry_listener registryListener{.global = global,
+                                                           .global_remove = globalRemove};
+    static constexpr gamescope_windows_listener windowsListener{.focusable = onFocusable,
+                                                                .focused = onFocused};
 };
 
 GamescopeWindows::GamescopeWindows(const std::string& display)
@@ -59,14 +123,12 @@ GamescopeWindows::GamescopeWindows(const std::string& display)
 
 GamescopeWindows::~GamescopeWindows() = default;
 
-std::vector<FocusableWindow> GamescopeWindows::focusable() {
-    Connection& connection = connection_.get();
-    return parseFocusable(connection.cardinals(connection.focusable));
-}
-
 std::vector<launch::ProcessId> GamescopeWindows::owners() {
+    Connection& connection = connection_.get();
+    connection.dispatch();
     std::vector<launch::ProcessId> pids;
-    for (const FocusableWindow& window : focusable()) {
+    pids.reserve(connection.focusable.size());
+    for (const FocusableWindow& window : connection.focusable) {
         pids.push_back(window.pid);
     }
     return pids;
@@ -78,34 +140,15 @@ bool GamescopeWindows::anyOwnedBy(const std::vector<launch::ProcessId>& pids) {
     });
 }
 
-display::FocusedWindow GamescopeWindows::focused() {
-    Connection& connection = connection_.get();
-    const std::vector<long> window = connection.cardinals(connection.focused);
-    return describeFocus(window.empty() ? 0 : static_cast<std::uint64_t>(window.front()),
-                         focusable());
-}
-
 std::optional<display::FocusedWindow> GamescopeWindows::takeChange() {
     Connection& connection = connection_.get();
-    Display* display = connection.display;
-    if (!connection.watching) {
-        XSelectInput(display, DefaultRootWindow(display), PropertyChangeMask);
-        connection.watching = true;
-        return focused();
-    }
-    bool changed = false;
-    while (XPending(display) > 0) {
-        XEvent event{};
-        XNextEvent(display, &event);
-        if (event.type == PropertyNotify && (event.xproperty.atom == connection.focused ||
-                                             event.xproperty.atom == connection.focusable)) {
-            changed = true;
-        }
-    }
-    if (!changed) {
+    connection.dispatch();
+    if (reported_ && !connection.changed) {
         return std::nullopt;
     }
-    return focused();
+    reported_ = true;
+    connection.changed = false;
+    return describeFocus(connection.focused, connection.focusable);
 }
 
 } // namespace paintedwall::session

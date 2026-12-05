@@ -4,11 +4,10 @@
 
 namespace paintedwall::session {
 
-std::vector<FocusableWindow> parseFocusable(std::span<const long> values) {
+std::vector<FocusableWindow> parseFocusable(std::span<const std::uint32_t> values) {
     std::vector<FocusableWindow> windows;
     for (std::size_t i = 0; i + 2 < values.size(); i += 3) {
-        windows.push_back(FocusableWindow{static_cast<std::uint64_t>(values[i]),
-                                          static_cast<std::uint32_t>(values[i + 1]),
+        windows.push_back(FocusableWindow{values[i], values[i + 1],
                                           static_cast<launch::ProcessId>(values[i + 2])});
     }
     return windows;

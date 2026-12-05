@@ -9,7 +9,7 @@ to be x11? Oh it's because of gamescope right? Well we should imo change that."
 Gamescope's control surface is X root properties on its Xwayland, so Painted Wall keeps X
 connections to the stage's display:
 
-- `session::GamescopeWindows`: `GAMESCOPE_FOCUSABLE_WINDOWS`, `GAMESCOPE_FOCUSED_WINDOW` (whether a
+- `session::GamescopeWindows` (now on the fork's Wayland protocol, step 1): `GAMESCOPE_FOCUSABLE_WINDOWS`, `GAMESCOPE_FOCUSED_WINDOW` (whether a
   game shows a window, what has focus).
 - `session::RootProperties` (night mode, frame generation, scaling, `GAMESCOPE_HIDE_STEAM_CLIENT`):
   writes on the root.
@@ -27,6 +27,8 @@ and the settings as requests. Painted Wall talks it on the stage's `gamescope-0`
 
 1. The fork's protocol: focus and window list events, the property writes as requests; Xwayland
    and xdg windows alike, so no xdg-id special case.
+   Done for the windows: the fork's `gamescope_windows` (5b921dd2) sends the focusable list and
+   the focused window; `session::GamescopeWindows` reads it. The property writes are still X.
 2. Painted Wall's session owners move to it one by one behind their current interfaces
    (`launch::GameWindows`, `display::FocusSource`, the setting writers), each shown on the stage.
 3. Typing goes through libei's keyboard beside its pointer; XTest goes.

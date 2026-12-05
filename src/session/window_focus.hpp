@@ -33,8 +33,9 @@ inline constexpr std::uint64_t xdgWindowBit = 0x80000000U;
     return (window & xdgWindowBit) != 0;
 }
 
-/// The triples of a GAMESCOPE_FOCUSABLE_WINDOWS value; a trailing partial triple is dropped.
-[[nodiscard]] std::vector<FocusableWindow> parseFocusable(std::span<const long> values);
+/// The (window, app id, pid) triples of gamescope_windows' focusable list; a trailing partial
+/// triple is dropped.
+[[nodiscard]] std::vector<FocusableWindow> parseFocusable(std::span<const std::uint32_t> values);
 
 /// `window` with its app id and pid from `focusable`.
 [[nodiscard]] display::FocusedWindow describeFocus(std::uint64_t window,
