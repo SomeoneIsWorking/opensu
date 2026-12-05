@@ -3,12 +3,14 @@
 //
 // The fork's gamescope_windows Wayland protocol, on the stage's own socket, sends the focusable
 // windows as (window, app id, pid) triples, Xwayland or xdg (an xdg id has the top bit set), the
-// pid found by Gamescope itself, and the focused window; each on bind and on every change.
+// pid found by Gamescope itself, the focused window, its size, and whether the cursor shown has no
+// visible pixel; each on bind and on every change.
 #pragma once
 
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "launch/game_windows.hpp"
@@ -36,6 +38,11 @@ class GamescopeWindows final : public launch::GameWindows, public display::Focus
     /// The first call answers with the focus as it is; later calls only when it or the list
     /// changed.
     [[nodiscard]] std::optional<display::FocusedWindow> takeChange() override;
+
+    /// The focused window's width and height, 0 by 0 when Gamescope focuses none.
+    [[nodiscard]] std::pair<std::uint32_t, std::uint32_t> focusedSize();
+    /// Whether the cursor shown has no visible pixel, as when a game locks the mouse.
+    [[nodiscard]] bool cursorEmpty();
 
   private:
     struct Connection;

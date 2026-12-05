@@ -45,15 +45,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         paintedwall_missing_package("[quote removed]"
             FEDORA pipewire-devel DEBIAN libpipewire-0.3-dev)
     endif()
-    find_package(X11 REQUIRED)
-    if(NOT X11_Xfixes_FOUND)
-        paintedwall_missing_package("[quote removed]"
-            FEDORA libXfixes-devel DEBIAN libxfixes-dev)
-    endif()
     target_sources(paintedwall_stream PRIVATE pipewire_session.cpp screen_capture_pipewire.cpp
-        game_sound_pipewire.cpp host_input.cpp screen_input.cpp game_window_x11.cpp)
-    target_link_libraries(paintedwall_stream PRIVATE PkgConfig::PIPEWIRE paintedwall::session
-        X11::X11 X11::Xfixes)
+        game_sound_pipewire.cpp host_input.cpp screen_input.cpp game_window_gamescope.cpp)
+    target_link_libraries(paintedwall_stream PRIVATE PkgConfig::PIPEWIRE paintedwall::session)
 else()
     target_sources(paintedwall_stream PRIVATE screen_capture_none.cpp game_sound_none.cpp
         host_input_none.cpp screen_input_none.cpp game_window_none.cpp)
