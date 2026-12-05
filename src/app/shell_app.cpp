@@ -441,6 +441,8 @@ void ShellApp::refreshShelf() {
 
 void ShellApp::finishShelf(const settings::Settings& chosen) {
     shell_.grid().setHeader(folderCard());
+    shell_.grid().setEmptyNote(library::anyLoading(sources_) ? "Loading your library"
+                                                             : "Nothing here yet");
     shell_.setStatus(std::to_string(games_.size()) + " games · " + std::to_string(installedCount_) +
                      " installed" + (library::narrowing(chosen.view) ? " · filtered" : ""));
     std::vector<std::string> downloading = artworkFetcher_.pendingGames();
@@ -1821,17 +1823,16 @@ bool ShellApp::stageHasControls() {
            !shell_.screens().navigator().active();
 }
 
-bool ShellApp::openWebPage(const std::string& url, const std::string& watch,
-                           std::string& failure) {
+bool ShellApp::openWebPage(const std::string& url, const std::string& watch, std::string& failure) {
     if (!webBrowser_) {
         try {
-            webBrowser_ = openWebBrowser(
-                WebBrowserPlaces{.program = environment_.browser,
-                                 .profile = environment_.dataDir / "browser",
-                                 .output = environment_.runtimeDir / "browser.log",
-                                 .group = environment_.session + "-browser.scope",
-                                 .containment = containment_,
-                                 .stage = gameDisplay_});
+            webBrowser_ =
+                openWebBrowser(WebBrowserPlaces{.program = environment_.browser,
+                                                .profile = environment_.dataDir / "browser",
+                                                .output = environment_.runtimeDir / "browser.log",
+                                                .group = environment_.session + "-browser.scope",
+                                                .containment = containment_,
+                                                .stage = gameDisplay_});
         } catch (const std::runtime_error& refused) {
             failure = refused.what();
             return false;

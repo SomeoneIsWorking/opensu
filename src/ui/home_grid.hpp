@@ -90,6 +90,10 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     /// Sets the card the XMB's left column shows inside a folder, standing for the folder, or
     /// clears it (navigation.md §5.4).
     void setHeader(std::optional<library::ShelfItem> header);
+    /// What the heading says while the shelf is empty, in place of a focused tile.
+    void setEmptyNote(std::string note) {
+        emptyNote_ = std::move(note);
+    }
 
     /// Asks the image loader for the art of the tiles near the canvas and iiSU's console art when
     /// chosen, and lets go of art far from the canvas once many are held. Once a frame.
@@ -253,6 +257,7 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     TileArtwork artwork_;
     /// What stands for the folder in the XMB's left column.
     std::optional<Tile> header_;
+    std::string emptyNote_;
     Platforms platforms_;
     ConsoleArt consoleArt_;
     HomeLayout layout_;

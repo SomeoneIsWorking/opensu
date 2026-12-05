@@ -726,6 +726,9 @@ const library::AddTile* HomeGrid::focusedAdd() const {
 }
 
 std::string HomeGrid::focusedHeading() const {
+    if (tiles_.empty()) {
+        return emptyNote_;
+    }
     std::string title = focusedTitle();
     if (const library::Game* game = focusedGame()) {
         if (const std::string where = whereElse(*game); !where.empty()) {
@@ -824,6 +827,9 @@ void HomeGrid::drawGrid(Canvas& canvas) {
         if (intersectsCanvas(visual.rect, frame_.width, frame_.height)) {
             tilePainter_.paint(canvas, visual);
         }
+    }
+    if (tiles_.empty()) {
+        return;
     }
     const TileVisual visual = visualFor(focused, layout_.canvasRect(focused, scroll()));
     if (intersectsCanvas(visual.rect, frame_.width, frame_.height)) {
