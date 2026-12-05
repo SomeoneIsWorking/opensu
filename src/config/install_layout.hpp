@@ -22,6 +22,8 @@ struct InstallLayout {
     /// The libretro runner: an executable on the desktop, the `:retro` Activity's library on
     /// Android.
     std::filesystem::path retroRunner;
+    /// Painted Wall's browser; empty where there is none.
+    std::filesystem::path browser;
     /// The librashader the runner loads for a shader preset.
     std::filesystem::path librashader;
 };

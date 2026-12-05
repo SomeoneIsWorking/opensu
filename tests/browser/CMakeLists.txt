@@ -1,0 +1,5 @@
+if(TARGET paintedwall_browser_options)
+    add_executable(browser_options_test browser_options_test.cpp)
+    target_link_libraries(browser_options_test PRIVATE paintedwall_browser_options)
+    add_test(NAME browser_options COMMAND browser_options_test)
+endif()

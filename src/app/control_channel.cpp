@@ -65,6 +65,8 @@ constexpr ProbeRoute probeRoutes[] = {
     {"/quick/open", ControlCommand::Kind::OpenQuickSettings, false},
     {"/guide/pick", ControlCommand::Kind::GuidePick, true},
     {"/keyboard/type", ControlCommand::Kind::KeyboardType, true},
+    {"/browser/open", ControlCommand::Kind::BrowserOpen, true},
+    {"/browser/close", ControlCommand::Kind::BrowserClose, false},
 };
 
 /// Quotes a JSON string, including the control characters a title may contain.

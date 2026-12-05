@@ -25,3 +25,10 @@ Decided:
   page on its store.
 
 Started 2026-12-05 (Fedora), the player: "[quote removed]".
+
+Progress (2026-12-05, Fedora): `paintedwall-browser` (WebKitGTK 4.1) opens over a running game on
+the stage through `/browser/open`, in front of it, and the game is in front again when it closes
+(`/browser/close`); shown with a test game and example.com. Not built yet: the pad driving it,
+sign-ins through it, the shortcuts list and its quick menu rows, cookies from another browser, a
+browser opened from Home with no game running, and its bar's size on a 4K stage (the toolbar is
+drawn at GTK's own scale, small there).

@@ -76,6 +76,18 @@ std::vector<launch::ProcessId> GamescopeWindows::owners() {
     return pids;
 }
 
+std::optional<std::uint64_t> GamescopeWindows::xWindowOwnedBy(
+    const std::vector<launch::ProcessId>& pids) {
+    Connection& connection = connection_.get();
+    connection.stage.dispatch();
+    for (const FocusableWindow& window : connection.focusable) {
+        if ((window.window & xdgWindowBit) == 0 && std::ranges::find(pids, window.pid) != pids.end()) {
+            return window.window;
+        }
+    }
+    return std::nullopt;
+}
+
 bool GamescopeWindows::anyOwnedBy(const std::vector<launch::ProcessId>& pids) {
     return std::ranges::any_of(owners(), [&pids](launch::ProcessId owner) {
         return std::ranges::find(pids, owner) != pids.end();

@@ -1,0 +1,45 @@
+// The browser's command line and what its address field opens.
+#include <cstdio>
+#include <string_view>
+#include <vector>
+
+#include "browser/browser_options.hpp"
+
+namespace {
+
+int failures = 0;
+
+void expect(bool ok, const char* what) {
+    if (!ok) {
+        std::fprintf(stderr, "FAIL: %s\n", what);
+        ++failures;
+    }
+}
+
+} // namespace
+
+int main() {
+    using paintedwall::browser::addressOf;
+    using paintedwall::browser::parseOptions;
+    const std::vector<std::string_view> full{"--profile", "/p", "--watch", "https://a/b", "x.org"};
+    const auto options = parseOptions(full);
+    expect(options && options->profile == "/p" && options->watch == "https://a/b" &&
+               options->url == "x.org" && !options->help,
+           "profile, watch and the page are read");
+    const std::vector<std::string_view> help{"--help"};
+    expect(parseOptions(help) && parseOptions(help)->help, "--help is asked for");
+    const std::vector<std::string_view> none{};
+    const std::vector<std::string_view> two{"a", "b"};
+    const std::vector<std::string_view> dangling{"x.org", "--watch"};
+    expect(!parseOptions(none) && !parseOptions(two) && !parseOptions(dangling),
+           "no page, two pages or an option without its value is refused");
+    expect(addressOf("https://gog.com/x") == "https://gog.com/x", "[quote removed]");
+    expect(addressOf("  wiki.gg ") == "https://wiki.gg", "[quote removed]");
+    expect(addressOf("hollow knight map") == "https://duckduckgo.com/?q=hollow+knight+map",
+           "words are searched");
+    expect(addressOf("a&b") == "https://duckduckgo.com/?q=a%26b", "[quote removed]");
+    if (failures == 0) {
+        std::printf("browser_options: all checks passed\n");
+    }
+    return failures == 0 ? 0 : 1;
+}

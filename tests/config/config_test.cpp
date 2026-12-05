@@ -78,10 +78,10 @@ int main(int argc, char** argv) try {
                "an installed paintedwall finds the proxy fork under its prefix");
         expect(config.dbusProxy.filename() == "xdg-dbus-proxy", "the config names the proxy");
         expect(config.gamescope.filename() == "gamescope", "the config names the fork binary");
-        expect(paintedwall::config::retroRunnerBeside("/prefix/bin/paintedwall") ==
+        expect(paintedwall::config::helperBeside("/prefix/bin/paintedwall", "paintedwall-retro") ==
                        std::filesystem::path{"/prefix/bin"} /
                            (std::string{"paintedwall-retro"} + PAINTEDWALL_EXECUTABLE_SUFFIX) &&
-                   paintedwall::config::retroRunnerBeside("").empty(),
+                   paintedwall::config::helperBeside("", "paintedwall-retro").empty(),
                "the libretro runner sits beside paintedwall");
         expect(config.retroRunner.stem() == "paintedwall-retro", "the config names the runner");
         std::printf("config: all checks passed\n");

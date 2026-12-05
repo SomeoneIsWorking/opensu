@@ -47,6 +47,7 @@ add_subdirectory(touch)
 add_subdirectory(ui)
 add_subdirectory(app)
 add_subdirectory(retro)
+add_subdirectory(browser)
 
 # On Android the shell is libmain.so, which SDL's Activity loads and enters at SDL_main.
 if(ANDROID)

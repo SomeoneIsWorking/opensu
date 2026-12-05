@@ -27,7 +27,8 @@ InstallLayout installLayout(std::string_view assets) {
                                     : std::filesystem::path{assets},
         .gamescope = gamescopeBeside(self),
         .dbusProxy = dbusProxyBeside(self),
-        .retroRunner = retroRunnerBeside(self),
+        .retroRunner = helperBeside(self, "paintedwall-retro"),
+        .browser = helperBeside(self, "paintedwall-browser"),
         .librashader = librashaderBeside(self),
     };
 }
