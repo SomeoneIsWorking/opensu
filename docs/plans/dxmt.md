@@ -51,6 +51,11 @@ or buffering until exit is still to check.
 
 1. **DXMT shown.** A D3D11 game (The Big Catch: Tacklebox, Unity, 565 MB) installed on the Mac
    and played through Painted Wall on the runner as it is: frames, and the DXMT log showing it drew.
+   Done 2026-12-05 (`dxmt-mac`, Painted Wall 0.6.0-751): DXMT's lines go to the game's log
+   through Wine's debug output with no variable set ("[quote removed]"
+); the Metal HUD counter gives about 120 fps. `DXMT_LOG_LEVEL` takes
+   trace, debug, info (the default), warn, error or none; with `DXMT_LOG_PATH` set, DXMT's own
+   files stay empty because DXMT 0df86108 never flushes them (geproton-mac 08b0473, its README).
 2. **DXVK beside DXMT in geproton-mac.** DXVK's `d3d9` (and `d3d8` through it) on MoltenVK in
    the same runner package, DXMT keeping D3D10/11; Dust and Zuma compared against wined3d.
    Which DXVK (2026-12-04): upstream DXVK 2.x requires `geometryShader`, which MoltenVK does not
