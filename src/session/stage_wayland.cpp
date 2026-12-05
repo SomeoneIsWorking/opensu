@@ -80,12 +80,13 @@ void StageWayland::roundtrip() {
 }
 
 void StageWayland::global(void* data, wl_registry* registry, std::uint32_t name,
-                          const char* interface, std::uint32_t /*version*/) {
+                          const char* interface, std::uint32_t version) {
     auto* self = static_cast<StageWayland*>(data);
-    if ((self->wanted_ & Windows) != 0 && self->windows_ == nullptr &&
+    // Version 2 brings the focused window's size and the cursor's emptiness.
+    if ((self->wanted_ & Windows) != 0 && self->windows_ == nullptr && version >= 2 &&
         std::strcmp(interface, gamescope_windows_interface.name) == 0) {
         self->windows_ = static_cast<gamescope_windows*>(
-            wl_registry_bind(registry, name, &gamescope_windows_interface, 1));
+            wl_registry_bind(registry, name, &gamescope_windows_interface, 2));
     } else if ((self->wanted_ & RootProperties) != 0 && self->rootProperties_ == nullptr &&
                std::strcmp(interface, gamescope_root_properties_interface.name) == 0) {
         self->rootProperties_ = static_cast<gamescope_root_properties*>(

@@ -25,6 +25,8 @@ struct GamescopeWindows::Connection {
     StageWayland stage;
     std::vector<FocusableWindow> focusable;
     std::uint64_t focused{0};
+    std::pair<std::uint32_t, std::uint32_t> size;
+    bool cursorEmpty{false};
     bool changed{true};
 
   private:
@@ -42,8 +44,19 @@ struct GamescopeWindows::Connection {
         self->changed = true;
     }
 
+    static void onFocusedSize(void* data, gamescope_windows* /*windows*/, std::uint32_t width,
+                              std::uint32_t height) {
+        static_cast<Connection*>(data)->size = {width, height};
+    }
+
+    static void onCursorEmpty(void* data, gamescope_windows* /*windows*/, std::uint32_t empty) {
+        static_cast<Connection*>(data)->cursorEmpty = empty != 0;
+    }
+
     static constexpr gamescope_windows_listener listener{.focusable = onFocusable,
-                                                         .focused = onFocused};
+                                                         .focused = onFocused,
+                                                         .focused_size = onFocusedSize,
+                                                         .cursor_empty = onCursorEmpty};
 };
 
 GamescopeWindows::GamescopeWindows(const std::string& display)
@@ -67,6 +80,18 @@ bool GamescopeWindows::anyOwnedBy(const std::vector<launch::ProcessId>& pids) {
     return std::ranges::any_of(owners(), [&pids](launch::ProcessId owner) {
         return std::ranges::find(pids, owner) != pids.end();
     });
+}
+
+std::pair<std::uint32_t, std::uint32_t> GamescopeWindows::focusedSize() {
+    Connection& connection = connection_.get();
+    connection.stage.dispatch();
+    return connection.size;
+}
+
+bool GamescopeWindows::cursorEmpty() {
+    Connection& connection = connection_.get();
+    connection.stage.dispatch();
+    return connection.cursorEmpty;
 }
 
 std::optional<display::FocusedWindow> GamescopeWindows::takeChange() {
