@@ -76,6 +76,11 @@ or buffering until exit is still to check.
    as needed" ([parked](../issues/mac-dust-elysian-tail-does-not-run.md)); DXMT work goes on.
 3. **Painted Wall downloads the runner** (it is put in place by hand now): a release of geproton-mac
    fetched by checksum by `WineRunners` on the Mac, as GE-Proton is on Linux.
-   geproton-mac's one release (`dxmt-0df8610`) holds DXMT alone; a release of the whole runner,
-   with its sha256, comes first. geproton-mac also has a `patches/` directory, which the
-   no-patch-files rule moves into fork commits.
+   The whole runner is released (2026-12-05, `dxmt-mac`): geproton-mac
+   `GE-Proton11-12-macos-1`, `GE-Proton11-12-macos-x86_64.tar.gz`, sha256
+   `b00f93f36b1b038771c12bb36177c554e9426be716b8f0966485eb4fdecedb83`. Two things stop Painted
+   Wall using it: geproton-mac is private, so an anonymous download fails (making it public is
+   the player's call), and its winemac reads `OPENSU_EMBED_SOCKET` where Painted Wall sets
+   `PAINTEDWALL_EMBED_SOCKET`. `dxmt-mac` moves geproton-mac's ten `patches/macos` patches into
+   commits on a `geproton-macos` branch of SomeoneIsWorking/wine (from fda79a58), with the
+   rename and a build that leaves no home path in the binaries, and publishes `-2`.
