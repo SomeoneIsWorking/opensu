@@ -133,6 +133,8 @@ and before it: "[quote removed]".
     after the window-close hang, `-3` and Direct3D 9's second step.
   - The player does not want game files rewritten (relayed by `dxmt-mac`, 2026-12-05): the
     relinked assemblies give way to a loader that sends XNA's references to FNA at run time.
+    Built in geproton-mac f6c6806 (`fna/fna-launch.exe`): Dust runs from its unmodified files up
+    to FNA3D on Direct3D 11, then stops at its WMV splash. Runner `-4` will carry it.
   - Left: hitches on heavy scenes (12 of about 10,000 frames over 20 ms), likely .NET's 32-bit JIT
     using x87. A 64-bit stand-in for Dust's own `SteamWrapper.dll` is not built: the player's rule is
     "[quote removed]". Dust stops at its WMV splash until the runner plays WMV
