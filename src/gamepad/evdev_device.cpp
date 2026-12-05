@@ -65,6 +65,16 @@ std::uint16_t hexOf(const std::string& text) {
     return value;
 }
 
+/// Warns of a failed open, but not of a node that is not ours to read (keyboards and the like) or
+/// one already gone (udev touches a node as it removes it).
+void warnUnlessExpected(const std::system_error& failure) {
+    const std::error_code code = failure.code();
+    if (code != std::errc::permission_denied && code != std::errc::no_such_file_or_directory &&
+        code != std::errc::no_such_device) {
+        lucent::warn("gamepad", "{}", failure.what());
+    }
+}
+
 } // namespace
 
 std::optional<WiiRemotePart> EvdevDevice::wiiRemotePartAt(const std::filesystem::path& node) {
@@ -178,9 +188,7 @@ std::optional<EvdevDevice> EvdevDevice::openMotion(const std::filesystem::path& 
             return device;
         }
     } catch (const std::system_error& failure) {
-        if (failure.code() != std::errc::permission_denied) {
-            lucent::warn("gamepad", "{}", failure.what());
-        }
+        warnUnlessExpected(failure);
     }
     return std::nullopt;
 }
@@ -193,10 +201,7 @@ std::optional<EvdevDevice> EvdevDevice::openPad(const std::filesystem::path& nod
             return device;
         }
     } catch (const std::system_error& failure) {
-        // Keyboards and the like are not ours to read; anything else is worth knowing about.
-        if (failure.code() != std::errc::permission_denied) {
-            lucent::warn("gamepad", "{}", failure.what());
-        }
+        warnUnlessExpected(failure);
     }
     return std::nullopt;
 }
