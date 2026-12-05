@@ -60,3 +60,16 @@ performant enough but maybe it's just me".
   DXBC path, and DXVK's Direct3D 9 (zlib) is the reference for the API's behaviour. No Direct3D 12
   in between and no closed DLLs.
 - Share the runner across arm64 targets: Wine arm64 with FEX for Android and, later, the Mac.
+
+## Direct3D 9 in DXMT: progress
+
+- 2026-12-05, `dxmt-mac`: SomeoneIsWorking/dxmt branch `d3d9` (on 0df86108), behind meson option
+  `enable_d3d9`. 4855fb3 is port-only (defaults and exports from DXVK ac01fcec, zlib, attributed);
+  c7ff2a2 is the front end: device creation, Clear, Present, a vertex buffer and pre-transformed
+  coloured triangles, read back exactly in 32- and 64-bit. No textures, index buffers, shaders,
+  depth, render state, Reset or fullscreen yet; the fixed-function emulator and `airconv` are not
+  wired in.
+- It ships by replacing the runner's `lib/wine/<arch>-windows/d3d9.dll`: Wine passes over a builtin
+  `d3d9.dll` beside the exe.
+- `DestroyWindow` hangs after the Metal view is released, a crash on Cocoa's main thread, with
+  DXMT's Direct3D 11 too on this runner.
