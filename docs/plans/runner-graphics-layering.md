@@ -69,7 +69,10 @@ The player, 2026-12-05 (Fedora): "[quote removed]"
   coloured triangles, read back exactly in 32- and 64-bit. No textures, index buffers, shaders,
   depth, render state, Reset or fullscreen yet; the fixed-function emulator and `airconv` are not
   wired in.
+- 978574c: what Present shows checks out. The image read back from the front buffer
+  (`GetFrontBufferData`) after Present matches the drawn triangle in 32- and 64-bit, with the DLL
+  in the runner, and the window now closes cleanly. Runner `-3` does not ship it yet.
 - It ships by replacing the runner's `lib/wine/<arch>-windows/d3d9.dll`: Wine passes over a builtin
   `d3d9.dll` beside the exe.
-- `DestroyWindow` hangs after the Metal view is released, a crash on Cocoa's main thread, with
-  DXMT's Direct3D 11 too on this runner.
+- The `DestroyWindow` hang (a view released twice on Cocoa's main thread, Direct3D 11 too) is fixed
+  in our Wine fork 20952971.
