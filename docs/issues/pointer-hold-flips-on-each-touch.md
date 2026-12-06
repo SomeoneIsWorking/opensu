@@ -17,7 +17,18 @@ between the finger's events read as the mouse's (`PointerFrame::touch` false).
 A finger on the screen leaves the hold off until the mouse moves again; the hold does not flip per
 event.
 
+## Suspected cause (not reproduced)
+
+`src/app/shell_window.cpp:ShellWindow::handle` counts every mouse motion that is not
+`SDL_TOUCH_MOUSEID` as the mouse taking over. Letting the hold go
+(`SDL_SetWindowRelativeMouseMode(false)`) warps the pointer back (SDL `SDL_mouse.c`), and on Wayland
+`Wayland_SeatWarpMouse` reports motion with the seat's mouse id and no movement, which clears
+`pointerTouch_` so the next pass holds again.
+
+2026-12-06 on the Ally the hold never engaged on Tomba!'s title screen (no "pointer held" or "let go"
+at all), so the flip did not show.
+
 ## Next
 
-Trace `ShellApp::handlePointer`'s `holdPointer(locked && !window_->pointer().touch)` against what
-`ShellWindow` makes of the hold's own event, which reads as the mouse's.
+Reproduce where the hold engages, logging `which`, `xrel` and `yrel` for each motion. If the motion
+that flips it has zero movement, a non-touch motion that does not move leaves `pointerTouch_` as it is.
