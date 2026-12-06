@@ -8,6 +8,9 @@ The player, 2026-12-06 (Fedora desktop), relayed by the astrobot session, after 
 - "Yeah, vibration strength that is also overridable using the standard layered config system in it
   would be nice"
 
+- "I think controller should work the same for both modes" (2026-12-06, Fedora desktop, on hearing
+  that games in session mode get no rumble through the virtual pads)
+
 ## Design
 
 - One setting, Vibration strength, in Painted Wall's layered settings: a global default, overridden
