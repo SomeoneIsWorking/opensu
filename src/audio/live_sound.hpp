@@ -1,27 +1,29 @@
 // live_sound — sound made as it plays (a remote game's), fed into a stream of its own on the
-// shell's playback device. Packets come unevenly, so it starts, and starts again after running dry,
-// only once `cushion` is held; past `deepest` queued it drops back so what plays stays near now.
+// shell's playback device. Packets come unevenly: `LivePacing` decides how much it holds before
+// playing, the rate it plays at and when it drops a queue far behind. Each pause between packets
+// longer than `pauseLogged` is logged with when it came, and the session's pacing at the end.
 #pragma once
 
 #include <chrono>
+#include <optional>
 #include <span>
 #include <vector>
 
 #include <SDL3/SDL_audio.h>
 
+#include "live_pacing.hpp"
+
 namespace paintedwall::audio {
 
 class LiveSound {
   public:
-    /// The sound held before playing starts.
-    static constexpr std::chrono::milliseconds cushion{50};
-    /// The most sound queued before the queue is dropped.
-    static constexpr std::chrono::milliseconds deepest{150};
+    /// The shortest pause between packets that is logged.
+    static constexpr std::chrono::milliseconds pauseLogged{30};
 
     /// Interleaved float samples at `rate` with `channels` played on `device`; throws
     /// `std::runtime_error` when SDL cannot route them.
     LiveSound(SDL_AudioDeviceID device, int rate, int channels);
-    /// Logs how often it ran dry or dropped sound.
+    /// Logs the session's pacing: how often it ran dry or dropped sound, and the packets' gaps.
     ~LiveSound();
     LiveSound(const LiveSound&) = delete;
     LiveSound& operator=(const LiveSound&) = delete;
@@ -32,14 +34,16 @@ class LiveSound {
     void feed(std::span<const float> samples);
 
   private:
+    [[nodiscard]] LivePacing::Ms lengthOf(std::size_t samples) const;
+
     SDL_AudioStream* stream_{nullptr};
-    int cushionBytes_{0};
-    int deepestBytes_{0};
-    /// Sound waiting for the cushion to fill; it plays once it has.
+    int rate_{0};
+    int channels_{0};
+    LivePacing pacing_;
+    LivePacing::Clock::time_point opened_{LivePacing::Clock::now()};
+    std::optional<LivePacing::Clock::time_point> lastPacket_;
+    /// Sound waiting for the pacing's target to fill; it plays once it has.
     std::vector<float> held_;
-    bool started_{false};
-    int dry_{0};
-    int dropped_{0};
 };
 
 } // namespace paintedwall::audio

@@ -1,5 +1,7 @@
-# The UI sounds' model: which files and the repeat rule. Pure, so tests link it alone.
-add_library(paintedwall_audio_model STATIC effect.cpp debounce.cpp volume_backend.cpp system_volume.cpp)
+# The UI sounds' model: which files and the repeat rule, and live sound's pacing. Pure, so tests
+# link it alone.
+add_library(paintedwall_audio_model STATIC effect.cpp debounce.cpp volume_backend.cpp system_volume.cpp
+    live_pacing.cpp)
 add_library(paintedwall::audio_model ALIAS paintedwall_audio_model)
 target_link_libraries(paintedwall_audio_model PRIVATE nlohmann_json::nlohmann_json lucent::lucent)
 target_include_directories(paintedwall_audio_model PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")

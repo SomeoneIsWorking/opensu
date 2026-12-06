@@ -22,3 +22,8 @@ target_link_libraries(shipped_sounds_test PRIVATE paintedwall::audio paintedwall
 target_compile_definitions(shipped_sounds_test PRIVATE PAINTEDWALL_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets")
 paintedwall_warnings(shipped_sounds_test)
 add_test(NAME shipped_sounds COMMAND shipped_sounds_test)
+
+add_executable(live_pacing_test live_pacing_test.cpp)
+target_link_libraries(live_pacing_test PRIVATE paintedwall::audio_model)
+paintedwall_warnings(live_pacing_test)
+add_test(NAME live_pacing COMMAND live_pacing_test)
