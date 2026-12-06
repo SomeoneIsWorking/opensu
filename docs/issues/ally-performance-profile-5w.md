@@ -35,3 +35,6 @@ TDP 15, Boost 0, `ppt_platform_sppt` 15, then performance TDP 30, Boost 0, `ppt_
 
 The player's idea, relayed the same day: a root helper in Painted Wall for power, like the RGB one,
 with an install option. Not needed for this fix (PowerStation writes as root); not built.
+
+The player, 2026-12-06 (Fedora desktop): "[quote removed]"
+.
