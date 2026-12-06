@@ -8,6 +8,13 @@ belongs here
 Then, the same day: "I don't think Lua will work here or maybe I'm wrong, I was thinking like C++
 libraries as plugins"
 
+Then, 2026-12-06 (device not stated), after the iOS answer: then either drop
+iOS or bundle a few things in it. Wanted: a plugin system, a
+dependency system and prompts, so that adding, for example, the
+Epic library asks to install the Epic plugin, then signing in through a browser asks for the browser plugin, and
+importing browser cookies for an existing login asks for the cookie import plugin;
+an opinion was asked
+
 ## To build
 
 - One C++ plugin interface (a library source, a store that installs, a runner, its settings
@@ -17,6 +24,11 @@ libraries as plugins"
   stay for small sandboxed ones a user adds.
 - An Android plugin: Android apps run here and show in the library like games, started and
   closed like one. The first one is YouTube, the Android app because it is made for a controller.
+- Plugins that depend on plugins, installed on demand: an action that needs a plugin not
+  installed asks to install it ("Epic plugin is not installed, would you like to install"), and
+  the plugins it needs come with it. Sign-in through the browser asks for the browser plugin;
+  importing another browser's cookies to keep an existing login asks for the cookie import plugin.
+- iOS: dropped, or a build that bundles a few plugins inside the signed app (undecided).
 - What the plugin API lacks for either (a store that installs and launches, a runner that is not
   an emulator) is added to the API, not worked around inside the shell.
 
