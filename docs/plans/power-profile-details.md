@@ -2,6 +2,8 @@
 
 The player, 2026-12-06 (ROG Ally): "[quote removed]"
 .
+- "[quote removed]" (2026-12-06, Fedora desktop),
+  on seeing the limits put in the Power profile row's note.
 
 ## Design
 
