@@ -34,6 +34,8 @@ Then, 2026-12-06 (device not stated), after the iOS answer: "[quote removed]"
 . So a store's sign-in is one of several ways, each its own plugin: copying the
   login from a launcher already signed in (Epic Games Launcher, Legendary, Heroic), or the browser.
   A plugin needs one of a set, not each of them, and the prompt offers what is found here first.
+  A copied login is copied only after the player says yes, kept in the secret store with
+  Painted Wall's other secrets, and never logged (agreed 2026-12-06: "Yeah obviously").
 - iOS: dropped, or a build that bundles a few plugins inside the signed app (undecided).
 - What the plugin API lacks for either (a store that installs and launches, a runner that is not
   an emulator) is added to the API, not worked around inside the shell.
