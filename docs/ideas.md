@@ -96,6 +96,9 @@ The player again (2026-12-06, Fedora desktop): "[quote removed]"
 "Catchy" was autocorrect for Cachy (CachyOS), the player said the same day.
 Asked Fedora or CachyOS, the player chose an immutable base (2026-12-06): "[quote removed]".
 The desktop is still open: KDE the player's preference, GNOME for touch.
+Installing it: the Ally rebases from Bazzite's image with `bootc switch`, Bazzite left as a boot
+entry; an installer ISO for fresh machines. Parked (the player, 2026-12-06): "[quote removed]"
+.
 
 ## Passive stick calibration
 
