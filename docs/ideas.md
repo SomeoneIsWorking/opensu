@@ -110,7 +110,9 @@ lights, system updates and the xone driver; Painted Wall's own updater as an app
 updater for the image.
 Without the rest (the player, 2026-12-06, Fedora desktop): "[quote removed]"
 : Painted Wall the one place games are added, launched and
-played, Steam games through fumarole ([plan](plans/games-see-only-virtual-pads.md)).
+played, Steam games through fumarole ([plan](plans/games-see-only-virtual-pads.md)). Not shut
+out: "[quote removed]" (the player, the same day); a Steam
+installed by the player sees the virtual pads like any other program.
 
 ## Passive stick calibration
 
