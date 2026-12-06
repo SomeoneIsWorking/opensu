@@ -93,6 +93,7 @@ ecosystem (Bazzite and SteamOS desktop mode, XWayland scaling). Undecided.
 The player again (2026-12-06, Fedora desktop): "[quote removed]"
 
 .
+"Catchy" was autocorrect for Cachy (CachyOS), the player said the same day.
 
 ## Passive stick calibration
 
