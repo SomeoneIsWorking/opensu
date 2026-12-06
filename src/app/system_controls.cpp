@@ -21,6 +21,7 @@ constexpr const char* volumeMissingId = "system.volumeMissing";
 constexpr const char* muteId = "system.mute";
 constexpr const char* brightnessId = "system.brightness";
 constexpr const char* powerProfileId = "system.powerProfile";
+constexpr const char* powerAllowId = "system.powerAllow";
 constexpr const char* scaleId = "system.scale";
 constexpr const char* nightLightId = "system.nightLight";
 constexpr const char* screenId = "system.screen";
@@ -114,7 +115,15 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
             }
             profiles.labels.push_back(profileLabel(profile));
         }
-        return {ui::makeChoice(powerProfileId, "Power profile", {}, std::move(profiles))};
+        std::vector<ui::SettingsRow> rows{
+            ui::makeChoice(powerProfileId, "Power profile", {}, std::move(profiles))};
+        if (powerProfile_->helperWanted) {
+            rows.push_back(ui::makeRow(powerAllowId, ui::RowKind::Action, "Power limits",
+                                       "PowerStation sets them now; one administrator password "
+                                       "lets Painted Wall set them itself",
+                                       "Allow"));
+        }
+        return rows;
     }
     case SystemControl::InterfaceSize:
         return {interfaceSizeRow(scaleId, values)};
@@ -146,6 +155,8 @@ void SystemControls::run(const std::string& id, int step) {
         lights_.run(id, step);
     } else if (id == muteId) {
         refuse(volume_.system().toggleMute());
+    } else if (id == powerAllowId) {
+        hooks_.allowRootHelper();
     } else if (id == powerProfileId) {
         if (powerProfiles_ == nullptr || !powerProfile_ || powerProfile_->profiles.empty()) {
             return;

@@ -17,7 +17,7 @@
 #include "host/polkit_agent.hpp"
 #include "host/power.hpp"
 #include "host/power_profiles.hpp"
-#include "host/ring_light_helper.hpp"
+#include "host/root_helper.hpp"
 #include "host/screens.hpp"
 #include "host/session_mode.hpp"
 
@@ -33,10 +33,11 @@ struct HostServices {
     std::unique_ptr<host::Bluetooth> bluetooth;
     /// Null on a machine without a backlight device.
     std::unique_ptr<host::Backlight> backlight;
-    /// The power profile; null on a machine without PowerStation.
+    /// What needs root on a handheld: the stick lights' colour and the power limits; null off
+    /// Linux.
+    std::unique_ptr<host::RootHelper> rootHelper;
+    /// The power profile; null on a machine without PowerStation or the armoury limits.
     std::unique_ptr<host::PowerProfiles> powerProfiles;
-    /// The stick lights' colour where the kernel cannot carry it; null off Linux.
-    std::unique_ptr<host::RingLightHelper> ringLights;
     /// The agent polkit asks for what Painted Wall's children start through pkexec; null where
     /// there is no polkit, and in services made `over` fakes.
     std::unique_ptr<host::PolkitAgent> polkit;
@@ -53,14 +54,14 @@ struct HostServices {
 
     /// Where the stick lights' helper is: its root step staged under the runtime dir, pkexec from
     /// PATH and a test run's stand-in for the root step.
-    [[nodiscard]] static host::RingLightHelperPaths ringLightPaths(const config::Config& config);
+    [[nodiscard]] static host::RootHelperPaths rootHelperPaths(const config::Config& config);
 
     /// The services over `run` and `spawn`, with the backlight under `backlightRoot`, session mode
     /// found by `paths` and the lights' helper by `lights`.
     [[nodiscard]] static HostServices over(const host::Runner& run, const host::Spawner& spawn,
-                                           const std::filesystem::path& backlightRoot, bool hidden,
+                                           const std::filesystem::path& sysRoot, bool hidden,
                                            host::SessionPaths paths = {},
-                                           host::RingLightHelperPaths lights = {});
+                                           host::RootHelperPaths helper = {});
 };
 
 } // namespace paintedwall::app

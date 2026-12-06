@@ -632,7 +632,12 @@ as the session ends, also when it is stopped from outside; verified on the ROG A
 InputPlumber-injected press and a SIGTERM to the session.
 With PowerStation (Bazzite, ChimeraOS) the Guide has a Power profile row: Quiet, Balanced or
 Performance set PowerStation's profile and a third, half or all of its most power
-(`host::PowerProfiles`); verified on the ROG Ally (Quiet: `quiet` at 10 W).
+(`host::PowerProfiles`); verified on the ROG Ally (Quiet: `quiet` at 10 W), and since 2026-12-06
+with Boost 0, which PowerStation had derived as -25 and cut Performance to 5 W. Where the ASUS
+armoury limits are, Settings › Power › Power limits › Allow installs the root helper, which then
+sets the platform profile and the limits itself, not PowerStation: the Allow row shown on the Ally;
+the helper's power writes checked against a fake /sys; the install and a profile set through it on
+the Ally wait on the player's administrator password.
 On a ROG Ally, calibrating a controller with the hall-effect correction measures the left trigger's
 pull, which is then taken off the left stick's x (`gamepad::HallTerms`), with a deadzone round each
 stick's centre; the Stick correction setting is gone since 2026-12-02
@@ -641,10 +646,11 @@ Where the kernel exposes a handheld's stick ring lights (`*:rgb:joystick_rings`,
 user), Devices › Controllers sets them: As the system set them (the default, nothing written),
 Off, or one of nine colours at a brightness (`device::RingLights`). The ROG Ally's driver caps
 each packed zone at 255, so its files can only turn the lights off; its colours go through a root
-helper (`host::RingLightHelper`) that Stick light colours › Allow installs with one polkit
-password, sending the controller's own RGB command to its configuration hidraw; through it the
-Ally also has Rainbow, the controller's own, and an older helper is offered as Update. Colours
-verified on the Ally by the player.
+helper (`host::RootHelper`, which also sets the power limits) that Stick light colours › Allow
+installs with one polkit password, sending the controller's own RGB command to its configuration
+hidraw; through it the Ally also has Rainbow, the controller's own, and an older helper is offered as
+Update. Colours verified on the Ally by the player with the lights' own helper; the bundled helper
+replaces it, so the Ally asks to Allow once more.
 Guide › Power ends with Quit Painted Wall, asking first, outside the login session (a pad alone cannot
 reach the OS's close); as the login session it has Switch to desktop instead.
 `gamepad::PadTranslator` maps the kernel's gamepad codes to the shell's controls,

@@ -2,7 +2,7 @@
 // (`device::RingLights`): left as the system set them, off, or one of a palette of colours at a
 // brightness, saved in `settings::Settings::ringLightColour` and `ringLightBrightness` and set on
 // the lights, as the saved choice is at start. Where the kernel's files carry no colour (the ROG
-// Ally) the colour and its brightness go through the root helper (`host::RingLightHelper`), the
+// Ally) the colour and its brightness go through the root helper (`host::RootHelper`), the
 // brightness folded into the colour, and Rainbow, the controller's own, is offered too; until the
 // helper is installed only off is offered, and while an older one is in place no Rainbow, each
 // with a row that starts its install (`Hooks::allowColours`). Without the lights it has no rows
@@ -15,9 +15,8 @@
 #include <vector>
 
 #include "device/ring_lights.hpp"
-#include "host/ring_light_helper.hpp"
+#include "host/root_helper.hpp"
 #include "preferences.hpp"
-#include "root_install_controller.hpp"
 #include "ui/setting_row.hpp"
 
 namespace paintedwall::app {
@@ -27,13 +26,13 @@ class RingLightSettings {
     struct Hooks {
         /// Says why setting the lights failed.
         std::function<void(const std::string& why)> refused;
-        /// Starts installing the helper (`installWords`).
+        /// Starts installing the helper (`rootHelperWords`).
         std::function<void()> allowColours;
     };
 
     /// Sets the saved choice on `lights`; `helper`, null where there is none, outlives it.
     RingLightSettings(Preferences& preferences, std::optional<device::RingLights> lights,
-                      host::RingLightHelper* helper, Hooks hooks);
+                      host::RootHelper* helper, Hooks hooks);
 
     /// The rows: the colour, for a colour its brightness, and the helper's install where it is
     /// needed and missing.
@@ -47,9 +46,6 @@ class RingLightSettings {
     /// helper is installed.
     void applySaved();
 
-    /// What installing the helper asks and says.
-    [[nodiscard]] static RootInstallWords installWords();
-
   private:
     /// Whether the helper carries the colour, the kernel's files cannot.
     [[nodiscard]] bool throughHelper() const;
@@ -60,7 +56,7 @@ class RingLightSettings {
 
     Preferences& preferences_;
     std::optional<device::RingLights> lights_;
-    host::RingLightHelper* helper_;
+    host::RootHelper* helper_;
     Hooks hooks_;
 };
 

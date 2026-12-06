@@ -90,6 +90,9 @@ Fedora KDE here with Painted Wall or build a Painted Wall distro (again Fedora K
 and immutable); then (2026-11-26) the custom distro was meant as KDE, but is GNOME better for
 touch? Answered: GNOME is the better touch desktop; KDE has the handheld gaming
 ecosystem (Bazzite and SteamOS desktop mode, XWayland scaling). Undecided.
+The player again (2026-12-06, Fedora desktop): Bazzite has become frustrating; a Fedora or CachyOS
+distro of our own with KDE or GNOME is possible (KDE preferred, but GNOME is better for touch,
+and the Ally has a touch screen).
 
 ## Passive stick calibration
 

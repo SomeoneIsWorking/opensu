@@ -1,9 +1,12 @@
-// PowerStation's power profiles, against a fake busctl.
+// PowerStation's power profiles against a fake busctl, and the armoury limits through the root
+// helper against a fake /sys.
 #include "host/power_profiles.hpp"
 #include "support/test_main.hpp"
 
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -77,6 +80,96 @@ void readsAndSets() {
            "performance gives all of it");
 }
 
+class FakeHelper final : public paintedwall::host::RootHelper {
+  public:
+    bool installed() const override {
+        return isInstalled;
+    }
+    bool runs() const override {
+        return isInstalled;
+    }
+    std::string installBlocker() const override {
+        return {};
+    }
+    paintedwall::host::RootStep stage() override {
+        return {};
+    }
+    paintedwall::host::InstallResult install() override {
+        isInstalled = true;
+        return {};
+    }
+    std::string ringLights(std::uint32_t /*rgb*/) override {
+        return {};
+    }
+    std::string rainbow(int /*level*/) override {
+        return {};
+    }
+    std::string power(const std::string& profile, int watts) override {
+        powers.push_back(profile + " " + std::to_string(watts));
+        return {};
+    }
+
+    bool isInstalled{false};
+    std::vector<std::string> powers;
+};
+
+void write(const std::filesystem::path& file, const std::string& text) {
+    std::filesystem::create_directories(file.parent_path());
+    std::ofstream{file} << text << '\n';
+}
+
+/// A /sys with the Ally's armoury limits and platform profiles.
+std::filesystem::path armourySys() {
+    const std::filesystem::path sys =
+        std::filesystem::path{PAINTEDWALL_TEST_SCRATCH} / "power-profiles" / "sys";
+    std::filesystem::remove_all(sys);
+    const std::filesystem::path spl =
+        sys / "class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl";
+    write(spl / "min_value", "7");
+    write(spl / "max_value", "30");
+    write(sys / "firmware/acpi/platform_profile", "balanced");
+    write(sys / "firmware/acpi/platform_profile_choices", "low-power quiet balanced performance");
+    return sys;
+}
+
+void armouryLimitsGoThroughTheHelper() {
+    const std::filesystem::path sys = armourySys();
+    Station station;
+    FakeHelper helper;
+    const auto profiles = paintedwall::host::withArmouryLimits(
+        helper, sys, paintedwall::host::makePowerStationProfiles(station.runner()));
+    auto state = profiles->read();
+    expect(state && state->helperWanted, "until the helper is installed it is wanted");
+    expect(profiles->set("quiet").empty() && helper.powers.empty() && !station.sets.empty(),
+           "and PowerStation sets the profile");
+    helper.isInstalled = true;
+    station.sets.clear();
+    state = profiles->read();
+    expect(state && !state->helperWanted && state->profile == "balanced" &&
+               state->profiles == std::vector<std::string>{"quiet", "balanced", "performance"},
+           "installed, the platform's profiles are read, those the helper takes");
+    expect(
+        profiles->set("performance").empty() &&
+            helper.powers == std::vector<std::string>{"performance 30"} && station.sets.empty(),
+        "and the helper sets performance with all of the sustained limit, PowerStation left out");
+    expect(profiles->set("quiet").empty() && helper.powers.back() == "quiet 10",
+           "quiet takes a third");
+}
+
+void armouryWithoutPowerStation() {
+    FakeHelper helper;
+    const auto profiles = paintedwall::host::withArmouryLimits(helper, armourySys(), nullptr);
+    const auto state = profiles->read();
+    expect(state && state->helperWanted && state->profile == "balanced",
+           "the profile is read before the helper is installed");
+    expect(!profiles->set("quiet").empty() && helper.powers.empty(),
+           "but nothing sets it until the helper is allowed");
+    expect(paintedwall::host::withArmouryLimits(
+               helper, std::filesystem::path{PAINTEDWALL_TEST_SCRATCH} / "power-profiles" / "none",
+               nullptr) == nullptr,
+           "without the armoury limits it is PowerStation's, here none");
+}
+
 void wattsStayInRange() {
     expect(paintedwall::host::profileWatts("balanced", 5, 30) == 15, "balanced takes half");
     expect(paintedwall::host::profileWatts("quiet", 8, 15) == 8, "never below the least");
@@ -106,6 +199,8 @@ int main() try {
     wattsStayInRange();
     hiddenRunsOnlyRead();
     withoutPowerStation();
+    armouryLimitsGoThroughTheHelper();
+    armouryWithoutPowerStation();
     std::puts("power_profiles: all checks passed");
     return 0;
 } catch (...) {

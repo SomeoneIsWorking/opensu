@@ -92,7 +92,7 @@ std::uint32_t scaled(device::RingColour colour, int percent) {
 
 RingLightSettings::RingLightSettings(Preferences& preferences,
                                      std::optional<device::RingLights> lights,
-                                     host::RingLightHelper* helper, Hooks hooks)
+                                     host::RootHelper* helper, Hooks hooks)
     : preferences_{preferences}, lights_{std::move(lights)}, helper_{helper},
       hooks_{std::move(hooks)} {
     applySaved();
@@ -130,7 +130,7 @@ std::vector<ui::SettingsRow> RingLightSettings::rows() const {
     if (throughHelper() && !helper_->installed()) {
         rows.push_back(helper_->runs()
                            ? ui::makeRow(allowId, ui::RowKind::Action, "Stick light rainbow",
-                                         "Painted Wall's light helper needs updating; one "
+                                         "Painted Wall's root helper needs updating; one "
                                          "administrator password",
                                          "Update")
                            : ui::makeRow(allowId, ui::RowKind::Action, "Stick light colours",
@@ -193,7 +193,7 @@ void RingLightSettings::applySaved() {
     if (!throughHelper()) {
         why = lights_->set(colour, percent);
     } else if (helper_->runs()) {
-        why = helper_->set(scaled(colour, percent));
+        why = helper_->ringLights(scaled(colour, percent));
     } else if (chosen == 1) {
         // The kernel's files turn the lights off even where they carry no colour.
         why = lights_->set(colour, 0);
@@ -201,21 +201,6 @@ void RingLightSettings::applySaved() {
     if (!why.empty()) {
         hooks_.refused(why);
     }
-}
-
-RootInstallWords RingLightSettings::installWords() {
-    return RootInstallWords{
-        .cardId = "lights.installing",
-        .title = "Stick light colours",
-        .explanation =
-            std::string{"This handheld's kernel driver cannot set the stick lights' colour, so "
-                        "Painted Wall sends the controller's own light command as root.\n\n"
-                        "This installs a small helper at "} +
-            host::ringLightHelperPath + " and a sudo rule in " + host::ringLightRulePath +
-            " that lets you run only that helper without a password. It takes a colour or the "
-            "rainbow and writes nothing but the lights.\n\npolkit then asks for the "
-            "administrator password.",
-        .installed = "Stick light colours allowed"};
 }
 
 } // namespace paintedwall::app

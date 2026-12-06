@@ -1,14 +1,17 @@
-// power_profiles — the handheld's power profile (Quiet, Balanced, Performance) through PowerStation
-// (ShadowBlip's power daemon on Bazzite, ChimeraOS and the like), which lets the user change it
-// without root. A profile sets PowerStation's own profile and its share of the processor's power
-// limit. A machine without PowerStation has no power profile row.
+// power_profiles — the handheld's power profile (Quiet, Balanced, Performance) and its share of the
+// processor's power limit. Where the ASUS armoury firmware attributes are (the ROG Ally), Painted
+// Wall's root helper sets the platform profile and the limits itself once it is installed; until
+// then, and on other handhelds, PowerStation (ShadowBlip's power daemon on Bazzite, ChimeraOS and
+// the like) does, without root. A machine with neither has no power profile row.
 #pragma once
 
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
+#include "root_helper.hpp"
 #include "runner.hpp"
 
 namespace paintedwall::host {
@@ -17,6 +20,8 @@ struct PowerProfileState {
     /// The profile in force and the ones to choose from (`quiet`, `balanced`, `performance`).
     std::string profile;
     std::vector<std::string> profiles;
+    /// The root helper would set them itself and is not installed.
+    bool helperWanted{false};
 };
 
 class PowerProfiles {
@@ -35,6 +40,13 @@ class PowerProfiles {
 
 /// PowerStation's profiles for the first GPU that has a power limit, or null when it has none.
 [[nodiscard]] std::unique_ptr<PowerProfiles> makePowerStationProfiles(Runner run);
+
+/// The platform profile and ASUS armoury limits under `sysRoot` (`/sys`) through `helper` once it
+/// is installed, `fallback` (PowerStation's, or null) until then; `fallback` itself where `sysRoot`
+/// has no armoury limits. `helper` outlives it.
+[[nodiscard]] std::unique_ptr<PowerProfiles>
+withArmouryLimits(RootHelper& helper, const std::filesystem::path& sysRoot,
+                  std::unique_ptr<PowerProfiles> fallback);
 
 /// Wraps `inner` so reads pass and changes are refused with `reason`; for hidden runs.
 [[nodiscard]] std::unique_ptr<PowerProfiles>

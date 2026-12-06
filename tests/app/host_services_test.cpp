@@ -83,7 +83,7 @@ void aBacklightIsOnlyThereWhenTheMachineHasOne() {
     Rig rig;
     expect(!app::HostServices::over(rig.runner(), rig.spawner(), rig.root, false).backlight,
            "no device, no backlight");
-    const std::filesystem::path device = rig.root / "panel";
+    const std::filesystem::path device = rig.root / "class/backlight/panel";
     std::filesystem::create_directories(device);
     std::ofstream{device / "max_brightness"} << "100\n";
     std::ofstream{device / "brightness"} << "40\n";
