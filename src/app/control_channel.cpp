@@ -63,6 +63,7 @@ constexpr ProbeRoute probeRoutes[] = {
     {"/library/configure", ControlCommand::Kind::LibraryConfigure, true},
     {"/wizard/pick", ControlCommand::Kind::WizardPick, true},
     {"/quick/open", ControlCommand::Kind::OpenQuickSettings, false},
+    {"/quick/row", ControlCommand::Kind::QuickRow, true},
     {"/guide/pick", ControlCommand::Kind::GuidePick, true},
     {"/keyboard/type", ControlCommand::Kind::KeyboardType, true},
     {"/browser/open", ControlCommand::Kind::BrowserOpen, true},

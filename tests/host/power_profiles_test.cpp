@@ -68,8 +68,9 @@ void readsAndSets() {
     expect(profiles->set("quiet").empty(), "a profile is set");
     expect(station.sets ==
                std::vector<std::vector<std::string>>{property("PowerProfile", "s", "quiet"),
+                                                     property("Boost", "d", "0"),
                                                      property("TDP", "d", "10")},
-           "quiet sets PowerStation's profile and a third of the most power");
+           "quiet sets PowerStation's profile, no boost and a third of the most power");
     station.sets.clear();
     expect(profiles->set("performance").empty() &&
                station.sets.back() == property("TDP", "d", "30"),

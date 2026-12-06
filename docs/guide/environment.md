@@ -83,7 +83,7 @@ that service in front of the card. It cannot answer polkit, so polkit then refus
 Painted Wall listens on loopback only (port 7311, or the free port a hidden run logs). It is how the
 sign-in extension hands over codes and how maintainer tools drive the shell:
 
-The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/settings*`, `/devices/open`, `/library/add`, `/wizard/pick`, `/quick/open`, `/guide/pick`, `/keyboard/type`, `/browser/*`) do by name what the buttons do,
+The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/settings*`, `/devices/open`, `/library/add`, `/wizard/pick`, `/quick/open`, `/quick/row`, `/guide/pick`, `/keyboard/type`, `/browser/*`) do by name what the buttons do,
 through the same code. A run that needs to get somewhere or change something uses them, and a
 missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/text` and
 `/pointer` are for testing input itself.
@@ -108,6 +108,7 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `POST /library/add` | A row of Library's Add page by id (`set-up:steam`, `add-game`): opens the page and picks it, as the Add tile does. A 404 lists the rows. The answer names the screen on top (`wizard/steam-login` for Steam through fumarole). |
 | `POST /wizard/pick` | A row id on the integration wizard's page on top (`wizard.kind.fumarole`, `wizard.login.copy:<peer id>`): picks it as A on it does. 409 when no wizard page is on top. |
 | `POST /quick/open` | Empty, a tab's number from 1, `game` (the Game tab, wherever it is), or `customize`: opens Quick settings on that tab, or on the first tab in Customize, closing the Guide; open already, it opens again there. 404 for a tab it does not have. |
+| `POST /quick/row` | A row id and a step (`system.powerProfile 1`): steps that row of the open Quick settings, as Right (or Left, for a negative step) on it does. A 409 when Quick settings is not open. |
 | `POST /guide/pick` | A Guide menu row by id or label (`Game settings`, `Close game`): opens the menu and picks it, as A on it does. A 404 lists the rows. |
 | `POST /keyboard/type` | Text typed on the open on-screen keyboard, as its keys type it: into the field it edits, or into the game in front when it is open over one (`/guide/pick Keyboard`). A 409 when it is not open. |
 | `POST /browser/open` | An address, or words to search: opens it in Painted Wall's browser on the stage, in front of the game while one runs (`app::WebBrowser`). A 409 says why it cannot. |

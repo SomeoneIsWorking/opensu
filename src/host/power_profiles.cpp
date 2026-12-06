@@ -82,6 +82,12 @@ class PowerStationProfiles final : public PowerProfiles {
         if (!refused.empty()) {
             return refused;
         }
+        // PowerStation derives Boost from a stale nb-wmi cache on ASUS armoury; a negative one cut
+        // the Ally to 5 W.
+        refused = setProperty("Boost", "d", "0", "set the power boost");
+        if (!refused.empty()) {
+            return refused;
+        }
         return setProperty("TDP", "d", std::to_string(profileWatts(profile, *low, *high)),
                            "set the power limit");
     }

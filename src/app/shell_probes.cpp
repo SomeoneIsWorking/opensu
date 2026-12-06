@@ -398,6 +398,23 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         quickPanel_.open(tab, customize);
         return done({{"tab", tab + 1}, {"customize", customize}});
     }
+    case Kind::QuickRow: {
+        if (!quickPanel_.isOpen()) {
+            return refused(409, "Quick settings is not open");
+        }
+        const std::size_t space = argument.rfind(' ');
+        const char* const last = argument.data() + argument.size();
+        int step = 0;
+        const auto [end, error] = space == std::string::npos
+                                      ? std::from_chars_result{nullptr, std::errc::invalid_argument}
+                                      : std::from_chars(argument.data() + space + 1, last, step);
+        if (error != std::errc{} || end != last) {
+            return refused(400, "the body is a row id and a step, such as system.powerProfile 1");
+        }
+        const std::string id = argument.substr(0, space);
+        quickPanel_.run(id, step);
+        return done({{"row", id}, {"step", step}});
+    }
     case Kind::GuidePick: {
         const bool opened = !guideMenu_.isOpen();
         if (opened) {
