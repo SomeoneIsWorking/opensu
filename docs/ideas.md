@@ -96,6 +96,9 @@ and the Ally has a touch screen).
 "Catchy" was autocorrect for Cachy (CachyOS), the player said the same day.
 Asked Fedora or CachyOS, the player chose an immutable base (2026-12-06).
 The desktop is still open: KDE the player's preference, GNOME for touch.
+Installing it: the Ally rebases from Bazzite's image with `bootc switch`, Bazzite left as a boot
+entry; an installer ISO for fresh machines. Parked (the player, 2026-12-06): agreed in principle, but both
+machines are too busy for this work and the disk is too full.
 
 ## Passive stick calibration
 
