@@ -17,5 +17,7 @@ The player, 2026-12-06 (Fedora desktop), after PowerStation cut the Ally to 5 W:
 
 ## State
 
-Built 2026-12-06. Shown on the Ally: the Allow row. Waiting on the player's password: the install,
-and a profile set through it.
+Built 2026-12-06. The player installed it on the Ally (18:09 UTC, through pkexec; sudo lists the
+helper NOPASSWD). Shown there: Settings › Power reads "Power limits · Installed", and Quick settings'
+Power profile set through it: Balanced put `platform_profile` balanced with SPL/SPPT/FPPT 15/22/27 W,
+Performance 30/43/53 W.

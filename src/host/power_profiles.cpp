@@ -140,12 +140,13 @@ class ArmouryPowerProfiles final : public PowerProfiles {
         if (!helper_.installed() && fallback_) {
             std::optional<PowerProfileState> state = fallback_->read();
             if (state) {
-                state->helperWanted = true;
+                state->helper = PowerProfileState::Helper::Wanted;
             }
             return state;
         }
         PowerProfileState state{.profile = firstLine(acpi_ / "platform_profile"),
-                                .helperWanted = !helper_.installed()};
+                                .helper = helper_.installed() ? PowerProfileState::Helper::Installed
+                                                              : PowerProfileState::Helper::Wanted};
         std::istringstream choices{firstLine(acpi_ / "platform_profile_choices")};
         for (std::string choice; choices >> choice;) {
             if (std::ranges::find(helperProfiles, choice) != helperProfiles.end()) {

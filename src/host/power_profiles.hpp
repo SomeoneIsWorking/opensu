@@ -5,6 +5,7 @@
 // the like) does, without root. A machine with neither has no power profile row.
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -20,8 +21,9 @@ struct PowerProfileState {
     /// The profile in force and the ones to choose from (`quiet`, `balanced`, `performance`).
     std::string profile;
     std::vector<std::string> profiles;
-    /// The root helper would set them itself and is not installed.
-    bool helperWanted{false};
+    /// Whether the root helper sets them: not on this machine, wanted and not installed, or
+    /// installed.
+    enum class Helper : std::uint8_t { Unused, Wanted, Installed } helper{Helper::Unused};
 };
 
 class PowerProfiles {

@@ -2144,6 +2144,7 @@ int ShellApp::run() {
         if (rootHelperInstall_ && rootHelperInstall_->service()) {
             ringLights_.applySaved();
             systemControls_.read();
+            settingsScreen_.refresh();
             devicesScreen_.refresh();
         }
         if (polkitPrompt_) {

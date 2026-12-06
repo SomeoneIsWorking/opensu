@@ -22,6 +22,7 @@ constexpr const char* muteId = "system.mute";
 constexpr const char* brightnessId = "system.brightness";
 constexpr const char* powerProfileId = "system.powerProfile";
 constexpr const char* powerAllowId = "system.powerAllow";
+constexpr const char* powerHelperId = "system.powerHelper";
 constexpr const char* scaleId = "system.scale";
 constexpr const char* nightLightId = "system.nightLight";
 constexpr const char* screenId = "system.screen";
@@ -117,11 +118,15 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
         }
         std::vector<ui::SettingsRow> rows{
             ui::makeChoice(powerProfileId, "Power profile", {}, std::move(profiles))};
-        if (powerProfile_->helperWanted) {
+        using Helper = host::PowerProfileState::Helper;
+        if (powerProfile_->helper == Helper::Wanted) {
             rows.push_back(ui::makeRow(powerAllowId, ui::RowKind::Action, "Power limits",
                                        "PowerStation sets them now; one administrator password "
                                        "lets Painted Wall set them itself",
                                        "Allow"));
+        } else if (powerProfile_->helper == Helper::Installed) {
+            rows.push_back(ui::makeRow(powerHelperId, ui::RowKind::Info, "Power limits",
+                                       "Painted Wall sets them itself", "Installed"));
         }
         return rows;
     }
