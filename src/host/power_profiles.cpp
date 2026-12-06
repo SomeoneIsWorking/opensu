@@ -2,15 +2,16 @@
 
 #include <algorithm>
 #include <array>
-#include <charconv>
 #include <cmath>
-#include <fstream>
+#include <cstdint>
 #include <regex>
 #include <sstream>
 #include <system_error>
 #include <utility>
 
 #include <nlohmann/json.hpp>
+
+#include "sysfs_file.hpp"
 
 namespace paintedwall::host {
 namespace {
@@ -115,21 +116,6 @@ class PowerStationProfiles final : public PowerProfiles {
 /// The profiles the root helper takes, in order.
 constexpr std::array<const char*, 3> helperProfiles{"quiet", "balanced", "performance"};
 
-std::string firstLine(const std::filesystem::path& file) {
-    std::ifstream in{file};
-    std::string line;
-    std::getline(in, line);
-    return line;
-}
-
-std::optional<int> numberIn(const std::filesystem::path& file) {
-    const std::string line = firstLine(file);
-    int value = 0;
-    const auto [end, error] = std::from_chars(line.data(), line.data() + line.size(), value);
-    return error == std::errc{} && end == line.data() + line.size() ? std::optional<int>{value}
-                                                                    : std::nullopt;
-}
-
 /// The armoury limits by attribute, in the order they are shown.
 constexpr std::array<std::pair<const char*, const char*>, 3> armouryLimits{{
     {"ppt_pl1_spl", "sustained"},
@@ -155,10 +141,10 @@ class ArmouryPowerProfiles final : public PowerProfiles {
             }
             return state;
         }
-        PowerProfileState state{.profile = firstLine(acpi_ / "platform_profile"),
+        PowerProfileState state{.profile = firstLineOf(acpi_ / "platform_profile"),
                                 .helper = helper_.installed() ? PowerProfileState::Helper::Installed
                                                               : PowerProfileState::Helper::Wanted};
-        std::istringstream choices{firstLine(acpi_ / "platform_profile_choices")};
+        std::istringstream choices{firstLineOf(acpi_ / "platform_profile_choices")};
         for (std::string choice; choices >> choice;) {
             if (std::ranges::find(helperProfiles, choice) != helperProfiles.end()) {
                 state.profiles.push_back(choice);
@@ -177,12 +163,13 @@ class ArmouryPowerProfiles final : public PowerProfiles {
                              : "Allow Painted Wall's root helper to set the power profile";
         }
         const std::filesystem::path spl = attributes_ / armouryLimits[0].first;
-        const std::optional<int> low = numberIn(spl / "min_value");
-        const std::optional<int> high = numberIn(spl / "max_value");
+        const std::optional<std::int64_t> low = numberIn(spl / "min_value");
+        const std::optional<std::int64_t> high = numberIn(spl / "max_value");
         if (!low || !high || *low > *high) {
             return "the firmware did not give the power limit's range";
         }
-        return helper_.power(profile, profileWatts(profile, *low, *high));
+        return helper_.power(
+            profile, profileWatts(profile, static_cast<int>(*low), static_cast<int>(*high)));
     }
 
   private:

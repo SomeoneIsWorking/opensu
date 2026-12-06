@@ -394,9 +394,10 @@ struct Rig {
     app::ShortcutEditor shortcutEditor;
     app::EmulatorDownloads downloads{
         library::roms::EmulatorSetup{
-            library::roms::EmulatorCatalog::shipped(PAINTEDWALL_ASSETS_DIR, config.home),
-            downloadsIn(config.dataDir / "emulators"),
-            {}},
+            .catalog = library::roms::EmulatorCatalog::shipped(PAINTEDWALL_ASSETS_DIR, config.home),
+            .search = downloadsIn(config.dataDir / "emulators"),
+            .overrides = {},
+            .cacheDir = {}},
         app::EmulatorDownloads::Hooks{[this](const std::string& text, bool error) {
                                           said.push_back({text, error});
                                       },
@@ -655,6 +656,7 @@ struct Rig {
         app::SystemControls::Services{.volume = volume,
                                       .brightness = brightness,
                                       .powerProfiles = nullptr,
+                                      .sensors = nullptr,
                                       .preferences = preferences,
                                       .lights = lights,
                                       .nightLight = app::nightLightSupported(),
@@ -666,7 +668,8 @@ struct Rig {
          .refused =
              [this](const std::string& text) {
                  said.push_back({text, true});
-             }}};
+             },
+         .allowRootHelper = {}}};
     app::QuickLayoutEditor quickLayout{preferences};
     app::SettingsController controller;
     bool steamReady{false};

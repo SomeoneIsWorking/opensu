@@ -637,9 +637,10 @@ with Boost 0, which PowerStation had derived as -25 and cut Performance to 5 W. 
 armoury limits are, Settings › Performance › Power limits › Allow installs the root helper, which then
 sets the platform profile and the limits itself, not PowerStation: the Allow row shown on the Ally;
 the helper's power writes checked against a fake /sys; the install and a profile set through it on
-the Ally wait on the player's administrator password. The Power profile row's note gives the
-limits in force ("30 W · boost 43 / 53 W", `PowerProfileState::limits`), seen on the Ally, where they
-had gone back to the firmware's defaults after a set (`docs/issues/armoury-limits-reset-after-set.md`).
+the Ally wait on the player's administrator password. Settings › Performance lists the
+readings now (power draw, CPU, GPU, fans, battery draw) and the limits in force, read again each
+second it is shown (`host::PerformanceSensors`, `docs/plans/power-profile-details.md`), seen on the
+Ally and the Fedora desktop; on the Ally the limits had gone back to the firmware's defaults after a set (`docs/issues/armoury-limits-reset-after-set.md`).
 On a ROG Ally, calibrating a controller with the hall-effect correction measures the left trigger's
 pull, which is then taken off the left stick's x (`gamepad::HallTerms`), with a deadzone round each
 stick's centre; the Stick correction setting is gone since 2026-12-02

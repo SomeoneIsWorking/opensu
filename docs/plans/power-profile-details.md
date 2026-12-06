@@ -7,17 +7,19 @@ The player, 2026-12-06 (ROG Ally): "[quote removed]"
 
 ## Design
 
-- Beside the Power profile (Quick settings and Settings › Performance), what the profile in force sets:
-  the power limits in watts as the firmware holds them now (on the Ally, asus-armoury's sustained,
-  slow and fast limits: `ppt_pl1_spl`, `ppt_pl2_sppt`, `ppt_pl3_fppt`), and the platform profile.
-- A limit the machine does not have is left out, never shown as 0; on a handheld whose APU shares
-  one limit there is no separate GPU figure to show.
-- Read from the same place the profile is set through (`host::PowerProfiles`), so what it shows is
-  what is in force, whoever set it.
+- Settings › Performance lists what the machine runs at now under Now, read again each second
+  while the page is shown: Power draw (an APU's package power, amdgpu's PPT), Battery draw while it
+  discharges, CPU (clock averaged over the cores, Tctl), GPU (clock, load, temperature, and a
+  discrete card's own draw), Fans; then under Limits the limits in force (the ROG Ally's sustained,
+  slow and fast boost; PowerStation's one), whoever set them (`host::PowerProfiles`).
+- A reading the machine does not have is left out, never shown as 0. The Z1 Extreme's own split of
+  CPU and GPU power (`gpu_metrics`) is not shown: its CPU figure is unset and its GPU and core
+  figures add up to more than the package's, so they would mislead.
+- All of it is readable without root; the root helper only writes the limits.
 
 ## State
 
-- Built: `host::PowerProfileState::limits` (the armoury's sustained, slow and fast, or PowerStation's
-  one TDP) as the Power profile row's note, "30 W · boost 43 / 53 W", in Settings › Performance and
-  Quick settings; seen on the ROG Ally. No platform profile figure beside it, since the row's value
-  already names it.
+- Built (`host::PerformanceSensors`, `SystemControls` Readings rows, `SettingsController::service`
+  reading again each second): seen on the ROG Ally (Power draw 12 W, CPU 2.0 GHz · 74 °C, GPU
+  800 MHz · 12% · 57 °C, fans 4100 / 2800 rpm, limits 30 / 43 / 53 W, changing between frames 3 s
+  apart) and on the Fedora desktop (a discrete RX 6700: its draw in the GPU row, no package power).

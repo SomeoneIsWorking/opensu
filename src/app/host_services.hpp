@@ -14,6 +14,7 @@
 #include "config/config.hpp"
 #include "host/backlight.hpp"
 #include "host/bluetooth.hpp"
+#include "host/performance_sensors.hpp"
 #include "host/polkit_agent.hpp"
 #include "host/power.hpp"
 #include "host/power_profiles.hpp"
@@ -38,6 +39,8 @@ struct HostServices {
     std::unique_ptr<host::RootHelper> rootHelper;
     /// The power profile; null on a machine without PowerStation or the armoury limits.
     std::unique_ptr<host::PowerProfiles> powerProfiles;
+    /// What the machine runs at now; null off Linux and on a machine without the sensors.
+    std::unique_ptr<host::PerformanceSensors> sensors;
     /// The agent polkit asks for what Painted Wall's children start through pkexec; null where
     /// there is no polkit, and in services made `over` fakes.
     std::unique_ptr<host::PolkitAgent> polkit;

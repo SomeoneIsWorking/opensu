@@ -1,6 +1,7 @@
 #include "system_controls.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <iterator>
 #include <utility>
@@ -26,6 +27,7 @@ constexpr const char* powerHelperId = "system.powerHelper";
 constexpr const char* scaleId = "system.scale";
 constexpr const char* nightLightId = "system.nightLight";
 constexpr const char* screenId = "system.screen";
+constexpr std::string_view readingPrefix{"system.reading."};
 
 /// How a PowerStation profile reads.
 std::string profileLabel(const std::string& profile) {
@@ -41,33 +43,105 @@ std::string profileLabel(const std::string& profile) {
     return profile;
 }
 
-/// "30 W · boost 43 / 53 W": the sustained or one limit, then the short-term ones; empty without
-/// limits.
-std::string limitsText(const std::vector<host::PowerLimit>& limits) {
-    std::string held;
-    std::string boost;
-    for (const host::PowerLimit& limit : limits) {
-        std::string& part = limit.name == "slow" || limit.name == "fast" ? boost : held;
-        part += (part.empty() ? "" : " / ") + std::to_string(limit.watts);
+/// Joins the parts present with " · ".
+std::string joined(const std::vector<std::string>& parts) {
+    std::string text;
+    for (const std::string& part : parts) {
+        if (!part.empty()) {
+            text += (text.empty() ? "" : " · ") + part;
+        }
     }
-    if (boost.empty()) {
-        return held.empty() ? std::string{} : held + " W";
-    }
-    return held.empty() ? "boost " + boost + " W" : held + " W · boost " + boost + " W";
+    return text;
 }
+
+std::string with(const std::optional<int>& value, std::string_view unit) {
+    return value ? std::to_string(*value) + std::string{unit} : std::string{};
+}
+
+/// "4.6 GHz" from MHz.
+std::string gigahertz(const std::optional<int>& mhz) {
+    constexpr int perGhz = 1000;
+    constexpr int perTenth = 100;
+    return mhz ? std::to_string(*mhz / perGhz) + "." + std::to_string(*mhz % perGhz / perTenth) +
+                     " GHz"
+               : std::string{};
+}
+
+struct LimitText {
+    const char* name;
+    const char* label;
+    const char* note;
+};
+
+constexpr std::array<LimitText, 4> limitTexts{{
+    {"sustained", "Sustained", "What the chip may draw for as long as it runs"},
+    {"slow", "Slow boost", "Above the sustained limit for a short while"},
+    {"fast", "Fast boost", "Above both for a moment"},
+    {"limit", "Power limit", "The most the chip may draw"},
+}};
 
 } // namespace
 
 SystemControls::SystemControls(Services services, Hooks hooks)
     : volume_{services.volume}, brightness_{services.brightness},
-      powerProfiles_{services.powerProfiles}, preferences_{services.preferences},
-      lights_{services.lights}, nightLight_{services.nightLight},
-      loginSession_{services.loginSession}, hooks_{std::move(hooks)} {
+      powerProfiles_{services.powerProfiles}, sensors_{services.sensors},
+      preferences_{services.preferences}, lights_{services.lights},
+      nightLight_{services.nightLight}, loginSession_{services.loginSession},
+      hooks_{std::move(hooks)} {
+}
+
+std::vector<ui::SettingsRow> SystemControls::readingRows() const {
+    std::vector<SettingsRow> rows;
+    const auto info = [&rows](std::string id, std::string label, std::string note,
+                              std::string value) {
+        if (!value.empty()) {
+            rows.push_back(ui::makeRow(std::string{readingPrefix} + id, RowKind::Info,
+                                       std::move(label), std::move(note), std::move(value)));
+        }
+    };
+    if (reading_) {
+        const host::PerformanceReading& now = *reading_;
+        rows.push_back(ui::makeHeading("Now"));
+        info("power", "Power draw", "What the processor and its graphics draw together",
+             with(now.packageWatts, " W"));
+        info("battery", "Battery draw", "While it runs on its battery",
+             with(now.batteryWatts, " W"));
+        info("cpu", "CPU", "Clock and temperature",
+             joined({gigahertz(now.cpuMhz), with(now.cpuCelsius, " °C")}));
+        info("gpu", "GPU",
+             now.gpuWatts ? "Clock, load, temperature and draw" : "Clock, load and temperature",
+             joined({with(now.gpuMhz, " MHz"), with(now.gpuBusyPercent, "%"),
+                     with(now.gpuCelsius, " °C"), with(now.gpuWatts, " W")}));
+        std::string fans;
+        for (const int rpm : now.fansRpm) {
+            fans += (fans.empty() ? "" : " / ") + std::to_string(rpm);
+        }
+        info("fans", now.fansRpm.size() == 1 ? "Fan" : "Fans", "Speed",
+             fans.empty() ? fans : fans + " rpm");
+        if (rows.size() == 1) {
+            rows.clear();
+        }
+    }
+    if (powerProfile_ && !powerProfile_->limits.empty()) {
+        rows.push_back(ui::makeHeading("Limits"));
+        for (const host::PowerLimit& limit : powerProfile_->limits) {
+            const auto* text = std::ranges::find(limitTexts, limit.name, &LimitText::name);
+            if (text != limitTexts.end()) {
+                info(limit.name, text->label, text->note, std::to_string(limit.watts) + " W");
+            }
+        }
+    }
+    return rows;
 }
 
 void SystemControls::read() {
     brightnessLevel_ = brightness_.percent();
     powerProfile_ = powerProfiles_ != nullptr ? powerProfiles_->read() : std::nullopt;
+    readSensors();
+}
+
+void SystemControls::readSensors() {
+    reading_ = sensors_ != nullptr ? std::optional{sensors_->read()} : std::nullopt;
 }
 
 bool SystemControls::offered(SystemControl setting) const {
@@ -83,6 +157,8 @@ bool SystemControls::offered(SystemControl setting) const {
         return powerProfile_ &&
                std::ranges::find(powerProfile_->profiles, powerProfile_->profile) !=
                    powerProfile_->profiles.end();
+    case SystemControl::Readings:
+        return reading_.has_value() || (powerProfile_ && !powerProfile_->limits.empty());
     case SystemControl::InterfaceSize:
         return true;
     case SystemControl::NightLight:
@@ -131,9 +207,8 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
             }
             profiles.labels.push_back(profileLabel(profile));
         }
-        std::vector<ui::SettingsRow> rows{ui::makeChoice(powerProfileId, "Power profile",
-                                                         limitsText(powerProfile_->limits),
-                                                         std::move(profiles))};
+        std::vector<ui::SettingsRow> rows{
+            ui::makeChoice(powerProfileId, "Power profile", {}, std::move(profiles))};
         using Helper = host::PowerProfileState::Helper;
         if (powerProfile_->helper == Helper::Wanted) {
             rows.push_back(ui::makeRow(powerAllowId, ui::RowKind::Action, "Power limits",
@@ -146,6 +221,8 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
         }
         return rows;
     }
+    case SystemControl::Readings:
+        return readingRows();
     case SystemControl::InterfaceSize:
         return {interfaceSizeRow(scaleId, values)};
     case SystemControl::NightLight:

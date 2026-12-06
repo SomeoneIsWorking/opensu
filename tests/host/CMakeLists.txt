@@ -79,3 +79,10 @@ add_executable(screens_test screens_test.cpp)
 target_link_libraries(screens_test PRIVATE paintedwall::host)
 paintedwall_warnings(screens_test)
 add_test(NAME screens COMMAND screens_test)
+
+add_executable(performance_sensors_test performance_sensors_test.cpp)
+target_link_libraries(performance_sensors_test PRIVATE paintedwall::host)
+paintedwall_warnings(performance_sensors_test)
+target_compile_definitions(performance_sensors_test PRIVATE
+    PAINTEDWALL_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+add_test(NAME performance_sensors COMMAND performance_sensors_test)
