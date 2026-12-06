@@ -72,7 +72,8 @@ struct Rig {
     test::InterfaceRig ui;
     ui::OnScreenKeyboard keyboard;
     audio::SdlSoundPlayer sounds;
-    app::KeyboardPad pad{keyboard, ui.navigator, sounds};
+    input::LastDevice device;
+    app::KeyboardPad pad{keyboard, ui.navigator, device, sounds};
     FakeTyping game;
 };
 
@@ -155,6 +156,25 @@ void bOnAFieldTellsWhoAsked() {
     expect(!rig.pad.isOpen() && dismissed == 1, "nor is B over a game");
 }
 
+void aKeyboardTypesWithoutOne() {
+    Rig rig;
+    rig.ui.navigator.push(std::make_unique<FieldPage>());
+    rig.ui.frame();
+    rig.device.noteKey();
+    rig.pad.open();
+    expect(!rig.pad.isOpen() && rig.ui.navigator.editing(),
+           "with a keyboard in use a field is edited and no on-screen keyboard shows");
+    rig.ui.navigator.edit(false);
+    rig.ui.frame();
+    rig.device.notePad({.button = Button::A, .pressed = true});
+    rig.pad.open();
+    expect(rig.pad.isOpen(), "a pad's A opens the wheel");
+    rig.device.noteKey();
+    rig.pad.follow(false);
+    expect(!rig.pad.isOpen() && rig.ui.navigator.editing(),
+           "a key put to use takes the wheel away and the field stays edited");
+}
+
 } // namespace
 
 int main() try {
@@ -162,6 +182,7 @@ int main() try {
     theGridClosesOnAnEmptyLine();
     itClosesWhenAScreenOpensOrTheGameEnds();
     bOnAFieldTellsWhoAsked();
+    aKeyboardTypesWithoutOne();
     std::printf("keyboard_pad: all checks passed\n");
     return 0;
 } catch (...) {

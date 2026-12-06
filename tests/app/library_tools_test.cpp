@@ -320,7 +320,8 @@ void searchTypesAndCloses(const fs::path& root) {
     const ui::Chrome chrome{.width = 1280.0f};
     ui::OnScreenKeyboard keyboard;
     keyboard.setStyle(input::KeyboardStyle::Regular);
-    app::KeyboardPad pad{keyboard, ui.navigator, rig.sounds};
+    const input::LastDevice device;
+    app::KeyboardPad pad{keyboard, ui.navigator, device, rig.sounds};
     ui.navigator.setKeyboard([&pad] {
         pad.open();
     });
@@ -408,12 +409,11 @@ void searchTypesAndCloses(const fs::path& root) {
     button(Button::B);
     expect(rig.preferences.values().view.search.empty(), "B deletes a character");
     button(Button::B);
-    expect(!pad.isOpen() && controller.isOpen(), "B on an empty field closes the keyboard");
-    expect(ui::interfaceActionOf(Button::Start, ui.navigator.typing()) == Action::Submit &&
+    expect(!pad.isOpen() && !controller.isOpen(),
+           "B on an empty field closes the keyboard and the card with it");
+    expect(ui::interfaceActionOf(Button::Start, true) == Action::Submit &&
                ui::interfaceActionOf(Button::Start, false) == Action::Menu,
            "Start is Done on the field, the menu button elsewhere");
-    act(Action::Back);
-    expect(!controller.isOpen(), "and B again the card");
 
     controller.open();
     frame();
@@ -464,8 +464,8 @@ void searchTypesAndCloses(const fs::path& root) {
     act(Action::Accept);
     expect(pad.isOpen(), "A on the field brings the keyboard back");
     button(Button::B);
-    expect(!pad.isOpen() && controller.isOpen() && controller.searching(),
-           "B with no petal closes the keyboard, the search kept");
+    expect(!pad.isOpen() && !controller.isOpen() && controller.searching(),
+           "B with no petal closes the keyboard and the card, the search kept");
 }
 
 } // namespace

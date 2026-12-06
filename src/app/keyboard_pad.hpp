@@ -9,11 +9,13 @@
 // Daisy wheel: the left stick picks a petal (`stick`, fed from stick-origin directions) and A, B, X
 // and Y type its characters; with no petal picked A pastes, X deletes, Y types a space and B
 // closes. LB deletes and RB types a space either way, LT and RT step the set, D-pad Left and Right
-// move the caret, Start is Done. While touch controls show, a field types on the system's on-screen
-// keyboard where there is one (Android's), the way iiSU does; the grid is the pad's.
-// Over a game, opened from the Guide menu or its chord, the same buttons type into the game in
-// front through `GameTyping`, which keeps the text; the keyboard echoes it on its preview line,
-// Start is Return and closes it, and it closes when a screen opens over it or the game ends.
+// move the caret, Start is Done. With a keyboard in use the field takes its keys and no
+// on-screen keyboard shows; one that is up goes away once keys are used. While touch controls show,
+// a field types on the system's on-screen keyboard where there is one (Android's), the way iiSU
+// does; the grid is the pad's. Over a game, opened from the Guide menu or its chord, the same
+// buttons type into the game in front through `GameTyping`, which keeps the text; the keyboard
+// echoes it on its preview line, Start is Return and closes it, and it closes when a screen opens
+// over it or the game ends.
 #pragma once
 
 #include <functional>
@@ -23,6 +25,7 @@
 #include "audio/sdl_sound_player.hpp"
 #include "game_typing.hpp"
 #include "gamepad/event.hpp"
+#include "input/last_device.hpp"
 #include "ui/on_screen_keyboard.hpp"
 
 namespace paintedwall::app {
@@ -33,17 +36,17 @@ namespace paintedwall::app {
 class KeyboardPad {
   public:
     KeyboardPad(ui::OnScreenKeyboard& keyboard, gpu2d::ui::Navigator& navigator,
-                audio::SdlSoundPlayer& sounds)
-        : keyboard_{keyboard}, navigator_{navigator}, sounds_{sounds} {
+                const input::LastDevice& device, audio::SdlSoundPlayer& sounds)
+        : keyboard_{keyboard}, navigator_{navigator}, device_{device}, sounds_{sounds} {
     }
 
     /// Whether the system has an on-screen keyboard; set once the window is up.
     void setSystemKeyboard(bool available) noexcept {
         systemKeyboard_ = available;
     }
-    /// Starts editing the focused field. While touch controls show, on the system's keyboard, or
-    /// where there is none on the regular grid a finger taps; otherwise on the grid in the
-    /// chosen style.
+    /// Starts editing the focused field. With a keyboard in use, on its keys alone; while touch
+    /// controls show, on the system's keyboard, or where there is none on the regular grid a
+    /// finger taps; otherwise on the grid in the chosen style.
     void open();
     /// Opens the keyboard over the running game, typing into it through `game`.
     void openOverGame(GameTyping& game);
@@ -64,8 +67,8 @@ class KeyboardPad {
     [[nodiscard]] bool systemTyping() const noexcept {
         return systemTyping_;
     }
-    /// Closes the keyboard once the focused field is not being edited, or over a game once a screen
-    /// opens over it or no game is running (`inGame`). Each frame.
+    /// Closes the keyboard once the focused field is not being edited or a keyboard is in use, or
+    /// over a game once a screen opens over it or no game is running (`inGame`). Each frame.
     void follow(bool inGame);
 
     /// A pad button while it is up.
@@ -94,6 +97,7 @@ class KeyboardPad {
 
     ui::OnScreenKeyboard& keyboard_;
     gpu2d::ui::Navigator& navigator_;
+    const input::LastDevice& device_;
     audio::SdlSoundPlayer& sounds_;
     bool systemKeyboard_{false};
     bool systemTyping_{false};

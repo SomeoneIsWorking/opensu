@@ -55,7 +55,6 @@
 #include "game_screen.hpp"
 #include "game_settings.hpp"
 #include "game_typing.hpp"
-#include "web_browser.hpp"
 #include "game_versions.hpp"
 #include "gamepad/direction_repeat.hpp"
 #include "gamepad/pad_source.hpp"
@@ -153,6 +152,7 @@
 #include "uninstall_prompt.hpp"
 #include "update_request.hpp"
 #include "volume_control.hpp"
+#include "web_browser.hpp"
 
 namespace paintedwall::app {
 
@@ -554,7 +554,8 @@ class ShellApp final {
     /// Painted Wall's browser on the stage; opened the first time a page is.
     std::unique_ptr<WebBrowser> webBrowser_;
     /// The on-screen keyboard the pad types into text fields with.
-    KeyboardPad keyboardPad_{shell_.keyboard(), shell_.screens().navigator(), sounds_};
+    KeyboardPad keyboardPad_{shell_.keyboard(), shell_.screens().navigator(), shell_.inputDevice(),
+                             sounds_};
     /// Match a different game.
     GameMatchController gameMatch_{
         GameMatchController::Parts{shell_.screens().navigator(), shell_.screens().chrome(),
