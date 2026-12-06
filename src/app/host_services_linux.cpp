@@ -64,6 +64,7 @@ HostServices HostServices::over(const host::Runner& run, const host::Spawner& sp
         services.rootHelper = host::makeReadOnlyRootHelper(
             std::move(services.rootHelper), std::string{hiddenRunRefusal}, standInHelper);
     }
+    services.sensors = host::makeSysfsSensors(sysRoot);
     services.powerProfiles =
         host::withArmouryLimits(*services.rootHelper, sysRoot, host::makePowerStationProfiles(run));
     if (hidden) {

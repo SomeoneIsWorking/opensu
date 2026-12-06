@@ -28,7 +28,19 @@ class FakeProfiles final : public host::PowerProfiles {
         return {};
     }
 
-    host::PowerProfileState state{"balanced", {"quiet", "balanced", "performance"}};
+    host::PowerProfileState state{.profile = "balanced",
+                                  .profiles = {"quiet", "balanced", "performance"},
+                                  .helper = host::PowerProfileState::Helper::Unused,
+                                  .limits = {}};
+};
+
+class FakeSensors final : public host::PerformanceSensors {
+  public:
+    host::PerformanceReading read() const override {
+        return reading;
+    }
+
+    host::PerformanceReading reading;
 };
 
 struct Rig {
@@ -42,6 +54,7 @@ struct Rig {
           quick{app::SystemControls::Services{.volume = volume,
                                               .brightness = brightness,
                                               .powerProfiles = handheld ? &profiles : nullptr,
+                                              .sensors = handheld ? &sensors : nullptr,
                                               .preferences = preferences,
                                               .lights = lights,
                                               .nightLight = true,
@@ -52,7 +65,8 @@ struct Rig {
                                                },
                                            .refused =
                                                [](const std::string&) {
-                                               }}} {
+                                               },
+                                           .allowRootHelper = {}}} {
         quick.read();
     }
 
@@ -66,6 +80,7 @@ struct Rig {
     test::ScratchDir scratch;
     test::FakeBacklight light;
     FakeProfiles profiles;
+    FakeSensors sensors;
     app::Preferences preferences;
     app::VolumeControl volume;
     app::BrightnessControl brightness;
@@ -87,17 +102,41 @@ void offeredFollowsTheMachine() {
            "no backlight and no PowerStation: those are left out, the rest stay");
 }
 
-void powerProfileSaysItsLimits() {
+/// The values of `rows`' Info rows, in order.
+std::vector<std::string> valuesOf(const std::vector<ui::SettingsRow>& rows) {
+    std::vector<std::string> values;
+    for (const ui::SettingsRow& row : rows) {
+        if (row.kind == ui::RowKind::Info) {
+            values.push_back(row.label + " " + row.value);
+        }
+    }
+    return values;
+}
+
+void readingsListWhatRunsNow() {
     Rig rig;
+    rig.sensors.reading = host::PerformanceReading{.packageWatts = 16,
+                                                   .batteryWatts = std::nullopt,
+                                                   .cpuMhz = 3450,
+                                                   .cpuCelsius = 57,
+                                                   .gpuMhz = 800,
+                                                   .gpuBusyPercent = 14,
+                                                   .gpuCelsius = 56,
+                                                   .gpuWatts = std::nullopt,
+                                                   .fansRpm = {3300, 2800}};
     rig.profiles.state.limits = {{"sustained", 30}, {"slow", 43}, {"fast", 53}};
     rig.quick.read();
-    expect(rig.quick.rows(app::SystemControl::PowerProfile).front().note ==
-               "30 W · boost 43 / 53 W",
-           "the profile row says the limits in force, the boost ones after the sustained");
-    rig.profiles.state.limits = {{"limit", 15}};
-    rig.quick.read();
-    expect(rig.quick.rows(app::SystemControl::PowerProfile).front().note == "15 W",
-           "a daemon's one limit reads alone");
+    expect(valuesOf(rig.quick.rows(app::SystemControl::Readings)) ==
+               std::vector<std::string>{"Power draw 16 W", "CPU 3.4 GHz · 57 °C",
+                                        "GPU 800 MHz · 14% · 56 °C", "Fans 3300 / 2800 rpm",
+                                        "Sustained 30 W", "Slow boost 43 W", "Fast boost 53 W"},
+           "the readings now, without a battery draw on the charger, then the limits in force");
+    rig.sensors.reading.batteryWatts = 12;
+    rig.quick.readSensors();
+    expect(valuesOf(rig.quick.rows(app::SystemControl::Readings))[1] == "Battery draw 12 W",
+           "a battery's draw shows once it is read again");
+    Rig desktop{false};
+    expect(!desktop.offers(app::SystemControl::Readings), "no sensors and no limits, no readings");
 }
 
 void changesReachTheirOwners() {
@@ -127,7 +166,7 @@ void changesReachTheirOwners() {
 int main() try {
     offeredFollowsTheMachine();
     changesReachTheirOwners();
-    powerProfileSaysItsLimits();
+    readingsListWhatRunsNow();
     std::printf("system controls: all checks passed\n");
     return 0;
 } catch (...) {

@@ -7,6 +7,7 @@
 // rows go through `PathEditor`.
 #pragma once
 
+#include <chrono>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -168,7 +169,8 @@ class SettingsController final : public ui::RowActions {
     void act(gamepad::Button button);
     /// Shows the rows again after something outside the screen changed one.
     void refresh();
-    /// Takes what the Steam libraries' and SteamGridDB's workers finished. Main loop only.
+    /// Takes what the Steam libraries' and SteamGridDB's workers finished, and reads the sensors
+    /// again each second the Performance page is shown. Main loop only.
     void service();
     /// Back to the categories from any page; the trail's "Settings" level does this.
     void showCategories();
@@ -290,6 +292,7 @@ class SettingsController final : public ui::RowActions {
     /// The categories and pages as last built; emptied by `refresh`.
     std::optional<std::vector<ui::SettingsCategory>> categories_;
     std::map<std::string, ui::SettingsCategory, std::less<>> pages_;
+    std::chrono::steady_clock::time_point readingsRead_;
 };
 
 } // namespace paintedwall::app

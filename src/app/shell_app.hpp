@@ -1853,6 +1853,7 @@ class ShellApp final {
         SystemControls::Services{.volume = volume_,
                                  .brightness = brightness_,
                                  .powerProfiles = host_.powerProfiles.get(),
+                                 .sensors = host_.sensors.get(),
                                  .preferences = preferences_,
                                  .lights = ringLights_,
                                  .nightLight = nightLightSupported(),

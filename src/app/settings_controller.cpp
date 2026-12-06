@@ -22,6 +22,9 @@ using gpu2d::ui::Screen;
 using ui::RowKind;
 using ui::SettingsRow;
 
+constexpr std::string_view performanceId = "power";
+/// How often the Performance page reads the sensors again while it is shown.
+constexpr std::chrono::seconds readingsEvery{1};
 constexpr const char* scrollModeId = "scrollMode";
 constexpr const char* keyboardId = "keyboard";
 constexpr const char* hiddenId = "hidden";
@@ -197,9 +200,11 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
         headWith(pages.back(), IntegrationSettings::removeRow("emulators"));
     }
     pages.push_back(ui::withIcon(audioPage(), ui::Icon::QuickSound));
-    if (std::vector<ui::SettingsRow> power = system_.rows(SystemControl::PowerProfile);
-        !power.empty()) {
-        pages.push_back({"power", "Performance", std::move(power), ui::Icon::QuickPower});
+    std::vector<ui::SettingsRow> performance = system_.rows(SystemControl::PowerProfile);
+    std::ranges::move(system_.rows(SystemControl::Readings), std::back_inserter(performance));
+    if (!performance.empty()) {
+        pages.push_back({std::string{performanceId}, "Performance", std::move(performance),
+                         ui::Icon::QuickPower});
     }
     pages.push_back(ui::withIcon(controlsPage(), ui::Icon::QuickGamepad));
     pages.push_back(ui::withIcon(installPage(), ui::Icon::FolderDown));
@@ -505,6 +510,14 @@ void SettingsController::refresh() {
 void SettingsController::service() {
     steamLibraries_.service();
     artwork_.service();
+    const auto* shown = dynamic_cast<const SettingsScreen*>(navigator_.top());
+    const auto now = std::chrono::steady_clock::now();
+    if (shown != nullptr && shown->categoryId() == performanceId &&
+        now - readingsRead_ >= readingsEvery) {
+        readingsRead_ = now;
+        system_.readSensors();
+        refresh();
+    }
 }
 
 void SettingsController::changed() {

@@ -1,6 +1,7 @@
 // system_controls — the machine's own controls as Settings rows: the volume and mute through
 // `VolumeControl`, the brightness through `BrightnessControl`, the power profile through
-// `host::PowerProfiles`, the interface size, night light and the screen's turn through
+// `host::PowerProfiles` with the limits in force and what the machine runs at now
+// (`host::PerformanceSensors`), the interface size, night light and the screen's turn through
 // `Preferences`, the stick lights through `RingLightSettings`. Settings shows each on its page; a
 // control the machine cannot change is not offered.
 #pragma once
@@ -13,6 +14,7 @@
 #include <vector>
 
 #include "brightness_control.hpp"
+#include "host/performance_sensors.hpp"
 #include "host/power_profiles.hpp"
 #include "preferences.hpp"
 #include "ring_light_settings.hpp"
@@ -27,6 +29,8 @@ enum class SystemControl : std::uint8_t {
     Mute,
     Brightness,
     PowerProfile,
+    /// What the machine runs at now and the power limits in force, as Info rows.
+    Readings,
     InterfaceSize,
     NightLight,
     /// Landscape or portrait, where the screen can turn.
@@ -41,6 +45,8 @@ class SystemControls final : public ui::RowActions {
         BrightnessControl& brightness;
         /// Null without PowerStation or the armoury limits; no power profile is offered.
         host::PowerProfiles* powerProfiles;
+        /// Null without the sensors; no readings are offered.
+        const host::PerformanceSensors* sensors;
         Preferences& preferences;
         RingLightSettings& lights;
         /// The platform can warm the screen (`nightLightSupported`).
@@ -62,6 +68,8 @@ class SystemControls final : public ui::RowActions {
 
     /// Reads what is slow to read: the brightness and the power profile. As a panel opens.
     void read();
+    /// Reads the sensors again, for the readings shown while their page is open.
+    void readSensors();
     /// Whether this machine can change `setting` now.
     [[nodiscard]] bool offered(SystemControl setting) const;
     /// `setting`'s rows; none when it is not offered, but Volume says why it is missing.
@@ -73,10 +81,12 @@ class SystemControls final : public ui::RowActions {
 
   private:
     void refuse(const std::string& reason) const;
+    [[nodiscard]] std::vector<ui::SettingsRow> readingRows() const;
 
     VolumeControl& volume_;
     BrightnessControl& brightness_;
     host::PowerProfiles* powerProfiles_;
+    const host::PerformanceSensors* sensors_;
     Preferences& preferences_;
     RingLightSettings& lights_;
     bool nightLight_;
@@ -84,6 +94,7 @@ class SystemControls final : public ui::RowActions {
     Hooks hooks_;
     std::optional<int> brightnessLevel_;
     std::optional<host::PowerProfileState> powerProfile_;
+    std::optional<host::PerformanceReading> reading_;
 };
 
 } // namespace paintedwall::app

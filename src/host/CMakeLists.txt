@@ -4,7 +4,7 @@
 add_library(paintedwall_host STATIC runner.cpp bluetooth.cpp desktop_request.cpp login_session_end.cpp power.cpp
             root_install.cpp session_mode.cpp root_helper.cpp backlight.cpp desktop_night_light.cpp polkit_helper.cpp
             polkit_authentication.cpp polkit_agent.cpp sd_bus.cpp input_plumber.cpp power_profiles.cpp
-            screens.cpp)
+            screens.cpp sysfs_file.cpp performance_sensors.cpp)
 add_library(paintedwall::host ALIAS paintedwall_host)
 target_link_libraries(paintedwall_host PRIVATE nlohmann_json::nlohmann_json)
 target_include_directories(paintedwall_host PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" INTERFACE "${CMAKE_SOURCE_DIR}/src")

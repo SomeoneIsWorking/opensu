@@ -34,6 +34,10 @@ class SettingsScreen final : public gpu2d::ui::Screen {
         return row_.empty() ? tabId() : row_;
     }
 
+    /// The chosen category's id.
+    [[nodiscard]] const std::string& categoryId() const noexcept {
+        return category_;
+    }
     /// The chosen category's label.
     [[nodiscard]] std::string categoryLabel() const;
     /// The id of the chosen category's tab.
