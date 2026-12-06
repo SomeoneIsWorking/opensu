@@ -25,6 +25,12 @@ ChildEnvironment::ChildEnvironment(const std::vector<std::string>& added) {
         }
     }
     owned_.insert(owned_.end(), added.begin(), added.end());
+    const bool updatesSet = std::ranges::any_of(owned_, [](const std::string& value) {
+        return nameOf(value) == nameOf(appImageUpdatesOff);
+    });
+    if (!updatesSet) {
+        owned_.emplace_back(appImageUpdatesOff);
+    }
     pointers_.reserve(owned_.size() + 1);
     for (std::string& value : owned_) {
         pointers_.push_back(value.data());
