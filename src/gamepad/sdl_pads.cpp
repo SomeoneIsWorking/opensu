@@ -300,6 +300,10 @@ void SdlPads::setBlocked(bool /*blocked*/) {
 void SdlPads::setCalibrations(PadCalibrations /*calibrations*/) {
 }
 
+// SDL has no gain for a pad's rumble.
+void SdlPads::setRumbleStrength(int /*percent*/) {
+}
+
 void SdlPads::setChords(ChordTriggers /*chords*/) {
 }
 

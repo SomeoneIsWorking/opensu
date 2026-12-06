@@ -16,6 +16,7 @@
 #include <linux/input-event-codes.h>
 
 #include "lucent/log.h"
+#include "rumble_gain.hpp"
 
 namespace paintedwall::gamepad {
 namespace {
@@ -256,6 +257,23 @@ void EvdevPads::setCalibrations(PadCalibrations calibrations) {
     awaitApplied(lock, ++wanted_.serial);
 }
 
+void EvdevPads::setRumbleStrength(int percent) {
+    const std::lock_guard lock{mutex_};
+    wanted_.rumble = percent;
+    ++wanted_.serial;
+    wake();
+}
+
+void EvdevPads::setRumble(const Pad& pad, int percent) {
+    if (!pad.device) {
+        return;
+    }
+    const std::string refused = writeRumbleGain(pad.device->node(), percent);
+    if (!refused.empty()) {
+        lucent::info("gamepad", "{} keeps its own rumble strength: {}", pad.name(), refused);
+    }
+}
+
 void EvdevPads::setWiiPointerRange(const WiiPointerRange& range) {
     const std::lock_guard lock{mutex_};
     wanted_.pointer = range;
@@ -406,6 +424,7 @@ void EvdevPads::connect(std::unique_ptr<Pad> pad) {
     pad->translator.setForwardMap(applied_.map);
     pad->translator.setCalibration(pad->calibrationIn(applied_.calibrations));
     pad->pointer.setRange(applied_.pointer);
+    setRumble(*pad, applied_.rumble);
     lucent::info("gamepad", "controller connected: {} ({})", pad->name(), pad->id());
     findMotion(*pad);
     if (pad->device) {
@@ -872,6 +891,11 @@ void EvdevPads::run(const std::stop_token& stop) {
         if (wanted.pointer != applied_.pointer) {
             for (const auto& pad : pads_) {
                 pad->pointer.setRange(wanted.pointer);
+            }
+        }
+        if (wanted.rumble != applied_.rumble) {
+            for (const auto& pad : pads_) {
+                setRumble(*pad, wanted.rumble);
             }
         }
         const bool keepChanged = wanted.keep != applied_.keep;

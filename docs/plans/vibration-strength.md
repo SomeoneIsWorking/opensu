@@ -29,4 +29,13 @@ The player, 2026-12-06 (Fedora desktop), relayed by the astrobot session, after 
 
 ## State
 
-Recorded 2026-12-06; not started.
+- Built 2026-12-06: Controls › Vibration strength (a slider, 0 to 100%, every layer: Global,
+  console, game) and the gain on every pad Painted Wall reads, applied at start, at each launch, at
+  a game's end and on each change. On the Ally, Painted Wall wrote it to InputPlumber's Xbox Elite
+  pad (`event18`, `FF_GAIN` listed) without a refusal. Not yet felt: whether a game's rumble is
+  weaker on the player's Xbox pad (Fedora) and on the Ally through InputPlumber.
+- `pads_test` fails on the Ally at its own setup ("[quote removed]": InputPlumber takes
+  new pad nodes there); not checked against `main` on the Ally.
+- No per-controller layer exists in the layered settings.
+- Next: rumble through the virtual pads for grabbed pads (session mode), and the built-in cores'
+  rumble interface.

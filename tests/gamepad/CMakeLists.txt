@@ -54,3 +54,10 @@ target_include_directories(virtual_dualshock4_test PRIVATE "${CMAKE_CURRENT_SOUR
 paintedwall_warnings(virtual_dualshock4_test)
 add_test(NAME virtual_dualshock4 COMMAND virtual_dualshock4_test)
 set_tests_properties(virtual_dualshock4 PROPERTIES TIMEOUT 30)
+
+add_executable(rumble_gain_test rumble_gain_test.cpp)
+target_link_libraries(rumble_gain_test PRIVATE paintedwall::pad)
+target_include_directories(rumble_gain_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
+target_compile_definitions(rumble_gain_test PRIVATE PAINTEDWALL_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+paintedwall_warnings(rumble_gain_test)
+add_test(NAME rumble_gain COMMAND rumble_gain_test)
