@@ -98,7 +98,7 @@ QuickLayout QuickLayoutEditor::defaults() {
                             {"appearance", "system.nightLight", "Night light"},
                             {"appearance", "system.scale", "Interface size"},
                             {"appearance", "system.screen", "Screen"}}},
-             QuickCategory{"Power", {{"power", "system.powerProfile", "Power profile"}}},
+             QuickCategory{"Performance", {{"power", "system.powerProfile", "Power profile"}}},
              QuickCategory{"Bluetooth", {bluetoothPin()}},
              QuickCategory{"Player", {{"profiles", "profiles.playing", "Playing as"}}}}),
         QuickTab{std::string{key(QuickIcon::Play)}, {}, true},

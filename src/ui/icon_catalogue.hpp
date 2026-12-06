@@ -71,6 +71,7 @@ enum class Icon : std::uint8_t {
     Pencil,
     Sync,
     Trash,
+    PowerButton,
 };
 
 /// The store's icon, or nothing for a ROM.

@@ -252,6 +252,8 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         return done({{"search", search_.text()}, {"results", search_.results().size()}});
     }
     case Kind::OpenSettings: {
+        // As opening Settings does, so the categories are the ones it would show.
+        settingsScreen_.reread();
         const std::string_view whole{argument};
         const std::size_t slash = whole.find('/');
         const std::string_view wantedCategory = whole.substr(0, slash);

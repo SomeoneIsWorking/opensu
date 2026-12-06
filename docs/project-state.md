@@ -634,7 +634,7 @@ With PowerStation (Bazzite, ChimeraOS) the Guide has a Power profile row: Quiet,
 Performance set PowerStation's profile and a third, half or all of its most power
 (`host::PowerProfiles`); verified on the ROG Ally (Quiet: `quiet` at 10 W), and since 2026-12-06
 with Boost 0, which PowerStation had derived as -25 and cut Performance to 5 W. Where the ASUS
-armoury limits are, Settings › Power › Power limits › Allow installs the root helper, which then
+armoury limits are, Settings › Performance › Power limits › Allow installs the root helper, which then
 sets the platform profile and the limits itself, not PowerStation: the Allow row shown on the Ally;
 the helper's power writes checked against a fake /sys; the install and a profile set through it on
 the Ally wait on the player's administrator password.

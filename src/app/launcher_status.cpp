@@ -101,6 +101,7 @@ std::string_view name(ui::Icon icon) {
     case ui::Icon::Pencil:
     case ui::Icon::Sync:
     case ui::Icon::Trash:
+    case ui::Icon::PowerButton:
         break;
     }
     return "unknown";

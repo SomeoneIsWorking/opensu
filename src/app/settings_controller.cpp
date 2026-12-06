@@ -198,7 +198,7 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
     pages.push_back(ui::withIcon(audioPage(), ui::Icon::QuickSound));
     if (std::vector<ui::SettingsRow> power = system_.rows(SystemControl::PowerProfile);
         !power.empty()) {
-        pages.push_back({"power", "Power", std::move(power), ui::Icon::QuickPower});
+        pages.push_back({"power", "Performance", std::move(power), ui::Icon::QuickPower});
     }
     pages.push_back(ui::withIcon(controlsPage(), ui::Icon::QuickGamepad));
     pages.push_back(ui::withIcon(installPage(), ui::Icon::FolderDown));
