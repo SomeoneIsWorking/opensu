@@ -372,7 +372,8 @@ struct Rig {
                                                  }};
     const ui::Chrome chrome{.width = 1280.0f};
     ui::OnScreenKeyboard keyboard;
-    app::KeyboardPad pad{keyboard, screens.navigator, sounds};
+    input::LastDevice device;
+    app::KeyboardPad pad{keyboard, screens.navigator, device, sounds};
     steam::Libraries steamLibraries{devTools};
     app::PathEditor paths;
     /// SteamGridDB with no API behind it: these checks keep and forget keys, never fetch.

@@ -45,6 +45,10 @@ void KeyboardPad::open() {
     if (keyboard_.isOpen() || systemTyping_) {
         return;
     }
+    if (device_.current() == input::Device::KeyboardMouse) {
+        navigator_.edit(true);
+        return;
+    }
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
     if (navigator_.touch() && systemKeyboard_) {
@@ -87,7 +91,7 @@ void KeyboardPad::follow(bool inGame) {
         }
         return;
     }
-    if (!navigator_.editing()) {
+    if (!navigator_.editing() || device_.current() == input::Device::KeyboardMouse) {
         keyboard_.close();
         systemTyping_ = false;
     }
