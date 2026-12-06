@@ -4,6 +4,8 @@ The player, 2026-12-06 (Fedora desktop): "[quote removed]"
 .
 - "[quote removed]" (the same
   day).
+- "[quote removed]" (the same day),
+  on hearing that a core's source ships inside Painted Wall.
 
 ## Design
 
@@ -13,7 +15,7 @@ The player, 2026-12-06 (Fedora desktop): "[quote removed]"
   already holds the catalog), a Lua plugin (`docs/design/lua-plugins.md`) where it takes logic.
 - The built-in cores too: each libretro core's source is a recipe, the libretro buildbot or another
   project's releases, such as the player's own mGBA fork with netplay
-  (`SomeoneIsWorking/mgba`, read today as "mGBA (built-in)" from its tagged release).
+  (`SomeoneIsWorking/mgba`, the libretro core "mGBA (built-in)" is read from today).
 - A recipe can be replaced or added without a Painted Wall release, and a broken one is swapped for a
   fixed one the same way.
 - Painted Wall's code keeps the parts every emulator shares: downloading with checks, the kept
@@ -21,5 +23,7 @@ The player, 2026-12-06 (Fedora desktop): "[quote removed]"
 
 ## State
 
-- Not built. The catalog is data; release sources, the update and the config writers (for example
-  `library/yuzu_config.cpp`) are C++.
+- Not built. Release sources are data in `assets/emulators.json`, but it ships inside Painted Wall,
+  so changing one takes a release: the mGBA libretro fork is pinned there to its `2026-11-10` tag,
+  so a newer fork release is not seen. How an emulator is updated and its config writers (for
+  example `library/yuzu_config.cpp`) are C++.
