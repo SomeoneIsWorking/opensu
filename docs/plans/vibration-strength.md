@@ -21,6 +21,12 @@ The player, 2026-12-06 (Fedora desktop), relayed by the astrobot session, after 
   connect and at each launch.
 - Astro Bot's own in-game option was dropped so this setting is the one owner.
 
+- Grabbed pads have no rumble at all: while Painted Wall holds the pads for a game (`Claim::Game`,
+  session mode), the game reads Painted Wall's virtual pad (`gamepad::VirtualPad`: a uinput Xbox
+  360 pad or a uhid DualShock 4), and neither carries force feedback. So the virtual pad takes the
+  game's rumble (uinput `EV_FF`/`FF_RUMBLE` uploads and plays; the DualShock 4's output reports) and
+  plays it on the real pad at the strength; a game that reads the real pad gets `FF_GAIN` on it.
+
 ## State
 
 Recorded 2026-12-06; not started.
