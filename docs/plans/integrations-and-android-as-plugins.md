@@ -26,7 +26,10 @@ libraries as plugins"
   Ally, and that no runtime ships inside Painted Wall (downloads only).
 - Whether C++ plugins are built into Painted Wall (one binary, each plugin a module it can turn
   off) or loaded as shared libraries at run time; the second needs a stable C ABI, one build per
-  platform, and does not load on iOS.
+  platform, and on iOS only what ships inside the signed app loads: a plugin there is a framework
+  bundled at build time, as RetroArch bundles its cores, never one downloaded later. The player
+  asked, 2026-12-06: "[quote removed]"
+
 - Which integrations move first, and whether a built-in integration's speed or access needs
   native code behind the plugin.
 
