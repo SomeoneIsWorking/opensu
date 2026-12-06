@@ -147,6 +147,15 @@ constexpr auto reportDescriptor = std::to_array<std::uint8_t>({
     0xc0,             // End Collection
 });
 
+/// hid-playstation's USB output report: id, flags, flags, reserved, right (weak) motor, left
+/// (strong) motor, ...
+constexpr std::uint8_t outputId = 0x05;
+constexpr std::uint8_t motorFlag = 0x01;
+constexpr std::size_t weakAt = 4;
+constexpr std::size_t strongAt = 5;
+/// A motor byte as a full-range magnitude.
+constexpr std::uint16_t motorScale = 257;
+
 } // namespace
 
 std::int32_t rescaled(std::int32_t value, std::int32_t resolution, std::int32_t target) {
@@ -154,6 +163,14 @@ std::int32_t rescaled(std::int32_t value, std::int32_t resolution, std::int32_t 
         return value;
     }
     return static_cast<std::int32_t>(static_cast<std::int64_t>(value) * target / resolution);
+}
+
+std::optional<Rumble> DualShock4Report::rumbleOf(std::span<const std::uint8_t> output) {
+    if (output.size() <= strongAt || output[0] != outputId || (output[1] & motorFlag) == 0) {
+        return std::nullopt;
+    }
+    return Rumble{.strong = static_cast<std::uint16_t>(output[strongAt] * motorScale),
+                  .weak = static_cast<std::uint16_t>(output[weakAt] * motorScale)};
 }
 
 std::span<const std::uint8_t> DualShock4Report::descriptor() {

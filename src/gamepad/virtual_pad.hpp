@@ -1,17 +1,20 @@
 // virtual_pad — the gamepad a game reads in place of the grabbed physical pad: a uinput pad with
 // the Xbox 360 pad's identity and layout, or, for a pad with motion sensors, a DualShock 4 made
-// through uhid that carries the pad's motion as well.
+// through uhid that carries the pad's motion as well. Each takes the game's rumble: the Xbox 360
+// pad answers uinput's effect uploads itself, the DualShock 4 reads its driver's output reports.
 #pragma once
 
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "dualshock4_report.hpp"
+#include "pad_rumble.hpp"
 #include "pad_translator.hpp"
 
 namespace paintedwall::gamepad {
@@ -76,6 +79,12 @@ class VirtualPad {
     /// Gives a DualShock 4 the pad's motion now; an Xbox 360 pad has none.
     void move(const Motion& motion);
 
+    /// Readable when the game has asked something of the motors; then `takeRumble`.
+    [[nodiscard]] int rumbleFd() const noexcept;
+    /// Answers what the game asked of the motors since the last call; the motors' newest state when
+    /// it changed. The thread that polls `rumbleFd` only.
+    [[nodiscard]] std::optional<Rumble> takeRumble();
+
     /// Its evdev node, `/dev/input/event21`; empty when uinput did not say.
     [[nodiscard]] const std::filesystem::path& node() const noexcept {
         return node_;
@@ -90,8 +99,17 @@ class VirtualPad {
     /// Waits for hid-playstation's pad node for the address `uniq`, open to this user.
     void awaitDualShock4(const std::string& uniq);
 
+    /// Takes the DualShock 4 driver's output report, on uhid's thread.
+    void reported(std::span<const std::uint8_t> output);
+
     Kind kind_;
     int fd_{-1};
+    RumbleEffects effects_;
+    /// The DualShock 4's motors as its driver last set them, and what wakes `rumbleFd`.
+    std::mutex reportedMutex_;
+    std::optional<Rumble> reported_;
+    int reportedWake_{-1};
+    /// Ended first: its thread calls `reported`.
     std::unique_ptr<UhidDevice> uhid_;
     DualShock4Report report_;
     std::filesystem::path node_;

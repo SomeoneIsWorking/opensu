@@ -1,9 +1,10 @@
 // uhid_device — a HID device made through /dev/uhid: the kernel binds its driver to it as to a
 // plugged-in one, reads the input reports written here and asks for feature reports, which a
-// thread of its own answers from a fixed table.
+// thread of its own answers from a fixed table; that thread hands the driver's output reports on.
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <span>
 #include <string>
@@ -24,10 +25,12 @@ class UhidDevice {
     };
     /// Feature reports by id, each with its id as the first byte.
     using Features = std::map<std::uint8_t, std::vector<std::uint8_t>>;
+    /// Takes an output report the driver sent, its id first; called on the serving thread.
+    using Output = std::function<void(std::span<const std::uint8_t>)>;
 
     /// Creates the device; throws std::system_error when /dev/uhid cannot be opened or written.
     UhidDevice(const Identity& identity, std::span<const std::uint8_t> descriptor,
-               Features features);
+               Features features, Output output);
     UhidDevice(const UhidDevice&) = delete;
     UhidDevice& operator=(const UhidDevice&) = delete;
     UhidDevice(UhidDevice&&) = delete;
@@ -46,6 +49,7 @@ class UhidDevice {
     int fd_{-1};
     int stop_{-1};
     Features features_;
+    Output output_;
     std::jthread thread_;
 };
 

@@ -34,11 +34,20 @@ The player, 2026-12-06 (Fedora desktop), relayed by the astrobot session, after 
 
 - Built 2026-12-06: Controls › Vibration strength (a slider, 0 to 100%, every layer: Global,
   console, game) and the gain on every pad Painted Wall reads, applied at start, at each launch, at
-  a game's end and on each change. On the Ally, Painted Wall wrote it to InputPlumber's Xbox Elite
-  pad (`event18`, `FF_GAIN` listed) without a refusal. Not yet felt: whether a game's rumble is
-  weaker on the player's Xbox pad (Fedora) and on the Ally through InputPlumber.
+  a game's end and on each change. Not yet felt: whether a game's rumble is weaker on the player's
+  Xbox pad (Fedora).
+- Built and shown 2026-12-06 (ROG Ally): rumble through the virtual pads. The virtual Xbox 360 pad
+  lists `FF_RUMBLE` and answers the game's uploads and erases; the virtual DualShock 4's output
+  report 5 carries its motors; `EvdevPads` plays the newest on the pad driving it, scaled to the
+  strength, while that pad's own gain stays full so the strength applies once. Shown with Tomba!
+  Classic Collection held: an effect a game uploads to `opensu virtual pad` (strong 0xc000, weak
+  0x6000, 1.5 s) reached InputPlumber's pad and the Ally's motors (`event8`, `hidraw2`) and stopped
+  after 1.5 s; with the game's layer at 50% it arrived as 24575/12287. `pad_rumble_test` covers the
+  game's effect on both virtual pads and a pad's motors playing it.
+- InputPlumber ignores `FF_GAIN` ([issue](../issues/inputplumber-ignores-rumble-gain.md)), so on the
+  Ally a game reading the pad itself (desktop mode) keeps full strength.
 - `pads_test` fails on the Ally at its own setup ("[quote removed]": InputPlumber takes
   new pad nodes there); not checked against `main` on the Ally.
 - No per-controller layer exists in the layered settings.
-- Next: rumble through the virtual pads for grabbed pads (session mode), and the built-in cores'
-  rumble interface.
+- Next: the gain on the Ally's own pad through the root helper; the built-in cores' rumble
+  interface.

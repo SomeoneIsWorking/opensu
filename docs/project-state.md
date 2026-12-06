@@ -189,7 +189,7 @@ game has been observed running yet.
 | S007 | GOG source: Painted Wall's own sign-in, token, owned-games listing, installs through gogdl | partial | S018 | G001 |
 | S018 | Store sign-in from the player's browser via the paintedwall-signin extension (GOG, Epic) | partial | S012 | G001 |
 | S008 | ROM source with per-system emulator launch, found without configuration | verified | — | G001 |
-| S009 | Haptic rumble | missing | S003 | G003 |
+| S009 | Haptic rumble | partial | S003 | G003 |
 | S010 | Own login session entry on Gamescope | partial | S013 | G004 |
 | S013 | Painted Wall runs in a nested Gamescope inside KDE at the output's resolution | partial | S004 | G004 |
 | S014 | Alt+F4 closes the game in nested mode while Alt+Tab stays with KDE | partial | S013 | G004 |
@@ -895,7 +895,11 @@ the S004 wait defect.
 
 ### S009 — Rumble
 
-Missing: the GLFW reader that had it is gone; evdev force feedback is the way back.
+Partial: a game's rumble reaches the real pad in session mode through the virtual pads, at the
+Vibration strength ([plan](plans/vibration-strength.md); shown on the ROG Ally 2026-12-06). Missing:
+the shell's own haptics (the GLFW reader that had them is gone), the built-in cores' rumble, and
+the strength on the Ally's pad in desktop mode
+([issue](issues/inputplumber-ignores-rumble-gain.md)).
 
 ### S010 — Own login session
 

@@ -1,13 +1,15 @@
 // dualshock4_report — a USB DualShock 4's reports as hid-playstation and SDL read them: the input
 // report built from the virtual pad's events (xpad's codes and ranges) and a pad's motion, and the
-// feature reports a driver asks for while it binds.
+// feature reports a driver asks for while it binds, and the rumble its output report carries.
 #pragma once
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
+#include "pad_rumble.hpp"
 #include "pad_translator.hpp"
 
 namespace paintedwall::gamepad {
@@ -46,6 +48,9 @@ class DualShock4Report {
     /// (0x02) that makes a raw gyro count 1/16 degree per second and a raw accel count 1/8192 g,
     /// pairing (0x12) and firmware (0xa3); empty for another id.
     [[nodiscard]] static Bytes feature(std::uint8_t id, const Mac& mac);
+
+    /// The motors' state an output report (5) sets; nothing when it sets none.
+    [[nodiscard]] static std::optional<Rumble> rumbleOf(std::span<const std::uint8_t> output);
 
     /// Takes one of the virtual pad's events; true at its SYN_REPORT, when a report is due.
     bool apply(const PadEvent& event);
