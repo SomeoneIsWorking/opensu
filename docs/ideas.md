@@ -108,6 +108,9 @@ its own. So: the player's xone driver with soft pairing in the image; Painted Wa
 starting the dongle's pairing and disconnecting its controllers; a small desktop-mode app for power,
 lights, system updates and the xone driver; Painted Wall's own updater as an app, and the distro's
 updater for the image.
+Without the rest (the player, 2026-12-06, Fedora desktop): with it, Lutris, Steam and the rest
+are not needed: Painted Wall the one place games are added, launched and
+played, Steam games through fumarole ([plan](plans/games-see-only-virtual-pads.md)).
 
 ## Passive stick calibration
 
