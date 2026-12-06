@@ -12,6 +12,7 @@
 
 namespace {
 
+using paintedwall::host::PowerProfileState;
 using paintedwall::host::Runner;
 using paintedwall::launch::Captured;
 
@@ -139,13 +140,15 @@ void armouryLimitsGoThroughTheHelper() {
     const auto profiles = paintedwall::host::withArmouryLimits(
         helper, sys, paintedwall::host::makePowerStationProfiles(station.runner()));
     auto state = profiles->read();
-    expect(state && state->helperWanted, "until the helper is installed it is wanted");
+    expect(state && state->helper == PowerProfileState::Helper::Wanted,
+           "until the helper is installed it is wanted");
     expect(profiles->set("quiet").empty() && helper.powers.empty() && !station.sets.empty(),
            "and PowerStation sets the profile");
     helper.isInstalled = true;
     station.sets.clear();
     state = profiles->read();
-    expect(state && !state->helperWanted && state->profile == "balanced" &&
+    expect(state && state->helper == PowerProfileState::Helper::Installed &&
+               state->profile == "balanced" &&
                state->profiles == std::vector<std::string>{"quiet", "balanced", "performance"},
            "installed, the platform's profiles are read, those the helper takes");
     expect(
@@ -160,7 +163,8 @@ void armouryWithoutPowerStation() {
     FakeHelper helper;
     const auto profiles = paintedwall::host::withArmouryLimits(helper, armourySys(), nullptr);
     const auto state = profiles->read();
-    expect(state && state->helperWanted && state->profile == "balanced",
+    expect(state && state->helper == PowerProfileState::Helper::Wanted &&
+               state->profile == "balanced",
            "the profile is read before the helper is installed");
     expect(!profiles->set("quiet").empty() && helper.powers.empty(),
            "but nothing sets it until the helper is allowed");
