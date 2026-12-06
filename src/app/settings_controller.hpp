@@ -159,6 +159,8 @@ class SettingsController final : public ui::RowActions {
     void openCategory(const std::string& id);
     /// Opens the screen on category `id` with its row `row` focused.
     void openAt(const std::string& id, const std::string& row);
+    /// Reads again what the pages show from outside: the system, emulators, Steam and Wine.
+    void reread();
     /// Closes every Settings screen at once, asking nothing.
     void close();
     [[nodiscard]] bool isOpen() const;
@@ -227,8 +229,6 @@ class SettingsController final : public ui::RowActions {
     void show(const std::string& category, const std::string& row = {});
     /// Opens page `id` by itself, over what is shown, without the categories under it.
     void openAlone(const std::string& id);
-    /// Reads again what the pages show from outside: the system, emulators, Steam and Wine.
-    void reread();
     /// Closes Settings with iiSU's Close sound.
     void closeAll();
     /// Takes Settings' screens off the stack, and all above the Guide or the root under them.

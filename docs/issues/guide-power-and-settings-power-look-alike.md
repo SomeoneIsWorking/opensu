@@ -1,6 +1,6 @@
 # Guide's Power and Settings' Power look like one setting
 
-Status: open.
+Status: fixed.
 
 The player, 2026-12-06 (ROG Ally): "[quote removed]"
 .
@@ -20,3 +20,10 @@ Settings' category and its Quick settings tab become Performance (the profile, t
 limits' figures to come), keeping the bolt; the Guide's Power keeps its name and takes a power button
 (a circle broken by a line), as Shut down does. Their ids (`power`) stay, so pinned Quick settings
 rows and `/settings/open` keep working.
+
+## Fix
+
+Settings' category and the default Quick settings category read Performance with the bolt; the
+Guide's Power row and its Shut down row carry `menu/power-button.svg`. Shown on the Ally 2026-12-06:
+Settings › Performance (Power profile, Power limits) and the Guide's Power page (Sleep, Restart,
+Shut down with the power button). A Quick settings layout the player saved keeps the name it has.

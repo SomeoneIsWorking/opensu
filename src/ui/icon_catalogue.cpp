@@ -134,6 +134,8 @@ std::string_view iconFile(Icon icon) noexcept {
         return "icons/menu/sync.svg";
     case Icon::Trash:
         return "icons/menu/trash.svg";
+    case Icon::PowerButton:
+        return "icons/menu/power-button.svg";
     }
     return {};
 }

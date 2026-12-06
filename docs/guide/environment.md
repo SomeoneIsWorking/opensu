@@ -103,7 +103,7 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `POST /details/open` | A game id: opens its details page, searching for its title when it is not on the shelf shown. |
 | `POST /details/settings` | A game id: opens its details page, then its Game settings page, as that row does. |
 | `POST /search` | Text: opens the search card with it typed; the answer says how many results. |
-| `POST /settings/open` | `Category` or `Category/Row`, each by id or label (`Appearance/Interface size`): opens Settings there. A 404 lists the categories, or the category's rows. |
+| `POST /settings/open` | `Category` or `Category/Row`, each by id or label (`Appearance/Interface size`): reads what Settings shows, as opening it does, and opens Settings there. A 404 lists the categories, or the category's rows. |
 | `POST /library/configure` | A store's key (`steam`, `epic`, `gog`): Configure on its Library tile, as Start's menu does there. |
 | `POST /library/add` | A row of Library's Add page by id (`set-up:steam`, `add-game`): opens the page and picks it, as the Add tile does. A 404 lists the rows. The answer names the screen on top (`wizard/steam-login` for Steam through fumarole). |
 | `POST /wizard/pick` | A row id on the integration wizard's page on top (`wizard.kind.fumarole`, `wizard.login.copy:<peer id>`): picks it as A on it does. 409 when no wizard page is on top. |

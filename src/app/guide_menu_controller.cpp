@@ -213,7 +213,7 @@ std::vector<SettingsRow> GuideMenuController::places() const {
     rows.push_back(ui::withIcon(action(downloadsId, "Downloads"), ui::Icon::Downloads));
     rows.push_back(ui::withIcon(action(settingsId, "Settings"), ui::Icon::Gear));
     if (!power().empty()) {
-        rows.push_back(ui::withIcon(ui::makePage(powerId, "Power", {}, {}), ui::Icon::QuickPower));
+        rows.push_back(ui::withIcon(ui::makePage(powerId, "Power", {}, {}), ui::Icon::PowerButton));
     }
     return rows;
 }
@@ -228,7 +228,7 @@ std::vector<SettingsRow> GuideMenuController::power() const {
         rows.push_back(
             ui::withIcon(asking(shutDownId, "Shut down",
                                 "This computer turns off; a running game ends.", "Shut down"),
-                         ui::Icon::QuickPower));
+                         ui::Icon::PowerButton));
     }
     // As the login session, quitting only ends it and the display manager starts it again.
     if (session_ != nullptr && context_.loginSession) {

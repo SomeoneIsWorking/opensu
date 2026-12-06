@@ -12,12 +12,12 @@ The player, 2026-12-06 (Fedora desktop), after PowerStation cut the Ally to 5 W:
 - `power PROFILE WATTS`: the platform profile, then the ASUS armoury sustained limit at WATTS and the
   slow and fast limits in the firmware defaults' proportion, each within its own range.
 - Painted Wall uses it for the power profile once it is installed where the armoury limits are, and
-  PowerStation until then and elsewhere. Settings › Power › Power limits › Allow installs it, as
+  PowerStation until then and elsewhere. Settings › Performance › Power limits › Allow installs it, as
   Devices › Stick light colours › Allow does.
 
 ## State
 
 Built 2026-12-06. The player installed it on the Ally (18:09 UTC, through pkexec; sudo lists the
-helper NOPASSWD). Shown there: Settings › Power reads "Power limits · Installed", and Quick settings'
+helper NOPASSWD). Shown there: Settings › Performance reads "Power limits · Installed", and Quick settings'
 Power profile set through it: Balanced put `platform_profile` balanced with SPL/SPPT/FPPT 15/22/27 W,
 Performance 30/43/53 W.
