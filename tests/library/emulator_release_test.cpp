@@ -91,7 +91,7 @@ void digestMatchesAndMismatches(const fs::path& root) {
         {.id = "emu", .name = "Emu", .system = "gba", .asset = "^Emu-[0-9.]+-x86_64\\.AppImage$"});
     const DownloadedEmulators store{root / "emulators"};
     const paintedwall::net::WebClient web;
-    const EmulatorRelease release{web};
+    const EmulatorRelease release{web, {}};
 
     server.publish("emu", "v1.0", 100, "Emu-1.0-x86_64.AppImage", "first build");
     const ReleaseAsset first =
@@ -145,7 +145,7 @@ void noDigestIsObserved(const fs::path& root) {
         {.id = "plain", .name = "Plain", .system = "gb", .asset = "^plain\\.appimage$"});
     const DownloadedEmulators store{root / "emulators"};
     const paintedwall::net::WebClient web;
-    const EmulatorRelease release{web};
+    const EmulatorRelease release{web, {}};
     server.publish("plain", "0.10.5", 5, "plain.appimage", "no digest here", "");
     const ReleaseAsset asset = need(
         release.latest(std::stop_token{}, need(entry.release, "the entry has a release")), "read");
@@ -176,7 +176,7 @@ void zipMemberIsUnpacked(const fs::path& root) {
                                               .member = "^Zipped-x86_64\\.AppImage$"});
     const DownloadedEmulators store{root / "emulators"};
     const paintedwall::net::WebClient web;
-    const EmulatorRelease release{web};
+    const EmulatorRelease release{web, {}};
     const std::string archive =
         zipOf({{"README.txt", "read me"}, {"Zipped-x86_64.AppImage", "the appimage"}});
     server.publish("zipped", "1.1", 21, "Zipped-1.1-x86_64.zip", archive);
@@ -213,7 +213,7 @@ void cancelKeepsNothing(const fs::path& root) {
         server.entry({.id = "stop", .name = "Stop", .system = "gb", .asset = "^stop\\.AppImage$"});
     const DownloadedEmulators store{root / "emulators"};
     const paintedwall::net::WebClient web;
-    const EmulatorRelease release{web};
+    const EmulatorRelease release{web, {}};
     server.publish("stop", "1", 1, "stop.AppImage", std::string(std::size_t{256} * 1024, 'x'));
     const ReleaseAsset asset = need(
         release.latest(std::stop_token{}, need(entry.release, "the entry has a release")), "read");
@@ -234,7 +234,7 @@ void removeDeletesOnlyOurs(const fs::path& root) {
         server.entry({.id = "gone", .name = "Gone", .system = "gb", .asset = "^gone\\.AppImage$"});
     const DownloadedEmulators store{root / "emulators"};
     const paintedwall::net::WebClient web;
-    const EmulatorRelease release{web};
+    const EmulatorRelease release{web, {}};
     server.publish("gone", "1", 3, "gone.AppImage", "bytes");
     std::string error;
     const ReleaseAsset asset = need(

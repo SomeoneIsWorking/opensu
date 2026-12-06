@@ -70,7 +70,8 @@ void settle(const app::WineRunners& runners) {
 int main() try {
     const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "wine_runners"};
     // Nothing listens on the discard port, should a check start after all.
-    app::WineRunners hidden{scratch.path(), "http://127.0.0.1:9/release.json", true, signedIn()};
+    app::WineRunners hidden{
+        scratch.path(), {}, "http://127.0.0.1:9/release.json", true, signedIn()};
     settle(hidden);
     hidden.service(app::WineRunners::Clock::now());
     expect(!hidden.busy(), "a hidden run starts no check");
@@ -87,7 +88,7 @@ int main() try {
     }};
     const test::ScratchDir shown{PAINTEDWALL_TEST_SCRATCH, "wine_runners_shown"};
     auto runners = std::make_unique<app::WineRunners>(
-        shown.path(), release.base() + "/release.json", false, signedIn());
+        shown.path(), std::filesystem::path{}, release.base() + "/release.json", false, signedIn());
     settle(*runners);
     if (!library::ge_proton::publishedHere) {
         expect(!runners->checkNow().empty(), "Check now is refused where GE-Proton has no build");

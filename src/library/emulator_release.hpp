@@ -14,6 +14,7 @@
 
 #include "downloaded_emulators.hpp"
 #include "emulator_catalog.hpp"
+#include "net/kept_listings.hpp"
 #include "net/web_client.hpp"
 
 namespace paintedwall::library::roms {
@@ -41,10 +42,10 @@ releaseAssetOf(std::string_view body, const ReleaseSource& source, std::string& 
 
 class EmulatorRelease {
   public:
-    explicit EmulatorRelease(const net::WebClient& web) : web_{web} {
-    }
+    /// Listings kept under `<cacheDir>/release-listings`; an empty `cacheDir` keeps none.
+    EmulatorRelease(const net::WebClient& web, const std::filesystem::path& cacheDir);
 
-    /// The latest release's asset for `source`.
+    /// The latest release's asset for `source`, its listing asked for again only when changed.
     [[nodiscard]] net::Result<ReleaseAsset> latest(const std::stop_token& stop,
                                                    const ReleaseSource& source) const;
 
@@ -67,6 +68,7 @@ class EmulatorRelease {
 
   private:
     const net::WebClient& web_;
+    net::KeptListings listings_;
 };
 
 } // namespace paintedwall::library::roms

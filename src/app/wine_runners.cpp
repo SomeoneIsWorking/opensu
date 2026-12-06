@@ -60,9 +60,10 @@ bool discard(const fs::path& dataDir, const fs::path& dir, const std::string& na
 
 } // namespace
 
-WineRunners::WineRunners(fs::path dataDir, std::string geApi, bool hidden, Hooks hooks)
-    : dataDir_{std::move(dataDir)}, geApi_{std::move(geApi)}, hidden_{hidden},
-      hooks_{std::move(hooks)} {
+WineRunners::WineRunners(fs::path dataDir, fs::path cacheDir, std::string geApi, bool hidden,
+                         Hooks hooks)
+    : dataDir_{std::move(dataDir)}, cacheDir_{std::move(cacheDir)}, geApi_{std::move(geApi)},
+      hidden_{hidden}, hooks_{std::move(hooks)} {
     // Sizes are measured off the loop; a build is many thousand files.
     static_cast<void>(start([this](const std::stop_token&) {
         measure();
@@ -224,7 +225,7 @@ bool WineRunners::updateDatabase(const std::stop_token& stop, CheckMode mode) {
 }
 
 bool WineRunners::updateGeProton(const std::stop_token& stop, CheckMode mode) {
-    const library::roms::EmulatorRelease releases{web_};
+    const library::roms::EmulatorRelease releases{web_, cacheDir_};
     const net::Result<library::roms::ReleaseAsset> tarball =
         releases.latest(stop, library::ge_proton::tarballSource(geApi_));
     if (tarball.stopped()) {
@@ -284,7 +285,7 @@ bool WineRunners::updateGeProton(const std::stop_token& stop, CheckMode mode) {
 
 bool WineRunners::updateUmu(const std::stop_token& stop, CheckMode mode) {
     const net::Result<library::roms::ReleaseAsset> zipapp =
-        library::roms::EmulatorRelease{web_}.latest(stop, library::umu::zipappSource());
+        library::roms::EmulatorRelease{web_, cacheDir_}.latest(stop, library::umu::zipappSource());
     const std::string name = zipapp ? "umu-launcher " + zipapp->version : "umu-launcher";
     if (zipapp.stopped()) {
         return false;

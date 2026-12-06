@@ -163,6 +163,8 @@ struct EmulatorSetup {
     Emulators::Commands overrides;
     /// The buildbot folder cores are downloaded from, ending in /.
     std::string coreSource{coreTarget.buildbotFolder};
+    /// Where release listings are kept (`EmulatorRelease`); empty keeps none.
+    std::filesystem::path cacheDir;
     /// Painted Wall's shader pack; an empty folder for none.
     ShaderPack shaders{std::filesystem::path{}};
     /// The shader pack zip downloaded.
