@@ -451,7 +451,11 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
                 game.steamAppId = app->steamAppId;
             }
         }
-        if (std::ranges::find(entries, game.file, &Entry::file) == entries.end()) {
+        // Shortcuts sharing an interpreter are different games.
+        const bool known = std::ranges::any_of(entries, [&game](const Entry& kept) {
+            return kept.file == game.file && kept.command == game.command;
+        });
+        if (!known) {
             entries.push_back(std::move(game));
         }
     }
