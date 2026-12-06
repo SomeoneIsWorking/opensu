@@ -30,8 +30,8 @@ template <std::size_t N> void copyText(std::array<__u8, N>& to, const std::strin
 } // namespace
 
 UhidDevice::UhidDevice(const Identity& identity, std::span<const std::uint8_t> descriptor,
-                       Features features)
-    : features_{std::move(features)} {
+                       Features features, Output output)
+    : features_{std::move(features)}, output_{std::move(output)} {
     fd_ = ::open("/dev/uhid", O_RDWR | O_CLOEXEC);
     if (fd_ < 0) {
         throw std::system_error{errno, std::generic_category(), "open /dev/uhid"};
@@ -110,6 +110,12 @@ void UhidDevice::serve(const std::stop_token& stop) {
         }
         uhid_event event{};
         if (::read(fd_, &event, sizeof(event)) <= 0) {
+            continue;
+        }
+        if (event.type == UHID_OUTPUT) {
+            const std::size_t size =
+                std::min<std::size_t>(event.u.output.size, sizeof(event.u.output.data));
+            output_(std::span<const std::uint8_t>{event.u.output.data, size});
             continue;
         }
         if (event.type != UHID_GET_REPORT) {

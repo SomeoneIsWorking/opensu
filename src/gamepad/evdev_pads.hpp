@@ -18,7 +18,10 @@
 // Wii Remote mode (`WiiSlot`) as a pad while a remote answers there, asking every second, and finds
 // the bars again as hidraw nodes come and go. A hold for a game that plays the real remotes itself
 // (`WiiRemoteHold::ToGame`) closes every remote's devices and the bars' slots, and opens none
-// until the hold ends; a remote's part is told from sysfs, never by opening it.
+// until the hold ends; a remote's part is told from sysfs, never by opening it. A game's rumble on
+// a virtual pad plays on the pad that drives it, scaled to the strength here (`setRumbleStrength`),
+// which every pad driving none takes as its gain; one driving a virtual pad keeps full gain, so the
+// strength applies once, and on pads that ignore the gain (InputPlumber's) too.
 #pragma once
 
 #include <chrono>
@@ -37,6 +40,7 @@
 #include "evdev_device.hpp"
 #include "event.hpp"
 #include "forward_map.hpp"
+#include "pad_rumble.hpp"
 #include "pad_source.hpp"
 #include "pad_translator.hpp"
 #include "virtual_keyboard.hpp"
@@ -151,6 +155,11 @@ class EvdevPads final : public PadSource {
         bool elsewhere{false};
         /// The virtual pad follows the pad, rather than resting.
         bool live{false};
+        /// Its motors, opened when a game first rumbles its virtual pad; closed with the virtual
+        /// pad, which ends what they play.
+        std::optional<PadMotors> motors;
+        /// Its motors refused a rumble, said once.
+        bool motorsRefused{false};
     };
 
     /// What the main thread asked for; applied by the reading thread.
@@ -187,8 +196,10 @@ class EvdevPads final : public PadSource {
     void addPart(EvdevDevice part);
     /// Gives `pad` the part when it is its remote's and that place is free; false otherwise.
     bool attach(Pad& pad, EvdevDevice& part);
-    /// Sets how strongly `pad` rumbles.
+    /// Sets `pad`'s gain: `percent`, or full while it drives a virtual pad.
     static void setRumble(const Pad& pad, int percent);
+    /// Answers what the game asked of `output`'s motors and plays it on the pad that drives it.
+    void forwardRumble(VirtualPad& output);
     /// Gives `pad` the motion sensors beside it in the input directory, if it has any.
     void findMotion(Pad& pad) const;
     /// Takes a motion sample's events into `pad`, its virtual pad moved at each report.

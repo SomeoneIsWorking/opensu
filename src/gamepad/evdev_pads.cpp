@@ -268,9 +268,32 @@ void EvdevPads::setRumble(const Pad& pad, int percent) {
     if (!pad.device) {
         return;
     }
-    const std::string refused = writeRumbleGain(pad.device->node(), percent);
+    const std::string refused =
+        writeRumbleGain(pad.device->node(), pad.output != nullptr ? 100 : percent);
     if (!refused.empty()) {
         lucent::info("gamepad", "{} keeps its own rumble strength: {}", pad.name(), refused);
+    }
+}
+
+void EvdevPads::forwardRumble(VirtualPad& output) {
+    const std::optional<Rumble> rumble = output.takeRumble();
+    if (!rumble) {
+        return;
+    }
+    const auto driver = std::ranges::find_if(pads_, [&output](const auto& pad) {
+        return pad->output == &output && pad->device;
+    });
+    if (driver == pads_.end()) {
+        return;
+    }
+    Pad& pad = **driver;
+    if (!pad.motors) {
+        pad.motors.emplace(pad.device->node());
+    }
+    const std::string refused = pad.motors->play(atStrength(*rumble, applied_.rumble));
+    if (!refused.empty() && !pad.motorsRefused) {
+        lucent::info("gamepad", "{} plays no game's rumble: {}", pad.name(), refused);
+        pad.motorsRefused = true;
     }
 }
 
@@ -322,6 +345,7 @@ void EvdevPads::keep(std::size_t count) {
                 undrive(pad->output);
                 pad->output = nullptr;
                 pad->live = false;
+                pad->motors.reset();
             }
         }
         kept_.pop_back();
@@ -704,6 +728,7 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
         }
         pad.grabbed = false;
     }
+    const bool drove = pad.output != nullptr;
     const bool virtualPad =
         (wanted.claim == Claim::Game || wanted.claim == Claim::Away) && !pad.elsewhere;
     if (!virtualPad) {
@@ -715,6 +740,7 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
         pad.output = nullptr;
         pad.made.reset();
         pad.live = false;
+        pad.motors.reset();
     } else if (pad.output == nullptr) {
         {
             // With the mutex, so a guest's seat and a controller never take the same pad.
@@ -734,6 +760,9 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
             }
             pad.output = pad.made.get();
         }
+    }
+    if ((pad.output != nullptr) != drove) {
+        setRumble(pad, wanted.rumble);
     }
     const bool lent = wanted.lent && !pads_.empty() && &pad == pads_.front().get();
     if (lent && pad.output != nullptr) {
@@ -801,12 +830,34 @@ void EvdevPads::run(const std::stop_token& stop) {
         fds.push_back(pollfd{wake_, POLLIN, 0});
         fds.push_back(pollfd{watch_, POLLIN, 0});
         // What each polled descriptor after the first two is: a pad's device, extension or
-        // camera, a part waiting for its remote, or a bar's slot.
+        // camera, a part waiting for its remote, a bar's slot, or a virtual pad's rumble.
         struct Polled {
             std::size_t index;
-            enum class Kind : std::uint8_t { Device, Extension, Camera, Motion, Loose, Slot } kind;
+            enum class Kind : std::uint8_t {
+                Device,
+                Extension,
+                Camera,
+                Motion,
+                Loose,
+                Slot,
+                Rumble
+            } kind;
         };
         std::vector<Polled> polled;
+        // Every virtual pad, driven or not: a game waits on its effect uploads until answered.
+        std::vector<VirtualPad*> rumbling;
+        for (const auto& kept : kept_) {
+            rumbling.push_back(kept.get());
+        }
+        for (const auto& pad : pads_) {
+            if (pad->made) {
+                rumbling.push_back(pad->made.get());
+            }
+        }
+        for (std::size_t i = 0; i < rumbling.size(); ++i) {
+            fds.push_back(pollfd{rumbling[i]->rumbleFd(), POLLIN, 0});
+            polled.push_back({i, Polled::Kind::Rumble});
+        }
         for (std::size_t i = 0; i < pads_.size(); ++i) {
             if (pads_[i]->device) {
                 fds.push_back(pollfd{pads_[i]->device->fd(), POLLIN, 0});
@@ -850,6 +901,12 @@ void EvdevPads::run(const std::stop_token& stop) {
         }
         std::uint64_t count = 0;
         [[maybe_unused]] const auto drained = ::read(wake_, &count, sizeof(count));
+        // Before the claim applies, which may end the virtual pads polled.
+        for (std::size_t at = 0; at < polled.size(); ++at) {
+            if (polled[at].kind == Polled::Kind::Rumble && fds[at + 2].revents != 0) {
+                forwardRumble(*rumbling[polled[at].index]);
+            }
+        }
 
         Wanted wanted;
         {
@@ -943,6 +1000,9 @@ void EvdevPads::run(const std::stop_token& stop) {
             const bool hungUp =
                 (static_cast<unsigned>(fd.revents) & unsigned{POLLHUP | POLLERR}) != 0U;
             const Polled& source = polled[at];
+            if (source.kind == Polled::Kind::Rumble) {
+                continue;
+            }
             std::vector<PadEvent> read;
             if (source.kind == Polled::Kind::Loose) {
                 // Read only to notice it leave.

@@ -9,12 +9,15 @@
 #include <format>
 #include <fstream>
 #include <random>
+#include <span>
 #include <string>
 #include <system_error>
 #include <thread>
+#include <utility>
 
 #include <fcntl.h>
 #include <linux/uinput.h>
+#include <sys/eventfd.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
 
@@ -35,6 +38,9 @@ void check(int result, const char* what) {
 /// xpad's Xbox 360 keys.
 constexpr int keys[] = {BTN_SOUTH,  BTN_EAST,  BTN_NORTH, BTN_WEST,   BTN_TL,    BTN_TR,
                         BTN_SELECT, BTN_START, BTN_MODE,  BTN_THUMBL, BTN_THUMBR};
+
+/// How many effects a game may upload at once.
+constexpr std::uint32_t effectsMax = 16;
 
 struct Axis {
     int code;
@@ -143,13 +149,18 @@ void VirtualPad::makeDualShock4() {
         features[id] = DualShock4Report::feature(id, mac);
     }
     const UsbId id = idOf(kind_);
+    reportedWake_ = ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+    check(reportedWake_, "eventfd");
     uhid_ = std::make_unique<UhidDevice>(UhidDevice::Identity{.name = std::string{dualShock4Name},
                                                               .phys = std::string{phys},
                                                               .bus = bus,
                                                               .vendor = id.vendor,
                                                               .product = id.product,
                                                               .version = dualShock4Version},
-                                         DualShock4Report::descriptor(), std::move(features));
+                                         DualShock4Report::descriptor(), std::move(features),
+                                         [this](std::span<const std::uint8_t> output) {
+                                             reported(output);
+                                         });
     // hid-playstation reads the first report as where everything stands.
     uhid_->input(report_.input());
     awaitDualShock4(uniqOf(mac));
@@ -179,11 +190,13 @@ void VirtualPad::awaitDualShock4(const std::string& uniq) {
 }
 
 void VirtualPad::makeXbox360() {
-    fd_ = ::open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    fd_ = ::open("/dev/uinput", O_RDWR | O_NONBLOCK | O_CLOEXEC);
     check(fd_, "open /dev/uinput");
     try {
         check(ioctl(fd_, UI_SET_EVBIT, EV_KEY), "UI_SET_EVBIT EV_KEY");
         check(ioctl(fd_, UI_SET_EVBIT, EV_ABS), "UI_SET_EVBIT EV_ABS");
+        check(ioctl(fd_, UI_SET_EVBIT, EV_FF), "UI_SET_EVBIT EV_FF");
+        check(ioctl(fd_, UI_SET_FFBIT, FF_RUMBLE), "UI_SET_FFBIT FF_RUMBLE");
         for (const int key : keys) {
             check(ioctl(fd_, UI_SET_KEYBIT, key), "UI_SET_KEYBIT");
         }
@@ -203,6 +216,7 @@ void VirtualPad::makeXbox360() {
         setup.id.vendor = vendor;
         setup.id.product = product;
         setup.id.version = version;
+        setup.ff_effects_max = effectsMax;
         std::copy_n(name.begin(), std::min(name.size(), sizeof(setup.name) - 1), setup.name);
         check(ioctl(fd_, UI_DEV_SETUP, &setup), "UI_DEV_SETUP");
         check(ioctl(fd_, UI_DEV_CREATE), "UI_DEV_CREATE");
@@ -240,10 +254,70 @@ void VirtualPad::awaitAccess() {
 }
 
 VirtualPad::~VirtualPad() {
+    uhid_.reset();
+    if (reportedWake_ >= 0) {
+        ::close(reportedWake_);
+    }
     if (fd_ >= 0) {
         ioctl(fd_, UI_DEV_DESTROY);
         ::close(fd_);
     }
+}
+
+int VirtualPad::rumbleFd() const noexcept {
+    return uhid_ ? reportedWake_ : fd_;
+}
+
+void VirtualPad::reported(std::span<const std::uint8_t> output) {
+    const std::optional<Rumble> rumble = DualShock4Report::rumbleOf(output);
+    if (!rumble) {
+        return;
+    }
+    {
+        const std::lock_guard lock{reportedMutex_};
+        reported_ = rumble;
+    }
+    const std::uint64_t one = 1;
+    [[maybe_unused]] const auto woken = ::write(reportedWake_, &one, sizeof(one));
+}
+
+std::optional<Rumble> VirtualPad::takeRumble() {
+    if (uhid_) {
+        std::uint64_t count = 0;
+        [[maybe_unused]] const auto drained = ::read(reportedWake_, &count, sizeof(count));
+        const std::lock_guard lock{reportedMutex_};
+        return std::exchange(reported_, std::nullopt);
+    }
+    std::optional<Rumble> latest;
+    input_event event{};
+    while (::read(fd_, &event, sizeof(event)) == static_cast<ssize_t>(sizeof(event))) {
+        std::optional<Rumble> changed;
+        if (event.type == EV_UINPUT && event.code == UI_FF_UPLOAD) {
+            uinput_ff_upload upload{};
+            upload.request_id = static_cast<std::uint32_t>(event.value);
+            if (ioctl(fd_, UI_BEGIN_FF_UPLOAD, &upload) < 0) {
+                continue;
+            }
+            changed = effects_.upload(upload.effect);
+            upload.retval = 0;
+            ioctl(fd_, UI_END_FF_UPLOAD, &upload);
+        } else if (event.type == EV_UINPUT && event.code == UI_FF_ERASE) {
+            uinput_ff_erase erase{};
+            erase.request_id = static_cast<std::uint32_t>(event.value);
+            if (ioctl(fd_, UI_BEGIN_FF_ERASE, &erase) < 0) {
+                continue;
+            }
+            changed = effects_.erase(static_cast<std::int16_t>(erase.effect_id));
+            erase.retval = 0;
+            ioctl(fd_, UI_END_FF_ERASE, &erase);
+        } else if (event.type == EV_FF) {
+            changed = effects_.play(static_cast<std::int16_t>(event.code), event.value);
+        }
+        if (changed) {
+            latest = changed;
+        }
+    }
+    return latest;
 }
 
 void VirtualPad::write(const std::vector<PadEvent>& events) {
