@@ -94,6 +94,8 @@ The player again (2026-12-06, Fedora desktop): "[quote removed]"
 
 .
 "Catchy" was autocorrect for Cachy (CachyOS), the player said the same day.
+Asked Fedora or CachyOS, the player chose an immutable base (2026-12-06): "[quote removed]".
+The desktop is still open: KDE the player's preference, GNOME for touch.
 
 ## Passive stick calibration
 
