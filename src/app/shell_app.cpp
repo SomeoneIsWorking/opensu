@@ -34,6 +34,7 @@
 #include "retro/save_paths.hpp"
 #include "retro_launch.hpp"
 #include "screen_orientation.hpp"
+#include "settings/rumble_settings.hpp"
 #include "shell_frame.hpp"
 #include "stream/remote_reach.hpp"
 #include "ui/interface_input.hpp"
@@ -100,6 +101,7 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     retro_.closeLeftovers();
     buildHome();
     padOwner_.syncChords();
+    applyRumble(nullptr);
     clock_.service(std::chrono::steady_clock::now());
     applyLayout();
     if (!profiles_.moveProblem().empty()) {
@@ -1029,6 +1031,7 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     gamepad::HeldPads held = padOwner_.hold(
         mappings_.forGame(game), setup && setup->realWiiRemotes ? gamepad::WiiRemoteHold::ToGame
                                                                 : gamepad::WiiRemoteHold::AsPads);
+    applyRumble(&game);
     if (setup) {
         setup->padGuid = held.padGuid;
     }
@@ -1328,6 +1331,12 @@ void ShellApp::setOnHome(const library::ShelfItem& item, bool on) {
     const std::optional<library::Folder> folder = library::folderOf(item);
     const std::string name = game != nullptr ? game->title : folder ? library::name(*folder) : "";
     shell_.setToast(name + (on ? " added to Home" : " removed from Home"));
+}
+
+void ShellApp::applyRumble(const library::Game* game) {
+    pads_->setRumbleStrength(settings::resolveRumble(gameSettings_.layers(),
+                                                     game != nullptr ? library::layerKeysOf(*game)
+                                                                     : settings::LayerKeys{}));
 }
 
 void ShellApp::recordLaunch(const library::Game& game) {
@@ -1962,6 +1971,7 @@ void ShellApp::serviceRequests() {
     }
     if (padOwner_.held() && !launching) {
         padOwner_.release();
+        applyRumble(nullptr);
     }
     if (const std::optional<launch::LaunchProgress> progress = mailbox_.takeProgress()) {
         const bool measured = progress->stage == launch::LaunchProgress::Stage::Updating;

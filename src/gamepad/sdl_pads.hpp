@@ -71,6 +71,7 @@ class SdlPads final : public PadSource {
     void setChords(ChordTriggers chords) override;
     /// SDL applies its own calibration and gives games no virtual pad.
     void setCalibrations(PadCalibrations calibrations) override;
+    void setRumbleStrength(int percent) override;
     /// SDL reads no Wii Remote's camera.
     void setWiiPointerRange(const WiiPointerRange& range) override;
     std::shared_ptr<VirtualPad> lendPad() override;

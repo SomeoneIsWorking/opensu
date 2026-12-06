@@ -8,6 +8,7 @@
 #include "retro_launch.hpp"
 #include "settings/core_option_settings.hpp"
 #include "settings/framegen_settings.hpp"
+#include "settings/rumble_settings.hpp"
 #include "settings/scaling_settings.hpp"
 #include "settings/video_settings.hpp"
 
@@ -151,6 +152,10 @@ settings::Schema LayeredSettings::schemaOf(const EditorContext& context) const {
              : context.keys.emulator.empty() || builtIn(catalog, context.keys.emulator);
     if (video) {
         settings::declareVideo(schema);
+    }
+    // A game on another Painted Wall rumbles the pads there.
+    if (!game || game->hostId.empty()) {
+        settings::declareRumble(schema);
     }
     if (game && !game->hostId.empty()) {
         if (RemoteFrameGen::built()) {

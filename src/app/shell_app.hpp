@@ -344,6 +344,8 @@ class ShellApp final {
     void setOnHome(const library::ShelfItem& item, bool on);
     /// Notes that `game` was launched now, for the recently played sort.
     void recordLaunch(const library::Game& game);
+    /// Gives the pads `game`'s Vibration strength, or Global's without one.
+    void applyRumble(const library::Game* game);
     /// Feeds a physical keyboard's text into the focused text field: typed text, Backspace as
     /// Erase, Enter as Submit, Escape as Back, and Up and Down to move off the field.
     void typeIntoField(const input::TextInput& typed);
@@ -758,6 +760,7 @@ class ShellApp final {
                                [this] {
                                    details_.refresh();
                                    settingsScreen_.refresh();
+                                   applyRumble(shell_.inGame() ? &launches_.game() : nullptr);
                                },
                                [this](const std::string& text, bool isError) {
                                    shell_.setToast(text, isError);

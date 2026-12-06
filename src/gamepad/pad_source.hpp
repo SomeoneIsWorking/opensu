@@ -119,6 +119,9 @@ class PadSource {
     /// Where the screen is in the Wii Remotes' camera views (`WiiPointer::setRange`), for every
     /// remote now and to come. Any thread.
     virtual void setWiiPointerRange(const WiiPointerRange& range) = 0;
+    /// How strongly every pad rumbles, in percent of its full strength, now and as each connects.
+    /// Any thread.
+    virtual void setRumbleStrength(int percent) = 0;
     /// Takes the first pad's virtual pad from it, for a player on another Painted Wall to play the
     /// seat: it rests for the pad until `returnPad`. Null when no virtual pad serves a game.
     /// Returns once applied.

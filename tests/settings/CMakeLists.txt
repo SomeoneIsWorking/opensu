@@ -26,3 +26,8 @@ target_link_libraries(game_settings_store_test PRIVATE paintedwall::settings luc
 target_compile_definitions(game_settings_store_test PRIVATE PAINTEDWALL_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 paintedwall_warnings(game_settings_store_test)
 add_test(NAME game_settings_store COMMAND game_settings_store_test)
+
+add_executable(rumble_settings_test rumble_settings_test.cpp)
+target_link_libraries(rumble_settings_test PRIVATE paintedwall::settings lucent::lucent)
+paintedwall_warnings(rumble_settings_test)
+add_test(NAME rumble_settings COMMAND rumble_settings_test)

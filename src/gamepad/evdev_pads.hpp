@@ -100,6 +100,7 @@ class EvdevPads final : public PadSource {
     void returnPad() override;
     std::shared_ptr<VirtualPad> seatPad() override;
     void setCalibrations(PadCalibrations calibrations) override;
+    void setRumbleStrength(int percent) override;
     std::vector<std::filesystem::path> keepVirtualPads(std::size_t count) override;
 
   private:
@@ -161,6 +162,8 @@ class EvdevPads final : public PadSource {
         PadCalibrations calibrations;
         WiiRemoteHold remotes{WiiRemoteHold::AsPads};
         WiiPointerRange pointer;
+        /// How strongly the pads rumble, in percent.
+        int rumble{100};
         /// How many virtual pads are kept.
         std::size_t keep{0};
         /// The first pad's virtual pad is lent to a remote player.
@@ -184,6 +187,8 @@ class EvdevPads final : public PadSource {
     void addPart(EvdevDevice part);
     /// Gives `pad` the part when it is its remote's and that place is free; false otherwise.
     bool attach(Pad& pad, EvdevDevice& part);
+    /// Sets how strongly `pad` rumbles.
+    static void setRumble(const Pad& pad, int percent);
     /// Gives `pad` the motion sensors beside it in the input directory, if it has any.
     void findMotion(Pad& pad) const;
     /// Takes a motion sample's events into `pad`, its virtual pad moved at each report.
