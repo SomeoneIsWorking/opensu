@@ -366,6 +366,19 @@ void aShortcutStartsAsItSaysNow(const fs::path& dir) {
            "its record is left as added");
 }
 
+void shortcutsSharingAProgramAreEachListed(const fs::path& dir) {
+    file(dir / "games/z3d.desktop",
+         "[Desktop Entry]\nType=Application\nName=Zelda 3D\nExec=/bin/uv run z3d\n", false);
+    file(dir / "games/xmen.desktop",
+         "[Desktop Entry]\nType=Application\nName=X-Men 2\nExec=/bin/uv run xmen\n", false);
+    const own::Records records{dir / "own-games.json"};
+    const paintedwall::library::lutris::Folders lutris =
+        paintedwall::library::lutris::foldersOf(dir / "none", dir / "none");
+    own::Provider provider{records, lutris, {dir / "games"}, {}, dir / "no-applications"};
+    const std::vector<Game> games = provider.list(std::stop_token{});
+    expect(games.size() == 2, "shortcuts that run one interpreter are each a game");
+}
+
 } // namespace
 
 int main() try {
@@ -377,6 +390,7 @@ int main() try {
     steamShortcutsAreRead(scratch.path() / "shortcuts");
     lutrisGamesAreRead(scratch.path() / "lutris");
     aShortcutStartsAsItSaysNow(scratch.path() / "shortcut-now");
+    shortcutsSharingAProgramAreEachListed(scratch.path() / "shared-program");
     std::printf("own_games: all checks passed\n");
     return 0;
 } catch (...) {
