@@ -347,12 +347,15 @@ void checkLauncher(Containment containment, const fs::path& scratch) {
         std::ifstream in{seen};
         bool disabled = false;
         bool given = false;
+        bool noUpdater = false;
         for (std::string line; std::getline(in, line);) {
             disabled = disabled || line.starts_with("DISABLE_GAMESCOPE_WSI=");
             given = given || line == "FROM_CALLER=given";
+            noUpdater = noUpdater || line == "DISABLE_AUTO_UPDATES=1";
         }
         expect(!disabled, "a started program has no DISABLE_GAMESCOPE_WSI");
         expect(given, "a started program keeps what the caller adds");
+        expect(noUpdater, "an AppImage's own updater is kept from asking");
     }
 
     {
