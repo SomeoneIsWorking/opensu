@@ -526,8 +526,8 @@ void scrollTrackSitsUnderTheRows() {
     const paintedwall::ui::Rect track = flow.scrollTrack();
     const float foot = flow.rowTop(flow.rows() - 1) + flow.cellHeight();
     expect(track.width == flow.viewportWidth() && track.x == flow.viewportX() && track.y > foot &&
-               track.bottom() < 800.0f - 40.0f,
-           "Flow's bar runs across the viewport between the last row and the prompt row");
+               track.bottom() < foot + flow.gap(),
+           "Flow's bar runs across the viewport within a row gap under the last row");
     expect(HomeLayout{window(60, ScrollMode::Paged)}.scrollTrack().width == 0.0f,
            "Paged has its pill, not a bar");
 }

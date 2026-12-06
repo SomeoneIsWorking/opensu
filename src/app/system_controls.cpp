@@ -41,6 +41,21 @@ std::string profileLabel(const std::string& profile) {
     return profile;
 }
 
+/// "30 W · boost 43 / 53 W": the sustained or one limit, then the short-term ones; empty without
+/// limits.
+std::string limitsText(const std::vector<host::PowerLimit>& limits) {
+    std::string held;
+    std::string boost;
+    for (const host::PowerLimit& limit : limits) {
+        std::string& part = limit.name == "slow" || limit.name == "fast" ? boost : held;
+        part += (part.empty() ? "" : " / ") + std::to_string(limit.watts);
+    }
+    if (boost.empty()) {
+        return held.empty() ? std::string{} : held + " W";
+    }
+    return held.empty() ? "boost " + boost + " W" : held + " W · boost " + boost + " W";
+}
+
 } // namespace
 
 SystemControls::SystemControls(Services services, Hooks hooks)
@@ -116,8 +131,9 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
             }
             profiles.labels.push_back(profileLabel(profile));
         }
-        std::vector<ui::SettingsRow> rows{
-            ui::makeChoice(powerProfileId, "Power profile", {}, std::move(profiles))};
+        std::vector<ui::SettingsRow> rows{ui::makeChoice(powerProfileId, "Power profile",
+                                                         limitsText(powerProfile_->limits),
+                                                         std::move(profiles))};
         using Helper = host::PowerProfileState::Helper;
         if (powerProfile_->helper == Helper::Wanted) {
             rows.push_back(ui::makeRow(powerAllowId, ui::RowKind::Action, "Power limits",

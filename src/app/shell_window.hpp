@@ -137,6 +137,8 @@ class ShellWindow {
     /// Holds the pointer in the window, hidden, so it reports only motion (`PointerFrame::counts`),
     /// or lets it go.
     void holdPointer(bool held);
+    /// Shows the mouse pointer over the window or hides it.
+    void showPointer(bool shown);
     /// The system's own Back (Android's gesture or button) came this frame.
     [[nodiscard]] bool systemBack() const noexcept {
         return systemBack_;
@@ -243,6 +245,7 @@ class ShellWindow {
     std::vector<touch::Finger> fingers_;
     PointerFrame pointer_;
     bool pointerLocked_{false};
+    bool pointerShown_{true};
     /// The mouse's buttons held, as `PointerFrame::held`; kept across frames.
     std::uint8_t pointerHeld_{0};
     /// The pointer's latest event came from a finger, as `PointerFrame::touch`; kept across frames.

@@ -564,7 +564,10 @@ Rect HomeLayout::scrollTrack() const noexcept {
         return {};
     }
     const float thickness = gpu2d::ui::scrollBarDp * dp_;
-    return Rect{viewportX_, bottomEdge_ - thickness * 2.0f, viewportWidth_, thickness};
+    // Centred in a row gap under the last row, clear of the bottom inset.
+    const float foot = rowTop(rows_ - 1) + cellHeight_;
+    const float top = std::min(foot + (gap_ - thickness) * 0.5f, bottomEdge_ - thickness * 2.0f);
+    return Rect{viewportX_, top, viewportWidth_, thickness};
 }
 
 PagePill HomeLayout::pagePill(int currentPage) const {

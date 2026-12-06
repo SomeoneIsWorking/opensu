@@ -65,6 +65,9 @@ class PowerStationProfiles final : public PowerProfiles {
             return std::nullopt;
         }
         state.profile = profile.get<std::string>();
+        if (const std::optional<int> watts = wattsOf(*properties, "TDP")) {
+            state.limits.push_back({"limit", *watts});
+        }
         for (const json& each : available) {
             if (each.is_string()) {
                 state.profiles.push_back(each.get<std::string>());
@@ -127,12 +130,19 @@ std::optional<int> numberIn(const std::filesystem::path& file) {
                                                                     : std::nullopt;
 }
 
+/// The armoury limits by attribute, in the order they are shown.
+constexpr std::array<std::pair<const char*, const char*>, 3> armouryLimits{{
+    {"ppt_pl1_spl", "sustained"},
+    {"ppt_pl2_sppt", "slow"},
+    {"ppt_pl3_fppt", "fast"},
+}};
+
 class ArmouryPowerProfiles final : public PowerProfiles {
   public:
     ArmouryPowerProfiles(RootHelper& helper, const std::filesystem::path& sysRoot,
                          std::unique_ptr<PowerProfiles> fallback)
         : helper_{helper}, acpi_{sysRoot / "firmware/acpi"},
-          spl_{sysRoot / "class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl"},
+          attributes_{sysRoot / "class/firmware-attributes/asus-armoury/attributes"},
           fallback_{std::move(fallback)} {
     }
 
@@ -141,6 +151,7 @@ class ArmouryPowerProfiles final : public PowerProfiles {
             std::optional<PowerProfileState> state = fallback_->read();
             if (state) {
                 state->helper = PowerProfileState::Helper::Wanted;
+                state->limits = limits();
             }
             return state;
         }
@@ -156,6 +167,7 @@ class ArmouryPowerProfiles final : public PowerProfiles {
         if (state.profiles.empty()) {
             return std::nullopt;
         }
+        state.limits = limits();
         return state;
     }
 
@@ -164,8 +176,9 @@ class ArmouryPowerProfiles final : public PowerProfiles {
             return fallback_ ? fallback_->set(profile)
                              : "Allow Painted Wall's root helper to set the power profile";
         }
-        const std::optional<int> low = numberIn(spl_ / "min_value");
-        const std::optional<int> high = numberIn(spl_ / "max_value");
+        const std::filesystem::path spl = attributes_ / armouryLimits[0].first;
+        const std::optional<int> low = numberIn(spl / "min_value");
+        const std::optional<int> high = numberIn(spl / "max_value");
         if (!low || !high || *low > *high) {
             return "the firmware did not give the power limit's range";
         }
@@ -173,9 +186,20 @@ class ArmouryPowerProfiles final : public PowerProfiles {
     }
 
   private:
+    [[nodiscard]] std::vector<PowerLimit> limits() const {
+        std::vector<PowerLimit> limits;
+        for (const auto& [attribute, name] : armouryLimits) {
+            if (const std::optional<int> watts =
+                    numberIn(attributes_ / attribute / "current_value")) {
+                limits.push_back({name, *watts});
+            }
+        }
+        return limits;
+    }
+
     RootHelper& helper_;
     std::filesystem::path acpi_;
-    std::filesystem::path spl_;
+    std::filesystem::path attributes_;
     std::unique_ptr<PowerProfiles> fallback_;
 };
 

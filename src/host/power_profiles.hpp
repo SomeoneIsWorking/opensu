@@ -17,6 +17,15 @@
 
 namespace paintedwall::host {
 
+/// One power limit in force, as the firmware or the power daemon holds it now.
+struct PowerLimit {
+    /// What it limits: "sustained", "slow", "fast", or "limit" for a daemon's one figure.
+    std::string name;
+    int watts{};
+
+    bool operator==(const PowerLimit&) const = default;
+};
+
 struct PowerProfileState {
     /// The profile in force and the ones to choose from (`quiet`, `balanced`, `performance`).
     std::string profile;
@@ -24,6 +33,8 @@ struct PowerProfileState {
     /// Whether the root helper sets them: not on this machine, wanted and not installed, or
     /// installed.
     enum class Helper : std::uint8_t { Unused, Wanted, Installed } helper{Helper::Unused};
+    /// The limits in force, whoever set them; one the machine does not have is left out.
+    std::vector<PowerLimit> limits;
 };
 
 class PowerProfiles {

@@ -117,7 +117,8 @@ Every per-game setting (video, controls, the core's own options, the emulator pi
 generation and resolution) is kept at five levels: all games, Libretro (every game a built-in core
 plays), the console, the core and the game. A value resolves game, then core, then console, then
 Libretro, then all games, then the default, and every row names the level it comes from. One editor
-shows them: Settings › Emulators (Global, Consoles, Built-in cores), a game's details page (Game
+shows them: Settings › Game settings (Global), Settings › Emulators (Libretro, Consoles, Built-in
+cores), a game's details page (Game
 settings), Game settings in the Guide menu over a running game (a panel beside the game, whose
 changes reach it at once) and the Game tab of Quick settings. It opens on its categories (Emulator,
 Video, Controls, Frame generation, Resolution and upscaling, Core options, Compatibility), each a

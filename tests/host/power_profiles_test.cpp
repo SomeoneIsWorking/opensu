@@ -12,6 +12,7 @@
 
 namespace {
 
+using paintedwall::host::PowerLimit;
 using paintedwall::host::PowerProfileState;
 using paintedwall::host::Runner;
 using paintedwall::launch::Captured;
@@ -69,6 +70,8 @@ void readsAndSets() {
     const auto state = profiles->read();
     expect(state && state->profile == "balanced" && state->profiles.size() == 3,
            "the profile and the ones to choose from are read");
+    expect(state && state->limits == std::vector<PowerLimit>{{"limit", 15}},
+           "PowerStation's one limit is read");
     expect(profiles->set("quiet").empty(), "a profile is set");
     expect(station.sets ==
                std::vector<std::vector<std::string>>{property("PowerProfile", "s", "quiet"),
@@ -128,6 +131,8 @@ std::filesystem::path armourySys() {
         sys / "class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl";
     write(spl / "min_value", "7");
     write(spl / "max_value", "30");
+    write(spl / "current_value", "15");
+    write(spl.parent_path() / "ppt_pl3_fppt/current_value", "27");
     write(sys / "firmware/acpi/platform_profile", "balanced");
     write(sys / "firmware/acpi/platform_profile_choices", "low-power quiet balanced performance");
     return sys;
@@ -140,8 +145,9 @@ void armouryLimitsGoThroughTheHelper() {
     const auto profiles = paintedwall::host::withArmouryLimits(
         helper, sys, paintedwall::host::makePowerStationProfiles(station.runner()));
     auto state = profiles->read();
-    expect(state && state->helper == PowerProfileState::Helper::Wanted,
-           "until the helper is installed it is wanted");
+    expect(state && state->helper == PowerProfileState::Helper::Wanted &&
+               state->limits == std::vector<PowerLimit>{{"sustained", 15}, {"fast", 27}},
+           "until the helper is installed it is wanted, the firmware's limits shown");
     expect(profiles->set("quiet").empty() && helper.powers.empty() && !station.sets.empty(),
            "and PowerStation sets the profile");
     helper.isInstalled = true;
@@ -149,8 +155,10 @@ void armouryLimitsGoThroughTheHelper() {
     state = profiles->read();
     expect(state && state->helper == PowerProfileState::Helper::Installed &&
                state->profile == "balanced" &&
-               state->profiles == std::vector<std::string>{"quiet", "balanced", "performance"},
-           "installed, the platform's profiles are read, those the helper takes");
+               state->profiles == std::vector<std::string>{"quiet", "balanced", "performance"} &&
+               state->limits.size() == 2,
+           "installed, the platform's profiles are read, those the helper takes, and a limit the "
+           "firmware lacks is left out");
     expect(
         profiles->set("performance").empty() &&
             helper.powers == std::vector<std::string>{"performance 30"} && station.sets.empty(),
