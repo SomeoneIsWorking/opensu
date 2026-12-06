@@ -24,18 +24,17 @@ host::SessionPaths HostServices::sessionPaths(const config::Config& config) {
     return paths;
 }
 
-host::RingLightHelperPaths HostServices::ringLightPaths(const config::Config& config) {
-    host::RingLightHelperPaths paths;
-    paths.stage = config.runtimeDir / "ring-lights-install";
+host::RootHelperPaths HostServices::rootHelperPaths(const config::Config& config) {
+    host::RootHelperPaths paths;
+    paths.stage = config.runtimeDir / "root-helper-install";
     paths.pkexec = launch::resolveExecutable("pkexec", config.executablePath);
     paths.rootStepStandIn = config.rootStepStandIn;
     return paths;
 }
 
 HostServices HostServices::detect(const config::Config& config, bool hidden) {
-    HostServices services =
-        over(host::systemRunner(), host::systemSpawner(config.executablePath),
-             "/sys/class/backlight", hidden, sessionPaths(config), ringLightPaths(config));
+    HostServices services = over(host::systemRunner(), host::systemSpawner(config.executablePath),
+                                 "/sys", hidden, sessionPaths(config), rootHelperPaths(config));
     services.polkit = host::startPolkitAgent(config.messageLocale, config.polkitHelperStandIn);
     services.screens = host::makeKScreenScreens(host::systemRunner(), config.desktopWaylandDisplay);
     if (hidden) {
@@ -46,8 +45,8 @@ HostServices HostServices::detect(const config::Config& config, bool hidden) {
 }
 
 HostServices HostServices::over(const host::Runner& run, const host::Spawner& spawn,
-                                const std::filesystem::path& backlightRoot, bool hidden,
-                                host::SessionPaths paths, host::RingLightHelperPaths lights) {
+                                const std::filesystem::path& sysRoot, bool hidden,
+                                host::SessionPaths paths, host::RootHelperPaths helper) {
     HostServices services;
     const bool standInStep = !paths.rootStepStandIn.empty();
     services.power = hidden ? host::makeRefusingPower(std::string{hiddenRunRefusal})
@@ -58,13 +57,16 @@ HostServices HostServices::over(const host::Runner& run, const host::Spawner& sp
             std::move(services.session), std::string{hiddenRunRefusal}, standInStep);
     }
     services.bluetooth = host::makeBluez(run, spawn);
-    services.backlight = host::makeLogindBacklight(run, backlightRoot);
-    services.powerProfiles = host::makePowerStationProfiles(run);
-    const bool standInLights = !lights.rootStepStandIn.empty();
-    services.ringLights = host::makeSudoRingLightHelper(run, std::move(lights));
+    services.backlight = host::makeLogindBacklight(run, sysRoot / "class/backlight");
+    const bool standInHelper = !helper.rootStepStandIn.empty();
+    services.rootHelper = host::makeSudoRootHelper(run, std::move(helper));
     if (hidden) {
-        services.ringLights = host::makeReadOnlyRingLightHelper(
-            std::move(services.ringLights), std::string{hiddenRunRefusal}, standInLights);
+        services.rootHelper = host::makeReadOnlyRootHelper(
+            std::move(services.rootHelper), std::string{hiddenRunRefusal}, standInHelper);
+    }
+    services.powerProfiles =
+        host::withArmouryLimits(*services.rootHelper, sysRoot, host::makePowerStationProfiles(run));
+    if (hidden) {
         services.bluetooth = host::makeReadOnlyBluetooth(std::move(services.bluetooth),
                                                          std::string{hiddenRunRefusal});
         if (services.backlight) {

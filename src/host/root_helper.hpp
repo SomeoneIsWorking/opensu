@@ -1,0 +1,57 @@
+// root_helper — what Painted Wall does as root on a handheld, through one root-owned helper
+// (`packaging/paintedwall-root-helper.sh`): the stick lights' colour where the kernel's LED class
+// cannot carry it (the ROG Ally's driver caps each packed zone at 255), and the platform profile
+// and ASUS armoury power limits. One root step installs it with a sudoers rule that lets the user
+// run that helper and nothing else, and Painted Wall runs it through `sudo -n`.
+#pragma once
+
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <string>
+
+#include "root_install.hpp"
+#include "runner.hpp"
+
+namespace paintedwall::host {
+
+/// Where the installer puts the helper, and what its sudoers rule is called.
+inline constexpr const char* rootHelperPath = "/usr/local/libexec/paintedwall-root-helper";
+inline constexpr const char* rootHelperRulePath = "/etc/sudoers.d/zz-paintedwall-root-helper";
+
+struct RootHelperPaths {
+    std::filesystem::path helper{rootHelperPath};
+    /// Where the root step's files are put together: `<runtime dir>/root-helper-install`.
+    std::filesystem::path stage;
+    /// polkit's pkexec, as found on PATH; empty when there is none.
+    std::filesystem::path pkexec;
+    /// What pkexec runs in place of the installer, for a test run; empty for the installer.
+    std::filesystem::path rootStepStandIn;
+};
+
+/// The root step that installs the helper and its sudoers rule, staged in `paths.stage`.
+[[nodiscard]] RootStepPlan rootHelperInstallPlan(const RootHelperPaths& paths);
+
+/// Installed when the helper in place is the one this Painted Wall carries; an older one still runs
+/// what it knew, and installing again replaces it.
+class RootHelper : public RootInstall {
+  public:
+    /// Whether a helper of any version is in place.
+    [[nodiscard]] virtual bool runs() const = 0;
+    /// Sets every stick ring to `rgb` (0xRRGGBB; 0 turns them off). Empty when done, else why not.
+    virtual std::string ringLights(std::uint32_t rgb) = 0;
+    /// The controller's own rainbow at `level`, 1 to 3. Empty when done, else why not.
+    virtual std::string rainbow(int level) = 0;
+    /// The platform profile `profile` with a sustained power limit of `watts`. Empty when done.
+    virtual std::string power(const std::string& profile, int watts) = 0;
+};
+
+/// The helper over `run`: pkexec to install it, `sudo -n` to run it.
+[[nodiscard]] std::unique_ptr<RootHelper> makeSudoRootHelper(Runner run, RootHelperPaths paths);
+
+/// `inner` for reading whether it is installed; installing and running refuse with `reason`, unless
+/// the root step is a stand-in, which installs nothing and runs. For hidden runs.
+[[nodiscard]] std::unique_ptr<RootHelper>
+makeReadOnlyRootHelper(std::unique_ptr<RootHelper> inner, std::string reason, bool standInStep);
+
+} // namespace paintedwall::host

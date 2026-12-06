@@ -39,7 +39,7 @@ class SystemControls final : public ui::RowActions {
     struct Services {
         VolumeControl& volume;
         BrightnessControl& brightness;
-        /// Null without PowerStation; no power profile is offered.
+        /// Null without PowerStation or the armoury limits; no power profile is offered.
         host::PowerProfiles* powerProfiles;
         Preferences& preferences;
         RingLightSettings& lights;
@@ -54,6 +54,8 @@ class SystemControls final : public ui::RowActions {
         std::function<void()> applyLayout;
         /// Tells the player why a change was refused.
         std::function<void(const std::string& text)> refused;
+        /// Starts installing the root helper, which then sets the power limits itself.
+        std::function<void()> allowRootHelper;
     };
 
     SystemControls(Services services, Hooks hooks);

@@ -9,7 +9,7 @@ namespace paintedwall::host {
 inline constexpr std::string_view rootInstallScript = R"paintedwall_sh(@PAINTEDWALL_ROOT_INSTALL_SH@)paintedwall_sh";
 inline constexpr std::string_view installSessionScript = R"paintedwall_sh(@PAINTEDWALL_INSTALL_SESSION_SH@)paintedwall_sh";
 inline constexpr std::string_view sessionSelectScript = R"paintedwall_sh(@PAINTEDWALL_SESSION_SELECT_SH@)paintedwall_sh";
-inline constexpr std::string_view installRingLightsScript = R"paintedwall_sh(@PAINTEDWALL_INSTALL_RING_LIGHTS_SH@)paintedwall_sh";
-inline constexpr std::string_view ringLightsScript = R"paintedwall_sh(@PAINTEDWALL_RING_LIGHTS_SH@)paintedwall_sh";
+inline constexpr std::string_view installRootHelperScript = R"paintedwall_sh(@PAINTEDWALL_INSTALL_ROOT_HELPER_SH@)paintedwall_sh";
+inline constexpr std::string_view rootHelperScript = R"paintedwall_sh(@PAINTEDWALL_ROOT_HELPER_SH@)paintedwall_sh";
 
 } // namespace paintedwall::host

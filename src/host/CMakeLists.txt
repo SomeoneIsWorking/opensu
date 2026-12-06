@@ -2,7 +2,7 @@
 # interface plus a real backend that runs the system's own tools through a `Runner`. Painted Wall's
 # polkit agent serves an object on the system bus, which needs sd-bus.
 add_library(paintedwall_host STATIC runner.cpp bluetooth.cpp desktop_request.cpp login_session_end.cpp power.cpp
-            root_install.cpp session_mode.cpp ring_light_helper.cpp backlight.cpp desktop_night_light.cpp polkit_helper.cpp
+            root_install.cpp session_mode.cpp root_helper.cpp backlight.cpp desktop_night_light.cpp polkit_helper.cpp
             polkit_authentication.cpp polkit_agent.cpp sd_bus.cpp input_plumber.cpp power_profiles.cpp
             screens.cpp)
 add_library(paintedwall::host ALIAS paintedwall_host)
@@ -24,13 +24,13 @@ paintedwall_warnings(paintedwall_host)
 set(paintedwall_session_scripts "${CMAKE_SOURCE_DIR}/packaging/root-install.sh"
     "${CMAKE_SOURCE_DIR}/packaging/install-session.sh"
     "${CMAKE_SOURCE_DIR}/packaging/paintedwall-session-select.sh"
-    "${CMAKE_SOURCE_DIR}/packaging/install-ring-lights.sh"
-    "${CMAKE_SOURCE_DIR}/packaging/paintedwall-ring-lights.sh")
+    "${CMAKE_SOURCE_DIR}/packaging/install-root-helper.sh"
+    "${CMAKE_SOURCE_DIR}/packaging/paintedwall-root-helper.sh")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${paintedwall_session_scripts})
 file(READ "${CMAKE_SOURCE_DIR}/packaging/root-install.sh" PAINTEDWALL_ROOT_INSTALL_SH)
 file(READ "${CMAKE_SOURCE_DIR}/packaging/install-session.sh" PAINTEDWALL_INSTALL_SESSION_SH)
 file(READ "${CMAKE_SOURCE_DIR}/packaging/paintedwall-session-select.sh" PAINTEDWALL_SESSION_SELECT_SH)
-file(READ "${CMAKE_SOURCE_DIR}/packaging/install-ring-lights.sh" PAINTEDWALL_INSTALL_RING_LIGHTS_SH)
-file(READ "${CMAKE_SOURCE_DIR}/packaging/paintedwall-ring-lights.sh" PAINTEDWALL_RING_LIGHTS_SH)
+file(READ "${CMAKE_SOURCE_DIR}/packaging/install-root-helper.sh" PAINTEDWALL_INSTALL_ROOT_HELPER_SH)
+file(READ "${CMAKE_SOURCE_DIR}/packaging/paintedwall-root-helper.sh" PAINTEDWALL_ROOT_HELPER_SH)
 configure_file(session_scripts.hpp.in "${CMAKE_CURRENT_BINARY_DIR}/generated/session_scripts.hpp" @ONLY)
 target_include_directories(paintedwall_host PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")

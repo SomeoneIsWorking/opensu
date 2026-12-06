@@ -31,7 +31,7 @@ std::string contents(const fs::path& file) {
     return {std::istreambuf_iterator<char>{in}, {}};
 }
 
-class FakeHelper final : public host::RingLightHelper {
+class FakeHelper final : public host::RootHelper {
   public:
     bool installed() const override {
         return isInstalled;
@@ -49,8 +49,11 @@ class FakeHelper final : public host::RingLightHelper {
         isInstalled = true;
         return {};
     }
-    std::string set(std::uint32_t rgb) override {
+    std::string ringLights(std::uint32_t rgb) override {
         sent.push_back(rgb);
+        return {};
+    }
+    std::string power(const std::string& /*profile*/, int /*watts*/) override {
         return {};
     }
     std::string rainbow(int level) override {
@@ -81,7 +84,7 @@ struct Rig {
         }
     }
 
-    app::RingLightSettings settings(host::RingLightHelper* helper) {
+    app::RingLightSettings settings(host::RootHelper* helper) {
         return app::RingLightSettings{preferences,
                                       device::RingLights::find(root / "leds"),
                                       helper,

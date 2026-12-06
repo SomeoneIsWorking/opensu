@@ -1,9 +1,13 @@
 #include "power_profiles.hpp"
 
 #include <algorithm>
+#include <array>
+#include <charconv>
 #include <cmath>
+#include <fstream>
 #include <regex>
 #include <sstream>
+#include <system_error>
 #include <utility>
 
 #include <nlohmann/json.hpp>
@@ -105,6 +109,75 @@ class PowerStationProfiles final : public PowerProfiles {
     std::string card_;
 };
 
+/// The profiles the root helper takes, in order.
+constexpr std::array<const char*, 3> helperProfiles{"quiet", "balanced", "performance"};
+
+std::string firstLine(const std::filesystem::path& file) {
+    std::ifstream in{file};
+    std::string line;
+    std::getline(in, line);
+    return line;
+}
+
+std::optional<int> numberIn(const std::filesystem::path& file) {
+    const std::string line = firstLine(file);
+    int value = 0;
+    const auto [end, error] = std::from_chars(line.data(), line.data() + line.size(), value);
+    return error == std::errc{} && end == line.data() + line.size() ? std::optional<int>{value}
+                                                                    : std::nullopt;
+}
+
+class ArmouryPowerProfiles final : public PowerProfiles {
+  public:
+    ArmouryPowerProfiles(RootHelper& helper, const std::filesystem::path& sysRoot,
+                         std::unique_ptr<PowerProfiles> fallback)
+        : helper_{helper}, acpi_{sysRoot / "firmware/acpi"},
+          spl_{sysRoot / "class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl"},
+          fallback_{std::move(fallback)} {
+    }
+
+    std::optional<PowerProfileState> read() override {
+        if (!helper_.installed() && fallback_) {
+            std::optional<PowerProfileState> state = fallback_->read();
+            if (state) {
+                state->helperWanted = true;
+            }
+            return state;
+        }
+        PowerProfileState state{.profile = firstLine(acpi_ / "platform_profile"),
+                                .helperWanted = !helper_.installed()};
+        std::istringstream choices{firstLine(acpi_ / "platform_profile_choices")};
+        for (std::string choice; choices >> choice;) {
+            if (std::ranges::find(helperProfiles, choice) != helperProfiles.end()) {
+                state.profiles.push_back(choice);
+            }
+        }
+        if (state.profiles.empty()) {
+            return std::nullopt;
+        }
+        return state;
+    }
+
+    std::string set(const std::string& profile) override {
+        if (!helper_.installed()) {
+            return fallback_ ? fallback_->set(profile)
+                             : "Allow Painted Wall's root helper to set the power profile";
+        }
+        const std::optional<int> low = numberIn(spl_ / "min_value");
+        const std::optional<int> high = numberIn(spl_ / "max_value");
+        if (!low || !high || *low > *high) {
+            return "the firmware did not give the power limit's range";
+        }
+        return helper_.power(profile, profileWatts(profile, *low, *high));
+    }
+
+  private:
+    RootHelper& helper_;
+    std::filesystem::path acpi_;
+    std::filesystem::path spl_;
+    std::unique_ptr<PowerProfiles> fallback_;
+};
+
 class ReadOnlyPowerProfiles final : public PowerProfiles {
   public:
     ReadOnlyPowerProfiles(std::unique_ptr<PowerProfiles> inner, std::string reason)
@@ -146,6 +219,17 @@ std::unique_ptr<PowerProfiles> makePowerStationProfiles(Runner run) {
         }
     }
     return nullptr;
+}
+
+std::unique_ptr<PowerProfiles> withArmouryLimits(RootHelper& helper,
+                                                 const std::filesystem::path& sysRoot,
+                                                 std::unique_ptr<PowerProfiles> fallback) {
+    std::error_code error;
+    if (!std::filesystem::is_directory(
+            sysRoot / "class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl", error)) {
+        return fallback;
+    }
+    return std::make_unique<ArmouryPowerProfiles>(helper, sysRoot, std::move(fallback));
 }
 
 std::unique_ptr<PowerProfiles> makeReadOnlyPowerProfiles(std::unique_ptr<PowerProfiles> inner,

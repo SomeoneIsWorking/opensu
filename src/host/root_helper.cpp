@@ -1,0 +1,130 @@
+#include "root_helper.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cstdio>
+#include <fstream>
+#include <iterator>
+#include <utility>
+#include <vector>
+
+#include "session_scripts.hpp"
+
+namespace paintedwall::host {
+namespace {
+
+constexpr const char* installerName = "install-root-helper.sh";
+constexpr const char* stagedHelperName = "paintedwall-root-helper";
+
+class SudoRootHelper final : public RootHelper {
+  public:
+    SudoRootHelper(Runner run, RootHelperPaths paths)
+        : run_{std::move(run)}, paths_{std::move(paths)} {
+    }
+
+    bool installed() const override {
+        std::ifstream in{paths_.helper, std::ios::binary};
+        const std::string bytes{std::istreambuf_iterator<char>{in}, {}};
+        return bytes == rootHelperScript;
+    }
+    bool runs() const override {
+        std::error_code error;
+        return std::filesystem::is_regular_file(paths_.helper, error);
+    }
+    std::string installBlocker() const override {
+        return rootStepBlocker(rootHelperInstallPlan(paths_));
+    }
+    RootStep stage() override {
+        return stageRootStep(rootHelperInstallPlan(paths_));
+    }
+    InstallResult install() override {
+        return runRootStep(run_, rootHelperInstallPlan(paths_), [this] {
+            return installed();
+        });
+    }
+    std::string ringLights(std::uint32_t rgb) override {
+        std::array<char, 7> hex{};
+        std::snprintf(hex.data(), hex.size(), "%06x", rgb & 0xFFFFFFU);
+        return helper({"ring-lights", hex.data()}, "set the stick lights");
+    }
+    std::string rainbow(int level) override {
+        return helper({"ring-lights", "rainbow", std::to_string(std::clamp(level, 1, 3))},
+                      "set the stick lights");
+    }
+    std::string power(const std::string& profile, int watts) override {
+        return helper({"power", profile, std::to_string(watts)}, "set the power limits");
+    }
+
+  private:
+    std::string helper(std::vector<std::string> args, const std::string& what) {
+        args.insert(args.begin(), {"-n", paths_.helper.string()});
+        return refusalOf("sudo", run_("sudo", args), what);
+    }
+
+    Runner run_;
+    RootHelperPaths paths_;
+};
+
+class ReadOnlyRootHelper final : public RootHelper {
+  public:
+    ReadOnlyRootHelper(std::unique_ptr<RootHelper> inner, std::string reason, bool standInStep)
+        : inner_{std::move(inner)}, reason_{std::move(reason)}, standInStep_{standInStep} {
+    }
+
+    bool installed() const override {
+        return inner_->installed();
+    }
+    bool runs() const override {
+        return inner_->runs();
+    }
+    std::string installBlocker() const override {
+        return inner_->installBlocker();
+    }
+    RootStep stage() override {
+        return inner_->stage();
+    }
+    InstallResult install() override {
+        if (standInStep_) {
+            return inner_->install();
+        }
+        return {InstallResult::Kind::Failed, reason_};
+    }
+    std::string ringLights(std::uint32_t /*rgb*/) override {
+        return reason_;
+    }
+    std::string power(const std::string& /*profile*/, int /*watts*/) override {
+        return reason_;
+    }
+    std::string rainbow(int /*level*/) override {
+        return reason_;
+    }
+
+  private:
+    std::unique_ptr<RootHelper> inner_;
+    std::string reason_;
+    bool standInStep_;
+};
+
+} // namespace
+
+RootStepPlan rootHelperInstallPlan(const RootHelperPaths& paths) {
+    return RootStepPlan{.tag = "root-helper",
+                        .what = "Painted Wall's root helper",
+                        .stage = paths.stage,
+                        .pkexec = paths.pkexec,
+                        .files = {{installerName, std::string{installRootHelperScript}},
+                                  {stagedHelperName, std::string{rootHelperScript}}},
+                        .installer = installerName,
+                        .standIn = paths.rootStepStandIn};
+}
+
+std::unique_ptr<RootHelper> makeSudoRootHelper(Runner run, RootHelperPaths paths) {
+    return std::make_unique<SudoRootHelper>(std::move(run), std::move(paths));
+}
+
+std::unique_ptr<RootHelper> makeReadOnlyRootHelper(std::unique_ptr<RootHelper> inner,
+                                                   std::string reason, bool standInStep) {
+    return std::make_unique<ReadOnlyRootHelper>(std::move(inner), std::move(reason), standInStep);
+}
+
+} // namespace paintedwall::host

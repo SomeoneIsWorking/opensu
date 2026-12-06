@@ -62,16 +62,18 @@ add_test(NAME input_plumber COMMAND input_plumber_test)
 add_executable(power_profiles_test power_profiles_test.cpp)
 target_link_libraries(power_profiles_test PRIVATE paintedwall::host)
 paintedwall_warnings(power_profiles_test)
+target_compile_definitions(power_profiles_test PRIVATE
+    PAINTEDWALL_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME power_profiles COMMAND power_profiles_test)
 
-add_executable(ring_light_scripts_test ring_light_scripts_test.cpp)
-target_link_libraries(ring_light_scripts_test PRIVATE paintedwall::host)
-paintedwall_warnings(ring_light_scripts_test)
-target_compile_definitions(ring_light_scripts_test PRIVATE
+add_executable(root_helper_scripts_test root_helper_scripts_test.cpp)
+target_link_libraries(root_helper_scripts_test PRIVATE paintedwall::host)
+paintedwall_warnings(root_helper_scripts_test)
+target_compile_definitions(root_helper_scripts_test PRIVATE
     PAINTEDWALL_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch"
     PAINTEDWALL_PACKAGING_DIR="${CMAKE_SOURCE_DIR}/packaging")
-add_test(NAME ring_light_scripts COMMAND ring_light_scripts_test)
-set_tests_properties(ring_light_scripts PROPERTIES SKIP_RETURN_CODE 77)
+add_test(NAME root_helper_scripts COMMAND root_helper_scripts_test)
+set_tests_properties(root_helper_scripts PROPERTIES SKIP_RETURN_CODE 77)
 
 add_executable(screens_test screens_test.cpp)
 target_link_libraries(screens_test PRIVATE paintedwall::host)

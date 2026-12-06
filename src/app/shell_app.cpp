@@ -1151,7 +1151,7 @@ const library::Game* ShellApp::gameInFront() const {
 bool ShellApp::menusBlocked() {
     return panels_.active() || paths_.active() || artworkSettings_.typing() || mappings_.active() ||
            (sessionInstall_ && sessionInstall_->active()) ||
-           (lightsInstall_ && lightsInstall_->active()) ||
+           (rootHelperInstall_ && rootHelperInstall_->active()) ||
            (polkitPrompt_ && polkitPrompt_->asking()) || shortcutEditor_.capturing() ||
            search_.isOpen();
 }
@@ -2131,8 +2131,9 @@ int ShellApp::run() {
         if (sessionInstall_) {
             static_cast<void>(sessionInstall_->service());
         }
-        if (lightsInstall_ && lightsInstall_->service()) {
+        if (rootHelperInstall_ && rootHelperInstall_->service()) {
             ringLights_.applySaved();
+            systemControls_.read();
             devicesScreen_.refresh();
         }
         if (polkitPrompt_) {

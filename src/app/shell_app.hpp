@@ -128,6 +128,7 @@
 #include "remote_touch.hpp"
 #include "retro/resume_file.hpp"
 #include "retro_session.hpp"
+#include "root_helper_words.hpp"
 #include "root_install_controller.hpp"
 #include "runner_relay.hpp"
 #include "save_copy_controller.hpp"
@@ -1778,15 +1779,15 @@ class ShellApp final {
         preferences_,
         resolved_.ledsStandIn.empty() ? device::RingLights::find()
                                       : device::RingLights::find(resolved_.ledsStandIn),
-        host_.ringLights.get(),
+        host_.rootHelper.get(),
         RingLightSettings::Hooks{.refused =
                                      [this](const std::string& why) {
                                          shell_.setToast("Stick lights: " + why, true);
                                      },
                                  .allowColours =
                                      [this] {
-                                         if (lightsInstall_) {
-                                             lightsInstall_->begin();
+                                         if (rootHelperInstall_) {
+                                             rootHelperInstall_->begin();
                                          }
                                      }}};
     /// Each pad's calibration, handed to the pads at start.
@@ -1827,12 +1828,12 @@ class ShellApp final {
                                 shell_.setToast(text, isError);
                             })
                       : nullptr};
-    /// Installing the stick lights' helper: its question and the root step through polkit. Null
+    /// Installing the root helper: its question and the root step through polkit. Null
     /// where there is no helper.
-    std::unique_ptr<RootInstallController> lightsInstall_{
-        host_.ringLights ? std::make_unique<RootInstallController>(
-                               shell_.screens().navigator(), *host_.ringLights,
-                               RingLightSettings::installWords(), host_.polkit.get(), sounds_,
+    std::unique_ptr<RootInstallController> rootHelperInstall_{
+        host_.rootHelper ? std::make_unique<RootInstallController>(
+                               shell_.screens().navigator(), *host_.rootHelper, rootHelperWords(),
+                               host_.polkit.get(), sounds_,
                                [this](const std::string& text, bool isError) {
                                    shell_.setToast(text, isError);
                                })
@@ -1860,6 +1861,12 @@ class ShellApp final {
                               .refused =
                                   [this](const std::string& text) {
                                       shell_.setToast(text, true);
+                                  },
+                              .allowRootHelper =
+                                  [this] {
+                                      if (rootHelperInstall_) {
+                                          rootHelperInstall_->begin();
+                                      }
                                   }}};
     /// The Quick settings panel at the right edge, over the home screen or a running game.
     QuickSettingsPanel quickPanel_{

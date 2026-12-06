@@ -90,6 +90,9 @@ The player (2026-11-24): "[quote removed]"
 ; then (2026-11-26) "[quote removed]"
 Answered: GNOME is the better touch desktop; KDE has the handheld gaming
 ecosystem (Bazzite and SteamOS desktop mode, XWayland scaling). Undecided.
+The player again (2026-12-06, Fedora desktop): "[quote removed]"
+
+.
 
 ## Passive stick calibration
 
