@@ -218,7 +218,7 @@ class EmulatorDownloads {
     library::roms::CoreSystemFiles systemFiles_;
     Hooks hooks_;
     net::WebClient web_;
-    library::roms::EmulatorRelease release_{web_};
+    library::roms::EmulatorRelease release_{web_, setup_.cacheDir};
     library::roms::CoreDownload coreDownload_{web_, setup_.coreSource};
     library::roms::ShaderPackDownload packDownload_{web_, setup_.shaderSource};
 

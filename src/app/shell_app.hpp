@@ -1523,7 +1523,7 @@ class ShellApp final {
     /// GE-Proton and umu-launcher kept current under the data dir, off the loop; read only in a
     /// hidden run.
     WineRunners wineRunners_{
-        resolved_.dataDir, resolved_.geProtonRelease, settings_.hidden,
+        resolved_.dataDir, resolved_.cacheDir, resolved_.geProtonRelease, settings_.hidden,
         WineRunners::Hooks{.say =
                                [this](const std::string& text, bool isError) {
                                    shell_.setToast(text, isError);

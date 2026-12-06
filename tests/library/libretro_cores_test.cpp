@@ -200,7 +200,7 @@ void releasedCoreIsChecked(const fs::path& root) {
     paintedwall::test::ReleaseServer server;
     const paintedwall::net::WebClient web;
     const CoreDownload download{web, buildbot.base()};
-    const EmulatorRelease release{web};
+    const EmulatorRelease release{web, {}};
     const DownloadedCores store{root / "cores"};
     const std::string core = "mame2010_libretro";
     const std::string info = "firmware_count = \"0\"\n";

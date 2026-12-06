@@ -174,9 +174,14 @@ std::optional<ReleaseAsset> releaseAssetOf(std::string_view body, const ReleaseS
     return asset;
 }
 
+EmulatorRelease::EmulatorRelease(const net::WebClient& web, const fs::path& cacheDir)
+    : web_{web}, listings_{web, cacheDir.empty() ? fs::path{} : cacheDir / "release-listings"} {
+}
+
 net::Result<ReleaseAsset> EmulatorRelease::latest(const std::stop_token& stop,
                                                   const ReleaseSource& source) const {
-    const net::Result<std::string> body = web_.get(stop, source.api, {"Accept: application/json"});
+    const net::Result<std::string> body =
+        listings_.get(stop, source.api, {"Accept: application/json"});
     if (!body) {
         return body.as<ReleaseAsset>("the release listing cannot be read: ");
     }

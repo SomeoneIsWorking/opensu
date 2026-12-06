@@ -329,6 +329,7 @@ EmulatorSetup EmulatorSetup::standard(const config::Config& config, bool hidden,
                                            : config.insideGamescope ? RunnerMode::Silent
                                                                     : RunnerMode::Hidden),
         .overrides = config.emulators,
+        .cacheDir = config.cacheDir,
         .shaders = ShaderPack::under(config.dataDir),
         .presets = VisualPresets::shipped(config.assetsDir, config.dataDir),
         .wiiControls = WiiControls::shipped(config.assetsDir),

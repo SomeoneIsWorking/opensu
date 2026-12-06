@@ -104,7 +104,8 @@ class WineRunners {
 
     /// `geApi` is the GE-Proton release JSON (`Config::geProtonRelease`; empty for the latest);
     /// `hidden` makes it read only.
-    WineRunners(std::filesystem::path dataDir, std::string geApi, bool hidden, Hooks hooks);
+    WineRunners(std::filesystem::path dataDir, std::filesystem::path cacheDir, std::string geApi,
+                bool hidden, Hooks hooks);
     ~WineRunners();
     WineRunners(const WineRunners&) = delete;
     WineRunners& operator=(const WineRunners&) = delete;
@@ -167,6 +168,8 @@ class WineRunners {
     void sweep();
 
     std::filesystem::path dataDir_;
+    /// Where release listings are kept.
+    std::filesystem::path cacheDir_;
     std::string geApi_;
     bool hidden_;
     Hooks hooks_;
