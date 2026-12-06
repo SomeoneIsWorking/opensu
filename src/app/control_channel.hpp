@@ -264,6 +264,9 @@ struct ControlCommand {
         WizardPick,
         /// `argument` is empty, a tab's number from 1, or `customize`: open Quick settings there.
         OpenQuickSettings,
+        /// `argument` is a row id and a step (`system.powerProfile 1`): step that row of the open
+        /// Quick settings, as Left or Right on it does.
+        QuickRow,
         /// `argument` is a Guide menu row by id or label: open the menu and pick it.
         GuidePick,
         /// `argument` is text: type it on the open on-screen keyboard, as its keys would.
