@@ -87,6 +87,19 @@ void offeredFollowsTheMachine() {
            "no backlight and no PowerStation: those are left out, the rest stay");
 }
 
+void powerProfileSaysItsLimits() {
+    Rig rig;
+    rig.profiles.state.limits = {{"sustained", 30}, {"slow", 43}, {"fast", 53}};
+    rig.quick.read();
+    expect(rig.quick.rows(app::SystemControl::PowerProfile).front().note ==
+               "30 W · boost 43 / 53 W",
+           "the profile row says the limits in force, the boost ones after the sustained");
+    rig.profiles.state.limits = {{"limit", 15}};
+    rig.quick.read();
+    expect(rig.quick.rows(app::SystemControl::PowerProfile).front().note == "15 W",
+           "a daemon's one limit reads alone");
+}
+
 void changesReachTheirOwners() {
     Rig rig;
     rig.quick.setLevel("system.volume", 70);
@@ -114,6 +127,7 @@ void changesReachTheirOwners() {
 int main() try {
     offeredFollowsTheMachine();
     changesReachTheirOwners();
+    powerProfileSaysItsLimits();
     std::printf("system controls: all checks passed\n");
     return 0;
 } catch (...) {

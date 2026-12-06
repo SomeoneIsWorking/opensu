@@ -257,8 +257,8 @@ class HomeLayout {
     [[nodiscard]] PagePill pagePill(int currentPage) const;
     /// The page arrows for the current page; none outside Paged mode or with one page.
     [[nodiscard]] PageArrows pageArrows(int currentPage) const;
-    /// Flow's scroll bar track, across the viewport just above the bottom inset; empty in Paged
-    /// mode, whose pill shows the place.
+    /// Flow's scroll bar track, across the viewport in the row gap under the last row; empty in
+    /// Paged mode, whose pill shows the place.
     [[nodiscard]] Rect scrollTrack() const noexcept;
 
   private:

@@ -658,6 +658,8 @@ void ShellApp::handlePointer() {
     if (!relay_.forwarding()) {
         pointer(window_->pointer());
     }
+    // A controller in use hides the pointer until the mouse moves or a finger lands.
+    window_->showPointer(shell_.inputDevice().current() != input::Device::Pad);
     const bool remote = remoteHasControls();
     // Read again each time the game has the controls back, so a change in the Guide applies.
     if (remote && !remoteTouchShow_) {

@@ -191,6 +191,7 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
     const settings::Integrations& in = inForce_.current();
     std::vector<ui::SettingsCategory> pages{ui::withIcon(appearancePage(), ui::Icon::Palette),
                                             ui::withIcon(libraryPage(), ui::Icon::Books),
+                                            layers_.gamesPage(),
                                             ui::withIcon(emulatorsPage(), ui::Icon::Chip)};
     if (in.emulators) {
         headWith(pages.back(), IntegrationSettings::removeRow("emulators"));

@@ -217,7 +217,7 @@ game has been observed running yet.
 | S036 | Game updates for Steam, Epic and GOG (`docs/issues/game-updates.md`) | partial | S035 | G001 |
 | S037 | Uninstalling Steam, Epic and GOG games (`docs/issues/uninstall-games.md`) | partial | S006, S007, S016 | G001 |
 | S038 | Windows GOG and Epic games in one shared Wine prefix (own prefix per game on request), Automatic runner (Painted Wall's GE-Proton kept up to date through umu-launcher, else Steam's Proton, Lutris's, system Wine; no waits), runner setting with per-game pins and the runtimes list, Steam left to Steam (`docs/issues/windows-games-wine-prefix.md`, `docs/issues/ge-proton-default.md`) | partial | S006, S007, S020 | G001 |
-| S040 | Video settings for built-in cores (aspect, integer scale, sampling, filter, slang shader preset, shader resolution: Auto lowers a preset's resolution only while the GPU misses the frame budget, `docs/plans/shader-resolution.md`) and the core's own options in setting layers per game, core, console and Global, declared once in `settings::Schema` and edited in one layered editor (Settings › Emulators, details, the quick menu's panel over the game, live), with the emulator pick in the same layers (`docs/issues/retro-shaders-overlays.md`) | partial | S031, S032 | G001 |
+| S040 | Video settings for built-in cores (aspect, integer scale, sampling, filter, slang shader preset, shader resolution: Auto lowers a preset's resolution only while the GPU misses the frame budget, `docs/plans/shader-resolution.md`) and the core's own options in setting layers per game, core, console and Global, declared once in `settings::Schema` and edited in one layered editor (Settings › Game settings for Global, Settings › Emulators, details, the quick menu's panel over the game, live), with the emulator pick in the same layers (`docs/issues/retro-shaders-overlays.md`) | partial | S031, S032 | G001 |
 | S039 | Opt-in integrations (Steam, Epic, GOG, standalone emulators, Lua plugins), all off on a fresh start with a Set up tile each in Library; Steam Off, Normal, Managed or Isolated with a controller choice (`docs/issues/integrations-opt-in.md`) | partial | S016, S020 | G001, G004 |
 | S042 | Platform seams: every Linux-only concept behind one owner with a per-OS backend picked in CMake (process launching, pads, the shell over a game, Steam modes, user directories, buildbot folder, library loading, battery), Linux unchanged (`docs/issues/cross-platform-releases.md` step 1) | partial | — | G005 |
 | S041 | Adaptive frame generation for the focused game inside Painted Wall's Gamescope, own MIT generator (`docs/issues/adaptive-lsfg-vk.md`): generator and pacing verified headless; Painted Wall's `framegen.*` layered settings (presets, Custom details) and the atoms for the game in front verified with a ROM game in the headless fork and with a GOG game (Absolute Drift, 4K) in the nested (Wayland) backend on the player's own setup, every preset and Custom row, live changes and Off, Global and game layers; the DRM backend not run; outside Gamescope the built-in runner runs Lossless on the core's frames scaled up 4x nearest, adaptive (Super Metroid Europe 50 to 60 shown, 706 generated, 0 dropped), the shell giving it the DLL; not yet on Android or Windows | partial | S013 | G004 |
@@ -637,7 +637,9 @@ with Boost 0, which PowerStation had derived as -25 and cut Performance to 5 W. 
 armoury limits are, Settings › Performance › Power limits › Allow installs the root helper, which then
 sets the platform profile and the limits itself, not PowerStation: the Allow row shown on the Ally;
 the helper's power writes checked against a fake /sys; the install and a profile set through it on
-the Ally wait on the player's administrator password.
+the Ally wait on the player's administrator password. The Power profile row's note gives the
+limits in force ("30 W · boost 43 / 53 W", `PowerProfileState::limits`), seen on the Ally, where they
+had gone back to the firmware's defaults after a set (`docs/issues/armoury-limits-reset-after-set.md`).
 On a ROG Ally, calibrating a controller with the hall-effect correction measures the left trigger's
 pull, which is then taken off the left stick's x (`gamepad::HallTerms`), with a deadzone round each
 stick's centre; the Stick correction setting is gone since 2026-12-02
@@ -681,7 +683,8 @@ name its first key per button. `input::LastDevice` records which device gave the
 input (a pad button, a key, a moving or clicking pointer; a still pointer, a pad connecting and
 the sticks inside the translator's threshold do not count); while it is the keyboard and mouse,
 every prompt (`ButtonGlyphPainter`: corner hints, dock LB/RB, launch panel, Guide menu) draws a
-key cap in the ring's size and stroke instead of the controller glyph.
+key cap in the ring's size and stroke instead of the controller glyph. While a pad leads, the
+mouse pointer is hidden over the shell (`ShellWindow::showPointer`); a mouse move shows it.
 
 Mouse: `ShellApp::pointer` notes the device and hands each `PointerFrame` (the window's, or one the
 control channel injects) to `Navigator::pointer` as Move, Press, Context (a right click), Wheel or
@@ -2468,7 +2471,7 @@ drawing (not reproduced; the runner ends with saves written and exit 1, and the 
 the ordinary end, not the reason).
 
 The layered settings editor (`app/layered_editor` over `app/layered_settings`,
-`docs/design/ui-toolkit.md` step 2): Settings › Emulators' Global, console and core rows, the
+`docs/design/ui-toolkit.md` step 2): Settings › Game settings' Global row, Settings › Emulators' console and core rows, the
 details page's Game settings button and the quick menu's Game settings row (a panel over the game)
 open one editor with Global, console, core and game tabs. Each row shows the value in effect and a
 chip naming its layer; choosing sets it at the tab's scope; every list starts with "[quote removed]"

@@ -699,8 +699,8 @@ void pagesFollowTheIntegrations(const fs::path& root) {
     for (const ui::SettingsCategory& category : rig.controller.categories()) {
         names.push_back(category.label);
     }
-    expect(names == std::vector<std::string>{"Appearance", "Library", "Emulators", "Audio",
-                                             "Controls", "Install folders", "Artwork",
+    expect(names == std::vector<std::string>{"Appearance", "Library", "Game settings", "Emulators",
+                                             "Audio", "Controls", "Install folders", "Artwork",
                                              "Play online", "Profiles", "Saves", "About"},
            "no Integrations page, and no Steam, Wine or Plugins with their integrations off");
     rig.enter("Library");
@@ -781,9 +781,9 @@ void categoriesFollowTheSavedSettings(const fs::path& root) {
     for (const ui::SettingsCategory& category : rig.controller.categories()) {
         names.push_back(category.label);
     }
-    expect(names == std::vector<std::string>{"Appearance", "Library", "Emulators", "Audio",
-                                             "Controls", "Install folders", "Artwork", "Wine",
-                                             "Plugins", "Play online", "Profiles", "Saves",
+    expect(names == std::vector<std::string>{"Appearance", "Library", "Game settings", "Emulators",
+                                             "Audio", "Controls", "Install folders", "Artwork",
+                                             "Wine", "Plugins", "Play online", "Profiles", "Saves",
                                              "About"},
            "every category, Steam's page only on its tile");
     expect(rig.controller.isOpen() && rig.top() == "settings" &&

@@ -1,6 +1,7 @@
 # The game list's scrollbar sits by the buttons, away from the games
 
-Status: open.
+Status: fixed 2026-12-06: Flow's bar is centred in a row gap under the last row
+(`ui::HomeLayout::scrollTrack`), seen on Fedora at 1920x1080 about 12 px under the games instead of 57.
 
 The player, 2026-12-06 (Fedora desktop): "[quote removed]"
 .

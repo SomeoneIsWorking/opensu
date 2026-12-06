@@ -15,4 +15,7 @@ The player, 2026-12-06 (ROG Ally): "[quote removed]"
 
 ## State
 
-- Not built.
+- Built: `host::PowerProfileState::limits` (the armoury's sustained, slow and fast, or PowerStation's
+  one TDP) as the Power profile row's note, "30 W · boost 43 / 53 W", in Settings › Performance and
+  Quick settings; seen on the ROG Ally. No platform profile figure beside it, since the row's value
+  already names it.

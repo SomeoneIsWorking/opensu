@@ -229,6 +229,18 @@ void ShellWindow::holdPointer(bool held) {
     lucent::info("shell", "pointer {}", held ? "held" : "let go");
 }
 
+void ShellWindow::showPointer(bool shown) {
+    if (shown == pointerShown_) {
+        return;
+    }
+    if (!(shown ? SDL_ShowCursor() : SDL_HideCursor())) {
+        lucent::warn("shell", "cannot {} the pointer: {}", shown ? "show" : "hide", SDL_GetError());
+        return;
+    }
+    pointerShown_ = shown;
+    lucent::info("shell", "pointer {}", shown ? "shown" : "hidden");
+}
+
 SDL_Window* ShellWindow::sdlWindow() const noexcept {
     return window_.window();
 }

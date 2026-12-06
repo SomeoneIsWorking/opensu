@@ -38,8 +38,6 @@ std::vector<ui::SettingsRow> LayerSettings::pageRows() const {
     const auto cores =
         std::ranges::count_if(catalog.entries(), &library::roms::EmulatorEntry::builtIn);
     return {
-        ui::makePage(std::string{openGlobalId}, "Global",
-                     "Video and frame generation for every game", keptText(layered_.forGlobal())),
         ui::makePage(std::string{openLibretroId}, "Libretro",
                      "Video and frame generation for every game a built-in core plays",
                      keptText(layered_.forLibretro())),
@@ -48,6 +46,15 @@ std::vector<ui::SettingsRow> LayerSettings::pageRows() const {
         ui::makePage(std::string{coresId}, "Built-in cores",
                      "Video and core options for every game a core runs", std::to_string(cores)),
     };
+}
+
+ui::SettingsCategory LayerSettings::gamesPage() const {
+    return {
+        std::string{gamesId},
+        "Game settings",
+        {ui::makePage(std::string{openGlobalId}, "Global",
+                      "Video and frame generation for every game", keptText(layered_.forGlobal()))},
+        ui::Icon::QuickSliders};
 }
 
 std::optional<ui::SettingsCategory> LayerSettings::listPage(std::string_view id) const {

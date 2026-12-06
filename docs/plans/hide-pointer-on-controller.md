@@ -9,4 +9,6 @@ The player, 2026-12-06 (Fedora desktop): "[quote removed]".
 
 ## State
 
-- Not built.
+- Built: `ShellApp::handlePointer` shows the pointer only while `input::LastDevice` is not a pad
+  (`ShellWindow::showPointer`); on the ROG Ally the log turns `pointer hidden` on a pad press and
+  `pointer shown` on a mouse move. Not yet seen on a screen with a real mouse.
