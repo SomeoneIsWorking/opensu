@@ -94,6 +94,8 @@ The player again (2026-12-06, Fedora desktop): Bazzite has become frustrating; a
 distro of our own with KDE or GNOME is possible (KDE preferred, but GNOME is better for touch,
 and the Ally has a touch screen).
 "Catchy" was autocorrect for Cachy (CachyOS), the player said the same day.
+Asked Fedora or CachyOS, the player chose an immutable base (2026-12-06).
+The desktop is still open: KDE the player's preference, GNOME for touch.
 
 ## Passive stick calibration
 
