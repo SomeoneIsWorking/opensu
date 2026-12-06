@@ -2,6 +2,8 @@
 
 The player, 2026-12-06 (ROG Ally): the power profile should show details such as CPU and GPU TDP
 somewhere.
+- "I meant that we can list performance stats on the performance page" (2026-12-06, Fedora desktop),
+  on seeing the limits put in the Power profile row's note.
 
 ## Design
 
