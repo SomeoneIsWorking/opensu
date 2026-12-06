@@ -99,6 +99,15 @@ The desktop is still open: KDE the player's preference, GNOME for touch.
 Installing it: the Ally rebases from Bazzite's image with `bootc switch`, Bazzite left as a boot
 entry; an installer ISO for fresh machines. Parked (the player, 2026-12-06): "[quote removed]"
 .
+What it holds (the player, 2026-12-06, Fedora desktop): "[quote removed]"
+
+
+
+
+. So: the player's xone driver with soft pairing in the image; Painted Wall
+starting the dongle's pairing and disconnecting its controllers; a small desktop-mode app for power,
+lights, system updates and the xone driver; Painted Wall's own updater as an app, and the distro's
+updater for the image.
 
 ## Passive stick calibration
 
