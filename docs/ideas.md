@@ -113,6 +113,12 @@ are not needed: Painted Wall the one place games are added, launched and
 played, Steam games through fumarole ([plan](plans/games-see-only-virtual-pads.md)). Not shut
 out: "People can still install Steam if they want to I guess" (the player, the same day); a Steam
 installed by the player sees the virtual pads like any other program.
+Updating apps apart from the image (the player, 2026-12-06, Fedora desktop): how app updates such as
+Painted Wall's are handled in the distro is open, ideally without updating the
+whole distro each time. So the image holds only what needs root or the kernel (drivers such as xone,
+udev rules, the root helper, the session entry); Painted Wall lives outside it, in a versioned
+directory its own updater switches between with the previous one kept for a rollback, and updates on
+its own schedule; the image updates (bootc) only for the system's parts.
 
 ## Passive stick calibration
 
