@@ -10,6 +10,9 @@ The player, 2026-12-06 (Fedora desktop), relayed by the astrobot session, after 
 
 - "I think controller should work the same for both modes" (2026-12-06, Fedora desktop, on hearing
   that games in session mode get no rumble through the virtual pads)
+- "you can add it to the helper but I was more thinking of we can just soft attune it over the
+  virtual pad" (2026-12-06, on hearing that InputPlumber ignores the gain on the Ally and that the
+  root helper could set it on the Ally's own pad)
 
 ## Design
 
