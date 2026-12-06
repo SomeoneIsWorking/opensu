@@ -28,6 +28,11 @@ an opinion was asked
   installed asks to install it ("Epic plugin is not installed, would you like to install"), and
   the plugins it needs come with it. Sign-in through the browser asks for the browser plugin;
   importing another browser's cookies to keep an existing login asks for the cookie import plugin.
+  The player, the same day: a browser is not required for Epic, since the player may
+  already be signed in to the Epic Games Launcher, Legendary or Heroic, whose
+  login can be copied. So a store's sign-in is one of several ways, each its own plugin: copying the
+  login from a launcher already signed in (Epic Games Launcher, Legendary, Heroic), or the browser.
+  A plugin needs one of a set, not each of them, and the prompt offers what is found here first.
 - iOS: dropped, or a build that bundles a few plugins inside the signed app (undecided).
 - What the plugin API lacks for either (a store that installs and launches, a runner that is not
   an emulator) is added to the API, not worked around inside the shell.
