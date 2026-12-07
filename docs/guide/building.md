@@ -28,7 +28,7 @@ codes the sound with Opus (`opus-devel`) and plays the guest's keys and pointer 
 Gamescope's input emulation (`libei-devel`; the Gamescope fork needs `libeis`); Debian and Ubuntu
 name them `libpipewire-0.3-dev libopus-dev libei-dev libeis-dev`. Its
 video codec is PyroWave, from the pinned [fork](https://github.com/SomeoneIsWorking/pyrowave) and
-pinned Granite (`-DPAINTEDWALL_BUILD_PYROWAVE=OFF` builds without it). For links too slow for PyroWave
+pinned Granite (`-DPAINTEDWALL_BUILD_PYROWAVE=OFF`, `tools.check --pyrowave off`, builds without it). For links too slow for PyroWave
 it codes H.264, HEVC or AV1 through libavcodec on VA-API (`libavcodec-free-devel
 libavutil-free-devel libva-devel` on Fedora, `libavcodec-dev libavutil-dev libva-dev` on Debian and
 Ubuntu; `-DPAINTEDWALL_BUILD_VAAPI=OFF` builds without them). Which hardware codecs work is the VA-API
@@ -46,7 +46,8 @@ installed.
 `uv run --frozen python -m tools.check all` checks out Lucent and gpu2d at the commits
 `tools/check/pins.py` pins into `build/check/deps`, then configures, builds, lints (clang-format,
 clang-tidy, ruff) and tests Painted Wall with Clang in `build/check`, as CI does (`--gamescope off` leaves
-the fork out of the tree). Each step also runs on its own (`deps`, `configure`, `build`, `lint`, `test`), and
+the fork out of the tree; `--pyrowave off` builds neither PyroWave nor Granite and configures
+`PAINTEDWALL_BUILD_PYROWAVE=OFF`, so remote play codes video with the hardware codecs alone). Each step also runs on its own (`deps`, `configure`, `build`, `lint`, `test`), and
 `--build-dir` names another tree (`build/agent`, `build/player`). `--platform windows` builds on a
 Windows host with clang-cl and vcpkg, `--platform macos` on an Apple silicon Mac with Xcode's
 Clang (21 or newer) and vcpkg; its `lint` runs Homebrew's `llvm@22` clang-tidy, the Linux gate's, or one

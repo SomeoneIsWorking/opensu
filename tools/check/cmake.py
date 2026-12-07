@@ -1,5 +1,6 @@
 """Configuring, building, testing and installing Painted Wall with CMake and Clang."""
 
+import dataclasses
 import os
 import platform
 import re
@@ -13,6 +14,7 @@ from tools.check.deps import Deps
 from tools.checkout import REPO
 
 GAMESCOPE_MODES = ("on", "off")
+PYROWAVE_MODES = ("on", "off")
 PLATFORMS = ("linux", "windows", "macos")
 # lines: line tables only, zstd-compressed, for backtraces and profiles; full: CMake's own -g.
 DEBUG_INFO = ("lines", "full")
@@ -28,6 +30,8 @@ DEFAULT_JOBS = os.cpu_count() or 1
 class Plan:
     """One build tree: where it lives, the OS it builds for, what it builds against, whether it
     stages the Gamescope fork and with which extra meson options the prefix builds it (Linux only),
+    whether it builds PyroWave (off: neither it nor Granite is built, and remote play codes video
+    with the hardware codecs alone),
     how many compilers or clang-tidy processes run at once, and, on Linux, how much debug info a
     RelWithDebInfo build keeps and whether it links with lld."""
 
@@ -36,6 +40,7 @@ class Plan:
     platform: str = "linux"
     gamescope: str = "on"
     gamescope_meson_options: str = ""
+    pyrowave: str = "on"
     build_type: str = "RelWithDebInfo"
     install_prefix: str = "/usr/local"
     defines: Sequence[str] = field(default_factory=tuple)
@@ -52,7 +57,14 @@ class Plan:
         return self.build_dir / "tmp"
 
     def toolchain(self, env: Mapping[str, str]) -> thirdparty.Toolchain:
-        """The compilers the shared third-party prefix this tree uses is built with."""
+        """The compilers the shared third-party prefixes this tree uses are built with, and the
+        components it leaves out."""
+        if self.pyrowave not in PYROWAVE_MODES:
+            raise ValueError(f"pyrowave must be one of {PYROWAVE_MODES}, not {self.pyrowave}")
+        omitted = frozenset() if self.pyrowave == "on" else frozenset({"PyroWave"})
+        return dataclasses.replace(self._compilers(env), omitted=omitted)
+
+    def _compilers(self, env: Mapping[str, str]) -> thirdparty.Toolchain:
         if self.platform == "windows":
             return thirdparty.Toolchain(
                 "windows-x64", [f"-DCMAKE_TOOLCHAIN_FILE={windows.TOOLCHAIN}"], ["clang-cl"]
@@ -92,6 +104,7 @@ class Plan:
                 f"-DGPU2D_ROOT={self.deps.gpu2d}",
                 found,
                 *windows.configure_defines(self.deps.vcpkg, self.build_dir),
+                self.pyrowave_define,
                 *self.defines,
             ]  # fmt: skip
         if self.platform == "macos":
@@ -103,6 +116,7 @@ class Plan:
                 f"-DGPU2D_ROOT={self.deps.gpu2d}",
                 found,
                 *macos.configure_defines(self.deps.vcpkg, self.build_dir, env),
+                self.pyrowave_define,
                 *self.defines,
             ]  # fmt: skip
         args = [
@@ -123,9 +137,14 @@ class Plan:
             found,
         ]
         args.append(f"-DPAINTEDWALL_BUILD_GAMESCOPE={'ON' if self.gamescope == 'on' else 'OFF'}")
+        args.append(self.pyrowave_define)
         args += self.linux_footprint_args(env)
         args += list(self.defines)
         return args
+
+    @property
+    def pyrowave_define(self) -> str:
+        return f"-DPAINTEDWALL_BUILD_PYROWAVE={'ON' if self.pyrowave == 'on' else 'OFF'}"
 
     def linux_footprint_args(self, env: Mapping[str, str]) -> list[str]:
         """The debug info and linker defines of a Linux tree; lld is refused when missing rather

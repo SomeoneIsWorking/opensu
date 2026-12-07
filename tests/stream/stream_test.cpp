@@ -1335,9 +1335,16 @@ int main(int argc, char** argv) try {
     aFullLinkFallsToWhatArrives();
     aFilledLinkBoundsRaisesWithoutProbes();
     theHostsEndReachesTheGuest();
-    aPictureCodedElsewhereDecodes();
+    // A tree built without PyroWave (`--pyrowave off`) codes with the hardware codecs alone.
+    if (stream::holds(stream::decodableHere(), stream::VideoCodec::PyroWave)) {
+        aPictureCodedElsewhereDecodes();
+    } else {
+        std::printf("stream: PyroWave is not built here\n");
+    }
 #ifndef __APPLE__
-    picturesSurviveTheCodec();
+    if (stream::holds(stream::encodableHere(), stream::VideoCodec::PyroWave)) {
+        picturesSurviveTheCodec();
+    }
 #endif
     picturesSurviveTheHardwareCodecs();
     aGuestThatMissesPyroWaveFramesGivesItUp();
