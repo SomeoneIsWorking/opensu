@@ -264,7 +264,7 @@ bool ShellWindow::pollEvents() {
     pointer_.held = pointerHeld_;
     pointer_.touch = pointerTouch_;
     // An event's own position stands, as a posted one never moves SDL's mouse.
-    if (SDL_GetMouseFocus() == window_.window()) {
+    if (SDL_GetMouseFocus() == window_.window() && hasFocus()) {
         posted_.reset();
         if (!pointer_.point) {
             float x = 0.0f;
@@ -326,6 +326,11 @@ void ShellWindow::handle(const SDL_Event& event) {
     // SDL makes a mouse of every touch device's fingers, a Mac's trackpad and Magic Mouse
     // included; only a touchscreen's is a finger on the screen.
     case SDL_EVENT_MOUSE_MOTION:
+        // The desktop moves a pointer over a window another app has focus in: no hover then.
+        if (!hasFocus() && event.motion.which != postedMouse &&
+            event.motion.which != SDL_TOUCH_MOUSEID) {
+            break;
+        }
         pointer_.point = ui::Point{event.motion.x * density, event.motion.y * density};
         pointer_.delta.x += event.motion.xrel * density;
         pointer_.delta.y += event.motion.yrel * density;
@@ -393,6 +398,7 @@ void ShellWindow::movePointer(ui::Point at) {
     event.motion.x = at.x / densityOf(window_.window());
     event.motion.y = at.y / densityOf(window_.window());
     // A posted move always moves, so it hovers even onto the spot the pointer was last put.
+    event.motion.which = postedMouse;
     event.motion.xrel = 1.0f;
     event.motion.yrel = 1.0f;
     post(event);
@@ -407,6 +413,7 @@ void ShellWindow::nudgePointer(ui::Point counts) {
     event.motion.windowID = SDL_GetWindowID(window_.window());
     event.motion.x = x;
     event.motion.y = y;
+    event.motion.which = postedMouse;
     event.motion.xrel = counts.x;
     event.motion.yrel = counts.y;
     post(event);
@@ -419,6 +426,7 @@ void ShellWindow::pressPointer(ui::Point at, std::uint8_t button, bool down) {
     SDL_Event event{};
     event.button.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
     event.button.windowID = SDL_GetWindowID(window_.window());
+    event.button.which = postedMouse;
     event.button.button = button;
     event.button.down = down;
     event.button.clicks = 1;
@@ -546,6 +554,10 @@ void ShellWindow::postKey(SDL_Scancode key, bool down) {
     event.key.key = SDL_GetKeyFromScancode(key, SDL_KMOD_NONE, false);
     event.key.down = down;
     post(event);
+}
+
+bool ShellWindow::hasFocus() const {
+    return (SDL_GetWindowFlags(window_.window()) & SDL_WINDOW_INPUT_FOCUS) != 0;
 }
 
 void ShellWindow::post(SDL_Event& event) {
