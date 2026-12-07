@@ -2,8 +2,8 @@
 // game (GOG's product id, Epic's app name) to its umu id (`umu-<Steam app id>`), from the listing
 // the database publishes (`umu_api.php`), kept at `<data>/wine/umu-database.json` by `WineRunners`
 // and read from there, so a launch never waits for it. The GAMEID a game runs under (`gameIdOf`):
-// the database's id for a GOG or Epic game, `umu-<app id>` for an own game matched to a Steam app,
-// else `umu-0`, which applies no fixes.
+// the database's id for a GOG or Epic game, `umu-<app id>` for a Steam game or an own game matched
+// to a Steam app, else `umu-0`, which applies no fixes.
 #pragma once
 
 #include <filesystem>

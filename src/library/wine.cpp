@@ -344,6 +344,12 @@ std::optional<Runner> runnerOf(const Choice& choice, const std::string& gameId) 
     return resolved ? std::optional{std::move(resolved->runner)} : std::nullopt;
 }
 
+std::vector<std::string> protonEnvironment(const Runner& runner, const fs::path& dataDir,
+                                           std::string_view store, std::string_view gameId) {
+    return {"PROTONPATH=" + runner.proton.string(), "GAMEID=" + std::string{gameId},
+            "STORE=" + std::string{store}, "UMU_FOLDERS_PATH=" + umuFolders(dataDir).string()};
+}
+
 Invocation invocationOf(const Runner& runner, const fs::path& prefix, const fs::path& umuRun,
                         const fs::path& dataDir, std::string_view store, std::string_view gameId) {
     if (runner.proton.empty()) {
@@ -351,11 +357,10 @@ Invocation invocationOf(const Runner& runner, const fs::path& prefix, const fs::
         std::ranges::move(missingAddOns(runner), std::back_inserter(environment));
         return Invocation{.command = {runner.wine.string()}, .environment = std::move(environment)};
     }
-    return Invocation{
-        .command = {umuRun.string()},
-        .environment = {"WINEPREFIX=" + prefix.string(), "PROTONPATH=" + runner.proton.string(),
-                        "GAMEID=" + std::string{gameId}, "STORE=" + std::string{store},
-                        "UMU_FOLDERS_PATH=" + umuFolders(dataDir).string()}};
+    std::vector<std::string> environment{"WINEPREFIX=" + prefix.string()};
+    std::ranges::move(protonEnvironment(runner, dataDir, store, gameId),
+                      std::back_inserter(environment));
+    return Invocation{.command = {umuRun.string()}, .environment = std::move(environment)};
 }
 
 fs::path wineSavesCopy(const fs::path& prefix) {
@@ -427,18 +432,27 @@ Prepared prepare(Game& game, const Choice& choice) {
                            "Settings › Wine",
                 .environment = {}};
     }
+    const std::string gameId =
+        choice.umu != nullptr ? choice.umu->gameIdOf(game) : std::string{umu::unknownGameId};
     if (fumarole) {
         game.launch.args.insert(game.launch.args.end(), {"--wine", runner->wine.string()});
-        lucent::info("wine", "{} runs under {} through fumarole", game.title, runner->name);
-        return {};
+        if (runner->proton.empty()) {
+            lucent::info("wine", "{} runs under {} through fumarole", game.title, runner->name);
+            return {};
+        }
+        // umu-run starts Proton's launcher, which puts DXVK and VKD3D-Proton in place; fumarole
+        // keeps its own prefix and gives umu-run its WINEPREFIX.
+        game.launch.args.insert(game.launch.args.end(), {"--wrapper", choice.umuRun.string()});
+        lucent::info("wine", "{} runs under {} through fumarole and umu-run, GAMEID {}", game.title,
+                     runner->name, gameId);
+        return {.refusal = {},
+                .environment = protonEnvironment(*runner, choice.dataDir, "", gameId)};
     }
     ReadyPrefix ready = readyPrefix(prefixFor(choice.dataDir, game, choice.own), *runner);
     if (!ready.refusal.empty()) {
         return {.refusal = std::move(ready.refusal), .environment = {}};
     }
     const fs::path& prefix = ready.prefix;
-    const std::string gameId =
-        choice.umu != nullptr ? choice.umu->gameIdOf(game) : std::string{umu::unknownGameId};
     if (own) {
         // The player's own .exe: the runner starts it, nothing in between.
         Invocation invocation =
