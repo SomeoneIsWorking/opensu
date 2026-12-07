@@ -184,9 +184,15 @@ struct Invocation {
     std::vector<std::string> environment;
 };
 
+/// What umu-run needs to start a Proton build: `PROTONPATH`, `GAMEID` (`gameId`, which picks the
+/// protonfixes), `STORE` (`store`, may be empty) and `UMU_FOLDERS_PATH` under `dataDir`.
+[[nodiscard]] std::vector<std::string> protonEnvironment(const Runner& runner,
+                                                         const std::filesystem::path& dataDir,
+                                                         std::string_view store,
+                                                         std::string_view gameId);
+
 /// The invocation of `runner` in `prefix`: plain Wine with `WINEPREFIX`; a Proton build through
-/// `umuRun` with `PROTONPATH`, `WINEPREFIX`, `GAMEID` (`gameId`, which picks the protonfixes),
-/// `STORE` (`store`, may be empty) and `UMU_FOLDERS_PATH` under `dataDir`.
+/// `umuRun` with `WINEPREFIX` and `protonEnvironment`.
 [[nodiscard]] Invocation invocationOf(const Runner& runner, const std::filesystem::path& prefix,
                                       const std::filesystem::path& umuRun,
                                       const std::filesystem::path& dataDir, std::string_view store,
@@ -226,7 +232,8 @@ struct Prepared {
 /// `--wine <binary> --wine-prefix <prefix>` for plain Wine, `--no-wine --wrapper <umu-run>` and
 /// umu's environment for a Proton build. An added `.exe` is started by the runner itself
 /// (`invocationOf`); a Steam game fumarole installed gets `--wine <binary>`, fumarole keeping its
-/// own prefix. Any other game is left as it is.
+/// own prefix, and under a Proton build also `--wrapper <umu-run>` with `protonEnvironment`, so
+/// Proton's launcher runs the game. Any other game is left as it is.
 [[nodiscard]] Prepared prepare(Game& game, const Choice& choice);
 
 } // namespace paintedwall::library::wine

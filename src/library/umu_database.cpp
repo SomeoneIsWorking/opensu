@@ -90,6 +90,9 @@ std::string Database::gameIdOf(const Game& game) const {
     if (game.source == Source::Own && isSteamAppId(game.artworkKey)) {
         return "umu-" + game.artworkKey;
     }
+    if (game.source == Source::Steam && isSteamAppId(game.sourceId)) {
+        return "umu-" + game.sourceId;
+    }
     const std::string_view store = storeOf(game);
     if (store.empty()) {
         return std::string{unknownGameId};

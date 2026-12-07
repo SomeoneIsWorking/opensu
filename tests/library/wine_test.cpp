@@ -373,6 +373,20 @@ void protonLaunchesGetTheirUmuId(const fs::path& dir) {
     own.file = binary(dir / "Portal 2/portal2.exe");
     own.launch = LaunchSpec{.program = own.file.string(), .args = {}};
     expect(gameIdOf(own) == "umu-620", "an own game matched to a Steam app gets umu-<app id>");
+    Game fumarole = windowsGame(Source::Steam, "692890");
+    fumarole.fromFumarole = true;
+    fumarole.launch = LaunchSpec{.program = "fumarole", .args = {"launch", "692890"}};
+    const wine::Prepared viaUmu = wine::prepare(fumarole, choice);
+    expect(viaUmu.refusal.empty() &&
+               fumarole.launch.args ==
+                   std::vector<std::string>{"launch", "692890", "--wine",
+                                            (proton / "files/bin/wine").string(), "--wrapper",
+                                            choice.umuRun.string()},
+           "fumarole runs a Proton build through umu-run");
+    expect(valueOf(viaUmu.environment, "GAMEID") == "umu-692890" &&
+               valueOf(viaUmu.environment, "PROTONPATH") == proton.string() &&
+               valueOf(viaUmu.environment, "WINEPREFIX").empty(),
+           "a Steam game runs as umu-<app id>, in fumarole's own prefix");
     choice.umu = nullptr;
     expect(gameIdOf(windowsGame(Source::Gog, "1207658883")) == "umu-0",
            "no database read yet: umu-0");
