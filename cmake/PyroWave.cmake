@@ -7,14 +7,15 @@
 #
 # `<prefix>/<libdir>/paintedwall/` too on Android, from where the package puts it beside libmain.so.
 #
-# PAINTEDWALL_BUILD_PYROWAVE=OFF builds without it: remote play then refuses to start with the reason.
+# PAINTEDWALL_BUILD_PYROWAVE=OFF builds without it (`tools.check --pyrowave off`): remote play then
+# codes video with the hardware codecs alone, and a machine without one refuses it with the reason.
 
 include(GNUInstallDirs)
 include(ThirdParty)
 
 option(PAINTEDWALL_BUILD_PYROWAVE
-    "Use the pinned PyroWave fork remote play encodes and decodes video with. OFF builds Painted Wall \
-without remote play's video" ON)
+    "Use the pinned PyroWave fork remote play encodes and decodes video with. OFF codes remote play's \
+video with the hardware codecs alone" ON)
 
 if(WIN32)
     set(PAINTEDWALL_PYROWAVE_DIR "${CMAKE_INSTALL_BINDIR}")

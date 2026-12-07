@@ -43,13 +43,14 @@ IMAGE_VARIABLE = "PAINTEDWALL_BUILD_IMAGE"
 @dataclass(frozen=True)
 class Toolchain:
     """What a prefix is built with: the platform, the CMake arguments naming the compilers or
-    toolchain file, the compilers whose versions it depends on and the build image it is built in
-    (empty where there is none)."""
+    toolchain file, the compilers whose versions it depends on, the build image it is built in
+    (empty where there is none) and the components a tree built without them leaves out."""
 
     platform: str
     arguments: Sequence[str]
     compilers: Sequence[str] = ()
     image: str = ""
+    omitted: frozenset[str] = frozenset()
 
 
 def _version(command: Sequence[str], env: Mapping[str, str]) -> str:
@@ -99,9 +100,13 @@ COMPONENTS = (
 
 
 def components(toolchain: Toolchain) -> list[Component]:
-    """The components `toolchain`'s platform builds, in build order."""
+    """The components `toolchain`'s platform builds, in build order, less those it omits."""
     family = toolchain.platform.split("-", 1)[0]
-    return [component for component in COMPONENTS if family in component.families]
+    return [
+        component
+        for component in COMPONENTS
+        if family in component.families and component.name not in toolchain.omitted
+    ]
 
 
 def _pin_lines(pins: Sequence[str]) -> list[str]:

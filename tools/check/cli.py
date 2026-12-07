@@ -1,5 +1,6 @@
 """Command line: `uv run --frozen python -m tools.check <step> [--platform P] [--build-dir D]
-[--gamescope M] [--jobs N]`, from the checkout to check (`--directory` for another one).
+[--gamescope M] [--pyrowave M] [--jobs N]`, from the checkout to check (`--directory` for another
+one).
 `lint --changed [--base REF]` lints what changed against REF's merge base, uncommitted files
 included, and clang-tidy the translation units that reach it; plain `lint` is the full check.
 
@@ -36,6 +37,7 @@ def plan_from(args: argparse.Namespace) -> cmake.Plan:
         jobs=args.jobs,
         platform=args.platform,
         gamescope=args.gamescope,
+        pyrowave=args.pyrowave,
         debug_info=args.debug_info,
         lld=args.platform == "linux",
     )
@@ -78,6 +80,13 @@ def main(argv: list[str] | None = None) -> int:
         choices=cmake.GAMESCOPE_MODES,
         default="on",
         help="on stages the shared prefix's Gamescope fork in the tree (default), off omits it",
+    )
+    parser.add_argument(
+        "--pyrowave",
+        choices=cmake.PYROWAVE_MODES,
+        default="on",
+        help="on builds PyroWave for remote play (default); off builds neither it nor Granite, "
+        "and remote play codes video with the hardware codecs alone",
     )
     parser.add_argument(
         "--debug-info",
@@ -143,8 +152,8 @@ def main(argv: list[str] | None = None) -> int:
     destdir = Path(args.destdir).resolve() if args.destdir else None
     base = (args.base or lint.DEFAULT_BASE) if args.changed else None
     actions = step_actions(plan, prefix, destdir, base)
-    options = ["--gamescope", plan.gamescope, "--jobs", str(plan.jobs), "--prefix", str(prefix),
-               "--debug-info", plan.debug_info]  # fmt: skip
+    options = ["--gamescope", plan.gamescope, "--pyrowave", plan.pyrowave, "--jobs", str(plan.jobs),
+               "--prefix", str(prefix), "--debug-info", plan.debug_info]  # fmt: skip
     if destdir is not None:
         options += ["--destdir", str(destdir)]
     if base is not None:
