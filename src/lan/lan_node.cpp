@@ -753,13 +753,18 @@ RemoteLibrary::Answers LanNode::fetch(const std::stop_token& stop,
                 cover = coverOf(host, client, *secret, listed.cover, coverCache_ / host.id);
                 covers.insert(cover);
             }
+            fs::path icon;
+            if (!listed.icon.empty()) {
+                icon = coverOf(host, client, *secret, listed.icon, coverCache_ / host.id);
+                covers.insert(icon);
+            }
             const auto onHome = std::ranges::find(listing->home, listed.id);
             const std::optional<std::size_t> home =
                 onHome == listing->home.end()
                     ? std::nullopt
                     : std::optional{static_cast<std::size_t>(onHome - listing->home.begin())};
             std::ranges::move(
-                remoteVersions(host, listed, cover, listing->hosting, listing->control, home),
+                remoteVersions(host, listed, cover, icon, listing->hosting, listing->control, home),
                 std::back_inserter(answers.games));
         }
         secrets::wipeBytes(secret->data(), secret->size());

@@ -24,7 +24,8 @@ namespace paintedwall::lan {
 /// cannot stream, and `control` when that host lets this Painted Wall control its games.
 [[nodiscard]] std::vector<library::Game>
 remoteVersions(const Peer& host, const wire::ListedGame& listed, const std::filesystem::path& cover,
-               const std::string& hosting, bool control, std::optional<std::size_t> home);
+               const std::filesystem::path& icon, const std::string& hosting, bool control,
+               std::optional<std::size_t> home);
 
 class RemoteLibrary {
   public:

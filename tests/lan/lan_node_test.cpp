@@ -475,6 +475,24 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
                listed.artwork.extension() == ".png",
            "its cover is the host's, cached here");
     expect(guest.changes > 0, "the guest was told its remote games changed");
+    library::Game iconOnly = installedGame("own:4", "Icon only", {});
+    iconOnly.icon = root / "art" / "icon.png";
+    writeFile(iconOnly.icon, "an icon");
+    host.node.share({installedGame("own:1", "Shared game", cover), iconOnly}, {}, {});
+    expect(waitFor([&guest] {
+               return guest.remote->games().size() == 2;
+           }),
+           "the guest lists a second game");
+    const std::vector<library::Game> twoListed = guest.remote->games();
+    const auto withIcon = std::ranges::find(twoListed, "Icon only", &library::Game::title);
+    expect(withIcon != twoListed.end() && withIcon->artwork.empty() &&
+               readFile(withIcon->icon) == "an icon",
+           "a game with only its own icon brings that icon, cached here");
+    host.node.share({installedGame("own:1", "Shared game", cover), uninstalled}, {}, {});
+    expect(waitFor([&guest] {
+               return guest.remote->games().size() == 1;
+           }),
+           "and drops it when the host does");
 
     std::string playError;
     const std::string guestPlayer = guest.profiles.first().id;
@@ -1472,7 +1490,7 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
            "a listing carries each game's platform, source, ways and runner, and why it cannot "
            "stream");
     const std::vector<library::Game> versions =
-        lan::remoteVersions(lan::Peer{"desk", "Desk"}, seated, {}, ways.hosting, true, 3);
+        lan::remoteVersions(lan::Peer{"desk", "Desk"}, seated, {}, {}, ways.hosting, true, 3);
     expect(versions.size() == 2 && versions[0].remote.option == "DuckStation" &&
                versions[1].remote.option == "SwanStation" && versions[0].id != versions[1].id &&
                versions[0].sourceId == "game" && versions[0].remote.platform == "PlayStation",
@@ -1678,7 +1696,7 @@ void anOfflineHostStaysListed(const fs::path& scratch) {
     const lan::wire::ListedGame listed{.id = "g", .title = "Game", .cover = {}, .playingAs = {}};
     const auto answered = [&](std::set<std::string> hosts) {
         return lan::RemoteLibrary::Answers{
-            lan::remoteVersions(host, listed, {}, {}, true, std::nullopt), std::move(hosts)};
+            lan::remoteVersions(host, listed, {}, {}, {}, true, std::nullopt), std::move(hosts)};
     };
     expect(library.update(answered({host.id}), {host, other}), "a host lists");
     expect(library.update({}, {host, other}) && library.games().size() == 1 &&
@@ -1706,17 +1724,19 @@ void aMovedCacheKeepsItsCovers(const fs::path& scratch) {
     fs::create_directories(before);
     {
         lan::RemoteLibrary library{before / "lan-library.json"};
-        expect(library.update({lan::remoteVersions(host, listed, before / "lan" / "host" / "c.png",
-                                                   {}, true, std::nullopt),
-                               {host.id}},
-                              {host}),
+        expect(library.update(
+                   {lan::remoteVersions(host, listed, before / "lan" / "host" / "c.png",
+                                        before / "lan" / "host" / "i.png", {}, true, std::nullopt),
+                    {host.id}},
+                   {host}),
                "a host lists a game with a cached cover");
     }
     fs::rename(before, after);
     const lan::RemoteLibrary moved{after / "lan-library.json"};
     expect(moved.games().size() == 1 &&
-               moved.games().front().artwork == after / "lan" / "host" / "c.png",
-           "after the cache folder moves, the listing's cover is the one in its new place");
+               moved.games().front().artwork == after / "lan" / "host" / "c.png" &&
+               moved.games().front().icon == after / "lan" / "host" / "i.png",
+           "after the cache folder moves, the listing's cover and icon are in their new place");
 }
 
 } // namespace

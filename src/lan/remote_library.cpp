@@ -16,9 +16,20 @@ namespace {
 
 bool sameListing(const library::Game& a, const library::Game& b) {
     return a.id == b.id && a.title == b.title && a.hostName == b.hostName &&
-           a.artwork == b.artwork && a.playingAs == b.playingAs && a.hostOnline == b.hostOnline &&
-           a.hostControl == b.hostControl && a.matchAs == b.matchAs && a.remote == b.remote &&
-           a.unavailable == b.unavailable;
+           a.artwork == b.artwork && a.icon == b.icon && a.playingAs == b.playingAs &&
+           a.hostOnline == b.hostOnline && a.hostControl == b.hostControl &&
+           a.matchAs == b.matchAs && a.remote == b.remote && a.unavailable == b.unavailable;
+}
+
+/// `file` relative to the cache `folder` it sits in, so the listing survives that folder moving.
+std::string savedPath(const std::filesystem::path& file, const std::filesystem::path& folder) {
+    const std::filesystem::path relative = file.lexically_relative(folder);
+    return (relative.empty() || *relative.begin() == ".." ? file : relative).generic_string();
+}
+
+std::filesystem::path loadedPath(const std::string& saved, const std::filesystem::path& folder) {
+    const std::filesystem::path file = saved;
+    return file.empty() || file.is_absolute() ? file : folder / file;
 }
 
 library::Game savedGame(const nlohmann::json& entry, const std::filesystem::path& folder) {
@@ -31,8 +42,8 @@ library::Game savedGame(const nlohmann::json& entry, const std::filesystem::path
     game.hostName = entry.at("hostName").get<std::string>();
     game.hostOnline = false;
     game.installed = true;
-    const std::filesystem::path artwork = entry.at("artwork").get<std::string>();
-    game.artwork = artwork.empty() || artwork.is_absolute() ? artwork : folder / artwork;
+    game.artwork = loadedPath(entry.at("artwork").get<std::string>(), folder);
+    game.icon = loadedPath(entry.value("icon", std::string{}), folder);
     game.remote = library::RemoteVersion{.platform = entry.value("platform", std::string{}),
                                          .source = entry.value("source", std::string{}),
                                          .option = entry.value("option", std::string{}),
@@ -68,6 +79,7 @@ class RemoteProvider final : public library::Provider {
 
 std::vector<library::Game> remoteVersions(const Peer& host, const wire::ListedGame& listed,
                                           const std::filesystem::path& cover,
+                                          const std::filesystem::path& icon,
                                           const std::string& hosting, bool control,
                                           std::optional<std::size_t> home) {
     library::Game game;
@@ -89,6 +101,7 @@ std::vector<library::Game> remoteVersions(const Peer& host, const wire::ListedGa
                                          .runnerBuiltIn = listed.runnerBuiltIn};
     game.installed = true;
     game.artwork = cover;
+    game.icon = icon;
     if (!hosting.empty()) {
         game.unavailable = host.name + " cannot stream it: " + hosting;
     }
@@ -128,17 +141,13 @@ void RemoteLibrary::save() const {
     nlohmann::json list = nlohmann::json::array();
     const std::filesystem::path folder = file_.parent_path();
     for (const library::Game& game : games_) {
-        // Relative to the cache it sits in, so the listing survives that folder moving.
-        std::filesystem::path artwork = game.artwork.lexically_relative(folder);
-        if (artwork.empty() || *artwork.begin() == "..") {
-            artwork = game.artwork;
-        }
         list.push_back({{"id", game.id},
                         {"sourceId", game.sourceId},
                         {"title", game.title},
                         {"hostId", game.hostId},
                         {"hostName", game.hostName},
-                        {"artwork", artwork.generic_string()},
+                        {"artwork", savedPath(game.artwork, folder)},
+                        {"icon", savedPath(game.icon, folder)},
                         {"platform", game.remote.platform},
                         {"source", game.remote.source},
                         {"option", game.remote.option},
