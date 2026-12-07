@@ -15,24 +15,31 @@ namespace {
 
 namespace fs = std::filesystem;
 
-/// A token for `game`'s cover as it is on disk now; empty when it has none.
-std::string coverToken(const library::Game& game) {
+/// A token for `game`'s picture `file` as it is on disk now; empty when there is none.
+std::string pictureToken(const library::Game& game, const fs::path& file) {
     std::error_code ec;
-    if (game.artwork.empty() || !fs::is_regular_file(game.artwork, ec)) {
+    if (file.empty() || !fs::is_regular_file(file, ec)) {
         return {};
     }
-    const std::uintmax_t size = fs::file_size(game.artwork, ec);
+    const std::uintmax_t size = fs::file_size(file, ec);
     // libc++'s file clock counts in a 128-bit type, which std::to_string does not take.
     const auto written = std::chrono::duration_cast<std::chrono::nanoseconds>(
-                             fs::last_write_time(game.artwork, ec).time_since_epoch())
+                             fs::last_write_time(file, ec).time_since_epoch())
                              .count();
     if (ec) {
         return {};
     }
     const secrets::crypto::Bytes digest =
-        secrets::crypto::sha256(game.id + "\n" + game.artwork.string() + "\n" +
-                                std::to_string(size) + "\n" + std::to_string(written));
+        secrets::crypto::sha256(game.id + "\n" + file.string() + "\n" + std::to_string(size) +
+                                "\n" + std::to_string(written));
     return secrets::hexText(std::span{digest}.first(wire::coverTokenBytes));
+}
+
+/// Whether a guest can read `file` as a cover is read: PNG, JPEG or WebP.
+bool sendsAsPicture(const fs::path& file) {
+    const std::string extension = file.extension().string();
+    return extension == ".png" || extension == ".jpg" || extension == ".jpeg" ||
+           extension == ".webp";
 }
 
 } // namespace
@@ -71,7 +78,9 @@ void SharedLibrary::share(const std::vector<library::Game>& games, std::string h
         const library::EmulatorOption* runs = runnerOf(game);
         wire::ListedGame entry{.id = game.id,
                                .title = game.title,
-                               .cover = coverToken(game),
+                               .cover = pictureToken(game, game.artwork),
+                               .icon = sendsAsPicture(game.icon) ? pictureToken(game, game.icon)
+                                                                 : std::string{},
                                .match = library::matchTargetOf(game),
                                .platform = library::versionPlatform(game),
                                .source = library::key(game.source),
@@ -82,9 +91,13 @@ void SharedLibrary::share(const std::vector<library::Game>& games, std::string h
         if (!entry.cover.empty()) {
             covers.emplace(entry.cover, game.artwork);
         }
+        if (!entry.icon.empty()) {
+            covers.emplace(entry.icon, game.icon);
+        }
         listed.push_back(std::move(entry));
     }
-    lucent::info("lan", "sharing {} installed games, {} with covers", listed.size(), covers.size());
+    lucent::info("lan", "sharing {} installed games, {} covers and icons", listed.size(),
+                 covers.size());
     const std::lock_guard lock{mutex_};
     std::vector<std::string> shown;
     for (const std::string& id : home) {

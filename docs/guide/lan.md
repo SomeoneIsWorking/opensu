@@ -220,7 +220,7 @@ while you play. See [the built-in runner](libretro.md).
 ## What is shared, and with whom
 
 - A Painted Wall you have not paired with learns only this one's name. Everything else is refused.
-- A paired Painted Wall sees the titles and covers of your installed games, what each runs as (its
+- A paired Painted Wall sees the titles, covers and own icons of your installed games, what each runs as (its
   console or platform, its store, the emulators that can run it) and whether this Painted Wall can
   stream now, the ROMs in your ROM
   folders and the BIOS files for their consoles (and can copy them), your profiles' names and

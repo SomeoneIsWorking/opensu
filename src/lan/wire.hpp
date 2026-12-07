@@ -75,6 +75,8 @@ struct ListedGame {
     std::string title;
     /// Its cover's token (`isCoverToken`); empty when it has none.
     std::string cover;
+    /// The token of its own icon, fetched as a cover is; empty when it has none.
+    std::string icon{};
     /// While it runs there, the profiles (linked copies keep the id) playing a seat in it.
     std::vector<std::string> playingAs{};
     /// What it can be matched to (`library::matchTargetOf`); empty for nothing.

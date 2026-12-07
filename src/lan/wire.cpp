@@ -198,6 +198,9 @@ std::string write(const Listing& listing) {
         if (!game.cover.empty()) {
             entry["cover"] = game.cover;
         }
+        if (!game.icon.empty()) {
+            entry["icon"] = game.icon;
+        }
         if (!game.playingAs.empty()) {
             entry["playingAs"] = game.playingAs;
         }
@@ -263,6 +266,7 @@ std::optional<Listing> readListing(std::string_view body) {
         ListedGame game{.id = textField(entry, "id"),
                         .title = textField(entry, "title"),
                         .cover = textField(entry, "cover"),
+                        .icon = textField(entry, "icon"),
                         .playingAs = textsField(entry, "playingAs"),
                         .match = textField(entry, "match"),
                         .platform = textField(entry, "platform"),
@@ -276,6 +280,9 @@ std::optional<Listing> readListing(std::string_view body) {
         }
         if (!isCoverToken(game.cover)) {
             game.cover.clear();
+        }
+        if (!isCoverToken(game.icon)) {
+            game.icon.clear();
         }
         listing.games.push_back(std::move(game));
     }
