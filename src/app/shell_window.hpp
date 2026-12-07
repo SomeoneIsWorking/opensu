@@ -206,6 +206,8 @@ class ShellWindow {
     };
     /// How often the shell presents unless told otherwise.
     static constexpr int shellHz = 60;
+    /// The mouse of the events the control channel posts, which move it with or without focus.
+    static constexpr SDL_MouseID postedMouse = 0x506f7374;
     /// Draws one frame into the window and presents it, at most one each `presentEvery`.
     Presented present(const Draw& draw);
     /// Presents at most one frame each `interval` from now on.
@@ -232,6 +234,8 @@ class ShellWindow {
     void postStroke();
     void postKey(SDL_Scancode key, bool down);
     void post(SDL_Event& event);
+    /// Whether the desktop gives this window the keyboard, so the pointer is the player's here.
+    bool hasFocus() const;
     /// Encodes the canvas's frame into `commands` and submits it.
     void submit(SDL_GPUCommandBuffer* commands);
     void handle(const SDL_Event& event);
