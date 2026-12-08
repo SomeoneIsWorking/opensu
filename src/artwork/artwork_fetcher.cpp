@@ -334,10 +334,13 @@ ArtworkFetcher::Outcome ArtworkFetcher::fetchOwn(const library::Game& game,
 ArtworkFetcher::Outcome ArtworkFetcher::fetchBoxPick(const library::Game& game,
                                                      const std::stop_token& stop) {
     const std::size_t slash = game.boxArt.find('/');
+    // Any name a ROM folder of the system takes: n3ds, 3ds or nintendo3ds.
     const library::roms::RomSystem* system =
         slash == std::string::npos ? nullptr
-                                   : library::roms::systemByKey(game.boxArt.substr(0, slash));
+                                   : library::roms::systemForFolder(game.boxArt.substr(0, slash));
     if (system == nullptr) {
+        lucent::warn("artwork", "{}: box art \"{}\" names no system Painted Wall knows", game.title,
+                     game.boxArt);
         return Outcome::Missing;
     }
     return keepBoxArt(game, *system, game.boxArt.substr(slash + 1), stop);

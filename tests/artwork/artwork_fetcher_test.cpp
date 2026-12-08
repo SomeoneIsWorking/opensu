@@ -404,6 +404,12 @@ void testOwnGames(const fs::path& root) {
     expect(waitFor(fetcher).size() == 1 && read(store.pathFor(picked)) == "europe box",
            "a picked box art is fetched whatever the title");
 
+    Game folderNamed = own("7", "Another Name");
+    folderNamed.boxArt = "gamecube/Super Mario Sunshine (Europe)";
+    fetcher.request({folderNamed});
+    expect(waitFor(fetcher).size() == 1 && read(store.pathFor(folderNamed)) == "europe box",
+           "box art names its system as a ROM folder of it is named");
+
     Game retitled = titled;
     retitled.title = "Dino Crisis 3";
     expect(store.pathFor(retitled) != store.pathFor(titled),
