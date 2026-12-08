@@ -50,3 +50,18 @@ Plan (geproton-mac `docs/plans/d3d9-metal.md`, 280a70e): the game's `ddraw.dll` 
 SomeoneIsWorking fork of dxwrapper's Dd7to9 (zlib), over a native `d3d9.dll` in our DXMT fork
 (branch d3d9), then winemetal and Metal: no OpenGL and no Vulkan. Games get resizable windows.
 Records in geproton-mac 66b58fd, 4c0d258 and bb43879. Painted Wall and fumarole need no change.
+
+Progress 2026-12-08, reported by runner-mac through mac-rc and not yet seen by the player: on a
+runner build that has not been released, the game reaches its "[quote removed]" title screen,
+drawn on Metal with no OpenGL or Vulkan (runner-mac's probe frame at present 1260).
+- Path: DirectDraw → dxwrapper fork 6f13cad → DXMT d3d9 741bd4b → Metal; runner geproton-mac 36e1951.
+- The dxwrapper fork fills in the DirectDraw exports that upstream's Dd7to9 left null, which had
+  made Zuma jump to 0.
+- PopCap's Test3D passes, and there is no "[quote removed]" warning.
+
+Still to come before the runner release:
+- pixel and vertex shaders (milestone 4);
+- a 33 px menu-bar offset, which shows as a black band at the top (milestone 5).
+
+The issue stays open until the release reaches the player, who still sees white on the current
+runner.
