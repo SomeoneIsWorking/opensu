@@ -1,7 +1,7 @@
 ---
 id: 263
 title: The Ally looks blurry and Icon size does nothing
-status: open
+status: fixed
 created: 2026-12-08
 updated: 2026-12-08
 ---
@@ -33,4 +33,6 @@ for Wayland first. `app/shell_window.cpp:ShellWindow` now asks for `wayland,x11`
 (`ShellWindow::Options::waylandDesktop`, from `Config::desktopWaylandDisplay`; gpu2d
 `WindowOptions::videoDrivers`); Painted Wall's own session stays on Gamescope's Xwayland. Shown on
 Fedora 2026-12-08 (KDE at 2.5x): the window is a Wayland one, "[quote removed]", its
-text sharp at the panel's pixels. On the Ally: to be seen once its game ends.
+text sharp at the panel's pixels. Shown on the Ally 2026-12-08 (the player's own launch of the
+22:44 build): "[quote removed]", no "Painted Wall"
+window on Xwayland, and a screenshot's text sharp at the panel's 1920x1080.
