@@ -376,11 +376,15 @@ void flatpakGamesAreTheirOwn(const fs::path& root) {
     app(user, "org.example.Paint", "Paint", "Graphics;");
     app(system, "org.example.Cave", "Cave Story (system)", "Game;");
     app(system, "org.example.Tux", "SuperTux", "Game;");
+    app(user, "org.prismlauncher.PrismLauncher", "Prism Launcher", "Game;ActionGame;");
+    app(user, "org.prismlauncher.PrismLauncher.Gamepad", "Prism Launcher (Controller)", "Game;");
 
     const std::vector<own::Entry> found = folder::flatpakGames({user, root / "none", system});
-    expect(found.size() == 2, "the games, not an emulator, a store client or another app");
-    expect(found[0].title == "Cave Story" && found[1].title == "SuperTux",
+    expect(found.size() == 3, "the games, not an emulator, a store client or another app");
+    expect(found[0].title == "Cave Story" && found[2].title == "SuperTux",
            "an app installed twice is listed once, from the first export");
+    expect(found[1].title == "Prism Launcher (Controller)",
+           "Prism's controller mode is a game; its desktop launcher is not");
     expect((found[0].command ==
             std::vector<std::string>{"/usr/bin/flatpak", "run", "org.example.Cave"}),
            "started as its entry says, without field codes");

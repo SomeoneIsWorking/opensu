@@ -190,7 +190,8 @@ game's disc. A cover picked in Choose artwork wins over it.
 
 On Linux the installed Flatpaks that are games are listed the same way, each as a game of its own,
 started with `flatpak run` as its menu entry says: an app in the Game category, not an emulator
-(Emulator category) and not a store client or launcher such as Steam, Lutris or Heroic. Uninstall
+(Emulator category) and not a store client or launcher such as Steam, Lutris, Heroic or Prism Launcher
+(whose controller mode, "Prism Launcher (Controller)", is listed). Uninstall
 it and its game goes.
 
 What is left out: installers and uninstallers, redistributables, DirectX and .NET setups, updaters
