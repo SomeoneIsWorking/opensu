@@ -253,6 +253,15 @@ void largerScreen() {
     const HomeLayout wide{big};
     expect(wide.columns() == 5 && wide.cellWidth() <= 360.0f,
            "1920 x 1080 dp takes a fifth column, no cell past 360 dp");
+    big.iconLevel = 20;
+    const HomeLayout larger{big};
+    expect(larger.cellWidth() > wide.cellWidth() && larger.columns() < wide.columns(),
+           "a larger icon size makes a set page's cells larger and fewer");
+    big.iconLevel = 1;
+    const HomeLayout smaller{big};
+    expect(smaller.cellWidth() < wide.cellWidth() &&
+               smaller.columns() * smaller.rows() > wide.columns() * wide.rows(),
+           "a smaller one puts more on the page");
 }
 
 void columnGrowth() {
@@ -438,8 +447,8 @@ void aSetPage() {
 
     HomeLayoutInput scaled = setPage(30);
     scaled.iconLevel = paintedwall::ui::maxIconLevel;
-    expect(HomeLayout{scaled}.cellWidth() == layout.cellWidth(),
-           "the icon size leaves a set page alone");
+    expect(HomeLayout{scaled}.cellWidth() > layout.cellWidth(),
+           "the icon size scales a set page's cells");
 }
 
 void aSetPageOnATallScreen() {
