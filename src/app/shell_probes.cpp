@@ -171,11 +171,13 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         if (launches_.running()) {
             return refused(409, "a game is running: " + launches_.game().id);
         }
-        std::optional<library::Game> game = shownGame(argument);
-        if (!game) {
-            if (const library::Game* own = ownGame(argument)) {
-                game = *own;
-            }
+        // A paired Painted Wall's copy named by its id plays from there, not the tile's top copy.
+        const library::Game* named = ownGame(argument);
+        std::optional<library::Game> game = named != nullptr && !named->hostId.empty()
+                                                ? std::optional{*named}
+                                                : shownGame(argument);
+        if (!game && named != nullptr) {
+            game = *named;
         }
         if (!game) {
             return refused(404, "no game " + argument);

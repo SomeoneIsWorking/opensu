@@ -29,10 +29,11 @@ std::vector<settings::SteamMode> builtModes() {
 } // namespace
 
 IntegrationsInForce::IntegrationsInForce(Preferences& preferences, bool loginSession,
-                                         const std::function<bool()>& fumaroleInUse)
+                                         const std::function<bool()>& fumaroleInUse,
+                                         const std::function<bool()>& steamInstalled)
     : preferences_{preferences}, loginSession_{loginSession}, built_{builtModes()} {
     settings::IntegrationChoices& choices = preferences_.values().integrations;
-    if (!choices.steam && !choices.steamKind && fumaroleInUse()) {
+    if (!choices.steamKind && (!choices.steam || !steamInstalled()) && fumaroleInUse()) {
         choices.steam = true;
         choices.steamKind = settings::SteamKind::Fumarole;
         preferences_.save();

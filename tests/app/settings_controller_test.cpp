@@ -360,8 +360,12 @@ struct Rig {
     steam::DevTools devTools;
     std::vector<library::steam::LibraryFolder> recorded;
     app::Preferences preferences;
-    app::IntegrationsInForce inForce{everyIntegration(preferences), false, [] {
+    app::IntegrationsInForce inForce{everyIntegration(preferences), false,
+                                     [] {
                                          return false;
+                                     },
+                                     [] {
+                                         return true;
                                      }};
     test::InterfaceRig screens;
     gpu2d::ImageLoader loader;

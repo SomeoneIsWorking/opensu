@@ -474,10 +474,15 @@ class ShellApp final {
                                }};
     /// Which integrations and which Steam mode are in force; before everything that asks.
     IntegrationsInForce integrations_{
-        preferences_, settings_.loginSession, [this] {
+        preferences_, settings_.loginSession,
+        [this] {
             const auto fumarole = library::fumarole::Installs::find(environment_.executablePath,
                                                                     environment_.fumaroleDataDir);
             return !fumarole.games().empty() || fumarole.account().has_value();
+        },
+        [this] {
+            const config::Config roots = settings::resolved(environment_, preferences_.values());
+            return !library::steam::Library::discover(roots.home, roots.steamRoots).roots().empty();
         }};
     /// The environment's configuration with what the player set in place of it: the roots the
     /// catalog and Steam read, fixed for the run but for the library folders
