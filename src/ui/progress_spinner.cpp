@@ -69,6 +69,10 @@ void drawSpinner(Canvas& canvas, Point centre, float size, float stroke, Colour 
                 colour);
 }
 
+void drawLineLoading(Canvas& canvas, Point centre, float size, Colour colour, double seconds) {
+    drawSpinner(canvas, centre, size, size * coverLoadingStroke, colour, seconds);
+}
+
 void drawCoverLoading(Canvas& canvas, const Rect& box, float alpha, double seconds) {
     const float size =
         std::max(std::min(box.width, box.height) * coverLoadingSize, coverLoadingMinSize);
