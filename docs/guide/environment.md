@@ -83,7 +83,7 @@ that service in front of the card. It cannot answer polkit, so polkit then refus
 Painted Wall listens on loopback only (port 7311, or the free port a hidden run logs). It is how the
 sign-in extension hands over codes and how maintainer tools drive the shell:
 
-The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/settings*`, `/devices/open`, `/library/add`, `/wizard/pick`, `/quick/open`, `/quick/row`, `/guide/pick`, `/keyboard/type`, `/mapping/*`, `/browser/*`) do by name what the buttons do,
+The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/settings*`, `/devices/open`, `/library/add`, `/wizard/pick`, `/folder/pick`, `/quick/open`, `/quick/row`, `/guide/pick`, `/keyboard/type`, `/mapping/*`, `/browser/*`) do by name what the buttons do,
 through the same code. A run that needs to get somewhere or change something uses them, and a
 missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/text` and
 `/pointer` are for testing input itself.
@@ -120,6 +120,7 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `GET /folders`, `POST /folders` | The player's folders (`id`, `name`, `icon`, `parent`, `path`, `rule`, `games` put in by hand and `removed` from its rule, by the key a game's choices are kept under, and `tabs`, the folders shown as tabs); a POST takes one change as the folder pages make it: `{"op": "create", "name", "parent"}` (the answer has the new `id`), `rename` (`id`, `name`), `icon` (`id`, `icon`), `parent` (`id`, `parent`, empty for the top), `delete` (`id`), `pin` or `unpin` (`id`: shown as a tab or not), `add` or `take` (`id`, `game` by id or title). A 409 when it changes nothing. |
 | `POST /tab` | A dock tab as `/state`'s `section` spells it (`home`, `library`, `folder:<id>`): shows it, as a Guide place does. |
 | `POST /folder/open` | A folder's id: shows it open in Library, inside the folders above it, as Go to folder does. |
+| `POST /folder/pick` | A row id on the folder page on top (`folder-tag:3841` on New automatic folder, `folder-pick:<id>` on Add to folder): picks it as A on it does. 409 when no folder page is on top. |
 | `POST /menu/pick` | A tile on the shelf showing (a game by id or title, or a folder by id or name), ` > `, and an entry of its menu by id or label (`Hades > Add to folder…`): opens the tile's menu on it and picks the entry, as A on it does. The answer has `picked` and the screen on `top`; a 404 lists the menu's entries. |
 | `POST /quit` | Closes the shell. |
 | `POST /signin/gog/start`, `/signin/epic/start` | Opens the store's sign-in page ([stores.md](stores.md#signing-in-to-gog-and-epic)). |

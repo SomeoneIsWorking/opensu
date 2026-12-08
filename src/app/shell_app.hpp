@@ -533,9 +533,13 @@ class ShellApp final {
     std::shared_ptr<const artwork::IisuPack> consoleThemeIisu_;
     artwork::ArtworkFetcher artworkFetcher_{artworkStore_, artwork::RemoteSources::of(environment_),
                                             library::roms::NameDb::under(environment_.cacheDir)};
-    /// The Steam games' store tags, whose genre Auto's touch layout follows.
+    /// The Steam games' store tags, whose genre Auto's touch layout follows and which fill the
+    /// automatic folders.
     library::SteamTags steamTags_{environment_.dataDir / "steam-tags.json",
-                                  artwork::RemoteSources::of(environment_).steamItems};
+                                  artwork::RemoteSources::of(environment_).steamItems,
+                                  artwork::RemoteSources::of(environment_).steamTagList};
+    /// `steamTags_.arrivals()` when the games last took their tags.
+    std::uint64_t tagsApplied_{0};
     /// SteamGridDB's API, asked only with the player's key.
     artwork::SteamGridDb steamGridDb_{environment_.steamGridDbApi.empty()
                                           ? std::string{artwork::steamGridDbApi}
@@ -713,6 +717,10 @@ class ShellApp final {
                                 .say =
                                     [this](const std::string& text, bool isError) {
                                         shell_.setToast(text, isError);
+                                    },
+                                .tags =
+                                    [this] {
+                                        return library::tagCounts(games_, steamTags_.names());
                                     }}};
     ContextMenuController contextMenu_{
         shell_.screens().navigator(), shell_.screens().images(), sounds_,
@@ -1771,6 +1779,10 @@ class ShellApp final {
                                 .newFolder =
                                     [this] {
                                         folders_.newFolder({});
+                                    },
+                                .newAutoFolder =
+                                    [this] {
+                                        folders_.newAutoFolder();
                                     },
                                 .addIntegration =
                                     [this](std::string_view entry) {

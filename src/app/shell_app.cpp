@@ -342,6 +342,11 @@ void ShellApp::applyVersions() {
 void ShellApp::serviceCatalog() {
     if (std::optional<library::CatalogSnapshot> snapshot = catalogLoader_.take()) {
         applyCatalog(std::move(*snapshot));
+    } else if (const std::uint64_t arrived = steamTags_.arrivals(); arrived != tagsApplied_) {
+        // The automatic folders take the tags that came.
+        tagsApplied_ = arrived;
+        steamTags_.apply(games_);
+        refreshShelf();
     }
 }
 
@@ -353,6 +358,8 @@ void ShellApp::loadCatalogNow() {
 
 void ShellApp::applyCatalog(library::CatalogSnapshot snapshot) {
     games_ = std::move(snapshot.games);
+    tagsApplied_ = steamTags_.arrivals();
+    steamTags_.apply(games_);
     preferences_.values().versionDefaults.apply(games_);
     library::markCopies(games_);
     sources_ = std::move(snapshot.sources);

@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <exception>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -506,8 +507,8 @@ void testPlayerFolders() {
     expect(first != nullptr && first->id == paintedwall::library::favouritesId && first->tab &&
                first->builtIn,
            "Library starts with Favourites, a built-in folder shown as a tab");
-    expect(second != nullptr && second->id == coop && second->games == 2 &&
-               second->folders == 1 && !second->tab,
+    expect(second != nullptr && second->id == coop && second->games == 2 && second->folders == 1 &&
+               !second->tab,
            "then the player's top folders, counting the games here and the folders inside");
     expect(std::ranges::count_if(top,
                                  [](const ShelfItem& item) {
@@ -679,6 +680,31 @@ void testRemoteHosts() {
            "nowhere else lists its games");
 }
 
+void testTagFolders() {
+    using paintedwall::library::FolderTile;
+    using paintedwall::library::gameSlot;
+    using paintedwall::library::tagCounts;
+    using paintedwall::library::tagRule;
+    std::vector<Game> games = library();
+    games.at(0).tags = {3841, 492};
+    games.at(4).tags = {492};
+    games.at(7).tags = {999};
+    const std::map<std::uint32_t, std::string> names{{3841, "Local Co-Op"}, {492, "Indie"}};
+    const std::vector<paintedwall::library::TagCount> counted = tagCounts(games, names);
+    expect(counted.size() == 2 && counted.at(0).name == "Indie" && counted.at(0).games == 2 &&
+               counted.at(1).name == "Local Co-Op" && counted.at(1).games == 1,
+           "the tags with names, each game counted once, the most carried first");
+    const GameSlot gogHades = gameSlot(games, games.at(8));
+    expect(std::ranges::find(gogHades.rules, tagRule(3841)) != gogHades.rules.end(),
+           "a copy meets the rules of the tags its Steam copy carries");
+    PlayerFolders folders;
+    const std::string indie = *folders.create("Indie", {}, tagRule(492));
+    const std::vector<ShelfItem> top = libraryShelf(games, allReady(), oneAdd(), folders);
+    const auto* tile = std::get_if<FolderTile>(&top.at(1));
+    expect(tile != nullptr && tile->id == indie && tile->games == 2,
+           "an automatic folder counts the games carrying its tag");
+}
+
 int main() try {
     try {
         testHomeShelf();
@@ -699,6 +725,7 @@ int main() try {
         testCycling();
         testFolders();
         testPlayerFolders();
+        testTagFolders();
         testLoadingLauncher();
         testCatalogStatuses();
         std::printf("shelf: all checks passed\n");

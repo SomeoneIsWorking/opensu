@@ -1,9 +1,11 @@
 // steam_items — what Steam's public `IStoreBrowseService/GetItems` says of an app, keyless: its
-// name, type, purchase option and art. An app's art lives under hashed paths this answer alone
+// name, type, purchase option, store tags and art; and the store tags' names, from the public
+// `IStoreService/GetTagList`. An app's art lives under hashed paths this answer alone
 // gives; the plain `steam/apps/<id>/` CDN paths 404 for apps that have them.
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -15,8 +17,12 @@ inline constexpr std::string_view itemsApi =
 inline constexpr std::string_view assetHost =
     "https://shared.akamai.steamstatic.com/store_item_assets/";
 
-/// How many of an app's tags `GetItems` is asked for.
-inline constexpr int tagCount = 8;
+inline constexpr std::string_view tagListApi =
+    "https://api.steampowered.com/IStoreService/GetTagList/v1/";
+
+/// How many of an app's tags `GetItems` is asked for: enough to reach a game's player-count tags
+/// (Local Co-Op) under its genres.
+inline constexpr int tagCount = 20;
 
 /// The `GetItems` request for `apps`, of the API at `api`.
 [[nodiscard]] std::string itemsUrl(const std::vector<std::uint32_t>& apps,
@@ -45,5 +51,10 @@ struct Item {
 /// not its shape.
 [[nodiscard]] std::vector<Item> parseItems(std::string_view body,
                                            std::string_view host = assetHost);
+
+/// The `GetTagList` request, in English, of the API at `api`.
+[[nodiscard]] std::string tagListUrl(std::string_view api = tagListApi);
+/// Every store tag's name by its id. Throws `std::runtime_error` when it is not its shape.
+[[nodiscard]] std::map<std::uint32_t, std::string> parseTagList(std::string_view body);
 
 } // namespace paintedwall::library::steam_items

@@ -6,6 +6,7 @@
 // a title is one game.
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -21,6 +22,10 @@ inline constexpr std::string_view favouritesName = "Favourites";
 inline constexpr std::string_view favouritesIcon = "star";
 /// The rule that holds the games a store marks favourite (`Game::favourite`).
 inline constexpr std::string_view favouriteRule = "favourite";
+/// The rule that holds the games carrying store tag `tag` (`Game::tags`).
+[[nodiscard]] inline std::string tagRule(std::uint32_t tag) {
+    return "tag:" + std::to_string(tag);
+}
 
 /// A game as the folders see it: the key it is kept under and the rules that hold it.
 struct GameSlot {
@@ -65,9 +70,12 @@ class PlayerFolders {
         return id == favouritesId;
     }
 
-    /// Makes a folder named `name` inside `parent` (empty for the top) and gives its id; nothing
-    /// when `parent` is no folder or `name` is blank.
-    std::optional<std::string> create(std::string_view name, std::string_view parent = {});
+    /// Makes a folder named `name` inside `parent` (empty for the top), filled by `rule` as well as
+    /// by hand, and gives its id; nothing when `parent` is no folder or `name` is blank.
+    std::optional<std::string> create(std::string_view name, std::string_view parent = {},
+                                      std::string_view rule = {});
+    /// The first folder filled by `rule`; null when none is.
+    [[nodiscard]] const PlayerFolder* withRule(std::string_view rule) const;
     /// Whether the folder was there, is not built in and `name` is not blank.
     bool rename(std::string_view id, std::string_view name);
     bool setIcon(std::string_view id, std::string_view icon);

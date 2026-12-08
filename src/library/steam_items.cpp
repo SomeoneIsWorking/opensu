@@ -94,4 +94,28 @@ std::vector<Item> parseItems(std::string_view body, std::string_view host) {
     return items;
 }
 
+std::string tagListUrl(std::string_view api) {
+    return std::string{api} + "?language=english";
+}
+
+std::map<std::uint32_t, std::string> parseTagList(std::string_view body) {
+    const json document = json::parse(body, nullptr, false);
+    const json::json_pointer path{"/response/tags"};
+    if (!document.is_object() || !document.contains(path) || !document.at(path).is_array()) {
+        throw std::runtime_error{"Steam's GetTagList answer has an unexpected shape"};
+    }
+    std::map<std::uint32_t, std::string> names;
+    for (const json& entry : document.at(path)) {
+        if (!entry.is_object()) {
+            continue;
+        }
+        const json id = entry.value("tagid", json{});
+        std::string name = entry.value("name", "");
+        if (id.is_number_unsigned() && !name.empty()) {
+            names.emplace(id.get<std::uint32_t>(), std::move(name));
+        }
+    }
+    return names;
+}
+
 } // namespace paintedwall::library::steam_items

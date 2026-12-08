@@ -36,6 +36,7 @@ class LibraryAdditions final : public ui::RowActions {
         std::function<void()> importFromLan;
         /// New folder, at Library's top.
         std::function<void()> newFolder;
+        std::function<void()> newAutoFolder;
         /// Adds the integration entry `entry` (`IntegrationWizard::start`).
         std::function<void(std::string_view entry)> addIntegration;
         /// The stores in force that list nothing until the player signs in.

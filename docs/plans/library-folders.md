@@ -196,6 +196,20 @@ probe, `tabs` in `/state`). On a hidden run:
 - Go to folder… on Roboquest in the Co-op tab listed both folders;
 - Favourites' Remove the tab and Show as a tab took it off the dock and back.
 
+### Phase 3, shown 2026-12-08 (Fedora, hidden run)
+
+Built from Steam's store tags: `GetItems` is asked for 20 tags a game (8 left Local Co-Op out of
+many co-op games), `GetTagList` names them (`SteamTags`), `Game::tags` carries them and each is a
+`tag:<id>` rule of the game's slot. Library's Add page has New automatic folder; the `/folder/pick`
+probe picks a row of a folder page. On a hidden run on this PC's library:
+
+- the page listed the tags the library's games carry, most first: Singleplayer (358), Action (304) …;
+- `folder-tag:3841` made Local Co-Op with the people icon and rule `tag:3841`;
+- Library showed it under Favourites, "59 games", and opened it on Guacamelee!, Castle Crashers,
+  Cuphead, Broforce and the rest.
+
+The manifest's tags wait on the manifest.
+
 ### How to check it
 
 On a hidden run:
@@ -206,3 +220,5 @@ On a hidden run:
 4. The game's Go to folder… lists both folders.
 5. Pin the folder: the dock shows it as a tab, and R1 reaches it.
 6. Favourites holds the Steam favourites.
+7. `/library/add new-auto-folder`, then `/folder/pick folder-tag:3841`: Library shows Local Co-Op
+   with the people icon and the co-op games in it.

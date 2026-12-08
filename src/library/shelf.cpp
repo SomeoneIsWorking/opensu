@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <iterator>
+#include <map>
+#include <set>
 #include <span>
 #include <string>
 #include <tuple>
@@ -130,6 +132,14 @@ GameSlot slotOf(std::span<const Game* const> versions) {
     if (std::ranges::any_of(versions, &Game::favourite)) {
         slot.rules.emplace_back(favouriteRule);
     }
+    for (const Game* version : versions) {
+        for (const std::uint32_t tag : version->tags) {
+            std::string rule = tagRule(tag);
+            if (std::ranges::find(slot.rules, rule) == slot.rules.end()) {
+                slot.rules.push_back(std::move(rule));
+            }
+        }
+    }
     return slot;
 }
 
@@ -235,6 +245,30 @@ GameSlot gameSlot(const std::vector<Game>& games, const Game& game) {
         versions.push_back(&copy);
     }
     return slotOf(versions);
+}
+
+std::vector<TagCount> tagCounts(const std::vector<Game>& games,
+                                const std::map<std::uint32_t, std::string>& names) {
+    std::map<std::uint32_t, std::size_t> carried;
+    for (const Title& title : gameTitles(games)) {
+        std::set<std::uint32_t> tags;
+        for (const Game* copy : title.copies) {
+            tags.insert(copy->tags.begin(), copy->tags.end());
+        }
+        for (const std::uint32_t tag : tags) {
+            ++carried[tag];
+        }
+    }
+    std::vector<TagCount> out;
+    for (const auto& [tag, count] : carried) {
+        if (const auto named = names.find(tag); named != names.end()) {
+            out.push_back(TagCount{.tag = tag, .name = named->second, .games = count});
+        }
+    }
+    std::ranges::sort(out, [](const TagCount& a, const TagCount& b) {
+        return a.games != b.games ? a.games > b.games : a.name < b.name;
+    });
+    return out;
 }
 
 std::vector<FolderTile> folderTiles(const std::vector<Game>& games, const PlayerFolders& folders,
