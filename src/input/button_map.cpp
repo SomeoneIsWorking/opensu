@@ -75,6 +75,11 @@ std::string describe(const ChordOutput& output) {
     return describe(std::get<PadOutput>(output));
 }
 
+bool removes(const ChordOutput& output) noexcept {
+    const auto* buttons = std::get_if<PadOutput>(&output);
+    return buttons != nullptr && buttons->empty();
+}
+
 ButtonOutput ButtonMap::output(Button button) const {
     const auto found = buttons_.find(button);
     return found == buttons_.end() ? ButtonOutput{PadOutput{button}} : found->second;
@@ -97,12 +102,12 @@ std::string ButtonMap::setButton(Button button, ButtonOutput output) {
         !refused.empty()) {
         return refused;
     }
-    if (output == ButtonOutput{PadOutput{button}}) {
-        buttons_.erase(button);
-    } else {
-        buttons_[button] = std::move(output);
-    }
+    buttons_.insert_or_assign(button, std::move(output));
     return {};
+}
+
+void ButtonMap::clearButton(Button button) {
+    buttons_.erase(button);
 }
 
 std::string ButtonMap::setChord(const PadChord& chord, ChordOutput output) {
@@ -132,6 +137,31 @@ std::string ButtonMap::setChord(const PadChord& chord, ChordOutput output) {
 void ButtonMap::removeChord(const PadChord& chord) {
     std::erase_if(chords_, [&chord](const ChordMapping& mapping) {
         return mapping.chord == chord;
+    });
+}
+
+void ButtonMap::blockChord(const PadChord& chord) {
+    removeChord(chord);
+    chords_.push_back(ChordMapping{chord, PadOutput{}});
+}
+
+void ButtonMap::overlay(const ButtonMap& over) {
+    for (const auto& [button, output] : over.buttons_) {
+        buttons_.insert_or_assign(button, output);
+    }
+    for (const ChordMapping& mapping : over.chords_) {
+        const auto found = std::ranges::find(chords_, mapping.chord, &ChordMapping::chord);
+        if (found != chords_.end()) {
+            found->output = mapping.output;
+        } else {
+            chords_.push_back(mapping);
+        }
+    }
+}
+
+void ButtonMap::dropBlocks() {
+    std::erase_if(chords_, [](const ChordMapping& mapping) {
+        return removes(mapping.output);
     });
 }
 

@@ -51,6 +51,8 @@ constexpr float tabBarDp = 4.0f;
 constexpr float tabBarInsetDp = 5.0f;
 
 constexpr std::array<HintPrompt, 2> boardHints{{{"A", "Change"}, {"B", "Close"}}};
+constexpr std::array<HintPrompt, 4> levelledBoardHints{
+    {{"LB", ""}, {"RB", "Level"}, {"A", "Change"}, {"B", "Close"}}};
 constexpr std::array<HintPrompt, 2> pickHints{{{"A", "Choose"}, {"B", "Back"}}};
 constexpr std::array<HintPrompt, 4> tabbedPickHints{
     {{"LB", ""}, {"RB", "Tab"}, {"A", "Choose"}, {"B", "Back"}}};
@@ -127,7 +129,8 @@ void MappingPagePainter::paint(Canvas& canvas, const MappingPage& page, Point si
                       Point{layout.title.x, layout.title.centreY()}, title,
                       withAlpha(palette::ink, look.alpha));
     const float note = noteSp * unit;
-    text_.drawCentred(canvas, gpu2d::ui::fitted(text_, page.note(), layout.note.width, note),
+    paintLevels(canvas, page, layout, look.alpha);
+    text_.drawCentred(canvas, gpu2d::ui::fitted(text_, page.noteShown(), layout.note.width, note),
                       Point{layout.note.x, layout.note.centreY()}, note,
                       withAlpha(palette::inkSoft, look.alpha));
 
@@ -198,8 +201,11 @@ Rect MappingPagePainter::paintCallout(Canvas& canvas, const MappingItem& item,
         x = slot.callout.centreX() - width * 0.5f;
     }
     const float centreY = slot.callout.centreY();
-    const Colour ink =
-        withAlpha(item.changed ? accent : palette::inkSoft, item.changed ? alpha : alpha * 0.75f);
+    // The accent for what the level edited sets, ink for what it inherits, dim for a button
+    // sending itself.
+    const Colour ink = item.own       ? withAlpha(accent, alpha)
+                       : item.changed ? withAlpha(palette::ink, alpha)
+                                      : withAlpha(palette::inkSoft, alpha * 0.75f);
     if (showGlyphs) {
         paintGlyphRun(canvas, item.valueGlyphs, x, centreY, glyph, ink);
     } else {
@@ -268,7 +274,7 @@ void MappingPagePainter::paintStripChip(Canvas& canvas, const MappingItem& item,
     x += arrowGapDp * unit;
     paintArrow(canvas, x, centreY, arrowDp * unit, unit, withAlpha(palette::inkSoft, alpha));
     x += (arrowDp + arrowGapDp) * unit;
-    const Colour sends = withAlpha(accent, alpha);
+    const Colour sends = withAlpha(item.own ? accent : palette::ink, alpha);
     if (!item.valueGlyphs.empty()) {
         paintGlyphRun(canvas, item.valueGlyphs, x, centreY, glyph * 0.9f, sends);
     } else {
@@ -364,6 +370,22 @@ void MappingPagePainter::paintPopover(Canvas& canvas, const MappingPage& page,
     }
 }
 
+void MappingPagePainter::paintLevels(Canvas& canvas, const MappingPage& page,
+                                     const MappingLayout& layout, float alpha) const {
+    const float unit = layout.unit;
+    const float size = tabSp * unit;
+    for (std::size_t i = 0; i < layout.levels.size() && i < page.levels().size(); ++i) {
+        const Rect& box = layout.levels[i];
+        const bool edited = i == page.level();
+        fillShape(canvas, RoundRect{box, box.height * 0.5f}, edited ? accent : tileFill, alpha);
+        const std::string words =
+            gpu2d::ui::fitted(text_, page.levels()[i], box.width - tabInsetDp * unit, size);
+        text_.drawCentred(canvas, words,
+                          Point{box.centreX() - text_.measure(words, size) * 0.5f, box.centreY()},
+                          size, withAlpha(edited ? chipFill : palette::inkSoft, alpha));
+    }
+}
+
 void MappingPagePainter::paintTabs(Canvas& canvas, const MappingPage& page,
                                    const MappingPopover& popover, float unit, float alpha) const {
     const MappingPick& pick = page.picker();
@@ -429,7 +451,9 @@ void MappingPagePainter::paintHints(Canvas& canvas, const MappingPage& page,
     if (page.mode() == MappingMode::Listening) {
         return;
     }
-    std::span<const HintPrompt> hints = boardHints;
+    std::span<const HintPrompt> hints = page.levels().size() > 1
+                                            ? std::span<const HintPrompt>{levelledBoardHints}
+                                            : std::span<const HintPrompt>{boardHints};
     if (page.mode() == MappingMode::Picking) {
         hints = page.picker().tabs.size() > 1 ? std::span<const HintPrompt>{tabbedPickHints}
                                               : std::span<const HintPrompt>{pickHints};

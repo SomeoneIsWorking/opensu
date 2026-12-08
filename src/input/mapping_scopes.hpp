@@ -1,13 +1,14 @@
 // mapping_scopes — every button mapping the player keeps, one per setting layer
-// (`settings::Layer`), and which one applies to a game: the first of the game's own, its
-// emulator's (every game an emulator runs shares that one), its system's and the global one that
-// keeps a mapping, else none. A mapping replaces the one under it whole, so what applies is always
-// one visible map. Also the Steam Input switch, global and per game: while Steam Input has a game,
-// no mapping applies to it, and the game's own mapping cannot be changed.
+// (`settings::Layer`), and what applies to a game: like any layered setting, each button and each
+// chord comes from the first of the game's own layer, its emulator's (every game an emulator runs
+// shares that one), its system's and the global one that sets it, else the button sends itself.
+// Also the Steam Input switch, global and per game: while Steam Input has a game, no mapping
+// applies to it, and the game's own mapping cannot be changed.
 #pragma once
 
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
 
 #include "button_map.hpp"
@@ -24,8 +25,15 @@ class MappingScopes {
     /// Keeps nothing at `layer`, so the layer under it applies.
     void clear(const settings::Layer& layer);
 
-    /// The layer whose mapping applies to `keys`: the first of them that keeps one, or nothing.
-    [[nodiscard]] std::optional<settings::Layer> source(const settings::LayerKeys& keys) const;
+    /// `levels`, the most specific first, laid over each other, the chords that take one away
+    /// (`removes`) kept.
+    [[nodiscard]] ButtonMap merged(std::span<const settings::Layer> levels) const;
+    /// The first of `levels` that sets `button`, or nothing when it sends itself.
+    [[nodiscard]] std::optional<settings::Layer> sourceOf(std::span<const settings::Layer> levels,
+                                                          gamepad::Button button) const;
+    /// The first of `levels` that keeps `chord`, or nothing.
+    [[nodiscard]] std::optional<settings::Layer> sourceOf(std::span<const settings::Layer> levels,
+                                                          const PadChord& chord) const;
     /// The mapping that applies to `keys`; empty while Steam Input has the game.
     [[nodiscard]] ButtonMap resolve(const settings::LayerKeys& keys) const;
 

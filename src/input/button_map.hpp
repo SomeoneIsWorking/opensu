@@ -1,8 +1,10 @@
 // button_map — one button mapping: what each pad button sends to the game, and the game chords (a
 // held modifier and a partner) with what each does. A button sends virtual pad buttons, one,
 // several pressed together, or none, or a keyboard key (`Combo`); a chord sends either of those
-// or performs a shell action. A button left out sends itself. Guide is Painted Wall's and is never
-// mapped. `forwardMap` turns a mapping into what the held pads apply.
+// or performs a shell action. A button left out sends itself. Kept at a setting layer, a map holds
+// only what that layer sets: `overlay` lays one over the layers under it, button by button and
+// chord by chord, and a chord sending nothing there takes away the one under it. Guide is Painted
+// Wall's and is never mapped. `forwardMap` turns a mapping into what the held pads apply.
 #pragma once
 
 #include <map>
@@ -41,6 +43,9 @@ struct ChordMapping {
 /// also send, and the back buttons.
 [[nodiscard]] bool mappable(gamepad::Button button) noexcept;
 
+/// Whether a chord kept with `output` takes away the one under it rather than doing anything.
+[[nodiscard]] bool removes(const ChordOutput& output) noexcept;
+
 /// "B", "Select + Start", "Nothing".
 [[nodiscard]] std::string describe(const PadOutput& output);
 /// A pad output as `describe` names it, or "Esc key".
@@ -66,11 +71,21 @@ class ButtonMap {
         return buttons_.empty() && chords_.empty();
     }
 
-    /// Makes `button` send `output`. Empty when done, else why it is refused.
+    /// Makes `button` send `output`, itself included, over what a layer under it sets. Empty when
+    /// done, else why it is refused.
     [[nodiscard]] std::string setButton(gamepad::Button button, ButtonOutput output);
+    /// Sets nothing for `button`, so a layer under it applies.
+    void clearButton(gamepad::Button button);
     /// Makes `chord` do `output`, in place of what it did. Empty when done, else why it is refused.
     [[nodiscard]] std::string setChord(const PadChord& chord, ChordOutput output);
     void removeChord(const PadChord& chord);
+    /// Takes away `chord` as a layer under it has it (`removes`).
+    void blockChord(const PadChord& chord);
+
+    /// Lays `over`, a more specific layer's map, over this one.
+    void overlay(const ButtonMap& over);
+    /// Leaves out the chords that only take away one under them.
+    void dropBlocks();
 
     bool operator==(const ButtonMap&) const = default;
 

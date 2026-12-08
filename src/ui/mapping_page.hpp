@@ -1,10 +1,12 @@
 // mapping_page — the button mapping editor: a card over the details page or the Settings screen,
-// titled with whose mapping it is, with a line saying where the mapping comes from or why it cannot
-// be changed. Under it a controller board, each pad button a chip in its place with what it sends
-// beside it, and a strip of the game chords, Add chord, Steam Input and Reset. Picking an output
-// opens a popover of tiles next to the focused chip; adding a chord dims the board and asks for it.
-// Focus moves spatially on the layout at its design size (`mapping_board_layout`). iiSU has no
-// mapping editor; the card follows its context menu's look. Pure state, tested without a window;
+// titled with whose mapping it is, the levels it can be set at as tabs beside the title (All
+// games, a console, an emulator, the game; LB and RB pick the one edited), with a line saying
+// where the focused button's output comes from, or what the level is or why it cannot be changed.
+// Under it a controller board, each pad button a chip in its place with what it sends beside it,
+// and a strip of the game chords, Add chord, Steam Input and Reset. Picking an output opens a
+// popover of tiles next to the focused chip; adding a chord dims the board and asks for it. Focus
+// moves spatially on the layout at its design size (`mapping_board_layout`). iiSU has no mapping
+// editor; the card follows its context menu's look. Pure state, tested without a window;
 // `MappingPagePainter` draws it and `app::MappingEditor` fills and acts on it.
 #pragma once
 
@@ -51,6 +53,19 @@ class MappingPage {
     [[nodiscard]] const std::string& note() const noexcept {
         return note_;
     }
+    /// The note line as it reads now: the focused item's source on the board, else the note.
+    [[nodiscard]] const std::string& noteShown() const noexcept;
+
+    /// The levels the page can set, least specific first, and the one edited.
+    void showLevels(std::vector<std::string> names, std::size_t edited);
+    [[nodiscard]] const std::vector<std::string>& levels() const noexcept {
+        return levels_;
+    }
+    [[nodiscard]] std::size_t level() const noexcept {
+        return level_;
+    }
+    /// The level edited's name, or empty while closed: what the control channel reports.
+    [[nodiscard]] std::string_view levelName() const noexcept;
     [[nodiscard]] const std::vector<MappingItem>& items() const noexcept {
         return items_;
     }
@@ -106,7 +121,7 @@ class MappingPage {
 
     [[nodiscard]] MappingLayout layout(const Rect& frame, float dp) const {
         return layoutMapping(items_, focus_, mode_ == MappingMode::Picking ? &pick_ : nullptr, tab_,
-                             choice_, frame, dp);
+                             choice_, levels_.size(), frame, dp);
     }
 
   private:
@@ -122,6 +137,8 @@ class MappingPage {
     std::size_t tab_{0};
     std::size_t choice_{0};
     std::string prompt_;
+    std::vector<std::string> levels_;
+    std::size_t level_{0};
     bool open_{false};
 };
 

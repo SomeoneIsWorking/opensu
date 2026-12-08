@@ -15,10 +15,32 @@ void MappingScopes::clear(const settings::Layer& layer) {
     maps_.erase(layer);
 }
 
-std::optional<settings::Layer> MappingScopes::source(const settings::LayerKeys& keys) const {
-    for (const settings::Layer& layer : settings::layersOf(keys)) {
-        if (maps_.contains(layer)) {
-            return layer;
+ButtonMap MappingScopes::merged(std::span<const settings::Layer> levels) const {
+    ButtonMap map;
+    for (auto level = levels.rbegin(); level != levels.rend(); ++level) {
+        if (const ButtonMap* kept = at(*level)) {
+            map.overlay(*kept);
+        }
+    }
+    return map;
+}
+
+std::optional<settings::Layer> MappingScopes::sourceOf(std::span<const settings::Layer> levels,
+                                                       gamepad::Button button) const {
+    for (const settings::Layer& level : levels) {
+        if (const ButtonMap* kept = at(level);
+            kept != nullptr && kept->buttons().contains(button)) {
+            return level;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<settings::Layer> MappingScopes::sourceOf(std::span<const settings::Layer> levels,
+                                                       const PadChord& chord) const {
+    for (const settings::Layer& level : levels) {
+        if (const ButtonMap* kept = at(level); kept != nullptr && kept->chord(chord) != nullptr) {
+            return level;
         }
     }
     return std::nullopt;
@@ -28,8 +50,9 @@ ButtonMap MappingScopes::resolve(const settings::LayerKeys& keys) const {
     if (steamInput(keys.game)) {
         return {};
     }
-    const std::optional<settings::Layer> from = source(keys);
-    return from ? *at(*from) : ButtonMap{};
+    ButtonMap map = merged(settings::layersOf(keys));
+    map.dropBlocks();
+    return map;
 }
 
 bool MappingScopes::holdsGame(const std::string& id) const {

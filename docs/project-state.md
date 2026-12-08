@@ -1792,7 +1792,7 @@ path outside Xvfb, media keys.
 
 `input/button_map` (what each pad button sends, game chords sending pad buttons or a shell
 action), `input/mapping_scopes` (game, else its emulator, else its system, else global, on the setting
-layers' `Layer`; a whole map per scope; the
+layers' `Layer`; each button and chord from the nearest level that sets it; the
 Steam Input switch, global and per game), `settings/mapping_store` (`mappings.json`, atomic). At
 launch the shell resolves the game's map and holds the pads with it (`app/pad_owner`): the virtual
 pad is remapped, the shell's controls are not, and `paintedwall-retro` reads the remapped virtual pad.

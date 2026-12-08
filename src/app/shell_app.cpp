@@ -1676,6 +1676,7 @@ void ShellApp::publishSnapshot() {
     next.mapping = shell_.mappingPage().state();
     next.mappingFocus = shell_.mappingPage().focusName();
     next.mappingTab = shell_.mappingPage().tabName();
+    next.mappingLevel = shell_.mappingPage().levelName();
     next.volumeShown = shell_.volumeOsd().holding();
     next.chordHint = gamepad::name(shell_.chordHint().modifier().value_or(gamepad::Button::None));
     next.uiScale = preferences_.values().uiScale;

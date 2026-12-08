@@ -1,6 +1,7 @@
 // The mapping editor as the player drives it: a game's page, a button picked from the picker's tabs
-// and kept on disk, a chord heard and given an output, a key combination with Alt, the refusals,
-// Steam Input taking the game, Settings › Controls, and the Guide chords set on the same card.
+// and kept on disk, the level edited picked with LB and RB and each button's source, a chord heard
+// and given an output, a key combination with Alt, the refusals, Steam Input taking the game,
+// Settings › Controls, and the Guide chords set on the same card.
 #include "app/mapping_editor.hpp"
 
 #include <algorithm>
@@ -225,6 +226,22 @@ struct Rig {
                                   [] {
                                       return std::vector<app::MappingEditor::Emulator>{
                                           {"pcsx2", "PCSX2"}, {"mgba", "mGBA"}};
+                                  },
+                                  [](const settings::Layer& level) {
+                                      switch (level.kind) {
+                                      case Kind::Global:
+                                          return std::string{"All games"};
+                                      case Kind::System:
+                                          return std::string{"Game Boy Advance"};
+                                      case Kind::Emulator:
+                                          return level.id == "mgba" ? std::string{"mGBA"}
+                                                                    : level.id;
+                                      case Kind::Game:
+                                          return std::string{"This game"};
+                                      case Kind::Libretro:
+                                          return std::string{"Libretro"};
+                                      }
+                                      return level.id;
                                   }}};
 };
 
@@ -238,9 +255,12 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
                rig.page.title() == "Controls · Kirby" && rig.page.focusName() == "button.a",
            "the page opens on the game, focused on A");
     expect(rig.page.items().front().id == "steam" && rig.row("button.a").value == "A" &&
-               !rig.row("button.a").changed &&
-               rig.page.note().starts_with("Every button sends itself"),
+               !rig.row("button.a").changed && rig.row("button.a").source == "A sends itself",
            "with its Steam Input switch, then every button sending itself");
+    expect(rig.page.levels() ==
+                   std::vector<std::string>{"All games", "Game Boy Advance", "mGBA", "This game"} &&
+               rig.page.levelName() == "This game" && rig.page.note().starts_with("This game: "),
+           "its levels as tabs, least specific first, editing the game's own");
     std::vector<std::string> ids;
     for (const ui::MappingItem& item : rig.page.items()) {
         ids.push_back(item.id);
@@ -322,7 +342,13 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
                    input::ButtonOutput{input::Combo{input::keys::Escape}},
            "or a keyboard key");
 
+    expect(rig.row("button.a").own &&
+               rig.row("button.a").source == "A sends B, set for This game" &&
+               rig.page.noteShown() == rig.row("button.l4").source,
+           "a button set here says so on the note line while focused");
+
     rig.focus("reset");
+    expect(rig.row("reset").label == "Clear This game", "the reset names the level it clears");
     rig.editor.act(Button::A);
     expect(rig.editor.forGame(game).empty() && rig.row("button.a").value == "A",
            "reset gives the game what it would inherit");
@@ -346,8 +372,8 @@ void anEmulatorsMappingIsSharedAndCopied(const fs::path& dir) {
     expect(rig.editor.forGame(steamGame()).empty(), "a native game does not");
 
     rig.editor.openGame(kirby);
-    expect(rig.row("button.l1").value == "R1" &&
-               rig.page.note().starts_with("From its emulator's mapping"),
+    expect(rig.row("button.l1").value == "R1" && !rig.row("button.l1").own &&
+               rig.row("button.l1").source == "L1 sends R1, from mGBA",
            "a game shows what it inherits and from where");
     rig.focus("button.a");
     rig.editor.act(Button::A);
@@ -356,10 +382,79 @@ void anEmulatorsMappingIsSharedAndCopied(const fs::path& dir) {
                    input::ButtonOutput{input::PadOutput{Button::R1}} &&
                rig.editor.forGame(kirby).output(Button::A) ==
                    input::ButtonOutput{input::PadOutput{Button::Y}},
-           "a change makes the game's own from the one it showed");
-    expect(rig.onDisk().at(settings::Layer{Kind::Emulator, "mgba"})->output(Button::A) ==
-               input::ButtonOutput{input::PadOutput{Button::A}},
-           "and leaves the emulator's alone");
+           "a change sets the one button for the game, the rest still the emulator's");
+    expect(rig.onDisk().at(settings::Layer{Kind::Game, kirby.id})->buttons().size() == 1 &&
+               rig.onDisk().at(settings::Layer{Kind::Emulator, "mgba"})->output(Button::A) ==
+                   input::ButtonOutput{input::PadOutput{Button::A}},
+           "the game keeps that button alone and the emulator's is left alone");
+}
+
+void theLevelEditedIsPicked(const fs::path& dir) {
+    Rig rig{dir};
+    const library::Game kirby = romGame("rom:/r/Kirby.gba");
+    rig.editor.openGame(kirby);
+    rig.editor.act(Button::L1);
+    expect(rig.page.levelName() == "mGBA" && rig.page.note().starts_with("mGBA: "),
+           "LB edits the level under, the emulator's");
+    rig.focus("button.l1");
+    rig.editor.act(Button::A);
+    rig.choose("R1");
+    expect(rig.onDisk().at(settings::Layer{Kind::Emulator, "mgba"})->output(Button::L1) ==
+                   input::ButtonOutput{input::PadOutput{Button::R1}} &&
+               rig.onDisk().at(settings::Layer{Kind::Game, kirby.id}) == nullptr &&
+               rig.row("button.l1").own,
+           "a pick there is the emulator's");
+    rig.editor.act(Button::R1);
+    expect(rig.page.levelName() == "This game" && !rig.row("button.l1").own &&
+               rig.row("button.l1").source == "L1 sends R1, from mGBA",
+           "RB back to the game, which inherits it");
+    rig.editor.act(Button::R1);
+    expect(rig.page.levelName() == "This game", "RB stops at the most specific level");
+    rig.editor.act(Button::A);
+    rig.choose("L1");
+    expect(rig.row("button.l1").own &&
+               rig.row("button.l1").source == "L1 sends itself, set for "
+                                              "This game" &&
+               rig.editor.forGame(kirby).output(Button::L1) ==
+                   input::ButtonOutput{input::PadOutput{Button::L1}},
+           "the game can send the button itself over its emulator's");
+    expect(rig.editor.runItem("level.emulator") &&
+               rig.row("button.l1").source == "L1 sends R1, set for mGBA · This game sets it over "
+                                              "this",
+           "the emulator's level says the game sets it over this");
+    expect(rig.editor.runItem("level.game"), "the probe picks the level by its kind");
+    rig.editor.act(Button::A);
+    expect(rig.page.picker().choices.back().label == "Remove", "a button set here has Remove");
+    rig.choose("Remove");
+    expect(!rig.row("button.l1").own && rig.row("button.l1").value == "R1" &&
+               rig.onDisk().at(settings::Layer{Kind::Game, kirby.id}) == nullptr,
+           "Remove gives the game the emulator's again");
+
+    expect(rig.editor.runItem("level.global") && rig.page.levelName() == "All games" &&
+               !rig.editor.runItem("level.libretro"),
+           "All games is a level; Libretro keeps no mapping");
+    rig.focus("add");
+    rig.editor.act(Button::A);
+    rig.editor.capturePad({event(Button::Select, true), event(Button::L1, true)});
+    rig.choose("Load state");
+    expect(rig.editor.forGame(kirby).chord(input::PadChord{Button::Select, Button::L1}) != nullptr,
+           "a chord for all games reaches the game");
+    rig.editor.runItem("level.game");
+    rig.focus("chord.select.l1");
+    rig.editor.act(Button::A);
+    rig.choose("Remove");
+    expect(rig.row("chord.select.l1").value == "Off" && rig.row("chord.select.l1").own &&
+               rig.editor.forGame(kirby).chord(input::PadChord{Button::Select, Button::L1}) ==
+                   nullptr &&
+               rig.editor.forGame(steamGame()).chord(input::PadChord{Button::Select, Button::L1}) !=
+                   nullptr,
+           "removed on the game, the inherited chord is off for it alone");
+    rig.editor.act(Button::A);
+    rig.choose("Remove");
+    expect(rig.editor.forGame(kirby).chord(input::PadChord{Button::Select, Button::L1}) !=
+                   nullptr &&
+               !rig.row("chord.select.l1").own,
+           "and Remove again gives it back");
 }
 
 void aChordIsHeardThenGivenAnOutput(const fs::path& dir) {
@@ -645,6 +740,9 @@ void anAllyListsItsTwoBackButtons(const fs::path& dir) {
                                   },
                                   [] {
                                       return std::vector<app::MappingEditor::Emulator>{};
+                                  },
+                                  [](const settings::Layer& level) {
+                                      return level.id;
                                   }},
         gamepad::allyBackButtons};
     editor.openGlobal();
@@ -671,6 +769,7 @@ int main() try {
         const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "mapping_editor"};
         aGameGetsItsOwnMapping(scratch.path() / "game");
         anEmulatorsMappingIsSharedAndCopied(scratch.path() / "emulator");
+        theLevelEditedIsPicked(scratch.path() / "levels");
         aChordIsHeardThenGivenAnOutput(scratch.path() / "chord");
         steamInputRefusesTheMapping(scratch.path() / "steam");
         settingsControlsHoldsTheOtherScopes(scratch.path() / "settings");
