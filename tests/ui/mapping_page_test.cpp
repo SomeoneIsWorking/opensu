@@ -292,7 +292,7 @@ void thePopoverStaysInsideTheCardBesideTheChip() {
 MappingPick tabbedPick() {
     MappingPick pick = buttonPick();
     pick.tabs = {"Controller buttons", "Keyboard keys", "Frequent shortcuts"};
-    for (std::size_t key = 0; key < 60; ++key) {
+    for (std::size_t key = 0; key < 160; ++key) {
         pick.choices.push_back(MappingChoice{{}, "K" + std::to_string(key), key / 26, false, 1});
     }
     pick.choices.push_back(MappingChoice{{}, "Alt+F4", 0, false, 2});
@@ -344,10 +344,10 @@ void thePickerHasTabsAndShowsMoreBelow() {
                                           tile.bottom() > listed.body.bottom();
                                }),
            "the last line shown is cut, so the next ones read as more below");
-    expect(walkTo(page, choiceOf(pick, "K59")), "Down reaches the last key");
+    expect(walkTo(page, choiceOf(pick, "K159")), "Down reaches the last key");
     const MappingLayout bottom = page.layout(frame, 1.5f);
     const MappingPopover& scrolled = need(bottom.popover, "the picker is up");
-    expect(inside(scrolled.tiles[choiceOf(pick, "K59")], scrolled.body) &&
+    expect(inside(scrolled.tiles[choiceOf(pick, "K159")], scrolled.body) &&
                scrolled.scroll.offset > 0.0f,
            "the window scrolls to it and the thumb moves down");
     expect(walkTo(page, choiceOf(pick, "Remove")), "Remove is reachable on this tab too");

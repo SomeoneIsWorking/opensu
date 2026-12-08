@@ -96,7 +96,9 @@ constexpr float tabColumnDp = 150.0f;
 constexpr float tabHeightDp = 34.0f;
 constexpr float tabGapDp = 4.0f;
 constexpr float tabsGapDp = 12.0f;
-constexpr float tabbedGridDp = 400.0f;
+// A tabbed picker fills the card under its title: the grid takes what the tabs and pads leave.
+constexpr float tabbedGridDp =
+    cardWidthDp - 4.0f * popoverPadDp - tabColumnDp - tabsGapDp - 2.0f * popoverPadDp;
 
 Rect moved(const Rect& box, float dx, float dy) noexcept {
     return Rect{box.x + dx, box.y + dy, box.width, box.height};
@@ -257,18 +259,21 @@ MappingPopover placePopover(const MappingPick& pick, std::size_t tab, std::size_
     const float tabsHeight =
         tabCount > 0.0f ? tabCount * (tabHeightDp + tabGapDp) - tabGapDp : 0.0f;
     const float tabsWidth = withTabs ? tabColumnDp + tabsGapDp : 0.0f;
-    // Inside the card, under its title and note and clear of the button hints along its foot.
-    const Rect inner{card.x + popoverPadDp, noteBox.bottom(), card.width - 2.0f * popoverPadDp,
-                     hintsBox.y - popoverPadDp - noteBox.bottom()};
+    // Inside the card, under its title and note and clear of the button hints along its foot; a
+    // tabbed picker covers the note and the board, naming its button in its own header.
+    const float top = withTabs ? noteBox.y : noteBox.bottom();
+    const Rect inner{card.x + popoverPadDp, top, card.width - 2.0f * popoverPadDp,
+                     hintsBox.y - popoverPadDp - top};
     const float room = inner.height - headerDp - 2.0f * popoverPadDp;
-    float bodyHeight = std::max(contentHeight, tabsHeight);
-    if (bodyHeight > room) {
+    float bodyHeight = withTabs ? room : std::max(contentHeight, tabsHeight);
+    if (std::max(contentHeight, tabsHeight) > room) {
         // Cut the last line shown in half, so it reads as more to come.
         const float line = tileHeightDp + lineGapDp;
         bodyHeight = std::floor((room - tileHeightDp * 0.5f) / line) * line + tileHeightDp * 0.5f;
         bodyHeight = std::max(bodyHeight, std::min(tabsHeight, room));
     }
-    const float width = tabsWidth + std::max(contentWidth, popoverMinWidthDp) + 2.0f * popoverPadDp;
+    const float width =
+        withTabs ? inner.width : std::max(contentWidth, popoverMinWidthDp) + 2.0f * popoverPadDp;
     const float height = headerDp + bodyHeight + 2.0f * popoverPadDp;
 
     const float rightX = anchor.right() + popoverGapDp;

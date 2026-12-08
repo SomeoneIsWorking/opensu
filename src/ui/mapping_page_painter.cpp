@@ -304,6 +304,12 @@ void MappingPagePainter::paintPopover(Canvas& canvas, const MappingPage& page,
             }
             x = paintGlyphRun(canvas, std::span{pick.glyphs}.subspan(i, 1), x, centreY, glyph, ink);
         }
+        if (!pick.label.empty()) {
+            const std::string named = "  " + pick.label;
+            text_.drawCentred(canvas, named, Point{x, centreY}, heading,
+                              withAlpha(palette::inkSoft, alpha));
+            x += text_.measure(named, heading);
+        }
     }
     paintArrow(canvas, x + arrowGapDp * unit, centreY, arrowDp * unit, unit,
                withAlpha(palette::inkSoft, alpha));

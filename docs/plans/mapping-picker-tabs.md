@@ -47,6 +47,10 @@ Built 2026-12-08, shown in a hidden run; not yet seen on the Ally or by the play
   from two lists) are gone; their keys are on Controls › Shortcuts, marked "[quote removed]". A Guide
   chord is stored as before (`shortcuts.pads`), so nothing migrates.
 - Probes `/mapping/open` and `/mapping/pick` drive the card (`docs/guide/environment.md`).
+- **Named and larger** (2026-12-08, the player's "What's R5?"): the header writes the button in words
+  after its glyph (`gamepad::spokenName`: R5 is the "[quote removed]"), and a tabbed picker
+  fills the card under its title, over the note and the board, so its grid is 638 dp wide instead
+  of 400: every keyboard key shows at once on Keyboard keys. Shown in a hidden run on Fedora.
 
 Not built, and why:
 

@@ -4,6 +4,7 @@
 #include <array>
 #include <utility>
 
+#include "gamepad/event.hpp"
 #include "library/titles.hpp"
 #include "lucent/log.h"
 
@@ -417,12 +418,13 @@ void MappingEditor::runGuideChordItem(const ui::MappingItem& item) {
 void MappingEditor::pickButton(Button button) {
     picking_ = button;
     MappingOffer offer = MappingOffer::forButton();
-    ui::MappingPick offered = offer.pick({std::string{input::glyphOf(button)}}, {},
-                                         std::visit(
-                                             [](const auto& value) {
-                                                 return MappingChoiceValue{value};
-                                             },
-                                             shown().output(button)));
+    ui::MappingPick offered =
+        offer.pick({std::string{input::glyphOf(button)}}, std::string{gamepad::spokenName(button)},
+                   std::visit(
+                       [](const auto& value) {
+                           return MappingChoiceValue{value};
+                       },
+                       shown().output(button)));
     pick(std::move(offer), std::move(offered));
 }
 

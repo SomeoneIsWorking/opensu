@@ -49,6 +49,10 @@ enum class Button : std::uint8_t {
 /// The prompt glyph for a control, as the reference labels its buttons.
 [[nodiscard]] std::string_view prompt(Button button);
 
+/// What a control is, in words, for a player who does not know its glyph ("[quote removed]"
+for R5); empty for `None`.
+[[nodiscard]] std::string_view spokenName(Button button);
+
 /// One input state change.
 struct Event {
     enum class Kind : std::uint8_t {
