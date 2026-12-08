@@ -94,6 +94,12 @@ Requested: "[quote removed]"
 
 ## Not built
 
+- **The layered config UI on the mapping page.** Reported 2026-12-08 (device not stated): "[quote removed]"
+
+. The page edits one fixed scope and never
+  names the layer a button's output comes from; other settings show each value's level and let the
+  player pick the level (`app/setting_sheet`).
+
 - **Page look**: the board is not settled with the player. Options to revisit: labels only on
   changed buttons, a two-step chord picker, a changes-only page with press-to-pick.
 - **A single button doing a system function.** Only a chord performs a shell action
