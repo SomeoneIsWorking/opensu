@@ -94,6 +94,8 @@ into fumarole's own data folder, and Play starts it with `fumarole launch`: a Wi
 Wine ([wine.md](wine.md)), a macOS build as it is. On macOS a game with both takes its macOS build
 and shows the Build row described for GOG above; installing the other build replaces the install,
 and its saves stay. The owned list is read once per start of Painted Wall.
+Steam turned on in settings from before the Steam kind existed, on a machine with no Steam client
+where fumarole is in use, starts as Fumarole and saves that kind.
 
 With Steam added through fumarole, the games the Steam client installed are listed installed too,
 beside the owned games fumarole can install. One whose Windows build Steam installed (it runs under

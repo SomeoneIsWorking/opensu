@@ -18,11 +18,13 @@ namespace paintedwall::app {
 
 class IntegrationsInForce {
   public:
-    /// `loginSession` is Painted Wall running as the login session (`--session`). Settings from
-    /// before fumarole was a way to get Steam, with Steam off, take Steam through fumarole and keep
-    /// it when `fumaroleInUse` (it has installs or an account), so fumarole's games stay listed.
+    /// `loginSession` is Painted Wall running as the login session (`--session`). Settings that
+    /// never chose how Steam comes, with Steam off or with no Steam client installed here
+    /// (`steamInstalled`), take Steam through fumarole and keep it when `fumaroleInUse` (it has
+    /// installs or an account), so fumarole's games stay listed and install through it.
     IntegrationsInForce(Preferences& preferences, bool loginSession,
-                        const std::function<bool()>& fumaroleInUse);
+                        const std::function<bool()>& fumaroleInUse,
+                        const std::function<bool()>& steamInstalled);
 
     [[nodiscard]] const settings::Integrations& current() const noexcept {
         return current_;
