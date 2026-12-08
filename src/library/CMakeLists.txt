@@ -53,7 +53,7 @@ add_library(paintedwall_library STATIC
     duckstation_config.cpp
     xemu_config.cpp
     shadps4_config.cpp
-    shell_link.cpp game_folder.cpp flatpak_watch.cpp prism_instances.cpp mac_bundle.cpp pe_resources.cpp steam_items.cpp steam_tags.cpp
+    shell_link.cpp game_folder.cpp flatpak_watch.cpp mac_bundle.cpp pe_resources.cpp steam_items.cpp steam_tags.cpp
     emulator_choice.cpp linked_play.cpp
     text_fold.cpp
     sections.cpp
