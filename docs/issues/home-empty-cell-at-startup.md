@@ -33,5 +33,5 @@ Shown on the Mac 2026-12-06 (hidden run, caches moved aside): main drew the blan
 the first 3.6 s; the fix draws no tile and "Loading your library" until the 364 games land at 3.8 s,
 then Snakebird, Dust and The Big Catch. The nothing-installed screen was not run.
 
-Since 2026-12-08 the loading Home shows an unfocused placeholder tile with a spinner in that slot
+Since 2026-12-08 the loading Home shows a spinner alone in the middle of the screen
 (`library-loading-visual.md`).
