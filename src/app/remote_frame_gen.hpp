@@ -2,9 +2,10 @@
 // thread of its own as each is decoded, a picture for each present out, the frames between two real
 // ones made by Painted Wall's generator or the Gamescope fork's framegen library (the LSFG 3
 // shaders of the player's Lossless.dll, which their host sends, `pack`) and chosen for each present
-// by its pacer (`framegen::CFramePacer`). Stage A of docs/plans/remote-frame-generation.md: a
-// Vulkan device of its own, each real frame's RGBA uploaded and each generated one read back. Built
-// where frame_gen is (Linux, Android); elsewhere `open` says why not.
+// by its pacer (`framegen::CFramePacer`). Docs/plans/remote-frame-generation.md: a Vulkan device of
+// its own; a real frame in DMA-BUFs is read there (stage B), one in CPU RGBA uploaded (stage A),
+// and each generated one read back. Built where frame_gen is (Linux, Android); elsewhere `open`
+// says why not.
 #pragma once
 
 #include <cstdint>
@@ -44,10 +45,12 @@ class RemoteFrameGen {
 
     /// The picture the present at `nowUs` shows, on a display refreshing every `refreshNs`: a real
     /// frame, or one generated between two, which carries the number of the later; nothing keeps
-    /// the one shown. Real frames in CPU RGBA have their rate measured by `Frame::capturedUs` (on
+    /// the one shown. Real frames have their rate measured by `Frame::capturedUs` (on
     /// `wire::nowMicros`'s clock) and are placed by when they reach the generator.
     [[nodiscard]] virtual std::optional<stream::GuestVideo::Frame>
     present(std::uint64_t nowUs, std::uint64_t refreshNs) = 0;
+    /// Whether it reads the decoder's DMA-BUF pictures on the GPU; else they must be read back.
+    [[nodiscard]] virtual bool takesGpuPictures() const = 0;
     /// Whether generation failed, with why logged; the frames should then be shown as they come.
     [[nodiscard]] virtual bool failed() const = 0;
     /// Real frames in, pictures shown and how many of them generated, the outputs the pacer

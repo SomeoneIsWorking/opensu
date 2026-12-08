@@ -941,10 +941,7 @@ void RemotePlay::serviceGuest() {
         shortfall_ = {};
         try {
             link_ = std::make_unique<stream::LinkHold>();
-            // The generator takes CPU RGBA.
-            video_ = std::make_unique<stream::GuestVideo>(
-                generation_.mode == settings::FrameGenMode::Fixed ? stream::PictureMemory::Cpu
-                                                                  : pictures_);
+            video_ = std::make_unique<stream::GuestVideo>(pictures_);
             speaker_ = hooks_.speaker ? hooks_.speaker() : nullptr;
             audio_ = std::make_unique<stream::GuestAudio>(
                 [speaker = speaker_.get()](std::span<const float> samples) {
@@ -1054,8 +1051,6 @@ void RemotePlay::gateFrameGen() {
         lucent::info("framegen",
                      "the stream comes at {:.1f} fps against a target of {:.1f}: generating", real,
                      target);
-        // The generator takes CPU RGBA.
-        video_->setMemory(stream::PictureMemory::Cpu);
         engageFrameGen();
         return;
     case stream::RateShortfall::Verdict::MetAgain:
@@ -1090,10 +1085,6 @@ void RemotePlay::fillSlowed() {
         video_->framesPerSecondFit() == 0) {
         return;
     }
-    // The generator takes CPU RGBA; a build without one says why once and keeps GPU pictures.
-    if (RemoteFrameGen::built()) {
-        video_->setMemory(stream::PictureMemory::Cpu);
-    }
     generation_ = settings::FrameGenSettings{.mode = settings::FrameGenMode::Adaptive,
                                              .generator = settings::FrameGenGenerator::PaintedWall};
     startFrameGen(std::string{}, {}, "Painted Wall, since the stream slowed");
@@ -1111,6 +1102,10 @@ void RemotePlay::startFrameGen(std::optional<std::string> packed, std::string wh
         return;
     }
     lucent::info("framegen", "frame generation for {} by {}", game_.title, by);
+    // A generator that cannot read the decoder's DMA-BUFs takes its pictures read back.
+    if (!frameGen_->takesGpuPictures()) {
+        video_->setMemory(stream::PictureMemory::Cpu);
+    }
 }
 
 void RemotePlay::drop() {

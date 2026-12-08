@@ -153,7 +153,14 @@ device samples through gpu2d's DMA-BUF import (the SDL fork's), an RGBA single-p
 3. Linux guest, stage A, behind the setting, with the host's 30 fps cap; proven with a hidden host
    and a hidden guest on one machine on a light game: about 60 presented frames a second from a
    30 fps stream, generated frames different from both neighbours, the added latency measured.
-4. Linux guest, stage B (zero copy).
+4. Linux guest, stage B (zero copy). First half shown 2026-12-08 on the Ally as a guest of this
+   PC (Roboquest's title menu, the stream at 30 fps with Smooth 60): a hardware decoder's NV12
+   DMA-BUFs are imported into the generator's device (`GeneratorDevice::importsDmabuf`) and turned
+   into its RGBA image by a compute pass (`frame_gen::Nv12Input`, `shaders/nv12_rgba.comp`, the
+   stream's BT.709 matrix), so frame generation no longer reads pictures back: decode 2.98 ms
+   p50 with 713 frames generated, no readback logged, colours as the shell's own NV12 path shows
+   them. A generator on a device without the import, and PyroWave, still take CPU RGBA
+   (`RemoteFrameGen::takesGpuPictures`). The generated frames are still read back.
 5. Android guest: MediaCodec's output as an `AHardwareBuffer` (an `AImageReader` surface instead
    of ByteBuffers), imported into the generator's Vulkan device
    (`VK_ANDROID_external_memory_android_hardware_buffer`, a YCbCr conversion sampler), the outputs
@@ -276,7 +283,8 @@ device samples through gpu2d's DMA-BUF import (the SDL fork's), an RGBA single-p
   late moves the pacer's vblank grid, which leaves the in-betweens a fraction of a refresh off.
 - Generator settings against the Lossless streak: Custom's detail keys tried on `h-dump`'s scroll,
   kept only if a setting removes the 8 streaked in-betweens without new artefacts.
-- Step 4, Linux stage B (zero copy).
+- Step 4, Linux stage B (zero copy), its second half: the generated frames exported as RGBA
+  DMA-BUFs the shell samples, instead of read back and uploaded.
 - Step 5, the rest, one commit each, in order:
   - (b) Lossless on the tablet from the modules the host already serves
     (`GET /lan/framegen/modules`, `RemoteFrameGen::pack`, unpacked in memory by `open`); the

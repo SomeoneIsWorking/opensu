@@ -45,6 +45,10 @@ about 111 ms against 26 ms on a Mac over Wi-Fi with the playout delay absorbing 
 - A guest whose decoder falls behind skips to the next key frame instead of falling further
   behind (`docs/issues/guest-decode-backlog.md`).
 
+- Frame generation reads the decoder's pictures on the GPU instead of reading them back
+  (`docs/plans/remote-frame-generation.md`, step 4): decode 2.98 ms p50 while generating, against
+  10.2 ms with the readback.
+
 ## Next
 
 1. The loop takes a decoded frame at the phase it arrives at rather than at its next pass.
