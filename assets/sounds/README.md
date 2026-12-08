@@ -35,7 +35,7 @@ licensed under its MIT licence (`LICENSE` at the repository root).
     75 bpm, a few bell notes above, 32 s, what rings past the end folded onto the start so it loops
     without a seam; its loudest 400 ms at -27 LUFS, under the cues).
 - Loudness is matched by category on the loudest 400 ms window (BS.1770 momentary): navigation
-  -29 LUFS, section cues -25, panels -21, enter and exit -20, launch -18. Decoded peaks must stay
+  -35 LUFS, section cues -25, panels -21, enter and exit -20, launch -18. Decoded peaks must stay
   below -1 dBFS or the generator refuses the set.
 
 All are 48 kHz mono Ogg Vorbis. Regenerate every set, or one, from the repository root:

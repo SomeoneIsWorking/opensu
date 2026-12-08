@@ -21,7 +21,7 @@ FADE_LIMIT = 0.12
 class Category(Enum):
     """Cues of one category are matched to one momentary loudness, in LUFS."""
 
-    NAVIGATION = -29.0
+    NAVIGATION = -35.0
     SECTION = -25.0
     PANEL = -21.0
     PLACE = -20.0

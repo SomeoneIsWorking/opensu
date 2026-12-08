@@ -1,8 +1,11 @@
 # The hover sound is too loud
 
-Status: open.
-
 The player, 2026-12-08 (device not stated): "[quote removed]".
 
 Expected: the sound played when focus or the pointer moves onto an item is quieter than it is now,
 relative to the other interface sounds.
+
+The hover sound is the `navigation` cue (focus moves, a press). Fix: its category in
+`tools/sounds/score.py` goes from -29 to -35 LUFS (half the loudness), and every generated set's
+`navigation.ogg` (marimba, glass, pluck, channels) is regenerated; iiSU's own sounds are its files.
+Status: fixed in code; to be heard.
