@@ -38,7 +38,11 @@ The player, 2026-12-08 (Fedora desktop):
 - `Game::favourite` (`src/library/game.hpp`).
 - Steam store tags for Steam games (`src/library/steam_tags.*`), most voted first.
 
+## Decided
+
+Asked whether a game sits in one folder at a time (moved between folders) or in several (tags shown
+as folders), the player answered 2026-12-08 (Fedora desktop): "Several".
+
 ## Design
 
-Not decided; waiting on the player's choice between a game in one folder (move) and a game under
-many tags shown as folders.
+To be written.
