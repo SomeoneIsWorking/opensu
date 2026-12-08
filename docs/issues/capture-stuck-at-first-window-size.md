@@ -1,6 +1,7 @@
 # Remote play stays at the size of the game's first, tiny window
 
-Status: open; cause found 2026-12-08 (below), not fixed.
+Status: fixed in code 2026-12-08 (below), to be shown: remote play with the host's screen showing
+the game, a game whose first window is small.
 
 The player, 2026-12-08 (MacBook Air guest, Fedora host), a screenshot of Roboquest's menu in large
 blocks at 4.4 Mb/s.
@@ -41,20 +42,42 @@ The same shared port breaks the frames too. The second link reuses the first lin
 - When the host's picture links first, the buffers are DMA-BUF that Gamescope does not mark
   mappable. Remote play's `deliver` then sees no data and sends no frames.
 
-Renegotiating the live link in place (`pw_stream_update_params` with a new EnumFormat) does not
-fix this. PipeWire would then renegotiate every link on Gamescope's port, and `HostedPicture`'s
-link, which asks no size, fixes the exact size at 0 (the whole screen). Whichever link renegotiates
-last decides the size.
+Renegotiating one of two live links in place (`pw_stream_update_params` with a new EnumFormat)
+does not fix this either. PipeWire then renegotiates every link on Gamescope's port, and
+`HostedPicture`'s link, which asks no size, fixes the exact size at 0 (the whole screen). Whichever
+link renegotiates last decides the size.
 
-## Proper fix (not done; the user decides)
+## Fix (2026-12-08, the user's decision: one link per Gamescope node)
 
-Make one PipeWire link per Gamescope node in the process. A stage capture, owned where both
-`RemotePlay`'s host and `ShellApp` can reach it, would hold that link and hand each frame to the
-host's picture and to `HostVideo`. It would carry remote play's size ask, and the host's picture
-would scale whatever size comes. It also needs one buffer kind that both can read:
-- DMA-BUF, with `HostVideo` mapping the linear NV12 or importing it into the encoder, or
-- a second node in the Gamescope fork.
+The process holds one PipeWire link to the stage's Gamescope node, owned by
+`stream::StageCapture` (`src/stream/stage_capture.*`, the link in `stage_link_pipewire.cpp`), which
+`ShellApp` owns. The host's picture (`HostedPicture`) and remote play's host (`HostVideo`) each take
+a subscription, and every frame goes to both. The link opens with the first subscription and closes
+with the last.
 
-This crosses `stream` and `app`, and it can only be shown by running remote play with the host's
-screen showing the game. The plan requires that case: `plans/remote-play-together.md`, "The host's
-screen goes on showing the game." Status stays open.
+- One buffer kind: Gamescope's linear NV12 DMA-BUFs. The host's picture samples them on the GPU as
+  before. `HostVideo` reads the same buffer on the CPU. Gamescope allocates its PipeWire buffers
+  host-visible and cached (`rendervulkan.cpp`, `bMappable`), and its memfd path is a CPU copy out of
+  that same memory. So the link maps each buffer once (`mmap` of the DMA-BUF, reads bracketed by
+  `DMA_BUF_IOCTL_SYNC`) and hands its planes to `HostVideo` during the hand-over, with no copy. All
+  of `HostVideo`'s encoders (PyroWave, VA-API through libavcodec, software) take CPU planes, so none
+  changes. A buffer that cannot be mapped is logged once ("[quote removed]"
+), and the host's picture still gets the frame.
+- One size ask: `HostVideo::fit` asks through its subscription. The link asks Gamescope in place
+  with a new EnumFormat (`pw_stream_update_params`). PipeWire 1.6's `impl-link.c:port_param_changed`
+  then puts both ports back to configure and negotiates again, so Gamescope's
+  `stream_handle_param_changed` sees the new exact size. Only one link exists, so no other link
+  undoes the ask. When remote play's subscription goes, the ask goes with it and the link asks for
+  the screen's own size again.
+- The host's picture takes whatever size arrives: the shell draws it letterboxed at its own shape
+  (`ui::Shell::drawPicture`) and `gpu2d::DmabufPicture` remakes its target on a new size.
+- Picture subscribers get each frame first, so `HostVideo`'s encode, which runs during its call, does
+  not delay the host's picture.
+
+To show it, run remote play from a guest while the host's screen shows the game, with a game whose
+first window is small. Look at the host's journal for:
+- `the stage's link opens` once, with no second `Gamescope ... streams on PipeWire node` while both
+  run;
+- `asking Gamescope for WxH` after each new size, and then `Gamescope streams WxH NV12` at that size
+  (Gamescope rounds it to even);
+- the guest's decoded size following, and the host's picture still drawn.

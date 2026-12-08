@@ -1,6 +1,6 @@
 # Remote play's sessions: the host's and the guest's ends of a stream of sealed UDP datagrams
 # (`packet_seal`, `stream_wire`) and the link they measure (`link_rate`; `link_cap`, a test run's
-# slow link); what the host's Gamescope shows (`screen_capture`, PipeWire) coded with PyroWave or a
+# slow link); what the host's Gamescope shows (`stage_capture`, one PipeWire link) coded with PyroWave or a
 # hardware codec through VA-API (`video_codec`); the game's sound from a sink of its own
 # (`game_sound`) coded with Opus (`audio_codec`); and the guest's pad, keys and pointer played into
 # the game (`host_input`, its keys and pointer through `screen_input`) with its pointer held when
@@ -45,11 +45,11 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         paintedwall_missing_package("[quote removed]"
             FEDORA pipewire-devel DEBIAN libpipewire-0.3-dev)
     endif()
-    target_sources(paintedwall_stream PRIVATE pipewire_session.cpp screen_capture_pipewire.cpp
+    target_sources(paintedwall_stream PRIVATE pipewire_session.cpp stage_link_pipewire.cpp
         game_sound_pipewire.cpp host_input.cpp screen_input.cpp game_window_gamescope.cpp)
     target_link_libraries(paintedwall_stream PRIVATE PkgConfig::PIPEWIRE paintedwall::session)
 else()
-    target_sources(paintedwall_stream PRIVATE screen_capture_none.cpp game_sound_none.cpp
+    target_sources(paintedwall_stream PRIVATE stage_link_none.cpp game_sound_none.cpp
         host_input_none.cpp screen_input_none.cpp game_window_none.cpp)
 endif()
 # Opus from the system, from vcpkg, or on Android from the shared third-party prefix.

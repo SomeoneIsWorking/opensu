@@ -1,7 +1,8 @@
-// stream: remote play's sealed datagrams, their payloads, and a host and guest session over
-// loopback UDP.
+// stream: remote play's sealed datagrams, their payloads, a host and guest session over loopback
+// UDP, and the stage's one capture link shared by its subscribers.
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -37,6 +38,7 @@
 #include "stream/playout_delay.hpp"
 #include "stream/predicted_frames.hpp"
 #include "stream/remote_reach.hpp"
+#include "stream/stage_capture.hpp"
 #include "stream/stream_meter.hpp"
 #include "stream/stream_wire.hpp"
 #include "stream/token_bucket.hpp"
@@ -1317,6 +1319,115 @@ void theMeterReadsEachSecond() {
            "a slow picture reads Fair, a slow link Poor");
 }
 
+/// A stage link that records what it is asked, its hand-over kept for the test to give frames to.
+class FakeStageLink final : public stream::StageLink {
+  public:
+    struct Record {
+        int opened{0};
+        int closed{0};
+        std::vector<stream::PictureSize> asks;
+        stream::StageLink::Hand hand;
+    };
+
+    explicit FakeStageLink(Record& record) : record_{record} {
+    }
+    ~FakeStageLink() override {
+        ++record_.closed;
+    }
+    FakeStageLink(const FakeStageLink&) = delete;
+    FakeStageLink& operator=(const FakeStageLink&) = delete;
+    FakeStageLink(FakeStageLink&&) = delete;
+    FakeStageLink& operator=(FakeStageLink&&) = delete;
+
+    void ask(stream::PictureSize size) override {
+        record_.asks.push_back(size);
+    }
+
+  private:
+    Record& record_;
+};
+
+/// A 4x2 frame whose buffer sets `returned` once let go, its planes `bytes` or none.
+stream::StageFrame stageFrame(bool& returned, std::span<const std::uint8_t> bytes) {
+    return stream::StageFrame{
+        .picture = gpu2d::DmabufYcbcr{.luma = {},
+                                      .chroma = {},
+                                      .width = 4,
+                                      .height = 2,
+                                      .owner = std::shared_ptr<bool>{&returned,
+                                                                     [](bool* flag) {
+                                                                         *flag = true;
+                                                                     }}},
+        .planes = stream::CapturedFrame{.width = 4,
+                                        .height = 2,
+                                        .stride = 4,
+                                        .luma = bytes.empty() ? bytes : bytes.first(8),
+                                        .chroma = bytes.empty() ? bytes : bytes.subspan(8),
+                                        .capturedUs = 7}};
+}
+
+void theStageHasOneLinkForEveryone() {
+    FakeStageLink::Record record;
+    stream::StageCapture stage{[&record](stream::StageLink::Hand hand) {
+        ++record.opened;
+        record.hand = std::move(hand);
+        return std::make_unique<FakeStageLink>(record);
+    }};
+    std::vector<std::string> order;
+    std::vector<std::shared_ptr<const void>> held;
+    std::uint8_t firstLuma = 0;
+    {
+        const stream::StageCapture::Subscription picture = stage.subscribe(
+            {.frame = {}, .picture = [&](gpu2d::DmabufYcbcr frame, std::uint64_t capturedUs) {
+                 order.emplace_back(capturedUs == 7 ? "picture" : "picture late");
+                 held.push_back(std::move(frame.owner));
+             }});
+        {
+            stream::StageCapture::Subscription planes =
+                stage.subscribe({.frame =
+                                     [&](const stream::CapturedFrame& frame) {
+                                         order.emplace_back("planes");
+                                         firstLuma = frame.luma.front();
+                                     },
+                                 .picture = {}});
+            expect(record.opened == 1, "two subscribers share one link to the stage");
+
+            const std::array<std::uint8_t, 12> bytes{9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+            bool returned = false;
+            record.hand(stageFrame(returned, bytes));
+            expect(order == std::vector<std::string>{"picture", "planes"} && firstLuma == 9,
+                   "each frame reaches every subscriber, the picture first");
+            expect(!returned, "a frame the picture keeps stays Gamescope's to give back");
+            held.clear();
+            expect(returned, "a frame goes back once every subscriber let go");
+
+            bool unmappedReturned = false;
+            record.hand(stageFrame(unmappedReturned, {}));
+            expect(order.size() == 3 && order.back() == "picture",
+                   "a frame not mapped for the CPU reaches only the picture");
+            held.clear();
+
+            planes.fit({.width = 1920, .height = 1164});
+            planes.fit({.width = 1920, .height = 1164});
+            expect(record.opened == 1 && record.asks.size() == 1 &&
+                       record.asks.back() == stream::PictureSize{.width = 1920, .height = 1164},
+                   "a size ask renegotiates the one link in place, once");
+        }
+        expect(record.asks.size() == 2 && record.asks.back() == stream::PictureSize{} &&
+                   record.closed == 0,
+               "the asker leaving gives the screen's own size back, the link kept");
+    }
+    expect(record.closed == 1, "the last subscriber leaving closes the link");
+    {
+        const stream::StageCapture::Subscription again =
+            stage.subscribe({.frame =
+                                 [](const stream::CapturedFrame&) {
+                                 },
+                             .picture = {}});
+        expect(record.opened == 2, "a subscriber after that opens it again");
+    }
+}
+
 } // namespace
 
 int main(int argc, char** argv) try {
@@ -1357,6 +1468,7 @@ int main(int argc, char** argv) try {
     thisSystemReachesWhatItBuilds();
     soundSurvivesTheCodec();
     theMeterReadsEachSecond();
+    theStageHasOneLinkForEveryone();
     std::printf("stream: all checks passed\n");
     return 0;
 } catch (...) {

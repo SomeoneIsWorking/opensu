@@ -19,7 +19,7 @@
 #include <vector>
 
 #include "gpu2d/dmabuf_picture.hpp"
-#include "screen_capture.hpp"
+#include "stage_capture.hpp"
 #include "stream_wire.hpp"
 
 namespace paintedwall::stream {

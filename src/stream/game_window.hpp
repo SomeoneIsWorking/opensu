@@ -8,7 +8,7 @@
 #include <memory>
 #include <string>
 
-#include "screen_capture.hpp"
+#include "stage_capture.hpp"
 
 namespace paintedwall::stream {
 

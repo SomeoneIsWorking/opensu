@@ -1,12 +1,12 @@
 #include "remote_reach.hpp"
 
-#include "screen_capture.hpp"
+#include "stage_capture.hpp"
 #include "video_codec.hpp"
 
 namespace paintedwall::stream {
 
 std::string hostingMissing() {
-    return ScreenCapture::missing();
+    return StageLink::missing();
 }
 
 std::string playingMissing() {

@@ -1,5 +1,8 @@
-#include "screen_capture.hpp"
+#include "stage_capture.hpp"
 
+#include <linux/dma-buf.h>
+#include <sys/ioctl.h>
+#include <sys/mman.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
@@ -21,6 +24,7 @@
 #include <spa/param/buffers.h>
 #include <spa/param/video/format-utils.h>
 #include <spa/pod/builder.h>
+#include <spa/utils/result.h>
 
 #include "lucent/log.h"
 #include "pipewire_session.hpp"
@@ -34,8 +38,8 @@ constexpr std::uint32_t exactSizeKey = 0x70002;
 /// DRM_FORMAT_MOD_LINEAR: Gamescope exports its NV12 frames linear, as one plane.
 constexpr std::int64_t linearModifier = 0;
 
-/// The DMA-BUF frames handed out and let go again, which the stream gives back to Gamescope on its
-/// loop's thread. Shared with the frames' owners, which may outlive the stream.
+/// The frames handed out and let go again, which the link gives back to Gamescope on its loop's
+/// thread. Shared with the frames' owners, which may outlive the link.
 class Returns {
   public:
     Returns(pw_loop* loop, spa_source* wake) : loop_{loop}, wake_{wake} {
@@ -57,7 +61,7 @@ class Returns {
         return std::exchange(given_, {});
     }
 
-    /// The stream they belong to is gone: what is given later is dropped.
+    /// The link they belong to is gone: what is given later is dropped.
     void close() {
         const std::scoped_lock lock{mutex_};
         wake_ = nullptr;
@@ -69,6 +73,52 @@ class Returns {
     pw_loop* loop_;
     spa_source* wake_;
     std::vector<pw_buffer*> given_;
+};
+
+/// One of Gamescope's buffers mapped for the CPU, for as long as the link has it. Gamescope's
+/// buffers are host-visible, cached memory it does not mark mappable, so PipeWire leaves them
+/// unmapped.
+class Mapping {
+  public:
+    explicit Mapping(const spa_data& plane)
+        : fd_{static_cast<int>(plane.fd)}, size_{plane.maxsize} {
+        void* at = ::mmap(nullptr, size_, PROT_READ, MAP_SHARED, fd_, 0);
+        if (at == MAP_FAILED) {
+            throw std::system_error{errno, std::generic_category(),
+                                    "cannot map Gamescope's buffer for the CPU"};
+        }
+        bytes_ = static_cast<const std::uint8_t*>(at);
+    }
+    ~Mapping() {
+        ::munmap(const_cast<std::uint8_t*>(bytes_), size_);
+    }
+    Mapping(const Mapping&) = delete;
+    Mapping& operator=(const Mapping&) = delete;
+    Mapping(Mapping&&) = delete;
+    Mapping& operator=(Mapping&&) = delete;
+
+    [[nodiscard]] std::span<const std::uint8_t> bytes() const noexcept {
+        return {bytes_, size_};
+    }
+
+    /// Brackets the CPU's reads, so it sees what the GPU wrote.
+    void beginRead() const noexcept {
+        sync(DMA_BUF_SYNC_START | DMA_BUF_SYNC_READ);
+    }
+    void endRead() const noexcept {
+        sync(DMA_BUF_SYNC_END | DMA_BUF_SYNC_READ);
+    }
+
+  private:
+    void sync(std::uint64_t flags) const noexcept {
+        dma_buf_sync sync{.flags = flags};
+        while (::ioctl(fd_, DMA_BUF_IOCTL_SYNC, &sync) < 0 && (errno == EINTR || errno == EAGAIN)) {
+        }
+    }
+
+    int fd_;
+    std::size_t size_;
+    const std::uint8_t* bytes_{};
 };
 
 /// The process at the other end of the Unix socket `path`.
@@ -118,12 +168,10 @@ std::optional<std::uint64_t> number(std::string_view text) {
     return value;
 }
 
-} // namespace
-
-class ScreenCapture::Stream {
+class PipeWireStageLink final : public StageLink {
   public:
-    explicit Stream(Setup setup)
-        : setup_{std::move(setup)}, gamescope_{peerOf(setup_.gamescopeSocket)},
+    PipeWireStageLink(const std::filesystem::path& gamescopeSocket, Hand hand)
+        : hand_{std::move(hand)}, gamescope_{peerOf(gamescopeSocket)},
           session_{"paintedwall-capture"} {
         const PipeWireSession::Lock lock{session_};
         try {
@@ -134,30 +182,31 @@ class ScreenCapture::Stream {
         }
     }
 
-    ~Stream() {
+    ~PipeWireStageLink() override {
         const PipeWireSession::Lock lock{session_};
         drop();
     }
+    PipeWireStageLink(const PipeWireStageLink&) = delete;
+    PipeWireStageLink& operator=(const PipeWireStageLink&) = delete;
+    PipeWireStageLink(PipeWireStageLink&&) = delete;
+    PipeWireStageLink& operator=(PipeWireStageLink&&) = delete;
 
-    void fit(PictureSize size) {
+    void ask(PictureSize size) override {
         const PipeWireSession::Lock lock{session_};
         if (size == requested_) {
             return;
         }
         requested_ = size;
         lucent::info("capture", "asking Gamescope for {}x{}", size.width, size.height);
-        closeReturns();
-        pw_stream_destroy(stream_);
-        stream_ = nullptr;
-        openStream();
-        if (dmabuf()) {
-            returns_ = std::make_shared<Returns>(loop(), wake_);
+        std::array<std::uint8_t, 1024> buffer{};
+        std::array<const spa_pod*, 1> params{enumFormat(buffer)};
+        // A new EnumFormat on the one link renegotiates it, Gamescope's Format with it.
+        if (const int failed = pw_stream_update_params(stream_, params.data(), params.size());
+            failed < 0) {
+            throw std::runtime_error{std::string{"cannot ask Gamescope for a new size: "} +
+                                     spa_strerror(failed)};
         }
     }
-    Stream(const Stream&) = delete;
-    Stream& operator=(const Stream&) = delete;
-    Stream(Stream&&) = delete;
-    Stream& operator=(Stream&&) = delete;
 
   private:
     struct Node {
@@ -167,18 +216,15 @@ class ScreenCapture::Stream {
 
     /// Lists PipeWire's objects, finds Gamescope's screen among them and connects to it.
     void connect(const PipeWireSession::Lock& lock) {
-        if (dmabuf()) {
-            wake_ = pw_loop_add_event(loop(), &Stream::onReturned, this);
-            if (wake_ == nullptr) {
-                throw std::runtime_error{"cannot make a PipeWire event for returned frames"};
-            }
-            returns_ = std::make_shared<Returns>(loop(), wake_);
+        wake_ = pw_loop_add_event(loop(), &PipeWireStageLink::onReturned, this);
+        if (wake_ == nullptr) {
+            throw std::runtime_error{"cannot make a PipeWire event for returned frames"};
         }
+        returns_ = std::make_shared<Returns>(loop(), wake_);
         registry_ = pw_core_get_registry(session_.core(), PW_VERSION_REGISTRY, 0);
         pw_registry_add_listener(registry_, &registryListener_, &registryEvents, this);
         session_.settle(lock);
-        serial_ = gamescopeNode(gamescope_);
-        openStream();
+        openStream(gamescopeNode(gamescope_));
     }
 
     /// The serial of the video source Gamescope's process `gamescope` publishes.
@@ -194,21 +240,25 @@ class ScreenCapture::Stream {
                                  ") offers no screen on PipeWire"};
     }
 
-    void openStream() {
+    void openStream(const std::string& serial) {
         pw_properties* props = pw_properties_new(PW_KEY_MEDIA_TYPE, "Video", PW_KEY_MEDIA_CATEGORY,
                                                  "Capture", PW_KEY_MEDIA_ROLE, "Screen",
-                                                 PW_KEY_TARGET_OBJECT, serial_.c_str(), nullptr);
-        stream_ = pw_stream_new(session_.core(),
-                                dmabuf() ? "Painted Wall game picture" : "Painted Wall remote play",
-                                props);
+                                                 PW_KEY_TARGET_OBJECT, serial.c_str(), nullptr);
+        stream_ = pw_stream_new(session_.core(), "Painted Wall stage", props);
         if (stream_ == nullptr) {
             throw std::runtime_error{"cannot make a PipeWire stream"};
         }
         pw_stream_add_listener(stream_, &streamListener_, &streamEvents, this);
-
         std::array<std::uint8_t, 1024> buffer{};
+        std::array<const spa_pod*, 1> params{enumFormat(buffer)};
+        PipeWireSession::connectInput(stream_, params, "cannot connect to Gamescope's stream");
+    }
+
+    /// The formats taken: Gamescope's NV12 left in its DMA-BUFs, of `requested_`'s shape when
+    /// one is asked, built in `buffer`.
+    [[nodiscard]] const spa_pod* enumFormat(std::span<std::uint8_t> buffer) const {
         spa_pod_builder builder{};
-        spa_pod_builder_init(&builder, buffer.data(), buffer.size());
+        spa_pod_builder_init(&builder, buffer.data(), static_cast<std::uint32_t>(buffer.size()));
         spa_pod_frame object{};
         spa_pod_builder_push_object(&builder, &object, SPA_TYPE_OBJECT_Format,
                                     SPA_PARAM_EnumFormat);
@@ -219,11 +269,9 @@ class ScreenCapture::Stream {
         id(SPA_FORMAT_mediaType, SPA_MEDIA_TYPE_video);
         id(SPA_FORMAT_mediaSubtype, SPA_MEDIA_SUBTYPE_raw);
         id(SPA_FORMAT_VIDEO_format, SPA_VIDEO_FORMAT_NV12);
-        if (dmabuf()) {
-            // A modifier makes Gamescope hand out its own DMA-BUFs rather than copy into memory.
-            spa_pod_builder_prop(&builder, SPA_FORMAT_VIDEO_modifier, SPA_POD_PROP_FLAG_MANDATORY);
-            spa_pod_builder_long(&builder, linearModifier);
-        }
+        // A modifier makes Gamescope hand out its own DMA-BUFs rather than copy into memory.
+        spa_pod_builder_prop(&builder, SPA_FORMAT_VIDEO_modifier, SPA_POD_PROP_FLAG_MANDATORY);
+        spa_pod_builder_long(&builder, linearModifier);
         // Any size and rate Gamescope gives: the range's default, then its ends.
         spa_pod_frame choice{};
         spa_pod_builder_prop(&builder, SPA_FORMAT_VIDEO_size, 0);
@@ -245,25 +293,18 @@ class ScreenCapture::Stream {
         }
         id(SPA_FORMAT_VIDEO_colorMatrix, SPA_VIDEO_COLOR_MATRIX_BT709);
         id(SPA_FORMAT_VIDEO_colorRange, SPA_VIDEO_COLOR_RANGE_0_255);
-        std::array<const spa_pod*, 1> params{
-            static_cast<const spa_pod*>(spa_pod_builder_pop(&builder, &object))};
-        PipeWireSession::connectInput(stream_, params, "cannot connect to Gamescope's stream");
+        return static_cast<const spa_pod*>(spa_pod_builder_pop(&builder, &object));
     }
 
     [[nodiscard]] pw_loop* loop() const noexcept {
         return pw_thread_loop_get_loop(session_.loop());
     }
 
-    /// Frames of the stream now let go of later are dropped, not given back.
-    void closeReturns() noexcept {
+    /// Lets go of the stream and the registry; under the loop's lock.
+    void drop() noexcept {
         if (returns_) {
             returns_->close();
         }
-    }
-
-    /// Lets go of the stream and the registry; under the loop's lock.
-    void drop() noexcept {
-        closeReturns();
         if (wake_ != nullptr) {
             pw_loop_destroy_source(loop(), wake_);
             wake_ = nullptr;
@@ -280,7 +321,7 @@ class ScreenCapture::Stream {
 
     static void onGlobal(void* data, std::uint32_t id, std::uint32_t /*permissions*/,
                          const char* type, std::uint32_t /*version*/, const spa_dict* props) {
-        auto& self = *static_cast<Stream*>(data);
+        auto& self = *static_cast<PipeWireStageLink*>(data);
         const std::string_view kind{type};
         if (kind == PW_TYPE_INTERFACE_Client) {
             if (const std::optional<std::uint64_t> pid = number(property(props, PW_KEY_SEC_PID))) {
@@ -298,7 +339,7 @@ class ScreenCapture::Stream {
     }
 
     static void onParamChanged(void* data, std::uint32_t id, const spa_pod* param) {
-        auto& self = *static_cast<Stream*>(data);
+        auto& self = *static_cast<PipeWireStageLink*>(data);
         if (param == nullptr || id != SPA_PARAM_Format) {
             return;
         }
@@ -318,10 +359,7 @@ class ScreenCapture::Stream {
         spa_pod_builder_push_object(&builder, &object, SPA_TYPE_OBJECT_ParamBuffers,
                                     SPA_PARAM_Buffers);
         spa_pod_builder_prop(&builder, SPA_PARAM_BUFFERS_dataType, 0);
-        spa_pod_builder_int(
-            &builder,
-            static_cast<int>(self.dmabuf() ? (1U << SPA_DATA_DmaBuf)
-                                           : (1U << SPA_DATA_MemFd) | (1U << SPA_DATA_MemPtr)));
+        spa_pod_builder_int(&builder, static_cast<int>(1U << SPA_DATA_DmaBuf));
         std::array<const spa_pod*, 1> params{
             static_cast<const spa_pod*>(spa_pod_builder_pop(&builder, &object))};
         pw_stream_update_params(self.stream_, params.data(), params.size());
@@ -333,8 +371,29 @@ class ScreenCapture::Stream {
                      error != nullptr ? ": " : "", error != nullptr ? error : "");
     }
 
+    /// Maps each new buffer for the CPU once, for as long as the link has it.
+    static void onAddBuffer(void* data, pw_buffer* buffer) {
+        auto& self = *static_cast<PipeWireStageLink*>(data);
+        const spa_buffer& frame = *buffer->buffer;
+        if (frame.n_datas < 1 || frame.datas[0].type != SPA_DATA_DmaBuf) {
+            return;
+        }
+        try {
+            buffer->user_data = new Mapping{frame.datas[0]};
+        } catch (const std::system_error& failure) {
+            if (!self.mappingRefused_) {
+                lucent::warn("capture", "{}: remote play gets no frames", failure.what());
+                self.mappingRefused_ = true;
+            }
+        }
+    }
+
+    static void onRemoveBuffer(void* /*data*/, pw_buffer* buffer) {
+        delete static_cast<Mapping*>(std::exchange(buffer->user_data, nullptr));
+    }
+
     static void onProcess(void* data) {
-        auto& self = *static_cast<Stream*>(data);
+        auto& self = *static_cast<PipeWireStageLink*>(data);
         // Only the newest frame is wanted; older queued ones go straight back.
         pw_buffer* newest = nullptr;
         while (pw_buffer* next = pw_stream_dequeue_buffer(self.stream_)) {
@@ -343,19 +402,14 @@ class ScreenCapture::Stream {
             }
             newest = next;
         }
-        if (newest == nullptr) {
-            return;
+        if (newest != nullptr) {
+            self.handOver(newest);
         }
-        if (self.dmabuf()) {
-            self.hand(newest);
-            return;
-        }
-        self.deliver(*newest->buffer);
-        pw_stream_queue_buffer(self.stream_, newest);
     }
 
-    /// Gives `buffer`'s picture to the consumer, which gives the buffer back by letting go of it.
-    void hand(pw_buffer* buffer) {
+    /// Hands `buffer`'s frame to the subscribers; it goes back to Gamescope once all of them let
+    /// go of it.
+    void handOver(pw_buffer* buffer) {
         const std::uint64_t capturedUs = wire::nowMicros();
         const spa_buffer& frame = *buffer->buffer;
         const spa_data* plane = frame.n_datas >= 1 ? &frame.datas[0] : nullptr;
@@ -366,94 +420,80 @@ class ScreenCapture::Stream {
             pw_stream_queue_buffer(stream_, buffer);
             return;
         }
-        const auto stride = static_cast<std::uint64_t>(plane->chunk->stride);
-        const std::uint64_t offset = plane->chunk->offset;
+        const auto stride = static_cast<std::size_t>(plane->chunk->stride);
+        const std::size_t offset = plane->chunk->offset;
+        const auto width = static_cast<int>(format_.size.width);
+        const auto height = static_cast<int>(format_.size.height);
+        const std::size_t lumaBytes = stride * static_cast<std::size_t>(height);
+        const std::size_t chromaBytes = stride * static_cast<std::size_t>((height + 1) / 2);
         const gpu2d::DmabufPlane luma{.fd = static_cast<int>(plane->fd),
                                       .offset = offset,
                                       .pitch = stride,
                                       .modifier = static_cast<std::uint64_t>(linearModifier)};
         gpu2d::DmabufPlane chroma = luma;
         // One linear plane: the chroma rows follow the luma rows at the same pitch.
-        chroma.offset = offset + stride * format_.size.height;
+        chroma.offset = offset + lumaBytes;
         std::shared_ptr<Returns> returns = returns_;
-        setup_.dmabuf(
-            gpu2d::DmabufYcbcr{
-                .luma = luma,
-                .chroma = chroma,
-                .width = static_cast<int>(format_.size.width),
-                .height = static_cast<int>(format_.size.height),
-                .owner = std::shared_ptr<const void>{buffer,
-                                                     [returns](const void* held) {
-                                                         returns->give(const_cast<pw_buffer*>(
-                                                             static_cast<const pw_buffer*>(held)));
-                                                     }}},
-            capturedUs);
+        StageFrame handed{
+            .picture =
+                gpu2d::DmabufYcbcr{.luma = luma,
+                                   .chroma = chroma,
+                                   .width = width,
+                                   .height = height,
+                                   .owner = std::shared_ptr<pw_buffer>{buffer,
+                                                                       [returns](pw_buffer* held) {
+                                                                           returns->give(held);
+                                                                       }}},
+            .planes = CapturedFrame{.width = width,
+                                    .height = height,
+                                    .stride = stride,
+                                    .luma = {},
+                                    .chroma = {},
+                                    .capturedUs = capturedUs}};
+        const auto* mapping = static_cast<const Mapping*>(buffer->user_data);
+        const bool readable = mapping != nullptr && stride >= static_cast<std::size_t>(width) &&
+                              offset + lumaBytes + chromaBytes <= mapping->bytes().size();
+        if (readable) {
+            const std::span<const std::uint8_t> bytes = mapping->bytes().subspan(offset);
+            handed.planes.luma = bytes.first(lumaBytes);
+            handed.planes.chroma = bytes.subspan(lumaBytes, chromaBytes);
+            mapping->beginRead();
+        }
+        hand_(handed);
+        if (readable) {
+            mapping->endRead();
+        }
     }
 
-    /// On the loop's thread: the buffers the consumer let go of go back to Gamescope.
+    /// On the loop's thread: the buffers the subscribers let go of go back to Gamescope.
     static void onReturned(void* data, std::uint64_t /*count*/) {
-        auto& self = *static_cast<Stream*>(data);
+        auto& self = *static_cast<PipeWireStageLink*>(data);
         for (pw_buffer* buffer : self.returns_->take()) {
             pw_stream_queue_buffer(self.stream_, buffer);
         }
     }
 
-    [[nodiscard]] bool dmabuf() const noexcept {
-        return static_cast<bool>(setup_.dmabuf);
-    }
-
-    void deliver(const spa_buffer& buffer) const {
-        const std::uint64_t capturedUs = wire::nowMicros();
-        if (buffer.n_datas < 1 || buffer.datas[0].data == nullptr ||
-            buffer.datas[0].chunk == nullptr || !setup_.frame) {
-            return;
-        }
-        const spa_data& plane = buffer.datas[0];
-        const spa_chunk& chunk = *plane.chunk;
-        if ((static_cast<std::uint32_t>(chunk.flags) & std::uint32_t{SPA_CHUNK_FLAG_CORRUPTED}) !=
-                0U ||
-            chunk.stride <= 0) {
-            return;
-        }
-        const auto width = static_cast<std::size_t>(format_.size.width);
-        const auto height = static_cast<std::size_t>(format_.size.height);
-        const auto stride = static_cast<std::size_t>(chunk.stride);
-        const std::size_t lumaBytes = stride * height;
-        const std::size_t chromaBytes = stride * ((height + 1) / 2);
-        if (width < 2 || height < 2 || stride < width ||
-            static_cast<std::size_t>(chunk.offset) + lumaBytes + chromaBytes > plane.maxsize) {
-            return;
-        }
-        const auto* bytes = static_cast<const std::uint8_t*>(plane.data) + chunk.offset;
-        setup_.frame(CapturedFrame{.width = static_cast<int>(width),
-                                   .height = static_cast<int>(height),
-                                   .stride = stride,
-                                   .luma = {bytes, lumaBytes},
-                                   .chroma = {bytes + lumaBytes, chromaBytes},
-                                   .capturedUs = capturedUs});
-    }
-
     static constexpr pw_registry_events registryEvents{
         .version = PW_VERSION_REGISTRY_EVENTS,
-        .global = &Stream::onGlobal,
+        .global = &PipeWireStageLink::onGlobal,
         .global_remove = nullptr,
     };
     static constexpr pw_stream_events streamEvents{
         .version = PW_VERSION_STREAM_EVENTS,
         .destroy = nullptr,
-        .state_changed = &Stream::onStateChanged,
+        .state_changed = &PipeWireStageLink::onStateChanged,
         .control_info = nullptr,
         .io_changed = nullptr,
-        .param_changed = &Stream::onParamChanged,
-        .add_buffer = nullptr,
-        .remove_buffer = nullptr,
-        .process = &Stream::onProcess,
+        .param_changed = &PipeWireStageLink::onParamChanged,
+        .add_buffer = &PipeWireStageLink::onAddBuffer,
+        .remove_buffer = &PipeWireStageLink::onRemoveBuffer,
+        .process = &PipeWireStageLink::onProcess,
         .drained = nullptr,
         .command = nullptr,
         .trigger_done = nullptr,
     };
 
-    Setup setup_;
+    Hand hand_;
     pid_t gamescope_;
     PipeWireSession session_;
     pw_registry* registry_{};
@@ -464,25 +504,24 @@ class ScreenCapture::Stream {
     std::map<std::uint32_t, pid_t> clients_;
     std::map<std::uint32_t, Node> nodes_;
     spa_video_info_raw format_{};
-    /// Gamescope's node, and the size asked of it.
-    std::string serial_;
+    /// The size asked of Gamescope; 0 by 0 for its screen's.
     PictureSize requested_;
-    /// Wakes the loop when a DMA-BUF frame is let go of, and what was.
+    /// A buffer could not be mapped for the CPU, which was said once.
+    bool mappingRefused_{false};
+    /// Wakes the loop when a frame is let go of, and what was.
     spa_source* wake_{};
     std::shared_ptr<Returns> returns_;
 };
 
-std::string ScreenCapture::missing() {
+} // namespace
+
+std::string StageLink::missing() {
     return {};
 }
 
-ScreenCapture::ScreenCapture(Setup setup) : stream_{std::make_unique<Stream>(std::move(setup))} {
-}
-
-ScreenCapture::~ScreenCapture() = default;
-
-void ScreenCapture::fit(PictureSize size) {
-    stream_->fit(size);
+std::unique_ptr<StageLink> StageLink::open(const std::filesystem::path& gamescopeSocket,
+                                           Hand hand) {
+    return std::make_unique<PipeWireStageLink>(gamescopeSocket, std::move(hand));
 }
 
 } // namespace paintedwall::stream

@@ -102,8 +102,8 @@ Gamescope ever shows:
 - **Game display owners.** What reads or drives "[quote removed]" takes the stage's
   display: focus and the handoff (`GamescopeWindows`), presentation (resolution, upscaling, frame
   generation atoms), Steam window hiding, typing into the game, remote play's capture and input.
-- **The picture.** The stage's PipeWire stream, DMA-BUF BGRx (`ScreenCapture`, a DMA-BUF mode
-  beside today's NV12 shared memory), imported as one texture (the SDL fork's DMA-BUF plane) and
+- **The picture.** The stage's PipeWire stream, DMA-BUF NV12 (`StageCapture`, whose one link
+  remote play's host shares), imported as one texture (the SDL fork's DMA-BUF plane) and
   drawn under the shell's UI each frame while a game is in front.
 - **The overlay.** A Linux `GameOverlay` backend for the hosted view: `enter`, `show` and `leave`
   pick what the shell draws, never a window switch; while the game has the controls the window's

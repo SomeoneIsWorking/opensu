@@ -1,23 +1,17 @@
 #include <stdexcept>
 
-#include "screen_capture.hpp"
+#include "stage_capture.hpp"
 
 namespace paintedwall::stream {
 
-class ScreenCapture::Stream {};
-
-std::string ScreenCapture::missing() {
+std::string StageLink::missing() {
     return "this system has no Gamescope stream to capture";
 }
 
 // NOLINTNEXTLINE(performance-unnecessary-value-param): the PipeWire backend moves it
-ScreenCapture::ScreenCapture(Setup /*setup*/) {
+std::unique_ptr<StageLink> StageLink::open(const std::filesystem::path& /*gamescopeSocket*/,
+                                           Hand /*hand*/) {
     throw std::runtime_error{missing()};
-}
-
-ScreenCapture::~ScreenCapture() = default;
-
-void ScreenCapture::fit(PictureSize /*size*/) {
 }
 
 } // namespace paintedwall::stream

@@ -321,13 +321,25 @@ that profile's; the host's own active profile does not change.
   `session::EiInput` on that Gamescope's libei socket for the keys and the
   pointer: points over the picture the guest sees, which the Gamescope fork maps through its own fit
   of the game's window, so bars and a window larger than the screen land right), the stream, `stream::HostVideo`
-  (Gamescope's PipeWire node, found as the one owned by the peer of its Wayland socket, NV12
-  BT.709 full range; each frame coded on the capture thread with the link's codec and rate, cut
-  into 1400-byte packets, each carrying its codec, key flag and part of parts) and `stream::HostAudio` (a PipeWire null sink of the
+  (a subscription to `stream::StageCapture`, below; each frame coded on the capture thread with the
+  link's codec and rate, cut into 1400-byte packets, each carrying its codec, key flag and part of
+  parts) and `stream::HostAudio` (a PipeWire null sink of the
   session's own, `paintedwall.remote.<port>`, its monitor coded with Opus in 10 ms frames at 192 kbit/s).
   The loop then starts the game through the normal launch path with `PIPEWIRE_NODE` and
   `PULSE_SINK` naming that sink. The game ending ends the session; the last guest leaving closes
   a game started for a guest.
+- The stage's picture (`stream::StageCapture`, owned by `ShellApp`): Gamescope publishes one
+  PipeWire node with one output port, whose format and buffers every link to it shares, so a second
+  link gets the first one's size and buffers (`docs/issues/capture-stuck-at-first-window-size.md`).
+  The process therefore holds one link to it, found as the node owned by the peer of Gamescope's
+  Wayland socket, and hands each frame to every subscription: the host's own picture of the stage
+  (`app::HostedPicture`) and `HostVideo`. The link opens with the first subscription and closes
+  with the last. Frames are Gamescope's linear NV12 DMA-BUFs, BT.709 full range. The host's picture
+  samples them on the GPU. `HostVideo` reads the same buffer's planes, mapped once per buffer
+  (Gamescope's buffers are host-visible cached memory), during the hand-over, with no copy. Picture
+  subscribers get each frame first. A size ask (`Subscription::fit`) renegotiates the one link in
+  place with a new EnumFormat, and the newest ask wins. When the asker leaves, the link asks for the
+  screen's own size again.
 - Several guests: `RemotePlay` holds one `Hosted` session with up to `maxGuests` (four) guests,
   each with its own `HostInput`, `HostStream` (UDP port, keys, `LinkRate`, pacer) and pad.
   `stream::Audience` holds the streams under one lock, so the capture threads never send to one
@@ -384,15 +396,15 @@ that profile's; the host's own active profile does not change.
   rate cannot move it: down while it gets under 0.04 bits a pixel a frame (0.06 for H.264), up only
   when the larger size gets 25 % more than that, so a slow link codes a smaller picture the guest
   upscales instead of a blocky large one, and a rate near a step does not flip the size. The guest's own steps, judged on PyroWave's decoding, end
-  when the host switches to a hardware codec. Gamescope scales on the GPU and the capture reconnects
-  when the size changes.
+  when the host switches to a hardware codec. Gamescope scales on the GPU, and the stage's one link
+  renegotiates in place when the size changes.
 - A game started for a guest: `HostVideo` sends nothing until it shows a window, so the first
   picture is the game's; until then the host sends each launch step as a `Stage` datagram, every
   500 ms, and the guest's launch card shows it. Touch controls wait for the first picture.
 - A low-res game: the runner reports the size of the frames the core draws, an internal
   resolution multiplier included, in `/status`; for a game started for a guest
   whose longest side is at most 640, the host posts `/native`, the runner's window takes the
-  picture's size, and `ScreenCapture::fit` asks Gamescope for exactly that size, so the stream holds the game's own pixels and no bars. The host repeats
+  picture's size, and `HostVideo::native` asks Gamescope for exactly that size, so the stream holds the game's own pixels and no bars. The host repeats
   the shape shown as a `Shape` datagram every second. A picture the core turns keeps the screen's
   size.
 - A guest that asks again while its seat is held gets the seat back at once, unasked (`offer`).
