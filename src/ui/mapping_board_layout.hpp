@@ -106,6 +106,9 @@ struct MappingSilhouette {
 
 /// The picker beside the focused chip.
 struct MappingPopover {
+    /// The topmost modal over the card (a tabbed picker), the backdrop under it and the card's
+    /// hints in it; a small picker beside its chip is a popover on the card.
+    bool modal{false};
     Rect box;
     Rect header;
     /// One per tab, down the left side; none without tabs.

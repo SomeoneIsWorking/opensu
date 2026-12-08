@@ -55,6 +55,11 @@ Built 2026-12-08, shown in a hidden run; not yet seen on the Ally or by the play
   after its glyph (`gamepad::spokenName`: R5 is the "[quote removed]"), and a tabbed picker
   fills the card under its title, over the note and the board, so its grid is 638 dp wide instead
   of 400: every keyboard key shows at once on Keyboard keys. Shown in a hidden run on Fedora.
+- **The topmost modal** (2026-12-08): a tabbed picker is the card's modal (`MappingPopover::modal`):
+  the one backdrop is drawn over the card and under it, the picker reaches over the card's hint
+  row, which is its own, and its header reads "Mapping for"[quote removed]"Mapping for R5 Lower
+  right back button"). The small Hold picker stays a popover on the card. Shown in a hidden run on
+  Fedora.
 
 Not built, and why:
 

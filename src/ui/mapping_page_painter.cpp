@@ -111,8 +111,13 @@ void MappingPagePainter::paint(Canvas& canvas, const MappingPage& page, Point si
     if (look.alpha <= 0.0f) {
         return;
     }
-    canvas.fillRect(gpu2d::Rect{0.0f, 0.0f, size.x, size.y}, withAlpha(scrim, look.alpha));
     const MappingLayout layout = page.layout(Rect{0.0f, 0.0f, size.x, size.y}, dp);
+    // One backdrop, under the topmost modal: the card, or a modal picker over it.
+    const bool modalPicker = layout.popover && layout.popover->modal;
+    const gpu2d::Rect screen{0.0f, 0.0f, size.x, size.y};
+    if (!modalPicker) {
+        canvas.fillRect(screen, withAlpha(scrim, look.alpha));
+    }
     const PanelScope scope{canvas, Point{layout.card.centreX(), layout.card.centreY()}, look.scale};
     fillShape(canvas, RoundRect{layout.card, layout.radius}, cardFill, look.alpha);
 
@@ -130,6 +135,9 @@ void MappingPagePainter::paint(Canvas& canvas, const MappingPage& page, Point si
     paintStrip(canvas, page, layout, look.alpha);
     if (page.mode() == MappingMode::Listening) {
         paintListening(canvas, page, layout, look.alpha);
+    }
+    if (modalPicker) {
+        canvas.fillRect(screen, withAlpha(scrim, look.alpha));
     }
     if (layout.popover) {
         paintPopover(canvas, page, *layout.popover, unit, look.alpha);
@@ -292,6 +300,11 @@ void MappingPagePainter::paintPopover(Canvas& canvas, const MappingPage& page,
     const float glyph = glyphDp * unit;
     const float centreY = popover.header.centreY();
     float x = popover.header.x;
+    if (!pick.glyphs.empty()) {
+        constexpr std::string_view mappingFor = "Mapping for ";
+        text_.drawCentred(canvas, mappingFor, Point{x, centreY}, heading, ink);
+        x += text_.measure(mappingFor, heading);
+    }
     if (pick.glyphs.empty()) {
         text_.drawCentred(canvas, pick.label, Point{x, centreY}, heading, ink);
         x += text_.measure(pick.label, heading);
@@ -311,8 +324,6 @@ void MappingPagePainter::paintPopover(Canvas& canvas, const MappingPage& page,
             x += text_.measure(named, heading);
         }
     }
-    paintArrow(canvas, x + arrowGapDp * unit, centreY, arrowDp * unit, unit,
-               withAlpha(palette::inkSoft, alpha));
 
     paintTabs(canvas, page, popover, unit, alpha);
     // The toolkit's scroll thumb, in the card's ink: there are more tiles below or above.

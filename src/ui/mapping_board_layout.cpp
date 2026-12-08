@@ -288,7 +288,10 @@ MappingPopover placePopover(const MappingPick& pick, std::size_t tab, std::size_
     const float y = std::clamp(anchor.centreY() - height * 0.5f, inner.y, inner.bottom() - height);
 
     MappingPopover popover;
-    popover.box = Rect{x, y, width, height};
+    popover.modal = withTabs;
+    // A modal picker reaches down over the hints, which are its own.
+    popover.box =
+        Rect{x, y, width, withTabs ? hintsBox.bottom() + popoverPadDp * 0.5f - y : height};
     popover.header =
         Rect{x + popoverPadDp, y + popoverPadDp, width - 2.0f * popoverPadDp, headerDp};
     for (std::size_t each = 0; withTabs && each < pick.tabs.size(); ++each) {
