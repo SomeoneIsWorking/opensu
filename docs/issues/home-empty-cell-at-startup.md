@@ -24,3 +24,6 @@ With nothing installed and nothing loading, `library::homeShelf` gives the add t
 Shown on the Mac 2026-12-06 (hidden run, caches moved aside): main drew the blank focused tile for
 the first 3.6 s; the fix draws no tile and "Loading your library" until the 364 games land at 3.8 s,
 then Snakebird, Dust and The Big Catch. The nothing-installed screen was not run.
+
+Since 2026-12-08 the loading Home shows an unfocused placeholder tile with a spinner in that slot
+(`library-loading-visual.md`).

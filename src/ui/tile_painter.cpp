@@ -205,6 +205,8 @@ void TilePainter::paint(Canvas& canvas, const TileVisual& tile) {
     paintChrome(canvas, geometry, variant, selected, tile.alpha);
     if (!tile.placeholder) {
         paintContent(canvas, tile, geometry);
+    } else if (tile.loading) {
+        paintLoading(canvas, tile, geometry.content);
     }
     if (selected) {
         paintRing(canvas, geometry, {ringOverInset, tile.ringDegrees, tile.alpha});
@@ -231,6 +233,9 @@ void TilePainter::paintChannel(Canvas& canvas, const TileVisual& tile,
                            std::clamp((point.y - r.y) / std::max(r.height, 1.0f), 0.0f, 1.0f);
                        return withAlpha(shade, 1.0f - 0.7f * t);
                    });
+        if (tile.loading) {
+            paintLoading(canvas, tile, geometry.content);
+        }
         return;
     }
     // A soft shadow under the body.

@@ -388,7 +388,10 @@ image at full size, all of a shelf's tiles in one frame):
 - Stores list on threads of their own (`library::CatalogLoader`, one per provider); the
   loop takes each listing as it arrives and rebuilds the catalog. A store whose first listing is
   not in is `Availability::Loading`: its Library tile reads "Loading", its top-bar badge spins,
-  and A on it says it is loading rather than opening sign-in.
+  and A on it says it is loading rather than opening sign-in. A shelf still empty then (Home
+  at startup) shows one unfocused placeholder tile holding the cover spinner, with "Loading
+  your library" in its heading (`HomeGrid::setLibraryLoading`, `/state` `libraryLoading`); not
+  yet shown in the product (`docs/issues/library-loading-visual.md`).
 - Covers decode on a worker (`ui::ImageDecoder`), scaled to at most 768 px on the long side,
   and the frame uploads at most `Shell::uploadsPerFrame` (4) textures. Only tiles the layout
   owner places near the canvas (`HomeLayout::visibleSlots`, the XMB's and Carousel's window)

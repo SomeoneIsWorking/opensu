@@ -727,7 +727,7 @@ const library::AddTile* HomeGrid::focusedAdd() const {
 
 std::string HomeGrid::focusedHeading() const {
     if (tiles_.empty()) {
-        return emptyNote_;
+        return libraryLoading_ ? "Loading your library" : "Nothing here yet";
     }
     std::string title = focusedTitle();
     if (const library::Game* game = focusedGame()) {
@@ -829,6 +829,11 @@ void HomeGrid::drawGrid(Canvas& canvas) {
         }
     }
     if (tiles_.empty()) {
+        if (libraryLoading_) {
+            tilePainter_.paint(canvas,
+                               loadingVisual(layout_.canvasRect(0, scroll()),
+                                             std::min(layout_.cellWidth(), layout_.cellHeight())));
+        }
         return;
     }
     const TileVisual visual = visualFor(focused, layout_.canvasRect(focused, scroll()));
@@ -880,8 +885,37 @@ std::vector<Rect> HomeGrid::railSlots(const std::vector<Rect>& rects, std::size_
     return slots;
 }
 
+TileVisual HomeGrid::loadingVisual(const Rect& rect, float cell) const {
+    TileVisual visual;
+    visual.rect = rect;
+    visual.cell = cell;
+    visual.placeholder = true;
+    visual.loading = true;
+    visual.dark = chromeDark(tokens_.palette);
+    visual.seconds = nowMs() / 1000.0;
+    return visual;
+}
+
+Rect HomeGrid::railLoadingSlot() const {
+    RailInput input = railInput();
+    input.count = 1;
+    input.aspect = [](std::size_t) {
+        return 1.0f;
+    };
+    input.focus = 0.0f;
+    const std::vector<Rect> rects = presentation() == Presentation::Xmb
+                                        ? XmbLayout{input}.rects()
+                                        : CarouselLayout{input}.rects();
+    return rects.empty() ? Rect{} : outerForContent(rects.front());
+}
+
 void HomeGrid::drawRail(gpu2d::ui::Painter& painter) {
     Canvas& canvas = painter.canvas;
+    if (showsLibraryLoading()) {
+        const Rect slot = railLoadingSlot();
+        tilePainter_.paint(canvas, loadingVisual(slot, std::min(slot.width, slot.height)));
+        return;
+    }
     const bool xmb = presentation() == Presentation::Xmb;
     const RailInput input = railInput();
     const XmbLayout column{input};
