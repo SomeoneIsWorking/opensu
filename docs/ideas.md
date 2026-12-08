@@ -85,7 +85,7 @@ so the overlay swaps layouts; a game that says nothing keeps its one default set
 
 The player (2026-12-08): "[quote removed]": the manifest also carries the
 game's tags (local co-op and the like), which the library's automatic folders read
-(\`docs/plans/library-folders.md\`).
+(`docs/plans/library-folders.md`).
 
 ## A Painted Wall distro
 
