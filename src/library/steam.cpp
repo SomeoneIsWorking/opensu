@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <cstdint>
 #include <cstdlib>
 #include <fstream>
 #include <map>
@@ -16,6 +17,9 @@
 #include <stdexcept>
 #include <string_view>
 #include <system_error>
+#include <vector>
+
+#include <nlohmann/json.hpp>
 
 #include "lucent/log.h"
 
@@ -154,6 +158,40 @@ bool stateFlagsUpdatePending(const Node& state) {
     return flags.has_value() && hasStateFlag(*flags, kUpdateRequired);
 }
 
+/// The app ids in the Favorites collection of current Steam clients, which keep the player's
+/// collections in `config/cloudstorage/cloud-storage-namespace-1.json` under
+/// `user-collections.favorite` (pairs of key and entry; the entry's `value` is itself JSON).
+std::vector<std::string> cloudFavourites(const fs::path& userDir) {
+    std::ifstream file{userDir / "config" / "cloudstorage" / "cloud-storage-namespace-1.json"};
+    if (!file) {
+        return {};
+    }
+    const nlohmann::json entries = nlohmann::json::parse(file, nullptr, false);
+    if (!entries.is_array()) {
+        return {};
+    }
+    for (const nlohmann::json& pair : entries) {
+        if (!pair.is_array() || pair.size() != 2 || pair[0] != "user-collections.favorite" ||
+            !pair[1].is_object() || pair[1].value("is_deleted", false) ||
+            !pair[1].contains("value") || !pair[1]["value"].is_string()) {
+            continue;
+        }
+        const nlohmann::json collection =
+            nlohmann::json::parse(pair[1]["value"].get<std::string>(), nullptr, false);
+        std::vector<std::string> ids;
+        if (collection.is_object() && collection.contains("added") &&
+            collection["added"].is_array()) {
+            for (const nlohmann::json& id : collection["added"]) {
+                if (id.is_number_unsigned()) {
+                    ids.push_back(std::to_string(id.get<std::uint64_t>()));
+                }
+            }
+        }
+        return ids;
+    }
+    return {};
+}
+
 /// Merges every user profile's app data. Later profiles win, which matches how
 /// Steam treats a shared machine.
 std::map<std::string, PlayRecord, std::less<>> loadUserData(const fs::path& root) {
@@ -175,6 +213,9 @@ std::map<std::string, PlayRecord, std::less<>> loadUserData(const fs::path& root
         // "0" and "ac" are Steam's own bookkeeping directories.
         if (name == "0" || name == "ac") {
             continue;
+        }
+        for (const std::string& appId : cloudFavourites(entry.path())) {
+            records[appId].favourite = true;
         }
         const std::optional<Node> doc = vdf::parseFile(entry.path() / "config" / "localconfig.vdf");
         if (!doc) {

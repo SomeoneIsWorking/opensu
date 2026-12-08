@@ -125,6 +125,13 @@ struct Fixture {
               "\t\t\t\t\t\t\"Playtime\"\t\t\"145\"\n\t\t\t\t\t}\n\t\t\t\t}\n"
               "\t\t\t\t\"Favorites\"\n\t\t\t\t{\n\t\t\t\t\t\"440\"\t\t\"1\"\n\t\t\t\t}\n"
               "\t\t\t}\n\t\t}\n\t}\n}\n");
+        // Current clients keep the Favorites collection in the cloud storage file.
+        write(root / "userdata" / "1234567" / "config" / "cloudstorage" /
+                  "cloud-storage-namespace-1.json",
+              R"([["user-collections.favorite",{"key":"user-collections.favorite","timestamp":1,)"
+              R"("value":"{\"id\":\"favorite\",\"name\":\"Favorites\",\"added\":[620],)"
+              R"(\"removed\":[]}"}],["user-collections.uc-x",{"key":"user-collections.uc-x",)"
+              R"("timestamp":1,"is_deleted":true}]])");
     }
 };
 
@@ -346,6 +353,9 @@ int main() try {
     expect(portal->title == "Portal 2", "Portal 2 named");
     expect(portal->playtimeMinutes == 145, "playtime read from the user profile");
     expect(portal->favourite, "favourite read from the user profile");
+    const Game* updating = find(games, "steam:620");
+    expect(updating != nullptr && updating->favourite,
+           "favourite read from the cloud storage's Favorites collection");
     expect(portal->lastPlayed.has_value(), "last played read");
     expect(portal->launch.program == "steam", "launch program");
     expect(portal->launch.args.size() == 2 && portal->launch.args[0] == "-applaunch" &&
