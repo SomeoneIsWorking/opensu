@@ -1,7 +1,7 @@
 ---
 id: 265
 title: Calibrate on the check screen, in three steps a button moves through
-status: done
+status: open
 created: 2026-12-08
 ---
 
@@ -19,6 +19,12 @@ fixed timer we press a button to go to next step".
 - Three fixed steps, the same on every pad: sticks, triggers, then sticks and triggers together.
   No "[quote removed]" choice on the first step; the third step is always there.
 - A button press moves to the next step instead of a timer.
+
+## Reported after the first build
+
+2026-12-08 (device not stated): "[quote removed]"
+. Devices › Controllers still lists Calibrate and Check as two rows; one row should
+open the one screen.
 
 ## Built
 
