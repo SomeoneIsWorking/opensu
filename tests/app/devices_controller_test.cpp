@@ -152,14 +152,10 @@ struct Rig {
     std::unique_ptr<gamepad::PadSource> padSource{
         gamepad::openPadSource({.hiddenInputs = std::filesystem::path{PAINTEDWALL_TEST_SCRATCH} /
                                                 "devices_controller" / "pads"})};
-    app::PadCalibrationFlow calibration{ui.navigator,
-                                        preferences,
-                                        *padSource,
-                                        sounds,
+    app::PadCalibrationFlow calibration{ui.navigator, preferences, *padSource, sounds,
                                         [this](const std::string& text, bool) {
                                             said.push_back(text);
-                                        },
-                                        false};
+                                        }};
     FakeScreens screens;
     app::DevicesController controller;
 };
@@ -334,6 +330,20 @@ void aPadIsCalibratedFromItsRow() {
     expect(!rig.calibration.measuring() && !rig.said.empty() &&
                rig.said.back().find("left before") != std::string::npos,
            "a pad the source no longer reads ends the measuring and says so");
+
+    rig.openOn("controllers");
+    rig.on(id, Action::Accept);
+    rig.ui.frame(2.0);
+    expect(rig.ui.navigator.top() != nullptr && rig.ui.navigator.top()->id() == "pad.check" &&
+               rig.calibration.measuring(),
+           "Calibrate measures on the check screen, the pad shown live");
+    rig.calibration.next();
+    rig.calibration.next();
+    expect(rig.calibration.measuring(), "Next moves through the sticks and triggers steps");
+    rig.calibration.next();
+    expect(!rig.calibration.measuring() &&
+               rig.said.back().find("Nothing was measured") != std::string::npos,
+           "Done after the third step ends it, and with nothing swept says so");
 
     rig.openOn("controllers");
     rig.on("check:/dev/input/event5", Action::Accept);

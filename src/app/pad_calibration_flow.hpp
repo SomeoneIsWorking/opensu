@@ -1,12 +1,13 @@
-// pad_calibration_flow — Devices › Controllers' Calibrate row for each pad: a card measures the pad
-// (`gamepad::CalibrationCapture`) in timed steps, its rests while it is left alone and then its
-// ends while the sticks go round their edges and the triggers are pulled all the way; where the
-// hall-effect correction applies (a ROG Ally) the card first asks whether to measure for it too,
-// and if so ends with the left stick's circle again while the left trigger is held down, which
-// measures the trigger's pull. It saves the result in `settings::Settings::padCalibrations` by the
-// pad's `calibrationKey` and hands every saved calibration to the pads, as it does at start, then
-// shows the pad live as it now plays (`PadCheckScreen`) to keep, calibrate again or undo. Back
-// on the card measures nothing; X on a calibrated pad's row (Reset) forgets its calibration.
+// pad_calibration_flow — Devices › Controllers' Calibrate and Check rows for each pad, both on one
+// screen (`PadCheckScreen`) that shows the pad's sticks and triggers live as games get them.
+// Calibrate measures the pad (`gamepad::CalibrationCapture`) in three steps, the same on every pad,
+// each moved on with Next: the sticks round their edges (the triggers' rests measured meanwhile),
+// the triggers all the way (the sticks' rests), then both triggers held while both sticks go round
+// again, which measures the left trigger's pull on the left stick (the hall-effect correction).
+// What is measured so far is handed to the pads as it grows, so the preview shows it taking effect;
+// Done saves it in `settings::Settings::padCalibrations` by the pad's `calibrationKey`, and the
+// screen offers Keep, Calibrate again and Undo. Back while measuring cancels and puts the saved
+// calibrations back. X on a calibrated pad's row (Reset) forgets its calibration.
 #pragma once
 
 #include <chrono>
@@ -21,8 +22,8 @@
 #include "controller_roster.hpp"
 #include "gamepad/pad_calibration.hpp"
 #include "gamepad/pad_source.hpp"
+#include "pad_check_screen.hpp"
 #include "preferences.hpp"
-#include "ui/progress_screen.hpp"
 #include "ui/setting_row.hpp"
 
 namespace paintedwall::app {
@@ -33,16 +34,9 @@ class PadCalibrationFlow {
     /// Says how it went: `error` marks a failure.
     using Say = std::function<void(const std::string& text, bool error)>;
 
-    /// How long the pad is left alone, then swept, then swept with the left trigger held.
-    static constexpr std::chrono::seconds stillFor{2};
-    static constexpr std::chrono::seconds sweepFor{10};
-    static constexpr std::chrono::seconds pullFor{8};
-
-    /// Hands the saved calibrations to `pads`; `hallOffered` asks whether to measure the
-    /// hall-effect correction's trigger pull as well.
+    /// Hands the saved calibrations to `pads`.
     PadCalibrationFlow(gpu2d::ui::Navigator& navigator, Preferences& preferences,
-                       gamepad::PadSource& pads, audio::SdlSoundPlayer& sounds, Say say,
-                       bool hallOffered);
+                       gamepad::PadSource& pads, audio::SdlSoundPlayer& sounds, Say say);
 
     /// The rows for `pad`: Calibrate, then Check.
     [[nodiscard]] std::vector<ui::SettingsRow> rows(const ControllerStatus& pad) const;
@@ -51,50 +45,53 @@ class PadCalibrationFlow {
     void run(const std::string& id, const std::vector<ControllerStatus>& pads);
     /// Forgets the calibration of the row `id`'s pad.
     void reset(const std::string& id, const std::vector<ControllerStatus>& pads);
-    /// Samples the pad being measured and moves through the steps. Main loop, every frame.
+    /// Samples the pad being measured and shows what is measured so far. Main loop, every frame.
     void service(Clock::time_point now);
     [[nodiscard]] bool measuring() const noexcept {
-        return measured_.has_value();
+        return shown_ && shown_->step != Step::Checked;
     }
+    /// Moves on from the step shown, as its Next does; the last one ends the measuring.
+    void next();
 
   private:
-    enum class Step : std::uint8_t { Choose, Still, Sweep, Pull };
+    enum class Step : std::uint8_t { Sticks, Triggers, Both, Checked };
     /// The pad being measured or checked.
     struct Pad {
         std::string id;
         std::string name;
         std::string key;
     };
-    struct Measured {
+    struct Shown {
         Pad pad;
-        Step step{Step::Still};
-        bool hall{false};
-        Clock::time_point started;
-        Clock::time_point stepAt;
+        Step step{Step::Checked};
         gamepad::CalibrationCapture capture;
+        /// What was measured so far, as the pads were last given it.
+        gamepad::PadCalibration given;
+        /// The pad's calibration before this one, for Undo; set once one is saved.
+        std::optional<std::optional<gamepad::PadCalibration>> before;
+        /// How the calibration went, or what the check shows.
+        std::string line;
     };
 
     [[nodiscard]] static const ControllerStatus* padOf(const std::string& id,
                                                        const std::vector<ControllerStatus>& pads);
-    /// The card now; its choices act on the flow.
-    [[nodiscard]] ui::ProgressCard card();
-    void measure(Pad pad);
-    void begin(bool hall);
+    /// What the screen shows now.
+    [[nodiscard]] PadCheckCard card();
+    /// Starts the steps on the screen shown.
+    void measure();
     void finish();
-    /// Shows `pad` as it plays now; `undo`, after a calibration, puts the one before it back.
-    void check(const Pad& pad, const std::string& line, std::function<void()> undo);
-    void closeCheck();
-    void stop(const std::string& why, bool error);
-    void applySaved();
+    void undo();
+    /// Closes the screen; while measuring, puts the saved calibrations back and says `why`.
+    void close(const std::string& why, bool error);
+    /// The saved calibrations, with `measuring` in place of the pad's while it is measured.
+    void applySaved(const gamepad::PadCalibration* measuring = nullptr);
 
     gpu2d::ui::Navigator& navigator_;
     Preferences& preferences_;
     gamepad::PadSource& pads_;
     audio::SdlSoundPlayer& sounds_;
     Say say_;
-    bool hallOffered_;
-    std::optional<Measured> measured_;
-    Clock::time_point now_;
+    std::optional<Shown> shown_;
 };
 
 } // namespace paintedwall::app

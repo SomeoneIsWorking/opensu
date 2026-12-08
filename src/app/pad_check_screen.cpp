@@ -10,13 +10,10 @@ namespace {
 
 namespace tk = gpu2d::ui;
 
-constexpr const char* guide = "Let go: each dot should rest in the middle. Turn the sticks: they "
-                              "should reach the circle all round. Pull the triggers: the bars "
-                              "should fill. The faint marks are what the pad reads by itself.";
-
 } // namespace
 
 std::unique_ptr<tk::Widget> PadCheckScreen::build(const tk::Theme& theme) {
+    const PadCheckCard shown = hooks_.card();
     const tk::Spacing& spacing = theme.spacing;
     auto root = std::make_unique<tk::Centre>(spacing.dialogWidth);
     root->pad(tk::Insets::all(spacing.pad));
@@ -24,18 +21,19 @@ std::unique_ptr<tk::Widget> PadCheckScreen::build(const tk::Theme& theme) {
     tk::Card& card = root->add<tk::Card>();
     card.grow(1.0f);
     card.pad(tk::Insets::symmetric(spacing.pad * 1.5f, spacing.pad * 1.4f)).space(spacing.pad);
-    card.add<tk::Label>(title(), tk::TextRole::Title, true);
-    card.add<tk::Label>(line_, tk::TextRole::Body, true).colour(theme.colours.inkMuted);
+    card.add<tk::Label>(shown.title, tk::TextRole::Title, true);
+    card.add<tk::Label>(shown.line, tk::TextRole::Body, true);
     if (const std::optional<gamepad::PadAxes> axes = hooks_.axes()) {
         card.add<ui::PadPreview>(*axes).grow(1.0f);
     }
-    card.add<tk::Label>(guide, tk::TextRole::Caption, true).colour(theme.colours.inkMuted);
+    if (!shown.guide.empty()) {
+        card.add<tk::Label>(shown.guide, tk::TextRole::Caption, true)
+            .colour(theme.colours.inkMuted);
+    }
     tk::ButtonRow& buttons = card.add<tk::ButtonRow>();
     buttons.space(spacing.gap * 2.0f);
-    buttons.add<tk::Button>("pad.check.keep", "Keep", hooks_.keep);
-    buttons.add<tk::Button>("pad.check.again", "Calibrate again", hooks_.again);
-    if (hooks_.undo) {
-        buttons.add<tk::Button>("pad.check.undo", "Undo", hooks_.undo);
+    for (const PadCheckCard::Button& button : shown.buttons) {
+        buttons.add<tk::Button>(button.id, button.label, button.pressed);
     }
     card.add<tk::HintBar>();
     return root;
@@ -46,12 +44,12 @@ void PadCheckScreen::paintBackdrop(tk::Painter& painter, const gpu2d::Rect& view
 }
 
 tk::Screen::BackReply PadCheckScreen::back(tk::ActContext& /*context*/) {
-    hooks_.keep();
+    hooks_.card().back();
     return BackReply::Stay;
 }
 
 std::vector<tk::Hint> PadCheckScreen::hints() const {
-    return {tk::Hint{{tk::Action::Back}, "Keep"}};
+    return {tk::Hint{{tk::Action::Back}, hooks_.card().leave}};
 }
 
 } // namespace paintedwall::app

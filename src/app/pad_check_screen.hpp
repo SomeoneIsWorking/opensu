@@ -1,6 +1,7 @@
-// pad_check_screen — the card a calibration ends on: the pad's sticks and triggers drawn live as it
-// now plays them (`ui::PadPreview`), with Keep, Calibrate again and, after a calibration, Undo.
-// Back keeps.
+// pad_check_screen — a pad's sticks and triggers drawn live as games get them (`ui::PadPreview`),
+// under a line and buttons its owner gives on every build: the calibration's steps, each moved on
+// with a button while the preview shows the measurement taking effect, then Keep, Calibrate again
+// and Undo; or, opened to check, Keep and Calibrate. Back does what the card names.
 #pragma once
 
 #include <functional>
@@ -15,20 +16,35 @@
 
 namespace paintedwall::app {
 
+/// What the screen shows under the preview now.
+struct PadCheckCard {
+    struct Button {
+        std::string id;
+        std::string label;
+        std::function<void()> pressed;
+    };
+
+    std::string title;
+    /// What to do now, or how the calibration went.
+    std::string line;
+    /// What to look for in the preview; empty for none.
+    std::string guide;
+    std::vector<Button> buttons;
+    /// What Back does, and its hint's word.
+    std::function<void()> back;
+    std::string leave;
+};
+
 class PadCheckScreen final : public gpu2d::ui::Screen {
   public:
     struct Hooks {
         /// The pad's sticks and triggers now; nothing once it is gone.
         std::function<std::optional<gamepad::PadAxes>()> axes;
-        std::function<void()> keep;
-        std::function<void()> again;
-        /// Empty when there is no calibration just made to undo.
-        std::function<void()> undo;
+        std::function<PadCheckCard()> card;
     };
 
-    /// `line` says how the calibration went.
-    PadCheckScreen(std::string id, std::string name, std::string line, Hooks hooks)
-        : Screen{std::move(id), "Check " + name}, line_{std::move(line)}, hooks_{std::move(hooks)} {
+    PadCheckScreen(std::string id, const std::string& name, Hooks hooks)
+        : Screen{std::move(id), "Check " + name}, hooks_{std::move(hooks)} {
     }
 
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
@@ -40,7 +56,6 @@ class PadCheckScreen final : public gpu2d::ui::Screen {
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
 
   private:
-    std::string line_;
     Hooks hooks_;
 };
 

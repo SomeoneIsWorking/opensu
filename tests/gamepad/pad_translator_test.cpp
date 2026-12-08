@@ -554,13 +554,14 @@ void captureMeasuresWhatWasSwept() {
                  {0, 255}};
     paintedwall::gamepad::CalibrationCapture capture;
     raw.value = {-3000, -1800, 0, 2700, 0, 0};
-    capture.still(raw);
-    capture.still(raw);
+    capture.still(raw, paintedwall::gamepad::PadPart::Sticks);
+    capture.still(raw, paintedwall::gamepad::PadPart::Triggers);
     for (const std::array<std::int32_t, 6> value :
          {std::array<std::int32_t, 6>{32767, 32767, 0, -26000, 32767, 0},
           std::array<std::int32_t, 6>{-32768, -32768, 0, 32767, -32768, 228}}) {
         raw.value = value;
-        capture.sweep(raw);
+        capture.sweep(raw, paintedwall::gamepad::PadPart::Sticks);
+        capture.sweep(raw, paintedwall::gamepad::PadPart::Triggers);
     }
     const paintedwall::gamepad::PadCalibration result = capture.result();
     expect(result.axes.at(ABS_RX).rest == 2700, "a stick's rest is where it was left");
@@ -570,6 +571,45 @@ void captureMeasuresWhatWasSwept() {
            "the right trigger's end is measured");
     expect(!result.axes.contains(ABS_Z), "the left trigger never pulled is left out");
     expect(capture.missed() == std::vector<std::string>{"left trigger"}, "and named as missed");
+}
+
+void eachStepMeasuresTheOtherPartsRest() {
+    using paintedwall::gamepad::PadPart;
+    using paintedwall::gamepad::RawAxes;
+    RawAxes raw;
+    raw.range = {paintedwall::gamepad::AxisRange{-32768, 32767},
+                 {-32768, 32767},
+                 {0, 255},
+                 {-32768, 32767},
+                 {-32768, 32767},
+                 {0, 255}};
+    paintedwall::gamepad::CalibrationCapture capture;
+    // The sticks step: they start off centre and go round; the triggers rest at 10.
+    for (const std::array<std::int32_t, 6> value :
+         {std::array<std::int32_t, 6>{1200, -800, 10, 0, 0, 10},
+          std::array<std::int32_t, 6>{32767, 32767, 10, 32767, 32767, 10},
+          std::array<std::int32_t, 6>{-32768, -32768, 10, -32768, -32768, 10}}) {
+        raw.value = value;
+        capture.sweep(raw, PadPart::Sticks);
+        capture.still(raw, PadPart::Triggers);
+    }
+    paintedwall::gamepad::PadCalibration result = capture.result();
+    expect(result.axes.at(ABS_X).rest == 1200 && !result.axes.contains(ABS_Z),
+           "after the sticks step a stick rests where its sweep began, the triggers not yet "
+           "measured");
+    // The triggers step: the sticks left alone at 900 across.
+    for (const std::array<std::int32_t, 6> value :
+         {std::array<std::int32_t, 6>{900, -500, 255, 0, 0, 240},
+          std::array<std::int32_t, 6>{900, -500, 10, 0, 0, 10}}) {
+        raw.value = value;
+        capture.sweep(raw, PadPart::Triggers);
+        capture.still(raw, PadPart::Sticks);
+    }
+    result = capture.result();
+    expect(result.axes.at(ABS_X).rest == 900 && result.axes.at(ABS_Z).rest == 10 &&
+               result.axes.at(ABS_RZ).high > 200,
+           "the triggers step measures the sticks' rests, and the triggers' ends over the rests "
+           "the sticks step measured");
 }
 
 void captureMeasuresTheTriggersPull() {
@@ -583,12 +623,14 @@ void captureMeasuresTheTriggersPull() {
                  {0, 255}};
     paintedwall::gamepad::CalibrationCapture capture;
     raw.value = {0, 0, 0, 0, 0, 0};
-    capture.still(raw);
+    capture.still(raw, paintedwall::gamepad::PadPart::Sticks);
+    capture.still(raw, paintedwall::gamepad::PadPart::Triggers);
     for (const std::array<std::int32_t, 6> value :
          {std::array<std::int32_t, 6>{30000, 32767, 0, 32767, 32767, 255},
           std::array<std::int32_t, 6>{-30000, -32768, 220, -32768, -32768, 0}}) {
         raw.value = value;
-        capture.sweep(raw);
+        capture.sweep(raw, paintedwall::gamepad::PadPart::Sticks);
+        capture.sweep(raw, paintedwall::gamepad::PadPart::Triggers);
     }
     // Held down, the circle moves 9000 left and its left end stops at the axis' limit.
     for (const std::array<std::int32_t, 6> value :
@@ -603,7 +645,7 @@ void captureMeasuresTheTriggersPull() {
            "the pull is the uncut end's shift, and a half pressed trigger does not count");
     expect(capture.missed().empty(), "nothing is missed");
     paintedwall::gamepad::CalibrationCapture shy;
-    shy.still(raw);
+    shy.still(raw, paintedwall::gamepad::PadPart::Triggers);
     raw.value = {0, 0, 0, 0, 0, 0};
     shy.pull(raw);
     const std::vector<std::string> missed = shy.missed();
@@ -662,6 +704,7 @@ int main() try {
     hallCorrectionTakesOutTheTriggerPull();
     calibrationStretchesAShortStickAndTrigger();
     captureMeasuresWhatWasSwept();
+    eachStepMeasuresTheOtherPartsRest();
     captureMeasuresTheTriggersPull();
     calibrationTakesTheHallTermsPlace();
     std::printf("pad_translator: all checks passed\n");
