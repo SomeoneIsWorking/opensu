@@ -15,9 +15,17 @@ gamepad::PadSourceOptions PadOwner::padsFor(const std::filesystem::path& dataDir
             .barSlots = device::HidPlaces::of(dataDir, hidden)};
 }
 
+FocusHolder PadOwner::inFront(const Situation& situation) {
+    const bool desktopHeld = situation.game && situation.serves == FocusHolder::Other;
+    if (situation.desktop && (!situation.game || desktopHeld) && !situation.windowFocused) {
+        return FocusHolder::Other;
+    }
+    return situation.holder;
+}
+
 bool PadOwner::listens(const Situation& situation) {
-    const bool elsewhere =
-        situation.holder == FocusHolder::Other || situation.holder == FocusHolder::BigPicture;
+    const FocusHolder holder = inFront(situation);
+    const bool elsewhere = holder == FocusHolder::Other || holder == FocusHolder::BigPicture;
     return !elsewhere || (situation.game && situation.menuOver);
 }
 
@@ -27,15 +35,19 @@ Claim PadOwner::claimFor(const Situation& situation) {
     }
     const bool ours = listens(situation);
     if (situation.game) {
-        return ours || situation.holder == situation.serves ? Claim::Game : Claim::Away;
+        return ours || inFront(situation) == situation.serves ? Claim::Game : Claim::Away;
+    }
+    if (situation.desktop) {
+        // Between holds on a desktop the pads stay Painted Wall's alone.
+        return Claim::Shell;
     }
     return ours && situation.followsFocus && situation.guardsSteam ? Claim::Shell : Claim::Free;
 }
 
 gamepad::HeldPads PadOwner::hold(const input::ButtonMap& map, gamepad::WiiRemoteHold remotes) {
     if (situation_.game) {
-        // A game's launch takes the pads back from Steam.
-        release();
+        // A game's launch takes the pads back from Steam or the desktop.
+        drop();
     }
     return take(map, FocusHolder::Game, remotes);
 }
@@ -48,12 +60,31 @@ gamepad::HeldPads PadOwner::take(const input::ButtonMap& map, FocusHolder serves
     situation_.serves = serves;
     gamepad::HeldPads held = pads_.hold(forwarding(map), remotes);
     claim_ = Claim::Game;
-    follow(situation_.followsFocus, situation_.holder, situation_.menuOver);
+    // A hold starts unblocked.
+    resting_ = false;
+    follow(situation_.followsFocus, situation_.holder, situation_.menuOver,
+           situation_.windowFocused);
     return held;
 }
 
 gamepad::ForwardMap PadOwner::forwarding(const input::ButtonMap& map) const {
     return input::forwardMap(map, chords_.shell());
+}
+
+void PadOwner::serveDesktop(bool desktop) {
+    situation_.desktop = desktop && situation_.grabs;
+    if (!situation_.desktop && servesDesktop()) {
+        release();
+        return;
+    }
+    holdForDesktop();
+}
+
+void PadOwner::holdForDesktop() {
+    if (situation_.desktop && !situation_.game) {
+        static_cast<void>(
+            take(input::ButtonMap{}, FocusHolder::Other, gamepad::WiiRemoteHold::AsPads));
+    }
 }
 
 void PadOwner::lendToSteam(bool lend) {
@@ -62,6 +93,9 @@ void PadOwner::lendToSteam(bool lend) {
         return;
     }
     if (wanted) {
+        if (servesDesktop()) {
+            drop();
+        }
         static_cast<void>(
             take(input::ButtonMap{}, FocusHolder::BigPicture, gamepad::WiiRemoteHold::AsPads));
         return;
@@ -69,16 +103,20 @@ void PadOwner::lendToSteam(bool lend) {
     release();
 }
 
-void PadOwner::restOutsideBigPicture() {
-    const bool rest = situation_.game && situation_.serves == FocusHolder::BigPicture &&
-                      situation_.followsFocus && situation_.holder != FocusHolder::BigPicture;
+void PadOwner::restOutsideServed() {
+    bool rest = false;
+    if (lent()) {
+        rest = situation_.followsFocus && situation_.holder != FocusHolder::BigPicture;
+    } else if (servesDesktop()) {
+        rest = inFront(situation_) != FocusHolder::Other;
+    }
     if (rest != resting_) {
         resting_ = rest;
         pads_.setBlocked(rest);
     }
 }
 
-void PadOwner::release() {
+void PadOwner::drop() {
     situation_.game = false;
     situation_.serves = FocusHolder::Game;
     resting_ = false;
@@ -89,8 +127,13 @@ void PadOwner::release() {
     syncChords();
 }
 
+void PadOwner::release() {
+    drop();
+    holdForDesktop();
+}
+
 void PadOwner::setBlocked(bool blocked) {
-    if (situation_.game) {
+    if (situation_.game && !servesDesktop()) {
         pads_.setBlocked(blocked);
     }
 }
@@ -99,26 +142,58 @@ void PadOwner::syncChords() {
     pads_.setChords(chords_.triggers());
 }
 
-void PadOwner::follow(bool followsFocus, FocusHolder holder, bool menuOver) {
+void PadOwner::follow(bool followsFocus, FocusHolder holder, bool menuOver, bool windowFocused) {
     situation_.followsFocus = followsFocus;
     situation_.holder = holder;
     situation_.menuOver = menuOver;
+    situation_.windowFocused = windowFocused;
+    holdForDesktop();
     const Claim wanted = claimFor(situation_);
     if (wanted != claim_) {
         claim_ = wanted;
         pads_.claim(wanted);
     }
-    restOutsideBigPicture();
+    restOutsideServed();
 }
 
-std::vector<gamepad::Event> PadOwner::admit(std::vector<gamepad::Event> events) const {
-    if (listens(situation_)) {
-        return events;
+std::vector<gamepad::Event> PadOwner::admit(std::vector<gamepad::Event> events) {
+    const auto isButton = [](const gamepad::Event& event) {
+        return event.kind == gamepad::Event::Kind::Button;
+    };
+    std::vector<gamepad::Event> admitted;
+    if (!listens(situation_)) {
+        // The shell stops hearing them: it lets go of what it was holding.
+        std::vector<gamepad::Event> guide;
+        for (gamepad::Event& held : heard_) {
+            if (held.button == gamepad::Button::Guide) {
+                guide.push_back(std::move(held));
+            } else {
+                held.pressed = false;
+                admitted.push_back(std::move(held));
+            }
+        }
+        heard_ = std::move(guide);
+        std::erase_if(events, [&isButton](const gamepad::Event& event) {
+            return isButton(event) && event.button != gamepad::Button::Guide;
+        });
     }
-    std::erase_if(events, [](const gamepad::Event& event) {
-        return event.kind == gamepad::Event::Kind::Button && event.button != gamepad::Button::Guide;
-    });
-    return events;
+    for (gamepad::Event& event : events) {
+        if (isButton(event)) {
+            std::erase_if(heard_, [&event](const gamepad::Event& held) {
+                return held.source == event.source && held.button == event.button &&
+                       held.stick == event.stick;
+            });
+            if (event.pressed) {
+                heard_.push_back(event);
+            }
+        } else if (event.kind == gamepad::Event::Kind::Disconnected) {
+            std::erase_if(heard_, [&event](const gamepad::Event& held) {
+                return held.source == event.source;
+            });
+        }
+        admitted.push_back(std::move(event));
+    }
+    return admitted;
 }
 
 } // namespace paintedwall::app

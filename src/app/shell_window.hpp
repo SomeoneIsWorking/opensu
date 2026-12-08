@@ -95,6 +95,9 @@ class ShellWindow {
     [[nodiscard]] gpu2d::PixelSize size() const {
         return window_.pixelSize();
     }
+    /// Whether the desktop gives this window the keyboard: the pointer is the player's here, and
+    /// on a desktop the pads are the shell's (`PadOwner`).
+    [[nodiscard]] bool hasFocus() const;
     /// The X11 window id, which Gamescope's overlay property names.
     [[nodiscard]] std::uint64_t x11Window() const {
         return window_.x11Window();
@@ -234,8 +237,6 @@ class ShellWindow {
     void postStroke();
     void postKey(SDL_Scancode key, bool down);
     void post(SDL_Event& event);
-    /// Whether the desktop gives this window the keyboard, so the pointer is the player's here.
-    bool hasFocus() const;
     /// Encodes the canvas's frame into `commands` and submits it.
     void submit(SDL_GPUCommandBuffer* commands);
     void handle(const SDL_Event& event);
