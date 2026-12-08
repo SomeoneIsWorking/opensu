@@ -29,3 +29,6 @@ The device coredump (`/sys/class/drm/card1/device/devcoredump/data`) was written
 
 Reproduce: host the same game again and watch `journalctl -k` for a ring timeout; on one, read the
 devcoredump's ring contents for the submitting process.
+
+Not seen again 2026-12-08 20:49 to 20:50: Roboquest hosted for the Ally for a minute from a
+Painted Wall in a headless Gamescope (no KWin in the capture path), no ring timeout in the kernel log.
