@@ -39,8 +39,8 @@ struct StickerColours {
 /// A line icon (one group of 2-unit strokes on a 0 0 24 24 grid, `ui/vector_icon`'s folder icons)
 /// drawn as the dock's own icons are: its shapes filled white inside a thick rim of the body's
 /// gradient, over the edge's shadow, with the strokes marked `class="detail"` drawn on the white in
-/// the gradient; scaled to fit `width` x `height` and centred. Nothing when the file cannot be read
-/// or is no such icon.
+/// the gradient; framed on its shapes and rim, scaled to fit `width` x `height` and centred.
+/// Nothing when the file cannot be read or is no such icon.
 [[nodiscard]] std::optional<std::vector<unsigned char>>
 rasteriseSticker(const std::filesystem::path& svg, int width, int height,
                  const StickerColours& colours);
