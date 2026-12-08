@@ -20,6 +20,14 @@ for a minute when the link lost frames; the stage drew 22023 game frames in abou
 itself made about 45 fps, which the 49 fps on the meter follows. The Mac's own breakdown of the
 72 ms is asked of mac-rc.
 
+The Mac's side (build 7e1629c3, its log; per-stage figures are only in `/state`, not logged): Wi-Fi
+802.11ax on 5 GHz channel 36, -66 dBm (read after the session). The first picture took 12 s. At
+18:24:27 UTC 24% of frames were lost or late and it asked for 45 fps; five seconds later, 18% still
+lost, `GuestFit` stepped back to every frame as it should when a step down does not halve the loss,
+so the loss was the link's, not the rate's. Live sound ran dry 595 times and dropped 25 over 8
+minutes. So the lag was the Wi-Fi link's loss and jitter (which the playout delay absorbs as
+latency) on top of a game making about 45 fps.
+
 ## Observed
 
 Fedora host (RX, HEVC on VA-API, 1080p60, 40 Mbit/s) to the Ally over the LAN, Roboquest,
