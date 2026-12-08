@@ -92,4 +92,58 @@ std::string_view prompt(Button button) {
     return {};
 }
 
+std::string_view spokenName(Button button) {
+    switch (button) {
+    case Button::A:
+        return "A button";
+    case Button::B:
+        return "B button";
+    case Button::X:
+        return "X button";
+    case Button::Y:
+        return "Y button";
+    case Button::L1:
+        return "Left bumper";
+    case Button::R1:
+        return "Right bumper";
+    case Button::L2:
+        return "Left trigger";
+    case Button::R2:
+        return "Right trigger";
+    case Button::L3:
+        return "Left stick press";
+    case Button::R3:
+        return "Right stick press";
+    case Button::Select:
+        return "Select";
+    case Button::Start:
+        return "Start";
+    case Button::Guide:
+        return "Guide button";
+    case Button::Up:
+        return "D-pad up";
+    case Button::Down:
+        return "D-pad down";
+    case Button::Left:
+        return "D-pad left";
+    case Button::Right:
+        return "D-pad right";
+    case Button::L4:
+        return "Upper left back button";
+    case Button::R4:
+        return "Upper right back button";
+    case Button::L5:
+        return "Lower left back button";
+    case Button::R5:
+        return "Lower right back button";
+    case Button::Search:
+        return "Search";
+    case Button::Rotate:
+        return "Rotate screen";
+    case Button::None:
+        break;
+    }
+    return {};
+}
+
 } // namespace paintedwall::gamepad
