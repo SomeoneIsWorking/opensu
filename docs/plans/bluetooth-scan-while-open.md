@@ -6,7 +6,7 @@ Asked 2026-12-03 (Fedora desktop): "[quote removed]"
 
 ## Status
 
-Built, to be shown (2026-12-08). `BluetoothSession::poll` with `BluetoothInterest::Scan` (the Devices
+Built (2026-12-08), shown on Fedora: the scan row reads Scanning as the tab opens, Restart scanning is under it, and the Controllers tab ends the scan. `BluetoothSession::poll` with `BluetoothInterest::Scan` (the Devices
 screen on its Bluetooth tab) starts a scan when the adapter is on and none runs, again after
 `bluetoothctl`'s 60 s, and ends it when the tab or page leaves or the adapter goes off. The
 Bluetooth tab shows "Scanning for devices" (Scanning, Starting, or Not scanning with the reason) and
