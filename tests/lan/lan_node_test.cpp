@@ -429,7 +429,9 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
     writeFile(cover, "not really a png");
     library::Game uninstalled = installedGame("own:3", "Gone", {});
     uninstalled.installed = false;
-    host.node.share({installedGame("own:1", "Shared game", cover), uninstalled}, {}, {});
+    library::Game moved = installedGame("own:4", "Moved", {});
+    moved.unavailable = "/games/moved.sh is not there any more";
+    host.node.share({installedGame("own:1", "Shared game", cover), uninstalled, moved}, {}, {});
     guest.node.share({installedGame("own:9", "Guest game", {})}, {}, {});
 
     expect(waitFor([&guest] {
@@ -465,7 +467,7 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
     expect(waitFor([&guest] {
                return guest.remote->games().size() == 1;
            }),
-           "the guest lists the host's installed game");
+           "the guest lists the host's installed game, not one whose file is gone");
     const library::Game listed = guest.remote->games().front();
     expect(listed.source == library::Source::Remote && listed.title == "Shared game" &&
                listed.hostName == "Living room" && listed.hostId == host.node.id() &&

@@ -22,4 +22,9 @@ and the lists of the PCs that show it.
   (test: `shortcutsSharingAProgramAreEachListed`).
 - The Ally's z3d was its own local build, since removed; the Mac's entry is the record of a deleted
   file. `own_games.cpp:gameOf` keeps a record installed when its file is gone, and
-  `SharedLibrary::share` shares installed games; no reproduction yet, left open.
+  `SharedLibrary::share` shared installed games, so a removed shortcut went on being listed to
+  paired PCs. `src/lan/shared_library.cpp:SharedLibrary::share` now leaves out a shortcut whose file
+  is gone (test: `pairedNodesListEachOthersGames`); a ROM without an emulator on the host is still
+  shared, its file there for a guest's own emulator. Fedora shares the same 162 games as before
+  (none of its shortcuts has lost its file); to be shown on the Mac, whose z3d record should leave
+  the other PCs' lists once its Painted Wall runs this build.
