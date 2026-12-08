@@ -141,9 +141,10 @@ class ArmouryPowerProfiles final : public PowerProfiles {
             }
             return state;
         }
-        PowerProfileState state{.profile = firstLineOf(acpi_ / "platform_profile"),
-                                .helper = helper_.installed() ? PowerProfileState::Helper::Installed
-                                                              : PowerProfileState::Helper::Wanted};
+        PowerProfileState state;
+        state.profile = firstLineOf(acpi_ / "platform_profile");
+        state.helper = helper_.installed() ? PowerProfileState::Helper::Installed
+                                           : PowerProfileState::Helper::Wanted;
         std::istringstream choices{firstLineOf(acpi_ / "platform_profile_choices")};
         for (std::string choice; choices >> choice;) {
             if (std::ranges::find(helperProfiles, choice) != helperProfiles.end()) {
