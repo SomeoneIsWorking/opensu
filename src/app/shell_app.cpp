@@ -1896,9 +1896,10 @@ std::optional<gpu2d::TextureView> ShellApp::stagePicture() {
             if (!window_->importsDmabuf()) {
                 throw std::runtime_error{"this GPU cannot sample DMA-BUFs"};
             }
-            hostedPicture_ = std::make_unique<HostedPicture>(window_->device(),
-                                                             environment_.runtimeDir.parent_path() /
-                                                                 gameDisplay_.waylandDisplay);
+            if (!stageCapture_) {
+                throw std::runtime_error{"the shell runs outside Gamescope"};
+            }
+            hostedPicture_ = std::make_unique<HostedPicture>(window_->device(), *stageCapture_);
         }
         return hostedPicture_->view();
     } catch (const std::runtime_error& refused) {

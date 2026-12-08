@@ -467,6 +467,13 @@ class ShellApp final {
                  : ownGameDisplay(environment_)};
     /// Games run on the session's stage and show inside the shell's window.
     const bool hostsGames_{session_ && session_->stageDisplay().has_value()};
+    /// The stage's picture, for the shell's own picture of it and remote play's host; null outside
+    /// Gamescope. Before both, which subscribe to it.
+    const std::unique_ptr<stream::StageCapture> stageCapture_{
+        gameDisplay_.waylandDisplay.empty()
+            ? nullptr
+            : std::make_unique<stream::StageCapture>(environment_.runtimeDir.parent_path() /
+                                                     gameDisplay_.waylandDisplay)};
     /// The per-console, per-core and per-game setting layers, read at start and saved on change.
     GameSettings gameSettings_{settings::GameSettingsStore{files_.gameSettingsFile()},
                                files_.settingsFile(), [this](const std::string& why) {
@@ -1046,10 +1053,7 @@ class ShellApp final {
     /// Remote play with the paired Painted Walls, both ways; before `lan_`, whose listener offers
     /// to it.
     RemotePlay remotePlay_{
-        RemotePlay::Screen{.gamescopeSocket = gameDisplay_.waylandDisplay.empty()
-                                                  ? std::filesystem::path{}
-                                                  : environment_.runtimeDir.parent_path() /
-                                                        gameDisplay_.waylandDisplay,
+        RemotePlay::Screen{.stage = stageCapture_.get(),
                            .input = {.waylandDisplay = gameDisplay_.waylandDisplay,
                                      .eiSocket = gameDisplay_.eiSocket}},
         RemotePlay::Hooks{

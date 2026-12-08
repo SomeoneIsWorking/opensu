@@ -16,7 +16,6 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -27,16 +26,16 @@
 #include "audience.hpp"
 #include "frame_pace.hpp"
 #include "host_stream.hpp"
-#include "screen_capture.hpp"
+#include "stage_capture.hpp"
 #include "video_codec.hpp"
 
 namespace paintedwall::stream {
 
 class HostVideo {
   public:
-    /// Sends what the Gamescope at `gamescopeSocket` shows to `audience`, which outlives this.
-    /// Throws `std::runtime_error` when the screen cannot be captured.
-    HostVideo(Audience& audience, const std::filesystem::path& gamescopeSocket);
+    /// Sends what `stage` shows to `audience`; both outlive this. Throws `std::runtime_error` when
+    /// the stage cannot be captured.
+    HostVideo(Audience& audience, StageCapture& stage);
     ~HostVideo() = default;
     HostVideo(const HostVideo&) = delete;
     HostVideo& operator=(const HostVideo&) = delete;
@@ -117,7 +116,7 @@ class HostVideo {
     std::size_t lastStride_{0};
     std::vector<std::uint8_t> last_;
     /// Last, so it stops before what it uses goes.
-    ScreenCapture capture_;
+    StageCapture::Subscription capture_;
 };
 
 } // namespace paintedwall::stream
