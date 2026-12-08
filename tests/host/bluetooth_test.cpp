@@ -54,13 +54,18 @@ struct Spawns {
     std::vector<std::pair<std::string, Args>> started;
     int ended = 0;
     bool missing = false;
+    /// Clear when the held programs have exited on their own.
+    bool alive = true;
 
     class Counted final : public Holder {
       public:
-        explicit Counted(int& ended) : ended_{ended} {
+        Counted(int& ended, const bool& alive) : ended_{ended}, alive_{alive} {
         }
         ~Counted() override {
             ++ended_;
+        }
+        [[nodiscard]] bool running() const override {
+            return alive_;
         }
         Counted(const Counted&) = delete;
         Counted& operator=(const Counted&) = delete;
@@ -69,6 +74,7 @@ struct Spawns {
 
       private:
         int& ended_;
+        const bool& alive_;
     };
 
     Spawner spawner() {
@@ -77,7 +83,7 @@ struct Spawns {
                 return nullptr;
             }
             started.emplace_back(program, args);
-            return std::make_unique<Counted>(ended);
+            return std::make_unique<Counted>(ended, alive);
         };
     }
 };
@@ -116,9 +122,9 @@ void parsesTheAdapterAndSortsDevices() {
     expect(need(state.adapter, "an adapter").path == adapterPath &&
                need(state.adapter, "an adapter").name == "desk" &&
                need(state.adapter, "an adapter").address == "E8:48:B8:C8:20:00" &&
-               need(state.adapter, "an adapter").powered &&
-               need(state.adapter, "an adapter").discovering,
+               need(state.adapter, "an adapter").powered,
            "the adapter's properties are read, alias first");
+    expect(!state.scanning, "BlueZ's Discovering is not a scan of ours");
     expect(state.devices.size() == 4, "only the adapter's devices are listed");
     expect(state.devices[0].path == phonePath && state.devices[0].connected &&
                state.devices[0].battery == 80 && state.devices[0].name == "Phone",
@@ -231,17 +237,40 @@ void holdsTheScan() {
         expect(bluez->stopDiscovery().empty() && spawns.ended == 1, "stopping ends the holder");
         expect(bluez->startDiscovery().empty() && spawns.started.size() == 2,
                "a scan starts again after a stop");
+        spawns.alive = false;
+        expect(!bluez->read().scanning, "a scan whose bluetoothctl timed out is not running");
+        expect(bluez->startDiscovery().empty() && spawns.started.size() == 3 && spawns.ended == 2,
+               "and starting holds a new one in its place");
+        spawns.alive = true;
         for (const Args& args : script.calls) {
             expect(args.size() < 7 || (args[6] != "StartDiscovery" && args[6] != "StopDiscovery"),
                    "no discovery call goes through busctl");
         }
     }
-    expect(spawns.ended == 2, "destroying the backend ends a running scan");
+    expect(spawns.ended == 3, "destroying the backend ends a running scan");
     spawns.missing = true;
     auto bluez = paintedwall::host::makeBluez(script.runner(), spawns.spawner());
     expect(bluez->startDiscovery() == "scanning needs bluetoothctl (package bluez)",
            "without bluetoothctl a scan is refused with the package");
     expect(bluez->stopDiscovery().empty(), "and there is nothing to stop");
+}
+
+void readsTheScanAsSoonAsItChanges() {
+    // BlueZ flips Discovering only once bluetoothctl reaches the bus, and back once it has left.
+    Script script;
+    const std::string discovering = R"("Discovering":{"type":"b","data":true})";
+    const std::string idle = R"("Discovering":{"type":"b","data":false})";
+    std::string lagging = managed;
+    lagging.replace(lagging.find(discovering), discovering.size(), idle);
+    script.readOutput = lagging;
+    Spawns spawns;
+    auto bluez = paintedwall::host::makeBluez(script.runner(), spawns.spawner());
+    expect(!bluez->read().scanning, "nothing scans at first");
+    expect(bluez->startDiscovery().empty() && bluez->read().scanning,
+           "the read right after starting shows the scan before BlueZ does");
+    script.readOutput = managed;
+    expect(bluez->stopDiscovery().empty() && !bluez->read().scanning,
+           "the read right after stopping shows it ended while BlueZ still discovers");
 }
 
 /// Counts what reaches it.
@@ -311,6 +340,7 @@ int main() try {
     trimsRefusals();
     refusesBadPaths();
     holdsTheScan();
+    readsTheScanAsSoonAsItChanges();
     readOnlyNeverChanges();
     return 0;
 } catch (...) {

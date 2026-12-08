@@ -19,7 +19,6 @@ struct BluetoothAdapter {
     std::string name;
     std::string address;
     bool powered{false};
-    bool discovering{false};
 
     bool operator==(const BluetoothAdapter&) const = default;
 };
@@ -49,6 +48,8 @@ struct BluetoothState {
     std::vector<BluetoothDevice> devices;
     /// Why there is no adapter ("BlueZ is not running", "no Bluetooth adapter"); empty with one.
     std::string unavailable;
+    /// Whether the backend's own scan runs. BlueZ's Discovering lags it and counts other programs'.
+    bool scanning{false};
 
     bool operator==(const BluetoothState&) const = default;
 };
@@ -61,6 +62,7 @@ class Bluetooth {
     [[nodiscard]] virtual BluetoothState read() = 0;
     virtual std::string setPowered(bool powered) = 0;
     /// Scans for 60 s, or until `stopDiscovery`; a second call while scanning does nothing.
+    /// `read` reports the scan from the moment this returns.
     virtual std::string startDiscovery() = 0;
     virtual std::string stopDiscovery() = 0;
     /// Pairs with the device at `path`; can take half a minute, so callers run it off the loop.

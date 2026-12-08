@@ -6,7 +6,13 @@ Asked 2026-12-03 (Fedora desktop): "[quote removed]"
 
 ## Status
 
-Asked.
+Built, to be shown (2026-12-08). `BluetoothSession::poll` with `BluetoothInterest::Scan` (the Devices
+screen on its Bluetooth tab) starts a scan when the adapter is on and none runs, again after
+`bluetoothctl`'s 60 s, and ends it when the tab or page leaves or the adapter goes off. The
+Bluetooth tab shows "Scanning for devices" (Scanning, Starting, or Not scanning with the reason) and
+a Restart scanning row. Tested with fake BlueZ (`bluetooth_session_test`,
+`devices_controller_test`); not yet seen on the real adapter. Fixes
+[bluetooth-scan-two-presses](../issues/bluetooth-scan-two-presses.md).
 
 ## Asked for
 

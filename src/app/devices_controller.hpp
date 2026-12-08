@@ -1,8 +1,8 @@
 // devices_controller — what the Devices screen holds and does. Four tabs: Bluetooth (the adapter,
-// a scan, shown only where the machine has a Bluetooth service; and each device to pair, connect,
-// disconnect or forget), Controllers (the connected pads with player order, battery and a live
-// button test, the stick lights where the handheld has them, a DolphinBar's mode and Bluetooth
-// Wii Remotes, and the way to the shortcut
+// scanning while the tab shows with a way to restart it, shown only where the machine has a
+// Bluetooth service; and each device to pair, connect, disconnect or forget), Controllers (the
+// connected pads with player order, battery and a live button test, the stick lights where the
+// handheld has them, a DolphinBar's mode and Bluetooth Wii Remotes, and the way to the shortcut
 // remapping), Audio output (the outputs to choose between)
 // and Display (the output's size). Volume, brightness and the interface size are `SystemControls`'.
 // Everything it changes goes through the owner of that thing: `BluetoothSession` and
@@ -77,7 +77,7 @@ class DevicesController final : public ui::RowActions {
     void open();
     /// Opens the screen on `tab`, focused on `row` when it is not empty.
     void openAt(const std::string& tab, const std::string& row);
-    /// Closes the screen and what is over it with iiSU's Close sound; a scan it started ends.
+    /// Closes the screen and what is over it with iiSU's Close sound; the scan ends with it.
     void close();
     [[nodiscard]] bool isOpen() const;
     /// Shows the rows again after something outside the screen changed one.
@@ -91,7 +91,7 @@ class DevicesController final : public ui::RowActions {
 
     /// The chosen tab's name, or empty when the screen is closed.
     [[nodiscard]] std::string tab() const;
-    /// Whether the Bluetooth tab shows, which is when BlueZ is read.
+    /// Whether the Bluetooth tab shows, which is when BlueZ is read and scanned.
     [[nodiscard]] bool showsBluetooth() const;
 
     // What the screen asks.

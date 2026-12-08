@@ -32,6 +32,8 @@ using Runner = std::function<std::optional<launch::Captured>(const std::string& 
 class Holder {
   public:
     virtual ~Holder() = default;
+    /// Whether the program still runs; false once it exits on its own.
+    [[nodiscard]] virtual bool running() const = 0;
 };
 
 /// Starts a program to hold; null when it could not be started.

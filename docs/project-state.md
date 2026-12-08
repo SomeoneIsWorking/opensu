@@ -1353,8 +1353,8 @@ and a page's body stops at 1280 dp. Not yet seen: the login session's read of th
 EDID (`connectedPanel`) and a nested Gamescope taking the desktop's scale, both on a visible
 session only the player can open.
 
-Devices (`DevicesScreen`, tabs down the side): Bluetooth (BlueZ over `busctl`: adapter on/off, scan
-held by `bluetoothctl`, pair with trust and connect, connect, disconnect; X or a right click forgets
+Devices (`DevicesScreen`, tabs down the side): Bluetooth (BlueZ over `busctl`: adapter on/off, a
+scan held by `bluetoothctl` while the tab shows with Restart scanning, pair with trust and connect, connect, disconnect; X or a right click forgets
 a paired device after a `confirm`; no PIN or passkey agent, so Just-Works pairing only),
 Controllers (name, player order, battery, live held buttons, link to shortcut remapping), Audio
 output (the outputs, A makes one the default) and Display (output size and rate). Volume,

@@ -193,9 +193,14 @@ ui::SettingsCategory DevicesController::bluetoothTab() const {
     if (!adapter.powered) {
         return tab;
     }
-    tab.rows.push_back(ui::makeRow("bluetooth.scan", RowKind::Action, "Scan for devices",
-                                   "Put the device in pairing mode first",
-                                   adapter.discovering ? "Scanning, press to stop" : "Start"));
+    const std::string& refused = bluetooth_->scanRefusal();
+    tab.rows.push_back(ui::makeRow("bluetooth.scan", RowKind::Info, "Scanning for devices",
+                                   refused.empty() ? "Put the device in pairing mode" : refused,
+                                   bluetooth_->scanning() ? "Scanning"
+                                   : refused.empty()      ? "Starting"
+                                                          : "Not scanning"));
+    tab.rows.push_back(ui::makeRow("bluetooth.rescan", RowKind::Action, "Restart scanning",
+                                   "When the scan seems stuck", "Restart"));
     if (state.devices.empty()) {
         tab.rows.push_back(
             ui::makeRow("bluetooth.none", RowKind::Info, "No devices yet", "Scan to find one", ""));
@@ -316,9 +321,6 @@ void DevicesController::close() {
     }
     // input-sound.md 3.4 Close: the player dismisses a panel.
     sounds_.play(audio::Effect::Close);
-    if (bluetooth_ != nullptr) {
-        bluetooth_->stopScan();
-    }
     navigator_.closeFrom(**found);
 }
 
@@ -404,8 +406,8 @@ void DevicesController::runBluetooth(const std::string& id) {
         const host::BluetoothAdapter* adapter =
             bluetooth_->state().adapter ? &*bluetooth_->state().adapter : nullptr;
         refuse(bluetooth_->setPowered(adapter == nullptr || !adapter->powered));
-    } else if (id == "bluetooth.scan") {
-        refuse(bluetooth_->toggleScan());
+    } else if (id == "bluetooth.rescan") {
+        refuse(bluetooth_->restartScan());
     } else if (const host::BluetoothDevice* device = deviceOf(id)) {
         if (!device->paired) {
             refuse(bluetooth_->pair(*device));

@@ -1299,9 +1299,11 @@ std::string ShellApp::outputLine() const {
 
 void ShellApp::serviceDevices(std::chrono::steady_clock::time_point now) {
     if (bluetooth_) {
-        const bool shown =
-            devicesScreen_.showsBluetooth() || quickPanel_.shows(QuickLayoutEditor::bluetoothPin());
-        if (bluetooth_->poll(now, shown)) {
+        const BluetoothInterest interest = devicesScreen_.showsBluetooth() ? BluetoothInterest::Scan
+                                           : quickPanel_.shows(QuickLayoutEditor::bluetoothPin())
+                                               ? BluetoothInterest::State
+                                               : BluetoothInterest::None;
+        if (bluetooth_->poll(now, interest)) {
             devicesScreen_.refresh();
         }
         if (const std::optional<BluetoothNotice> notice = bluetooth_->takeNotice()) {

@@ -75,7 +75,10 @@ struct Rig {
     /// Lets the session finish what it started and shows the result.
     void settle() {
         for (int attempt = 0; attempt < 2000; ++attempt) {
-            static_cast<void>(bluetooth.poll(app::BluetoothSession::Clock::now(), true));
+            static_cast<void>(bluetooth.poll(app::BluetoothSession::Clock::now(),
+                                             controller.showsBluetooth()
+                                                 ? app::BluetoothInterest::Scan
+                                                 : app::BluetoothInterest::State));
             if (bluetooth.known() && bluetooth.busyWith().empty()) {
                 break;
             }
@@ -199,21 +202,55 @@ void withoutBluetoothItsTabIsLeftOut() {
 void bluetoothActionsGoThroughTheSession() {
     Rig rig;
     rig.openOn("bluetooth");
+    rig.radio.log.clear();
     expect(rig.row("bt:/d/buds").value == "Pair", "an unpaired device offers Pair");
     rig.on("bt:/d/buds", Action::Accept);
     rig.settle();
     expect(rig.radio.log.front() == "pair /d/buds", "A pairs it");
     expect(rig.row("bt:/d/buds").value == "Disconnect", "and it is connected after");
     expect(rig.row("bt:/d/pad").value == "Connect", "a paired device offers Connect");
-    rig.on("bluetooth.scan", Action::Accept);
-    rig.settle();
-    expect(test::need(rig.radio.state.adapter, "an adapter").discovering,
-           "the scan row starts a scan");
     rig.on("bluetooth.power", Action::Accept);
     rig.settle();
     expect(!test::need(rig.radio.state.adapter, "an adapter").powered,
            "the power row switches the adapter off");
+    expect(rig.radio.log.back() == "stop" && !rig.radio.state.scanning,
+           "and the scan ends with it");
     expect(rig.shown().rows.size() == 1, "an adapter that is off lists no devices");
+}
+
+void bluetoothScansWhileItsTabShows() {
+    Rig rig;
+    rig.openOn("bluetooth");
+    expect(rig.radio.log == std::vector<std::string>{"scan"}, "opening the tab starts a scan");
+    expect(rig.row("bluetooth.scan").value == "Scanning",
+           "the row says so with the change, before BlueZ is read again");
+    rig.on("bluetooth.rescan", Action::Accept);
+    rig.settle();
+    expect(rig.radio.log == std::vector<std::string>{"scan", "stop", "scan"},
+           "Restart scanning ends the scan and starts another");
+    expect(rig.row("bluetooth.scan").value == "Scanning", "which shows at once");
+    rig.controller.choose("controllers");
+    rig.settle();
+    expect(rig.radio.log.back() == "stop" && !rig.bluetooth.scanning(),
+           "leaving the tab ends the scan");
+    rig.controller.choose("bluetooth");
+    rig.settle();
+    rig.controller.close();
+    rig.ui.frame(1.0);
+    rig.settle();
+    expect(rig.radio.log.back() == "stop" && !rig.bluetooth.scanning(), "so does closing the page");
+}
+
+void aScanThatCannotStartSaysWhyOnItsRow() {
+    Rig rig;
+    rig.radio.refusal = "scanning needs bluetoothctl (package bluez)";
+    rig.openOn("bluetooth");
+    rig.settle();
+    expect(rig.radio.log == std::vector<std::string>{"scan"}, "it is tried once, not every frame");
+    expect(rig.row("bluetooth.scan").value == "Not scanning" &&
+               rig.row("bluetooth.scan").note == rig.radio.refusal,
+           "the row carries the reason");
+    expect(!rig.bluetooth.takeNotice(), "and no toast does");
 }
 
 void forgettingAsksFirst() {
@@ -221,6 +258,7 @@ void forgettingAsksFirst() {
     rig.openOn("bluetooth");
     expect(rig.row("bt:/d/pad").secondary == "Forget" && rig.row("bt:/d/buds").secondary.empty(),
            "only a paired device can be forgotten");
+    rig.radio.log.clear();
     rig.on("bt:/d/pad", Action::Secondary);
     expect(rig.radio.log.empty() && rig.ui.navigator.top() != nullptr &&
                rig.ui.navigator.top()->id() == "dialog",
@@ -368,6 +406,8 @@ int main() try {
     hasFourTabs();
     withoutBluetoothItsTabIsLeftOut();
     bluetoothActionsGoThroughTheSession();
+    bluetoothScansWhileItsTabShows();
+    aScanThatCannotStartSaysWhyOnItsRow();
     forgettingAsksFirst();
     aRefusalIsSaid();
     controllersShowTheLiveButtonTest();
