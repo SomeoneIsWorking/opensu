@@ -135,7 +135,8 @@ class InputDir {
 /// has.
 class FakePad {
   public:
-    FakePad(const char* name, std::uint16_t vendor, std::uint16_t product) {
+    FakePad(const char* name, std::uint16_t vendor, std::uint16_t product,
+            std::string_view phys = VirtualPad::phys) {
         fd_ = ::open("/dev/uinput", O_WRONLY | O_CLOEXEC);
         expect(fd_ >= 0, "/dev/uinput opens");
         ioctl(fd_, UI_SET_EVBIT, EV_KEY);
@@ -153,7 +154,7 @@ class FakePad {
             setup.absinfo.value = hat ? 0 : 128;
             ioctl(fd_, UI_ABS_SETUP, &setup);
         }
-        ioctl(fd_, UI_SET_PHYS, std::string{VirtualPad::phys}.c_str());
+        ioctl(fd_, UI_SET_PHYS, std::string{phys}.c_str());
         uinput_setup setup{};
         setup.id.bustype = BUS_USB;
         setup.id.vendor = vendor;
@@ -519,6 +520,13 @@ int main() try {
     // Reads the fakes, which carry the virtual pad mark; the directory holds no virtual pad.
     EvdevPads pads{inputs.path(), std::nullopt, OwnVirtualPads::Read};
     std::vector<Event> seen;
+
+    {
+        const FakePad leftAlone{"paintedwall left-alone pad", 0x045e, 0x0b12,
+                                EvdevDevice::leftAlonePhys};
+        expect(!EvdevDevice::openPad(leftAlone.node(), OwnVirtualPads::Read),
+               "a pad marked left alone is never read");
+    }
 
     // Connected after the reader started, as a pad switched on mid-session is.
     std::optional<FakePad> physical{std::in_place, "paintedwall test pad", 0x054c, 0x0ce6};
