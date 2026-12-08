@@ -72,7 +72,10 @@ void SharedLibrary::share(const std::vector<library::Game>& games, std::string h
     std::vector<wire::ListedGame> listed;
     std::map<std::string, fs::path, std::less<>> covers;
     for (const library::Game& game : games) {
-        if (!game.installed || game.source == library::Source::Remote) {
+        // A shortcut whose file is gone has nothing to play or copy; a ROM without an emulator
+        // here still has its file for a guest's own emulator.
+        const bool gone = game.source == library::Source::Own && !game.unavailable.empty();
+        if (!game.installed || gone || game.source == library::Source::Remote) {
             continue;
         }
         const library::EmulatorOption* runs = runnerOf(game);
