@@ -1,7 +1,9 @@
-// The mapping editor as the player drives it: a game's page, a button picked and kept on disk, a
-// chord heard and given an output, the refusals, Steam Input taking the game, and Settings ›
-// Controls.
+// The mapping editor as the player drives it: a game's page, a button picked from the picker's tabs
+// and kept on disk, a chord heard and given an output, a key combination with Alt, the refusals,
+// Steam Input taking the game, Settings › Controls, and the Guide chords set on the same card.
 #include "app/mapping_editor.hpp"
+
+#include <algorithm>
 
 #include <array>
 #include <cstdio>
@@ -73,12 +75,30 @@ route(const ui::MappingPage& start, const std::function<bool(const ui::MappingPa
     return std::nullopt;
 }
 
-/// How many items, or choices while picking, `page`'s focus can reach from where it is.
+/// Whether choice `i` of `page`'s picker is on the tab shown.
+bool shownNow(const ui::MappingPage& page, std::size_t i) {
+    return page.picker().tabs.size() < 2 || ui::onTab(page.picker().choices[i], page.tab());
+}
+
+/// How many choices of the picker's tab shown there are.
+std::size_t onTabShown(const ui::MappingPage& page) {
+    std::size_t count = 0;
+    for (std::size_t i = 0; i < page.picker().choices.size(); ++i) {
+        count += shownNow(page, i) ? 1 : 0;
+    }
+    return count;
+}
+
+/// How many items, or choices of the tab shown while picking, `page`'s focus can reach from where
+/// it is.
 std::size_t reachable(const ui::MappingPage& page) {
     const bool picking = page.mode() == ui::MappingMode::Picking;
     const std::size_t count = picking ? page.picker().choices.size() : page.items().size();
     std::size_t reached = 0;
     for (std::size_t i = 0; i < count; ++i) {
+        if (picking && !shownNow(page, i)) {
+            continue;
+        }
         reached += route(page,
                          [&](const ui::MappingPage& there) {
                              return (picking ? there.choice() : there.focus()) == i;
@@ -109,7 +129,10 @@ library::Game steamGame() {
 }
 
 struct Rig {
-    explicit Rig(const fs::path& dir) : file{dir / "mappings.json"} {
+    explicit Rig(const fs::path& dir)
+        : file{dir / "mappings.json"},
+          preferences{settings::Store{dir / "settings.json"}, [](const std::string&) {
+                      }} {
     }
 
     [[nodiscard]] input::MappingScopes onDisk() const {
@@ -139,9 +162,26 @@ struct Rig {
     [[nodiscard]] std::string current() const {
         return page.picker().choices.at(page.choice()).label;
     }
-    /// Walks the picker to the tile labelled `label` and picks it.
+    /// Steps the picker's tabs with LB and RB to the first tab holding the tile `label`.
+    void tabTo(const std::string& label) {
+        const auto found =
+            std::ranges::find(page.picker().choices, label, &ui::MappingChoice::label);
+        expect(found != page.picker().choices.end(), "the picker has the tile");
+        if (found == page.picker().choices.end() || found->tab == ui::everyTab ||
+            page.picker().tabs.size() < 2) {
+            return;
+        }
+        while (page.tab() < found->tab) {
+            editor.act(Button::R1);
+        }
+        while (page.tab() > found->tab) {
+            editor.act(Button::L1);
+        }
+    }
+    /// Walks the picker to the tile labelled `label`, on its tab, and picks it.
     void choose(const std::string& label) {
         expect(page.mode() == ui::MappingMode::Picking, "the picker is up");
+        tabTo(label);
         const std::optional<std::vector<Button>> path =
             route(page, [&label](const ui::MappingPage& there) {
                 return there.focusName() == label;
@@ -158,9 +198,24 @@ struct Rig {
     input::Shortcuts shortcuts;
     std::vector<Said> said;
     int changes{0};
+    int chordChanges{0};
+    app::Preferences preferences;
+    app::ShortcutEditor shellChords{shortcuts, preferences,
+                                    [this](const std::string& text, bool error) {
+                                        said.push_back({text, error});
+                                    },
+                                    [] {
+                                    },
+                                    [this] {
+                                        ++chordChanges;
+                                    }};
     ui::MappingPage page;
     app::MappingEditor editor{
-        page, settings::MappingStore{file}, sounds, shortcuts,
+        page,
+        settings::MappingStore{file},
+        sounds,
+        shortcuts,
+        shellChords,
         app::MappingEditor::Hooks{[this](const std::string& text, bool error) {
                                       said.push_back({text, error});
                                   },
@@ -202,11 +257,31 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
 
     rig.editor.act(Button::A);
     expect(rig.page.state() == "picking" && rig.current() == "A" &&
-               rig.page.picker().glyphs == std::vector<std::string>{"A"},
+               rig.page.picker().glyphs == std::vector<std::string>{"A"} &&
+               rig.page.tabName() == "Controller buttons",
            "A puts up what the button can send, headed by its glyph, on what it sends now");
-    const std::size_t tiles = 18 + input::bindableKeys().size();
-    expect(rig.page.picker().choices.size() == tiles && reachable(rig.page) == tiles,
-           "a tile per pad button, Nothing, Select + Start and each key, every one reachable");
+    expect(rig.page.picker().tabs == std::vector<std::string>{"Controller buttons", "Keyboard keys",
+                                                              "Frequent shortcuts"},
+           "in tabs: a button sends buttons or keys, and only a chord performs an action");
+    expect(rig.page.picker().choices.size() ==
+                   18 + input::bindableKeys().size() + app::frequentShortcuts().size() &&
+               onTabShown(rig.page) == 18 && reachable(rig.page) == 18,
+           "a tile per pad button, Nothing and Select + Start on the first, every one reachable");
+    rig.editor.act(Button::R1);
+    expect(rig.page.tabName() == "Keyboard keys" && rig.current() == "Esc" &&
+               onTabShown(rig.page) == input::bindableKeys().size() &&
+               reachable(rig.page) == input::bindableKeys().size(),
+           "RB steps to the keys, focused on the first, every key reachable");
+    rig.editor.act(Button::R1);
+    expect(rig.page.tabName() == "Frequent shortcuts" &&
+               reachable(rig.page) == app::frequentShortcuts().size(),
+           "then the key combinations");
+    rig.editor.act(Button::R1);
+    expect(rig.page.tabName() == "Frequent shortcuts", "RB stops at the last tab");
+    rig.editor.act(Button::L1);
+    rig.editor.act(Button::L1);
+    rig.editor.act(Button::L1);
+    expect(rig.page.tabName() == "Controller buttons", "LB steps back to the first");
     rig.editor.act(Button::B);
     expect(rig.page.state() == "board" && rig.onDisk() == input::MappingScopes{},
            "B closes the picker without a change");
@@ -317,9 +392,9 @@ void aChordIsHeardThenGivenAnOutput(const fs::path& dir) {
     expect(!rig.editor.capturing() && rig.page.state() == "picking" &&
                rig.page.picker().glyphs == std::vector<std::string>{"+", "LT"},
            "a free chord is heard and its outputs put up, headed by its glyphs");
-    expect(rig.current() == "Quick settings" &&
-               reachable(rig.page) == rig.page.picker().choices.size(),
-           "the actions first, every tile reachable");
+    expect(rig.current() == "Quick settings" && rig.page.tabName() == "System functions" &&
+               rig.page.picker().tabs.size() == 4 && reachable(rig.page) == onTabShown(rig.page),
+           "a new chord opens on Painted Wall's actions, its fourth tab, every tile reachable");
     rig.choose("Select + Start");
     const input::ButtonMap map = rig.editor.forGame(game);
     expect(map.chords().size() == 1 &&
@@ -341,6 +416,22 @@ void aChordIsHeardThenGivenAnOutput(const fs::path& dir) {
     rig.editor.act(Button::A);
     expect(rig.current() == "Load state" && rig.page.picker().choices.back().label == "Remove",
            "the picker opens on what the chord does, with Remove");
+    rig.editor.act(Button::L1);
+    expect(rig.page.picker().choices.back().label == "Remove" &&
+               reachable(rig.page) == onTabShown(rig.page) &&
+               rig.page.tabName() == "Frequent shortcuts",
+           "Remove is on every tab");
+    rig.choose("Alt+F4");
+    expect(rig.editor.forGame(game).chords().front().output ==
+                   input::ChordOutput{input::Combo{input::keys::F4, false, false, true}} &&
+               rig.row("chord.start.l2").value == "Alt+F4 key",
+           "a chord sends a key combination with Alt from Frequent shortcuts");
+    expect(rig.onDisk().at(settings::Layer{Kind::Game, game.id})->chords().front().output ==
+               input::ChordOutput{input::Combo{input::keys::F4, false, false, true}},
+           "kept on disk with its Alt");
+    rig.editor.act(Button::A);
+    expect(rig.page.tabName() == "Frequent shortcuts" && rig.current() == "Alt+F4",
+           "the picker opens on the tab of what the chord does");
     rig.choose("Remove");
     expect(rig.editor.forGame(game).chords().empty(), "and can be removed");
 
@@ -440,18 +531,114 @@ void settingsControlsHoldsTheOtherScopes(const fs::path& dir) {
            "Steam Input on for every game drops every mapping");
 }
 
+void guideChordsAreSetOnTheSameCard(const fs::path& dir) {
+    Rig rig{dir};
+    rig.editor.runSetting("mapping.guideChords", 0);
+    expect(rig.editor.active() && rig.page.title() == "Guide chords" &&
+               rig.page.focusName() == "button.a",
+           "Guide chords open on the mapping card");
+    expect(rig.row("hold").value == "Guide" && rig.row("button.a").value == "Quick settings" &&
+               rig.row("button.a").changed && rig.row("button.x").value == "Keyboard" &&
+               rig.row("button.y").value == "Guide to the game" &&
+               rig.row("button.b").value == "Nothing" && !rig.row("button.b").changed,
+           "each chip says what Guide and its button do");
+    expect(reachable(rig.page) == rig.page.items().size(), "focus reaches every item");
+
+    rig.focus("button.b");
+    rig.editor.act(Button::A);
+    expect(rig.page.state() == "picking" &&
+               rig.page.picker().glyphs ==
+                   std::vector<std::string>{std::string{input::glyphOf(Button::Guide)}, "B"} &&
+               rig.page.picker().tabs == std::vector<std::string>{"System functions"} &&
+               rig.current() == "Quick settings" && !rig.page.picker().inForce,
+           "A puts up System functions, the only thing a shell chord does, none marked in force");
+    rig.choose("Devices");
+    expect(rig.shortcuts.actionFor(input::PadChord{Button::Guide, Button::B}) ==
+                   input::Action::Devices &&
+               rig.row("button.b").value == "Devices" && rig.chordChanges == 1,
+           "Guide + B opens Devices, kept as the shell's chord and the pads told");
+    expect(settings::Store{dir / "settings.json"}.load().shortcuts.pads.at(
+               input::Action::Devices) == std::vector<input::PadChord>{{Button::Guide, Button::B}},
+           "in the settings file, as before");
+
+    rig.focus("button.a");
+    rig.editor.act(Button::A);
+    expect(rig.current() == "Quick settings" && rig.page.picker().inForce &&
+               rig.page.picker().choices.back().label == "Remove",
+           "a chord's picker opens on what it does, marked, with Remove");
+    rig.choose("Home");
+    expect(rig.shortcuts.actionFor(input::PadChord{Button::Guide, Button::A}) ==
+                   input::Action::Home &&
+               rig.shortcuts.chordsOf(input::Action::QuickMenu).empty(),
+           "a chord given another action leaves the one it had");
+    rig.editor.act(Button::A);
+    rig.choose("Remove");
+    expect(!rig.shortcuts.actionFor(input::PadChord{Button::Guide, Button::A}) &&
+               rig.row("button.a").value == "Nothing",
+           "and Remove frees it");
+
+    rig.focus("hold");
+    rig.editor.act(Button::A);
+    expect(rig.page.picker().label == "Hold" && rig.current() == rig.page.picker().choices[0].label,
+           "Hold puts up the buttons to hold, on Guide");
+    rig.choose("L2");
+    expect(rig.row("hold").value == "L2" && rig.row("button.l2").value == "Held" &&
+               rig.row("button.up").value == "Nothing",
+           "the board then shows the chords held on L2");
+    rig.focus("button.r1");
+    rig.editor.act(Button::A);
+    rig.choose("Mute");
+    expect(rig.shortcuts.actionFor(input::PadChord{Button::L2, Button::R1}) ==
+               input::Action::VolumeMute,
+           "a chord on any button is named from the board");
+    rig.focus("hold");
+    rig.editor.act(Button::A);
+    rig.choose("Guide");
+    expect(rig.row("chord.l2.r1").value == "Mute", "a chord on another button is on the strip");
+
+    rig.focus("add");
+    rig.editor.act(Button::A);
+    rig.editor.capturePad({event(Button::Guide, true), event(Button::L3, true)});
+    expect(rig.page.state() == "picking" && rig.page.picker().tabs.size() == 1,
+           "Add chord hears Guide chords too");
+    rig.choose("Close game");
+    expect(rig.shortcuts.actionFor(input::PadChord{Button::Guide, Button::L3}) ==
+               input::Action::CloseGame,
+           "and gives them an action");
+
+    rig.focus("reset");
+    rig.editor.act(Button::A);
+    expect(rig.shortcuts.overrides().pads.empty() &&
+               rig.row("button.a").value == "Quick settings" &&
+               std::ranges::none_of(rig.page.items(),
+                                    [](const ui::MappingItem& item) {
+                                        return item.id == "reset";
+                                    }),
+           "Restore default chords puts the shipped ones back");
+}
+
 } // namespace
 
 void anAllyListsItsTwoBackButtons(const fs::path& dir) {
     fs::create_directories(dir);
     audio::SdlSoundPlayer sounds;
-    const input::Shortcuts shortcuts;
+    input::Shortcuts shortcuts;
+    app::Preferences preferences{settings::Store{dir / "settings.json"}, [](const std::string&) {
+                                 }};
+    app::ShortcutEditor shellChords{shortcuts, preferences,
+                                    [](const std::string&, bool) {
+                                    },
+                                    [] {
+                                    },
+                                    [] {
+                                    }};
     ui::MappingPage page;
     app::MappingEditor editor{
         page,
         settings::MappingStore{dir / "mappings.json"},
         sounds,
         shortcuts,
+        shellChords,
         app::MappingEditor::Hooks{[](const std::string&, bool) {
                                   },
                                   [] {
@@ -488,6 +675,7 @@ int main() try {
         steamInputRefusesTheMapping(scratch.path() / "steam");
         settingsControlsHoldsTheOtherScopes(scratch.path() / "settings");
         anAllyListsItsTwoBackButtons(scratch.path() / "ally");
+        guideChordsAreSetOnTheSameCard(scratch.path() / "guide");
         std::printf("mapping_editor: all checks passed\n");
         return 0;
     } catch (const std::exception& error) {

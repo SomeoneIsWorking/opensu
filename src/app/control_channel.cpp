@@ -66,6 +66,8 @@ constexpr ProbeRoute probeRoutes[] = {
     {"/quick/row", ControlCommand::Kind::QuickRow, true},
     {"/guide/pick", ControlCommand::Kind::GuidePick, true},
     {"/keyboard/type", ControlCommand::Kind::KeyboardType, true},
+    {"/mapping/open", ControlCommand::Kind::MappingOpen, true},
+    {"/mapping/pick", ControlCommand::Kind::MappingPick, true},
     {"/browser/open", ControlCommand::Kind::BrowserOpen, true},
     {"/browser/close", ControlCommand::Kind::BrowserClose, false},
 };
@@ -262,6 +264,7 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
     flag("capturingShortcut", snapshot.capturingShortcut);
     text("mapping", snapshot.mapping);
     text("mappingFocus", snapshot.mappingFocus);
+    text("mappingTab", snapshot.mappingTab);
     number("volumePercent", snapshot.volumePercent);
     flag("volumeMuted", snapshot.volumeMuted);
     flag("volumeShown", snapshot.volumeShown);

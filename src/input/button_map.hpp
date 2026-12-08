@@ -21,7 +21,8 @@ namespace paintedwall::input {
 /// Virtual pad buttons pressed together; empty sends nothing.
 using PadOutput = std::set<gamepad::Button>;
 
-/// What a button sends: virtual pad buttons, or a keyboard key with the Ctrl and Shift it needs.
+/// What a button sends: virtual pad buttons, or a keyboard key with the Ctrl, Shift and Alt it
+/// needs.
 using ButtonOutput = std::variant<PadOutput, Combo>;
 
 /// What a game chord does: presses virtual pad buttons, performs a shell action, or presses a

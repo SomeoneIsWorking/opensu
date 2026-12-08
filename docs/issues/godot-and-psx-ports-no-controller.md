@@ -3,10 +3,12 @@ id: 116
 title: Godot games and the PSX ports have no controller when started from Painted Wall
 status: resolved
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-08
 ---
 
 # Godot games and the PSX ports have no controller when started from Painted Wall
+
+Status: fixed.
 
 Reported by the player (2026-12-01, Ally):
 
@@ -36,7 +38,7 @@ hold (`EvdevDevice::Grab::Elsewhere`); the running game's processes are its laun
 hint's (`launch::Handoff::processes`), for focus as for the launch's own window wait.
 
 Guide passthrough: psxport opens its RmlUi menu on a plain Guide press on the pad it reads, or Esc
-on its window (psxport issue 0213). The chord Guide to the game (Settings › Guide chords, Guide + Y
+on its window (psxport issue 0213). The chord Guide to the game (Settings › Controls › Guide chords, Guide + Y
 as shipped) presses Guide on the game's virtual pad (`input::forwardMap`); a Guide tap still opens
 Painted Wall's Guide menu.
 

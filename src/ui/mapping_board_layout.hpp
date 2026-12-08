@@ -1,17 +1,21 @@
 // mapping_board_layout — where the mapping page's parts go: the card, the controller board with a
 // chip per pad button in its place and its callout toward the nearest edge, the strip of chords and
-// settings under it (scrolled to the focused chord), and the picker popover beside the focused chip
-// with its tiles in lines by group (scrolled to the focused tile). Everything is laid out at a
-// design size in dp and scaled down to fit the frame, so focus moves on the design-size boxes.
+// settings under it (scrolled to the focused chord), and the picker popover beside the focused
+// chip: its tabs down its left side when it has more than one, and the chosen tab's tiles in lines
+// by group, scrolled to the focused tile, with a scroll bar and the next line cut in half when
+// there are more below. Everything is laid out at a design size in dp and scaled down to fit the
+// frame, so focus moves on the design-size boxes.
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "gamepad/event.hpp"
+#include "gpu2d/ui/scroll_bar.hpp"
 #include "home_layout.hpp"
 
 namespace paintedwall::ui {
@@ -37,6 +41,9 @@ struct MappingItem {
     bool operator==(const MappingItem&) const = default;
 };
 
+/// A choice's tab when it is on every tab (Remove).
+inline constexpr std::size_t everyTab = std::numeric_limits<std::size_t>::max();
+
 /// One tile of the picker.
 struct MappingChoice {
     /// Drawn on the tile; a tile without glyphs shows its label.
@@ -46,6 +53,8 @@ struct MappingChoice {
     std::size_t group{0};
     /// A word tile twice as wide, for a long label.
     bool wide{false};
+    /// The tab it is on, or `everyTab`.
+    std::size_t tab{0};
 
     bool operator==(const MappingChoice&) const = default;
 };
@@ -56,9 +65,18 @@ struct MappingPick {
     std::vector<std::string> glyphs;
     std::string label;
     std::vector<MappingChoice> choices;
-    /// The choice in force now, marked and focused first.
+    /// The choice focused first, its tab the one shown first; marked when it is in force.
     std::size_t current{0};
+    /// The tabs' names, LB and RB stepping them; one tab or none shows no tabs.
+    std::vector<std::string> tabs{};
+    /// Whether `current` is what the item does now, rather than where a new one starts.
+    bool inForce{true};
 };
+
+/// Whether `choice` shows on tab `tab`.
+[[nodiscard]] constexpr bool onTab(const MappingChoice& choice, std::size_t tab) noexcept {
+    return choice.tab == tab || choice.tab == everyTab;
+}
 
 /// Which side of its chip a callout is on.
 enum class CalloutSide : std::uint8_t {
@@ -90,10 +108,15 @@ struct MappingSilhouette {
 struct MappingPopover {
     Rect box;
     Rect header;
+    /// One per tab, down the left side; none without tabs.
+    std::vector<Rect> tabs;
     /// The tiles' window; tiles outside it are scrolled away.
     Rect body;
-    /// One per choice.
+    /// One per choice; empty for a choice on another tab.
     std::vector<Rect> tiles;
+    /// The scroll bar's track, beside the body, and how far the tiles are scrolled, in pixels.
+    Rect track;
+    gpu2d::ui::ScrollSpan scroll;
 };
 
 /// The card and its parts in pixels.
@@ -117,13 +140,14 @@ struct MappingLayout {
 
 /// The chips of `items` at design size, unscrolled: what focus moves over on the board.
 [[nodiscard]] std::vector<Rect> mappingFocusBoxes(const std::vector<MappingItem>& items);
-/// The tiles of `choices` at design size, unscrolled: what focus moves over in the picker.
-[[nodiscard]] std::vector<Rect> pickerFocusBoxes(const std::vector<MappingChoice>& choices);
+/// The tiles of `pick`'s tab `tab` at design size, unscrolled, one per choice and empty for a
+/// choice on another tab: what focus moves over in the picker.
+[[nodiscard]] std::vector<Rect> pickerFocusBoxes(const MappingPick& pick, std::size_t tab);
 
 /// The page for `items` with `focus` in view and, when `pick` is set, its picker beside the
-/// focused chip with `choice` in view, in `frame` at `dp` pixels per dp.
+/// focused chip on tab `tab` with `choice` in view, in `frame` at `dp` pixels per dp.
 [[nodiscard]] MappingLayout layoutMapping(const std::vector<MappingItem>& items, std::size_t focus,
-                                          const MappingPick* pick, std::size_t choice,
-                                          const Rect& frame, float dp);
+                                          const MappingPick* pick, std::size_t tab,
+                                          std::size_t choice, const Rect& frame, float dp);
 
 } // namespace paintedwall::ui

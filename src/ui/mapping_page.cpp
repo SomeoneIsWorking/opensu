@@ -18,6 +18,7 @@ void MappingPage::open(std::string title, std::vector<MappingItem> items, std::s
     focus_ = button == items_.end() ? 0 : static_cast<std::size_t>(button - items_.begin());
     mode_ = MappingMode::Board;
     pick_ = {};
+    tab_ = 0;
     prompt_.clear();
     open_ = true;
 }
@@ -72,29 +73,89 @@ bool MappingPage::move(Direction direction) {
     }
     const bool picking = mode_ == MappingMode::Picking;
     const std::vector<Rect> laid =
-        picking ? pickerFocusBoxes(pick_.choices) : mappingFocusBoxes(items_);
+        picking ? pickerFocusBoxes(pick_, tab_) : mappingFocusBoxes(items_);
     std::size_t& at = picking ? choice_ : focus_;
     if (at >= laid.size()) {
         return false;
     }
+    // Only the tiles on the tab shown: the others have no box.
+    std::vector<std::size_t> shown;
     std::vector<gpu2d::Rect> boxes;
-    boxes.reserve(laid.size());
-    for (const Rect& box : laid) {
-        boxes.push_back(onCanvas(box));
+    for (std::size_t i = 0; i < laid.size(); ++i) {
+        if (!picking || laid[i].width > 0.0f) {
+            shown.push_back(i);
+            boxes.push_back(onCanvas(laid[i]));
+        }
     }
-    const std::optional<std::size_t> next =
-        gpu2d::ui::nearestInDirection(boxes, boxes[at], direction);
+    const auto from = std::ranges::find(shown, at);
+    if (from == shown.end()) {
+        return false;
+    }
+    const std::optional<std::size_t> next = gpu2d::ui::nearestInDirection(
+        boxes, boxes[static_cast<std::size_t>(from - shown.begin())], direction);
     if (!next) {
         return false;
     }
-    at = *next;
+    at = shown[*next];
+    return true;
+}
+
+bool MappingPage::focusItem(std::string_view id) {
+    const auto found = std::ranges::find(items_, id, &MappingItem::id);
+    if (found == items_.end()) {
+        return false;
+    }
+    focus_ = static_cast<std::size_t>(found - items_.begin());
     return true;
 }
 
 void MappingPage::pick(MappingPick pick) {
     pick_ = std::move(pick);
     choice_ = pick_.choices.empty() ? 0 : std::min(pick_.current, pick_.choices.size() - 1);
+    const std::size_t tab = choice_ < pick_.choices.size() ? pick_.choices[choice_].tab : 0;
+    tab_ = tab == everyTab || tab >= pick_.tabs.size() ? 0 : tab;
     mode_ = MappingMode::Picking;
+}
+
+std::string_view MappingPage::tabName() const noexcept {
+    if (!open_ || mode_ != MappingMode::Picking || pick_.tabs.size() < 2) {
+        return {};
+    }
+    return pick_.tabs[tab_];
+}
+
+void MappingPage::showTabAt(std::size_t tab) {
+    tab_ = tab;
+    const auto first = std::ranges::find_if(pick_.choices, [tab](const MappingChoice& choice) {
+        return onTab(choice, tab);
+    });
+    choice_ =
+        first == pick_.choices.end() ? 0 : static_cast<std::size_t>(first - pick_.choices.begin());
+}
+
+bool MappingPage::stepTab(int step) {
+    if (mode_ != MappingMode::Picking || pick_.tabs.size() < 2) {
+        return false;
+    }
+    const auto last = static_cast<int>(pick_.tabs.size()) - 1;
+    const int next = std::clamp(static_cast<int>(tab_) + step, 0, last);
+    if (next == static_cast<int>(tab_)) {
+        return false;
+    }
+    showTabAt(static_cast<std::size_t>(next));
+    return true;
+}
+
+bool MappingPage::showTab(std::string_view name) {
+    if (mode_ != MappingMode::Picking || pick_.tabs.size() < 2) {
+        return false;
+    }
+    const auto found = std::ranges::find(pick_.tabs, name);
+    if (found == pick_.tabs.end()) {
+        return false;
+    }
+    showTabAt(static_cast<std::size_t>(found - pick_.tabs.begin()));
+    return true;
 }
 
 void MappingPage::listen(std::string prompt) {
@@ -106,6 +167,7 @@ void MappingPage::showBoard(std::string note) {
     note_ = std::move(note);
     mode_ = MappingMode::Board;
     pick_ = {};
+    tab_ = 0;
     prompt_.clear();
 }
 

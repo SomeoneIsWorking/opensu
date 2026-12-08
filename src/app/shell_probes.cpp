@@ -454,6 +454,61 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         keyboardPad_.type(argument);
         return done({{"typed", argument}, {"overGame", keyboardPad_.overGame()}});
     }
+    case Kind::MappingOpen: {
+        if (sameWords(argument, "guide chords") || sameWords(argument, "global") ||
+            argument.starts_with("emulator:")) {
+            // Settings › Controls, then the row that opens it.
+            const std::string row = sameWords(argument, "global") ? "mapping.global"
+                                    : sameWords(argument, "guide chords")
+                                        ? "mapping.guideChords"
+                                        : "mapping.emulator." + argument.substr(9);
+            closePages();
+            settingsScreen_.reread();
+            settingsScreen_.openAt("controls", argument.starts_with("emulator:")
+                                                   ? std::string{"mapping.emulators"}
+                                                   : row);
+            mappings_.runSetting(row, 0);
+            if (!mappings_.active()) {
+                return refused(404, "no mapping " + argument);
+            }
+            return done({{"mapping", shell_.mappingPage().title()}});
+        }
+        std::variant<std::string, ControlAnswer> game = probeGame(argument);
+        if (auto* refusal = std::get_if<ControlAnswer>(&game)) {
+            return *refusal;
+        }
+        const std::string id = std::get<std::string>(game);
+        if (std::optional<ControlAnswer> refusal = openDetailsOf(id)) {
+            return *refusal;
+        }
+        // The details page's Controls row.
+        mappings_.openGame(*ownGame(id));
+        return done({{"mapping", shell_.mappingPage().title()}});
+    }
+    case Kind::MappingPick: {
+        if (!mappings_.active()) {
+            return refused(409, "the mapping card is not open");
+        }
+        const std::vector<std::string> parts = steps(argument);
+        if (!mappings_.runItem(parts.front())) {
+            std::string items;
+            for (const ui::MappingItem& item : shell_.mappingPage().items()) {
+                items += (items.empty() ? "" : ", ") + item.id;
+            }
+            return refused(404, "the mapping card has no item " + parts.front() +
+                                    "; its items: " + items);
+        }
+        if (parts.size() > 1 && !shell_.mappingPage().showTab(parts[1])) {
+            std::string tabs;
+            for (const std::string& tab : shell_.mappingPage().picker().tabs) {
+                tabs += (tabs.empty() ? "" : ", ") + tab;
+            }
+            return refused(404, "the picker has no tab " + parts[1] + "; its tabs: " + tabs);
+        }
+        return done({{"mapping", shell_.mappingPage().state()},
+                     {"tab", shell_.mappingPage().tabName()},
+                     {"focus", shell_.mappingPage().focusName()}});
+    }
     case Kind::BrowserOpen: {
         std::string failure;
         if (!openWebPage(argument, {}, failure)) {

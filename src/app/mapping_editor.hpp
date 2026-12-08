@@ -2,9 +2,11 @@
 // resolved for a game as it launches (`forGame`), and edited on the mapping page for one scope at a
 // time: a game's own (from its details page), an emulator's or the global one (from Settings ›
 // Controls, which also holds the global Steam Input switch). A button's or chord's output is picked
-// from the page's tiles; a chord is added by holding a button and pressing another
-// (`ChordCapture`), then picking what it does. While Steam Input has a game, its mapping is refused
-// and the page says why.
+// from the page's tabbed tiles (`MappingOffer`); a chord is added by holding a button and pressing
+// another (`ChordCapture`), then picking what it does. While Steam Input has a game, its mapping is
+// refused and the page says why. The same page sets the Guide chords, the shell's own
+// (`openGuideChords`): each board chip is the held button (Guide unless another is chosen) plus
+// that one, picked from System functions and kept through `ShortcutEditor`.
 #pragma once
 
 #include <functional>
@@ -23,8 +25,10 @@
 #include "library/emulator_choice.hpp"
 #include "library/game.hpp"
 #include "library/titles.hpp"
+#include "mapping_choices.hpp"
 #include "settings/mapping_store.hpp"
 #include "settings/setting_layers.hpp"
+#include "shortcut_editor.hpp"
 #include "ui/mapping_page.hpp"
 #include "ui/setting_row.hpp"
 
@@ -41,16 +45,18 @@ class MappingEditor {
     struct Hooks {
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
-        /// The mappings changed and were saved.
+        /// The mappings or the Guide chords changed and were saved.
         std::function<void()> changed;
         /// The catalog's emulators, for Settings › Controls.
         std::function<std::vector<Emulator>()> emulators;
     };
 
-    /// `shell` is the shortcut table, whose chords a game chord may not take; `back` the back
-    /// buttons this machine's pads have, which the page lists.
+    /// `shell` is the shortcut table, whose chords a game chord may not take, and `shellChords`
+    /// the editor that changes its Guide chords; `back` the back buttons this machine's pads
+    /// have, which the page lists.
     MappingEditor(ui::MappingPage& page, settings::MappingStore store,
-                  audio::SdlSoundPlayer& sounds, const input::Shortcuts& shell, Hooks hooks,
+                  audio::SdlSoundPlayer& sounds, const input::Shortcuts& shell,
+                  ShortcutEditor& shellChords, Hooks hooks,
                   std::span<const gamepad::BackButton> back = gamepad::namedBackButtons);
 
     [[nodiscard]] const input::MappingScopes& scopes() const noexcept {
@@ -69,6 +75,11 @@ class MappingEditor {
     void openEmulator(const std::string& id, const std::string& name);
     /// Opens the page on the global mapping.
     void openGlobal();
+    /// Opens the page on the Guide chords, the shell's own.
+    void openGuideChords();
+    /// Acts on the item `id` as A on it does: its picker, or Add chord's listening; false when the
+    /// page is closed or has no such item.
+    bool runItem(std::string_view id);
     void close();
     [[nodiscard]] bool active() const noexcept {
         return page_.isOpen();
@@ -86,6 +97,8 @@ class MappingEditor {
     /// Settings › Controls' rows: the global mapping, the page of each emulator's, and the global
     /// Steam Input switch.
     [[nodiscard]] std::vector<ui::SettingsRow> settingsRows() const;
+    /// Settings › Controls' Guide chords row, which opens them on the page.
+    [[nodiscard]] ui::SettingsRow guideChordsRow() const;
     /// The page of each emulator's mapping, when `id` is the row that opens it.
     [[nodiscard]] std::optional<ui::SettingsCategory> settingsPage(std::string_view id) const;
     /// Whether the Settings row with `id` is one of these.
@@ -102,16 +115,12 @@ class MappingEditor {
         settings::LayerKeys keys;
         /// A Steam game, whose pads Steam may read itself.
         bool steamGame{false};
+        /// The Guide chords, the shell's, rather than a mapping.
+        bool guideChords{false};
     };
-    /// The picker's Remove tile.
-    struct Remove {
-        bool operator==(const Remove&) const = default;
-    };
-    using Choice = std::variant<input::PadOutput, input::Action, input::Combo, Remove>;
-    /// A choice and the picker group its tile is in.
-    struct Tile {
-        Choice choice;
-        std::size_t group{0};
+    /// Picking the button the Guide chords on the board are held on.
+    struct Held {
+        bool operator==(const Held&) const = default;
     };
 
     void open(Target target);
@@ -126,19 +135,23 @@ class MappingEditor {
     /// Whether Steam Input has the game the page is on.
     [[nodiscard]] bool steamInputHasIt() const;
     void show();
+    /// The Guide chords' items: a chip per button held with the one chosen, the chords on other
+    /// buttons, Add chord, the held button and Restore.
+    [[nodiscard]] std::vector<ui::MappingItem> guideChordItems() const;
     /// Acts on the focused item.
     void runItem(const ui::MappingItem& item);
-    /// Adds a tile for every key a keyboard output can press, from group `first` on.
-    static void addKeyTiles(std::vector<Tile>& tiles, std::size_t first);
+    void runGuideChordItem(const ui::MappingItem& item);
     /// Puts up what `button` can send.
     void pickButton(gamepad::Button button);
     /// Puts up what `chord` can do, with Remove when the mapping has it.
     void pickChord(const input::PadChord& chord);
-    /// Puts up `tiles` for the `source` glyphs, focused on `current` where it is one.
-    void pick(std::vector<std::string> source, const std::vector<Tile>& tiles,
-              const std::optional<Choice>& current);
+    /// Puts up the action a Guide chord can perform, with Remove when the shell has it.
+    void pickShellChord(const input::PadChord& chord);
+    /// Puts up `offer`, keeping what its tiles pick.
+    void pick(MappingOffer offer, ui::MappingPick shown);
     /// Acts on the focused choice of the picker up.
     void choose();
+    void chooseFor(const input::PadChord& chord, const MappingChoiceValue& choice);
     /// Applies `change` to the scope's mapping, made from the shown one if it had none, and keeps
     /// it; says why when it is refused.
     void edit(const std::function<std::string(input::ButtonMap&)>& change);
@@ -148,16 +161,20 @@ class MappingEditor {
     settings::MappingStore store_;
     audio::SdlSoundPlayer& sounds_;
     const input::Shortcuts& shell_;
+    ShortcutEditor& shellChords_;
     std::span<const gamepad::BackButton> back_;
     Hooks hooks_;
     input::MappingScopes scopes_;
     /// What the page edits while it is open.
     Target target_;
     ChordCapture capture_;
-    /// What the picker up picks for: a button, a chord, or the game's Steam Input.
-    std::variant<std::monostate, gamepad::Button, input::PadChord> picking_;
+    /// What the picker up picks for: a button, a chord, the Guide chords' held button, or the
+    /// game's Steam Input.
+    std::variant<std::monostate, gamepad::Button, input::PadChord, Held> picking_;
     bool pickingSteam_{false};
-    std::vector<Choice> choices_;
+    MappingOffer offer_;
+    /// The button the Guide chords on the board are held on.
+    gamepad::Button held_{gamepad::Button::Guide};
 };
 
 } // namespace paintedwall::app

@@ -1,5 +1,5 @@
-// chord_capture — listening for a pad chord, as the shortcut editor and the mapping editor both do:
-// the first button held is the modifier and the next button pressed while it is held the partner.
+// chord_capture — listening for a pad chord, as the mapping card's Add chord does: the first button
+// held is the modifier and the next button pressed while it is held the partner.
 // B pressed and released with nothing else held cancels, so B can still be held as a modifier.
 #pragma once
 

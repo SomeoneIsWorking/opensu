@@ -76,6 +76,9 @@ void aButtonOrChordCanSendAKey() {
     expect(map.setChord(PadChord{Button::Select, Button::R1}, Combo{keys::S, true}).empty() &&
                describe(map.chords().front().output) == "Ctrl+S key",
            "a chord can press a key with Ctrl");
+    expect(map.setButton(Button::R5, Combo{keys::F4, false, false, true}).empty() &&
+               describe(map.output(Button::R5)) == "Alt+F4 key",
+           "or a button a key with Alt");
 #if defined(__linux__)
     const paintedwall::gamepad::ForwardMap forward = forwardMap(map, Shortcuts{});
     expect(forward.outputOf(Button::L4).empty() &&
@@ -84,6 +87,8 @@ void aButtonOrChordCanSendAKey() {
     expect(forward.chordKeys.at(Chord{Button::Select, Button::R1}) ==
                std::vector<std::uint16_t>{KEY_LEFTCTRL, KEY_S},
            "and Ctrl before S for the chord");
+    expect(forward.keysOf(Button::R5) == std::vector<std::uint16_t>{KEY_LEFTALT, KEY_F4},
+           "and Alt before F4 for the button");
 #endif
 }
 

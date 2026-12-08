@@ -524,6 +524,27 @@ def _leave_global_mapping(shell: HiddenShell) -> None:
     _close_settings(shell)
 
 
+def _mapping_picker_keys(shell: HiddenShell) -> None:
+    """The mapping for every game, R4's picker on Keyboard keys: its tabs, and keys past the
+    window with the scroll bar and the half line."""
+    shell.post("/mapping/open", "global")
+    shell.wait_for("mapping", "board")
+    shell.post("/mapping/pick", "button.r4 > Keyboard keys")
+    shell.wait_for("mappingTab", "Keyboard keys")
+
+
+def _leave_mapping_picker_keys(shell: HiddenShell) -> None:
+    shell.press("b")
+    shell.wait_for("mapping", "board")
+    _leave_global_mapping(shell)
+
+
+def _guide_chords(shell: HiddenShell) -> None:
+    """Settings › Controls › Guide chords: the mapping card, each chip Guide and its button."""
+    shell.post("/mapping/open", "guide chords")
+    shell.wait_for("mapping", "board")
+
+
 SCENES: tuple[Scene, ...] = (
     Scene("home", "Home: installed games from every store", _nothing, _nothing, readme=True),
     Scene(
@@ -542,12 +563,7 @@ SCENES: tuple[Scene, ...] = (
     Scene("settings-library", "Settings: Library", _settings_page("Library"), _close_settings),
     Scene("settings-audio", "Settings: Audio", _settings_page("Audio"), _close_settings),
     Scene("settings-controls", "Settings: Controls", _settings_page("Controls"), _close_settings),
-    Scene(
-        "settings-guide-chords",
-        "Settings: Guide chords",
-        _settings_page("Guide chords"),
-        _close_settings,
-    ),
+    Scene("guide-chords", "Settings: Guide chords", _guide_chords, _leave_global_mapping),
     Scene("settings-about", "Settings: About", _settings_page("About"), _close_settings),
     Scene("game-mapping", "A game's button mapping", _game_mapping, _leave_game_mapping),
     Scene(
@@ -555,6 +571,12 @@ SCENES: tuple[Scene, ...] = (
         "A button's outputs in a game's mapping",
         _mapping_picker,
         _leave_mapping_picker,
+    ),
+    Scene(
+        "mapping-picker-keys",
+        "A button's picker on Keyboard keys, more below",
+        _mapping_picker_keys,
+        _leave_mapping_picker_keys,
     ),
     Scene(
         "mapping-listening",

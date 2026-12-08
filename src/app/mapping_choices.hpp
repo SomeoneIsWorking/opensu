@@ -1,0 +1,81 @@
+// mapping_choices — what a mapping picker offers, in Steam Input's tabs: Controller buttons,
+// Keyboard keys, Frequent shortcuts (key combinations games use) and System functions (the shell
+// actions a chord performs). A button's picker has the first three, since only a chord performs an
+// action; a game chord's has all four and Remove; a Guide chord's (the shell's own) has System
+// functions alone, since a shell chord only performs actions. The tiles carry the choices behind
+// them, which the mapping editor applies.
+#pragma once
+
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <variant>
+#include <vector>
+
+#include "input/button_map.hpp"
+#include "ui/mapping_board_layout.hpp"
+
+namespace paintedwall::app {
+
+/// The picker's Remove tile.
+struct RemoveChoice {
+    bool operator==(const RemoveChoice&) const = default;
+};
+
+/// What a tile picks.
+using MappingChoiceValue =
+    std::variant<input::PadOutput, input::Action, input::Combo, RemoveChoice>;
+
+/// The tabs' names, in Steam Input's order.
+inline constexpr std::string_view controllerTab = "Controller buttons";
+inline constexpr std::string_view keyboardTab = "Keyboard keys";
+inline constexpr std::string_view shortcutsTab = "Frequent shortcuts";
+inline constexpr std::string_view systemTab = "System functions";
+
+/// The key combinations on Frequent shortcuts.
+[[nodiscard]] std::vector<input::Combo> frequentShortcuts();
+/// The glyph keys of `output`'s buttons, Select and Start first as a chord's modifier would be.
+[[nodiscard]] std::vector<std::string> glyphsOf(const input::PadOutput& output);
+
+class MappingOffer {
+  public:
+    /// What a pad button can send.
+    [[nodiscard]] static MappingOffer forButton();
+    /// What a game chord can do; Remove when the mapping has it.
+    [[nodiscard]] static MappingOffer forChord(bool removable);
+    /// What a Guide chord can do; Remove when the shell has it.
+    [[nodiscard]] static MappingOffer forShellChord(bool removable);
+    /// The button a Guide chord is held on: Guide, then the pad buttons.
+    [[nodiscard]] static MappingOffer forHeld(std::span<const gamepad::Button> buttons);
+
+    /// The picker for the `source` glyphs (or `label` without any), focused on `current` where it
+    /// is offered, else on the first tile of the tab named `opening`, else on the first tile.
+    [[nodiscard]] ui::MappingPick pick(std::vector<std::string> source, std::string label,
+                                       const std::optional<MappingChoiceValue>& current,
+                                       std::string_view opening = {}) const;
+    /// The choice behind tile `at`, or nothing past the last.
+    [[nodiscard]] std::optional<MappingChoiceValue> at(std::size_t at) const;
+
+  private:
+    struct Tile {
+        MappingChoiceValue value;
+        std::size_t tab{0};
+        std::size_t group{0};
+    };
+
+    std::size_t addTab(std::string_view name);
+    void add(MappingChoiceValue value, std::size_t tab, std::size_t group);
+    /// The pad buttons, in groups from `group` on: face, shoulders, d-pad, sticks, Select and
+    /// Start.
+    void addButtons(std::size_t tab, std::size_t group);
+    /// Every key a keyboard output can press, in groups.
+    void addKeys(std::size_t tab);
+    void addShortcuts(std::size_t tab);
+    void addActions(std::size_t tab);
+
+    std::vector<std::string> tabs_;
+    std::vector<Tile> tiles_;
+};
+
+} // namespace paintedwall::app

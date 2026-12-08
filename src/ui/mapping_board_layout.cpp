@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 
 namespace paintedwall::ui {
 namespace {
@@ -88,6 +89,14 @@ constexpr float tileGapDp = 6.0f;
 constexpr float groupGapDp = 16.0f;
 constexpr float lineGapDp = 4.0f;
 constexpr float popoverMinWidthDp = 180.0f;
+/// A word no longer than this many letters ("Esc", "F12") takes a glyph tile.
+constexpr std::size_t shortWord = 3;
+// A tabbed picker: its tabs down the left, its tiles in a narrower grid of one width on every tab.
+constexpr float tabColumnDp = 150.0f;
+constexpr float tabHeightDp = 34.0f;
+constexpr float tabGapDp = 4.0f;
+constexpr float tabsGapDp = 12.0f;
+constexpr float tabbedGridDp = 400.0f;
 
 Rect moved(const Rect& box, float dx, float dy) noexcept {
     return Rect{box.x + dx, box.y + dy, box.width, box.height};
@@ -189,6 +198,9 @@ float chordWindowRight(const std::vector<MappingItem>& items,
 
 float tileWidth(const MappingChoice& choice) noexcept {
     if (choice.glyphs.empty()) {
+        if (choice.label.size() <= shortWord) {
+            return glyphTileDp;
+        }
         return choice.wide ? 2.0f * textTileDp + tileGapDp : textTileDp;
     }
     return glyphTileDp + static_cast<float>(choice.glyphs.size() - 1) * extraGlyphDp;
@@ -215,20 +227,48 @@ class Scaler {
     float unit_;
 };
 
-MappingPopover placePopover(const MappingPick& pick, std::size_t choice, const Rect& anchor,
-                            const Rect& card) {
-    const std::vector<Rect> grid = pickerFocusBoxes(pick.choices);
-    float contentWidth = 0.0f;
-    float contentHeight = 0.0f;
-    for (const Rect& tile : grid) {
-        contentWidth = std::max(contentWidth, tile.right());
-        contentHeight = std::max(contentHeight, tile.bottom());
+bool tabbed(const MappingPick& pick) noexcept {
+    return pick.tabs.size() > 1;
+}
+
+/// How far down `boxes` reach.
+float bottomOf(const std::vector<Rect>& boxes) noexcept {
+    float bottom = 0.0f;
+    for (const Rect& box : boxes) {
+        bottom = std::max(bottom, box.bottom());
     }
+    return bottom;
+}
+
+MappingPopover placePopover(const MappingPick& pick, std::size_t tab, std::size_t choice,
+                            const Rect& anchor, const Rect& card) {
+    const bool withTabs = tabbed(pick);
+    const std::vector<Rect> grid = pickerFocusBoxes(pick, tab);
+    // One size on every tab, so stepping the tabs does not move the popover.
+    float contentWidth = withTabs ? tabbedGridDp : 0.0f;
+    float contentHeight = 0.0f;
+    for (std::size_t each = 0; each < std::max<std::size_t>(pick.tabs.size(), 1); ++each) {
+        for (const Rect& tile : each == tab ? grid : pickerFocusBoxes(pick, each)) {
+            contentWidth = std::max(contentWidth, tile.right());
+            contentHeight = std::max(contentHeight, tile.bottom());
+        }
+    }
+    const auto tabCount = static_cast<float>(withTabs ? pick.tabs.size() : 0);
+    const float tabsHeight =
+        tabCount > 0.0f ? tabCount * (tabHeightDp + tabGapDp) - tabGapDp : 0.0f;
+    const float tabsWidth = withTabs ? tabColumnDp + tabsGapDp : 0.0f;
     // Inside the card, under its title and note and clear of the button hints along its foot.
     const Rect inner{card.x + popoverPadDp, noteBox.bottom(), card.width - 2.0f * popoverPadDp,
                      hintsBox.y - popoverPadDp - noteBox.bottom()};
-    const float width = std::max(contentWidth, popoverMinWidthDp) + 2.0f * popoverPadDp;
-    const float bodyHeight = std::min(contentHeight, inner.height - headerDp - 2.0f * popoverPadDp);
+    const float room = inner.height - headerDp - 2.0f * popoverPadDp;
+    float bodyHeight = std::max(contentHeight, tabsHeight);
+    if (bodyHeight > room) {
+        // Cut the last line shown in half, so it reads as more to come.
+        const float line = tileHeightDp + lineGapDp;
+        bodyHeight = std::floor((room - tileHeightDp * 0.5f) / line) * line + tileHeightDp * 0.5f;
+        bodyHeight = std::max(bodyHeight, std::min(tabsHeight, room));
+    }
+    const float width = tabsWidth + std::max(contentWidth, popoverMinWidthDp) + 2.0f * popoverPadDp;
     const float height = headerDp + bodyHeight + 2.0f * popoverPadDp;
 
     const float rightX = anchor.right() + popoverGapDp;
@@ -246,14 +286,32 @@ MappingPopover placePopover(const MappingPick& pick, std::size_t choice, const R
     popover.box = Rect{x, y, width, height};
     popover.header =
         Rect{x + popoverPadDp, y + popoverPadDp, width - 2.0f * popoverPadDp, headerDp};
-    popover.body =
-        Rect{popover.header.x, popover.header.bottom(), popover.header.width, bodyHeight};
-    const float scroll =
-        choice < grid.size() ? std::max(grid[choice].bottom() - bodyHeight, 0.0f) : 0.0f;
+    for (std::size_t each = 0; withTabs && each < pick.tabs.size(); ++each) {
+        popover.tabs.push_back(
+            Rect{popover.header.x,
+                 popover.header.bottom() + static_cast<float>(each) * (tabHeightDp + tabGapDp),
+                 tabColumnDp, tabHeightDp});
+    }
+    popover.body = Rect{popover.header.x + tabsWidth, popover.header.bottom(),
+                        popover.header.width - tabsWidth, bodyHeight};
+    const float tabHeight = bottomOf(grid);
+    const float limit = std::max(tabHeight - bodyHeight, 0.0f);
+    float scroll = 0.0f;
+    if (choice < grid.size() && grid[choice].height > 0.0f) {
+        // The focused line in view, and half the next one when there is one.
+        const float next =
+            grid[choice].bottom() < tabHeight ? lineGapDp + tileHeightDp * 0.5f : 0.0f;
+        scroll = std::clamp(grid[choice].bottom() + next - bodyHeight, 0.0f, limit);
+    }
     popover.tiles.reserve(grid.size());
     for (const Rect& tile : grid) {
-        popover.tiles.push_back(moved(tile, popover.body.x, popover.body.y - scroll));
+        popover.tiles.push_back(
+            tile.width > 0.0f ? moved(tile, popover.body.x, popover.body.y - scroll) : Rect{});
     }
+    const float bar = gpu2d::ui::scrollBarDp;
+    popover.track =
+        Rect{popover.body.right() + (popoverPadDp - bar) * 0.5f, popover.body.y, bar, bodyHeight};
+    popover.scroll = gpu2d::ui::ScrollSpan{bodyHeight, scroll, limit};
     return popover;
 }
 
@@ -268,33 +326,40 @@ std::vector<Rect> mappingFocusBoxes(const std::vector<MappingItem>& items) {
     return boxes;
 }
 
-std::vector<Rect> pickerFocusBoxes(const std::vector<MappingChoice>& choices) {
-    std::vector<Rect> tiles;
-    tiles.reserve(choices.size());
+std::vector<Rect> pickerFocusBoxes(const MappingPick& pick, std::size_t tab) {
+    const std::vector<MappingChoice>& choices = pick.choices;
+    const float gridWidth = tabbed(pick) ? tabbedGridDp : gridWidthDp;
+    std::vector<Rect> tiles(choices.size());
+    std::vector<std::size_t> shown;
+    for (std::size_t i = 0; i < choices.size(); ++i) {
+        if (!tabbed(pick) || onTab(choices[i], tab)) {
+            shown.push_back(i);
+        }
+    }
     float x = 0.0f;
     float y = 0.0f;
     std::size_t start = 0;
-    while (start < choices.size()) {
+    while (start < shown.size()) {
         std::size_t end = start;
         float groupWidth = -tileGapDp;
-        while (end < choices.size() && choices[end].group == choices[start].group) {
-            groupWidth += tileWidth(choices[end]) + tileGapDp;
+        while (end < shown.size() && choices[shown[end]].group == choices[shown[start]].group) {
+            groupWidth += tileWidth(choices[shown[end]]) + tileGapDp;
             ++end;
         }
         if (x > 0.0f) {
             x += groupGapDp;
-            if (x + groupWidth > gridWidthDp) {
+            if (x + groupWidth > gridWidth) {
                 x = 0.0f;
                 y += tileHeightDp + lineGapDp;
             }
         }
         for (std::size_t i = start; i < end; ++i) {
-            const float width = tileWidth(choices[i]);
-            if (x > 0.0f && x + width > gridWidthDp) {
+            const float width = tileWidth(choices[shown[i]]);
+            if (x > 0.0f && x + width > gridWidth) {
                 x = 0.0f;
                 y += tileHeightDp + lineGapDp;
             }
-            tiles.push_back(Rect{x, y, width, tileHeightDp});
+            tiles[shown[i]] = Rect{x, y, width, tileHeightDp};
             x += width + tileGapDp;
         }
         x -= tileGapDp;
@@ -304,8 +369,8 @@ std::vector<Rect> pickerFocusBoxes(const std::vector<MappingChoice>& choices) {
 }
 
 MappingLayout layoutMapping(const std::vector<MappingItem>& items, std::size_t focus,
-                            const MappingPick* pick, std::size_t choice, const Rect& frame,
-                            float dp) {
+                            const MappingPick* pick, std::size_t tab, std::size_t choice,
+                            const Rect& frame, float dp) {
     std::vector<MappingSlot> slots = placeItems(items);
     const Rect window{stripBox.x, stripBox.y, chordWindowRight(items, slots) - stripBox.x,
                       stripBox.height};
@@ -342,12 +407,21 @@ MappingLayout layoutMapping(const std::vector<MappingItem>& items, std::size_t f
     layout.hints = at(hintsBox);
     if (pick != nullptr && focus < slots.size()) {
         MappingPopover popover =
-            placePopover(*pick, choice, united(slots[focus].chip, slots[focus].callout), card);
+            placePopover(*pick, tab, choice, united(slots[focus].chip, slots[focus].callout), card);
         popover.box = at(popover.box);
         popover.header = at(popover.header);
         popover.body = at(popover.body);
+        popover.track = at(popover.track);
+        popover.scroll = gpu2d::ui::ScrollSpan{popover.scroll.shown * layout.unit,
+                                               popover.scroll.offset * layout.unit,
+                                               popover.scroll.limit * layout.unit};
+        for (Rect& box : popover.tabs) {
+            box = at(box);
+        }
         for (Rect& tile : popover.tiles) {
-            tile = at(tile);
+            if (tile.width > 0.0f) {
+                tile = at(tile);
+            }
         }
         layout.popover = std::move(popover);
     }

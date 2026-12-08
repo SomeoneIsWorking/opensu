@@ -3,14 +3,14 @@ id: 9
 title: Custom button mappings per game and per emulator, with chords
 status: open
 created: 2026-10-14
-updated: 2026-12-05
+updated: 2026-12-08
 ---
 
 # Custom button mappings per game and per emulator, with chords
 
 Status: partial. Model, store, scopes, forward path, game chords, editor and the Steam Input
-switch are built and tested; key outputs, the switch reaching Steam and the hardware checks below
-are not.
+switch are built and tested, with key outputs and the tabbed picker; a single button doing a
+system function, the switch reaching Steam and the hardware checks below are not.
 
 Requested: "[quote removed]"
 .
@@ -62,10 +62,14 @@ Requested: "[quote removed]"
   nearest chip that way (gpu2d's `ui::nearestInDirection` on the design-size layout). Item ids are those of the
   control channel: `steam`, `button.<name>`, `chord.<mod>.<trigger>`, `add`, `reset`. A on a chip
   opens a picker popover beside it, flipped to stay inside the card, headed by the source glyphs
-  and an arrow, its tiles in lines by group and moved over in 2D, opened on the choice in force:
-  a button's outputs (face, shoulders, d-pad, sticks, Select and Start, then Nothing and Select +
-  Start); a chord's (Painted Wall's actions, the pad buttons, Select + each, Remove when it exists);
-  Steam Input's three settings. B closes it. Add chord dims the board under "[quote removed]"
+  and an arrow, its tiles in lines by group and moved over in 2D, opened on the choice in force
+  (`app/mapping_choices:MappingOffer`). Its tabs, down its left side and stepped with LB and RB,
+  are Steam Input's (plan `mapping-picker-tabs.md`): Controller buttons (face, shoulders, d-pad,
+  sticks, Select and Start, then Nothing and Select + Start; a chord's Select + each instead),
+  Keyboard keys, Frequent shortcuts (key combinations, Alt+F4 among them) and, for a chord, System
+  functions (Painted Wall's actions); Remove is on every tab when the chord exists. A tab that runs
+  past the popover has the toolkit's scroll thumb beside it and its last line cut in half. Steam
+  Input's three settings have no tabs. B closes it. Add chord dims the board under "[quote removed]"
 (`app/chord_capture`, shared with `ShortcutEditor`), B alone cancels, and Guide and
   the shell's chords are refused. The page shows the inherited map until the first change, which
   makes it the scope's own.
@@ -92,8 +96,10 @@ Requested: "[quote removed]"
 
 - **Page look**: the board is not settled with the player. Options to revisit: labels only on
   changed buttons, a two-step chord picker, a changes-only page with press-to-pick.
-- **Key outputs** (a standalone emulator's keyboard hotkeys via XTest or a uinput keyboard). A
-  third `ChordOutput` alternative would carry them; nothing else in the model changes.
+- **A single button doing a system function.** Only a chord performs a shell action
+  (`ChordSet::actionFor`); a button's picker has no System functions tab. It needs `ButtonOutput` to
+  carry an `Action`, `ChordSet` to hold the game's button actions and `PadChords` to perform them
+  and keep the button from the shell's own controls while a game runs.
 - **How the switch reaches Steam.** Painted Wall stores the switch and applies its own side (no mapping
   while on). Still to measure on a running client: whether Steam honours the per-app
   `UseSteamControllerConfig` in `localconfig.vdf` or needs a `SteamClient` call, and whether
@@ -137,7 +143,9 @@ or a virtual pad that carries motion.
 - `mapping_page`: spatial focus (straight ahead before diagonal, the cone), moves over the board
   and strip, the strip scrolled to a chord with Reset kept apart, every chip and callout on the
   board without overlaps at three frame sizes, the picker's lines and 2D moves, the popover inside
-  the card for every item and picker with the focused tile in view, and beside A's chip.
+  the card for every item and picker with the focused tile in view, and beside A's chip; the
+  picker's tabs (only the tab's tiles laid out and reachable, one popover size on every tab, LB/RB
+  stopping at the ends), the scroll span and half line when a tab runs past the window.
 - `pad_translator`: a mapped button, a mapped trigger's travel, Guide never mapped, a game chord
   holding its outputs, a mapped Start tap.
 - `pads` (uinput): a remapped A reaches the virtual pad as B while the shell hears A; a motion

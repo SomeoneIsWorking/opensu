@@ -4,7 +4,7 @@ title: Guide chords and their configuration menu
 status: open
 state_items: S032
 created: 2026-10-14
-updated: 2026-12-03
+updated: 2026-12-08
 ---
 
 # Guide chords and their configuration menu
@@ -65,11 +65,18 @@ the pads (`gamepad/pad_translator:PadTranslator`, chords given by `Pads::setChor
 - Shipped chords hold Guide, which no game receives: Guide + A quick menu, Guide + X keyboard
   (Steam's), Guide + Up/Down/Left volume (L2 before; as a modifier it would have kept a held L2
   from every game by default). The game actions ship with none.
-- Settings › Guide chords (`app/shortcut_settings`), next to Controls, which has a "Guide chords" row
-  that opens it: one row per chord-capable action with its chord or "None"; A listens through
-  `ShortcutEditor` (the first button held, then another; B alone cancels on its release), and
-  "[quote removed]" puts the chords back and keeps the keys.
-- Storage is unchanged: `shortcuts.pads` in `settings.json`. A change is pushed to the pads at once.
+- Settings › Controls › Guide chords (`mapping.guideChords`) opens the mapping card
+  (`app/mapping_editor:MappingEditor::openGuideChords`), as Button mapping does (plan
+  `mapping-picker-tabs.md`, 2026-12-03): each board chip is the held button (Guide; the strip's
+  Hold chip picks another) plus that one, with its action or "Nothing"; A puts up the tabbed picker
+  on System functions (`app/mapping_choices:MappingOffer::forShellChord`), Remove when set. Chords
+  on other buttons are strip chips; + Add chord listens through `ChordCapture` (the first button
+  held, then another; B alone cancels on its release); "[quote removed]" puts the chords
+  back and keeps the keys. The action's keys are on Controls › Shortcuts, marked "[quote removed]".
+  A shell chord only performs an action, so its picker has that one tab.
+- Storage is unchanged: `shortcuts.pads` in `settings.json`, written by
+  `ShortcutEditor::bindChord` / `removeChord` / `resetChords`; nothing to migrate. A change is
+  pushed to the pads at once.
 - `POST /input guide+a` holds buttons together over the control channel.
 
 ## Evidence
@@ -80,12 +87,14 @@ the pads (`gamepad/pad_translator:PadTranslator`, chords given by `Pads::setChor
 - Unit tests: `chord_gate_test` (the rule, Start as a modifier), `pad_translator_test` (chords,
   taps, long holds, let-out, Start tap reaching the game, analogue hysteresis and modifiers),
   `pads_test` (Guide + A and L2 + X forward nothing; an L2 tap arrives), `shortcuts_test`,
-  `shortcut_router_test` (game actions), `settings_controller_test` (the page, capture, refusal,
-  restore), `control_channel_test` and `control_bridge_test` (`guide+a`).
+  `shortcut_router_test` (game actions), `mapping_editor_test` (the card: a chord
+  given, moved and removed, Hold on L2, Add chord, Restore), `settings_controller_test` (the
+  Controls row opening the card), `control_channel_test` and `control_bridge_test` (`guide+a`).
 - Hidden shell (`scratch/guide-chords/verify.py`): `guide+a` opens the quick menu, a Guide tap
   opens the Guide menu, `l2+up` raises the volume display, the page is reached at
   "Settings > Guide chords", Devices captured as Guide + B and saved, then `guide+b` opens Devices.
-- Parity scene `settings-guide-chords` in `tools/screenshots`; the quick menu scene now uses
+- Parity scene `guide-chords` in `tools/screenshots` (the card, by `/mapping/open guide chords`);
+  the quick menu scene now uses
   `guide+a`.
 
 ## Left

@@ -83,14 +83,14 @@ that service in front of the card. It cannot answer polkit, so polkit then refus
 Painted Wall listens on loopback only (port 7311, or the free port a hidden run logs). It is how the
 sign-in extension hands over codes and how maintainer tools drive the shell:
 
-The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/settings*`, `/devices/open`, `/library/add`, `/wizard/pick`, `/quick/open`, `/quick/row`, `/guide/pick`, `/keyboard/type`, `/browser/*`) do by name what the buttons do,
+The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/settings*`, `/devices/open`, `/library/add`, `/wizard/pick`, `/quick/open`, `/quick/row`, `/guide/pick`, `/keyboard/type`, `/mapping/*`, `/browser/*`) do by name what the buttons do,
 through the same code. A run that needs to get somewhere or change something uses them, and a
 missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/text` and
 `/pointer` are for testing input itself.
 
 | Request | Meaning |
 | --- | --- |
-| `GET /state` | The shell's state as JSON: section, focus, open screens, downloads, `settingsOpen`, `folderPickerOpen`, `capturingShortcut`, `volumeShown`, `chordHint`, `mapping`, `volumePercent`, `volumeMuted`, `uiScale`, `artworkPending`, `imagesPending`, `libraryLoading` (Home's empty shelf shows the loading spinner), `inGame`, LAN's `lanOn`, `lanSeen`, `lanPaired`, `lanCode` (the code a pairing on either side shows) and `lanSaves` (the open details page's Saves fact), `profile` (the profile played as) and `profiles` (how many) and more. |
+| `GET /state` | The shell's state as JSON: section, focus, open screens, downloads, `settingsOpen`, `folderPickerOpen`, `capturingShortcut`, `volumeShown`, `chordHint`, `mapping`, `mappingFocus`, `mappingTab` (the mapping picker's tab shown), `volumePercent`, `volumeMuted`, `uiScale`, `artworkPending`, `imagesPending`, `libraryLoading` (Home's empty shelf shows the loading spinner), `inGame`, LAN's `lanOn`, `lanSeen`, `lanPaired`, `lanCode` (the code a pairing on either side shows) and `lanSaves` (the open details page's Saves fact), `profile` (the profile played as) and `profiles` (how many) and more. |
 | `POST /input` | A button name: `up down left right a b x y l1 r1 l2 r2 l3 r3 select start guide search`. `guide+a` holds buttons together; `guide 1500ms` holds them that long, up to 10000ms. |
 | `POST /key` | A key combination, such as `ctrl+up`, posted to the window's event queue as a real keyboard's. |
 | `POST /text` | Text typed as a real keyboard's, so Enter in a field being edited submits it. |
@@ -110,6 +110,8 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `POST /quick/open` | Empty, a tab's number from 1, `game` (the Game tab, wherever it is), or `customize`: opens Quick settings on that tab, or on the first tab in Customize, closing the Guide; open already, it opens again there. 404 for a tab it does not have. |
 | `POST /quick/row` | A row id and a step (`system.powerProfile 1`): steps that row of the open Quick settings, as Right (or Left, for a negative step) on it does. A 409 when Quick settings is not open. |
 | `POST /guide/pick` | A Guide menu row by id or label (`Game settings`, `Close game`): opens the menu and picks it, as A on it does. A 404 lists the rows. |
+| `POST /mapping/open` | `global`, `guide chords`, `emulator:<id>` (`emulator:pcsx2`) or a game by id or title: opens the mapping card on it, as its row in Settings › Controls or the game's Controls row does. A 404 for an unknown one. |
+| `POST /mapping/pick` | An item of the open mapping card by id (`button.r5`, `chord.start.l2`, `add`, `hold`), then optionally ` > ` and a picker tab (`button.r5 > Keyboard keys`): A on the item (its picker, or Add chord's listening), then that tab. The answer has `mapping`, `tab` and `focus`. A 409 when the card is closed; a 404 lists its items, or the picker's tabs. |
 | `POST /keyboard/type` | Text typed on the open on-screen keyboard, as its keys type it: into the field it edits, or into the game in front when it is open over one (`/guide/pick Keyboard`). A 409 when it is not open. |
 | `POST /browser/open` | An address, or words to search: opens it in Painted Wall's browser on the stage, in front of the game while one runs (`app::WebBrowser`). A 409 says why it cannot. |
 | `POST /browser/close` | Closes the browser; the game is in front again. A 409 when it is not open. |

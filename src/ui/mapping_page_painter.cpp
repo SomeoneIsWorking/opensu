@@ -4,6 +4,7 @@
 #include <array>
 #include <string>
 
+#include "gpu2d/ui/scroll_bar.hpp"
 #include "gpu2d/ui/text_fit.hpp"
 #include "hint_row.hpp"
 #include "hud.hpp"
@@ -44,8 +45,15 @@ constexpr float arrowGapDp = 8.0f;
 constexpr float promptPadDp = 22.0f;
 constexpr float promptLineDp = 30.0f;
 
+constexpr float tabSp = 14.0f;
+constexpr float tabInsetDp = 16.0f;
+constexpr float tabBarDp = 4.0f;
+constexpr float tabBarInsetDp = 5.0f;
+
 constexpr std::array<HintPrompt, 2> boardHints{{{"A", "Change"}, {"B", "Close"}}};
 constexpr std::array<HintPrompt, 2> pickHints{{{"A", "Choose"}, {"B", "Back"}}};
+constexpr std::array<HintPrompt, 4> tabbedPickHints{
+    {{"LB", ""}, {"RB", "Tab"}, {"A", "Choose"}, {"B", "Back"}}};
 
 /// A right-pointing arrow from `x`, `length` long, centred on `centreY`.
 void paintArrow(Canvas& canvas, float x, float centreY, float length, float unit, Colour ink) {
@@ -300,16 +308,24 @@ void MappingPagePainter::paintPopover(Canvas& canvas, const MappingPage& page,
     paintArrow(canvas, x + arrowGapDp * unit, centreY, arrowDp * unit, unit,
                withAlpha(palette::inkSoft, alpha));
 
+    paintTabs(canvas, page, popover, unit, alpha);
+    // The toolkit's scroll thumb, in the card's ink: there are more tiles below or above.
+    const gpu2d::Rect thumb = gpu2d::ui::scrollThumb(onCanvas(popover.track), popover.scroll,
+                                                     gpu2d::ui::scrollBarMinDp * unit);
+    if (thumb.width > 0.0f && thumb.height > 0.0f) {
+        canvas.fillRoundRect(thumb, thumb.width * 0.5f, withAlpha(outlineInk, alpha * 0.6f));
+    }
+
     const ScopedClip clip{canvas, popover.body};
     const float label = tileSp * unit;
     const float inset = 10.0f * unit;
     for (std::size_t i = 0; i < pick.choices.size(); ++i) {
         const Rect& tile = popover.tiles[i];
-        if (tile.intersected(popover.body).height <= 0.0f) {
+        if (tile.width <= 0.0f || tile.intersected(popover.body).height <= 0.0f) {
             continue;
         }
         const MappingChoice& choice = pick.choices[i];
-        const bool current = i == pick.current;
+        const bool current = pick.inForce && i == pick.current;
         const RoundRect shape{tile, tileRadiusDp * unit};
         fillShape(canvas, shape, current ? accentWash : tileFill, alpha);
         const Colour tint = withAlpha(current ? accent : outlineInk, alpha);
@@ -328,6 +344,33 @@ void MappingPagePainter::paintPopover(Canvas& canvas, const MappingPage& page,
         if (i == page.choice()) {
             paintFocus(canvas, shape, unit, alpha);
         }
+    }
+}
+
+void MappingPagePainter::paintTabs(Canvas& canvas, const MappingPage& page,
+                                   const MappingPopover& popover, float unit, float alpha) const {
+    const MappingPick& pick = page.picker();
+    const float size = tabSp * unit;
+    const float inset = tabInsetDp * unit;
+    for (std::size_t i = 0; i < popover.tabs.size() && i < pick.tabs.size(); ++i) {
+        const Rect& box = popover.tabs[i];
+        const bool chosen = i == page.tab();
+        // As the toolkit's side tabs: the chosen one filled, with the accent bar at its left.
+        const RoundRect shape{box, tileRadiusDp * unit};
+        fillShape(canvas, shape, chosen ? accentWash : tileFill, alpha);
+        if (chosen) {
+            const float bar = tabBarDp * unit;
+            const float height = box.height * 0.4f;
+            fillShape(canvas,
+                      RoundRect{Rect{box.x + tabBarInsetDp * unit, box.centreY() - height * 0.5f,
+                                     bar, height},
+                                bar * 0.5f},
+                      accent, alpha);
+        }
+        const std::string words =
+            gpu2d::ui::fitted(text_, pick.tabs[i], box.width - 1.5f * inset, size);
+        text_.drawCentred(canvas, words, Point{box.x + inset, box.centreY()}, size,
+                          withAlpha(chosen ? palette::ink : palette::inkSoft, alpha));
     }
 }
 
@@ -369,8 +412,11 @@ void MappingPagePainter::paintHints(Canvas& canvas, const MappingPage& page,
     if (page.mode() == MappingMode::Listening) {
         return;
     }
-    const std::span<const HintPrompt> hints =
-        page.mode() == MappingMode::Picking ? std::span<const HintPrompt>{pickHints} : boardHints;
+    std::span<const HintPrompt> hints = boardHints;
+    if (page.mode() == MappingMode::Picking) {
+        hints = page.picker().tabs.size() > 1 ? std::span<const HintPrompt>{tabbedPickHints}
+                                              : std::span<const HintPrompt>{pickHints};
+    }
     paintHintRow(canvas, glyphs_, text_, hints,
                  Point{layout.card.centreX(), layout.hints.centreY()}, layout.unit,
                  withAlpha(outlineInk, alpha));

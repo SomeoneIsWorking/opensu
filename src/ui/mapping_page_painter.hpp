@@ -1,8 +1,8 @@
 // mapping_page_painter — draws the button mapping editor in the context menu's look: a white card
 // over the dimmed screen with the title and note on top, a faint controller with a chip per pad
 // button and what it sends beside it (dim when it sends itself, in the accent when changed), the
-// strip of chords and settings under it, the picker popover of tiles, the listening prompt over the
-// dimmed board, and the button hints along the foot.
+// strip of chords and settings under it, the picker popover of tiles in its tabs with the scroll
+// bar beside them, the listening prompt over the dimmed board, and the button hints along the foot.
 #pragma once
 
 #include <span>
@@ -40,6 +40,9 @@ class MappingPagePainter {
     /// The picker beside the focused chip.
     void paintPopover(Canvas& canvas, const MappingPage& page, const MappingPopover& popover,
                       float unit, float alpha) const;
+    /// The picker's tabs down its left side, the one shown marked.
+    void paintTabs(Canvas& canvas, const MappingPage& page, const MappingPopover& popover,
+                   float unit, float alpha) const;
     /// The board dimmed under the prompt to hold a chord.
     void paintListening(Canvas& canvas, const MappingPage& page, const MappingLayout& layout,
                         float alpha) const;

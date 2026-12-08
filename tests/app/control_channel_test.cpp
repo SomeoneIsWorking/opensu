@@ -234,6 +234,15 @@ void testProbes() {
     expect(channel.handle(post("/settings/open", "Display/Interface size")).status == 200 &&
                shell.commands.back().argument == "Display/Interface size",
            "/settings/open passes the path");
+    expect(channel.handle(post("/mapping/open", "guide chords")).status == 200 &&
+               shell.commands.back().kind == Kind::MappingOpen &&
+               shell.commands.back().argument == "guide chords",
+           "/mapping/open passes what to open");
+    expect(channel.handle(post("/mapping/pick", "button.r5 > Keyboard keys")).status == 200 &&
+               shell.commands.back().kind == Kind::MappingPick &&
+               shell.commands.back().argument == "button.r5 > Keyboard keys",
+           "/mapping/pick passes the item and the tab");
+    expect(channel.handle(post("/mapping/pick")).status == 400, "/mapping/pick needs an item");
 
     const Request getSettings{.method = "GET", .target = "/settings", .headers = {}, .body = {}};
     expect(channel.handle(getSettings).status == 200 &&

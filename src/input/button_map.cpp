@@ -12,7 +12,7 @@ std::string refusal(const Combo& combo) {
     return keyName(combo.key) ? std::string{} : "that key cannot be sent";
 }
 
-/// The evdev codes `combo` presses, Ctrl and Shift first.
+/// The evdev codes `combo` presses, Ctrl, Shift and Alt first.
 [[maybe_unused]] std::vector<std::uint16_t> keyCodes(const Combo& combo) {
     std::vector<std::uint16_t> codes;
 #if defined(__linux__)
@@ -21,6 +21,9 @@ std::string refusal(const Combo& combo) {
     }
     if (combo.shift) {
         codes.push_back(evdevCode(keys::LeftShift));
+    }
+    if (combo.alt) {
+        codes.push_back(evdevCode(keys::LeftAlt));
     }
     codes.push_back(evdevCode(combo.key));
 #endif
