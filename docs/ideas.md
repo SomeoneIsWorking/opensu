@@ -119,6 +119,8 @@ whole distro each time. So the image holds only what needs root or the kernel (d
 udev rules, the root helper, the session entry); Painted Wall lives outside it, in a versioned
 directory its own updater switches between with the previous one kept for a rollback, and updates on
 its own schedule; the image updates (bootc) only for the system's parts.
+Started (the player, 2026-12-08, Fedora desktop): work on the distro starts, tried on
+the Ally.
 
 ## Passive stick calibration
 

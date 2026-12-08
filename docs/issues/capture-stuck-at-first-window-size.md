@@ -9,3 +9,8 @@ Fedora's log: on `Roboquest shows a window` the capture asked Gamescope for 211x
 four seconds later it asked for 1920x1164, and Gamescope went on streaming 212x128, coded at
 3.3 Mbit/s. `HostVideo::fit` (`src/stream/host_video.cpp`) fits the capture inside the game's window
 size, which was a small first window (Xalia's or a splash) at that moment.
+
+2026-12-08, with Proton's Xalia off (fumarole e7ea3b2): Roboquest's first window is its own, the
+capture asks for 1920x1080 and gets it, and the Ally decodes 1920x1080 HEVC. Still open: a later,
+larger ask (211x128, then 1920x1164) was not honoured, so a game whose first window is small still
+streams at that size.
