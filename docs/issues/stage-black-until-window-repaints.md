@@ -34,3 +34,8 @@ Gamescope commits after the stream connects.
   and it was drawn (`stage frames per present` total 1). That case was not black. The Ally's
   case has not been reproduced on a build with the counter; next: take the counter there when its
   Painted Wall next starts.
+- Ally, 2026-12-09 01:37 (prism-pad's run, Prism Flatpak 578d09b6, Painted Wall 7f9b1f80): the
+  shelf showed in full right after the start; at close "took 1502 frames from Gamescope, 0 of them
+  marked corrupted and dropped". Not reproduced. That Prism draws its dialogs inside the shelf
+  window, so the stage has one toplevel. The 23:21 black screen stays unexplained; the counter
+  stays in place for the next time it shows.
