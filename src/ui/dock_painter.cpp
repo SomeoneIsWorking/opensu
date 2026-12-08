@@ -11,9 +11,6 @@ namespace {
 
 // The badges' ink: the corner hints' (iiSU bell_icon.png).
 constexpr Colour badgeInk{0x4D, 0x46, 0x55, 255};
-// A folder tab's icon: the Home icon's body colours, violet resting and blue chosen.
-constexpr Colour folderTabInk{0x6A, 0x35, 0xF0, 255};
-constexpr Colour folderTabChosenInk{0x2F, 0x55, 0xD0, 255};
 
 Rect shifted(const Rect& rect, float dy) noexcept {
     return Rect{rect.x, rect.y + dy, rect.width, rect.height};
@@ -58,23 +55,22 @@ void DockPainter::paint(Canvas& canvas, const DockLayout& layout, const DockMetr
         const float rest = icon.selected ? IconPop::restSelected : 1.0f;
         const int width = std::max(1, static_cast<int>(std::lround(box.width * rest)));
         const int height = std::max(1, static_cast<int>(std::lround(box.height * rest)));
-        const bool folder = icon.section == library::Section::Folder;
         const gpu2d::Texture* texture =
-            folder ? icons_.mask(folderIcon(icon.folderIcon), std::min(width, height))
-                   : icons_.image(dockIcon(icon.section, icon.selected), width, height);
+            icon.section == library::Section::Folder
+                ? icons_.sticker(folderIcon(icon.folderIcon), width, height,
+                                 icon.selected ? folderStickerChosen : folderSticker)
+                : icons_.image(dockIcon(icon.section, icon.selected), width, height);
         if (texture == nullptr) {
             continue;
         }
         const float grow = icon.scale / rest;
-        // A mask is square, the icon's height on a side.
-        const int side = std::min(width, height);
-        const float drawnWidth = static_cast<float>(folder ? side : width) * grow;
-        const float drawnHeight = static_cast<float>(folder ? side : height) * grow;
-        canvas.image(
-            texture->view(), wholeOf(*texture),
-            gpu2d::Rect{std::round(box.centreX() - drawnWidth * 0.5f),
-                        std::round(box.centreY() - drawnHeight * 0.5f), drawnWidth, drawnHeight},
-            withAlpha(folder ? (icon.selected ? folderTabChosenInk : folderTabInk) : white, alpha));
+        const float drawnWidth = static_cast<float>(width) * grow;
+        const float drawnHeight = static_cast<float>(height) * grow;
+        canvas.image(texture->view(), wholeOf(*texture),
+                     gpu2d::Rect{std::round(box.centreX() - drawnWidth * 0.5f),
+                                 std::round(box.centreY() - drawnHeight * 0.5f), drawnWidth,
+                                 drawnHeight},
+                     withAlpha(white, alpha));
     }
 
     if (prompts_.device.pointing()) {
