@@ -20,3 +20,17 @@ draws again. A game that draws every frame (Minecraft) hides the defect.
 
 Owner to trace: the stage capture, `stream/stage_link_pipewire.cpp`, which shows only frames
 Gamescope commits after the stream connects.
+
+## Trace so far
+
+- The Ally's stage runs the Gamescope fork (53baf8b). Its `paint_pipewire` runs on every vblank
+  while the stream is streaming, but it skips a frame whose windows have no new commit since the
+  last frame it pushed. So the stage sends one frame of an idle window, then nothing until the
+  window commits again. A frame lost on the way leaves the picture black until then.
+- Painted Wall's link drops a frame whose chunk Gamescope marked `SPA_CHUNK_FLAG_CORRUPTED`, which
+  the fork does when the buffer's size is not the texture's. It now logs, as the link closes, how
+  many frames it took and how many of those were marked corrupted.
+- Fedora, 2026-12-09 01:09, Prism launched from the installed app: 1 frame taken, 0 corrupted,
+  and it was drawn (`stage frames per present` total 1). That case was not black. The Ally's
+  case has not been reproduced on a build with the counter; next: take the counter there when its
+  Painted Wall next starts.

@@ -191,6 +191,9 @@ class PipeWireStageLink final : public StageLink {
 
     ~PipeWireStageLink() override {
         const PipeWireSession::Lock lock{session_};
+        lucent::info("capture",
+                     "took {} frames from Gamescope, {} of them marked corrupted and dropped",
+                     sent_, corrupted_);
         drop();
     }
     PipeWireStageLink(const PipeWireStageLink&) = delete;
@@ -423,6 +426,12 @@ class PipeWireStageLink final : public StageLink {
         const std::uint64_t capturedUs = wire::nowMicros();
         const spa_buffer& frame = *buffer->buffer;
         const spa_data* plane = frame.n_datas >= 1 ? &frame.datas[0] : nullptr;
+        ++sent_;
+        corrupted_ += plane != nullptr && plane->chunk != nullptr &&
+                              (static_cast<std::uint32_t>(plane->chunk->flags) &
+                               std::uint32_t{SPA_CHUNK_FLAG_CORRUPTED}) != 0U
+                          ? 1
+                          : 0;
         if (plane == nullptr || plane->type != SPA_DATA_DmaBuf || plane->chunk == nullptr ||
             (static_cast<std::uint32_t>(plane->chunk->flags) &
              std::uint32_t{SPA_CHUNK_FLAG_CORRUPTED}) != 0U ||
@@ -530,6 +539,9 @@ class PipeWireStageLink final : public StageLink {
     /// The stream's buffers now, on the loop's thread, each with the serial it was added under.
     std::map<pw_buffer*, std::uint64_t> live_;
     std::uint64_t added_{0};
+    /// The frames Gamescope sent while linked, and those it marked corrupted.
+    std::uint64_t sent_{0};
+    std::uint64_t corrupted_{0};
 };
 
 } // namespace
