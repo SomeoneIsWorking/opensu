@@ -44,7 +44,6 @@
 
 #include "audio/live_sound.hpp"
 #include "game_left_empty.hpp"
-#include "gamepad/virtual_pad.hpp"
 #include "lan/lan_listener.hpp"
 #include "lan/lan_node.hpp"
 #include "library/game.hpp"
