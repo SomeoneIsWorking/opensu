@@ -443,8 +443,7 @@ void ShellApp::refreshShelf() {
 
 void ShellApp::finishShelf(const settings::Settings& chosen) {
     shell_.grid().setHeader(folderCard());
-    shell_.grid().setEmptyNote(library::anyLoading(sources_) ? "Loading your library"
-                                                             : "Nothing here yet");
+    shell_.grid().setLibraryLoading(library::anyLoading(sources_));
     shell_.setStatus(std::to_string(games_.size()) + " games · " + std::to_string(installedCount_) +
                      " installed" + (library::narrowing(chosen.view) ? " · filtered" : ""));
     std::vector<std::string> downloading = artworkFetcher_.pendingGames();
@@ -1547,6 +1546,7 @@ void ShellApp::publishSnapshot() {
     next.installed = installedCount_;
     const ui::HomeGrid& grid = shell_.grid();
     next.artworkPending = grid.artworkPending();
+    next.libraryLoading = grid.showsLibraryLoading();
     next.imagesPending = shell_.screens().images().pending();
     next.worstFrameUs = static_cast<std::size_t>(
         std::chrono::duration_cast<std::chrono::microseconds>(frameTiming_.worst()).count());

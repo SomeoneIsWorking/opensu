@@ -90,9 +90,14 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     /// Sets the card the XMB's left column shows inside a folder, standing for the folder, or
     /// clears it (navigation.md §5.4).
     void setHeader(std::optional<library::ShelfItem> header);
-    /// What the heading says while the shelf is empty, in place of a focused tile.
-    void setEmptyNote(std::string note) {
-        emptyNote_ = std::move(note);
+    /// Whether a store's first listing is still on its way. An empty shelf then shows a spinner
+    /// in its first slot and its heading says so; else the heading says it has nothing.
+    void setLibraryLoading(bool loading) noexcept {
+        libraryLoading_ = loading;
+    }
+    /// Whether the empty shelf's loading spinner shows.
+    [[nodiscard]] bool showsLibraryLoading() const noexcept {
+        return libraryLoading_ && tiles_.empty();
     }
 
     /// Asks the image loader for the art of the tiles near the canvas and iiSU's console art when
@@ -248,6 +253,10 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     void drawGrid(Canvas& canvas);
     /// The XMB's or the Carousel's tiles, titles and scroll bar.
     void drawRail(gpu2d::ui::Painter& painter);
+    /// The empty shelf's first slot while the library loads: a placeholder holding the spinner.
+    [[nodiscard]] TileVisual loadingVisual(const Rect& rect, float cell) const;
+    /// Where a rail would stand its one tile.
+    [[nodiscard]] Rect railLoadingSlot() const;
 
     std::vector<Tile> tiles_;
     /// A game's tile in `tiles_`, by game id.
@@ -257,7 +266,7 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     TileArtwork artwork_;
     /// What stands for the folder in the XMB's left column.
     std::optional<Tile> header_;
-    std::string emptyNote_;
+    bool libraryLoading_{false};
     Platforms platforms_;
     ConsoleArt consoleArt_;
     HomeLayout layout_;

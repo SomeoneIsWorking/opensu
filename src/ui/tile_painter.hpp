@@ -60,7 +60,7 @@ struct TileVisual {
     /// Whether the focused tile carries iiSU's cyan to violet selection ring: the grid's does, an
     /// XMB's and a Carousel's do not (navigation.md §5.3).
     bool selectionRing{true};
-    /// An empty slot: chrome only.
+    /// An empty slot: chrome only, and the spinner while `loading`.
     bool placeholder{false};
     /// Dark or light chrome (iiSU ya0.e).
     bool dark{false};
@@ -89,8 +89,8 @@ struct TileVisual {
     bool runnerRemote{false};
     /// The game's store has an update for it.
     bool update{false};
-    /// Whether the cover is on its way (downloading, queued or decoding): a spinner stands in for
-    /// the no-art letter.
+    /// Whether the cover is on its way (downloading, queued or decoding), or for an empty slot the
+    /// library: a spinner stands in for the no-art letter.
     bool loading{false};
     /// The clock the spinner turns by.
     double seconds{0.0};

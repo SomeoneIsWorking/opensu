@@ -48,6 +48,8 @@ struct ShellSnapshot {
     std::size_t installed{0};
     /// Tiles near the canvas still showing the loading placeholder.
     std::size_t artworkPending{0};
+    /// The empty shelf shows the spinner of a library still loading.
+    bool libraryLoading{false};
     /// Pictures the open screens (details, cover picker, giveaways) asked for and still load.
     std::size_t imagesPending{0};
     /// The longest frame of the last second, in microseconds (`FrameTiming`).

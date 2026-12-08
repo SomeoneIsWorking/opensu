@@ -1,8 +1,8 @@
 // Home at the bottom of the navigator, driven as the shell drives it: the D-pad moves the grid's
 // focus, the wheel and a page arrow turn its pages, LB and RB step the dock in the chrome, A and Y
 // reach the app's hooks for the focused tile, a click on a tile focuses and opens it, a right
-// click asks for its menu, a click on a breadcrumb reaches the top bar's hook, and Back stays on
-// Home.
+// click asks for its menu, a click on a breadcrumb reaches the top bar's hook, Back stays on
+// Home, and an empty shelf shows the spinner while the library loads.
 #include "home_screen.hpp"
 
 #include <cstdio>
@@ -283,6 +283,22 @@ void theTouchButtonsFillTheRowAndKeepAFingersRoom() {
 
 } // namespace
 
+void anEmptyShelfSpinsWhileTheLibraryLoads() {
+    Rig rig;
+    rig.grid.setLibraryLoading(true);
+    expect(!rig.grid.showsLibraryLoading(), "a shelf with tiles shows them, not the spinner");
+    rig.grid.setShelf({});
+    rig.frame();
+    expect(rig.grid.showsLibraryLoading() && rig.grid.pillTitle() == "Loading your library",
+           "an empty shelf while a store still lists shows the spinner and says so");
+    rig.grid.setLibraryLoading(false);
+    expect(!rig.grid.showsLibraryLoading() && rig.grid.pillTitle() == "Nothing here yet",
+           "once every store has listed, an empty shelf says it has nothing");
+    rig.grid.setLibraryLoading(true);
+    rig.grid.setShelf(shelf());
+    expect(!rig.grid.showsLibraryLoading(), "the spinner goes as the first tiles arrive");
+}
+
 int main() try {
     theDpadMovesAcrossTiles();
     theWheelAndAnArrowTurnPages();
@@ -292,6 +308,7 @@ int main() try {
     thePointerFocusesAndOpensTiles();
     aClickOnACrumbReachesTheTopBar();
     theTouchButtonsFillTheRowAndKeepAFingersRoom();
+    anEmptyShelfSpinsWhileTheLibraryLoads();
     std::printf("home screen flow: all checks passed\n");
     return 0;
 } catch (...) {

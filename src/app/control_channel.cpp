@@ -273,6 +273,7 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
     text("status", snapshot.status);
     text("toast", snapshot.toast);
     flag("toastIsError", snapshot.toastIsError);
+    flag("libraryLoading", snapshot.libraryLoading);
     flag("launching", snapshot.launching);
     flag("inGame", snapshot.inGame);
     text("gameId", snapshot.gameId);
