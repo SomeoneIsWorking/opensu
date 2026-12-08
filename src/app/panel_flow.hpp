@@ -1,7 +1,7 @@
-// panel_flow — the card a launch or an install shows while it is on its way, and the questions
-// before an install: which store to install from, and a licence to accept. Owns the one install,
-// update or uninstall that runs at a time, and tells how an update or uninstall ended. B on the
-// card cancels a launch or hides an install, which goes on without it.
+// panel_flow — the card a launch shows while it is on its way, and the questions before an install:
+// which store to install from, and a licence to accept. Owns the one install, update or uninstall
+// that runs at a time, and tells how each ended; an install's progress shows on the game's Play
+// button and in Downloads, with no card. B on the card cancels a launch.
 #pragma once
 
 #include <cstdint>
@@ -72,7 +72,7 @@ class PanelFlow {
 
   private:
     /// Cancelling: the player cancelled the launch, which goes on until it is over.
-    enum class Use : std::uint8_t { None, Launch, Cancelling, Install, Eula };
+    enum class Use : std::uint8_t { None, Launch, Cancelling, Eula };
 
     /// Whether the card is up for a launch, cancelled or not.
     [[nodiscard]] bool forLaunch() const noexcept {

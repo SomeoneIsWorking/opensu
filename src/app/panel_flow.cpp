@@ -80,12 +80,6 @@ void PanelFlow::leave() {
         // Nothing is left to press while the launch winds down.
         shown_.leave.clear();
         use_ = Use::Cancelling;
-    } else if (use_ == Use::Install) {
-        // The download goes on without the card.
-        // input-sound.md 3.4 Close: the player dismisses a panel.
-        sounds_.play(audio::Effect::Close);
-        closeCard();
-        use_ = Use::None;
     }
 }
 
@@ -116,13 +110,10 @@ void PanelFlow::startInstall(const library::Game& game) {
         hooks_.say("cannot install " + game.title + ": " + refused, true);
         return;
     }
+    // Its progress shows on the game's Play button and in Downloads, not over the screen.
     if (!install_.start(game)) {
         hooks_.say(install_.busy(), true);
-        return;
     }
-    use_ = Use::Install;
-    showCard(game.title, "Starting");
-    shown_.leave = "Hide";
 }
 
 void PanelFlow::offerInstall(const library::Game& game) {
@@ -158,9 +149,7 @@ void PanelFlow::presentEula() {
         gpu2d::ui::Dialog::Choice{"Accept",
                                   [this, title = title] {
                                       install_.decide(true);
-                                      use_ = Use::Install;
-                                      showCard(title, "Starting the download");
-                                      shown_.leave = "Hide";
+                                      use_ = Use::None;
                                   },
                                   gpu2d::ui::ButtonKind::Primary},
         gpu2d::ui::Dialog::Choice{"Decline",
@@ -205,14 +194,7 @@ void PanelFlow::service() {
         return;
     }
     if (!report->finished) {
-        if (use_ == Use::Install) {
-            update(report->line, report->fraction);
-        }
         return;
-    }
-    if (use_ == Use::Install) {
-        closeCard();
-        use_ = Use::None;
     }
     eulaWaiting_ = false;
     const std::string title = install_.title();

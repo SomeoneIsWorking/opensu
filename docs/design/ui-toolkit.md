@@ -148,8 +148,8 @@ Each step deletes the code it replaces before the next starts.
    pointer targets deleted. Then the START panel (an overlay card: the layout cards as
    `CardButton`s with a `LayoutSketch`, then the rows through `ui::addRow`, each change saved at
    once), the session-mode question, the plugin consent and the install offer as gpu2d `Dialog`s
-   (`Dialog::Choice::exits` names the button Back stands for; Steam's licence: Decline), the launch,
-   install and session-install cards as one `ui::ProgressScreen` (gpu2d `Progress` with an
+   (`Dialog::Choice::exits` names the button Back stands for; Steam's licence: Decline), the launch
+   and session-install cards as one `ui::ProgressScreen` (gpu2d `Progress` with an
    indeterminate sweep);
    `ModeChooser`, `SessionDialog`, `SessionPanels`, `LaunchPanel`, `IntegrationChooser`,
    `SettingsPage`, their painters, `RowEditing`, `rowOpens` and the layout card, options row, icon
