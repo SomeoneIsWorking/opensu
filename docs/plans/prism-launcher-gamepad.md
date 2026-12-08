@@ -3,6 +3,7 @@ id: 248
 title: Minecraft from Painted Wall through Prism Launcher's controller mode
 status: in-progress
 created: 2026-12-08
+updated: 2026-12-08
 ---
 
 # Minecraft from Painted Wall through Prism Launcher's controller mode
@@ -41,3 +42,7 @@ empty). On the Ally (prism-pad's run, Prism ee00acc02): the "Minecraft" tile
 Controllable played it in a world from Painted Wall's virtual pad. Save and Quit, then Quit Game,
 brought back Prism's shelf, and quitting Prism ended the tile ("[quote removed]", `inGame` false).
 Not yet played by the player.
+
+Phase 2 taken back. The player, 2026-12-08 (Fedora, relayed by the fedora session): "[quote removed]"
+. Only the "Prism Launcher (Controller)" tile
+stays; the per-instance tiles go at their source, `library/prism_instances`.
