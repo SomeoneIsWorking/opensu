@@ -26,7 +26,7 @@ The blank cell is `HomeLayout::slotsFor`'s single slot that an empty grid keeps 
 ## Fix
 
 `HomeGrid` paints no focus tile when it has no tiles, and its heading shows the note `ShellApp`
-sets: "Loading your library" while a source loads, "Nothing here yet" otherwise.
+sets: none while a source loads (the spinner shows it), "Nothing here yet" otherwise.
 With nothing installed and nothing loading, `library::homeShelf` gives the add tiles.
 
 Shown on the Mac 2026-12-06 (hidden run, caches moved aside): main drew the blank focused tile for

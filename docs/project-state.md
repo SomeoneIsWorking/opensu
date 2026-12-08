@@ -396,8 +396,8 @@ image at full size, all of a shelf's tiles in one frame):
   loop takes each listing as it arrives and rebuilds the catalog. A store whose first listing is
   not in is `Availability::Loading`: its Library tile reads "Loading", its top-bar badge spins,
   and A on it says it is loading rather than opening sign-in. A shelf still empty then (Home
-  at startup) shows the cover spinner alone in the middle, with no tile, and "Loading
-  your library" in its heading (`HomeGrid::setLibraryLoading`, `/state` `libraryLoading`); shown
+  at startup) shows the cover spinner alone in the middle, with no tile and no heading
+  (`HomeGrid::setLibraryLoading`, `/state` `libraryLoading`); shown
   in a hidden run on Fedora 2026-12-08 (`docs/issues/library-loading-visual.md`).
 - Covers decode on a worker (`ui::ImageDecoder`), scaled to at most 768 px on the long side,
   and the frame uploads at most `Shell::uploadsPerFrame` (4) textures. Only tiles the layout

@@ -90,8 +90,8 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     /// Sets the card the XMB's left column shows inside a folder, standing for the folder, or
     /// clears it (navigation.md §5.4).
     void setHeader(std::optional<library::ShelfItem> header);
-    /// Whether a store's first listing is still on its way. An empty shelf then shows a spinner
-    /// in its first slot and its heading says so; else the heading says it has nothing.
+    /// Whether a store's first listing is still on its way. An empty shelf then shows a spinner in
+    /// the middle and no heading; else the heading says it has nothing.
     void setLibraryLoading(bool loading) noexcept {
         libraryLoading_ = loading;
     }

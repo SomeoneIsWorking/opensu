@@ -8,7 +8,7 @@ updated: 2026-12-08
 
 # Library loading needs a spinner
 
-Status: open again 2026-12-08: the "[quote removed]" heading is not wanted.
+Status: fixed 2026-12-08; the spinner alone, no heading, shown in a hidden run.
 
 The player, 2026-12-08 (device not stated), with a crop of Home's "[quote removed]" heading
 pill: "[quote removed]".
@@ -38,7 +38,8 @@ Nothing moved on Home itself.
 ## Fix
 
 `ShellApp::finishShelf` tells the grid `HomeGrid::setLibraryLoading(library::anyLoading(sources_))`,
-and the grid owns both empty-shelf headings. While loading and the shelf is empty,
+and the grid owns the empty shelf's heading: none while loading (the player, above: the text is
+not needed), "[quote removed]" once every store has listed. While loading and the shelf is empty,
 `HomeGrid::drawLibraryLoading` draws the cover spinner (`drawCoverLoading`: the Material
 indeterminate arc in the focus ring's cyan, turned by the grid's frame clock) alone in the middle
 of the space between the bars, with no tile around it. It is a third of a tile's size (the grid's
@@ -62,3 +63,7 @@ starts, so the shelf is empty for too short a time to show.
 Shown on Fedora 2026-12-08 (hidden run, a fresh profile whose ROM scan was still listing): Home
 read "Loading your library" with the cyan spinner alone at the centre of the space between the bars,
 no tile around it (`scratch/spinner/loading.png`).
+
+Shown again on Fedora 2026-12-08 after the heading went (hidden run, a fresh profile, the ROM scan
+still listing): the top bar holds only Home, the Downloads badge and the clock, with no heading
+pill, while the spinner turns in the middle (`scratch/spinner/loading2.png`).

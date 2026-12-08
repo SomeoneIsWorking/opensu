@@ -289,8 +289,8 @@ void anEmptyShelfSpinsWhileTheLibraryLoads() {
     expect(!rig.grid.showsLibraryLoading(), "a shelf with tiles shows them, not the spinner");
     rig.grid.setShelf({});
     rig.frame();
-    expect(rig.grid.showsLibraryLoading() && rig.grid.pillTitle() == "Loading your library",
-           "an empty shelf while a store still lists shows the spinner and says so");
+    expect(rig.grid.showsLibraryLoading() && rig.grid.pillTitle().empty(),
+           "an empty shelf while a store still lists shows the spinner and no heading");
     rig.grid.setLibraryLoading(false);
     expect(!rig.grid.showsLibraryLoading() && rig.grid.pillTitle() == "Nothing here yet",
            "once every store has listed, an empty shelf says it has nothing");
