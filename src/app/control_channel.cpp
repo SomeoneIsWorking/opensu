@@ -72,6 +72,7 @@ constexpr ProbeRoute probeRoutes[] = {
     {"/browser/close", ControlCommand::Kind::BrowserClose, false},
     {"/folder/open", ControlCommand::Kind::FolderOpen, true},
     {"/menu/pick", ControlCommand::Kind::MenuPick, true},
+    {"/tab", ControlCommand::Kind::TabShow, true},
 };
 
 /// Quotes a JSON string, including the control characters a title may contain.
@@ -256,6 +257,7 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
     text("focusedId", snapshot.focusedId);
     text("focusedTitle", snapshot.focusedTitle);
     text("section", snapshot.section);
+    text("tabs", snapshot.tabs);
     text("libraryMode", snapshot.libraryMode);
     flag("searchOpen", snapshot.searchOpen);
     text("searchText", snapshot.searchText);

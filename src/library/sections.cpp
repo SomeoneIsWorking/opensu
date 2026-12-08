@@ -10,8 +10,18 @@ std::string_view key(Section section) noexcept {
         return "home";
     case Section::Library:
         return "library";
+    case Section::Folder:
+        return "folder";
     }
     return {};
+}
+
+std::string key(const Tab& tab) {
+    std::string out{key(tab.section)};
+    if (tab.section == Section::Folder) {
+        out += ":" + tab.folder;
+    }
+    return out;
 }
 
 std::string_view key(LibraryMode mode) noexcept {
@@ -45,16 +55,31 @@ std::string_view label(LibraryMode mode) noexcept {
     return {};
 }
 
-int Sections::stepsBetween(Section from, Section to) noexcept {
-    const int count = static_cast<int>(allSections.size());
-    return (static_cast<int>(to) - static_cast<int>(from) + count) % count;
+bool Sections::setFolders(const std::vector<std::string>& folders) {
+    const Tab was = active();
+    tabs_.resize(2);
+    for (const std::string& folder : folders) {
+        tabs_.push_back(Tab{.section = Section::Folder, .folder = folder});
+    }
+    const auto found = std::ranges::find(tabs_, was);
+    active_ = found == tabs_.end() ? 1 : static_cast<std::size_t>(found - tabs_.begin());
+    return found == tabs_.end();
 }
 
-Section Sections::cycle(int delta) noexcept {
-    const int count = static_cast<int>(allSections.size());
+int Sections::stepsTo(const Tab& to) const noexcept {
+    const auto found = std::ranges::find(tabs_, to);
+    if (found == tabs_.end()) {
+        return 0;
+    }
+    const int count = static_cast<int>(tabs_.size());
+    return (static_cast<int>(found - tabs_.begin()) - static_cast<int>(active_) + count) % count;
+}
+
+const Tab& Sections::cycle(int delta) noexcept {
+    const int count = static_cast<int>(tabs_.size());
     const int next = (static_cast<int>(active_) + delta) % count;
-    active_ = allSections[static_cast<std::size_t>(next < 0 ? next + count : next)];
-    return active_;
+    active_ = static_cast<std::size_t>(next < 0 ? next + count : next);
+    return active();
 }
 
 } // namespace paintedwall::library

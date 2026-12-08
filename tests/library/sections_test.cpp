@@ -1,4 +1,5 @@
-// The dock's sections cycling with wrap, and the spellings of sections and Library modes.
+// The dock's tabs cycling with wrap, folder tabs coming and going, and the spellings of sections
+// and Library modes.
 #include "library/sections.hpp"
 
 #include <cstdio>
@@ -11,38 +12,60 @@ namespace {
 using paintedwall::library::LibraryMode;
 using paintedwall::library::Section;
 using paintedwall::library::Sections;
+using paintedwall::library::Tab;
 using paintedwall::test::expect;
+
+const Tab home{Section::Home};
+const Tab library{Section::Library};
+const Tab favourites{.section = Section::Folder, .folder = "favourites"};
+const Tab coop{.section = Section::Folder, .folder = "f1"};
 
 void cyclingWraps() {
     Sections sections;
-    expect(sections.active() == Section::Home, "the first section is Home");
-    expect(sections.cycle(1) == Section::Library && sections.active() == Section::Library,
+    expect(sections.active() == home, "the first section is Home");
+    expect(sections.cycle(1) == library && sections.active() == library,
            "R1 from Home reaches Library");
-    expect(sections.cycle(1) == Section::Home, "R1 from the last section wraps to the first");
-    expect(sections.cycle(-1) == Section::Library, "L1 from the first section wraps to the last");
-    expect(sections.cycle(-1) == Section::Home, "L1 moves back one");
-    expect(sections.cycle(2) == Section::Home && sections.cycle(-3) == Section::Library,
+    expect(sections.cycle(1) == home, "R1 from the last section wraps to the first");
+    expect(sections.cycle(-1) == library, "L1 from the first section wraps to the last");
+    expect(sections.cycle(-1) == home, "L1 moves back one");
+    expect(sections.cycle(2) == home && sections.cycle(-3) == library,
            "a longer step wraps as often as it needs to");
-    sections.select(Section::Home);
-    expect(sections.active() == Section::Home, "a tap selects a section directly");
 }
 
-void stepsReachASection() {
-    for (const Section from : paintedwall::library::allSections) {
-        for (const Section to : paintedwall::library::allSections) {
-            Sections sections;
-            sections.select(from);
-            expect(sections.cycle(Sections::stepsBetween(from, to)) == to,
-                   "the steps between two sections cycle from one to the other");
+void folderTabsFollowLibrary() {
+    Sections sections;
+    expect(!sections.setFolders({"favourites", "f1"}) && sections.tabs().size() == 4,
+           "folder tabs come after Home and Library");
+    expect(sections.cycle(2) == favourites && sections.cycle(1) == coop &&
+               sections.cycle(1) == home,
+           "R1 walks through them and wraps to Home");
+    sections.cycle(3);
+    expect(!sections.setFolders({"f1"}) && sections.active() == coop,
+           "the tab showing stays when another goes");
+    expect(sections.setFolders({}) && sections.active() == library,
+           "and Library shows when its own tab goes");
+}
+
+void stepsReachATab() {
+    Sections sections;
+    sections.setFolders({"favourites", "f1"});
+    for (const Tab& from : sections.tabs()) {
+        for (const Tab& to : sections.tabs()) {
+            Sections walk;
+            walk.setFolders({"favourites", "f1"});
+            walk.cycle(walk.stepsTo(from));
+            expect(walk.active() == from && walk.cycle(walk.stepsTo(to)) == to,
+                   "the steps to a tab cycle to it");
         }
     }
-    expect(Sections::stepsBetween(Section::Library, Section::Library) == 0,
-           "a section is no steps from itself");
+    expect(sections.stepsTo(home) == 0 && sections.stepsTo(Tab{Section::Folder, "gone"}) == 0,
+           "a tab is no steps from itself, and no tab none");
 }
 
 void spellings() {
     expect(paintedwall::library::key(Section::Home) == "home" &&
-               paintedwall::library::key(Section::Library) == "library",
+               paintedwall::library::key(Section::Library) == "library" &&
+               paintedwall::library::key(favourites) == "folder:favourites",
            "sections have control channel names");
     for (const LibraryMode mode : paintedwall::library::allLibraryModes) {
         expect(paintedwall::library::libraryModeOf(paintedwall::library::key(mode)) == mode,
@@ -60,7 +83,8 @@ void spellings() {
 
 int main() try {
     cyclingWraps();
-    stepsReachASection();
+    folderTabsFollowLibrary();
+    stepsReachATab();
     spellings();
     std::printf("sections: all checks passed\n");
     return 0;

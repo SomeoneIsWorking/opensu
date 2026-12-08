@@ -23,10 +23,9 @@ constexpr std::string_view tabsId = "dock/sections";
 /// brings it in rather than choosing (iiSU g23: "[quote removed]").
 class SectionTabs final : public gpu2d::ui::TabDock {
   public:
-    SectionTabs(std::size_t chosen, std::function<void(std::size_t)> chose, DockLayout layout,
-                float slide, bool hidden, std::function<void(bool)> rest)
-        : TabDock{std::string{tabsId}, Tabs{.count = library::allSections.size(), .chosen = chosen},
-                  std::move(chose)},
+    SectionTabs(std::size_t count, std::size_t chosen, std::function<void(std::size_t)> chose,
+                DockLayout layout, float slide, bool hidden, std::function<void(bool)> rest)
+        : TabDock{std::string{tabsId}, Tabs{.count = count, .chosen = chosen}, std::move(chose)},
           layout_{std::move(layout)}, slide_{slide}, hidden_{hidden}, rest_{std::move(rest)} {
     }
     bool press(gpu2d::Point at, gpu2d::ui::ActContext& context) override {
@@ -68,27 +67,46 @@ double HomeDock::nowMs() const noexcept {
     return std::chrono::duration<double, std::milli>(frame_.now.time_since_epoch()).count();
 }
 
-void HomeDock::setSection(library::Section section, bool reveal) {
-    section_ = section;
+void HomeDock::setTabs(std::vector<DockTab> tabs) {
+    if (tabs == tabs_) {
+        return;
+    }
+    std::vector<IconPop> pops;
+    pops.reserve(tabs.size());
+    for (const DockTab& each : tabs) {
+        const auto was = std::ranges::find(tabs_, each.tab, &DockTab::tab);
+        pops.push_back(was == tabs_.end() ? IconPop{each.tab == section_}
+                                          : pops_[static_cast<std::size_t>(was - tabs_.begin())]);
+    }
+    tabs_ = std::move(tabs);
+    pops_ = std::move(pops);
+}
+
+void HomeDock::setSection(const library::Tab& tab, bool reveal) {
+    section_ = tab;
     const double now = nowMs();
-    visibility_.setPinned(dockPinned(section, pinLibrary_), now);
+    visibility_.setPinned(dockPinned(tab.section, pinLibrary_), now);
     if (reveal) {
         visibility_.reveal(now);
     }
-    for (std::size_t i = 0; i < library::allSections.size(); ++i) {
-        pops_[i].select(library::allSections[i] == section, now);
+    for (std::size_t i = 0; i < tabs_.size(); ++i) {
+        pops_[i].select(tabs_[i].tab == tab, now);
     }
 }
 
 void HomeDock::setPinLibrary(bool pinned) {
     pinLibrary_ = pinned;
-    visibility_.setPinned(dockPinned(section_, pinLibrary_), nowMs());
+    visibility_.setPinned(dockPinned(section_.section, pinLibrary_), nowMs());
 }
 
 HomeDock::Geometry HomeDock::geometry() const {
     const float dp = frame_.dp;
-    const std::vector<float> widths{sectionItems.begin(), sectionItems.end()};
-    const DockMetrics metrics{frame_.width / dp, frame_.height / dp, widths};
+    std::vector<library::Tab> tabs;
+    tabs.reserve(tabs_.size());
+    for (const DockTab& each : tabs_) {
+        tabs.push_back(each.tab);
+    }
+    const DockMetrics metrics{frame_.width / dp, frame_.height / dp, itemWidths(tabs)};
     return Geometry{metrics, layoutDock(metrics, frame_.width, frame_.height, dp),
                     DockStyle{frame_.dark, dp, visibility_.progress(nowMs())}};
 }
@@ -113,12 +131,12 @@ std::unique_ptr<gpu2d::ui::Widget> HomeDock::build(const gpu2d::ui::Theme& /*the
     if (frame_.live) {
         const float slide = DockPainter::barRect(dock.layout, dock.style).y - dock.layout.bar.y;
         const auto chosen = static_cast<std::size_t>(
-            std::ranges::find(library::allSections, section_) - library::allSections.begin());
+            std::ranges::find(tabs_, section_, &DockTab::tab) - tabs_.begin());
         root->part(std::make_unique<SectionTabs>(
-                       chosen,
+                       tabs_.size(), chosen,
                        [this](std::size_t index) {
-                           if (chose_) {
-                               chose_(library::allSections[index]);
+                           if (chose_ && index < tabs_.size()) {
+                               chose_(tabs_[index].tab);
                            }
                        },
                        dock.layout, slide, visibility_.hidden(nowMs()),
@@ -143,13 +161,14 @@ void HomeDock::paint(gpu2d::ui::Painter& painter, std::optional<std::size_t> hov
                         .radius = bar.height * 0.5f,
                         .sigma = glassBlurSigmaDp * frame_.dp,
                         .opacity = std::clamp(dock.style.progress, 0.0f, 1.0f)});
-    std::array<DockIcon, library::allSections.size()> icons;
-    for (std::size_t i = 0; i < icons.size(); ++i) {
-        const library::Section section = library::allSections[i];
-        icons[i] = DockIcon{.section = section,
-                            .selected = section == section_,
-                            .scale = pops_[i].scale(now),
-                            .hovered = hovered == i};
+    std::vector<DockIcon> icons;
+    icons.reserve(tabs_.size());
+    for (std::size_t i = 0; i < tabs_.size(); ++i) {
+        icons.push_back(DockIcon{.section = tabs_[i].tab.section,
+                                 .folderIcon = tabs_[i].icon,
+                                 .selected = tabs_[i].tab == section_,
+                                 .scale = pops_[i].scale(now),
+                                 .hovered = hovered == i});
     }
     painter_.paint(painter.canvas, dock.layout, dock.metrics, icons, dock.style);
 }

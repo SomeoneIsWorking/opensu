@@ -16,6 +16,7 @@
 #include "audio/sdl_sound_player.hpp"
 #include "keyboard_pad.hpp"
 #include "library/game.hpp"
+#include "library/player_folders.hpp"
 #include "preferences.hpp"
 #include "ui/row_widgets.hpp"
 #include "ui/screen_images.hpp"
@@ -36,8 +37,8 @@ class FolderController final : public ui::RowActions {
     };
 
     struct Hooks {
-        /// What `game`'s choices are kept under (`library::choiceSlot` over the catalog).
-        std::function<std::string(const library::Game& game)> slotOf;
+        /// `game` as the folders see it (`library::gameSlot` over the catalog).
+        std::function<library::GameSlot(const library::Game& game)> slotOf;
         /// The folders changed and were saved: the shelf shows them.
         std::function<void()> changed;
         /// Shows folder `id` open in Library, with the game `gameId` focused when it is there.
@@ -57,6 +58,10 @@ class FolderController final : public ui::RowActions {
     void goToFolder(const library::Game& game);
     /// Takes `game` out of folder `id`.
     void takeOut(const std::string& id, const library::Game& game);
+    /// Puts `game` in Favourites, or takes it out.
+    void favourite(const library::Game& game, bool on);
+    /// Makes folder `id` a tab beside Home and Library, or stops it being one.
+    void showAsTab(const std::string& id, bool on);
 
     /// Asks for a name and makes a folder inside `parent` (empty for the top).
     void newFolder(const std::string& parent);
@@ -99,9 +104,9 @@ class FolderController final : public ui::RowActions {
     audio::SdlSoundPlayer& sounds_;
     Preferences& preferences_;
     Hooks hooks_;
-    /// The game the open page is for, and what it is kept under.
+    /// The game the open page is for, and how the folders see it.
     std::optional<library::Game> game_;
-    std::string slot_;
+    library::GameSlot slot_;
     /// The folder the open page is for.
     std::string folder_;
     /// The name card's text.

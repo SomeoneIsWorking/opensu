@@ -123,25 +123,44 @@ std::optional<std::pair<std::string, bool>> homeSlotOf(const std::vector<Game>& 
     return std::nullopt;
 }
 
-/// The keys the titles of `games` are kept under, each to its title.
-std::unordered_map<std::string, const Title*> titlesBySlot(const std::vector<Title>& titles) {
-    std::unordered_map<std::string, const Title*> out;
+/// A game of `versions` (preferred first) as the folders see it: the key `homeSlot` keeps it
+/// under, and the rules any version meets.
+GameSlot slotOf(std::span<const Game* const> versions) {
+    GameSlot slot{.key = homeSlot(versions).first};
+    if (std::ranges::any_of(versions, &Game::favourite)) {
+        slot.rules.emplace_back(favouriteRule);
+    }
+    return slot;
+}
+
+/// Each title of the library with how the folders see it.
+struct Slotted {
+    GameSlot slot;
+    const Title* title;
+};
+
+std::vector<Slotted> slotted(const std::vector<Title>& titles) {
+    std::vector<Slotted> out;
+    out.reserve(titles.size());
     for (const Title& title : titles) {
-        out.emplace(homeSlot(title.copies).first, &title);
+        out.push_back(Slotted{slotOf(title.copies), &title});
     }
     return out;
 }
 
 FolderTile tileOf(const PlayerFolder& folder, const PlayerFolders& folders,
-                  const std::unordered_map<std::string, const Title*>& present) {
+                  const std::vector<Slotted>& present) {
     return FolderTile{.id = folder.id,
                       .name = folder.name,
                       .icon = folder.icon,
                       .folders = folders.children(folder.id).size(),
                       .games = static_cast<std::size_t>(
-                          std::ranges::count_if(folder.games, [&present](const std::string& game) {
-                              return present.contains(game);
-                          }))};
+                          std::ranges::count_if(present,
+                                                [&](const Slotted& each) {
+                                                    return folders.holds(folder.id, each.slot);
+                                                })),
+                      .tab = folders.isTab(folder.id),
+                      .builtIn = PlayerFolders::builtIn(folder.id)};
 }
 
 std::size_t countOf(const std::vector<Game>& games, const Launcher& launcher) {
@@ -208,8 +227,14 @@ Launcher launcherOf(const Game& game) {
                     .wine = game.source == Source::Own && !own::nativeOwn(game)};
 }
 
-std::string choiceSlot(const std::vector<Game>& games, const Game& game) {
-    return homeSlotOf(games, ShelfItem{game})->first;
+GameSlot gameSlot(const std::vector<Game>& games, const Game& game) {
+    const std::vector<Game> copies = copiesOf(games, game);
+    std::vector<const Game*> versions;
+    versions.reserve(copies.size());
+    for (const Game& copy : copies) {
+        versions.push_back(&copy);
+    }
+    return slotOf(versions);
 }
 
 std::vector<FolderTile> folderTiles(const std::vector<Game>& games, const PlayerFolders& folders,
@@ -220,7 +245,7 @@ std::vector<FolderTile> folderTiles(const std::vector<Game>& games, const Player
         return out;
     }
     const std::vector<Title> titles = gameTitles(games);
-    const auto present = titlesBySlot(titles);
+    const std::vector<Slotted> present = slotted(titles);
     out.reserve(inside.size());
     for (const PlayerFolder* folder : inside) {
         out.push_back(tileOf(*folder, folders, present));
@@ -235,7 +260,7 @@ std::vector<FolderTile> everyFolderTile(const std::vector<Game>& games,
         return out;
     }
     const std::vector<Title> titles = gameTitles(games);
-    const auto present = titlesBySlot(titles);
+    const std::vector<Slotted> present = slotted(titles);
     for (const PlayerFolder& folder : folders.all()) {
         out.push_back(tileOf(folder, folders, present));
     }
@@ -488,13 +513,13 @@ std::vector<ShelfItem> playerFolderShelf(const std::vector<Game>& games,
         return shelf;
     }
     const std::vector<Title> titles = gameTitles(games);
-    const auto present = titlesBySlot(titles);
+    const std::vector<Slotted> present = slotted(titles);
     for (const PlayerFolder* inside : folders.children(id)) {
         shelf.emplace_back(tileOf(*inside, folders, present));
     }
-    for (const Title& title : titles) {
-        if (folders.holds(id, homeSlot(title.copies).first)) {
-            shelf.emplace_back(entry(title, *title.copies.front()));
+    for (const Slotted& each : present) {
+        if (folders.holds(id, each.slot)) {
+            shelf.emplace_back(entry(*each.title, *each.title->copies.front()));
         }
     }
     return shelf;
@@ -522,6 +547,11 @@ std::vector<ShelfItem> ShelfBrowser::shelf(const std::vector<Game>& games,
                                            const std::vector<SourceStatus>& sources,
                                            const std::vector<AddTile>& adds,
                                            const HomeChoices& home, const PlayerFolders& folders) {
+    // A folder that stops being a tab while it shows leaves Library showing.
+    if (sections_.setFolders(folders.tabs())) {
+        open_.clear();
+        returned_ = left_[key(tab())];
+    }
     // A deleted folder closes, with the folders opened inside it.
     const auto gone = std::ranges::find_if(open_, [&folders](const Opened& opened) {
         const auto* tile = std::get_if<FolderTile>(&opened.folder);
@@ -535,7 +565,7 @@ std::vector<ShelfItem> ShelfBrowser::shelf(const std::vector<Game>& games,
         std::vector<ShelfItem> inside = folderShelf(games, folders, folder);
         if (auto* tile = std::get_if<FolderTile>(&folder)) {
             const std::vector<Title> titles = gameTitles(games);
-            *tile = tileOf(*folders.find(tile->id), folders, titlesBySlot(titles));
+            *tile = tileOf(*folders.find(tile->id), folders, slotted(titles));
             return inside;
         }
         if (!inside.empty()) {
@@ -543,8 +573,15 @@ std::vector<ShelfItem> ShelfBrowser::shelf(const std::vector<Game>& games,
         }
         returned_ = back();
     }
-    return section() == Section::Home ? homeShelf(games, sources, adds, home, folders)
-                                      : libraryShelf(games, sources, adds, folders);
+    switch (section()) {
+    case Section::Home:
+        return homeShelf(games, sources, adds, home, folders);
+    case Section::Folder:
+        return playerFolderShelf(games, folders, tab().folder);
+    case Section::Library:
+        break;
+    }
+    return libraryShelf(games, sources, adds, folders);
 }
 
 void ShelfBrowser::open(const Folder& folder, std::size_t from) {
@@ -583,12 +620,12 @@ std::vector<Folder> ShelfBrowser::path() const {
 }
 
 void ShelfBrowser::leave(std::size_t focus) {
-    left_[static_cast<std::size_t>(section())] = open_.empty() ? focus : open_.front().from;
+    left_[key(tab())] = open_.empty() ? focus : open_.front().from;
 }
 
 std::size_t ShelfBrowser::cycle(int delta) {
     open_.clear();
-    return left_[static_cast<std::size_t>(sections_.cycle(delta))];
+    return left_[key(sections_.cycle(delta))];
 }
 
 } // namespace paintedwall::library

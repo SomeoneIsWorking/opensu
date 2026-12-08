@@ -59,8 +59,10 @@ struct ShellSnapshot {
     std::size_t pageCount{1};
     std::string focusedId;
     std::string focusedTitle;
-    /// The section on screen, "home" or "library".
+    /// The dock tab on screen: "home", "library" or "folder:<id>".
     std::string section{"home"};
+    /// The dock's tabs in order, spelt as `section` is, joined by ",".
+    std::string tabs{"home,library"};
     /// How Library lays out its tiles: "standard", "xmb" or "carousel".
     std::string libraryMode{"standard"};
     /// The text in the search panel, or the search still applied.
@@ -289,7 +291,9 @@ struct ControlCommand {
         GetFolders,
         /// `argument` is a JSON object, one change as the folder pages make it: `{"op": "create",
         /// "name", "parent"}`, `rename` (`id`, `name`), `icon` (`id`, `icon`), `parent` (`id`,
-        /// `parent`), `delete` (`id`), `add` or `take` (`id`, `game` by id or title).
+        /// `parent`), `delete` (`id`), `pin` or `unpin` (`id`: a tab or not), `add` or `take`
+        /// (`id`,
+        /// `game` by id or title).
         ChangeFolders,
         /// `argument` is a folder's id: show it open in Library, inside the folders above it.
         FolderOpen,
@@ -297,6 +301,9 @@ struct ControlCommand {
         /// name), ` > `, and an entry of its menu by id or label: open the tile's menu on it and
         /// pick the entry.
         MenuPick,
+        /// `argument` is a dock tab as `/state` spells it ("home", "library", "folder:<id>"):
+        /// show it, as a Guide place does.
+        TabShow,
     };
     Kind kind{Kind::CloseGame};
     std::string argument;

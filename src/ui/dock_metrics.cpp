@@ -15,6 +15,15 @@ float promptHeight(float f) noexcept {
 
 } // namespace
 
+std::vector<float> itemWidths(const std::vector<library::Tab>& tabs) {
+    std::vector<float> out;
+    out.reserve(tabs.size());
+    for (const library::Tab& tab : tabs) {
+        out.push_back(tab.section == library::Section::Library ? wideItem : plainItem);
+    }
+    return out;
+}
+
 DockMetrics::DockMetrics(float screenWidthDp, float screenHeightDp,
                          const std::vector<float>& widths)
     : itemWidths{widths} {

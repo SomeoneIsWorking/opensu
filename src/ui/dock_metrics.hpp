@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "home_layout.hpp"
+#include "library/sections.hpp"
 
 namespace paintedwall::ui {
 
@@ -18,8 +19,8 @@ namespace paintedwall::ui {
 /// the others `I`).
 inline constexpr float plainItem = 1.0f;
 inline constexpr float wideItem = 1.235f;
-/// The sections' items, in dock order: Home, then Library (iiSU's ROMs).
-inline constexpr std::array sectionItems{plainItem, wideItem};
+/// Each tab's item width in dock order: Library (iiSU's ROMs) wide, the others plain.
+[[nodiscard]] std::vector<float> itemWidths(const std::vector<library::Tab>& tabs);
 
 /// The bar's sizes in dp, from the screen's.
 struct DockMetrics {

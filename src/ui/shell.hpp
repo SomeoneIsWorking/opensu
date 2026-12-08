@@ -86,10 +86,12 @@ class Shell {
     /// spreads over a few frames.
     static constexpr std::size_t uploadBytesPerFrame = std::size_t{4} << 20U;
 
-    /// Makes `section` the one shown, which sets its grid and where the dock stands. The shelf is
+    /// Makes `tab` the one shown, which sets its grid and where the dock stands. The shelf is
     /// the caller's to replace after. `revealDock` slides the dock in for a moment (iiSU
     /// `jk2.java:937`), as an L1 or R1 press does.
-    void setSection(library::Section section, bool revealDock);
+    void setSection(const library::Tab& tab, bool revealDock);
+    /// The dock's tabs, in order.
+    void setTabs(std::vector<DockTab> tabs);
     /// The player's interface size: a dp is `factor` of the display's (`setDisplayDp`).
     void setUiScale(float factor);
     /// Pixels per dp of the display the window is on (`display::DisplayScale`).

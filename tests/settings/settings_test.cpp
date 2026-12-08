@@ -114,7 +114,11 @@ void libraryTools(const fs::path& root) {
     const std::string coop = *saved.folders.create("Co-op");
     const std::string couch = *saved.folders.create("Couch", coop);
     saved.folders.setIcon(couch, "people");
-    saved.folders.add(couch, "title:hades");
+    saved.folders.add(couch, {.key = "title:hades"});
+    saved.folders.take(
+        paintedwall::library::favouritesId,
+        {.key = "title:celeste", .rules = {std::string{paintedwall::library::favouriteRule}}});
+    saved.folders.pin(couch);
     saved.versionDefaults.makeDefault("rom:x", {"rom:x", "own:1"});
     saved.lastPlayed.record("epic:celeste", std::chrono::system_clock::from_time_t(1700000000));
     std::string error;
@@ -130,8 +134,11 @@ void libraryTools(const fs::path& root) {
     expect(loaded.home == saved.home && loaded.home.entries().size() == 2,
            "what the player added to Home and took off it round trips");
     expect(loaded.folders == saved.folders && loaded.folders.path(couch) == "Co-op / Couch" &&
-               loaded.folders.holds(couch, "title:hades"),
-           "the player's folders round trip, nested, with their icons and games");
+               loaded.folders.holds(couch, {.key = "title:hades"}) &&
+               loaded.folders.tabs().size() == 2 &&
+               loaded.folders.find(paintedwall::library::favouritesId)->removed.size() == 1,
+           "the player's folders round trip, nested, with their icons, games, tabs and the "
+           "favourites taken out");
     expect(loaded.versionDefaults == saved.versionDefaults &&
                loaded.versionDefaults.ids().contains("rom:x"),
            "the default versions round trip");
@@ -147,7 +154,8 @@ void libraryTools(const fs::path& root) {
     expect(damagedTools.lastPlayed.entries().empty(),
            "a play time that is not a number is dropped");
     expect(damagedTools.home.entries().empty(), "a Home choice that is not one keeps the default");
-    expect(damagedTools.folders.all().empty(), "a folder without an id keeps none");
+    expect(damagedTools.folders == paintedwall::library::PlayerFolders{},
+           "a folder without an id keeps none but Favourites");
 }
 
 void formerCopyChoices(const fs::path& root) {

@@ -50,14 +50,19 @@ inline constexpr std::string_view menuFolderIconId = "menu.folderIcon";
 inline constexpr std::string_view menuNewInsideId = "menu.newFolderInside";
 inline constexpr std::string_view menuMoveFolderId = "menu.moveFolder";
 inline constexpr std::string_view menuDeleteFolderId = "menu.deleteFolder";
+inline constexpr std::string_view menuFavouriteId = "menu.favourite";
+inline constexpr std::string_view menuUnfavouriteId = "menu.unfavourite";
+inline constexpr std::string_view menuPinTabId = "menu.pinTab";
+inline constexpr std::string_view menuUnpinTabId = "menu.unpinTab";
 
 /// Where a game's tile sits among the player's folders.
 struct FolderPlace {
     /// The player's folder open around it, and its name; empty when none is.
     std::string openId{};
     std::string openName{};
-    /// Whether the game is in any folder.
+    /// Whether the game is in any folder, and in Favourites.
     bool filed{false};
+    bool favourite{false};
 };
 
 /// What the menu offers for `item`, first entry first. `hidden` is whether a game is hidden now;

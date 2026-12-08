@@ -119,7 +119,7 @@ automatic folders are folders of the same kind. Each one is filled by a rule as 
 
 - Favourites is the built-in folder `favourites`, with the star icon.
 - Its rule holds the games Steam marks favourite (`Game::favourite`). What the player adds or takes
-  out in Painted Wall is kept in `added` and `removed`, so taking a Steam favourite out sticks.
+  out in Painted Wall is kept in `games` and `removed`, so taking a Steam favourite out sticks.
 - It cannot be deleted or renamed. Its icon can change.
 - It is a tab from the start, as asked.
 
@@ -132,6 +132,8 @@ automatic folders are folders of the same kind. Each one is filled by a rule as 
   - Where each tab was left is kept by its key.
 - A tab's shelf is its folder's shelf. Its subfolders open inside the tab.
 - The dock draws a folder's tab with its icon.
+- A folder shown as a tab still has its tile in Library, which is where its menu (Remove the tab)
+  is reached.
 - A folder becomes a tab through "Show as a tab" in its context menu and stops being one through
   "Remove the tab". Home and Library cannot be removed.
 - Deleting a pinned folder removes its tab.
@@ -178,6 +180,19 @@ Roboquest in both. The frames showed:
 - Go to folder… listing both folders;
 - Couch's Change icon with the drawn set, Folder chosen;
 - Delete folder asking "Delete Couch?" and saying its games stay in the library.
+
+### Phase 2, shown 2026-12-08 (Fedora, hidden run)
+
+Built as above (`library::Tab`, `PlayerFolders` rules and tabs, the dock's `DockTab`, the `/tab`
+probe, `tabs` in `/state`). On a hidden run:
+
+- `/folders` held Favourites alone, as a tab; the dock showed Home, Library and a star;
+- Roboquest's menu inside Co-op said "[quote removed]";
+- Co-op's Show as a tab put a people icon after the star; R1 from Library reached Favourites with
+  Roboquest in it, R1 again Co-op (the people icon blue, the trail "Co-op");
+- Library showed Favourites (star, "0 games" once Roboquest was taken out) and Co-op first;
+- Go to folder… on Roboquest in the Co-op tab listed both folders;
+- Favourites' Remove the tab and Show as a tab took it off the dock and back.
 
 ### How to check it
 

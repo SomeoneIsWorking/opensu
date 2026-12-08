@@ -660,10 +660,9 @@ void sharedSavesShow(const fs::path& dir) {
 
 void trail() {
     app::TrailState state;
-    expect(app::trailOf(state) ==
-               ui::Trail{{"Home", ui::CrumbKind::Section, library::Section::Home}},
+    expect(app::trailOf(state) == ui::Trail{{"Home", ui::CrumbKind::Section, library::Tab{}}},
            "Home is one level");
-    state.section = library::Section::Library;
+    state.tab = {library::Section::Library};
     state.folders = {library::Launcher{library::Source::Gog, 3, true, false}};
     state.search = "had";
     state.filters = {"Installed"};

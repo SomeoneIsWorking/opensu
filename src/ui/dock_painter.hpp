@@ -4,6 +4,7 @@
 #pragma once
 
 #include <span>
+#include <string>
 
 #include "paint.hpp"
 
@@ -16,9 +17,11 @@
 
 namespace paintedwall::ui {
 
-/// One section's icon as it is drawn now.
+/// One tab's icon as it is drawn now.
 struct DockIcon {
     library::Section section{library::Section::Home};
+    /// A folder tab's folder icon, by name (`folderIcon`).
+    std::string folderIcon{};
     /// Whether it is the active section, which draws its selected icon.
     bool selected{false};
     /// The selected pop (1 to 1.06) about the icon's centre.

@@ -113,6 +113,29 @@ void FolderController::takeOut(const std::string& id, const library::Game& game)
     }
 }
 
+void FolderController::favourite(const library::Game& game, bool on) {
+    const library::GameSlot slot = hooks_.slotOf(game);
+    const std::string id{library::favouritesId};
+    if (on ? folders().add(id, slot) : folders().take(id, slot)) {
+        commit();
+        hooks_.say(game.title + (on ? " added to " : " taken out of ") +
+                       std::string{library::favouritesName},
+                   false);
+    }
+}
+
+void FolderController::showAsTab(const std::string& id, bool on) {
+    const library::PlayerFolder* folder = folders().find(id);
+    if (folder == nullptr) {
+        return;
+    }
+    const std::string name = folder->name;
+    if (on ? folders().pin(id) : folders().unpin(id)) {
+        commit();
+        hooks_.say(name + (on ? " is a tab" : " is no longer a tab"), false);
+    }
+}
+
 void FolderController::newFolder(const std::string& parent) {
     game_.reset();
     askName("New folder", {}, [this, parent](const std::string& name) {

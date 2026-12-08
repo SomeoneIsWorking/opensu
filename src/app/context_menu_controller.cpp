@@ -36,8 +36,10 @@ std::vector<ui::SettingsRow> contextEntriesFor(const library::ShelfItem& item, b
             entries.push_back(entry(menuUpdateId, "Update"));
         }
         entries.push_back(entry(menuDetailsId, "Details"));
+        entries.push_back(place.favourite ? entry(menuUnfavouriteId, "Remove from Favourites")
+                                          : entry(menuFavouriteId, "Add to Favourites"));
         entries.push_back(entry(menuAddFolderId, "Add to folder…"));
-        if (!place.openId.empty()) {
+        if (!place.openId.empty() && place.openId != library::favouritesId) {
             entries.push_back(entry(menuTakeOutId, "Remove from " + place.openName));
         }
         if (place.filed) {
@@ -53,16 +55,24 @@ std::vector<ui::SettingsRow> contextEntriesFor(const library::ShelfItem& item, b
         }
         return entries;
     }
-    if (std::holds_alternative<library::FolderTile>(item)) {
+    if (const auto* tile = std::get_if<library::FolderTile>(&item)) {
         entries.push_back(entry(menuOpenId, "Open"));
-        entries.push_back(entry(menuRenameFolderId, "Rename"));
+        entries.push_back(tile->tab ? entry(menuUnpinTabId, "Remove the tab")
+                                    : entry(menuPinTabId, "Show as a tab"));
+        if (!tile->builtIn) {
+            entries.push_back(entry(menuRenameFolderId, "Rename"));
+        }
         entries.push_back(entry(menuFolderIconId, "Change icon"));
         entries.push_back(entry(menuNewInsideId, "New folder inside"));
-        entries.push_back(entry(menuMoveFolderId, "Move to…"));
+        if (!tile->builtIn) {
+            entries.push_back(entry(menuMoveFolderId, "Move to…"));
+        }
         if (onHome) {
             entries.push_back(homeEntry());
         }
-        entries.push_back(entry(menuDeleteFolderId, "Delete folder"));
+        if (!tile->builtIn) {
+            entries.push_back(entry(menuDeleteFolderId, "Delete folder"));
+        }
         return entries;
     }
     const auto* launcher = std::get_if<library::Launcher>(&item);
@@ -170,6 +180,8 @@ void ContextMenuController::run(const std::string& id, int /*step*/) {
         folders_.takeOut(place_.openId, *game);
     } else if (id == menuGoFolderId) {
         folders_.goToFolder(*game);
+    } else if (id == menuFavouriteId || id == menuUnfavouriteId) {
+        folders_.favourite(*game, id == menuFavouriteId);
     }
 }
 
@@ -184,6 +196,8 @@ void ContextMenuController::runOnFolder(const std::string& id, const std::string
         folders_.move(folder);
     } else if (id == menuDeleteFolderId) {
         folders_.remove(folder);
+    } else if (id == menuPinTabId || id == menuUnpinTabId) {
+        folders_.showAsTab(folder, id == menuPinTabId);
     }
 }
 

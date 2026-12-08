@@ -10,6 +10,11 @@ std::string sectionLabel(library::Section section) {
     return section == library::Section::Home ? "Home" : "Library";
 }
 
+std::string tabLabel(const TrailState& state) {
+    return state.tab.section == library::Section::Folder ? state.tabName
+                                                         : sectionLabel(state.tab.section);
+}
+
 } // namespace
 
 ui::Trail trailOf(const TrailState& state) {
@@ -38,14 +43,14 @@ ui::Trail trailOf(const TrailState& state) {
     }
     if (state.giveaways) {
         trail.push_back(ui::Crumb{sectionLabel(library::Section::Library), ui::CrumbKind::Section,
-                                  library::Section::Library});
+                                  library::Tab{library::Section::Library}});
         trail.push_back(ui::Crumb{std::string{library::giveawaysName}, ui::CrumbKind::Page});
         if (!state.offer.empty()) {
             trail.push_back(ui::Crumb{state.offer, ui::CrumbKind::Page});
         }
         return trail;
     }
-    trail.push_back(ui::Crumb{sectionLabel(state.section), ui::CrumbKind::Section, state.section});
+    trail.push_back(ui::Crumb{tabLabel(state), ui::CrumbKind::Section, state.tab});
     for (std::size_t depth = 0; depth < state.folders.size(); ++depth) {
         trail.push_back(ui::Crumb{.label = library::name(state.folders[depth]),
                                   .kind = ui::CrumbKind::Folder,

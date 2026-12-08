@@ -14,7 +14,7 @@ using test::expect;
 
 void settingsReplacesTheSectionTrail() {
     app::TrailState state;
-    state.section = library::Section::Library;
+    state.tab = {library::Section::Library};
     state.search = "hades";
     state.settings = "Audio";
     const ui::Trail trail = app::trailOf(state);
@@ -29,7 +29,7 @@ void settingsReplacesTheSectionTrail() {
 
 void devicesReplacesTheSectionTrail() {
     app::TrailState state;
-    state.section = library::Section::Library;
+    state.tab = {library::Section::Library};
     state.folders = {library::Folder{library::Console{"gc", "GameCube", 1}}};
     state.devices = "Bluetooth";
     ui::Trail trail = app::trailOf(state);
@@ -49,7 +49,7 @@ void devicesReplacesTheSectionTrail() {
 
 void downloadsReplacesEveryTrail() {
     app::TrailState state;
-    state.section = library::Section::Library;
+    state.tab = {library::Section::Library};
     state.search = "hades";
     state.devices = "Bluetooth";
     state.downloads = true;

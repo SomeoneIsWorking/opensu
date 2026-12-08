@@ -1,24 +1,34 @@
 // sections — the dock's places and how Library lays out its games.
 //
 // iiSU's primary navigation (navigation.md §1) cycles its sections with L1 and R1 and wraps.
-// paintedwall has two: Home, the games installed here, and Library, every launcher, console and
-// store library.
+// paintedwall has Home, the games installed here, and Library, every launcher, console and store
+// library, then a tab for each of the player's folders shown as one (Favourites from the start).
 #pragma once
 
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace paintedwall::library {
 
-/// The dock's sections, in dock order (iiSU `tg3`: Home, Roms).
+/// What a dock tab shows (iiSU `tg3`: Home, Roms), and a player's folder as a tab.
 enum class Section : std::uint8_t {
     Home,
     Library,
+    Folder,
 };
 
-inline constexpr std::array allSections{Section::Home, Section::Library};
+/// One tab of the dock: Home, Library, or the player's folder `folder`.
+struct Tab {
+    Section section{Section::Home};
+    /// The folder's id for a `Folder` tab; empty otherwise.
+    std::string folder{};
+
+    bool operator==(const Tab&) const = default;
+};
 
 /// How Library lays out its folders and the games inside them (iiSU `gz6`: Grid, Xmb with
 /// `xmbHorizontalPath` false and true).
@@ -31,8 +41,12 @@ enum class LibraryMode : std::uint8_t {
 inline constexpr std::array allLibraryModes{LibraryMode::Standard, LibraryMode::Xmb,
                                             LibraryMode::Carousel};
 
-/// The section as the control channel and the settings file spell it: "home", "library".
+/// The section as the control channel and the settings file spell it: "home", "library",
+/// "folder".
 [[nodiscard]] std::string_view key(Section section) noexcept;
+
+/// The tab as the control channel spells it: "home", "library", "folder:<id>".
+[[nodiscard]] std::string key(const Tab& tab);
 
 /// The mode as the control channel and the settings file spell it: "standard", "xmb", "carousel".
 [[nodiscard]] std::string_view key(LibraryMode mode) noexcept;
@@ -43,27 +57,35 @@ inline constexpr std::array allLibraryModes{LibraryMode::Standard, LibraryMode::
 /// The mode as the player reads it (iiSU `roms_layout_cards`): "Standard", "XMB", "Carousel".
 [[nodiscard]] std::string_view label(LibraryMode mode) noexcept;
 
-/// Which section is showing, and L1 and R1 moving between them (iiSU `jk2` case 16).
+/// The dock's tabs, which is showing, and L1 and R1 moving between them (iiSU `jk2` case 16).
 class Sections {
   public:
-    [[nodiscard]] Section active() const noexcept {
+    [[nodiscard]] const Tab& active() const noexcept {
+        return tabs_[active_];
+    }
+    [[nodiscard]] std::size_t activeIndex() const noexcept {
         return active_;
     }
-
-    /// Moves `delta` sections along the dock, wrapping at both ends, and returns the new one.
-    Section cycle(int delta) noexcept;
-
-    /// How many steps along the dock lead from `from` to `to`, forwards and wrapping; `cycle` takes
-    /// it.
-    [[nodiscard]] static int stepsBetween(Section from, Section to) noexcept;
-
-    /// Makes `section` the active one.
-    void select(Section section) noexcept {
-        active_ = section;
+    /// Home, Library, then the folder tabs in the order they were made tabs.
+    [[nodiscard]] const std::vector<Tab>& tabs() const noexcept {
+        return tabs_;
     }
 
+    /// Makes the folder tabs `folders`, in order, after Home and Library. The active tab stays
+    /// active; when its folder is no longer a tab, Library is. Gives whether the active tab
+    /// changed.
+    bool setFolders(const std::vector<std::string>& folders);
+
+    /// Moves `delta` tabs along the dock, wrapping at both ends, and returns the new one.
+    const Tab& cycle(int delta) noexcept;
+
+    /// How many steps along the dock lead from the active tab to `to`, forwards and wrapping;
+    /// `cycle` takes it. 0 when `to` is no tab.
+    [[nodiscard]] int stepsTo(const Tab& to) const noexcept;
+
   private:
-    Section active_{Section::Home};
+    std::vector<Tab> tabs_{Tab{Section::Home}, Tab{Section::Library}};
+    std::size_t active_{0};
 };
 
 } // namespace paintedwall::library

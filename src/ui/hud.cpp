@@ -148,9 +148,8 @@ void Hud::drawClockBar(Canvas& canvas) const {
     const Colour ink = colourOf(colours.inkMuted);
     const Colour faint = colourOf(colours.inkFaint);
     if (clockBesideDock()) {
-        const DockLayout dock = layoutDock(
-            DockMetrics{width / dp_, height / dp_, {sectionItems.begin(), sectionItems.end()}},
-            width, height, dp_);
+        const DockLayout dock =
+            layoutDock(DockMetrics{width / dp_, height / dp_, dockItems_}, width, height, dp_);
         const float gap = clockDockGapDp * dp_;
         const float timeSize = clockTimeDp * dp_;
         const float centre = dock.bar.centreY();

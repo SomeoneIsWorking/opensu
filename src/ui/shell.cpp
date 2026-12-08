@@ -132,9 +132,19 @@ void Shell::land(const gpu2d::ImageUploads& uploads) {
     }
 }
 
-void Shell::setSection(library::Section section, bool revealDock) {
-    grid_.setSection(section);
-    dock_.setSection(section, revealDock);
+void Shell::setSection(const library::Tab& tab, bool revealDock) {
+    grid_.setSection(tab.section);
+    dock_.setSection(tab, revealDock);
+}
+
+void Shell::setTabs(std::vector<DockTab> tabs) {
+    std::vector<library::Tab> plain;
+    plain.reserve(tabs.size());
+    for (const DockTab& each : tabs) {
+        plain.push_back(each.tab);
+    }
+    hud_.setDockItems(itemWidths(plain));
+    dock_.setTabs(std::move(tabs));
 }
 
 void Shell::tick(Clock::time_point now) {
