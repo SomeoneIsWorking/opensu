@@ -1,7 +1,10 @@
 # Remote play stays at the size of the game's first, tiny window
 
-Status: fixed in code 2026-12-08 (below), to be shown: remote play with the host's screen showing
-the game, a game whose first window is small.
+Status: fixed 2026-12-08 (below). Shown on Fedora with the Ally as guest (Roboquest): one link
+("[quote removed]", one "[quote removed]"), opened at the screen's 3840x2160 and
+renegotiated in place to remote play's 1920x1080 ask; the host's own screen drew the game while the
+Ally decoded 1920x1080 HEVC; Close game asked 0x0 and the link closed. Not reproduced since: a game
+whose first window is small (Roboquest's first window is its own now that Xalia is off).
 
 The player, 2026-12-08 (MacBook Air guest, Fedora host), a screenshot of Roboquest's menu in large
 blocks at 4.4 Mb/s.
