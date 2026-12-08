@@ -83,6 +83,10 @@ game's state follow Steam Input's model: the manifest holds every set, and the g
 active one at run time (one line on Painted Wall's control channel, as Steam's `ActivateActionSet`),
 so the overlay swaps layouts; a game that says nothing keeps its one default set.
 
+The player (2026-12-08): "[quote removed]": the manifest also carries the
+game's tags (local co-op and the like), which the library's automatic folders read
+(\`docs/plans/library-folders.md\`).
+
 ## A Painted Wall distro
 
 The player (2026-11-24): "[quote removed]"
