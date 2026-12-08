@@ -42,7 +42,9 @@ about 111 ms against 26 ms on a Mac over Wi-Fi with the playout delay absorbing 
   the start burst no longer engages it, Roboquest's dips under 55 fps engage it and the calm after
   them lets it go (three times in 2.5 minutes, logged as `the stream comes at N fps`).
 
+- A guest whose decoder falls behind skips to the next key frame instead of falling further
+  behind (`docs/issues/guest-decode-backlog.md`).
+
 ## Next
 
 1. The loop takes a decoded frame at the phase it arrives at rather than at its next pass.
-2. A guest whose decoder falls behind never catches up (`docs/issues/guest-decode-backlog.md`).

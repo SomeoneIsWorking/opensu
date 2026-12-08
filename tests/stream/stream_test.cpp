@@ -33,6 +33,7 @@
 #include "stream/guest_stream.hpp"
 #include "stream/host_stream.hpp"
 #include "stream/host_video.hpp"
+#include "stream/late_packets.hpp"
 #include "stream/link_cap.hpp"
 #include "stream/link_rate.hpp"
 #include "stream/packet_seal.hpp"
@@ -1061,6 +1062,18 @@ void aShortfallCountsOnlyOnceItHolds() {
            "ten calm seconds in a row end it");
 }
 
+void aBehindDecoderSkipsToThePresent() {
+    constexpr std::uint64_t now = 10'000'000;
+    const stream::LatePackets rule{40, now};
+    expect(!rule.late(39, true, 0) && !rule.late(40, true, 0),
+           "PyroWave keeps the newest frame and the one before it, however long they waited");
+    expect(rule.late(38, true, now), "a PyroWave frame two newer ones began after is late");
+    expect(!rule.late(30, false, now - stream::queuedMostUs),
+           "a hardware codec's packet is decoded while it waited no longer than the most");
+    expect(rule.late(30, false, now - stream::queuedMostUs - 1),
+           "one queued longer is skipped, whatever its frame");
+}
+
 void aGuestThatLosesFramesAsksForFewer() {
     constexpr std::uint64_t second = 1'000'000;
     stream::GuestFit fit;
@@ -1509,6 +1522,7 @@ int main(int argc, char** argv) try {
     aGuestThatMissesPyroWaveFramesGivesItUp();
     aStreamsRateComesFromItsCaptureTimes();
     aShortfallCountsOnlyOnceItHolds();
+    aBehindDecoderSkipsToThePresent();
     aGuestThatLosesFramesAsksForFewer();
     aHostSendsTheRateAGuestAskedFor();
     thePlayoutDelayRidesOutStalls();

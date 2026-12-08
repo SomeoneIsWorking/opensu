@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "clock/percentile.hpp"
+#include "late_packets.hpp"
 #include "lucent/log.h"
 
 namespace paintedwall::stream {
@@ -62,19 +63,17 @@ void GuestVideo::decodeLoop(const std::stop_token& stop) {
         }
         packetsSincePicture_ += batch.size();
         noteSilence();
-        // A PyroWave frame two newer ones have begun after would only be shown late; a frame
-        // others build on is decoded anyway.
         std::uint32_t newest = 0;
         for (const Queued& queued : batch) {
             newest = std::max(newest, queued.packet.frame);
         }
-        const std::uint32_t oldestKept = newest > 0 ? newest - 1 : 0;
+        const LatePackets rule{newest, wire::nowMicros()};
         std::uint32_t skipped = 0;
         std::size_t lateFrames = 0;
         for (const Queued& queued : batch) {
             const bool intra =
                 queued.packet.codec == static_cast<std::uint8_t>(VideoCodec::PyroWave);
-            if (intra && queued.packet.frame < oldestKept) {
+            if (rule.late(queued.packet.frame, intra, queued.receivedUs)) {
                 if (queued.packet.frame != skipped) {
                     skipped = queued.packet.frame;
                     ++lateFrames;

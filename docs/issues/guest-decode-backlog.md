@@ -1,7 +1,7 @@
 ---
 id: 258
 title: A guest whose decoder falls behind never catches up
-status: open
+status: fixed
 created: 2026-12-08
 updated: 2026-12-08
 ---
@@ -21,14 +21,18 @@ a psxport build loaded the Ally (load average 15 to 19), proving `docs/issues/st
 - `GuestFit` asked for 30 frames a second only after 100 seconds (16% lost or late), and asking
   for fewer does not drop what is already queued.
 
-## Cause (to confirm)
+## Cause
 
-`stream/guest_video.cpp`: `take` queues every packet and the decode thread decodes them all in
-order; nothing drops queued frames when they are already older than the playout window, and an
-HEVC or H.264 P-frame cannot be skipped without a key frame.
+`stream/guest_video.cpp`, `GuestVideo::decodeLoop`: every queued hardware-codec packet was decoded
+in order however long it had waited; only PyroWave's frames were ever skipped as late.
 
-## Next
+## Fix
 
-When the oldest queued packet is older than the playout window by more than a frame or two, drop
-the queue and ask the host for a key frame (the path a lost packet already takes), counted as
-late.
+`stream::LatePackets` (`late_packets.hpp`): a hardware codec's packet queued longer than
+`queuedMostUs` (100 ms) is skipped and counted late. The gap leaves the frames after it nothing to
+build on (`PredictedFrames`), so they are put together without decoding until the key frame the
+guest then asks for, and the decoder resumes at the present.
+
+Shown 2026-12-08 on the same pair under the same psxport build (load 13 to 16), Roboquest for
+2.5 minutes: `decode` p50/p95 37/105, 91/169, 75/134, 35/76 and 28/55 ms at 30-second samples,
+356 frames skipped late, against 12 s growing to 25 s before.
