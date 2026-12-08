@@ -6,6 +6,7 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -57,13 +58,36 @@ void swapPaint(NSVGpaint& paint, std::span<const ColourSwap> swaps) noexcept {
     }
 }
 
-/// A sticker's strokes in units of its icon's 24-unit grid: the rim, the white inside it, the
+/// A sticker's strokes in its icon's units (a 24-unit grid): the rim, the white inside it, the
 /// detail lines and how far the edge drops below.
 constexpr float rimWidth = 5.5f;
 constexpr float whiteWidth = 2.0f;
 constexpr float detailWidth = 1.8f;
 constexpr float edgeDrop = 1.5f;
-constexpr float gridUnits = 24.0f;
+
+/// What an icon's paths cover, strokes left out.
+struct Bounds {
+    float left;
+    float top;
+    float right;
+    float bottom;
+};
+
+std::optional<Bounds> boundsOf(std::string svg) {
+    const std::unique_ptr<NSVGimage, ImageDeleter> image{nsvgParse(svg.data(), "px", 96.0f)};
+    if (image == nullptr || image->shapes == nullptr) {
+        return std::nullopt;
+    }
+    Bounds bounds{image->shapes->bounds[0], image->shapes->bounds[1], image->shapes->bounds[2],
+                  image->shapes->bounds[3]};
+    for (const NSVGshape* shape = image->shapes->next; shape != nullptr; shape = shape->next) {
+        bounds.left = std::min(bounds.left, shape->bounds[0]);
+        bounds.top = std::min(bounds.top, shape->bounds[1]);
+        bounds.right = std::max(bounds.right, shape->bounds[2]);
+        bounds.bottom = std::max(bounds.bottom, shape->bounds[3]);
+    }
+    return bounds;
+}
 
 std::string text(const std::filesystem::path& svg) {
     std::ifstream file{svg, std::ios::binary};
@@ -97,21 +121,26 @@ std::optional<std::string> stickerOf(std::string_view icon, const StickerColours
         }
         at = end;
     }
-    // The icons are drawn on a 0 0 24 24 grid; the rim and the edge reach past it.
+    // Framed tight on the shapes and their rim, as Home's own drawing is, so the grid's empty
+    // margin does not shrink the sticker in its box.
+    const std::optional<Bounds> drawn = boundsOf(std::string{icon});
+    if (!drawn) {
+        return std::nullopt;
+    }
     constexpr float pad = rimWidth * 0.5f;
-    constexpr float side = gridUnits;
     constexpr std::string_view joins = R"(stroke-linecap="round" stroke-linejoin="round")";
     return std::format(
         R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="{6}" height="{7}" viewBox="{2} {3} {6} {7}">)svg"
-        R"svg(<defs><linearGradient id="body" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="{1}">)svg"
+        R"svg(<defs><linearGradient id="body" gradientUnits="userSpaceOnUse" x1="0" y1="{15}" x2="0" y2="{1}">)svg"
         R"svg(<stop offset="0" stop-color="{8}"/><stop offset="1" stop-color="{9}"/></linearGradient></defs>)svg"
         R"svg(<g fill="{10}" stroke="{10}" stroke-width="{11}" {0} transform="translate(0 {12})">{4}</g>)svg"
         R"svg(<g fill="url(#body)" stroke="url(#body)" stroke-width="{11}" {0}>{4}</g>)svg"
         R"svg(<g fill="#ffffff" stroke="#ffffff" stroke-width="{13}" {0}>{4}</g>)svg"
         R"svg(<g fill="none" stroke="url(#body)" stroke-width="{14}" {0}>{5}</g></svg>)svg",
-        joins, side, -pad, -pad, shapes, detail, side + 2.0f * pad, side + 2.0f * pad + edgeDrop,
+        joins, drawn->bottom + pad, drawn->left - pad, drawn->top - pad, shapes, detail,
+        drawn->right - drawn->left + 2.0f * pad, drawn->bottom - drawn->top + 2.0f * pad + edgeDrop,
         hex(colours.top), hex(colours.bottom), hex(colours.edge), rimWidth, edgeDrop, whiteWidth,
-        detailWidth);
+        detailWidth, drawn->top - pad);
 }
 
 std::optional<std::vector<unsigned char>> rasteriseText(std::string text, int width, int height,

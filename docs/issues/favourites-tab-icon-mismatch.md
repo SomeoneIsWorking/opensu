@@ -1,7 +1,7 @@
 ---
 id: 260
 title: The Favourites tab's star does not match the dock's other icons
-status: open
+status: fixed
 created: 2026-12-08
 updated: 2026-12-08
 ---
@@ -34,3 +34,11 @@ from the folder icon's own strokes.
 Shown on Fedora 2026-12-08 in a hidden run on a fresh profile: the dock's Favourites star is a
 white star in a violet gradient rim over a darker edge, the same build as the Home house beside it.
 Chosen through `/tab`, its rim turns violet to blue as Home's does (`scratch/spinner/dock-both.png`).
+
+## The thin outline
+
+The sticker was framed on the icon's whole 24-unit grid, so the grid's empty margin shrank the star
+(and its rim) in the dock's box, while Home's drawing is framed tight on its shapes.
+`svg_raster.cpp:stickerOf` now frames the sticker on the icon's path bounds (nanosvg's) plus the
+rim, as Home's file is. Shown on Fedora 2026-12-08 in a hidden run on a fresh profile: the star
+stands as tall as the house beside it with a rim of the same weight, unchosen and chosen.
