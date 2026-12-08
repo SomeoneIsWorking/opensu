@@ -3,6 +3,7 @@ id: 255
 title: Folders in the library, made by the player and automatic
 status: planned
 created: 2026-12-08
+updated: 2026-12-08
 ---
 
 # Folders in the library, made by the player and automatic
@@ -45,4 +46,131 @@ as folders), the player answered 2026-12-08 (Fedora desktop): "Several".
 
 ## Design
 
-To be written.
+A folder is a named set of games with an icon, and can sit inside another folder. Because a game can
+be in several folders, a folder works like a tag that is shown as a folder. Favourites and the
+automatic folders are folders of the same kind. Each one is filled by a rule as well as by hand.
+
+### The folder
+
+- `library::PlayerFolder` (`src/library/player_folders.*`) has:
+  - `id`, made when the folder is created and never reused;
+  - `name`;
+  - `icon`;
+  - `parent`, a folder id, empty at the top;
+  - `rule`, empty for a folder made by hand;
+  - `added`, the games the player put in;
+  - `removed`, the games the player took out of what the rule holds.
+  
+  `added` and `removed` hold each game's `choiceKey`, the key `HomeChoices` already keys games by,
+  so every copy of a title counts as one game.
+- The folder holds `rule's games + added - removed`, as each game's preferred copy, in the
+  library's sort. A folder made by hand has no rule, so it holds `added`.
+- `PlayerFolders` owns the list and is the one place that changes it: `create`, `rename`, `setIcon`,
+  `setParent`, `remove`, `add(game)`, `take(game)`, `foldersOf(game)`, `children(parent)`. It refuses
+  to set a folder's parent to the folder itself or to one of its own subfolders.
+- Deleting a folder deletes only the folder. Its games stay in the library, and its subfolders move
+  up to its parent.
+- The folders are saved in `settings.json` beside `home`, through the settings owner as
+  `HomeChoices` is. A hidden run writes its copy (`player_files`).
+
+### Icons
+
+- A folder's icon is one of Painted Wall's own 24 px stroke drawings, kept in
+  `assets/icons/folder/`. The set covers the common kinds of folder: folder, star, heart, pad,
+  people (co-op), trophy, sword, car, ball, puzzle, ghost, rocket, music, clock and book.
+  `icon_catalogue` names the drawings.
+- "Change icon" opens a page with the set as a grid. A new folder gets the folder drawing.
+- The tile draws the icon the way a launcher's tile draws its logo (`Tile::logo`). The tile shows
+  the folder's name and a count, for example "12 games" or "3 folders · 12 games".
+
+### Where folders show
+
+- Library: the top-level folders come first, before the stores, in the order they were made. An
+  empty folder still shows, because the player made it.
+- Inside a folder: its subfolders first, then its games.
+- Home: a folder goes on Home through the context menu's Add to Home. Its key is `folder:<id>`.
+  A folder is not on Home until the player adds it (`libraryOnHomeByDefault`).
+- `ShelfBrowser` keeps a stack of open folders, so folders can nest:
+  - Opening a folder pushes it.
+  - Back pops one, back to the slot that folder was entered from.
+  - The breadcrumbs show the path.
+  - A player's folder that empties stays open and shows the empty-shelf heading ("[quote removed]"
+). Consoles and launchers still close when they empty, as they do now.
+- Search finds folders by name as well as games.
+
+### The context menu
+
+- On a game:
+  - Add to Favourites, or Remove from Favourites.
+  - Add to folder… opens a page with every folder, each shown by its path (`Parent / Child`) as a
+    checkbox row, ticked when the game is in it. Ticking adds the game and unticking takes it out,
+    so one game can be in several folders. The last row is "New folder…", which asks for a name,
+    makes the folder and adds the game to it.
+  - Inside a folder: Remove from <folder>.
+  - Go to folder… where the game is in a folder: one folder opens it with the game focused;
+    several list the folders to pick from.
+- On a folder's tile: Open, Rename, Change icon, New folder inside, Move to… (another folder or the
+  top), Show as a tab or Remove the tab, Add to Home or Remove from Home, and Delete folder. Delete
+  asks first and names what happens: "[quote removed]".
+- Library's Add page gets "New folder", which makes a top-level folder after asking for its name.
+
+### Favourites
+
+- Favourites is the built-in folder `favourites`, with the star icon.
+- Its rule holds the games Steam marks favourite (`Game::favourite`). What the player adds or takes
+  out in Painted Wall is kept in `added` and `removed`, so taking a Steam favourite out sticks.
+- It cannot be deleted or renamed. Its icon can change.
+- It is a tab from the start, as asked.
+
+### Tabs
+
+- The dock holds Home, Library and then each folder pinned as a tab, in the order pinned.
+  `Sections` becomes that list:
+  - `Section` keeps Home and Library and gains `Folder`, which carries the pinned folder's id.
+  - L1 and R1 cycle through all of them.
+  - Where each tab was left is kept by its key.
+- A tab's shelf is its folder's shelf. Its subfolders open inside the tab.
+- The dock draws a folder's tab with its icon.
+- A folder becomes a tab through "Show as a tab" in its context menu and stops being one through
+  "Remove the tab". Home and Library cannot be removed.
+- Deleting a pinned folder removes its tab.
+
+### Automatic folders
+
+- A rule is `tag:<id>`, which holds every game carrying that tag, or `favourite`, Favourites' rule.
+- Tags:
+  - Steam games: the store tags `SteamTags` already fetches. Their names come from Steam's public
+    tag list (`IStoreService/GetTagList`), fetched and kept by the same owner.
+  - Other games: the tags the game manifest gives them, once the manifest exists
+    (`docs/ideas.md`, the manifest).
+- "[quote removed]" lists the tags the library's games carry, most common first, for example
+  "Local Co-Op (14)". Picking one makes a folder with the tag's name, that rule and the people icon
+  for the co-op tags, or the folder icon otherwise.
+- An automatic folder updates itself as tags arrive. The player can still add a game to it or take
+  one out.
+
+### Control channel
+
+- `GET /folders` lists every folder with its id, name, icon, parent, rule, pinned flag and games.
+- `POST /folders` takes one change, as the context menu would make it: `create`, `rename`, `icon`,
+  `parent`, `delete`, `add`, `take`, `pin` and `unpin`.
+- `/folder/open <id>` opens a folder.
+- The dock's tabs are listed in `/state`.
+
+### Phases
+
+1. Folders made by hand: the model and its file, Library's tiles, nesting, the context menu, the
+   icon set, the Add page's New folder and the probes.
+2. Favourites and tabs.
+3. Automatic folders from Steam's tags, then from the manifest's tags once the manifest exists.
+
+### How to check it
+
+On a hidden run:
+
+1. Make a folder and a subfolder inside it, and add one game to both, through `/folders`.
+2. `/frame.png` shows Library with the folder first, carrying its icon and its count.
+3. Open the folder, then the subfolder; Back returns to each slot in turn.
+4. The game's Go to folder… lists both folders.
+5. Pin the folder: the dock shows it as a tab, and R1 reaches it.
+6. Favourites holds the Steam favourites.
