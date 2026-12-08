@@ -58,23 +58,30 @@ std::int32_t triggerValue(std::int32_t value, const AxisCalibration& axis, AxisR
     return along(to.min, to.max, share);
 }
 
-void CalibrationCapture::still(const RawAxes& raw) {
+void CalibrationCapture::still(const RawAxes& raw, PadPart part) {
     for (std::size_t axis = 0; axis < raw.value.size(); ++axis) {
-        restSum_[axis] += raw.value[axis];
+        if (isTrigger[axis] == (part == PadPart::Triggers)) {
+            restSum_[axis] += raw.value[axis];
+            ++restCount_[axis];
+        }
     }
     range_ = raw.range;
-    ++restCount_;
 }
 
-void CalibrationCapture::sweep(const RawAxes& raw) {
-    if (!swept_) {
-        low_.fill(std::numeric_limits<std::int32_t>::max());
-        high_.fill(std::numeric_limits<std::int32_t>::min());
-        swept_ = true;
-    }
+void CalibrationCapture::sweep(const RawAxes& raw, PadPart part) {
     for (std::size_t axis = 0; axis < raw.value.size(); ++axis) {
-        low_[axis] = std::min(low_[axis], raw.value[axis]);
-        high_[axis] = std::max(high_[axis], raw.value[axis]);
+        if (isTrigger[axis] != (part == PadPart::Triggers)) {
+            continue;
+        }
+        const std::int32_t value = raw.value[axis];
+        if (!swept_[axis]) {
+            start_[axis] = value;
+            low_[axis] = value;
+            high_[axis] = value;
+            swept_[axis] = true;
+        }
+        low_[axis] = std::min(low_[axis], value);
+        high_[axis] = std::max(high_[axis], value);
     }
     range_ = raw.range;
 }
@@ -118,11 +125,14 @@ std::optional<float> CalibrationCapture::measuredPull() const {
 
 std::optional<AxisCalibration> CalibrationCapture::measured(std::size_t axis) const {
     const AxisRange range = range_[axis];
-    if (restCount_ == 0 || !swept_ || range.max <= range.min) {
+    if (!swept_[axis] || range.max <= range.min || (isTrigger[axis] && restCount_[axis] == 0)) {
         return std::nullopt;
     }
-    const auto rest = static_cast<std::int32_t>(
-        std::lround(static_cast<double>(restSum_[axis]) / static_cast<double>(restCount_)));
+    const auto rest =
+        restCount_[axis] == 0
+            ? start_[axis]
+            : static_cast<std::int32_t>(std::lround(static_cast<double>(restSum_[axis]) /
+                                                    static_cast<double>(restCount_[axis])));
     const auto reached = [rest](std::int32_t end, std::int32_t limit) {
         return std::abs(static_cast<double>(end) - rest) >=
                sweptEnough * std::abs(static_cast<double>(limit) - rest);

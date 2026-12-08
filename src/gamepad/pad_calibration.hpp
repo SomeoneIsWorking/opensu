@@ -61,13 +61,19 @@ struct RawAxes {
     friend bool operator==(const RawAxes&, const RawAxes&) = default;
 };
 
-/// Measures a pad from its raw readings: the rests while it is left alone, the ends while the
-/// sticks go round their edges and the triggers are pulled, and, when asked, the left stick's
-/// circle again while the left trigger is held down, whose shift is the trigger's pull.
+/// The sticks or the triggers, as a calibration step measures them.
+enum class PadPart : std::uint8_t { Sticks, Triggers };
+
+/// Measures a pad from its raw readings: a part's rest while it is left alone, its ends while the
+/// sticks go round their edges or the triggers are pulled, and the left stick's circle again while
+/// the left trigger is held down, whose shift is the trigger's pull. A stick swept before its rest
+/// is measured rests, for now, where it was when its sweep began.
 class CalibrationCapture {
   public:
-    void still(const RawAxes& raw);
-    void sweep(const RawAxes& raw);
+    /// A reading with `part` left alone.
+    void still(const RawAxes& raw, PadPart part);
+    /// A reading with `part` going to its ends.
+    void sweep(const RawAxes& raw, PadPart part);
     /// A reading of the step with the left trigger held; only readings with it fully down count.
     void pull(const RawAxes& raw);
     /// The axes measured; an axis not swept at least halfway to each end is left out, and so is
@@ -81,11 +87,13 @@ class CalibrationCapture {
     [[nodiscard]] std::optional<float> measuredPull() const;
 
     std::array<std::int64_t, 6> restSum_{};
-    std::size_t restCount_{0};
+    std::array<std::size_t, 6> restCount_{};
+    /// Where each axis was when its sweep began.
+    std::array<std::int32_t, 6> start_{};
     std::array<std::int32_t, 6> low_{};
     std::array<std::int32_t, 6> high_{};
     std::array<AxisRange, 6> range_{};
-    bool swept_{false};
+    std::array<bool, 6> swept_{};
     bool pullAsked_{false};
     std::int32_t pullLow_{};
     std::int32_t pullHigh_{};

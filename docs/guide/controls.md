@@ -176,26 +176,30 @@ controller input while it is open.
 
 ## Calibrating a controller
 
-Devices › Controllers has a Calibrate row under each controller. A card asks you to let go of both
-sticks and both triggers for two seconds, then to turn both sticks round their edges and pull both
-triggers all the way for ten. Painted Wall then reads each stick's resting point as the centre and the
-farthest it reached each way, and each trigger's farthest pull, as full travel, for that controller
-by its name (and unique id) from then on: in the shell, in games here and in games streamed from
-another Painted Wall. An axis not swept at least halfway to each end is left as the controller reports
-it, and the card's message names it. B on the card measures nothing; X on a calibrated
-controller's row (Reset) forgets its calibration.
+Devices › Controllers has a Calibrate row under each controller. It opens the check screen, which
+shows both sticks as circles with a dot each and both triggers as bars, live, as games get them,
+with a faint mark where the controller reads by itself, and calibrates on it in three steps, the
+same on every controller. Next moves on from each step; nothing is timed.
 
-The card ends on Check: both sticks as circles with a dot each and both triggers as bars, live, as
-games now get them, with a faint mark where the controller reads by itself. A good calibration rests
-each dot in the middle, reaches the circle all round and fills each bar. Keep (or B) keeps it,
-Calibrate again measures again, and Undo puts back the calibration before it, or none. Check under
-each controller's Calibrate row shows the same at any time.
+1. Sticks: leave the triggers and turn both sticks round their edges. The triggers' resting points
+   are measured meanwhile.
+2. Triggers: let go of the sticks and pull both triggers all the way. The sticks' resting points
+   are measured meanwhile.
+3. Sticks and triggers: hold both triggers all the way down and turn both sticks round again. How
+   far the left stick's circle moves with the left trigger held is the trigger's pull on the stick
+   (the hall-effect correction), which is then taken off, with a small deadzone round each stick's
+   centre.
 
-On a ROG Ally the card first asks whether to calibrate for the hall-effect correction too. With it,
-a last step of eight seconds asks you to hold the left trigger all the way down and turn the left
-stick round its edge; how far that circle sits from the one without the trigger is the trigger's
-pull on the stick, which the correction then takes off for that controller, with a small deadzone
-round each stick's centre. Calibration is the only stick correction; there is no setting for it.
+What is measured shows on the preview as it is measured: a dot settles in the middle and reaches the
+circle, a bar fills. Painted Wall reads each stick's resting point as the centre and the farthest it
+reached each way, and each trigger's farthest pull, as full travel, for that controller by its name
+(and unique id) from then on: in the shell, in games here and in games streamed from another
+Painted Wall. An axis not swept at least halfway to each end is left as the controller reports it,
+and the screen names it once Done saves the rest. B while measuring cancels and changes nothing.
+After Done, Keep (or B) keeps it, Calibrate again measures again, and Undo puts back the
+calibration before it, or none. Check under each controller's Calibrate row opens the same screen
+without measuring; X on a calibrated controller's row (Reset) forgets its calibration. Calibration
+is the only stick correction; there is no setting for it.
 
 ## Guide chords
 
