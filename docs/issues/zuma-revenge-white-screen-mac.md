@@ -25,3 +25,10 @@ From the Mac agent's launch log (paintedwall-87176-game-1.log), counted:
 The Mac agent's reading, not yet checked: Proton's fullscreen hack draws the game through a GLSL 330
 gamma shader, and macOS gives a 2.1 legacy context unless a 3.2 core profile is asked for, so the
 shader fails and its output never reaches the window. Owner: the Mac runner (dxmt-mac).
+
+The player, 2026-12-08 (MacBook Air): "[quote removed]"
+
+So the fix is not the fullscreen hack on OpenGL, but Direct3D 9 on Metal with no OpenGL in the path:
+first wined3d's Vulkan renderer over the runner's MoltenVK, then, if that falls short, Direct3D 9 in
+our DXMT fork. Owner: runner-mac (`~/repo/geproton-mac` on the Mac), which took over the macOS runner
+from dxmt-mac.
