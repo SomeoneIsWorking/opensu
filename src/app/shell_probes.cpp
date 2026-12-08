@@ -29,6 +29,19 @@ ControlAnswer refused(int status, std::string reason) {
     return {.status = status, .body = std::move(reason)};
 }
 
+json foldersJson(const library::PlayerFolders& folders) {
+    json list = json::array();
+    for (const library::PlayerFolder& folder : folders.all()) {
+        list.push_back({{"id", folder.id},
+                        {"name", folder.name},
+                        {"icon", folder.icon},
+                        {"parent", folder.parent},
+                        {"path", folders.path(folder.id)},
+                        {"games", folder.games}});
+    }
+    return {{"folders", list}};
+}
+
 bool sameWords(std::string_view a, std::string_view b) {
     return std::ranges::equal(a, b, [](char x, char y) {
         return std::tolower(static_cast<unsigned char>(x)) ==
@@ -523,8 +536,109 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         webBrowser_->close();
         return done({{"closed", true}});
     }
+    case Kind::GetFolders:
+        return done(foldersJson(preferences_.values().folders));
+    case Kind::ChangeFolders:
+        return changeFolders(argument);
+    case Kind::FolderOpen: {
+        if (preferences_.values().folders.find(argument) == nullptr) {
+            return refused(404, "no folder " + argument);
+        }
+        showPlayerFolder(argument, {});
+        return done({{"open", argument}, {"shelf", shell_.grid().tiles().size()}});
+    }
+    case Kind::MenuPick:
+        return pickFromMenu(argument);
     }
     return refused(400, "unknown probe");
+}
+
+ControlAnswer ShellApp::changeFolders(const std::string& argument) {
+    const json asked = json::parse(argument, nullptr, false);
+    if (!asked.is_object() || !asked.contains("op") || !asked["op"].is_string()) {
+        return refused(400, "a JSON object with an \"op\"");
+    }
+    const auto text = [&asked](const char* key) {
+        const auto found = asked.find(key);
+        return found != asked.end() && found->is_string() ? found->get<std::string>()
+                                                          : std::string{};
+    };
+    library::PlayerFolders& folders = preferences_.values().folders;
+    const std::string op = text("op");
+    const std::string id = text("id");
+    bool changed = false;
+    json answer{{"op", op}};
+    if (op == "create") {
+        const std::optional<std::string> made = folders.create(text("name"), text("parent"));
+        changed = made.has_value();
+        if (made) {
+            answer["id"] = *made;
+        }
+    } else if (op == "rename") {
+        changed = folders.rename(id, text("name"));
+    } else if (op == "icon") {
+        changed = folders.setIcon(id, text("icon"));
+    } else if (op == "parent") {
+        changed = folders.setParent(id, text("parent"));
+    } else if (op == "delete") {
+        changed = folders.remove(id);
+    } else if (op == "add" || op == "take") {
+        std::variant<std::string, ControlAnswer> named = probeGame(text("game"));
+        if (auto* refusal = std::get_if<ControlAnswer>(&named)) {
+            return *refusal;
+        }
+        const library::Game* game = ownGame(std::get<std::string>(named));
+        const std::string slot = library::choiceSlot(games_, *game);
+        changed = op == "add" ? folders.add(id, slot) : folders.take(id, slot);
+        answer["game"] = slot;
+    } else {
+        return refused(400, "no op " + op + "; create, rename, icon, parent, delete, add, take");
+    }
+    if (!changed) {
+        return refused(409, op + " changed nothing");
+    }
+    preferences_.save();
+    refreshShelf();
+    return done(answer);
+}
+
+ControlAnswer ShellApp::pickFromMenu(const std::string& argument) {
+    const std::vector<std::string> parts = steps(argument);
+    if (parts.size() != 2) {
+        return refused(400, "a tile, then ` > ` and an entry of its menu");
+    }
+    std::optional<std::string> gameId;
+    if (std::variant<std::string, ControlAnswer> named = probeGame(parts.front());
+        std::holds_alternative<std::string>(named)) {
+        gameId = std::get<std::string>(named);
+    }
+    const std::vector<ui::Tile>& tiles = shell_.grid().tiles();
+    const auto tile = std::ranges::find_if(tiles, [&](const ui::Tile& candidate) {
+        if (const auto* game = std::get_if<library::Game>(&candidate.item)) {
+            return gameId && game->id == *gameId;
+        }
+        const auto* folder = std::get_if<library::FolderTile>(&candidate.item);
+        return folder != nullptr &&
+               (folder->id == parts.front() || sameWords(folder->name, parts.front()));
+    });
+    if (tile == tiles.end()) {
+        return refused(404, "the shelf showing has no tile " + parts.front());
+    }
+    closePages();
+    shell_.grid().focusTile(static_cast<std::size_t>(tile - tiles.begin()));
+    contextMenu_.open();
+    std::string entries;
+    for (const ui::SettingsRow& entry : contextMenu_.entries()) {
+        if (entry.id == parts.back() || sameWords(entry.label, parts.back())) {
+            const std::string picked = entry.id;
+            contextMenu_.run(picked, 0);
+            const gpu2d::ui::Screen* top = shell_.screens().navigator().top();
+            return done({{"picked", picked}, {"top", top == nullptr ? "" : top->id()}});
+        }
+        entries += (entries.empty() ? "" : ", ") + entry.label;
+    }
+    contextMenu_.close();
+    return refused(404, "its menu has no " + parts.back() + "; its entries: " + entries);
 }
 
 } // namespace paintedwall::app

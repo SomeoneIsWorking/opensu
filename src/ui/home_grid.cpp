@@ -41,6 +41,9 @@ TileKind kindOf(const library::ShelfItem& item) noexcept {
     if (std::holds_alternative<library::AddTile>(item)) {
         return TileKind::Add;
     }
+    if (std::holds_alternative<library::FolderTile>(item)) {
+        return TileKind::Folder;
+    }
     return TileKind::Game;
 }
 
@@ -172,6 +175,11 @@ void HomeGrid::fillTile(Tile& tile, library::ShelfItem item) const {
     } else if (const auto* add = std::get_if<library::AddTile>(&tile.item)) {
         tile.title = add->name;
         tile.caption = add->caption;
+    } else if (const auto* folder = std::get_if<library::FolderTile>(&tile.item)) {
+        tile.caption = folder->folders == 0 ? gameCount(folder->games)
+                                            : lucent::text::counted(folder->folders, "folder") +
+                                                  " · " + gameCount(folder->games);
+        tile.logo = folderIcon(folder->icon);
     } else {
         tile.runner = runnerMark(std::get<library::Game>(tile.item));
     }

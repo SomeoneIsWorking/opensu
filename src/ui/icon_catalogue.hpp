@@ -3,6 +3,7 @@
 // draws them.
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <string_view>
@@ -72,7 +73,43 @@ enum class Icon : std::uint8_t {
     Sync,
     Trash,
     PowerButton,
+    /// The folders' own icons.
+    FolderFolder,
+    FolderHeart,
+    FolderTrophy,
+    FolderSword,
+    FolderCar,
+    FolderBall,
+    FolderGhost,
+    FolderRocket,
+    FolderMusic,
+    FolderClock,
+    FolderFlag,
+    FolderShield,
 };
+
+/// A folder's icon as `library::PlayerFolder` names it, and the icon drawn for it.
+struct FolderIcon {
+    std::string_view name;
+    Icon icon;
+};
+
+/// The icons a folder can have, in the order the picker shows them; the first is a new folder's.
+inline constexpr std::array folderIcons{
+    FolderIcon{"folder", Icon::FolderFolder}, FolderIcon{"star", Icon::QuickStar},
+    FolderIcon{"heart", Icon::FolderHeart},   FolderIcon{"pad", Icon::QuickGamepad},
+    FolderIcon{"people", Icon::People},       FolderIcon{"trophy", Icon::FolderTrophy},
+    FolderIcon{"sword", Icon::FolderSword},   FolderIcon{"car", Icon::FolderCar},
+    FolderIcon{"ball", Icon::FolderBall},     FolderIcon{"ghost", Icon::FolderGhost},
+    FolderIcon{"rocket", Icon::FolderRocket}, FolderIcon{"music", Icon::FolderMusic},
+    FolderIcon{"clock", Icon::FolderClock},   FolderIcon{"flag", Icon::FolderFlag},
+    FolderIcon{"shield", Icon::FolderShield}, FolderIcon{"puzzle", Icon::Puzzle},
+    FolderIcon{"book", Icon::Books},          FolderIcon{"globe", Icon::Globe},
+    FolderIcon{"moon", Icon::QuickMoon},
+};
+
+/// The icon drawn for a folder's icon `name`; the folder drawing for a name not in the set.
+[[nodiscard]] Icon folderIcon(std::string_view name) noexcept;
 
 /// The store's icon, or nothing for a ROM.
 [[nodiscard]] std::optional<Icon> iconFor(library::Source source) noexcept;

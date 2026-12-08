@@ -117,7 +117,31 @@ std::optional<std::pair<std::string, bool>> homeSlotOf(const std::vector<Game>& 
     if (const auto* launcher = std::get_if<Launcher>(&item)) {
         return std::pair{key(Folder{*launcher}), libraryOnHomeByDefault};
     }
+    if (const auto* folder = std::get_if<FolderTile>(&item)) {
+        return std::pair{key(Folder{*folder}), libraryOnHomeByDefault};
+    }
     return std::nullopt;
+}
+
+/// The keys the titles of `games` are kept under, each to its title.
+std::unordered_map<std::string, const Title*> titlesBySlot(const std::vector<Title>& titles) {
+    std::unordered_map<std::string, const Title*> out;
+    for (const Title& title : titles) {
+        out.emplace(homeSlot(title.copies).first, &title);
+    }
+    return out;
+}
+
+FolderTile tileOf(const PlayerFolder& folder, const PlayerFolders& folders,
+                  const std::unordered_map<std::string, const Title*>& present) {
+    return FolderTile{.id = folder.id,
+                      .name = folder.name,
+                      .icon = folder.icon,
+                      .folders = folders.children(folder.id).size(),
+                      .games = static_cast<std::size_t>(
+                          std::ranges::count_if(folder.games, [&present](const std::string& game) {
+                              return present.contains(game);
+                          }))};
 }
 
 std::size_t countOf(const std::vector<Game>& games, const Launcher& launcher) {
@@ -135,6 +159,9 @@ std::optional<Folder> folderOf(const ShelfItem& item) {
     if (const auto* launcher = std::get_if<Launcher>(&item)) {
         return *launcher;
     }
+    if (const auto* folder = std::get_if<FolderTile>(&item)) {
+        return *folder;
+    }
     return std::nullopt;
 }
 
@@ -149,6 +176,9 @@ std::string key(const Folder& folder) {
                 return store + (launcher.wine ? ":windows" : ":native");
             }
             return launcher.hostId.empty() ? store : store + ":" + launcher.hostId;
+        }
+        std::string operator()(const FolderTile& folder) const {
+            return "folder:" + folder.id;
         }
     };
     return std::visit(Visitor{}, folder);
@@ -166,6 +196,9 @@ std::string name(const Folder& folder) {
             return launcher.hostName.empty() ? std::string{label(launcher.source)}
                                              : launcher.hostName;
         }
+        std::string operator()(const FolderTile& folder) const {
+            return folder.name;
+        }
     };
     return std::visit(Visitor{}, folder);
 }
@@ -173,6 +206,40 @@ std::string name(const Folder& folder) {
 Launcher launcherOf(const Game& game) {
     return Launcher{.source = game.source,
                     .wine = game.source == Source::Own && !own::nativeOwn(game)};
+}
+
+std::string choiceSlot(const std::vector<Game>& games, const Game& game) {
+    return homeSlotOf(games, ShelfItem{game})->first;
+}
+
+std::vector<FolderTile> folderTiles(const std::vector<Game>& games, const PlayerFolders& folders,
+                                    std::string_view parent) {
+    const std::vector<const PlayerFolder*> inside = folders.children(parent);
+    std::vector<FolderTile> out;
+    if (inside.empty()) {
+        return out;
+    }
+    const std::vector<Title> titles = gameTitles(games);
+    const auto present = titlesBySlot(titles);
+    out.reserve(inside.size());
+    for (const PlayerFolder* folder : inside) {
+        out.push_back(tileOf(*folder, folders, present));
+    }
+    return out;
+}
+
+std::vector<FolderTile> everyFolderTile(const std::vector<Game>& games,
+                                        const PlayerFolders& folders) {
+    std::vector<FolderTile> out;
+    if (folders.all().empty()) {
+        return out;
+    }
+    const std::vector<Title> titles = gameTitles(games);
+    const auto present = titlesBySlot(titles);
+    for (const PlayerFolder& folder : folders.all()) {
+        out.push_back(tileOf(folder, folders, present));
+    }
+    return out;
 }
 
 std::vector<Console> consoles(const std::vector<Game>& games) {
@@ -293,9 +360,15 @@ bool anyLoading(const std::vector<SourceStatus>& sources) {
 
 std::vector<ShelfItem> homeShelf(const std::vector<Game>& games,
                                  const std::vector<SourceStatus>& sources,
-                                 const std::vector<AddTile>& adds, const HomeChoices& choices) {
+                                 const std::vector<AddTile>& adds, const HomeChoices& choices,
+                                 const PlayerFolders& folders) {
     std::vector<ShelfItem> shelf;
-    for (ShelfItem& item : libraryShelf(games, sources, {})) {
+    for (FolderTile& folder : everyFolderTile(games, folders)) {
+        if (choices.holds(key(Folder{folder}), libraryOnHomeByDefault)) {
+            shelf.emplace_back(std::move(folder));
+        }
+    }
+    for (ShelfItem& item : libraryShelf(games, sources, {}, PlayerFolders{})) {
         if (const auto slot = homeSlotOf(games, item);
             slot && choices.holds(slot->first, slot->second)) {
             shelf.push_back(std::move(item));
@@ -331,8 +404,12 @@ void setOnHome(const std::vector<Game>& games, const ShelfItem& item, bool on,
 
 std::vector<ShelfItem> libraryShelf(const std::vector<Game>& games,
                                     const std::vector<SourceStatus>& sources,
-                                    const std::vector<AddTile>& adds) {
+                                    const std::vector<AddTile>& adds,
+                                    const PlayerFolders& folders) {
     std::vector<ShelfItem> shelf;
+    for (FolderTile& folder : folderTiles(games, folders, {})) {
+        shelf.emplace_back(std::move(folder));
+    }
     for (const Source source : launcherOrder) {
         const auto status = std::ranges::find(sources, source, &SourceStatus::source);
         // A store that needs the player first is offered on the Add page, not shown as added.
@@ -362,8 +439,9 @@ std::vector<ShelfItem> libraryShelf(const std::vector<Game>& games,
         }
     }
     if (std::ranges::any_of(shelf, [](const ShelfItem& item) {
-            const Source source = std::get<Launcher>(item).source;
-            return source != Source::Own && source != Source::Remote;
+            const auto* launcher = std::get_if<Launcher>(&item);
+            return launcher != nullptr && launcher->source != Source::Own &&
+                   launcher->source != Source::Remote;
         })) {
         shelf.emplace_back(Giveaways{});
     }
@@ -402,53 +480,114 @@ std::vector<ShelfItem> everyGameShelf(const std::vector<Game>& games) {
     return shelf;
 }
 
-std::vector<ShelfItem> folderShelf(const std::vector<Game>& games, const Folder& folder) {
+std::vector<ShelfItem> playerFolderShelf(const std::vector<Game>& games,
+                                         const PlayerFolders& folders, std::string_view id) {
+    std::vector<ShelfItem> shelf;
+    const PlayerFolder* folder = folders.find(id);
+    if (folder == nullptr) {
+        return shelf;
+    }
+    const std::vector<Title> titles = gameTitles(games);
+    const auto present = titlesBySlot(titles);
+    for (const PlayerFolder* inside : folders.children(id)) {
+        shelf.emplace_back(tileOf(*inside, folders, present));
+    }
+    for (const Title& title : titles) {
+        if (folders.holds(id, homeSlot(title.copies).first)) {
+            shelf.emplace_back(entry(title, *title.copies.front()));
+        }
+    }
+    return shelf;
+}
+
+std::vector<ShelfItem> folderShelf(const std::vector<Game>& games, const PlayerFolders& folders,
+                                   const Folder& folder) {
     struct Visitor {
         const std::vector<Game>& games;
+        const PlayerFolders& folders;
         std::vector<ShelfItem> operator()(const Console& console) const {
             return consoleShelf(games, console.system);
         }
         std::vector<ShelfItem> operator()(const Launcher& launcher) const {
             return launcherShelf(games, launcher);
         }
+        std::vector<ShelfItem> operator()(const FolderTile& tile) const {
+            return playerFolderShelf(games, folders, tile.id);
+        }
     };
-    return std::visit(Visitor{games}, folder);
+    return std::visit(Visitor{games, folders}, folder);
 }
 
 std::vector<ShelfItem> ShelfBrowser::shelf(const std::vector<Game>& games,
                                            const std::vector<SourceStatus>& sources,
                                            const std::vector<AddTile>& adds,
-                                           const HomeChoices& home) {
-    if (folder_) {
-        std::vector<ShelfItem> inside = folderShelf(games, *folder_);
+                                           const HomeChoices& home, const PlayerFolders& folders) {
+    // A deleted folder closes, with the folders opened inside it.
+    const auto gone = std::ranges::find_if(open_, [&folders](const Opened& opened) {
+        const auto* tile = std::get_if<FolderTile>(&opened.folder);
+        return tile != nullptr && folders.find(tile->id) == nullptr;
+    });
+    if (gone != open_.end()) {
+        returned_ = backTo(static_cast<std::size_t>(gone - open_.begin()));
+    }
+    while (!open_.empty()) {
+        Folder& folder = open_.back().folder;
+        std::vector<ShelfItem> inside = folderShelf(games, folders, folder);
+        if (auto* tile = std::get_if<FolderTile>(&folder)) {
+            const std::vector<Title> titles = gameTitles(games);
+            *tile = tileOf(*folders.find(tile->id), folders, titlesBySlot(titles));
+            return inside;
+        }
         if (!inside.empty()) {
             return inside;
         }
         returned_ = back();
     }
-    return section() == Section::Home ? homeShelf(games, sources, adds, home)
-                                      : libraryShelf(games, sources, adds);
+    return section() == Section::Home ? homeShelf(games, sources, adds, home, folders)
+                                      : libraryShelf(games, sources, adds, folders);
 }
 
-void ShelfBrowser::open(const Folder& folder, std::size_t sectionFocus) {
-    folder_ = folder;
-    parentFocus_ = sectionFocus;
+void ShelfBrowser::open(const Folder& folder, std::size_t from) {
+    open_.push_back(Opened{.folder = folder, .from = from});
 }
 
 std::optional<std::size_t> ShelfBrowser::back() {
-    if (!canBack()) {
+    if (open_.empty()) {
         return std::nullopt;
     }
-    folder_.reset();
-    return parentFocus_;
+    const std::size_t from = open_.back().from;
+    open_.pop_back();
+    return from;
+}
+
+std::optional<std::size_t> ShelfBrowser::top() {
+    return backTo(0);
+}
+
+std::optional<std::size_t> ShelfBrowser::backTo(std::size_t depth) {
+    if (depth >= open_.size()) {
+        return std::nullopt;
+    }
+    const std::size_t from = open_[depth].from;
+    open_.resize(depth);
+    return from;
+}
+
+std::vector<Folder> ShelfBrowser::path() const {
+    std::vector<Folder> out;
+    out.reserve(open_.size());
+    for (const Opened& opened : open_) {
+        out.push_back(opened.folder);
+    }
+    return out;
 }
 
 void ShelfBrowser::leave(std::size_t focus) {
-    left_[static_cast<std::size_t>(section())] = folder_ ? parentFocus_ : focus;
+    left_[static_cast<std::size_t>(section())] = open_.empty() ? focus : open_.front().from;
 }
 
 std::size_t ShelfBrowser::cycle(int delta) {
-    folder_.reset();
+    open_.clear();
     return left_[static_cast<std::size_t>(sections_.cycle(delta))];
 }
 

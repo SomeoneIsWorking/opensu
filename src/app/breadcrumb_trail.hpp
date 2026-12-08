@@ -18,8 +18,8 @@ namespace paintedwall::app {
 /// Where the shell is.
 struct TrailState {
     library::Section section{library::Section::Home};
-    /// The folder open inside Library.
-    std::optional<library::Folder> folder;
+    /// The folders open, outermost first.
+    std::vector<library::Folder> folders;
     /// The search whose results are showing; empty for none.
     std::string search;
     /// What narrows the view, as the player reads it ("Installed").
@@ -39,7 +39,7 @@ struct TrailState {
     std::string offer;
 };
 
-/// The trail for `state`, first level first: the section, its folder, the search, the filters, the
+/// The trail for `state`, first level first: the section, its folders, the search, the filters, the
 /// game. The Settings screen and the Devices page replace them all: "Settings" or "Devices", then
 /// the category or tab; the Downloads page is "Downloads" alone; Giveaways is Library, then
 /// "Giveaways" and the offer.

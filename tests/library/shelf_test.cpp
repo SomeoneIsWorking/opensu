@@ -30,6 +30,7 @@ using paintedwall::library::Game;
 using paintedwall::library::Giveaways;
 using paintedwall::library::HomeChoices;
 using paintedwall::library::Launcher;
+using paintedwall::library::PlayerFolders;
 using paintedwall::library::Section;
 using paintedwall::library::ShelfBrowser;
 using paintedwall::library::ShelfItem;
@@ -101,7 +102,8 @@ std::vector<Source> stores(std::initializer_list<Source> list) {
 }
 
 void testHomeShelf() {
-    const std::vector<ShelfItem> home = paintedwall::library::homeShelf(library(), {}, {}, {});
+    const std::vector<ShelfItem> home =
+        paintedwall::library::homeShelf(library(), {}, {}, {}, PlayerFolders{});
     // GameCube, PS2, then Hades (Steam), Celeste (Epic), Only Steam: the installed titles once.
     expect(home.size() == 5, "Home holds the consoles and the installed titles");
     expect(*consoleAt(home, 0) == Console{"gc", "GameCube", 1} &&
@@ -118,7 +120,7 @@ void testHomeShelf() {
                                     return rom != nullptr && rom->source == Source::Rom;
                                 }),
            "no ROM and no other folder is on Home");
-    expect(paintedwall::library::homeShelf({}, {}, {}, {}).empty(),
+    expect(paintedwall::library::homeShelf({}, {}, {}, {}, PlayerFolders{}).empty(),
            "nothing installed is an empty Home");
 }
 
@@ -128,11 +130,12 @@ void testVersionsOnHome() {
         game(Source::Own, "own:port", {}, "X-Men Legends II"),
     };
     HomeChoices choices;
-    std::vector<ShelfItem> home = paintedwall::library::homeShelf(games, {}, {}, choices);
+    std::vector<ShelfItem> home =
+        paintedwall::library::homeShelf(games, {}, {}, choices, PlayerFolders{});
     expect(home.size() == 2 && gameAt(home, 1) != nullptr && gameAt(home, 1)->id == "own:port",
            "a game with a ROM is on Home once, as its installed PC version");
     paintedwall::library::setOnHome(games, games[0], false, choices);
-    home = paintedwall::library::homeShelf(games, {}, {}, choices);
+    home = paintedwall::library::homeShelf(games, {}, {}, choices, PlayerFolders{});
     expect(home.size() == 1, "taken off Home through its ROM, the game stays off");
 }
 
@@ -155,14 +158,15 @@ void testPairedHomes() {
     };
     const std::vector<SourceStatus> lan{{Source::Remote, Availability::Ready, {}}};
     const std::vector<ShelfItem> home =
-        paintedwall::library::homeShelf(games, lan, {}, HomeChoices{});
+        paintedwall::library::homeShelf(games, lan, {}, HomeChoices{}, PlayerFolders{});
     expect(home.size() == 4 && gameAt(home, 0)->id == "steam:hades",
            "this Home first, then Desk's");
     expect(launcherAt(home, 1) != nullptr && launcherAt(home, 1)->hostName == "Desk",
            "a paired Painted Wall's Home opens with its launcher");
     expect(gameAt(home, 2)->title == "Tunic" && gameAt(home, 3)->title == "Celeste",
            "its games in its order, leaving out one shown already and one not on its Home");
-    expect(paintedwall::library::homeShelf(games, {}, {}, HomeChoices{}).size() == 1,
+    expect(paintedwall::library::homeShelf(games, {}, {}, HomeChoices{}, PlayerFolders{}).size() ==
+               1,
            "with LAN off, no paired Home");
     expect(paintedwall::library::homeGameIds(games, HomeChoices{}) ==
                std::vector<std::string>{"steam:hades"},
@@ -180,7 +184,7 @@ void testPlayingOnHost() {
            "another Painted Wall plays nothing");
     const std::vector<SourceStatus> lan{{Source::Remote, Availability::Ready, {}}};
     const std::vector<ShelfItem> home =
-        paintedwall::library::homeShelf(games, lan, {}, HomeChoices{});
+        paintedwall::library::homeShelf(games, lan, {}, HomeChoices{}, PlayerFolders{});
     expect(launcherAt(home, 0) != nullptr && launcherAt(home, 0)->playing == "Tunic",
            "Desk's launcher says what plays there");
 }
@@ -192,7 +196,8 @@ void testHomeChoices() {
     paintedwall::library::setOnHome(games, Console{"gc", "GameCube", 1}, false, choices);
     paintedwall::library::setOnHome(games, games.at(9), true, choices);
     paintedwall::library::setOnHome(games, games.at(4), false, choices);
-    const std::vector<ShelfItem> home = paintedwall::library::homeShelf(games, {}, {}, choices);
+    const std::vector<ShelfItem> home =
+        paintedwall::library::homeShelf(games, {}, {}, choices, PlayerFolders{});
     // PS2, then Hades, the GC ROM, Celeste, Tunic in the games' order; GameCube and Only Steam
     // taken off.
     expect(home.size() == 5 && consoleAt(home, 0) != nullptr &&
@@ -231,7 +236,7 @@ void testLibraryOnHome() {
            "a store's library is off Home until the player adds it");
     paintedwall::library::setOnHome(games, steam, true, choices);
     const std::vector<ShelfItem> home =
-        paintedwall::library::homeShelf(games, allReady(), {}, choices);
+        paintedwall::library::homeShelf(games, allReady(), {}, choices, PlayerFolders{});
     expect(launcherAt(home, 0) != nullptr && launcherAt(home, 0)->source == Source::Steam &&
                consoleAt(home, 1) != nullptr,
            "added, Steam's library stands first, in Library's order before the consoles");
@@ -240,14 +245,15 @@ void testLibraryOnHome() {
 
 void testEmptyHome() {
     const std::vector<SourceStatus> listed{{Source::Rom, Availability::Ready, {}}};
-    const std::vector<ShelfItem> empty = paintedwall::library::homeShelf({}, listed, oneAdd(), {});
+    const std::vector<ShelfItem> empty =
+        paintedwall::library::homeShelf({}, listed, oneAdd(), {}, PlayerFolders{});
     expect(empty.size() == 1 && std::get<AddTile>(empty.at(0)) == oneAdd().at(0),
            "a Home with nothing on it holds the add tiles");
     const std::vector<SourceStatus> loading{{Source::Steam, Availability::Loading, {}}};
-    expect(paintedwall::library::homeShelf({}, loading, oneAdd(), {}).empty(),
+    expect(paintedwall::library::homeShelf({}, loading, oneAdd(), {}, PlayerFolders{}).empty(),
            "but not while a store's first listing is still out");
     const std::vector<ShelfItem> home =
-        paintedwall::library::homeShelf(library(), listed, oneAdd(), {});
+        paintedwall::library::homeShelf(library(), listed, oneAdd(), {}, PlayerFolders{});
     expect(home.size() == 5 &&
                std::ranges::none_of(home,
                                     [](const ShelfItem& item) {
@@ -256,20 +262,20 @@ void testEmptyHome() {
            "a Home with a game leaves the add tiles to Library");
     const std::vector<Game> roms{game(Source::Rom, "rom:gc-a", "gc")};
     const std::vector<ShelfItem> romsOnly =
-        paintedwall::library::homeShelf(roms, listed, oneAdd(), {});
+        paintedwall::library::homeShelf(roms, listed, oneAdd(), {}, PlayerFolders{});
     expect(romsOnly.size() == 1 && *consoleAt(romsOnly, 0) == Console{"gc", "GameCube", 1},
            "a folder of ROMs alone puts its console on Home in place of the add tiles");
     HomeChoices removed;
     paintedwall::library::setOnHome(roms, Console{"gc", "GameCube", 1}, false, removed);
     const std::vector<ShelfItem> bare =
-        paintedwall::library::homeShelf(roms, listed, oneAdd(), removed);
+        paintedwall::library::homeShelf(roms, listed, oneAdd(), removed, PlayerFolders{});
     expect(bare.size() == 1 && std::holds_alternative<AddTile>(bare.at(0)),
            "with that console taken off, Home holds the add tiles again");
 }
 
 void testLibraryShelf() {
     const std::vector<ShelfItem> shelf =
-        paintedwall::library::libraryShelf(library(), allReady(), oneAdd());
+        paintedwall::library::libraryShelf(library(), allReady(), oneAdd(), PlayerFolders{});
     // Three launchers, Giveaways, two consoles, Add.
     expect(shelf.size() == 7, "launchers, Giveaways, consoles and Add");
     expect(*launcherAt(shelf, 0) == Launcher{Source::Steam, 3, true}, "Steam counts its games");
@@ -291,36 +297,38 @@ void testLibraryLaunchers() {
     sources[1].availability = Availability::Absent;
     sources[2].availability = Availability::Attention;
     const std::vector<ShelfItem> shelf =
-        paintedwall::library::libraryShelf(library(), sources, oneAdd());
+        paintedwall::library::libraryShelf(library(), sources, oneAdd(), PlayerFolders{});
     expect(launcherAt(shelf, 0) != nullptr && launcherAt(shelf, 0)->source == Source::Steam &&
                (launcherAt(shelf, 1) == nullptr || launcherAt(shelf, 1)->source != Source::Gog),
            "a store that is not there or needs the player first has no tile");
 
-    const std::vector<ShelfItem> bare = paintedwall::library::libraryShelf({}, {}, oneAdd());
+    const std::vector<ShelfItem> bare =
+        paintedwall::library::libraryShelf({}, {}, oneAdd(), PlayerFolders{});
     expect(bare.size() == 1 && std::holds_alternative<AddTile>(bare.at(0)),
            "nothing at all is Add alone");
     const std::vector<AddTile> twoAdds{AddTile{"add-game", "Add a game", ""},
                                        AddTile{"add", "Add", ""}};
-    const std::vector<ShelfItem> added = paintedwall::library::libraryShelf({}, {}, twoAdds);
+    const std::vector<ShelfItem> added =
+        paintedwall::library::libraryShelf({}, {}, twoAdds, PlayerFolders{});
     expect(added.size() == 2 && std::get<AddTile>(added.at(0)) == twoAdds[0] &&
                std::get<AddTile>(added.at(1)) == twoAdds[1],
            "the add tiles stand in the order the shell gives them");
 
-    const std::vector<ShelfItem> romsOnly =
-        paintedwall::library::libraryShelf({game(Source::Rom, "rom:gc-a", "gc")},
-                                           {{Source::Steam, Availability::Absent, {}}}, oneAdd());
+    const std::vector<ShelfItem> romsOnly = paintedwall::library::libraryShelf(
+        {game(Source::Rom, "rom:gc-a", "gc")}, {{Source::Steam, Availability::Absent, {}}},
+        oneAdd(), PlayerFolders{});
     expect(romsOnly.size() == 2 && consoleAt(romsOnly, 0) != nullptr &&
                std::holds_alternative<AddTile>(romsOnly.at(1)),
            "no stores, no launchers and no Giveaways");
 
     const std::vector<ShelfItem> signedOut = paintedwall::library::libraryShelf(
-        {}, {{Source::Gog, Availability::Attention, "not signed in"}}, oneAdd());
+        {}, {{Source::Gog, Availability::Attention, "not signed in"}}, oneAdd(), PlayerFolders{});
     expect(signedOut.size() == 1 && std::holds_alternative<AddTile>(signedOut.at(0)),
            "a signed-out store has no tile and brings no Giveaways");
 
-    const std::vector<ShelfItem> ownOnly =
-        paintedwall::library::libraryShelf({game(Source::Own, "own:1", "1", "Celeste", true)},
-                                           {{Source::Own, Availability::Ready, {}}}, oneAdd());
+    const std::vector<ShelfItem> ownOnly = paintedwall::library::libraryShelf(
+        {game(Source::Own, "own:1", "1", "Celeste", true)},
+        {{Source::Own, Availability::Ready, {}}}, oneAdd(), PlayerFolders{});
     expect(ownOnly.size() == 2 && *launcherAt(ownOnly, 0) == Launcher{Source::Own, 1, true} &&
                std::holds_alternative<AddTile>(ownOnly.at(1)),
            "the player's own games are a launcher without Giveaways");
@@ -333,7 +341,7 @@ void testOwnKinds() {
     lutris.winePrefix = "/prefixes/diablo";
     const std::vector<Game> games{game(Source::Own, "own:1", "1", "Celeste"), exe, lutris};
     const std::vector<ShelfItem> shelf = paintedwall::library::libraryShelf(
-        games, {{Source::Own, Availability::Ready, {}}}, oneAdd());
+        games, {{Source::Own, Availability::Ready, {}}}, oneAdd(), PlayerFolders{});
     const Launcher* native = launcherAt(shelf, 0);
     const Launcher* wine = launcherAt(shelf, 1);
     expect(shelf.size() == 3 && native != nullptr && !native->wine && native->games == 1 &&
@@ -350,7 +358,7 @@ void testOwnKinds() {
                gameAt(inside, 1)->id == "own:3",
            "the Windows launcher holds the .exe and the game in Lutris's Wine prefix");
     const std::vector<ShelfItem> onlyWine = paintedwall::library::libraryShelf(
-        {exe}, {{Source::Own, Availability::Ready, {}}}, oneAdd());
+        {exe}, {{Source::Own, Availability::Ready, {}}}, oneAdd(), PlayerFolders{});
     expect(onlyWine.size() == 2 && launcherAt(onlyWine, 0)->wine,
            "a kind with no games has no tile");
 
@@ -364,7 +372,7 @@ void testOwnKinds() {
     expect(paintedwall::library::onHome(games, *wine, HomeChoices{taken.entries()}) == false,
            "taking one off stays off once read back");
     expect(paintedwall::library::homeShelf({game(Source::Own, "own:1", "1", "Celeste", true)}, {},
-                                           {}, {})
+                                           {}, {}, PlayerFolders{})
                    .size() == 1,
            "an added game is on Home");
 }
@@ -417,17 +425,20 @@ void testBrowser() {
     ShelfBrowser browser;
     expect(browser.section() == Section::Home, "the browser starts on Home");
     expect(!browser.back().has_value(), "back at a section's top goes nowhere");
-    expect(browser.shelf(library(), allReady(), oneAdd(), {}).size() == 5, "Home's shelf");
+    expect(browser.shelf(library(), allReady(), oneAdd(), {}, PlayerFolders{}).size() == 5,
+           "Home's shelf");
 
     expect(cycleFrom(browser, 1, 2) == 0 && browser.section() == Section::Library,
            "R1 reaches Library, first visit at its first slot");
-    expect(browser.shelf(library(), allReady(), oneAdd(), {}).size() == 7, "Library's shelf");
+    expect(browser.shelf(library(), allReady(), oneAdd(), {}, PlayerFolders{}).size() == 7,
+           "Library's shelf");
     browser.open(Console{"ps2", "PlayStation 2", 2}, 5);
     expect(keyOf(browser.folder()) == "ps2", "the console is open");
-    expect(browser.shelf(library(), allReady(), oneAdd(), {}).size() == 2, "its shelf is its ROMs");
+    expect(browser.shelf(library(), allReady(), oneAdd(), {}, PlayerFolders{}).size() == 2,
+           "its shelf is its ROMs");
     expect(browser.back() == 5, "back restores Library's focus on the console");
     expect(!browser.folder() && browser.section() == Section::Library &&
-               browser.shelf(library(), allReady(), oneAdd(), {}).size() == 7,
+               browser.shelf(library(), allReady(), oneAdd(), {}, PlayerFolders{}).size() == 7,
            "Library again, not Home");
 
     browser.open(Console{"ps2", "PlayStation 2", 2}, 5);
@@ -435,13 +446,14 @@ void testBrowser() {
     std::erase_if(gone, [](const Game& entry) {
         return entry.sourceId == "ps2";
     });
-    expect(browser.shelf(gone, allReady(), oneAdd(), {}).size() == 6 && !browser.folder(),
+    expect(browser.shelf(gone, allReady(), oneAdd(), {}, PlayerFolders{}).size() == 6 &&
+               !browser.folder(),
            "a console whose ROMs are gone returns to Library");
 
     browser.open(Launcher{Source::Epic, 2, true}, 1);
     expect(browser.launcher() == Source::Epic && keyOf(browser.folder()) == "launcher:epic",
            "a launcher is open");
-    expect(browser.shelf(library(), allReady(), oneAdd(), {}).size() == 2,
+    expect(browser.shelf(library(), allReady(), oneAdd(), {}, PlayerFolders{}).size() == 2,
            "its shelf is its store's games");
     expect(browser.back() == 1, "back restores the launcher's slot");
 }
@@ -472,6 +484,71 @@ void testFolders() {
            "a launcher is its store");
 }
 
+void testPlayerFolders() {
+    using paintedwall::library::choiceSlot;
+    using paintedwall::library::FolderTile;
+    const std::vector<Game> games = library();
+    PlayerFolders folders;
+    const std::string coop = *folders.create("Co-op");
+    const std::string couch = *folders.create("Couch", coop);
+    const std::string hades = choiceSlot(games, games.front());
+    folders.add(coop, hades);
+    folders.add(couch, hades);
+    folders.add(coop, choiceSlot(games, games.at(4)));
+    folders.add(coop, "title:not in the library");
+
+    const std::vector<ShelfItem> top = libraryShelf(games, allReady(), oneAdd(), folders);
+    const auto* first = std::get_if<FolderTile>(&top.front());
+    expect(first != nullptr && first->id == coop && first->games == 2 && first->folders == 1,
+           "Library starts with the top folders, counting the games here and the folders inside");
+    expect(std::ranges::count_if(top,
+                                 [](const ShelfItem& item) {
+                                     return std::holds_alternative<FolderTile>(item);
+                                 }) == 1,
+           "a folder inside another is not at the top");
+
+    const std::vector<ShelfItem> inside = playerFolderShelf(games, folders, coop);
+    expect(inside.size() == 3 && std::get_if<FolderTile>(&inside.front()) != nullptr,
+           "a folder holds its folders first, then its games");
+    expect(gameAt(inside, 1)->title == "Hades" && gameAt(inside, 2)->title == "Only Steam",
+           "each game once, as its title, in the library's order");
+
+    ShelfBrowser browser;
+    static_cast<void>(cycleFrom(browser, 1, 0));
+    browser.open(FolderTile{.id = coop}, 0);
+    expect(browser.shelf(games, allReady(), oneAdd(), {}, folders).size() == 3,
+           "the open folder's shelf");
+    expect(browser.folder() && paintedwall::library::name(*browser.folder()) == "Co-op",
+           "the open folder takes its name from the folders");
+    browser.open(FolderTile{.id = couch}, 0);
+    expect(browser.shelf(games, allReady(), oneAdd(), {}, folders).size() == 1 &&
+               browser.path().size() == 2,
+           "a folder opens inside another");
+    folders.take(couch, hades);
+    expect(browser.shelf(games, allReady(), oneAdd(), {}, folders).empty() &&
+               browser.path().size() == 2,
+           "a folder that empties stays open");
+    expect(browser.back() == 0 && browser.path().size() == 1, "back closes one folder");
+    browser.open(FolderTile{.id = couch}, 0);
+    expect(browser.backTo(1) == 0 && browser.path().size() == 1,
+           "a crumb closes the folders after it");
+    browser.open(FolderTile{.id = couch}, 0);
+    folders.remove(coop);
+    expect(!browser.shelf(games, allReady(), oneAdd(), {}, folders).empty() &&
+               browser.path().empty() && browser.takeReturn() == 0,
+           "a deleted folder closes, with the folders opened inside it");
+
+    HomeChoices home;
+    const std::string inner = *folders.create("Inner", couch);
+    const ShelfItem tile = FolderTile{.id = inner, .name = "Inner"};
+    expect(paintedwall::library::onHome(games, tile, home) == false,
+           "a folder is not on Home until the player puts it there");
+    paintedwall::library::setOnHome(games, tile, true, home);
+    const std::vector<ShelfItem> onHome = homeShelf(games, allReady(), oneAdd(), home, folders);
+    const auto* shown = std::get_if<FolderTile>(&onHome.front());
+    expect(shown != nullptr && shown->id == inner, "then it is, at any depth");
+}
+
 class FakeProvider final : public paintedwall::library::Provider {
   public:
     enum class Mode : std::uint8_t { Lists, Absent, Fails };
@@ -498,7 +575,8 @@ class FakeProvider final : public paintedwall::library::Provider {
 void testLoadingLauncher() {
     const std::vector<SourceStatus> sources{{Source::Steam, Availability::Ready, {}},
                                             {Source::Epic, Availability::Loading, {}}};
-    const std::vector<ShelfItem> shelf = paintedwall::library::libraryShelf({}, sources, oneAdd());
+    const std::vector<ShelfItem> shelf =
+        paintedwall::library::libraryShelf({}, sources, oneAdd(), PlayerFolders{});
     const Launcher* epic = launcherAt(shelf, 1);
     expect(epic != nullptr && epic->loading && !epic->ready,
            "a store whose listing is not in is loading, and is not asking to sign in");
@@ -543,7 +621,7 @@ void testRemoteHosts() {
                                   remote("bb", "Living room", "c")};
     const std::vector<ShelfItem> shelf = paintedwall::library::libraryShelf(
         games, {{Source::Own, Availability::Ready, {}}, {Source::Remote, Availability::Ready, {}}},
-        oneAdd());
+        oneAdd(), PlayerFolders{});
     const Launcher* desk = launcherAt(shelf, 1);
     const Launcher* room = launcherAt(shelf, 2);
     expect(launcherAt(shelf, 0)->source == Source::Own && desk != nullptr && room != nullptr &&
@@ -556,14 +634,14 @@ void testRemoteHosts() {
     expect(held.size() == 2 && gameAt(held, 0)->id == "lan:bb:a" &&
                gameAt(held, 1)->id == "lan:bb:c",
            "it holds that Painted Wall's games only");
-    expect(paintedwall::library::homeShelf(games, {}, {}, {}).size() == 1,
+    expect(paintedwall::library::homeShelf(games, {}, {}, {}, PlayerFolders{}).size() == 1,
            "Home leaves them to their launchers");
 
     std::vector<Game> away = games;
     away[2].hostOnline = false;
     const std::vector<ShelfItem> offline = paintedwall::library::libraryShelf(
         away, {{Source::Own, Availability::Ready, {}}, {Source::Remote, Availability::Ready, {}}},
-        oneAdd());
+        oneAdd(), PlayerFolders{});
     const Launcher* gone = launcherAt(offline, 1);
     expect(gone != nullptr && gone->hostName == "Desk" && !gone->online && gone->games == 1 &&
                paintedwall::library::launcherShelf(away, *gone).size() == 1,
@@ -596,6 +674,7 @@ int main() try {
         testBrowser();
         testCycling();
         testFolders();
+        testPlayerFolders();
         testLoadingLauncher();
         testCatalogStatuses();
         std::printf("shelf: all checks passed\n");

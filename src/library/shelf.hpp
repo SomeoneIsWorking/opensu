@@ -18,6 +18,7 @@
 
 #include "game.hpp"
 #include "home_choices.hpp"
+#include "player_folders.hpp"
 #include "sections.hpp"
 
 namespace paintedwall::library {
@@ -74,15 +75,28 @@ struct AddTile {
     bool operator==(const AddTile&) const = default;
 };
 
+/// One of the player's folders (`PlayerFolders`), with what it holds now.
+struct FolderTile {
+    std::string id{};
+    std::string name{};
+    std::string icon{};
+    /// The folders directly inside it, and its games in the library.
+    std::size_t folders{0};
+    std::size_t games{0};
+
+    bool operator==(const FolderTile&) const = default;
+};
+
 /// A tile that opens a shelf of its own.
-using Folder = std::variant<Console, Launcher>;
-using ShelfItem = std::variant<Game, Console, Launcher, Giveaways, AddTile>;
+using Folder = std::variant<Console, Launcher, FolderTile>;
+using ShelfItem = std::variant<Game, Console, Launcher, Giveaways, AddTile, FolderTile>;
 
 /// The folder a shelf item opens, or nothing for a game.
 [[nodiscard]] std::optional<Folder> folderOf(const ShelfItem& item);
 
 /// The folder as the control channel names it: the system, "launcher:steam",
-/// "launcher:own:native", "launcher:own:windows" or "launcher:lan:<peer id>".
+/// "[quote removed]", "[quote removed]", "launcher:lan:<peer id>" or, for the player's,
+/// "folder:<id>".
 [[nodiscard]] std::string key(const Folder& folder);
 
 /// The folder's name as the player reads it; the player's own games by their OS: this one's
@@ -96,6 +110,20 @@ using ShelfItem = std::variant<Game, Console, Launcher, Giveaways, AddTile>;
 /// The game of `games` playing now on the Painted Wall `hostId`, as it lists it; null when none is.
 [[nodiscard]] const Game* playingOn(const std::vector<Game>& games, std::string_view hostId);
 
+/// What the player's choices about `game` are kept under, Home's and the folders': the key of its
+/// first copy in `games` that is no ROM, else of its preferred copy, so a change of preferred copy
+/// keeps them.
+[[nodiscard]] std::string choiceSlot(const std::vector<Game>& games, const Game& game);
+
+/// The tiles of the folders directly inside `parent` (empty for the top), each counting the games
+/// of `games` it holds.
+[[nodiscard]] std::vector<FolderTile>
+folderTiles(const std::vector<Game>& games, const PlayerFolders& folders, std::string_view parent);
+
+/// Every folder's tile, in the order made.
+[[nodiscard]] std::vector<FolderTile> everyFolderTile(const std::vector<Game>& games,
+                                                      const PlayerFolders& folders);
+
 /// One console per system with ROMs, in the known systems' order.
 [[nodiscard]] std::vector<Console> consoles(const std::vector<Game>& games);
 
@@ -107,8 +135,9 @@ using ShelfItem = std::variant<Game, Console, Launcher, Giveaways, AddTile>;
 [[nodiscard]] std::vector<std::string> homeGameIds(const std::vector<Game>& games,
                                                    const HomeChoices& choices);
 
-/// Home: the sub-libraries on it, in Library's order (consoles unless the player took them off;
-/// stores and other Painted Walls once the player added them), then the games in `games`' order
+/// Home: the player's folders the player put on it, at any depth, in the order made; the
+/// sub-libraries on it, in Library's order (consoles unless the player took them off; stores and
+/// other Painted Walls once the player added them), then the games in `games`' order
 /// (the library's sort): each game once, as its preferred version (`gameTitles`), when that is a
 /// store game or one of the player's own installed here, unless the player took it off, and each
 /// game the player added whose preferred version is a ROM, not installed or on another Painted
@@ -118,7 +147,8 @@ using ShelfItem = std::variant<Game, Console, Launcher, Giveaways, AddTile>;
 [[nodiscard]] std::vector<ShelfItem> homeShelf(const std::vector<Game>& games,
                                                const std::vector<SourceStatus>& sources,
                                                const std::vector<AddTile>& adds,
-                                               const HomeChoices& choices);
+                                               const HomeChoices& choices,
+                                               const PlayerFolders& folders);
 
 /// Whether `item` is on Home: a game as its title's preferred copy in `games`, a console or a
 /// store's or another Painted Wall's library; nothing for a tile that cannot be put on Home.
@@ -129,14 +159,15 @@ using ShelfItem = std::variant<Game, Console, Launcher, Giveaways, AddTile>;
 void setOnHome(const std::vector<Game>& games, const ShelfItem& item, bool on,
                HomeChoices& choices);
 
-/// Library: one launcher per store that is not absent, Steam, Epic, GOG, then the player's own
-/// games of this OS and then their Windows ones, each when there are any, then one per Painted Wall
-/// on the LAN with games listed, by its name; Giveaways when a store has a launcher; then one
-/// console per system with ROMs, in the known systems' order; then the add tiles `adds`, in their
-/// order. No game is a tile of its own here.
+/// Library: the player's top-level folders in the order made, then one launcher per store that is
+/// not absent, Steam, Epic, GOG, then the player's own games of this OS and then their Windows
+/// ones, each when there are any, then one per Painted Wall on the LAN with games listed, by its
+/// name; Giveaways when a store has a launcher; then one console per system with ROMs, in the known
+/// systems' order; then the add tiles `adds`, in their order. No game is a tile of its own here.
 [[nodiscard]] std::vector<ShelfItem> libraryShelf(const std::vector<Game>& games,
                                                   const std::vector<SourceStatus>& sources,
-                                                  const std::vector<AddTile>& adds);
+                                                  const std::vector<AddTile>& adds,
+                                                  const PlayerFolders& folders);
 
 /// One console's ROMs, in catalog order.
 [[nodiscard]] std::vector<ShelfItem> consoleShelf(const std::vector<Game>& games,
@@ -150,19 +181,26 @@ void setOnHome(const std::vector<Game>& games, const ShelfItem& item, bool on,
 /// Every game once, as its preferred version, with every store it is owned in.
 [[nodiscard]] std::vector<ShelfItem> everyGameShelf(const std::vector<Game>& games);
 
-/// The games a folder holds.
-[[nodiscard]] std::vector<ShelfItem> folderShelf(const std::vector<Game>& games,
-                                                 const Folder& folder);
+/// One of the player's folders: the folders inside it, then its games, each its title's preferred
+/// copy, in `games`' order.
+[[nodiscard]] std::vector<ShelfItem> playerFolderShelf(const std::vector<Game>& games,
+                                                       const PlayerFolders& folders,
+                                                       std::string_view id);
 
-/// Which shelf the grid shows: a section's, or one folder's inside it.
+/// What a folder holds.
+[[nodiscard]] std::vector<ShelfItem>
+folderShelf(const std::vector<Game>& games, const PlayerFolders& folders, const Folder& folder);
+
+/// Which shelf the grid shows: a section's, or a folder's inside it; the player's folders nest, so
+/// folders open one inside another.
 class ShelfBrowser {
   public:
-    /// The shelf for the current place. A folder that has emptied returns to its section, to the
-    /// slot it was entered from (`takeReturn`).
-    [[nodiscard]] std::vector<ShelfItem> shelf(const std::vector<Game>& games,
-                                               const std::vector<SourceStatus>& sources,
-                                               const std::vector<AddTile>& adds,
-                                               const HomeChoices& home);
+    /// The shelf for the current place. A console or launcher that has emptied, or a player's
+    /// folder that was deleted, returns to the shelf it was opened from, to the slot it was entered
+    /// from (`takeReturn`); a player's folder that empties stays open.
+    [[nodiscard]] std::vector<ShelfItem>
+    shelf(const std::vector<Game>& games, const std::vector<SourceStatus>& sources,
+          const std::vector<AddTile>& adds, const HomeChoices& home, const PlayerFolders& folders);
 
     /// The slot to focus in the section an emptied folder returned to, once; nothing when none
     /// did since the last call.
@@ -170,17 +208,25 @@ class ShelfBrowser {
         return std::exchange(returned_, std::nullopt);
     }
 
-    /// Opens a folder, remembering which slot of the section's shelf had focus.
-    void open(const Folder& folder, std::size_t sectionFocus);
+    /// Opens a folder inside the shelf showing, remembering which of its slots had focus.
+    void open(const Folder& folder, std::size_t from);
 
     /// Whether a folder is open, which is when `back` does anything.
     [[nodiscard]] bool canBack() const noexcept {
-        return folder_.has_value();
+        return !open_.empty();
     }
 
-    /// Returns to the section's shelf and gives the slot to focus there, or nothing when no folder
-    /// is open.
+    /// Closes the innermost folder and gives the slot to focus in the shelf it was opened from, or
+    /// nothing when no folder is open.
     [[nodiscard]] std::optional<std::size_t> back();
+
+    /// Closes every folder, back to the section's shelf, and gives the slot to focus there, or
+    /// nothing when no folder is open.
+    [[nodiscard]] std::optional<std::size_t> top();
+
+    /// Closes the folders above depth `depth` (0 is the section's shelf) and gives the slot to
+    /// focus there, or nothing when that is where it is.
+    [[nodiscard]] std::optional<std::size_t> backTo(std::size_t depth);
 
     /// Remembers `focus`, the grid's focus now, as where the active section is left.
     void leave(std::size_t focus);
@@ -193,22 +239,30 @@ class ShelfBrowser {
         return sections_.active();
     }
 
-    /// The open folder, or nothing at a section's top.
-    [[nodiscard]] const std::optional<Folder>& folder() const noexcept {
-        return folder_;
+    /// The innermost open folder, or nothing at a section's top.
+    [[nodiscard]] std::optional<Folder> folder() const {
+        return open_.empty() ? std::nullopt : std::optional{open_.back().folder};
     }
+
+    /// The open folders, outermost first.
+    [[nodiscard]] std::vector<Folder> path() const;
 
     /// The launcher whose library is open, or nothing.
     [[nodiscard]] std::optional<Source> launcher() const noexcept {
-        const Launcher* open = folder_ ? std::get_if<Launcher>(&*folder_) : nullptr;
+        const Launcher* open =
+            open_.empty() ? nullptr : std::get_if<Launcher>(&open_.back().folder);
         return open == nullptr ? std::nullopt : std::optional{open->source};
     }
 
   private:
+    struct Opened {
+        Folder folder;
+        /// The focus it was entered from, in the shelf it was opened from.
+        std::size_t from{0};
+    };
+
     Sections sections_;
-    std::optional<Folder> folder_;
-    /// The focus the open folder was entered from, in its section's shelf.
-    std::size_t parentFocus_{0};
+    std::vector<Opened> open_;
     /// Where an emptied folder returned to, until taken.
     std::optional<std::size_t> returned_;
     /// Where each section was left, by `Section`.

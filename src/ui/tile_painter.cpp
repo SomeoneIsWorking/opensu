@@ -81,6 +81,9 @@ constexpr Colour giveawaysTo{0x5E, 0x1C, 0x33, 255};
 // The Add card: a teal apart from the stores and Giveaways.
 constexpr Colour addGameFrom{0x2E, 0x8C, 0x86, 255};
 constexpr Colour addGameTo{0x15, 0x45, 0x4A, 255};
+// The player's folders: a violet apart from the stores, Giveaways and the Add card.
+constexpr Colour folderFrom{0x7A, 0x5C, 0xC8, 255};
+constexpr Colour folderTo{0x36, 0x27, 0x6A, 255};
 // A badge's disc, dark so a white logo reads over any cover.
 constexpr Colour badgeDisc{0x16, 0x13, 0x1E, 200};
 constexpr float badgeLogo = 0.62f;
@@ -468,6 +471,10 @@ void TilePainter::paintContent(Canvas& canvas, const TileVisual& tile,
         paintCard(canvas, tile, content, addGameFrom, addGameTo);
         return;
     }
+    if (tile.kind == TileKind::Folder) {
+        paintCard(canvas, tile, content, folderFrom, folderTo);
+        return;
+    }
     // A channel tile stands art it would crop too far whole on its body.
     const Rect art = artBox(tile, content);
     if (tile.art != nullptr && art.width < content.width) {
@@ -609,7 +616,7 @@ void TilePainter::paintMark(Canvas& canvas, const TileVisual& tile, const Rect& 
         }
         return;
     }
-    if (tile.kind == TileKind::Launcher && tile.logo) {
+    if ((tile.kind == TileKind::Launcher || tile.kind == TileKind::Folder) && tile.logo) {
         const int pixels = std::max(static_cast<int>(std::lround(box.width)), 1);
         if (const gpu2d::Texture* mark = icons_.mask(*tile.logo, pixels)) {
             const auto side = static_cast<float>(pixels);
@@ -717,7 +724,7 @@ void TilePainter::paintCard(Canvas& canvas, const TileVisual& tile, const Rect& 
     const float gap = side * 0.04f;
     const bool marked =
         tile.kind == TileKind::Launcher || tile.kind == TileKind::Giveaways ||
-        tile.kind == TileKind::Add ||
+        tile.kind == TileKind::Add || tile.kind == TileKind::Folder ||
         (tile.kind == TileKind::Console && consoleArt_.look(tile.console) != CardLook::None);
     if (tile.kind == TileKind::Console && consoleArt_.look(tile.console) == CardLook::Picture) {
         // A photo fills the card; the name and count stand over its foot, outlined.

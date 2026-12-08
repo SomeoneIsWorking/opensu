@@ -49,6 +49,18 @@ std::string_view name(ui::Icon icon) {
         return "gog";
     case ui::Icon::Downloads:
         return "downloads";
+    case ui::Icon::FolderFolder:
+    case ui::Icon::FolderHeart:
+    case ui::Icon::FolderTrophy:
+    case ui::Icon::FolderSword:
+    case ui::Icon::FolderCar:
+    case ui::Icon::FolderBall:
+    case ui::Icon::FolderGhost:
+    case ui::Icon::FolderRocket:
+    case ui::Icon::FolderMusic:
+    case ui::Icon::FolderClock:
+    case ui::Icon::FolderFlag:
+    case ui::Icon::FolderShield:
     case ui::Icon::Linux:
     case ui::Icon::Wine:
     case ui::Icon::AppImage:

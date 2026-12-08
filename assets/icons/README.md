@@ -13,3 +13,6 @@ drawings, under the repository's MIT licence (`LICENSE`).
 `quick/` (Quick settings' tab icons) and `menu/` (the icons on Settings' category tabs and on the
 Guide's and the details page's rows) are Painted Wall's own 24 px stroke drawings, under the
 repository's MIT licence.
+
+`folder/` (the icons a folder of the player's can have) are Painted Wall's own 24 px stroke
+drawings, under the repository's MIT licence.

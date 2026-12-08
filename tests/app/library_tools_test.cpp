@@ -11,6 +11,7 @@
 
 #include "audio/sdl_sound_player.hpp"
 #include "context_menu_controller.hpp"
+#include "folder_controller.hpp"
 #include "keyboard_pad.hpp"
 #include "preferences.hpp"
 #include "search_controller.hpp"
@@ -18,6 +19,7 @@
 #include "support/fake_interface_text.hpp"
 #include "support/test_main.hpp"
 #include "ui/check.hpp"
+#include "ui/icon_catalogue.hpp"
 #include "ui/interface_input.hpp"
 #include "ui/screen_images.hpp"
 
@@ -73,20 +75,21 @@ void menuEntriesFollowTheTile() {
     installed.installed = true;
     const library::Game missing;
     expect(idsOf(app::contextEntriesFor(installed, false, std::nullopt)) ==
-               ids({app::menuLaunchId, app::menuDetailsId, app::menuHideId, app::menuUninstallId}),
+               ids({app::menuLaunchId, app::menuDetailsId, app::menuAddFolderId, app::menuHideId,
+                    app::menuUninstallId}),
            "an installed store game launches, shows details, hides and uninstalls");
     expect(idsOf(app::contextEntriesFor(missing, false, std::nullopt)) ==
-               ids({app::menuInstallId, app::menuDetailsId, app::menuHideId}),
+               ids({app::menuInstallId, app::menuDetailsId, app::menuAddFolderId, app::menuHideId}),
            "a missing game installs and has nothing to uninstall");
-    expect(
-        idsOf(app::contextEntriesFor(installed, true, std::nullopt)) ==
-            ids({app::menuLaunchId, app::menuDetailsId, app::menuUnhideId, app::menuUninstallId}),
-        "a hidden game unhides");
+    expect(idsOf(app::contextEntriesFor(installed, true, std::nullopt)) ==
+               ids({app::menuLaunchId, app::menuDetailsId, app::menuAddFolderId, app::menuUnhideId,
+                    app::menuUninstallId}),
+           "a hidden game unhides");
     library::Game rom;
     rom.source = library::Source::Rom;
     rom.installed = true;
     expect(idsOf(app::contextEntriesFor(rom, false, std::nullopt)) ==
-               ids({app::menuLaunchId, app::menuDetailsId, app::menuHideId}),
+               ids({app::menuLaunchId, app::menuDetailsId, app::menuAddFolderId, app::menuHideId}),
            "a ROM is never uninstalled");
     expect(idsOf(app::contextEntriesFor(library::Console{}, false, std::nullopt)) ==
                ids({app::menuOpenId, app::menuConfigureId, app::menuRefreshId}),
@@ -108,11 +111,12 @@ void menuEntriesFollowTheTile() {
                ids({app::menuOpenId, app::menuRefreshId}),
            "Giveaways has nothing to configure");
     expect(idsOf(app::contextEntriesFor(installed, false, true)) ==
-               ids({app::menuLaunchId, app::menuDetailsId, app::menuRemoveHomeId, app::menuHideId,
-                    app::menuUninstallId}),
+               ids({app::menuLaunchId, app::menuDetailsId, app::menuAddFolderId,
+                    app::menuRemoveHomeId, app::menuHideId, app::menuUninstallId}),
            "a game on Home can be removed from it");
     expect(idsOf(app::contextEntriesFor(rom, false, false)) ==
-               ids({app::menuLaunchId, app::menuDetailsId, app::menuAddHomeId, app::menuHideId}),
+               ids({app::menuLaunchId, app::menuDetailsId, app::menuAddFolderId, app::menuAddHomeId,
+                    app::menuHideId}),
            "a ROM off Home can be added to it");
     expect(idsOf(app::contextEntriesFor(library::Console{}, false, false)) ==
                ids({app::menuOpenId, app::menuConfigureId, app::menuAddHomeId, app::menuRefreshId}),
@@ -160,11 +164,37 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
                                    [&](const std::string& text, bool error) {
                                        log.push_back((error ? "refused " : "said ") + text);
                                    }}};
+    const ui::Chrome chrome{.width = 1280.0f};
+    ui::OnScreenKeyboard keyboard;
+    const input::LastDevice device;
+    app::KeyboardPad pad{keyboard, ui.navigator, device, rig.sounds};
+    app::FolderController folders{{.navigator = ui.navigator,
+                                   .chrome = chrome,
+                                   .images = rig.images,
+                                   .keyboard = pad,
+                                   .sounds = rig.sounds,
+                                   .preferences = rig.preferences},
+                                  {.slotOf =
+                                       [](const library::Game& game) {
+                                           return "id:" + game.id;
+                                       },
+                                   .changed =
+                                       [&] {
+                                           log.emplace_back("folders changed");
+                                       },
+                                   .show =
+                                       [&](const std::string& id, const std::string& gameId) {
+                                           log.push_back("show " + id + " " + gameId);
+                                       },
+                                   .say =
+                                       [&](const std::string& text, bool error) {
+                                           log.push_back((error ? "refused " : "said ") + text);
+                                       }}};
     ContextMenuController controller{
         ui.navigator,
         rig.images,
         rig.sounds,
-        {rig.preferences, uninstall, update},
+        {rig.preferences, uninstall, update, folders},
         {.focused = [&]() -> const library::ShelfItem* {
              return noFocus ? nullptr : &focus;
          },
@@ -209,6 +239,13 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
          .remove =
              [&](const library::Launcher& launcher) {
                  log.push_back("remove " + library::key(library::Folder{launcher}));
+             },
+         .place =
+             [&](const library::Game& game) {
+                 const library::PlayerFolders& made = rig.preferences.values().folders;
+                 app::FolderPlace place;
+                 place.filed = !made.foldersOf("id:" + game.id).empty();
+                 return place;
              }}};
     const auto open = [&] {
         controller.open();
@@ -231,20 +268,20 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
     noFocus = false;
     open();
     expect(controller.isOpen() && top() == "menu" && controller.title() == "Hades" &&
-               controller.entries().size() == 4 && ui.navigator.focused() == app::menuLaunchId,
+               controller.entries().size() == 5 && ui.navigator.focused() == app::menuLaunchId,
            "a game's menu, on its first entry");
     press({Action::Back});
     expect(!controller.isOpen() && log.empty(), "B closes without acting");
 
     open();
-    press({Action::Down, Action::Down, Action::Accept});
+    press({Action::Down, Action::Down, Action::Down, Action::Accept});
     expect(log == std::vector<std::string>{"hide"} && !controller.isOpen(),
            "A runs Hide and closes");
     expect(settings::Store{file}.load().hidden.contains(hades()), "the hidden game is on disk");
 
     open();
-    expect(controller.entries()[2].id == app::menuUnhideId, "a hidden game offers Unhide");
-    press({Action::Down, Action::Down, Action::Accept});
+    expect(controller.entries()[3].id == app::menuUnhideId, "a hidden game offers Unhide");
+    press({Action::Down, Action::Down, Action::Down, Action::Accept});
     expect(log.back() == "unhide" && !settings::Store{file}.load().hidden.contains(hades()),
            "Unhide is kept too");
 
@@ -257,21 +294,21 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
 
     log.clear();
     open();
-    press({Action::Down, Action::Down, Action::Down, Action::Accept});
+    press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Accept});
     expect(!controller.isOpen() && top() == "dialog" &&
                ui.navigator.top()->title() == "Uninstall Hades?" && log.empty(),
            "Uninstall asks first, naming the game, and does nothing yet");
     press({Action::Back});
     expect(ui.navigator.top() == nullptr && log.empty(), "Back keeps the game");
     open();
-    press({Action::Down, Action::Down, Action::Down, Action::Accept, Action::Accept});
+    press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Accept, Action::Accept});
     expect(log == std::vector<std::string>{"uninstall steam:1", "said uninstalling Hades"} &&
                ui.navigator.top() == nullptr,
            "A, A uninstalls the menu's game");
     log.clear();
     refusal = "Hades is running";
     open();
-    press({Action::Down, Action::Down, Action::Down, Action::Accept});
+    press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Accept});
     expect(log == std::vector<std::string>{"refused cannot uninstall Hades: Hades is running"} &&
                ui.navigator.top() == nullptr,
            "a refused Uninstall says why and asks nothing");
@@ -281,8 +318,8 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
     expect(updatable != nullptr, "the menu is still over Hades");
     updatable->updateAvailable = true;
     open();
-    expect(controller.entries().size() == 5 && controller.entries()[1].id == app::menuUpdateId &&
-               controller.entries()[4].id == app::menuUninstallId,
+    expect(controller.entries().size() == 6 && controller.entries()[1].id == app::menuUpdateId &&
+               controller.entries()[5].id == app::menuUninstallId,
            "a game with an update offers Update after Launch");
     press({Action::Down, Action::Accept});
     expect(log == std::vector<std::string>{"update steam:1", "said updating Hades"} &&
@@ -312,6 +349,109 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
     press({Action::Accept});
     expect(log.back() == "open", "a console's Open opens its folder");
     expect(rig.failures.empty(), "nothing failed to save");
+}
+
+void foldersFromTheMenu(const fs::path& root) {
+    Rig rig{root / "folders" / "settings.json"};
+    test::InterfaceRig ui;
+    const ui::Chrome chrome{.width = 1280.0f};
+    ui::OnScreenKeyboard keyboard;
+    const input::LastDevice device;
+    app::KeyboardPad pad{keyboard, ui.navigator, device, rig.sounds};
+    std::vector<std::string> log;
+    app::FolderController folders{{.navigator = ui.navigator,
+                                   .chrome = chrome,
+                                   .images = rig.images,
+                                   .keyboard = pad,
+                                   .sounds = rig.sounds,
+                                   .preferences = rig.preferences},
+                                  {.slotOf =
+                                       [](const library::Game& game) {
+                                           return "id:" + game.id;
+                                       },
+                                   .changed =
+                                       [&] {
+                                           log.emplace_back("changed");
+                                       },
+                                   .show =
+                                       [&](const std::string& id, const std::string& gameId) {
+                                           log.push_back("show " + id + " " + gameId);
+                                       },
+                                   .say =
+                                       [&](const std::string& text, bool error) {
+                                           log.push_back((error ? "refused " : "said ") + text);
+                                       }}};
+    library::PlayerFolders& made = rig.preferences.values().folders;
+    const std::string coop = *made.create("Co-op");
+    const std::string couch = *made.create("Couch", coop);
+    const library::Game game = hades();
+
+    folders.addToFolder(game);
+    expect(ui.navigator.top() != nullptr && ui.navigator.top()->id() == "folder-add",
+           "Add to folder opens its page");
+    std::vector<std::string> rows = idsOf(folders.addPage().rows);
+    expect(rows == ids({"folder-pick:" + coop, "folder-pick:" + couch, "folder-new"}),
+           "a tick per folder by path, then New folder");
+    expect(folders.addPage().rows[1].label == "Co-op / Couch", "a nested folder reads by its path");
+    folders.run("folder-pick:" + coop, 0);
+    folders.run("folder-pick:" + couch, 0);
+    expect(made.holds(coop, "id:steam:1") && made.holds(couch, "id:steam:1") &&
+               folders.addPage().rows[0].on && folders.addPage().rows[1].on,
+           "ticking puts the game in several folders, and the page shows it");
+    expect(settings::Store{root / "folders" / "settings.json"}.load().folders.holds(couch,
+                                                                                    "id:steam:1"),
+           "each change is saved at once");
+    folders.run("folder-pick:" + coop, 0);
+    expect(!made.holds(coop, "id:steam:1") && made.holds(couch, "id:steam:1"),
+           "unticking takes it out of that folder alone");
+    ui.navigator.pop();
+
+    folders.goToFolder(game);
+    expect(log.back() == "show " + couch + " steam:1", "in one folder, Go to folder opens it");
+    made.add(coop, "id:steam:1");
+    folders.goToFolder(game);
+    expect(ui.navigator.top() != nullptr && ui.navigator.top()->id() == "folder-go" &&
+               folders.goPage().rows.size() == 2,
+           "in several, it lists them");
+    folders.run("folder-go:" + coop, 0);
+    expect(log.back() == "show " + coop + " steam:1" && ui.navigator.top() == nullptr,
+           "and a pick opens that one");
+
+    folders.move(coop);
+    expect(idsOf(folders.movePage().rows) == ids({"folder-move:"}),
+           "a folder cannot move into its own subfolders");
+    ui.navigator.pop();
+    folders.move(couch);
+    folders.run("folder-move:", 0);
+    expect(made.find(couch)->parent.empty(), "Move to Library takes it to the top");
+
+    folders.changeIcon(couch);
+    expect(folders.iconPage().rows.size() == ui::folderIcons.size() &&
+               folders.iconPage().rows.front().icon.has_value(),
+           "Change icon lists every icon, drawn");
+    folders.run("folder-icon:heart", 0);
+    expect(made.find(couch)->icon == "heart", "and a pick sets it");
+
+    folders.remove(coop);
+    expect(ui.navigator.top() != nullptr && ui.navigator.top()->title() == "Delete Co-op?",
+           "Delete asks first");
+    ui.navigator.act(gpu2d::ui::Action::Accept);
+    expect(made.find(coop) == nullptr && made.find(couch) != nullptr,
+           "and deletes that folder alone");
+
+    expect(idsOf(app::contextEntriesFor(library::FolderTile{.id = couch}, false, false)) ==
+               ids({app::menuOpenId, app::menuRenameFolderId, app::menuFolderIconId,
+                    app::menuNewInsideId, app::menuMoveFolderId, app::menuAddHomeId,
+                    app::menuDeleteFolderId}),
+           "a folder's menu");
+    const app::FolderPlace inside{.openId = couch, .openName = "Couch", .filed = true};
+    const std::vector<ui::SettingsRow> entries =
+        app::contextEntriesFor(game, false, std::nullopt, false, inside);
+    expect(idsOf(entries) == ids({app::menuLaunchId, app::menuDetailsId, app::menuAddFolderId,
+                                  app::menuTakeOutId, app::menuGoFolderId, app::menuHideId,
+                                  app::menuUninstallId}) &&
+               entries[3].label == "Remove from Couch",
+           "a game inside a folder can be taken out of it and gone to");
 }
 
 void searchTypesAndCloses(const fs::path& root) {
@@ -475,6 +615,7 @@ int main() try {
     fs::remove_all(root);
     menuEntriesFollowTheTile();
     hidingPersistsAndMenuRoutes(root);
+    foldersFromTheMenu(root);
     searchTypesAndCloses(root);
     fs::remove_all(root);
     std::printf("library_tools: all checks passed\n");

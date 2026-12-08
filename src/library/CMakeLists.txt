@@ -34,6 +34,7 @@ add_library(paintedwall_library STATIC
     shelf.cpp
     library_query.cpp
     home_choices.cpp
+    player_folders.cpp
     play_history.cpp
     play_time.cpp
     emulator_game_list.cpp

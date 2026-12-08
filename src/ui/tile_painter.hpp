@@ -45,6 +45,8 @@ enum class TileKind : std::uint8_t {
     Giveaways,
     /// Adds to the library: a game of the player's own, a ROM folder, an integration.
     Add,
+    /// One of the player's folders, drawn with its icon.
+    Folder,
 };
 
 /// Everything one tile is drawn from.

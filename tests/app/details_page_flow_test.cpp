@@ -664,7 +664,7 @@ void trail() {
                ui::Trail{{"Home", ui::CrumbKind::Section, library::Section::Home}},
            "Home is one level");
     state.section = library::Section::Library;
-    state.folder = library::Launcher{library::Source::Gog, 3, true, false};
+    state.folders = {library::Launcher{library::Source::Gog, 3, true, false}};
     state.search = "had";
     state.filters = {"Installed"};
     state.game = "Hades";
@@ -675,7 +675,7 @@ void trail() {
            "Library, the folder, the search, the filters and the game, in that order");
     expect(full[1].kind == ui::CrumbKind::Folder && full[4].kind == ui::CrumbKind::Game,
            "each level knows what it is");
-    state.folder = library::Console{"gc", "GameCube", 1};
+    state.folders = {library::Console{"gc", "GameCube", 1}};
     expect(app::trailOf(state)[1].label == "GameCube", "a console is a folder of Library");
 }
 

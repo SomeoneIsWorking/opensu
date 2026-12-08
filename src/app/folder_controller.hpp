@@ -1,0 +1,112 @@
+// folder_controller — the pages that change the player's folders (`library::PlayerFolders`): Add to
+// folder (a tick per folder, so a game can be in several, and New folder), Go to folder, a name
+// card for a new or renamed folder, Change icon, Move to and the question before Delete. Every
+// change is saved at once and the shelf shown again.
+#pragma once
+
+#include <functional>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "gpu2d/ui/navigator.hpp"
+
+#include "audio/sdl_sound_player.hpp"
+#include "keyboard_pad.hpp"
+#include "library/game.hpp"
+#include "preferences.hpp"
+#include "ui/row_widgets.hpp"
+#include "ui/screen_images.hpp"
+#include "ui/screen_stack.hpp"
+#include "ui/setting_row.hpp"
+
+namespace paintedwall::app {
+
+class FolderController final : public ui::RowActions {
+  public:
+    struct Parts {
+        gpu2d::ui::Navigator& navigator;
+        const ui::Chrome& chrome;
+        ui::ScreenImages& images;
+        KeyboardPad& keyboard;
+        audio::SdlSoundPlayer& sounds;
+        Preferences& preferences;
+    };
+
+    struct Hooks {
+        /// What `game`'s choices are kept under (`library::choiceSlot` over the catalog).
+        std::function<std::string(const library::Game& game)> slotOf;
+        /// The folders changed and were saved: the shelf shows them.
+        std::function<void()> changed;
+        /// Shows folder `id` open in Library, with the game `gameId` focused when it is there.
+        std::function<void(const std::string& id, const std::string& gameId)> show;
+        std::function<void(const std::string& text, bool isError)> say;
+    };
+
+    FolderController(Parts parts, Hooks hooks)
+        : navigator_{parts.navigator}, chrome_{parts.chrome}, images_{parts.images},
+          keyboard_{parts.keyboard}, sounds_{parts.sounds}, preferences_{parts.preferences},
+          hooks_{std::move(hooks)} {
+    }
+
+    /// The page of every folder, ticked where `game` is, and New folder at its foot.
+    void addToFolder(const library::Game& game);
+    /// Opens the folder `game` is in, or a page of them when it is in several.
+    void goToFolder(const library::Game& game);
+    /// Takes `game` out of folder `id`.
+    void takeOut(const std::string& id, const library::Game& game);
+
+    /// Asks for a name and makes a folder inside `parent` (empty for the top).
+    void newFolder(const std::string& parent);
+    void rename(const std::string& id);
+    /// The page of the icons a folder can have.
+    void changeIcon(const std::string& id);
+    /// The page of the places folder `id` can move to: the top, or another folder not inside it.
+    void move(const std::string& id);
+    /// Asks, then deletes folder `id`; its games stay in the library.
+    void remove(const std::string& id);
+
+    /// The pages' picks.
+    void run(const std::string& id, int step) override;
+
+    /// The pages' rows as they stand now, for the screens and the tests.
+    [[nodiscard]] ui::SettingsCategory addPage() const;
+    [[nodiscard]] ui::SettingsCategory goPage() const;
+    [[nodiscard]] ui::SettingsCategory iconPage() const;
+    [[nodiscard]] ui::SettingsCategory movePage() const;
+
+  private:
+    [[nodiscard]] library::PlayerFolders& folders() noexcept {
+        return preferences_.values().folders;
+    }
+    [[nodiscard]] const library::PlayerFolders& folders() const noexcept {
+        return preferences_.values().folders;
+    }
+    /// Saves, and has the shelf show the change.
+    void commit();
+    void pushPage(std::string id, ui::SettingsCategory (FolderController::*page)() const,
+                  bool icons = false);
+    /// Asks for a folder's name; `done` takes it.
+    void askName(std::string title, std::string start, std::function<void(std::string)> done);
+    void closeName();
+
+    gpu2d::ui::Navigator& navigator_;
+    const ui::Chrome& chrome_;
+    ui::ScreenImages& images_;
+    KeyboardPad& keyboard_;
+    audio::SdlSoundPlayer& sounds_;
+    Preferences& preferences_;
+    Hooks hooks_;
+    /// The game the open page is for, and what it is kept under.
+    std::optional<library::Game> game_;
+    std::string slot_;
+    /// The folder the open page is for.
+    std::string folder_;
+    /// The name card's text.
+    std::string draft_;
+    std::function<void(std::string)> named_;
+};
+
+} // namespace paintedwall::app

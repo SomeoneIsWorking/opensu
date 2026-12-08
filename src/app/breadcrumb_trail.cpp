@@ -46,8 +46,10 @@ ui::Trail trailOf(const TrailState& state) {
         return trail;
     }
     trail.push_back(ui::Crumb{sectionLabel(state.section), ui::CrumbKind::Section, state.section});
-    if (state.folder) {
-        trail.push_back(ui::Crumb{library::name(*state.folder), ui::CrumbKind::Folder});
+    for (std::size_t depth = 0; depth < state.folders.size(); ++depth) {
+        trail.push_back(ui::Crumb{.label = library::name(state.folders[depth]),
+                                  .kind = ui::CrumbKind::Folder,
+                                  .depth = depth + 1});
     }
     if (!state.search.empty()) {
         trail.push_back(ui::Crumb{"Search \"" + state.search + "\"", ui::CrumbKind::Search});

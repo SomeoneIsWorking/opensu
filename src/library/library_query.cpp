@@ -130,7 +130,7 @@ void HiddenGames::set(const Game& game, bool hidden) {
 std::vector<SourceChoice> sourceChoices(const std::vector<Game>& games,
                                         const std::vector<SourceStatus>& sources) {
     std::vector<SourceChoice> choices{SourceChoice{"", "All sources"}};
-    for (const ShelfItem& item : libraryShelf(games, sources, {})) {
+    for (const ShelfItem& item : libraryShelf(games, sources, {}, PlayerFolders{})) {
         const std::optional<Folder> folder = folderOf(item);
         if (folder) {
             choices.push_back(SourceChoice{key(*folder), name(*folder)});
@@ -171,7 +171,8 @@ LibraryView applyOptions(const std::vector<Game>& games, const std::vector<Sourc
     return view;
 }
 
-std::vector<ShelfItem> searchShelf(const LibraryView& view, std::string_view text) {
+std::vector<ShelfItem> searchShelf(const LibraryView& view, const PlayerFolders& folders,
+                                   std::string_view text) {
     const std::string needle = foldText(text);
     std::vector<Hit> hits;
     if (needle.empty()) {
@@ -182,7 +183,11 @@ std::vector<ShelfItem> searchShelf(const LibraryView& view, std::string_view tex
             hits.push_back(Hit{std::move(item), *rank, folder});
         }
     };
-    for (ShelfItem& item : libraryShelf(view.games, view.sources, view.adds)) {
+    for (FolderTile& folder : everyFolderTile(view.games, folders)) {
+        const std::string named = folder.name;
+        consider(std::move(folder), named, true);
+    }
+    for (ShelfItem& item : libraryShelf(view.games, view.sources, view.adds, PlayerFolders{})) {
         const std::optional<Folder> folder = folderOf(item);
         const auto* add = std::get_if<AddTile>(&item);
         const std::string tile = add != nullptr ? add->name : std::string{giveawaysName};
@@ -220,6 +225,9 @@ std::string describeResult(const ShelfItem& item) {
     if (std::holds_alternative<Console>(item)) {
         return "Console";
     }
+    if (std::holds_alternative<FolderTile>(item)) {
+        return "Folder";
+    }
     return std::holds_alternative<Launcher>(item) ? "Store" : "Library";
 }
 
@@ -239,12 +247,13 @@ bool keepsOwnCopy(const ShelfBrowser& browser, const ViewOptions& options) {
 std::vector<ShelfItem> visibleShelf(ShelfBrowser& browser, const std::vector<Game>& games,
                                     const std::vector<SourceStatus>& sources,
                                     const std::vector<AddTile>& adds, const ViewOptions& options,
-                                    const HiddenGames& hidden, const HomeChoices& home) {
+                                    const HiddenGames& hidden, const HomeChoices& home,
+                                    const PlayerFolders& folders) {
     LibraryView view = applyOptions(games, sources, options, hidden);
     view.adds = adds;
-    std::vector<ShelfItem> shelf = options.search.empty()
-                                       ? browser.shelf(view.games, view.sources, view.adds, home)
-                                       : searchShelf(view, options.search);
+    std::vector<ShelfItem> shelf =
+        options.search.empty() ? browser.shelf(view.games, view.sources, view.adds, home, folders)
+                               : searchShelf(view, folders, options.search);
     if (keepsOwnCopy(browser, options)) {
         return shelf;
     }

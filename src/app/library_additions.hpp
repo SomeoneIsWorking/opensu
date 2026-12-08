@@ -3,7 +3,8 @@
 // added or that cannot list its games until the player signs in, then what adds games: Add a game
 // and Add a game folder where this OS can start a game of the player's own
 // (`library::addGameOffer`), Add a ROM folder, and Import from a PC on your network while LAN is
-// on. A pick closes the page and starts that flow; an integration's starts its wizard.
+// on, and New folder, a folder of the player's own. A pick closes the page and starts that flow; an
+// integration's starts its wizard.
 #pragma once
 
 #include <functional>
@@ -33,6 +34,8 @@ class LibraryAdditions final : public ui::RowActions {
         std::function<void()> addRomFolder;
         /// Import from a PC on your network.
         std::function<void()> importFromLan;
+        /// New folder, at Library's top.
+        std::function<void()> newFolder;
         /// Adds the integration entry `entry` (`IntegrationWizard::start`).
         std::function<void(std::string_view entry)> addIntegration;
         /// The stores in force that list nothing until the player signs in.

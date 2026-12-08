@@ -98,13 +98,14 @@ struct LibraryView {
                                        const std::vector<SourceStatus>& sources,
                                        const ViewOptions& options, const HiddenGames& hidden);
 
-/// What a search for `text` finds in `view`: the folders and the games whose names hold it, those
-/// that begin with it first, then those with a word that does, then the rest; each group in the
-/// view's order, folders before games.
-[[nodiscard]] std::vector<ShelfItem> searchShelf(const LibraryView& view, std::string_view text);
+/// What a search for `text` finds in `view`: the folders (the player's at any depth among them) and
+/// the games whose names hold it, those that begin with it first, then those with a word that does,
+/// then the rest; each group in the view's order, folders before games.
+[[nodiscard]] std::vector<ShelfItem>
+searchShelf(const LibraryView& view, const PlayerFolders& folders, std::string_view text);
 
 /// What a result is, for its line in the search panel: the stores a game is owned in, a ROM's
-/// system, or "Console", "Store" or "Library" for a folder.
+/// system, or "Console", "Store", "Folder" or "Library" for a folder.
 [[nodiscard]] std::string describeResult(const ShelfItem& item);
 
 /// Whether the shelf's tiles stand for themselves and not their game's preferred version: a
@@ -113,11 +114,13 @@ struct LibraryView {
 [[nodiscard]] bool keepsOwnCopy(const ShelfBrowser& browser, const ViewOptions& options);
 
 /// The shelf the grid shows: the search's results when there is a search, else the browser's
-/// shelf of the narrowed library, Home's as `home` makes it, each game as its title's top copy
+/// shelf of the narrowed library, Home's as `home` makes it, with the player's `folders`, each game
+/// as its title's top copy
 /// (`TitleCopies` over all of `games`, so a filter never changes which copy that is).
 [[nodiscard]] std::vector<ShelfItem>
 visibleShelf(ShelfBrowser& browser, const std::vector<Game>& games,
              const std::vector<SourceStatus>& sources, const std::vector<AddTile>& adds,
-             const ViewOptions& options, const HiddenGames& hidden, const HomeChoices& home);
+             const ViewOptions& options, const HiddenGames& hidden, const HomeChoices& home,
+             const PlayerFolders& folders);
 
 } // namespace paintedwall::library

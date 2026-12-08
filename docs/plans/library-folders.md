@@ -1,7 +1,7 @@
 ---
 id: 255
 title: Folders in the library, made by the player and automatic
-status: planned
+status: in-progress
 created: 2026-12-08
 updated: 2026-12-08
 ---
@@ -79,7 +79,8 @@ automatic folders are folders of the same kind. Each one is filled by a rule as 
   `assets/icons/folder/`. The set covers the common kinds of folder: folder, star, heart, pad,
   people (co-op), trophy, sword, car, ball, puzzle, ghost, rocket, music, clock and book.
   `icon_catalogue` names the drawings.
-- "Change icon" opens a page with the set as a grid. A new folder gets the folder drawing.
+- "Change icon" opens a page listing the set, each icon drawn before its name. A new folder gets
+  the folder drawing.
 - The tile draws the icon the way a launcher's tile draws its logo (`Tile::logo`). The tile shows
   the folder's name and a count, for example "12 games" or "3 folders · 12 games".
 
@@ -94,8 +95,8 @@ automatic folders are folders of the same kind. Each one is filled by a rule as 
   - Opening a folder pushes it.
   - Back pops one, back to the slot that folder was entered from.
   - The breadcrumbs show the path.
-  - A player's folder that empties stays open and shows the empty-shelf heading ("[quote removed]"
-). Consoles and launchers still close when they empty, as they do now.
+  - A player's folder that empties stays open and shows the empty shelf's heading ("Nothing here
+    yet"). Consoles and launchers still close when they empty, as they do now.
 - Search finds folders by name as well as games.
 
 ### The context menu
@@ -163,6 +164,20 @@ automatic folders are folders of the same kind. Each one is filled by a rule as 
    icon set, the Add page's New folder and the probes.
 2. Favourites and tabs.
 3. Automatic folders from Steam's tags, then from the manifest's tags once the manifest exists.
+
+### Phase 1, shown 2026-12-08 (Fedora, hidden run)
+
+Built as above for folders made by hand (`library::PlayerFolders`, `app::FolderController`, the
+probes). Through `/folders` a hidden run made Co-op (people icon) and Couch inside it, and put
+Roboquest in both. The frames showed:
+
+- Library starting with Co-op, its icon and "1 folder · 1 game";
+- Co-op open with Couch first, then Roboquest; Couch open inside it under the trail
+  `Library > Co-op > Couch`;
+- Roboquest's Add to folder… with both folders ticked by path, then New folder…;
+- Go to folder… listing both folders;
+- Couch's Change icon with the drawn set, Folder chosen;
+- Delete folder asking "Delete Couch?" and saying its games stay in the library.
 
 ### How to check it
 
