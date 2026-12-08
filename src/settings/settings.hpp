@@ -20,6 +20,7 @@
 #include "library/home_choices.hpp"
 #include "library/library_query.hpp"
 #include "library/play_history.hpp"
+#include "library/player_folders.hpp"
 #include "library/sections.hpp"
 #include "library/version_defaults.hpp"
 #include "library/wine.hpp"
@@ -117,6 +118,9 @@ struct Settings {
 
     /// What the player put on Home or took off it.
     library::HomeChoices home;
+
+    /// The folders the player made.
+    library::PlayerFolders folders;
 
     /// The version the player made each game's default.
     library::VersionDefaults versionDefaults;

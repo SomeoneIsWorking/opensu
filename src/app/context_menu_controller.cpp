@@ -19,7 +19,8 @@ ui::SettingsRow entry(std::string_view id, std::string label) {
 } // namespace
 
 std::vector<ui::SettingsRow> contextEntriesFor(const library::ShelfItem& item, bool hidden,
-                                               std::optional<bool> onHome, bool removable) {
+                                               std::optional<bool> onHome, bool removable,
+                                               const FolderPlace& place) {
     std::vector<ui::SettingsRow> entries;
     const auto homeEntry = [onHome] {
         return *onHome ? entry(menuRemoveHomeId, "Remove from Home")
@@ -35,6 +36,13 @@ std::vector<ui::SettingsRow> contextEntriesFor(const library::ShelfItem& item, b
             entries.push_back(entry(menuUpdateId, "Update"));
         }
         entries.push_back(entry(menuDetailsId, "Details"));
+        entries.push_back(entry(menuAddFolderId, "Add to folder…"));
+        if (!place.openId.empty()) {
+            entries.push_back(entry(menuTakeOutId, "Remove from " + place.openName));
+        }
+        if (place.filed) {
+            entries.push_back(entry(menuGoFolderId, "Go to folder…"));
+        }
         if (onHome) {
             entries.push_back(homeEntry());
         }
@@ -43,6 +51,18 @@ std::vector<ui::SettingsRow> contextEntriesFor(const library::ShelfItem& item, b
         if (game->installed && game->source != library::Source::Rom) {
             entries.push_back(entry(menuUninstallId, "Uninstall"));
         }
+        return entries;
+    }
+    if (std::holds_alternative<library::FolderTile>(item)) {
+        entries.push_back(entry(menuOpenId, "Open"));
+        entries.push_back(entry(menuRenameFolderId, "Rename"));
+        entries.push_back(entry(menuFolderIconId, "Change icon"));
+        entries.push_back(entry(menuNewInsideId, "New folder inside"));
+        entries.push_back(entry(menuMoveFolderId, "Move to…"));
+        if (onHome) {
+            entries.push_back(homeEntry());
+        }
+        entries.push_back(entry(menuDeleteFolderId, "Delete folder"));
         return entries;
     }
     const auto* launcher = std::get_if<library::Launcher>(&item);
@@ -81,15 +101,17 @@ void ContextMenuController::open() {
     target_ = *focused;
     bool hidden = false;
     title_.clear();
+    place_ = {};
     if (const auto* game = std::get_if<library::Game>(&*target_)) {
         title_ = game->title;
         hidden = preferences_.values().hidden.contains(*game);
+        place_ = hooks_.place(*game);
     } else if (const std::optional<library::Folder> folder = library::folderOf(*target_)) {
         title_ = library::name(*folder);
     }
     const auto* launcher = std::get_if<library::Launcher>(&*target_);
     entries_ = contextEntriesFor(*target_, hidden, hooks_.onHome(*target_),
-                                 launcher != nullptr && hooks_.removable(*launcher));
+                                 launcher != nullptr && hooks_.removable(*launcher), place_);
     // input-sound.md 3.4 OpenContextMenu: the home context menu becomes visible.
     sounds_.play(audio::Effect::OpenContextMenu);
     navigator_.push(std::make_unique<ContextMenuScreen>(*this));
@@ -132,6 +154,8 @@ void ContextMenuController::run(const std::string& id, int /*step*/) {
         if (const auto* launcher = std::get_if<library::Launcher>(&target)) {
             remove(*launcher);
         }
+    } else if (const auto* folder = std::get_if<library::FolderTile>(&target)) {
+        runOnFolder(id, folder->id);
     } else if (game == nullptr) {
         return;
     } else if (id == menuUpdateId) {
@@ -140,6 +164,26 @@ void ContextMenuController::run(const std::string& id, int /*step*/) {
         hooks_.setHidden(*game, id == menuHideId);
     } else if (id == menuUninstallId) {
         uninstall(*game);
+    } else if (id == menuAddFolderId) {
+        folders_.addToFolder(*game);
+    } else if (id == menuTakeOutId) {
+        folders_.takeOut(place_.openId, *game);
+    } else if (id == menuGoFolderId) {
+        folders_.goToFolder(*game);
+    }
+}
+
+void ContextMenuController::runOnFolder(const std::string& id, const std::string& folder) {
+    if (id == menuRenameFolderId) {
+        folders_.rename(folder);
+    } else if (id == menuFolderIconId) {
+        folders_.changeIcon(folder);
+    } else if (id == menuNewInsideId) {
+        folders_.newFolder(folder);
+    } else if (id == menuMoveFolderId) {
+        folders_.move(folder);
+    } else if (id == menuDeleteFolderId) {
+        folders_.remove(folder);
     }
 }
 

@@ -68,6 +68,22 @@ add tiles (Add a game, Add a ROM folder, Set up <integration>), All games and on
   a console whose first ROM you add joins it unless you took it off before.
 - Settings › Library says what Home shows. The choices are kept in `settings.json` (`home`).
 
+### Folders
+
+Folders are yours: make one from Library's Add tile (**New folder**), or from a game's menu with
+**Add to folder…** › **New folder…**, which puts the game in it.
+
+- A game can be in as many folders as you like. **Add to folder…** lists every folder by its path
+  (`Co-op / Couch`); tick the ones it belongs in.
+- Folders sit first in Library. A folder holds the folders inside it first, then its games, and the
+  breadcrumb trail names the path. B goes up one folder.
+- In a folder, a game's menu has **Remove from <folder>**. Anywhere, **Go to folder…** opens the
+  folder a game is in, or lists them when it is in several.
+- A folder's menu has **Rename**, **Change icon** (Painted Wall's own drawings), **New folder
+  inside**, **Move to…** (Library's top or another folder), **Add to Home** and **Delete folder**.
+  Deleting a folder keeps its games in your library and moves its folders up a level.
+- Folders are kept in `settings.json` (`folders`).
+
 ### One game, many versions
 
 Every copy of one game is one tile, wherever it comes from: ROMs on any console, a native port or a

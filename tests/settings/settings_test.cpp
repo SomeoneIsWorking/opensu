@@ -111,6 +111,10 @@ void libraryTools(const fs::path& root) {
     saved.hidden.set(hades(), true);
     saved.home.set("console:gc", true, false);
     saved.home.set("title:hades", true, false);
+    const std::string coop = *saved.folders.create("Co-op");
+    const std::string couch = *saved.folders.create("Couch", coop);
+    saved.folders.setIcon(couch, "people");
+    saved.folders.add(couch, "title:hades");
     saved.versionDefaults.makeDefault("rom:x", {"rom:x", "own:1"});
     saved.lastPlayed.record("epic:celeste", std::chrono::system_clock::from_time_t(1700000000));
     std::string error;
@@ -125,13 +129,16 @@ void libraryTools(const fs::path& root) {
            "hidden games and play history round trip");
     expect(loaded.home == saved.home && loaded.home.entries().size() == 2,
            "what the player added to Home and took off it round trips");
+    expect(loaded.folders == saved.folders && loaded.folders.path(couch) == "Co-op / Couch" &&
+               loaded.folders.holds(couch, "title:hades"),
+           "the player's folders round trip, nested, with their icons and games");
     expect(loaded.versionDefaults == saved.versionDefaults &&
                loaded.versionDefaults.ids().contains("rom:x"),
            "the default versions round trip");
 
     write(
         file,
-        R"({"iconSize": 99, "sort": "bogus", "hidden": [1, "id:a"], "lastPlayed": {"x": "y", "z": 5}, "home": {"id:a": "pinned"}})");
+        R"({"iconSize": 99, "sort": "bogus", "hidden": [1, "id:a"], "lastPlayed": {"x": "y", "z": 5}, "home": {"id:a": "pinned"}, "folders": [{"name": "no id"}]})");
     const Settings damagedTools = store.load();
     expect(damagedTools.iconSize == paintedwall::settings::defaultIconSize,
            "an icon size out of range keeps the default");
@@ -140,6 +147,7 @@ void libraryTools(const fs::path& root) {
     expect(damagedTools.lastPlayed.entries().empty(),
            "a play time that is not a number is dropped");
     expect(damagedTools.home.entries().empty(), "a Home choice that is not one keeps the default");
+    expect(damagedTools.folders.all().empty(), "a folder without an id keeps none");
 }
 
 void formerCopyChoices(const fs::path& root) {

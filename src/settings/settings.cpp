@@ -28,6 +28,7 @@ constexpr const char* sourceKey = "source";
 constexpr const char* hiddenKey = "hidden";
 constexpr const char* lastPlayedKey = "lastPlayed";
 constexpr const char* homeKey = "home";
+constexpr const char* foldersKey = "folders";
 constexpr const char* versionsKey = "versions";
 constexpr const char* homeModeKey = "homeMode";
 constexpr const char* uiSoundsKey = "uiSounds";
@@ -421,6 +422,43 @@ class Reader {
         out = table.overrides();
     }
 
+    void folders(const char* name, library::PlayerFolders& out, const char* fallback) const {
+        const auto found = document_.find(name);
+        if (found == document_.end()) {
+            return;
+        }
+        std::vector<library::PlayerFolder> folders;
+        bool valid = found->is_array();
+        for (const json& each : valid ? *found : json::array()) {
+            const auto text = [&each](const char* key) {
+                const auto field = each.find(key);
+                return field != each.end() && field->is_string() ? field->get<std::string>()
+                                                                 : std::string{};
+            };
+            library::PlayerFolder folder{.id = text("id"),
+                                         .name = text("name"),
+                                         .icon = text("icon"),
+                                         .parent = text("parent")};
+            if (const auto games = each.find("games"); games != each.end() && games->is_array()) {
+                for (const json& game : *games) {
+                    if (game.is_string()) {
+                        folder.games.push_back(game.get<std::string>());
+                    }
+                }
+            }
+            if (folder.icon.empty()) {
+                folder.icon = library::defaultFolderIcon;
+            }
+            valid = valid && each.is_object() && !folder.id.empty() && !folder.name.empty();
+            folders.push_back(std::move(folder));
+        }
+        if (valid) {
+            out = library::PlayerFolders{std::move(folders)};
+        } else {
+            reject(name, *found, fallback);
+        }
+    }
+
     void homeChoices(const char* name, library::HomeChoices& out, const char* fallback) const {
         const auto found = document_.find(name);
         if (found == document_.end()) {
@@ -610,6 +648,7 @@ Settings readDocument(const json& document, const std::string& file) {
     read.texts(hiddenKey, hidden, "no game is hidden");
     settings.hidden = library::HiddenGames{std::move(hidden)};
     read.homeChoices(homeKey, settings.home, "Home holds the installed games and consoles");
+    read.folders(foldersKey, settings.folders, "no folders");
     read.versionDefaults(versionsKey, settings.versionDefaults,
                          "each game's default follows what is installed and played");
     library::PlayHistory::Entries played;
@@ -747,6 +786,14 @@ json documentOf(const Settings& settings) {
     for (const auto& [item, choice] : settings.home.entries()) {
         home[item] = std::string{library::key(choice)};
     }
+    json playerFolders = json::array();
+    for (const library::PlayerFolder& folder : settings.folders.all()) {
+        playerFolders.push_back({{"id", folder.id},
+                                 {"name", folder.name},
+                                 {"icon", folder.icon},
+                                 {"parent", folder.parent},
+                                 {"games", folder.games}});
+    }
     json pins = json::object();
     for (const auto& [game, runner] : settings.wineRunnerPins) {
         pins[game] = runner.string();
@@ -761,6 +808,7 @@ json documentOf(const Settings& settings) {
         {sourceKey, settings.view.source},
         {hiddenKey, settings.hidden.keys()},
         {homeKey, home},
+        {foldersKey, playerFolders},
         {versionsKey, {{"default", settings.versionDefaults.ids()}}},
         {lastPlayedKey, settings.lastPlayed.entries()},
         {uiSoundsKey, settings.uiSounds},

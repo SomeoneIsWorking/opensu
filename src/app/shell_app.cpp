@@ -419,7 +419,7 @@ void ShellApp::showShelf(std::size_t focus) {
     const settings::Settings& chosen = preferences_.values();
     std::vector<library::ShelfItem> shelf =
         library::visibleShelf(browser_, games_, sources_, libraryAdditions_.tiles(), chosen.view,
-                              chosen.hidden, chosen.home);
+                              chosen.hidden, chosen.home, chosen.folders);
     artworkStore_.apply(shelf);
     covers_.apply(shelf);
     shell_.grid().setShelf(std::move(shelf), browser_.takeReturn().value_or(focus));
@@ -430,7 +430,7 @@ void ShellApp::refreshShelf() {
     const settings::Settings& chosen = preferences_.values();
     std::vector<library::ShelfItem> shelf =
         library::visibleShelf(browser_, games_, sources_, libraryAdditions_.tiles(), chosen.view,
-                              chosen.hidden, chosen.home);
+                              chosen.hidden, chosen.home, chosen.folders);
     artworkStore_.apply(shelf);
     covers_.apply(shelf);
     if (const std::optional<std::size_t> slot = browser_.takeReturn()) {
@@ -484,6 +484,59 @@ void ShellApp::openFolder(const library::Folder& folder) {
     search_.clear();
     browser_.open(folder, from);
     showShelf(0);
+}
+
+void ShellApp::showPlayerFolder(const std::string& id, const std::string& gameId) {
+    const library::PlayerFolders& folders = preferences_.values().folders;
+    if (folders.find(id) == nullptr) {
+        return;
+    }
+    closePages();
+    search_.clear();
+    if (browser_.section() != library::Section::Library) {
+        moveToSection(library::Section::Library);
+    }
+    if (const std::optional<std::size_t> focus = browser_.top()) {
+        showShelf(*focus);
+    }
+    std::vector<std::string> lineage = folders.lineage(id);
+    std::ranges::reverse(lineage);
+    for (const std::string& each : lineage) {
+        const std::vector<ui::Tile>& tiles = shell_.grid().tiles();
+        const auto tile = std::ranges::find_if(tiles, [&each](const ui::Tile& candidate) {
+            const auto* folder = std::get_if<library::FolderTile>(&candidate.item);
+            return folder != nullptr && folder->id == each;
+        });
+        const std::size_t from =
+            tile == tiles.end() ? 0 : static_cast<std::size_t>(tile - tiles.begin());
+        browser_.open(library::FolderTile{.id = each}, from);
+        showShelf(0);
+    }
+    sounds_.play(audio::Effect::EnterConsolesApps);
+    const std::vector<ui::Tile>& tiles = shell_.grid().tiles();
+    const auto game = std::ranges::find_if(tiles, [&gameId](const ui::Tile& candidate) {
+        const auto* shown = std::get_if<library::Game>(&candidate.item);
+        return shown != nullptr && shown->id == gameId;
+    });
+    if (game != tiles.end()) {
+        shell_.grid().focusTile(static_cast<std::size_t>(game - tiles.begin()));
+    }
+}
+
+FolderPlace ShellApp::folderPlace(const library::Game& game) const {
+    FolderPlace place;
+    const library::PlayerFolders& folders = preferences_.values().folders;
+    const std::string slot = library::choiceSlot(games_, game);
+    if (const std::optional<library::Folder> open = browser_.folder();
+        open && !search_.searching()) {
+        if (const auto* folder = std::get_if<library::FolderTile>(&*open);
+            folder != nullptr && folders.holds(folder->id, slot)) {
+            place.openId = folder->id;
+            place.openName = folder->name;
+        }
+    }
+    place.filed = !folders.foldersOf(slot).empty();
+    return place;
 }
 
 void ShellApp::signInTo(library::Source source) {
@@ -754,7 +807,7 @@ void ShellApp::selectLauncher(library::Source source) {
     search_.clear();
     if (browser_.section() != library::Section::Library) {
         clickSection(library::Section::Library);
-    } else if (const std::optional<std::size_t> focus = browser_.back()) {
+    } else if (const std::optional<std::size_t> focus = browser_.top()) {
         showShelf(*focus);
     }
     const std::vector<ui::Tile>& tiles = shell_.grid().tiles();
@@ -794,7 +847,7 @@ void ShellApp::goToSection(library::Section section) {
         return;
     }
     search_.clear();
-    if (const std::optional<std::size_t> focus = browser_.back()) {
+    if (const std::optional<std::size_t> focus = browser_.top()) {
         showShelf(*focus);
     }
 }
@@ -1435,7 +1488,7 @@ const library::Game* ShellApp::storeGame(library::Source store, const std::strin
 
 ui::Trail ShellApp::currentTrail() const {
     const settings::Settings& chosen = preferences_.values();
-    TrailState state{.section = browser_.section(), .folder = browser_.folder()};
+    TrailState state{.section = browser_.section(), .folders = browser_.path()};
     if (search_.searching()) {
         state.search = chosen.view.search;
     }
@@ -1478,10 +1531,12 @@ void ShellApp::activateCrumb(std::size_t index) {
         clickSection(crumb.section);
     } else if (crumb.kind != ui::CrumbKind::Search) {
         search_.clear();
-        if (crumb.kind == ui::CrumbKind::Section) {
-            if (const std::optional<std::size_t> focus = browser_.back()) {
-                showShelf(*focus);
-            }
+        const std::optional<std::size_t> focus =
+            crumb.kind == ui::CrumbKind::Section  ? browser_.top()
+            : crumb.kind == ui::CrumbKind::Folder ? browser_.backTo(crumb.depth)
+                                                  : std::nullopt;
+        if (focus) {
+            showShelf(*focus);
         }
     }
 }

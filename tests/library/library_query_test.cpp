@@ -87,19 +87,21 @@ void foldingIgnoresCaseAccentsAndMarks() {
 
 void searchRanksPrefixThenWordThenInside() {
     LibraryView view{catalog(), sources()};
-    expect(gameTitles(searchShelf(view, "ark")) == std::vector<std::string>{"The Ark of Light"},
+    expect(gameTitles(searchShelf(view, PlayerFolders{}, "ark")) ==
+               std::vector<std::string>{"The Ark of Light"},
            "a word inside a title is found");
-    const auto mario = gameTitles(searchShelf(view, "MARIO"));
+    const auto mario = gameTitles(searchShelf(view, PlayerFolders{}, "MARIO"));
     expect(mario.size() == 2 && mario[0] == "Mario Kart: Double Dash",
            "a title that begins with the text outranks one with it as a later word");
-    const auto inside = gameTitles(searchShelf(view, "ar"));
+    const auto inside = gameTitles(searchShelf(view, PlayerFolders{}, "ar"));
     expect(inside.size() == 3 && inside[0] == "The Ark of Light",
            "a word start comes before a match inside a word");
-    expect(has(gameTitles(searchShelf(view, "pokemon")), "Pok\xC3\xA9mon Legends"),
+    expect(has(gameTitles(searchShelf(view, PlayerFolders{}, "pokemon")), "Pok\xC3\xA9mon Legends"),
            "the plain spelling finds the accented title");
-    expect(has(gameTitles(searchShelf(view, "  LEGENDS ")), "Pok\xC3\xA9mon Legends"),
-           "case and spaces do not matter");
-    expect(searchShelf(view, "").empty(), "no text finds nothing");
+    expect(
+        has(gameTitles(searchShelf(view, PlayerFolders{}, "  LEGENDS ")), "Pok\xC3\xA9mon Legends"),
+        "case and spaces do not matter");
+    expect(searchShelf(view, PlayerFolders{}, "").empty(), "no text finds nothing");
     std::vector<Game> copied = catalog();
     Game here;
     here.source = Source::Rom;
@@ -114,14 +116,16 @@ void searchRanksPrefixThenWordThenInside() {
     there.remote.source = "rom";
     copied.push_back(here);
     copied.push_back(there);
-    expect(gameTitles(searchShelf(LibraryView{copied, sources()}, "ben 10")).size() == 1,
-           "a ROM also on another Painted Wall is found once");
-    expect(searchShelf(view, "zzzz").empty(), "an unmatched text finds nothing");
+    expect(
+        gameTitles(searchShelf(LibraryView{copied, sources()}, PlayerFolders{}, "ben 10")).size() ==
+            1,
+        "a ROM also on another Painted Wall is found once");
+    expect(searchShelf(view, PlayerFolders{}, "zzzz").empty(), "an unmatched text finds nothing");
 }
 
 void searchFindsFoldersBeforeGames() {
     LibraryView view{catalog(), sources()};
-    const auto items = searchShelf(view, "steam");
+    const auto items = searchShelf(view, PlayerFolders{}, "steam");
     expect(!items.empty() && !std::holds_alternative<Game>(items.front()),
            "the Steam folder is found by name");
 }
@@ -197,13 +201,14 @@ void hiddenGamesLeaveEverywhereButTheHiddenFilter() {
     const LibraryView shown = applyOptions(games, sources(), options, hidden);
     expect(!has(titles(shown.games), "Hades") && !has(titles(shown.games), "Super Mario Sunshine"),
            "hidden games leave the view");
-    expect(gameTitles(searchShelf(shown, "hades")).empty(), "and search");
+    expect(gameTitles(searchShelf(shown, PlayerFolders{}, "hades")).empty(), "and search");
     expect(shown.games.size() == 5, "the rest stay");
 
     options.hiddenOnly = true;
     const LibraryView only = applyOptions(games, sources(), options, hidden);
     expect(only.games.size() == 2, "the hidden filter shows only the hidden games");
-    expect(!gameTitles(searchShelf(only, "hades")).empty(), "and search finds them there");
+    expect(!gameTitles(searchShelf(only, PlayerFolders{}, "hades")).empty(),
+           "and search finds them there");
 
     hidden.set(games[0], false);
     expect(!hidden.contains(games[0]) && hidden.keys().size() == 1, "unhide removes the key");
@@ -242,9 +247,11 @@ void visibleShelfSearchesOrBrowses() {
     ShelfBrowser browser;
     ViewOptions options;
     const HiddenGames none;
-    const auto browse = visibleShelf(browser, catalog(), sources(), {}, options, none, {});
+    const auto browse =
+        visibleShelf(browser, catalog(), sources(), {}, options, none, {}, PlayerFolders{});
     options.search = "tunic";
-    const auto search = visibleShelf(browser, catalog(), sources(), {}, options, none, {});
+    const auto search =
+        visibleShelf(browser, catalog(), sources(), {}, options, none, {}, PlayerFolders{});
     expect(gameTitles(search) == std::vector<std::string>{"Tunic"}, "a search lists its results");
     expect(browse.size() != search.size(), "and the browser's shelf otherwise");
 }
@@ -266,15 +273,17 @@ void shelvesShowTheTopCopy() {
     const ViewOptions options;
     ShelfBrowser browser;
     browser.open(Launcher{Source::Epic, 1, true, false}, 0);
-    expect(gameIdAt(visibleShelf(browser, games, sources(), {}, options, none, home), 0) ==
-               "steam:twin",
-           "a never played title shows its top copy on Epic's page too");
+    expect(
+        gameIdAt(visibleShelf(browser, games, sources(), {}, options, none, home, PlayerFolders{}),
+                 0) == "steam:twin",
+        "a never played title shows its top copy on Epic's page too");
     expect(!keepsOwnCopy(browser, options), "a store's page keeps no copy of its own");
 
     games[1].installed = true;
     games[1].lastPlayed = std::chrono::system_clock::now();
     ShelfBrowser onHomeBrowser;
-    const auto onHome = visibleShelf(onHomeBrowser, games, sources(), {}, options, none, home);
+    const auto onHome =
+        visibleShelf(onHomeBrowser, games, sources(), {}, options, none, home, PlayerFolders{});
     expect(onHome.size() == 1 && gameIdAt(onHome, 0) == "epic:twin",
            "Home keeps the title and shows the copy last played");
     expect(std::get<Game>(onHome.at(0)).ownedIn == std::vector{Source::Steam, Source::Epic},
@@ -282,13 +291,15 @@ void shelvesShowTheTopCopy() {
 
     ShelfBrowser steamPage;
     steamPage.open(Launcher{Source::Steam, 1, true, false}, 0);
-    const auto steam = visibleShelf(steamPage, games, sources(), {}, options, none, home);
+    const auto steam =
+        visibleShelf(steamPage, games, sources(), {}, options, none, home, PlayerFolders{});
     expect(steam.size() == 1 && gameIdAt(steam, 0) == "epic:twin" &&
                std::get<Game>(steam.at(0)).ownedIn.empty(),
            "the title still lists on Steam's page, as the copy last played, without icons");
 
     games[0].updateAvailable = true;
-    const auto badged = visibleShelf(steamPage, games, sources(), {}, options, none, home);
+    const auto badged =
+        visibleShelf(steamPage, games, sources(), {}, options, none, home, PlayerFolders{});
     expect(std::get<Game>(badged.at(0)).updateOnCopy &&
                !std::get<Game>(badged.at(0)).updateAvailable,
            "the tile carries an update of a copy under it, and the top copy has none of its own");
@@ -307,9 +318,10 @@ void pagesOfTheirOwnCopyKeepIt() {
     ShelfBrowser browser;
     browser.open(Launcher{Source::Own, 1, true, false}, 0);
     expect(keepsOwnCopy(browser, options), "the player's own games keep their own copy");
-    expect(gameIdAt(visibleShelf(browser, games, sources(), {}, options, none, home), 0) ==
-               "own:twin",
-           "and shows it past the copy last played");
+    expect(
+        gameIdAt(visibleShelf(browser, games, sources(), {}, options, none, home, PlayerFolders{}),
+                 0) == "own:twin",
+        "and shows it past the copy last played");
     ViewOptions ownOnly;
     ownOnly.source = "launcher:own:windows";
     expect(keepsOwnCopy(ShelfBrowser{}, ownOnly), "so does a filter to it");
@@ -325,8 +337,9 @@ void filtersLeaveTheTopCopy() {
 
     ViewOptions steamOnly;
     steamOnly.source = "launcher:steam";
-    expect(gameIdAt(visibleShelf(browser, games, sources(), {}, steamOnly, none, home), 0) ==
-               "epic:twin",
+    expect(gameIdAt(
+               visibleShelf(browser, games, sources(), {}, steamOnly, none, home, PlayerFolders{}),
+               0) == "epic:twin",
            "a source filter leaving the top copy out does not change it");
 
     games[1].installed = false;
@@ -334,8 +347,9 @@ void filtersLeaveTheTopCopy() {
     installed.installedOnly = true;
     expect(applyOptions(games, sources(), installed, none).games.size() == 1,
            "a title with an installed copy can be launched now");
-    expect(gameIdAt(visibleShelf(browser, games, sources(), {}, installed, none, home), 0) ==
-               "steam:twin",
+    expect(gameIdAt(
+               visibleShelf(browser, games, sources(), {}, installed, none, home, PlayerFolders{}),
+               0) == "steam:twin",
            "and shows it, past a copy played and since uninstalled");
 }
 

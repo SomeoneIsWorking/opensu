@@ -321,6 +321,14 @@ class ShellApp final {
     [[nodiscard]] std::optional<library::ShelfItem> folderCard() const;
     /// Opens a console, a launcher or the combined library on its games.
     void openFolder(const library::Folder& folder);
+    /// Shows the player's folder `id` open in Library, inside the folders above it, with the game
+    /// `gameId` focused when it is there.
+    void showPlayerFolder(const std::string& id, const std::string& gameId);
+    /// Where `game` sits among the player's folders, for the tile menu.
+    [[nodiscard]] FolderPlace folderPlace(const library::Game& game) const;
+    /// The control channel's folder probes.
+    ControlAnswer changeFolders(const std::string& argument);
+    ControlAnswer pickFromMenu(const std::string& argument);
     /// Gives the screen the layout, pin and icon size the preferences hold.
     void applyLayout();
     /// The tiles the grid shows, as lines of the search results.
@@ -682,9 +690,33 @@ class ShellApp final {
                              [this](const std::string& text, bool isError) {
                                  shell_.setToast(text, isError);
                              }}};
+    /// The pages that change the player's folders.
+    FolderController folders_{
+        FolderController::Parts{.navigator = shell_.screens().navigator(),
+                                .chrome = shell_.screens().chrome(),
+                                .images = shell_.screens().images(),
+                                .keyboard = keyboardPad_,
+                                .sounds = sounds_,
+                                .preferences = preferences_},
+        FolderController::Hooks{.slotOf =
+                                    [this](const library::Game& game) {
+                                        return library::choiceSlot(games_, game);
+                                    },
+                                .changed =
+                                    [this] {
+                                        refreshShelf();
+                                    },
+                                .show =
+                                    [this](const std::string& id, const std::string& gameId) {
+                                        showPlayerFolder(id, gameId);
+                                    },
+                                .say =
+                                    [this](const std::string& text, bool isError) {
+                                        shell_.setToast(text, isError);
+                                    }}};
     ContextMenuController contextMenu_{
         shell_.screens().navigator(), shell_.screens().images(), sounds_,
-        ContextMenuController::Services{preferences_, uninstallPrompt_, updateRequest_},
+        ContextMenuController::Services{preferences_, uninstallPrompt_, updateRequest_, folders_},
         ContextMenuController::Hooks{
             [this] {
                 return shell_.grid().focusedItem();
@@ -723,6 +755,9 @@ class ShellApp final {
             },
             [this](const library::Launcher& launcher) {
                 removeLibrary(launcher);
+            },
+            [this](const library::Game& game) {
+                return folderPlace(game);
             }}};
     /// Emulator downloads, updates and removals, off the loop.
     EmulatorDownloads emulatorDownloads_{
@@ -1732,6 +1767,10 @@ class ShellApp final {
                                 .importFromLan =
                                     [this] {
                                         settingsScreen_.openLanImport();
+                                    },
+                                .newFolder =
+                                    [this] {
+                                        folders_.newFolder({});
                                     },
                                 .addIntegration =
                                     [this](std::string_view entry) {

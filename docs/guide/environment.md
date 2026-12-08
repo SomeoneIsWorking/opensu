@@ -117,6 +117,9 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `POST /browser/close` | Closes the browser; the game is in front again. A 409 when it is not open. |
 | `POST /devices/open` | `Tab` or `Tab/Row`, each by id or label (`Controllers/Stick lights`): opens Devices there. A 404 lists the tabs, or the tab's rows. |
 | `GET /settings`, `POST /settings` | The settings as `settings.json` holds them; a POST takes a JSON object of keys (`{"uiScale": 140}`, null for the default), saves and applies it as the Settings screen does, and answers with the result. A key or value the file would refuse is a 400 and nothing changes. |
+| `GET /folders`, `POST /folders` | The player's folders (`id`, `name`, `icon`, `parent`, `path`, `games` by the key a game's choices are kept under); a POST takes one change as the folder pages make it: `{"op": "create", "name", "parent"}` (the answer has the new `id`), `rename` (`id`, `name`), `icon` (`id`, `icon`), `parent` (`id`, `parent`, empty for the top), `delete` (`id`), `add` or `take` (`id`, `game` by id or title). A 409 when it changes nothing. |
+| `POST /folder/open` | A folder's id: shows it open in Library, inside the folders above it, as Go to folder does. |
+| `POST /menu/pick` | A tile on the shelf showing (a game by id or title, or a folder by id or name), ` > `, and an entry of its menu by id or label (`Hades > Add to folder…`): opens the tile's menu on it and picks the entry, as A on it does. The answer has `picked` and the screen on `top`; a 404 lists the menu's entries. |
 | `POST /quit` | Closes the shell. |
 | `POST /signin/gog/start`, `/signin/epic/start` | Opens the store's sign-in page ([stores.md](stores.md#signing-in-to-gog-and-epic)). |
 

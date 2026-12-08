@@ -1,6 +1,7 @@
 // row_page_screen — a page of rows on the interface toolkit, outside Settings: its title beside
 // the rows, or above them on a narrow screen. The rows come from the page's source each build and
-// go to its actions; Library's Add page and the integration wizard's steps are these.
+// go to its actions; Library's Add page, the integration wizard's steps and the folder pages are
+// these. Given the screen's images, a row's icon is drawn before its label.
 #pragma once
 
 #include <functional>
@@ -11,6 +12,7 @@
 #include "gpu2d/ui/screen.hpp"
 
 #include "ui/row_widgets.hpp"
+#include "ui/screen_images.hpp"
 #include "ui/screen_stack.hpp"
 #include "ui/setting_row.hpp"
 
@@ -24,9 +26,9 @@ class RowPageScreen final : public gpu2d::ui::Screen {
     using Left = std::function<void()>;
 
     RowPageScreen(std::string id, Source source, ui::RowActions& actions, const ui::Chrome& chrome,
-                  Left left = {})
+                  Left left = {}, ui::ScreenImages* images = nullptr)
         : Screen{std::move(id), {}}, source_{std::move(source)}, left_{std::move(left)},
-          actions_{actions}, chrome_{chrome} {
+          actions_{actions}, chrome_{chrome}, images_{images} {
     }
 
     [[nodiscard]] std::string title() const override {
@@ -40,6 +42,8 @@ class RowPageScreen final : public gpu2d::ui::Screen {
     Left left_;
     ui::RowActions& actions_;
     const ui::Chrome& chrome_;
+    /// Where row icons come from; null on a page without them.
+    ui::ScreenImages* images_;
     /// The page's title as last built.
     std::string title_;
 };

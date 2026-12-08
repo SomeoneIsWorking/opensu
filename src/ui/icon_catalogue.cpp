@@ -1,8 +1,11 @@
 #include "icon_catalogue.hpp"
 
+#include "library/player_folders.hpp"
 #include "library/store_builds.hpp"
 
 namespace paintedwall::ui {
+
+static_assert(folderIcons.front().name == library::defaultFolderIcon);
 
 std::optional<Icon> iconFor(library::Source source) noexcept {
     switch (source) {
@@ -134,6 +137,30 @@ std::string_view iconFile(Icon icon) noexcept {
         return "icons/menu/sync.svg";
     case Icon::Trash:
         return "icons/menu/trash.svg";
+    case Icon::FolderFolder:
+        return "icons/folder/folder.svg";
+    case Icon::FolderHeart:
+        return "icons/folder/heart.svg";
+    case Icon::FolderTrophy:
+        return "icons/folder/trophy.svg";
+    case Icon::FolderSword:
+        return "icons/folder/sword.svg";
+    case Icon::FolderCar:
+        return "icons/folder/car.svg";
+    case Icon::FolderBall:
+        return "icons/folder/ball.svg";
+    case Icon::FolderGhost:
+        return "icons/folder/ghost.svg";
+    case Icon::FolderRocket:
+        return "icons/folder/rocket.svg";
+    case Icon::FolderMusic:
+        return "icons/folder/music.svg";
+    case Icon::FolderClock:
+        return "icons/folder/clock.svg";
+    case Icon::FolderFlag:
+        return "icons/folder/flag.svg";
+    case Icon::FolderShield:
+        return "icons/folder/shield.svg";
     case Icon::PowerButton:
         return "icons/menu/power-button.svg";
     }
@@ -155,6 +182,15 @@ Icon systemIcon(bool wine) noexcept {
         return Icon::Windows;
     }
     return library::ownSystemName == "macOS" ? Icon::MacOs : Icon::Linux;
+}
+
+Icon folderIcon(std::string_view name) noexcept {
+    for (const FolderIcon& each : folderIcons) {
+        if (each.name == name) {
+            return each.icon;
+        }
+    }
+    return folderIcons.front().icon;
 }
 
 Icon dockIcon(library::Section section, bool selected) noexcept {

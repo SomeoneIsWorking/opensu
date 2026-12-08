@@ -285,6 +285,18 @@ struct ControlCommand {
         BrowserOpen,
         /// Close Painted Wall's browser.
         BrowserClose,
+        /// The player's folders.
+        GetFolders,
+        /// `argument` is a JSON object, one change as the folder pages make it: `{"op": "create",
+        /// "name", "parent"}`, `rename` (`id`, `name`), `icon` (`id`, `icon`), `parent` (`id`,
+        /// `parent`), `delete` (`id`), `add` or `take` (`id`, `game` by id or title).
+        ChangeFolders,
+        /// `argument` is a folder's id: show it open in Library, inside the folders above it.
+        FolderOpen,
+        /// `argument` is a tile on the shelf showing (a game by id or title, or a folder by id or
+        /// name), ` > `, and an entry of its menu by id or label: open the tile's menu on it and
+        /// pick the entry.
+        MenuPick,
     };
     Kind kind{Kind::CloseGame};
     std::string argument;

@@ -41,6 +41,8 @@ struct Crumb {
     CrumbKind kind{CrumbKind::Section};
     /// The section a `Section` crumb stands for.
     library::Section section{library::Section::Home};
+    /// How many folders are open up to a `Folder` crumb, its own included.
+    std::size_t depth{0};
 
     bool operator==(const Crumb&) const = default;
 };

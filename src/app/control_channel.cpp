@@ -70,6 +70,8 @@ constexpr ProbeRoute probeRoutes[] = {
     {"/mapping/pick", ControlCommand::Kind::MappingPick, true},
     {"/browser/open", ControlCommand::Kind::BrowserOpen, true},
     {"/browser/close", ControlCommand::Kind::BrowserClose, false},
+    {"/folder/open", ControlCommand::Kind::FolderOpen, true},
+    {"/menu/pick", ControlCommand::Kind::MenuPick, true},
 };
 
 /// Quotes a JSON string, including the control characters a title may contain.
@@ -609,6 +611,17 @@ lucent::http::Response ControlChannel::handle(const lucent::http::Request& reque
         }
         if (request.method == "POST") {
             return answered(target_.run({.kind = ControlCommand::Kind::SetSettings,
+                                         .argument = std::string{trimmed(request.body)}}));
+        }
+        return refuse("GET or POST");
+    }
+
+    if (path == "/folders") {
+        if (request.method == "GET") {
+            return answered(target_.run({.kind = ControlCommand::Kind::GetFolders}));
+        }
+        if (request.method == "POST") {
+            return answered(target_.run({.kind = ControlCommand::Kind::ChangeFolders,
                                          .argument = std::string{trimmed(request.body)}}));
         }
         return refuse("GET or POST");
