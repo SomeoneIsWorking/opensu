@@ -107,7 +107,7 @@ bool RingLightSettings::colourful() const {
 }
 
 bool RingLightSettings::rainbow() const {
-    return throughHelper() && helper_->installed();
+    return lights_ && lights_->rogAlly() && helper_ != nullptr && helper_->installed();
 }
 
 std::vector<ui::SettingsRow> RingLightSettings::rows() const {
@@ -127,16 +127,23 @@ std::vector<ui::SettingsRow> RingLightSettings::rows() const {
         rows.push_back(ui::makeSlider(brightnessId, "Stick light brightness", {},
                                       ui::SliderRange{values.ringLightBrightness, 5, 100, 5}));
     }
-    if (throughHelper() && !helper_->installed()) {
-        rows.push_back(helper_->runs()
-                           ? ui::makeRow(allowId, ui::RowKind::Action, "Stick light rainbow",
-                                         "Painted Wall's root helper needs updating; one "
-                                         "administrator password",
-                                         "Update")
-                           : ui::makeRow(allowId, ui::RowKind::Action, "Stick light colours",
-                                         "This handheld's driver turns them off only; one "
-                                         "administrator password lets Painted Wall set a colour",
-                                         "Allow"));
+    if (helper_ != nullptr && !helper_->installed() && (throughHelper() || lights_->rogAlly())) {
+        if (helper_->runs()) {
+            rows.push_back(ui::makeRow(allowId, ui::RowKind::Action, "Stick light rainbow",
+                                       "Painted Wall's root helper needs updating; one "
+                                       "administrator password",
+                                       "Update"));
+        } else if (throughHelper()) {
+            rows.push_back(ui::makeRow(allowId, ui::RowKind::Action, "Stick light colours",
+                                       "This handheld's driver turns them off only; one "
+                                       "administrator password lets Painted Wall set a colour",
+                                       "Allow"));
+        } else {
+            rows.push_back(ui::makeRow(allowId, ui::RowKind::Action, "Stick light rainbow",
+                                       "The controller's own rainbow; one administrator password "
+                                       "lets Painted Wall set it",
+                                       "Allow"));
+        }
     }
     return rows;
 }

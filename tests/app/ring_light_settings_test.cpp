@@ -118,12 +118,32 @@ void filesThatCarryAColourAreWrittenDirectly() {
     app::RingLightSettings lights = rig.settings(&helper);
     const std::vector<ui::SettingsRow> rows = lights.rows();
     expect(rowOf(rows, "lights.colour")->choices.size() == 11,
-           "leave, off and nine colours; the files have no rainbow");
-    expect(rowOf(rows, "lights.allow") == nullptr, "no helper is asked for");
+           "leave, off and nine colours; no Rainbow before the helper is in place");
+    expect(rowOf(rows, "lights.allow") != nullptr &&
+               rowOf(rows, "lights.allow")->label == "Stick light rainbow",
+           "the helper is asked for only for the Ally's rainbow");
     lights.run("lights.colour", 4);
     expect(contents(rig.led / "multi_intensity") == "16736256 16736256 16736256 16736256",
            "Orange goes to the files");
     expect(helper.sent.empty(), "and never to the helper");
+}
+
+void anAllyDriverThatCarriesColourStillHasRainbow() {
+    Rig rig{"direct-rainbow", nullptr};
+    FakeHelper helper;
+    helper.isInstalled = true;
+    app::RingLightSettings lights = rig.settings(&helper);
+    const std::vector<ui::SettingsRow> rows = lights.rows();
+    expect(rowOf(rows, "lights.colour")->choices.size() == 12 &&
+               rowOf(rows, "lights.colour")->choices.back() == "Rainbow" &&
+               rowOf(rows, "lights.allow") == nullptr,
+           "files that take a colour on an Ally still offer Rainbow through the helper");
+    lights.run("lights.colour", 4);
+    expect(contents(rig.led / "multi_intensity") == "16736256 16736256 16736256 16736256" &&
+               helper.sent.empty(),
+           "a colour still goes to the files");
+    lights.run("lights.colour", 7);
+    expect(helper.rainbows == std::vector<int>{3}, "and Rainbow to the helper");
 }
 
 void cappedZonesOfferOffAndTheHelper() {
@@ -192,6 +212,7 @@ void rainbowGoesToTheHelperAtALevel() {
 
 int main() try {
     filesThatCarryAColourAreWrittenDirectly();
+    anAllyDriverThatCarriesColourStillHasRainbow();
     cappedZonesOfferOffAndTheHelper();
     theInstalledHelperCarriesEveryColour();
     anOlderHelperSetsColoursAndAsksForAnUpdate();

@@ -9,7 +9,6 @@ namespace paintedwall::app {
 namespace {
 
 constexpr std::string_view rowPrefix = "calibrate:";
-constexpr std::string_view checkPrefix = "check:";
 constexpr const char* screenId = "pad.check";
 constexpr const char* checkGuide =
     "Let go: each dot should rest in the middle. Turn the sticks: they should reach the circle all "
@@ -47,30 +46,29 @@ std::vector<ui::SettingsRow> PadCalibrationFlow::rows(const ControllerStatus& pa
         preferences_.values().padCalibrations.contains(gamepad::calibrationKey(pad.name, pad.uniq));
     ui::SettingsRow row = ui::makeRow(
         std::string{rowPrefix} + pad.id, ui::RowKind::Action, "Calibrate " + pad.name,
-        calibrated ? "Its sticks' centres and ends and its triggers' ends as measured"
-                   : "Centres its sticks and makes their ends and the triggers' reach full travel",
-        calibrated ? "Again" : "Calibrate");
+        calibrated ? "Its sticks and triggers as games get them, as measured; calibrate again there"
+                   : "Its sticks and triggers as games get them; calibrate them there",
+        "Open");
     if (calibrated) {
         row.secondary = "Reset";
     }
-    return {std::move(row),
-            ui::makeRow(std::string{checkPrefix} + pad.id, ui::RowKind::Action, "Check " + pad.name,
-                        "Its sticks and triggers as games get them", "Check")};
+    return {std::move(row)};
 }
 
 bool PadCalibrationFlow::owns(const std::string& id) {
-    return id.starts_with(rowPrefix) || id.starts_with(checkPrefix);
+    return id.starts_with(rowPrefix);
 }
 
 const ControllerStatus* PadCalibrationFlow::padOf(const std::string& id,
                                                   const std::vector<ControllerStatus>& pads) {
     const auto found = std::ranges::find_if(pads, [&id](const ControllerStatus& pad) {
-        return id == std::string{rowPrefix} + pad.id || id == std::string{checkPrefix} + pad.id;
+        return id == std::string{rowPrefix} + pad.id;
     });
     return found == pads.end() ? nullptr : &*found;
 }
 
 void PadCalibrationFlow::run(const std::string& id, const std::vector<ControllerStatus>& pads) {
+    forgetClosed();
     const ControllerStatus* pad = padOf(id, pads);
     if (pad == nullptr || shown_) {
         return;
@@ -100,8 +98,24 @@ void PadCalibrationFlow::run(const std::string& id, const std::vector<Controller
                                   [this] {
                                       return shown_ ? card() : PadCheckCard{};
                                   }}));
-    if (id.starts_with(rowPrefix)) {
-        measure();
+}
+
+bool PadCalibrationFlow::screenOpen() const {
+    const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
+    return std::ranges::any_of(open, [](const gpu2d::ui::Screen* screen) {
+        return screen->id() == screenId && !screen->closing();
+    });
+}
+
+void PadCalibrationFlow::forgetClosed() {
+    if (!shown_ || screenOpen()) {
+        return;
+    }
+    // Closed from outside (Home, Guide): a measuring that was not done changes nothing.
+    const bool wasMeasuring = measuring();
+    shown_.reset();
+    if (wasMeasuring) {
+        applySaved();
     }
 }
 
@@ -185,6 +199,7 @@ void PadCalibrationFlow::reset(const std::string& id, const std::vector<Controll
 }
 
 void PadCalibrationFlow::service(Clock::time_point /*now*/) {
+    forgetClosed();
     if (!measuring()) {
         return;
     }

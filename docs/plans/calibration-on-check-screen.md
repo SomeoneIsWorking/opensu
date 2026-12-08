@@ -24,7 +24,14 @@ fixed timer we press a button to go to next step".
 
 2026-12-08 (device not stated): "[quote removed]"
 . Devices › Controllers still lists Calibrate and Check as two rows; one row should
-open the one screen.
+open the one screen. Now one Calibrate row per pad opens the screen in its check state, with
+Calibrate on it.
+
+Then: "I can't even open those menus now". `app/pad_calibration_flow.cpp:PadCalibrationFlow::run`
+refused while its screen was thought open, and only the screen's own buttons and B let go of it, so
+a screen closed from outside (Home, Guide) left Calibrate unable to open until a restart. The flow
+now lets go of a screen something else closed (`forgetClosed`, on `run` and every frame), putting
+the saved calibrations back if it was measuring. To be shown on the Ally once its game ends.
 
 ## Built
 

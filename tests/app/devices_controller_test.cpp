@@ -322,10 +322,19 @@ void aPadIsCalibratedFromItsRow() {
     Rig rig;
     rig.openOn("controllers");
     const std::string id = "calibrate:/dev/input/event5";
-    expect(rig.row(id).value == "Calibrate" && rig.row(id).secondary.empty(),
-           "an uncalibrated pad offers calibration and nothing to reset");
+    expect(rig.row(id).value == "Open" && rig.row(id).secondary.empty() &&
+               std::ranges::none_of(rig.controller.tabs()[1].rows,
+                                    [](const ui::SettingsRow& row) {
+                                        return row.id.starts_with("check:");
+                                    }),
+           "one row per pad opens the screen, with nothing to reset before a calibration");
     rig.on(id, Action::Accept);
-    expect(rig.calibration.measuring(), "Calibrate starts measuring the pad");
+    rig.ui.frame(2.0);
+    expect(rig.ui.navigator.top() != nullptr && rig.ui.navigator.top()->id() == "pad.check" &&
+               !rig.calibration.measuring(),
+           "it shows the pad as games get it, measuring nothing");
+    rig.on("pad.check.again", Action::Accept);
+    expect(rig.calibration.measuring(), "Calibrate on it starts measuring");
     rig.calibration.service(app::PadCalibrationFlow::Clock::now());
     expect(!rig.calibration.measuring() && !rig.said.empty() &&
                rig.said.back().find("left before") != std::string::npos,
@@ -333,10 +342,7 @@ void aPadIsCalibratedFromItsRow() {
 
     rig.openOn("controllers");
     rig.on(id, Action::Accept);
-    rig.ui.frame(2.0);
-    expect(rig.ui.navigator.top() != nullptr && rig.ui.navigator.top()->id() == "pad.check" &&
-               rig.calibration.measuring(),
-           "Calibrate measures on the check screen, the pad shown live");
+    rig.on("pad.check.again", Action::Accept);
     rig.calibration.next();
     rig.calibration.next();
     expect(rig.calibration.measuring(), "Next moves through the sticks and triggers steps");
@@ -346,11 +352,18 @@ void aPadIsCalibratedFromItsRow() {
            "Done after the third step ends it, and with nothing swept says so");
 
     rig.openOn("controllers");
-    rig.on("check:/dev/input/event5", Action::Accept);
+    rig.on(id, Action::Accept);
     rig.ui.frame(2.0);
-    expect(rig.ui.navigator.top() != nullptr && rig.ui.navigator.top()->id() == "pad.check" &&
-               !rig.calibration.measuring(),
-           "Check shows the pad as games get it, measuring nothing");
+    const gpu2d::ui::Screen* shown = rig.ui.navigator.top();
+    expect(shown != nullptr && shown->id() == "pad.check", "the screen is up again");
+    rig.ui.navigator.closeFrom(*shown);
+    rig.ui.frame(2.0);
+    rig.calibration.service(app::PadCalibrationFlow::Clock::now());
+    rig.openOn("controllers");
+    rig.on(id, Action::Accept);
+    rig.ui.frame(2.0);
+    expect(rig.ui.navigator.top() != nullptr && rig.ui.navigator.top()->id() == "pad.check",
+           "closed from outside, it opens again");
 }
 
 void wiiRemotesSayWhatWiiGamesPlay() {

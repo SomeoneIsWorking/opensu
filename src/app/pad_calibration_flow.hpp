@@ -1,5 +1,5 @@
-// pad_calibration_flow — Devices › Controllers' Calibrate and Check rows for each pad, both on one
-// screen (`PadCheckScreen`) that shows the pad's sticks and triggers live as games get them.
+// pad_calibration_flow — Devices › Controllers' Calibrate row for each pad: one screen
+// (`PadCheckScreen`) that shows the pad's sticks and triggers live as games get them, where
 // Calibrate measures the pad (`gamepad::CalibrationCapture`) in three steps, the same on every pad,
 // each moved on with Next: the sticks round their edges (the triggers' rests measured meanwhile),
 // the triggers all the way (the sticks' rests), then both triggers held while both sticks go round
@@ -38,10 +38,10 @@ class PadCalibrationFlow {
     PadCalibrationFlow(gpu2d::ui::Navigator& navigator, Preferences& preferences,
                        gamepad::PadSource& pads, audio::SdlSoundPlayer& sounds, Say say);
 
-    /// The rows for `pad`: Calibrate, then Check.
+    /// The row for `pad`, which opens the screen.
     [[nodiscard]] std::vector<ui::SettingsRow> rows(const ControllerStatus& pad) const;
     [[nodiscard]] static bool owns(const std::string& id);
-    /// Starts measuring the pad of the row `id`, or shows it as it plays.
+    /// Shows the pad of the row `id` as it plays, with Calibrate.
     void run(const std::string& id, const std::vector<ControllerStatus>& pads);
     /// Forgets the calibration of the row `id`'s pad.
     void reset(const std::string& id, const std::vector<ControllerStatus>& pads);
@@ -77,6 +77,11 @@ class PadCalibrationFlow {
                                                        const std::vector<ControllerStatus>& pads);
     /// What the screen shows now.
     [[nodiscard]] PadCheckCard card();
+    /// Whether the screen is still up.
+    [[nodiscard]] bool screenOpen() const;
+    /// Lets go of a screen something else closed, putting the saved calibrations back if it was
+    /// measuring.
+    void forgetClosed();
     /// Starts the steps on the screen shown.
     void measure();
     void finish();
