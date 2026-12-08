@@ -25,6 +25,8 @@ class CatalogLoader {
     /// Asks every provider to list again, and returns at once. A provider still listing lists
     /// once more when it is done.
     void refresh();
+    /// Asks the providers of `source` alone to list again, as `refresh` asks them all.
+    void refresh(Source source);
 
     /// Reads `catalog`'s providers from now on and asks each to list, returning at once. A store
     /// the new catalog lacks drops out of the next snapshot with its games; a listing still under
