@@ -23,3 +23,14 @@ ours, not the player's. Now an icon size off the default scales a set page's cel
 the page can hold, and the page holds as many as then fit (`docs/design/interface-themes.md`, "The
 page"). Shown on Fedora 2026-12-08 in hidden runs under Channels at 1920x1080: the default level
 shows the 4 x 3 page, level 20 two large channels to a page.
+
+## Blur
+
+The Ally's KDE runs its panel at 1.5x (1920x1080 at a logical 1280x720). Painted Wall's window was
+an X11 one on Xwayland (`xwininfo`: "Painted Wall" 1280x720), which KWin stretched 1.5x: SDL picks
+X11 over Wayland on KWin unless told, and only the Gamescope session's `session::readMonitor` asked
+for Wayland first. `app/shell_window.cpp:ShellWindow` now asks for `wayland,x11` on a Wayland desktop
+(`ShellWindow::Options::waylandDesktop`, from `Config::desktopWaylandDisplay`; gpu2d
+`WindowOptions::videoDrivers`); Painted Wall's own session stays on Gamescope's Xwayland. Shown on
+Fedora 2026-12-08 (KDE at 2.5x): the window is a Wayland one, "[quote removed]", its
+text sharp at the panel's pixels. On the Ally: to be seen once its game ends.

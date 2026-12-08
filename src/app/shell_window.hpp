@@ -68,6 +68,9 @@ class ShellWindow {
         bool hidden{false};
         /// Where the display's pixels per dp come from.
         display::ScaleSource scale;
+        /// A window of a Wayland desktop: Wayland first, so a scaled screen is drawn at its own
+        /// pixels rather than stretched from Xwayland's.
+        bool waylandDesktop{false};
     };
 
     /// Records a frame into a target on the canvas.
