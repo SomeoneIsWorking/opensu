@@ -109,11 +109,12 @@ ShellWindow::ShellWindow(const Options& options)
     if (!options.hidden) {
         sizeInDp(window_.window(), {.width = options.width, .height = options.height});
     }
-    // The system's on-screen keyboard shows only when a field asks for it (`showScreenKeyboard`).
+    // The system's on-screen keyboard shows only when a field asks for it (`takeText`).
     SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "0");
     // The window's close is told apart from a quit: with a tray it only hides the window.
     SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
-    SDL_StartTextInput(window_.window());
+    // No text until a field takes it: SDL may start text input with the window.
+    SDL_StopTextInput(window_.window());
     lucent::info("shell", "drawing on {} through {}, {} window, {}", window_.deviceName(),
                  window_.driver(), window_.translucent() ? "translucent" : "opaque",
                  window_.importsDmabuf() ? "DMA-BUFs sampled" : "no DMA-BUF import");
@@ -205,16 +206,22 @@ bool ShellWindow::hasScreenKeyboard() const noexcept {
     return SDL_HasScreenKeyboardSupport();
 }
 
-void ShellWindow::showScreenKeyboard(bool shown) {
-    if (shown == screenKeyboard_) {
+void ShellWindow::takeText(bool typing, bool screenKeyboard) {
+    typing = typing || screenKeyboard;
+    if (typing == typing_ && screenKeyboard == screenKeyboard_) {
         return;
     }
-    screenKeyboard_ = shown;
+    if (screenKeyboard != screenKeyboard_) {
+        lucent::info("shell", "system keyboard {}", screenKeyboard ? "shown" : "hidden");
+    }
+    typing_ = typing;
+    screenKeyboard_ = screenKeyboard;
     // SDL reads the hint when text input starts, so input restarts under the new one.
-    SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, shown ? "1" : "0");
+    SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, screenKeyboard ? "1" : "0");
     SDL_StopTextInput(window_.window());
-    SDL_StartTextInput(window_.window());
-    lucent::info("shell", "system keyboard {}", shown ? "shown" : "hidden");
+    if (typing) {
+        SDL_StartTextInput(window_.window());
+    }
 }
 
 void ShellWindow::holdPointer(bool held) {

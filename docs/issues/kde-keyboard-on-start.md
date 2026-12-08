@@ -1,7 +1,7 @@
 ---
 id: 264
 title: KDE's on-screen keyboard pops up when Painted Wall starts
-status: investigating
+status: fixed
 created: 2026-12-08
 updated: 2026-12-08
 ---
@@ -29,3 +29,7 @@ field is typed on a keyboard (`Navigator::typing` and the keyboard last used) or
 the system's keyboard (`KeyboardPad::systemTyping`, Android's). The pad and fingers type through
 Painted Wall's own keyboard, which needs no text input. Limit: with a field already focused by the
 pad, the first key typed on a keyboard switches text input on and its character is not typed.
+
+Shown on the Ally 2026-12-08: on the 23:00 build KWin's `/VirtualKeyboard` `visible` turned true a
+second after start; on the fix it stays false for eight seconds after start and with Search's
+field focused, and the Home screen shows no keyboard.

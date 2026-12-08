@@ -2266,7 +2266,10 @@ int ShellApp::run() {
             keyboardPad_.close();
         }
         keyboardPad_.follow(shell_.inGame());
-        window_->showScreenKeyboard(keyboardPad_.systemTyping());
+        // Keys type into a focused field; the pad and fingers type through Painted Wall's keyboard.
+        window_->takeText(shell_.screens().navigator().typing() &&
+                              shell_.inputDevice().current() == input::Device::KeyboardMouse,
+                          keyboardPad_.systemTyping());
         syncOverlay();
         syncChrome();
         sounds_.playAsked();

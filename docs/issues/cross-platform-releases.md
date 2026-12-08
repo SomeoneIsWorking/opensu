@@ -585,7 +585,7 @@ dock, and a scroll bar on a list that scrolls. A drag scrolls a
 list or the Home grid with the finger and flings on release (a Paged grid flips as iiSU's `pb0`
 does), across a slider sets it, a long press opens the context menu, a tap on a hidden dock shows
 it, a text field types on Android's own keyboard (`KeyboardPad::systemTyping`,
-`ShellWindow::showScreenKeyboard`), and the system's Back is B
+`ShellWindow::takeText`), and the system's Back is B
 (`ShellWindow::systemBack`).
 
 Back from a game: the runner and the shell are Activities in tasks of their own (`RetroActivity`
