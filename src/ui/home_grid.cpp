@@ -736,7 +736,8 @@ const library::AddTile* HomeGrid::focusedAdd() const {
 
 std::string HomeGrid::focusedHeading() const {
     if (tiles_.empty()) {
-        return libraryLoading_ ? "Loading your library" : "Nothing here yet";
+        // The spinner says the library is loading; no words with it.
+        return libraryLoading_ ? std::string{} : "Nothing here yet";
     }
     std::string title = focusedTitle();
     if (const library::Game* game = focusedGame()) {
