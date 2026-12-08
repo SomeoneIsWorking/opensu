@@ -38,6 +38,13 @@ constexpr std::uint32_t exactSizeKey = 0x70002;
 /// DRM_FORMAT_MOD_LINEAR: Gamescope exports its NV12 frames linear, as one plane.
 constexpr std::int64_t linearModifier = 0;
 
+/// A buffer handed out, and which of the stream's buffers it was: a renegotiation frees the
+/// stream's buffers and may make new ones at the same addresses.
+struct Handed {
+    pw_buffer* buffer{};
+    std::uint64_t serial{0};
+};
+
 /// The frames handed out and let go again, which the link gives back to Gamescope on its loop's
 /// thread. Shared with the frames' owners, which may outlive the link.
 class Returns {
@@ -45,18 +52,18 @@ class Returns {
     Returns(pw_loop* loop, spa_source* wake) : loop_{loop}, wake_{wake} {
     }
 
-    /// From any thread: `buffer` is free again.
-    void give(pw_buffer* buffer) {
+    /// From any thread: `handed` is free again.
+    void give(Handed handed) {
         const std::scoped_lock lock{mutex_};
         if (wake_ == nullptr) {
             return;
         }
-        given_.push_back(buffer);
+        given_.push_back(handed);
         pw_loop_signal_event(loop_, wake_);
     }
 
     /// The buffers given since the last call.
-    [[nodiscard]] std::vector<pw_buffer*> take() {
+    [[nodiscard]] std::vector<Handed> take() {
         const std::scoped_lock lock{mutex_};
         return std::exchange(given_, {});
     }
@@ -72,7 +79,7 @@ class Returns {
     std::mutex mutex_;
     pw_loop* loop_;
     spa_source* wake_;
-    std::vector<pw_buffer*> given_;
+    std::vector<Handed> given_;
 };
 
 /// One of Gamescope's buffers mapped for the CPU, for as long as the link has it. Gamescope's
@@ -374,6 +381,7 @@ class PipeWireStageLink final : public StageLink {
     /// Maps each new buffer for the CPU once, for as long as the link has it.
     static void onAddBuffer(void* data, pw_buffer* buffer) {
         auto& self = *static_cast<PipeWireStageLink*>(data);
+        self.live_[buffer] = ++self.added_;
         const spa_buffer& frame = *buffer->buffer;
         if (frame.n_datas < 1 || frame.datas[0].type != SPA_DATA_DmaBuf) {
             return;
@@ -388,7 +396,9 @@ class PipeWireStageLink final : public StageLink {
         }
     }
 
-    static void onRemoveBuffer(void* /*data*/, pw_buffer* buffer) {
+    static void onRemoveBuffer(void* data, pw_buffer* buffer) {
+        auto& self = *static_cast<PipeWireStageLink*>(data);
+        self.live_.erase(buffer);
         delete static_cast<Mapping*>(std::exchange(buffer->user_data, nullptr));
     }
 
@@ -434,16 +444,18 @@ class PipeWireStageLink final : public StageLink {
         // One linear plane: the chroma rows follow the luma rows at the same pitch.
         chroma.offset = offset + lumaBytes;
         std::shared_ptr<Returns> returns = returns_;
+        const Handed handedOut{.buffer = buffer, .serial = live_.at(buffer)};
         StageFrame handed{
             .picture =
-                gpu2d::DmabufYcbcr{.luma = luma,
-                                   .chroma = chroma,
-                                   .width = width,
-                                   .height = height,
-                                   .owner = std::shared_ptr<pw_buffer>{buffer,
-                                                                       [returns](pw_buffer* held) {
-                                                                           returns->give(held);
-                                                                       }}},
+                gpu2d::DmabufYcbcr{
+                    .luma = luma,
+                    .chroma = chroma,
+                    .width = width,
+                    .height = height,
+                    .owner = std::shared_ptr<pw_buffer>{buffer,
+                                                        [returns, handedOut](pw_buffer* /*held*/) {
+                                                            returns->give(handedOut);
+                                                        }}},
             .planes = CapturedFrame{.width = width,
                                     .height = height,
                                     .stride = stride,
@@ -465,11 +477,15 @@ class PipeWireStageLink final : public StageLink {
         }
     }
 
-    /// On the loop's thread: the buffers the subscribers let go of go back to Gamescope.
+    /// On the loop's thread: the buffers the subscribers let go of go back to Gamescope, those
+    /// the stream still has; one a renegotiation freed while it was held is gone with it.
     static void onReturned(void* data, std::uint64_t /*count*/) {
         auto& self = *static_cast<PipeWireStageLink*>(data);
-        for (pw_buffer* buffer : self.returns_->take()) {
-            pw_stream_queue_buffer(self.stream_, buffer);
+        for (const Handed& handed : self.returns_->take()) {
+            const auto live = self.live_.find(handed.buffer);
+            if (live != self.live_.end() && live->second == handed.serial) {
+                pw_stream_queue_buffer(self.stream_, handed.buffer);
+            }
         }
     }
 
@@ -511,6 +527,9 @@ class PipeWireStageLink final : public StageLink {
     /// Wakes the loop when a frame is let go of, and what was.
     spa_source* wake_{};
     std::shared_ptr<Returns> returns_;
+    /// The stream's buffers now, on the loop's thread, each with the serial it was added under.
+    std::map<pw_buffer*, std::uint64_t> live_;
+    std::uint64_t added_{0};
 };
 
 } // namespace
