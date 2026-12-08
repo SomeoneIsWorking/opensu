@@ -8,7 +8,10 @@ updated: 2026-12-08
 
 # Library loading needs a spinner
 
-Status: fixed 2026-12-08; Home's spinner now stands alone in the middle (shown in a hidden run).
+Status: open again 2026-12-08: the "[quote removed]" heading is not wanted.
+
+The player, 2026-12-08 (device not stated), with a crop of Home's "[quote removed]" heading
+pill: "[quote removed]".
 
 The player, 2026-12-08 (device not stated), on Home's loading spinner: "[quote removed]"
 .
