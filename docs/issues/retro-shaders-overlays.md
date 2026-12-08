@@ -38,8 +38,9 @@ The player: "[quote removed]", "overlays", "[quote removed]"
 - `library/emulator_choice`: the `emulator` key at the Game and System layers; source Game, Romset
   (the game layer's automatic value), System or Search. `settings/emulator_pick_migration` moves
   `settings.json`'s `emulators` and `systemEmulators` into the store once and drops the keys.
-- `input/mapping_scopes` and `settings/mapping_store` use the same `Layer`, keep the whole-map rule
-  and gained the System layer.
+- `input/mapping_scopes` and `settings/mapping_store` use the same `Layer` and gained the System
+  layer; since 2026-12-08 a mapping is layered per button and chord like any setting
+  (`per-game-button-mappings.md`).
 - UI: Settings › Emulators lists a Global row, one per served console (emulator and video)
   and one per built-in core (video); each opens the layered editor, with a Clear row. The details page (`app/details_controller`) gives a game
   on a built-in core a row per value a layer keeps ("From Super Nintendo", "Set for this game"),
@@ -215,8 +216,8 @@ to these would break the one-owner rule.
     and Game layers may set them too.
 - The core is resolved first because `emulator` decides which Core layer and which `options.<core>`
   apply.
-- `input/mapping_scopes` keeps its whole-map contract (one visible map) and switches to the same
-  `Layer` type, gaining a System layer. The two stores stay separate because a mapping is one value.
+- `input/mapping_scopes` switches to the same `Layer` type, gaining a System layer (its whole-map
+  contract gave way to per-button layers on 2026-12-08). The two stores stay separate because a mapping is one value.
 - Migration: on first load, `settings.json`'s per-game and per-system emulator picks move into the
   new store and their keys are dropped from `settings.json`. There is no dual read afterwards.
 - Order note: the player asked for console → core. A multi-system core (mGBA: GB, GBC, GBA) has a

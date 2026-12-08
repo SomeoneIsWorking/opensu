@@ -608,6 +608,9 @@ struct Rig {
                                   [] {
                                       return std::vector<app::MappingEditor::Emulator>{
                                           {"pcsx2", "PCSX2"}, {"mgba", "mGBA"}};
+                                  },
+                                  [](const settings::Layer& level) {
+                                      return level.id;
                                   }}};
     app::WineRunners runners{config.dataDir,
                              {},

@@ -41,6 +41,9 @@ class MappingPagePainter {
     void paintPopover(Canvas& canvas, const MappingPage& page, const MappingPopover& popover,
                       float unit, float alpha) const;
     /// The picker's tabs down its left side, the one shown marked.
+    /// The level tabs beside the title, the one edited filled.
+    void paintLevels(Canvas& canvas, const MappingPage& page, const MappingLayout& layout,
+                     float alpha) const;
     void paintTabs(Canvas& canvas, const MappingPage& page, const MappingPopover& popover,
                    float unit, float alpha) const;
     /// The board dimmed under the prompt to hold a chord.

@@ -1,9 +1,9 @@
 // mapping_choices — what a mapping picker offers, in Steam Input's tabs: Controller buttons,
 // Keyboard keys, Frequent shortcuts (key combinations games use) and System functions (the shell
 // actions a chord performs). A button's picker has the first three, since only a chord performs an
-// action; a game chord's has all four and Remove; a Guide chord's (the shell's own) has System
-// functions alone, since a shell chord only performs actions. The tiles carry the choices behind
-// them, which the mapping editor applies.
+// action, and Remove when the level edited sets the button; a game chord's has all four and Remove;
+// a Guide chord's (the shell's own) has System functions alone, since a shell chord only performs
+// actions. The tiles carry the choices behind them, which the mapping editor applies.
 #pragma once
 
 #include <optional>
@@ -40,8 +40,8 @@ inline constexpr std::string_view systemTab = "System functions";
 
 class MappingOffer {
   public:
-    /// What a pad button can send.
-    [[nodiscard]] static MappingOffer forButton();
+    /// What a pad button can send; Remove when the level edited sets it.
+    [[nodiscard]] static MappingOffer forButton(bool removable);
     /// What a game chord can do; Remove when the mapping has it.
     [[nodiscard]] static MappingOffer forChord(bool removable);
     /// What a Guide chord can do; Remove when the shell has it.

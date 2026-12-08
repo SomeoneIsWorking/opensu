@@ -16,6 +16,9 @@ constexpr float frameMarginDp = 16.0f;
 constexpr float sideDp = 30.0f;
 constexpr float radiusDp = 17.0f;
 constexpr Rect titleBox{sideDp, 18.0f, cardWidthDp - 2.0f * sideDp, 32.0f};
+constexpr float levelTabDp = 120.0f;
+constexpr float levelGapDp = 6.0f;
+constexpr float levelHeightDp = 26.0f;
 constexpr Rect noteBox{sideDp, 50.0f, cardWidthDp - 2.0f * sideDp, 22.0f};
 constexpr Rect boardBox{sideDp, 80.0f, cardWidthDp - 2.0f * sideDp, 272.0f};
 constexpr Rect stripBox{sideDp, 366.0f, cardWidthDp - 2.0f * sideDp, 42.0f};
@@ -378,7 +381,7 @@ std::vector<Rect> pickerFocusBoxes(const MappingPick& pick, std::size_t tab) {
 
 MappingLayout layoutMapping(const std::vector<MappingItem>& items, std::size_t focus,
                             const MappingPick* pick, std::size_t tab, std::size_t choice,
-                            const Rect& frame, float dp) {
+                            std::size_t levels, const Rect& frame, float dp) {
     std::vector<MappingSlot> slots = placeItems(items);
     const Rect window{stripBox.x, stripBox.y, chordWindowRight(items, slots) - stripBox.x,
                       stripBox.height};
@@ -404,7 +407,19 @@ MappingLayout layoutMapping(const std::vector<MappingItem>& items, std::size_t f
     const Scaler at{layout.card, layout.unit};
     const Rect card{0.0f, 0.0f, cardWidthDp, cardHeightDp};
     layout.radius = radiusDp * layout.unit;
-    layout.title = at(titleBox);
+    Rect title = titleBox;
+    if (levels > 1) {
+        const float count = static_cast<float>(levels);
+        const float tabs = count * levelTabDp + (count - 1.0f) * levelGapDp;
+        float x = titleBox.right() - tabs;
+        const float y = titleBox.centreY() - levelHeightDp * 0.5f;
+        for (std::size_t i = 0; i < levels; ++i) {
+            layout.levels.push_back(at(Rect{x, y, levelTabDp, levelHeightDp}));
+            x += levelTabDp + levelGapDp;
+        }
+        title.width -= tabs + levelGapDp * 2.0f;
+    }
+    layout.title = at(title);
     layout.note = at(noteBox);
     layout.board = at(boardBox);
     layout.silhouette = MappingSilhouette{at(moved(bodyBox, boardBox.x, boardBox.y)),

@@ -157,7 +157,7 @@ void MappingOffer::addActions(std::size_t tab) {
     }
 }
 
-MappingOffer MappingOffer::forButton() {
+MappingOffer MappingOffer::forButton(bool removable) {
     MappingOffer offer;
     const std::size_t pad = offer.addTab(controllerTab);
     offer.addButtons(pad, 0);
@@ -165,6 +165,9 @@ MappingOffer MappingOffer::forButton() {
     offer.add(input::PadOutput{Button::Select, Button::Start}, pad, buttonGroups);
     offer.addKeys(offer.addTab(keyboardTab));
     offer.addShortcuts(offer.addTab(shortcutsTab));
+    if (removable) {
+        offer.add(RemoveChoice{}, ui::everyTab, removeGroup);
+    }
     return offer;
 }
 

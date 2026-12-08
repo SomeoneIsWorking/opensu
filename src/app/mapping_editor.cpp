@@ -19,6 +19,7 @@ constexpr std::string_view buttonRow = "button.";
 constexpr std::string_view chordRow = "chord.";
 constexpr std::string_view addRow = "add";
 constexpr std::string_view resetRow = "reset";
+constexpr std::string_view levelRow = "level.";
 constexpr std::string_view globalSetting = "mapping.global";
 constexpr std::string_view emulatorsSetting = "mapping.emulators";
 constexpr std::string_view emulatorSetting = "mapping.emulator.";
@@ -51,6 +52,23 @@ std::string onOff(bool on) {
     return on ? "On" : "Off";
 }
 
+/// The word `level.<kind>` names a kind of level by.
+std::string_view kindWord(Kind kind) {
+    switch (kind) {
+    case Kind::Global:
+        return "global";
+    case Kind::Libretro:
+        return "libretro";
+    case Kind::System:
+        return "system";
+    case Kind::Emulator:
+        return "emulator";
+    case Kind::Game:
+        return "game";
+    }
+    return {};
+}
+
 } // namespace
 
 MappingEditor::MappingEditor(ui::MappingPage& page, settings::MappingStore store,
@@ -72,29 +90,45 @@ library::KeptData MappingEditor::keptData() {
 }
 
 void MappingEditor::openGame(const library::Game& game) {
-    open(Target{settings::Layer{Kind::Game, library::dataId(game)}, "Controls · " + game.title,
-                library::layerKeysOf(game), game.source == library::Source::Steam});
+    std::vector<settings::Layer> levels;
+    // Mappings are kept per game, emulator, console and for all games; Libretro keeps none.
+    for (settings::Layer& level : settings::layersOf(library::layerKeysOf(game))) {
+        if (level.kind != Kind::Libretro) {
+            levels.push_back(std::move(level));
+        }
+    }
+    open(Target{std::move(levels), "Controls · " + game.title, 0,
+                game.source == library::Source::Steam});
 }
 
 void MappingEditor::openEmulator(const std::string& id, const std::string& name) {
-    open(Target{settings::Layer{Kind::Emulator, id}, "Controls · " + name, {}, false});
+    open(Target{{settings::Layer{Kind::Emulator, id}, settings::Layer{}}, "Controls · " + name});
 }
 
 void MappingEditor::openGlobal() {
-    open(Target{settings::Layer{}, "Controls · every game", {}, false});
+    open(Target{{settings::Layer{}}, "Controls · every game"});
 }
 
 void MappingEditor::openGuideChords() {
     held_ = Button::Guide;
-    open(Target{settings::Layer{}, "Guide chords", {}, false, true});
+    open(Target{{settings::Layer{}}, "Guide chords", 0, false, true});
 }
 
-settings::LayerKeys MappingEditor::under() const {
-    if (target_.scope.kind != Kind::Game) {
-        return {};
+std::vector<std::string> MappingEditor::levelNames() const {
+    std::vector<std::string> names;
+    if (target_.guideChords) {
+        return names;
     }
-    return settings::LayerKeys{
-        {}, target_.keys.system, target_.keys.emulator, target_.keys.libretro};
+    for (auto level = target_.levels.rbegin(); level != target_.levels.rend(); ++level) {
+        names.push_back(hooks_.levelName(*level));
+    }
+    return names;
+}
+
+void MappingEditor::editLevel(std::size_t at) {
+    target_.edited = at;
+    page_.showLevels(levelNames(), target_.levels.size() - 1 - at);
+    show();
 }
 
 void MappingEditor::open(Target target) {
@@ -104,6 +138,7 @@ void MappingEditor::open(Target target) {
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
     page_.open(target_.title, items(), note());
+    page_.showLevels(levelNames(), target_.levels.size() - 1 - target_.edited);
 }
 
 void MappingEditor::close() {
@@ -117,19 +152,12 @@ void MappingEditor::close() {
 }
 
 bool MappingEditor::steamInputHasIt() const {
-    return page_.isOpen() && target_.scope.kind == Kind::Game &&
-           scopes_.steamInput(target_.scope.id);
+    return page_.isOpen() && target_.levels.front().kind == Kind::Game &&
+           scopes_.steamInput(target_.levels.front().id);
 }
 
 input::ButtonMap MappingEditor::shown() const {
-    if (const input::ButtonMap* own = scopes_.at(target_.scope)) {
-        return *own;
-    }
-    if (target_.scope.kind == Kind::Global) {
-        return {};
-    }
-    const std::optional<settings::Layer> from = scopes_.source(under());
-    return from ? *scopes_.at(*from) : input::ButtonMap{};
+    return scopes_.merged(inEffect());
 }
 
 std::string MappingEditor::note() const {
@@ -139,23 +167,30 @@ std::string MappingEditor::note() const {
     if (steamInputHasIt()) {
         return "Steam Input has this game: no mapping applies; Painted Wall's chords still work";
     }
-    const Kind kind = target_.scope.kind;
-    std::string text;
-    if (scopes_.at(target_.scope) != nullptr) {
-        text = kind == Kind::Game       ? "This game's own mapping"
-               : kind == Kind::Emulator ? "Shared by every game this emulator runs"
-                                        : "Every game's, unless its emulator or the game has one";
-    } else {
-        const std::optional<settings::Layer> from = scopes_.source(under());
-        text = !from                          ? "Every button sends itself"
-               : from->kind == Kind::Emulator ? "From its emulator's mapping"
-               : from->kind == Kind::System   ? "From its system's mapping"
-                                              : "From the mapping for every game";
-        text += "; a change makes ";
-        text += kind == Kind::Game ? "this game's own" : "its own";
-    }
+    const Kind kind = edited().kind;
+    std::string text = hooks_.levelName(edited()) + ": ";
+    text += kind == Kind::Game       ? "this game's own, over every level under it"
+            : kind == Kind::Emulator ? "every game this emulator runs, unless the game sets it"
+            : kind == Kind::System   ? "every game of this console, unless its emulator or the "
+                                       "game sets it"
+                                     : "every game, unless a level over it sets it";
     if (target_.steamGame) {
         text += " · Steam may read the pad itself";
+    }
+    return text;
+}
+
+std::string MappingEditor::sourceLine(const std::string& what, const std::string& does,
+                                      const std::optional<settings::Layer>& from,
+                                      const std::optional<settings::Layer>& above) const {
+    std::string text = what + " " + does;
+    if (from && *from == edited()) {
+        text += ", set for " + hooks_.levelName(*from);
+    } else if (from) {
+        text += ", from " + hooks_.levelName(*from);
+    }
+    if (above) {
+        text += " · " + hooks_.levelName(*above) + " sets it over this";
     }
     return text;
 }
@@ -165,8 +200,8 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
         return guideChordItems();
     }
     std::vector<ui::MappingItem> items;
-    if (target_.scope.kind == Kind::Game) {
-        const std::optional<bool> own = scopes_.steamInputOf(target_.scope.id);
+    if (target_.levels.front().kind == Kind::Game) {
+        const std::optional<bool> own = scopes_.steamInputOf(target_.levels.front().id);
         ui::MappingItem steam;
         steam.id = steamRow;
         steam.trailing = true;
@@ -175,6 +210,8 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
         items.push_back(std::move(steam));
     }
     const input::ButtonMap map = shown();
+    const input::ButtonMap* own = scopes_.at(edited());
+    const bool mapped = !steamInputHasIt();
     std::vector<gamepad::BackButton> sources;
     for (const Button button : gamepad::padButtons) {
         sources.push_back(gamepad::BackButton{button, {}});
@@ -184,39 +221,54 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
         const input::ButtonOutput output = map.output(button);
         const auto* buttons = std::get_if<input::PadOutput>(&output);
         const bool itself = output == input::ButtonOutput{input::PadOutput{button}};
+        const std::string label = named.empty() ? input::buttonLabel(button) : std::string{named};
+        const std::string value =
+            itself && !named.empty() ? std::string{named} : input::describe(output);
+        const std::optional<settings::Layer> from = scopes_.sourceOf(inEffect(), button);
         items.push_back(ui::MappingItem{
             std::string{buttonRow} + std::string{gamepad::name(button)},
             button,
             false,
             {named.empty() ? std::string{input::glyphOf(button)} : std::string{named}},
-            named.empty() ? input::buttonLabel(button) : std::string{named},
-            itself && !named.empty() ? std::string{named} : input::describe(output),
+            label,
+            value,
             buttons != nullptr && !(itself && !named.empty()) ? glyphsOf(*buttons)
                                                               : std::vector<std::string>{},
-            !itself});
+            !itself,
+            own != nullptr && own->buttons().contains(button),
+            mapped ? sourceLine(label, itself ? "sends itself" : "sends " + value, from,
+                                scopes_.sourceOf(over(), button))
+                   : std::string{}});
     }
     for (const input::ChordMapping& mapping : map.chords()) {
         const auto* buttons = std::get_if<input::PadOutput>(&mapping.output);
-        items.push_back(
-            ui::MappingItem{chordId(mapping.chord),
-                            Button::None,
-                            false,
-                            {std::string{input::glyphOf(mapping.chord.modifier)},
-                             std::string{input::glyphOf(mapping.chord.trigger)}},
-                            input::describe(mapping.chord),
-                            input::describe(mapping.output),
-                            buttons != nullptr ? glyphsOf(*buttons) : std::vector<std::string>{},
-                            true});
+        const bool off = input::removes(mapping.output);
+        const std::string value = off ? std::string{"Off"} : input::describe(mapping.output);
+        items.push_back(ui::MappingItem{
+            chordId(mapping.chord),
+            Button::None,
+            false,
+            {std::string{input::glyphOf(mapping.chord.modifier)},
+             std::string{input::glyphOf(mapping.chord.trigger)}},
+            input::describe(mapping.chord),
+            value,
+            buttons != nullptr ? glyphsOf(*buttons) : std::vector<std::string>{},
+            true,
+            own != nullptr && own->chord(mapping.chord) != nullptr,
+            mapped ? sourceLine(input::describe(mapping.chord), off ? "is off" : "does " + value,
+                                scopes_.sourceOf(inEffect(), mapping.chord),
+                                scopes_.sourceOf(over(), mapping.chord))
+                   : std::string{}});
     }
     ui::MappingItem add;
     add.id = addRow;
     add.label = "+ Add chord";
     items.push_back(std::move(add));
-    if (scopes_.at(target_.scope) != nullptr) {
+    if (own != nullptr) {
         ui::MappingItem reset;
         reset.id = resetRow;
         reset.trailing = true;
-        reset.label = target_.scope.kind == Kind::Global ? "Clear the mapping" : "Undo changes";
+        reset.label = "Clear " + hooks_.levelName(edited());
         items.push_back(std::move(reset));
     }
     return items;
@@ -305,6 +357,16 @@ void MappingEditor::act(Button button) {
         // input-sound.md 3.4 Navigation: a focus move.
         if (picking && page_.stepTab(button == Button::L1 ? -1 : 1)) {
             sounds_.play(audio::Effect::Navigation);
+        } else if (!picking && !target_.guideChords) {
+            // The tabs run least specific first: RB is the more specific level.
+            const std::size_t at = target_.edited;
+            if (button == Button::R1 && at > 0) {
+                sounds_.play(audio::Effect::Navigation);
+                editLevel(at - 1);
+            } else if (button == Button::L1 && at + 1 < target_.levels.size()) {
+                sounds_.play(audio::Effect::Navigation);
+                editLevel(at + 1);
+            }
         }
         break;
     case Button::A:
@@ -339,6 +401,16 @@ bool MappingEditor::runItem(std::string_view id) {
         offer_ = {};
         page_.showBoard(note());
     }
+    if (id.starts_with(levelRow)) {
+        const std::string_view word = id.substr(levelRow.size());
+        for (std::size_t at = 0; at < target_.levels.size() && !target_.guideChords; ++at) {
+            if (kindWord(target_.levels[at].kind) == word) {
+                editLevel(at);
+                return true;
+            }
+        }
+        return false;
+    }
     if (!page_.focusItem(id)) {
         return false;
     }
@@ -353,7 +425,7 @@ void MappingEditor::runItem(const ui::MappingItem& item) {
     }
     if (item.id == steamRow) {
         pickingSteam_ = true;
-        const std::optional<bool> own = scopes_.steamInputOf(target_.scope.id);
+        const std::optional<bool> own = scopes_.steamInputOf(target_.levels.front().id);
         page_.pick(ui::MappingPick{
             {},
             "Steam Input",
@@ -366,7 +438,7 @@ void MappingEditor::runItem(const ui::MappingItem& item) {
         return;
     }
     if (item.id == resetRow) {
-        scopes_.clear(target_.scope);
+        scopes_.clear(edited());
         save();
         show();
         return;
@@ -417,7 +489,8 @@ void MappingEditor::runGuideChordItem(const ui::MappingItem& item) {
 
 void MappingEditor::pickButton(Button button) {
     picking_ = button;
-    MappingOffer offer = MappingOffer::forButton();
+    const input::ButtonMap* own = scopes_.at(edited());
+    MappingOffer offer = MappingOffer::forButton(own != nullptr && own->buttons().contains(button));
     ui::MappingPick offered =
         offer.pick({std::string{input::glyphOf(button)}}, std::string{gamepad::spokenName(button)},
                    std::visit(
@@ -469,9 +542,9 @@ void MappingEditor::choose() {
     const std::optional<MappingChoiceValue> choice = offer_.at(at);
     if (pickingSteam_) {
         pickingSteam_ = false;
-        scopes_.setSteamInput(target_.scope.id, at == 0   ? std::nullopt
-                                                : at == 1 ? std::optional<bool>{true}
-                                                          : std::optional<bool>{false});
+        scopes_.setSteamInput(target_.levels.front().id, at == 0   ? std::nullopt
+                                                         : at == 1 ? std::optional<bool>{true}
+                                                                   : std::optional<bool>{false});
         save();
     } else if (choice && std::holds_alternative<Held>(picking_)) {
         if (const auto* buttons = std::get_if<input::PadOutput>(&*choice);
@@ -480,6 +553,10 @@ void MappingEditor::choose() {
         }
     } else if (const auto* button = std::get_if<Button>(&picking_); choice && button != nullptr) {
         edit([&](input::ButtonMap& map) -> std::string {
+            if (std::holds_alternative<RemoveChoice>(*choice)) {
+                map.clearButton(*button);
+                return {};
+            }
             if (const auto* combo = std::get_if<input::Combo>(&*choice)) {
                 return map.setButton(*button, *combo);
             }
@@ -512,7 +589,12 @@ void MappingEditor::chooseFor(const input::PadChord& chord, const MappingChoiceV
     }
     edit([&](input::ButtonMap& map) -> std::string {
         if (std::holds_alternative<RemoveChoice>(choice)) {
-            map.removeChord(chord);
+            // The level's own goes, or, inherited, it is taken away at this level.
+            if (map.chord(chord) != nullptr) {
+                map.removeChord(chord);
+            } else {
+                map.blockChord(chord);
+            }
             return {};
         }
         if (const auto* action = std::get_if<input::Action>(&choice)) {
@@ -555,12 +637,17 @@ void MappingEditor::capturePad(const std::vector<gamepad::Event>& events) {
 }
 
 void MappingEditor::edit(const std::function<std::string(input::ButtonMap&)>& change) {
-    input::ButtonMap map = shown();
+    const input::ButtonMap* own = scopes_.at(edited());
+    input::ButtonMap map = own != nullptr ? *own : input::ButtonMap{};
     if (const std::string refused = change(map); !refused.empty()) {
         hooks_.say(refused, true);
         return;
     }
-    scopes_.set(target_.scope, std::move(map));
+    if (map.empty()) {
+        scopes_.clear(edited());
+    } else {
+        scopes_.set(edited(), std::move(map));
+    }
     save();
 }
 

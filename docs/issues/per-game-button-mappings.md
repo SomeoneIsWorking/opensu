@@ -24,10 +24,12 @@ Requested: "[quote removed]"
   takes pad outputs only; actions are only on chords. `forwardMap` turns a map into the pads'
   `gamepad::ForwardMap` (`gamepad/forward_map`), leaving out action chords and any chord the
   shell binds.
-- **Scopes** (`input/mapping_scopes`, on `settings::Layer`): game, else its emulator (catalog id),
-  else its system, else global, else every button sends itself; the keys come from
-  `library::layerKeysOf`. The editor offers no system map yet. Each scope's
-  map is whole: a game's own map replaces its emulator's, it does not merge. The Steam Input
+- **Scopes** (`input/mapping_scopes`, on `settings::Layer`): like any layered setting, each button
+  and each chord comes from the game's level, else its emulator's (catalog id), else its system's,
+  else the global one, else the button sends itself; the keys come from `library::layerKeysOf`.
+  A level keeps only what it sets (`ButtonMap::overlay`, `merged`, `sourceOf`); a button set to
+  itself there goes over what is under it, and a chord kept sending nothing (`blockChord`) takes
+  an inherited chord away at that level. Libretro keeps no mapping. The Steam Input
   switch is global plus an optional per-game choice; while it has a game, `resolve` gives no
   mapping.
 - **Store** (`settings/mapping_store`): `<config>/paintedwall/mappings.json`
@@ -71,8 +73,16 @@ Requested: "[quote removed]"
   past the popover has the toolkit's scroll thumb beside it and its last line cut in half. Steam
   Input's three settings have no tabs. B closes it. Add chord dims the board under "[quote removed]"
 (`app/chord_capture`, shared with `ShortcutEditor`), B alone cancels, and Guide and
-  the shell's chords are refused. The page shows the inherited map until the first change, which
-  makes it the scope's own.
+  the shell's chords are refused.
+- **Levels on the page**: the levels it was opened over are tabs at the right of the title, least
+  specific first (a game's: All games, its console, its emulator, This game; an emulator's: All
+  games and the emulator; All games alone), the edited one filled; LB and RB pick it (the probe's
+  `level.<kind>`). Each chip shows what applies at the level edited, in the accent when that level
+  sets it, ink when inherited, dim when it sends itself; the note line names the focused item's
+  source ("[quote removed]", "[quote removed]", "[quote removed]"). A pick
+  sets it at the level edited; Remove (on a button or chord the level sets) puts back what is under
+  it, and Remove on an inherited chord turns it off at that level ("Off"). Clear <level> empties
+  the level.
 - **Steam Input**: while on for a game, its page says "[quote removed]"
 , and a button row or Add a chord is refused with "[quote removed]"
 . Shell chords keep working. A Steam game's page also notes
@@ -85,6 +95,11 @@ Requested: "[quote removed]"
 
 ### Decisions
 
+- The layered config UI (reported 2026-12-08, device not stated: "[quote removed]"
+
+): a mapping is layered per button and chord like any
+  setting, replacing the earlier whole-map-per-scope rule, and the page picks the level edited.
+
 - Shared config is per emulator, not per system.
 - A button is edited by picking from tiles, not by pressing the new output: B is both an output
   and the way back.
@@ -94,11 +109,6 @@ Requested: "[quote removed]"
 
 ## Not built
 
-- **The layered config UI on the mapping page.** Reported 2026-12-08 (device not stated): "[quote removed]"
-
-. The page edits one fixed scope and never
-  names the layer a button's output comes from; other settings show each value's level and let the
-  player pick the level (`app/setting_sheet`).
 
 - **Page look**: the board is not settled with the player. Options to revisit: labels only on
   changed buttons, a two-step chord picker, a changes-only page with press-to-pick.

@@ -89,6 +89,8 @@ struct ShellSnapshot {
     std::string mappingFocus;
     /// The mapping picker's tab shown (`ui::MappingPage::tabName`), empty without tabs.
     std::string mappingTab;
+    /// The level the mapping card edits.
+    std::string mappingLevel;
     /// The system volume as last read (0 to 100) and whether it is muted.
     std::size_t volumePercent{0};
     bool volumeMuted{false};

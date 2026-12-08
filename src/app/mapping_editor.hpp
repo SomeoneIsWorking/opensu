@@ -1,7 +1,10 @@
 // mapping_editor — the button mappings: kept in `mappings.json` (`settings::MappingStore`),
-// resolved for a game as it launches (`forGame`), and edited on the mapping page for one scope at a
-// time: a game's own (from its details page), an emulator's or the global one (from Settings ›
-// Controls, which also holds the global Steam Input switch). A button's or chord's output is picked
+// resolved for a game as it launches (`forGame`), and edited on the mapping page like any layered
+// setting: the page shows the levels it was opened over (a game's: All games, its console, its
+// emulator and the game; an emulator's: All games and the emulator; All games alone), LB and RB
+// pick the one edited, and each button and chord shows what applies at that level and where it
+// comes from. A pick sets it at the level edited; Remove takes the level's own away, so the one
+// under it applies, or takes an inherited chord away there. A button's or chord's output is picked
 // from the page's tabbed tiles (`MappingOffer`); a chord is added by holding a button and pressing
 // another (`ChordCapture`), then picking what it does. While Steam Input has a game, its mapping is
 // refused and the page says why. The same page sets the Guide chords, the shell's own
@@ -49,6 +52,8 @@ class MappingEditor {
         std::function<void()> changed;
         /// The catalog's emulators, for Settings › Controls.
         std::function<std::vector<Emulator>()> emulators;
+        /// A level's name on its tab: "All games", "[quote removed]", "mGBA", "This game".
+        std::function<std::string(const settings::Layer& level)> levelName;
     };
 
     /// `shell` is the shortcut table, whose chords a game chord may not take, and `shellChords`
@@ -77,8 +82,9 @@ class MappingEditor {
     void openGlobal();
     /// Opens the page on the Guide chords, the shell's own.
     void openGuideChords();
-    /// Acts on the item `id` as A on it does: its picker, or Add chord's listening; false when the
-    /// page is closed or has no such item.
+    /// Acts on the item `id` as A on it does: its picker, or Add chord's listening; `level.<kind>`
+    /// (`level.game`, `level.global`) edits that level. False when the page is closed or has no
+    /// such item or level.
     bool runItem(std::string_view id);
     void close();
     [[nodiscard]] bool active() const noexcept {
@@ -109,10 +115,12 @@ class MappingEditor {
   private:
     /// What the page edits.
     struct Target {
-        settings::Layer scope;
+        /// The levels it can set, the most specific first: the one it was opened on, then those
+        /// under it.
+        std::vector<settings::Layer> levels;
         std::string title;
-        /// For a game's: the keys its inherited mapping is found by.
-        settings::LayerKeys keys;
+        /// The level edited, an index into `levels`.
+        std::size_t edited{0};
         /// A Steam game, whose pads Steam may read itself.
         bool steamGame{false};
         /// The Guide chords, the shell's, rather than a mapping.
@@ -124,13 +132,30 @@ class MappingEditor {
     };
 
     void open(Target target);
-    /// The keys of the layers under the target's own: a game's emulator, system and the global
-    /// one; the global one alone under an emulator's.
-    [[nodiscard]] settings::LayerKeys under() const;
-    /// The mapping the page shows: the scope's own, else the one it inherits.
+    /// The level edited.
+    [[nodiscard]] const settings::Layer& edited() const {
+        return target_.levels[target_.edited];
+    }
+    /// The level edited and those under it, the most specific first.
+    [[nodiscard]] std::span<const settings::Layer> inEffect() const {
+        return std::span{target_.levels}.subspan(target_.edited);
+    }
+    /// The levels over the one edited, the most specific first.
+    [[nodiscard]] std::span<const settings::Layer> over() const {
+        return std::span{target_.levels}.first(target_.edited);
+    }
+    /// Edits level `at` of `levels`.
+    void editLevel(std::size_t at);
+    /// The mapping as it applies at the level edited, the chords it takes away kept.
     [[nodiscard]] input::ButtonMap shown() const;
-    /// Where the shown mapping comes from, or why it cannot change.
+    /// What the level edited is, or why it cannot change.
     [[nodiscard]] std::string note() const;
+    /// Where `does` for `what` comes from: "[quote removed]".
+    [[nodiscard]] std::string sourceLine(const std::string& what, const std::string& does,
+                                         const std::optional<settings::Layer>& from,
+                                         const std::optional<settings::Layer>& above) const;
+    /// The tabs' names, least specific first.
+    [[nodiscard]] std::vector<std::string> levelNames() const;
     [[nodiscard]] std::vector<ui::MappingItem> items() const;
     /// Whether Steam Input has the game the page is on.
     [[nodiscard]] bool steamInputHasIt() const;
@@ -152,8 +177,8 @@ class MappingEditor {
     /// Acts on the focused choice of the picker up.
     void choose();
     void chooseFor(const input::PadChord& chord, const MappingChoiceValue& choice);
-    /// Applies `change` to the scope's mapping, made from the shown one if it had none, and keeps
-    /// it; says why when it is refused.
+    /// Applies `change` to the level edited's own mapping and keeps it; says why when it is
+    /// refused.
     void edit(const std::function<std::string(input::ButtonMap&)>& change);
     void save();
 

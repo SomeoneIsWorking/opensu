@@ -37,6 +37,11 @@ struct MappingItem {
     std::vector<std::string> valueGlyphs;
     /// Whether it sends something other than itself.
     bool changed{false};
+    /// Whether the level edited sets it, rather than one under it.
+    bool own{false};
+    /// Where what it sends comes from, for the note line while it is focused: "Cross, set for
+    /// FinalBurn Neo". Empty for an item that is not a mapping.
+    std::string source;
 
     bool operator==(const MappingItem&) const = default;
 };
@@ -129,6 +134,8 @@ struct MappingLayout {
     Rect card;
     float radius{};
     Rect title;
+    /// The levels' tabs at the right of the title, least specific first; none for a page of one.
+    std::vector<Rect> levels;
     Rect note;
     Rect board;
     MappingSilhouette silhouette;
@@ -148,9 +155,11 @@ struct MappingLayout {
 [[nodiscard]] std::vector<Rect> pickerFocusBoxes(const MappingPick& pick, std::size_t tab);
 
 /// The page for `items` with `focus` in view and, when `pick` is set, its picker beside the
-/// focused chip on tab `tab` with `choice` in view, in `frame` at `dp` pixels per dp.
+/// focused chip on tab `tab` with `choice` in view, with `levels` level tabs, in `frame` at `dp`
+/// pixels per dp.
 [[nodiscard]] MappingLayout layoutMapping(const std::vector<MappingItem>& items, std::size_t focus,
                                           const MappingPick* pick, std::size_t tab,
-                                          std::size_t choice, const Rect& frame, float dp);
+                                          std::size_t choice, std::size_t levels, const Rect& frame,
+                                          float dp);
 
 } // namespace paintedwall::ui

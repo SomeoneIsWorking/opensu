@@ -1,6 +1,6 @@
-// Button mappings: what a mapping takes, what the pads are given for it, and which mapping applies
-// to a game: its own, else its emulator's, else its system's, else the global one, none while Steam
-// Input has it.
+// Button mappings: what a mapping takes, what the pads are given for it, and what applies to a
+// game, button by button and chord by chord: its own, else its emulator's, else its system's, else
+// the global one, none while Steam Input has it.
 #include "input/button_map.hpp"
 
 #include <cstdio>
@@ -40,8 +40,10 @@ void aMapTakesPadButtonsOnly() {
                map.output(Button::X) == ButtonOutput{PadOutput{}},
            "X can send nothing");
     expect(map.setButton(Button::A, PadOutput{Button::A}).empty() &&
-               !map.buttons().contains(Button::A),
-           "sending itself again leaves the map");
+               map.buttons().contains(Button::A),
+           "sending itself is kept, over what a layer under it sets");
+    map.clearButton(Button::A);
+    expect(!map.buttons().contains(Button::A), "and cleared, the button is not set here");
     expect(!map.setButton(Button::Guide, PadOutput{Button::A}).empty(), "Guide is Painted Wall's");
     expect(!map.setButton(Button::A, PadOutput{Button::Guide}).empty(),
            "and is never sent to a game");
@@ -119,7 +121,8 @@ void theNearestScopeApplies() {
     const LayerKeys other{"rom:/r/Metroid.gba", "gba", "mgba"};
     const LayerKeys gambatte{"rom:/r/Tetris.gb", "gb", "gambatte"};
     const LayerKeys native{"steam:620", "", ""};
-    expect(scopes.resolve(rom).empty() && !scopes.source(rom),
+    const std::vector<Layer> romLevels = paintedwall::settings::layersOf(rom);
+    expect(scopes.resolve(rom).empty() && !scopes.sourceOf(romLevels, Button::A),
            "with nothing kept, nothing applies");
 
     scopes.set(Layer{}, sending(Button::A, {Button::B}));
@@ -129,33 +132,49 @@ void theNearestScopeApplies() {
 
     scopes.set(Layer{Kind::System, "gb"}, sending(Button::Y, {Button::X}));
     expect(scopes.resolve(gambatte).output(Button::Y) == ButtonOutput{PadOutput{Button::X}} &&
-               scopes.resolve(gambatte).output(Button::A) == ButtonOutput{PadOutput{Button::A}} &&
+               scopes.resolve(gambatte).output(Button::A) == ButtonOutput{PadOutput{Button::B}} &&
                scopes.resolve(rom).output(Button::Y) == ButtonOutput{PadOutput{Button::Y}},
-           "a system's mapping replaces the global one whole for that system's games alone");
+           "a system's button applies to that system's games alone, the global ones under it");
 
     scopes.set(Layer{Kind::Emulator, "mgba"}, sending(Button::X, {Button::Y}));
     expect(scopes.resolve(rom).output(Button::X) == ButtonOutput{PadOutput{Button::Y}} &&
                scopes.resolve(other).output(Button::X) == ButtonOutput{PadOutput{Button::Y}},
            "every game an emulator runs shares its mapping");
-    expect(scopes.resolve(rom).output(Button::A) == ButtonOutput{PadOutput{Button::A}},
-           "which replaces the global one whole");
-    expect(scopes.resolve(native).output(Button::A) == ButtonOutput{PadOutput{Button::B}},
-           "a native game keeps the global one");
+    expect(scopes.resolve(rom).output(Button::A) == ButtonOutput{PadOutput{Button::B}},
+           "with the global one's buttons it does not set");
 
-    scopes.set(Layer{Kind::Game, rom.game}, sending(Button::L1, {Button::R1}));
+    ButtonMap game = sending(Button::L1, {Button::R1});
+    expect(game.setButton(Button::A, PadOutput{Button::A}).empty(), "A sends itself in the game");
+    scopes.set(Layer{Kind::Game, rom.game}, game);
     expect(scopes.resolve(rom).output(Button::L1) == ButtonOutput{PadOutput{Button::R1}} &&
-               scopes.resolve(rom).output(Button::X) == ButtonOutput{PadOutput{Button::X}},
-           "a game's own mapping replaces its emulator's whole");
-    expect(scopes.source(rom) == Layer{Kind::Game, rom.game} &&
-               scopes.source(other) == Layer{Kind::Emulator, "mgba"} &&
-               scopes.source(native) == Layer{},
-           "the source is the nearest scope that keeps one");
+               scopes.resolve(rom).output(Button::X) == ButtonOutput{PadOutput{Button::Y}} &&
+               scopes.resolve(rom).output(Button::A) == ButtonOutput{PadOutput{Button::A}},
+           "a game's own buttons go over its emulator's and the global ones, the rest inherited");
+    expect(scopes.sourceOf(romLevels, Button::L1) == Layer{Kind::Game, rom.game} &&
+               scopes.sourceOf(romLevels, Button::X) == Layer{Kind::Emulator, "mgba"} &&
+               scopes.sourceOf(romLevels, Button::A) == Layer{Kind::Game, rom.game} &&
+               scopes.sourceOf(std::span{romLevels}.subspan(1), Button::A) == Layer{},
+           "each button's source is the nearest level that sets it");
     expect(scopes.resolve(other).output(Button::L1) == ButtonOutput{PadOutput{Button::L1}},
            "the other game of the emulator is not touched");
 
+    ButtonMap chords;
+    expect(chords.setChord(PadChord{Button::Select, Button::L1}, Action::SaveState).empty(),
+           "a global chord");
+    scopes.set(Layer{}, chords);
+    expect(scopes.resolve(rom).chord(PadChord{Button::Select, Button::L1}) != nullptr,
+           "a global chord reaches the game");
+    ButtonMap off = game;
+    off.blockChord(PadChord{Button::Select, Button::L1});
+    scopes.set(Layer{Kind::Game, rom.game}, off);
+    expect(scopes.resolve(rom).chord(PadChord{Button::Select, Button::L1}) == nullptr &&
+               scopes.resolve(other).chord(PadChord{Button::Select, Button::L1}) != nullptr &&
+               scopes.merged(romLevels).chord(PadChord{Button::Select, Button::L1}) != nullptr,
+           "a game can take an inherited chord away, the editor still seeing it taken away");
+
     scopes.clear(Layer{Kind::Game, rom.game});
-    expect(scopes.resolve(rom).output(Button::X) == ButtonOutput{PadOutput{Button::Y}},
-           "clearing the game's mapping gives it its emulator's again");
+    expect(scopes.resolve(rom).output(Button::L1) == ButtonOutput{PadOutput{Button::L1}},
+           "clearing the game's mapping gives it what is under it again");
 }
 
 void steamInputTakesTheGame() {

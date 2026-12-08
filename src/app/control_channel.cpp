@@ -271,6 +271,7 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
     text("mapping", snapshot.mapping);
     text("mappingFocus", snapshot.mappingFocus);
     text("mappingTab", snapshot.mappingTab);
+    text("mappingLevel", snapshot.mappingLevel);
     number("volumePercent", snapshot.volumePercent);
     flag("volumeMuted", snapshot.volumeMuted);
     flag("volumeShown", snapshot.volumeShown);

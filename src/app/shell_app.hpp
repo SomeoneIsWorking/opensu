@@ -865,6 +865,11 @@ class ShellApp final {
                                      emulators.push_back({entry.id, entry.name});
                                  }
                                  return emulators;
+                             },
+                             [this](const settings::Layer& level) {
+                                 return level.kind == settings::Layer::Kind::Global
+                                            ? std::string{"All games"}
+                                            : layerName(level, emulatorSettings_.catalog());
                              }},
         device::rogAlly() ? std::span<const gamepad::BackButton>{gamepad::allyBackButtons}
                           : std::span<const gamepad::BackButton>{gamepad::namedBackButtons}};

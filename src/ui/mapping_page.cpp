@@ -37,6 +37,22 @@ void MappingPage::refresh(std::vector<MappingItem> items, std::string note) {
     }
 }
 
+const std::string& MappingPage::noteShown() const noexcept {
+    const MappingItem* item = focused();
+    return mode_ == MappingMode::Board && item != nullptr && !item->source.empty() ? item->source
+                                                                                   : note_;
+}
+
+void MappingPage::showLevels(std::vector<std::string> names, std::size_t edited) {
+    levels_ = std::move(names);
+    level_ = levels_.empty() ? 0 : std::min(edited, levels_.size() - 1);
+}
+
+std::string_view MappingPage::levelName() const noexcept {
+    return open_ && level_ < levels_.size() ? std::string_view{levels_[level_]}
+                                            : std::string_view{};
+}
+
 std::string_view MappingPage::state() const noexcept {
     if (!open_) {
         return {};
