@@ -1,5 +1,7 @@
 #include "install_job.hpp"
 
+#include "lucent/log.h"
+
 #include <utility>
 
 namespace paintedwall::app {
@@ -103,8 +105,12 @@ void InstallJob::post(Report report) {
         status_->failure = report.failure;
         if (report.cancelled) {
             status_->phase = Phase::Cancelled;
+        } else if (report.finished && !report.failure.empty()) {
+            status_->phase = Phase::Failed;
+            lucent::warn("install", "{} ({}) failed: {}", status_->title, status_->appId,
+                         report.failure);
         } else if (report.finished) {
-            status_->phase = report.failure.empty() ? Phase::Done : Phase::Failed;
+            status_->phase = Phase::Done;
         } else {
             status_->phase = report.licence ? Phase::Licence : Phase::Running;
         }
