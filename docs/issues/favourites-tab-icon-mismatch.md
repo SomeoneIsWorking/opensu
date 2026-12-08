@@ -1,12 +1,15 @@
 ---
 id: 260
 title: The Favourites tab's star does not match the dock's other icons
-status: fixed
+status: open
 created: 2026-12-08
 updated: 2026-12-08
 ---
 
 # The Favourites tab's star does not match the dock's other icons
+
+The player, 2026-12-08 (device not stated), with a crop of the dock (Home, Library and the
+Favourites sticker star, both unchosen and chosen): "[quote removed]".
 
 The player, 2026-12-08 (device not stated), with a crop of the dock's Favourites tab, a flat purple
 outline star: "[quote removed]".
