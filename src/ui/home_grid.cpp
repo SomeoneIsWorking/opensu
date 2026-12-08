@@ -8,6 +8,7 @@
 #include "hud.hpp"
 #include "lucent/log.h"
 #include "lucent/text.h"
+#include "progress_spinner.hpp"
 #include "tile_geometry.hpp"
 
 namespace paintedwall::ui {
@@ -840,9 +841,7 @@ void HomeGrid::drawGrid(Canvas& canvas) {
     }
     if (tiles_.empty()) {
         if (libraryLoading_) {
-            tilePainter_.paint(canvas,
-                               loadingVisual(layout_.canvasRect(0, scroll()),
-                                             std::min(layout_.cellWidth(), layout_.cellHeight())));
+            drawLibraryLoading(canvas, std::min(layout_.cellWidth(), layout_.cellHeight()));
         }
         return;
     }
@@ -895,15 +894,13 @@ std::vector<Rect> HomeGrid::railSlots(const std::vector<Rect>& rects, std::size_
     return slots;
 }
 
-TileVisual HomeGrid::loadingVisual(const Rect& rect, float cell) const {
-    TileVisual visual;
-    visual.rect = rect;
-    visual.cell = cell;
-    visual.placeholder = true;
-    visual.loading = true;
-    visual.dark = chromeDark(tokens_.palette);
-    visual.seconds = nowMs() / 1000.0;
-    return visual;
+void HomeGrid::drawLibraryLoading(Canvas& canvas, float cell) const {
+    // The spinner alone, sized as a tile's, in the middle of the space between the bars.
+    const float width = static_cast<float>(frame_.width) - frame_.leftInset - frame_.rightInset;
+    const float height = static_cast<float>(frame_.height) - frame_.topInset - frame_.bottomInset;
+    const Rect box{frame_.leftInset + (width - cell) * 0.5f,
+                   frame_.topInset + (height - cell) * 0.5f, cell, cell};
+    drawCoverLoading(canvas, box, 1.0f, nowMs() / 1000.0);
 }
 
 Rect HomeGrid::railLoadingSlot() const {
@@ -923,7 +920,7 @@ void HomeGrid::drawRail(gpu2d::ui::Painter& painter) {
     Canvas& canvas = painter.canvas;
     if (showsLibraryLoading()) {
         const Rect slot = railLoadingSlot();
-        tilePainter_.paint(canvas, loadingVisual(slot, std::min(slot.width, slot.height)));
+        drawLibraryLoading(canvas, std::min(slot.width, slot.height));
         return;
     }
     const bool xmb = presentation() == Presentation::Xmb;

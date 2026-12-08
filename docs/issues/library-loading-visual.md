@@ -8,7 +8,7 @@ updated: 2026-12-08
 
 # Library loading needs a spinner
 
-Status: open again 2026-12-08: Home's spinner must stand alone in the middle, not as a tile.
+Status: fixed 2026-12-08; Home's spinner now stands alone in the middle (shown in a hidden run).
 
 The player, 2026-12-08 (device not stated), on Home's loading spinner: "[quote removed]"
 .
@@ -35,13 +35,14 @@ Nothing moved on Home itself.
 ## Fix
 
 `ShellApp::finishShelf` tells the grid `HomeGrid::setLibraryLoading(library::anyLoading(sources_))`,
-and the grid owns both empty-shelf headings. While loading and the shelf is empty, the grid paints
-its first slot as an unfocused placeholder tile (the theme's glass chrome, or the `channel` style's
-well) holding the cover spinner (`drawCoverLoading`: the Material indeterminate arc in the focus
-ring's cyan, a third of the tile, turned by the grid's frame clock); in the XMB and Carousel the
-tile stands where the rail's one tile would. It sizes with the tile, so with Interface size. It
+and the grid owns both empty-shelf headings. While loading and the shelf is empty,
+`HomeGrid::drawLibraryLoading` draws the cover spinner (`drawCoverLoading`: the Material
+indeterminate arc in the focus ring's cyan, turned by the grid's frame clock) alone in the middle
+of the space between the bars, with no tile around it. It is a third of a tile's size (the grid's
+cell, or the rail's one tile in the XMB and Carousel), so it scales with Interface size. Until the
+player's 2026-12-08 note it was drawn inside a placeholder tile in the first slot. It
 goes when the first tiles arrive or every store has listed. The shell already draws every frame,
-so the spinner adds one tile's draws and no frames. `/state` reports `libraryLoading` while it shows.
+so the spinner adds one ring's draws and no frames. `/state` reports `libraryLoading` while it shows.
 
 `home_screen_flow_test` (`anEmptyShelfSpinsWhileTheLibraryLoads`) covers when it shows and the
 headings.
@@ -54,3 +55,7 @@ Shown on Fedora 2026-12-08 in a hidden run on the real library with an empty cac
 start): Library's Steam, Epic and GOG tiles spun on their count lines until each store listed.
 Home's empty-shelf spinner was not seen there: the player's own games list 30 ms after the shell
 starts, so the shelf is empty for too short a time to show.
+
+Shown on Fedora 2026-12-08 (hidden run, a fresh profile whose ROM scan was still listing): Home
+read "Loading your library" with the cyan spinner alone at the centre of the space between the bars,
+no tile around it (`scratch/spinner/loading.png`).

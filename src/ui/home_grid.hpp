@@ -253,9 +253,9 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     void drawGrid(Canvas& canvas);
     /// The XMB's or the Carousel's tiles, titles and scroll bar.
     void drawRail(gpu2d::ui::Painter& painter);
-    /// The empty shelf's first slot while the library loads: a placeholder holding the spinner.
-    [[nodiscard]] TileVisual loadingVisual(const Rect& rect, float cell) const;
-    /// Where a rail would stand its one tile.
+    /// The spinner of a library still loading, `cell` being a tile's size, alone in the middle.
+    void drawLibraryLoading(Canvas& canvas, float cell) const;
+    /// Where a rail would stand its one tile: the spinner's size there.
     [[nodiscard]] Rect railLoadingSlot() const;
 
     std::vector<Tile> tiles_;
