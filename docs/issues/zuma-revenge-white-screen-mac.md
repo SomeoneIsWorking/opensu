@@ -11,8 +11,8 @@ updated: 2026-12-08
 The player, 2026-12-08 (MacBook Air): "[quote removed]"
 
 Zuma's Revenge (Steam 3620) starts through fumarole on GE-Proton11-12-macos-x86_64 since its
--changedir fix (fumarole 3d9f7d1) and stays white. It is a Direct3D 9 game, drawn by wined3d on
-OpenGL; DXMT covers only Direct3D 10 and 11.
+-changedir fix (fumarole 3d9f7d1) and stays white. It draws through DirectDraw 7 / Direct3D 7
+(wined3d on OpenGL on this runner); DXMT covers only Direct3D 10 and 11.
 
 From the Mac agent's launch log (paintedwall-87176-game-1.log), counted:
 - 12x `err:opengl:fs_hack_setup_gamma_shader Compiling gamma vertex shader failed: ERROR: 0:1: '' :
@@ -32,3 +32,21 @@ So the fix is not the fullscreen hack on OpenGL, but Direct3D 9 on Metal with no
 first wined3d's Vulkan renderer over the runner's MoltenVK, then, if that falls short, Direct3D 9 in
 our DXMT fork. Owner: runner-mac (`~/repo/geproton-mac` on the Mac), which took over the macOS runner
 from dxmt-mac.
+
+## Cause (runner-mac, 2026-12-08)
+
+The game never presents a frame. PopCap's start-up 3D test fails ("[quote removed]", kept
+in `HKCU\Software\SteamPopCap\ZumasRevenge\Test3D`), and the game then loops on setting up 2D
+DirectDraw. The player's OpenGL logs show the same. The GLSL 330 gamma shader above is not the
+cause.
+
+The player, 2026-12-08 (MacBook Air), after "[quote removed]": "[quote removed]"
+. Then: "[quote removed]"
+, "[quote removed]"
+, and on a game asking for full screen: "[quote removed]"
+.
+
+Plan (geproton-mac `docs/plans/d3d9-metal.md`, 280a70e): the game's `ddraw.dll` is a
+SomeoneIsWorking fork of dxwrapper's Dd7to9 (zlib), over a native `d3d9.dll` in our DXMT fork
+(branch d3d9), then winemetal and Metal: no OpenGL and no Vulkan. Games get resizable windows.
+Records in geproton-mac 66b58fd, 4c0d258 and bb43879. Painted Wall and fumarole need no change.
