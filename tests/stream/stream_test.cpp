@@ -25,6 +25,7 @@
 
 #include "lan/pairing_keys.hpp"
 #include "stream/audio_codec.hpp"
+#include "stream/capture_rate.hpp"
 #include "stream/frame_pace.hpp"
 #include "stream/frame_parity.hpp"
 #include "stream/guest_audio.hpp"
@@ -1013,6 +1014,53 @@ void aHostSendsTheRateAGuestAskedFor() {
     expect(sentOf(30) == 300, "30 every other");
 }
 
+void aStreamsRateComesFromItsCaptureTimes() {
+    stream::CaptureRate rate;
+    double rateNow = 0.0;
+    double at = 0.0;
+    // `seconds` of frames `every` microseconds apart.
+    const auto frames = [&](double seconds, double every) {
+        for (const double end = at + seconds * 1'000'000.0; at < end; at += every) {
+            rateNow = rate.take(at);
+        }
+    };
+    frames(0.5, 1'000'000.0 / 60.0);
+    expect(rateNow == 0.0, "half a second of frames gives no rate yet");
+    frames(1.0, 1'000'000.0 / 60.0);
+    expect(rateNow > 59.5 && rateNow < 60.5, "a 60 frames a second stream reads 60");
+    frames(3.0, 1'000'000.0 / 40.0);
+    expect(rateNow > 39.5 && rateNow < 40.5, "after two seconds at 40 it reads 40");
+    expect(rate.take(at - 500'000.0) == rateNow, "a frame captured out of order is not counted");
+}
+
+void aShortfallCountsOnlyOnceItHolds() {
+    using Verdict = stream::RateShortfall::Verdict;
+    stream::RateShortfall gate;
+    double at = 0.0;
+    Verdict last = Verdict::Holds;
+    // `seconds` of readings at `rate` against a least of 55, ten a second.
+    const auto readings = [&](double seconds, double rate) {
+        for (const double end = at + seconds * 1'000'000.0; at < end; at += 100'000.0) {
+            if (const Verdict verdict = gate.take(rate, 55.0, at); verdict != Verdict::Holds) {
+                last = verdict;
+            }
+        }
+        const Verdict seen = last;
+        last = Verdict::Holds;
+        return seen;
+    };
+    expect(readings(1.0, 0.0) == Verdict::Holds, "an unknown rate is no shortfall");
+    expect(readings(1.5, 40.0) == Verdict::Holds && readings(1.0, 60.0) == Verdict::Holds &&
+               !gate.isShort(),
+           "a second and a half short, as a session starts, is no shortfall");
+    expect(readings(3.0, 40.0) == Verdict::FellShort && gate.isShort(),
+           "two seconds short is a shortfall");
+    expect(readings(5.0, 60.0) == Verdict::Holds && readings(1.0, 40.0) == Verdict::Holds,
+           "five calm seconds do not end it");
+    expect(readings(11.0, 60.0) == Verdict::MetAgain && !gate.isShort(),
+           "ten calm seconds in a row end it");
+}
+
 void aGuestThatLosesFramesAsksForFewer() {
     constexpr std::uint64_t second = 1'000'000;
     stream::GuestFit fit;
@@ -1459,6 +1507,8 @@ int main(int argc, char** argv) try {
 #endif
     picturesSurviveTheHardwareCodecs();
     aGuestThatMissesPyroWaveFramesGivesItUp();
+    aStreamsRateComesFromItsCaptureTimes();
+    aShortfallCountsOnlyOnceItHolds();
     aGuestThatLosesFramesAsksForFewer();
     aHostSendsTheRateAGuestAskedFor();
     thePlayoutDelayRidesOutStalls();

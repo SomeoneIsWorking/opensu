@@ -251,6 +251,7 @@ void GuestVideo::finish(VideoCodec codec, Picture picture, std::uint32_t number)
     Times times = *found;
     inFlight_.erase(inFlight_.begin(), found + 1);
     times.decodedUs = static_cast<double>(wire::nowMicros());
+    framesPerSecond_ = captureRate_.take(times.capturedUs);
     if (silent_) {
         lucent::info("video",
                      "pictures again after {} packets without one, {} key frames began, {} "
@@ -351,9 +352,12 @@ std::optional<GuestVideo::Frame> GuestVideo::waitFrame(const std::stop_token& st
     return handOver(fresh_.size() - 1, static_cast<double>(wire::nowMicros()));
 }
 
-void GuestVideo::readBack() {
-    memory_ = PictureMemory::Cpu;
-    lucent::warn("video", "pictures are read back from the decoder from now on");
+void GuestVideo::setMemory(PictureMemory memory) {
+    if (memory_.exchange(memory) != memory) {
+        lucent::info("video", "pictures are {} from now on",
+                     memory == PictureMemory::Cpu ? "read back from the decoder"
+                                                  : "left where the decoder made them");
+    }
 }
 
 std::optional<GuestVideo::Frame> GuestVideo::lastDecoded() const {

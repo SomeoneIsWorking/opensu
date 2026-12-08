@@ -33,8 +33,16 @@ Recorded before: 38 ms p50, 70 ms p95 on the Kirin T90A tablet over Wi-Fi (HEVC 
 about 111 ms against 26 ms on a Mac over Wi-Fi with the playout delay absorbing its link's stalls
 (`docs/issues/mac-guest-frame-rate.md`).
 
+## Done
+
+- Adaptive frame generation waits for the stream to fall short of its target for two seconds and
+  stops after ten back at it (`docs/plans/remote-frame-generation.md`). Shown 2026-12-08 on the
+  same pair with the Ally's global Smooth 60, while a psxport build loaded the Ally (load 15 to 19):
+  with the stream at its target, `framegen waits`, decode 3.2/3.7, show 0.9/1.2, total 16.7/32.3;
+  the start burst no longer engages it, Roboquest's dips under 55 fps engage it and the calm after
+  them lets it go (three times in 2.5 minutes, logged as `the stream comes at N fps`).
+
 ## Next
 
-1. Frame generation stays out of a stream that already meets its target: no readback, upload or
-   hold while within the tolerance.
-2. The loop takes a decoded frame at the phase it arrives at rather than at its next pass.
+1. The loop takes a decoded frame at the phase it arrives at rather than at its next pass.
+2. A guest whose decoder falls behind never catches up (`docs/issues/guest-decode-backlog.md`).

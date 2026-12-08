@@ -936,12 +936,15 @@ void RemotePlay::serviceGuest() {
         }
         generation_ = hooks_.frameGen ? hooks_.frameGen(game_) : settings::FrameGenSettings{};
         fillsSlowed_ = hooks_.fillsSlowed && hooks_.fillsSlowed(game_);
+        // Adaptive generation waits for the stream to fall short of its target.
+        gated_ = generation_.mode == settings::FrameGenMode::Adaptive;
+        shortfall_ = {};
         try {
             link_ = std::make_unique<stream::LinkHold>();
             // The generator takes CPU RGBA.
             video_ = std::make_unique<stream::GuestVideo>(
-                generation_.mode == settings::FrameGenMode::Off ? pictures_
-                                                                : stream::PictureMemory::Cpu);
+                generation_.mode == settings::FrameGenMode::Fixed ? stream::PictureMemory::Cpu
+                                                                  : pictures_);
             speaker_ = hooks_.speaker ? hooks_.speaker() : nullptr;
             audio_ = std::make_unique<stream::GuestAudio>(
                 [speaker = speaker_.get()](std::span<const float> samples) {
@@ -984,29 +987,12 @@ void RemotePlay::serviceGuest() {
         } else if (joined_) {
             hooks_.say("Joined " + game_.title + " on " + game_.hostName, false);
         }
-        if (generation_.mode != settings::FrameGenMode::Off &&
-            generation_.generator == settings::FrameGenGenerator::PaintedWall) {
-            startFrameGen(std::string{}, {}, "Painted Wall");
-        } else if (generation_.mode != settings::FrameGenMode::Off) {
-            // A slot of this session's own, so an answer to an earlier one lands elsewhere.
-            modules_ = std::make_shared<
-                std::optional<std::pair<std::optional<std::string>, std::string>>>();
-            modulesAsked_ =
-                hooks_.frameGenModules &&
-                hooks_.frameGenModules(
-                    game_.hostId, [mutex = modulesMutex_, answer = modules_](
-                                      std::optional<std::string> modules, std::string error) {
-                        const std::lock_guard lock{*mutex};
-                        *answer = std::pair{std::move(modules), std::move(error)};
-                    });
-            if (!modulesAsked_) {
-                frameGenOff_ = "LAN is off or busy";
-                lucent::warn("framegen", "frame generation is off: cannot ask {} for its shaders",
-                             game_.hostName);
-            }
+        if (generation_.mode == settings::FrameGenMode::Fixed) {
+            engageFrameGen();
         }
         return;
     }
+    gateFrameGen();
     serviceFrameGen();
     if (guest_) {
         if (video_->pyroWaveGivenUp()) {
@@ -1029,6 +1015,59 @@ void RemotePlay::serviceGuest() {
     }
 }
 
+void RemotePlay::engageFrameGen() {
+    if (generation_.generator == settings::FrameGenGenerator::PaintedWall) {
+        startFrameGen(std::string{}, {}, "Painted Wall");
+        return;
+    }
+    // A slot of this session's own, so an answer to an earlier one lands elsewhere.
+    modules_ =
+        std::make_shared<std::optional<std::pair<std::optional<std::string>, std::string>>>();
+    modulesAsked_ = hooks_.frameGenModules &&
+                    hooks_.frameGenModules(
+                        game_.hostId, [mutex = modulesMutex_, answer = modules_](
+                                          std::optional<std::string> modules, std::string error) {
+                            const std::lock_guard lock{*mutex};
+                            *answer = std::pair{std::move(modules), std::move(error)};
+                        });
+    if (!modulesAsked_) {
+        frameGenOff_ = "LAN is off or busy";
+        lucent::warn("framegen", "frame generation is off: cannot ask {} for its shaders",
+                     game_.hostName);
+    }
+}
+
+void RemotePlay::gateFrameGen() {
+    if (!gated_ || !video_ || refreshNs_ == 0) {
+        return;
+    }
+    constexpr double thousand = 1000.0;
+    const double target = generation_.targetThousandths != 0
+                              ? generation_.targetThousandths / thousand
+                              : 1e9 / static_cast<double>(refreshNs_);
+    const double real = video_->framesPerSecond();
+    switch (shortfall_.take(real, target - generation_.toleranceThousandths / thousand,
+                            static_cast<double>(stream::wire::nowMicros()))) {
+    case stream::RateShortfall::Verdict::Holds:
+        return;
+    case stream::RateShortfall::Verdict::FellShort:
+        lucent::info("framegen",
+                     "the stream comes at {:.1f} fps against a target of {:.1f}: generating", real,
+                     target);
+        // The generator takes CPU RGBA.
+        video_->setMemory(stream::PictureMemory::Cpu);
+        engageFrameGen();
+        return;
+    case stream::RateShortfall::Verdict::MetAgain:
+        lucent::info("framegen", "the stream comes at {:.1f} fps again: generation stops", real);
+        frameGen_.reset();
+        modulesAsked_ = false;
+        frameGenOff_.clear();
+        video_->setMemory(pictures_);
+        return;
+    }
+}
+
 void RemotePlay::serviceFrameGen() {
     if (!modulesAsked_ || !guest_) {
         return;
@@ -1047,13 +1086,13 @@ void RemotePlay::serviceFrameGen() {
 }
 
 void RemotePlay::fillSlowed() {
-    if (!fillsSlowed_ || frameGen_ || modulesAsked_ || !frameGenOff_.empty() ||
+    if (!fillsSlowed_ || frameGen_ || modulesAsked_ || gated_ || !frameGenOff_.empty() ||
         video_->framesPerSecondFit() == 0) {
         return;
     }
     // The generator takes CPU RGBA; a build without one says why once and keeps GPU pictures.
     if (RemoteFrameGen::built()) {
-        video_->readBack();
+        video_->setMemory(stream::PictureMemory::Cpu);
     }
     generation_ = settings::FrameGenSettings{.mode = settings::FrameGenMode::Adaptive,
                                              .generator = settings::FrameGenGenerator::PaintedWall};
@@ -1075,6 +1114,7 @@ void RemotePlay::startFrameGen(std::optional<std::string> packed, std::string wh
 }
 
 void RemotePlay::drop() {
+    gated_ = false;
     frameGen_.reset();
     frameGenOff_.clear();
     modulesAsked_ = false;
@@ -1185,7 +1225,7 @@ void RemotePlay::capLink(std::uint64_t bitsPerSecond) {
 void RemotePlay::readPicturesBack() {
     pictures_ = stream::PictureMemory::Cpu;
     if (video_) {
-        video_->readBack();
+        video_->setMemory(stream::PictureMemory::Cpu);
     }
 }
 
@@ -1194,6 +1234,7 @@ std::optional<stream::GuestVideo::Frame> RemotePlay::takePicture(std::uint64_t n
     if (!video_) {
         return std::nullopt;
     }
+    refreshNs_ = refreshNs;
     if (frameGen_ && frameGen_->failed()) {
         frameGen_.reset();
         frameGenOff_ = "it failed; see the log";
@@ -1249,6 +1290,9 @@ RemotePlay::Glance RemotePlay::glance() const {
         glance.video = video_->summary();
         if (frameGen_) {
             glance.video += " " + frameGen_->summary();
+        } else if (gated_ && !shortfall_.isShort()) {
+            glance.video += std::format(" framegen waits: the stream comes at {:.1f} fps",
+                                        video_ ? video_->framesPerSecond() : 0.0);
         } else if (!frameGenOff_.empty()) {
             glance.video += " framegen off: " + frameGenOff_;
         }
