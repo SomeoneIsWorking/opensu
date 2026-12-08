@@ -6,7 +6,9 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <numbers>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <linux/input-event-codes.h>
@@ -612,6 +614,61 @@ void eachStepMeasuresTheOtherPartsRest() {
            "the sticks step measured");
 }
 
+void aGateBringsTheStickOntoTheCircle() {
+    using paintedwall::gamepad::PadPart;
+    using paintedwall::gamepad::RawAxes;
+    RawAxes raw;
+    raw.range = {paintedwall::gamepad::AxisRange{-32768, 32767},
+                 {-32768, 32767},
+                 {0, 255},
+                 {-32768, 32767},
+                 {-32768, 32767},
+                 {0, 255}};
+    // A right stick that reaches its ends on the axes but only 0.8 of the way at 135 degrees.
+    const auto reach = [](double degrees) {
+        return 1.0 - 0.2 * std::max(0.0, 1.0 - std::abs(degrees - 135.0) / 30.0);
+    };
+    const auto at = [&](double degrees, double share) {
+        const double turn = degrees * std::numbers::pi / 180.0;
+        return std::pair{
+            static_cast<std::int32_t>(std::lround(share * reach(degrees) * std::cos(turn) * 32767)),
+            static_cast<std::int32_t>(
+                std::lround(share * reach(degrees) * std::sin(turn) * 32767))};
+    };
+    paintedwall::gamepad::CalibrationCapture capture;
+    raw.value = {0, 0, 0, 0, 0, 0};
+    capture.sweep(raw, PadPart::Sticks);
+    for (int step = 0; step < 720; ++step) {
+        const auto [x, y] = at(step / 2.0, 1.0);
+        raw.value = {x, y, 0, x, y, 0};
+        capture.sweep(raw, PadPart::Sticks);
+    }
+    const paintedwall::gamepad::PadCalibration result = capture.result();
+    expect(result.gates[1].size() == paintedwall::gamepad::gateDirections,
+           "a stick swept round its edge has a gate");
+    PadTranslator pad{allyPad()};
+    pad.setCalibration(result);
+    const auto radius = [&](double degrees, double share) {
+        const auto [x, y] = at(degrees, share);
+        const Run run = feed(pad, {{EV_ABS, ABS_RX, x}, {EV_ABS, ABS_RY, y}});
+        std::int32_t outX = 0;
+        std::int32_t outY = 0;
+        for (const PadEvent& event : run.forward) {
+            outX = event.type == EV_ABS && event.code == ABS_RX ? event.value : outX;
+            outY = event.type == EV_ABS && event.code == ABS_RY ? event.value : outY;
+        }
+        return std::hypot(outX, outY) / 32767.0;
+    };
+    expect(radius(135.0, 1.0) > 0.98, "the short diagonal pushed to its edge reaches the circle");
+    const double nearAxis = radius(350.0, 1.0);
+    expect(nearAxis <= 1.0 && nearAxis > 0.98,
+           "a push near an axis reaches the circle and stays on it");
+    const double alongAxis = radius(0.0, 1.0);
+    expect(alongAxis <= 1.0 && alongAxis > 0.98, "and so does one along it");
+    expect(std::abs(radius(135.0, 0.5) - 0.5 / 0.97) < 0.03,
+           "half way along the short diagonal reads half way, over the ends' reach");
+}
+
 void captureMeasuresTheTriggersPull() {
     using paintedwall::gamepad::RawAxes;
     RawAxes raw;
@@ -706,6 +763,7 @@ int main() try {
     captureMeasuresWhatWasSwept();
     eachStepMeasuresTheOtherPartsRest();
     captureMeasuresTheTriggersPull();
+    aGateBringsTheStickOntoTheCircle();
     calibrationTakesTheHallTermsPlace();
     std::printf("pad_translator: all checks passed\n");
     return 0;

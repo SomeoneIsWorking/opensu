@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
+#include <numbers>
 
 namespace paintedwall::gamepad {
 namespace {
@@ -20,6 +20,27 @@ constexpr double endReach = 0.97;
 constexpr double pulledEnough = 0.9;
 constexpr std::size_t leftX = 0;
 constexpr std::size_t leftTrigger = 2;
+/// Each stick's x and y axes.
+constexpr std::array<std::array<std::size_t, 2>, 2> stickAxes{{{0, 1}, {3, 4}}};
+/// The swept readings kept per stick: a long sweep at a high report rate.
+constexpr std::size_t keptPoints = 1 << 15;
+/// A gate needs readings in this share of its directions, the rest filled from their neighbours.
+constexpr double gateCovered = 0.75;
+/// A direction's reach is kept to this span, so a stray reading cannot make the stick crawl.
+constexpr float leastReach = 0.6f;
+constexpr float mostReach = 1.4f;
+constexpr AxisRange unitStick{-32768, 32767};
+
+/// Where along the directions (0 to `gateDirections`) the direction of (`x`, `y`) is.
+float directionOf(float x, float y) {
+    const float turn = std::atan2(y, x) / (2.0f * std::numbers::pi_v<float>);
+    const float place = (turn < 0.0f ? turn + 1.0f : turn) * static_cast<float>(gateDirections);
+    return place >= static_cast<float>(gateDirections) ? 0.0f : place;
+}
+
+float unit(std::int32_t value) {
+    return static_cast<float>(value) / static_cast<float>(unitStick.max);
+}
 
 std::int32_t along(std::int32_t from, std::int32_t to, double share) {
     return from + static_cast<std::int32_t>(std::lround(share * (static_cast<double>(to) - from)));
@@ -47,6 +68,19 @@ std::int32_t stickValue(std::int32_t value, const AxisCalibration& axis, AxisRan
     const double share =
         std::min(1.0, static_cast<double>(axis.rest - value) / (axis.rest - axis.low));
     return along(centre, to.min, share);
+}
+
+std::pair<float, float> ontoCircle(float x, float y, const StickGate& gate) {
+    const float radius = std::hypot(x, y);
+    if (gate.size() != gateDirections || radius <= 0.0f) {
+        return {x, y};
+    }
+    const float place = directionOf(x, y);
+    const auto below = static_cast<std::size_t>(place);
+    const float share = place - static_cast<float>(below);
+    const float reach = gate[below] + share * (gate[(below + 1) % gateDirections] - gate[below]);
+    const float scaled = std::min(radius / reach, 1.0f) / radius;
+    return {x * scaled, y * scaled};
 }
 
 std::int32_t triggerValue(std::int32_t value, const AxisCalibration& axis, AxisRange to) {
@@ -84,6 +118,61 @@ void CalibrationCapture::sweep(const RawAxes& raw, PadPart part) {
         high_[axis] = std::max(high_[axis], value);
     }
     range_ = raw.range;
+    if (part != PadPart::Sticks) {
+        return;
+    }
+    for (std::size_t stick = 0; stick < stickAxes.size(); ++stick) {
+        if (sweptPoints_[stick].size() < keptPoints) {
+            sweptPoints_[stick].emplace_back(raw.value[stickAxes[stick][0]],
+                                             raw.value[stickAxes[stick][1]]);
+        }
+    }
+}
+
+StickGate CalibrationCapture::measuredGate(std::size_t stick) const {
+    const std::optional<AxisCalibration> x = measured(stickAxes[stick][0]);
+    const std::optional<AxisCalibration> y = measured(stickAxes[stick][1]);
+    if (!x || !y) {
+        return {};
+    }
+    std::array<float, gateDirections> farthest{};
+    for (const auto& [rawX, rawY] : sweptPoints_[stick]) {
+        const float atX = unit(stickValue(rawX, *x, unitStick));
+        const float atY = unit(stickValue(rawY, *y, unitStick));
+        const float radius = std::hypot(atX, atY);
+        const auto nearest =
+            static_cast<std::size_t>(std::lround(directionOf(atX, atY))) % gateDirections;
+        farthest[nearest] = std::max(farthest[nearest], radius);
+    }
+    // Only readings near the edge say where it is.
+    std::size_t covered = 0;
+    for (float& reach : farthest) {
+        reach = reach >= leastReach ? reach : 0.0f;
+        covered += reach > 0.0f ? 1 : 0;
+    }
+    if (static_cast<double>(covered) < gateCovered * static_cast<double>(gateDirections)) {
+        return {};
+    }
+    StickGate gate(gateDirections);
+    for (std::size_t at = 0; at < gateDirections; ++at) {
+        std::size_t back = 0;
+        while (farthest[(at + gateDirections - back) % gateDirections] <= 0.0f) {
+            ++back;
+        }
+        std::size_t ahead = 0;
+        while (farthest[(at + ahead) % gateDirections] <= 0.0f) {
+            ++ahead;
+        }
+        const float before = farthest[(at + gateDirections - back) % gateDirections];
+        const float after = farthest[(at + ahead) % gateDirections];
+        const float reach = back + ahead == 0
+                                ? before
+                                : before + (after - before) * static_cast<float>(back) /
+                                               static_cast<float>(back + ahead);
+        // Brought in as the ends are, so a full push always reaches the circle.
+        gate[at] = std::clamp(reach * static_cast<float>(endReach), leastReach, mostReach);
+    }
+    return gate;
 }
 
 void CalibrationCapture::pull(const RawAxes& raw) {
@@ -158,6 +247,9 @@ PadCalibration CalibrationCapture::result() const {
         }
     }
     calibration.triggerPullX = measuredPull();
+    for (std::size_t stick = 0; stick < stickAxes.size(); ++stick) {
+        calibration.gates[stick] = measuredGate(stick);
+    }
     return calibration;
 }
 

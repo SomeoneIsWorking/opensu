@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <span>
+#include <tuple>
 #include <utility>
 
 #include <linux/input-event-codes.h>
@@ -195,7 +196,7 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
                                            ? stickValue(in.value, calibrated->second, virtualStick)
                                            : rescale(in.value, range->second, virtualStick);
             stickAxis(sticks_, in.code) = value;
-            if (sticksTerms_) {
+            if (sticksJoined_) {
                 forwardSticks(forward);
             } else {
                 forwardAxis(in.code, value, forward);
@@ -434,6 +435,10 @@ void PadTranslator::forwardAxis(std::uint16_t code, std::int32_t value,
 void PadTranslator::setCalibration(PadCalibration calibration) {
     calibration_ = std::move(calibration);
     sticksTerms_ = hallInForce();
+    sticksJoined_ = sticksTerms_.has_value() ||
+                    std::ranges::any_of(calibration_.gates, [](const StickGate& gate) {
+                        return !gate.empty();
+                    });
 }
 
 std::optional<HallTerms> PadTranslator::hallInForce() const {
@@ -453,7 +458,7 @@ std::optional<HallTerms> PadTranslator::hallInForce() const {
 }
 
 Sticks PadTranslator::correctedSticks() const {
-    if (!sticksTerms_) {
+    if (!sticksJoined_) {
         return sticks_;
     }
     const auto unit = [](std::int32_t value) {
@@ -465,9 +470,18 @@ Sticks PadTranslator::correctedSticks() const {
     };
     const auto pulled = triggers_.find(Button::L2);
     const std::int32_t leftTrigger = pulled != triggers_.end() ? pulled->second : 0;
-    const StickPositions sticks = corrected(
-        {unit(sticks_.leftX), unit(sticks_.leftY), unit(sticks_.rightX), unit(sticks_.rightY)},
-        static_cast<float>(leftTrigger) / static_cast<float>(virtualTrigger.max), *sticksTerms_);
+    StickPositions sticks{unit(sticks_.leftX), unit(sticks_.leftY), unit(sticks_.rightX),
+                          unit(sticks_.rightY)};
+    if (sticksTerms_) {
+        sticks = corrected(sticks,
+                           static_cast<float>(leftTrigger) / static_cast<float>(virtualTrigger.max),
+                           *sticksTerms_);
+    }
+    // The trigger's pull taken off, each stick's gate is brought onto the circle.
+    std::tie(sticks.leftX, sticks.leftY) =
+        ontoCircle(sticks.leftX, sticks.leftY, calibration_.gates[0]);
+    std::tie(sticks.rightX, sticks.rightY) =
+        ontoCircle(sticks.rightX, sticks.rightY, calibration_.gates[1]);
     return Sticks{.leftX = stick(sticks.leftX),
                   .leftY = stick(sticks.leftY),
                   .rightX = stick(sticks.rightX),

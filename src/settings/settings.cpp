@@ -47,6 +47,8 @@ constexpr const char* ringLightBrightnessKey = "ringLightBrightness";
 constexpr const char* wiiPointerKey = "wiiPointer";
 constexpr const char* padCalibrationsKey = "padCalibrations";
 constexpr const char* triggerPullKey = "triggerPull";
+/// Each stick's reach, left then right (`gamepad::PadCalibration::gates`).
+constexpr std::array<const char*, 2> gateKeys{"leftGate", "rightGate"};
 constexpr std::array<const char*, 4> wiiPointerEdges{"left", "right", "top", "bottom"};
 constexpr const char* nightLightKey = "nightLight";
 constexpr const char* quickSettingsKey = "quickSettings";
@@ -148,6 +150,20 @@ class Reader {
             }
             gamepad::PadCalibration calibration;
             for (const auto& [code, ends] : axes.items()) {
+                if (const auto gate = std::ranges::find(gateKeys, code); gate != gateKeys.end()) {
+                    const bool valid = ends.is_array() && ends.size() == gamepad::gateDirections &&
+                                       std::ranges::all_of(ends, [](const json& reach) {
+                                           return reach.is_number() && reach.get<double>() > 0.0 &&
+                                                  reach.get<double>() < 2.0;
+                                       });
+                    if (valid) {
+                        calibration.gates[static_cast<std::size_t>(gate - gateKeys.begin())] =
+                            ends.get<gamepad::StickGate>();
+                    } else {
+                        reject(name, ends, fallback);
+                    }
+                    continue;
+                }
                 if (code == triggerPullKey) {
                     if (ends.is_number() && std::abs(ends.get<double>()) <= 1.0) {
                         calibration.triggerPullX = ends.get<float>();
@@ -933,6 +949,11 @@ json documentOf(const Settings& settings) {
             }
             if (calibration.triggerPullX) {
                 axes[triggerPullKey] = *calibration.triggerPullX;
+            }
+            for (std::size_t stick = 0; stick < gateKeys.size(); ++stick) {
+                if (!calibration.gates[stick].empty()) {
+                    axes[gateKeys[stick]] = calibration.gates[stick];
+                }
             }
             pads[key] = std::move(axes);
         }

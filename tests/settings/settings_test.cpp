@@ -299,17 +299,21 @@ void padCalibrations(const fs::path& root) {
     saved.padCalibrations["Microsoft X-Box 360 pad"].axes[3] = {-25220, 2700, 31862};
     saved.padCalibrations["Microsoft X-Box 360 pad"].axes[5] = {0, 0, 221};
     saved.padCalibrations["Microsoft X-Box 360 pad"].triggerPullX = -0.28f;
+    saved.padCalibrations["Microsoft X-Box 360 pad"].gates[1] =
+        paintedwall::gamepad::StickGate(paintedwall::gamepad::gateDirections, 0.93f);
+    saved.padCalibrations["Microsoft X-Box 360 pad"].gates[1][16] = 0.81f;
     std::string error;
     expect(store.save(saved, error), "the calibrations are saved");
     expect(store.load().padCalibrations == saved.padCalibrations, "and read back");
     write(
         store.file(),
-        R"({"padCalibrations": {"pad": {"3": [1, 2], "9": [0, 0, 1], "5": [0, 0, 200], "triggerPull": 4}}})");
+        R"({"padCalibrations": {"pad": {"3": [1, 2], "9": [0, 0, 1], "5": [0, 0, 200], "triggerPull": 4, "leftGate": [1, 2]}}})");
     const Settings partial = store.load();
     expect(partial.padCalibrations.at("pad").axes.size() == 1 &&
                partial.padCalibrations.at("pad").axes.at(5).high == 200 &&
-               !partial.padCalibrations.at("pad").triggerPullX,
-           "a damaged axis or pull is dropped and the rest kept");
+               !partial.padCalibrations.at("pad").triggerPullX &&
+               partial.padCalibrations.at("pad").gates[0].empty(),
+           "a damaged axis, pull or gate is dropped and the rest kept");
 }
 
 void interfaceSounds(const fs::path& root) {

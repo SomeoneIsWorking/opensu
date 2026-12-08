@@ -194,12 +194,15 @@ What is measured shows on the preview as it is measured: a dot settles in the mi
 circle, a bar fills. Painted Wall reads each stick's resting point as the centre and the farthest it
 reached each way, and each trigger's farthest pull, as full travel, for that controller by its name
 (and unique id) from then on: in the shell, in games here and in games streamed from another
-Painted Wall. An axis not swept at least halfway to each end is left as the controller reports it,
-and the screen names it once Done saves the rest. B while measuring cancels and changes nothing.
+Painted Wall. The first step also records how far each stick reached in every direction, since a
+stick's edge is rarely the shape its two axes alone suggest; a stick is then scaled by its own
+reach in the direction it points, so it meets the circle all round and never goes past it. A stick
+turned round less than three quarters of its edge keeps its axes' ends only. An axis not swept at
+least halfway to each end is left as the controller reports it, and the screen names it once Done
+saves the rest. B while measuring cancels and changes nothing.
 After Done, Keep (or B) keeps it, Calibrate again measures again, and Undo puts back the
 calibration before it, or none. X on a calibrated controller's row (Reset) forgets its
-calibration. Calibration
-is the only stick correction; there is no setting for it.
+calibration. Calibration is the only stick correction; there is no setting for it.
 
 ## Guide chords
 
