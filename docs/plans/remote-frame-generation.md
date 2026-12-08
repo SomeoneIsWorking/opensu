@@ -174,6 +174,12 @@ device samples through gpu2d's DMA-BUF import (the SDL fork's), an RGBA single-p
    its refresh. The modules come from the host exactly as on Linux.
 6. Windows guest: the same library on Vulkan with PyroWave; the hand-off to the shell through
    `VK_KHR_external_memory_win32` into SDL GPU's Vulkan device (fork), or stage A's copies first.
+7. macOS guest (the player, 2026-12-08 on the Mac: "[quote removed]"): the
+   same generators on Vulkan through MoltenVK, VideoToolbox's decoded pictures (`CVPixelBuffer`
+   over IOSurface) imported into the generator's device (`VK_EXT_metal_objects`) as stage B does
+   with DMA-BUFs, the generated frames handed to the shell's SDL GPU Metal device the same way;
+   stage A's CPU copies first if the import is not ready. Built, installed and tried on the Air
+   through mac-rc.
 
 ## Status
 
