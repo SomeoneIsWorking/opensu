@@ -72,14 +72,14 @@ framegen::DeviceDesc_t GeneratorDevice::desc() {
 }
 
 VkDeviceMemory GeneratorDevice::allocate(const VkMemoryRequirements& requirements,
-                                         VkMemoryPropertyFlags properties) const {
+                                         VkMemoryPropertyFlags properties, const void* next) const {
     VkPhysicalDeviceMemoryProperties memory{};
     vkGetPhysicalDeviceMemoryProperties(physical_, &memory);
     for (std::uint32_t i = 0; i < memory.memoryTypeCount; ++i) {
         if ((requirements.memoryTypeBits & (1U << i)) != 0 &&
             (memory.memoryTypes[i].propertyFlags & properties) == properties) {
             const VkMemoryAllocateInfo info{.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
-                                            .pNext = nullptr,
+                                            .pNext = next,
                                             .allocationSize = requirements.size,
                                             .memoryTypeIndex = i};
             VkDeviceMemory allocated = VK_NULL_HANDLE;
@@ -88,6 +88,82 @@ VkDeviceMemory GeneratorDevice::allocate(const VkMemoryRequirements& requirement
         }
     }
     throw std::runtime_error{"the GPU has no memory of the kind needed"};
+}
+
+std::vector<std::uint64_t> GeneratorDevice::exportModifiers(VkFormat format,
+                                                            VkImageUsageFlags usage) const {
+    if (!dmabuf_) {
+        return {};
+    }
+    VkDrmFormatModifierPropertiesListEXT list{
+        .sType = VK_STRUCTURE_TYPE_DRM_FORMAT_MODIFIER_PROPERTIES_LIST_EXT,
+        .pNext = nullptr,
+        .drmFormatModifierCount = 0,
+        .pDrmFormatModifierProperties = nullptr};
+    VkFormatProperties2 properties{
+        .sType = VK_STRUCTURE_TYPE_FORMAT_PROPERTIES_2, .pNext = &list, .formatProperties = {}};
+    vkGetPhysicalDeviceFormatProperties2(physical_, format, &properties);
+    std::vector<VkDrmFormatModifierPropertiesEXT> listed(list.drmFormatModifierCount);
+    list.pDrmFormatModifierProperties = listed.data();
+    vkGetPhysicalDeviceFormatProperties2(physical_, format, &properties);
+    listed.resize(list.drmFormatModifierCount);
+    std::vector<std::uint64_t> modifiers;
+    for (const VkDrmFormatModifierPropertiesEXT& each : listed) {
+        if (each.drmFormatModifierPlaneCount != 1) {
+            continue;
+        }
+        VkPhysicalDeviceImageDrmFormatModifierInfoEXT modifier{
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_DRM_FORMAT_MODIFIER_INFO_EXT,
+            .pNext = nullptr,
+            .drmFormatModifier = each.drmFormatModifier,
+            .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
+            .queueFamilyIndexCount = 0,
+            .pQueueFamilyIndices = nullptr};
+        const VkPhysicalDeviceExternalImageFormatInfo external{
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTERNAL_IMAGE_FORMAT_INFO,
+            .pNext = &modifier,
+            .handleType = VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT};
+        const VkPhysicalDeviceImageFormatInfo2 info{
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_FORMAT_INFO_2,
+            .pNext = &external,
+            .format = format,
+            .type = VK_IMAGE_TYPE_2D,
+            .tiling = VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT,
+            .usage = usage,
+            .flags = 0};
+        VkExternalImageFormatProperties exportable{
+            .sType = VK_STRUCTURE_TYPE_EXTERNAL_IMAGE_FORMAT_PROPERTIES,
+            .pNext = nullptr,
+            .externalMemoryProperties = {}};
+        VkImageFormatProperties2 result{.sType = VK_STRUCTURE_TYPE_IMAGE_FORMAT_PROPERTIES_2,
+                                        .pNext = &exportable,
+                                        .imageFormatProperties = {}};
+        if (vkGetPhysicalDeviceImageFormatProperties2(physical_, &info, &result) == VK_SUCCESS &&
+            (exportable.externalMemoryProperties.externalMemoryFeatures &
+             VK_EXTERNAL_MEMORY_FEATURE_EXPORTABLE_BIT) != 0) {
+            modifiers.push_back(each.drmFormatModifier);
+        }
+    }
+    return modifiers;
+}
+
+int GeneratorDevice::exportFd(VkDeviceMemory memory) const {
+    const VkMemoryGetFdInfoKHR info{.sType = VK_STRUCTURE_TYPE_MEMORY_GET_FD_INFO_KHR,
+                                    .pNext = nullptr,
+                                    .memory = memory,
+                                    .handleType = VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT};
+    int fd = -1;
+    check(memoryFd_(device_, &info, &fd), "vkGetMemoryFdKHR");
+    return fd;
+}
+
+std::uint64_t GeneratorDevice::modifierOf(VkImage image) const {
+    VkImageDrmFormatModifierPropertiesEXT properties{
+        .sType = VK_STRUCTURE_TYPE_IMAGE_DRM_FORMAT_MODIFIER_PROPERTIES_EXT,
+        .pNext = nullptr,
+        .drmFormatModifier = 0};
+    check(imageModifier_(device_, image, &properties), "vkGetImageDrmFormatModifierPropertiesEXT");
+    return properties.drmFormatModifier;
 }
 
 VkCommandBuffer GeneratorDevice::Begin() {
@@ -364,7 +440,12 @@ void GeneratorDevice::makeDevice() {
     if (dmabuf_) {
         memoryFdProperties_ = reinterpret_cast<PFN_vkGetMemoryFdPropertiesKHR>(
             vkGetDeviceProcAddr(device_, "vkGetMemoryFdPropertiesKHR"));
-        dmabuf_ = memoryFdProperties_ != nullptr;
+        memoryFd_ = reinterpret_cast<PFN_vkGetMemoryFdKHR>(
+            vkGetDeviceProcAddr(device_, "vkGetMemoryFdKHR"));
+        imageModifier_ = reinterpret_cast<PFN_vkGetImageDrmFormatModifierPropertiesEXT>(
+            vkGetDeviceProcAddr(device_, "vkGetImageDrmFormatModifierPropertiesEXT"));
+        dmabuf_ =
+            memoryFdProperties_ != nullptr && memoryFd_ != nullptr && imageModifier_ != nullptr;
     }
     vkGetDeviceQueue(device_, family_, 0, &queue_);
     const VkCommandPoolCreateInfo poolInfo{.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,

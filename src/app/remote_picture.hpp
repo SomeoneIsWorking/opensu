@@ -1,8 +1,9 @@
 // remote_picture — a remote game's newest picture on the window's device, which the shell draws
 // letterboxed over black: the decoder's RGBA uploaded, or, where the device samples DMA-BUFs, a
 // hardware decoder's picture drawn into RGBA on the GPU from where it was decoded (BT.709 full
-// range); the host frame it shows, whether a presented frame has shown it yet, and the newest
-// picture as PNG for the control channel.
+// range) or a generated frame copied on the GPU from where the generator wrote it; the host frame
+// it shows, whether a presented frame has shown it yet, and the newest picture as PNG for the
+// control channel.
 #pragma once
 
 #include <cstdint>

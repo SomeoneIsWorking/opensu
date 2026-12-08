@@ -51,6 +51,9 @@ class RemoteFrameGen {
     present(std::uint64_t nowUs, std::uint64_t refreshNs) = 0;
     /// Whether it reads the decoder's DMA-BUF pictures on the GPU; else they must be read back.
     [[nodiscard]] virtual bool takesGpuPictures() const = 0;
+    /// Reads generated frames back to the CPU from the next real frame on, for a screen that
+    /// cannot sample the ones it hands over in DMA-BUFs (`stream::Picture::generated`).
+    virtual void readBack() = 0;
     /// Whether generation failed, with why logged; the frames should then be shown as they come.
     [[nodiscard]] virtual bool failed() const = 0;
     /// Real frames in, pictures shown and how many of them generated, the outputs the pacer

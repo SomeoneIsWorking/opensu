@@ -64,7 +64,7 @@ class PacedGeneration final : public FrameGeneration {
     PacedGeneration(const settings::FrameGenSettings& settings,
                     const std::filesystem::path& losslessDll, bool measuring)
         : frames_{gpu_, generatorOf(gpu_, settings, losslessDll), settings,
-                  frame_gen::SourcePixel{}} {
+                  frame_gen::SourcePixel{}, frame_gen::GeneratedOut::ReadBack} {
         if (measuring) {
             work_.emplace();
         }
@@ -116,8 +116,8 @@ class PacedGeneration final : public FrameGeneration {
             latestNs_ = std::max(latestNs_, late);
             ++realsShown_;
         }
-        return FrameImage{.rgba =
-                              shown->generated.value_or(std::span<const std::uint8_t>{real.rgba}),
+        return FrameImage{.rgba = shown->generated ? shown->rgba
+                                                   : std::span<const std::uint8_t>{real.rgba},
                           .width = frames_.width(),
                           .height = frames_.height(),
                           .aspect = real.aspect,

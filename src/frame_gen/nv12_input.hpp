@@ -11,17 +11,10 @@
 #include <vector>
 
 #include "frame_gen/compute_pass.hpp"
+#include "frame_gen/dmabuf_plane.hpp"
 #include "frame_gen/generator_gpu.hpp"
 
 namespace paintedwall::frame_gen {
-
-/// One plane of a picture in a DMA-BUF; the fd is borrowed.
-struct DmabufPlane {
-    int fd{-1};
-    std::uint64_t offset{0};
-    std::uint64_t pitch{0};
-    std::uint64_t modifier{0};
-};
 
 /// A `width` x `height` picture: luma one byte a sample, then chroma at half the size each way, Cb
 /// then Cr; RGB is each of `red`, `green` and `blue` dotted with (Y, Cb, Cr, 1). `owner` keeps the

@@ -147,7 +147,7 @@ class VulkanFrameGen final : public RemoteFrameGen {
                    std::shared_ptr<const framegen::LosslessModules_t> modules,
                    stream::GuestVideo& video)
         : frames_{gpu_, generatorOf(gpu_, settings, std::move(modules)), settings,
-                  frame_gen::SourcePixel{}},
+                  frame_gen::SourcePixel{}, frame_gen::GeneratedOut::Dmabuf},
           video_{video} {
         lucent::info("framegen", "generating with {} on {}, up to {} per real frame",
                      settings.generator == settings::FrameGenGenerator::PaintedWall
@@ -181,20 +181,40 @@ class VulkanFrameGen final : public RemoteFrameGen {
         if (!shown->generated) {
             return real;
         }
-        // Copied before the lock goes: a later real frame can reuse the readback.
-        return stream::GuestVideo::Frame{
-            .number = real.number,
-            .picture = stream::Picture{.width = static_cast<int>(frames_.width()),
-                                       .height = static_cast<int>(frames_.height()),
-                                       .rgba = {shown->generated->begin(), shown->generated->end()},
-                                       .dmabuf = std::nullopt,
-                                       .frame = std::nullopt},
-            .capturedUs = real.capturedUs,
-            .decodedUs = real.decodedUs};
+        const int width = static_cast<int>(frames_.width());
+        const int height = static_cast<int>(frames_.height());
+        stream::Picture picture{.width = width,
+                                .height = height,
+                                .rgba = {},
+                                .dmabuf = std::nullopt,
+                                .generated = std::nullopt,
+                                .frame = std::nullopt};
+        if (const std::optional<frame_gen::ExportedPicture>& exported = shown->exported) {
+            picture.generated = gpu2d::DmabufRgba{.plane = {.fd = exported->plane.fd,
+                                                            .offset = exported->plane.offset,
+                                                            .pitch = exported->plane.pitch,
+                                                            .modifier = exported->plane.modifier},
+                                                  .width = width,
+                                                  .height = height,
+                                                  .owner = exported->lease};
+        } else {
+            // Copied before the lock goes: a later real frame can reuse the readback.
+            picture.rgba.assign(shown->rgba.begin(), shown->rgba.end());
+        }
+        return stream::GuestVideo::Frame{.number = real.number,
+                                         .picture = std::move(picture),
+                                         .capturedUs = real.capturedUs,
+                                         .sentUs = real.sentUs,
+                                         .decodedUs = real.decodedUs};
     }
 
     bool takesGpuPictures() const override {
         return gpu_.importsDmabuf();
+    }
+
+    void readBack() override {
+        const std::scoped_lock lock{mutex_};
+        frames_.readBack();
     }
 
     bool failed() const override {
