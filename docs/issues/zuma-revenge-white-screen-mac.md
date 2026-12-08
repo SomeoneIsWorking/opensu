@@ -63,5 +63,9 @@ Still to come before the runner release:
 - pixel and vertex shaders (milestone 4);
 - a 33 px menu-bar offset, which shows as a black band at the top (milestone 5).
 
+Later on 2026-12-08 (runner-mac, relayed by mac-rc): the title screen comes up full 800x600 through
+DXMT's own ddraw, with no dxwrapper; runner-mac is taking dxwrapper out of the runner, so the path is
+the game, DXMT's ddraw, DXMT's d3d9, Metal. Not yet in a runner release.
+
 The issue stays open until the release reaches the player, who still sees white on the current
 runner.
