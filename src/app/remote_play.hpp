@@ -50,6 +50,7 @@
 #include "settings/framegen_settings.hpp"
 #include "settings/scaling_settings.hpp"
 #include "stream/audience.hpp"
+#include "stream/capture_rate.hpp"
 #include "stream/game_window.hpp"
 #include "stream/guest_audio.hpp"
 #include "stream/guest_stream.hpp"
@@ -468,6 +469,13 @@ class RemotePlay {
     void serviceGuest();
     /// Opens frame generation once the host's shaders came.
     void serviceFrameGen();
+    /// Starts the session's generator: Painted Wall's at once, Lossless once its host sends the
+    /// shaders.
+    void engageFrameGen();
+    /// Adaptive generation runs only while the stream's real rate is short of its target by more
+    /// than the tolerance (`stream::RateShortfall`); otherwise the pictures stay where the screen
+    /// samples them.
+    void gateFrameGen();
     /// Frame generation for this game by `by`, from the host's modules `packed` for Lossless;
     /// off with `why` when it cannot start.
     void startFrameGen(std::optional<std::string> packed, std::string why, const std::string& by);
@@ -532,6 +540,11 @@ class RemotePlay {
     settings::FrameGenSettings generation_;
     /// Painted Wall's generator starts when this guest asks for fewer frames to keep up.
     bool fillsSlowed_{false};
+    /// Adaptive generation is set: it runs while `shortfall_` judges the stream short.
+    bool gated_{false};
+    stream::RateShortfall shortfall_;
+    /// The display's refresh as the loop last gave it; 0 before.
+    std::uint64_t refreshNs_{0};
     bool modulesAsked_{false};
     std::shared_ptr<std::mutex> modulesMutex_{std::make_shared<std::mutex>()};
     std::shared_ptr<std::optional<std::pair<std::optional<std::string>, std::string>>> modules_{

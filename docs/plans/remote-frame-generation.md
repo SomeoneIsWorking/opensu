@@ -104,6 +104,13 @@ device samples through gpu2d's DMA-BUF import (the SDL fork's), an RGBA single-p
   must fit it inside its refresh). Stage A adds an upload per real frame and a readback per shown frame.
 - Below 10 fps, while measuring, or within the tolerance of the target, real frames show as they
   come, as in the fork.
+- Adaptive generation starts only once the stream itself falls short: the decoded frames' rate by
+  their capture times over two seconds (`stream::CaptureRate`) has stayed under the target less
+  the tolerance for two seconds, and it stops after ten seconds back at it
+  (`stream::RateShortfall`, `RemotePlay::gateFrameGen`). Until then the pictures stay where the
+  screen samples them (DMA-BUF), with no readback, upload or pacer hold; the control channel's
+  `remoteVideo` ends in `framegen waits: the stream comes at N fps`. Fixed generation starts with
+  the session.
 - The decode thread wakes the generator, so a decoded frame reaches it without waiting for the
   shell loop's next pass: 0.03 ms after its decode at the median, 6.47 ms at most, against
   14.90 ms and 15.06 ms when it waited (`w-after`, `w-before`, 760 and 758 real frames). The

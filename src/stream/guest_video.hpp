@@ -25,6 +25,7 @@
 #include <thread>
 #include <vector>
 
+#include "capture_rate.hpp"
 #include "guest_fit.hpp"
 #include "playout_delay.hpp"
 #include "stream_meter.hpp"
@@ -78,9 +79,9 @@ class GuestVideo {
     void passed(std::uint64_t beganUs, std::uint64_t acquiredUs, std::uint64_t submittedUs);
     /// The newest frame decoded, taken or not, and its number; nothing before the first.
     [[nodiscard]] std::optional<Frame> lastDecoded() const;
-    /// Decodes into CPU memory from the next frame on: the screen could not sample a DMA-BUF
-    /// picture. Any thread.
-    void readBack();
+    /// Decodes into `memory` from the next frame on: CPU memory for a screen that could not sample
+    /// a DMA-BUF picture or a generator that takes CPU RGBA. Any thread.
+    void setMemory(PictureMemory memory);
 
     /// How the frames went: counts, and the 50th and 95th percentile of each stage in
     /// milliseconds, as one line for the control channel.
@@ -96,6 +97,10 @@ class GuestVideo {
     /// thread.
     [[nodiscard]] double scaleFit() const noexcept {
         return scaleFit_.load();
+    }
+    /// The frames a second decoded frames arrive at (`CaptureRate`). Any thread.
+    [[nodiscard]] double framesPerSecond() const noexcept {
+        return framesPerSecond_.load();
     }
     /// The frames a second this guest keeps up with, 0 for all (`GuestFit`). Any thread.
     [[nodiscard]] std::uint8_t framesPerSecondFit() const noexcept {
@@ -171,6 +176,9 @@ class GuestVideo {
     std::atomic<bool> pyroWaveGivenUp_{false};
     std::atomic<std::uint8_t> framesPerSecondFit_{0};
     std::atomic<double> scaleFit_{1.0};
+    /// The decoded frames' rate, on the decoding thread.
+    CaptureRate captureRate_;
+    std::atomic<double> framesPerSecond_{0.0};
     /// Why the last fit verdict changed what this guest asks for; under `mutex_`.
     std::string fitWhy_;
 
