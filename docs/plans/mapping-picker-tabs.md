@@ -14,6 +14,10 @@ categories here, maybe tabs like Steam has, Controller buttons, Keyboard keys, f
 shortcuts, system functions like screenshot, volume control etc, and guide chords should also have
 the same configuration system"
 
+The player, 2026-12-08 (Fedora desktop), with a screenshot of R5's picker on Frequent shortcuts
+("R5 →"[quote removed]"What's R5? Also I
+think this UI could be better and maybe a bit larger with more things visible"
+
 ## Status
 
 Built 2026-12-08, shown in a hidden run; not yet seen on the Ally or by the player.
@@ -64,3 +68,5 @@ Not built, and why:
 - Tabs: Controller buttons, Keyboard keys, frequently used shortcuts, and system functions
   (screenshot, volume control and the like).
 - Guide chords are set through the same configuration system as button mapping.
+- (2026-12-08) The picker says plainly which button it is setting (not a bare "R5 →"), and is larger,
+  with more choices visible at once.
