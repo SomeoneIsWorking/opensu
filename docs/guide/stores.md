@@ -184,7 +184,8 @@ these, and so does Rename (every game has it under More); Change file and Remove
 the game there.
 
 A `.desktop` entry can name the box art its game shows with `X-PaintedWall-BoxArt=<system>/<title>`,
-the libretro-thumbnails name, as `X-PaintedWall-BoxArt=psx/Mega Man X4 (USA)`: a port named for itself
+the system as a ROM folder of it is named (`psx`, `3ds`) and the libretro-thumbnails name, as
+`X-PaintedWall-BoxArt=psx/Mega Man X4 (USA)`: a port named for itself
 ("Mega Man X4 Revamped") then shows the cover of the game it ports and still stands apart from that
 game's disc. A cover picked in Choose artwork wins over it.
 
