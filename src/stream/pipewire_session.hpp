@@ -1,5 +1,5 @@
 // pipewire_session — one connection to the PipeWire daemon on a thread loop of its own, which the
-// screen capture and the game's sound share the shape of. Linux only.
+// stage's capture and the game's sound share the shape of. Linux only.
 #pragma once
 
 #include <cstdint>
