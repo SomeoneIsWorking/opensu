@@ -549,6 +549,15 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         showPlayerFolder(argument, {});
         return done({{"open", argument}, {"shelf", shell_.grid().tiles().size()}});
     }
+    case Kind::FolderPick: {
+        const gpu2d::ui::Screen* top = shell_.screens().navigator().top();
+        if (top == nullptr || !top->id().starts_with("folder-")) {
+            return refused(409, "no folder page is on top");
+        }
+        folders_.run(argument, 0);
+        const gpu2d::ui::Screen* now = shell_.screens().navigator().top();
+        return done({{"picked", argument}, {"top", now == nullptr ? "" : now->id()}});
+    }
     case Kind::MenuPick:
         return pickFromMenu(argument);
     case Kind::TabShow: {
@@ -582,7 +591,8 @@ ControlAnswer ShellApp::changeFolders(const std::string& argument) {
     bool changed = false;
     json answer{{"op", op}};
     if (op == "create") {
-        const std::optional<std::string> made = folders.create(text("name"), text("parent"));
+        const std::optional<std::string> made =
+            folders.create(text("name"), text("parent"), text("rule"));
         changed = made.has_value();
         if (made) {
             answer["id"] = *made;

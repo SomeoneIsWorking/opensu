@@ -112,6 +112,10 @@ void libraryAddListsWhatIsOff(const fs::path& root) {
                                          [&pressed] {
                                              pressed.emplace_back("new folder");
                                          },
+                                     .newAutoFolder =
+                                         [&pressed] {
+                                             pressed.emplace_back("new automatic folder");
+                                         },
                                      .addIntegration =
                                          [&pressed](std::string_view entry) {
                                              pressed.emplace_back(entry);
@@ -137,11 +141,12 @@ void libraryAddListsWhatIsOff(const fs::path& root) {
     expect(ids() == std::vector<std::string>{"set-up:steam", "set-up:epic", "set-up:gog",
                                              "set-up:emulators", "set-up:plugins", "set-up:lan",
                                              "-", "add-game", "add-game-folder", "add-rom-folder",
-                                             "-", "new-folder"},
+                                             "-", "new-folder", "new-auto-folder"},
            "nothing chosen: every integration, then Add a game, Add a game folder and Add a ROM "
-           "folder under Games, no LAN import while LAN is off, then New folder under Folders");
-    for (const std::string id :
-         {"add-game", "add-game-folder", "add-rom-folder", "set-up:gog", "new-folder"}) {
+           "folder under Games, no LAN import while LAN is off, then New folder and New automatic "
+           "folder under Folders");
+    for (const std::string id : {"add-game", "add-game-folder", "add-rom-folder", "set-up:gog",
+                                 "new-folder", "new-auto-folder"}) {
         additions.press("add");
         expect(screens.navigator.top() != nullptr && screens.navigator.top()->id() == "library-add",
                "Add opens the Add to library page");
@@ -149,7 +154,7 @@ void libraryAddListsWhatIsOff(const fs::path& root) {
         expect(screens.navigator.top() == nullptr, "a pick closes the page");
     }
     expect(pressed == std::vector<std::string>{"add game", "add game folder", "add rom folder",
-                                               "gog", "new folder"},
+                                               "gog", "new folder", "new automatic folder"},
            "each row does its own thing; an integration's adds it");
     settings::IntegrationChoices chosen;
     chosen.steam = true;
@@ -157,9 +162,9 @@ void libraryAddListsWhatIsOff(const fs::path& root) {
     inForce.choose(chosen);
     const std::vector<std::string> after = ids();
     expect(std::ranges::find(after, "set-up:steam") == after.end() &&
-               std::ranges::find(after, "set-up:lan") == after.end() && after.size() == 11,
+               std::ranges::find(after, "set-up:lan") == after.end() && after.size() == 12,
            "an integration leaves the page once it is on");
-    expect(after[after.size() - 3] == "lan-import",
+    expect(after[after.size() - 4] == "lan-import",
            "LAN on: Import from a PC on your network ends Games");
     additions.press("add");
     additions.run("lan-import", 0);

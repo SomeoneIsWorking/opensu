@@ -57,7 +57,13 @@ void testAppOf() {
 
 void testFetchAndKeep(const fs::path& dir) {
     std::atomic<int> asked{0};
-    LoopbackServer steam{[&asked](const lucent::http::Request& request) {
+    std::atomic<int> namesAsked{0};
+    LoopbackServer steam{[&asked, &namesAsked](const lucent::http::Request& request) {
+        if (request.target.starts_with("/taglist")) {
+            ++namesAsked;
+            return reply(200, R"({"response":{"version_hash":"1","tags":[
+                {"tagid":3859,"name":"Multiplayer"},{"tagid":42804,"name":"Action Roguelike"}]}})");
+        }
         ++asked;
         const bool both = request.target.find("730") != std::string::npos &&
                           request.target.find("1145360") != std::string::npos &&
@@ -69,7 +75,7 @@ void testFetchAndKeep(const fs::path& dir) {
     }};
     const fs::path file = dir / "steam-tags.json";
     {
-        SteamTags tags{file, steam.base() + "/items"};
+        SteamTags tags{file, steam.base() + "/items", steam.base() + "/taglist"};
         tags.want({steamGame("730"), steamGame("1145360"), Game{}});
         const auto until = std::chrono::steady_clock::now() + std::chrono::seconds{20};
         while (!tags.of(1145360) && std::chrono::steady_clock::now() < until) {
@@ -79,12 +85,35 @@ void testFetchAndKeep(const fs::path& dir) {
                "an app's tags arrive in their order");
         expect(tags.of(1145360) == std::vector<std::uint32_t>{42804, 3959},
                "both apps in one request");
+        while (tags.names().empty() && std::chrono::steady_clock::now() < until) {
+            std::this_thread::sleep_for(std::chrono::milliseconds{5});
+        }
+        expect(tags.names().at(42804) == "Action Roguelike", "the tags' names arrive");
+        expect(tags.arrivals() >= 2, "each arrival is counted");
+        std::vector<Game> games{steamGame("730"), steamGame("1"), Game{}};
+        tags.apply(games);
+        expect(games[0].tags == std::vector<std::uint32_t>{1663, 1774, 3859} &&
+                   games[1].tags.empty() && games[2].tags.empty(),
+               "a Steam game takes its known tags; one not known and a game of no app none");
         tags.want({steamGame("730")});
     }
     expect(asked == 1, "an app known is not asked again");
-    SteamTags again{file, steam.base() + "/items"};
+    expect(namesAsked == 1, "the names are asked once a run");
+    SteamTags again{file, steam.base() + "/items", steam.base() + "/taglist"};
     expect(again.of(730) == std::vector<std::uint32_t>{1663, 1774, 3859},
            "the tags are kept for the next run");
+    expect(again.names().at(3859) == "Multiplayer", "and their names");
+    again.want({steamGame("730")});
+    std::this_thread::sleep_for(std::chrono::milliseconds{50});
+    expect(namesAsked == 1, "names kept are not asked again");
+    std::filesystem::path older = dir / "older.json";
+    {
+        std::FILE* out = std::fopen(older.c_str(), "w");
+        std::fputs(R"({"730":[1663]})", out);
+        std::fclose(out);
+    }
+    SteamTags oldKind{older, steam.base() + "/items", steam.base() + "/taglist"};
+    expect(!oldKind.of(730), "a file of the older kind is asked again");
 }
 
 void testGenres() {

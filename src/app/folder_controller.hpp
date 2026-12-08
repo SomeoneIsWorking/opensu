@@ -1,6 +1,7 @@
 // folder_controller — the pages that change the player's folders (`library::PlayerFolders`): Add to
 // folder (a tick per folder, so a game can be in several, and New folder), Go to folder, a name
-// card for a new or renamed folder, Change icon, Move to and the question before Delete. Every
+// card for a new or renamed folder, New automatic folder (a store tag the library carries),
+// Change icon, Move to and the question before Delete. Every
 // change is saved at once and the shelf shown again.
 #pragma once
 
@@ -17,6 +18,7 @@
 #include "keyboard_pad.hpp"
 #include "library/game.hpp"
 #include "library/player_folders.hpp"
+#include "library/shelf.hpp"
 #include "preferences.hpp"
 #include "ui/row_widgets.hpp"
 #include "ui/screen_images.hpp"
@@ -44,6 +46,8 @@ class FolderController final : public ui::RowActions {
         /// Shows folder `id` open in Library, with the game `gameId` focused when it is there.
         std::function<void(const std::string& id, const std::string& gameId)> show;
         std::function<void(const std::string& text, bool isError)> say;
+        /// The store tags the library's games carry, the most carried first.
+        std::function<std::vector<library::TagCount>()> tags;
     };
 
     FolderController(Parts parts, Hooks hooks)
@@ -65,6 +69,9 @@ class FolderController final : public ui::RowActions {
 
     /// Asks for a name and makes a folder inside `parent` (empty for the top).
     void newFolder(const std::string& parent);
+    /// The page of the tags the library carries; picking one makes the folder of its games, or
+    /// opens it when there is one.
+    void newAutoFolder();
     void rename(const std::string& id);
     /// The page of the icons a folder can have.
     void changeIcon(const std::string& id);
@@ -81,6 +88,7 @@ class FolderController final : public ui::RowActions {
     [[nodiscard]] ui::SettingsCategory goPage() const;
     [[nodiscard]] ui::SettingsCategory iconPage() const;
     [[nodiscard]] ui::SettingsCategory movePage() const;
+    [[nodiscard]] ui::SettingsCategory autoPage() const;
 
   private:
     [[nodiscard]] library::PlayerFolders& folders() noexcept {
@@ -93,6 +101,8 @@ class FolderController final : public ui::RowActions {
     void commit();
     void pushPage(std::string id, ui::SettingsCategory (FolderController::*page)() const,
                   bool icons = false);
+    /// Makes the automatic folder of store tag `number`, or opens the one there is.
+    void pickTag(std::string_view number);
     /// Asks for a folder's name; `done` takes it.
     void askName(std::string title, std::string start, std::function<void(std::string)> done);
     void closeName();

@@ -244,6 +244,9 @@ struct Game {
     int playtimeMinutes{0};
     std::optional<std::chrono::system_clock::time_point> lastPlayed;
     bool favourite{false};
+    /// Steam's store tags' ids, most voted first (`SteamTags::apply`); the automatic folders'
+    /// rules.
+    std::vector<std::uint32_t> tags{};
     /// A store copy of a title two stores own, so what names it says which (`markCopies`).
     bool severalStores{false};
     /// A tile of the title with an update on any copy. Set by `visibleShelf`.

@@ -59,6 +59,7 @@ RemoteSources RemoteSources::of(const config::Config& config) {
         sources.steam = config.steamStandIn + "/cdn";
         sources.steamStore = config.steamStandIn;
         sources.steamItems = config.steamStandIn + "/items";
+        sources.steamTagList = config.steamStandIn + "/taglist";
         sources.steamAssets = config.steamStandIn + "/assets/";
     }
     sources.iconThemes = {config.xdgDataHome / "icons"};

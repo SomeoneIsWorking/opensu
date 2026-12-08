@@ -17,6 +17,7 @@ constexpr std::string_view addGameFolderId = "add-game-folder";
 constexpr std::string_view addRomFolderId = "add-rom-folder";
 constexpr std::string_view lanImportId = "lan-import";
 constexpr std::string_view newFolderId = "new-folder";
+constexpr std::string_view newAutoFolderId = "new-auto-folder";
 /// An integration's row is this and its entry's id.
 constexpr std::string_view setUpPrefix = "set-up:";
 /// A store's sign-in row is this and its entry's id.
@@ -74,6 +75,9 @@ ui::SettingsCategory LibraryAdditions::page() const {
     page.rows.push_back(ui::makeHeading("Folders"));
     page.rows.push_back(ui::makeRow(std::string{newFolderId}, ui::RowKind::Action, "New folder",
                                     "Group games yourself; a game can be in several", {}));
+    page.rows.push_back(ui::makeRow(std::string{newAutoFolderId}, ui::RowKind::Action,
+                                    "New automatic folder",
+                                    "Every game with a store tag, as Local Co-Op", {}));
     return page;
 }
 
@@ -89,6 +93,8 @@ void LibraryAdditions::run(const std::string& id, int /*step*/) {
         hooks_.importFromLan();
     } else if (id == newFolderId) {
         hooks_.newFolder();
+    } else if (id == newAutoFolderId) {
+        hooks_.newAutoFolder();
     } else if (id.starts_with(setUpPrefix)) {
         hooks_.addIntegration(std::string_view{id}.substr(setUpPrefix.size()));
     } else if (id.starts_with(signInPrefix)) {

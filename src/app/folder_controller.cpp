@@ -1,7 +1,11 @@
 #include "folder_controller.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
+#include <charconv>
+#include <cstdint>
+#include <format>
 #include <memory>
 
 #include "gpu2d/ui/screen.hpp"
@@ -18,6 +22,7 @@ constexpr std::string_view goPrefix = "folder-go:";
 constexpr std::string_view iconPrefix = "folder-icon:";
 constexpr std::string_view movePrefix = "folder-move:";
 constexpr std::string_view nameCardId = "folder-name";
+constexpr std::string_view tagPrefix = "folder-tag:";
 /// The longest folder name, in bytes.
 constexpr std::size_t longestName = 64;
 
@@ -37,6 +42,25 @@ std::vector<std::pair<std::string, std::string>> byPath(const library::PlayerFol
     }
     std::ranges::stable_sort(out, {}, &std::pair<std::string, std::string>::second);
     return out;
+}
+
+bool hasWord(std::string_view text, std::string_view word) {
+    const auto lower = [](char c) {
+        return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    };
+    return !std::ranges::search(text, word, {}, lower, lower).empty();
+}
+
+/// The people drawing for a tag of playing together, the folder drawing for any other.
+std::string_view iconOfTag(std::string_view name) {
+    constexpr std::array together{std::string_view{"co-op"}, std::string_view{"multiplayer"},
+                                  std::string_view{"split screen"}};
+    return std::ranges::any_of(together,
+                               [name](std::string_view word) {
+                                   return hasWord(name, word);
+                               })
+               ? "people"
+               : library::defaultFolderIcon;
 }
 
 } // namespace
@@ -144,6 +168,28 @@ void FolderController::newFolder(const std::string& parent) {
             hooks_.say(name + " made", false);
         }
     });
+}
+
+void FolderController::newAutoFolder() {
+    game_.reset();
+    pushPage("folder-auto", &FolderController::autoPage);
+}
+
+ui::SettingsCategory FolderController::autoPage() const {
+    ui::SettingsCategory page{"folder-auto", "New automatic folder", {}};
+    const std::vector<library::TagCount> tags =
+        hooks_.tags ? hooks_.tags() : std::vector<library::TagCount>{};
+    if (tags.empty()) {
+        page.rows.push_back(ui::makeRow("folder-tags-none", ui::RowKind::Info, "No tags yet",
+                                        "Steam's store tags come once the library is online", {}));
+    }
+    for (const library::TagCount& tag : tags) {
+        const library::PlayerFolder* made = folders().withRule(library::tagRule(tag.tag));
+        page.rows.push_back(ui::makeRow(
+            std::string{tagPrefix} + std::to_string(tag.tag), ui::RowKind::Action,
+            std::format("{} ({})", tag.name, tag.games), {}, made != nullptr ? "Made" : ""));
+    }
+    return page;
 }
 
 void FolderController::rename(const std::string& id) {
@@ -254,11 +300,35 @@ void FolderController::run(const std::string& id, int /*step*/) {
         if (folders().setIcon(folder_, pick.substr(iconPrefix.size()))) {
             commit();
         }
+    } else if (pick.starts_with(tagPrefix)) {
+        navigator_.pop();
+        pickTag(pick.substr(tagPrefix.size()));
     } else if (pick.starts_with(movePrefix)) {
         navigator_.pop();
         if (folders().setParent(folder_, pick.substr(movePrefix.size()))) {
             commit();
         }
+    }
+}
+
+void FolderController::pickTag(std::string_view number) {
+    std::uint32_t tag = 0;
+    std::from_chars(number.data(), number.data() + number.size(), tag);
+    const std::string rule = library::tagRule(tag);
+    if (const library::PlayerFolder* made = folders().withRule(rule)) {
+        hooks_.show(made->id, {});
+        return;
+    }
+    const std::vector<library::TagCount> tags =
+        hooks_.tags ? hooks_.tags() : std::vector<library::TagCount>{};
+    const auto found = std::ranges::find(tags, tag, &library::TagCount::tag);
+    if (found == tags.end()) {
+        return;
+    }
+    if (const std::optional<std::string> id = folders().create(found->name, {}, rule)) {
+        folders().setIcon(*id, iconOfTag(found->name));
+        commit();
+        hooks_.say(found->name + " made: every game tagged so", false);
     }
 }
 

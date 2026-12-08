@@ -44,6 +44,8 @@ struct RemoteSources {
     std::string steamStore{library::identify::steamStore};
     /// `GetItems` and the host of the art it names.
     std::string steamItems{library::steam_items::itemsApi};
+    /// `GetTagList`, the store tags' names.
+    std::string steamTagList{library::steam_items::tagListApi};
     std::string steamAssets{library::steam_items::assetHost};
     /// Where a `.desktop` entry's icon name is looked up.
     std::vector<std::filesystem::path> iconThemes{};

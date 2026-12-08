@@ -88,7 +88,8 @@ bool PlayerFolders::within(std::string_view id, std::string_view ancestor) const
     return false;
 }
 
-std::optional<std::string> PlayerFolders::create(std::string_view name, std::string_view parent) {
+std::optional<std::string> PlayerFolders::create(std::string_view name, std::string_view parent,
+                                                 std::string_view rule) {
     if (blank(name) || (!parent.empty() && find(parent) == nullptr)) {
         return std::nullopt;
     }
@@ -98,8 +99,14 @@ std::optional<std::string> PlayerFolders::create(std::string_view name, std::str
     }
     folders_.push_back(PlayerFolder{.id = std::string{idPrefix} + std::to_string(last + 1),
                                     .name = std::string{name},
-                                    .parent = std::string{parent}});
+                                    .parent = std::string{parent},
+                                    .rule = std::string{rule}});
     return folders_.back().id;
+}
+
+const PlayerFolder* PlayerFolders::withRule(std::string_view rule) const {
+    const auto found = std::ranges::find(folders_, rule, &PlayerFolder::rule);
+    return rule.empty() || found == folders_.end() ? nullptr : &*found;
 }
 
 bool PlayerFolders::rename(std::string_view id, std::string_view name) {

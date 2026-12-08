@@ -297,6 +297,9 @@ struct ControlCommand {
         ChangeFolders,
         /// `argument` is a folder's id: show it open in Library, inside the folders above it.
         FolderOpen,
+        /// `argument` is a row id on the folder page on top (`folder-tag:3841`,
+        /// `folder-pick:<id>`): pick it as A on it does.
+        FolderPick,
         /// `argument` is a tile on the shelf showing (a game by id or title, or a folder by id or
         /// name), ` > `, and an entry of its menu by id or label: open the tile's menu on it and
         /// pick the entry.

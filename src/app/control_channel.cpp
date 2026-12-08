@@ -71,6 +71,7 @@ constexpr ProbeRoute probeRoutes[] = {
     {"/browser/open", ControlCommand::Kind::BrowserOpen, true},
     {"/browser/close", ControlCommand::Kind::BrowserClose, false},
     {"/folder/open", ControlCommand::Kind::FolderOpen, true},
+    {"/folder/pick", ControlCommand::Kind::FolderPick, true},
     {"/menu/pick", ControlCommand::Kind::MenuPick, true},
     {"/tab", ControlCommand::Kind::TabShow, true},
 };

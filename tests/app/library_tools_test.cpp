@@ -192,7 +192,8 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
                                    .say =
                                        [&](const std::string& text, bool error) {
                                            log.push_back((error ? "refused " : "said ") + text);
-                                       }}};
+                                       },
+                                   .tags = {}}};
     ContextMenuController controller{
         ui.navigator,
         rig.images,
@@ -384,6 +385,12 @@ void foldersFromTheMenu(const fs::path& root) {
                                    .say =
                                        [&](const std::string& text, bool error) {
                                            log.push_back((error ? "refused " : "said ") + text);
+                                       },
+                                   .tags =
+                                       [] {
+                                           return std::vector<library::TagCount>{
+                                               {.tag = 3841, .name = "Local Co-Op", .games = 14},
+                                               {.tag = 1662, .name = "Survival", .games = 3}};
                                        }}};
     library::PlayerFolders& made = rig.preferences.values().folders;
     const std::string coop = *made.create("Co-op");
@@ -437,6 +444,28 @@ void foldersFromTheMenu(const fs::path& root) {
            "Change icon lists every icon, drawn");
     folders.run("folder-icon:heart", 0);
     expect(made.find(couch)->icon == "heart", "and a pick sets it");
+
+    folders.newAutoFolder();
+    expect(idsOf(folders.autoPage().rows) == ids({"folder-tag:3841", "folder-tag:1662"}) &&
+               folders.autoPage().rows.front().label == "Local Co-Op (14)",
+           "New automatic folder lists the library's tags, the most carried first");
+    folders.run("folder-tag:3841", 0);
+    const library::PlayerFolder* local = made.withRule(library::tagRule(3841));
+    expect(local != nullptr && local->name == "Local Co-Op" && local->icon == "people" &&
+               local->parent.empty() && ui.navigator.top() == nullptr,
+           "a pick makes the folder of the tag, the people icon for playing together");
+    expect(made.holds(local->id, library::GameSlot{.key = "id:x", .rules = {"tag:3841"}}) &&
+               !made.holds(local->id, library::GameSlot{.key = "id:y", .rules = {"tag:1662"}}),
+           "it holds the games carrying the tag");
+    folders.newAutoFolder();
+    expect(folders.autoPage().rows.front().value == "Made", "a tag with its folder says so");
+    folders.run("folder-tag:3841", 0);
+    expect(log.back() == "show " + local->id + " " && made.all().size() == 4,
+           "and a pick opens it instead of making another");
+    folders.newAutoFolder();
+    folders.run("folder-tag:1662", 0);
+    expect(made.withRule(library::tagRule(1662))->icon == library::defaultFolderIcon,
+           "another tag gets the folder icon");
 
     folders.remove(coop);
     expect(ui.navigator.top() != nullptr && ui.navigator.top()->title() == "Delete Co-op?",
