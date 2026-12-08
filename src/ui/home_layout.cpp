@@ -159,7 +159,7 @@ HomeLayout::HomeLayout(const HomeLayoutInput& input)
     cellWidth_ = clampTo(cellHeight_, std::min(180.0f, std::max(floorSize, cellHeight_)),
                          std::max(196.0f, viewportWidth_));
     if (paged && input.page) {
-        layoutSetPage(*input.page, content, shortSide);
+        layoutSetPage(*input.page, content, shortSide, input.iconLevel);
     } else if (clampIconLevel(input.iconLevel) != defaultIconLevel) {
         // The icon size scales the cell; the rows are as many as then fit.
         const float scaled = std::max(cellHeight_ * relativeIconScale(input.iconLevel), 1.0f);
@@ -227,7 +227,7 @@ HomeLayout::HomeLayout(const HomeLayoutInput& input)
     computeMaxScroll();
 }
 
-void HomeLayout::layoutSetPage(const SetPage& page, float content, float shortSide) {
+void HomeLayout::layoutSetPage(const SetPage& page, float content, float shortSide, int iconLevel) {
     setPage_ = true;
     rowMajor_ = page.rowMajor;
     const float aspect = std::max(page.aspect, 1.0f);
@@ -258,9 +258,19 @@ void HomeLayout::layoutSetPage(const SetPage& page, float content, float shortSi
         ++columns_;
         size();
     }
+    const bool scaled = clampIconLevel(iconLevel) != defaultIconLevel;
+    if (scaled) {
+        // No larger than one cell the page can hold.
+        cellWidth_ = std::max(
+            std::min({cellWidth_ * relativeIconScale(iconLevel), across, content * aspect}), 1.0f);
+        cellHeight_ = cellWidth_ / aspect;
+        gap_ = gapForCell(cellHeight_);
+        const float acrossFits = (across + gap_) / (cellWidth_ + gap_);
+        columns_ = clampColumns(static_cast<int>(acrossFits));
+    }
     const float fits = (content + gap_) / (cellHeight_ + gap_);
     const int rowsFit = clampRows(static_cast<int>(fits + rowFitSlack));
-    rows_ = tall ? rowsFit : std::max(rows_, rowsFit);
+    rows_ = tall || scaled ? rowsFit : std::max(rows_, rowsFit);
 }
 
 std::size_t HomeLayout::perPage() const noexcept {

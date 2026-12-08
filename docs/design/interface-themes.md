@@ -71,8 +71,8 @@ the `channel` style), a turn slides the page, and Left or Right off its edge tur
 page even where that page's row is empty. A screen taller than wide takes the lesser of `columns`
 and `rows` across and as many rows as fit, up to 6. A screen with room for more shows more
 tiles, not larger ones: a column joins while a cell would pass 360 dp across, up to 8, then the
-rows that fit. The icon size (Settings › Appearance) does not
-change a set page. In the `channel` style a game's art is cropped to the cell while the crop
+rows that fit. The icon size (Settings › Appearance) off its default scales a set page's cells,
+never past one the page can hold, and the page holds as many across and down as then fit. In the `channel` style a game's art is cropped to the cell while the crop
 keeps three quarters of it, and otherwise stands whole on the tile's body.
 
 ### The clock bar

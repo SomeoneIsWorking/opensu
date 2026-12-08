@@ -270,8 +270,9 @@ class HomeLayout {
     /// How many slots the grid holds: its items, and one cell when it has none.
     [[nodiscard]] std::size_t slotsFor() const noexcept;
     void computeMaxScroll();
-    /// Sizes a set page's cells and counts its rows and columns in `content` pixels of height.
-    void layoutSetPage(const SetPage& page, float content, float shortSide);
+    /// Sizes a set page's cells and counts its rows and columns in `content` pixels of height; an
+    /// icon level off the default scales the cells, the page holding as many as then fit.
+    void layoutSetPage(const SetPage& page, float content, float shortSide, int iconLevel);
     [[nodiscard]] std::size_t perPage() const noexcept;
     /// The cell at `place` on `page`, places running in fill order.
     [[nodiscard]] GridCell cellOnPage(std::size_t place, int page) const noexcept;
