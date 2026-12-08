@@ -30,10 +30,12 @@ corner hints, toasts stand above it, it shows its own hints, and overlay cards l
 While touch controls show (a finger leads), a field types on the system's on-screen
 keyboard where the system has one (Android's IME, as iiSU does): `KeyboardPad::open` starts
 editing without opening Painted Wall's keyboard (`systemTyping`), `ShellApp` shows the system's
-(`ShellWindow::showScreenKeyboard`), whose text and Backspace and Enter arrive as a physical
+(`ShellWindow::takeText`), whose text and Backspace and Enter arrive as a physical
 keyboard's do without hiding the touch controls, and putting it away ends the editing. Where the
 system has none (the desktop), the touch controls open the regular grid, which a finger or the
-mouse taps. The grid and the wheel are the pad's.
+mouse taps. The grid and the wheel are the pad's. The window takes typed text only while a focused
+field is typed on a keyboard or the system's keyboard is asked for: on a Wayland desktop text input
+calls up the desktop's own on-screen keyboard (KDE's on the Ally).
 
 ## Inputs and outputs
 
