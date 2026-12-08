@@ -24,4 +24,7 @@ Phase 2: one tile per instance, from `prismlauncher --list-instances` (JSON: id,
 last played, running) and `--gamepad --launch <id>`; a Prism library source in Painted Wall reads
 it. Waits on Prism's side.
 
-Status: phase 1's Painted Wall side built; shown once the fork's Flatpak is installed.
+Status: phase 1 shown 2026-12-08 (fork PrismLauncher c1169b3e1, Flatpak d4e794624d25). On Fedora
+a hidden run listed "Prism Launcher (Controller)", launched it and Guide › Close game ended the
+sandbox (`flatpak ps` empty, `inGame` false). On the Ally the installed app launched it, a pad A
+started Minecraft, and Close game ended Prism and Minecraft within 0.5 s. Phase 2 is not started.
