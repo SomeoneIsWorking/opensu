@@ -40,3 +40,6 @@ and the lists of the PCs that show it.
   shared, its file there for a guest's own emulator. Fedora shares the same 162 games as before
   (none of its shortcuts has lost its file); to be shown on the Mac, whose z3d record should leave
   the other PCs' lists once its Painted Wall runs this build.
+
+Seen on the Mac 2026-12-08 after the close, by mac-rc in a hidden run on the player's library
+(build 04790958): searching "z3d"[quote removed]"zelda" lists Zelda3D: Revamped.
