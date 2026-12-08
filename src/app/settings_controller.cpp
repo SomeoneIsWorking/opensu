@@ -359,8 +359,7 @@ ui::SettingsCategory SettingsController::controlsPage() const {
                                      })));
     page.rows.push_back(ui::makePage(std::string{ShortcutSettings::keysPageId}, "Shortcuts",
                                      "The keys that drive Painted Wall's menus", {}));
-    page.rows.push_back(ui::makePage(std::string{ShortcutSettings::chordsPageId}, "Guide chords",
-                                     "Guide + a button, for a pad", {}));
+    page.rows.push_back(mappings_.guideChordsRow());
     std::ranges::move(system_.rows(SystemControl::StickLights), std::back_inserter(page.rows));
     std::ranges::move(wiiRemotes_.rows(), std::back_inserter(page.rows));
     return page;
@@ -647,7 +646,7 @@ void SettingsController::run(const std::string& id, int step) {
         return;
     }
     if (ShortcutSettings::owns(id)) {
-        shortcutPages_.run(id, step);
+        shortcutPages_.run(id);
         refresh();
         return;
     }

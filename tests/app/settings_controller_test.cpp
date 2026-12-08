@@ -594,8 +594,11 @@ struct Rig {
                 }}};
     ui::MappingPage mappingPage;
     app::MappingEditor mappings{
-        mappingPage, settings::MappingStore{config.configDir / settings::mappingsFile}, sounds,
+        mappingPage,
+        settings::MappingStore{config.configDir / settings::mappingsFile},
+        sounds,
         shortcuts,
+        shortcutEditor,
         app::MappingEditor::Hooks{[this](const std::string& text, bool error) {
                                       said.push_back({text, error});
                                   },
@@ -1202,11 +1205,10 @@ void shortcutsAreListedAddedAndRemoved(const fs::path& root) {
     expect(rig.rowOf("keys.y").value == "Y" && rig.rowOf("keys.y").kind == ui::RowKind::Page,
            "an action's row reads its key and opens its page");
     expect(rig.rowOf("keys.confirm").value == "Enter, Space", "every key of an action is listed");
-    expect(std::ranges::none_of(rig.rows(),
-                                [](const ui::SettingsRow& row) {
-                                    return row.id == "keys.volumeUp" || row.id == "keys.closeGame";
-                                }),
-           "the actions that work over a game are not here but on Guide chords");
+    expect(rig.rowOf("keys.volumeUp").value == "Ctrl+Up" &&
+               rig.rowOf("keys.volumeUp").note == "Over a game too" &&
+               rig.rowOf("keys.closeGame").value == "None",
+           "the actions that also work over a game are listed with their keys, marked so");
 
     rig.focus("keys.y");
     rig.act(Button::A);
@@ -1314,8 +1316,8 @@ void mappingsAreReachedFromControls(const fs::path& root) {
                                 [](const ui::SettingsRow& row) {
                                     return row.id.starts_with("chord.");
                                 }) &&
-               rig.rowOf("chords").kind == ui::RowKind::Page,
-           "Guide chords is a page of Controls, beside Shortcuts");
+               rig.rowOf("mapping.guideChords").kind == ui::RowKind::Action,
+           "Guide chords is a row of Controls, beside Shortcuts, that opens the mapping card");
     rig.focus("mapping.emulators");
     rig.act(Button::A);
     expect(rig.top() == "mapping.emulators" &&
@@ -1344,132 +1346,28 @@ void mappingsAreReachedFromControls(const fs::path& root) {
            "A opens the global mapping");
 }
 
-void guideChordsAreSetOnTheirPage(const fs::path& root) {
+void guideChordsOpenOnTheMappingCard(const fs::path& root) {
     Rig rig{root / "chords"};
     rig.controller.open();
     rig.enter("Controls");
-    rig.focus("chords");
+    expect(rig.rowOf("mapping.guideChords").label == "Guide chords" &&
+               rig.rowOf("mapping.guideChords").value ==
+                   std::to_string(rig.shortcuts.chords().size()),
+           "Controls' Guide chords row counts the chords");
+    rig.focus("mapping.guideChords");
     rig.act(Button::A);
-    expect(rig.top() == "chords" && rig.controller.category() == "Controls › Guide chords",
-           "Guide chords opens from Controls");
-
-    std::vector<std::string> labels;
-    for (const ui::SettingsRow& row : rig.rows()) {
-        labels.push_back(row.label + ": " + row.value);
-    }
-    expect(labels == std::vector<std::string>{"Quick settings: Guide + A", "Volume up: Guide + Up",
-                                              "Volume down: Guide + Down", "Mute: Guide + Left",
-                                              "Close game: None", "Save state: None",
-                                              "Load state: None", "Reset game: None",
-                                              "Devices: None", "Home: None", "Downloads: None",
-                                              "Keyboard: Guide + X", "Guide to the game: Guide + Y",
-                                              "Restore default chords: "},
-           "one row per action a chord can do, with its chords");
-
-    const auto event = [](Button button, bool pressed) {
-        gamepad::Event made;
-        made.button = button;
-        made.pressed = pressed;
-        return made;
-    };
-    rig.focus("guideChord.devices");
-    rig.act(Button::A);
-    expect(rig.top() == "guideChord.devices" &&
-               rig.controller.category() == "Controls › Guide chords › Devices",
-           "A opens the action's chords");
-    rig.focus("guideChord.devices.listen");
-    rig.act(Button::A);
-    expect(rig.shortcutEditor.capturing() &&
-               rig.rowOf("guideChord.devices.listen").value == "Hold a button and press another",
-           "Add by pressing listens for the chord");
-    rig.shortcutEditor.capturePad({event(Button::Guide, true), event(Button::B, true)});
-    expect(!rig.shortcutEditor.capturing() &&
-               rig.rowOf("guideChord.devices.remove.0").label == "Guide + B" &&
-               rig.onDisk().shortcuts.pads.at(input::Action::Devices) ==
-                   std::vector<input::PadChord>{{Button::Guide, Button::B}} &&
-               rig.chordChanges == 1,
-           "Guide + B is kept, listed, and the pads are told");
-
-    expect(rig.rowOf("guideChord.devices.add").label == "Add Guide + A",
-           "naming starts at Guide + A");
-    rig.focus("guideChord.devices.add");
-    rig.act(Button::A);
-    expect(rig.said.back().error &&
-               rig.said.back().text.find("already Quick settings") != std::string::npos,
-           "a named chord another action has is refused");
-    rig.focus("guideChord.devices.press");
-    rig.pick(4);
-    expect(rig.rowOf("guideChord.devices.add").label == "Add Guide + L1",
-           "the button pressed is picked from a list");
-    rig.focus("guideChord.devices.hold");
-    rig.pick(8);
-    expect(rig.rowOf("guideChord.devices.add").label == "Add R2 + L1", "and so is the one held");
-    rig.focus("guideChord.devices.add");
-    rig.act(Button::A);
-    expect(rig.shortcuts.chordsOf(input::Action::Devices) ==
-                   std::vector<input::PadChord>{{Button::Guide, Button::B},
-                                                {Button::R2, Button::L1}} &&
-               rig.chordChanges == 2,
-           "a named chord is added beside the pressed one");
-    rig.focus("guideChord.devices.remove.0");
-    rig.act(Button::A);
-    rig.focus("dialog/1");
-    rig.act(Button::A);
-    expect(rig.shortcuts.chordsOf(input::Action::Devices) ==
-                   std::vector<input::PadChord>{{Button::R2, Button::L1}} &&
-               rig.chordChanges == 3,
-           "Remove takes one chord away");
-    rig.act(Button::B);
-
-    rig.focus("guideChord.volumeUp");
-    rig.act(Button::A);
-    rig.focus("guideChord.volumeUp.listen");
-    rig.act(Button::A);
-    rig.shortcutEditor.capturePad({event(Button::R2, true), event(Button::Y, true)});
-    expect(
-        !rig.shortcutEditor.capturing() &&
-            rig.onDisk().shortcuts.pads.at(input::Action::VolumeUp) ==
-                std::vector<input::PadChord>{{Button::Guide, Button::Up}, {Button::R2, Button::Y}},
-        "any button can be held for a chord: hold R2 and press Y");
-    rig.focus("guideChord.volumeUp.listen");
-    rig.act(Button::A);
-    rig.shortcutEditor.capturePad({event(Button::B, true)});
-    expect(rig.shortcutEditor.capturing(), "B may be the start of a chord");
-    rig.shortcutEditor.capturePad({event(Button::B, false)});
-    expect(!rig.shortcutEditor.capturing(), "B pressed and released alone cancels");
-    rig.act(Button::A);
-    rig.shortcutEditor.captureKey(input::Combo{input::keys::F9});
-    expect(rig.shortcuts.keysOf(input::Action::VolumeUp) ==
-               std::vector<input::Combo>{{input::keys::Up, true, false}},
-           "a key does not bind from Guide chords");
-    rig.shortcutEditor.cancel();
-    expect(rig.rowOf("keys.volumeUp.remove.0").label == "Ctrl+Up",
-           "a global action's keys are on its Guide chords page");
-    rig.shortcutEditor.cancel();
-    rig.focus("keys.volumeUp.add");
-    rig.act(Button::A);
-    rig.shortcutEditor.captureKey(input::Combo{input::keys::F9});
-    expect(rig.shortcuts.keysOf(input::Action::VolumeUp) ==
-               std::vector<input::Combo>{{input::keys::Up, true, false}, {input::keys::F9}},
-           "and a key is added there");
-    rig.focus("keys.volumeUp.reset");
-    rig.act(Button::A);
-    rig.focus("guideChord.volumeUp.reset");
-    rig.act(Button::A);
-    expect(rig.shortcuts.chordsOf(input::Action::VolumeUp) ==
-               std::vector<input::PadChord>{{Button::Guide, Button::Up}},
-           "Restore its chords puts back the shipped one");
-    rig.act(Button::B);
-
-    expect(rig.shortcuts.addKey(input::Action::Y, input::Combo{input::keys::F9}).empty(),
-           "a key is added too");
-    rig.focus("chords.reset");
-    rig.act(Button::A);
-    expect(rig.onDisk().shortcuts.pads.empty() && rig.rowOf("guideChord.devices").value == "None" &&
-               rig.onDisk().shortcuts.keys.at(input::Action::Y) ==
-                   std::vector<input::Combo>{{input::keys::Y}, {input::keys::F9}} &&
-               rig.chordChanges == 8,
-           "restoring the chords leaves the keys");
+    expect(rig.mappings.active() && rig.mappingPage.title() == "Guide chords" &&
+               rig.mappingPage.focusName() == "button.a",
+           "A opens them on the mapping card, as Button mapping opens a mapping");
+    rig.mappings.runItem("button.b");
+    rig.mappings.act(Button::Down);
+    rig.mappings.act(Button::A);
+    expect(rig.mappingPage.state() == "board" && rig.chordChanges == 1 &&
+               rig.onDisk().shortcuts.pads != input::ShortcutOverrides{}.pads,
+           "a chord picked there is kept through the preferences and the pads are told");
+    rig.mappings.close();
+    expect(rig.rowOf("mapping.guideChords").value == std::to_string(rig.shortcuts.chords().size()),
+           "and the row follows");
 }
 
 bool hasCall(const test::FakeSteam& steam, const std::string& part) {
@@ -2161,7 +2059,7 @@ int main() try {
     aRemovedFolderGivesItsGrantBack(root);
     hiddenAndEmulatorsReset(root);
     shortcutsAreListedAddedAndRemoved(root);
-    guideChordsAreSetOnTheirPage(root);
+    guideChordsOpenOnTheMappingCard(root);
     mappingsAreReachedFromControls(root);
     steamLibrariesWhileSteamRuns(root / "steam");
     pluginsAskBeforeTheyRun(root / "plugins");

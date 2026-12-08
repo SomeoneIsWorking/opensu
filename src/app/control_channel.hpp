@@ -85,6 +85,8 @@ struct ShellSnapshot {
     /// The mapping editor's focus (`ui::MappingPage::focusName`): an item's id, or a choice's
     /// label while picking.
     std::string mappingFocus;
+    /// The mapping picker's tab shown (`ui::MappingPage::tabName`), empty without tabs.
+    std::string mappingTab;
     /// The system volume as last read (0 to 100) and whether it is muted.
     std::size_t volumePercent{0};
     bool volumeMuted{false};
@@ -273,6 +275,12 @@ struct ControlCommand {
         GuidePick,
         /// `argument` is text: type it on the open on-screen keyboard, as its keys would.
         KeyboardType,
+        /// `argument` is `global`, `guide chords`, `emulator:<id>` or a game: open the mapping
+        /// card on it, as its row in Settings › Controls or the game's Controls row does.
+        MappingOpen,
+        /// `argument` is an item of the open mapping card (`button.r5`), then optionally ` > ` and
+        /// a picker tab (`Keyboard keys`): A on the item, then that tab.
+        MappingPick,
         /// `argument` is an address or words to search: open it in Painted Wall's browser.
         BrowserOpen,
         /// Close Painted Wall's browser.

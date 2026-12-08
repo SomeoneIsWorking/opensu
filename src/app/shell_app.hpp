@@ -786,12 +786,25 @@ class ShellApp final {
                                      return emulatorSettings_.found();
                                  },
                                  layered_};
-    /// The button mappings, and their page over the details page and Settings › Controls.
+    /// Changes the shell's keys and Guide chords; the pads keep the chords from the game.
+    ShortcutEditor shortcutEditor_{shell_.shortcuts(), preferences_,
+                                   [this](const std::string& text, bool isError) {
+                                       shell_.setToast(text, isError);
+                                   },
+                                   [this] {
+                                       settingsScreen_.refresh();
+                                   },
+                                   [this] {
+                                       padOwner_.syncChords();
+                                   }};
+    /// The button mappings and the Guide chords, and their page over the details page and Settings
+    /// › Controls.
     MappingEditor mappings_{
         shell_.mappingPage(),
         settings::MappingStore{files_.mappingsFile()},
         sounds_,
         shell_.shortcuts(),
+        shortcutEditor_,
         MappingEditor::Hooks{[this](const std::string& text, bool isError) {
                                  shell_.setToast(text, isError);
                              },
@@ -1022,18 +1035,7 @@ class ShellApp final {
                                                      [this](const std::string& text, bool isError) {
                                                          shell_.setToast(text, isError);
                                                      }}};
-    /// Remaps a shortcut on the Settings screen; the pads keep the chords from the game.
-    ShortcutEditor shortcutEditor_{shell_.shortcuts(), preferences_,
-                                   [this](const std::string& text, bool isError) {
-                                       shell_.setToast(text, isError);
-                                   },
-                                   [this] {
-                                       settingsScreen_.refresh();
-                                   },
-                                   [this] {
-                                       padOwner_.syncChords();
-                                   }};
-    /// The Settings screen's Guide chords category.
+    /// The Settings screen's Shortcuts page.
     ShortcutSettings shortcutSettings_{shortcutEditor_, shell_.shortcuts()};
     /// Chooses the folders the Settings screen asks for.
     PathEditor paths_{shell_.screens().navigator(), shell_.screens().chrome(), sounds_};

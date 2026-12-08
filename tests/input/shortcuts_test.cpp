@@ -275,6 +275,10 @@ void combosHaveNames() {
     expect(describe(Combo{keys::F5, true, true}) == "Ctrl+Shift+F5", "both modifiers");
     expect(comboNamed("ctrl+Up") == Combo{keys::Up, true, false}, "a spelled combination");
     expect(comboNamed("m") == Combo{keys::M}, "a letter");
+    expect(describe(Combo{keys::F4, false, false, true}) == "Alt+F4" &&
+               comboNamed("alt+F4") == Combo{keys::F4, false, false, true} &&
+               comboNamed("ctrl+alt+tab") == Combo{keys::Tab, true, false, true},
+           "Alt, for a key a mapping sends, round-trips its name");
     expect(!comboNamed("ctrl+nothing") && !comboNamed(""), "unknown names");
     for (const int key : bindableKeys()) {
         const std::string name = need(keyName(key), "a key name");

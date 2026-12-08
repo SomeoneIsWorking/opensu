@@ -108,7 +108,7 @@ A single character is centred on its ink (`InterfaceText::drawInkCentred`, from 
 
 Keyboard in the Guide menu's places (the quick menu, Guide + A, is the same menu), offered over a
 game running here when Painted Wall runs inside Gamescope (`typesIntoGames`), or the Keyboard chord
-(Guide + X, Steam's, changed in Settings › Guide chords) opens the keyboard over the game:
+(Guide + X, Steam's, changed in Settings › Controls › Guide chords) opens the keyboard over the game:
 `ShellApp::openGameKeyboard` opens `GameTyping` on Painted Wall's own `DISPLAY`, Gamescope's Xwayland,
 the first time, and `KeyboardPad::openOverGame` opens the keyboard in the chosen style. A remote
 game and Painted Wall outside Gamescope are refused with a toast.

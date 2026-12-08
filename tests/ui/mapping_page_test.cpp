@@ -1,6 +1,7 @@
 // The mapping page's board: focus moving spatially over the chips and the strip, the strip
-// scrolling to a chord, the picker's tiles in lines and moved over in 2D, and the popover kept
-// inside the card beside the chip.
+// scrolling to a chord, the picker's tiles in lines and moved over in 2D, its tabs stepped with
+// their tiles alone shown, the scroll bar and the half line when more are below, and the popover
+// kept inside the card beside the chip.
 #include "mapping_page.hpp"
 
 #include <algorithm>
@@ -14,7 +15,9 @@
 #include <vector>
 
 #include "check.hpp"
+#include "gpu2d/ui/scroll_bar.hpp"
 #include "input/shortcuts.hpp"
+#include "paint.hpp"
 #include "support/test_main.hpp"
 
 namespace {
@@ -213,7 +216,7 @@ MappingPick buttonPick() {
 }
 
 void thePickerIsAGrid() {
-    const std::vector<Rect> tiles = pickerFocusBoxes(buttonPick().choices);
+    const std::vector<Rect> tiles = pickerFocusBoxes(buttonPick(), 0);
     expect(tiles[0].y == tiles[7].y && tiles[8].y == tiles[15].y && tiles[16].y == tiles[17].y &&
                tiles[0].y < tiles[8].y && tiles[8].y < tiles[16].y,
            "face and shoulders, then d-pad, sticks and Select/Start, then Nothing and both");
@@ -284,6 +287,80 @@ void thePopoverStaysInsideTheCardBesideTheChip() {
     expect(box.right() <= a.chip.x, "flipped to the chip's left");
 }
 
+/// A button's picker in three tabs: its buttons, sixty keys that run past the window, and one
+/// combination; Remove on every tab.
+MappingPick tabbedPick() {
+    MappingPick pick = buttonPick();
+    pick.tabs = {"Controller buttons", "Keyboard keys", "Frequent shortcuts"};
+    for (std::size_t key = 0; key < 60; ++key) {
+        pick.choices.push_back(MappingChoice{{}, "K" + std::to_string(key), key / 26, false, 1});
+    }
+    pick.choices.push_back(MappingChoice{{}, "Alt+F4", 0, false, 2});
+    pick.choices.push_back(MappingChoice{{}, "Remove", 9, false, everyTab});
+    return pick;
+}
+
+/// The index of the choice labelled `label` in `pick`.
+std::size_t choiceOf(const MappingPick& pick, std::string_view label) {
+    const auto found = std::ranges::find(pick.choices, label, &MappingChoice::label);
+    expect(found != pick.choices.end(), "the picker has the choice");
+    return static_cast<std::size_t>(found - pick.choices.begin());
+}
+
+void thePickerHasTabsAndShowsMoreBelow() {
+    const Rect frame{0.0f, 0.0f, 1280.0f, 800.0f};
+    MappingPage page = focusedOn(openPage(0), "button.r5");
+    MappingPick pick = tabbedPick();
+    pick.current = 1;
+    page.pick(pick);
+    expect(page.tab() == 0 && page.tabName() == "Controller buttons" && page.focusName() == "B",
+           "the picker opens on the tab of the choice in force");
+    const MappingLayout first = page.layout(frame, 1.5f);
+    const MappingPopover& opened = need(first.popover, "the picker is up");
+    expect(opened.tabs.size() == 3 && inside(opened.tabs.back(), opened.box) &&
+               opened.tabs[0].bottom() <= opened.tabs[1].y &&
+               opened.tabs[0].right() <= opened.body.x,
+           "its tabs stand down its left side, beside the tiles");
+    expect(opened.tiles[choiceOf(pick, "K0")].width == 0.0f &&
+               opened.tiles[choiceOf(pick, "Remove")].width > 0.0f,
+           "only the tab's tiles are laid out, and Remove is on it");
+    expect(opened.scroll.limit == 0.0f, "the buttons fit, so no scroll bar");
+    expect(!walkTo(page, choiceOf(pick, "K0")), "focus does not reach another tab's tiles");
+
+    expect(page.stepTab(1) && page.tabName() == "Keyboard keys" && page.focusName() == "K0",
+           "RB shows the next tab, on its first tile");
+    const MappingLayout keys = page.layout(frame, 1.5f);
+    const MappingPopover& listed = need(keys.popover, "the picker is up");
+    expect(listed.box.width == opened.box.width && listed.box.height == opened.box.height,
+           "the popover keeps its size from tab to tab");
+    expect(listed.scroll.limit > 0.0f, "the keys run past the window");
+    const gpu2d::Rect thumb = gpu2d::ui::scrollThumb(onCanvas(listed.track), listed.scroll, 1.0f);
+    expect(thumb.height > 0.0f && thumb.height < listed.track.height && thumb.y == listed.track.y &&
+               listed.track.x >= listed.body.right() && inside(listed.track, listed.box),
+           "a scroll bar beside them, its thumb at the top");
+    expect(std::ranges::any_of(listed.tiles,
+                               [&listed](const Rect& tile) {
+                                   return tile.y < listed.body.bottom() &&
+                                          tile.bottom() > listed.body.bottom();
+                               }),
+           "the last line shown is cut, so the next ones read as more below");
+    expect(walkTo(page, choiceOf(pick, "K59")), "Down reaches the last key");
+    const MappingLayout bottom = page.layout(frame, 1.5f);
+    const MappingPopover& scrolled = need(bottom.popover, "the picker is up");
+    expect(inside(scrolled.tiles[choiceOf(pick, "K59")], scrolled.body) &&
+               scrolled.scroll.offset > 0.0f,
+           "the window scrolls to it and the thumb moves down");
+    expect(walkTo(page, choiceOf(pick, "Remove")), "Remove is reachable on this tab too");
+
+    expect(page.stepTab(1) && page.tabName() == "Frequent shortcuts" && !page.stepTab(1),
+           "RB stops at the last tab");
+    expect(page.showTab("Controller buttons") && page.focusName() == "A" &&
+               !page.showTab("Nowhere"),
+           "a tab is shown by name");
+    page.showBoard("note");
+    expect(page.tabName().empty(), "back on the board no tab is named");
+}
+
 } // namespace
 
 int main() try {
@@ -292,6 +369,7 @@ int main() try {
     theBoardFitsTheCard();
     thePickerIsAGrid();
     thePopoverStaysInsideTheCardBesideTheChip();
+    thePickerHasTabsAndShowsMoreBelow();
     std::printf("mapping_page: all checks passed\n");
     return 0;
 } catch (...) {

@@ -120,7 +120,7 @@ std::span<const int> bindableKeys() noexcept {
 
 std::string describe(const Combo& combo) {
     return std::string{combo.ctrl ? "Ctrl+" : ""} + (combo.shift ? "Shift+" : "") +
-           keyName(combo.key).value_or("?");
+           (combo.alt ? "Alt+" : "") + keyName(combo.key).value_or("?");
 }
 
 std::optional<Combo> comboNamed(std::string_view text) {
@@ -135,6 +135,10 @@ std::optional<Combo> comboNamed(std::string_view text) {
         } else if (rest.starts_with("shift+")) {
             combo.shift = true;
             rest.erase(0, 6);
+            more = true;
+        } else if (rest.starts_with("alt+")) {
+            combo.alt = true;
+            rest.erase(0, 4);
             more = true;
         }
     }
@@ -157,6 +161,10 @@ std::string x11Name(int key) {
         return "Control_L";
     case keys::RightControl:
         return "Control_R";
+    case keys::LeftAlt:
+        return "Alt_L";
+    case keys::RightAlt:
+        return "Alt_R";
     default:
         break;
     }
@@ -182,7 +190,7 @@ std::uint16_t evdevCode(int key) noexcept {
     constexpr std::array<std::uint16_t, 12> functions{KEY_F1, KEY_F2,  KEY_F3,  KEY_F4,
                                                       KEY_F5, KEY_F6,  KEY_F7,  KEY_F8,
                                                       KEY_F9, KEY_F10, KEY_F11, KEY_F12};
-    constexpr std::array<std::pair<int, std::uint16_t>, 26> others{{
+    constexpr std::array<std::pair<int, std::uint16_t>, 28> others{{
         {keys::Menu, KEY_COMPOSE},
         {keys::Up, KEY_UP},
         {keys::Down, KEY_DOWN},
@@ -209,6 +217,8 @@ std::uint16_t evdevCode(int key) noexcept {
         {keys::RightShift, KEY_RIGHTSHIFT},
         {keys::LeftControl, KEY_LEFTCTRL},
         {keys::RightControl, KEY_RIGHTCTRL},
+        {keys::LeftAlt, KEY_LEFTALT},
+        {keys::RightAlt, KEY_RIGHTALT},
     }};
     if (key >= keys::A && key <= keys::Z) {
         return letters.at(static_cast<std::size_t>(key - keys::A));

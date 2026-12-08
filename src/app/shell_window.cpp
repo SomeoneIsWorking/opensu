@@ -377,6 +377,9 @@ void ShellWindow::press(input::Combo combo) {
     if (combo.shift) {
         stroke.keys.push_back(SDL_SCANCODE_LSHIFT);
     }
+    if (combo.alt) {
+        stroke.keys.push_back(SDL_SCANCODE_LALT);
+    }
     const std::optional<SDL_Scancode> key = scancodeOf(combo.key);
     if (!key) {
         lucent::warn("shell", "no key gives code {}, so it is not pressed", combo.key);

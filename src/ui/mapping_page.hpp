@@ -72,14 +72,30 @@ class MappingPage {
     /// it moved.
     bool move(Direction direction);
 
-    /// Opens the picker for the focused item.
+    /// Focuses the item `id`, as a probe goes to it; false when the page has none.
+    bool focusItem(std::string_view id);
+
+    /// Opens the picker for the focused item, on the tab of the choice in force.
     void pick(MappingPick pick);
     [[nodiscard]] const MappingPick& picker() const noexcept {
         return pick_;
     }
+    /// The focused choice, an index into `picker().choices`.
     [[nodiscard]] std::size_t choice() const noexcept {
         return choice_;
     }
+    /// The picker's tab shown.
+    [[nodiscard]] std::size_t tab() const noexcept {
+        return tab_;
+    }
+    /// The tab shown's name, or empty when the picker has no tabs: what the control channel
+    /// reports.
+    [[nodiscard]] std::string_view tabName() const noexcept;
+    /// Shows the tab `step` places on, stopping at the ends, focused on its first tile; reports
+    /// whether it moved.
+    bool stepTab(int step);
+    /// Shows the tab named `name`; reports whether the picker has it.
+    bool showTab(std::string_view name);
     /// Listens for a chord: the board dims under `prompt`.
     void listen(std::string prompt);
     [[nodiscard]] const std::string& prompt() const noexcept {
@@ -89,17 +105,21 @@ class MappingPage {
     void showBoard(std::string note);
 
     [[nodiscard]] MappingLayout layout(const Rect& frame, float dp) const {
-        return layoutMapping(items_, focus_, mode_ == MappingMode::Picking ? &pick_ : nullptr,
+        return layoutMapping(items_, focus_, mode_ == MappingMode::Picking ? &pick_ : nullptr, tab_,
                              choice_, frame, dp);
     }
 
   private:
+    /// Shows tab `tab`, focused on its first tile.
+    void showTabAt(std::size_t tab);
+
     std::string title_;
     std::string note_;
     std::vector<MappingItem> items_;
     std::size_t focus_{0};
     MappingMode mode_{MappingMode::Board};
     MappingPick pick_;
+    std::size_t tab_{0};
     std::size_t choice_{0};
     std::string prompt_;
     bool open_{false};

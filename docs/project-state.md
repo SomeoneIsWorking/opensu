@@ -133,7 +133,7 @@ Visible deltas from the baseline:
   AppImages, emulator per system), Steam libraries, Guide chords and Plugins are Painted Wall's own.
 - Pad chords: iiSU has three fixed single-button shortcuts and fixed L2/R2 overlays; Painted Wall lets
   any button be held for a chord (Guide + A quick menu, Guide + Up/Down/Left volume, game actions on
-  Settings › Guide chords), keeps a chord's buttons from the game, and still passes a quick tap of
+  Settings › Controls › Guide chords, set on the button mapping's card), keeps a chord's buttons from the game, and still passes a quick tap of
   the held button to it. Holding the button half a second lists its chords (iiSU has no hold;
   SteamOS's held STEAM button is the model), over a game without taking its input.
 - Button mappings: iiSU has only a global Swap A/B and X/Y; Painted Wall maps every pad button and adds
@@ -1751,11 +1751,15 @@ Chords: `input/shortcuts` is the one table (defaults Shift+Tab Guide, Ctrl+Up/Do
 Guide+A quick menu, Guide+Up/Down/Left for volume on a pad), remapped on the Controls page with
 conflict refusal and saved. Esc cannot be captured. Pad chords take any button as the held one and
 can do the quick menu, the volume, Close game, Save state, Load state, Reset game, Devices, Downloads
-and Home (`docs/issues/guide-chord-configuration.md`); Settings › Guide chords lists them. One rule
+and Home (`docs/issues/guide-chord-configuration.md`); Settings › Controls › Guide chords sets
+them on the button mapping's card, each chip Guide and its button, its action picked from System
+functions (`docs/plans/mapping-picker-tabs.md`). One rule
 (`gamepad/chord_gate`) serves the shell and the game: a chord's buttons never reach the game, and a
 modifier tapped under 500 ms still reaches it as that button. Analogue triggers are L2/R2. Verified
 by unit tests (uinput `pads_test` included) and a hidden run that bound Guide + B to Devices on the
-page and opened Devices with it.
+page and opened Devices with it; the card (2026-12-08) by `mapping_editor_test` (Guide + B given
+Devices and kept in `settings.json`, a chord moved and removed, Hold on L2, Add chord, Restore) and
+a hidden run's frames of the card and Guide + B's picker.
 
 The Install folders rows show the folder each store will use and where it comes from: the store's
 override, the default folder, or the store's own (GOG `<data>/paintedwall/gog-games/<id>`, Epic
@@ -1790,12 +1794,19 @@ details page (Controls) and Settings › Controls (global, per emulator, the Ste
 as a controller board with a chip per button, a strip of chords, and a tile picker beside the
 focused chip, moved over with gpu2d's `ui::nearestInDirection` (the toolkit's own search; a
 box whose edge only touches the focused one counts as diagonal); while Steam Input has a game its
-mapping is refused and the page says why. Verified
+mapping is refused and the page says why. The picker is in Steam Input's tabs, LB and RB stepping
+them (`app/mapping_choices`, `docs/plans/mapping-picker-tabs.md`): Controller buttons, Keyboard
+keys, Frequent shortcuts (Alt+Tab, Alt+F4, Ctrl+C and the like; `input::Combo` has Alt) and, for a
+chord, System functions; a tab past the popover shows the toolkit's scroll thumb and its last line
+cut in half. Shown 2026-12-08 in a hidden run on R5's picker (each tab, the keys with the thumb and
+half line) and a new chord's (System functions). Verified
 by unit tests through the shipping code (`button_map`, `mapping_store`, `mapping_editor`,
 `mapping_page`, `pad_translator`, uinput `pads_test`: a remapped A reaches the virtual pad as B
 and a motion node is never grabbed) and the `game-mapping`, `mapping-picker`,
-`mapping-listening`, `chord-picker` and `global-mapping` parity scenes. Gaps: key outputs
-(XTest), how the switch reaches Steam (not measured against a running client), a quick menu
+`mapping-listening`, `chord-picker`, `global-mapping`, `mapping-picker-keys` and `guide-chords`
+parity scenes. Gaps: a single button doing a system function (only a chord can), key outputs where
+pads are not read through evdev (XTest), a screenshot action (none exists to offer), how the switch
+reaches Steam (not measured against a running client), a quick menu
 Controls row, and every check on hardware: a remapped real pad in a game, a Steam game reading
 hidraw, gyro through the motion node, SDL HIDAPI doubled input
 (`docs/issues/per-game-button-mappings.md`).

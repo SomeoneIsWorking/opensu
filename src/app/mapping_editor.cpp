@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <type_traits>
 #include <utility>
 
 #include "library/titles.hpp"
@@ -23,6 +22,8 @@ constexpr std::string_view globalSetting = "mapping.global";
 constexpr std::string_view emulatorsSetting = "mapping.emulators";
 constexpr std::string_view emulatorSetting = "mapping.emulator.";
 constexpr std::string_view steamSetting = "mapping.steamInput";
+constexpr std::string_view guideChordsSetting = "mapping.guideChords";
+constexpr std::string_view heldRow = "hold";
 constexpr std::string_view listeningPrompt = "Hold a button, then press another";
 constexpr std::string_view steamRefusal =
     "Steam Input has this game's controls; turn it off here to map its buttons";
@@ -49,74 +50,14 @@ std::string onOff(bool on) {
     return on ? "On" : "Off";
 }
 
-/// The pad buttons as the picker groups their tiles: face, shoulders, d-pad, sticks, Select and
-/// Start.
-constexpr std::array<std::pair<Button, std::size_t>, 16> buttonTiles{{
-    {Button::A, 0},
-    {Button::B, 0},
-    {Button::X, 0},
-    {Button::Y, 0},
-    {Button::L2, 1},
-    {Button::L1, 1},
-    {Button::R1, 1},
-    {Button::R2, 1},
-    {Button::Up, 2},
-    {Button::Down, 2},
-    {Button::Left, 2},
-    {Button::Right, 2},
-    {Button::L3, 3},
-    {Button::R3, 3},
-    {Button::Select, 4},
-    {Button::Start, 4},
-}};
-constexpr std::size_t buttonGroups = 5;
-/// The keys a game's menus use most, offered before the other keys.
-constexpr std::array firstKeys{input::keys::Escape, input::keys::Enter,     input::keys::Space,
-                               input::keys::Tab,    input::keys::Backspace, input::keys::Up,
-                               input::keys::Down,   input::keys::Left,      input::keys::Right};
-/// The Keyboard tiles' groups: named keys, letters, digits, F-keys.
-constexpr std::size_t keyGroups = 4;
-
-/// The group of a keyboard tile for `key`, counted from the first keyboard group.
-std::size_t keyGroup(int key) {
-    namespace keys = input::keys;
-    if (key >= keys::A && key <= keys::Z) {
-        return 1;
-    }
-    if (key >= keys::Zero && key <= keys::Nine) {
-        return 2;
-    }
-    if (key >= keys::F1 && key <= keys::F12) {
-        return 3;
-    }
-    return 0;
-}
-
-/// The glyph keys of `output`'s buttons, Select and Start first as a chord's modifier would be.
-std::vector<std::string> glyphsOf(const input::Combo& /*combo*/) {
-    return {};
-}
-
-std::vector<std::string> glyphsOf(const input::PadOutput& output) {
-    std::vector<Button> buttons{output.begin(), output.end()};
-    std::ranges::stable_partition(buttons, [](Button button) {
-        return button == Button::Select || button == Button::Start;
-    });
-    std::vector<std::string> glyphs;
-    glyphs.reserve(buttons.size());
-    for (const Button button : buttons) {
-        glyphs.emplace_back(input::glyphOf(button));
-    }
-    return glyphs;
-}
-
 } // namespace
 
 MappingEditor::MappingEditor(ui::MappingPage& page, settings::MappingStore store,
                              audio::SdlSoundPlayer& sounds, const input::Shortcuts& shell,
-                             Hooks hooks, std::span<const gamepad::BackButton> back)
-    : page_{page}, store_{std::move(store)}, sounds_{sounds}, shell_{shell}, back_{back},
-      hooks_{std::move(hooks)}, scopes_{store_.load()} {
+                             ShortcutEditor& shellChords, Hooks hooks,
+                             std::span<const gamepad::BackButton> back)
+    : page_{page}, store_{std::move(store)}, sounds_{sounds}, shell_{shell},
+      shellChords_{shellChords}, back_{back}, hooks_{std::move(hooks)}, scopes_{store_.load()} {
 }
 
 library::KeptData MappingEditor::keptData() {
@@ -140,6 +81,11 @@ void MappingEditor::openEmulator(const std::string& id, const std::string& name)
 
 void MappingEditor::openGlobal() {
     open(Target{settings::Layer{}, "Controls · every game", {}, false});
+}
+
+void MappingEditor::openGuideChords() {
+    held_ = Button::Guide;
+    open(Target{settings::Layer{}, "Guide chords", {}, false, true});
 }
 
 settings::LayerKeys MappingEditor::under() const {
@@ -186,6 +132,9 @@ input::ButtonMap MappingEditor::shown() const {
 }
 
 std::string MappingEditor::note() const {
+    if (target_.guideChords) {
+        return "Painted Wall's own chords, in its menus and over every game";
+    }
     if (steamInputHasIt()) {
         return "Steam Input has this game: no mapping applies; Painted Wall's chords still work";
     }
@@ -211,6 +160,9 @@ std::string MappingEditor::note() const {
 }
 
 std::vector<ui::MappingItem> MappingEditor::items() const {
+    if (target_.guideChords) {
+        return guideChordItems();
+    }
     std::vector<ui::MappingItem> items;
     if (target_.scope.kind == Kind::Game) {
         const std::optional<bool> own = scopes_.steamInputOf(target_.scope.id);
@@ -269,6 +221,62 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
     return items;
 }
 
+std::vector<ui::MappingItem> MappingEditor::guideChordItems() const {
+    std::vector<ui::MappingItem> items;
+    ui::MappingItem held;
+    held.id = heldRow;
+    held.label = "Hold";
+    held.value = input::buttonLabel(held_);
+    items.push_back(std::move(held));
+    std::vector<gamepad::BackButton> sources;
+    for (const Button button : gamepad::padButtons) {
+        sources.push_back(gamepad::BackButton{button, {}});
+    }
+    sources.insert(sources.end(), back_.begin(), back_.end());
+    for (const auto& [button, named] : sources) {
+        const std::optional<input::Action> does = shell_.actionFor(input::PadChord{held_, button});
+        std::string value = does ? std::string{input::label(*does)} : "Nothing";
+        if (button == held_) {
+            value = "Held";
+        }
+        items.push_back(ui::MappingItem{
+            std::string{buttonRow} + std::string{gamepad::name(button)},
+            button,
+            false,
+            {named.empty() ? std::string{input::glyphOf(button)} : std::string{named}},
+            named.empty() ? input::buttonLabel(button) : std::string{named},
+            std::move(value),
+            {},
+            does.has_value() && button != held_});
+    }
+    for (const input::ChordBinding& binding : shell_.chords()) {
+        if (binding.chord.modifier == held_) {
+            continue;
+        }
+        items.push_back(ui::MappingItem{chordId(binding.chord),
+                                        Button::None,
+                                        false,
+                                        {std::string{input::glyphOf(binding.chord.modifier)},
+                                         std::string{input::glyphOf(binding.chord.trigger)}},
+                                        input::describe(binding.chord),
+                                        std::string{input::label(binding.action)},
+                                        {},
+                                        true});
+    }
+    ui::MappingItem add;
+    add.id = addRow;
+    add.label = "+ Add chord";
+    items.push_back(std::move(add));
+    if (!shell_.overrides().pads.empty()) {
+        ui::MappingItem reset;
+        reset.id = resetRow;
+        reset.trailing = true;
+        reset.label = "Restore default chords";
+        items.push_back(std::move(reset));
+    }
+    return items;
+}
+
 void MappingEditor::show() {
     page_.refresh(items(), note());
 }
@@ -291,6 +299,13 @@ void MappingEditor::act(Button button) {
             sounds_.play(audio::Effect::Navigation);
         }
         break;
+    case Button::L1:
+    case Button::R1:
+        // input-sound.md 3.4 Navigation: a focus move.
+        if (picking && page_.stepTab(button == Button::L1 ? -1 : 1)) {
+            sounds_.play(audio::Effect::Navigation);
+        }
+        break;
     case Button::A:
         if (picking) {
             choose();
@@ -302,7 +317,7 @@ void MappingEditor::act(Button button) {
         if (picking) {
             picking_ = std::monostate{};
             pickingSteam_ = false;
-            choices_.clear();
+            offer_ = {};
             page_.showBoard(note());
         } else {
             close();
@@ -313,7 +328,28 @@ void MappingEditor::act(Button button) {
     }
 }
 
+bool MappingEditor::runItem(std::string_view id) {
+    if (!page_.isOpen() || page_.mode() == ui::MappingMode::Listening) {
+        return false;
+    }
+    if (page_.mode() == ui::MappingMode::Picking) {
+        picking_ = std::monostate{};
+        pickingSteam_ = false;
+        offer_ = {};
+        page_.showBoard(note());
+    }
+    if (!page_.focusItem(id)) {
+        return false;
+    }
+    runItem(*page_.focused());
+    return true;
+}
+
 void MappingEditor::runItem(const ui::MappingItem& item) {
+    if (target_.guideChords) {
+        runGuideChordItem(item);
+        return;
+    }
     if (item.id == steamRow) {
         pickingSteam_ = true;
         const std::optional<bool> own = scopes_.steamInputOf(target_.scope.id);
@@ -348,131 +384,143 @@ void MappingEditor::runItem(const ui::MappingItem& item) {
     }
 }
 
-void MappingEditor::pickButton(Button button) {
-    std::vector<Tile> tiles;
-    tiles.reserve(buttonTiles.size() + 2);
-    for (const auto& [out, group] : buttonTiles) {
-        tiles.push_back(Tile{input::PadOutput{out}, group});
+void MappingEditor::runGuideChordItem(const ui::MappingItem& item) {
+    if (item.id == heldRow) {
+        std::vector<Button> buttons{gamepad::padButtons.begin(), gamepad::padButtons.end()};
+        for (const gamepad::BackButton& back : back_) {
+            buttons.push_back(back.button);
+        }
+        picking_ = Held{};
+        MappingOffer offer = MappingOffer::forHeld(buttons);
+        ui::MappingPick offered = offer.pick({}, "Hold", input::PadOutput{held_});
+        pick(std::move(offer), std::move(offered));
+    } else if (item.id == resetRow) {
+        shellChords_.resetChords();
+        hooks_.changed();
+        show();
+    } else if (item.id == addRow) {
+        capture_.begin();
+        page_.listen(std::string{listeningPrompt});
+    } else if (item.id.starts_with(buttonRow)) {
+        const Button button =
+            gamepad::buttonNamed(std::string_view{item.id}.substr(buttonRow.size()));
+        if (button == held_) {
+            hooks_.say(input::buttonLabel(button) + " is the button held; pick another", true);
+            return;
+        }
+        pickShellChord(input::PadChord{held_, button});
+    } else if (const std::optional<input::PadChord> chord = chordOfId(item.id)) {
+        pickShellChord(*chord);
     }
-    tiles.push_back(Tile{input::PadOutput{}, buttonGroups});
-    tiles.push_back(Tile{input::PadOutput{Button::Select, Button::Start}, buttonGroups});
-    addKeyTiles(tiles, 1 + buttonGroups);
+}
+
+void MappingEditor::pickButton(Button button) {
     picking_ = button;
-    pick({std::string{input::glyphOf(button)}}, tiles,
-         std::visit(
-             [](const auto& value) {
-                 return Choice{value};
-             },
-             shown().output(button)));
+    MappingOffer offer = MappingOffer::forButton();
+    ui::MappingPick offered = offer.pick({std::string{input::glyphOf(button)}}, {},
+                                         std::visit(
+                                             [](const auto& value) {
+                                                 return MappingChoiceValue{value};
+                                             },
+                                             shown().output(button)));
+    pick(std::move(offer), std::move(offered));
 }
 
 void MappingEditor::pickChord(const input::PadChord& chord) {
-    std::vector<Tile> tiles;
-    for (const input::Action action : input::allActions) {
-        if (input::takesPadChord(action)) {
-            tiles.push_back(Tile{action, 0});
-        }
-    }
-    for (const auto& [out, group] : buttonTiles) {
-        tiles.push_back(Tile{input::PadOutput{out}, 1 + group});
-    }
-    for (const auto& [out, group] : buttonTiles) {
-        if (out != Button::Select) {
-            tiles.push_back(Tile{input::PadOutput{Button::Select, out}, 1 + buttonGroups});
-        }
-    }
-    addKeyTiles(tiles, 2 + buttonGroups);
-    std::optional<Choice> current;
     const input::ButtonMap map = shown();
-    if (const input::ChordOutput* does = map.chord(chord)) {
+    const input::ChordOutput* does = map.chord(chord);
+    std::optional<MappingChoiceValue> current;
+    if (does != nullptr) {
         current = std::visit(
             [](const auto& value) {
-                return Choice{value};
+                return MappingChoiceValue{value};
             },
             *does);
-        tiles.push_back(Tile{Remove{}, 2 + buttonGroups + keyGroups});
     }
     picking_ = chord;
-    pick({std::string{input::glyphOf(chord.modifier)}, std::string{input::glyphOf(chord.trigger)}},
-         tiles, current);
+    MappingOffer offer = MappingOffer::forChord(does != nullptr);
+    // A new chord opens on what a chord is most often for: Painted Wall's actions.
+    ui::MappingPick offered = offer.pick(
+        {std::string{input::glyphOf(chord.modifier)}, std::string{input::glyphOf(chord.trigger)}},
+        {}, current, systemTab);
+    pick(std::move(offer), std::move(offered));
 }
 
-void MappingEditor::addKeyTiles(std::vector<Tile>& tiles, std::size_t first) {
-    for (const int key : firstKeys) {
-        tiles.push_back(Tile{input::Combo{key}, first});
-    }
-    for (const int key : input::bindableKeys()) {
-        if (std::ranges::find(firstKeys, key) == firstKeys.end()) {
-            tiles.push_back(Tile{input::Combo{key}, first + keyGroup(key)});
-        }
-    }
+void MappingEditor::pickShellChord(const input::PadChord& chord) {
+    const std::optional<input::Action> does = shell_.actionFor(chord);
+    picking_ = chord;
+    MappingOffer offer = MappingOffer::forShellChord(does.has_value());
+    ui::MappingPick offered = offer.pick(
+        {std::string{input::glyphOf(chord.modifier)}, std::string{input::glyphOf(chord.trigger)}},
+        {}, does ? std::optional<MappingChoiceValue>{*does} : std::nullopt, systemTab);
+    pick(std::move(offer), std::move(offered));
 }
 
-void MappingEditor::pick(std::vector<std::string> source, const std::vector<Tile>& tiles,
-                         const std::optional<Choice>& current) {
-    ui::MappingPick offered{std::move(source), {}, {}, 0};
-    choices_.clear();
-    for (const Tile& tile : tiles) {
-        if (current && tile.choice == *current) {
-            offered.current = choices_.size();
-        }
-        choices_.push_back(tile.choice);
-        offered.choices.push_back(std::visit(
-            [&tile](const auto& value) {
-                using Value = std::decay_t<decltype(value)>;
-                if constexpr (std::is_same_v<Value, Remove>) {
-                    return ui::MappingChoice{{}, "Remove", tile.group};
-                } else if constexpr (std::is_same_v<Value, input::Action>) {
-                    return ui::MappingChoice{{}, std::string{input::label(value)}, tile.group};
-                } else if constexpr (std::is_same_v<Value, input::Combo>) {
-                    return ui::MappingChoice{{}, input::describe(value), tile.group};
-                } else {
-                    return ui::MappingChoice{glyphsOf(value), input::describe(value), tile.group};
-                }
-            },
-            tile.choice));
-    }
+void MappingEditor::pick(MappingOffer offer, ui::MappingPick offered) {
+    offer_ = std::move(offer);
     page_.pick(std::move(offered));
 }
 
 void MappingEditor::choose() {
     sounds_.play(audio::Effect::Navigation);
     const std::size_t at = page_.choice();
+    const std::optional<MappingChoiceValue> choice = offer_.at(at);
     if (pickingSteam_) {
         pickingSteam_ = false;
         scopes_.setSteamInput(target_.scope.id, at == 0   ? std::nullopt
                                                 : at == 1 ? std::optional<bool>{true}
                                                           : std::optional<bool>{false});
         save();
-    } else if (at < choices_.size()) {
-        const Choice choice = choices_[at];
-        if (const auto* button = std::get_if<Button>(&picking_)) {
-            edit([&](input::ButtonMap& map) {
-                if (const auto* combo = std::get_if<input::Combo>(&choice)) {
-                    return map.setButton(*button, *combo);
-                }
-                return map.setButton(*button, std::get<input::PadOutput>(choice));
-            });
-        } else if (const auto* chord = std::get_if<input::PadChord>(&picking_)) {
-            edit([&](input::ButtonMap& map) -> std::string {
-                if (std::holds_alternative<Remove>(choice)) {
-                    map.removeChord(*chord);
-                    return {};
-                }
-                if (const auto* action = std::get_if<input::Action>(&choice)) {
-                    return map.setChord(*chord, *action);
-                }
-                if (const auto* combo = std::get_if<input::Combo>(&choice)) {
-                    return map.setChord(*chord, *combo);
-                }
-                return map.setChord(*chord, std::get<input::PadOutput>(choice));
-            });
+    } else if (choice && std::holds_alternative<Held>(picking_)) {
+        if (const auto* buttons = std::get_if<input::PadOutput>(&*choice);
+            buttons != nullptr && !buttons->empty()) {
+            held_ = *buttons->begin();
         }
+    } else if (const auto* button = std::get_if<Button>(&picking_); choice && button != nullptr) {
+        edit([&](input::ButtonMap& map) -> std::string {
+            if (const auto* combo = std::get_if<input::Combo>(&*choice)) {
+                return map.setButton(*button, *combo);
+            }
+            if (const auto* buttons = std::get_if<input::PadOutput>(&*choice)) {
+                return map.setButton(*button, *buttons);
+            }
+            return "a button sends buttons or keys";
+        });
+    } else if (const auto* chord = std::get_if<input::PadChord>(&picking_);
+               choice && chord != nullptr) {
+        chooseFor(*chord, *choice);
     }
     picking_ = std::monostate{};
-    choices_.clear();
+    offer_ = {};
     page_.showBoard(note());
     show();
+}
+
+void MappingEditor::chooseFor(const input::PadChord& chord, const MappingChoiceValue& choice) {
+    if (target_.guideChords) {
+        if (std::holds_alternative<RemoveChoice>(choice)) {
+            if (const std::optional<input::Action> does = shell_.actionFor(chord)) {
+                shellChords_.removeChord(*does, chord);
+            }
+        } else if (const auto* action = std::get_if<input::Action>(&choice)) {
+            shellChords_.bindChord(chord, *action);
+        }
+        hooks_.changed();
+        return;
+    }
+    edit([&](input::ButtonMap& map) -> std::string {
+        if (std::holds_alternative<RemoveChoice>(choice)) {
+            map.removeChord(chord);
+            return {};
+        }
+        if (const auto* action = std::get_if<input::Action>(&choice)) {
+            return map.setChord(chord, *action);
+        }
+        if (const auto* combo = std::get_if<input::Combo>(&choice)) {
+            return map.setChord(chord, *combo);
+        }
+        return map.setChord(chord, std::get<input::PadOutput>(choice));
+    });
 }
 
 void MappingEditor::capturePad(const std::vector<gamepad::Event>& events) {
@@ -486,6 +534,10 @@ void MappingEditor::capturePad(const std::vector<gamepad::Event>& events) {
             return;
         }
         const input::PadChord chord = heard->chord;
+        if (target_.guideChords) {
+            pickShellChord(chord);
+            return;
+        }
         if (!input::mappable(chord.modifier) || !input::mappable(chord.trigger)) {
             hooks_.say("Guide's chords are Painted Wall's; hold another button", true);
             continue;
@@ -552,9 +604,15 @@ std::optional<ui::SettingsCategory> MappingEditor::settingsPage(std::string_view
     return page;
 }
 
+ui::SettingsRow MappingEditor::guideChordsRow() const {
+    return ui::makeRow(std::string{guideChordsSetting}, ui::RowKind::Action, "Guide chords",
+                       "Guide + a button, in the menus and over a game",
+                       std::to_string(shell_.chords().size()));
+}
+
 bool MappingEditor::owns(std::string_view id) {
     return id == globalSetting || id == emulatorsSetting || id.starts_with(emulatorSetting) ||
-           id == steamSetting;
+           id == steamSetting || id == guideChordsSetting;
 }
 
 void MappingEditor::runSetting(const std::string& id, int step) {
@@ -563,6 +621,8 @@ void MappingEditor::runSetting(const std::string& id, int step) {
     }
     if (id == globalSetting) {
         openGlobal();
+    } else if (id == guideChordsSetting) {
+        openGuideChords();
     } else if (id.starts_with(emulatorSetting)) {
         const std::string_view key = std::string_view{id}.substr(emulatorSetting.size());
         for (const Emulator& emulator : hooks_.emulators()) {

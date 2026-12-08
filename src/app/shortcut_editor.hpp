@@ -1,6 +1,6 @@
-// shortcut_editor — changing an action's shortcuts on the Settings screen: the player adds a key by
-// pressing it (or a pad chord by holding any button and pressing another, or by naming both),
-// removes one, or puts an action's back as shipped. A combination another action has is refused
+// shortcut_editor — changing the shell's shortcuts: the player adds a key by pressing it on the
+// Settings screen, and gives a Guide chord its action on the mapping card (`MappingEditor`),
+// removes either, or puts them back as shipped. A combination another action has is refused
 // with the reason and the editor keeps listening. Every change is saved through `Preferences`, the
 // one owner of the settings file.
 #pragma once
@@ -8,7 +8,6 @@
 #include <functional>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <vector>
 
 #include "chord_capture.hpp"
@@ -20,10 +19,6 @@ namespace paintedwall::app {
 
 class ShortcutEditor {
   public:
-    /// The note a row shows while it listens for a chord.
-    static constexpr std::string_view listeningNote =
-        "Any button can be held; Esc or B alone cancels";
-
     /// Tells the player something; `error` marks a refusal.
     using Say = std::function<void(const std::string& text, bool error)>;
 
@@ -35,32 +30,25 @@ class ShortcutEditor {
           stopped_{std::move(stopped)}, changed_{std::move(changed)} {
     }
 
-    /// What a capture takes: a key (Shortcuts) or a Guide chord (Guide chords).
-    enum class Listen : std::uint8_t { Key, Chord };
-
-    /// Listens for a key or chord to add to `action`'s.
-    void begin(input::Action action, Listen listen);
+    /// Listens for a key to add to `action`'s.
+    void begin(input::Action action);
     [[nodiscard]] bool capturing() const noexcept {
         return target_.has_value();
     }
     [[nodiscard]] std::optional<input::Action> target() const noexcept {
         return target_;
     }
-    [[nodiscard]] Listen listening() const noexcept {
-        return listen_;
-    }
     /// Stops listening without a change.
     void cancel();
 
-    /// A key combination, while listening for a key; takes it if the table allows, else says why
-    /// not and keeps listening.
+    /// A key combination, while listening; takes it if the table allows, else says why not and
+    /// keeps listening.
     void captureKey(const input::Combo& combo);
-    /// Pad events while listening: for a chord, the first button held then another sets it; B
-    /// pressed and released alone cancels either.
+    /// Pad events while listening: B pressed alone cancels.
     void capturePad(const std::vector<gamepad::Event>& events);
 
-    /// Adds `chord` to `action`'s, named rather than pressed.
-    void addChord(input::Action action, const input::PadChord& chord);
+    /// Makes `chord` perform `action`, taking it from the action that had it.
+    void bindChord(const input::PadChord& chord, input::Action action);
     void removeKey(input::Action action, const input::Combo& combo);
     void removeChord(input::Action action, const input::PadChord& chord);
     /// Puts `action`'s keys, or every action's, back as shipped; pad chords stay.
@@ -82,7 +70,6 @@ class ShortcutEditor {
     std::function<void()> stopped_;
     std::function<void()> changed_;
     std::optional<input::Action> target_;
-    Listen listen_{Listen::Key};
     ChordCapture capture_;
 };
 

@@ -2,9 +2,8 @@
 
 namespace paintedwall::app {
 
-void ShortcutEditor::begin(input::Action action, Listen listen) {
+void ShortcutEditor::begin(input::Action action) {
     target_ = action;
-    listen_ = listen;
     capture_.begin();
 }
 
@@ -33,7 +32,7 @@ void ShortcutEditor::done(const std::string& what) {
 }
 
 void ShortcutEditor::captureKey(const input::Combo& combo) {
-    if (!target_ || listen_ != Listen::Key) {
+    if (!target_) {
         return;
     }
     keep(*target_, shortcuts_.addKey(*target_, combo), input::describe(combo));
@@ -44,26 +43,27 @@ void ShortcutEditor::capturePad(const std::vector<gamepad::Event>& events) {
         if (!target_ || event.kind != gamepad::Event::Kind::Button) {
             continue;
         }
-        if (listen_ == Listen::Key || !input::takesPadChord(*target_)) {
-            // A key is wanted; B on the pad cancels.
-            if (event.pressed && event.button == gamepad::Button::B && !capture_.holding()) {
-                cancel();
-            } else {
-                static_cast<void>(capture_.feed(event));
-            }
-            continue;
-        }
-        const std::optional<ChordCapture::Heard> heard = capture_.feed(event);
-        if (heard && heard->cancelled) {
+        // A key is wanted; B on the pad, pressed with nothing held, cancels.
+        if (event.pressed && event.button == gamepad::Button::B && !capture_.holding()) {
             cancel();
-        } else if (heard) {
-            keep(*target_, shortcuts_.addChord(*target_, heard->chord),
-                 input::describe(heard->chord));
+        } else {
+            static_cast<void>(capture_.feed(event));
         }
     }
 }
 
-void ShortcutEditor::addChord(input::Action action, const input::PadChord& chord) {
+void ShortcutEditor::bindChord(const input::PadChord& chord, input::Action action) {
+    const std::optional<input::Action> holder = shortcuts_.actionFor(chord);
+    if (holder == action) {
+        return;
+    }
+    if (!input::takesPadChord(action)) {
+        say_(std::string{input::label(action)} + " has no pad chord", true);
+        return;
+    }
+    if (holder) {
+        shortcuts_.removeChord(*holder, chord);
+    }
     keep(action, shortcuts_.addChord(action, chord), input::describe(chord));
 }
 

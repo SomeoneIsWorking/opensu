@@ -100,9 +100,9 @@ Settings › Controls › Shortcuts lists every action with its keys; an action'
 (A removes one, after asking), Add a key takes the next key pressed (with Ctrl or Shift for a
 combination), and Restore its keys puts back the shipped ones. Restore default shortcuts puts every
 key back. These are the menus' keys; over a game only Guide's and Back's are heard, to open and
-close the Guide menu. The actions that also work over a game (Quick settings, the volume, Close
-game and the rest) are on Controls › Guide chords, beside it, each with its pad chords and keys. The Controls page's Keyboard
-row picks the on-screen keyboard the text fields open.
+close the Guide menu, and those of the actions marked "Over a game too" (Quick settings, the volume,
+Close game and the rest), whose pad chords are on Controls › Guide chords. The Controls page's
+Keyboard row picks the on-screen keyboard the text fields open.
 
 ## The Guide menu on Home and Library
 
@@ -178,11 +178,15 @@ round each stick's centre. Calibration is the only stick correction; there is no
 
 ## Guide chords
 
-Chords are set on Settings › Controls › Guide chords: Quick settings, the volume, Close game, Save state, Load
-state, Reset game, Devices, Downloads and Home. An action can have several chords; its page lists
-them (A removes one) and adds one either by pressing it (hold any button and press another) or by
-naming it (pick the button held and the one pressed, then Add). A
-chord's buttons never reach the game. The held button still works on its own: tapped (released
+Settings › Controls › Guide chords opens the same card as a button mapping. Each chip on the
+controller is Guide and that button, with what the chord does beside it ("Nothing" when unbound);
+A on it puts up the picker on System functions: Quick settings, the volume, Close game, Save
+state, Load state, Reset game, Devices, Home, Downloads, Keyboard and Guide to the game, with
+Remove when the chord is set. Hold, on the strip under the controller, picks another button to
+hold, and the chips then show the chords on that one; chords held on other buttons are on the
+strip, and + Add chord takes one by pressing it (hold any button and press another). An action can
+have several chords; Restore default chords puts the shipped ones back. A chord's buttons never
+reach the game. The held button still works on its own: tapped (released
 within 500 ms with no chord) it reaches the game as that button; held longer it shows its chords
 and, released alone, does nothing, and pressed with a button that is no chord it reaches the game
 before that button. Over a game the list leaves the controller and the keyboard with the game.
@@ -194,7 +198,13 @@ game's details page has Controls for the game's own mapping; Settings › Contro
 for every game and one per emulator, shared by every game it runs. A game's own mapping replaces
 its emulator's, which replaces the one for every game. Each button can send another, two together
 (Select + Start) or nothing, and a mapping can add chords that send buttons or do a chord action;
-they behave like the Guide chords and are listed when their button is held. A controller's back
+they behave like the Guide chords and are listed when their button is held. A on a button or
+chord puts up a picker in tabs, as Steam Input's: Controller buttons, Keyboard keys (every key a
+mapping can press), Frequent shortcuts (Esc, Enter, Tab, Space, Alt+Tab, Alt+F4, Alt+Enter and
+Ctrl+C, V, X, Z, Y, A and S) and, for a chord, System functions (the Guide chords' actions). LB
+and RB step the tabs. A tab longer than the popover shows a scroll bar beside its tiles and cuts its
+last line in half, and scrolls as the focus moves down. A single button cannot do a system
+function; give it to a chord. A controller's back
 buttons are L4, R4, L5 and R5 on the board (an Xbox Elite pad's paddles P3, P1, P4 and P2); a ROG
 Ally's card shows its two by their names, M2 on the left and M1 on the right. They send nothing until mapped. With Steam Input on
 (for every game, or per game), Steam has the game's controls and Painted Wall applies no mapping to it.

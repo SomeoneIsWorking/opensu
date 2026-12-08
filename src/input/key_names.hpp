@@ -1,6 +1,6 @@
-// key_names — the keyboard's key codes, the keys a shortcut can use, their caps' names, the Ctrl
-// and Shift that modify them, and their names to the X server. Pure, so the window, X11 code and
-// tests share it.
+// key_names — the keyboard's key codes, the keys a shortcut can use, their caps' names, the Ctrl,
+// Shift and Alt that modify them, and their names to the X server. Pure, so the window, X11 code
+// and tests share it.
 #pragma once
 
 #include <cstdint>
@@ -23,6 +23,7 @@ inline constexpr int Nine = 57;
 inline constexpr int Semicolon = 59;
 inline constexpr int Equal = 61;
 inline constexpr int A = 65;
+inline constexpr int C = 67;
 inline constexpr int D = 68;
 inline constexpr int E = 69;
 inline constexpr int F = 70;
@@ -33,6 +34,7 @@ inline constexpr int R = 82;
 inline constexpr int S = 83;
 inline constexpr int V = 86;
 inline constexpr int W = 87;
+inline constexpr int X = 88;
 inline constexpr int Y = 89;
 inline constexpr int Z = 90;
 inline constexpr int LeftBracket = 91;
@@ -51,6 +53,7 @@ inline constexpr int PageDown = 267;
 inline constexpr int Home = 268;
 inline constexpr int End = 269;
 inline constexpr int F1 = 290;
+inline constexpr int F4 = 293;
 inline constexpr int F5 = 294;
 inline constexpr int F9 = 298;
 inline constexpr int F10 = 299;
@@ -67,11 +70,13 @@ inline constexpr int RightSuper = 347;
 inline constexpr int Menu = 348;
 } // namespace keys
 
-/// A key with exactly the Ctrl and Shift it needs held. `key` is a key code.
+/// A key with exactly the Ctrl, Shift and Alt it needs held. `key` is a key code. The shell's own
+/// shortcuts use Ctrl and Shift; Alt is for a key a mapping sends to a game (Alt+F4).
 struct Combo {
     int key{0};
     bool ctrl{false};
     bool shift{false};
+    bool alt{false};
 
     bool operator==(const Combo&) const = default;
 };
@@ -86,9 +91,9 @@ enum class Modifier : std::uint8_t { Neither, Ctrl, Shift };
 [[nodiscard]] std::span<const int> bindableKeys() noexcept;
 /// A key's cap name (`Enter`, `Esc`, `[`), or nothing when it cannot be bound.
 [[nodiscard]] std::optional<std::string> keyName(int key);
-/// `Ctrl+Shift+Tab`: a cap's name for the combination.
+/// `Ctrl+Shift+Tab`, `Alt+F4`: a cap's name for the combination.
 [[nodiscard]] std::string describe(const Combo& combo);
-/// The combination spelled `text` ("ctrl+up"), or nothing for another spelling.
+/// The combination spelled `text` ("ctrl+up", "alt+f4"), or nothing for another spelling.
 [[nodiscard]] std::optional<Combo> comboNamed(std::string_view text);
 #if defined(__linux__)
 /// The evdev code (`KEY_ESC`) of a bindable or modifier key, as a virtual keyboard sends it; 0

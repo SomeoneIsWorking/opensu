@@ -1580,6 +1580,7 @@ void ShellApp::publishSnapshot() {
     next.capturingShortcut = shortcutEditor_.capturing();
     next.mapping = shell_.mappingPage().state();
     next.mappingFocus = shell_.mappingPage().focusName();
+    next.mappingTab = shell_.mappingPage().tabName();
     next.volumeShown = shell_.volumeOsd().holding();
     next.chordHint = gamepad::name(shell_.chordHint().modifier().value_or(gamepad::Button::None));
     next.uiScale = preferences_.values().uiScale;
