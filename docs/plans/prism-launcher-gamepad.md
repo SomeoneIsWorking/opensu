@@ -27,4 +27,13 @@ it. Waits on Prism's side.
 Status: phase 1 shown 2026-12-08 (fork PrismLauncher c1169b3e1, Flatpak d4e794624d25). On Fedora
 a hidden run listed "Prism Launcher (Controller)", launched it and Guide › Close game ended the
 sandbox (`flatpak ps` empty, `inGame` false). On the Ally the installed app launched it, a pad A
-started Minecraft, and Close game ended Prism and Minecraft within 0.5 s. Phase 2 is not started.
+started Minecraft, and Close game ended Prism and Minecraft within 0.5 s.
+
+Phase 2 built 2026-12-08 (fork PrismLauncher 981184519, Flatpak 60bb7635e6a5): `library/prism_instances`
+runs the controller entry's command with `--list-instances` in place of `--gamepad` on each library
+listing and gives each instance a game of its own, named and pictured as Prism shows it, started by
+the controller entry with `--launch <id>`; its id comes from the entry and the instance id, so it
+stays the same across listings. The "Prism Launcher (Controller)" tile stays, for Prism's own shelf.
+Shown on Fedora in a hidden run: "Better MC" listed with its icon, its tile launched Prism on that
+instance (Prism applied Fabric and fetched its libraries), and Close game ended it (`flatpak ps`
+empty). Not yet seen with Minecraft in front, nor on the Ally.

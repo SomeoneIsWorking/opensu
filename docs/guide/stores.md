@@ -192,7 +192,9 @@ On Linux the installed Flatpaks that are games are listed the same way, each as 
 started with `flatpak run` as its menu entry says: an app in the Game category, not an emulator
 (Emulator category) and not a store client or launcher such as Steam, Lutris, Heroic or Prism Launcher
 (whose controller mode, "Prism Launcher (Controller)", is listed). Uninstall
-it and its game goes.
+it and its game goes. With that controller mode installed, each of Prism's Minecraft instances is a
+game too, named and pictured as Prism shows it, and starts on Prism's controller shelf straight into
+that instance.
 
 What is left out: installers and uninstallers, redistributables, DirectX and .NET setups, updaters
 and patchers, crash reporters, anti-cheat, and store clients that only start other games. The rule
