@@ -41,6 +41,11 @@ std::string write(const std::filesystem::path& file, const std::string& text) {
 
 } // namespace
 
+bool RingLights::rogAlly() const {
+    // hid-asus names the Ally's LED `ally:rgb:joystick_rings`.
+    return dir_.filename().string().starts_with("ally:");
+}
+
 std::optional<RingLights> RingLights::find(const std::filesystem::path& leds) {
     std::error_code error;
     for (const auto& entry : std::filesystem::directory_iterator{leds, error}) {

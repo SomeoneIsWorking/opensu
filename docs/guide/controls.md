@@ -176,10 +176,10 @@ controller input while it is open.
 
 ## Calibrating a controller
 
-Devices › Controllers has a Calibrate row under each controller. It opens the check screen, which
-shows both sticks as circles with a dot each and both triggers as bars, live, as games get them,
-with a faint mark where the controller reads by itself, and calibrates on it in three steps, the
-same on every controller. Next moves on from each step; nothing is timed.
+Devices › Controllers has one Calibrate row under each controller. It opens a screen that shows
+both sticks as circles with a dot each and both triggers as bars, live, as games get them, with a
+faint mark where the controller reads by itself. Its Calibrate button measures in three steps, the
+same on every controller, on that screen. Next moves on from each step; nothing is timed.
 
 1. Sticks: leave the triggers and turn both sticks round their edges. The triggers' resting points
    are measured meanwhile.
@@ -197,8 +197,8 @@ reached each way, and each trigger's farthest pull, as full travel, for that con
 Painted Wall. An axis not swept at least halfway to each end is left as the controller reports it,
 and the screen names it once Done saves the rest. B while measuring cancels and changes nothing.
 After Done, Keep (or B) keeps it, Calibrate again measures again, and Undo puts back the
-calibration before it, or none. Check under each controller's Calibrate row opens the same screen
-without measuring; X on a calibrated controller's row (Reset) forgets its calibration. Calibration
+calibration before it, or none. X on a calibrated controller's row (Reset) forgets its
+calibration. Calibration
 is the only stick correction; there is no setting for it.
 
 ## Guide chords

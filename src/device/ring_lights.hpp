@@ -41,6 +41,9 @@ class RingLights {
         return colours_;
     }
 
+    /// Whether these are the ROG Ally's rings, whose controller has its own rainbow.
+    [[nodiscard]] bool rogAlly() const;
+
     /// How many zones the lights have.
     [[nodiscard]] std::size_t zones() const noexcept {
         return zones_;
