@@ -67,11 +67,11 @@ ui::SettingsRow ShelfOptions::hiddenOnly(std::string note) const {
 
 std::vector<ui::SettingsRow> ShelfOptions::rowsFor(library::Section section) const {
     std::vector<ui::SettingsRow> rows;
-    if (section == library::Section::Library) {
+    if (section != library::Section::Home) {
         rows.push_back(layout());
     }
     rows.push_back(iconSize());
-    if (section == library::Section::Library) {
+    if (section != library::Section::Home) {
         rows.push_back(pin());
     }
     rows.push_back(sort());

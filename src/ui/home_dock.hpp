@@ -4,11 +4,12 @@
 // tabs (a `gpu2d::ui::TabDock`) take the pointer, and resting on the bar slides it in.
 #pragma once
 
-#include <array>
 #include <chrono>
 #include <functional>
 #include <memory>
 #include <optional>
+#include <string>
+#include <vector>
 
 #include "gpu2d/render_target.hpp"
 #include "gpu2d/ui/screen.hpp"
@@ -19,6 +20,14 @@
 #include "library/sections.hpp"
 
 namespace paintedwall::ui {
+
+/// A tab as the dock draws it: the tab, and a folder tab's icon by name.
+struct DockTab {
+    library::Tab tab{};
+    std::string icon{};
+
+    bool operator==(const DockTab&) const = default;
+};
 
 class HomeDock final : public gpu2d::ui::Screen {
   public:
@@ -41,7 +50,7 @@ class HomeDock final : public gpu2d::ui::Screen {
     HomeDock(const input::Prompts& prompts, gpu2d::ui::Typesetter& text, IconAtlas& icons);
 
     /// What a press on a tab chooses; set once by the app.
-    void onChoose(std::function<void(library::Section)> chose) {
+    void onChoose(std::function<void(const library::Tab&)> chose) {
         chose_ = std::move(chose);
     }
     /// Before the navigator lays it out.
@@ -52,9 +61,15 @@ class HomeDock final : public gpu2d::ui::Screen {
     void setScene(const gpu2d::RenderTarget* scene) noexcept {
         scene_ = scene;
     }
-    /// Makes `section` the chosen one; `reveal` slides the bar in for a moment (iiSU
+    /// The tabs in dock order: Home, Library, then the folders shown as tabs.
+    void setTabs(std::vector<DockTab> tabs);
+    /// Makes `tab` the chosen one; `reveal` slides the bar in for a moment (iiSU
     /// `jk2.java:937`), as an L1 or R1 press does.
-    void setSection(library::Section section, bool reveal);
+    void setSection(const library::Tab& tab, bool reveal);
+    /// The chosen tab.
+    [[nodiscard]] const library::Tab& section() const noexcept {
+        return section_;
+    }
     /// Whether the bar stays up on Library (the "Pin navigation bar" row).
     void setPinLibrary(bool pinned);
     /// The highest point this frame draws the dock at, or nothing while it is not drawn.
@@ -77,11 +92,13 @@ class HomeDock final : public gpu2d::ui::Screen {
     DockPainter painter_;
     Frame frame_;
     const gpu2d::RenderTarget* scene_{};
-    std::function<void(library::Section)> chose_;
-    library::Section section_{library::Section::Home};
+    std::function<void(const library::Tab&)> chose_;
+    std::vector<DockTab> tabs_{DockTab{.tab = {library::Section::Home}},
+                               DockTab{.tab = {library::Section::Library}}};
+    library::Tab section_{library::Section::Home};
     bool pinLibrary_{true};
     DockVisibility visibility_;
-    std::array<IconPop, library::allSections.size()> pops_{IconPop{true}, IconPop{false}};
+    std::vector<IconPop> pops_{IconPop{true}, IconPop{false}};
 };
 
 } // namespace paintedwall::ui

@@ -41,7 +41,8 @@ void longTrailFits() {
 }
 
 void places() {
-    expect(isPlace(Crumb{"Library", CrumbKind::Section, paintedwall::library::Section::Library}) &&
+    expect(isPlace(Crumb{"Library", CrumbKind::Section,
+                         paintedwall::library::Tab{paintedwall::library::Section::Library}}) &&
                isPlace(Crumb{"GOG", CrumbKind::Folder}) && isPlace(Crumb{"had", CrumbKind::Search}),
            "sections, folders and a search can be returned to");
     expect(!isPlace(Crumb{"Installed", CrumbKind::Filter}) &&

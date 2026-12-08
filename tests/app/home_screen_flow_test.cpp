@@ -90,9 +90,9 @@ struct Rig {
                                                 .launcher = {},
                                                 .button = {}});
         topBar.setLive(ui::TopBarChrome::Live{.crumbs = true, .launchers = false});
-        dock.onChoose([this](library::Section section) {
-            calls.push_back("section " + std::string{library::key(section)});
-            dock.setSection(section, true);
+        dock.onChoose([this](const library::Tab& tab) {
+            calls.push_back("section " + library::key(tab));
+            dock.setSection(tab, true);
         });
         ui.navigator.addChrome(topBar);
         ui.navigator.addChrome(dock);

@@ -17,7 +17,9 @@ namespace paintedwall::app {
 
 /// Where the shell is.
 struct TrailState {
-    library::Section section{library::Section::Home};
+    library::Tab tab{};
+    /// A folder tab's folder name.
+    std::string tabName{};
     /// The folders open, outermost first.
     std::vector<library::Folder> folders;
     /// The search whose results are showing; empty for none.

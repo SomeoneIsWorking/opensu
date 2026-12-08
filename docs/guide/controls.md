@@ -75,14 +75,19 @@ Folders are yours: make one from Library's Add tile (**New folder**), or from a 
 
 - A game can be in as many folders as you like. **Add to folder…** lists every folder by its path
   (`Co-op / Couch`); tick the ones it belongs in.
-- Folders sit first in Library. A folder holds the folders inside it first, then its games, and the
+- **Favourites** is there from the start, with a star: a game's menu has **Add to Favourites** or
+  **Remove from Favourites**, and the games Steam marks favourite are in it unless you take them
+  out. It cannot be renamed, moved or deleted.
+- Any folder can be a tab on the dock after Home and Library: its menu has **Show as a tab** or
+  **Remove the tab**. LB and RB step through every tab; Favourites is one from the start.
+- Folders sit first in Library, tabs too. A folder holds the folders inside it first, then its games, and the
   breadcrumb trail names the path. B goes up one folder.
 - In a folder, a game's menu has **Remove from <folder>**. Anywhere, **Go to folder…** opens the
   folder a game is in, or lists them when it is in several.
 - A folder's menu has **Rename**, **Change icon** (Painted Wall's own drawings), **New folder
   inside**, **Move to…** (Library's top or another folder), **Add to Home** and **Delete folder**.
   Deleting a folder keeps its games in your library and moves its folders up a level.
-- Folders are kept in `settings.json` (`folders`).
+- Folders are kept in `settings.json` (`folders`, and the tabs in `folderTabs`).
 
 ### One game, many versions
 

@@ -264,13 +264,13 @@ class ShellApp final {
     void openGameKeyboard();
     /// A click on a level of the breadcrumb trail: go back to it.
     void activateCrumb(std::size_t index);
-    /// A dock section chosen, by a click or L1 and R1: moves along the dock to it.
-    void clickSection(library::Section section);
-    /// Moves along the dock to `section` from wherever the dock stands.
-    void moveToSection(library::Section section);
+    /// A dock tab chosen, by a click or L1 and R1: moves along the dock to it.
+    void clickSection(const library::Tab& tab);
+    /// Moves along the dock to `tab` from wherever the dock stands.
+    void moveToSection(const library::Tab& tab);
     /// A Guide place: `section`'s shelf, with the pages closed and out of any search or folder. The
     /// menu is still on the stack, so `clickSection`'s check would refuse.
-    void goToSection(library::Section section);
+    void goToSection(const library::Tab& tab);
     void actOn(gamepad::Button button);
     /// B on Home: out of the search or the folder, else ESC opens the Guide menu.
     void backOnHome();
@@ -700,7 +700,7 @@ class ShellApp final {
                                 .preferences = preferences_},
         FolderController::Hooks{.slotOf =
                                     [this](const library::Game& game) {
-                                        return library::choiceSlot(games_, game);
+                                        return library::gameSlot(games_, game);
                                     },
                                 .changed =
                                     [this] {
@@ -1056,7 +1056,7 @@ class ShellApp final {
                                                  .goHome =
                                                      [this] {
                                                          closePages();
-                                                         clickSection(library::Section::Home);
+                                                         clickSection(library::Tab{});
                                                      },
                                                  .openDownloads =
                                                      [this] {
@@ -1973,7 +1973,7 @@ class ShellApp final {
                 },
             .showSection =
                 [this](library::Section section) {
-                    goToSection(section);
+                    goToSection(library::Tab{section});
                 },
             .devices = {.isOpen =
                             [this] {

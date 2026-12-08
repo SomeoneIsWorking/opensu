@@ -18,6 +18,7 @@
 #include "button_glyph.hpp"
 #include "corner_hints.hpp"
 #include "device/battery.hpp"
+#include "dock_metrics.hpp"
 #include "glass.hpp"
 #include "gpu2d/ui/typesetter.hpp"
 #include "interface_theme.hpp"
@@ -98,6 +99,10 @@ class Hud {
     }
     void setLaunchers(std::vector<LauncherBadge> launchers) {
         launchers_ = std::move(launchers);
+    }
+    /// The dock's item widths (`itemWidths`), which the clock bar stands either side of.
+    void setDockItems(std::vector<float> items) {
+        dockItems_ = std::move(items);
     }
     /// The centre title pill's text; empty draws no pill.
     void setTitle(std::string title) {
@@ -240,6 +245,7 @@ class Hud {
     TouchButtons touchButtons_;
     HintContext hints_;
     theme::InterfaceTheme tokens_;
+    std::vector<float> dockItems_{plainItem, wideItem};
 };
 
 } // namespace paintedwall::ui

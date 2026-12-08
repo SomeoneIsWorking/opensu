@@ -212,8 +212,8 @@ void ShellApp::buildHome() {
     shell_.edgeGuide().onPress([this] {
         actOn(gamepad::Button::Guide);
     });
-    shell_.dock().onChoose([this](library::Section section) {
-        clickSection(section);
+    shell_.dock().onChoose([this](const library::Tab& tab) {
+        clickSection(tab);
     });
     shell_.keyboardChrome().onPress([this] {
         keyboardPad_.act(gamepad::Button::A);
@@ -442,6 +442,15 @@ void ShellApp::refreshShelf() {
 }
 
 void ShellApp::finishShelf(const settings::Settings& chosen) {
+    std::vector<ui::DockTab> tabs;
+    for (const library::Tab& tab : browser_.tabs()) {
+        const library::PlayerFolder* folder = chosen.folders.find(tab.folder);
+        tabs.push_back(ui::DockTab{.tab = tab, .icon = folder == nullptr ? "" : folder->icon});
+    }
+    shell_.setTabs(std::move(tabs));
+    if (shell_.dock().section() != browser_.tab()) {
+        shell_.setSection(browser_.tab(), false);
+    }
     shell_.grid().setHeader(folderCard());
     shell_.grid().setLibraryLoading(library::anyLoading(sources_));
     shell_.setStatus(std::to_string(games_.size()) + " games · " + std::to_string(installedCount_) +
@@ -493,14 +502,25 @@ void ShellApp::showPlayerFolder(const std::string& id, const std::string& gameId
     }
     closePages();
     search_.clear();
-    if (browser_.section() != library::Section::Library) {
-        moveToSection(library::Section::Library);
+    // Shown in the tab of the outermost folder above it that is one, else in Library.
+    std::vector<std::string> lineage = folders.lineage(id);
+    std::ranges::reverse(lineage);
+    const auto tabbed = std::ranges::find_if(lineage, [&folders](const std::string& each) {
+        return folders.isTab(each);
+    });
+    const library::Tab tab =
+        tabbed == lineage.end()
+            ? library::Tab{library::Section::Library}
+            : library::Tab{.section = library::Section::Folder, .folder = *tabbed};
+    if (tabbed != lineage.end()) {
+        lineage.erase(lineage.begin(), std::next(tabbed));
+    }
+    if (browser_.tab() != tab) {
+        moveToSection(tab);
     }
     if (const std::optional<std::size_t> focus = browser_.top()) {
         showShelf(*focus);
     }
-    std::vector<std::string> lineage = folders.lineage(id);
-    std::ranges::reverse(lineage);
     for (const std::string& each : lineage) {
         const std::vector<ui::Tile>& tiles = shell_.grid().tiles();
         const auto tile = std::ranges::find_if(tiles, [&each](const ui::Tile& candidate) {
@@ -526,16 +546,19 @@ void ShellApp::showPlayerFolder(const std::string& id, const std::string& gameId
 FolderPlace ShellApp::folderPlace(const library::Game& game) const {
     FolderPlace place;
     const library::PlayerFolders& folders = preferences_.values().folders;
-    const std::string slot = library::choiceSlot(games_, game);
-    if (const std::optional<library::Folder> open = browser_.folder();
-        open && !search_.searching()) {
-        if (const auto* folder = std::get_if<library::FolderTile>(&*open);
-            folder != nullptr && folders.holds(folder->id, slot)) {
-            place.openId = folder->id;
-            place.openName = folder->name;
-        }
+    const library::GameSlot slot = library::gameSlot(games_, game);
+    // The folder open around it: the innermost one opened, else the folder tab showing.
+    const std::optional<library::Folder> open = browser_.folder();
+    const auto* inner = open ? std::get_if<library::FolderTile>(&*open) : nullptr;
+    const std::string openId = inner != nullptr ? inner->id : browser_.tab().folder;
+    if (const library::PlayerFolder* folder = folders.find(openId);
+        folder != nullptr && !search_.searching() && (inner != nullptr || !open) &&
+        folders.holds(folder->id, slot)) {
+        place.openId = folder->id;
+        place.openName = folder->name;
     }
     place.filed = !folders.foldersOf(slot).empty();
+    place.favourite = folders.holds(library::favouritesId, slot);
     return place;
 }
 
@@ -806,7 +829,7 @@ void ShellApp::selectLauncher(library::Source source) {
     // Selecting the store's tile in Library: from its top, whatever is open now.
     search_.clear();
     if (browser_.section() != library::Section::Library) {
-        clickSection(library::Section::Library);
+        clickSection(library::Tab{library::Section::Library});
     } else if (const std::optional<std::size_t> focus = browser_.top()) {
         showShelf(*focus);
     }
@@ -826,24 +849,24 @@ void ShellApp::selectLauncher(library::Source source) {
     pressTile();
 }
 
-void ShellApp::clickSection(library::Section section) {
+void ShellApp::clickSection(const library::Tab& tab) {
     if (shell_.inGame() || !shell_.screens().navigator().atRoot()) {
         return;
     }
-    moveToSection(section);
+    moveToSection(tab);
 }
 
-void ShellApp::moveToSection(library::Section section) {
-    const int steps = library::Sections::stepsBetween(browser_.section(), section);
+void ShellApp::moveToSection(const library::Tab& tab) {
+    const int steps = browser_.stepsTo(tab);
     if (steps != 0) {
         cycleSection(steps);
     }
 }
 
-void ShellApp::goToSection(library::Section section) {
+void ShellApp::goToSection(const library::Tab& tab) {
     closePages();
-    if (section != browser_.section()) {
-        moveToSection(section);
+    if (tab != browser_.tab()) {
+        moveToSection(tab);
         return;
     }
     search_.clear();
@@ -910,7 +933,7 @@ void ShellApp::cycleSection(int delta) {
         browser_.leave(shell_.grid().focusIndex());
     }
     const std::size_t focus = browser_.cycle(delta);
-    shell_.setSection(browser_.section(), true);
+    shell_.setSection(browser_.tab(), true);
     showShelf(focus);
     // input-sound.md 3.3 (`dg3.a`): the cue is sized by how many tiles the section shows at once.
     const std::size_t visible = ui::visibleTiles(
@@ -1488,7 +1511,10 @@ const library::Game* ShellApp::storeGame(library::Source store, const std::strin
 
 ui::Trail ShellApp::currentTrail() const {
     const settings::Settings& chosen = preferences_.values();
-    TrailState state{.section = browser_.section(), .folders = browser_.path()};
+    TrailState state{.tab = browser_.tab(), .folders = browser_.path()};
+    if (const library::PlayerFolder* folder = chosen.folders.find(state.tab.folder)) {
+        state.tabName = folder->name;
+    }
     if (search_.searching()) {
         state.search = chosen.view.search;
     }
@@ -1527,8 +1553,8 @@ void ShellApp::activateCrumb(std::size_t index) {
         devicesScreen_.showTabs();
     } else if (crumb.kind == ui::CrumbKind::Settings) {
         settingsScreen_.showCategories();
-    } else if (crumb.kind == ui::CrumbKind::Section && crumb.section != browser_.section()) {
-        clickSection(crumb.section);
+    } else if (crumb.kind == ui::CrumbKind::Section && crumb.tab != browser_.tab()) {
+        clickSection(crumb.tab);
     } else if (crumb.kind != ui::CrumbKind::Search) {
         search_.clear();
         const std::optional<std::size_t> focus =
@@ -1617,7 +1643,11 @@ void ShellApp::publishSnapshot() {
         next.focusedId = add->id;
     }
     next.focusedTitle = grid.focusedTitle();
-    next.section = std::string{library::key(browser_.section())};
+    next.section = library::key(browser_.tab());
+    next.tabs.clear();
+    for (const library::Tab& tab : browser_.tabs()) {
+        next.tabs += (next.tabs.empty() ? "" : ",") + library::key(tab);
+    }
     next.libraryMode = std::string{library::key(preferences_.values().libraryMode)};
     next.searchOpen = search_.isOpen();
     next.searchText = preferences_.values().view.search;

@@ -37,9 +37,11 @@ json foldersJson(const library::PlayerFolders& folders) {
                         {"icon", folder.icon},
                         {"parent", folder.parent},
                         {"path", folders.path(folder.id)},
-                        {"games", folder.games}});
+                        {"rule", folder.rule},
+                        {"games", folder.games},
+                        {"removed", folder.removed}});
     }
-    return {{"folders", list}};
+    return {{"folders", list}, {"tabs", folders.tabs()}};
 }
 
 bool sameWords(std::string_view a, std::string_view b) {
@@ -549,6 +551,17 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
     }
     case Kind::MenuPick:
         return pickFromMenu(argument);
+    case Kind::TabShow: {
+        const auto tab =
+            std::ranges::find_if(browser_.tabs(), [&argument](const library::Tab& each) {
+                return library::key(each) == argument;
+            });
+        if (tab == browser_.tabs().end()) {
+            return refused(404, "no tab " + argument);
+        }
+        goToSection(library::Tab{*tab});
+        return done({{"tab", argument}, {"shelf", shell_.grid().tiles().size()}});
+    }
     }
     return refused(400, "unknown probe");
 }
@@ -582,17 +595,20 @@ ControlAnswer ShellApp::changeFolders(const std::string& argument) {
         changed = folders.setParent(id, text("parent"));
     } else if (op == "delete") {
         changed = folders.remove(id);
+    } else if (op == "pin" || op == "unpin") {
+        changed = op == "pin" ? folders.pin(id) : folders.unpin(id);
     } else if (op == "add" || op == "take") {
         std::variant<std::string, ControlAnswer> named = probeGame(text("game"));
         if (auto* refusal = std::get_if<ControlAnswer>(&named)) {
             return *refusal;
         }
         const library::Game* game = ownGame(std::get<std::string>(named));
-        const std::string slot = library::choiceSlot(games_, *game);
+        const library::GameSlot slot = library::gameSlot(games_, *game);
         changed = op == "add" ? folders.add(id, slot) : folders.take(id, slot);
-        answer["game"] = slot;
+        answer["game"] = slot.key;
     } else {
-        return refused(400, "no op " + op + "; create, rename, icon, parent, delete, add, take");
+        return refused(400, "no op " + op +
+                                "; create, rename, icon, parent, delete, pin, unpin, add, take");
     }
     if (!changed) {
         return refused(409, op + " changed nothing");

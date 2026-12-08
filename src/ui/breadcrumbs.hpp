@@ -17,7 +17,7 @@ namespace paintedwall::ui {
 
 /// What a level of the trail is, and so what a click on it goes back to.
 enum class CrumbKind : std::uint8_t {
-    /// A dock section: Home or Library.
+    /// A dock tab: Home, Library or a folder shown as a tab.
     Section,
     /// The folder open in Library (a store or a console).
     Folder,
@@ -39,8 +39,8 @@ enum class CrumbKind : std::uint8_t {
 struct Crumb {
     std::string label;
     CrumbKind kind{CrumbKind::Section};
-    /// The section a `Section` crumb stands for.
-    library::Section section{library::Section::Home};
+    /// The tab a `Section` crumb stands for.
+    library::Tab tab{};
     /// How many folders are open up to a `Folder` crumb, its own included.
     std::size_t depth{0};
 

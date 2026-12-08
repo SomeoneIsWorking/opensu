@@ -7,8 +7,8 @@
 // games; Giveaways and the add tiles open screens of their own.
 #pragma once
 
-#include <array>
 #include <cstddef>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -83,6 +83,9 @@ struct FolderTile {
     /// The folders directly inside it, and its games in the library.
     std::size_t folders{0};
     std::size_t games{0};
+    /// Whether it is a tab beside Home and Library, and whether it is built in (Favourites).
+    bool tab{false};
+    bool builtIn{false};
 
     bool operator==(const FolderTile&) const = default;
 };
@@ -110,10 +113,10 @@ using ShelfItem = std::variant<Game, Console, Launcher, Giveaways, AddTile, Fold
 /// The game of `games` playing now on the Painted Wall `hostId`, as it lists it; null when none is.
 [[nodiscard]] const Game* playingOn(const std::vector<Game>& games, std::string_view hostId);
 
-/// What the player's choices about `game` are kept under, Home's and the folders': the key of its
-/// first copy in `games` that is no ROM, else of its preferred copy, so a change of preferred copy
-/// keeps them.
-[[nodiscard]] std::string choiceSlot(const std::vector<Game>& games, const Game& game);
+/// `game` as the folders see it: the key Home's choices keep it under (its first copy in `games`
+/// that is no ROM, else its preferred copy, so a change of preferred copy keeps it), and the rules
+/// any copy meets (a store's favourite).
+[[nodiscard]] GameSlot gameSlot(const std::vector<Game>& games, const Game& game);
 
 /// The tiles of the folders directly inside `parent` (empty for the top), each counting the games
 /// of `games` it holds.
@@ -191,7 +194,7 @@ void setOnHome(const std::vector<Game>& games, const ShelfItem& item, bool on,
 [[nodiscard]] std::vector<ShelfItem>
 folderShelf(const std::vector<Game>& games, const PlayerFolders& folders, const Folder& folder);
 
-/// Which shelf the grid shows: a section's, or a folder's inside it; the player's folders nest, so
+/// Which shelf the grid shows: a tab's, or a folder's inside it; the player's folders nest, so
 /// folders open one inside another.
 class ShelfBrowser {
   public:
@@ -231,12 +234,24 @@ class ShelfBrowser {
     /// Remembers `focus`, the grid's focus now, as where the active section is left.
     void leave(std::size_t focus);
 
-    /// Moves `delta` sections along the dock, closing any folder; the result is the slot to focus
-    /// in the section arrived at, where it was last left.
+    /// Moves `delta` tabs along the dock, closing any folder; the result is the slot to focus
+    /// in the tab arrived at, where it was last left.
     [[nodiscard]] std::size_t cycle(int delta);
 
+    /// What the active tab shows.
     [[nodiscard]] Section section() const noexcept {
+        return sections_.active().section;
+    }
+    [[nodiscard]] const Tab& tab() const noexcept {
         return sections_.active();
+    }
+    /// The dock's tabs: Home, Library, then the folders shown as tabs as `shelf` last saw them.
+    [[nodiscard]] const std::vector<Tab>& tabs() const noexcept {
+        return sections_.tabs();
+    }
+    /// How many steps along the dock reach `to`; `cycle` takes it.
+    [[nodiscard]] int stepsTo(const Tab& to) const noexcept {
+        return sections_.stepsTo(to);
     }
 
     /// The innermost open folder, or nothing at a section's top.
@@ -265,8 +280,8 @@ class ShelfBrowser {
     std::vector<Opened> open_;
     /// Where an emptied folder returned to, until taken.
     std::optional<std::size_t> returned_;
-    /// Where each section was left, by `Section`.
-    std::array<std::size_t, allSections.size()> left_{};
+    /// Where each tab was left, by its key.
+    std::map<std::string, std::size_t> left_;
 };
 
 } // namespace paintedwall::library
