@@ -1,7 +1,8 @@
 // generator_gpu — the Vulkan device frame generation runs on, outside any window: an instance, the
 // first GPU with what the generators need (a discrete one before others), a compute queue whose
-// submissions a timeline semaphore numbers (`framegen::IQueue`), RGBA8 images in GENERAL layout
-// and host-mapped buffers to upload real frames and read generated ones back.
+// submissions a timeline semaphore numbers (`framegen::IQueue`), RGBA8 images in GENERAL layout,
+// host-mapped buffers to upload real frames and read generated ones back, and, where the driver
+// has the extensions, DMA-BUF import for a hardware decoder's pictures (`importsDmabuf`).
 #pragma once
 
 #include <vulkan/vulkan.h>
@@ -43,6 +44,15 @@ class GeneratorDevice final : public framegen::IQueue {
     [[nodiscard]] const std::string& name() const noexcept {
         return name_;
     }
+    [[nodiscard]] std::uint32_t family() const noexcept {
+        return family_;
+    }
+    /// Whether images can be made over DMA-BUFs with DRM format modifiers.
+    [[nodiscard]] bool importsDmabuf() const noexcept {
+        return dmabuf_;
+    }
+    /// The memory types `fd`, a DMA-BUF, can be imported as; 0 when it cannot.
+    [[nodiscard]] std::uint32_t dmabufMemoryTypes(int fd) const;
 
     /// Memory of `properties` for `requirements`, bound by the caller.
     [[nodiscard]] VkDeviceMemory allocate(const VkMemoryRequirements& requirements,
@@ -82,6 +92,8 @@ class GeneratorDevice final : public framegen::IQueue {
     bool float16_{false};
     /// Vulkan 1.2 or later; before it timeline semaphores and FP16 are extensions.
     bool core12_{false};
+    bool dmabuf_{false};
+    PFN_vkGetMemoryFdPropertiesKHR memoryFdProperties_{nullptr};
     std::vector<const char*> extensions_;
     PFN_vkWaitSemaphores waitSemaphores_{nullptr};
     PFN_vkGetSemaphoreCounterValue getSemaphoreCounterValue_{nullptr};

@@ -35,9 +35,9 @@ namespace {
 constexpr int keyFrameEvery = 5 * videoFramesPerSecond;
 /// The rate a running encoder is reopened for, as a share of the one it codes at.
 constexpr double reopenShare = 0.2;
-/// Surfaces the guest may hold past the decoder's own: the newest, the one waiting to be shown and
-/// those the GPU still reads.
-constexpr int surfacesHeld = 4;
+/// Surfaces the guest may hold past the decoder's own: the newest, the one waiting to be shown,
+/// those the GPU still reads and the three real frames frame generation keeps.
+constexpr int surfacesHeld = 8;
 
 std::string errorText(int error) {
     std::array<char, AV_ERROR_MAX_STRING_SIZE> text{};

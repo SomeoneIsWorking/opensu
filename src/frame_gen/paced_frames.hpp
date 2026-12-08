@@ -1,11 +1,13 @@
-// paced_frames — frame generation for frames that arrive in CPU RGBA: each real frame uploaded to
-// the generator's device, the frames between two generated at the times its pacer
+// paced_frames — frame generation for frames that arrive in CPU RGBA, uploaded to the generator's
+// device, or as a hardware decoder's NV12 DMA-BUFs, turned into RGBA there (`Nv12Input`); the
+// frames between two generated at the times its pacer
 // (`framegen::CFramePacer`) plans and read back, and for each present the real frame or the
 // generated one it shows. The remote play guest and the runner keep their frames' own details
 // beside it, by the real frame's index.
 #pragma once
 
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -15,6 +17,7 @@
 
 #include "frame_gen/generator_gpu.hpp"
 #include "frame_gen/interpolator.hpp"
+#include "frame_gen/nv12_input.hpp"
 #include "frame_gen/ready_need.hpp"
 #include "frame_gen/ready_watch.hpp"
 #include "framegen/FramePacer.h"
@@ -51,6 +54,9 @@ class PacedFrames {
     /// size starts a session. Throws `std::runtime_error` when generation fails.
     std::uint64_t add(std::span<const std::uint8_t> rgba, std::uint32_t width, std::uint32_t height,
                       std::uint64_t readyNs, std::uint64_t arrivalNs, std::uint64_t refreshNs);
+    /// The same for a picture in DMA-BUFs, read on the GPU; needs `GeneratorDevice::importsDmabuf`.
+    std::uint64_t add(const Nv12Picture& picture, std::uint64_t readyNs, std::uint64_t arrivalNs,
+                      std::uint64_t refreshNs);
     /// What the present at `nowNs` shows; nothing keeps the one shown.
     [[nodiscard]] std::optional<Shown> vblank(std::uint64_t nowNs, std::uint64_t refreshNs);
 
@@ -94,6 +100,11 @@ class PacedFrames {
     [[nodiscard]] std::optional<std::uint64_t>
     sequenceOf(const framegen::PacedOutput_t& output) const;
     void begin(std::uint32_t width, std::uint32_t height);
+    /// The next real frame's index, its slot free for it; a new size starts a session.
+    std::uint64_t enter(std::uint32_t width, std::uint32_t height);
+    /// Paces real frame `index`, its slot's image written, and generates what its plan asks.
+    std::uint64_t pace(std::uint64_t index, std::chrono::steady_clock::time_point came,
+                       std::uint64_t readyNs, std::uint64_t arrivalNs, std::uint64_t refreshNs);
 
     GeneratorDevice& gpu_;
     std::unique_ptr<Interpolator> generator_;
@@ -105,6 +116,8 @@ class PacedFrames {
     std::vector<std::unique_ptr<HostBuffer>> uploads_;
     std::vector<std::unique_ptr<GeneratorImage>> outputs_;
     std::vector<std::unique_ptr<HostBuffer>> readbacks_;
+    /// Made with the first picture in DMA-BUFs.
+    std::unique_ptr<Nv12Input> nv12_;
     std::array<Slot, bufferedFrames> slots_{};
     /// Real frames since the session began, the last of them the generator took, and its state.
     std::uint64_t frames_{0};

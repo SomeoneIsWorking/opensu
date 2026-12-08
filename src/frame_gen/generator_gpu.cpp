@@ -298,6 +298,23 @@ std::string GeneratorDevice::lacks(VkPhysicalDevice candidate,
             extensions_.push_back(VK_KHR_SHADER_FLOAT16_INT8_EXTENSION_NAME);
         }
     }
+    // A hardware decoder's pictures come in as DMA-BUFs when the driver takes them.
+    const auto listed = [&extensions](std::string_view name) {
+        return std::ranges::any_of(extensions, [name](const VkExtensionProperties& e) {
+            return std::string_view{e.extensionName} == name;
+        });
+    };
+    std::vector<const char*> dmabuf{VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME,
+                                    VK_EXT_EXTERNAL_MEMORY_DMA_BUF_EXTENSION_NAME,
+                                    VK_EXT_IMAGE_DRM_FORMAT_MODIFIER_EXTENSION_NAME,
+                                    VK_EXT_QUEUE_FAMILY_FOREIGN_EXTENSION_NAME};
+    if (!core12_) {
+        dmabuf.push_back(VK_KHR_IMAGE_FORMAT_LIST_EXTENSION_NAME);
+    }
+    dmabuf_ = std::ranges::all_of(dmabuf, listed);
+    if (dmabuf_) {
+        extensions_.insert(extensions_.end(), dmabuf.begin(), dmabuf.end());
+    }
     return {};
 }
 
@@ -343,6 +360,11 @@ void GeneratorDevice::makeDevice() {
             device_, core12_ ? "vkGetSemaphoreCounterValue" : "vkGetSemaphoreCounterValueKHR"));
     if (waitSemaphores_ == nullptr || getSemaphoreCounterValue_ == nullptr) {
         throw std::runtime_error{"the device has no timeline semaphore functions"};
+    }
+    if (dmabuf_) {
+        memoryFdProperties_ = reinterpret_cast<PFN_vkGetMemoryFdPropertiesKHR>(
+            vkGetDeviceProcAddr(device_, "vkGetMemoryFdPropertiesKHR"));
+        dmabuf_ = memoryFdProperties_ != nullptr;
     }
     vkGetDeviceQueue(device_, family_, 0, &queue_);
     const VkCommandPoolCreateInfo poolInfo{.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
@@ -396,6 +418,16 @@ std::uint64_t texelBytes(VkFormat format) {
 }
 
 } // namespace
+
+std::uint32_t GeneratorDevice::dmabufMemoryTypes(int fd) const {
+    VkMemoryFdPropertiesKHR properties{
+        .sType = VK_STRUCTURE_TYPE_MEMORY_FD_PROPERTIES_KHR, .pNext = nullptr, .memoryTypeBits = 0};
+    if (!dmabuf_ || memoryFdProperties_(device_, VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT, fd,
+                                        &properties) != VK_SUCCESS) {
+        return 0;
+    }
+    return properties.memoryTypeBits;
+}
 
 GeneratorImage::GeneratorImage(const GeneratorDevice& gpu, std::uint32_t width,
                                std::uint32_t height, VkFormat format)

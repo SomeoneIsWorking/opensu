@@ -63,6 +63,9 @@ std::optional<std::uint64_t> PacedFrames::sequenceOf(const framegen::PacedOutput
 
 void PacedFrames::begin(std::uint32_t width, std::uint32_t height) {
     check(gpu_.idle(), "vkDeviceWaitIdle");
+    if (nv12_) {
+        nv12_->clear();
+    }
     sources_.clear();
     uploads_.clear();
     outputs_.clear();
@@ -110,20 +113,8 @@ std::uint64_t PacedFrames::add(std::span<const std::uint8_t> rgba, std::uint32_t
     if (rgba.size() != std::size_t{width} * height * bytesPerPixel) {
         throw std::runtime_error{"a real frame is not in RGBA of its size"};
     }
-    if (width != width_ || height != height_) {
-        begin(width, height);
-    }
-    const std::uint64_t index = frames_;
-    if (index >= 1) {
-        // The images the upload and this interval overwrite.
-        const std::uint64_t oldest = index > bufferedFrames - 1 ? index - (bufferedFrames - 1) : 0;
-        pacer_.DropOlderThan(oldest, oldest);
-    }
-    Slot& slot = slots_[index % bufferedFrames];
-    const GeneratorImage& source = *sources_[index % bufferedFrames];
+    const std::uint64_t index = enter(width, height);
     const HostBuffer& upload = *uploads_[index % bufferedFrames];
-    // Whatever still uses the slot's image or buffers finishes first.
-    gpu_.Wait(slot.busy);
     const std::span<std::uint8_t> staged = upload.bytes();
     std::memcpy(staged.data(), rgba.data(), staged.size());
     VkCommandBuffer cmd = gpu_.Begin();
@@ -133,9 +124,50 @@ std::uint64_t PacedFrames::add(std::span<const std::uint8_t> rgba, std::uint32_t
     memoryBarrier(cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_ACCESS_MEMORY_READ_BIT,
                   VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT);
     const VkBufferImageCopy region = wholeImage(width_, height_);
-    vkCmdCopyBufferToImage(cmd, upload.buffer(), source.image(), VK_IMAGE_LAYOUT_GENERAL, 1,
-                           &region);
-    slot.busy = gpu_.Submit(cmd);
+    vkCmdCopyBufferToImage(cmd, upload.buffer(), sources_[index % bufferedFrames]->image(),
+                           VK_IMAGE_LAYOUT_GENERAL, 1, &region);
+    slots_[index % bufferedFrames].busy = gpu_.Submit(cmd);
+    return pace(index, came, readyNs, arrivalNs, refreshNs);
+}
+
+std::uint64_t PacedFrames::add(const Nv12Picture& picture, std::uint64_t readyNs,
+                               std::uint64_t arrivalNs, std::uint64_t refreshNs) {
+    const auto came = std::chrono::steady_clock::now();
+    if (!nv12_) {
+        nv12_ = std::make_unique<Nv12Input>(gpu_, bufferedFrames);
+    }
+    const std::uint64_t index = enter(picture.width, picture.height);
+    VkCommandBuffer cmd = gpu_.Begin();
+    if (cmd == VK_NULL_HANDLE) {
+        throw std::runtime_error{"no command buffer for a real frame"};
+    }
+    memoryBarrier(cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_ACCESS_MEMORY_READ_BIT,
+                  VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT);
+    nv12_->record(cmd, index % bufferedFrames, picture, *sources_[index % bufferedFrames]);
+    slots_[index % bufferedFrames].busy = gpu_.Submit(cmd);
+    return pace(index, came, readyNs, arrivalNs, refreshNs);
+}
+
+std::uint64_t PacedFrames::enter(std::uint32_t width, std::uint32_t height) {
+    if (width != width_ || height != height_) {
+        begin(width, height);
+    }
+    const std::uint64_t index = frames_;
+    if (index >= 1) {
+        // The images this frame and its interval overwrite.
+        const std::uint64_t oldest = index > bufferedFrames - 1 ? index - (bufferedFrames - 1) : 0;
+        pacer_.DropOlderThan(oldest, oldest);
+    }
+    // Whatever still uses the slot's image or buffers finishes first.
+    gpu_.Wait(slots_[index % bufferedFrames].busy);
+    return index;
+}
+
+std::uint64_t PacedFrames::pace(std::uint64_t index, std::chrono::steady_clock::time_point came,
+                                std::uint64_t readyNs, std::uint64_t arrivalNs,
+                                std::uint64_t refreshNs) {
+    Slot& slot = slots_[index % bufferedFrames];
+    const GeneratorImage& source = *sources_[index % bufferedFrames];
     slot.generated.clear();
 
     for (const std::uint64_t took : watch_.take()) {
