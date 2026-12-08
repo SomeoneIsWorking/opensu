@@ -36,4 +36,8 @@ the controller entry with `--launch <id>`; its id comes from the entry and the i
 stays the same across listings. The "Prism Launcher (Controller)" tile stays, for Prism's own shelf.
 Shown on Fedora in a hidden run: "Better MC" listed with its icon, its tile launched Prism on that
 instance (Prism applied Fabric and fetched its libraries), and Close game ended it (`flatpak ps`
-empty). Not yet seen with Minecraft in front, nor on the Ally.
+empty). On the Ally (prism-pad's run, Prism ee00acc02): the "Minecraft" tile
+(`own:folder-d7f43d35843d82db`) started `--gamepad --launch Minecraft`, Minecraft 1.21.7 booted, and
+Controllable played it in a world from Painted Wall's virtual pad. Save and Quit, then Quit Game,
+brought back Prism's shelf, and quitting Prism ended the tile ("[quote removed]", `inGame` false).
+Not yet played by the player.
