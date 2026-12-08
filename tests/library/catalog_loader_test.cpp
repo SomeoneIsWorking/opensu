@@ -4,6 +4,7 @@
 #include "support/test_main.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
@@ -85,6 +86,24 @@ class FakeProvider final : public paintedwall::library::Provider {
     Source source_;
     std::string id_;
     Gate* gate_;
+};
+
+/// Counts its listings.
+class CountingProvider final : public paintedwall::library::Provider {
+  public:
+    CountingProvider(Source source, std::atomic<int>& lists) : source_{source}, lists_{lists} {
+    }
+    [[nodiscard]] Source source() const override {
+        return source_;
+    }
+    [[nodiscard]] std::vector<Game> list(const std::stop_token& /*stop*/) override {
+        ++lists_;
+        return {};
+    }
+
+  private:
+    Source source_;
+    std::atomic<int>& lists_;
 };
 
 template <class Ready> bool eventually(const Ready& ready) {
@@ -182,6 +201,23 @@ void replaceDropsAStore() {
            "only the new provider's listing is shown");
 }
 
+/// Refreshing one store lists it again and leaves the others alone.
+void refreshOneStore() {
+    std::atomic<int> own{0};
+    std::atomic<int> epic{0};
+    paintedwall::library::Catalog catalog;
+    catalog.add(std::make_unique<CountingProvider>(Source::Own, own));
+    catalog.add(std::make_unique<CountingProvider>(Source::Epic, epic));
+    CatalogLoader loader{std::move(catalog)};
+    loader.refresh();
+    loader.waitIdle();
+    expect(own == 1 && epic == 1, "both stores list once");
+    loader.refresh(Source::Own);
+    loader.waitIdle();
+    expect(own == 2, "the store asked lists again");
+    expect(epic == 1, "the other store does not");
+}
+
 } // namespace
 
 Game remoteSteamGame(std::string app, std::string title) {
@@ -227,6 +263,7 @@ int main() try {
     blockedStoreDoesNotBlockTheCaller();
     refreshKeepsWhatIsKnown();
     replaceDropsAStore();
+    refreshOneStore();
     std::printf("catalog_loader: all checks passed\n");
     return 0;
 } catch (...) {

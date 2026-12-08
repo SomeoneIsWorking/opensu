@@ -92,7 +92,9 @@
 #include "library/catalog.hpp"
 #include "library/catalog_loader.hpp"
 #include "library/epic.hpp"
+#include "library/flatpak_watch.hpp"
 #include "library/fumarole_installs.hpp"
+#include "library/game_folder.hpp"
 #include "library/game_saves.hpp"
 #include "library/lossless_scaling.hpp"
 #include "library/romset_convert.hpp"
@@ -522,6 +524,9 @@ class ShellApp final {
         std::make_shared<lan::RemoteLibrary>(environment_.cacheDir / "lan-library.json")};
     /// Lists every store off the loop; the loop takes what has arrived.
     library::CatalogLoader catalogLoader_;
+    /// A Flatpak installed or removed while Painted Wall runs has the player's own games listed
+    /// again.
+    library::FlatpakWatch flatpakWatch_{library::folder::flatpakExports(resolved_.xdgDataHome)};
     /// Downloaded artwork, and the worker that fills it in.
     artwork::ArtworkStore artworkStore_{environment_.cacheDir / "artwork"};
     /// The console art themes, shipped and the player's own.

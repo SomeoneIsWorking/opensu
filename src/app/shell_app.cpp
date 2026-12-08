@@ -340,6 +340,9 @@ void ShellApp::applyVersions() {
 }
 
 void ShellApp::serviceCatalog() {
+    if (flatpakWatch_.changed(std::chrono::steady_clock::now())) {
+        catalogLoader_.refresh(library::Source::Own);
+    }
     if (std::optional<library::CatalogSnapshot> snapshot = catalogLoader_.take()) {
         applyCatalog(std::move(*snapshot));
     } else if (const std::uint64_t arrived = steamTags_.arrivals(); arrived != tagsApplied_) {

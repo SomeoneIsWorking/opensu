@@ -73,6 +73,16 @@ void CatalogLoader::refresh() {
     wake_.notify_all();
 }
 
+void CatalogLoader::refresh(Source source) {
+    {
+        const std::lock_guard lock{mutex_};
+        for (const std::unique_ptr<Job>& job : jobs_) {
+            job->wanted = job->wanted || job->provider->source() == source;
+        }
+    }
+    wake_.notify_all();
+}
+
 std::optional<CatalogSnapshot> CatalogLoader::take() {
     {
         const std::lock_guard lock{mutex_};
