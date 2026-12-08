@@ -42,7 +42,7 @@ constexpr std::array<std::string_view, 15> toolParts{
 /// Inno Setup names its uninstallers this and a number: `unins000`, `unins001`.
 constexpr std::string_view innoUninstaller = "unins";
 /// Store clients and game launchers, as whole `titleKey`s: each only starts other games.
-constexpr std::array<std::string_view, 21> storeClients{"steam",
+constexpr std::array<std::string_view, 22> storeClients{"steam",
                                                         "steamwebhelper",
                                                         "epicgameslauncher",
                                                         "epicgames",
@@ -62,7 +62,8 @@ constexpr std::array<std::string_view, 21> storeClients{"steam",
                                                         "lutris",
                                                         "playnite",
                                                         "itch",
-                                                        "amazongames"};
+                                                        "amazongames",
+                                                        "prismlauncher"};
 /// URL schemes that open a page rather than start a game.
 constexpr std::array<std::string_view, 5> pageSchemes{"http", "https", "ftp", "mailto", "about"};
 /// A Linux entry's `Exec=` placeholders that have no file to stand for here.
