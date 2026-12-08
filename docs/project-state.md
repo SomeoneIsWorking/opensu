@@ -673,9 +673,15 @@ Inside Gamescope the shell holds the pads while its own window is in front (`gam
 them, and the shell then hears only Guide, which brings it back (`app/focus_follow`). Big Picture is
 closed whenever it takes the focus, except while Painted Wall's own Steam shows the SteamGridDB sign-in
 there: the pads are then lent to Steam as to a game (`PadOwner::lendToSteam`), virtual pads live while
-Big Picture is in front, Guide bringing the shell back. Outside Gamescope the shell leaves the pads free.
+Big Picture is in front, Guide bringing the shell back. As a window on the desktop the pads are
+always grabbed and, with no game holding them, held for the desktop's windows with no mapping
+(`PadOwner::serveDesktop`): the shell's window focused (SDL's input focus, `ShellWindow::hasFocus`)
+reads them while the virtual pads rest, another window focused gets the virtual pads live and the
+shell hears only Guide, nothing left held on either side at a switch
+(`docs/plans/games-see-only-virtual-pads.md`). A hidden run leaves the pads free.
 `docs/issues/guide-opens-steam-big-picture.md`. Tested: `pads` (Shell, Away, Free against another
-reader), `window_focus`, `focus_owner`. Gap: not yet seen on the real pad in the real session.
+reader), `window_focus`, `focus_owner` (the desktop's focus in and out, no held button left).
+Gap: not yet seen on the real pad in the real session, nor on the desktop.
 
 The GLFW reader this replaced had no mapping for the xone driver's Xbox
 controller, so its buttons never registered, and counted a Logitech K400 Plus as a

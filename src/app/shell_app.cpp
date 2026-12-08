@@ -2048,6 +2048,7 @@ int ShellApp::run() {
         }
         gameScreen_.attachOverlay(embed_);
         focusFollow_.attach(session_->focusSource(), window_->x11Window());
+        padOwner_.serveDesktop(session_->hidesWindow());
         if (!settings_.hidden) {
             tray_ = ShellTray::open(environment_.assetsDir / "icons" / "paintedwall.svg", *session_,
                                     window_->sdlWindow());
@@ -2103,7 +2104,7 @@ int ShellApp::run() {
         presentation_.follow(gameInFront(), launches_.running() ? &launches_.game() : nullptr);
         nightLight_.service(preferences_.values().nightLight, std::chrono::system_clock::now());
         padOwner_.follow(focusFollow_.following(), focusFollow_.holder(),
-                         display::takesPads(gameScreen_.mode()));
+                         display::takesPads(gameScreen_.mode()), window_->hasFocus());
         handlePads();
         handleKeyboard();
         handlePointer();

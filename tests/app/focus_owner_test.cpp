@@ -1,12 +1,17 @@
-// Who has the pads and what Guide does, from whose window the game stage has focused: the pad
-// claim rule, the shell ignoring the pads behind another window, Big Picture closed whenever it
-// takes the focus, and the stage counting only in a game.
+// Who has the pads and what Guide does, from whose window the game stage or the desktop has
+// focused: the pad claim rule, the shell ignoring the pads behind another window and let go of what
+// it held, the desktop's windows given the virtual pads, Big Picture closed whenever it takes the
+// focus, and the stage counting only in a game.
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <filesystem>
 #include <future>
+#include <map>
 #include <memory>
 #include <optional>
+#include <string>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -48,7 +53,26 @@ void theClaimFollowsTheFocus() {
     expect(PadOwner::claimFor(S{.followsFocus = true}) == Claim::Shell,
            "inside Gamescope the shell in front grabs the pads, so Steam never sees Guide");
     expect(PadOwner::claimFor(S{.followsFocus = false}) == Claim::Free,
-           "outside Gamescope the shell leaves them free");
+           "with no session (a hidden run) the shell leaves them free");
+    expect(PadOwner::claimFor(S{.desktop = true, .windowFocused = false}) == Claim::Shell,
+           "on a desktop the pads are Painted Wall's between holds");
+    const auto desktop = [](bool focused) {
+        return S{.game = true,
+                 .serves = FocusHolder::Other,
+                 .followsFocus = true,
+                 .desktop = true,
+                 .windowFocused = focused};
+    };
+    expect(PadOwner::claimFor(desktop(true)) == Claim::Game && PadOwner::listens(desktop(true)),
+           "the shell's window in front reads the pads, the desktop's virtual pads held");
+    expect(PadOwner::claimFor(desktop(false)) == Claim::Game && !PadOwner::listens(desktop(false)),
+           "another desktop window in front gets the virtual pads, the shell only Guide");
+    expect(PadOwner::listens(S{.game = true,
+                               .followsFocus = true,
+                               .holder = FocusHolder::Game,
+                               .desktop = true,
+                               .windowFocused = false}),
+           "a launched game's hold ignores the desktop's focus, as before");
     expect(PadOwner::claimFor(S{.followsFocus = true, .guardsSteam = false}) == Claim::Free,
            "with no Steam of Painted Wall's to guard against the shell leaves them free");
     expect(PadOwner::claimFor(S{.followsFocus = true, .holder = FocusHolder::Other}) == Claim::Free,
@@ -108,15 +132,202 @@ void behindAnotherWindowOnlyGuideIsHeard() {
     connected.kind = Event::Kind::Connected;
     const std::vector<Event> incoming{press(Button::Down), press(Button::A), press(Button::Guide),
                                       connected};
-    owner.follow(true, FocusHolder::PaintedWall, false);
+    owner.follow(true, FocusHolder::PaintedWall, false, true);
     expect(owner.admit(incoming).size() == 4, "in front, the shell takes every event");
-    owner.follow(true, FocusHolder::Other, false);
+    owner.follow(true, FocusHolder::Other, false, true);
+    const std::vector<Event> letGo = owner.admit({});
+    expect(letGo.size() == 2 && !letGo[0].pressed && !letGo[1].pressed,
+           "the shell is let go of Down and A it heard held");
     const std::vector<Event> admitted = owner.admit(incoming);
     expect(admitted.size() == 2 && admitted[0].button == Button::Guide &&
                admitted[1].kind == Event::Kind::Connected,
            "behind a Steam window: no navigation and no sounds, only Guide and controllers");
-    owner.follow(true, FocusHolder::PaintedWall, false);
+    owner.follow(true, FocusHolder::PaintedWall, false, true);
     expect(owner.admit(incoming).size() == 4, "back in front, everything again");
+}
+
+/// The pads as the owner drives them: what it asked for last, and how often it held and released.
+class RecordingPads final : public paintedwall::gamepad::PadSource {
+  public:
+    [[nodiscard]] bool grabs() const noexcept override {
+        return true;
+    }
+    [[nodiscard]] std::vector<Event> takeEvents() override {
+        return {};
+    }
+    [[nodiscard]] std::vector<paintedwall::gamepad::PadInfo> connected() const override {
+        return {};
+    }
+    [[nodiscard]] std::map<std::string, paintedwall::gamepad::PadAxes> axes() const override {
+        return {};
+    }
+    [[nodiscard]] std::optional<paintedwall::device::BatteryStatus>
+    battery(const paintedwall::gamepad::PadInfo& /*pad*/) const override {
+        return std::nullopt;
+    }
+    paintedwall::gamepad::HeldPads hold(paintedwall::gamepad::ForwardMap map,
+                                        paintedwall::gamepad::WiiRemoteHold /*remotes*/) override {
+        ++holds;
+        map_ = std::move(map);
+        claim_ = Claim::Game;
+        blocked = false;
+        return {};
+    }
+    void release(Claim after) override {
+        ++releases;
+        map_ = {};
+        claim_ = after;
+        blocked = false;
+    }
+    void claim(Claim claim) override {
+        claim_ = claim;
+    }
+    void setBlocked(bool isBlocked) override {
+        blocked = isBlocked;
+    }
+    void setChords(paintedwall::gamepad::ChordTriggers /*chords*/) override {
+    }
+    void setCalibrations(paintedwall::gamepad::PadCalibrations /*calibrations*/) override {
+    }
+    void setWiiPointerRange(const paintedwall::gamepad::WiiPointerRange& /*range*/) override {
+    }
+    void setRumbleStrength(int /*percent*/) override {
+    }
+    std::shared_ptr<paintedwall::gamepad::VirtualPad> lendPad() override {
+        return nullptr;
+    }
+    void returnPad() override {
+    }
+    std::shared_ptr<paintedwall::gamepad::VirtualPad> seatPad() override {
+        return nullptr;
+    }
+    std::vector<std::filesystem::path> keepVirtualPads(std::size_t /*count*/) override {
+        return {};
+    }
+
+    [[nodiscard]] Claim claimed() const noexcept {
+        return claim_;
+    }
+    /// The virtual pads follow the pads: held, and not resting.
+    [[nodiscard]] bool live() const noexcept {
+        return claim_ == Claim::Game && !blocked;
+    }
+    [[nodiscard]] bool mapped() const noexcept {
+        return !map_.buttons.empty();
+    }
+
+    int holds{0};
+    int releases{0};
+    bool blocked{false};
+
+  private:
+    Claim claim_{Claim::Free};
+    paintedwall::gamepad::ForwardMap map_;
+};
+
+Event buttonEvent(Button button, bool pressed, bool stick = false) {
+    Event event;
+    event.button = button;
+    event.pressed = pressed;
+    event.stick = stick;
+    event.source = "/dev/input/event7";
+    return event;
+}
+
+/// On a desktop the real pads are always Painted Wall's: the shell in front reads them while the
+/// virtual pads rest, another window in front gets the virtual pads live with no mapping, and the
+/// virtual pads stay while the focus moves.
+void aDesktopWindowGetsTheVirtualPads() {
+    const paintedwall::input::Shortcuts shortcuts;
+    paintedwall::input::ChordSet chords{shortcuts};
+    RecordingPads pads;
+    PadOwner owner{pads, chords};
+    owner.serveDesktop(true);
+    owner.follow(true, FocusHolder::PaintedWall, false, true);
+    expect(pads.holds == 1 && pads.claimed() == Claim::Game && pads.blocked,
+           "the shell in front grabs the pads and their virtual pads rest");
+    expect(owner.servesDesktop() && !owner.held() && !owner.lent(),
+           "held for the desktop, not for a game");
+    expect(owner.admit({buttonEvent(Button::A, true)}).size() == 1, "the shell reads the pads");
+    expect(owner.admit({buttonEvent(Button::A, false)}).size() == 1, "and their releases");
+
+    owner.follow(true, FocusHolder::PaintedWall, false, false);
+    expect(pads.live() && !pads.mapped(), "another window in front gets them live, unmapped");
+    expect(pads.holds == 1 && pads.releases == 0, "the same virtual pads, never made again");
+    const std::vector<Event> away =
+        owner.admit({buttonEvent(Button::A, true), buttonEvent(Button::Guide, true)});
+    expect(away.size() == 1 && away[0].button == Button::Guide,
+           "the shell hears only Guide behind it");
+
+    owner.follow(true, FocusHolder::PaintedWall, false, true);
+    expect(pads.blocked && pads.claimed() == Claim::Game && pads.holds == 1,
+           "back in front, they rest again and stay");
+}
+
+/// A switch either way leaves no button held: the shell is let go of what it heard held, and the
+/// virtual pads rest (every key up) when it takes them back.
+void aSwitchLeavesNothingHeld() {
+    const paintedwall::input::Shortcuts shortcuts;
+    paintedwall::input::ChordSet chords{shortcuts};
+    RecordingPads pads;
+    PadOwner owner{pads, chords};
+    owner.serveDesktop(true);
+    owner.follow(true, FocusHolder::PaintedWall, false, true);
+    static_cast<void>(
+        owner.admit({buttonEvent(Button::A, true), buttonEvent(Button::Down, true, true),
+                     buttonEvent(Button::Guide, true)}));
+
+    owner.follow(true, FocusHolder::PaintedWall, false, false);
+    const std::vector<Event> letGo = owner.admit({buttonEvent(Button::A, false)});
+    expect(letGo.size() == 2, "losing the focus lets the shell go of A and the stick's Down");
+    for (const Event& event : letGo) {
+        expect(event.kind == Event::Kind::Button && !event.pressed &&
+                   event.source == "/dev/input/event7",
+               "as releases from the pad that held them");
+    }
+    expect(std::ranges::any_of(letGo,
+                               [](const Event& event) {
+                                   return event.button == Button::Down && event.stick;
+                               }),
+           "the stick's direction as the stick's");
+    expect(owner.admit({}).empty(), "once");
+    const std::vector<Event> guide = owner.admit({buttonEvent(Button::Guide, false)});
+    expect(guide.size() == 1 && guide[0].button == Button::Guide,
+           "Guide, still heard, is released by the pad itself");
+
+    expect(owner.admit({buttonEvent(Button::B, true)}).empty(), "B behind the other window");
+    owner.follow(true, FocusHolder::PaintedWall, false, true);
+    expect(pads.blocked, "the shell taking the pads back rests the virtual pads, B up there");
+    expect(owner.admit({}).empty(), "and the shell is given no B it never heard pressed");
+}
+
+/// A game Painted Wall launched keeps its own path on a desktop: its mapping, the pads its own
+/// whatever window is in front, and the desktop's hold back at its end.
+void aGameTakesTheDesktopsHold() {
+    const paintedwall::input::Shortcuts shortcuts;
+    paintedwall::input::ChordSet chords{shortcuts};
+    RecordingPads pads;
+    PadOwner owner{pads, chords};
+    owner.serveDesktop(true);
+    owner.follow(true, FocusHolder::PaintedWall, false, false);
+    paintedwall::input::ButtonMap map;
+    expect(map.setButton(Button::A, paintedwall::input::PadOutput{Button::B}).empty(),
+           "the game maps A to B");
+    static_cast<void>(owner.hold(map, paintedwall::gamepad::WiiRemoteHold::AsPads));
+    expect(owner.held() && pads.releases == 1 && pads.holds == 2 && pads.mapped(),
+           "the launch drops the desktop's hold for the game's, with its mapping");
+    owner.follow(true, FocusHolder::Game, false, false);
+    expect(pads.live(), "the game keeps its pads while the shell's window has no focus");
+    expect(owner.admit({buttonEvent(Button::A, true)}).size() == 1,
+           "and the shell still hears them, as before");
+    owner.release();
+    owner.follow(true, FocusHolder::PaintedWall, false, false);
+    expect(owner.servesDesktop() && pads.holds == 3 && pads.live() && !pads.mapped(),
+           "its end gives the desktop's windows the virtual pads again, unmapped");
+
+    owner.serveDesktop(false);
+    expect(!owner.servesDesktop() && pads.claimed() == Claim::Shell,
+           "outside a desktop nothing is held for it: inside Gamescope the shell's claim");
 }
 
 /// Gamescope's focus as the test sets it.
@@ -245,6 +456,9 @@ int main() try {
     aDesktopBigPictureIsLeftAlone();
     theClaimFollowsTheFocus();
     behindAnotherWindowOnlyGuideIsHeard();
+    aDesktopWindowGetsTheVirtualPads();
+    aSwitchLeavesNothingHeld();
+    aGameTakesTheDesktopsHold();
     aSlowCloseDoesNotHoldTheNextFocus();
     theStageCountsOnlyInAGame();
     std::printf("focus_owner: all checks passed\n");
