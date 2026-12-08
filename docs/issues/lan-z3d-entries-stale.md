@@ -1,12 +1,16 @@
 ---
 id: 197
 title: The LAN lists show a removed Zelda 3D build and miss the new one
-status: open
+status: resolved
 created: 2026-12-03
 updated: 2026-12-08
 ---
 
 # The LAN lists show a removed Zelda 3D build and miss the new one
+
+Closed 2026-12-08 at the player's word: fixed in code, Fedora and the Ally shown; the Mac's stale z3d record not seen gone.
+
+The player, 2026-12-08 (device not stated), on the Mac checks still pending for this and issue 244: "ok close these".
 
 Reported 2026-12-03 (Fedora desktop): the zelda3d-revamped entry is missing here, and Bazzite and
 macOS still show z3d (the macOS copy was deleted to free disk space)
