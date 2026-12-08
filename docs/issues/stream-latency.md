@@ -12,6 +12,14 @@ The player, 2026-12-08 (device not named):
 
 > Can we reduce stream latency?
 
+The player, 2026-12-08, with a crop of the stream meter on the Mac ("[quote removed]"
+, the dot orange) while the MacBook Air played Zelda3D: Revamped from Fedora: "laggy".
+
+Fedora's side of that session (21:20 to 21:28): HEVC 1920x1164 at 33 Mbit/s, dropped to 25 once
+for a minute when the link lost frames; the stage drew 22023 game frames in about 485 s, so the game
+itself made about 45 fps, which the 49 fps on the meter follows. The Mac's own breakdown of the
+72 ms is asked of mac-rc.
+
 ## Observed
 
 Fedora host (RX, HEVC on VA-API, 1080p60, 40 Mbit/s) to the Ally over the LAN, Roboquest,
