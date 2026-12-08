@@ -15,7 +15,6 @@
 #include "launch/command.hpp"
 #include "lucent/log.h"
 #include "lutris_games.hpp"
-#include "prism_instances.hpp"
 #include "store_builds.hpp"
 
 namespace paintedwall::library::own {
@@ -430,11 +429,6 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
         }
     }
     std::vector<Entry> found = folder::flatpakGames(flatpakExports_);
-    // Prism Launcher's controller entry stands for its Minecraft instances too, one game each.
-    if (const auto shelf = std::ranges::find_if(found, prism::isShelf); shelf != found.end()) {
-        std::vector<Entry> instances = prism::gamesOf(*shelf, prism::listInstances(*shelf));
-        std::ranges::move(instances, std::back_inserter(found));
-    }
     for (const fs::path& gameFolder : gameFolders_) {
         std::ranges::move(folder::scan(gameFolder), std::back_inserter(found));
     }

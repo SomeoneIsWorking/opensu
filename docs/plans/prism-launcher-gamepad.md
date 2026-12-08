@@ -46,3 +46,5 @@ Not yet played by the player.
 Phase 2 taken back. The player, 2026-12-08 (Fedora, relayed by the fedora session): "[quote removed]"
 . Only the "Prism Launcher (Controller)" tile
 stays; the per-instance tiles go at their source, `library/prism_instances`.
+Removed 2026-12-08: `library/prism_instances` is gone and the library no longer runs
+`--list-instances`; nothing in Painted Wall passes Prism `--list-instances` or `--launch` now.

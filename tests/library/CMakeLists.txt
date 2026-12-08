@@ -257,11 +257,6 @@ target_compile_definitions(steam_tags_test PRIVATE PAINTEDWALL_TEST_SCRATCH="${C
 paintedwall_warnings(steam_tags_test)
 add_test(NAME steam_tags COMMAND steam_tags_test)
 
-add_executable(prism_instances_test prism_instances_test.cpp)
-target_link_libraries(prism_instances_test PRIVATE paintedwall::library)
-target_include_directories(prism_instances_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui" "${CMAKE_CURRENT_SOURCE_DIR}/..")
-add_test(NAME prism_instances COMMAND prism_instances_test)
-
 add_executable(player_folders_test player_folders_test.cpp)
 target_link_libraries(player_folders_test PRIVATE paintedwall::library)
 target_include_directories(player_folders_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui" "${CMAKE_CURRENT_SOURCE_DIR}/..")
