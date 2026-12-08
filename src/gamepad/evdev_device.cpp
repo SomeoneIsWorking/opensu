@@ -169,7 +169,8 @@ bool EvdevDevice::isPad(OwnVirtualPads own) const {
     constexpr std::uint16_t steamVirtualGamepad = 0x11ff;
     return (capabilities_.isGamepad() || wiiRemotePart()) &&
            (own == OwnVirtualPads::Read || !VirtualPad::isOwn(name_, phys_)) &&
-           !(vendor_ == valve && product_ == steamVirtualGamepad);
+           !(vendor_ == valve && product_ == steamVirtualGamepad) &&
+           !phys_.starts_with(leftAlonePhys);
 }
 
 std::optional<WiiRemotePart> EvdevDevice::wiiRemotePart() const {
