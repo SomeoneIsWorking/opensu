@@ -82,7 +82,8 @@ gpu2d::WindowOptions windowOptions(const ShellWindow::Options& options) {
     return gpu2d::WindowOptions{.title = options.title,
                                 .width = options.width,
                                 .height = options.height,
-                                .hidden = options.hidden};
+                                .hidden = options.hidden,
+                                .videoDrivers = options.waylandDesktop ? "wayland,x11" : ""};
 }
 
 /// Pixels per point of `window`: 2 on a Retina screen, where SDL gives the pointer in points and

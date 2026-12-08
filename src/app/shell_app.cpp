@@ -2311,8 +2311,13 @@ int ShellApp::run() {
 
 bool ShellApp::openWindow(const std::string& title, bool hidden) {
     try {
-        window_ = std::make_unique<ShellWindow>(ShellWindow::Options{
-            title, settings_.width, settings_.height, hidden, settings_.scale});
+        window_ = std::make_unique<ShellWindow>(
+            ShellWindow::Options{.title = title,
+                                 .width = settings_.width,
+                                 .height = settings_.height,
+                                 .hidden = hidden,
+                                 .scale = settings_.scale,
+                                 .waylandDesktop = !environment_.desktopWaylandDisplay.empty()});
         shell_.attach(window_->device());
         remotePicture_ =
             std::make_unique<RemotePicture>(window_->device(), window_->importsDmabuf());
