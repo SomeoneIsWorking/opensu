@@ -119,6 +119,8 @@ Updating apps apart from the image (the player, 2026-12-06, Fedora desktop): "[q
 udev rules, the root helper, the session entry); Painted Wall lives outside it, in a versioned
 directory its own updater switches between with the previous one kept for a rollback, and updates on
 its own schedule; the image updates (bootc) only for the system's parts.
+Started (the player, 2026-12-08, Fedora desktop): "[quote removed]"
+.
 
 ## Passive stick calibration
 
