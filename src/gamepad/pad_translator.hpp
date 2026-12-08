@@ -182,6 +182,8 @@ class PadTranslator {
     Sticks sticks_;
     PadCalibration calibration_;
     std::optional<HallTerms> sticksTerms_;
+    /// Whether a stick's two axes are forwarded together: a gate or the hall terms join them.
+    bool sticksJoined_{false};
     RawAxes raw_;
 };
 

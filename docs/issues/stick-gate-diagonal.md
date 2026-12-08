@@ -13,3 +13,26 @@ The player, 2026-12-08, after calibrating on the new check screen (device not st
 .
 
 Expected: after calibrating, the right stick reaches the circle all round and never goes past it.
+
+## Cause
+
+`gamepad/pad_calibration.cpp:stickValue` maps each axis on its own, from its rest to its two
+ends. That makes the axis-aligned box of the stick's travel the unit square, so a gate that is not
+the circle that box implies stays that shape: on the Elite 2's right stick (saved axes 3:
+[-25252, 2541, 31860], 4: [-28806, -1, 31784]) the up-left diagonal ends inside the circle and the
+directions near an axis, where one axis clamps at its end while the other still grows, end
+outside it. No per-axis mapping can fix a gate's shape.
+
+## Fix
+
+`CalibrationCapture` keeps the sticks step's readings and measures each stick's reach in
+`gateDirections` (32) directions over the mapped axes (`PadCalibration::gates`, saved as
+`leftGate` and `rightGate`). `PadTranslator::correctedSticks` scales the stick by the reach in the
+direction it points (`ontoCircle`) and keeps it inside the circle, after the trigger's pull is
+taken off. A calibration from before this has no gate and needs Calibrate again.
+`pad_translator_test`'s `aGateBringsTheStickOntoTheCircle` sweeps a stick short by 0.2 at 135
+degrees: pushed to its edge it reads 0.98 or more there, at 350 degrees and at 0, and never past
+the circle.
+
+To be shown on the player's pad: Calibrate again, then turn the right stick round its edge on the
+check screen.
