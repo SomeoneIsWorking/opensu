@@ -38,3 +38,20 @@ command Painted Wall hands over is `fumarole launch 3620`.
   `ProgramData\PopCap Games\...\popcapgame1.exe`; the Steam install on the Ally does not show the
   message. Next: what the wrapper checks before taking PopCap's own DRM path (the Steam client it
   looks for), decompiled from `ZumasRevenge.exe`.
+
+## Cause (2026-12-08, from `ZumasRevenge.exe`)
+
+Reproduced on Fedora through `/game/launch steam:3620` (GE-Proton11-17, umu-run, GAMEID
+`umu-3620`): the same message box. The PopCap wrapper adds `-changedir="<folder>"` to
+popcapgame1's command line (`0x409a37`) only when `properties/partner.xml` sets `VistaCompliant`
+(true in this game; flag `0x5cb755`, read at `0x406146`) and `GetVersionExA` reports Windows 6 or
+later (`0x4d7390`). It builds the folder with a trailing `\` (`0x408f0d`), so the closing quote is
+escaped (`\"`) and popcapgame1 refuses the value. This is the game's own defect, not fumarole's: it
+breaks on Windows Vista and later too (ProtonDB 3620), and the known remedy is a `-changedir`
+argument given to the wrapper, which umu-protonfixes applies to Plants vs. Zombies
+(`gamefixes-steam/3590.py`, `util.append_argument('-changedir')`). umu-protonfixes has no fix for
+3620, and none under `gamefixes-umu/umu-3620.py`, the name a GAMEID of `umu-3620` is looked up by.
+
+Proper fix: a protonfix for 3620 (`gamefixes-steam/3620.py` and its `gamefixes-umu/umu-3620.py`
+link) in umu-protonfixes, which GE-Proton ships; a fix table of our own beside protonfixes would be
+a second owner. Waiting on the player's go-ahead to open that upstream pull request.
