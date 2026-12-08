@@ -14,7 +14,7 @@ One press starts the scan and the button says so; one press stops it.
 
 ## Status
 
-Fixed in code, to be shown (2026-12-08). Tested through `bluetooth_test`, `bluetooth_session_test`
+Fixed (2026-12-08). Shown on Fedora: opening Devices › Bluetooth shows "Scanning" at once with BlueZ discovering and devices arriving; leaving the tab ends the scan. Tested through `bluetooth_test`, `bluetooth_session_test`
 and `devices_controller_test` with fake BlueZ; not yet seen on the real adapter.
 
 ## Cause
