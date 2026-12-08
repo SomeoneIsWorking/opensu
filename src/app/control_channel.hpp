@@ -255,6 +255,8 @@ struct ControlCommand {
         DetailsRow,
         /// `argument` is the text: open the search with it typed.
         Search,
+        /// Close the search, as Back on it does.
+        SearchClose,
         /// `argument` is "Category" or "Category/Row", by id or label: open Settings there.
         OpenSettings,
         OpenDevices,

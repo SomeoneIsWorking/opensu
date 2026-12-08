@@ -268,6 +268,13 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         search_.edit(argument);
         return done({{"search", search_.text()}, {"results", search_.results().size()}});
     }
+    case Kind::SearchClose: {
+        if (!search_.isOpen()) {
+            return refused(409, "the search is not open");
+        }
+        search_.close();
+        return done({{"closed", "search"}});
+    }
     case Kind::OpenSettings: {
         // As opening Settings does, so the categories are the ones it would show.
         settingsScreen_.reread();
