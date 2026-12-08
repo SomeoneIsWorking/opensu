@@ -1,5 +1,7 @@
 # Zuma's Revenge copied from the Ally stops at "Invalid command line parameter: -changedir"
 
+Status: fixed 2026-12-08 (fumarole 3d9f7d1; Cause, below).
+
 Reported 2026-12-03 (Fedora desktop, eb039121), a screenshot of a Windows message box
 "[quote removed]" with OK, and: "[quote removed]".
 
@@ -52,6 +54,10 @@ argument given to the wrapper, which umu-protonfixes applies to Plants vs. Zombi
 (`gamefixes-steam/3590.py`, `util.append_argument('-changedir')`). umu-protonfixes has no fix for
 3620, and none under `gamefixes-umu/umu-3620.py`, the name a GAMEID of `umu-3620` is looked up by.
 
-Proper fix: a protonfix for 3620 (`gamefixes-steam/3620.py` and its `gamefixes-umu/umu-3620.py`
-link) in umu-protonfixes, which GE-Proton ships; a fix table of our own beside protonfixes would be
-a second owner. Waiting on the player's go-ahead to open that upstream pull request.
+Fixed in fumarole 3d9f7d1 (`src/launch/popcap_wrapper.*`): a game whose `partner.xml` sets
+`VistaCompliant` gets `-changedir`. Wine launches on every host share it, the Mac's too.
+GE-Proton's protonfixes are not used, because the Mac does not run them.
+
+Shown on Fedora 2026-12-08: `/game/launch steam:3620` started `ZumasRevenge.exe -changedir`, the
+wrapper relaunched `popcapgame1.exe -changedir ...`, and the game showed its "Click to continue"
+title screen with no message box.
