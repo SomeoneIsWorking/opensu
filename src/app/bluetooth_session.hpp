@@ -1,10 +1,11 @@
 // bluetooth_session — the Bluetooth state the shell shows and the changes it asks for, off the
 // loop. BlueZ answers a read in milliseconds but a pairing takes up to half a minute, so reads and
 // changes run on a worker, one at a time, and the loop takes what they found. The Devices screen
-// reads this one session.
+// reads this one session, and it scans while that screen's Bluetooth tab shows.
 #pragma once
 
 #include <chrono>
+#include <cstdint>
 #include <future>
 #include <optional>
 #include <string>
@@ -12,6 +13,9 @@
 #include "host/bluetooth.hpp"
 
 namespace paintedwall::app {
+
+/// What shows Bluetooth: nothing, its state (Quick settings' switch), or the page that scans.
+enum class BluetoothInterest : std::uint8_t { None, State, Scan };
 
 /// A change that finished, for the player to be told.
 struct BluetoothNotice {
@@ -46,13 +50,20 @@ class BluetoothSession {
     [[nodiscard]] const std::string& busyWith() const noexcept {
         return busyWith_;
     }
+    /// Whether the session's scan runs, as of the last read or change.
     [[nodiscard]] bool scanning() const noexcept {
-        return state_.adapter && state_.adapter->discovering;
+        return state_.scanning;
+    }
+    /// Why the scan could not start, until the page leaves or the scan is restarted.
+    [[nodiscard]] const std::string& scanRefusal() const noexcept {
+        return scanRefusal_;
     }
 
-    /// Takes the finished read or change and starts the next read when `wanted` and one is due.
-    /// Returns whether anything shown changed.
-    bool poll(Clock::time_point now, bool wanted);
+    /// Takes the finished read or change. With `interest` Scan and the adapter on, starts a scan
+    /// when none runs (a held one ends after 60 s); otherwise ends the one that runs. Then starts
+    /// the next read when anything shows Bluetooth and one is due. Returns whether anything shown
+    /// changed.
+    bool poll(Clock::time_point now, BluetoothInterest interest);
     /// Reads at the next poll, whatever the interval.
     void readSoon() noexcept {
         due_ = true;
@@ -65,10 +76,8 @@ class BluetoothSession {
     // Changes. Each starts one on the worker; nothing starts while another is in progress, and
     // the refusal says so.
     std::string setPowered(bool powered);
-    /// Starts a scan, or ends the one that runs.
-    std::string toggleScan();
-    /// Ends a scan if one runs; the page and the menu leave with it.
-    void stopScan();
+    /// Ends the scan and starts another, for one that is stuck.
+    std::string restartScan();
     /// Pairs with the device, trusts it and connects.
     std::string pair(const host::BluetoothDevice& device);
     std::string connect(const host::BluetoothDevice& device);
@@ -77,12 +86,19 @@ class BluetoothSession {
 
   private:
     struct Outcome {
+        /// Empty text for nothing to tell.
         BluetoothNotice notice;
         host::BluetoothState state;
+        /// A scan change's refusal, empty when it went through; kept off the toasts and shown on
+        /// the scan row.
+        std::optional<std::string> scanRefusal;
     };
 
-    /// Runs `work` on the worker, which gives the notice; one at a time.
+    /// Runs `work` on the worker, one at a time. It gives the notice, or for a scan change only
+    /// the refusal.
     template <class Work> std::string start(std::string busy, Work work);
+    /// Starts or ends the scan as `wanted`, `restart` ending it first.
+    std::string scan(bool wanted, bool restart);
 
     host::Bluetooth* backend_;
     host::BluetoothState state_;
@@ -94,6 +110,7 @@ class BluetoothSession {
     std::future<host::BluetoothState> reading_;
     std::future<Outcome> changing_;
     std::optional<BluetoothNotice> notice_;
+    std::string scanRefusal_;
 };
 
 } // namespace paintedwall::app

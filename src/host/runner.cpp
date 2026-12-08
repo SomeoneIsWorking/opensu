@@ -1,5 +1,6 @@
 #include "runner.hpp"
 
+#include <atomic>
 #include <string_view>
 #include <thread>
 
@@ -12,17 +13,18 @@ namespace {
 class StreamingHolder final : public Holder {
   public:
     StreamingHolder(std::string program, std::vector<std::string> args)
-        : thread_{
-              [program = std::move(program), args = std::move(args)](const std::stop_token& stop) {
-                  const std::optional<int> status = launch::runStreaming(
-                      program, args,
-                      [](std::string_view) {
-                      },
-                      stop);
-                  if (!status && !stop.stop_requested()) {
-                      lucent::warn("host", "{} could not be held", program);
-                  }
-              }} {
+        : thread_{[this, program = std::move(program),
+                   args = std::move(args)](const std::stop_token& stop) {
+              const std::optional<int> status = launch::runStreaming(
+                  program, args,
+                  [](std::string_view) {
+                  },
+                  stop);
+              if (!status && !stop.stop_requested()) {
+                  lucent::warn("host", "{} could not be held", program);
+              }
+              running_ = false;
+          }} {
     }
     ~StreamingHolder() override {
         thread_.request_stop();
@@ -32,7 +34,13 @@ class StreamingHolder final : public Holder {
     StreamingHolder(StreamingHolder&&) = delete;
     StreamingHolder& operator=(StreamingHolder&&) = delete;
 
+    [[nodiscard]] bool running() const override {
+        return running_;
+    }
+
   private:
+    // Before the thread, which sets it.
+    std::atomic<bool> running_{true};
     std::jthread thread_;
 };
 

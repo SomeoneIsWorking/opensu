@@ -120,13 +120,15 @@ class Bluez final : public Bluetooth {
         if (!out || out->status != 0) {
             return unreachable;
         }
-        return parseManagedObjects(out->output);
+        BluetoothState state = parseManagedObjects(out->output);
+        state.scanning = scan_ && scan_->running();
+        return state;
     }
     std::string setPowered(bool powered) override {
         return setAdapterProperty("Powered", powered);
     }
     std::string startDiscovery() override {
-        if (scan_) {
+        if (scan_ && scan_->running()) {
             return {};
         }
         if (adapterPath().empty()) {
@@ -279,7 +281,6 @@ BluetoothState parseManagedObjects(std::string_view text) {
             made.name = textOf(adapter, "Name");
         }
         made.powered = flagOf(adapter, "Powered");
-        made.discovering = flagOf(adapter, "Discovering");
         state.adapter = std::move(made);
     }
     if (!state.adapter) {

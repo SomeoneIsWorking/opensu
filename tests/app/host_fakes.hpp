@@ -75,12 +75,12 @@ class FakeBluetooth final : public host::Bluetooth {
     }
     std::string startDiscovery() override {
         return note("scan", [&] {
-            state.adapter->discovering = true;
+            state.scanning = true;
         });
     }
     std::string stopDiscovery() override {
         return note("stop", [&] {
-            state.adapter->discovering = false;
+            state.scanning = false;
         });
     }
     std::string pair(const std::string& path) override {
@@ -136,7 +136,7 @@ class FakeBluetooth final : public host::Bluetooth {
 /// An adapter and two devices: a paired pad and a headset not yet paired.
 inline host::BluetoothState pairedPadAndHeadset() {
     host::BluetoothState state;
-    state.adapter = host::BluetoothAdapter{"/org/bluez/hci0", "hci0", "AA:BB", true, false};
+    state.adapter = host::BluetoothAdapter{"/org/bluez/hci0", "hci0", "AA:BB", true};
     state.devices = {
         host::BluetoothDevice{"/d/pad", "11:22", "Pro Pad", "input-gaming", true, false, true, 80},
         host::BluetoothDevice{"/d/buds", "33:44", "Buds", "audio-headset", false, false, false,
