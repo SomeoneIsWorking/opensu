@@ -217,6 +217,18 @@ void soundFilesStayInTheFolder(const fs::path& root) {
 
 } // namespace
 
+void oneFolderListsEachThemeOnce(const fs::path& root) {
+    write(root / "glass" / "theme.json", R"({"format": 1, "name": "Glass"})");
+    write(root / "calm" / "theme.json", R"({"format": 1, "name": "Calm"})");
+    const InterfaceThemes themes{root, root};
+    std::vector<std::string> ids;
+    for (const std::shared_ptr<const InterfaceTheme>& theme : themes.list()) {
+        ids.push_back(theme->id);
+    }
+    expect(ids == std::vector<std::string>{"glass", "calm"},
+           "an install whose assets are the data directory lists each theme once");
+}
+
 int main() try {
     const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "interface-theme";
     fs::remove_all(root);
@@ -225,6 +237,7 @@ int main() try {
     brokenManifestsAreRefused(root / "broken");
     idsNameOnlyThemeFolders(root / "ids");
     soundFilesStayInTheFolder(root / "sounds");
+    oneFolderListsEachThemeOnce(root / "one");
     fs::remove_all(root);
     return 0;
 } catch (...) {

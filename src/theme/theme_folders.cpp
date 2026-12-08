@@ -41,6 +41,11 @@ std::vector<ThemeFolder> ThemeFolders::shipped() const {
 
 std::vector<ThemeFolder> ThemeFolders::user() const {
     std::vector<ThemeFolder> themes;
+    // Installed under ~/.local, the assets are the data directory: its folders are the shipped.
+    std::error_code ec;
+    if (std::filesystem::equivalent(user_, shipped_, ec)) {
+        return themes;
+    }
     for (const std::filesystem::path& folder : foldersIn(user_)) {
         themes.push_back(
             ThemeFolder{std::string{userThemePrefix} + folder.filename().string(), folder});

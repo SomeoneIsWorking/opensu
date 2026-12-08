@@ -14,7 +14,8 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
   (`docs/plans/channels-theme.md`).
 - The player's: `<data dir>/interface-themes/<folder>/` (on Linux
   `~/.local/share/paintedwall/interface-themes/`), listed after the shipped ones with the id
-  `user/<folder>`.
+  `user/<folder>`. Installed under `~/.local`, the assets are that same folder, so its folders are
+  the shipped ones and listed once.
 - A folder counts when it holds `theme.json`. The folder rule is `theme::ThemeFolders`, which the
   console art themes (`<data dir>/themes/`) follow too: an id with a path in it names nothing.
 
