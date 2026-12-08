@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -22,6 +23,9 @@ enum class Host : std::uint8_t { Windows, Linux, Mac };
 
 /// The OS this build runs on.
 [[nodiscard]] Host thisHost() noexcept;
+
+/// The id a game found at `found` keeps: FNV-1a of the path, which no run or build changes.
+[[nodiscard]] std::string idOf(const std::filesystem::path& found);
 
 /// Whether `name`, a shortcut's or a program's, is not a game: an installer or uninstaller, a
 /// redistributable, a crash reporter, an updater, anti-cheat, or a store client that only starts

@@ -110,19 +110,6 @@ std::vector<std::string> wordsOf(std::string_view name) {
     return words;
 }
 
-/// The id a game found at `found` keeps: FNV-1a of the path, which no run or build changes.
-std::string idOf(const fs::path& found) {
-    constexpr std::uint64_t offsetBasis = 14695981039346656037ULL;
-    constexpr std::uint64_t prime = 1099511628211ULL;
-    std::uint64_t hash = offsetBasis;
-    for (const char c : found.generic_string()) {
-        hash = (hash ^ static_cast<unsigned char>(c)) * prime;
-    }
-    std::array<char, 16> digits{};
-    const auto end = std::to_chars(digits.data(), digits.data() + digits.size(), hash, 16);
-    return "folder-" + std::string{digits.data(), end.ptr};
-}
-
 /// `line` as words: spaces separate them, double quotes hold them together.
 std::vector<std::string> splitCommand(std::string_view line) {
     std::vector<std::string> words;
@@ -401,6 +388,18 @@ void scanMac(const fs::path& folder, std::vector<Entry>& games, std::set<fs::pat
 }
 
 } // namespace
+
+std::string idOf(const fs::path& found) {
+    constexpr std::uint64_t offsetBasis = 14695981039346656037ULL;
+    constexpr std::uint64_t prime = 1099511628211ULL;
+    std::uint64_t hash = offsetBasis;
+    for (const char c : found.generic_string()) {
+        hash = (hash ^ static_cast<unsigned char>(c)) * prime;
+    }
+    std::array<char, 16> digits{};
+    const auto end = std::to_chars(digits.data(), digits.data() + digits.size(), hash, 16);
+    return "folder-" + std::string{digits.data(), end.ptr};
+}
 
 Host thisHost() noexcept {
 #ifdef _WIN32
