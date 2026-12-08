@@ -86,13 +86,13 @@ std::uint64_t codedBits(const CapturedFrame& frame, VideoCodec codec, std::uint6
 
 } // namespace
 
-HostVideo::HostVideo(Audience& audience, const std::filesystem::path& gamescopeSocket)
+HostVideo::HostVideo(Audience& audience, StageCapture& stage)
     : audience_{audience},
-      capture_{ScreenCapture::Setup{.gamescopeSocket = gamescopeSocket,
-                                    .frame = [this](const CapturedFrame& frame) {
-                                        take(frame);
-                                    },
-                                    .dmabuf = {}}} {
+      capture_{stage.subscribe(StageCapture::Subscriber{.frame =
+                                                            [this](const CapturedFrame& frame) {
+                                                                take(frame);
+                                                            },
+                                                        .picture = {}})} {
 }
 
 void HostVideo::hold(bool held) {

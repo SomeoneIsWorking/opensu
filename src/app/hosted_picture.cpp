@@ -8,11 +8,10 @@
 
 namespace paintedwall::app {
 
-HostedPicture::HostedPicture(SDL_GPUDevice& device, const std::filesystem::path& stageSocket)
-    : picture_{device}, capture_{stream::ScreenCapture::Setup{
-                            .gamescopeSocket = stageSocket,
+HostedPicture::HostedPicture(SDL_GPUDevice& device, stream::StageCapture& stage)
+    : picture_{device}, capture_{stage.subscribe(stream::StageCapture::Subscriber{
                             .frame = {},
-                            .dmabuf =
+                            .picture =
                                 [this](gpu2d::DmabufYcbcr frame, std::uint64_t capturedUs) {
                                     const std::scoped_lock lock{mutex_};
                                     pending_.push_back({std::move(frame), capturedUs});
@@ -23,7 +22,7 @@ HostedPicture::HostedPicture(SDL_GPUDevice& device, const std::filesystem::path&
                                         ++skipped_;
                                     }
                                 },
-                        }} {
+                        })} {
 }
 
 HostedPicture::~HostedPicture() {

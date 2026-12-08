@@ -176,7 +176,7 @@ void RemotePlay::hostOwnGame(const std::string& gameId) {
     hosted->gameId = gameId;
     hosted->title = runningTitle_;
     hosted->launched = true;
-    hosted->video = std::make_unique<stream::HostVideo>(hosted->audience, screen_.gamescopeSocket);
+    hosted->video = std::make_unique<stream::HostVideo>(hosted->audience, *screen_.stage);
     hosted->audio = std::make_unique<stream::HostAudio>(hosted->audience, std::string{});
     hosted->window = std::make_unique<stream::GameWindow>(screen_.input.waylandDisplay);
     lucent::info("remote", "streaming {} as it plays here", hosted->title);
@@ -220,7 +220,7 @@ std::string RemotePlay::hosting() const {
     if (std::string missing = stream::hostingMissing(); !missing.empty()) {
         return missing;
     }
-    if (screen_.gamescopeSocket.empty()) {
+    if (screen_.stage == nullptr) {
         return "it does not run inside Gamescope, whose screen it would stream";
     }
     return {};
@@ -308,8 +308,7 @@ lan::PlayOutcome RemotePlay::offer(const lan::Peer& peer, const lan::wire::PlayC
             Seat{
                 .peer = peer, .profile = profile, .linked = linked, .withKeys = true, .own = false},
             keys);
-        hosted->video =
-            std::make_unique<stream::HostVideo>(hosted->audience, screen_.gamescopeSocket);
+        hosted->video = std::make_unique<stream::HostVideo>(hosted->audience, *screen_.stage);
         hosted->audio = std::make_unique<stream::HostAudio>(
             hosted->audience, "paintedwall.remote." + std::to_string(port));
         hosted->window = std::make_unique<stream::GameWindow>(screen_.input.waylandDisplay);
@@ -528,7 +527,7 @@ void RemotePlay::answerJoin(const std::string& peerId, bool allow) {
 
 bool RemotePlay::takesGuests() const {
     const std::lock_guard lock{hostMutex_};
-    return !screen_.gamescopeSocket.empty() && !runningId_.empty() &&
+    return screen_.stage != nullptr && !runningId_.empty() &&
            (!hosted_ || hosted_->guests.size() < maxGuests);
 }
 

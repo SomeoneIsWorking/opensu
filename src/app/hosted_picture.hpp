@@ -10,7 +10,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
-#include <filesystem>
 #include <mutex>
 #include <optional>
 
@@ -19,16 +18,16 @@
 #include "gpu2d/dmabuf_picture.hpp"
 #include "gpu2d/texture.hpp"
 #include "lucent/count_histogram.h"
-#include "stream/screen_capture.hpp"
+#include "stream/stage_capture.hpp"
 
 namespace paintedwall::app {
 
 class HostedPicture {
   public:
-    /// Captures the stage whose Wayland socket is `stageSocket` onto `device`, which samples
-    /// DMA-BUFs. Throws std::runtime_error when the stream cannot be reached, gpu2d::GpuError when
-    /// the device cannot draw it.
-    HostedPicture(SDL_GPUDevice& device, const std::filesystem::path& stageSocket);
+    /// Draws `stage`'s frames, which outlives this, onto `device`, which samples DMA-BUFs. Throws
+    /// std::runtime_error when the stage cannot be captured, gpu2d::GpuError when the device cannot
+    /// draw it.
+    HostedPicture(SDL_GPUDevice& device, stream::StageCapture& stage);
     HostedPicture(const HostedPicture&) = delete;
     HostedPicture& operator=(const HostedPicture&) = delete;
     HostedPicture(HostedPicture&&) = delete;
@@ -63,7 +62,7 @@ class HostedPicture {
     lucent::perf::CountHistogram dropped_;
     lucent::perf::CountHistogram ageUs_;
     /// Last, so its thread stops before the rest goes.
-    stream::ScreenCapture capture_;
+    stream::StageCapture::Subscription capture_;
 };
 
 } // namespace paintedwall::app

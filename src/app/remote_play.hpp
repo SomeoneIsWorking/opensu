@@ -33,7 +33,6 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
-#include <filesystem>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -60,6 +59,7 @@
 #include "stream/host_stream.hpp"
 #include "stream/host_video.hpp"
 #include "stream/link_hold.hpp"
+#include "stream/stage_capture.hpp"
 #include "stream/stream_meter.hpp"
 
 namespace paintedwall::app {
@@ -146,11 +146,11 @@ class RemotePlay {
             frameGenModules;
     };
 
-    /// Where a host's game is shown: the Wayland socket of the Gamescope this Painted Wall runs in,
-    /// whose screen it streams (empty outside one, where nothing is offered), and where in that
-    /// Gamescope the keys and pointer of the guest a game was started for go.
+    /// Where a host's game is shown: the capture of the Gamescope this Painted Wall runs in, whose
+    /// screen it streams (null outside one, where nothing is offered; it outlives this), and where
+    /// in that Gamescope the keys and pointer of the guest a game was started for go.
     struct Screen {
-        std::filesystem::path gamescopeSocket;
+        stream::StageCapture* stage{nullptr};
         stream::HostInput::Screen input;
     };
     RemotePlay(Screen screen, Hooks hooks);
