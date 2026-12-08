@@ -118,7 +118,9 @@ automatic folders are folders of the same kind. Each one is filled by a rule as 
 ### Favourites
 
 - Favourites is the built-in folder `favourites`, with the star icon.
-- Its rule holds the games Steam marks favourite (`Game::favourite`). What the player adds or takes
+- Its rule holds the games Steam marks favourite (`Game::favourite`: `localconfig.vdf`'s categories,
+  and current clients' Favorites collection in `config/cloudstorage/cloud-storage-namespace-1.json`,
+  which the Ally's Steam account was found to use with 25 games on 2026-12-08). What the player adds or takes
   out in Painted Wall is kept in `games` and `removed`, so taking a Steam favourite out sticks.
 - It cannot be deleted or renamed. Its icon can change.
 - It is a tab from the start, as asked.
