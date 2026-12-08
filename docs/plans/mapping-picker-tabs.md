@@ -18,6 +18,10 @@ The player, 2026-12-08 (Fedora desktop), with a screenshot of R5's picker on Fre
 ("R5 →"[quote removed]"What's R5? Also I
 think this UI could be better and maybe a bit larger with more things visible"
 
+The player, 2026-12-08 (Fedora desktop), with a screenshot of the larger picker over the mapping
+card: "[quote removed]"
+Mapping for <input>""
+
 ## Status
 
 Built 2026-12-08, shown in a hidden run; not yet seen on the Ally or by the player.
@@ -74,3 +78,5 @@ Not built, and why:
 - Guide chords are set through the same configuration system as button mapping.
 - (2026-12-08) The picker says plainly which button it is setting (not a bare "R5 →"), and is larger,
   with more choices visible at once.
+- (2026-12-08) A picker over the card has the backdrop under it, over the card, as the topmost
+  modal; its header reads "Mapping for <input>".
