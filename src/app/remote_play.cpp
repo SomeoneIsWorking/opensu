@@ -934,8 +934,11 @@ void RemotePlay::serviceGuest() {
             hooks_.say(game_.hostName + " is not at an IPv4 address", true);
             return;
         }
-        generation_ = hooks_.frameGen ? hooks_.frameGen(game_) : settings::FrameGenSettings{};
-        fillsSlowed_ = hooks_.fillsSlowed && hooks_.fillsSlowed(game_);
+        // A build with no generator has no frame generation settings to follow.
+        const bool generates = RemoteFrameGen::built();
+        generation_ =
+            generates && hooks_.frameGen ? hooks_.frameGen(game_) : settings::FrameGenSettings{};
+        fillsSlowed_ = generates && hooks_.fillsSlowed && hooks_.fillsSlowed(game_);
         // Adaptive generation waits for the stream to fall short of its target.
         gated_ = generation_.mode == settings::FrameGenMode::Adaptive;
         shortfall_ = {};
