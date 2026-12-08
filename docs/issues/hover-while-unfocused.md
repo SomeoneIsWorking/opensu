@@ -1,14 +1,17 @@
 ---
 id: 244
 title: Painted Wall hovers under the pointer while another app has focus
-status: open
+status: resolved
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # Painted Wall hovers under the pointer while another app has focus
 
-Status: fixed in code 2026-12-07; to be seen on the Mac.
+Closed 2026-12-08 at the player's word: fixed in code, not seen on the Mac.
+
+The player, 2026-12-08 (device not stated), on the Mac checks still pending for this and issue 197: "[quote removed]".
+
 
 The player, 2026-12-07 (MacBook Air): "[quote removed]"
 
