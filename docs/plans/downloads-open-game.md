@@ -1,3 +1,10 @@
+---
+id: 140
+title: Downloads: a game's download opens its page
+status: done
+created: 2026-12-01
+---
+
 # Downloads: a game's download opens its page
 
 Status: built; a game's row (Steam's queue, a store install, update or uninstall, finished ones

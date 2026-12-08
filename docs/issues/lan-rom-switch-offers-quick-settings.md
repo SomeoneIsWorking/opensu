@@ -1,3 +1,11 @@
+---
+id: 208
+title: A ROMs-on-<device> switch offers Add to Quick settings
+status: resolved
+created: 2026-12-03
+updated: 2026-12-03
+---
+
 # A ROMs-on-<device> switch offers Add to Quick settings
 
 Reported 2026-12-03 (ROG Ally), about Settings › LAN › ROMs on fedora › Arcade (Whole console and

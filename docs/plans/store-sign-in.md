@@ -1,3 +1,10 @@
+---
+id: 91
+title: Store sign-in inside Painted Wall, without Steam's browser
+status: planned
+created: 2026-11-25
+---
+
 # Store sign-in inside Painted Wall, without Steam's browser
 
 Requested 2026-11-25 from the Ally: "[quote removed]", "[quote removed]"

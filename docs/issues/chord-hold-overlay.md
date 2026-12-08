@@ -1,3 +1,11 @@
+---
+id: 5
+title: Holding a chord button shows that button's chords
+status: open
+created: 2026-10-14
+updated: 2026-11-26
+---
+
 # Holding a chord button shows that button's chords
 
 Status: partial. Built and verified in hidden runs; the list over a real game in Gamescope and on a

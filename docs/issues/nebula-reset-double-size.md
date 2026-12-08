@@ -1,6 +1,12 @@
-# Nebula Reset is drawn at twice its size
+---
+id: 118
+title: Nebula Reset is drawn at twice its size
+status: resolved
+created: 2026-12-01
+updated: 2026-12-01
+---
 
-Status: fixed.
+# Nebula Reset is drawn at twice its size
 
 Reported by the player (2026-12-01, device not stated):
 

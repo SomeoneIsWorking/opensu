@@ -1,6 +1,12 @@
-# Emulators: "the release listing cannot be read"
+---
+id: 234
+title: Emulators: "the release listing cannot be read"
+status: resolved
+created: 2026-12-06
+updated: 2026-12-06
+---
 
-Status: fixed.
+# Emulators: "the release listing cannot be read"
 
 The player, 2026-12-06 (ROG Ally, by its log): "Emulators say "[quote removed]""
 

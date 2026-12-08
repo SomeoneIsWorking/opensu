@@ -1,3 +1,11 @@
+---
+id: 185
+title: Another Painted Wall's PS2 game is marked "PC"
+status: resolved
+created: 2026-12-03
+updated: 2026-12-03
+---
+
 # Another Painted Wall's PS2 game is marked "PC"
 
 Reported 2026-12-03 (ROG Ally): "[quote removed]"

@@ -1,3 +1,11 @@
+---
+id: 212
+title: A Steam launch that does not start cannot be cancelled or closed
+status: open
+created: 2026-12-03
+updated: 2026-12-04
+---
+
 # A Steam launch that does not start cannot be cancelled or closed
 
 Reported 2026-12-03 (Fedora desktop, the user's own Painted Wall, pid 694304), a photo of the

@@ -1,3 +1,11 @@
+---
+id: 236
+title: Global game settings sit under Emulators
+status: resolved
+created: 2026-12-06
+updated: 2026-12-06
+---
+
 # Global game settings sit under Emulators
 
 Status: fixed 2026-12-06: Global is the one row of Settings › Game settings, after Library

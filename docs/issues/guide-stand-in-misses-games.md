@@ -1,3 +1,11 @@
+---
+id: 155
+title: Holding Start and Select is no Guide to the game in front
+status: resolved
+created: 2026-12-02
+updated: 2026-12-02
+---
+
 # Holding Start and Select is no Guide to the game in front
 
 Reported 2026-12-02 (ROG Ally, Bazzite, the Ally's Guide button not answering): "[quote removed]"

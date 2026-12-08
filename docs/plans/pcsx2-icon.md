@@ -1,3 +1,10 @@
+---
+id: 186
+title: A PCSX2 icon of our own
+status: done
+created: 2026-12-03
+---
+
 # A PCSX2 icon of our own
 
 Asked 2026-12-03 (ROG Ally), after seeing PCSX2's own icon on Ben 10's Play: "[quote removed]"

@@ -1,3 +1,12 @@
+---
+id: 38
+title: The player's own games: Add a game
+status: open
+state_items: S045
+created: 2026-10-27
+updated: 2026-12-01
+---
+
 # The player's own games: Add a game
 
 Status: partial. Built and shown in the hidden product on the player's real setup (below). Project

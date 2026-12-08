@@ -1,6 +1,12 @@
-# A Proton game with PROTON_ENABLE_WAYLAND shows no window
+---
+id: 46
+title: A Proton game with PROTON_ENABLE_WAYLAND shows no window
+status: resolved
+created: 2026-11-04
+updated: 2026-12-01
+---
 
-Status: fixed.
+# A Proton game with PROTON_ENABLE_WAYLAND shows no window
 
 Repro (private `kwin_wayland --virtual` on `wayland-0`, the real `CompositorSession` through
 `tests/session/nested_session_driver`, GE-Proton 11-11 `notepad` started with the environment of

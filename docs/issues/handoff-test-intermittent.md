@@ -1,6 +1,12 @@
-# handoff test fails intermittently under load
+---
+id: 16
+title: handoff test fails intermittently under load
+status: open
+created: 2026-10-20
+updated: 2026-10-22
+---
 
-Status: open.
+# handoff test fails intermittently under load
 
 `tests/launch` `handoff` failed once in a full `ctest -j8` on `build/clang` (12.8 s, where a pass
 takes about 48 s), at 341693a, which does not touch the handoff. Five runs alone and two more full

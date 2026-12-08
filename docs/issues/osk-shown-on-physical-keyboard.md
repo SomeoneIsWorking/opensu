@@ -1,6 +1,12 @@
-# The on-screen keyboard shows while typing on a keyboard
+---
+id: 193
+title: The on-screen keyboard shows while typing on a keyboard
+status: resolved
+created: 2026-12-03
+updated: 2026-12-06
+---
 
-Status: fixed.
+# The on-screen keyboard shows while typing on a keyboard
 
 Reported 2026-12-03 (device not stated): "[quote removed]"
 

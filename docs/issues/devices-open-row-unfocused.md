@@ -1,6 +1,12 @@
-# `/devices/open Tab/Row` leaves the focus on the tabs
+---
+id: 104
+title: `/devices/open Tab/Row` leaves the focus on the tabs
+status: open
+created: 2026-11-27
+updated: 2026-11-27
+---
 
-Status: open.
+# `/devices/open Tab/Row` leaves the focus on the tabs
 
 Seen 2026-11-27 on the Ally (b949272a): with Devices closed, or open on another tab,
 `POST /devices/open` with `Controllers/check:/dev/input/event17` answered

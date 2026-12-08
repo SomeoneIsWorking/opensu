@@ -1,3 +1,11 @@
+---
+id: 203
+title: Libretro games take no input on the Ally
+status: resolved
+created: 2026-12-03
+updated: 2026-12-03
+---
+
 # Libretro games take no input on the Ally
 
 Reported 2026-12-03 (ROG Ally, 70bb286f): "[quote removed]"

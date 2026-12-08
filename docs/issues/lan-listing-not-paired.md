@@ -1,3 +1,11 @@
+---
+id: 133
+title: A paired Painted Wall's library is refused as not paired
+status: open
+created: 2026-12-01
+updated: 2026-12-01
+---
+
 # A paired Painted Wall's library is refused as not paired
 
 Status: open (the pairing works; hidden runs still join the LAN as the player's machine).

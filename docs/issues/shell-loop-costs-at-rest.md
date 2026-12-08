@@ -1,3 +1,11 @@
+---
+id: 189
+title: The shell's loop costs millions of instructions a pass with nothing changing
+status: open
+created: 2026-12-03
+updated: 2026-12-03
+---
+
 # The shell's loop costs millions of instructions a pass with nothing changing
 
 Found 2026-12-03 (ROG Ally) while measuring the hosted view (`plans/painted-wall-hosts-game-view.md`,

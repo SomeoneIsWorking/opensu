@@ -1,3 +1,10 @@
+---
+id: 79
+title: One game, many versions
+status: done
+created: 2026-11-17
+---
+
 # One game, many versions
 
 Requested 2026-11-17, relayed from the user by the macOS session: "[quote removed]"

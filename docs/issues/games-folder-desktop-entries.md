@@ -1,6 +1,12 @@
-# A games folder's `.desktop` lists as its file name, not the game it starts
+---
+id: 113
+title: A games folder's `.desktop` lists as its file name, not the game it starts
+status: resolved
+created: 2026-11-27
+updated: 2026-11-27
+---
 
-Status: fixed.
+# A games folder's `.desktop` lists as its file name, not the game it starts
 
 Reported by the player (2026-11-27, Fedora): "[quote removed]"
 

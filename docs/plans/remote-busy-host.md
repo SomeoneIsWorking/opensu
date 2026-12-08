@@ -1,3 +1,10 @@
+---
+id: 81
+title: Remote play by profile
+status: in-progress
+created: 2026-11-18
+---
+
 # Remote play by profile
 
 Asked 2026-11-18: "[quote removed]"

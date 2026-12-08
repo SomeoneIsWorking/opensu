@@ -1,3 +1,10 @@
+---
+id: 157
+title: Bind a controller button to a keyboard key, as Steam's controller settings do
+status: done
+created: 2026-12-02
+---
+
 # Bind a controller button to a keyboard key, as Steam's controller settings do
 
 Asked for 2026-12-02 (ROG Ally): "[quote removed]"

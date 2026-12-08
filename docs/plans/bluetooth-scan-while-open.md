@@ -1,3 +1,10 @@
+---
+id: 198
+title: Bluetooth scans while its page is open
+status: done
+created: 2026-12-03
+---
+
 # Bluetooth scans while its page is open
 
 Asked 2026-12-03 (Fedora desktop): "[quote removed]"

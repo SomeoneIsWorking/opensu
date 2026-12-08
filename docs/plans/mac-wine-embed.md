@@ -1,3 +1,10 @@
+---
+id: 85
+title: Wine games inside Painted Wall's window on macOS
+status: in-progress
+created: 2026-11-20
+---
+
 # Wine games inside Painted Wall's window on macOS
 
 Asked for 2026-11-20 ("[quote removed]"); the user ruled out Screen

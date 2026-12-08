@@ -1,3 +1,11 @@
+---
+id: 151
+title: The Android build keeps a build tree configured against an NDK that moved
+status: resolved
+created: 2026-12-02
+updated: 2026-12-02
+---
+
 # The Android build keeps a build tree configured against an NDK that moved
 
 Status: fixed 2026-12-02: `cmake.missing_tools` and the toolchain file and find roots in `DEPENDENCY_ROOTS` start such a tree afresh, for `tools.check` and the Android build alike.

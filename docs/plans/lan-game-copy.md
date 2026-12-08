@@ -1,3 +1,10 @@
+---
+id: 87
+title: Copy a paired Painted Wall's game to this device
+status: in-progress
+created: 2026-11-20
+---
+
 # Copy a paired Painted Wall's game to this device
 
 Requested 2026-11-20: "[quote removed]"copy to this device"?" and, after the ROM version

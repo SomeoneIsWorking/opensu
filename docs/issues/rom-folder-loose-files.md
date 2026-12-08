@@ -1,3 +1,11 @@
+---
+id: 57
+title: A ROM folder with loose files shows nothing
+status: open
+created: 2026-11-06
+updated: 2026-11-11
+---
+
 # A ROM folder with loose files shows nothing
 
 Status: fixed on the desktop; the tablet re-check is the player's.
@@ -10,7 +18,7 @@ toasted "ROM folder added", the catalog loaded 0 games and Home held only the ad
 (`b07-picked.png`, `b09-home.png`).
 
 Cause: `roms.cpp:Provider::list` read only the root's subfolders `systemForFolder` names and skipped
-every file at the top of the root, and `settings_controller.cpp:addRoot` said "[quote removed]"
+every file at the top of the root, and `settings_controller.cpp:addRoot` said "ROM folder added"
 without looking at what the folder held.
 
 ## Fix
@@ -24,9 +32,9 @@ without looking at what the folder held.
 - Discs are not placed by header: `dump_info` only recognises a Wii disc (the magic at 0x18), not
   GameCube, PS1, PS2 or PSP, so a loose disc is left out and counted. `.rvz` is GameCube's and the
   Wii's, so it is left out too.
-- Adding a folder through the chooser (`RomFolderSettings::add`) says what it holds: "[quote removed]"
-, or with discs left
-  out "[quote removed]" (after "[quote removed]" when
+- Adding a folder through the chooser (`RomFolderSettings::add`) says what it holds: "No games found
+  in <folder>: put each console's games in a folder named for it, like gba/", or with discs left
+  out "N files need a folder named for their console, like ps2/" (after "ROM folder added;" when
   other games were found). `holdsGames` stops at the first system folder with a game.
 - A toast wider than the screen now wraps (`Hud::drawToast`); before, the empty-folder message ran
   off both edges.

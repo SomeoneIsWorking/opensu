@@ -1,3 +1,11 @@
+---
+id: 216
+title: Losing an X connection closes Painted Wall
+status: resolved
+created: 2026-12-04
+updated: 2026-12-04
+---
+
 # Losing an X connection closes Painted Wall
 
 Found 2026-12-04 (Fedora desktop), reported by `fitgirl-extract`: "[quote removed]"

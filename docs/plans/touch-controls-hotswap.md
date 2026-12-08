@@ -1,3 +1,10 @@
+---
+id: 61
+title: Touch controls that step aside for a controller
+status: in-progress
+created: 2026-11-07
+---
+
 # Touch controls that step aside for a controller
 
 Requested 2026-11-07: "[quote removed]"

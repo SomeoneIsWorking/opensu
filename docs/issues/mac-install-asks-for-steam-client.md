@@ -1,3 +1,11 @@
+---
+id: 247
+title: Install on the Mac says Steam is not running
+status: open
+created: 2026-12-08
+updated: 2026-12-08
+---
+
 # Install on the Mac says Steam is not running
 
 Status: see the end.

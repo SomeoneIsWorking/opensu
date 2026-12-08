@@ -1,3 +1,11 @@
+---
+id: 30
+title: Several things open at once: browse, launch, switch
+status: open
+created: 2026-10-22
+updated: 2026-12-01
+---
+
 # Several things open at once: browse, launch, switch
 
 Status: open, planned.

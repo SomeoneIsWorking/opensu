@@ -1,3 +1,10 @@
+---
+id: 156
+title: Take Stick correction out of the controls settings
+status: done
+created: 2026-12-02
+---
+
 # Take Stick correction out of the controls settings
 
 Asked for 2026-12-02 (ROG Ally): "[quote removed]"

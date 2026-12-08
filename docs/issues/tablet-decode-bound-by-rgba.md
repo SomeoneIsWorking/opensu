@@ -1,3 +1,11 @@
+---
+id: 154
+title: The tablet decodes at 48 frames a second: each picture is turned into RGBA on the CPU
+status: resolved
+created: 2026-12-02
+updated: 2026-12-02
+---
+
 # The tablet decodes at 48 frames a second: each picture is turned into RGBA on the CPU
 
 Status: fixed 2026-12-02 for 60 frames a second; the GPU path below would take the rest.

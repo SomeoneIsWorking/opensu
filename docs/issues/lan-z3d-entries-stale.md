@@ -1,3 +1,11 @@
+---
+id: 197
+title: The LAN lists show a removed Zelda 3D build and miss the new one
+status: open
+created: 2026-12-03
+updated: 2026-12-08
+---
+
 # The LAN lists show a removed Zelda 3D build and miss the new one
 
 Reported 2026-12-03 (Fedora desktop): "[quote removed]"

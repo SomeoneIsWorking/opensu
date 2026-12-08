@@ -1,3 +1,11 @@
+---
+id: 199
+title: Updating a Steam game fails: DevTools listed no pages
+status: open
+created: 2026-12-03
+updated: 2026-12-04
+---
+
 # Updating a Steam game fails: DevTools listed no pages
 
 Reported 2026-12-03 (Fedora desktop, the installed build d03f63da started from the menu), a

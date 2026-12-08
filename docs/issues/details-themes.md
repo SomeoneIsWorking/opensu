@@ -1,3 +1,11 @@
+---
+id: 33
+title: Details page themes: Cover (today) and Steam-style hero and logo
+status: open
+created: 2026-10-22
+updated: 2026-10-22
+---
+
 # Details page themes: Cover (today) and Steam-style hero and logo
 
 Status: open, planned.

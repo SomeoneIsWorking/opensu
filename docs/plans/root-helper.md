@@ -1,3 +1,10 @@
+---
+id: 228
+title: One root helper for what needs root on a handheld
+status: done
+created: 2026-12-06
+---
+
 # One root helper for what needs root on a handheld
 
 The player, 2026-12-06 (Fedora desktop), after PowerStation cut the Ally to 5 W: "[quote removed]"

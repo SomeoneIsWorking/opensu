@@ -1,6 +1,12 @@
-# Eden asks to update before a game can be played
+---
+id: 238
+title: Eden asks to update before a game can be played
+status: resolved
+created: 2026-12-06
+updated: 2026-12-06
+---
 
-Status: fixed.
+# Eden asks to update before a game can be played
 
 The player, 2026-12-06 (Fedora desktop): "[quote removed]"
 .

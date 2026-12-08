@@ -1,3 +1,11 @@
+---
+id: 4
+title: Home covers can stay on the loading placeholder
+status: resolved
+created: 2026-10-13
+updated: 2026-11-10
+---
+
 # Home covers can stay on the loading placeholder
 
 Status: fixed (`ShellApp::publishSnapshot` reports `HomeGrid::artworkPending`).

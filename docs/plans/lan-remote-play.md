@@ -1,3 +1,10 @@
+---
+id: 39
+title: LAN remote play
+status: in-progress
+created: 2026-11-03
+---
+
 # LAN remote play
 
 Requested 2026-11-03: "[quote removed]"

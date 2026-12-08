@@ -1,3 +1,10 @@
+---
+id: 40
+title: Copying saves between emulators
+status: done
+created: 2026-11-03
+---
+
 # Copying saves between emulators
 
 Requested 2026-11-03: "[quote removed]"

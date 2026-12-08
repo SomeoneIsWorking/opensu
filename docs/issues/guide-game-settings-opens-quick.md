@@ -1,3 +1,11 @@
+---
+id: 158
+title: Guide › Game settings opens Quick settings
+status: resolved
+created: 2026-12-02
+updated: 2026-12-02
+---
+
 # Guide › Game settings opens Quick settings
 
 Reported 2026-12-02 (ROG Ally): "[quote removed]"

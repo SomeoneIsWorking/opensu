@@ -1,7 +1,15 @@
+---
+id: 246
+title: Remote play stays at the size of the game's first, tiny window
+status: resolved
+created: 2026-12-08
+updated: 2026-12-08
+---
+
 # Remote play stays at the size of the game's first, tiny window
 
 Status: fixed 2026-12-08 (below). Shown on Fedora with the Ally as guest (Roboquest): one link
-("[quote removed]", one "[quote removed]"), opened at the screen's 3840x2160 and
+("the stage's link opens", one "streams on PipeWire node"), opened at the screen's 3840x2160 and
 renegotiated in place to remote play's 1920x1080 ask; the host's own screen drew the game while the
 Ally decoded 1920x1080 HEVC; Close game asked 0x0 and the link closed. Not reproduced since: a game
 whose first window is small (Roboquest's first window is its own now that Xalia is off).
@@ -29,7 +37,7 @@ linked a second `ScreenCapture` to the same node 89. At 29.974 remote play recon
 
 Gamescope publishes one PipeWire node with one output port. Its format and buffers are shared by
 every link. While another link keeps the node running, PipeWire 1.6
-(`src/pipewire/impl-link.c:link_find_format`, the "[quote removed]" branch) gives a new link
+(`src/pipewire/impl-link.c:link_find_format`, the "only port 0 needs format" branch) gives a new link
 the port's current Format. When the new link's EnumFormat does not match that Format, PipeWire uses
 the current Format as it is. It never sets a Format on Gamescope, so the fork's
 `pipewire.cpp:stream_handle_param_changed` never sees the new exact size. In one sentence:
@@ -64,8 +72,8 @@ with the last.
   that same memory. So the link maps each buffer once (`mmap` of the DMA-BUF, reads bracketed by
   `DMA_BUF_IOCTL_SYNC`) and hands its planes to `HostVideo` during the hand-over, with no copy. All
   of `HostVideo`'s encoders (PyroWave, VA-API through libavcodec, software) take CPU planes, so none
-  changes. A buffer that cannot be mapped is logged once ("[quote removed]"
-), and the host's picture still gets the frame.
+  changes. A buffer that cannot be mapped is logged once ("cannot map Gamescope's buffer for the
+  CPU ... remote play gets no frames"), and the host's picture still gets the frame.
 - One size ask: `HostVideo::fit` asks through its subscription. The link asks Gamescope in place
   with a new EnumFormat (`pw_stream_update_params`). PipeWire 1.6's `impl-link.c:port_param_changed`
   then puts both ports back to configure and negotiates again, so Gamescope's

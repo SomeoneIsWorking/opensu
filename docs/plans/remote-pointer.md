@@ -1,3 +1,10 @@
+---
+id: 90
+title: The guest's mouse in a remote game, where the player points, and locked when the game locks it
+status: in-progress
+created: 2026-11-24
+---
+
 # The guest's mouse in a remote game, where the player points, and locked when the game locks it
 
 Requested 2026-11-24 from the Mac: "[quote removed]"

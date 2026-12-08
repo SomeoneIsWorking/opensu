@@ -1,3 +1,11 @@
+---
+id: 119
+title: The top bar differs between mouse and keyboard
+status: open
+created: 2026-12-01
+updated: 2026-12-01
+---
+
 # The top bar differs between mouse and keyboard
 
 Status: fixed here; the Mac check is open.

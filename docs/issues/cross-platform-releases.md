@@ -1,3 +1,12 @@
+---
+id: 26
+title: Windows, macOS and Android releases beside the Linux AppImage
+status: open
+state_items: S042, S046, S047
+created: 2026-10-22
+updated: 2026-12-01
+---
+
 # Windows, macOS and Android releases beside the Linux AppImage
 
 Status: open. Goal G005. Step 1 landed (S042, "Step 1 as built"); step 2, the Windows release,

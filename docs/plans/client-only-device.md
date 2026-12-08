@@ -1,3 +1,10 @@
+---
+id: 209
+title: A device that only plays others' games: no sharing, no streaming off it
+status: done
+created: 2026-12-03
+---
+
 # A device that only plays others' games: no sharing, no streaming off it
 
 Asked 2026-12-03 (ROG Ally): "[quote removed]"

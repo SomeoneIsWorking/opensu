@@ -1,3 +1,11 @@
+---
+id: 9
+title: Custom button mappings per game and per emulator, with chords
+status: open
+created: 2026-10-14
+updated: 2026-12-05
+---
+
 # Custom button mappings per game and per emulator, with chords
 
 Status: partial. Model, store, scopes, forward path, game chords, editor and the Steam Input

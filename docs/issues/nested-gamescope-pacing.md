@@ -1,3 +1,11 @@
+---
+id: 93
+title: Nested Gamescope pairs frames on a KWin desktop
+status: resolved
+created: 2026-11-26
+updated: 2026-12-03
+---
+
 # Nested Gamescope pairs frames on a KWin desktop
 
 Status: fixed 2026-12-03 by running the shell outside Gamescope (below). Reproduced on the Fedora desktop (2026-12-03); not reproduced on a64e3707 on the Ally panel (2026-11-27); the VRR cause below is ruled out on 60 Hz screens.

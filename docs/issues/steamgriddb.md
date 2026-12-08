@@ -1,3 +1,11 @@
+---
+id: 32
+title: SteamGridDB artwork, its API key got through the Steam login
+status: open
+created: 2026-10-22
+updated: 2026-12-01
+---
+
 # SteamGridDB artwork, its API key got through the Steam login
 
 Status: open; connected on the player's own account (Isolated, hidden run in the headless Gamescope

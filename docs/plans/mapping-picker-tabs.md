@@ -1,3 +1,10 @@
+---
+id: 195
+title: The mapping picker in tabs, and Guide chords on the same system
+status: planned
+created: 2026-12-03
+---
+
 # The mapping picker in tabs, and Guide chords on the same system
 
 Asked 2026-12-03 (Fedora desktop), with a screenshot of Controls › Button mapping › every game,

@@ -1,3 +1,10 @@
+---
+id: 175
+title: Shortcuts: several bindings per action, added and removed
+status: done
+created: 2026-12-03
+---
+
 # Shortcuts: several bindings per action, added and removed
 
 Asked 2026-12-03 (ROG Ally): "[quote removed]"

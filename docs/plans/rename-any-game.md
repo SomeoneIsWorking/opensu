@@ -1,3 +1,10 @@
+---
+id: 167
+title: Rename any game
+status: done
+created: 2026-12-02
+---
+
 # Rename any game
 
 Asked 2026-12-02 (ROG Ally): "[quote removed]"

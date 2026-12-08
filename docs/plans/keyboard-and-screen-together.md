@@ -1,3 +1,10 @@
+---
+id: 206
+title: The keyboard and its screen usable at the same time
+status: planned
+created: 2026-12-03
+---
+
 # The keyboard and its screen usable at the same time
 
 Asked 2026-12-03 (ROG Ally): "[quote removed]"

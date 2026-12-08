@@ -1,3 +1,10 @@
+---
+id: 179
+title: Button mapping overrides from the button, on a pad that looks like the pad
+status: in-progress
+created: 2026-12-03
+---
+
 # Button mapping overrides from the button, on a pad that looks like the pad
 
 Asked 2026-12-03 (ROG Ally): "[quote removed]"

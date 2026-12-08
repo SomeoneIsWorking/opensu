@@ -1,3 +1,10 @@
+---
+id: 65
+title: Frame generation on the remote play guest
+status: in-progress
+created: 2026-11-11
+---
+
 # Frame generation on the remote play guest
 
 Asked for 2026-11-11: the host streams at a lower rate (30 fps: half the bit rate and half the

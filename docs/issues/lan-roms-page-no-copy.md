@@ -1,3 +1,11 @@
+---
+id: 204
+title: ROMs on fedora › Arcade: no way to actually copy the games
+status: resolved
+created: 2026-12-03
+updated: 2026-12-03
+---
+
 # ROMs on fedora › Arcade: no way to actually copy the games
 
 Reported 2026-12-03 (ROG Ally, 70bb286f), a photo of Settings › LAN › ROMs on fedora › Arcade

@@ -1,3 +1,10 @@
+---
+id: 213
+title: A Game Server switch in place of the per-device "control games here" permission
+status: planned
+created: 2026-12-03
+---
+
 # A Game Server switch in place of the per-device "control games here" permission
 
 Asked 2026-12-03 (device not stated): "[quote removed]"remotely launch

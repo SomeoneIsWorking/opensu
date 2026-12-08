@@ -1,6 +1,12 @@
-# Steam imports Gamescope screenshots
+---
+id: 21
+title: Steam imports Gamescope screenshots
+status: open
+created: 2026-10-21
+updated: 2026-12-01
+---
 
-Status: open.
+# Steam imports Gamescope screenshots
 
 With Painted Wall's Steam running (Managed or Isolated), each `gamescope_control take_screenshot` is
 picked up by Steam: it moves the file into `userdata/<id>/760/remote/7/screenshots/`, adds it to

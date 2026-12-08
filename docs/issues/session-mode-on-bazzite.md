@@ -1,3 +1,11 @@
+---
+id: 76
+title: Session mode on Bazzite and SteamOS
+status: open
+created: 2026-11-13
+updated: 2026-12-01
+---
+
 # Session mode on Bazzite and SteamOS
 
 Status: open, not reproduced (read from a ROG Ally on bazzite-deck:stable, 2026-11-13; nothing run).

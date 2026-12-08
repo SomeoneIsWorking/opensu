@@ -1,3 +1,10 @@
+---
+id: 48
+title: ROM import over the LAN
+status: in-progress
+created: 2026-11-04
+---
+
 # ROM import over the LAN
 
 Requested 2026-11-04: "[quote removed]"

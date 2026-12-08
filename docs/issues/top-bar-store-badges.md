@@ -1,3 +1,11 @@
+---
+id: 109
+title: Top bar shows Epic and GOG unadded, and no Steam
+status: resolved
+created: 2026-11-27
+updated: 2026-11-27
+---
+
 # Top bar shows Epic and GOG unadded, and no Steam
 
 Status: fixed; shown on the Ally 2026-11-27: the top bar shows only Steam, ready (`launchers: steam=ready`).

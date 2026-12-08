@@ -1,3 +1,10 @@
+---
+id: 52
+title: Shader resolution
+status: done
+created: 2026-11-05
+---
+
 # Shader resolution
 
 Requested 2026-11-05: Kirby lags on the Huawei tablet (Kirin T90A, 2800x1840) because heavy CRT

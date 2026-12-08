@@ -1,9 +1,17 @@
+---
+id: 245
+title: A host's game with its own cover shows a blank tile on the guest
+status: open
+created: 2026-12-07
+updated: 2026-12-07
+---
+
 # A host's game with its own cover shows a blank tile on the guest
 
 Status: fixed in code 2026-12-07; the Mac's tile not yet seen.
 
 The player, 2026-12-07 (MacBook Air guest, Fedora host), with a screenshot of the Mac's shelf for
-"Nebula Reset · On fedora"[quote removed]"N"[quote removed]"iirc Nebula Reset shows its
+"Nebula Reset · On fedora": a grey tile with an "N" and the Linux badge: "iirc Nebula Reset shows its
 own icon in Fedora but doesn't show it remotely".
 
 On Fedora the tile shows the game's own icon; the guest gets no picture for it.

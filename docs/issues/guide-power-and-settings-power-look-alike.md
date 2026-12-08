@@ -1,6 +1,12 @@
-# Guide's Power and Settings' Power look like one setting
+---
+id: 237
+title: Guide's Power and Settings' Power look like one setting
+status: resolved
+created: 2026-12-06
+updated: 2026-12-06
+---
 
-Status: fixed.
+# Guide's Power and Settings' Power look like one setting
 
 The player, 2026-12-06 (ROG Ally): "[quote removed]"
 .

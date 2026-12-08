@@ -1,3 +1,10 @@
+---
+id: 54
+title: Remote play together
+status: in-progress
+created: 2026-11-05
+---
+
 # Remote play together
 
 Requested 2026-11-05: "[quote removed]". Remote play streams one host's game

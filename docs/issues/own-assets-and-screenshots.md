@@ -1,3 +1,11 @@
+---
+id: 35
+title: Painted Wall's own default assets, iiSU's as an option, and new README screenshots
+status: open
+created: 2026-10-27
+updated: 2026-12-01
+---
+
 # Painted Wall's own default assets, iiSU's as an option, and new README screenshots
 
 Status: open, planned; follows the UI toolkit's theme (`docs/design/ui-toolkit.md`).

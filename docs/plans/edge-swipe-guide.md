@@ -1,3 +1,10 @@
+---
+id: 153
+title: A swipe in from the left edge shows a button that opens the Guide
+status: in-progress
+created: 2026-12-02
+---
+
 # A swipe in from the left edge shows a button that opens the Guide
 
 Asked for 2026-12-02 (after the Ally's Guide button stopped answering; touch screens: the Ally, the

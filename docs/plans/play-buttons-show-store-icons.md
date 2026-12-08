@@ -1,3 +1,10 @@
+---
+id: 181
+title: Play buttons show the library's icon
+status: done
+created: 2026-12-03
+---
+
 # Play buttons show the library's icon
 
 Asked 2026-12-03: "[quote removed]"

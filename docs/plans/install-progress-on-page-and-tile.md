@@ -1,6 +1,11 @@
-# Install progress on the game's page and tile
+---
+id: 120
+title: Install progress on the game's page and tile
+status: planned
+created: 2026-12-01
+---
 
-Status: planned.
+# Install progress on the game's page and tile
 
 Asked by the player (2026-12-01, Mac), of the "Installing · 57%" card that opens over a game's
 page after Install is confirmed:

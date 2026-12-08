@@ -1,3 +1,10 @@
+---
+id: 235
+title: Power profile details
+status: done
+created: 2026-12-06
+---
+
 # Power profile details
 
 The player, 2026-12-06 (ROG Ally): "[quote removed]"

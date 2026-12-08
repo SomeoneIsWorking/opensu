@@ -1,6 +1,12 @@
-# Power limits keeps offering Allow after the helper is installed
+---
+id: 233
+title: Power limits keeps offering Allow after the helper is installed
+status: resolved
+created: 2026-12-06
+updated: 2026-12-06
+---
 
-Status: fixed.
+# Power limits keeps offering Allow after the helper is installed
 
 The player, 2026-12-06 (ROG Ally): "[quote removed]"
 

@@ -1,3 +1,10 @@
+---
+id: 221
+title: How the runners and the Direct3D layers stack
+status: in-progress
+created: 2026-12-05
+---
+
 # How the runners and the Direct3D layers stack
 
 Asked 2026-12-05 (Fedora): "[quote removed]"

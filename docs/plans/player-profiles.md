@@ -1,3 +1,10 @@
+---
+id: 50
+title: Player profiles
+status: done
+created: 2026-11-05
+---
+
 # Player profiles
 
 Raised 2026-11-04: "[quote removed]"

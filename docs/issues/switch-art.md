@@ -1,6 +1,12 @@
-# Switch games show no art
+---
+id: 17
+title: Switch games show no art
+status: resolved
+created: 2026-10-20
+updated: 2026-10-20
+---
 
-Status: fixed.
+# Switch games show no art
 
 Observed: every tile under Library › Nintendo Switch showed iiSU's first-letter placeholder and
 the file or folder name ("XCX_DE", "TOTK"), with `/mnt/Boy/ROM/Switch` holding 27 games: loose NSP

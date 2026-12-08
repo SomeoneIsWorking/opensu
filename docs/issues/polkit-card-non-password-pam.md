@@ -1,6 +1,12 @@
-# The polkit card shows nothing while a non-password PAM module works
+---
+id: 42
+title: The polkit card shows nothing while a non-password PAM module works
+status: resolved
+created: 2026-11-04
+updated: 2026-12-01
+---
 
-Status: fixed.
+# The polkit card shows nothing while a non-password PAM module works
 
 Observed: while a PAM module that asks nothing works (fprintd, howdy, pam_u2f, a remote-biometry
 module that sends `PAM_TEXT_INFO` "[quote removed]" and

@@ -1,3 +1,11 @@
+---
+id: 196
+title: Bluetooth's scan button takes two presses
+status: resolved
+created: 2026-12-03
+updated: 2026-12-08
+---
+
 # Bluetooth's scan button takes two presses
 
 Reported 2026-12-03 (Fedora desktop): "[quote removed]"

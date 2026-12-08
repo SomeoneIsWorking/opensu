@@ -1,6 +1,11 @@
-# Running a game hidden, for checks
+---
+id: 127
+title: Running a game hidden, for checks
+status: done
+created: 2026-12-01
+---
 
-Status: built.
+# Running a game hidden, for checks
 
 Asked by the player (2026-12-01, Fedora), after I said a fumarole game could not be run on this
 PC without a window on the desktop:

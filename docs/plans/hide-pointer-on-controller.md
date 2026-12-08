@@ -1,3 +1,10 @@
+---
+id: 239
+title: Hide the pointer while a controller is used
+status: in-progress
+created: 2026-12-06
+---
+
 # Hide the pointer while a controller is used
 
 The player, 2026-12-06 (Fedora desktop): "[quote removed]".

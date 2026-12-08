@@ -1,6 +1,11 @@
-# Downloads: clearing ended items, and stop versus cancel
+---
+id: 123
+title: Downloads: clearing ended items, and stop versus cancel
+status: planned
+created: 2026-12-01
+---
 
-Status: planned.
+# Downloads: clearing ended items, and stop versus cancel
 
 Asked by the player (2026-12-01):
 

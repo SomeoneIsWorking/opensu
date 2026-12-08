@@ -1,3 +1,10 @@
+---
+id: 243
+title: PyroWave can be turned off
+status: in-progress
+created: 2026-12-07
+---
+
 # PyroWave can be turned off
 
 The player, 2026-12-07 (Fedora desktop):

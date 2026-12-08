@@ -1,3 +1,11 @@
+---
+id: 122
+title: Two-finger horizontal scrolling of the game list on a Mac's trackpad
+status: open
+created: 2026-12-01
+updated: 2026-12-01
+---
+
 # Two-finger horizontal scrolling of the game list on a Mac's trackpad
 
 Status: fixed here; the Mac check is open.

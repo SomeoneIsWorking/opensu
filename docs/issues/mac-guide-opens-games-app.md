@@ -1,3 +1,11 @@
+---
+id: 86
+title: Guide opens the macOS Games app
+status: open
+created: 2026-11-20
+updated: 2026-12-01
+---
+
 # Guide opens the macOS Games app
 
 Status: open. Seen on the Mac (M2, macOS 26.7.3) on 2026-11-20; not fixed.

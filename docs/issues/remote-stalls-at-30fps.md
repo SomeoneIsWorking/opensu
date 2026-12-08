@@ -1,3 +1,11 @@
+---
+id: 145
+title: The guest gets no picture for seconds at a time after asking for 30 frames a second
+status: resolved
+created: 2026-12-02
+updated: 2026-12-02
+---
+
 # The guest gets no picture for seconds at a time after asking for 30 frames a second
 
 Status: fixed 2026-12-02.

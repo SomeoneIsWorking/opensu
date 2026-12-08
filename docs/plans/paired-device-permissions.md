@@ -1,3 +1,10 @@
+---
+id: 164
+title: Paired devices: permissions for play and control, linked profiles for saves
+status: in-progress
+created: 2026-12-02
+---
+
 # Paired devices: permissions for play and control, linked profiles for saves
 
 Asked 2026-12-02 (ROG Ally): see [remote-busy-host-no-close](../issues/remote-busy-host-no-close.md)

@@ -1,6 +1,12 @@
-# The Guide menu over Home fills the screen, its hints over its last row
+---
+id: 69
+title: The Guide menu over Home fills the screen, its hints over its last row
+status: resolved
+created: 2026-11-11
+updated: 2026-12-01
+---
 
-Status: fixed.
+# The Guide menu over Home fills the screen, its hints over its last row
 
 Seen 2026-11-11 on origin/main 2e92f164 in a hidden Painted Wall, 1280 x 800, demo library
 (`tools.screenshots --parity --scenes home,guide`), on a desktop scaled 2.5 (`Xft.dpi` 240): the

@@ -1,6 +1,12 @@
-# Godot games and the PSX ports have no controller when started from Painted Wall
+---
+id: 116
+title: Godot games and the PSX ports have no controller when started from Painted Wall
+status: resolved
+created: 2026-12-01
+updated: 2026-12-01
+---
 
-Status: fixed.
+# Godot games and the PSX ports have no controller when started from Painted Wall
 
 Reported by the player (2026-12-01, Ally):
 

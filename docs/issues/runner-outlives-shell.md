@@ -1,3 +1,11 @@
+---
+id: 62
+title: A game keeps running after Android kills the shell, and the Guide cannot hold it
+status: resolved
+created: 2026-11-07
+updated: 2026-12-01
+---
+
 # A game keeps running after Android kills the shell, and the Guide cannot hold it
 
 Status: fixed; seen on the phone (the leftover runner saved and closed, the next Play resumed it).

@@ -1,3 +1,10 @@
+---
+id: 211
+title: Integrations as plugins, and Android apps as a plugin
+status: planned
+created: 2026-12-03
+---
+
 # Integrations as plugins, and Android apps as a plugin
 
 Asked 2026-12-03 (device not stated): "[quote removed]"

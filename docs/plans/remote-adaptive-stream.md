@@ -1,3 +1,10 @@
+---
+id: 143
+title: Remote play adapts resolution, frame rate and bitrate together
+status: in-progress
+created: 2026-12-02
+---
+
 # Remote play adapts resolution, frame rate and bitrate together
 
 Asked for 2026-12-02 (Fedora session, after the Mac guest dropped PyroWave for its 63 ms decode):

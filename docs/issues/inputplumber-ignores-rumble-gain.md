@@ -1,6 +1,12 @@
-# InputPlumber ignores the rumble gain
+---
+id: 230
+title: InputPlumber ignores the rumble gain
+status: open
+created: 2026-12-06
+updated: 2026-12-06
+---
 
-Status: open.
+# InputPlumber ignores the rumble gain
 
 Found 2026-12-06 on the ROG Ally while proving Vibration strength ([plan](../plans/vibration-strength.md)).
 

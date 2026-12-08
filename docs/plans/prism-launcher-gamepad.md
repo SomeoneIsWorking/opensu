@@ -1,3 +1,10 @@
+---
+id: 248
+title: Minecraft from Painted Wall through Prism Launcher's controller mode
+status: in-progress
+created: 2026-12-08
+---
+
 # Minecraft from Painted Wall through Prism Launcher's controller mode
 
 The player, 2026-12-08 (relayed by the Prism Launcher session, prism-pad): "[quote removed]"

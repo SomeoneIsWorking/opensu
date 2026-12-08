@@ -1,6 +1,11 @@
-# Start opens the focused tile's menu
+---
+id: 108
+title: Start opens the focused tile's menu
+status: done
+created: 2026-11-27
+---
 
-Status: built.
+# Start opens the focused tile's menu
 
 The player (2026-11-27, Ally): "[quote removed]".
 

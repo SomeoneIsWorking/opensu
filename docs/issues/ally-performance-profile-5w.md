@@ -1,6 +1,12 @@
-# Performance cut the Ally to 5 W
+---
+id: 227
+title: Performance cut the Ally to 5 W
+status: resolved
+created: 2026-12-06
+updated: 2026-12-06
+---
 
-Status: fixed.
+# Performance cut the Ally to 5 W
 
 The player, 2026-12-06 (ROG Ally), relayed by the psxport session: "[quote removed]"
 , "[quote removed]"

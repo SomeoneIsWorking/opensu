@@ -1,3 +1,10 @@
+---
+id: 166
+title: Icons on menu items, and a search over the menus
+status: in-progress
+created: 2026-12-02
+---
+
 # Icons on menu items, and a search over the menus
 
 Asked 2026-12-02 (ROG Ally), from [menus-too-complex](../issues/menus-too-complex.md): "My only

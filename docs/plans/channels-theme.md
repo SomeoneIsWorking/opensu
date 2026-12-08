@@ -1,3 +1,10 @@
+---
+id: 66
+title: Interface themes, and Channels, the second one
+status: done
+created: 2026-11-11
+---
+
 # Interface themes, and Channels, the second one
 
 Asked for 2026-11-11 (G002): openSU's look, layout and sound come as themes, one "Interface

@@ -1,3 +1,11 @@
+---
+id: 34
+title: A Legendary-style tool for Steam
+status: open
+created: 2026-10-27
+updated: 2026-12-01
+---
+
 # A Legendary-style tool for Steam
 
 Status: open, idea; nothing built.

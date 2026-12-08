@@ -1,3 +1,12 @@
+---
+id: 22
+title: Forked cores: Switch
+status: open
+state_items: S032
+created: 2026-10-21
+updated: 2026-12-01
+---
+
 # Forked cores: Switch
 
 Status: open, planned; phase 3, which they wait for, is built.

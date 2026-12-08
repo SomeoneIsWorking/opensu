@@ -1,3 +1,11 @@
+---
+id: 192
+title: The mouse cursor is huge and low resolution
+status: open
+created: 2026-12-03
+updated: 2026-12-03
+---
+
 # The mouse cursor is huge and low resolution
 
 Reported 2026-12-03 (device not stated; Fedora desktop likely): "[quote removed]"

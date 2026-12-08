@@ -1,3 +1,11 @@
+---
+id: 184
+title: The Play button lays out unlike every other row
+status: resolved
+created: 2026-12-03
+updated: 2026-12-03
+---
+
 # The Play button lays out unlike every other row
 
 Reported 2026-12-03 (ROG Ally): "[quote removed]"

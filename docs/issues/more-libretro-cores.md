@@ -1,3 +1,12 @@
+---
+id: 14
+title: More libretro cores, arcade on every romset version
+status: open
+state_items: S031, S032
+created: 2026-10-20
+updated: 2026-12-01
+---
+
 # More libretro cores, arcade on every romset version
 
 Status: open. Arcade, Nintendo DS, the Vulkan GPU cores, PS2, 3DS, GameCube and

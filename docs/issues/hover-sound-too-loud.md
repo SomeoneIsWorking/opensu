@@ -1,3 +1,11 @@
+---
+id: 249
+title: The hover sound is too loud
+status: open
+created: 2026-12-08
+updated: 2026-12-08
+---
+
 # The hover sound is too loud
 
 The player, 2026-12-08 (device not stated): "[quote removed]".

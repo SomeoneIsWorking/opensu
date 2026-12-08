@@ -1,3 +1,10 @@
+---
+id: 241
+title: Emulator handling as swappable recipes
+status: planned
+created: 2026-12-06
+---
+
 # Emulator handling as swappable recipes
 
 The player, 2026-12-06 (Fedora desktop): "[quote removed]"

@@ -1,3 +1,11 @@
+---
+id: 172
+title: Copying a game from another device shows no progress and cannot be stopped
+status: resolved
+created: 2026-12-03
+updated: 2026-12-03
+---
+
 # Copying a game from another device shows no progress and cannot be stopped
 
 Reported 2026-12-03 (ROG Ally, Roboquest's details page copying from fedora): "[quote removed]"

@@ -1,3 +1,11 @@
+---
+id: 29
+title: A browser while playing, with shortcuts
+status: open
+created: 2026-10-22
+updated: 2026-12-05
+---
+
 # A browser while playing, with shortcuts
 
 Status: open, planned.

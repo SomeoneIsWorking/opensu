@@ -1,3 +1,11 @@
+---
+id: 200
+title: A Steam game installed on another device offers only Play there, no install here
+status: resolved
+created: 2026-12-03
+updated: 2026-12-03
+---
+
 # A Steam game installed on another device offers only Play there, no install here
 
 Reported 2026-12-03 (Fedora desktop, eb039121), a screenshot of Zuma's Revenge's details page:

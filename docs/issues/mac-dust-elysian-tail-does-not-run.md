@@ -1,3 +1,11 @@
+---
+id: 125
+title: Dust: An Elysian Tail does not run on the Mac
+status: wontfix
+created: 2026-12-01
+updated: 2026-12-04
+---
+
 # Dust: An Elysian Tail does not run on the Mac
 
 Status: parked by the player (2026-12-04, Mac, relayed by `mac-rc`): "[quote removed]"

@@ -1,6 +1,12 @@
-# A quit waits for the giveaway feed's store read
+---
+id: 49
+title: A quit waits for the giveaway feed's store read
+status: resolved
+created: 2026-11-05
+updated: 2026-12-01
+---
 
-Status: fixed.
+# A quit waits for the giveaway feed's store read
 
 Observed 2026-11-05 in the artwork download reproduction
 (`quit-waits-for-an-artwork-download.md`) with every host's CONNECT held by the proxy: `POST /quit`

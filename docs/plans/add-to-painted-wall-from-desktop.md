@@ -1,3 +1,10 @@
+---
+id: 232
+title: Add to Painted Wall from the desktop
+status: planned
+created: 2026-12-06
+---
+
 # Add to Painted Wall from the desktop
 
 The player, 2026-12-06 (Fedora desktop): "[quote removed]"

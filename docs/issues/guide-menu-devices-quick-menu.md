@@ -1,3 +1,12 @@
+---
+id: 2
+title: Guide menu, Devices page and quick menu
+status: open
+state_items: S023, S025
+created: 2026-10-09
+updated: 2026-10-14
+---
+
 # Guide menu, Devices page and quick menu
 
 Status: done except what is unverified below.

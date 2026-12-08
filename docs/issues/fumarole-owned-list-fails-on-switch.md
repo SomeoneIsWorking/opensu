@@ -1,3 +1,11 @@
+---
+id: 215
+title: Switching Steam to fumarole dropped every Steam game until a restart
+status: open
+created: 2026-12-04
+updated: 2026-12-04
+---
+
 # Switching Steam to fumarole dropped every Steam game until a restart
 
 Found 2026-12-04 (Fedora desktop, my own Painted Wall unit) while doing the user's "[quote removed]"

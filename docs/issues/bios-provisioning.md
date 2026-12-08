@@ -1,3 +1,11 @@
+---
+id: 20
+title: BIOS: HLE first, the core's files shown, a real BIOS as the fallback
+status: open
+created: 2026-10-21
+updated: 2026-12-01
+---
+
 # BIOS: HLE first, the core's files shown, a real BIOS as the fallback
 
 Status: open. Built: Settings › Emulators shows each chosen built-in core's BIOS mode and files.

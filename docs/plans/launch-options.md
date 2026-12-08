@@ -1,3 +1,10 @@
+---
+id: 202
+title: Launch options for a game
+status: planned
+created: 2026-12-03
+---
+
 # Launch options for a game
 
 Asked 2026-12-03 (Fedora desktop): "[quote removed]"

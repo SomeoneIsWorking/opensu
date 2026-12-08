@@ -1,3 +1,10 @@
+---
+id: 59
+title: Embedded runner
+status: in-progress
+created: 2026-11-06
+---
+
 # Embedded runner
 
 Requested 2026-11-06: a game on a built-in core draws inside Painted Wall's own window, with the core

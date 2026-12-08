@@ -1,3 +1,11 @@
+---
+id: 58
+title: Remote play over a lossy Wi-Fi link
+status: open
+created: 2026-11-06
+updated: 2026-12-01
+---
+
 # Remote play over a lossy Wi-Fi link
 
 Status: open. Seen 2026-11-06 with a Huawei tablet on 2.4 GHz (Wi-Fi 6, RSSI -50) and a wired host.

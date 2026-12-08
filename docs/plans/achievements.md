@@ -1,3 +1,10 @@
+---
+id: 99
+title: Achievements
+status: planned
+created: 2026-11-26
+---
+
 # Achievements
 
 Not started. Asked by the player (2026-11-24): "[quote removed]"

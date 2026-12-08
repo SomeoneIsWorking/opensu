@@ -1,6 +1,11 @@
-# Painted Wall updater, and a system updater for the Painted Wall distro
+---
+id: 111
+title: Painted Wall updater, and a system updater for the Painted Wall distro
+status: planned
+created: 2026-11-27
+---
 
-Status: planned.
+# Painted Wall updater, and a system updater for the Painted Wall distro
 
 The player (2026-11-27, Ally): "[quote removed]"
 .

@@ -1,3 +1,11 @@
+---
+id: 107
+title: "Use this PC's Steam login" does not sign fumarole in
+status: resolved
+created: 2026-11-27
+updated: 2026-12-01
+---
+
 # "Use this PC's Steam login" does not sign fumarole in
 
 
@@ -9,5 +17,3 @@ saved token. fumarole's `steam_login.cpp:most_recent_account` refused any choice
 accounts. Fixed in fumarole 5241e3e: it picks among the accounts with a token. Shown on the Ally
 2026-11-27: Painted Wall's "Use this PC's Steam login" signed in, Steam's tile came back, and
 `fumarole list` returns the account's 406 games.
-
-Status: fixed.

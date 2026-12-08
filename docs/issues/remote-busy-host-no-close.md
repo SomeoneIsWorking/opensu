@@ -1,3 +1,11 @@
+---
+id: 160
+title: A paired device sees the host's game but cannot close it or start another
+status: open
+created: 2026-12-02
+updated: 2026-12-02
+---
+
 # A paired device sees the host's game but cannot close it or start another
 
 Reported 2026-12-02 (ROG Ally, Fedora hosting): "[quote removed]"

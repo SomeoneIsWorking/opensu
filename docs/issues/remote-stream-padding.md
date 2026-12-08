@@ -1,3 +1,11 @@
+---
+id: 139
+title: A remote game is shown inside a black border
+status: open
+created: 2026-12-01
+updated: 2026-12-02
+---
+
 # A remote game is shown inside a black border
 
 Status: fixed in the Gamescope fork (b8dfe095); proof on fedora pending.

@@ -1,3 +1,10 @@
+---
+id: 75
+title: Painted Wall's generator inside Gamescope
+status: dropped
+created: 2026-11-13
+---
+
 # Painted Wall's generator inside Gamescope
 
 Asked for 2026-11-13, from the frame generation work (`remote-frame-generation.md`, "Left").

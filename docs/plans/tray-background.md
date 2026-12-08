@@ -1,3 +1,10 @@
+---
+id: 129
+title: Painted Wall in the system tray
+status: in-progress
+created: 2026-12-01
+---
+
 # Painted Wall in the system tray
 
 Asked 2026-12-01 (device not stated): "[quote removed]"

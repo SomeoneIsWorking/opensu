@@ -1,3 +1,10 @@
+---
+id: 218
+title: Talk to Gamescope over Wayland, not X11
+status: in-progress
+created: 2026-12-04
+---
+
 # Talk to Gamescope over Wayland, not X11
 
 Asked 2026-12-04 (Fedora desktop session), after the X crash

@@ -1,3 +1,10 @@
+---
+id: 64
+title: Standalone emulators set up for each launch
+status: in-progress
+created: 2026-11-10
+---
+
 # Standalone emulators set up for each launch
 
 Requested 2026-11-10: "[quote removed]"

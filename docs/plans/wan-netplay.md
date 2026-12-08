@@ -1,3 +1,10 @@
+---
+id: 55
+title: Netplay over the internet
+status: in-progress
+created: 2026-11-06
+---
+
 # Netplay over the internet
 
 Requested 2026-11-06: friends play a game together over the internet, RetroArch-style, with no

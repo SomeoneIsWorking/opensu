@@ -1,3 +1,11 @@
+---
+id: 1
+title: Guide shrinks the running game
+status: open
+created: 2026-10-08
+updated: 2026-12-01
+---
+
 # Guide shrinks the running game
 
 Status: open, not reproduced.

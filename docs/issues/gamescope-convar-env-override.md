@@ -1,3 +1,11 @@
+---
+id: 73
+title: A Gamescope convar set from the environment skips its callback
+status: open
+created: 2026-11-13
+updated: 2026-12-01
+---
+
 # A Gamescope convar set from the environment skips its callback
 
 Status: open; worked around in tools by a script on `GAMESCOPE_SCRIPT_PATH`.

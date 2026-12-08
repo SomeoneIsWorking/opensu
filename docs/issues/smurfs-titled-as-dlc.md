@@ -1,6 +1,12 @@
-# The Smurfs – Dreams is titled "The Smurfs – Dreams – Cosmic Skin"
+---
+id: 114
+title: The Smurfs – Dreams is titled "The Smurfs – Dreams – Cosmic Skin"
+status: resolved
+created: 2026-11-27
+updated: 2026-11-27
+---
 
-Status: fixed.
+# The Smurfs – Dreams is titled "The Smurfs – Dreams – Cosmic Skin"
 
 Reported by the player (2026-11-27, Ally): "[quote removed]", of the
 games-folder game `~/Games/The Smurfs - Dreams/Smurf_DreamsGOG.exe`, which openSU's tile, loading

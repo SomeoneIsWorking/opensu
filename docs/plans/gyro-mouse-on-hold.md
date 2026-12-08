@@ -1,3 +1,10 @@
+---
+id: 220
+title: Hold a button to aim with the gyro as a mouse
+status: planned
+created: 2026-12-05
+---
+
 # Hold a button to aim with the gyro as a mouse
 
 Asked for 2026-12-05 (ROG Ally): "[quote removed]"

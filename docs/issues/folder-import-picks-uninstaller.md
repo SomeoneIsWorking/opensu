@@ -1,3 +1,11 @@
+---
+id: 106
+title: Folder import picks a Windows game's uninstaller
+status: resolved
+created: 2026-11-27
+updated: 2026-11-27
+---
+
 # Folder import picks a Windows game's uninstaller
 
 Status: fixed; shown on the Ally 2026-11-27: the entry starts `SpongeBob_BFBB_R.exe`.

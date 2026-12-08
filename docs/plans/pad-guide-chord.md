@@ -1,3 +1,10 @@
+---
+id: 152
+title: Holding Start and Select acts as Guide
+status: done
+created: 2026-12-02
+---
+
 # Holding Start and Select acts as Guide
 
 Asked for 2026-12-02 (ROG Ally, Bazzite): "[quote removed]"

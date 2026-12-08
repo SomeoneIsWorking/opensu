@@ -1,6 +1,12 @@
-# LAN covers unreadable on the first start after the cache folder moves
+---
+id: 137
+title: LAN covers unreadable on the first start after the cache folder moves
+status: resolved
+created: 2026-12-01
+updated: 2026-12-01
+---
 
-Status: fixed.
+# LAN covers unreadable on the first start after the cache folder moves
 
 Reported 2026-12-01 by the Mac session (Air, macOS), on the first start after the rename moved
 `~/Library/Caches/openSU` to `Caches/Painted Wall`: 306 lines of `[artwork:warn] lan:…: cover

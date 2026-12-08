@@ -1,3 +1,10 @@
+---
+id: 162
+title: Shortcuts as a page of their own, like Button mapping
+status: done
+created: 2026-12-02
+---
+
 # Shortcuts as a page of their own, like Button mapping
 
 Asked 2026-12-02 (ROG Ally): "[quote removed]"

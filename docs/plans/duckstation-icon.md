@@ -1,3 +1,10 @@
+---
+id: 183
+title: A DuckStation icon of our own
+status: done
+created: 2026-12-03
+---
+
 # A DuckStation icon of our own
 
 Asked 2026-12-03 (Fedora, from the ROG Ally screenshots where Play read "DS"): "[quote removed]"

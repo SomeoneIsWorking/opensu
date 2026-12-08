@@ -1,3 +1,10 @@
+---
+id: 174
+title: Install shows that the game is installing
+status: in-progress
+created: 2026-12-03
+---
+
 # Install shows that the game is installing
 
 Asked 2026-12-03 (ROG Ally, photo of Roboquest's details page, Install with a red toast "Roboquest

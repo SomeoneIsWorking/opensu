@@ -1,3 +1,12 @@
+---
+id: 37
+title: GE-Proton is the default Wine runner, kept up to date by Painted Wall
+status: open
+state_items: S038
+created: 2026-10-27
+updated: 2026-12-07
+---
+
 # GE-Proton is the default Wine runner, kept up to date by Painted Wall
 
 Status: partial. Built and shown in the hidden product (below), including an Epic game on the

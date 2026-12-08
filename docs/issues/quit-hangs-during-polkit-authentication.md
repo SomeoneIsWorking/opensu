@@ -1,6 +1,12 @@
-# Quitting Painted Wall while a polkit authentication waits hangs the quit
+---
+id: 43
+title: Quitting Painted Wall while a polkit authentication waits hangs the quit
+status: resolved
+created: 2026-11-04
+updated: 2026-12-01
+---
 
-Status: fixed.
+# Quitting Painted Wall while a polkit authentication waits hangs the quit
 
 Observed: a hidden Painted Wall, Install session mode, the card waiting on the authentication (a
 stand-in helper's 20 s wait, or the real helper's password prompt); `POST /quit` or SIGTERM:

@@ -1,3 +1,11 @@
+---
+id: 6
+title: Downloads page: active downloads and their progress
+status: open
+created: 2026-10-14
+updated: 2026-12-01
+---
+
 # Downloads page: active downloads and their progress
 
 Status: partial. Built and verified by unit tests, a hidden run and the `downloads` parity scene

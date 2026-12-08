@@ -1,3 +1,11 @@
+---
+id: 150
+title: Gamescope aborts when a remote player's capture ends, taking Painted Wall's Steam with it
+status: open
+created: 2026-12-02
+updated: 2026-12-02
+---
+
 # Gamescope aborts when a remote player's capture ends, taking Painted Wall's Steam with it
 
 Status: fixed in the Gamescope fork (a6bb62f4) from the core dump and the code; not reproduced on demand.

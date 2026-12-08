@@ -1,3 +1,11 @@
+---
+id: 159
+title: Button mapping shows no back buttons and cannot bind a key
+status: resolved
+created: 2026-12-02
+updated: 2026-12-03
+---
+
 # Button mapping shows no back buttons and cannot bind a key
 
 Reported 2026-12-02 (ROG Ally): "[quote removed]"

@@ -1,3 +1,10 @@
+---
+id: 60
+title: Game settings by category
+status: in-progress
+created: 2026-11-07
+---
+
 # Game settings by category
 
 Requested 2026-11-07: "[quote removed]"

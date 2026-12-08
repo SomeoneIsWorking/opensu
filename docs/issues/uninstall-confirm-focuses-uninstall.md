@@ -1,3 +1,11 @@
+---
+id: 134
+title: The uninstall confirmation opens with Uninstall focused
+status: wontfix
+created: 2026-12-01
+updated: 2026-12-01
+---
+
 # The uninstall confirmation opens with Uninstall focused
 
 Status: by design, for the player to decide.

@@ -1,3 +1,11 @@
+---
+id: 97
+title: fedora sounds busy with nothing running
+status: open
+created: 2026-11-26
+updated: 2026-12-01
+---
+
 # fedora sounds busy with nothing running
 
 Status: open, not investigated.

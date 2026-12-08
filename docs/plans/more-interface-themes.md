@@ -1,3 +1,10 @@
+---
+id: 180
+title: More interface themes
+status: planned
+created: 2026-12-03
+---
+
 # More interface themes
 
 Asked 2026-12-03: "[quote removed]"

@@ -1,3 +1,11 @@
+---
+id: 165
+title: The menus have grown as complex as RetroArch's
+status: open
+created: 2026-12-02
+updated: 2026-12-02
+---
+
 # The menus have grown as complex as RetroArch's
 
 Reported 2026-12-02 (ROG Ally): "[quote removed]"

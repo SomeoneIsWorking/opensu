@@ -1,6 +1,12 @@
-# One dependency's change rebuilds every dependency
+---
+id: 141
+title: One dependency's change rebuilds every dependency
+status: resolved
+created: 2026-12-01
+updated: 2026-12-02
+---
 
-Status: fixed.
+# One dependency's change rebuilds every dependency
 
 Asked by the player (2026-12-01, Fedora): "[quote removed]"
 

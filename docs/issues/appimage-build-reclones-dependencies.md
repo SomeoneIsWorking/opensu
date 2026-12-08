@@ -1,6 +1,12 @@
-# The AppImage build re-clones every dependency from GitHub
+---
+id: 135
+title: The AppImage build re-clones every dependency from GitHub
+status: resolved
+created: 2026-12-01
+updated: 2026-12-01
+---
 
-Status: fixed.
+# The AppImage build re-clones every dependency from GitHub
 
 Asked 2026-12-01 (fedora): "[quote removed]"
 

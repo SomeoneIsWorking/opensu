@@ -1,3 +1,10 @@
+---
+id: 222
+title: Keep a game's Windows and native builds installed and switch between them
+status: planned
+created: 2026-12-05
+---
+
 # Keep a game's Windows and native builds installed and switch between them
 
 Asked 2026-12-05 (Mac, relayed by `dxmt-mac`): "[quote removed]"

@@ -1,3 +1,10 @@
+---
+id: 89
+title: Play a paired Painted Wall's Windows game from where it is installed
+status: planned
+created: 2026-11-24
+---
+
 # Play a paired Painted Wall's Windows game from where it is installed
 
 Requested 2026-11-24: "[quote removed]"

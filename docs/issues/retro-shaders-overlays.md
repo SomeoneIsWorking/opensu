@@ -1,3 +1,11 @@
+---
+id: 23
+title: Shaders, filters, overlays and per-console/core/game settings for paintedwall-retro
+status: open
+created: 2026-10-21
+updated: 2026-12-01
+---
+
 # Shaders, filters, overlays and per-console/core/game settings for paintedwall-retro
 
 Status: open. Build order steps 1–5 built; step 7 built except preset parameters; steps 6, 8 and

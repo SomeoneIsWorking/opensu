@@ -1,3 +1,11 @@
+---
+id: 210
+title: A started Painted Wall sometimes never finds a paired one Avahi lists
+status: open
+created: 2026-12-03
+updated: 2026-12-03
+---
+
 # A started Painted Wall sometimes never finds a paired one Avahi lists
 
 Found 2026-12-03 on the Ally (bazzite), while proving the ROMs page: Painted Wall started at

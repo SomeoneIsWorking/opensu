@@ -1,3 +1,11 @@
+---
+id: 187
+title: The PCSX2 icon reads as "525" over a black box
+status: resolved
+created: 2026-12-03
+updated: 2026-12-03
+---
+
 # The PCSX2 icon reads as "525" over a black box
 
 Reported 2026-12-03 (ROG Ally), on our own PCSX2 mark (`plans/pcsx2-icon.md`): "[quote removed]"

@@ -1,6 +1,12 @@
-# Remote play audio crackles
+---
+id: 226
+title: Remote play audio crackles
+status: open
+created: 2026-12-05
+updated: 2026-12-05
+---
 
-Status: open.
+# Remote play audio crackles
 
 The player, 2026-12-05 (Mac playing games streamed from Fedora's Painted Wall): "[quote removed]"
 .

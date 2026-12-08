@@ -1,3 +1,11 @@
+---
+id: 78
+title: Touch controls over remote play ignore the player's controls
+status: open
+created: 2026-11-17
+updated: 2026-11-17
+---
+
 # Touch controls over remote play ignore the player's controls
 
 Status: fixed 2026-11-17; checked on Linux by the focused tests, not yet on the Mac or a tablet.

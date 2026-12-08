@@ -1,6 +1,12 @@
-# The Smurfs – Dreams under Proton sees no controller
+---
+id: 110
+title: The Smurfs – Dreams under Proton sees no controller
+status: resolved
+created: 2026-11-27
+updated: 2026-12-01
+---
 
-Status: fixed.
+# The Smurfs – Dreams under Proton sees no controller
 
 Reported by the player (2026-11-27, Ally, 55c76dd3): "[quote removed]", with
 The Smurfs – Dreams (`Smurf_DreamsGOG.exe` from the games folder, GE-Proton11-6 through umu-run)

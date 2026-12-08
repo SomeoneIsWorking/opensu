@@ -1,3 +1,11 @@
+---
+id: 36
+title: Giveaways: free-to-keep games from the stores
+status: open
+created: 2026-10-27
+updated: 2026-12-01
+---
+
 # Giveaways: free-to-keep games from the stores
 
 Status: partial. Built; Claim not run against real accounts (see Unproven).

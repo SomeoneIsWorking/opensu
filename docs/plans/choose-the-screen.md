@@ -1,3 +1,10 @@
+---
+id: 115
+title: Choose the screen Painted Wall plays on
+status: in-progress
+created: 2026-11-27
+---
+
 # Choose the screen Painted Wall plays on
 
 Status: built on a desktop (Devices › Display, `host/screens`); not yet in Painted Wall's own session.

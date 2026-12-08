@@ -1,3 +1,11 @@
+---
+id: 84
+title: A Steam Input game in Isolated Steam has no pad
+status: open
+created: 2026-11-19
+updated: 2026-12-01
+---
+
 # A Steam Input game in Isolated Steam has no pad
 
 Seen 2026-11-19, Slay the Spire (646570) played from the Mac over remote play, host in Isolated

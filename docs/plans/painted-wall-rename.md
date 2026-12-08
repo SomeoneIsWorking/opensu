@@ -1,3 +1,10 @@
+---
+id: 136
+title: Less iiSU, and a new name: Painted Wall
+status: done
+created: 2026-12-01
+---
+
 # Less iiSU, and a new name: Painted Wall
 
 Asked 2026-12-01 (fedora session): "[quote removed]"

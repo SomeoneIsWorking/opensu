@@ -1,3 +1,10 @@
+---
+id: 80
+title: Touch layouts by console and genre
+status: done
+created: 2026-11-18
+---
+
 # Touch layouts by console and genre
 
 Requested 2026-11-17, relayed from the user by the macOS session: "[quote removed]"

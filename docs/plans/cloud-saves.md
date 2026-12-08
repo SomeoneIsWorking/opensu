@@ -1,3 +1,10 @@
+---
+id: 41
+title: Cloud saves
+status: in-progress
+created: 2026-11-03
+---
+
 # Cloud saves
 
 Requested 2026-11-03: "[quote removed]".

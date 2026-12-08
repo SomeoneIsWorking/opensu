@@ -1,3 +1,10 @@
+---
+id: 92
+title: Audio devices, per-game audio, and one volume display
+status: planned
+created: 2026-11-25
+---
+
 # Audio devices, per-game audio, and one volume display
 
 Requested 2026-11-25 from the Ally: "[quote removed]"
