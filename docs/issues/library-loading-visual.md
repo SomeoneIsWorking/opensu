@@ -8,7 +8,10 @@ updated: 2026-12-08
 
 # Library loading needs a spinner
 
-Status: fixed 2026-12-08; the store tiles' spinner shown, Home's empty-shelf spinner not seen.
+Status: open again 2026-12-08: Home's spinner must stand alone in the middle, not as a tile.
+
+The player, 2026-12-08 (device not stated), on Home's loading spinner: "[quote removed]"
+.
 
 The player, 2026-12-08 (device not stated): "[quote removed]".
 
