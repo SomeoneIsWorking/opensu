@@ -20,6 +20,9 @@ struct SpinnerArc {
 void drawSpinner(Canvas& canvas, Point centre, float size, float stroke, Colour colour,
                  double seconds);
 
+/// The spinner standing in for a line of `size` text, in its `colour`: a store still listing.
+void drawLineLoading(Canvas& canvas, Point centre, float size, Colour colour, double seconds);
+
 /// The spinner of a cover on its way, centred in `box` at `alpha`: a tile's, the details page's.
 void drawCoverLoading(Canvas& canvas, const Rect& box, float alpha, double seconds);
 

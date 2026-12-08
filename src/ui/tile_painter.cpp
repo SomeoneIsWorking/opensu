@@ -709,7 +709,11 @@ void TilePainter::paintCard(Canvas& canvas, const TileVisual& tile, const Rect& 
     const std::vector<std::string_view> captions = breakLines(text_, tile.caption, count, room);
     const float nameBox = text_.lineHeight(name);
     const float countBox = text_.lineHeight(count);
-    const float countBlock = static_cast<float>(captions.size()) * countBox;
+    // A store still listing shows a spinner on its count's line.
+    const bool listing = tile.kind == TileKind::Launcher && tile.loading;
+    const float countBlock =
+        static_cast<float>(listing ? std::max<std::size_t>(captions.size(), 1) : captions.size()) *
+        countBox;
     const float gap = side * 0.04f;
     const bool marked =
         tile.kind == TileKind::Launcher || tile.kind == TileKind::Giveaways ||
@@ -756,6 +760,10 @@ void TilePainter::paintCard(Canvas& canvas, const TileVisual& tile, const Rect& 
         y += nameBox;
     }
     float countY = y - nameBox * 0.5f + gap + countBox * 0.5f;
+    if (listing) {
+        drawLineLoading(canvas, Point{content.centreX(), countY}, countBox,
+                        withAlpha(ink, alpha * 0.72f), tile.seconds);
+    }
     for (const std::string_view caption : captions) {
         text_.drawCentred(canvas, caption,
                           Point{content.centreX() - text_.measure(caption, count) * 0.5f, countY},

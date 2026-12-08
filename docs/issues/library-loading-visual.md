@@ -1,6 +1,6 @@
 # Library loading needs a spinner
 
-Status: fixed in code, to be shown.
+Status: fixed 2026-12-08; the store tiles' spinner shown, Home's empty-shelf spinner not seen.
 
 The player, 2026-12-08 (device not stated): "[quote removed]".
 
@@ -33,4 +33,13 @@ goes when the first tiles arrive or every store has listed. The shell already dr
 so the spinner adds one tile's draws and no frames. `/state` reports `libraryLoading` while it shows.
 
 `home_screen_flow_test` (`anEmptyShelfSpinsWhileTheLibraryLoads`) covers when it shows and the
-headings. Not yet shown in the product.
+headings.
+
+A store tile still listing for the first time shows a small spinner on its count's line, in the
+count's ink, in place of the word "Loading" (`HomeGrid::fillContent` marks the launcher loading;
+`TilePainter::paintCard` draws `drawLineLoading`).
+
+Shown on Fedora 2026-12-08 in a hidden run on the real library with an empty cache folder (a first
+start): Library's Steam, Epic and GOG tiles spun on their count lines until each store listed.
+Home's empty-shelf spinner was not seen there: the player's own games list 30 ms after the shell
+starts, so the shelf is empty for too short a time to show.

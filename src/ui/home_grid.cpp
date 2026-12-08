@@ -158,7 +158,7 @@ void HomeGrid::fillTile(Tile& tile, library::ShelfItem item) const {
     if (const auto* console = std::get_if<library::Console>(&tile.item)) {
         tile.caption = gameCount(console->games);
     } else if (const auto* launcher = std::get_if<library::Launcher>(&tile.item)) {
-        tile.caption = launcher->loading ? "Loading" : gameCount(launcher->games);
+        tile.caption = launcher->loading ? std::string{} : gameCount(launcher->games);
         if (launcher->source == library::Source::Remote) {
             tile.caption = !launcher->online           ? "Offline · " + gameCount(launcher->games)
                            : launcher->playing.empty() ? "Online · " + gameCount(launcher->games)
@@ -746,7 +746,9 @@ void HomeGrid::fillContent(TileVisual& visual, const Tile& tile) const {
     visual.art = tile.art();
     visual.icon = tile.icon.texture();
     visual.platform = tile.platform;
-    visual.loading = tile.awaitingArt();
+    const auto* launcher = std::get_if<library::Launcher>(&tile.item);
+    visual.loading = tile.awaitingArt() || (launcher != nullptr && launcher->loading &&
+                                            launcher->source != library::Source::Remote);
     if (const auto* game = std::get_if<library::Game>(&tile.item)) {
         visual.title = game->title;
         if (tile.runner) {
