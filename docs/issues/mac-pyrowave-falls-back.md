@@ -1,3 +1,11 @@
+---
+id: 142
+title: PyroWave gives way to HEVC on the Mac guest
+status: wontfix
+created: 2026-12-02
+updated: 2026-12-05
+---
+
 # PyroWave gives way to HEVC on the Mac guest
 
 Status: closed 2026-12-02: on this Mac's Wi-Fi, HEVC is the faster codec, and falling back to it is correct.

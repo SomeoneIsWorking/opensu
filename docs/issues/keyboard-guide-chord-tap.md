@@ -1,6 +1,12 @@
-# Tapping Shift+Tab shows the chord list instead of the Guide menu
+---
+id: 138
+title: Tapping Shift+Tab shows the chord list instead of the Guide menu
+status: resolved
+created: 2026-12-01
+updated: 2026-12-01
+---
 
-Status: fixed.
+# Tapping Shift+Tab shows the chord list instead of the Guide menu
 
 Reported 2026-12-01 on the Mac: on macOS, Shift+Tab acts as if held and shows the
 chord display; only tapping Tab while holding Shift works, and tapping both at the

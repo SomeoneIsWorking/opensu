@@ -1,3 +1,11 @@
+---
+id: 191
+title: The window lets go of the pointer and holds it again on every finger event
+status: wontfix
+created: 2026-12-03
+updated: 2026-12-06
+---
+
 # The window lets go of the pointer and holds it again on every finger event
 
 Found 2026-12-03 (ROG Ally) tracing `issues/edge-guide-tap-over-hosted-game.md`.

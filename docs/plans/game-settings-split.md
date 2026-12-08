@@ -1,3 +1,10 @@
+---
+id: 163
+title: Split Game settings: the game's own things from how it runs
+status: in-progress
+created: 2026-12-02
+---
+
 # Split Game settings: the game's own things from how it runs
 
 Asked 2026-12-02 (ROG Ally): ""Game Settings" is a real problem because it hosts settings like game

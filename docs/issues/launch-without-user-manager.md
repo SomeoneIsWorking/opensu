@@ -1,6 +1,12 @@
-# No game starts without a reachable systemd user manager
+---
+id: 71
+title: No game starts without a reachable systemd user manager
+status: resolved
+created: 2026-11-12
+updated: 2026-12-01
+---
 
-Status: closed.
+# No game starts without a reachable systemd user manager
 
 On Linux every launch ran through `systemd-run --user --scope`, the only Linux backend, picked at
 build time. When systemd-run could not reach the user manager it exited at once, and

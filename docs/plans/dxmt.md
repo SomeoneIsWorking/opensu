@@ -1,3 +1,10 @@
+---
+id: 126
+title: Direct3D on the Mac through DXMT
+status: in-progress
+created: 2026-12-01
+---
+
 # Direct3D on the Mac through DXMT
 
 Status: planned.

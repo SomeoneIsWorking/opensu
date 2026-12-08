@@ -1,3 +1,11 @@
+---
+id: 13
+title: Integrations are opt-in, Steam has modes
+status: open
+created: 2026-10-20
+updated: 2026-12-01
+---
+
 # Integrations are opt-in, Steam has modes
 
 Status: partial. Integrations, their Library Set up tiles and all four Steam modes are built; Isolated

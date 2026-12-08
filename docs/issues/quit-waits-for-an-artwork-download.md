@@ -1,6 +1,12 @@
-# A quit waits for the artwork download under way
+---
+id: 47
+title: A quit waits for the artwork download under way
+status: resolved
+created: 2026-11-04
+updated: 2026-12-01
+---
 
-Status: fixed.
+# A quit waits for the artwork download under way
 
 Observed 2026-11-04 in hidden runs on a fresh demo home with its ROMs (the cover fit already
 abandoned on quit, `quit-waits-for-a-cover-fit.md`): `POST /quit` took 0.8 to 1.0 s in three of six

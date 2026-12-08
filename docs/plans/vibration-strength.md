@@ -1,3 +1,10 @@
+---
+id: 229
+title: Vibration strength
+status: in-progress
+created: 2026-12-06
+---
+
 # Vibration strength
 
 The player, 2026-12-06 (Fedora desktop), relayed by the astrobot session, after an Xbox controller's

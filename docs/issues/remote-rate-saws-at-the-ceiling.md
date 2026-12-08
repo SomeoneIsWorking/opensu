@@ -1,3 +1,11 @@
+---
+id: 146
+title: A hardware codec's rate saws at the link's ceiling and drops frames there
+status: resolved
+created: 2026-12-02
+updated: 2026-12-02
+---
+
 # A hardware codec's rate saws at the link's ceiling and drops frames there
 
 Status: fixed 2026-12-02.

@@ -1,3 +1,10 @@
+---
+id: 214
+title: A phone or handheld as the second screen of a dual-screen game
+status: planned
+created: 2026-12-03
+---
+
 # A phone or handheld as the second screen of a dual-screen game
 
 Asked 2026-12-03 (device not stated): a new idea: dual-screen games such as 3DS and Wii U, using a phone,

@@ -1,3 +1,11 @@
+---
+id: 201
+title: Zuma's Revenge copied from the Ally stops at "Invalid command line parameter: -changedir"
+status: resolved
+created: 2026-12-03
+updated: 2026-12-08
+---
+
 # Zuma's Revenge copied from the Ally stops at "Invalid command line parameter: -changedir"
 
 Status: fixed 2026-12-08 (fumarole 3d9f7d1; Cause, below).

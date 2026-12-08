@@ -1,3 +1,11 @@
+---
+id: 223
+title: Home's scrollbar shows when every tile fits
+status: resolved
+created: 2026-12-05
+updated: 2026-12-05
+---
+
 # Home's scrollbar shows when every tile fits
 
 Status: fixed 2026-12-05.

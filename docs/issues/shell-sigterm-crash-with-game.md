@@ -1,3 +1,11 @@
+---
+id: 27
+title: Shell crashes on SIGTERM while a game runs
+status: resolved
+created: 2026-10-22
+updated: 2026-12-01
+---
+
 # Shell crashes on SIGTERM while a game runs
 
 Status: fixed (5603e2e).

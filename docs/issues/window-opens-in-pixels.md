@@ -1,3 +1,11 @@
+---
+id: 70
+title: A window on a scaled desktop opens too small for its layouts
+status: open
+created: 2026-11-11
+updated: 2026-12-01
+---
+
 # A window on a scaled desktop opens too small for its layouts
 
 Status: partial. Fixed and unit-tested through the shipping rule; not yet seen on a visible window.

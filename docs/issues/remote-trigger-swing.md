@@ -1,3 +1,11 @@
+---
+id: 98
+title: Remote Spider-Man: RT does not swing
+status: open
+created: 2026-11-26
+updated: 2026-11-26
+---
+
 # Remote Spider-Man: RT does not swing
 
 Status: open, unverified since the seat fix.

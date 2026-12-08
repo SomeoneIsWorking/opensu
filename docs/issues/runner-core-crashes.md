@@ -1,3 +1,11 @@
+---
+id: 45
+title: Two cores die in the runner
+status: resolved
+created: 2026-11-04
+updated: 2026-12-01
+---
+
 # Two cores die in the runner
 
 Status: both fixed; the sections stay as the record.

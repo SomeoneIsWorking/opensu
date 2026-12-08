@@ -1,3 +1,11 @@
+---
+id: 251
+title: The install progress panel should not show
+status: open
+created: 2026-12-08
+updated: 2026-12-08
+---
+
 # The install progress panel should not show
 
 Status: fixed in code 2026-12-08; to be seen on the next Install.

@@ -1,6 +1,12 @@
-# The NES visual preset has no portrait art of its own
+---
+id: 63
+title: The NES visual preset has no portrait art of its own
+status: open
+created: 2026-11-10
+updated: 2026-11-10
+---
 
-Status: open.
+# The NES visual preset has no portrait art of its own
 
 Auto Console on a NES game frames the picture with common-overlays'
 `borders/animated-border/img-nes/background.png` (1920x1080). On a tall screen the same landscape

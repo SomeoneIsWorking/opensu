@@ -1,9 +1,15 @@
+---
+id: 161
+title: A window switch shows when a game exits
+status: open
+created: 2026-12-02
+updated: 2026-12-03
+---
+
 # A window switch shows when a game exits
 
 Reported 2026-12-02 (ROG Ally): why does a window switch show when a game exits, when games run
 embedded in Painted Wall's Gamescope?.
-
-Status: open.
 
 ## Findings (2026-12-02, Ally, 5e39c9cf + local changes)
 

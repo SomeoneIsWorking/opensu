@@ -1,3 +1,10 @@
+---
+id: 96
+title: The game sees the screen it is played on
+status: in-progress
+created: 2026-11-26
+---
+
 # The game sees the screen it is played on
 
 Status: in progress (task #42, with the remote-play stutter).

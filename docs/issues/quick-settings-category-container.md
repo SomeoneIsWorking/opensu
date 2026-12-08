@@ -1,3 +1,11 @@
+---
+id: 112
+title: Quick settings wraps a tab's categories in a box Customize is not in
+status: resolved
+created: 2026-11-27
+updated: 2026-11-27
+---
+
 # Quick settings wraps a tab's categories in a box Customize is not in
 
 Status: fixed. A tab's categories and its Customize row sit straight in the panel's rows, one width (`quick_settings_panel.cpp:buildGame`, `buildUse`); seen on the Ally over The Smurfs – Dreams, 2026-11-27.

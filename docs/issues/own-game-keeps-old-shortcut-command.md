@@ -1,3 +1,11 @@
+---
+id: 217
+title: An added game keeps its shortcut's old command
+status: resolved
+created: 2026-12-04
+updated: 2026-12-04
+---
+
 # An added game keeps its shortcut's old command
 
 Reported 2026-12-04 (Fedora desktop) by `fitgirl-extract`, for the user's Astro Bot (own:10):

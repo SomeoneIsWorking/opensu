@@ -1,3 +1,11 @@
+---
+id: 10
+title: Uninstall games
+status: open
+created: 2026-10-14
+updated: 2026-12-01
+---
+
 # Uninstall games
 
 Status: partial. Built and verified by unit tests through the shipping owners and the

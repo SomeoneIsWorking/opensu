@@ -1,3 +1,11 @@
+---
+id: 207
+title: Zelda3D: Revamped closes before it shows a window on the Ally
+status: resolved
+created: 2026-12-03
+updated: 2026-12-03
+---
+
 # Zelda3D: Revamped closes before it shows a window on the Ally
 
 Reported 2026-12-03 (ROG Ally, 70bb286f), a photo of its details page (File

@@ -1,3 +1,10 @@
+---
+id: 53
+title: Link-cable multiplayer and netplay on the built-in runner
+status: in-progress
+created: 2026-11-05
+---
+
 # Link-cable multiplayer and netplay on the built-in runner
 
 Requested 2026-11-05: GB and GBA link-cable games on Painted Wall's built-in runner with the mGBA fork

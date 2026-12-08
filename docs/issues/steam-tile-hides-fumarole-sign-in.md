@@ -1,3 +1,11 @@
+---
+id: 105
+title: Steam's tile says "0 games" when fumarole is not signed in
+status: resolved
+created: 2026-11-27
+updated: 2026-11-27
+---
+
 # Steam's tile says "0 games" when fumarole is not signed in
 
 Status: fixed (see the commit after 7e80a105): a store that cannot list its games has no tile and is offered on the Add page as "Sign in to <store>"; shown on the Ally 2026-11-27.

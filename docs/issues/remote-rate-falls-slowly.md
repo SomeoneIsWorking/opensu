@@ -1,3 +1,11 @@
+---
+id: 147
+title: A hardware codec's rate takes many seconds to fall when the link drops sharply
+status: resolved
+created: 2026-12-02
+updated: 2026-12-02
+---
+
 # A hardware codec's rate takes many seconds to fall when the link drops sharply
 
 Status: fixed 2026-12-02.

@@ -1,3 +1,10 @@
+---
+id: 95
+title: Quick settings
+status: done
+created: 2026-11-26
+---
+
 # Quick settings
 
 A panel down the right edge of the screen with the settings a player changes mid-game. The player

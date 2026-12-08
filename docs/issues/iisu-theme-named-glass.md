@@ -1,3 +1,11 @@
+---
+id: 176
+title: The iiSU theme was renamed Glass
+status: resolved
+created: 2026-12-03
+updated: 2026-12-03
+---
+
 # The iiSU theme was renamed Glass
 
 Reported 2026-12-03: the iiSU theme was renamed to Glass for no clear reason; it was made to

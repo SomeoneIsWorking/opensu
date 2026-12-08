@@ -1,3 +1,10 @@
+---
+id: 121
+title: A scrollbar on the games list
+status: done
+created: 2026-12-01
+---
+
 # A scrollbar on the games list
 
 Status: built 2026-12-03. A Flow grid shows a bar across the viewport just above the bottom bar,

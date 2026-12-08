@@ -1,3 +1,11 @@
+---
+id: 57
+title: A ROM folder with loose files shows nothing
+status: open
+created: 2026-11-06
+updated: 2026-11-11
+---
+
 # A ROM folder with loose files shows nothing
 
 Status: fixed on the desktop; the tablet re-check is the player's.

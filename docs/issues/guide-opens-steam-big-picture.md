@@ -1,3 +1,11 @@
+---
+id: 12
+title: Guide opens Steam's Big Picture, and Painted Wall keeps acting behind it
+status: open
+created: 2026-10-14
+updated: 2026-12-01
+---
+
 # Guide opens Steam's Big Picture, and Painted Wall keeps acting behind it
 
 Status: partial. Fixed and unit-tested through the shipping code; not yet seen on the real pad in

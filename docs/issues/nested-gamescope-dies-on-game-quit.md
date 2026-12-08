@@ -1,3 +1,12 @@
+---
+id: 3
+title: Nested Gamescope dies when a game quits
+status: open
+state_items: S013
+created: 2026-10-13
+updated: 2026-12-01
+---
+
 # Nested Gamescope dies when a game quits
 
 Status: fixed in the fork pin `79db8c0d` (the fix is `eea763bd`'s; the pin adds the hardening

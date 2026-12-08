@@ -1,6 +1,12 @@
-# Game arguments containing `$` are rewritten at launch
+---
+id: 19
+title: Game arguments containing `$` are rewritten at launch
+status: resolved
+created: 2026-10-20
+updated: 2026-12-01
+---
 
-Status: closed.
+# Game arguments containing `$` are rewritten at launch
 
 `launch/instance.cpp:Instance::start` runs games through `systemd-run --scope`. From systemd 258
 `--scope` expands environment variables in the command line by default (`src/run/run.c`:

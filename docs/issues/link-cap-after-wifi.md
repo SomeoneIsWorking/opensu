@@ -1,3 +1,11 @@
+---
+id: 148
+title: The test link cap sits after the guest's Wi-Fi and drops its bunched arrivals
+status: resolved
+created: 2026-12-02
+updated: 2026-12-02
+---
+
 # The test link cap sits after the guest's Wi-Fi and drops its bunched arrivals
 
 Status: fixed 2026-12-02.

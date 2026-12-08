@@ -1,3 +1,11 @@
+---
+id: 28
+title: A libretro launch ends the moment it shows
+status: resolved
+created: 2026-10-22
+updated: 2026-12-01
+---
+
 # A libretro launch ends the moment it shows
 
 Status: fixed (f242637f).

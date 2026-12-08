@@ -1,3 +1,11 @@
+---
+id: 31
+title: An on-screen keyboard for everything: daisy wheel by default
+status: open
+created: 2026-10-22
+updated: 2026-12-01
+---
+
 # An on-screen keyboard for everything: daisy wheel by default
 
 Status: open. Step 1 (Painted Wall's own fields) built: one keyboard owner with both layouts and the

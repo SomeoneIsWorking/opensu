@@ -1,3 +1,11 @@
+---
+id: 18
+title: The overlay blacks out the game
+status: open
+created: 2026-10-20
+updated: 2026-12-01
+---
+
 # The overlay blacks out the game
 
 Status: fixed, verified in a headless Gamescope with a stand-in game; the player's check on the

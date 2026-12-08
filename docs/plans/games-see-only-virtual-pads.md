@@ -1,3 +1,10 @@
+---
+id: 231
+title: Games see only the virtual pads
+status: in-progress
+created: 2026-12-06
+---
+
 # Games see only the virtual pads
 
 The player, 2026-12-06 (Fedora desktop), on hearing that a game started outside Painted Wall on the

@@ -1,3 +1,11 @@
+---
+id: 245
+title: A host's game with its own cover shows a blank tile on the guest
+status: open
+created: 2026-12-07
+updated: 2026-12-07
+---
+
 # A host's game with its own cover shows a blank tile on the guest
 
 Status: fixed in code 2026-12-07; the Mac's tile not yet seen.

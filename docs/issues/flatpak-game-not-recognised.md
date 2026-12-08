@@ -1,3 +1,11 @@
+---
+id: 101
+title: A Flatpak game's window is taken for another window: Guide does nothing in it
+status: resolved
+created: 2026-11-26
+updated: 2026-12-01
+---
+
 # A Flatpak game's window is taken for another window: Guide does nothing in it
 
 Status: fixed (21195246, c3594444, 5f08099b, 228a1b6d, c8f7d099); shown on the Ally (2026-11-27).

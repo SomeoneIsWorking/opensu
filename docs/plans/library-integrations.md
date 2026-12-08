@@ -1,3 +1,10 @@
+---
+id: 94
+title: Library as integrations
+status: done
+created: 2026-11-26
+---
+
 # Library as integrations
 
 Status: built (2026-11-26); the 2026-11-27 Steam and Epic settings below built 2026-12-03: Settings

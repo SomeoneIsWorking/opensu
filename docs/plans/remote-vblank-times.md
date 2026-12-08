@@ -1,3 +1,10 @@
+---
+id: 74
+title: Real vblank times for the remote guest's frame pacing
+status: planned
+created: 2026-11-13
+---
+
 # Real vblank times for the remote guest's frame pacing
 
 Asked for 2026-11-13, from the frame generation pacing work (`remote-frame-generation.md`).

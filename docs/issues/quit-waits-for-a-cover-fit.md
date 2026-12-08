@@ -1,6 +1,12 @@
-# A quit waits for the SteamGridDB cover being fitted
+---
+id: 44
+title: A quit waits for the SteamGridDB cover being fitted
+status: resolved
+created: 2026-11-04
+updated: 2026-12-01
+---
 
-Status: fixed.
+# A quit waits for the SteamGridDB cover being fitted
 
 Observed 2026-11-04: in a hidden run on the player's library while SteamGridDB covers are being
 fitted, `POST /quit` and SIGTERM take 1 to 3.5 s to exit, against 0.03 to 0.06 s with

@@ -1,3 +1,11 @@
+---
+id: 250
+title: Library loading needs a spinner
+status: open
+created: 2026-12-08
+updated: 2026-12-08
+---
+
 # Library loading needs a spinner
 
 Status: fixed 2026-12-08; the store tiles' spinner shown, Home's empty-shelf spinner not seen.

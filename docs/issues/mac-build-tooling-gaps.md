@@ -1,6 +1,12 @@
-# Gaps in building Painted Wall on a Mac
+---
+id: 128
+title: Gaps in building Painted Wall on a Mac
+status: open
+created: 2026-12-01
+updated: 2026-12-01
+---
 
-Status: open.
+# Gaps in building Painted Wall on a Mac
 
 Reported by the Mac session (2026-12-01, Mac), building 46dbf0a8:
 

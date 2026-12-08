@@ -1,3 +1,11 @@
+---
+id: 88
+title: A libretro core's Vulkan crashes in the macOS bundle
+status: resolved
+created: 2026-11-20
+updated: 2026-12-01
+---
+
 # A libretro core's Vulkan crashes in the macOS bundle
 
 Status: fixed. Packaged app at 06ff9430; Ben 10 (PS2, LRPS2) on the Mac.

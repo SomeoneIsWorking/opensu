@@ -1,6 +1,12 @@
-# The Ally's power limits go back to the firmware's defaults after Painted Wall sets them
+---
+id: 242
+title: The Ally's power limits go back to the firmware's defaults after Painted Wall sets them
+status: open
+created: 2026-12-06
+updated: 2026-12-06
+---
 
-Status: open.
+# The Ally's power limits go back to the firmware's defaults after Painted Wall sets them
 
 Found 2026-12-06 on the ROG Ally while showing the profile's limits (no player report yet).
 

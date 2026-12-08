@@ -1,3 +1,12 @@
+---
+id: 11
+title: Windows games share one Wine prefix; Steam's compatibility handling is a setting
+status: open
+state_items: S038
+created: 2026-10-14
+updated: 2026-12-01
+---
+
 # Windows games share one Wine prefix; Steam's compatibility handling is a setting
 
 Status: partial. The shared prefix, the per-game own prefix and the runner setting are built;

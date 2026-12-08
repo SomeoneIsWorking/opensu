@@ -1,3 +1,11 @@
+---
+id: 25
+title: Cancelling a Steam launch leaves the game running unseen
+status: resolved
+created: 2026-10-21
+updated: 2026-12-01
+---
+
 # Cancelling a Steam launch leaves the game running unseen
 
 Status: fixed (8323751a).

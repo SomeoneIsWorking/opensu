@@ -1,3 +1,10 @@
+---
+id: 194
+title: Painted Wall's own window outside Gamescope
+status: done
+created: 2026-12-03
+---
+
 # Painted Wall's own window outside Gamescope
 
 Asked 2026-12-03 (Fedora desktop), after the nested Gamescope was found holding the menus to 30 fps

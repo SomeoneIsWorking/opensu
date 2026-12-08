@@ -1,3 +1,11 @@
+---
+id: 56
+title: The runner's frame waits for the GPU (fixed on the PC; tablet not yet checked)
+status: open
+created: 2026-11-06
+updated: 2026-12-01
+---
+
 # The runner's frame waits for the GPU (fixed on the PC; tablet not yet checked)
 
 Observed on the Huawei tablet (Kirin T90A, 2800x1840) with 0.6.0 and crt-1tap-bloom: Auto settles at

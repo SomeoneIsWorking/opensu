@@ -1,3 +1,11 @@
+---
+id: 102
+title: Calibration ends without showing what it measured
+status: resolved
+created: 2026-11-26
+updated: 2026-11-27
+---
+
 # Calibration ends without showing what it measured
 
 Status: fixed (3fbc0258, d82c9c3b); shown on the Ally (2026-11-27).

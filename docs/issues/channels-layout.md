@@ -1,3 +1,11 @@
+---
+id: 68
+title: Channels theme: Home's grid, type and clock bar lay out wrong
+status: resolved
+created: 2026-11-11
+updated: 2026-12-01
+---
+
 # Channels theme: Home's grid, type and clock bar lay out wrong
 
 Status: fixed 2026-11-11. Found the same day in the proof frames of `docs/plans/channels-theme.md`

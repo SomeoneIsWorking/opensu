@@ -1,3 +1,12 @@
+---
+id: 24
+title: Adaptive frame generation through lsfg-vk
+status: open
+state_items: S010, S041
+created: 2026-10-21
+updated: 2026-12-01
+---
+
 # Adaptive frame generation through lsfg-vk
 
 Status: open. Decided 2026-10-22: frame generation runs inside our Gamescope fork with our own MIT

@@ -1,3 +1,11 @@
+---
+id: 205
+title: Search and the on-screen keyboard close apart; the d-pad acts as the left stick in the daisy wheel
+status: resolved
+created: 2026-12-03
+updated: 2026-12-03
+---
+
 # Search and the on-screen keyboard close apart; the d-pad acts as the left stick in the daisy wheel
 
 Reported 2026-12-03 (ROG Ally, 70bb286f), a photo of the search card open with the daisy wheel

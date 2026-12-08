@@ -1,3 +1,10 @@
+---
+id: 82
+title: Windows games on Android: GOG, Epic and Steam through Wine and FEX
+status: in-progress
+created: 2026-11-19
+---
+
 # Windows games on Android: GOG, Epic and Steam through Wine and FEX
 
 Asked 2026-11-19: GOG and Epic games on Android, and local Steam play there through fumarole, all

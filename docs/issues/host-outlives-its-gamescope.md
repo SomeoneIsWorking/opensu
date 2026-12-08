@@ -1,6 +1,12 @@
-# A Painted Wall whose nested Gamescope died keeps running
+---
+id: 144
+title: A Painted Wall whose nested Gamescope died keeps running
+status: open
+created: 2026-12-02
+updated: 2026-12-02
+---
 
-Status: open.
+# A Painted Wall whose nested Gamescope died keeps running
 
 Seen 2026-12-01 and 2026-12-02 on Fedora, in hidden host runs (`tools/screenshots/shell.py`
 `HeadlessGamescope`) for the remote play proofs. Once the test closed its headless Gamescope, the

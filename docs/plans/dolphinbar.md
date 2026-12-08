@@ -1,3 +1,10 @@
+---
+id: 67
+title: Mayflash DolphinBar and real Wii Remotes
+status: in-progress
+created: 2026-11-11
+---
+
 # Mayflash DolphinBar and real Wii Remotes
 
 Requested 2026-11-11: the player owns a Mayflash DolphinBar and wants Painted Wall to support it. Wii

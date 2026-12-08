@@ -1,6 +1,12 @@
-# A quit waits for a worker's network call that ignores its stop
+---
+id: 51
+title: A quit waits for a worker's network call that ignores its stop
+status: resolved
+created: 2026-11-05
+updated: 2026-11-05
+---
 
-Status: closed.
+# A quit waits for a worker's network call that ignores its stop
 
 Found 2026-11-05 by reading, auditing every `net::WebClient` call after the artwork fetcher and
 giveaway feed fixes (`quit-waits-for-an-artwork-download.md`, `quit-waits-for-the-giveaway-feed.md`).

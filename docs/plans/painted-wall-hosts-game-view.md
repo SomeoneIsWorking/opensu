@@ -1,3 +1,10 @@
+---
+id: 182
+title: Painted Wall hosts the game's view
+status: done
+created: 2026-12-03
+---
+
 # Painted Wall hosts the game's view
 
 Asked 2026-12-03 (ROG Ally), answering "game's window closing and Painted Wall's window taking focus

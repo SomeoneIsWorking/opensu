@@ -1,3 +1,11 @@
+---
+id: 225
+title: Home shows one blank focused cell at startup and with nothing installed
+status: open
+created: 2026-12-05
+updated: 2026-12-08
+---
+
 # Home shows one blank focused cell at startup and with nothing installed
 
 Status: fixed (startup); nothing-installed not shown in the product.

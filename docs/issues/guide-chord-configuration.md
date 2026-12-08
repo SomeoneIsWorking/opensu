@@ -1,3 +1,12 @@
+---
+id: 8
+title: Guide chords and their configuration menu
+status: open
+state_items: S032
+created: 2026-10-14
+updated: 2026-12-03
+---
+
 # Guide chords and their configuration menu
 
 Status: partial. The two defects are fixed and the configuration page ships; nothing has been tried

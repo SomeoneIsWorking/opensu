@@ -1,3 +1,11 @@
+---
+id: 224
+title: Home scrolls past its last column into empty space
+status: resolved
+created: 2026-12-05
+updated: 2026-12-05
+---
+
 # Home scrolls past its last column into empty space
 
 Status: fixed 2026-12-05.

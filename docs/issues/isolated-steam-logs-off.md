@@ -1,6 +1,12 @@
-# The isolated Steam logs off a second after it logs on, until Painted Wall restarts
+---
+id: 149
+title: The isolated Steam logs off a second after it logs on, until Painted Wall restarts
+status: open
+created: 2026-12-02
+updated: 2026-12-02
+---
 
-Status: open.
+# The isolated Steam logs off a second after it logs on, until Painted Wall restarts
 
 Seen 2026-12-02 on Fedora, Painted Wall a8b5aed0/1a5a6387 in Isolated Steam mode (pid 389550,
 started 06:28:46 UTC by a systemd-run unit). Its sandboxed Steam (`paintedwall-389550-steam.scope`)

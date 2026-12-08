@@ -1,3 +1,11 @@
+---
+id: 77
+title: RIFE as a frame generator is too slow for low-end hardware
+status: wontfix
+created: 2026-11-15
+updated: 2026-12-01
+---
+
 # RIFE as a frame generator is too slow for low-end hardware
 
 Status: closed, not pursued. Decided 2026-11-15: frame generation stays on Lossless (and `flow`

@@ -1,3 +1,11 @@
+---
+id: 72
+title: Invite code legibility: Z and 2, 9 and Y look alike
+status: open
+created: 2026-11-12
+updated: 2026-12-01
+---
+
 # Invite code legibility: Z and 2, 9 and Y look alike
 
 Status: open. Found 2026-11-12 reading an Android host's code off its frame.

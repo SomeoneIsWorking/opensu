@@ -1,3 +1,11 @@
+---
+id: 169
+title: Search cannot be bound to Y
+status: resolved
+created: 2026-12-02
+updated: 2026-12-02
+---
+
 # Search cannot be bound to Y
 
 Reported 2026-12-02 (ROG Ally, Settings › Controls › Shortcuts, photo of the Search row waiting

@@ -1,3 +1,11 @@
+---
+id: 246
+title: Remote play stays at the size of the game's first, tiny window
+status: resolved
+created: 2026-12-08
+updated: 2026-12-08
+---
+
 # Remote play stays at the size of the game's first, tiny window
 
 Status: fixed 2026-12-08 (below). Shown on Fedora with the Ally as guest (Roboquest): one link

@@ -1,3 +1,11 @@
+---
+id: 7
+title: Game updates per store
+status: open
+created: 2026-10-14
+updated: 2026-12-01
+---
+
 # Game updates per store
 
 Status: partial. Built and verified by unit tests through the shipping owners and the

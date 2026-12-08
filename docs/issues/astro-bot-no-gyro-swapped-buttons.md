@@ -1,3 +1,11 @@
+---
+id: 219
+title: Astro Bot gets no gyro and swapped face buttons when launched from Painted Wall
+status: open
+created: 2026-12-05
+updated: 2026-12-05
+---
+
 # Astro Bot gets no gyro and swapped face buttons when launched from Painted Wall
 
 Reported by the player on 2026-12-05 (Fedora, Z01 controller in DS4 mode), relayed by the

@@ -1,6 +1,12 @@
-# Left on an option row changes it instead of going back
+---
+id: 117
+title: Left on an option row changes it instead of going back
+status: resolved
+created: 2026-12-01
+updated: 2026-12-01
+---
 
-Status: fixed.
+# Left on an option row changes it instead of going back
 
 Reported by the player three times:
 

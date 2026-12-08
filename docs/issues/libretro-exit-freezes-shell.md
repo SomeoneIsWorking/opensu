@@ -1,3 +1,11 @@
+---
+id: 15
+title: Closing a libretro game freezes the shell
+status: investigating
+created: 2026-10-20
+updated: 2026-12-01
+---
+
 # Closing a libretro game freezes the shell
 
 Status: open, investigating. Cause unknown.

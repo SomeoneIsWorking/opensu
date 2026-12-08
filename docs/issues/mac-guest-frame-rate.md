@@ -1,3 +1,11 @@
+---
+id: 83
+title: A Mac guest's Wi-Fi stalls cost latency
+status: open
+created: 2026-11-19
+updated: 2026-11-19
+---
+
 # A Mac guest's Wi-Fi stalls cost latency
 
 Seen 2026-11-19, MacBook Air M2 as guest of the Fedora host, Devoid over Wi-Fi, HEVC on
