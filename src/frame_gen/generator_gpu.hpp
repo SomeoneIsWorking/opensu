@@ -54,9 +54,20 @@ class GeneratorDevice final : public framegen::IQueue {
     /// The memory types `fd`, a DMA-BUF, can be imported as; 0 when it cannot.
     [[nodiscard]] std::uint32_t dmabufMemoryTypes(int fd) const;
 
-    /// Memory of `properties` for `requirements`, bound by the caller.
+    /// Memory of `properties` for `requirements`, bound by the caller; `next` chains onto the
+    /// allocation (an export, a dedicated image).
     [[nodiscard]] VkDeviceMemory allocate(const VkMemoryRequirements& requirements,
-                                          VkMemoryPropertyFlags properties) const;
+                                          VkMemoryPropertyFlags properties,
+                                          const void* next = nullptr) const;
+
+    /// The DRM format modifiers a single-plane image of `format` for `usage` can be exported as a
+    /// DMA-BUF in; none without `importsDmabuf`.
+    [[nodiscard]] std::vector<std::uint64_t> exportModifiers(VkFormat format,
+                                                             VkImageUsageFlags usage) const;
+    /// A new descriptor of `memory`, made exportable as a DMA-BUF; the caller closes it.
+    [[nodiscard]] int exportFd(VkDeviceMemory memory) const;
+    /// The DRM format modifier the driver chose for `image`.
+    [[nodiscard]] std::uint64_t modifierOf(VkImage image) const;
 
     VkCommandBuffer Begin() override;
     std::uint64_t Submit(VkCommandBuffer cmd) override;
@@ -94,6 +105,8 @@ class GeneratorDevice final : public framegen::IQueue {
     bool core12_{false};
     bool dmabuf_{false};
     PFN_vkGetMemoryFdPropertiesKHR memoryFdProperties_{nullptr};
+    PFN_vkGetMemoryFdKHR memoryFd_{nullptr};
+    PFN_vkGetImageDrmFormatModifierPropertiesEXT imageModifier_{nullptr};
     std::vector<const char*> extensions_;
     PFN_vkWaitSemaphores waitSemaphores_{nullptr};
     PFN_vkGetSemaphoreCounterValue getSemaphoreCounterValue_{nullptr};

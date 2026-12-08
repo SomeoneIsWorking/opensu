@@ -16,7 +16,21 @@ RemotePicture::RemotePicture(SDL_GPUDevice& device, bool importing) : device_{&d
 
 bool RemotePicture::show(const stream::GuestVideo::Frame& frame) {
     const stream::Picture& picture = frame.picture;
-    if (picture.dmabuf) {
+    if (picture.generated) {
+        if (!imported_) {
+            lucent::warn("remote", "a generated frame lies in a DMA-BUF this device cannot sample");
+            return false;
+        }
+        try {
+            imported_->show(*picture.generated);
+        } catch (const gpu2d::GpuError& failure) {
+            lucent::warn("remote", "a generated frame cannot be sampled where it was made: {}",
+                         failure.what());
+            return false;
+        }
+        texture_.reset();
+        showsImported_ = true;
+    } else if (picture.dmabuf) {
         if (!imported_) {
             lucent::warn("remote", "frame {} lies in DMA-BUFs this device cannot sample",
                          frame.number);

@@ -100,6 +100,8 @@ struct Picture {
     int height{0};
     std::vector<std::uint8_t> rgba;
     std::optional<gpu2d::DmabufYcbcr> dmabuf;
+    /// A frame generated between two, left where the generator wrote it.
+    std::optional<gpu2d::DmabufRgba> generated;
     /// The frame this shows, from a decoder that gives pictures after later frames went in.
     std::optional<std::uint32_t> frame;
 };

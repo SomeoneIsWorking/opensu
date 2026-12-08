@@ -15,6 +15,8 @@ namespace paintedwall::frame_gen {
 namespace {
 
 constexpr std::uint32_t bytesPerPixel = 4;
+/// The images an exported output may have at once: one being written, the rest still read.
+constexpr std::size_t imagesPerOutput = 3;
 
 /// The pacer's settings for a game's frame generation.
 framegen::PacingSettings_t pacingOf(const settings::FrameGenSettings& settings) {
@@ -37,9 +39,37 @@ framegen::PacingSettings_t pacingOf(const settings::FrameGenSettings& settings) 
 } // namespace
 
 PacedFrames::PacedFrames(GeneratorDevice& gpu, std::unique_ptr<Interpolator> generator,
-                         const settings::FrameGenSettings& settings, SourcePixel pixel)
-    : gpu_{gpu}, generator_{std::move(generator)}, pixel_{pixel}, watch_{gpu} {
+                         const settings::FrameGenSettings& settings, SourcePixel pixel,
+                         GeneratedOut out)
+    : gpu_{gpu}, generator_{std::move(generator)}, pixel_{pixel},
+      modifiers_{out == GeneratedOut::Dmabuf
+                     ? gpu.exportModifiers(VK_FORMAT_R8G8B8A8_UNORM, exportUsage)
+                     : std::vector<std::uint64_t>{}},
+      watch_{gpu} {
     pacer_.Configure(pacingOf(settings));
+    lucent::info("framegen", "generated frames {}",
+                 exports() ? "exported as DMA-BUFs" : "read back to the CPU");
+}
+
+void PacedFrames::readBack() {
+    if (exports()) {
+        modifiers_.clear();
+        restart_ = true;
+        lucent::info("framegen", "generated frames read back to the CPU from the next real frame");
+    }
+}
+
+ExportedImage& PacedFrames::freeImage(std::size_t at) {
+    std::vector<std::unique_ptr<ExportedImage>>& images = exported_[at];
+    for (const std::unique_ptr<ExportedImage>& image : images) {
+        if (image->free()) {
+            return *image;
+        }
+    }
+    if (images.size() >= imagesPerOutput) {
+        throw std::runtime_error{"every image of a generated frame is still being shown"};
+    }
+    return *images.emplace_back(std::make_unique<ExportedImage>(gpu_, width_, height_, modifiers_));
 }
 
 PacedFrames::~PacedFrames() {
@@ -70,6 +100,9 @@ void PacedFrames::begin(std::uint32_t width, std::uint32_t height) {
     uploads_.clear();
     outputs_.clear();
     readbacks_.clear();
+    exported_.clear();
+    written_.clear();
+    restart_ = false;
     slots_ = {};
     width_ = 0;
     height_ = 0;
@@ -80,10 +113,15 @@ void PacedFrames::begin(std::uint32_t width, std::uint32_t height) {
             std::make_unique<HostBuffer>(gpu_, bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT));
     }
     const std::size_t outputs = bufferedFrames * pacer_.GetMaxGeneratedPerFrame();
-    for (std::size_t i = 0; i < outputs; ++i) {
-        outputs_.push_back(std::make_unique<GeneratorImage>(gpu_, width, height));
-        readbacks_.push_back(
-            std::make_unique<HostBuffer>(gpu_, bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT));
+    if (exports()) {
+        exported_.resize(outputs);
+        written_.assign(outputs, nullptr);
+    } else {
+        for (std::size_t i = 0; i < outputs; ++i) {
+            outputs_.push_back(std::make_unique<GeneratorImage>(gpu_, width, height));
+            readbacks_.push_back(
+                std::make_unique<HostBuffer>(gpu_, bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT));
+        }
     }
     VkCommandBuffer cmd = gpu_.Begin();
     if (cmd == VK_NULL_HANDLE) {
@@ -149,7 +187,7 @@ std::uint64_t PacedFrames::add(const Nv12Picture& picture, std::uint64_t readyNs
 }
 
 std::uint64_t PacedFrames::enter(std::uint32_t width, std::uint32_t height) {
-    if (width != width_ || height != height_) {
+    if (width != width_ || height != height_ || restart_) {
         begin(width, height);
     }
     const std::uint64_t index = frames_;
@@ -196,22 +234,37 @@ std::uint64_t PacedFrames::pace(std::uint64_t index, std::chrono::steady_clock::
     }
     for (std::size_t i = 0; i < plan.flTimestamps.size(); ++i) {
         const std::size_t at = slotOf(index, static_cast<std::uint32_t>(i));
-        const GeneratorImage& output = *outputs_[at];
-        const HostBuffer& readback = *readbacks_[at];
-        const framegen::OutputHooks_t hooks{
-            .before = {}, .after = [this, &output, &readback](VkCommandBuffer recording) {
-                memoryBarrier(recording, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                              VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                              VK_ACCESS_TRANSFER_READ_BIT);
-                const VkBufferImageCopy copy = wholeImage(width_, height_);
-                vkCmdCopyImageToBuffer(recording, output.image(), VK_IMAGE_LAYOUT_GENERAL,
-                                       readback.buffer(), 1, &copy);
-                memoryBarrier(recording, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                              VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_HOST_BIT,
-                              VK_ACCESS_HOST_READ_BIT);
-            }};
-        const std::optional<framegen::Submission_t> made =
-            generator_->generate(plan.flTimestamps[i], output.view(), hooks);
+        std::optional<framegen::Submission_t> made;
+        if (exports()) {
+            ExportedImage& output = freeImage(at);
+            written_[at] = &output;
+            const std::uint32_t family = gpu_.family();
+            const framegen::OutputHooks_t hooks{.before =
+                                                    [&output, family](VkCommandBuffer recording) {
+                                                        output.take(recording, family);
+                                                    },
+                                                .after =
+                                                    [&output, family](VkCommandBuffer recording) {
+                                                        output.giveBack(recording, family);
+                                                    }};
+            made = generator_->generate(plan.flTimestamps[i], output.view(), hooks);
+        } else {
+            const GeneratorImage& output = *outputs_[at];
+            const HostBuffer& readback = *readbacks_[at];
+            const framegen::OutputHooks_t hooks{
+                .before = {}, .after = [this, &output, &readback](VkCommandBuffer recording) {
+                    memoryBarrier(recording, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                                  VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                  VK_ACCESS_TRANSFER_READ_BIT);
+                    const VkBufferImageCopy copy = wholeImage(width_, height_);
+                    vkCmdCopyImageToBuffer(recording, output.image(), VK_IMAGE_LAYOUT_GENERAL,
+                                           readback.buffer(), 1, &copy);
+                    memoryBarrier(recording, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                  VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_HOST_BIT,
+                                  VK_ACCESS_HOST_READ_BIT);
+                }};
+            made = generator_->generate(plan.flTimestamps[i], output.view(), hooks);
+        }
         if (!made || !made->bComplete) {
             throw std::runtime_error{"no image generated before a real frame"};
         }
@@ -247,13 +300,29 @@ std::optional<Shown> PacedFrames::vblank(std::uint64_t nowNs, std::uint64_t refr
     }
     ++shown_;
     if (!output->oGenerated) {
-        return Shown{.real = output->ulRealFrame, .generated = std::nullopt, .t = 1.0F};
+        return Shown{.real = output->ulRealFrame,
+                     .generated = false,
+                     .rgba = {},
+                     .exported = std::nullopt,
+                     .t = 1.0F};
     }
     ++shownGenerated_;
+    const std::size_t at = slotOf(output->ulInterval, *output->oGenerated);
+    if (exports()) {
+        const ExportedImage& image = *written_[at];
+        return Shown{.real = output->ulInterval,
+                     .generated = true,
+                     .rgba = {},
+                     .exported = ExportedPicture{.plane = image.plane(),
+                                                 .width = width_,
+                                                 .height = height_,
+                                                 .lease = image.lease()},
+                     .t = output->flTimestamp};
+    }
     return Shown{.real = output->ulInterval,
-                 .generated =
-                     std::span<const std::uint8_t>{
-                         readbacks_[slotOf(output->ulInterval, *output->oGenerated)]->bytes()},
+                 .generated = true,
+                 .rgba = readbacks_[at]->bytes(),
+                 .exported = std::nullopt,
                  .t = output->flTimestamp};
 }
 

@@ -1106,6 +1106,10 @@ void RemotePlay::startFrameGen(std::optional<std::string> packed, std::string wh
     if (!frameGen_->takesGpuPictures()) {
         video_->setMemory(stream::PictureMemory::Cpu);
     }
+    // A screen that samples no DMA-BUF takes the generated frames read back too.
+    if (pictures_ == stream::PictureMemory::Cpu) {
+        frameGen_->readBack();
+    }
 }
 
 void RemotePlay::drop() {
@@ -1221,6 +1225,9 @@ void RemotePlay::readPicturesBack() {
     pictures_ = stream::PictureMemory::Cpu;
     if (video_) {
         video_->setMemory(stream::PictureMemory::Cpu);
+    }
+    if (frameGen_) {
+        frameGen_->readBack();
     }
 }
 

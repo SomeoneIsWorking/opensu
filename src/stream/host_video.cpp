@@ -308,6 +308,7 @@ std::optional<std::pair<std::uint32_t, Picture>> HostVideo::lastSent() const {
                     .height = lastHeight_,
                     .rgba = {},
                     .dmabuf = std::nullopt,
+                    .generated = std::nullopt,
                     .frame = std::nullopt};
     rgbaFromYcbcr(YcbcrPlanes{.luma = planes.subspan(0, chromaAt),
                               .blue = planes.subspan(chromaAt),
