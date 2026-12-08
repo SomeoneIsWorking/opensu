@@ -1,7 +1,7 @@
 ---
 id: 260
 title: The Favourites tab's star does not match the dock's other icons
-status: open
+status: fixed
 created: 2026-12-08
 updated: 2026-12-08
 ---
@@ -16,3 +16,18 @@ The tab icons beside it, Home and Library, are coloured, filled drawings (`home.
 as a mask.
 
 Expected: a folder's tab in the dock is drawn in the same style as Home and Library.
+
+## Fix
+
+A folder's tab is drawn as a sticker in the style of Home's icon: `svg::rasteriseSticker` builds it
+from the folder icon's own strokes.
+- Layers: the edge colour as a shadow below, a thick rim in the body's gradient, the shapes filled
+  white, and on the white the strokes the icon marks `class="detail"` (a clock's hands, a pad's
+  buttons), drawn in the gradient.
+- `ui::IconAtlas::sticker` caches it; `DockPainter` draws it in Home's colours, and in
+  `home_selected.svg`'s when the tab is chosen (`folderSticker`, `folderStickerChosen`).
+- Every folder icon renders as a sticker (`vector_icon_test`, `testFolderStickers`).
+
+Shown on Fedora 2026-12-08 in a hidden run on a fresh profile: the dock's Favourites star is a
+white star in a violet gradient rim over a darker edge, the same build as the Home house beside it.
+Chosen through `/tab`, its rim turns violet to blue as Home's does (`scratch/spinner/dock-both.png`).

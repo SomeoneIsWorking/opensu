@@ -29,6 +29,22 @@ struct ColourSwap {
 rasterise(const std::filesystem::path& svg, int width, int height,
           std::span<const ColourSwap> swaps = {});
 
+/// The colours a sticker is drawn in: its body's gradient from top to bottom, and the edge below.
+struct StickerColours {
+    gpu2d::Colour top;
+    gpu2d::Colour bottom;
+    gpu2d::Colour edge;
+};
+
+/// A line icon (one group of 2-unit strokes on a 0 0 24 24 grid, `ui/vector_icon`'s folder icons)
+/// drawn as the dock's own icons are: its shapes filled white inside a thick rim of the body's
+/// gradient, over the edge's shadow, with the strokes marked `class="detail"` drawn on the white in
+/// the gradient; scaled to fit `width` x `height` and centred. Nothing when the file cannot be read
+/// or is no such icon.
+[[nodiscard]] std::optional<std::vector<unsigned char>>
+rasteriseSticker(const std::filesystem::path& svg, int width, int height,
+                 const StickerColours& colours);
+
 /// An SVG as a `pixels`-square RGBA mask: white, its coverage in alpha, centred and scaled to
 /// fit. Nothing when the file cannot be read or parsed.
 [[nodiscard]] std::optional<std::vector<unsigned char>>

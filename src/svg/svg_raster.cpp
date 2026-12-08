@@ -2,10 +2,13 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <format>
 #include <fstream>
 #include <iterator>
 #include <memory>
 #include <string>
+#include <string_view>
+#include <utility>
 
 #include <nanosvg.h>
 #include <nanosvgrast.h>
@@ -54,21 +57,66 @@ void swapPaint(NSVGpaint& paint, std::span<const ColourSwap> swaps) noexcept {
     }
 }
 
-} // namespace
+/// A sticker's strokes in units of its icon's 24-unit grid: the rim, the white inside it, the
+/// detail lines and how far the edge drops below.
+constexpr float rimWidth = 5.5f;
+constexpr float whiteWidth = 2.0f;
+constexpr float detailWidth = 1.8f;
+constexpr float edgeDrop = 1.5f;
+constexpr float gridUnits = 24.0f;
 
-unsigned int packedRgb(const gpu2d::Colour& colour) noexcept {
-    return static_cast<unsigned int>(colour.r) | (static_cast<unsigned int>(colour.g) << 8u) |
-           (static_cast<unsigned int>(colour.b) << 16u);
+std::string text(const std::filesystem::path& svg) {
+    std::ifstream file{svg, std::ios::binary};
+    return std::string{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
 }
 
-std::optional<std::vector<unsigned char>> rasterise(const std::filesystem::path& svg, int width,
-                                                    int height, std::span<const ColourSwap> swaps) {
-    if (width <= 0 || height <= 0) {
+std::string hex(const gpu2d::Colour& colour) {
+    return std::format("#{:02x}{:02x}{:02x}", colour.r, colour.g, colour.b);
+}
+
+/// `icon` composed as a sticker (`rasteriseSticker`); nothing when it holds no group of strokes.
+std::optional<std::string> stickerOf(std::string_view icon, const StickerColours& colours) {
+    const std::size_t group = icon.find("<g");
+    const std::size_t opened = icon.find('>', group);
+    const std::size_t closed = icon.rfind("</g>");
+    if (group == std::string_view::npos || opened == std::string_view::npos ||
+        closed == std::string_view::npos || closed < opened) {
         return std::nullopt;
     }
-    std::ifstream file{svg, std::ios::binary};
-    std::string text{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
-    if (text.empty()) {
+    const std::string_view shapes = icon.substr(opened + 1, closed - opened - 1);
+    std::string detail;
+    for (std::size_t at = shapes.find('<'); at != std::string_view::npos;
+         at = shapes.find('<', at + 1)) {
+        const std::size_t end = shapes.find("/>", at);
+        if (end == std::string_view::npos) {
+            break;
+        }
+        const std::string_view element = shapes.substr(at, end + 2 - at);
+        if (element.find("class=\"detail\"") != std::string_view::npos) {
+            detail += element;
+        }
+        at = end;
+    }
+    // The icons are drawn on a 0 0 24 24 grid; the rim and the edge reach past it.
+    constexpr float pad = rimWidth * 0.5f;
+    constexpr float side = gridUnits;
+    constexpr std::string_view joins = R"(stroke-linecap="round" stroke-linejoin="round")";
+    return std::format(
+        R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="{6}" height="{7}" viewBox="{2} {3} {6} {7}">)svg"
+        R"svg(<defs><linearGradient id="body" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="{1}">)svg"
+        R"svg(<stop offset="0" stop-color="{8}"/><stop offset="1" stop-color="{9}"/></linearGradient></defs>)svg"
+        R"svg(<g fill="{10}" stroke="{10}" stroke-width="{11}" {0} transform="translate(0 {12})">{4}</g>)svg"
+        R"svg(<g fill="url(#body)" stroke="url(#body)" stroke-width="{11}" {0}>{4}</g>)svg"
+        R"svg(<g fill="#ffffff" stroke="#ffffff" stroke-width="{13}" {0}>{4}</g>)svg"
+        R"svg(<g fill="none" stroke="url(#body)" stroke-width="{14}" {0}>{5}</g></svg>)svg",
+        joins, side, -pad, -pad, shapes, detail, side + 2.0f * pad, side + 2.0f * pad + edgeDrop,
+        hex(colours.top), hex(colours.bottom), hex(colours.edge), rimWidth, edgeDrop, whiteWidth,
+        detailWidth);
+}
+
+std::optional<std::vector<unsigned char>> rasteriseText(std::string text, int width, int height,
+                                                        std::span<const ColourSwap> swaps) {
+    if (width <= 0 || height <= 0 || text.empty()) {
         return std::nullopt;
     }
     // nsvgParse edits the text in place.
@@ -96,6 +144,28 @@ std::optional<std::vector<unsigned char>> rasterise(const std::filesystem::path&
     nsvgRasterize(rasterizer.get(), image.get(), dx, dy, scale, rgba.data(), width, height,
                   width * static_cast<int>(channels));
     return rgba;
+}
+
+} // namespace
+
+unsigned int packedRgb(const gpu2d::Colour& colour) noexcept {
+    return static_cast<unsigned int>(colour.r) | (static_cast<unsigned int>(colour.g) << 8u) |
+           (static_cast<unsigned int>(colour.b) << 16u);
+}
+
+std::optional<std::vector<unsigned char>> rasterise(const std::filesystem::path& svg, int width,
+                                                    int height, std::span<const ColourSwap> swaps) {
+    return rasteriseText(text(svg), width, height, swaps);
+}
+
+std::optional<std::vector<unsigned char>> rasteriseSticker(const std::filesystem::path& svg,
+                                                           int width, int height,
+                                                           const StickerColours& colours) {
+    std::optional<std::string> sticker = stickerOf(text(svg), colours);
+    if (!sticker) {
+        return std::nullopt;
+    }
+    return rasteriseText(*std::move(sticker), width, height, {});
 }
 
 std::optional<std::vector<unsigned char>> rasteriseMask(const std::filesystem::path& svg,

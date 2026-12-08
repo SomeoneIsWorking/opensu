@@ -15,4 +15,6 @@ Guide's and the details page's rows) are Painted Wall's own 24 px stroke drawing
 repository's MIT licence.
 
 `folder/` (the icons a folder of the player's can have) are Painted Wall's own 24 px stroke
-drawings, under the repository's MIT licence.
+drawings, under the repository's MIT licence. A folder's tab in the dock draws its icon as a sticker
+(`svg::rasteriseSticker`): the strokes marked `class="detail"` are the lines inside the shape (a
+clock's hands, a pad's buttons); the others make its outline.

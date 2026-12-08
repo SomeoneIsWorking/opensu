@@ -1,5 +1,6 @@
 // The shipped launcher icons rasterise to a white, centred mask at the size asked for; the dock's
-// own icons in their colours, fitted to the box, with paints swapped on request.
+// own icons in their colours, fitted to the box, with paints swapped on request; every folder icon
+// as a sticker.
 #include "vector_icon.hpp"
 
 #include <algorithm>
@@ -127,6 +128,30 @@ void testSwaps(const std::filesystem::path& assets) {
     expect(allRed, "with every one of its colours swapped, its whole body is the new colour");
 }
 
+void testFolderStickers(const std::filesystem::path& assets) {
+    constexpr int side = 48;
+    for (const paintedwall::ui::FolderIcon& folder : paintedwall::ui::folderIcons) {
+        const auto rgba =
+            paintedwall::svg::rasteriseSticker(assets / paintedwall::ui::iconFile(folder.icon),
+                                               side, side, paintedwall::ui::folderSticker);
+        if (!rgba) {
+            fail("a folder icon rasterises as a sticker");
+        }
+        std::size_t covered = 0;
+        std::size_t white = 0;
+        for (std::size_t i = 0; i < std::size_t{side} * side; ++i) {
+            const unsigned char* px = &(*rgba)[i * 4];
+            covered += px[3] > 127 ? 1 : 0;
+            white += px[0] == 255 && px[1] == 255 && px[2] == 255 && px[3] == 255 ? 1 : 0;
+        }
+        expect(covered > std::size_t{side} * side / 5, "a sticker covers its box");
+        expect(white > 0, "a sticker's shapes are white inside its rim");
+    }
+    expect(!paintedwall::svg::rasteriseSticker("does/not/exist.svg", side, side,
+                                               paintedwall::ui::folderSticker),
+           "a missing icon gives no sticker");
+}
+
 void testMissingFile() {
     expect(!paintedwall::svg::rasteriseMask("does/not/exist.svg", 32),
            "a missing file gives nothing");
@@ -140,6 +165,7 @@ int main(int argc, char** argv) try {
     testShippedIcons(argv[1]);
     testDockIcons(argv[1]);
     testSwaps(argv[1]);
+    testFolderStickers(argv[1]);
     testMissingFile();
     std::printf("vector_icon: all checks passed\n");
     return 0;
