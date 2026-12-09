@@ -107,7 +107,8 @@ or buffering until exit is still to check.
    made openSU set `OPENSU_EMBED_SOCKET`, while released runners up to `-6` read
    `PAINTEDWALL_EMBED_SOCKET`: games show in a window of their own until a runner reads the new
    name (runner-mac asked). `GE-Proton11-12-macos-7` reads `OPENSU_EMBED_SOCKET`; on it Zuma's
-   Revenge runs embedded in openSU on the Air (mac-rc, 2026-12-09).
+   Revenge runs embedded in openSU on the Air (mac-rc, 2026-12-09). The player, 2026-12-09 (fedora
+   session), on making geproton-mac public: "[quote removed]".
 
 ## XNA on DXMT, no OpenGL (2026-12-05, Mac, relayed by `dxmt-mac`)
 
