@@ -13,7 +13,7 @@
 
 #include "library/game.hpp"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 
 /// The largest image of an `.ico` file, as PNG.
 [[nodiscard]] std::optional<std::string> iconOfIco(std::span<const std::uint8_t> bytes);
@@ -39,4 +39,4 @@ emulatorIcon(const library::EmulatorOption& option,
              const std::vector<std::filesystem::path>& themes,
              const std::vector<std::filesystem::path>& applications);
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

@@ -6,7 +6,7 @@
 #include "lucent/log.h"
 #include "stream/video_codec.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 RemotePicture::RemotePicture(SDL_GPUDevice& device, bool importing) : device_{&device} {
     if (importing) {
@@ -104,4 +104,4 @@ FramePixels RemotePicture::pixels(const std::optional<stream::GuestVideo::Frame>
     return FramePixels{.pixels = imported_->read(), .number = number_};
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

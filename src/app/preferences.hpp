@@ -7,7 +7,7 @@
 
 #include "settings/settings.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class Preferences {
   public:
@@ -32,4 +32,4 @@ class Preferences {
     settings::Settings values_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

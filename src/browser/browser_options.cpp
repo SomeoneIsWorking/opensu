@@ -3,7 +3,7 @@
 #include <array>
 #include <cctype>
 
-namespace paintedwall::browser {
+namespace opensu::browser {
 
 std::optional<Options> parseOptions(std::span<const std::string_view> args) {
     Options options;
@@ -68,4 +68,4 @@ std::string addressOf(std::string_view typed) {
     return "https://duckduckgo.com/?q=" + query;
 }
 
-} // namespace paintedwall::browser
+} // namespace opensu::browser

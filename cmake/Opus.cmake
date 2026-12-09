@@ -4,10 +4,10 @@
 include(ThirdParty)
 
 if(ANDROID)
-    paintedwall_require_thirdparty(PaintedWallOpus "${PAINTEDWALL_OPUS_COMMIT}")
-    add_library(paintedwall_opus_library STATIC IMPORTED GLOBAL)
-    add_library(paintedwall::opus ALIAS paintedwall_opus_library)
-    set_target_properties(paintedwall_opus_library PROPERTIES
-        IMPORTED_LOCATION "${PaintedWallOpus_LIBRARY}"
-        INTERFACE_INCLUDE_DIRECTORIES "${PaintedWallOpus_INCLUDE_DIR}")
+    opensu_require_thirdparty(OpenSUOpus "${OPENSU_OPUS_COMMIT}")
+    add_library(opensu_opus_library STATIC IMPORTED GLOBAL)
+    add_library(opensu::opus ALIAS opensu_opus_library)
+    set_target_properties(opensu_opus_library PROPERTIES
+        IMPORTED_LOCATION "${OpenSUOpus_LIBRARY}"
+        INTERFACE_INCLUDE_DIRECTORIES "${OpenSUOpus_INCLUDE_DIR}")
 endif()

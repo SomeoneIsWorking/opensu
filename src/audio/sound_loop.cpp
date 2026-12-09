@@ -7,7 +7,7 @@
 
 #include <SDL3/SDL_error.h>
 
-namespace paintedwall::audio {
+namespace opensu::audio {
 
 SoundLoop::SoundLoop(SDL_AudioDeviceID device, SoundClip clip) : clip_{std::move(clip)} {
     if (clip_.pcm.empty()) {
@@ -51,4 +51,4 @@ void SoundLoop::feed(SDL_AudioStream* stream, int wanted) {
     }
 }
 
-} // namespace paintedwall::audio
+} // namespace opensu::audio

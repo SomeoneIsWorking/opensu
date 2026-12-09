@@ -28,7 +28,7 @@ extern "C" {
 #include "lucent/log.h"
 #include "predicted_frames.hpp"
 
-namespace paintedwall::stream::backend {
+namespace opensu::stream::backend {
 namespace {
 
 /// A key frame at least this often, so a guest that missed one's request recovers.
@@ -423,4 +423,4 @@ std::unique_ptr<VideoDecoder> openHardwareDecoder(VideoCodec codec) {
     return std::make_unique<Decoder>(codec);
 }
 
-} // namespace paintedwall::stream::backend
+} // namespace opensu::stream::backend

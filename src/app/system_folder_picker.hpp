@@ -1,13 +1,13 @@
 // system_folder_picker — the OS's own folder picker, where folders are reached only through it:
 // Android's document tree picker, whose answer is a `content://` tree URI the app keeps a grant
-// for. None on the desktop, where Painted Wall's chooser card lists the filesystem itself.
+// for. None on the desktop, where openSU's chooser card lists the filesystem itself.
 #pragma once
 
 #include <memory>
 #include <optional>
 #include <string>
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class SystemFolderPicker {
   public:
@@ -24,7 +24,7 @@ class SystemFolderPicker {
     [[nodiscard]] virtual std::optional<std::string> take() = 0;
 };
 
-/// This OS's picker; null where Painted Wall lists folders itself.
+/// This OS's picker; null where openSU lists folders itself.
 [[nodiscard]] std::unique_ptr<SystemFolderPicker> openSystemFolderPicker();
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -10,11 +10,11 @@
 
 #include "session_scripts.hpp"
 
-namespace paintedwall::host {
+namespace opensu::host {
 namespace {
 
 constexpr const char* installerName = "install-root-helper.sh";
-constexpr const char* stagedHelperName = "paintedwall-root-helper";
+constexpr const char* stagedHelperName = "opensu-root-helper";
 
 class SudoRootHelper final : public RootHelper {
   public:
@@ -109,7 +109,7 @@ class ReadOnlyRootHelper final : public RootHelper {
 
 RootStepPlan rootHelperInstallPlan(const RootHelperPaths& paths) {
     return RootStepPlan{.tag = "root-helper",
-                        .what = "Painted Wall's root helper",
+                        .what = OPENSU_DISPLAY_NAME "'s root helper",
                         .stage = paths.stage,
                         .pkexec = paths.pkexec,
                         .files = {{installerName, std::string{installRootHelperScript}},
@@ -127,4 +127,4 @@ std::unique_ptr<RootHelper> makeReadOnlyRootHelper(std::unique_ptr<RootHelper> i
     return std::make_unique<ReadOnlyRootHelper>(std::move(inner), std::move(reason), standInStep);
 }
 
-} // namespace paintedwall::host
+} // namespace opensu::host

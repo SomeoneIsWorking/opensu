@@ -8,7 +8,7 @@
 
 #include "clock/iso_time.hpp"
 
-namespace paintedwall::giveaways::epic {
+namespace opensu::giveaways::epic {
 namespace {
 
 using nlohmann::json;
@@ -130,4 +130,4 @@ std::vector<Offer> parsePromotions(std::string_view body) {
     return offers;
 }
 
-} // namespace paintedwall::giveaways::epic
+} // namespace opensu::giveaways::epic

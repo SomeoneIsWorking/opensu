@@ -25,7 +25,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace paintedwall;
+using namespace opensu;
 using app::DownloadRow;
 using app::DownloadState;
 using gpu2d::ui::Action;
@@ -127,7 +127,7 @@ sleep 60
                                .executablePath = {},
                                .session = "downloads-test",
                                .steamRoots = {},
-                               .containment = paintedwall::launch::chooseContainment()}};
+                               .containment = opensu::launch::chooseContainment()}};
     app::Installs installs{steamClient,
                            legendary.string(),
                            app::GogInstallJob::Options{.dataDir = root / "data"},
@@ -320,7 +320,8 @@ void cancelReachesACopy(const fs::path& root) {
     const app::DownloadsEntry& copy = rig.controller.entries().at(0);
     expect(copy.title == "Celeste" && copy.source == "From Fedora" && copy.state == "Downloading" &&
                copy.actions == std::vector<std::string>{"Cancel"},
-           "a copy from a paired Painted Wall is on the page with its source and a cancel");
+           "a copy from a paired " OPENSU_DISPLAY_NAME
+           " is on the page with its source and a cancel");
     rig.press("peer:copy:pc:steam:504230", "Cancel");
     rig.controller.service();
     expect(rig.cancelledCopies == std::vector<std::string>{"copy:pc:steam:504230"} &&
@@ -578,7 +579,7 @@ void romsetListsAreRows(const fs::path& root) {
 
 int main() try {
     try {
-        const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "downloads_controller";
+        const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "downloads_controller";
         std::error_code ec;
         fs::remove_all(root, ec);
         cancelReachesEachOwner(root / "cancel");
@@ -595,5 +596,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

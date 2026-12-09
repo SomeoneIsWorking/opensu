@@ -12,7 +12,7 @@
 #include "secrets/secret.hpp"
 #include "wire.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 namespace {
 
 constexpr long ok = 200;
@@ -104,7 +104,7 @@ GuestPairing::Phase GuestPairing::pair(const std::stop_token& stop, std::string&
     }
     const std::optional<wire::PairOffer> offer = wire::readPairOffer(answer->body);
     if (!offer) {
-        problem = host_.name + " did not answer as a Painted Wall";
+        problem = host_.name + " did not answer as another " OPENSU_DISPLAY_NAME " would";
         return Phase::Failed;
     }
     std::optional<secrets::crypto::Bytes> shared = ours.agree(offer->key);
@@ -170,4 +170,4 @@ GuestPairing::Phase GuestPairing::pair(const std::stop_token& stop, std::string&
     return ended;
 }
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

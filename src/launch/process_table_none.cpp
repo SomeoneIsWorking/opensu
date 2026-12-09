@@ -1,6 +1,6 @@
 #include "process_table.hpp"
 
-namespace paintedwall::launch::table {
+namespace opensu::launch::table {
 
 bool available() {
     return false;
@@ -22,4 +22,4 @@ bool kill(ProcessId /*pid*/) {
     return false;
 }
 
-} // namespace paintedwall::launch::table
+} // namespace opensu::launch::table

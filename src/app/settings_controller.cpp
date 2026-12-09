@@ -14,7 +14,7 @@
 #include "settings_screen.hpp"
 #include "ui/interface_input.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace fs = std::filesystem;
@@ -258,7 +258,8 @@ ui::SettingsCategory SettingsController::libraryPage() const {
     page.rows.push_back(shelf_.sort("How games are ordered"));
     page.rows.push_back(shelf_.source("Which store's games show"));
     page.rows.push_back(shelf_.installedOnly("Hide games you have not installed"));
-    page.rows.push_back(shelf_.hiddenOnly("Only the games you hid, until Painted Wall closes"));
+    page.rows.push_back(
+        shelf_.hiddenOnly("Only the games you hid, until " OPENSU_DISPLAY_NAME " closes"));
     ui::SettingsRow hidden = ui::makeRow(
         hiddenId, RowKind::Action, "Show hidden games again", "Brings back every game you hid",
         v.hidden.keys().empty() ? "None hidden"
@@ -358,7 +359,7 @@ ui::SettingsCategory SettingsController::controlsPage() const {
                                          return std::string{input::label(style)};
                                      })));
     page.rows.push_back(ui::makePage(std::string{ShortcutSettings::keysPageId}, "Shortcuts",
-                                     "The keys that drive Painted Wall's menus", {}));
+                                     "The keys that drive " OPENSU_DISPLAY_NAME "'s menus", {}));
     page.rows.push_back(mappings_.guideChordsRow());
     std::ranges::move(system_.rows(SystemControl::StickLights), std::back_inserter(page.rows));
     std::ranges::move(wiiRemotes_.rows(), std::back_inserter(page.rows));
@@ -411,9 +412,10 @@ ui::SettingsCategory SettingsController::aboutPage() const {
     return {
         "about",
         "About",
-        {ui::makeRow("about.version", RowKind::Info, "Version", "This build of Painted Wall",
+        {ui::makeRow("about.version", RowKind::Info, "Version",
+                     "This build of " OPENSU_DISPLAY_NAME,
                      buildVersion.empty() ? "Unknown" : std::string{buildVersion}),
-         ui::makeHeading("Where Painted Wall keeps things"),
+         ui::makeHeading("Where " OPENSU_DISPLAY_NAME " keeps things"),
          ui::makeRow("about.settings", RowKind::Info, "Settings file",
                      config::shownPath(defaults_.configDir / "settings.json", defaults_.home), ""),
          ui::makeRow("about.data", RowKind::Info, "Data folder: sign-ins and GOG installs",
@@ -854,4 +856,4 @@ void SettingsController::editInstallFolder(const std::string& title, const std::
     paths_.begin(std::move(request));
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

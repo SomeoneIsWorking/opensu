@@ -1,4 +1,4 @@
-// close_asks — a paired Painted Wall's asks to close the game running here (`/lan/close`). The
+// close_asks — a paired openSU's asks to close the game running here (`/lan/close`). The
 // profile playing it closes it from any device as if it sat here, nobody asked: a profile linked
 // with one in its seats. Another profile is refused; it may ask to join instead. The game is closed
 // on the loop through `close`, saved first when it runs on a built-in core, and the asker hears
@@ -13,7 +13,7 @@
 #include "lan/peer_book.hpp"
 #include "lan/wire.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class CloseAsks {
   public:
@@ -43,4 +43,4 @@ class CloseAsks {
     bool closing_{false};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

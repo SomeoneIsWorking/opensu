@@ -9,7 +9,7 @@
 
 #include "settings/core_option_settings.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class CoreOptionStore {
   public:
@@ -29,4 +29,4 @@ class CoreOptionStore {
     std::filesystem::path folder_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

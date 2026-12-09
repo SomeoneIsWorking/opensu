@@ -13,12 +13,12 @@
 
 namespace {
 
-using paintedwall::library::copiesOf;
-using paintedwall::library::Game;
-using paintedwall::library::gameTitles;
-using paintedwall::library::Source;
-using paintedwall::library::TitleCopies;
-using paintedwall::library::titleKey;
+using opensu::library::copiesOf;
+using opensu::library::Game;
+using opensu::library::gameTitles;
+using opensu::library::Source;
+using opensu::library::TitleCopies;
+using opensu::library::titleKey;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -56,7 +56,7 @@ void testMerge() {
         game(Source::Rom, "rom:alpha", "Alpha"), game(Source::Epic, "epic:c", "魔界戦記"),
         game(Source::Gog, "gog:c", "魔界戦記"),
     };
-    const std::vector<paintedwall::library::Title> titles = gameTitles(games);
+    const std::vector<opensu::library::Title> titles = gameTitles(games);
     expect(titles.size() == 4, "Alpha across three stores and a ROM, Beta, and two unkeyed games");
 
     // Alpha: installed Steam first, then GOG, Epic and the ROM.
@@ -79,7 +79,7 @@ void testSameStore() {
         game(Source::Steam, "steam:2", "DOOM"),
         game(Source::Gog, "gog:1", "Doom"),
     };
-    const std::vector<paintedwall::library::Title> titles = gameTitles(games);
+    const std::vector<opensu::library::Title> titles = gameTitles(games);
     expect(titles.size() == 2, "two Steam games with one key stay two titles");
     expect(titles[0].copies.size() == 2 && titles[1].copies.size() == 1,
            "the other store joins the first of them");
@@ -118,7 +118,7 @@ std::vector<Game> owned() {
 struct Kept {
     std::map<std::string, std::string> entries;
 
-    [[nodiscard]] paintedwall::library::KeptData data() {
+    [[nodiscard]] opensu::library::KeptData data() {
         return {[this](const std::string& id) {
                     return entries.contains(id);
                 },
@@ -129,8 +129,8 @@ struct Kept {
 };
 
 void testSharedData() {
-    using paintedwall::library::dataId;
-    using paintedwall::library::shareTitleData;
+    using opensu::library::dataId;
+    using opensu::library::shareTitleData;
     const auto at = [](int seconds) {
         return std::chrono::system_clock::time_point{std::chrono::seconds{seconds}};
     };
@@ -239,7 +239,7 @@ void testOffered() {
 }
 
 void testBaseKey() {
-    using paintedwall::library::baseKey;
+    using opensu::library::baseKey;
     expect(baseKey("X-Men Legends II: Rise of Apocalypse") == "xmenlegendsii",
            "a colon starts a subtitle");
     expect(baseKey("X-Men Legends II - Rise of Apocalypse") == "xmenlegendsii",
@@ -270,13 +270,14 @@ void testFullTitles() {
            "a ROM's title is its full title: it is no shortened name of a subtitled game");
     Game there = game(Source::Remote, "lan:desk:rom:digimon", "Digimon World", true);
     there.hostId = "desk";
-    there.remote.source = std::string{paintedwall::library::key(Source::Rom)};
-    expect(gameTitles({there, digimon[1]}).size() == 2, "nor is another Painted Wall's ROM");
+    there.remote.source = std::string{opensu::library::key(Source::Rom)};
+    expect(gameTitles({there, digimon[1]}).size() == 2,
+           "nor is another " OPENSU_DISPLAY_NAME "'s ROM");
 }
 
 void testVersions() {
     const std::vector<Game> games = xmen();
-    const std::vector<paintedwall::library::Title> titles = gameTitles(games);
+    const std::vector<opensu::library::Title> titles = gameTitles(games);
     expect(titles.size() == 2 && titles[0].copies.size() == 4,
            "two ROMs, a port and a Lutris install are one game");
     expect(titles[0].copies[0]->source == Source::Own && titles[0].copies[2]->source == Source::Rom,
@@ -287,7 +288,7 @@ void testVersions() {
     expect(gameTitles(two).size() == 4, "a base title shared by two subtitled games joins neither");
 
     std::vector<Game> chosen = xmen();
-    paintedwall::library::VersionDefaults defaults;
+    opensu::library::VersionDefaults defaults;
     defaults.makeDefault("rom:ps2", {"rom:ps2", "rom:xbox", "own:port", "own:lutris"});
     defaults.apply(chosen);
     expect(TitleCopies{chosen}.top(chosen[2])->id == "rom:ps2",
@@ -314,13 +315,14 @@ void testRemoteVersions() {
         onDesk("lan:desk:rom:crash#DuckStation", "Crash Bandicoot", "rom", "DuckStation"),
         onDesk("lan:desk:rom:crash#SwanStation", "Crash Bandicoot", "rom", "SwanStation"),
     };
-    const std::vector<paintedwall::library::Title> titles = gameTitles(games);
+    const std::vector<opensu::library::Title> titles = gameTitles(games);
     expect(titles.size() == 1 && titles[0].copies.size() == 3,
-           "each way another Painted Wall launches a game is a version of it here");
+           "each way another " OPENSU_DISPLAY_NAME " launches a game is a version of it here");
     expect(titles[0].copies[0]->source == Source::Rom, "the version here leads");
-    const paintedwall::library::TitleCopies copies{games};
+    const opensu::library::TitleCopies copies{games};
     expect(copies.hostsOf(games[0]) == std::vector<std::string>{"Desk"},
-           "the Painted Walls that hold it too, each once");
+           "the " OPENSU_DISPLAY_NAME "s"
+           " that hold it too, each once");
     expect(copies.hostsOf(games[1]).empty(), "a version there leaves its own host out");
 
     const std::vector<Game> stores{onDesk("lan:desk:steam:1", "Doom", "steam", ""),
@@ -330,9 +332,9 @@ void testRemoteVersions() {
     std::vector<Game> away = games;
     away[1].hostOnline = false;
     away[2].hostOnline = false;
-    const std::vector<paintedwall::library::Title> here = gameTitles(away);
+    const std::vector<opensu::library::Title> here = gameTitles(away);
     expect(here.size() == 1 && here[0].copies.size() == 1,
-           "a Painted Wall that is offline holds no version of a game");
+           "an offline " OPENSU_DISPLAY_NAME " holds no version of a game");
     expect(gameTitles({away[1]}).empty(), "its games alone are no game here");
 }
 
@@ -344,7 +346,7 @@ void testSteamApps() {
         out.artworkKey = std::move(app);
         return out;
     };
-    expect(paintedwall::library::steamAppOf(own("own:1", "Remake", "2050650")) == 2050650U,
+    expect(opensu::library::steamAppOf(own("own:1", "Remake", "2050650")) == 2050650U,
            "an added game is the Steam app it is matched to");
     const std::vector<Game> games{
         game(Source::Steam, "steam:254700", "Resident Evil 4"),
@@ -352,9 +354,9 @@ void testSteamApps() {
         own("own:hd", "RE4 HD Project", "254700"),
         game(Source::Rom, "rom:re4", "Resident Evil 4"),
     };
-    const std::vector<paintedwall::library::Title> titles = gameTitles(games);
+    const std::vector<opensu::library::Title> titles = gameTitles(games);
     expect(titles.size() == 2, "the 2005 game and its remake share a title but are two Steam apps");
-    const auto remake = std::ranges::find_if(titles, [](const paintedwall::library::Title& title) {
+    const auto remake = std::ranges::find_if(titles, [](const opensu::library::Title& title) {
         return title.copies.front()->id == "own:remake";
     });
     expect(remake != titles.end() && remake->copies.size() == 1 &&
@@ -379,5 +381,5 @@ int main() try {
     std::printf("titles: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -1,8 +1,8 @@
 // big_picture — Steam's Big Picture through the running client: opened as `steam://open/bigpicture`
 // opens it, told apart by `SteamClient.UI.GetUIMode()` (4 while it shows), and closed with
 // `SteamClient.UI.ExitBigPictureMode()`, what Big Picture's own window calls on close
-// (`steamui/chunk~2dcc5aaf7.js`). Painted Wall is the controller-first screen; Big Picture is
-// wanted only where Painted Wall's own Steam has no other window to show a page in (the SteamGridDB
+// (`steamui/chunk~2dcc5aaf7.js`). openSU is the controller-first screen; Big Picture is
+// wanted only where openSU's own Steam has no other window to show a page in (the SteamGridDB
 // sign-in). In Big Picture the SharedJSContext is its window, routed under `/routes/`; just after a
 // logon it sits on `/routes/login` and then goes to its home over any page opened meanwhile, so it
 // counts as up only once past that route.
@@ -15,7 +15,7 @@
 
 #include "devtools.hpp"
 
-namespace paintedwall::steam {
+namespace opensu::steam {
 
 class BigPicture {
   public:
@@ -62,4 +62,4 @@ class BigPicture {
 [[nodiscard]] bool openInSteamBrowser(DevTools& devTools, const std::string& url,
                                       std::string& error);
 
-} // namespace paintedwall::steam
+} // namespace opensu::steam

@@ -22,7 +22,7 @@
 #include "stage_capture.hpp"
 #include "stream_wire.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 /// The most bytes of coded data one datagram carries, so a sealed video datagram fits a
 /// 1500-byte Ethernet frame.
@@ -178,4 +178,4 @@ void rgbaFromYcbcr(const YcbcrPlanes& planes, std::vector<std::uint8_t>& rgba);
 /// The same conversion on the GPU, for samples in [0, 1].
 [[nodiscard]] gpu2d::YcbcrToRgb rgbFromBt709() noexcept;
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

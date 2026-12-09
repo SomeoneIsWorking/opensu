@@ -7,7 +7,7 @@
 #include "ini_file.hpp"
 #include "sdl_pad_ini.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 namespace fs = std::filesystem;
@@ -107,4 +107,4 @@ std::filesystem::path pcsx2BiosFolder(const std::filesystem::path& config) {
     return folder.is_absolute() ? folder : config / folder;
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

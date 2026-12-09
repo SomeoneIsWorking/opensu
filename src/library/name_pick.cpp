@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 void applyNamePicks(const settings::SettingLayers& layers, std::vector<Game>& games) {
     for (Game& game : games) {
@@ -15,4 +15,4 @@ void applyNamePicks(const settings::SettingLayers& layers, std::vector<Game>& ga
     }
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

@@ -6,7 +6,7 @@
 
 #include "gamepad/event.hpp"
 
-namespace paintedwall::touch {
+namespace opensu::touch {
 namespace {
 
 constexpr unsigned mostWays = 8;
@@ -60,4 +60,4 @@ std::optional<ArcadePanel> panelFromText(std::string_view text) {
     return panel;
 }
 
-} // namespace paintedwall::touch
+} // namespace opensu::touch

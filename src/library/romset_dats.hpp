@@ -17,7 +17,7 @@
 #include "net/web_client.hpp"
 #include "romset_dat.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 /// How long a fetched listing serves before it is fetched again.
 inline constexpr std::chrono::hours romsetDatLifetime{24 * 30};
@@ -89,4 +89,4 @@ class RomsetDats {
     const net::WebClient* web_{nullptr};
 };
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

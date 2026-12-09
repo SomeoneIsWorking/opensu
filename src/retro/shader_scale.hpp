@@ -11,7 +11,7 @@
 
 #include "settings/video_settings.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 /// The scales the chain is drawn at, largest first.
 inline constexpr std::array<float, 5> shaderScales{1.0F, 0.85F, 0.7F, 0.6F, 0.5F};
@@ -53,4 +53,4 @@ class ShaderScale {
     std::vector<double> window_;
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

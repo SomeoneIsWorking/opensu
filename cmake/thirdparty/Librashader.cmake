@@ -1,47 +1,47 @@
-# librashader, which runs libretro slang shader presets in paintedwall-retro: the C API of the pinned
+# librashader, which runs libretro slang shader presets in opensu-retro: the C API of the pinned
 # fork, built with cargo (Vulkan runtime only). A Windows build targets x86_64-pc-windows-msvc with
 # clang-cl and lld-link, also from a Linux host through the xwin SDK; an Android build targets the
 # ABI's Rust target with the NDK's clang. The runtime is MPL-2.0 (or GPL-3). Static linking is not
 # supported upstream.
 
 # The release the fork's MSRV names (Rust 1.88 without wgpu).
-set(PAINTEDWALL_LIBRASHADER_RUST_MINIMUM "1.88")
+set(OPENSU_LIBRASHADER_RUST_MINIMUM "1.88")
 
 # cargo, refused below the fork's MSRV.
-function(paintedwall_librashader_cargo out)
-    find_program(PAINTEDWALL_CARGO cargo HINTS "$ENV{CARGO_HOME}/bin" "$ENV{HOME}/.cargo/bin")
+function(opensu_librashader_cargo out)
+    find_program(OPENSU_CARGO cargo HINTS "$ENV{CARGO_HOME}/bin" "$ENV{HOME}/.cargo/bin")
     set(install_hint
-        "Install Rust ${PAINTEDWALL_LIBRASHADER_RUST_MINIMUM} or newer: `sudo dnf install cargo` \
+        "Install Rust ${OPENSU_LIBRASHADER_RUST_MINIMUM} or newer: `sudo dnf install cargo` \
 (Fedora), or rustup (https://rustup.rs) on Debian/Ubuntu, whose packaged Rust is older. To build \
-Painted Wall without shader presets, configure it with -DPAINTEDWALL_BUILD_LIBRASHADER=OFF.")
-    if(NOT PAINTEDWALL_CARGO)
+openSU without shader presets, configure it with -DOPENSU_BUILD_LIBRASHADER=OFF.")
+    if(NOT OPENSU_CARGO)
         message(FATAL_ERROR "librashader needs cargo. ${install_hint}")
     endif()
-    execute_process(COMMAND "${PAINTEDWALL_CARGO}" --version
+    execute_process(COMMAND "${OPENSU_CARGO}" --version
         OUTPUT_VARIABLE version RESULT_VARIABLE failed OUTPUT_STRIP_TRAILING_WHITESPACE)
     if(failed OR NOT version MATCHES "^cargo ([0-9]+\\.[0-9]+)")
-        message(FATAL_ERROR "${PAINTEDWALL_CARGO} --version failed (${version}). ${install_hint}")
+        message(FATAL_ERROR "${OPENSU_CARGO} --version failed (${version}). ${install_hint}")
     endif()
-    if(CMAKE_MATCH_1 VERSION_LESS PAINTEDWALL_LIBRASHADER_RUST_MINIMUM)
-        message(FATAL_ERROR "librashader needs Rust ${PAINTEDWALL_LIBRASHADER_RUST_MINIMUM}; this is "
+    if(CMAKE_MATCH_1 VERSION_LESS OPENSU_LIBRASHADER_RUST_MINIMUM)
+        message(FATAL_ERROR "librashader needs Rust ${OPENSU_LIBRASHADER_RUST_MINIMUM}; this is "
             "${version}. ${install_hint}")
     endif()
-    get_filename_component(cargo_dir "${PAINTEDWALL_CARGO}" DIRECTORY)
-    find_program(PAINTEDWALL_RUSTC rustc HINTS "${cargo_dir}" NO_DEFAULT_PATH)
-    find_program(PAINTEDWALL_RUSTC rustc)
-    execute_process(COMMAND "${PAINTEDWALL_RUSTC}" -vV
+    get_filename_component(cargo_dir "${OPENSU_CARGO}" DIRECTORY)
+    find_program(OPENSU_RUSTC rustc HINTS "${cargo_dir}" NO_DEFAULT_PATH)
+    find_program(OPENSU_RUSTC rustc)
+    execute_process(COMMAND "${OPENSU_RUSTC}" -vV
         OUTPUT_VARIABLE rustc_info RESULT_VARIABLE failed)
     if(failed OR NOT rustc_info MATCHES "host: ([^\n]+)")
-        message(FATAL_ERROR "${PAINTEDWALL_RUSTC} -vV failed (${rustc_info}). ${install_hint}")
+        message(FATAL_ERROR "${OPENSU_RUSTC} -vV failed (${rustc_info}). ${install_hint}")
     endif()
     string(TOUPPER "${CMAKE_MATCH_1}" host)
     string(REPLACE "-" "_" host "${host}")
-    set(${out} "${PAINTEDWALL_CARGO}" PARENT_SCOPE)
+    set(${out} "${OPENSU_CARGO}" PARENT_SCOPE)
     # Cargo links build scripts with `cc` unless told otherwise; images with only Clang have none.
     set(${out}_linker_variable "CARGO_TARGET_${host}_LINKER" PARENT_SCOPE)
 endfunction()
 
-paintedwall_librashader_cargo(cargo)
+opensu_librashader_cargo(cargo)
 set(root "${CMAKE_BINARY_DIR}/librashader")
 set(library "${CMAKE_SHARED_LIBRARY_PREFIX}librashader_capi${CMAKE_SHARED_LIBRARY_SUFFIX}")
 
@@ -58,9 +58,9 @@ if(WIN32)
         "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=${CMAKE_LINKER}")
     # From a Linux host the SDK is the xwin tree, which clang-cl and lld-link read from
     # INCLUDE and LIB.
-    if(PAINTEDWALL_WINDOWS_INCLUDE_DIRS)
-        list(JOIN PAINTEDWALL_WINDOWS_INCLUDE_DIRS "|" include_dirs)
-        list(JOIN PAINTEDWALL_WINDOWS_LIB_DIRS "|" lib_dirs)
+    if(OPENSU_WINDOWS_INCLUDE_DIRS)
+        list(JOIN OPENSU_WINDOWS_INCLUDE_DIRS "|" include_dirs)
+        list(JOIN OPENSU_WINDOWS_LIB_DIRS "|" lib_dirs)
         list(APPEND cargo_env "INCLUDE=${include_dirs}" "LIB=${lib_dirs}")
     endif()
     set(target_args --target "${rust_target}")
@@ -93,9 +93,9 @@ else()
     set(target_args "")
 endif()
 
-paintedwall_pinned_source("${root}/source"
-    REPOSITORY "${PAINTEDWALL_LIBRASHADER_REPOSITORY}" COMMIT "${PAINTEDWALL_LIBRASHADER_COMMIT}")
-ExternalProject_Add(paintedwall_librashader
+opensu_pinned_source("${root}/source"
+    REPOSITORY "${OPENSU_LIBRASHADER_REPOSITORY}" COMMIT "${OPENSU_LIBRASHADER_COMMIT}")
+ExternalProject_Add(opensu_librashader
     SOURCE_DIR "${root}/source"
     BINARY_DIR "${root}/source"
     CONFIGURE_COMMAND ""
@@ -109,12 +109,12 @@ ExternalProject_Add(paintedwall_librashader
     USES_TERMINAL_BUILD ON
 )
 
-file(CONFIGURE OUTPUT "${root}/PaintedWallLibrashaderConfig.cmake" @ONLY CONTENT [=[
-# librashader from Painted Wall's shared third-party prefix, at the commit Painted Wall pins.
-get_filename_component(_paintedwall_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
-set(PaintedWallLibrashader_COMMIT "@PAINTEDWALL_LIBRASHADER_COMMIT@")
-set(PaintedWallLibrashader_LIBRARY "${_paintedwall_prefix}/lib/@library@")
-unset(_paintedwall_prefix)
+file(CONFIGURE OUTPUT "${root}/OpenSULibrashaderConfig.cmake" @ONLY CONTENT [=[
+# librashader from openSU's shared third-party prefix, at the commit openSU pins.
+get_filename_component(_opensu_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+set(OpenSULibrashader_COMMIT "@OPENSU_LIBRASHADER_COMMIT@")
+set(OpenSULibrashader_LIBRARY "${_opensu_prefix}/lib/@library@")
+unset(_opensu_prefix)
 ]=])
 install(FILES "${built}" DESTINATION lib)
-install(FILES "${root}/PaintedWallLibrashaderConfig.cmake" DESTINATION lib/cmake/PaintedWallLibrashader)
+install(FILES "${root}/OpenSULibrashaderConfig.cmake" DESTINATION lib/cmake/OpenSULibrashader)

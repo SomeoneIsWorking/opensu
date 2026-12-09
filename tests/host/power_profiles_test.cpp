@@ -12,10 +12,10 @@
 
 namespace {
 
-using paintedwall::host::PowerLimit;
-using paintedwall::host::PowerProfileState;
-using paintedwall::host::Runner;
-using paintedwall::launch::Captured;
+using opensu::host::PowerLimit;
+using opensu::host::PowerProfileState;
+using opensu::host::Runner;
+using opensu::launch::Captured;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -65,7 +65,7 @@ std::vector<std::string> property(const char* name, const char* signature, const
 
 void readsAndSets() {
     Station station;
-    const auto profiles = paintedwall::host::makePowerStationProfiles(station.runner());
+    const auto profiles = opensu::host::makePowerStationProfiles(station.runner());
     expect(profiles != nullptr, "the card with a TDP interface is found");
     const auto state = profiles->read();
     expect(state && state->profile == "balanced" && state->profiles.size() == 3,
@@ -84,7 +84,7 @@ void readsAndSets() {
            "performance gives all of it");
 }
 
-class FakeHelper final : public paintedwall::host::RootHelper {
+class FakeHelper final : public opensu::host::RootHelper {
   public:
     bool installed() const override {
         return isInstalled;
@@ -95,10 +95,10 @@ class FakeHelper final : public paintedwall::host::RootHelper {
     std::string installBlocker() const override {
         return {};
     }
-    paintedwall::host::RootStep stage() override {
+    opensu::host::RootStep stage() override {
         return {};
     }
-    paintedwall::host::InstallResult install() override {
+    opensu::host::InstallResult install() override {
         isInstalled = true;
         return {};
     }
@@ -125,7 +125,7 @@ void write(const std::filesystem::path& file, const std::string& text) {
 /// A /sys with the Ally's armoury limits and platform profiles.
 std::filesystem::path armourySys() {
     const std::filesystem::path sys =
-        std::filesystem::path{PAINTEDWALL_TEST_SCRATCH} / "power-profiles" / "sys";
+        std::filesystem::path{OPENSU_TEST_SCRATCH} / "power-profiles" / "sys";
     std::filesystem::remove_all(sys);
     const std::filesystem::path spl =
         sys / "class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl";
@@ -142,8 +142,8 @@ void armouryLimitsGoThroughTheHelper() {
     const std::filesystem::path sys = armourySys();
     Station station;
     FakeHelper helper;
-    const auto profiles = paintedwall::host::withArmouryLimits(
-        helper, sys, paintedwall::host::makePowerStationProfiles(station.runner()));
+    const auto profiles = opensu::host::withArmouryLimits(
+        helper, sys, opensu::host::makePowerStationProfiles(station.runner()));
     auto state = profiles->read();
     expect(state && state->helper == PowerProfileState::Helper::Wanted &&
                state->limits == std::vector<PowerLimit>{{"sustained", 15}, {"fast", 27}},
@@ -169,35 +169,35 @@ void armouryLimitsGoThroughTheHelper() {
 
 void armouryWithoutPowerStation() {
     FakeHelper helper;
-    const auto profiles = paintedwall::host::withArmouryLimits(helper, armourySys(), nullptr);
+    const auto profiles = opensu::host::withArmouryLimits(helper, armourySys(), nullptr);
     const auto state = profiles->read();
     expect(state && state->helper == PowerProfileState::Helper::Wanted &&
                state->profile == "balanced",
            "the profile is read before the helper is installed");
     expect(!profiles->set("quiet").empty() && helper.powers.empty(),
            "but nothing sets it until the helper is allowed");
-    expect(paintedwall::host::withArmouryLimits(
-               helper, std::filesystem::path{PAINTEDWALL_TEST_SCRATCH} / "power-profiles" / "none",
+    expect(opensu::host::withArmouryLimits(
+               helper, std::filesystem::path{OPENSU_TEST_SCRATCH} / "power-profiles" / "none",
                nullptr) == nullptr,
            "without the armoury limits it is PowerStation's, here none");
 }
 
 void wattsStayInRange() {
-    expect(paintedwall::host::profileWatts("balanced", 5, 30) == 15, "balanced takes half");
-    expect(paintedwall::host::profileWatts("quiet", 8, 15) == 8, "never below the least");
+    expect(opensu::host::profileWatts("balanced", 5, 30) == 15, "balanced takes half");
+    expect(opensu::host::profileWatts("quiet", 8, 15) == 8, "never below the least");
 }
 
 void hiddenRunsOnlyRead() {
     Station station;
-    const auto profiles = paintedwall::host::makeReadOnlyPowerProfiles(
-        paintedwall::host::makePowerStationProfiles(station.runner()), "changes are off");
+    const auto profiles = opensu::host::makeReadOnlyPowerProfiles(
+        opensu::host::makePowerStationProfiles(station.runner()), "changes are off");
     expect(profiles->read().has_value(), "a hidden run reads the profile");
     expect(profiles->set("quiet") == "changes are off", "and refuses to change it");
     expect(station.sets.empty(), "nothing is written");
 }
 
 void withoutPowerStation() {
-    const auto profiles = paintedwall::host::makePowerStationProfiles(
+    const auto profiles = opensu::host::makePowerStationProfiles(
         [](const std::string&, const std::vector<std::string>&) -> std::optional<Captured> {
             return Captured{1, "The name is not activatable"};
         });
@@ -216,5 +216,5 @@ int main() try {
     std::puts("power_profiles: all checks passed");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

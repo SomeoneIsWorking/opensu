@@ -8,7 +8,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 namespace {
 
 /// The core's log lines, through Lucent's "core" channel.
@@ -263,4 +263,4 @@ std::optional<retro_game_geometry> CoreEnvironment::takeGeometry() {
     return std::exchange(geometry_, std::nullopt);
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

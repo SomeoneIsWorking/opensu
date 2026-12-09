@@ -10,7 +10,7 @@
 #include "fullscreen_pipeline.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 namespace {
 
 /// The whole multiple of `size` that fits `room`, or with `overscale` the one that fills it; at
@@ -500,4 +500,4 @@ bool FrameCompositor::record(VkCommandBuffer commands, const FrameImage& frame, 
     return uploaded;
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

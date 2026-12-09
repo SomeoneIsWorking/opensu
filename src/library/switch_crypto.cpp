@@ -5,7 +5,7 @@
 
 #include <openssl/evp.h>
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 namespace {
 
 struct CipherFree {
@@ -71,4 +71,4 @@ bool decryptXts(const Key256& key, std::uint64_t firstSector, std::size_t sector
     return true;
 }
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

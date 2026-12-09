@@ -24,7 +24,7 @@
 #include "library/own_games.hpp"
 #include "path_editor.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class OwnGamesController {
   public:
@@ -130,4 +130,4 @@ class OwnGamesController {
     std::jthread identifier_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

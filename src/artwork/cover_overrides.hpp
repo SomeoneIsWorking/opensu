@@ -15,7 +15,7 @@
 #include "library/game.hpp"
 #include "library/shelf.hpp"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 
 class CoverOverrides {
   public:
@@ -67,4 +67,4 @@ class CoverOverrides {
     std::filesystem::path fittedDir_;
 };
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

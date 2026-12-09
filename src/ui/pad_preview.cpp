@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -114,4 +114,4 @@ void PadPreview::paint(tk::Painter& painter) const {
             travel(raw.value[rightTrigger], raw.range[rightTrigger]));
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

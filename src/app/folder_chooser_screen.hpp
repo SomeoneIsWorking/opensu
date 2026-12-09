@@ -14,7 +14,7 @@
 #include "path_editor.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class FolderChooserScreen final : public gpu2d::ui::Screen {
   public:
@@ -48,4 +48,4 @@ class FolderChooserScreen final : public gpu2d::ui::Screen {
     const ui::Chrome& chrome_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

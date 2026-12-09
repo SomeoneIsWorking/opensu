@@ -3,7 +3,7 @@
 #include "ini_file.hpp"
 #include "mgba_config.hpp"
 
-namespace paintedwall::library::saves {
+namespace opensu::library::saves {
 namespace {
 
 namespace fs = std::filesystem;
@@ -42,4 +42,4 @@ std::optional<std::string> mgbaOfSaveRam(std::string ram, std::string& error) {
     return ram;
 }
 
-} // namespace paintedwall::library::saves
+} // namespace opensu::library::saves

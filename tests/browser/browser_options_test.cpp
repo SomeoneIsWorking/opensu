@@ -19,8 +19,8 @@ void expect(bool ok, const char* what) {
 } // namespace
 
 int main() {
-    using paintedwall::browser::addressOf;
-    using paintedwall::browser::parseOptions;
+    using opensu::browser::addressOf;
+    using opensu::browser::parseOptions;
     const std::vector<std::string_view> full{"--profile", "/p", "--watch", "https://a/b", "x.org"};
     const auto options = parseOptions(full);
     expect(options && options->profile == "/p" && options->watch == "https://a/b" &&

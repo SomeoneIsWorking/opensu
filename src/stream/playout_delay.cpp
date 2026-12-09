@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 void PlayoutDelay::decoded(std::uint64_t sentUs, std::uint64_t decodedUs) {
     samples_.push_back(
@@ -33,4 +33,4 @@ std::uint64_t PlayoutDelay::refresh(std::uint64_t nowUs) {
     return delayUs_;
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

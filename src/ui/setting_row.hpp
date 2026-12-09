@@ -14,7 +14,7 @@
 #include "icon_catalogue.hpp"
 #include "runner_mark.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 enum class RowKind : std::uint8_t {
     /// On or off.
@@ -35,8 +35,8 @@ enum class RowKind : std::uint8_t {
     Page,
 };
 
-/// What a row reads when the command line or the environment Painted Wall was started with set it.
-inline constexpr std::string_view startedWith = "Set by how Painted Wall was started";
+/// What a row reads when the command line or the environment openSU was started with set it.
+inline constexpr std::string_view startedWith = "Set by how " OPENSU_DISPLAY_NAME " was started";
 
 /// One line of a category.
 struct SettingsRow {
@@ -65,7 +65,7 @@ struct SettingsRow {
     std::string confirmVerb;
     /// What X does to the row, as its hint names it ("Forget"); empty when nothing.
     std::string secondary;
-    /// An action that plays a game streamed from another Painted Wall (`library::playsStreamed`):
+    /// An action that plays a game streamed from another openSU (`library::playsStreamed`):
     /// it shows the stream icon.
     bool streams{false};
     /// Whether Quick settings may take it.
@@ -150,4 +150,4 @@ struct SettingsCategory {
     return page;
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

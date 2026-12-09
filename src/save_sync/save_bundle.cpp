@@ -19,7 +19,7 @@
 #include "secrets/crypto.hpp"
 #include "secrets/secret.hpp"
 
-namespace paintedwall::save_sync {
+namespace opensu::save_sync {
 namespace {
 
 namespace fs = std::filesystem;
@@ -295,4 +295,4 @@ EmulatorSaves staged(const SaveBundle& bundle, const fs::path& folder, std::stri
     return saves;
 }
 
-} // namespace paintedwall::save_sync
+} // namespace opensu::save_sync

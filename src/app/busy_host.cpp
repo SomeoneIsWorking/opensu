@@ -7,7 +7,7 @@
 
 #include "library/shelf.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 void BusyHost::ask(const library::Game& running, const library::Game& wanted,
                    const LaunchRequest& request) {
@@ -140,4 +140,4 @@ void BusyHost::service(const std::vector<library::Game>& games) {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

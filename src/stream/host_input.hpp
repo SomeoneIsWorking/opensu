@@ -1,5 +1,5 @@
 // host_input — what one guest's player does, done on the host: their pad as a virtual pad of
-// Painted Wall's own through their mapping for the game (`gamepad::RemotePad`), and for the guest
+// openSU's own through their mapping for the game (`gamepad::RemotePad`), and for the guest
 // the game was started for their keys and their pointer through the input emulation of the
 // Gamescope the game runs in, the pointer over the picture they see, so
 // they reach the game alone and never the desktop. Each state arrives whole; only what changed is
@@ -13,11 +13,11 @@
 #include "screen_input.hpp"
 #include "stream_wire.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 class VirtualPad;
 }
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 class HostInput {
   public:
@@ -49,4 +49,4 @@ class HostInput {
     std::unique_ptr<Devices> devices_;
 };
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

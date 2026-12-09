@@ -16,10 +16,10 @@
 #include "screen_images.hpp"
 #include "vector_icon.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// What a Play or Install draws, left to right: its library's mark, then the stream icon when it
-/// plays from another Painted Wall.
+/// plays from another openSU.
 [[nodiscard]] std::vector<RunnerMark> playMarks(const std::optional<RunnerMark>& runner,
                                                 bool streams);
 
@@ -80,4 +80,4 @@ class IconTab final : public gpu2d::ui::Button {
     Icon icon_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

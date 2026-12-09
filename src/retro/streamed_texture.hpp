@@ -13,7 +13,7 @@
 
 #include "vulkan_device.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 class StreamedTexture {
   public:
@@ -76,4 +76,4 @@ class StreamedTexture {
     std::array<Staging, framesInFlight> staging_{};
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

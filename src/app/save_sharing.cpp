@@ -8,7 +8,7 @@
 #include "save_sync/share_target.hpp"
 #include "save_sync/webdav_share.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 constexpr std::string_view shareGroup = "share";
@@ -185,4 +185,4 @@ void SaveSharing::service() {
     launch();
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

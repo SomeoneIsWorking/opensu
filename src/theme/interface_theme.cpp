@@ -10,7 +10,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace paintedwall::theme {
+namespace opensu::theme {
 namespace {
 
 using Json = nlohmann::json;
@@ -32,7 +32,7 @@ constexpr int pageRowsMost = 6;
 constexpr std::array faceExtensions{".ttf", ".otf"};
 constexpr std::array soundExtensions{".ogg", ".wav"};
 
-/// What a theme's sound set may be: Painted Wall's shipped sets, never iiSU's.
+/// What a theme's sound set may be: openSU's shipped sets, never iiSU's.
 constexpr std::array shippedSets{settings::SoundSet::Marimba, settings::SoundSet::Glass,
                                  settings::SoundSet::Pluck};
 
@@ -512,4 +512,4 @@ std::optional<std::filesystem::path> soundFile(const InterfaceTheme& theme, std:
     return file;
 }
 
-} // namespace paintedwall::theme
+} // namespace opensu::theme

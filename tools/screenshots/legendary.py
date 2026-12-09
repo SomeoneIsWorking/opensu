@@ -1,5 +1,5 @@
 """A stand-in `legendary` owning two Epic titles: one whose install logs 42% and then waits until
-Painted Wall stops it, and one installed, a build behind what Epic offers, whose uninstall waits the
+openSU stops it, and one installed, a build behind what Epic offers, whose uninstall waits the
 same way, so the Downloads page shows a download and an uninstall in progress, and the installed
 game an update, on every machine."""
 

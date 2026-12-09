@@ -22,9 +22,9 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace paintedwall::settings;
-using paintedwall::library::emulatorKey;
-using paintedwall::test::expect;
+using namespace opensu::settings;
+using opensu::library::emulatorKey;
+using opensu::test::expect;
 using Kind = Layer::Kind;
 
 void write(const fs::path& file, const std::string& text) {
@@ -148,12 +148,12 @@ void launchFile() {
            "art with an empty picture rect is refused");
     VideoSettings generating;
     generating.frameGen = FrameGenSettings{.mode = FrameGenMode::Adaptive,
-                                           .generator = FrameGenGenerator::PaintedWall,
+                                           .generator = FrameGenGenerator::OpenSU,
                                            .targetThousandths = 60000,
                                            .maxGenerated = 2,
                                            .toleranceThousandths = 5000};
     expect(parseVideoJson(videoJson(generating), error) == generating,
-           "Painted Wall's frame generation round trips");
+           OPENSU_DISPLAY_NAME "'s frame generation round trips");
     expect(!parseVideoJson(R"({"framegen": {"mode": "fixed"}})", error),
            "frame generation without its pacing is refused");
 }
@@ -170,12 +170,12 @@ void frameGenGoesToTheRunner() {
     const std::optional<VideoSettings> back =
         parseVideoJson(videoJson(resolveVideo(layers, game, {})), error);
     expect(back && back->frameGen == lossless, "and reaches it whole");
-    layers.set(own, "framegen.generator", "paintedwall");
+    layers.set(own, "framegen.generator", "opensu");
     const std::optional<FrameGenSettings> generated = resolveVideo(layers, game, {}).frameGen;
     expect(generated && generated->mode == FrameGenMode::Adaptive &&
                generated->targetThousandths == 60000 &&
-               generated->generator == FrameGenGenerator::PaintedWall,
-           "Painted Wall's is, with the preset's pacing");
+               generated->generator == FrameGenGenerator::OpenSU,
+           OPENSU_DISPLAY_NAME "'s is, with the preset's pacing");
     layers.set(own, "framegen.preset", "off");
     expect(!resolveVideo(layers, game, {}).frameGen, "and off is off");
 }
@@ -184,8 +184,7 @@ void frameGenGoesToTheRunner() {
 
 int main() try {
     try {
-        const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH,
-                                                    "game_settings_store"};
+        const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "game_settings_store"};
         theNearestLayerWins();
         roundTripAndDamage(scratch.path());
         picksMoveOnce(scratch.path());
@@ -198,5 +197,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

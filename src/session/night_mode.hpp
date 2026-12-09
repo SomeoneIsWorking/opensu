@@ -8,7 +8,7 @@
 #include <array>
 #include <cstdint>
 
-namespace paintedwall::session {
+namespace opensu::session {
 
 /// The neutral temperature: no warming at or above it.
 inline constexpr int neutralKelvin = 6500;
@@ -33,4 +33,4 @@ struct NightMode {
 /// The night mode that shows `kelvin`; off (amount 0) at `neutralKelvin` and above.
 [[nodiscard]] NightMode nightModeOf(int kelvin) noexcept;
 
-} // namespace paintedwall::session
+} // namespace opensu::session

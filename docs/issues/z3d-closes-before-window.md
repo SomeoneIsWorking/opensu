@@ -20,7 +20,7 @@ id, label, category and default` and exits within a second.
 
 ## Cause
 
-z3d's, not Painted Wall's: the z3d build put in `~/Games/z3d/bin` at 15:16 local (built 12:18) wants
+z3d's, not openSU's: the z3d build put in `~/Games/z3d/bin` at 15:16 local (built 12:18) wants
 a `category` on each option, and the mod folder in its user data is from 2026-11-14, written by an
 older z3d, with none. Sent to the zelda3d-revamp session (owner of z3d) the same day.
 

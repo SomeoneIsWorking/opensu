@@ -1,4 +1,4 @@
-"""One hidden Painted Wall run, driven over its loopback control channel."""
+"""One hidden openSU run, driven over its loopback control channel."""
 
 import json
 import os
@@ -30,7 +30,7 @@ INTEGRATIONS = {
 
 
 class Home(Protocol):
-    """Where a run's Painted Wall keeps the player's state: its environment and its setup."""
+    """Where a run's openSU keeps the player's state: its environment and its setup."""
 
     def environment(self) -> dict[str, str]: ...
 
@@ -39,7 +39,7 @@ class Home(Protocol):
 
 @dataclass(frozen=True)
 class Profile:
-    """A throwaway home: every directory Painted Wall reads or writes for the player lives under
+    """A throwaway home: every directory openSU reads or writes for the player lives under
     it."""
 
     home: Path
@@ -56,7 +56,7 @@ class Profile:
     def environment(self) -> dict[str, str]:
         kept = {"DISPLAY", "XAUTHORITY", "PATH", "LANG", "LC_ALL", "LC_TIME", "DISABLE_LSFG"}
         # The screen the run stands for: its size in pixels and its pixels per dp.
-        kept |= {"PAINTEDWALL_WIDTH", "PAINTEDWALL_HEIGHT", "PAINTEDWALL_DISPLAY_SCALE"}
+        kept |= {"OPENSU_WIDTH", "OPENSU_HEIGHT", "OPENSU_DISPLAY_SCALE"}
         if self.user_session:
             kept |= {"DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR"}
         env = {key: value for key, value in os.environ.items() if key in kept}
@@ -68,8 +68,8 @@ class Profile:
             XDG_RUNTIME_DIR=str(self.runtime()),
             # macOS keeps the runtime directory under TMPDIR.
             TMPDIR=str(self.runtime()),
-            PAINTEDWALL_STEAM_ROOTS=str(self.steam_root),
-            PAINTEDWALL_ROM_ROOTS=str(self.rom_root),
+            OPENSU_STEAM_ROOTS=str(self.steam_root),
+            OPENSU_ROM_ROOTS=str(self.rom_root),
             LC_TIME="C.UTF-8",
         )
         if self.tools is not None:
@@ -107,7 +107,7 @@ class RealHome:
 
 @dataclass(frozen=True)
 class HeadlessGamescope:
-    """A Gamescope with no output that Painted Wall runs in: the games it launches show there, never
+    """A Gamescope with no output that openSU runs in: the games it launches show there, never
     on the desktop, and its composited screen is read with `gamescopectl screenshot`."""
 
     executable: Path
@@ -116,10 +116,10 @@ class HeadlessGamescope:
     refresh: int = 60
 
     @staticmethod
-    def beside(paintedwall: Path, width: int = 1280, height: int = 720) -> "HeadlessGamescope":
-        """The Gamescope an installed Painted Wall ships (`<prefix>/libexec/paintedwall/gamescope`),
+    def beside(opensu: Path, width: int = 1280, height: int = 720) -> "HeadlessGamescope":
+        """The Gamescope an installed openSU ships (`<prefix>/libexec/opensu/gamescope`),
         else the one on PATH."""
-        shipped = paintedwall.resolve().parent.parent / "libexec" / "paintedwall" / "gamescope"
+        shipped = opensu.resolve().parent.parent / "libexec" / "opensu" / "gamescope"
         found = shipped if shipped.is_file() else shutil.which("gamescope")
         if found is None:
             raise SystemExit("no Gamescope: install it with `sudo dnf install gamescope`")
@@ -136,7 +136,7 @@ class HeadlessGamescope:
 
 
 class HiddenShell:
-    """Painted Wall --hidden, or inside a `HeadlessGamescope` when `nested`; stopped through /quit,
+    """openSU --hidden, or inside a `HeadlessGamescope` when `nested`; stopped through /quit,
     else by the PID it was started with."""
 
     def __init__(
@@ -189,12 +189,12 @@ class HiddenShell:
         while time.monotonic() < deadline:
             if self._process is not None and self._process.poll() is not None:
                 status = self._process.returncode
-                raise RuntimeError(f"Painted Wall exited with {status}; see {self._log}")
+                raise RuntimeError(f"openSU exited with {status}; see {self._log}")
             found = PORT_LINE.search(self._log.read_text(errors="replace"))
             if found:
                 return int(found.group(1))
             time.sleep(0.2)
-        raise RuntimeError(f"Painted Wall logged no control port in {timeout}s; see {self._log}")
+        raise RuntimeError(f"openSU logged no control port in {timeout}s; see {self._log}")
 
     def _request(self, path: str, body: str | None) -> bytes:
         data = None if body is None else body.encode()
@@ -215,9 +215,9 @@ class HiddenShell:
 
     @property
     def pid(self) -> int:
-        """Painted Wall's own PID, inside the Gamescope when nested."""
+        """openSU's own PID, inside the Gamescope when nested."""
         if self._process is None:
-            raise RuntimeError("Painted Wall is not running")
+            raise RuntimeError("openSU is not running")
         if self._nested is None:
             return self._process.pid
         # Gamescope starts it through a child of its own, so it is searched for below.
@@ -229,7 +229,7 @@ class HiddenShell:
                     if Path(f"/proc/{child}/exe").resolve() == self._executable.resolve():
                         return int(child)
                     pending.append(int(child))
-        raise RuntimeError(f"no Painted Wall under Gamescope {self._process.pid}")
+        raise RuntimeError(f"no openSU under Gamescope {self._process.pid}")
 
     def screenshot(self, path: Path, timeout: float = 10.0) -> None:
         """The nested Gamescope's composited screen, game and all, written to `path` (PNG)."""
@@ -248,7 +248,7 @@ class HiddenShell:
             None,
         )
         if socket is None:
-            raise RuntimeError(f"Painted Wall {self.pid} has no GAMESCOPE_WAYLAND_DISPLAY")
+            raise RuntimeError(f"openSU {self.pid} has no GAMESCOPE_WAYLAND_DISPLAY")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.unlink(missing_ok=True)
         subprocess.run(
@@ -274,8 +274,8 @@ class HiddenShell:
     def frame_rgba(self) -> tuple[int, int, bytes]:
         """The next frame unencoded, as its width, height and RGBA bytes."""
         with urllib.request.urlopen(self._base + "/frame.rgba", timeout=30) as response:
-            width = int(response.headers["X-PaintedWall-Width"])
-            height = int(response.headers["X-PaintedWall-Height"])
+            width = int(response.headers["X-OpenSU-Width"])
+            height = int(response.headers["X-OpenSU-Height"])
             return width, height, response.read()
 
     def fetch(self, url: str) -> bytes:

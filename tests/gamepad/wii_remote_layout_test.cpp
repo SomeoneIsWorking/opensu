@@ -1,5 +1,5 @@
 // A Wii Remote through hid-wiimote as an ordinary pad: alone held sideways, with its Nunchuk held
-// upright, with a Classic Controller read as it, as the translator and Painted Wall's controls then
+// upright, with a Classic Controller read as it, as the translator and openSU's controls then
 // see it; its camera's dots as where it points, in the range fitted from two of the screen's
 // corners.
 #include "wii_remote_layout.hpp"
@@ -17,21 +17,21 @@
 
 namespace {
 
-using paintedwall::gamepad::Button;
-using paintedwall::gamepad::ChordGate;
-using paintedwall::gamepad::Event;
-using paintedwall::gamepad::PadCapabilities;
-using paintedwall::gamepad::PadEvent;
-using paintedwall::gamepad::PadTranslator;
-using paintedwall::gamepad::SensorBarPlace;
-using paintedwall::gamepad::WiiAim;
-using paintedwall::gamepad::WiiPointer;
-using paintedwall::gamepad::WiiPointerRange;
-using paintedwall::gamepad::WiiRemoteLayout;
-using paintedwall::gamepad::WiiRemotePart;
-using paintedwall::gamepad::wiiRemotePartOf;
-using paintedwall::test::expect;
-using paintedwall::test::need;
+using opensu::gamepad::Button;
+using opensu::gamepad::ChordGate;
+using opensu::gamepad::Event;
+using opensu::gamepad::PadCapabilities;
+using opensu::gamepad::PadEvent;
+using opensu::gamepad::PadTranslator;
+using opensu::gamepad::SensorBarPlace;
+using opensu::gamepad::WiiAim;
+using opensu::gamepad::WiiPointer;
+using opensu::gamepad::WiiPointerRange;
+using opensu::gamepad::WiiRemoteLayout;
+using opensu::gamepad::WiiRemotePart;
+using opensu::gamepad::wiiRemotePartOf;
+using opensu::test::expect;
+using opensu::test::need;
 
 /// hid-wiimote's Nunchuk device: the stick at +-120, C and Z, the accelerometer.
 PadCapabilities nunchuk() {
@@ -236,5 +236,5 @@ int main() try {
     std::printf("wii_remote_layout: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

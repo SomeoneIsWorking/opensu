@@ -2,7 +2,7 @@
 
 #include <string>
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 EndNotice noticeOf(const GameEnd& end) {
     if (!end.runnerError.empty()) {
@@ -21,4 +21,4 @@ EndNotice noticeOf(const GameEnd& end) {
     return {end.title + " closed", false};
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

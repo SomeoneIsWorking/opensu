@@ -5,7 +5,7 @@
 
 #include "launch/command.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 host::SessionPaths HostServices::sessionPaths(const config::Config& config) {
     host::SessionPaths paths;
@@ -79,4 +79,4 @@ HostServices HostServices::over(const host::Runner& run, const host::Spawner& sp
     return services;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -25,7 +25,7 @@ Decided:
     watchdog may not survive frozen): its PipeWire streams muted, still drawing.
 - A switcher (Guide double-press, and a row in the quick menu) lists the open games and apps with
   their state; picking one brings it in front, thawed or resumed and unmuted.
-- Close game closes the one in front; quitting Painted Wall closes them all (each the normal way).
+- Close game closes the one in front; quitting openSU closes them all (each the normal way).
 - Owners: the running-game owner becomes a list of open things with one in front; focus follow,
   pad ownership, frame generation and the overlay act on the one in front.
 

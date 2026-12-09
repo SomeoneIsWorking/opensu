@@ -15,7 +15,7 @@
 
 #include <unistd.h>
 
-namespace paintedwall::device {
+namespace opensu::device {
 namespace {
 
 namespace fs = std::filesystem;
@@ -153,4 +153,4 @@ WiiRemotes findWiiRemotes(const HidPlaces& places) {
     return found;
 }
 
-} // namespace paintedwall::device
+} // namespace opensu::device

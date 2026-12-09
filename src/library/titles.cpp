@@ -17,11 +17,11 @@
 #include "rom_systems.hpp"
 #include "store_builds.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 /// The order versions are taken in when nothing else tells them apart: Steam, GOG, Epic, the
-/// player's own, ROMs, another Painted Wall's.
+/// player's own, ROMs, another openSU's.
 int rank(Source source) noexcept {
     switch (source) {
     case Source::Steam:
@@ -44,7 +44,7 @@ bool isStore(Source source) noexcept {
     return source == Source::Steam || source == Source::Gog || source == Source::Epic;
 }
 
-/// What holds at most one version of a game: its store, or a store on the Painted Wall it is on;
+/// What holds at most one version of a game: its store, or a store on the openSU it is on;
 /// empty for a source that may hold several.
 std::string holderOf(const Game& game) {
     if (isStore(game.source)) {
@@ -59,7 +59,7 @@ std::string holderOf(const Game& game) {
     return store ? "lan:" + game.hostId + ":" + game.remote.source : std::string{};
 }
 
-/// When `copy` was last played, as `TitleCopies` orders it; another Painted Wall's never leads by
+/// When `copy` was last played, as `TitleCopies` orders it; another openSU's never leads by
 /// it.
 std::optional<std::chrono::system_clock::time_point> playedAt(const Game& copy) {
     return copy.source == Source::Remote ? std::nullopt : copy.lastPlayed;
@@ -238,7 +238,7 @@ std::string versionPlatform(const Game& game) {
 namespace {
 
 /// Whether `game`'s title may be a shortened name: one the player added, here or on another
-/// Painted Wall. A ROM's dump name and a store's listing are full titles.
+/// openSU. A ROM's dump name and a store's listing are full titles.
 bool mayBeShortened(const Game& game) {
     return game.source == Source::Own ||
            (game.source == Source::Remote && game.remote.source == key(Source::Own));
@@ -247,13 +247,13 @@ bool mayBeShortened(const Game& game) {
 } // namespace
 
 std::vector<Title> gameTitles(const std::vector<Game>& games) {
-    // A game on a Painted Wall that is not on the LAN cannot be played: it is no version of
+    // A game on an openSU that is not on the LAN cannot be played: it is no version of
     // anything.
     const auto reachable = [](const Game& game) {
         return game.source != Source::Remote || game.hostOnline;
     };
     Grouping grouping{games};
-    // Same key: one game, but a store or a Painted Wall holds one version of it.
+    // Same key: one game, but a store or an openSU holds one version of it.
     std::unordered_map<std::string, std::vector<std::size_t>> byKey;
     std::vector<std::string> keys(games.size());
     for (std::size_t at = 0; at < games.size(); ++at) {
@@ -485,4 +485,4 @@ std::vector<Game> TitleCopies::offered(const Game& game) const {
     return out;
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

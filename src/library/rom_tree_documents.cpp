@@ -11,7 +11,7 @@
 #include "lucent/log.h"
 #include "rom_tree.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 namespace {
 
@@ -130,7 +130,7 @@ class DocumentTree final : public RomTree {
             call.activity(), call.method("documentWritable", "(Ljava/lang/String;)Z"),
             call.env()->NewStringUTF(folder.c_str()));
         if (!call.takeException().empty() || writable == JNI_FALSE) {
-            return "Painted Wall may only read " + label(folder) +
+            return OPENSU_DISPLAY_NAME " may only read " + label(folder) +
                    "; pick it again to let it write";
         }
         return {};
@@ -216,4 +216,4 @@ std::unique_ptr<RomTree> openRomTree() {
     return std::make_unique<DocumentTree>();
 }
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

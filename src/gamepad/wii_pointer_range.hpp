@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 /// Where the sensor bar stands against the screen.
 enum class SensorBarPlace : std::uint8_t {
@@ -40,4 +40,4 @@ struct WiiPointerRange {
     bool operator==(const WiiPointerRange&) const = default;
 };
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

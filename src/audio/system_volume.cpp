@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace paintedwall::audio {
+namespace opensu::audio {
 
 SystemVolume::SystemVolume(std::unique_ptr<VolumeBackend> backend) : backend_{std::move(backend)} {
 }
@@ -135,4 +135,4 @@ void SystemVolume::poll(std::chrono::steady_clock::time_point now) {
     });
 }
 
-} // namespace paintedwall::audio
+} // namespace opensu::audio

@@ -15,7 +15,7 @@ struct wl_seat;
 struct gamescope_windows;
 struct gamescope_root_properties;
 
-namespace paintedwall::session {
+namespace opensu::session {
 
 class StageWayland {
   public:
@@ -69,4 +69,4 @@ class StageWayland {
     wl_seat* seat_{nullptr};
 };
 
-} // namespace paintedwall::session
+} // namespace opensu::session

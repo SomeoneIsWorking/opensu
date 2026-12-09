@@ -5,7 +5,7 @@
 
 #include "lucent/text.h"
 
-namespace paintedwall::library::install_log {
+namespace opensu::library::install_log {
 namespace {
 
 constexpr std::string_view progressMarker = "= Progress: ";
@@ -47,4 +47,4 @@ std::optional<std::string> loggedError(std::string_view line) {
     return std::nullopt;
 }
 
-} // namespace paintedwall::library::install_log
+} // namespace opensu::library::install_log

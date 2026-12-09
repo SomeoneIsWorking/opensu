@@ -17,12 +17,12 @@
 
 namespace {
 
-using namespace paintedwall::library::roms;
-using paintedwall::test::expect;
-using paintedwall::test::need;
+using namespace opensu::library::roms;
+using opensu::test::expect;
+using opensu::test::need;
 
 void shippedCatalogParses() {
-    const EmulatorCatalog catalog = EmulatorCatalog::shipped(PAINTEDWALL_ASSETS_DIR, "/home/p");
+    const EmulatorCatalog catalog = EmulatorCatalog::shipped(OPENSU_ASSETS_DIR, "/home/p");
     expect(catalog.entries().size() >= 10, "the shipped catalog lists the emulators");
     const EmulatorEntry* found = catalog.find("pcsx2");
     expect(found != nullptr, "PCSX2 is listed");
@@ -154,7 +154,7 @@ void coreReleasePerBuild() {
                error.find("does not run") != std::string::npos,
            "nor links a system it does not run");
 
-    std::ifstream shipped{std::filesystem::path{PAINTEDWALL_ASSETS_DIR} / "emulators.json",
+    std::ifstream shipped{std::filesystem::path{OPENSU_ASSETS_DIR} / "emulators.json",
                           std::ios::binary};
     const std::string body{std::istreambuf_iterator<char>{shipped},
                            std::istreambuf_iterator<char>{}};
@@ -163,7 +163,7 @@ void coreReleasePerBuild() {
             EmulatorCatalog::parse(body, "/h", error, build);
         expect(android && android->find("mame2010-core") != nullptr &&
                    android->find("mame2010-core")->release.has_value(),
-               "MAME 2010 comes from Painted Wall's own build on Android");
+               "MAME 2010 comes from " OPENSU_DISPLAY_NAME "'s own build on Android");
     }
 }
 
@@ -255,7 +255,7 @@ void coreEntries() {
 }
 
 void xdgConfigFolder() {
-    const EmulatorCatalog plain = EmulatorCatalog::shipped(PAINTEDWALL_ASSETS_DIR, "/home/p");
+    const EmulatorCatalog plain = EmulatorCatalog::shipped(OPENSU_ASSETS_DIR, "/home/p");
     const EmulatorEntry* duck = plain.find("duckstation");
     if (duck == nullptr || !duck->saves) {
         throw std::runtime_error{"DuckStation is listed with its memory cards"};
@@ -270,7 +270,7 @@ void xdgConfigFolder() {
                    "/home/p/.var/app/org.duckstation.DuckStation/config/duckstation/memcards",
            "its Flatpak, whose sandbox sets XDG_CONFIG_HOME, keeps it in the sandbox's config");
     const EmulatorCatalog set =
-        EmulatorCatalog::shipped(PAINTEDWALL_ASSETS_DIR, "/home/p", "/home/p/.config");
+        EmulatorCatalog::shipped(OPENSU_ASSETS_DIR, "/home/p", "/home/p/.config");
     const EmulatorEntry* duckSet = set.find("duckstation");
     if (duckSet == nullptr || !duckSet->saves) {
         throw std::runtime_error{"DuckStation is listed with its memory cards"};
@@ -329,5 +329,5 @@ int main() try {
     std::puts("emulator_catalog: ok");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <string_view>
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 /// The core name (`coreName`) of LRPS2.
 inline constexpr std::string_view lrps2Core = "pcsx2";
@@ -20,4 +20,4 @@ inline constexpr std::string_view lrps2Core = "pcsx2";
 bool adoptLrps2SharedCard(const std::filesystem::path& system, const std::filesystem::path& saves,
                           const std::filesystem::path& rom);
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

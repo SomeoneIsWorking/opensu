@@ -6,10 +6,10 @@
 
 #include "secret.hpp"
 
-namespace paintedwall::secrets::secret_service {
+namespace opensu::secrets::secret_service {
 namespace {
 
-// Items are found by Painted Wall's schema name and their `name` attribute.
+// Items are found by openSU's schema name and their `name` attribute.
 constexpr SecretSchema schemaNamed(const char* name) {
     return SecretSchema{
         name,
@@ -25,9 +25,9 @@ constexpr SecretSchema schemaNamed(const char* name) {
         nullptr};
 }
 
-constexpr SecretSchema paintedWallSchema = schemaNamed("io.github.paintedwall.Secret");
-// The schema items were kept under while the project was named openSU.
-constexpr SecretSchema formerSchema = schemaNamed("io.github.opensu.Secret");
+constexpr SecretSchema openSUSchema = schemaNamed("io.github.opensu.Secret");
+// The schema items were kept under while the project was named Painted Wall.
+constexpr SecretSchema formerSchema = schemaNamed("io.github.paintedwall.Secret");
 
 struct ErrorFree {
     void operator()(GError* error) const noexcept {
@@ -54,8 +54,8 @@ bool built() noexcept {
 std::optional<std::string> lookup(std::string_view name, std::string& error) {
     const std::string key{name};
     GError* raw = nullptr;
-    gchar* found = secret_password_lookup_sync(&paintedWallSchema, nullptr, &raw, "name",
-                                               key.c_str(), nullptr);
+    gchar* found =
+        secret_password_lookup_sync(&openSUSchema, nullptr, &raw, "name", key.c_str(), nullptr);
     if (failed(raw, error)) {
         return std::nullopt;
     }
@@ -70,7 +70,7 @@ std::optional<std::string> lookup(std::string_view name, std::string& error) {
     }
     std::string value{found};
     secret_password_free(found);
-    // An item from before the rename moves to Painted Wall's schema the first time it is read.
+    // An item from before the rename moves to openSU's schema the first time it is read.
     if (former && store(SecretItem{.name = name, .label = name}, value, error)) {
         secret_password_clear_sync(&formerSchema, nullptr, &raw, "name", key.c_str(), nullptr);
         failed(raw, error);
@@ -84,7 +84,7 @@ bool store(const SecretItem& item, std::string_view value, std::string& error) {
     std::string secret{value};
     GError* raw = nullptr;
     const gboolean stored =
-        secret_password_store_sync(&paintedWallSchema, SECRET_COLLECTION_DEFAULT, shown.c_str(),
+        secret_password_store_sync(&openSUSchema, SECRET_COLLECTION_DEFAULT, shown.c_str(),
                                    secret.c_str(), nullptr, &raw, "name", key.c_str(), nullptr);
     wipe(secret);
     return !failed(raw, error) && stored == TRUE;
@@ -93,8 +93,8 @@ bool store(const SecretItem& item, std::string_view value, std::string& error) {
 bool clear(std::string_view name, std::string& error) {
     const std::string key{name};
     GError* raw = nullptr;
-    secret_password_clear_sync(&paintedWallSchema, nullptr, &raw, "name", key.c_str(), nullptr);
+    secret_password_clear_sync(&openSUSchema, nullptr, &raw, "name", key.c_str(), nullptr);
     return !failed(raw, error);
 }
 
-} // namespace paintedwall::secrets::secret_service
+} // namespace opensu::secrets::secret_service

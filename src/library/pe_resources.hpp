@@ -10,7 +10,7 @@
 #include <span>
 #include <vector>
 
-namespace paintedwall::library::pe {
+namespace opensu::library::pe {
 
 /// PE's resource types.
 inline constexpr std::uint32_t iconType = 3;
@@ -52,4 +52,4 @@ class Resources {
     std::uint32_t rva_;
 };
 
-} // namespace paintedwall::library::pe
+} // namespace opensu::library::pe

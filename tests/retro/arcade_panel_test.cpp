@@ -18,21 +18,21 @@
 
 namespace {
 
-using paintedwall::gamepad::Button;
-using paintedwall::retro::CabinetListing;
-using paintedwall::retro::cabinetListingOf;
-using paintedwall::retro::InputDescriptor;
-using paintedwall::retro::Joypad;
-using paintedwall::retro::panelOf;
-using paintedwall::retro::RunnerTouch;
-using paintedwall::test::expect;
-using paintedwall::touch::ArcadePanel;
-using paintedwall::touch::Box;
-using paintedwall::touch::ControlPlace;
-using paintedwall::touch::Finger;
-using paintedwall::touch::Limb;
-using paintedwall::touch::TouchLayer;
-using paintedwall::touch::WindowSurface;
+using opensu::gamepad::Button;
+using opensu::retro::CabinetListing;
+using opensu::retro::cabinetListingOf;
+using opensu::retro::InputDescriptor;
+using opensu::retro::Joypad;
+using opensu::retro::panelOf;
+using opensu::retro::RunnerTouch;
+using opensu::test::expect;
+using opensu::touch::ArcadePanel;
+using opensu::touch::Box;
+using opensu::touch::ControlPlace;
+using opensu::touch::Finger;
+using opensu::touch::Limb;
+using opensu::touch::TouchLayer;
+using opensu::touch::WindowSurface;
 
 constexpr unsigned up = RETRO_DEVICE_ID_JOYPAD_UP;
 constexpr unsigned down = RETRO_DEVICE_ID_JOYPAD_DOWN;
@@ -478,26 +478,24 @@ void panelCrossesTheWireAsText() {
         .vertical = true,
         .buttons = {{.button = Button::A, .label = "Light Punch", .limb = Limb::Punch},
                     {.button = Button::B, .label = "", .limb = Limb::None}}};
-    const std::string text = paintedwall::touch::panelText(panel);
-    expect(paintedwall::touch::panelFromText(text) == panel,
-           "a panel reads back as it was written");
-    expect(!paintedwall::touch::panelFromText("").has_value(), "no text is no panel");
-    expect(!paintedwall::touch::panelFromText("9 0\n").has_value(),
-           "a stick has at most eight ways");
-    expect(!paintedwall::touch::panelFromText("8 0\nnothing 0 A\n").has_value(),
+    const std::string text = opensu::touch::panelText(panel);
+    expect(opensu::touch::panelFromText(text) == panel, "a panel reads back as it was written");
+    expect(!opensu::touch::panelFromText("").has_value(), "no text is no panel");
+    expect(!opensu::touch::panelFromText("9 0\n").has_value(), "a stick has at most eight ways");
+    expect(!opensu::touch::panelFromText("8 0\nnothing 0 A\n").has_value(),
            "a button the pad does not have is refused");
 }
 
 void shownByTheLatestInput() {
-    using paintedwall::input::Device;
-    using paintedwall::settings::TouchShow;
-    using paintedwall::settings::touchWanted;
+    using opensu::input::Device;
+    using opensu::settings::TouchShow;
+    using opensu::settings::touchWanted;
     expect(!touchWanted(TouchShow::Dynamic, true), "a controller's press hides them");
     expect(touchWanted(TouchShow::Dynamic, false), "a finger shows them again");
     expect(touchWanted(TouchShow::Always, true), "Always keeps them over a controller");
     expect(!touchWanted(TouchShow::Never, false), "Never keeps them hidden");
-    paintedwall::input::LastDevice last{Device::Touch};
-    paintedwall::gamepad::Event press;
+    opensu::input::LastDevice last{Device::Touch};
+    opensu::gamepad::Event press;
     press.button = Button::A;
     press.pressed = true;
     last.notePad(press);
@@ -525,5 +523,5 @@ int main() try {
     std::printf("arcade_panel: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

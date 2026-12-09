@@ -7,7 +7,7 @@
 #include <optional>
 #include <string_view>
 
-namespace paintedwall::input {
+namespace opensu::input {
 
 enum class KeyboardStyle : std::uint8_t {
     /// Eight petals of four characters, picked with the left stick and typed with A, B, X and Y.
@@ -27,4 +27,4 @@ inline constexpr std::array allKeyboardStyles{KeyboardStyle::DaisyWheel, Keyboar
 /// The style as the player reads it: "Daisy wheel", "Regular".
 [[nodiscard]] std::string_view label(KeyboardStyle style) noexcept;
 
-} // namespace paintedwall::input
+} // namespace opensu::input

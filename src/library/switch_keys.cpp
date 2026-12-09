@@ -10,7 +10,7 @@
 
 #include "secrets/secret.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 namespace {
 
 namespace fs = std::filesystem;
@@ -229,4 +229,4 @@ std::optional<Key128> SwitchKeys::titleKey(const RightsId& rights) const {
     return found == titleKeys_.end() ? std::nullopt : std::optional<Key128>{found->second};
 }
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

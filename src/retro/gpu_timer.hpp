@@ -13,7 +13,7 @@
 
 #include "vulkan_device.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 class GpuTimer {
   public:
@@ -52,4 +52,4 @@ class GpuTimer {
     std::array<bool, framesInFlight> recorded_{};
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

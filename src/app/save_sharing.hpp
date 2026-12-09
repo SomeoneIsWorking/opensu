@@ -1,5 +1,5 @@
 // save_sharing — the shell's shared saves on its loop: the folder or WebDAV share Settings › Saves
-// names (`share`) and the LAN's paired Painted Walls while LAN is on (their group set by
+// names (`share`) and the LAN's paired openSUs while LAN is on (their group set by
 // `lan::LanNode`), both through `save_sync::SaveSync`; an Epic game's saves through Epic's cloud
 // (`save_sync::EpicCloud`) instead. The saves it syncs are the active profile's. A launch is held
 // while a game's saves are taken first
@@ -25,7 +25,7 @@
 #include "secrets/secret_store.hpp"
 #include "settings/settings.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// The secrets a share is opened with.
 inline constexpr std::string_view sharePassphraseSecret = "save-share-passphrase";
@@ -38,7 +38,7 @@ class SaveSharing {
                 secrets::SecretStore secrets, const profiles::ProfileBook& profiles,
                 std::function<void()> changed);
 
-    /// The engine the LAN adds its paired Painted Walls to.
+    /// The engine the LAN adds its paired openSUs to.
     [[nodiscard]] save_sync::SaveSync& engine() noexcept {
         return *sync_;
     }
@@ -95,4 +95,4 @@ class SaveSharing {
     std::unique_ptr<save_sync::SaveSync> sync_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

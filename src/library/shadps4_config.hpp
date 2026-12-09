@@ -1,4 +1,4 @@
-// shadps4_config — shadPS4's launch rule: `users.json` set for a launch Painted Wall starts.
+// shadps4_config — shadPS4's launch rule: `users.json` set for a launch openSU starts.
 // shadPS4 gives the connected pads slots 1 to 4 in SDL's order, each slot only when a user has that
 // `player_index` (`GameControllers::TryOpenSDLControllers`), and reads the player's user list
 // instead of its four default users when the file lists any, so a player with fewer users is given
@@ -14,7 +14,7 @@
 
 #include "emulator_launch_config.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// The catalog's shadPS4.
 inline constexpr std::string_view shadps4Id{"shadps4"};
@@ -30,4 +30,4 @@ inline constexpr int shadps4Slots{4};
 /// The user list as the launch reads it; nothing when the player has none.
 [[nodiscard]] std::vector<SettingsWrite> shadps4Writes(const LaunchSetup& setup);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

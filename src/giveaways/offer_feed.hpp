@@ -9,7 +9,7 @@
 #include "net/web_client.hpp"
 #include "offer.hpp"
 
-namespace paintedwall::giveaways {
+namespace opensu::giveaways {
 
 struct StoreRead {
     library::Source store{library::Source::Steam};
@@ -23,4 +23,4 @@ struct StoreRead {
 [[nodiscard]] std::vector<StoreRead> readStores(const net::WebClient& web,
                                                 const std::stop_token& stop);
 
-} // namespace paintedwall::giveaways
+} // namespace opensu::giveaways

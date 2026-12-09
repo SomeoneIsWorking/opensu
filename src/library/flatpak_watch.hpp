@@ -1,4 +1,4 @@
-// flatpak_watch — notices a Flatpak installed or removed while Painted Wall runs: Flatpak adds or
+// flatpak_watch — notices a Flatpak installed or removed while openSU runs: Flatpak adds or
 // drops an app's `.desktop` link in an export's `applications` folder, which changes the folder's
 // modification time. Read at most every `period`, so the shell's loop pays two `stat`s a period.
 #pragma once
@@ -8,7 +8,7 @@
 #include <optional>
 #include <vector>
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 class FlatpakWatch {
   public:
@@ -31,4 +31,4 @@ class FlatpakWatch {
     std::chrono::steady_clock::time_point lookedAt_{};
 };
 
-} // namespace paintedwall::library
+} // namespace opensu::library

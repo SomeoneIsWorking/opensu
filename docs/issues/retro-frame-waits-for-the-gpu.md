@@ -13,9 +13,9 @@ Observed on the Huawei tablet (Kirin T90A, 2800x1840) with 0.6.0 and crt-1tap-bl
 each frame runs core 4 ms, record 3.8 ms, fence 10.6 ms and present 1.1 ms one after another, 20 ms
 in all. Auto has no lower step, and a lower one would not reach the budget by much.
 
-Reproduced on the PC (RX 6700 XT): `paintedwall-retro --hidden --validate` on mGBA with Kirby & the
-Amazing Mirror, crt-1tap-bloom stretched at Full over a 16384x2200 target (`PAINTEDWALL_WIDTH`,
-`PAINTEDWALL_HEIGHT`). The shader takes 16.3 ms of the GPU, under the 16.7 ms interval, and the runner
+Reproduced on the PC (RX 6700 XT): `opensu-retro --hidden --validate` on mGBA with Kirby & the
+Amazing Mirror, crt-1tap-bloom stretched at Full over a 16384x2200 target (`OPENSU_WIDTH`,
+`OPENSU_HEIGHT`). The shader takes 16.3 ms of the GPU, under the 16.7 ms interval, and the runner
 held 56.0/s: frame 17.7 ms, core 0.5, fence 15.9, record 1.3, sleep 0.
 
 Cause: `src/retro/presenter.cpp:Presenter::present` had one command buffer and one fence, and

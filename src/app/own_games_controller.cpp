@@ -21,7 +21,7 @@
 #include "net/web_client.hpp"
 #include "ui/entry_screen.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace fs = std::filesystem;
@@ -287,8 +287,8 @@ void OwnGamesController::remove(const library::Game& game) {
     const std::string where = game.file.empty() ? std::string{"Lutris keeps it as it is."}
                                                 : game.file.string() + " stays where it is.";
     navigator_.push(gpu2d::ui::confirm("Remove " + game.title + " from the library?",
-                                       "Only Painted Wall's entry goes. " + where, "Remove",
-                                       [this, id = game.sourceId, title = game.title] {
+                                       "Only " OPENSU_DISPLAY_NAME "'s entry goes. " + where,
+                                       "Remove", [this, id = game.sourceId, title = game.title] {
                                            apply(
                                                [this, &id] {
                                                    records_.remove(id);
@@ -357,4 +357,4 @@ void OwnGamesController::apply(const std::function<void()>& change, const std::s
     hooks_.say(done, false);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

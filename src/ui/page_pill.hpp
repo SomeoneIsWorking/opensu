@@ -4,7 +4,7 @@
 #include "home_layout.hpp"
 #include "paint.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 class PagePillPainter {
   public:
@@ -13,4 +13,4 @@ class PagePillPainter {
     void paint(Canvas& canvas, const PagePill& pill, float dp, bool dark) const;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

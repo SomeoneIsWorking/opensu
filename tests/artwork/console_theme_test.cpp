@@ -13,10 +13,10 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::artwork::CardStyle;
-using paintedwall::artwork::ConsoleThemes;
-using paintedwall::artwork::ThemeArt;
-using paintedwall::artwork::ThemeInfo;
+using opensu::artwork::CardStyle;
+using opensu::artwork::ConsoleThemes;
+using opensu::artwork::ThemeArt;
+using opensu::artwork::ThemeInfo;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -50,7 +50,7 @@ bool isFile(const std::optional<ThemeArt>& art, const fs::path& file) {
 } // namespace
 
 int main() try {
-    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "console-theme";
+    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "console-theme";
     fs::remove_all(root);
     const fs::path shipped = root / "shipped";
     const fs::path user = root / "user";
@@ -103,5 +103,5 @@ int main() try {
     std::printf("console_theme: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

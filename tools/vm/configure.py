@@ -6,7 +6,7 @@ from tools.vm import hostfiles
 from tools.vm.config import TEST_USER
 from tools.vm.guest import Guest
 
-# Steam is not installed in the guest; the picker's game mode and Painted Wall's Steam start run
+# Steam is not installed in the guest; the picker's game mode and openSU's Steam start run
 # this.
 STEAM_STUB = """#!/bin/sh
 echo "$(date -Is) steam $*" >> "$HOME/steam-stub.log"

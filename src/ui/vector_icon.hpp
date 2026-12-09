@@ -1,6 +1,6 @@
 // vector_icon — the shipped SVG icons (`icon_catalogue`), rasterised at the size they are drawn so
 // they stay sharp at any resolution: the launcher logos and a console art theme's SVG cards and
-// glyphs as white masks to tint, Painted Wall's own dock icons in their colours, a folder's tab
+// glyphs as white masks to tint, openSU's own dock icons in their colours, a folder's tab
 // icon as a sticker in the dock icons' style, and Quick settings' tab icons. `svg/svg_raster`
 // rasterises them.
 #pragma once
@@ -22,7 +22,7 @@
 #include "icon_catalogue.hpp"
 #include "svg/svg_raster.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// The colours `library.svg` is drawn in, for swapping: its body gradient's top and bottom, and
 /// its extruded edge.
@@ -97,4 +97,4 @@ class IconAtlas {
     std::deque<Entry> entries_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

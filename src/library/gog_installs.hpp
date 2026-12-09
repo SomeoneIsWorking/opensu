@@ -1,10 +1,10 @@
-// gog_installs — where paintedwall keeps GOG installs and which ones it has made.
+// gog_installs — where opensu keeps GOG installs and which ones it has made.
 //
-// gogdl downloads into a folder it names itself and keeps no list of installs, so paintedwall
+// gogdl downloads into a folder it names itself and keeps no list of installs, so opensu
 // records each finished install (game id, folder, platform) in `<data dir>/gog-installs.json`. The
 // record is what makes a GOG game installed and says how it launches; its build is what an update
 // check compares with what GOG offers now. An uninstall deletes a recorded folder only when it lies
-// inside the root Painted Wall gave gogdl for that game; a record pointing anywhere else is only
+// inside the root openSU gave gogdl for that game; a record pointing anywhere else is only
 // forgotten.
 #pragma once
 
@@ -14,9 +14,9 @@
 #include <string>
 #include <string_view>
 
-namespace paintedwall::library::gog {
+namespace opensu::library::gog {
 
-/// Where paintedwall puts GOG's files under its data directory.
+/// Where opensu puts GOG's files under its data directory.
 struct Paths {
     /// The install records.
     std::filesystem::path records;
@@ -78,4 +78,4 @@ class InstallRecords {
 [[nodiscard]] std::optional<std::filesystem::path> ownedFolder(const Installed& installed,
                                                                const std::filesystem::path& root);
 
-} // namespace paintedwall::library::gog
+} // namespace opensu::library::gog

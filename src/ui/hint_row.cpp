@@ -1,6 +1,6 @@
 #include "hint_row.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 constexpr float hintSp = 13.0f;
@@ -36,4 +36,4 @@ void paintHintRow(Canvas& canvas, const ButtonGlyphPainter& glyphs, gpu2d::ui::T
     }
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

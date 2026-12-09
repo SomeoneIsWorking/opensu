@@ -8,7 +8,7 @@
 #include <linux/input.h>
 #include <unistd.h>
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 int rumbleGain(int percent) noexcept {
     return std::clamp(percent, 0, 100) * 0xffff / 100;
@@ -32,4 +32,4 @@ std::string writeRumbleGain(const std::filesystem::path& node, int percent) {
     return {};
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

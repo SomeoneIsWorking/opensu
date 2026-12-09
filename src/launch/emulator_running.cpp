@@ -2,7 +2,7 @@
 
 #include "process_tree.hpp"
 
-namespace paintedwall::launch {
+namespace opensu::launch {
 
 std::string runningRefusal(const library::saves::EmulatorSaves& saves) {
     if (saves.processHint.empty() || !ProcessTree::anyMatches(saves.processHint)) {
@@ -11,4 +11,4 @@ std::string runningRefusal(const library::saves::EmulatorSaves& saves) {
     return "Close " + saves.emulatorName + " first: it is running";
 }
 
-} // namespace paintedwall::launch
+} // namespace opensu::launch

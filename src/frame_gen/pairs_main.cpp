@@ -1,13 +1,13 @@
-// Command paintedwall-framegen-pairs regenerates the frames a lower rate leaves out, for
+// Command opensu-framegen-pairs regenerates the frames a lower rate leaves out, for
 // tools/framegen_quality to score against the real ones: of the PNG frames in --in, sorted by
 // name, every --step-th is a real frame given to the generator, and the frames between two real
 // ones are generated at their times and written into --out under their own names.
 //
-//   paintedwall-framegen-pairs --generator lossless [--dll <Lossless.dll>] [--performance]
+//   opensu-framegen-pairs --generator lossless [--dll <Lossless.dll>] [--performance]
 //                         [--flow-scale <percent>] [--core-frames] [--step N]
 //                         [--measure counts|time]
 //                         --in <dir> --out <dir>
-//   paintedwall-framegen-pairs --generator flow [--source-pixel <w>x<h> | --core-frames]
+//   opensu-framegen-pairs --generator flow [--source-pixel <w>x<h> | --core-frames]
 //                         [--step N] [--measure counts|time] --in <dir> --out <dir>
 //
 // --source-pixel is how many frame pixels one of the content's takes (a core's frame scaled to
@@ -51,9 +51,9 @@
 
 namespace {
 
-using paintedwall::frame_gen::GeneratorDevice;
-using paintedwall::frame_gen::GeneratorImage;
-using paintedwall::frame_gen::HostBuffer;
+using opensu::frame_gen::GeneratorDevice;
+using opensu::frame_gen::GeneratorImage;
+using opensu::frame_gen::HostBuffer;
 
 constexpr std::uint32_t bytesPerPixel = 4;
 
@@ -64,8 +64,8 @@ struct Options {
     unsigned flowScale{100};
     unsigned step{2};
     bool coreFrames{false};
-    paintedwall::frame_gen::Measure measure{paintedwall::frame_gen::Measure::counts};
-    paintedwall::frame_gen::SourcePixel pixel;
+    opensu::frame_gen::Measure measure{opensu::frame_gen::Measure::counts};
+    opensu::frame_gen::SourcePixel pixel;
     std::filesystem::path in;
     std::filesystem::path out;
 };
@@ -80,12 +80,12 @@ std::optional<unsigned> number(std::string_view text) {
 }
 
 /// `<w>x<h>`, each at least 1.
-std::optional<paintedwall::frame_gen::SourcePixel> pixelOf(std::string_view text) {
+std::optional<opensu::frame_gen::SourcePixel> pixelOf(std::string_view text) {
     const std::size_t x = text.find('x');
     if (x == std::string_view::npos) {
         return std::nullopt;
     }
-    paintedwall::frame_gen::SourcePixel pixel;
+    opensu::frame_gen::SourcePixel pixel;
     const std::string_view width = text.substr(0, x);
     const std::string_view height = text.substr(x + 1);
     const auto [widthEnd, widthError] =
@@ -126,10 +126,10 @@ std::optional<Options> parse(std::span<const std::string> args) {
                 lucent::error("framegen", "--measure takes counts or time, not {}", value);
                 return std::nullopt;
             }
-            options.measure = value == "time" ? paintedwall::frame_gen::Measure::time
-                                              : paintedwall::frame_gen::Measure::counts;
+            options.measure = value == "time" ? opensu::frame_gen::Measure::time
+                                              : opensu::frame_gen::Measure::counts;
         } else if (arg == "--source-pixel") {
-            const std::optional<paintedwall::frame_gen::SourcePixel> pixel = pixelOf(value);
+            const std::optional<opensu::frame_gen::SourcePixel> pixel = pixelOf(value);
             if (!pixel) {
                 lucent::error("framegen", "--source-pixel takes <w>x<h>, each 1 or more, not {}",
                               value);
@@ -150,7 +150,7 @@ std::optional<Options> parse(std::span<const std::string> args) {
     }
     if ((options.generator != "lossless" && options.generator != "flow") || options.in.empty() ||
         options.out.empty() || options.step < 2) {
-        lucent::error("framegen", "usage: paintedwall-framegen-pairs --generator lossless|flow "
+        lucent::error("framegen", "usage: opensu-framegen-pairs --generator lossless|flow "
                                   "[--dll <dll>] [--performance] [--flow-scale <percent>] "
                                   "[--source-pixel <w>x<h> | --core-frames] [--step N] "
                                   "[--measure counts|time] --in <dir> --out <dir> "
@@ -160,14 +160,13 @@ std::optional<Options> parse(std::span<const std::string> args) {
     return options;
 }
 
-std::unique_ptr<paintedwall::frame_gen::Interpolator> generatorOf(Options options,
-                                                                  GeneratorDevice& gpu) {
+std::unique_ptr<opensu::frame_gen::Interpolator> generatorOf(Options options,
+                                                             GeneratorDevice& gpu) {
     std::string why;
     if (options.generator == "flow") {
-        const std::uint32_t scale =
-            options.coreFrames ? paintedwall::frame_gen::flowContentScale : 1;
-        std::unique_ptr<paintedwall::frame_gen::Interpolator> made =
-            paintedwall::frame_gen::flow(gpu, scale, why);
+        const std::uint32_t scale = options.coreFrames ? opensu::frame_gen::flowContentScale : 1;
+        std::unique_ptr<opensu::frame_gen::Interpolator> made =
+            opensu::frame_gen::flow(gpu, scale, why);
         if (!made) {
             lucent::error("framegen", "no flow generator: {}", why);
             return made;
@@ -176,9 +175,9 @@ std::unique_ptr<paintedwall::frame_gen::Interpolator> generatorOf(Options option
         return made;
     }
     if (options.dll.empty()) {
-        const paintedwall::config::Config config = paintedwall::config::read();
-        const std::optional<std::filesystem::path> found = paintedwall::library::findLosslessDll(
-            paintedwall::library::steam::Library::discover(config.home, config.steamRoots));
+        const opensu::config::Config config = opensu::config::read();
+        const std::optional<std::filesystem::path> found = opensu::library::findLosslessDll(
+            opensu::library::steam::Library::discover(config.home, config.steamRoots));
         if (!found) {
             lucent::error("framegen",
                           "no Lossless.dll in the Steam libraries; name one with --dll");
@@ -187,17 +186,16 @@ std::unique_ptr<paintedwall::frame_gen::Interpolator> generatorOf(Options option
         options.dll = *found;
     }
     lucent::info("framegen", "Lossless shaders from {}", options.dll.string());
-    paintedwall::settings::FrameGenSettings sized;
+    opensu::settings::FrameGenSettings sized;
     sized.performance = options.performance;
     sized.flowScalePercent = options.flowScale;
-    std::unique_ptr<paintedwall::frame_gen::Interpolator> made = paintedwall::frame_gen::lossless(
-        gpu, sized, paintedwall::frame_gen::LosslessSource{.dll = options.dll, .modules = nullptr},
-        why);
+    std::unique_ptr<opensu::frame_gen::Interpolator> made = opensu::frame_gen::lossless(
+        gpu, sized, opensu::frame_gen::LosslessSource{.dll = options.dll, .modules = nullptr}, why);
     if (made && options.coreFrames) {
-        made = paintedwall::frame_gen::scaledUp(gpu, std::move(made),
-                                                paintedwall::frame_gen::losslessContentScale, why);
+        made = opensu::frame_gen::scaledUp(gpu, std::move(made),
+                                           opensu::frame_gen::losslessContentScale, why);
         lucent::info("framegen", "Lossless works on the frames scaled up by {}",
-                     paintedwall::frame_gen::losslessContentScale);
+                     opensu::frame_gen::losslessContentScale);
     }
     if (!made) {
         lucent::error("framegen", "no {} generator: {}", options.generator, why);
@@ -209,8 +207,8 @@ std::unique_ptr<paintedwall::frame_gen::Interpolator> generatorOf(Options option
 /// frames between read back one at a time.
 class Pairs {
   public:
-    Pairs(GeneratorDevice& gpu, paintedwall::frame_gen::Interpolator& generator,
-          std::uint32_t width, std::uint32_t height, paintedwall::frame_gen::SourcePixel pixel)
+    Pairs(GeneratorDevice& gpu, opensu::frame_gen::Interpolator& generator, std::uint32_t width,
+          std::uint32_t height, opensu::frame_gen::SourcePixel pixel)
         : gpu_{gpu}, generator_{generator}, width_{width}, height_{height},
           output_{gpu, width, height}, readback_{gpu, VkDeviceSize{width} * height * bytesPerPixel,
                                                  VK_BUFFER_USAGE_TRANSFER_DST_BIT} {
@@ -243,10 +241,10 @@ class Pairs {
         if (cmd == VK_NULL_HANDLE) {
             throw std::runtime_error{"no command buffer for a real frame"};
         }
-        paintedwall::frame_gen::memoryBarrier(
-            cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_ACCESS_MEMORY_READ_BIT,
-            VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT);
-        const VkBufferImageCopy region = paintedwall::frame_gen::wholeImage(width_, height_);
+        opensu::frame_gen::memoryBarrier(cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
+                                         VK_ACCESS_MEMORY_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                         VK_ACCESS_TRANSFER_WRITE_BIT);
+        const VkBufferImageCopy region = opensu::frame_gen::wholeImage(width_, height_);
         vkCmdCopyBufferToImage(cmd, uploads_[slot]->buffer(), sources_[slot]->image(),
                                VK_IMAGE_LAYOUT_GENERAL, 1, &region);
         gpu_.Wait(gpu_.Submit(cmd));
@@ -262,13 +260,13 @@ class Pairs {
     std::span<const std::uint8_t> between(float t) {
         const framegen::OutputHooks_t hooks{
             .before = {}, .after = [this](VkCommandBuffer recording) {
-                paintedwall::frame_gen::memoryBarrier(
+                opensu::frame_gen::memoryBarrier(
                     recording, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT,
                     VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT);
-                const VkBufferImageCopy copy = paintedwall::frame_gen::wholeImage(width_, height_);
+                const VkBufferImageCopy copy = opensu::frame_gen::wholeImage(width_, height_);
                 vkCmdCopyImageToBuffer(recording, output_.image(), VK_IMAGE_LAYOUT_GENERAL,
                                        readback_.buffer(), 1, &copy);
-                paintedwall::frame_gen::memoryBarrier(
+                opensu::frame_gen::memoryBarrier(
                     recording, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT,
                     VK_PIPELINE_STAGE_HOST_BIT, VK_ACCESS_HOST_READ_BIT);
             }};
@@ -284,7 +282,7 @@ class Pairs {
 
   private:
     GeneratorDevice& gpu_;
-    paintedwall::frame_gen::Interpolator& generator_;
+    opensu::frame_gen::Interpolator& generator_;
     std::uint32_t width_;
     std::uint32_t height_;
     std::array<std::unique_ptr<GeneratorImage>, 3> sources_;
@@ -318,7 +316,7 @@ int run(const Options& options) {
     }
     GeneratorDevice gpu;
     gpu.measure(options.measure);
-    std::unique_ptr<paintedwall::frame_gen::Interpolator> generator = generatorOf(options, gpu);
+    std::unique_ptr<opensu::frame_gen::Interpolator> generator = generatorOf(options, gpu);
     if (!generator) {
         return 1;
     }
@@ -349,7 +347,7 @@ int run(const Options& options) {
             const std::string png = gpu2d::image::encodePng(pairs.between(t), width, height, error);
             const std::filesystem::path file =
                 options.out / frames[real - options.step + left].filename();
-            if (png.empty() || !paintedwall::fileio::writeWhole(file, png, error)) {
+            if (png.empty() || !opensu::fileio::writeWhole(file, png, error)) {
                 lucent::error("framegen", "cannot write {}: {}", file.string(), error);
                 return 1;
             }

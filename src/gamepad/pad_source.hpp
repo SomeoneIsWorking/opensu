@@ -1,4 +1,4 @@
-// pad_source — every controller Painted Wall reads, whatever reads them, and who else sees them.
+// pad_source — every controller openSU reads, whatever reads them, and who else sees them.
 // One backend per OS, opened by `openPadSource` (picked in CMakeLists.txt): evdev on Linux
 // (`EvdevPads`), which can grab the pads and give a game virtual pads of them; SDL's gamepads
 // elsewhere (`SdlPads`), which only reads them, so its claims never take a pad from anyone. A
@@ -21,7 +21,7 @@
 #include "pad_translator.hpp"
 #include "wii_pointer_range.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 /// A connected controller.
 struct PadInfo {
@@ -39,7 +39,7 @@ struct PadInfo {
 enum class Claim : std::uint8_t {
     /// Everyone reads them.
     Free,
-    /// Grabbed for Painted Wall's own screens.
+    /// Grabbed for openSU's own screens.
     Shell,
     /// Grabbed, with a virtual pad each for the game.
     Game,
@@ -47,7 +47,7 @@ enum class Claim : std::uint8_t {
     Away,
 };
 
-/// Whether a reader takes Painted Wall's own virtual pads: the shell skips them, a game process
+/// Whether a reader takes openSU's own virtual pads: the shell skips them, a game process
 /// reads them.
 enum class OwnVirtualPads : std::uint8_t {
     Skip,
@@ -58,7 +58,7 @@ enum class OwnVirtualPads : std::uint8_t {
 enum class WiiRemoteHold : std::uint8_t {
     /// They are pads like any other.
     AsPads,
-    /// The game plays them itself: they are closed, so nothing of Painted Wall's reaches them or
+    /// The game plays them itself: they are closed, so nothing of openSU's reaches them or
     /// their
     /// driver, and opened again when the hold ends.
     ToGame,
@@ -122,7 +122,7 @@ class PadSource {
     /// How strongly every pad rumbles, in percent of its full strength, now and as each connects.
     /// Any thread.
     virtual void setRumbleStrength(int percent) = 0;
-    /// Takes the first pad's virtual pad from it, for a player on another Painted Wall to play the
+    /// Takes the first pad's virtual pad from it, for a player on another openSU to play the
     /// seat: it rests for the pad until `returnPad`. Null when no virtual pad serves a game.
     /// Returns once applied.
     virtual std::shared_ptr<VirtualPad> lendPad() = 0;
@@ -150,4 +150,4 @@ struct PadSourceOptions {
 /// This OS's pads. Throws std::system_error when they cannot be watched.
 [[nodiscard]] std::unique_ptr<PadSource> openPadSource(const PadSourceOptions& options);
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

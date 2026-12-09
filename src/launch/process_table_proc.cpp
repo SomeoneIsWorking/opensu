@@ -6,7 +6,7 @@
 
 #include "procfs.hpp"
 
-namespace paintedwall::launch::table {
+namespace opensu::launch::table {
 
 namespace fs = std::filesystem;
 
@@ -56,4 +56,4 @@ bool kill(ProcessId pid) {
     return ::kill(pid, SIGKILL) == 0;
 }
 
-} // namespace paintedwall::launch::table
+} // namespace opensu::launch::table

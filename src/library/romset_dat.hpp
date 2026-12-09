@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 /// One ROM a set needs. A ROM the listing marks `nodump` or optional, or lists without a CRC,
 /// is never kept: nothing could be checked against it.
@@ -105,4 +105,4 @@ class RomsetDat {
     std::map<std::string, DatLink, std::less<>> links_;
 };
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

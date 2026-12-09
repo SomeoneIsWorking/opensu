@@ -1,9 +1,9 @@
 # The one refusal for a missing build dependency: the maintainer's route (tools.check builds in its
 # podman build image, which has every one) and the distribution packages for a build by hand.
 #
-# paintedwall_missing_package(<why> FEDORA <packages> DEBIAN <packages> [ARCH <packages>]
+# opensu_missing_package(<why> FEDORA <packages> DEBIAN <packages> [ARCH <packages>]
 #                        [OTHERWISE <alternative>])
-function(paintedwall_missing_package why)
+function(opensu_missing_package why)
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "FEDORA;DEBIAN;ARCH;OTHERWISE" "")
     string(CONCAT by_hand "`sudo dnf install ${arg_FEDORA}` (Fedora), "
         "`sudo apt install ${arg_DEBIAN}` (Debian/Ubuntu)")

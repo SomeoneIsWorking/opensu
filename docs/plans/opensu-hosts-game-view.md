@@ -1,22 +1,22 @@
 ---
 id: 182
-title: Painted Wall hosts the game's view
+title: openSU hosts the game's view
 status: done
 created: 2026-12-03
 ---
 
-# Painted Wall hosts the game's view
+# openSU hosts the game's view
 
-Asked 2026-12-03 (ROG Ally), answering "game's window closing and Painted Wall's window taking focus
-back" (`issues/window-switch-on-game-exit.md`): "I was hoping for something like Painted Wall hosting
-the game window inside it so Painted Wall is always at the top of the window hierarchy without
-switching. We can make Painted Wall host a gamescope view inside it instead of gamescope hosting
-Painted Wall"
+Asked 2026-12-03 (ROG Ally), answering "game's window closing and openSU's window taking focus
+back" (`issues/window-switch-on-game-exit.md`): "I was hoping for something like openSU hosting
+the game window inside it so openSU is always at the top of the window hierarchy without
+switching. We can make openSU host a gamescope view inside it instead of gamescope hosting
+openSU"
 
 ## Status
 
 Chosen 2026-12-03 (ROG Ally) over drawing Home before the game's window goes: build the design
-with Painted Wall hosting the Gamescope view "try this". Built: since step 6 every game inside
+with openSU hosting the Gamescope view "try this". Built: since step 6 every game inside
 Gamescope runs on the stage.
 
 - Step 1 built 2026-12-03 (`session::GameStage`, `--stage-keeper`, the Appearance toggle). With the
@@ -37,9 +37,9 @@ Gamescope runs on the stage.
   through a loop event once the GPU is done with it; `app::HostedPicture` draws the newest into
   RGBA with `gpu2d::DmabufPicture` and the shell draws it under its UI while a game is in front
   (`ShellApp::stagePicture`), the capture open only while a game runs. On Fedora Ben 10's memory
-  card screen fills Painted Wall's frame at 3840x2160, its blue cross in its colours, and Close game
+  card screen fills openSU's frame at 3840x2160, its blue cross in its colours, and Close game
   goes back to Home with the capture closed.
-  On the Ally Tomba! (PSX CHD in RetroArch) shows in Painted Wall's window on the real screen and
+  On the Ally Tomba! (PSX CHD in RetroArch) shows in openSU's window on the real screen and
   in its own frame, the GPU sampling the buffers; this needs the SDL fork, which the AppImage now
   bundles.
 - Step 4 built 2026-12-03. Hosted, the overlay is `HostedGameOverlay`: the window stays in front
@@ -83,29 +83,29 @@ Gamescope runs on the stage.
 
 ## Asked for
 
-- Painted Wall stays the top window the whole time a game runs; starting, leaving or ending a game
+- openSU stays the top window the whole time a game runs; starting, leaving or ending a game
   is no window switch.
-- The game's picture is a view inside Painted Wall's window, from a Gamescope that Painted Wall
-  hosts, instead of Painted Wall running as a client inside Gamescope as today.
+- The game's picture is a view inside openSU's window, from a Gamescope that openSU
+  hosts, instead of openSU running as a client inside Gamescope as today.
 
 ## Design
 
-Today Painted Wall's window is one client of its own Gamescope (nested on a desktop, top level in
+Today openSU's window is one client of its own Gamescope (nested on a desktop, top level in
 the login session) and every game, Steam and emulator is another; Gamescope shows the focused one
-and Painted Wall's window rides over it as the overlay (`session/gamescope_overlay`). A game that
+and openSU's window rides over it as the overlay (`session/gamescope_overlay`). A game that
 ends hands Gamescope's focus back, which is the switch the player sees.
 
-Hosted, games get a Gamescope of their own and Painted Wall's window is the only thing its outer
+Hosted, games get a Gamescope of their own and openSU's window is the only thing its outer
 Gamescope ever shows:
 
 - **The stage.** One headless Gamescope (`--backend headless`, the window's size and the display's
   rate, `--expose-wayland`), started with the shell and kept for its life, holds Steam, the
   emulators, the built-in runner and every game. Its only own child is a keeper
-  (`paintedwall --stage-keeper`) that reports the stage's `DISPLAY`, `WAYLAND_DISPLAY`,
+  (`opensu --stage-keeper`) that reports the stage's `DISPLAY`, `WAYLAND_DISPLAY`,
   `GAMESCOPE_WAYLAND_DISPLAY` and libei socket and waits; a crash restarts it on the compositor's
   restart budget.
 - **Launches.** `launch/child_environment` sets the stage's display variables over every program
-  Painted Wall starts, so games, Steam and emulators open there.
+  openSU starts, so games, Steam and emulators open there.
 - **Game display owners.** What reads or drives "the Gamescope the game is in" takes the stage's
   display: focus and the handoff (`GamescopeWindows`), presentation (resolution, upscaling, frame
   generation atoms), Steam window hiding, typing into the game, remote play's capture and input.

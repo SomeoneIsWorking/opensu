@@ -12,7 +12,7 @@
 #include "settings/scaling_settings.hpp"
 #include "settings/video_settings.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using settings::Layer;
@@ -153,7 +153,7 @@ settings::Schema LayeredSettings::schemaOf(const EditorContext& context) const {
     if (video) {
         settings::declareVideo(schema);
     }
-    // A game on another Painted Wall rumbles the pads there.
+    // A game on another openSU rumbles the pads there.
     if (!game || game->hostId.empty()) {
         settings::declareRumble(schema);
     }
@@ -234,8 +234,8 @@ LayeredSettings::summaryOf(std::string_view section, const EditorContext& contex
             return PresentationSummary{
                 .id = "framegen.summary",
                 .line = settings::frameGenSummary(resolved),
-                .note = resolved.generator == settings::FrameGenGenerator::PaintedWall
-                            ? std::string{"Generated here, by Painted Wall"}
+                .note = resolved.generator == settings::FrameGenGenerator::OpenSU
+                            ? std::string{"Generated here, by " OPENSU_DISPLAY_NAME}
                             : "Generated here, with the Lossless Scaling shaders of " +
                                   game->hostName + "'s Steam install"};
         }
@@ -356,4 +356,4 @@ void LayeredSettings::applyToRunning() {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

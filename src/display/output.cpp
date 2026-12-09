@@ -6,7 +6,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::display {
+namespace opensu::display {
 
 std::optional<Output> displayOutput(std::uint32_t display) {
     const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(display);
@@ -20,4 +20,4 @@ std::optional<Output> displayOutput(std::uint32_t display) {
                   .density = mode->pixel_density > 0.0F ? mode->pixel_density : 1.0F};
 }
 
-} // namespace paintedwall::display
+} // namespace opensu::display

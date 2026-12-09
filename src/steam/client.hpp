@@ -1,10 +1,10 @@
-// steam — the Steam client Painted Wall launches through, in one of three modes.
+// steam — the Steam client openSU launches through, in one of three modes.
 //
-// Managed: Painted Wall's own Steam starts in the background inside a scope of the session, so
-// closing Painted Wall closes Steam. Isolated: the same, with the client inside the bwrap sandbox
-// (`sandbox.hpp`), which shows it only Painted Wall's Gamescope and the controllers it is given.
+// Managed: openSU's own Steam starts in the background inside a scope of the session, so
+// closing openSU closes Steam. Isolated: the same, with the client inside the bwrap sandbox
+// (`sandbox.hpp`), which shows it only openSU's Gamescope and the controllers it is given.
 // Normal: the player's Steam on the desktop is attached to when it runs, or started on the desktop,
-// outside Painted Wall's scope, and never ended by Painted Wall. Games are launched through the
+// outside openSU's scope, and never ended by openSU. Games are launched through the
 // client in every mode, and a launch waits until it is logged on.
 #pragma once
 
@@ -36,7 +36,7 @@
 #include "secret_bus.hpp"
 #include "uninstaller.hpp"
 
-namespace paintedwall::steam {
+namespace opensu::steam {
 
 /// How long shutdown() lets Steam exit on its own before the scope is stopped.
 inline constexpr std::chrono::seconds shutdownWait{20};
@@ -53,7 +53,7 @@ class Client final : public launch::SteamGate {
         std::vector<std::filesystem::path> executablePath;
         /// Names the scope: `<session>-steam.scope`.
         std::string session;
-        /// The sessions whose Steam scopes `start` ends once their Painted Wall is gone:
+        /// The sessions whose Steam scopes `start` ends once their openSU is gone:
         /// `<orphanFamily><pid>-steam.scope`.
         std::string orphanFamily{launch::sessionFamily};
         /// Install roots holding the app manifests; discovered under `home` when empty.
@@ -63,7 +63,7 @@ class Client final : public launch::SteamGate {
         bool mayStart{true};
         /// Where the client's DevTools listen.
         std::uint16_t devToolsPort{steam::devToolsPort};
-        /// The session Isolated's sandbox lets Steam reach: Painted Wall's Gamescope display, the
+        /// The session Isolated's sandbox lets Steam reach: openSU's Gamescope display, the
         /// runtime dir and the GPU.
         SandboxPlaces sandbox{};
         /// The desktop's session bus, which Isolated relays only the Secret Service of.
@@ -83,13 +83,13 @@ class Client final : public launch::SteamGate {
     Client& operator=(const Client&) = delete;
     ~Client() override;
 
-    /// Managed: first ends a Steam left in `paintedwall-<pid>-steam.scope` by a Painted Wall that
+    /// Managed: first ends a Steam left in `opensu-<pid>-steam.scope` by an openSU that
     /// died, then starts `steam -silent -cef-enable-debugging` in its scope, on the desktop's
     /// session bus, and begins watching it. The state is Blocked when a Steam client already runs
-    /// outside paintedwall, and Failed when Steam cannot be started. Isolated: as Managed, with
+    /// outside opensu, and Failed when Steam cannot be started. Isolated: as Managed, with
     /// Steam inside bwrap holding the controllers `devices` names and a session bus that reaches
     /// only the desktop's Secret Service (`SecretBus`, in
-    /// `<session>-steam-bus.scope`); Failed when bwrap or xdg-dbus-proxy is missing or Painted Wall
+    /// `<session>-steam-bus.scope`); Failed when bwrap or xdg-dbus-proxy is missing or openSU
     /// has no Gamescope display.
     /// Normal: attaches to the desktop's running Steam (Ready at once), or starts `steam` on the
     /// desktop through `systemd-run --user` and waits for its logon. Never a second Steam.
@@ -138,7 +138,7 @@ class Client final : public launch::SteamGate {
     [[nodiscard]] launch::SteamState state() const override;
     /// Managed and Isolated: starts the client again when it is not up. Normal starts nothing.
     void ensureStarted() override;
-    /// True in every mode but Normal: Painted Wall starts and stops that client.
+    /// True in every mode but Normal: openSU starts and stops that client.
     [[nodiscard]] bool ownsClient() const override;
     [[nodiscard]] launch::SteamState waitReady(std::chrono::milliseconds timeout,
                                                const std::function<bool()>& cancelled) override;
@@ -148,7 +148,7 @@ class Client final : public launch::SteamGate {
     [[nodiscard]] bool showsInSession() const override;
 
   private:
-    /// Managed and Isolated: Steam in Painted Wall's scope, sandboxed with `devices` when Isolated.
+    /// Managed and Isolated: Steam in openSU's scope, sandboxed with `devices` when Isolated.
     void startOwn(Mode mode, const SandboxDevices& devices);
     /// The start and the stop, under `moveMutex_`, so a launch and a mode switch cannot start or
     /// stop the client at the same time.
@@ -208,4 +208,4 @@ class Client final : public launch::SteamGate {
     std::thread watcher_;
 };
 
-} // namespace paintedwall::steam
+} // namespace opensu::steam

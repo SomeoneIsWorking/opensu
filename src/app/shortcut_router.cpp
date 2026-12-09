@@ -1,6 +1,6 @@
 #include "shortcut_router.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 void ShortcutRouter::route(input::Action action, bool pressed, std::vector<gamepad::Event>& out) {
     if (const std::optional<gamepad::Button> button = input::buttonOf(action)) {
@@ -125,4 +125,4 @@ std::vector<gamepad::Event> ShortcutRouter::fromGame(GameOverlay& overlay, bool 
     return events;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

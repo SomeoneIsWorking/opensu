@@ -19,24 +19,24 @@
 
 namespace {
 
-using namespace paintedwall;
+using namespace opensu;
 using gpu2d::ui::Action;
 using test::expect;
 
 /// A panel and a TV, the panel in use.
-class FakeScreens final : public paintedwall::host::Screens {
+class FakeScreens final : public opensu::host::Screens {
   public:
-    std::optional<std::vector<paintedwall::host::Screen>> read() override {
+    std::optional<std::vector<opensu::host::Screen>> read() override {
         return screens;
     }
     std::string use(const std::string& id) override {
-        for (paintedwall::host::Screen& screen : screens) {
+        for (opensu::host::Screen& screen : screens) {
             screen.inUse = screen.id == id;
         }
         return {};
     }
 
-    std::vector<paintedwall::host::Screen> screens{
+    std::vector<opensu::host::Screen> screens{
         {"eDP-1", "Built-in screen", "1920x1080 at 120 Hz", true},
         {"DP-2", "DisplayPort (DP-2)", "1920x1080 at 60 Hz", false}};
 };
@@ -50,7 +50,7 @@ struct Rig {
                   [](const gamepad::PadInfo&) {
                       return std::optional{device::BatteryStatus{90, false}};
                   }}},
-          preferences{settings::Store{std::filesystem::path{PAINTEDWALL_TEST_SCRATCH} /
+          preferences{settings::Store{std::filesystem::path{OPENSU_TEST_SCRATCH} /
                                       "devices_controller" / "settings.json"},
                       [](const std::string&) {
                       }},
@@ -153,13 +153,13 @@ struct Rig {
                                        [] {
                                        }}};
     std::unique_ptr<gamepad::PadSource> padSource{
-        gamepad::openPadSource({.hiddenInputs = std::filesystem::path{PAINTEDWALL_TEST_SCRATCH} /
+        gamepad::openPadSource({.hiddenInputs = std::filesystem::path{OPENSU_TEST_SCRATCH} /
                                                 "devices_controller" / "pads"})};
     app::PadCalibrationFlow calibration{ui.navigator,
                                         preferences,
                                         *padSource,
                                         sounds,
-                                        std::filesystem::path{PAINTEDWALL_TEST_SCRATCH} /
+                                        std::filesystem::path{OPENSU_TEST_SCRATCH} /
                                             "devices_controller" / "calibration",
                                         [this](const std::string& text, bool) {
                                             said.push_back(text);
@@ -412,11 +412,11 @@ void displayShowsTheOutput() {
     expect(rig.row("output").value == "1920 x 1080 at 60 Hz", "the output line");
     expect(rig.row("screen:eDP-1").value == "In use" && rig.row("screen:DP-2").value == "Use" &&
                rig.row("screen:DP-2").label == "DisplayPort (DP-2)",
-           "each screen, the one Painted Wall is on in use");
+           "each screen, the one " OPENSU_DISPLAY_NAME " is on in use");
     rig.press(Action::Right);
     rig.on("screen:DP-2", Action::Accept);
     expect(rig.row("screen:DP-2").value == "In use" && rig.row("screen:eDP-1").value == "Use",
-           "Use moves Painted Wall to that screen");
+           "Use moves " OPENSU_DISPLAY_NAME " to that screen");
 }
 
 void backGoesToTheTabsThenCloses() {
@@ -435,7 +435,7 @@ void backGoesToTheTabsThenCloses() {
 
 void aCheckLogsEveryReading() {
     const std::filesystem::path dir =
-        std::filesystem::path{PAINTEDWALL_TEST_SCRATCH} / "devices_controller" / "log";
+        std::filesystem::path{OPENSU_TEST_SCRATCH} / "devices_controller" / "log";
     std::filesystem::remove_all(dir);
     {
         gamepad::CalibrationLog log{dir, "Elite 2/pad"};
@@ -483,5 +483,5 @@ int main() try {
     std::printf("devices_controller: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -7,7 +7,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 namespace {
 
 bool packLike(const std::filesystem::path& file) {
@@ -63,4 +63,4 @@ std::shared_ptr<const IisuPack> IisuInstall::pack() const {
     return pack_;
 }
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

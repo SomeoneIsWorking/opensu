@@ -5,11 +5,11 @@
 #include <string>
 #include <vector>
 
-namespace paintedwall::host {
+namespace opensu::host {
 
 /// A file in the runtime directory. Switch to desktop writes it and ends Gamescope; the login
 /// session finds it once Gamescope is gone and starts the desktop in its place, so the display
-/// manager's autologin never starts Painted Wall again.
+/// manager's autologin never starts openSU again.
 class DesktopRequest {
   public:
     explicit DesktopRequest(std::filesystem::path file);
@@ -34,4 +34,4 @@ class DesktopRequest {
 /// The desktop the session hands over to.
 inline constexpr const char* desktopProgram = "startplasma-wayland";
 
-} // namespace paintedwall::host
+} // namespace opensu::host

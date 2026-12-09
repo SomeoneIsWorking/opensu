@@ -1,8 +1,8 @@
 {
   "format": 1,
   "name": "Channels",
-  "author": "Painted Wall",
-  "note": "Pages of rounded tiles, a soft light look; Painted Wall's own, MIT; Nunito, OFL",
+  "author": "openSU",
+  "note": "Pages of rounded tiles, a soft light look; openSU's own, MIT; Nunito, OFL",
   "palette": {
     "ground": "#EEF1F4",
     "surface": "#F7F9FB",

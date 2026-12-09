@@ -1,4 +1,4 @@
-// json_text — a text field of a JSON object read from another Painted Wall or a share, where any
+// json_text — a text field of a JSON object read from another openSU or a share, where any
 // field may be missing or of another type.
 #pragma once
 
@@ -6,7 +6,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace paintedwall::save_sync {
+namespace opensu::save_sync {
 
 /// `document[key]` when it is a string; empty otherwise.
 [[nodiscard]] inline std::string textField(const nlohmann::json& document, const char* key) {
@@ -15,4 +15,4 @@ namespace paintedwall::save_sync {
                                                          : std::string{};
 }
 
-} // namespace paintedwall::save_sync
+} // namespace opensu::save_sync

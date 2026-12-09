@@ -16,7 +16,7 @@
 
 #include "library/shelf.hpp"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 
 class ArtworkStore {
   public:
@@ -74,4 +74,4 @@ class ArtworkStore {
     std::filesystem::path root_;
 };
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

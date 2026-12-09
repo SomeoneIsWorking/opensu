@@ -32,7 +32,7 @@
 #include "touch/touch_surface.hpp"
 #include "ui/paint.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// The pointer as one frame saw it.
 struct PointerFrame {
@@ -119,7 +119,7 @@ class ShellWindow {
     /// Minimizes the window, so whatever is behind it comes to the front.
     void lower();
 
-    /// Takes the window's events since the last call; true when the OS asked Painted Wall to quit
+    /// Takes the window's events since the last call; true when the OS asked openSU to quit
     /// among them (⌘Q, a stop signal).
     [[nodiscard]] bool pollEvents();
     /// Whether the window's own close (its close button, Alt+F4) was asked since the last call.
@@ -272,7 +272,7 @@ class ShellWindow {
     /// until the event naming it was taken.
     std::deque<Stroke> strokes_;
     bool strokeDown_{false};
-    /// The OS asked Painted Wall to quit among the last poll's events.
+    /// The OS asked openSU to quit among the last poll's events.
     bool closeAsked_{false};
     bool windowClose_{false};
     bool systemBack_{false};
@@ -283,4 +283,4 @@ class ShellWindow {
     std::chrono::nanoseconds interval_{std::chrono::nanoseconds{std::chrono::seconds{1}} / shellHz};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

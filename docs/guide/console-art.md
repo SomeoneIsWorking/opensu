@@ -6,7 +6,7 @@ in Settings › Artwork › Console art theme:
 - **Photos** (the default): photos of the hardware from Wikimedia Commons, each under the licence
   in its [credits](../../assets/consoles/photos/README.md) (the Wii U card is CC BY-SA 3.0), with
   the Drawings glyphs.
-- **Drawings**: Painted Wall's own drawings of the hardware, MIT.
+- **Drawings**: openSU's own drawings of the hardware, MIT.
 - **iiSU**: iiSU's own art, once you add it (below).
 
 A console a theme has no art for shows a plain tile with its colours, name and game count.
@@ -17,26 +17,26 @@ A console a theme has no art for shows a plain tile with its colours, name and g
 
 ## Your own theme
 
-Put a folder with a `theme.json` in `~/.local/share/paintedwall/themes/<name>/`
-(`$XDG_DATA_HOME/paintedwall/themes/`), laid out as in
+Put a folder with a `theme.json` in `~/.local/share/opensu/themes/<name>/`
+(`$XDG_DATA_HOME/opensu/themes/`), laid out as in
 [assets/consoles/README.md](../../assets/consoles/README.md).
 
 ## iiSU's art and sounds
 
 Download iiSU's APK from its [releases page](https://github.com/iisu-network/iiSU/releases) and put
-it in `~/.local/share/paintedwall/themes/iiSU/`. It then appears in Settings › Artwork › Console art
+it in `~/.local/share/opensu/themes/iiSU/`. It then appears in Settings › Artwork › Console art
 theme and in Settings › Audio › Interface sounds. (`iiSU_StarterPack.zip` from the same page gives
 the art without the sounds.)
 
-Painted Wall does not ship or download iiSU's art or sounds.
+openSU does not ship or download iiSU's art or sounds.
 
 ## Interface sounds
 
-Painted Wall plays its own UI sounds on these events: focus moving, a panel opening and
+openSU plays its own UI sounds on these events: focus moving, a panel opening and
 closing, the context menu, a launch, entering and leaving a console, and switching sections (the
 list is in [assets/sounds/README.md](../../assets/sounds/README.md)). They are synthesized by
-`tools/sounds/` and MIT like the rest of Painted Wall. Settings › Audio › Interface sounds chooses one of
-Painted Wall's three sets or iiSU's, once its APK is placed:
+`tools/sounds/` and MIT like the rest of openSU. Settings › Audio › Interface sounds chooses one of
+openSU's three sets or iiSU's, once its APK is placed:
 
 - **Marimba** (the default): warm wooden mallet notes in a small dry room.
 - **Glass**: struck glass with a soft shimmer and a longer, airier tail.

@@ -12,7 +12,7 @@
 #include "param_sfo.hpp"
 #include "rom_titles.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 namespace {
 
 namespace fs = std::filesystem;
@@ -115,4 +115,4 @@ std::optional<DumpInfo> readDumpInfo(const RomSystem& system, const fs::path& en
     return info;
 }
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

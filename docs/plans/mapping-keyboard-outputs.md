@@ -19,7 +19,7 @@ can take.
 On the Ally (InputPlumber 0.84, Bazzite, 2026-12-02) the back buttons arrive as F14 and F15 from
 the ASUS keyboard device, which InputPlumber's capability map (`ally_type1.yaml`) turns into
 `LeftPaddle1` and `RightPaddle1`. Its Xbox Series target has no paddles; its Xbox Elite target
-carries them as `BTN_TRIGGER_HAPPY5` to `8` (R4, R5, L4, L5), so Painted Wall asks InputPlumber
+carries them as `BTN_TRIGGER_HAPPY5` to `8` (R4, R5, L4, L5), so openSU asks InputPlumber
 for the Elite target.
 
 ## Status

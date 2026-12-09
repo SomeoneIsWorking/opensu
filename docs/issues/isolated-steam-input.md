@@ -25,7 +25,7 @@ mode: picture and sound, but no button reached the game.
 
 ## Decision
 
-Turn Steam Input off for the games Painted Wall starts in Isolated mode, so they read Painted Wall's virtual
+Turn Steam Input off for the games openSU starts in Isolated mode, so they read openSU's virtual
 pads directly, as the games without Steam Input already do. `/dev/uinput` in the sandbox was
 rejected: it would also let anything inside create a keyboard that types into the desktop session,
 and it still would not show Steam's pad to the game.

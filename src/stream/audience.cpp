@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <iterator>
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 void Audience::add(HostStream& stream) {
     const std::lock_guard lock{mutex_};
@@ -25,4 +25,4 @@ void Audience::visit(const std::function<void(std::span<HostStream* const>)>& vi
     visit(live);
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

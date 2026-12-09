@@ -25,7 +25,7 @@
 
 #include "vdf/node.hpp"
 
-namespace paintedwall::library::steam {
+namespace opensu::library::steam {
 namespace {
 
 namespace fs = std::filesystem;
@@ -635,4 +635,4 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     return games;
 }
 
-} // namespace paintedwall::library::steam
+} // namespace opensu::library::steam

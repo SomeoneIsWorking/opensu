@@ -1,6 +1,6 @@
 #include "chrome_panel.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 void ChromePanel::arrange(gpu2d::ui::LayoutContext& context, const gpu2d::Rect& frame) {
     frame_ = solid_ ? area_ : frame;
@@ -15,4 +15,4 @@ void ChromePanel::paint(gpu2d::ui::Painter& painter) const {
     }
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

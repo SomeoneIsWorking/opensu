@@ -14,17 +14,15 @@
 
 namespace {
 
-using paintedwall::test::expect;
-using paintedwall::test::fail;
+using opensu::test::expect;
+using opensu::test::fail;
 
 void testShippedIcons(const std::filesystem::path& assets) {
-    for (const paintedwall::ui::Icon icon :
-         {paintedwall::ui::Icon::Steam, paintedwall::ui::Icon::Epic, paintedwall::ui::Icon::Gog,
-          paintedwall::ui::Icon::Linux, paintedwall::ui::Icon::Wine,
-          paintedwall::ui::Icon::AppImage, paintedwall::ui::Icon::Libretro,
-          paintedwall::ui::Icon::DuckStation, paintedwall::ui::Icon::Pcsx2}) {
-        const auto mask =
-            paintedwall::svg::rasteriseMask(assets / paintedwall::ui::iconFile(icon), 48);
+    for (const opensu::ui::Icon icon :
+         {opensu::ui::Icon::Steam, opensu::ui::Icon::Epic, opensu::ui::Icon::Gog,
+          opensu::ui::Icon::Linux, opensu::ui::Icon::Wine, opensu::ui::Icon::AppImage,
+          opensu::ui::Icon::Libretro, opensu::ui::Icon::DuckStation, opensu::ui::Icon::Pcsx2}) {
+        const auto mask = opensu::svg::rasteriseMask(assets / opensu::ui::iconFile(icon), 48);
         if (!mask) {
             fail("an icon rasterises at the size asked");
         }
@@ -47,7 +45,7 @@ void testShippedIcons(const std::filesystem::path& assets) {
     }
 }
 
-using paintedwall::ui::Icon;
+using opensu::ui::Icon;
 
 /// The pixel at (`x`, `y`) of a `width`-wide RGBA image.
 const unsigned char* pixelAt(const std::vector<unsigned char>& rgba, int width, int x, int y) {
@@ -57,18 +55,18 @@ const unsigned char* pixelAt(const std::vector<unsigned char>& rgba, int width, 
 }
 
 void testDockIcons(const std::filesystem::path& assets) {
-    using paintedwall::library::Section;
-    expect(paintedwall::ui::dockIcon(Section::Home, false) == Icon::Home &&
-               paintedwall::ui::dockIcon(Section::Home, true) == Icon::HomeSelected &&
-               paintedwall::ui::dockIcon(Section::Library, false) == Icon::Library &&
-               paintedwall::ui::dockIcon(Section::Library, true) == Icon::LibrarySelected,
+    using opensu::library::Section;
+    expect(opensu::ui::dockIcon(Section::Home, false) == Icon::Home &&
+               opensu::ui::dockIcon(Section::Home, true) == Icon::HomeSelected &&
+               opensu::ui::dockIcon(Section::Library, false) == Icon::Library &&
+               opensu::ui::dockIcon(Section::Library, true) == Icon::LibrarySelected,
            "each section has an icon for either state");
     for (const Icon icon : {Icon::Home, Icon::HomeSelected, Icon::Library, Icon::LibrarySelected}) {
         // A wide box: the icon fills its height and sits centred across.
         constexpr int width = 90;
         constexpr int height = 40;
         const auto rgba =
-            paintedwall::svg::rasterise(assets / paintedwall::ui::iconFile(icon), width, height);
+            opensu::svg::rasterise(assets / opensu::ui::iconFile(icon), width, height);
         if (!rgba) {
             fail("a dock icon rasterises");
         }
@@ -101,14 +99,14 @@ void testDockIcons(const std::filesystem::path& assets) {
 
 void testSwaps(const std::filesystem::path& assets) {
     constexpr int side = 64;
-    const std::filesystem::path svg = assets / paintedwall::ui::iconFile(Icon::Library);
-    const paintedwall::svg::ColourSwap toRed[] = {
-        {paintedwall::ui::libraryTop, {255, 0, 0, 255}},
-        {paintedwall::ui::libraryBottom, {255, 0, 0, 255}},
-        {paintedwall::ui::libraryEdge, {255, 0, 0, 255}},
+    const std::filesystem::path svg = assets / opensu::ui::iconFile(Icon::Library);
+    const opensu::svg::ColourSwap toRed[] = {
+        {opensu::ui::libraryTop, {255, 0, 0, 255}},
+        {opensu::ui::libraryBottom, {255, 0, 0, 255}},
+        {opensu::ui::libraryEdge, {255, 0, 0, 255}},
     };
-    const auto own = paintedwall::svg::rasterise(svg, side, side);
-    const auto red = paintedwall::svg::rasterise(svg, side, side, toRed);
+    const auto own = opensu::svg::rasterise(svg, side, side);
+    const auto red = opensu::svg::rasterise(svg, side, side, toRed);
     if (!own || !red) {
         fail("the Library icon rasterises");
     }
@@ -130,10 +128,9 @@ void testSwaps(const std::filesystem::path& assets) {
 
 void testFolderStickers(const std::filesystem::path& assets) {
     constexpr int side = 48;
-    for (const paintedwall::ui::FolderIcon& folder : paintedwall::ui::folderIcons) {
-        const auto rgba =
-            paintedwall::svg::rasteriseSticker(assets / paintedwall::ui::iconFile(folder.icon),
-                                               side, side, paintedwall::ui::folderSticker);
+    for (const opensu::ui::FolderIcon& folder : opensu::ui::folderIcons) {
+        const auto rgba = opensu::svg::rasteriseSticker(assets / opensu::ui::iconFile(folder.icon),
+                                                        side, side, opensu::ui::folderSticker);
         if (!rgba) {
             fail("a folder icon rasterises as a sticker");
         }
@@ -147,15 +144,14 @@ void testFolderStickers(const std::filesystem::path& assets) {
         expect(covered > std::size_t{side} * side / 5, "a sticker covers its box");
         expect(white > 0, "a sticker's shapes are white inside its rim");
     }
-    expect(!paintedwall::svg::rasteriseSticker("does/not/exist.svg", side, side,
-                                               paintedwall::ui::folderSticker),
-           "a missing icon gives no sticker");
+    expect(
+        !opensu::svg::rasteriseSticker("does/not/exist.svg", side, side, opensu::ui::folderSticker),
+        "a missing icon gives no sticker");
 }
 
 void testMissingFile() {
-    expect(!paintedwall::svg::rasteriseMask("does/not/exist.svg", 32),
-           "a missing file gives nothing");
-    expect(!paintedwall::svg::rasteriseMask("does/not/exist.svg", 0), "no size gives nothing");
+    expect(!opensu::svg::rasteriseMask("does/not/exist.svg", 32), "a missing file gives nothing");
+    expect(!opensu::svg::rasteriseMask("does/not/exist.svg", 0), "no size gives nothing");
 }
 
 } // namespace
@@ -170,5 +166,5 @@ int main(int argc, char** argv) try {
     std::printf("vector_icon: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

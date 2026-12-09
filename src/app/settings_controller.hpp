@@ -1,6 +1,6 @@
 // settings_controller — the Settings screen's contents and what its rows do. Builds the categories
 // and the pages their rows open from the saved preferences (every user-meaningful setting
-// paintedwall keeps, and the environment's defaults they override), acts on a row by its id, and
+// opensu keeps, and the environment's defaults they override), acts on a row by its id, and
 // keeps each change through `Preferences`, the one owner of the settings file. The screens
 // themselves
 // (`SettingsScreen`, `SettingsSubPage`) are interface-toolkit screens on the shell's stack; folder
@@ -57,7 +57,7 @@
 #include "wii_remote_settings.hpp"
 #include "wine_settings.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// A category or row of Settings whose name matches a search.
 struct SettingHit {
@@ -201,7 +201,7 @@ class SettingsController final : public ui::RowActions {
     /// names over it when there is one.
     void openLanImport();
     /// Where a Library tile's Configure leads: Steam's or Epic's or GOG's page by itself, LAN for
-    /// another Painted Wall, Library's game folders for the player's own games, a console's
+    /// another openSU, Library's game folders for the player's own games, a console's
     /// settings.
     void configure(const library::Folder& folder);
     /// Back on the categories, or the menu button anywhere: closes Settings.
@@ -295,4 +295,4 @@ class SettingsController final : public ui::RowActions {
     std::chrono::steady_clock::time_point readingsRead_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

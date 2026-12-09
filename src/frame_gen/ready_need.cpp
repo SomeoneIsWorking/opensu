@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace paintedwall::frame_gen {
+namespace opensu::frame_gen {
 
 void ReadyNeed::add(std::uint64_t sampleNs, std::uint64_t refreshNs) {
     samples_[next_] = sampleNs;
@@ -46,4 +46,4 @@ std::uint64_t ReadyNeed::slowest() const noexcept {
                              samples_.begin() + static_cast<std::ptrdiff_t>(count_));
 }
 
-} // namespace paintedwall::frame_gen
+} // namespace opensu::frame_gen

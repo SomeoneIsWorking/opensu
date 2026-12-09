@@ -1,4 +1,4 @@
-// play_history — when each game was last launched from paintedwall, kept for the stores that do not
+// play_history — when each game was last launched from opensu, kept for the stores that do not
 // say (Epic, GOG, ROMs). Steam's own last-played time is kept when it is later.
 #pragma once
 
@@ -10,7 +10,7 @@
 
 #include "game.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 class PlayHistory {
   public:
@@ -37,4 +37,4 @@ class PlayHistory {
     Entries entries_;
 };
 
-} // namespace paintedwall::library
+} // namespace opensu::library

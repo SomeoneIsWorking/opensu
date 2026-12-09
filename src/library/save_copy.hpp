@@ -20,7 +20,7 @@
 
 #include "game_saves.hpp"
 
-namespace paintedwall::library::saves {
+namespace opensu::library::saves {
 
 /// One backup of an emulator's saves, made before a copy over them.
 struct SaveBackup {
@@ -82,4 +82,4 @@ class SaveCopier {
     std::filesystem::path backups_;
 };
 
-} // namespace paintedwall::library::saves
+} // namespace opensu::library::saves

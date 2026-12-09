@@ -15,7 +15,7 @@
 #include "core_options.hpp"
 #include "hardware_render.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 /// The link core's own command, in its libretro.h and not libretro-common's.
 inline constexpr unsigned getNetplayClock = 256U | RETRO_ENVIRONMENT_EXPERIMENTAL;
@@ -97,4 +97,4 @@ class CoreEnvironment {
     std::optional<NetplayClock> netplayClock_;
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

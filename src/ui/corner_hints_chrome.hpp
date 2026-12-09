@@ -11,7 +11,7 @@
 
 #include "hud.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 class CornerHintsChrome final : public gpu2d::ui::Screen {
   public:
@@ -35,4 +35,4 @@ class CornerHintsChrome final : public gpu2d::ui::Screen {
     bool live_{false};
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

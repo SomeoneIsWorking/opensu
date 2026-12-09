@@ -4,7 +4,7 @@
 
 #include <stdexcept>
 
-namespace paintedwall::frame_gen {
+namespace opensu::frame_gen {
 namespace {
 
 constexpr VkFormat format = VK_FORMAT_R8G8B8A8_UNORM;
@@ -136,4 +136,4 @@ void ExportedImage::giveBack(VkCommandBuffer cmd, std::uint32_t family) const {
                          &barrier);
 }
 
-} // namespace paintedwall::frame_gen
+} // namespace opensu::frame_gen

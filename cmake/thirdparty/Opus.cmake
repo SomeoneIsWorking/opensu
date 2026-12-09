@@ -11,9 +11,9 @@ foreach(variable IN ITEMS CMAKE_TOOLCHAIN_FILE ANDROID_ABI ANDROID_PLATFORM ANDR
     endif()
 endforeach()
 
-paintedwall_pinned_source("${root}/source"
-    REPOSITORY "${PAINTEDWALL_OPUS_REPOSITORY}" COMMIT "${PAINTEDWALL_OPUS_COMMIT}")
-ExternalProject_Add(paintedwall_opus
+opensu_pinned_source("${root}/source"
+    REPOSITORY "${OPENSU_OPUS_REPOSITORY}" COMMIT "${OPENSU_OPUS_COMMIT}")
+ExternalProject_Add(opensu_opus
     SOURCE_DIR "${root}/source"
     BINARY_DIR "${root}/build"
     INSTALL_DIR "${stage}"
@@ -29,14 +29,14 @@ ExternalProject_Add(paintedwall_opus
     USES_TERMINAL_BUILD ON
 )
 
-file(CONFIGURE OUTPUT "${root}/PaintedWallOpusConfig.cmake" @ONLY CONTENT [=[
-# Opus from Painted Wall's shared third-party prefix, at the commit Painted Wall pins.
-get_filename_component(_paintedwall_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
-set(PaintedWallOpus_COMMIT "@PAINTEDWALL_OPUS_COMMIT@")
-set(PaintedWallOpus_LIBRARY "${_paintedwall_prefix}/lib/libopus.a")
-set(PaintedWallOpus_INCLUDE_DIR "${_paintedwall_prefix}/include/opus")
-unset(_paintedwall_prefix)
+file(CONFIGURE OUTPUT "${root}/OpenSUOpusConfig.cmake" @ONLY CONTENT [=[
+# Opus from openSU's shared third-party prefix, at the commit openSU pins.
+get_filename_component(_opensu_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+set(OpenSUOpus_COMMIT "@OPENSU_OPUS_COMMIT@")
+set(OpenSUOpus_LIBRARY "${_opensu_prefix}/lib/libopus.a")
+set(OpenSUOpus_INCLUDE_DIR "${_opensu_prefix}/include/opus")
+unset(_opensu_prefix)
 ]=])
 install(FILES "${stage}/lib/libopus.a" DESTINATION lib)
 install(DIRECTORY "${stage}/include/opus" DESTINATION include)
-install(FILES "${root}/PaintedWallOpusConfig.cmake" DESTINATION lib/cmake/PaintedWallOpus)
+install(FILES "${root}/OpenSUOpusConfig.cmake" DESTINATION lib/cmake/OpenSUOpus)

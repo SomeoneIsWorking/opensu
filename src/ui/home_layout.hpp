@@ -12,7 +12,7 @@
 
 #include "icon_size.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// An axis-aligned rectangle in pixels.
 struct Rect {
@@ -302,4 +302,4 @@ class HomeLayout {
     bool rowMajor_{false};
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

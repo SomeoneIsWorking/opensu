@@ -13,7 +13,7 @@
 #include "activity_call.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 namespace {
 
 using android::ActivityCall;
@@ -32,7 +32,7 @@ class HostedRunnerWindow final : public RunnerWindow {
         return extensions;
     }
 
-    [[nodiscard]] VkSurfaceKHR paintedWallrface(VkInstance instance) override {
+    [[nodiscard]] VkSurfaceKHR openSurface(VkInstance instance) override {
         const ActivityCall call;
         if (!call.ready()) {
             throw std::runtime_error{"the runner's context is unavailable"};
@@ -154,4 +154,4 @@ std::unique_ptr<RunnerWindow> openHostedWindow() {
     return std::make_unique<HostedRunnerWindow>();
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

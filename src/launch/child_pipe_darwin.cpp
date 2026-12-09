@@ -5,7 +5,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-namespace paintedwall::launch {
+namespace opensu::launch {
 
 // macOS has no pipe2; a launch's group spawns with POSIX_SPAWN_CLOEXEC_DEFAULT, so only another
 // short-lived child started in between can inherit an end.
@@ -25,4 +25,4 @@ bool openChildPipe(std::array<int, 2>& ends) {
     return true;
 }
 
-} // namespace paintedwall::launch
+} // namespace opensu::launch

@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-namespace paintedwall::frame_gen {
+namespace opensu::frame_gen {
 
 /// One plane of a picture in a DMA-BUF; the fd is borrowed.
 struct DmabufPlane {
@@ -13,4 +13,4 @@ struct DmabufPlane {
     std::uint64_t modifier{0};
 };
 
-} // namespace paintedwall::frame_gen
+} // namespace opensu::frame_gen

@@ -9,7 +9,7 @@
 #include "clock/iso_time.hpp"
 #include "net/web_client.hpp"
 
-namespace paintedwall::giveaways::gog {
+namespace opensu::giveaways::gog {
 namespace {
 
 using nlohmann::json;
@@ -153,4 +153,4 @@ Offer giveawayOffer(const Giveaway& giveaway, const std::vector<Product>& found)
     return offer;
 }
 
-} // namespace paintedwall::giveaways::gog
+} // namespace opensu::giveaways::gog

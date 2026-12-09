@@ -11,7 +11,7 @@
 #include "lucent/log.h"
 #include "lucent/text.h"
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 namespace fs = std::filesystem;
@@ -59,8 +59,8 @@ constexpr std::string_view sourceKey{"Source"};
 constexpr std::string_view noRemote{"0"};
 constexpr std::string_view emulatedRemote{"1"};
 constexpr std::string_view realRemote{"2"};
-// Painted Wall's note on a real remote's slot it made emulated, which Dolphin does not read.
-constexpr std::string_view tookRealKey{"PaintedWall/Real Remote"};
+// openSU's note on a real remote's slot it made emulated, which Dolphin does not read.
+constexpr std::string_view tookRealKey{"OpenSU/Real Remote"};
 // A remote turned on after the game started is still found.
 constexpr IniKey continuousScanning{.section = "Core", .key = "WiimoteContinuousScanning"};
 
@@ -230,7 +230,7 @@ bool tookReal(std::string_view run, const std::string& section) {
 }
 
 /// `WiimoteNew.ini` for a Wii game. With real remotes here every slot the player gave one keeps
-/// it, a slot Painted Wall took from one gets it back, and slot 1 is one when no slot is. Without
+/// it, a slot openSU took from one gets it back, and slot 1 is one when no slot is. Without
 /// them slot 1 and every slot with a remote is emulated, a real remote's slot noted. An emulated
 /// slot plays `remote` on its virtual pad.
 std::string wiiSlots(std::string run, const ControllerFiles& files, const WiiRemote& remote,
@@ -365,4 +365,4 @@ std::vector<SettingsWrite> dolphinWrites(const LaunchSetup& setup) {
     return files;
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

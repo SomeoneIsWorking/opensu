@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 // Measured on iiSU's 1024 px border sprites: 26 px stroke, 80 px outer and tab corners,
@@ -19,7 +19,7 @@ constexpr float artMinRadiusPct = 9.0f;
 constexpr float spriteGlyphOffset = 45.0f;
 constexpr float spriteGlyphSide = 90.0f;
 
-// Painted Wall's own: a badge is 15% of the content's short side, 5% from its corner.
+// openSU's own: a badge is 15% of the content's short side, 5% from its corner.
 constexpr float badgeSide = 0.15f;
 constexpr float badgeMargin = 0.05f;
 
@@ -90,4 +90,4 @@ Rect updateBadge(const Rect& content) noexcept {
     return Rect{content.right() - margin - badge, content.y + margin, badge, badge};
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

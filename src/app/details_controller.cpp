@@ -22,7 +22,7 @@
 #include "shader_preset_tree.hpp"
 #include "ui/moment_text.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 inline constexpr std::size_t changedNamed = 3;
@@ -417,4 +417,4 @@ void DetailsController::uninstall(const library::Game& game) {
         }));
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

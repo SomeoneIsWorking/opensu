@@ -14,7 +14,7 @@
 
 namespace {
 
-using namespace paintedwall;
+using namespace opensu;
 using test::expect;
 
 /// What the server does next.
@@ -43,7 +43,7 @@ int main() try {
     const std::string url = server.base() + "/repos/owner/project/releases/latest";
     const std::stop_source stop;
     const net::WebClient web;
-    const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "kept_listings"};
+    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "kept_listings"};
     const net::KeptListings kept{web, scratch.path() / "listings"};
 
     mode = Mode::Limited;
@@ -71,5 +71,5 @@ int main() try {
     std::puts("kept_listings: ok");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

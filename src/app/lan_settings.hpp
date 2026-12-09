@@ -1,4 +1,4 @@
-// lan_settings — the Settings screen's LAN category while LAN is on: the name this Painted Wall
+// lan_settings — the Settings screen's LAN category while LAN is on: the name this openSU
 // goes by (renamed on an entry card), whether it can be found and on which port, the other Painted
 // Walls found on the LAN with Pair, and the paired ones with Remove, which asks first, ROMs on
 // <name>
@@ -17,7 +17,7 @@
 #include "preferences.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class LanSettings {
   public:
@@ -55,4 +55,4 @@ class LanSettings {
     std::string draft_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

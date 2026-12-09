@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <format>
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 namespace {
 
 constexpr char field = '\t';
@@ -442,4 +442,4 @@ std::vector<std::string> RomsetDat::chainOf(std::string_view name) const {
     return chain;
 }
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

@@ -14,7 +14,7 @@
 
 #include "command.hpp"
 
-namespace paintedwall::launch::child {
+namespace opensu::launch::child {
 
 /// Whether `program` names a file by its path rather than a program to look up.
 [[nodiscard]] bool namesFile(const std::string& program);
@@ -37,4 +37,4 @@ executableAt(const std::filesystem::path& candidate);
                                         const std::stop_token& stop, CaptureErrors errors,
                                         std::string_view input = {});
 
-} // namespace paintedwall::launch::child
+} // namespace opensu::launch::child

@@ -11,7 +11,7 @@
 
 #include "library/shader_pack.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// One folder of the pack.
 struct PresetFolder {
@@ -40,4 +40,4 @@ struct PresetFolder {
 /// crt-royale").
 [[nodiscard]] std::string presetLabel(std::string_view value);
 
-} // namespace paintedwall::app
+} // namespace opensu::app

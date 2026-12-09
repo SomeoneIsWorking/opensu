@@ -1,4 +1,4 @@
-// wine_runners — keeping Painted Wall's own Wine runners current off the main loop: the latest
+// wine_runners — keeping openSU's own Wine runners current off the main loop: the latest
 // GE-Proton and umu-launcher downloaded, checked and unpacked under `<data>/wine` (`ge_proton`,
 // `umu`, `runtime_archive`), and the umu database's listing kept beside them (`umu_database`),
 // checked in the background at start and daily while GOG or Epic is signed in and the player keeps
@@ -27,7 +27,7 @@
 #include "library/wine.hpp"
 #include "net/web_client.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class WineRunners {
   public:
@@ -46,7 +46,7 @@ class WineRunners {
         std::function<void()> refresh;
         /// Whether GOG or Epic is signed in, which the background check waits for.
         std::function<bool()> wanted;
-        /// Whether Painted Wall keeps GE-Proton up to date by itself; off, it checks only when
+        /// Whether openSU keeps GE-Proton up to date by itself; off, it checks only when
         /// asked and removes nothing.
         std::function<bool()> keepCurrent;
         /// The builds that must stay. Main loop only.
@@ -87,7 +87,7 @@ class WineRunners {
 
     /// What is installed and how the checks went, for Settings › Wine.
     struct Look {
-        /// Painted Wall's GE-Proton builds, newest first.
+        /// openSU's GE-Proton builds, newest first.
         std::vector<Piece> builds;
         std::optional<Piece> umu;
         /// The Steam Linux Runtime umu fetched.
@@ -196,4 +196,4 @@ class WineRunners {
     std::jthread sweeper_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

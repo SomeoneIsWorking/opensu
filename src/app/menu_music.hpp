@@ -9,7 +9,7 @@
 #include "settings/settings.hpp"
 #include "theme/interface_theme.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class MenuMusic {
   public:
@@ -33,4 +33,4 @@ class MenuMusic {
     std::unique_ptr<audio::SoundLoop> loop_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

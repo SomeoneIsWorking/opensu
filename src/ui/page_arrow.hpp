@@ -4,7 +4,7 @@
 #include "home_layout.hpp"
 #include "paint.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 class PageArrowPainter {
   public:
@@ -12,4 +12,4 @@ class PageArrowPainter {
     void paint(Canvas& canvas, const PageArrows& arrows, bool dark) const;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

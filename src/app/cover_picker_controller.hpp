@@ -1,6 +1,6 @@
 // cover_picker_controller — "Choose artwork" from the details page: lists the cover the game shows
 // now, its own when another replaces it, and SteamGridDB's covers as `artwork::CoverOffers` finds
-// them, or its host finds them for a game on a paired Painted Wall; A keeps the chosen one as the
+// them, or its host finds them for a game on a paired openSU; A keeps the chosen one as the
 // game's choice, Y opens Settings › Artwork while SteamGridDB is not connected here, X opens Match
 // a different game for a game that can be matched, B closes.
 #pragma once
@@ -22,7 +22,7 @@
 #include "ui/screen_images.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class CoverPickerController {
   public:
@@ -40,7 +40,7 @@ class CoverPickerController {
     /// What the picker offers and keeps.
     struct Sources {
         artwork::CoverSource& offers;
-        /// For a game on a paired Painted Wall, whose host lists and keeps its covers.
+        /// For a game on a paired openSU, whose host lists and keeps its covers.
         artwork::CoverSource& hosted;
         const artwork::CoverOverrides& overrides;
     };
@@ -130,4 +130,4 @@ class CoverPickerController {
     bool matchable_{false};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

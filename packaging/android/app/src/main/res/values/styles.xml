@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="PaintedWallTheme" parent="android:Theme.Material.NoActionBar.Fullscreen">
+    <style name="OpenSUTheme" parent="android:Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@android:color/black</item>
     </style>
     <!-- The shell's window can go translucent over the runner's only with a translucent theme. -->
-    <style name="PaintedWallShellTheme" parent="PaintedWallTheme">
+    <style name="OpenSUShellTheme" parent="OpenSUTheme">
         <item name="android:windowIsTranslucent">true</item>
     </style>
 </resources>

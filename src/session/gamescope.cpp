@@ -5,7 +5,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::session {
+namespace opensu::session {
 namespace {
 
 /// Gamescope's children get its own socket as WAYLAND_DISPLAY, so a Wayland game shows inside it.
@@ -30,4 +30,4 @@ std::filesystem::path ownExecutable() {
     return self;
 }
 
-} // namespace paintedwall::session
+} // namespace opensu::session

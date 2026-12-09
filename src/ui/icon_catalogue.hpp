@@ -11,7 +11,7 @@
 #include "library/game.hpp"
 #include "library/sections.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 enum class Icon : std::uint8_t {
     Steam,
@@ -123,4 +123,4 @@ inline constexpr std::array folderIcons{
 /// The icon's file under the assets folder.
 [[nodiscard]] std::string_view iconFile(Icon icon) noexcept;
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

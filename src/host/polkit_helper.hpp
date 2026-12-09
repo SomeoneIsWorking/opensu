@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace paintedwall::host::polkit {
+namespace opensu::host::polkit {
 
 /// Where the setuid helper is installed: Fedora, Arch and Debian; older releases' libexec.
 inline constexpr std::array<std::string_view, 3> helperPaths{
@@ -38,4 +38,4 @@ struct HelperLine {
 /// `text` with `g_strescape`'s escapes (\n, \t, \\, \", \ooo and the rest) undone.
 [[nodiscard]] std::string unescape(std::string_view text);
 
-} // namespace paintedwall::host::polkit
+} // namespace opensu::host::polkit

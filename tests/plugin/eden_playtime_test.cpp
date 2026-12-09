@@ -16,7 +16,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace paintedwall;
+using namespace opensu;
 using test::expect;
 
 /// `records` as Eden writes them: { u64 program id, u64 seconds }, little-endian.
@@ -37,7 +37,7 @@ std::string playtimeBin(const std::vector<std::pair<std::uint64_t, std::uint64_t
 } // namespace
 
 int main() try {
-    test::PluginRig rig{fs::path{PAINTEDWALL_TEST_SCRATCH} / "eden_playtime"};
+    test::PluginRig rig{fs::path{OPENSU_TEST_SCRATCH} / "eden_playtime"};
     const fs::path playTime = rig.root() / "data" / "eden" / "play_time" / "playtime.bin";
     const fs::path gameList = rig.root() / "cache" / "eden" / "game_list";
     test::writeFile(playTime, playtimeBin({{0x0100000000010000, 17145},
@@ -68,7 +68,7 @@ int main() try {
     const library::Game ps2 = test::romGame("Odyssey", "/roms/ps2/[0100000000010000].iso", "ps2");
     std::vector<library::Game> games{odyssey, freeze, dread, blades, kart, ps2};
 
-    rig.start(PAINTEDWALL_ASSETS_DIR "/plugins");
+    rig.start(OPENSU_ASSETS_DIR "/plugins");
     const plugin::PluginInfo& eden = rig.info("eden-playtime");
     expect(eden.bundled && eden.state == plugin::PluginInfo::State::Running,
            "the bundled plugin loads from the assets");
@@ -83,7 +83,8 @@ int main() try {
     expect(!report.contains(kart.id), "a game Eden's cache names no title for is not guessed");
     expect(!report.contains(ps2.id), "only the systems the plugin claims are given to it");
     expect(eden.listed == 3 && eden.matched == 1,
-           "the game list holds Eden's three games; one matched Painted Wall's by title");
+           "the game list holds Eden's three games; one matched " OPENSU_DISPLAY_NAME
+           "'s by title");
 
     library::PlayTimeReports reports;
     reports.set("eden-playtime", report);
@@ -109,5 +110,5 @@ int main() try {
     std::printf("eden_playtime: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

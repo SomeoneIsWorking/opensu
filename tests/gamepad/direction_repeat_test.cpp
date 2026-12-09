@@ -8,9 +8,9 @@
 
 namespace {
 
-using paintedwall::gamepad::Button;
-using paintedwall::gamepad::DirectionRepeat;
-using paintedwall::test::expect;
+using opensu::gamepad::Button;
+using opensu::gamepad::DirectionRepeat;
+using opensu::test::expect;
 using namespace std::chrono_literals;
 
 /// How many moves `repeat` gives over `span`, polled every frame at 60 Hz.
@@ -61,5 +61,5 @@ int main() try {
     std::printf("direction_repeat: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

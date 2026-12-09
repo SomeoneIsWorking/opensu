@@ -11,7 +11,7 @@
 #include "progress_spinner.hpp"
 #include "tile_geometry.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 // navigation.md §5.3: a console's card sits 2 dp inside its slot in an XMB and a Carousel.
@@ -998,4 +998,4 @@ void HomeGrid::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) 
     }
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

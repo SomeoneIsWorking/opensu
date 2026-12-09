@@ -7,7 +7,7 @@
 
 #include "letterbox.hpp"
 
-namespace paintedwall::display {
+namespace opensu::display {
 
 /// A screen's glass in millimetres, as its EDID states it; zero when unknown.
 struct Panel {
@@ -71,4 +71,4 @@ inline constexpr float leastScaled = 1.2F;
     return std::min(std::round(scale / scaleStep) * scaleStep, mostScale);
 }
 
-} // namespace paintedwall::display
+} // namespace opensu::display

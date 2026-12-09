@@ -33,7 +33,7 @@ undone while either emulator runs.
   `system/Profiles.json`. Kenji-NX (the player's fork; `GameSaveStorage`, `GameSavePath`, with
   `user/save-layout.lock` beside the saves) files them by game, `<bis>/user/save/<title id>/<user
   id>` and `<title id>/device`, and rebuilds its index from each folder's `ExtraData0` at start.
-  Painted Wall finds a Ryujinx-line save by its `ExtraData0` either way. A missing one is made as
+  openSU finds a Ryujinx-line save by its `ExtraData0` either way. A missing one is made as
   LibHac makes it: `ExtraData0` and `ExtraData1` (the attribute, the owner and sizes from the
   game's `control.nacp`, a fresh commit id), `.lock`, `0` and `1`; under Kenji-NX in its game
   folder, under Ryubing with the next save id after `lastPublishedId` and an entry in the index

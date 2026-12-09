@@ -1,11 +1,11 @@
-// build_version — the version this build of Painted Wall is: the release's, else what git described
+// build_version — the version this build of openSU is: the release's, else what git described
 // at build time.
 #pragma once
 
 #include <string_view>
 
-namespace paintedwall::app {
+namespace opensu::app {
 
-inline constexpr std::string_view buildVersion = "@PAINTEDWALL_VERSION@";
+inline constexpr std::string_view buildVersion = "@OPENSU_VERSION@";
 
-} // namespace paintedwall::app
+} // namespace opensu::app

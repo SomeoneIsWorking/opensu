@@ -6,7 +6,7 @@
 #include "secrets/crypto.hpp"
 #include "secrets/secret.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 
 std::string CoverDesk::tokenOf(const std::filesystem::path& file) {
     const secrets::crypto::Bytes digest = secrets::crypto::sha256(file.string());
@@ -78,4 +78,4 @@ void CoverDesk::picked(const std::string& game, std::string outcome) {
     }
 }
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

@@ -1,7 +1,7 @@
 """The pinned third-party code (PyroWave with Granite, librashader, Opus on Android, the Gamescope,
 xdg-dbus-proxy and SDL forks on Linux, Gamescope's frame generation library, libzt), each in a
 prefix of its own outside every build tree: one cmake/thirdparty component built once per
-revision, toolchain and build image, which Painted Wall trees find through `CMAKE_PREFIX_PATH`.
+revision, toolchain and build image, which openSU trees find through `CMAKE_PREFIX_PATH`.
 
 A component's prefix is named for the platform, the component and a digest of what decides its
 contents: its own cmake/thirdparty file with the shared CMakeLists.txt and PinnedSource.cmake, its
@@ -30,14 +30,14 @@ SOURCE = REPO / "cmake" / "thirdparty"
 PINS = REPO / "cmake" / "ThirdParty.cmake"
 TOOLCHAINS = REPO / "cmake" / "toolchains"
 # Under HOME, so a build container whose HOME is elsewhere can mount the host's root there.
-ROOT_IN_HOME = Path(".local", "share", "paintedwall-thirdparty")
+ROOT_IN_HOME = Path(".local", "share", "opensu-thirdparty")
 DEFAULT_ROOT = Path.home() / ROOT_IN_HOME
 # Pinned sources fetched once for every prefix under a root (cmake/thirdparty/PinnedSource.cmake).
 SOURCES = "sources"
 # Written last, so its presence says the prefix is whole.
 COMPLETE = "complete.txt"
 # The build image a Linux step runs in names itself here (tools/check/container.py, the AppImage's).
-IMAGE_VARIABLE = "PAINTEDWALL_BUILD_IMAGE"
+IMAGE_VARIABLE = "OPENSU_BUILD_IMAGE"
 
 
 @dataclass(frozen=True)
@@ -74,7 +74,7 @@ def _remove(path: Path) -> None:
 
 @dataclass(frozen=True)
 class Component:
-    """One cmake/thirdparty file (`name`.cmake), the pins it builds (`PAINTEDWALL_<pin>_*` in
+    """One cmake/thirdparty file (`name`.cmake), the pins it builds (`OPENSU_<pin>_*` in
     cmake/ThirdParty.cmake), the platform families it is built for and whether cargo builds it."""
 
     name: str
@@ -114,9 +114,7 @@ def _pin_lines(pins: Sequence[str]) -> list[str]:
     text = PINS.read_text()
     lines = []
     for pin in pins:
-        found = re.findall(
-            rf"^set\(PAINTEDWALL_{pin}_(?:REPOSITORY|COMMIT) .*$", text, re.MULTILINE
-        )
+        found = re.findall(rf"^set\(OPENSU_{pin}_(?:REPOSITORY|COMMIT) .*$", text, re.MULTILINE)
         if len(found) != 2:
             raise RuntimeError(f"{PINS} does not pin {pin} (its repository and commit)")
         lines += found
@@ -207,8 +205,8 @@ def _ensure(
         [
             "cmake", "-S", SOURCE, "-B", build_dir, "-G", "Ninja",
             "-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_INSTALL_PREFIX={stage}",
-            f"-DPAINTEDWALL_THIRDPARTY_COMPONENT={component.name}",
-            f"-DPAINTEDWALL_GAMESCOPE_JOBS={jobs}", f"-DPAINTEDWALL_SOURCE_CACHE={root / SOURCES}",
+            f"-DOPENSU_THIRDPARTY_COMPONENT={component.name}",
+            f"-DOPENSU_GAMESCOPE_JOBS={jobs}", f"-DOPENSU_SOURCE_CACHE={root / SOURCES}",
             *toolchain.arguments,
         ],
         build_env,

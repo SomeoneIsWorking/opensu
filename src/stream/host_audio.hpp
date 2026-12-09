@@ -13,7 +13,7 @@
 #include "audio_codec.hpp"
 #include "game_sound.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 class HostAudio {
   public:
@@ -42,4 +42,4 @@ class HostAudio {
     GameSound sound_;
 };
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

@@ -17,7 +17,7 @@ of 75% at the least for PC games at 1080p.
 
 ## What was built and measured
 
-RIFE 4.x (Practical-RIFE, MIT, in TNTwise's ncnn form) ran on Painted Wall's own generator device as
+RIFE 4.x (Practical-RIFE, MIT, in TNTwise's ncnn form) ran on openSU's own generator device as
 compute shaders of ours, one dispatch or buffer copy per layer of the graph, matched blob by blob
 to a CPU reference. The code is in the history: `95aabc8b`, `286cf4e5` and `b2518af6`, reverted
 together.
@@ -31,7 +31,7 @@ Multiply-adds per generated frame, from the graph:
 | 1440 x 816 (1080p at 75% flow scale) | 26 G | 12.6 G |
 | 1920 x 1088 | 46 G | 22 G |
 
-GPU time per generated frame with those first shaders (`paintedwall-framegen-pairs --measure time`):
+GPU time per generated frame with those first shaders (`opensu-framegen-pairs --measure time`):
 
 | Device | 240 x 160 | 256 x 224 | 1280 x 720 |
 |---|---|---|---|

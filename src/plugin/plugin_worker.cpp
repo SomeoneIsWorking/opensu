@@ -9,7 +9,7 @@
 #include "lucent/log.h"
 #include "sources.hpp"
 
-namespace paintedwall::plugin {
+namespace opensu::plugin {
 namespace {
 
 /// An error and its traceback on one line, for the log.
@@ -148,7 +148,7 @@ void PluginWorker::load() {
     context_->web = &web_;
     std::string error;
     if (!installHostApi(*runtime_, *context_, error)) {
-        halt("cannot set up the paintedwall table: " + error);
+        halt("cannot set up the opensu table: " + error);
         return;
     }
     std::ifstream in{setup_.dir / "main.lua", std::ios::binary};
@@ -381,4 +381,4 @@ void PluginWorker::halt(const std::string& message) {
     outbox_.post(news(WorkerNews::Kind::Stopped, firstLine(message)));
 }
 
-} // namespace paintedwall::plugin
+} // namespace opensu::plugin

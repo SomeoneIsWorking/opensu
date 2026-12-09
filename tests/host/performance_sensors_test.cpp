@@ -12,7 +12,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::host::PerformanceReading;
+using opensu::host::PerformanceReading;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -27,7 +27,7 @@ void write(const fs::path& file, const std::string& text) {
 }
 
 fs::path allySys() {
-    const fs::path sys = fs::path{PAINTEDWALL_TEST_SCRATCH} / "performance-sensors" / "sys";
+    const fs::path sys = fs::path{OPENSU_TEST_SCRATCH} / "performance-sensors" / "sys";
     fs::remove_all(sys);
     const fs::path gpu = sys / "class/hwmon/hwmon4";
     write(gpu / "name", "amdgpu");
@@ -54,7 +54,7 @@ fs::path allySys() {
 
 void readsTheAlly() {
     const fs::path sys = allySys();
-    const auto sensors = paintedwall::host::makeSysfsSensors(sys);
+    const auto sensors = opensu::host::makeSysfsSensors(sys);
     expect(sensors != nullptr, "the sensors are found");
     const PerformanceReading reading = sensors->read();
     expect(reading.packageWatts == 16 && !reading.gpuWatts,
@@ -72,15 +72,15 @@ void readsTheAlly() {
 void discreteCardDrawsItsOwn() {
     const fs::path sys = allySys();
     write(sys / "class/hwmon/hwmon4/device/mem_info_vram_vendor", "samsung");
-    const PerformanceReading reading = paintedwall::host::makeSysfsSensors(sys)->read();
+    const PerformanceReading reading = opensu::host::makeSysfsSensors(sys)->read();
     expect(!reading.packageWatts && reading.gpuWatts == 16,
            "a card with VRAM of its own draws for itself, not the package");
 }
 
 void nothingWithoutSensors() {
-    const fs::path empty = fs::path{PAINTEDWALL_TEST_SCRATCH} / "performance-sensors" / "none";
+    const fs::path empty = fs::path{OPENSU_TEST_SCRATCH} / "performance-sensors" / "none";
     fs::create_directories(empty);
-    expect(paintedwall::host::makeSysfsSensors(empty) == nullptr, "no sensors, nothing offered");
+    expect(opensu::host::makeSysfsSensors(empty) == nullptr, "no sensors, nothing offered");
 }
 
 } // namespace
@@ -92,5 +92,5 @@ int main() try {
     std::puts("performance_sensors: ok");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

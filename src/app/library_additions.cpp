@@ -8,7 +8,7 @@
 #include "library/add_game_offer.hpp"
 #include "row_page_screen.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 constexpr std::string_view addId = "add";
@@ -70,7 +70,7 @@ ui::SettingsCategory LibraryAdditions::page() const {
     if (chosen.lan) {
         page.rows.push_back(ui::makeRow(std::string{lanImportId}, ui::RowKind::Action,
                                         "Import from a PC on your network",
-                                        "Games another Painted Wall offers", {}));
+                                        "Games another " OPENSU_DISPLAY_NAME " offers", {}));
     }
     page.rows.push_back(ui::makeHeading("Folders"));
     page.rows.push_back(ui::makeRow(std::string{newFolderId}, ui::RowKind::Action, "New folder",
@@ -107,4 +107,4 @@ void LibraryAdditions::run(const std::string& id, int /*step*/) {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

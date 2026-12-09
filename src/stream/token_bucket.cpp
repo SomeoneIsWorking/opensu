@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 namespace {
 
 constexpr double microsPerSecond = 1e6;
@@ -51,4 +51,4 @@ std::uint64_t TokenBucket::waitUs(std::size_t bytes, std::uint64_t nowUs) {
     return static_cast<std::uint64_t>(std::ceil(missing * microsPerSecond / bytesPerSecond_));
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

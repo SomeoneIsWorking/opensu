@@ -35,12 +35,12 @@
 namespace {
 
 using nlohmann::json;
-using paintedwall::steam::DevTools;
-using paintedwall::steam::Download;
-using paintedwall::steam::DownloadQueue;
-using paintedwall::steam::InstallStep;
-using paintedwall::steam::InstallWizard;
-using paintedwall::steam::LaunchActivity;
+using opensu::steam::DevTools;
+using opensu::steam::Download;
+using opensu::steam::DownloadQueue;
+using opensu::steam::InstallStep;
+using opensu::steam::InstallWizard;
+using opensu::steam::LaunchActivity;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -49,7 +49,7 @@ void expect(bool condition, const char* what) {
     }
 }
 
-using paintedwall::test::FakeSteam;
+using opensu::test::FakeSteam;
 
 bool contains(const std::string& text, const std::string& part) {
     return text.find(part) != std::string::npos;
@@ -75,7 +75,7 @@ void testDownloadsParse() {
         {"appid": 1, "completed": false,
          "update_type_info": [{"has_update": true, "overall_percent_complete": 5}]}]}]
     })");
-    const std::vector<Download> downloads = paintedwall::steam::parseDownloads(answer);
+    const std::vector<Download> downloads = opensu::steam::parseDownloads(answer);
     expect(downloads.size() == 2, "finished and remote downloads are left out");
     expect(downloads[0].appId == "960090" && downloads[0].active && downloads[0].progress == 0.53 &&
                downloads[0].secondsLeft == 34,
@@ -83,7 +83,7 @@ void testDownloadsParse() {
     expect(downloads[1].appId == "292030" && !downloads[1].active && downloads[1].paused &&
                downloads[1].progress == 0.10 && !downloads[1].secondsLeft,
            "a queued download keeps its own part's progress");
-    expect(paintedwall::steam::parseDownloads(json::object()).empty(), "no answer, no downloads");
+    expect(opensu::steam::parseDownloads(json::object()).empty(), "no answer, no downloads");
 }
 
 void testDownloadsParseQueueAndBytes() {
@@ -109,7 +109,7 @@ void testDownloadsParseQueueAndBytes() {
                "292030": {"display_name": "Proton Hotfix", "app_type": 4},
                "70": {}}
     })");
-    const std::vector<Download> downloads = paintedwall::steam::parseDownloads(answer);
+    const std::vector<Download> downloads = opensu::steam::parseDownloads(answer);
     expect(downloads.size() == 3, "every unfinished download is read");
     expect(downloads[0].queueIndex == 0 && downloads[0].bytesDone == 6000000000ULL &&
                downloads[0].bytesTotal == 12000000000ULL &&
@@ -131,7 +131,7 @@ void testDownloadsParseQueueAndBytes() {
 
     json paused = answer;
     paused["overview"]["paused"] = true;
-    const std::vector<Download> held = paintedwall::steam::parseDownloads(paused);
+    const std::vector<Download> held = opensu::steam::parseDownloads(paused);
     expect(held[0].paused && !held[0].active && !held[0].bytesPerSecond && held[0].bytesTotal == 2,
            "the head of a paused queue is paused, with no live figures");
     expect(!held[1].paused, "the rest of a paused queue only waits");
@@ -142,7 +142,7 @@ void testDownloadControlCallsWhatSteamsPageCalls() {
         return json{};
     }};
     DevTools devTools{steam.port()};
-    paintedwall::steam::DownloadControl control{devTools};
+    opensu::steam::DownloadControl control{devTools};
     expect(control.pause().empty() &&
                steam.calls().back() == "SteamClient.Downloads.EnableAllDownloads(false, \"0\")",
            "pause stops the whole queue on this machine");
@@ -186,7 +186,7 @@ void testDownloadControlReportsAGoneSteam() {
         port = gone.port();
     }
     DevTools devTools{port};
-    paintedwall::steam::DownloadControl control{devTools};
+    opensu::steam::DownloadControl control{devTools};
     expect(contains(control.pause(), "Steam would not pause downloads"),
            "a call Steam does not take says so");
 }
@@ -196,7 +196,7 @@ void testUninstallCallsWhatSteamsLibraryCalls() {
         return json{};
     }};
     DevTools devTools{steam.port()};
-    paintedwall::steam::Uninstaller uninstaller{devTools};
+    opensu::steam::Uninstaller uninstaller{devTools};
     expect(uninstaller.uninstall("292030").empty() &&
                steam.calls() ==
                    std::vector<std::string>{
@@ -214,7 +214,7 @@ void testUninstallCallsWhatSteamsLibraryCalls() {
         port = gone.port();
     }
     DevTools goneTools{port};
-    paintedwall::steam::Uninstaller unreachable{goneTools};
+    opensu::steam::Uninstaller unreachable{goneTools};
     expect(contains(unreachable.uninstall("480"), "Steam would not uninstall it"),
            "an uninstall Steam does not take says so");
 }
@@ -224,7 +224,7 @@ void testBigPictureClosesTheWayItsWindowDoes() {
         return json{};
     }};
     DevTools devTools{steam.port()};
-    paintedwall::steam::BigPicture bigPicture{devTools};
+    opensu::steam::BigPicture bigPicture{devTools};
     expect(bigPicture.close() &&
                steam.calls() == std::vector<std::string>{"SteamClient.UI.ExitBigPictureMode()"},
            "closing Big Picture calls what its own window calls on close");
@@ -237,7 +237,7 @@ void testBigPictureClosesTheWayItsWindowDoes() {
         port = gone.port();
     }
     DevTools goneTools{port};
-    paintedwall::steam::BigPicture unreachable{goneTools};
+    opensu::steam::BigPicture unreachable{goneTools};
     expect(!unreachable.close(), "a close Steam does not take says so");
 }
 
@@ -270,7 +270,7 @@ void testLaunchActivityParse() {
                    "ended": true}},
       "running": {"960090": true, "480": false}
     })json");
-    const paintedwall::steam::Activities activities = paintedwall::steam::parseActivities(record);
+    const opensu::steam::Activities activities = opensu::steam::parseActivities(record);
     expect(activities.size() == 4, "every app the record names is read");
     const auto& setup = activities.at("268910");
     expect(setup.actionId == 5 && setup.task == "Running first-time setup" && !setup.actionEnded &&
@@ -284,7 +284,7 @@ void testLaunchActivityParse() {
            "Steam's own words and running state are kept");
     expect(activities.at("480").running == false && activities.at("480").actionId == 0,
            "a running state without an action stands alone");
-    expect(paintedwall::steam::parseActivities(json{}).empty(), "no record, no activity");
+    expect(opensu::steam::parseActivities(json{}).empty(), "no record, no activity");
 }
 
 void testLaunchActivityReadsThroughDevTools() {
@@ -297,7 +297,7 @@ void testLaunchActivityReadsThroughDevTools() {
     DevTools devTools{steam.port()};
     LaunchActivity launches{devTools};
     std::string error;
-    const std::optional<paintedwall::steam::Activities> read = launches.read(error);
+    const std::optional<opensu::steam::Activities> read = launches.read(error);
     expect(read && read->at("7").running == true, "activity is read from Steam");
 }
 
@@ -516,12 +516,12 @@ void testLibrariesThroughDevTools() {
         return json{};
     }};
     DevTools devTools{steam.port()};
-    paintedwall::steam::Libraries libraries{devTools};
+    opensu::steam::Libraries libraries{devTools};
     std::string error;
     const auto read = libraries.read(error);
     expect(read.has_value(), "the libraries are read");
-    const std::vector<paintedwall::steam::SteamLibrary> all =
-        read.value_or(std::vector<paintedwall::steam::SteamLibrary>{});
+    const std::vector<opensu::steam::SteamLibrary> all =
+        read.value_or(std::vector<opensu::steam::SteamLibrary>{});
     expect(all.size() == 3, "every library is listed");
     const auto& own = all[0];
     expect(own.path == "/home/p/.local/share/Steam" && own.capacity == 500000000000ULL &&
@@ -576,5 +576,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

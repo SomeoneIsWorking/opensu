@@ -19,7 +19,7 @@ void expect(bool condition, const char* what) {
 } // namespace
 
 int main() try {
-    using paintedwall::config::Arguments;
+    using opensu::config::Arguments;
     const Arguments none = Arguments::parse({});
     expect(!none.hidden && !none.renderPath && !none.keyboardPrompts && !none.help,
            "no arguments is the plain shell");
@@ -46,5 +46,5 @@ int main() try {
     std::printf("arguments: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

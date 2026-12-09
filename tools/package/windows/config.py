@@ -7,7 +7,7 @@ from tools.checkout import REPO
 from tools.package import FILE_STEM
 
 ARCH = "x86_64"
-SCRIPT = REPO / "packaging" / "windows" / "paintedwall.iss"
+SCRIPT = REPO / "packaging" / "windows" / "opensu.iss"
 # Inno Setup 6's compiler where its installer puts it, as on the windows-2025 runner image.
 ISCC = Path(r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe")
 

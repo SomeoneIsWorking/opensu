@@ -23,9 +23,9 @@
 namespace {
 
 namespace fs = std::filesystem;
-namespace zip = paintedwall::zip;
-using namespace paintedwall::library;
-using namespace paintedwall::library::roms;
+namespace zip = opensu::zip;
+using namespace opensu::library;
+using namespace opensu::library::roms;
 
 void check(bool ok, const char* what) {
     if (!ok) {
@@ -111,7 +111,7 @@ RomsetConversions conversionsWith(std::uint32_t laneBStart) {
 } // namespace
 
 int main() try {
-    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "romset-convert";
+    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "romset-convert";
     std::error_code ec;
     fs::remove_all(root, ec);
     const fs::path rom = root / "ROM" / "oldname.zip";
@@ -199,5 +199,5 @@ int main() try {
     check(game.romset == "Matches FinalBurn Neo through conversion", "the verdict says so");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -1,5 +1,5 @@
 // sources — the two kinds of source a v1 plugin registers, and the values that cross between Lua
-// and Painted Wall for them: a play-time source (`read(games)` returns seconds per game) and an
+// and openSU for them: a play-time source (`read(games)` returns seconds per game) and an
 // emulator game list (`list()` returns the emulator's own entries). Games go to Lua as plain
 // tables; what comes back is checked and read into plain C++ in a protected call.
 #pragma once
@@ -15,7 +15,7 @@
 #include "library/play_time.hpp"
 #include "lua.h"
 
-namespace paintedwall::plugin {
+namespace opensu::plugin {
 
 /// Which games a source is for. v1 sources claim ROM games of named systems.
 struct Claims {
@@ -50,4 +50,4 @@ readPlayTime(lua_State* state, int index, const std::vector<library::Game>& game
 /// shape.
 [[nodiscard]] std::vector<library::EmulatorGameEntry> readGameList(lua_State* state, int index);
 
-} // namespace paintedwall::plugin
+} // namespace opensu::plugin

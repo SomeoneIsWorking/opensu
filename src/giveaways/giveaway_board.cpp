@@ -12,7 +12,7 @@
 #include "lucent/log.h"
 #include "offer_feed.hpp"
 
-namespace paintedwall::giveaways {
+namespace opensu::giveaways {
 namespace {
 
 namespace fs = std::filesystem;
@@ -205,4 +205,4 @@ void GiveawayBoard::fetchArt(const std::stop_token& stop) {
     }
 }
 
-} // namespace paintedwall::giveaways
+} // namespace opensu::giveaways

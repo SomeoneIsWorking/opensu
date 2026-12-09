@@ -10,7 +10,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 namespace fs = std::filesystem;
@@ -201,4 +201,4 @@ WiiRemote WiiControls::remoteFor(std::string_view gameId) const {
     return fallback_;
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

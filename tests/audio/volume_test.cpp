@@ -11,9 +11,9 @@
 
 namespace {
 
-using namespace paintedwall::audio;
-using paintedwall::test::expect;
-using paintedwall::test::need;
+using namespace opensu::audio;
+using opensu::test::expect;
+using opensu::test::need;
 
 /// A mixer that keeps its state and records the commands it was given.
 struct FakeMixer {
@@ -206,7 +206,7 @@ constexpr const char* wpctlStatus =
     " │      50. Microphone                                           [vol: 1.00]\n"
     " │  \n"
     " └─ Streams:\n"
-    "        87. paintedwall\n"
+    "        87. opensu\n"
     "\n"
     "Video\n"
     " ├─ Sinks:\n"
@@ -336,5 +336,5 @@ int main() try {
     std::printf("volume: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -15,13 +15,13 @@
 
 namespace {
 
-using namespace paintedwall;
+using namespace opensu;
 using test::expect;
 
 struct Rig {
     std::vector<std::string> ran;
     std::vector<std::string> spawned;
-    test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "host-services"};
+    test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "host-services"};
     std::filesystem::path root{scratch.path()};
 
     host::Runner runner() {
@@ -106,7 +106,7 @@ void sessionModeIsFoundThroughTheConfig() {
                                   << seen.string() << "'\nexit 126\n";
     std::filesystem::permissions(bin / "pkexec", std::filesystem::perms::owner_all);
     config::Config config;
-    config.program = rig.root / "paintedwall";
+    config.program = rig.root / "opensu";
     config.runtimeDir = rig.root / "run";
     config.desktopRequest = config.runtimeDir / "desktop";
     config.executablePath = {bin};
@@ -129,9 +129,9 @@ void sessionModeIsFoundThroughTheConfig() {
     std::string args;
     std::getline(saw, parent);
     std::getline(saw, args);
-    // polkit asks the agent of pkexec's parent's session, so the parent must be Painted Wall
+    // polkit asks the agent of pkexec's parent's session, so the parent must be openSU
     // itself.
-    expect(parent == std::to_string(::getpid()), "pkexec is Painted Wall's own child");
+    expect(parent == std::to_string(::getpid()), "pkexec is " OPENSU_DISPLAY_NAME "'s own child");
     expect(args == "/bin/sh " + (paths.stage / "install-session.sh").string(),
            "pkexec runs the staged installer");
 }
@@ -146,5 +146,5 @@ int main() try {
     std::printf("host_services: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -4,7 +4,7 @@
 #include <format>
 #include <utility>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 constexpr float marginDp = 12.0f;
@@ -63,4 +63,4 @@ void StreamMeterPainter::paint(Canvas& canvas, const StreamMeterLine& line, cons
     text_.drawCentred(canvas, line.text, Point{pill.x + padding + dot + gap, centreY}, size, ink);
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

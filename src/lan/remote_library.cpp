@@ -11,7 +11,7 @@
 #include "fileio/atomic_write.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 namespace {
 
 bool sameListing(const library::Game& a, const library::Game& b) {
@@ -195,4 +195,4 @@ std::unique_ptr<library::Provider> remoteProvider(std::shared_ptr<const RemoteLi
     return std::make_unique<RemoteProvider>(std::move(library));
 }
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

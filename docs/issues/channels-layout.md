@@ -45,7 +45,7 @@ step 3 (`tools.screenshots --parity --interface-theme channels`, 1280 x 800).
 
 ## Proof
 
-Hidden Painted Wall on origin/main b8b3b278 plus the fix, `SDL_VIDEO_X11_SCALING_FACTOR=1`, frames under
+Hidden openSU on origin/main b8b3b278 plus the fix, `SDL_VIDEO_X11_SCALING_FACTOR=1`, frames under
 `scratch/channels-layout/`:
 - 1280 x 800 (`channels-1280x800/`): Home's ten tiles and two wells fill the width; Library's
   twelve; a 30-game console shelf on three pages; Right from the last column lands on the next

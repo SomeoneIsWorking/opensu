@@ -9,7 +9,7 @@
 #include <string_view>
 #include <unordered_map>
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 /// The libretro-database commit every listing is read at.
 inline constexpr std::string_view libretroDatabaseRevision =
@@ -52,4 +52,4 @@ class NameDb {
     std::filesystem::path dir_;
 };
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

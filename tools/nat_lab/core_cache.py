@@ -1,6 +1,6 @@
-"""mGBA (built-in) as Painted Wall downloads it, once per catalog pin, for the lab's shells.
+"""mGBA (built-in) as openSU downloads it, once per catalog pin, for the lab's shells.
 
-The lab's namespaces have no internet, so a hidden Painted Wall outside them downloads the core
+The lab's namespaces have no internet, so a hidden openSU outside them downloads the core
 through Settings › Emulators › Emulators and cores: the catalog's pinned release, checked as the
 product checks it. Each lab shell gets a copy of what that download left in its data dir.
 """
@@ -29,14 +29,14 @@ def release_key(repo: Path) -> str:
 def cores(repo: Path, build: Path, root: Path) -> Path:
     """The folder of the downloaded core and its record, downloaded now unless already kept."""
     folder = root / release_key(repo)
-    kept = folder / "home" / ".local" / "share" / "paintedwall" / "cores"
+    kept = folder / "home" / ".local" / "share" / "opensu" / "cores"
     if (kept / f"{CORE}.json").exists():
         return kept
     home = folder / "home"
     (folder / "steam").mkdir(parents=True, exist_ok=True)
     (folder / "roms").mkdir(exist_ok=True)
     profile = Profile(home=home, steam_root=folder / "steam", rom_root=folder / "roms")
-    with HiddenShell(build / "src" / "paintedwall", profile, folder / "shell.log") as shell:
+    with HiddenShell(build / "src" / "opensu", profile, folder / "shell.log") as shell:
         scenes._settings_page("Emulators")(shell)
         shell.press("a")
         walk(shell, "emulators.page.downloads")

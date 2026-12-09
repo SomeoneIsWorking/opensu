@@ -5,7 +5,7 @@
 
 #include "lucent/p2p/descriptor.h"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -84,4 +84,4 @@ std::vector<tk::Hint> OnlineScreen::hints() const {
     return {tk::Hint{{tk::Action::Back}, online_.shown().over ? "Close" : "Cancel"}};
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

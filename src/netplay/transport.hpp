@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace paintedwall::netplay {
+namespace opensu::netplay {
 
 class Transport {
   public:
@@ -25,4 +25,4 @@ class Transport {
     [[nodiscard]] virtual std::optional<std::string> receive(std::chrono::milliseconds wait) = 0;
 };
 
-} // namespace paintedwall::netplay
+} // namespace opensu::netplay

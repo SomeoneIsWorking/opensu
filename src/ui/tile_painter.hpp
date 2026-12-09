@@ -11,7 +11,7 @@
 // with the store's logo or a library glyph above the name.
 // A store game that is owned in more than one store carries a row of store icons in its
 // bottom-right corner, and one its store has an update for a down arrow on the same disc in its
-// top-right corner (Painted Wall's own). An interface theme's `channel` style draws the tile
+// top-right corner (openSU's own). An interface theme's `channel` style draws the tile
 // instead as a white glossy body with a thin edge, an empty slot as a faint well and focus as an
 // accent outline; art far from the cell's shape stands whole on the body instead of being cropped.
 #pragma once
@@ -32,7 +32,7 @@
 #include "tile_geometry.hpp"
 #include "vector_icon.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// What a tile stands for.
 enum class TileKind : std::uint8_t {
@@ -87,7 +87,7 @@ struct TileVisual {
     std::optional<Icon> runner;
     const gpu2d::Texture* runnerPicture{nullptr};
     std::string_view runnerLetters;
-    /// The runner is another Painted Wall's, which a ring round the badge says.
+    /// The runner is another openSU's, which a ring round the badge says.
     bool runnerRemote{false};
     /// The game's store has an update for it.
     bool update{false};
@@ -156,4 +156,4 @@ class TilePainter {
 /// A cover crop of a `width` x `height` image for a `target` (iiSU e01.k, centred anchors).
 [[nodiscard]] gpu2d::Rect coverSource(float width, float height, const Rect& target) noexcept;
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

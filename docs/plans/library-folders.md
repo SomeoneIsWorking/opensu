@@ -75,7 +75,7 @@ automatic folders are folders of the same kind. Each one is filled by a rule as 
 
 ### Icons
 
-- A folder's icon is one of Painted Wall's own 24 px stroke drawings, kept in
+- A folder's icon is one of openSU's own 24 px stroke drawings, kept in
   `assets/icons/folder/`. The set covers the common kinds of folder: folder, star, heart, pad,
   people (co-op), trophy, sword, car, ball, puzzle, ghost, rocket, music, clock and book.
   `icon_catalogue` names the drawings.
@@ -121,7 +121,7 @@ automatic folders are folders of the same kind. Each one is filled by a rule as 
 - Its rule holds the games Steam marks favourite (`Game::favourite`: `localconfig.vdf`'s categories,
   and current clients' Favorites collection in `config/cloudstorage/cloud-storage-namespace-1.json`,
   which the Ally's Steam account was found to use with 25 games on 2026-12-08). What the player adds or takes
-  out in Painted Wall is kept in `games` and `removed`, so taking a Steam favourite out sticks.
+  out in openSU is kept in `games` and `removed`, so taking a Steam favourite out sticks.
 - It cannot be deleted or renamed. Its icon can change.
 - It is a tab from the start, as asked.
 

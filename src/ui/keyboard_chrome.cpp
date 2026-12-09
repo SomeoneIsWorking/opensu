@@ -2,7 +2,7 @@
 
 #include <string>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 void KeyboardChrome::setFrame(const ChromeFrame& frame) noexcept {
     frame_ = frame;
@@ -47,4 +47,4 @@ std::unique_ptr<gpu2d::ui::Widget> KeyboardChrome::build(const gpu2d::ui::Theme&
     return root;
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

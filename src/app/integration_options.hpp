@@ -9,7 +9,7 @@
 #include "library/game.hpp"
 #include "settings/integrations.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 struct IntegrationEntry {
     std::string_view id;
@@ -36,4 +36,4 @@ struct IntegrationEntry {
 [[nodiscard]] bool switchOf(const settings::IntegrationChoices& choices,
                             std::string_view id) noexcept;
 
-} // namespace paintedwall::app
+} // namespace opensu::app

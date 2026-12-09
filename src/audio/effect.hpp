@@ -1,4 +1,4 @@
-// effect — the UI sounds Painted Wall plays at iiSU's events: which file each is in Painted Wall's
+// effect — the UI sounds openSU plays at iiSU's events: which file each is in openSU's
 // set and in iiSU's release, and how often it may repeat. Pure, so tests link it alone.
 #pragma once
 
@@ -9,11 +9,11 @@
 #include <optional>
 #include <string_view>
 
-namespace paintedwall::audio {
+namespace opensu::audio {
 
-/// The sound effects of iiSU's `yp8` that paintedwall has an event for (input-sound.md 3.2, 3.4).
+/// The sound effects of iiSU's `yp8` that opensu has an event for (input-sound.md 3.2, 3.4).
 /// MenuNavigate, KeyClick, MessageSend, FriendsTab and the count-less `domino_icons.ogg` have no
-/// paintedwall event: the last is unreachable in iiSU too (`xp8.a` is never called with a count of
+/// opensu event: the last is unreachable in iiSU too (`xp8.a` is never called with a count of
 /// 0).
 enum class Effect : std::uint8_t {
     Open,
@@ -45,11 +45,11 @@ inline constexpr std::array allEffects{
     Effect::DominoTwelvePlus,
 };
 
-/// Where Painted Wall's own sets are installed, under the assets directory: one folder per set
+/// Where openSU's own sets are installed, under the assets directory: one folder per set
 /// (`settings::key(SoundSet)`), each holding every effect's file.
 inline constexpr std::string_view shippedDirectory = "sounds";
 
-/// The effect's Ogg Vorbis file in each of Painted Wall's sets (`assets/sounds/<set>/`).
+/// The effect's Ogg Vorbis file in each of openSU's sets (`assets/sounds/<set>/`).
 [[nodiscard]] std::string_view shippedFile(Effect effect) noexcept;
 
 /// The effect's file in iiSU's release APK, under `assets/` (`xp8.I`): a WAV, or an OGG for a
@@ -67,4 +67,4 @@ inline constexpr std::string_view shippedDirectory = "sounds";
 /// How soon after itself the effect is dropped (`xp8.java:1559-1586`); zero for none.
 [[nodiscard]] std::chrono::milliseconds debounceOf(Effect effect) noexcept;
 
-} // namespace paintedwall::audio
+} // namespace opensu::audio

@@ -1,4 +1,4 @@
-// remote_library — the games of the paired Painted Walls on the LAN as this one's catalog lists
+// remote_library — the games of the paired openSUs on the LAN as this one's catalog lists
 // them: each a `Source::Remote` game marked with its host and its id there, its cover the one the
 // host sent; starting one asks that host to stream it (`app::RemotePlay`). The LAN node fills it as
 // hosts answer; the catalog's provider reads it. A paired host that does not answer keeps its last
@@ -17,11 +17,11 @@
 #include "peer_book.hpp"
 #include "wire.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 
 /// `listed` on `host`, its cover at `cover` (empty for none), at `home` on that host's Home: one
 /// version per way it can be launched there, each unavailable with `hosting` when that host
-/// cannot stream, and `control` when that host lets this Painted Wall control its games.
+/// cannot stream, and `control` when that host lets this openSU control its games.
 [[nodiscard]] std::vector<library::Game>
 remoteVersions(const Peer& host, const wire::ListedGame& listed, const std::filesystem::path& cover,
                const std::filesystem::path& icon, const std::string& hosting, bool control,
@@ -58,4 +58,4 @@ class RemoteLibrary {
 [[nodiscard]] std::unique_ptr<library::Provider>
 remoteProvider(std::shared_ptr<const RemoteLibrary> library);
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

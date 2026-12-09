@@ -12,7 +12,7 @@
 #include "search_controller.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class SearchScreen final : public gpu2d::ui::Screen {
   public:
@@ -41,4 +41,4 @@ class SearchScreen final : public gpu2d::ui::Screen {
     const ui::Chrome& chrome_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

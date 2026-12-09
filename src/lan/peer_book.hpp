@@ -1,5 +1,5 @@
-// peer_book — who this Painted Wall is on the LAN and which Painted Walls it paired with: its own
-// peer id, made once and kept, and each paired peer's id, name and what this Painted Wall lets it
+// peer_book — who this openSU is on the LAN and which openSUs it paired with: its own
+// peer id, made once and kept, and each paired peer's id, name and what this openSU lets it
 // do (`control`, `copy`) in `lan.json` under the config dir; each peer's secret in the secret store
 // (`secrets::SecretStore`: the keyring, else an owner-only file), never in the file and never in a
 // log line. Safe to use from any thread.
@@ -16,7 +16,7 @@
 #include "secrets/crypto.hpp"
 #include "secrets/secret_store.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 
 /// The file the book is kept in, under the config dir.
 inline constexpr std::string_view peerBookFile = "lan.json";
@@ -27,7 +27,7 @@ inline constexpr std::size_t peerIdBytes = 16;
 /// Whether `text` can be a peer id: `peerIdBytes` as lower-case hex.
 [[nodiscard]] bool isPeerId(std::string_view text) noexcept;
 
-/// The longest name a Painted Wall goes by on the LAN, in bytes; DNS-SD's limit on an instance
+/// The longest name an openSU goes by on the LAN, in bytes; DNS-SD's limit on an instance
 /// name.
 inline constexpr std::size_t longestName = 63;
 
@@ -35,7 +35,7 @@ inline constexpr std::size_t longestName = 63;
 /// `longest` bytes at a character boundary; empty when nothing is left.
 [[nodiscard]] std::string shownName(std::string_view name, std::size_t longest = longestName);
 
-/// Another Painted Wall this one paired with.
+/// Another openSU this one paired with.
 struct Peer {
     std::string id;
     std::string name;
@@ -49,7 +49,7 @@ struct Peer {
 
 class PeerBook {
   public:
-    /// Reads `file`, making and keeping this Painted Wall's id the first time; throws
+    /// Reads `file`, making and keeping this openSU's id the first time; throws
     /// `std::runtime_error` when a new id cannot be kept.
     PeerBook(std::filesystem::path file, secrets::SecretStore secrets);
     ~PeerBook();
@@ -90,4 +90,4 @@ class PeerBook {
     mutable std::map<std::string, secrets::crypto::Bytes, std::less<>> known_;
 };
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

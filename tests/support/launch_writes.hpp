@@ -14,7 +14,7 @@
 
 #include "library/emulator_launch_config.hpp"
 
-namespace paintedwall::test {
+namespace opensu::test {
 
 /// What `file` says after `setup`'s rule wrote it, having said `player` before, or been missing.
 inline std::string writtenOver(const library::LaunchSetup& setup, const std::filesystem::path& file,
@@ -55,4 +55,4 @@ inline bool rewriteWritesNothing(const library::LaunchSetup& setup) {
     return stamped() == before;
 }
 
-} // namespace paintedwall::test
+} // namespace opensu::test

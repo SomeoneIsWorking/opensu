@@ -17,9 +17,9 @@ $action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c "{batch}"'
 $principal = New-ScheduledTaskPrincipal -UserId '{TEST_USER}' -LogonType Interactive
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
     -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
-Register-ScheduledTask -TaskName 'paintedwall-{name}' -Action $action -Principal $principal `
+Register-ScheduledTask -TaskName 'opensu-{name}' -Action $action -Principal $principal `
     -Settings $settings -Force | Out-Null
-Start-ScheduledTask -TaskName 'paintedwall-{name}'
+Start-ScheduledTask -TaskName 'opensu-{name}'
 """
 
 

@@ -5,7 +5,7 @@
 
 #include "input/key_names.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace keys = input::keys;
@@ -88,4 +88,4 @@ std::optional<SDL_Scancode> scancodeOf(int key) noexcept {
     return std::nullopt;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

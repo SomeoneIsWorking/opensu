@@ -17,7 +17,7 @@
 #include "support/loopback_server.hpp"
 #include "support/zip_fixture.hpp"
 
-namespace paintedwall::test {
+namespace opensu::test {
 
 class BuildbotServer {
   public:
@@ -108,4 +108,4 @@ class BuildbotServer {
     LoopbackServer server_;
 };
 
-} // namespace paintedwall::test
+} // namespace opensu::test

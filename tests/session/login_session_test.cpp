@@ -19,14 +19,14 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace paintedwall;
+using namespace opensu;
 using test::expect;
 
 struct Bench {
     explicit Bench(const std::string& gamescopeBody) {
-        const std::string name = "paintedwall-test-login-" + std::to_string(getpid());
+        const std::string name = "opensu-test-login-" + std::to_string(getpid());
         session = name;
-        root = fs::path{PAINTEDWALL_TEST_SCRATCH} / name;
+        root = fs::path{OPENSU_TEST_SCRATCH} / name;
         fs::remove_all(root);
         fs::create_directories(root / "bin");
         setenv("PATH", (root / "bin").string().append(":/usr/bin:/bin").c_str(), 1);
@@ -82,7 +82,7 @@ void aMissingGamescopeHandsTheLoginBack() {
     Bench bench{"exit 0\n"};
     fs::remove(bench.root / "bin" / "gamescope");
     session::LoginSession login = bench.login(std::chrono::seconds{3600});
-    expect(login.run({"--session"}) == 1, "Painted Wall failing before it is up exits 1");
+    expect(login.run({"--session"}) == 1, OPENSU_DISPLAY_NAME " failing before it is up exits 1");
     expect(bench.calls() == bench.restoreCall(), "and restores");
 }
 
@@ -96,11 +96,11 @@ void aSessionThatRanAWhileIsLeftAlone() {
 } // namespace
 
 int main() try {
-    fs::create_directories(PAINTEDWALL_TEST_SCRATCH);
+    fs::create_directories(OPENSU_TEST_SCRATCH);
     aFailingGamescopeHandsTheLoginBack();
     aMissingGamescopeHandsTheLoginBack();
     aSessionThatRanAWhileIsLeftAlone();
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -3,7 +3,7 @@
 #include "library/fumarole_installs.hpp"
 #include "library/store_builds.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 FumaroleInstallJob::FumaroleInstallJob(std::string program)
     : CliInstallJob{std::move(program), "fumarole", "fumarole"} {
@@ -32,4 +32,4 @@ std::optional<std::string> FumaroleInstallJob::failureIn(std::string_view line) 
     return library::fumarole::installFailure(line);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

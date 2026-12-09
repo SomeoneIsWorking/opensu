@@ -13,7 +13,7 @@ the Ally or similar as the second screen and controller
 ## To build
 
 - A dual-screen game (3DS, DS, Wii U) shows its second screen on another device: a phone, the
-  Ally or another Painted Wall, paired over the LAN.
+  Ally or another openSU, paired over the LAN.
 - That device is also a controller for the game: its buttons, and touch on the second screen as
   the game's touch screen.
 

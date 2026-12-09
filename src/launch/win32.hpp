@@ -10,7 +10,7 @@
 #define NOMINMAX
 #include <Windows.h>
 
-namespace paintedwall::launch::win32 {
+namespace opensu::launch::win32 {
 
 /// A kernel handle closed when it goes out of scope.
 class Handle {
@@ -91,4 +91,4 @@ class Handle {
 [[nodiscard]] std::wstring commandLine(const std::string& program,
                                        const std::vector<std::string>& args);
 
-} // namespace paintedwall::launch::win32
+} // namespace opensu::launch::win32

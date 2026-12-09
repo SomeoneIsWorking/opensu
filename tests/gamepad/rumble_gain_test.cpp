@@ -16,8 +16,8 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace paintedwall::gamepad;
-using paintedwall::test::expect;
+using namespace opensu::gamepad;
+using opensu::test::expect;
 
 void percentIsTheGain() {
     expect(rumbleGain(100) == 0xffff && rumbleGain(0) == 0 && rumbleGain(50) == 0x7fff,
@@ -26,7 +26,7 @@ void percentIsTheGain() {
 }
 
 void oneEventIsWritten() {
-    const fs::path node = fs::path{PAINTEDWALL_TEST_SCRATCH} / "rumble-gain" / "event9";
+    const fs::path node = fs::path{OPENSU_TEST_SCRATCH} / "rumble-gain" / "event9";
     fs::create_directories(node.parent_path());
     std::ofstream{node}.close();
     expect(writeRumbleGain(node, 40).empty(), "the node takes it");
@@ -49,5 +49,5 @@ int main() try {
     std::puts("rumble_gain: all checks passed");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

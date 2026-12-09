@@ -4,7 +4,7 @@
 
 #include "zip_archive.hpp"
 
-namespace paintedwall::zip {
+namespace opensu::zip {
 namespace {
 
 constexpr std::uint32_t localSignature = 0x04034b50;
@@ -99,4 +99,4 @@ bool Writer::finish(std::string& error) {
     return true;
 }
 
-} // namespace paintedwall::zip
+} // namespace opensu::zip

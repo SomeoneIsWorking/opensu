@@ -12,12 +12,12 @@
 #include "touch/touch_art.hpp"
 #include "touch/touch_controls.hpp"
 
-namespace paintedwall::touch {
+namespace opensu::touch {
 
 /// What to lay out: `layout` (never Auto), the console's own `console` that Racing and Platformer
 /// take their buttons from, whether the game reads analog sticks (a PlayStation game with
 /// DualShock; a Nintendo 64 or gamepad game always does), and whether keys and a mouse reach it,
-/// which Shooter needs (a game on another Painted Wall).
+/// which Shooter needs (a game on another openSU).
 struct LayoutWish {
     settings::TouchLayout layout{settings::TouchLayout::Pad};
     settings::TouchLayout console{settings::TouchLayout::Pad};
@@ -31,4 +31,4 @@ struct LayoutWish {
 [[nodiscard]] ControlPlan consoleLayout(const WindowSurface& surface, const LayoutWish& wish,
                                         const ArtSource& art, LabelFace& labels, bool rotate);
 
-} // namespace paintedwall::touch
+} // namespace opensu::touch

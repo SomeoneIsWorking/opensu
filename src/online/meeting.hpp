@@ -22,11 +22,11 @@
 #include "lucent/p2p/reliable_link.h"
 #include "lucent/p2p/zerotier_paths.h"
 
-namespace paintedwall::online {
+namespace opensu::online {
 
-/// Painted Wall's names for its codes, and the label that keeps its keys its own.
+/// openSU's names for its codes, and the label that keeps its keys its own.
 inline constexpr lucent::p2p::CodePrefixes codePrefixes{"OSU", "OSR"};
-inline constexpr std::string_view keyLabel = "paintedwall-online";
+inline constexpr std::string_view keyLabel = "opensu-online";
 
 /// The problem with a pasted code, in words for the player.
 [[nodiscard]] std::string_view textOf(lucent::p2p::CodeProblem problem) noexcept;
@@ -199,4 +199,4 @@ class Meeting {
     std::jthread worker_;
 };
 
-} // namespace paintedwall::online
+} // namespace opensu::online

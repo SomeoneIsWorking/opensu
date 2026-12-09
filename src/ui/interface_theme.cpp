@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 float fingerDp(Density density) noexcept {
     return std::max(density.dp, density.display);
@@ -69,4 +69,4 @@ gpu2d::ui::Theme interfaceTheme(Density density, const theme::InterfaceTheme& to
     return theme;
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

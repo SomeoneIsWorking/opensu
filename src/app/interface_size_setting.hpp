@@ -8,7 +8,7 @@
 #include "preferences.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// The row as `id`, on the saved size.
 [[nodiscard]] ui::SettingsRow interfaceSizeRow(std::string id, const settings::Settings& values);
@@ -16,4 +16,4 @@ namespace paintedwall::app {
 /// Saves the size the slider was moved to; the caller lays the screen out again.
 void setInterfaceSize(Preferences& preferences, int percent);
 
-} // namespace paintedwall::app
+} // namespace opensu::app

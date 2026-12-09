@@ -6,7 +6,7 @@
 
 #include "steam_json.hpp"
 
-namespace paintedwall::steam {
+namespace opensu::steam {
 namespace {
 
 using nlohmann::json;
@@ -146,4 +146,4 @@ std::optional<std::vector<Download>> DownloadQueue::read(std::string& error) {
     return parseDownloads(*answer);
 }
 
-} // namespace paintedwall::steam
+} // namespace opensu::steam

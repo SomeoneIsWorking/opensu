@@ -9,7 +9,7 @@
 
 namespace {
 
-using paintedwall::steam::Pairs;
+using opensu::steam::Pairs;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -28,13 +28,13 @@ void formFields() {
         R"(<input type="hidden" name="openidparams" value="a&amp;b=">)"
         R"(<input type="hidden" name="nonce" value="n1"><input class="btn" type="image" src="x">)"
         R"(</form><input name="after" value="no">)";
-    const Pairs fields = paintedwall::steam::openIdFormFields(page);
+    const Pairs fields = opensu::steam::openIdFormFields(page);
     expect(fields == Pairs{{"action", "steam_openid_login"},
                            {"openid.mode", "checkid_setup"},
                            {"openidparams", "a&b="},
                            {"nonce", "n1"}},
            "the sign-in form's named fields, in order, entities undone, nothing outside it");
-    expect(paintedwall::steam::openIdFormFields("<html>Sign in</html>").empty(),
+    expect(opensu::steam::openIdFormFields("<html>Sign in</html>").empty(),
            "a page without the form has no fields");
 }
 
@@ -43,13 +43,13 @@ void cookies() {
                         {"Set-Cookie", "PHPSESSID=abc; path=/; HttpOnly"},
                         {"set-cookie", "XSRF-TOKEN=t%3D1; path=/"},
                         {"set-cookie", "broken"}};
-    expect(paintedwall::steam::setCookies(headers) ==
+    expect(opensu::steam::setCookies(headers) ==
                Pairs{{"PHPSESSID", "abc"}, {"XSRF-TOKEN", "t%3D1"}},
            "each Set-Cookie's name and value, whatever the header's case");
 }
 
 void multipart() {
-    expect(paintedwall::steam::multipartBody({{"a", "1"}, {"b", "x y"}}, "B") ==
+    expect(opensu::steam::multipartBody({{"a", "1"}, {"b", "x y"}}, "B") ==
                "--B\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n"
                "--B\r\nContent-Disposition: form-data; name=\"b\"\r\n\r\nx y\r\n--B--\r\n",
            "each field a part, the last boundary closing it");
@@ -57,14 +57,14 @@ void multipart() {
 
 void prefsKey() {
     expect(
-        paintedwall::steam::prefsApiKey(
+        opensu::steam::prefsApiKey(
             R"({"success":true,"data":{"user":{"api_key":"0123456789abcdef0123456789abcdef"}}})") ==
             "0123456789abcdef0123456789abcdef",
         "a signed-in account's key");
-    expect(paintedwall::steam::prefsApiKey(R"({"data":{"user":{"api_key":null}}})") == "",
+    expect(opensu::steam::prefsApiKey(R"({"data":{"user":{"api_key":null}}})") == "",
            "an account with no key yet");
-    expect(!paintedwall::steam::prefsApiKey(R"({"data":{"user":null}})") &&
-               !paintedwall::steam::prefsApiKey("<html>"),
+    expect(!opensu::steam::prefsApiKey(R"({"data":{"user":null}})") &&
+               !opensu::steam::prefsApiKey("<html>"),
            "no account: not signed in");
 }
 
@@ -78,5 +78,5 @@ int main() try {
     std::puts("steamgriddb_openid: ok");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

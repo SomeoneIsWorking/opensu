@@ -1,6 +1,6 @@
 #include "shell_frame.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 gpu2d::image::Bitmap renderShell(ShellWindow& window, ui::Shell& shell) {
     const auto draw = [&shell](gpu2d::Canvas& canvas, const gpu2d::Surface& target) {
@@ -14,4 +14,4 @@ gpu2d::image::Bitmap renderShell(ShellWindow& window, ui::Shell& shell) {
     return frame;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

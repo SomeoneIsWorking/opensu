@@ -5,7 +5,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::frame_gen {
+namespace opensu::frame_gen {
 
 ReadyWatch::ReadyWatch(GeneratorDevice& gpu)
     : gpu_{gpu}, thread_{[this](const std::stop_token& stop) {
@@ -67,4 +67,4 @@ void ReadyWatch::run(const std::stop_token& stop) {
     }
 }
 
-} // namespace paintedwall::frame_gen
+} // namespace opensu::frame_gen

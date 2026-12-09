@@ -1,9 +1,9 @@
-# Painted Wall's interface sounds
+# openSU's interface sounds
 
-Painted Wall's own UI sounds, played at the events listed in `src/audio/effect.hpp`. There are three
+openSU's own UI sounds, played at the events listed in `src/audio/effect.hpp`. There are three
 sets, one folder each, chosen in Settings › Audio › Interface sounds (`settings::SoundSet`):
 `marimba/` (the default), `glass/` and `pluck/`. Each holds every file below. They are synthesized
-by `tools/sounds/` and contain no recorded or third-party material. They are part of Painted Wall and
+by `tools/sounds/` and contain no recorded or third-party material. They are part of openSU and
 licensed under its MIT licence (`LICENSE` at the repository root).
 
 | File | Event | Score |

@@ -8,7 +8,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 namespace fs = std::filesystem;
@@ -70,4 +70,4 @@ std::vector<SettingsWrite> shadps4Writes(const LaunchSetup& setup) {
     return {std::move(*run)};
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

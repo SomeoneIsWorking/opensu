@@ -12,7 +12,7 @@
 #include "ui/moment_text.hpp"
 #include "ui/size_text.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using Standing = save_sync::TargetSaves::Standing;
@@ -126,4 +126,4 @@ void SharedSaves::act(const library::Game& game) {
         std::move(choices), 1));
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

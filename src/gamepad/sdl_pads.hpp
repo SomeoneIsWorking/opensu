@@ -1,5 +1,5 @@
 // sdl_pads — every controller SDL knows as a gamepad, read from SDL's gamepad events: the
-// `PadSource` where Painted Wall has no evdev. SDL delivers them while someone pumps events (the
+// `PadSource` where openSU has no evdev. SDL delivers them while someone pumps events (the
 // shell's window, the runner's presenter), so they are caught with an event watch. Nothing is
 // grabbed and no virtual pad is made: every claim leaves the pads to everyone, and the game reads
 // them itself.
@@ -17,12 +17,12 @@
 #include "guide_stand_in.hpp"
 #include "pad_source.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
-/// One gamepad's edges: SDL's buttons and axes as Painted Wall's controls.
+/// One gamepad's edges: SDL's buttons and axes as openSU's controls.
 class SdlPadState {
   public:
-    /// The control SDL's `button` is, or `None` for one Painted Wall has no name for.
+    /// The control SDL's `button` is, or `None` for one openSU has no name for.
     [[nodiscard]] static Button buttonOf(SDL_GamepadButton button) noexcept;
 
     /// A button went down or up.
@@ -88,7 +88,7 @@ class SdlPads final : public PadSource {
 
     /// Keeps SDL's gamepad events for `takeEvents`; called wherever SDL pushes them.
     static bool SDLCALL watch(void* self, SDL_Event* event);
-    /// Turns one SDL event into Painted Wall's, opening and closing pads as they come and go.
+    /// Turns one SDL event into openSU's, opening and closing pads as they come and go.
     void hear(const SDL_Event& event, std::vector<Event>& events);
     /// The pad opened, or nothing when it was already or cannot be.
     std::optional<PadInfo> open(SDL_JoystickID id);
@@ -104,4 +104,4 @@ class SdlPads final : public PadSource {
     GuideStandIn standIn_;
 };
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

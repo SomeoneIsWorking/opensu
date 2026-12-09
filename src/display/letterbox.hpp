@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace paintedwall::display {
+namespace opensu::display {
 
 /// An area's size in whole pixels.
 struct Size {
@@ -59,4 +59,4 @@ struct Placed {
     return placed;
 }
 
-} // namespace paintedwall::display
+} // namespace opensu::display

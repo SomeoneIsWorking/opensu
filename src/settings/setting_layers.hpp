@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 /// Where a setting is kept.
 struct Layer {
@@ -90,4 +90,4 @@ class SettingLayers {
     std::map<Layer, Values> layers_;
 };
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

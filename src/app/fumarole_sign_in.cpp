@@ -8,7 +8,7 @@
 #include "lucent/log.h"
 #include "secrets/secret.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 /// A log line's own words, after fumarole's time and tag.
@@ -85,4 +85,4 @@ void FumaroleSignIn::run(const std::stop_token& stop, const std::vector<std::str
     result_ = std::move(result);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

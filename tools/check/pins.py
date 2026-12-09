@@ -1,4 +1,4 @@
-"""Third-party sources Painted Wall builds against, pinned by commit."""
+"""Third-party sources openSU builds against, pinned by commit."""
 
 from dataclasses import dataclass
 

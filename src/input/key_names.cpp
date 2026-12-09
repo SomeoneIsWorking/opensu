@@ -8,7 +8,7 @@
 #include <linux/input-event-codes.h>
 #endif
 
-namespace paintedwall::input {
+namespace opensu::input {
 namespace {
 
 struct NamedKey {
@@ -238,4 +238,4 @@ std::uint16_t evdevCode(int key) noexcept {
 }
 #endif
 
-} // namespace paintedwall::input
+} // namespace opensu::input

@@ -1,6 +1,6 @@
 """Run one library game hidden and capture its screen.
 
-Painted Wall --hidden runs on the player's own home as the only client of a headless Gamescope, so
+openSU --hidden runs on the player's own home as the only client of a headless Gamescope, so
 the game it launches shows there and nothing reaches the desktop. The game is launched through the
 control channel as the player's Play would, given WAIT seconds, captured from Gamescope's
 composited screen to OUT, then closed. Prints the run's launch lines and the screenshot's path;
@@ -23,10 +23,10 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python -m tools.game_run", description=__doc__)
     parser.add_argument("game", help="the game's id, as /state's gameId names it (steam:3330)")
     parser.add_argument(
-        "--paintedwall",
+        "--opensu",
         type=Path,
-        default=Path.home() / ".local" / "bin" / "paintedwall",
-        help="the Painted Wall executable (default: the installed one, beside its Gamescope)",
+        default=Path.home() / ".local" / "bin" / "opensu",
+        help="the openSU executable (default: the installed one, beside its Gamescope)",
     )
     parser.add_argument("--wait", type=float, default=30.0, help="seconds before the capture")
     parser.add_argument("--out", type=Path, help="the PNG (default: scratch/game-run/<id>.png)")
@@ -37,15 +37,13 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse(argv)
-    if not args.paintedwall.is_file():
-        raise SystemExit(
-            f"no Painted Wall executable at {args.paintedwall}; install it or pass --paintedwall"
-        )
+    if not args.opensu.is_file():
+        raise SystemExit(f"no openSU executable at {args.opensu}; install it or pass --opensu")
     name = args.game.replace(":", "-")
     out = args.out or WORK / f"{name}.png"
     log = WORK / f"{name}.log"
-    nested = HeadlessGamescope.beside(args.paintedwall, args.width, args.height)
-    with HiddenShell(args.paintedwall, RealHome(), log, nested=nested) as shell:
+    nested = HeadlessGamescope.beside(args.opensu, args.width, args.height)
+    with HiddenShell(args.opensu, RealHome(), log, nested=nested) as shell:
         shell.wait_until(lambda state: int(state.get("games", 0)) > 0, "the library", 60.0)
         shell.post("/game/launch", args.game)
         shell.wait_for("gameId", args.game, timeout=60.0)

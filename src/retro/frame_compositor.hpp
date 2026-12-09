@@ -36,7 +36,7 @@
 #include "streamed_texture.hpp"
 #include "vulkan_device.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 /// A Vulkan core's image of a frame (set_image), read in the layout the core left it in.
 struct CoreImage {
@@ -206,4 +206,4 @@ class FrameCompositor {
     std::uint32_t clearBottom_{0};
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

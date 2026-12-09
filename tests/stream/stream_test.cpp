@@ -50,7 +50,7 @@
 
 namespace {
 
-using namespace paintedwall;
+using namespace opensu;
 using stream::PacketKind;
 
 [[noreturn]] void fail(const char* what) {
@@ -526,7 +526,7 @@ void writeCodedPicture(const char* path) {
 
 /// macOS has no PyroWave encoder, so its decoder is checked on a frame coded on Linux.
 void aPictureCodedElsewhereDecodes() {
-    std::ifstream file{PAINTEDWALL_CODED_PICTURE, std::ios::binary};
+    std::ifstream file{OPENSU_CODED_PICTURE, std::ios::binary};
     const std::string all{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
     expect(!all.empty(), "the coded picture is there");
     const std::unique_ptr<stream::VideoDecoder> decoder =
@@ -1536,5 +1536,5 @@ int main(int argc, char** argv) try {
     std::printf("stream: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

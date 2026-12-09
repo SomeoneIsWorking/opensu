@@ -11,7 +11,7 @@
 
 #include "emulator_catalog.hpp"
 
-namespace paintedwall::library::umu {
+namespace opensu::library::umu {
 
 inline constexpr std::string_view latestApi =
     "https://api.github.com/repos/Open-Wine-Components/umu-launcher/releases/latest";
@@ -21,7 +21,7 @@ inline constexpr std::string_view downloads =
 /// The latest release's zipapp.
 [[nodiscard]] roms::ReleaseSource zipappSource();
 
-/// Painted Wall's umu-launcher folder under its data dir.
+/// openSU's umu-launcher folder under its data dir.
 [[nodiscard]] std::filesystem::path launcherDir(const std::filesystem::path& dataDir);
 
 /// One unpacked release.
@@ -36,4 +36,4 @@ struct Install {
 /// The Steam Linux Runtime umu fetched into `folders` (`wine::umuFolders`), or empty.
 [[nodiscard]] std::filesystem::path steamRuntime(const std::filesystem::path& folders);
 
-} // namespace paintedwall::library::umu
+} // namespace opensu::library::umu

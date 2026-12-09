@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <deque>
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 /// The stretch of decoded frames the delay is judged over.
 inline constexpr std::uint64_t playoutWindowUs = 3'000'000;
@@ -40,4 +40,4 @@ class PlayoutDelay {
     std::uint64_t delayUs_{0};
 };
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

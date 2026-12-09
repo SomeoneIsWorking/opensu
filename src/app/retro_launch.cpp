@@ -13,7 +13,7 @@
 #include "settings/core_option_settings.hpp"
 #include "settings/video_settings.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 constexpr std::string_view arcadeSystem = "arcade";
 
@@ -121,4 +121,4 @@ bool hostedLaunch(const library::Game& game) {
     return std::ranges::find(game.launch.args, retro::embeddedArgument) != game.launch.args.end();
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

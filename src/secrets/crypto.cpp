@@ -12,7 +12,7 @@
 
 #include "secrets/secret.hpp"
 
-namespace paintedwall::secrets::crypto {
+namespace opensu::secrets::crypto {
 namespace {
 
 constexpr std::size_t sha256Bytes = 32;
@@ -256,4 +256,4 @@ std::optional<Bytes> KeyPair::agree(std::span<const std::uint8_t> peerPublic) co
     return shared;
 }
 
-} // namespace paintedwall::secrets::crypto
+} // namespace opensu::secrets::crypto

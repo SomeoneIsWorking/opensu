@@ -9,7 +9,7 @@
 
 #include <SDL3/SDL_loadso.h>
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 class SharedLibrary {
   public:
@@ -32,4 +32,4 @@ class SharedLibrary {
     SDL_SharedObject* object_;
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

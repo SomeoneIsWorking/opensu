@@ -1,5 +1,5 @@
 // root_properties — sets properties on the root window of a Gamescope fork's Xwayland, which is how
-// Painted Wall asks the fork for things (GAMESCOPE_HIDE_STEAM_CLIENT, the GAMESCOPE_FRAMEGEN_*
+// openSU asks the fork for things (GAMESCOPE_HIDE_STEAM_CLIENT, the GAMESCOPE_FRAMEGEN_*
 // atoms, GAMESCOPE_COLOR_NIGHT_MODE), through the fork's gamescope_root_properties Wayland
 // protocol. One connection per owner; `flush` sends what was set.
 #pragma once
@@ -12,7 +12,7 @@
 
 #include "reconnecting.hpp"
 
-namespace paintedwall::session {
+namespace opensu::session {
 
 class RootProperties {
   public:
@@ -40,4 +40,4 @@ class RootProperties {
     Reconnecting<Connection> connection_;
 };
 
-} // namespace paintedwall::session
+} // namespace opensu::session

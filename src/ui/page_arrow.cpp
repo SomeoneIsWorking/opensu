@@ -5,7 +5,7 @@
 #include <cmath>
 #include <vector>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 // iiSU nx2.o: shadow #66000000 dropped 0.11 width.
@@ -120,4 +120,4 @@ void PageArrowPainter::paint(Canvas& canvas, const PageArrows& arrows, bool dark
     }
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

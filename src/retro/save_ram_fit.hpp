@@ -13,11 +13,11 @@
 #include <span>
 #include <vector>
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 /// `file` laid out for a core's save RAM of `ramBytes` bytes when the two differ in a way above;
 /// nothing when it is to be loaded as it is.
 [[nodiscard]] std::optional<std::vector<std::byte>> fittedSaveRam(std::span<const std::byte> file,
                                                                   std::size_t ramBytes);
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

@@ -5,7 +5,7 @@
 #include <system_error>
 #include <utility>
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 namespace {
 
 // The zip's last bytes, which hold its end record.
@@ -137,4 +137,4 @@ ApkFile ApkArchive::fetch(std::string_view name) {
     return result;
 }
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

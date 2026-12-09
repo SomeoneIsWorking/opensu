@@ -7,7 +7,7 @@
 #include <stop_token>
 #include <string>
 
-namespace paintedwall::save_sync {
+namespace opensu::save_sync {
 
 class SaveShare {
   public:
@@ -36,4 +36,4 @@ class SaveShare {
                                      const std::string& bytes, std::string& error) const = 0;
 };
 
-} // namespace paintedwall::save_sync
+} // namespace opensu::save_sync

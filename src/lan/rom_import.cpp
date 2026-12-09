@@ -8,7 +8,7 @@
 #include "lucent/log.h"
 #include "secrets/secret.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 namespace {
 
 namespace fs = std::filesystem;
@@ -402,4 +402,4 @@ bool RomImport::fetchFile(const Item& item, const File& file, std::uint64_t befo
     return true;
 }
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

@@ -14,15 +14,15 @@
 
 namespace {
 
-using paintedwall::library::IniKey;
-using paintedwall::library::iniValueIn;
-using paintedwall::library::LaunchSetup;
-using paintedwall::library::xemuId;
-using paintedwall::library::xemuLaunchSettings;
-using paintedwall::library::xemuSettingsFile;
-using paintedwall::test::expect;
-using paintedwall::test::rewriteWritesNothing;
-using paintedwall::test::writtenOver;
+using opensu::library::IniKey;
+using opensu::library::iniValueIn;
+using opensu::library::LaunchSetup;
+using opensu::library::xemuId;
+using opensu::library::xemuLaunchSettings;
+using opensu::library::xemuSettingsFile;
+using opensu::test::expect;
+using opensu::test::rewriteWritesNothing;
+using opensu::test::writtenOver;
 
 constexpr std::string_view guid{"0300cece5e0400008e02000010010000"};
 constexpr std::string_view quoted{"'0300cece5e0400008e02000010010000'"};
@@ -65,7 +65,7 @@ void testPorts() {
 }
 
 void testWrites() {
-    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "xemu-config"};
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "xemu-config"};
     const LaunchSetup setup{.emulatorId = std::string{xemuId},
                             .config = scratch.path(),
                             .data = {},
@@ -85,5 +85,5 @@ int main() try {
     std::printf("xemu_config: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

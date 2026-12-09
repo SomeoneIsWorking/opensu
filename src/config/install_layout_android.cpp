@@ -4,7 +4,7 @@
 
 #include "install_layout.hpp"
 
-namespace paintedwall::config {
+namespace opensu::config {
 namespace {
 
 /// The APK's native library folder: the one this library was loaded from.
@@ -25,16 +25,16 @@ InstallLayout installLayout(std::string_view assets) {
     std::filesystem::path assetsDir{assets};
     if (assets.empty() && files != nullptr) {
         // The Activity extracts the APK's assets here once per version.
-        assetsDir = std::filesystem::path{files} / "share" / "paintedwall";
+        assetsDir = std::filesystem::path{files} / "share" / "opensu";
     }
     return InstallLayout{
         .executable = {},
         .assetsDir = assetsDir,
         .gamescope = {},
         .dbusProxy = {},
-        .retroRunner = libraries / "libpaintedwall-retro.so",
+        .retroRunner = libraries / "libopensu-retro.so",
         .librashader = libraries / "librashader.so",
     };
 }
 
-} // namespace paintedwall::config
+} // namespace opensu::config

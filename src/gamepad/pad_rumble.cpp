@@ -10,7 +10,7 @@
 #include <sys/ioctl.h>
 #include <unistd.h>
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 Rumble atStrength(const Rumble& rumble, int percent) noexcept {
     const auto scaled = [gain = rumbleGain(percent)](std::uint16_t magnitude) {
@@ -111,4 +111,4 @@ std::string PadMotors::play(const Rumble& rumble) {
     return {};
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

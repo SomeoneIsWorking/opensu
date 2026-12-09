@@ -5,7 +5,7 @@
 
 #include "process_id.hpp"
 
-namespace paintedwall::launch {
+namespace opensu::launch {
 
 /// The windows the display shows. Implemented by session::GamescopeWindows; an interface so the
 /// handoff does not depend on the display.
@@ -18,4 +18,4 @@ class GameWindows {
     [[nodiscard]] virtual bool anyOwnedBy(const std::vector<ProcessId>& pids) = 0;
 };
 
-} // namespace paintedwall::launch
+} // namespace opensu::launch

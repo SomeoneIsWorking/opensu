@@ -1,6 +1,6 @@
 #include "touch/sdl_touch.hpp"
 
-namespace paintedwall::touch {
+namespace opensu::touch {
 
 Finger fingerOf(SDL_Window* window, const SDL_TouchFingerEvent& event) {
     int width = 0;
@@ -64,4 +64,4 @@ WindowSurface surfaceOf(SDL_Window* window, unsigned width, unsigned height, flo
     return surface;
 }
 
-} // namespace paintedwall::touch
+} // namespace opensu::touch

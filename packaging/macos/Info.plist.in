@@ -5,9 +5,9 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>Painted Wall</string>
+    <string>@DISPLAY_NAME@</string>
     <key>CFBundleExecutable</key>
-    <string>paintedwall</string>
+    <string>opensu</string>
     <key>CFBundleIconFile</key>
     <string>@ICON@</string>
     <key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>Painted Wall</string>
+    <string>@DISPLAY_NAME@</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -30,9 +30,9 @@
     <true/>
     <key>NSBonjourServices</key>
     <array>
-        <string>_paintedwall._tcp</string>
+        <string>_opensu._tcp</string>
     </array>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Painted Wall finds the other Painted Walls on your network to pair with them, share games and saves, and play remotely.</string>
+    <string>@DISPLAY_NAME@ finds the other copies of @DISPLAY_NAME@ on your network to pair with them, share games and saves, and play remotely.</string>
 </dict>
 </plist>

@@ -8,7 +8,7 @@
 
 #include "lucent/text.h"
 
-namespace paintedwall::audio {
+namespace opensu::audio {
 namespace {
 
 constexpr const char* wpctlSink = "@DEFAULT_AUDIO_SINK@";
@@ -312,4 +312,4 @@ std::string missingBackendAdvice() {
            "sudo apt install wireplumber or sudo pacman -S wireplumber";
 }
 
-} // namespace paintedwall::audio
+} // namespace opensu::audio

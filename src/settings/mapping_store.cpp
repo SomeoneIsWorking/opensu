@@ -11,7 +11,7 @@
 #include "fileio/atomic_write.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 namespace {
 
 using json = nlohmann::json;
@@ -275,4 +275,4 @@ bool MappingStore::save(const input::MappingScopes& scopes, std::string& error) 
     return fileio::writeWhole(file_, document.dump(2) + "\n", error);
 }
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

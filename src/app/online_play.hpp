@@ -27,7 +27,7 @@
 #include "preferences.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class OnlinePlay {
   public:
@@ -163,4 +163,4 @@ class OnlinePlay {
     online::Meeting::View view_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

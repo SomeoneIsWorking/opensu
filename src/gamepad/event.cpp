@@ -3,7 +3,7 @@
 #include <array>
 #include <utility>
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 namespace {
 
@@ -146,4 +146,4 @@ std::string_view spokenName(Button button) {
     return {};
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

@@ -4,7 +4,7 @@
 // round deadzone remapped to the full travel hides what is left.
 #pragma once
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 /// The correction's terms, as fractions of a stick's half travel.
 struct HallTerms {
@@ -40,4 +40,4 @@ struct StickPositions {
 /// direction to the full circle.
 [[nodiscard]] StickPositions deadzoned(StickPositions sticks, const HallTerms& terms);
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

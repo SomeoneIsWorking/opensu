@@ -1,4 +1,4 @@
-// pairing_keys — what two Painted Walls derive while pairing, the one place each is computed. The
+// pairing_keys — what two openSUs derive while pairing, the one place each is computed. The
 // guest commits to its X25519 key and nonce before it sees the host's, then reveals them; both then
 // hold the same transcript, show the same six-digit code from it, and once the player accepts
 // keep the same per-peer secret, which never crosses the wire. A man in the middle would have to
@@ -11,7 +11,7 @@
 
 #include "secrets/crypto.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 
 /// Both halves of one pairing.
 struct PairingTranscript {
@@ -53,4 +53,4 @@ struct StreamKeys {
                                     std::span<const std::uint8_t> guestSalt,
                                     std::span<const std::uint8_t> hostSalt);
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

@@ -21,7 +21,7 @@
 #include "preferences.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class WiiRemoteSettings {
   public:
@@ -65,4 +65,4 @@ class WiiRemoteSettings {
     std::pair<float, float> topLeft_{};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

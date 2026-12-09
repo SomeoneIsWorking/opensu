@@ -5,7 +5,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 namespace {
 
 /// A kept resolution and the share of the screen it stands for.
@@ -155,4 +155,4 @@ std::string scalingSummary(const ScalingSettings& settings, std::optional<Screen
     return text;
 }
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

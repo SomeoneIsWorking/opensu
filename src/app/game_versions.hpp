@@ -8,7 +8,7 @@
 #include "library/game.hpp"
 #include "preferences.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class GameVersions {
   public:
@@ -26,4 +26,4 @@ class GameVersions {
     std::function<void()> changed_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

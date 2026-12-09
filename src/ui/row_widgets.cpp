@@ -8,7 +8,7 @@
 
 #include "icon_widgets.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -127,4 +127,4 @@ void add(tk::Column& rows, const SettingsRow& row, RowActions& actions, ScreenIm
 
 } // namespace
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

@@ -6,7 +6,7 @@
 #include "ui/page_frame.hpp"
 #include "ui/row_widgets.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -50,4 +50,4 @@ tk::Screen::BackReply RowPageScreen::back(tk::ActContext& /*context*/) {
     return BackReply::Pop;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

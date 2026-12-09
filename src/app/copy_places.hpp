@@ -1,5 +1,5 @@
-// copy_places — where a paired Painted Wall's install goes when Copy to this device copies it here,
-// and whether this Painted Wall can take it over: a Steam game into fumarole's apps folder
+// copy_places — where a paired openSU's install goes when Copy to this device copies it here,
+// and whether this openSU can take it over: a Steam game into fumarole's apps folder
 // (fumarole here), a GOG game under gogdl's folder for it, an Epic game in legendary's install
 // folder, a games-folder game in the first games folder; each under the host's folder name. A build
 // for another OS is refused, a Windows build only where Wine runs.
@@ -15,14 +15,14 @@
 #include "lan/wire.hpp"
 #include "library/game.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class CopyPlaces {
   public:
     struct Places {
         /// fumarole's apps folder; empty when fumarole is not here.
         std::filesystem::path fumaroleApps;
-        /// Painted Wall's data directory, under which gogdl's games are.
+        /// openSU's data directory, under which gogdl's games are.
         std::filesystem::path dataDir;
         /// legendary's install folder when the player set none.
         std::filesystem::path epicDefault;
@@ -45,4 +45,4 @@ class CopyPlaces {
     Places places_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

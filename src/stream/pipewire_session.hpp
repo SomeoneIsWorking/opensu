@@ -8,7 +8,7 @@
 
 #include <pipewire/pipewire.h>
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 class PipeWireSession {
   public:
@@ -68,4 +68,4 @@ class PipeWireSession {
     std::string error_;
 };
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

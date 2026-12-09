@@ -6,7 +6,7 @@
 
 #include "library/game.hpp"
 
-namespace paintedwall::steam {
+namespace opensu::steam {
 namespace {
 
 using nlohmann::json;
@@ -69,7 +69,7 @@ std::string withoutParameters(std::string_view text) {
 
 // Kept on window so it survives between reads; a new SharedJSContext starts without it.
 constexpr std::string_view recordAndRead = R"js((() => {
-  if (!window.__paintedwallLaunch) {
+  if (!window.__opensuLaunch) {
     const record = { actions: {}, running: {} };
     const text = key => { try { return LocalizationManager.LocalizeString(key) || ""; }
                           catch (e) { return ""; } };
@@ -93,9 +93,9 @@ constexpr std::string_view recordAndRead = R"js((() => {
     SteamClient.GameSessions.RegisterForAppLifetimeNotifications(note => {
       record.running[String(note.unAppID)] = note.bRunning;
     });
-    window.__paintedwallLaunch = record;
+    window.__opensuLaunch = record;
   }
-  return window.__paintedwallLaunch;
+  return window.__opensuLaunch;
 })())js";
 
 /// Tasks Steam has no localized line for.
@@ -159,4 +159,4 @@ bool LaunchActivity::cancel(std::string_view appId, std::string& error) {
         .has_value();
 }
 
-} // namespace paintedwall::steam
+} // namespace opensu::steam

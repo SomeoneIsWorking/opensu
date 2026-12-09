@@ -14,7 +14,7 @@
 #include "lucent/log.h"
 #include "touch/sdl_touch.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 std::string padName(SDL_JoystickID id) {
@@ -273,4 +273,4 @@ void RunnerRelay::run(const std::stop_token& stop) {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

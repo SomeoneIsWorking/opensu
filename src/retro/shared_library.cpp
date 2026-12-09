@@ -2,7 +2,7 @@
 
 #include <SDL3/SDL_error.h>
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 std::unique_ptr<SharedLibrary> SharedLibrary::open(const std::filesystem::path& file,
                                                    std::string& error) {
@@ -22,4 +22,4 @@ SDL_FunctionPointer SharedLibrary::symbol(const char* name) const {
     return SDL_LoadFunction(object_, name);
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

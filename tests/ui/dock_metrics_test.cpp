@@ -9,17 +9,17 @@
 
 namespace {
 
-using paintedwall::test::expect;
-using paintedwall::test::near;
-using paintedwall::ui::DockMetrics;
-using paintedwall::ui::plainItem;
-using paintedwall::ui::wideItem;
+using opensu::test::expect;
+using opensu::test::near;
+using opensu::ui::DockMetrics;
+using opensu::ui::plainItem;
+using opensu::ui::wideItem;
 
 /// iiSU's five items: Home, ROMs (wide), RetroAchievements, Friends, Apps.
 std::vector<float> fiveItems() {
     return std::vector<float>{plainItem, wideItem, plainItem, plainItem, plainItem};
 }
-/// Painted Wall's two: Home and Library.
+/// openSU's two: Home and Library.
 std::vector<float> twoItems() {
     return std::vector<float>{plainItem, wideItem};
 }
@@ -84,7 +84,7 @@ void insetLeavesRoom() {
     for (const auto [w, h] : {std::pair{853.0f, 456.0f}, std::pair{853.0f, 480.0f},
                               std::pair{480.0f, 270.0f}, std::pair{1280.0f, 800.0f}}) {
         const DockMetrics dock{w, h, twoItems()};
-        const paintedwall::ui::TopBarMetrics top{w, h};
+        const opensu::ui::TopBarMetrics top{w, h};
         expect(dock.height + DockMetrics::bottomGap + DockMetrics::topGap <= top.gridBottomInset(),
                "the grid's bottom inset leaves room for the dock");
     }
@@ -93,8 +93,8 @@ void insetLeavesRoom() {
 void placement() {
     const DockMetrics dock{853.0f, 456.0f, twoItems()};
     const float dp = 2.0f;
-    const paintedwall::ui::DockLayout layout =
-        paintedwall::ui::layoutDock(dock, 853.0f * dp, 456.0f * dp, dp);
+    const opensu::ui::DockLayout layout =
+        opensu::ui::layoutDock(dock, 853.0f * dp, 456.0f * dp, dp);
     near(layout.bar.centreX(), 853.0f, "the bar is centred", 0.01);
     near(layout.bar.bottom(), (456.0f - 6.0f) * dp, "6 dp above the bottom edge", 0.01);
     near(layout.bar.height, dock.height * dp, "its height", 0.01);
@@ -128,5 +128,5 @@ int main() try {
     std::printf("dock_metrics: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

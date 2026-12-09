@@ -17,7 +17,7 @@
 #include "net/kept_listings.hpp"
 #include "net/web_client.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 /// The asset of a release that the catalog downloads.
 struct ReleaseAsset {
@@ -71,4 +71,4 @@ class EmulatorRelease {
     net::KeptListings listings_;
 };
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

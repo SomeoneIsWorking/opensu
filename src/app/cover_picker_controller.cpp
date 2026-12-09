@@ -8,7 +8,7 @@
 #include "library/match_pick.hpp"
 #include "library/titles.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 const gpu2d::ui::Screen* CoverPickerController::picker() const {
     const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
@@ -171,4 +171,4 @@ std::string CoverPickerController::status() const {
     return std::to_string(listing_->offers.size()) + " covers from SteamGridDB";
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

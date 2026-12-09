@@ -11,8 +11,8 @@ updated: 2026-12-01
 Status: fixed (f242637f).
 
 Observed in 1 of 20 hidden launches of Kirby & the Amazing Mirror on mGBA
-(`scratch/sigterm-crash/runs/fixed-1/paintedwall.log`): `is running` and `shows a window` at
-10:20:33.103, `stop paintedwall-…-game-0.scope` 6 ms later, `finished`, then `closed`. The runner logs
+(`scratch/sigterm-crash/runs/fixed-1/opensu.log`): `is running` and `shows a window` at
+10:20:33.103, `stop opensu-…-game-0.scope` 6 ms later, `finished`, then `closed`. The runner logs
 nothing at all, and `/state` never reports `inGame`. Expected: the game runs until it is closed.
 
 ## Reproduction
@@ -34,10 +34,10 @@ once.
 
 `src/launch/handoff.cpp:Handoff::stillRunning` took "no command line contains the hint"
 (`ProcessTree::matching`) as the game gone, but `/proc/<pid>/cmdline` of the launch's own started
-process reads empty while that process execs (`systemd-run` into `paintedwall-retro`), so a first check
+process reads empty while that process execs (`systemd-run` into `opensu-retro`), so a first check
 that lands in the exec ends a game that is still starting.
 
-Seen with logging of each check (`runs/chain-base-1/paintedwall.log`): phase one matched the started
+Seen with logging of each check (`runs/chain-base-1/opensu.log`): phase one matched the started
 pid, phase two's first check found `instance true matches 0`, and the same pid, state `R`, read
 `cmdlen=0` at that moment and the full command line a moment later. A standalone probe of
 `systemd-run --scope` shows 5–9 empty reads per exec on a live pid whose start time is unchanged.

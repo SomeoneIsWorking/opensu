@@ -19,7 +19,7 @@
 #include "settings/setting_layers.hpp"
 #include "settings/video_settings.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// The built-in emulator `game` runs on, or null when it runs on none.
 [[nodiscard]] const library::roms::EmulatorEntry*
@@ -49,7 +49,7 @@ struct PreparedRetro {
     bool artMissing{false};
 };
 
-/// Readies `game`, about to start, for `paintedwall-retro`: its saves in its console's folder under
+/// Readies `game`, about to start, for `opensu-retro`: its saves in its console's folder under
 /// `saves` (the profile's, `retro::profileSaveFolder`), its settings written to `file` (a shader
 /// preset as its path under `shaders`, the shader pack; the visual preset from `looks`) and the
 /// options naming both added, `--lossless-dll` with the DLL the runner runs Lossless Scaling's
@@ -66,4 +66,4 @@ prepareRetroLaunch(library::Game& game, const settings::SettingLayers& layers,
 /// Whether `game`'s command runs it inside the shell's window.
 [[nodiscard]] bool hostedLaunch(const library::Game& game);
 
-} // namespace paintedwall::app
+} // namespace opensu::app

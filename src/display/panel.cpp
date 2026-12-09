@@ -3,7 +3,7 @@
 #include <cmath>
 #include <cstddef>
 
-namespace paintedwall::display {
+namespace opensu::display {
 namespace {
 
 constexpr std::size_t baseBlockBytes = 128;
@@ -51,4 +51,4 @@ Panel panelOf(std::span<const std::uint8_t> edid, bool builtIn) noexcept {
     return panel;
 }
 
-} // namespace paintedwall::display
+} // namespace opensu::display

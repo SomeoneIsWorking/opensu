@@ -1,7 +1,7 @@
 // hud — the chrome drawn around the home grid: ground, top bar, corner hints, toast.
 //
 // The top bar is iiSU's single-screen row (home-grid.md §2.2): the centre title pill (empty on
-// Home, the console's name inside one) and the status pill, which holds Painted Wall's launchers'
+// Home, the console's name inside one) and the status pill, which holds openSU's launchers'
 // badges where iiSU has its bell.
 #pragma once
 
@@ -30,7 +30,7 @@
 #include "touch_button.hpp"
 #include "vector_icon.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// The HUD palette.
 namespace palette {
@@ -183,7 +183,7 @@ class Hud {
     void drawToast(Canvas& canvas, float floor) const;
 
   private:
-    /// One hundredth of the window's shorter side, the unit of Painted Wall's own chrome.
+    /// One hundredth of the window's shorter side, the unit of openSU's own chrome.
     [[nodiscard]] float unit() const noexcept;
     [[nodiscard]] TopBarMetrics metrics() const noexcept;
     /// Whether the clock bar's time and date stand either side of the dock: the screen is wide
@@ -248,4 +248,4 @@ class Hud {
     std::vector<float> dockItems_{plainItem, wideItem};
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

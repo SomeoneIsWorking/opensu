@@ -10,9 +10,9 @@
 
 namespace {
 
-using namespace paintedwall::library;
-using paintedwall::test::expect;
-using paintedwall::test::need;
+using namespace opensu::library;
+using opensu::test::expect;
+using opensu::test::need;
 
 void foldersAreMadeAndNamed() {
     PlayerFolders folders;

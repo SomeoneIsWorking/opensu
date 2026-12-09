@@ -4,7 +4,7 @@
 
 #include "frame_gen/generator_gpu.hpp"
 
-namespace paintedwall::frame_gen {
+namespace opensu::frame_gen {
 
 SetLayout setLayout(VkDevice device, VkDescriptorType type, std::uint32_t count) {
     std::vector<VkDescriptorSetLayoutBinding> bindings;
@@ -143,4 +143,4 @@ void reportWork(GpuSpans& spans, const std::string& key, std::span<const NamedWo
     spans.work(key, total);
 }
 
-} // namespace paintedwall::frame_gen
+} // namespace opensu::frame_gen

@@ -12,7 +12,7 @@
 #include <thread>
 #include <vector>
 
-namespace paintedwall::plugin {
+namespace opensu::plugin {
 
 class IoPool {
   public:
@@ -42,4 +42,4 @@ class IoPool {
     std::vector<std::jthread> threads_;
 };
 
-} // namespace paintedwall::plugin
+} // namespace opensu::plugin

@@ -9,10 +9,10 @@
 
 #include "letterbox.hpp"
 
-namespace paintedwall::display {
+namespace opensu::display {
 
 /// The environment variable a scale is stated in: by a tool for a hidden run, or by the player.
-inline constexpr const char* scaleVariable = "PAINTEDWALL_DISPLAY_SCALE";
+inline constexpr const char* scaleVariable = "OPENSU_DISPLAY_SCALE";
 
 struct ScaleSource {
     /// Stated from outside (`Config::displayScale`); it wins.
@@ -39,4 +39,4 @@ class DisplayScale {
     float decided_{0.0F};
 };
 
-} // namespace paintedwall::display
+} // namespace opensu::display

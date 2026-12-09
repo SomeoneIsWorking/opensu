@@ -8,7 +8,7 @@
 
 #include "fileio/owner_only_write.hpp"
 
-namespace paintedwall::library::gog {
+namespace opensu::library::gog {
 namespace {
 
 namespace fs = std::filesystem;
@@ -57,4 +57,4 @@ void TokenStore::save(const Token& token) const {
     writeOwnerOnly(file_, document.dump());
 }
 
-} // namespace paintedwall::library::gog
+} // namespace opensu::library::gog

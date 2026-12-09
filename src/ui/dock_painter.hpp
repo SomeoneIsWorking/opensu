@@ -15,7 +15,7 @@
 #include "library/sections.hpp"
 #include "vector_icon.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// One tab's icon as it is drawn now.
 struct DockIcon {
@@ -64,4 +64,4 @@ class DockPainter {
     ButtonGlyphPainter glyphs_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

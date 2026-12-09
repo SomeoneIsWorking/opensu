@@ -1,9 +1,9 @@
-"""The remote-play shot: this Painted Wall, in a headless Gamescope as a host must be, streams a
-game to a handheld's Painted Wall, and the handheld records its own screen.
+"""The remote-play shot: this openSU, in a headless Gamescope as a host must be, streams a
+game to a handheld's openSU, and the handheld records its own screen.
 
-The handheld runs Painted Wall --hidden as a guest whose control channel listens on GUEST_PORT,
+The handheld runs openSU --hidden as a guest whose control channel listens on GUEST_PORT,
 reached through an ssh tunnel, and has GUEST_RECORD: a script that records its screen for SECONDS to
-OUT. The host is the player's own Painted Wall run as usual, with its control channel on: a hidden
+OUT. The host is the player's own openSU run as usual, with its control channel on: a hidden
 run works on copies of the player's files and would forget the pairing. Once paired, later runs find
 the guest listing the host's games and skip pairing; until then the guest removes any stale half
 it keeps and pairs, and the host accepts. The host encodes
@@ -24,22 +24,22 @@ from tools.trailer.shots import Shot
 
 GUEST_PORT = 17398
 TUNNEL_PORT = 17312
-GUEST_RECORD = "$HOME/agents/paintedwall/record.sh"
-GUEST_OUT = "$HOME/agents/paintedwall/run/Trailer/remote.mkv"
+GUEST_RECORD = "$HOME/agents/opensu/record.sh"
+GUEST_OUT = "$HOME/agents/opensu/run/Trailer/remote.mkv"
 GAME = "/N64/Legend of Zelda, The - Ocarina of Time (USA).z64"
 SECONDS = 9
 SHOT = Shot("remote", "Stream games from your PC to a handheld", scenes._nothing, longest=6.0)
 
 
 class _ControlledHome(RealHome):
-    """The player's own home with the control channel on, as a host's Painted Wall runs."""
+    """The player's own home with the control channel on, as a host's openSU runs."""
 
     def environment(self) -> dict[str, str]:
-        return dict(super().environment(), PAINTEDWALL_CONTROL_CHANNEL="1")
+        return dict(super().environment(), OPENSU_CONTROL_CHANNEL="1")
 
 
 class _Host(HiddenShell):
-    """The player's Painted Wall, control channel on, inside the Gamescope Painted Wall ships, which
+    """The player's openSU, control channel on, inside the Gamescope openSU ships, which
     remote play captures."""
 
     def __init__(self, executable: Path, log: Path) -> None:
@@ -47,9 +47,9 @@ class _Host(HiddenShell):
         super().__init__(executable, _ControlledHome(), log, nested=nested, arguments=())
 
     def peer_id(self) -> str:
-        found = re.search(r"listening for other Painted Walls on port (\d+)", self._log.read_text())
+        found = re.search(r"listening for other openSUs on port (\d+)", self._log.read_text())
         if found is None:
-            raise RuntimeError(f"the host never listened for other Painted Walls: {self._log}")
+            raise RuntimeError(f"the host never listened for other openSUs: {self._log}")
         hello = f"http://127.0.0.1:{found.group(1)}/lan/hello"
         with urllib.request.urlopen(hello, timeout=10) as answer:
             return str(json.loads(answer.read())["id"])
@@ -186,7 +186,7 @@ def _settle(guest: HiddenShell) -> None:
     _to_home(guest)
 
 
-def record(paintedwall: Path, guest_host: str, work: Path, clips: Path, fmt) -> Path:
+def record(opensu: Path, guest_host: str, work: Path, clips: Path, fmt) -> Path:
     """The remote-play clip in `clips`, recorded on `guest_host`'s screen."""
     tunnel = subprocess.Popen(
         ["ssh", "-N", "-o", "ExitOnForwardFailure=yes"]
@@ -195,7 +195,7 @@ def record(paintedwall: Path, guest_host: str, work: Path, clips: Path, fmt) -> 
     taken = work / "remote.mkv"
     try:
         guest = _guest()
-        with _Host(paintedwall, work / "host.log") as host:
+        with _Host(opensu, work / "host.log") as host:
             host.wait_until(lambda state: (state.get("installed") or 0) > 0, "the library", 90)
             _to_home(guest)
             host_id = host.peer_id()

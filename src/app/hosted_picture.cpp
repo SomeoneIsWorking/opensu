@@ -6,7 +6,7 @@
 #include "stream/stream_wire.hpp"
 #include "stream/video_codec.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 HostedPicture::HostedPicture(SDL_GPUDevice& device, stream::StageCapture& stage)
     : picture_{device}, capture_{stage.subscribe(stream::StageCapture::Subscriber{
@@ -57,4 +57,4 @@ std::optional<gpu2d::TextureView> HostedPicture::view() {
     return picture_.view();
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

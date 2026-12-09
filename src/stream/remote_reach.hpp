@@ -6,9 +6,9 @@
 
 #include <string>
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 [[nodiscard]] std::string hostingMissing();
 [[nodiscard]] std::string playingMissing();
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

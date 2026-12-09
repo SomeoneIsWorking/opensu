@@ -3,7 +3,7 @@
 #include <array>
 #include <string_view>
 
-namespace paintedwall::library::steam {
+namespace opensu::library::steam {
 namespace {
 
 /// The standard install locations, in the order Steam itself prefers.
@@ -33,4 +33,4 @@ std::string processHint(const std::string& appId, const std::string& /*installDi
     return "AppId=" + appId + std::string(1, '\0');
 }
 
-} // namespace paintedwall::library::steam
+} // namespace opensu::library::steam

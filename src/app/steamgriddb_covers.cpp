@@ -5,7 +5,7 @@
 #include <string_view>
 #include <utility>
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 // Home's cells are square (ui::HomeLayout), so a cover of another shape is cropped there.
@@ -225,4 +225,4 @@ void SteamGridDbCovers::service() {
     pending_ = std::move(pending);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 /// How often a reading is taken.
 inline constexpr std::uint64_t meterPeriodUs = 1'000'000;
@@ -64,4 +64,4 @@ class StreamMeter {
     StreamCounts since_;
 };
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

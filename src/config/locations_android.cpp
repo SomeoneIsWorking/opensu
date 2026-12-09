@@ -4,7 +4,7 @@
 
 #include <SDL3/SDL_system.h>
 
-namespace paintedwall::config {
+namespace opensu::config {
 
 /// Android has no environment for these: the Activity's private files and cache directories.
 Locations Locations::resolve(const lucent::platform::Environment& /*environment*/) {
@@ -30,4 +30,4 @@ Locations::resolveFormer(const lucent::platform::Environment& /*environment*/) {
     return std::nullopt;
 }
 
-} // namespace paintedwall::config
+} // namespace opensu::config

@@ -4,7 +4,7 @@
 #include <string>
 #include <system_error>
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 void declareRumble(Schema& schema) {
     Setting strength;
@@ -27,4 +27,4 @@ int resolveRumble(const SettingLayers& layers, const LayerKeys& keys) {
     return whole && percent >= 0 && percent <= 100 ? percent : rumbleDefault;
 }
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

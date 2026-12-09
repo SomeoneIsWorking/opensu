@@ -3,7 +3,7 @@
 #include "library/game.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::steam {
+namespace opensu::steam {
 namespace {
 
 /// This machine's client; remote clients have their own ids.
@@ -72,4 +72,4 @@ std::string DownloadControl::remove(const Download& download) {
     return {};
 }
 
-} // namespace paintedwall::steam
+} // namespace opensu::steam

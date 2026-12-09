@@ -10,7 +10,7 @@
 #include "gpu2d/texture.hpp"
 #include "retro_session.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class GameBackdrop {
   public:
@@ -30,4 +30,4 @@ class GameBackdrop {
     std::optional<gpu2d::Texture> texture_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

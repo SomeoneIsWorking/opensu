@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace paintedwall::display {
+namespace opensu::display {
 
 /// A display's mode.
 struct Output {
@@ -17,8 +17,8 @@ struct Output {
     float density{1.0F};
 };
 
-/// The size, refresh rate and density of SDL display `display`, with SDL's video already up. Nothing
-/// when SDL cannot read its mode.
+/// The size, refresh rate and density of SDL display `display`, with SDL's video already up.
+/// Nothing when SDL cannot read its mode.
 [[nodiscard]] std::optional<Output> displayOutput(std::uint32_t display);
 
-} // namespace paintedwall::display
+} // namespace opensu::display

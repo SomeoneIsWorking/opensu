@@ -11,8 +11,8 @@
 
 namespace {
 
-using namespace paintedwall::plugin;
-using paintedwall::test::expect;
+using namespace opensu::plugin;
+using opensu::test::expect;
 
 void readsAWholeManifest() {
     const ManifestRead read = parseManifest(R"({
@@ -20,7 +20,7 @@ void readsAWholeManifest() {
         "permissions": {"read": {"b": ["{xdg_data}/eden"], "a": ["{home}/x", "{xdg_data}/eden"]},
                         "http": ["api.example.com"]}})");
     expect(read.error.empty(), "a whole manifest is read");
-    const Manifest& manifest = paintedwall::test::need(read.manifest, "a whole manifest is read");
+    const Manifest& manifest = opensu::test::need(read.manifest, "a whole manifest is read");
     expect(manifest.id == "eden-playtime" && manifest.api == 1 && manifest.read.size() == 2,
            "its fields");
     expect(manifest.permissions() == std::vector<std::string>{"http:api.example.com",
@@ -82,5 +82,5 @@ int main() try {
     std::printf("manifest: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -6,7 +6,7 @@
 
 #include "lutris_config.hpp"
 
-namespace paintedwall::library::lutris {
+namespace opensu::library::lutris {
 namespace {
 
 namespace fs = std::filesystem;
@@ -54,4 +54,4 @@ fs::path umuRun(const fs::path& lutrisData) {
     return fs::is_regular_file(run, error) ? run : fs::path{};
 }
 
-} // namespace paintedwall::library::lutris
+} // namespace opensu::library::lutris

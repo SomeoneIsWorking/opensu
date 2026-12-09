@@ -11,7 +11,7 @@
 #include "settings/settings.hpp"
 #include "ui/moment_text.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using ui::RowKind;
@@ -130,7 +130,7 @@ void GuideMenuController::read() {
 }
 
 std::string GuideMenuController::title() const {
-    return context_.inGame ? context_.title : std::string{"Painted Wall"};
+    return context_.inGame ? context_.title : std::string{OPENSU_DISPLAY_NAME};
 }
 
 std::vector<SettingsRow> GuideMenuController::places() const {
@@ -143,15 +143,16 @@ std::vector<SettingsRow> GuideMenuController::places() const {
         if (context_.remote && context_.joined) {
             rows.push_back(ui::withIcon(
                 asking(closeGameId, "Leave game",
-                       "You leave the game; it goes on on the Painted Wall it runs on.", "Leave"),
+                       "You leave the game; it goes on on the " OPENSU_DISPLAY_NAME " it runs on.",
+                       "Leave"),
                 ui::Icon::Close));
         } else if (context_.remote) {
-            rows.push_back(ui::withIcon(
-                asking(closeGameId, "End remote play",
-                       "The game closes on the Painted Wall it runs on; anything it has not "
-                       "saved is lost.",
-                       "End"),
-                ui::Icon::Close));
+            rows.push_back(ui::withIcon(asking(closeGameId, "End remote play",
+                                               "The game closes on the " OPENSU_DISPLAY_NAME
+                                               " it runs on; anything it has not "
+                                               "saved is lost.",
+                                               "End"),
+                                        ui::Icon::Close));
         } else {
             rows.push_back(
                 ui::withIcon(asking(closeGameId, "Close game",
@@ -203,7 +204,7 @@ std::vector<SettingsRow> GuideMenuController::places() const {
                                            retroStatus_->resumeRefused, {}));
             }
         }
-        rows.push_back(ui::makeHeading("Painted Wall"));
+        rows.push_back(ui::makeHeading(OPENSU_DISPLAY_NAME));
     } else {
         rows.push_back(ui::withIcon(action(homeId, "Home"), ui::Icon::House));
         rows.push_back(ui::withIcon(action(libraryId, "Library"), ui::Icon::Books));
@@ -237,14 +238,15 @@ std::vector<SettingsRow> GuideMenuController::power() const {
     }
     if (session_ != nullptr && context_.sessionInstalled) {
         rows.push_back(asking(toSessionId, "Switch to session mode",
-                              "Your desktop session ends and Painted Wall's starts; a running game "
+                              "Your desktop session ends and " OPENSU_DISPLAY_NAME
+                              "'s starts; a running game "
                               "ends."));
     } else if (session_ != nullptr) {
         rows.push_back(action(installSessionId, "Install session mode"));
     }
     // A pad alone cannot reach the OS's close.
-    rows.push_back(
-        asking(quitId, "Quit Painted Wall", "Painted Wall closes; a running game ends.", "Quit"));
+    rows.push_back(asking(quitId, "Quit " OPENSU_DISPLAY_NAME,
+                          OPENSU_DISPLAY_NAME " closes; a running game ends.", "Quit"));
     return rows;
 }
 
@@ -256,7 +258,9 @@ std::vector<SettingsRow> GuideMenuController::invitable() const {
     }
     if (rows.empty()) {
         rows.push_back(ui::makeRow("guide.inviteNone", RowKind::Info, "No one to invite",
-                                   "Paired Painted Walls on the LAN show here.", {}));
+                                   "Paired " OPENSU_DISPLAY_NAME "s"
+                                   " on the LAN show here.",
+                                   {}));
     }
     return rows;
 }
@@ -422,4 +426,4 @@ void GuideMenuController::openPage(const std::string& id) {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

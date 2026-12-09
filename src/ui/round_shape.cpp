@@ -7,7 +7,7 @@
 #include <numbers>
 #include <vector>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 /// Points around a rounded rectangle, clockwise on screen from the top-left arc. Every
@@ -240,4 +240,4 @@ void drawTextureRound(Canvas& canvas, const RoundRect& shape, const gpu2d::Textu
     canvas.mesh(texture, vertices, indices);
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

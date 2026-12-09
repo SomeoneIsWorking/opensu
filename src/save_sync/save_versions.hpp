@@ -1,4 +1,4 @@
-// save_versions — this Painted Wall's record of each game's shared saves, `save-sync.json` in the
+// save_versions — this openSU's record of each game's shared saves, `save-sync.json` in the
 // state dir: per game and profile (`SaveKey`), a change counter that moves on each time the saves'
 // content hash
 // (`SaveBundle::hash`) is seen to change, and, per target (`SaveTarget::id`), the hash both held
@@ -17,7 +17,7 @@
 
 #include "library/game_saves.hpp"
 
-namespace paintedwall::save_sync {
+namespace opensu::save_sync {
 
 /// The file the record is kept in, under the state dir.
 inline constexpr std::string_view saveVersionsFile = "save-sync.json";
@@ -99,4 +99,4 @@ class SaveVersions {
     std::map<std::string, Game, std::less<>> games_;
 };
 
-} // namespace paintedwall::save_sync
+} // namespace opensu::save_sync

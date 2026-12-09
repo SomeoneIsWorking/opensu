@@ -16,7 +16,7 @@
 #include "lucent/log.h"
 #include "zip/zip_archive.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 namespace {
 
 using json = nlohmann::json;
@@ -268,4 +268,4 @@ ShaderPackDownload::install(const std::stop_token& stop, const ShaderPack& pack,
     return std::move(*installed);
 }
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

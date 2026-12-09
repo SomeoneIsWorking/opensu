@@ -4,7 +4,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::browser {
+namespace opensu::browser {
 
 namespace {
 
@@ -60,7 +60,7 @@ BrowserWindow::BrowserWindow(const Options& options)
     gtk_box_pack_start(GTK_BOX(column), GTK_WIDGET(view_), TRUE, TRUE, 0);
 
     window_ = gtk_window_new(GTK_WINDOW_TOPLEVEL);
-    gtk_window_set_title(GTK_WINDOW(window_), "Painted Wall browser");
+    gtk_window_set_title(GTK_WINDOW(window_), OPENSU_DISPLAY_NAME " browser");
     gtk_window_set_default_size(GTK_WINDOW(window_), 1280, 800);
     gtk_container_add(GTK_CONTAINER(window_), column);
     g_signal_connect(window_, "delete-event", G_CALLBACK(onDelete), this);
@@ -133,4 +133,4 @@ gboolean BrowserWindow::onDelete(GtkWidget* /*widget*/, GdkEvent* /*event*/, gpo
     return TRUE;
 }
 
-} // namespace paintedwall::browser
+} // namespace opensu::browser

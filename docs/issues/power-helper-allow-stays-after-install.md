@@ -33,6 +33,6 @@ change to a setting rebuilt them. An installed helper had no row of its own eith
 The settings page is rebuilt when the install finishes, and `host::PowerProfileState::helper` says
 unused, wanted or installed: wanted offers Allow, installed shows "Power limits · Installed".
 Shown on the Ally 2026-12-06 with the helper the player installed: Settings › Power lists Power
-profile and "Power limits — Painted Wall sets them itself — Installed". The rebuild at the end of an
+profile and "Power limits — openSU sets them itself — Installed". The rebuild at the end of an
 install is not shown again: installing again asks for the player's password. No uninstall is offered.
 In the distro the image carries the helper, so the row reads Installed from the first start.

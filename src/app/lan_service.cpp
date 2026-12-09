@@ -10,7 +10,7 @@
 #include "secrets/secret.hpp"
 #include "ui/progress_screen.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using Phase = lan::GuestPairing::Phase;
@@ -233,7 +233,7 @@ std::string LanService::peerName(const std::string& peerId) const {
             return peer->name;
         }
     }
-    return "that Painted Wall";
+    return "that " OPENSU_DISPLAY_NAME;
 }
 
 bool LanService::askPeers(std::function<void(const lan::LanNode&, const std::stop_token&)> work) {
@@ -331,7 +331,8 @@ void LanService::forget(const std::string& peerId) {
     }
     const std::vector<lan::Peer> peers = node_->paired();
     const auto peer = std::ranges::find(peers, peerId, &lan::Peer::id);
-    const std::string shown = peer != peers.end() ? peer->name : std::string{"that Painted Wall"};
+    const std::string shown =
+        peer != peers.end() ? peer->name : std::string{"that " OPENSU_DISPLAY_NAME};
     std::string error;
     if (!node_->forget(peerId, error)) {
         hooks_.say("Cannot remove " + shown + ": " + error, true);
@@ -382,7 +383,8 @@ void LanService::serviceQuestion() {
     const std::string& guest = asked_->guest.name;
     question_.ask("Pair with " + guest + "?",
                   "Code " + asked_->code + "\n\nAccept only if " + guest +
-                      " shows the same code. Paired, each Painted Wall lists the games installed "
+                      " shows the same code. Paired, each " OPENSU_DISPLAY_NAME
+                      " lists the games installed "
                       "on the other.",
                   "Accept", [this](bool accept) {
                       answerQuestion(accept);
@@ -460,4 +462,4 @@ LanService::Glance LanService::glance() const {
     return glance;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

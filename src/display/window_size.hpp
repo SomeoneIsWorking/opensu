@@ -6,7 +6,7 @@
 
 #include "letterbox.hpp"
 
-namespace paintedwall::display {
+namespace opensu::display {
 
 /// A window of `dp` on a display of `scale` window units per dp (SDL's content scale: 1 where the
 /// system sizes windows in points), no larger than `usable`, the display less its panels (zero
@@ -22,4 +22,4 @@ namespace paintedwall::display {
     return window;
 }
 
-} // namespace paintedwall::display
+} // namespace opensu::display

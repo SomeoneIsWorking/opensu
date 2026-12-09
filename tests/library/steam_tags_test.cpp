@@ -20,12 +20,12 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::library::Game;
-using paintedwall::library::Source;
-using paintedwall::library::SteamTags;
-using paintedwall::settings::TouchLayout;
-using paintedwall::test::LoopbackServer;
-using paintedwall::test::reply;
+using opensu::library::Game;
+using opensu::library::Source;
+using opensu::library::SteamTags;
+using opensu::settings::TouchLayout;
+using opensu::test::LoopbackServer;
+using opensu::test::reply;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -42,13 +42,14 @@ Game steamGame(const std::string& app) {
 }
 
 void testAppOf() {
-    using paintedwall::library::steamAppOf;
+    using opensu::library::steamAppOf;
     expect(steamAppOf(steamGame("730")) == 730U, "a Steam game is its app");
     Game remote;
     remote.source = Source::Remote;
     remote.remote.source = "steam";
     remote.sourceId = "steam:1145360";
-    expect(steamAppOf(remote) == 1145360U, "a Steam game on another Painted Wall is its app there");
+    expect(steamAppOf(remote) == 1145360U,
+           "a Steam game on another " OPENSU_DISPLAY_NAME " is its app there");
     remote.remote.source = "rom";
     remote.sourceId = "rom:gba:x";
     expect(!steamAppOf(remote), "a ROM over there is none");
@@ -117,7 +118,7 @@ void testFetchAndKeep(const fs::path& dir) {
 }
 
 void testGenres() {
-    using paintedwall::settings::touchLayoutOfTags;
+    using opensu::settings::touchLayoutOfTags;
     const std::vector<std::uint32_t> counterStrike{1663, 1774, 3859};
     const std::vector<std::uint32_t> raceThenShoot{699, 1663};
     const std::vector<std::uint32_t> celeste{3877, 5379};
@@ -131,8 +132,7 @@ void testGenres() {
 } // namespace
 
 int main() try {
-    const fs::path dir =
-        fs::path{PAINTEDWALL_TEST_SCRATCH} / ("steam-tags-" + std::to_string(getpid()));
+    const fs::path dir = fs::path{OPENSU_TEST_SCRATCH} / ("steam-tags-" + std::to_string(getpid()));
     fs::remove_all(dir);
     testAppOf();
     testFetchAndKeep(dir);
@@ -141,5 +141,5 @@ int main() try {
     std::printf("steam_tags: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

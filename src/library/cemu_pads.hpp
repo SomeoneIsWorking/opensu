@@ -1,7 +1,7 @@
 // cemu_pads — Cemu's launch rule: its controller profiles bound to the virtual pads a game Painted
 // Wall launched reads. Cemu binds `controllerProfiles/controller<N>.xml` to an SDL pad by its uuid,
 // `<index>_<SDL GUID>`, the index counting pads of that GUID in SDL's order (the event number),
-// so a profile made with the player's own pad matches none of Painted Wall's virtual pads. Each
+// so a profile made with the player's own pad matches none of openSU's virtual pads. Each
 // profile with an SDL controller is bound to the Nth virtual pad, its mappings kept.
 #pragma once
 
@@ -12,7 +12,7 @@
 
 #include "emulator_launch_config.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// The catalog's Cemu.
 inline constexpr std::string_view cemuId{"cemu"};
@@ -26,4 +26,4 @@ inline constexpr int cemuControllers{8};
 /// game reads the pads themselves (no pad GUID) or a profile has no SDL controller.
 [[nodiscard]] std::vector<SettingsWrite> cemuWrites(const LaunchSetup& setup);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

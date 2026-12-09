@@ -3,7 +3,7 @@
 #include <array>
 #include <utility>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 using gpu2d::ui::Action;
@@ -50,4 +50,4 @@ gamepad::Button buttonOfInterfaceAction(Action action) noexcept {
     return gamepad::Button::None;
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

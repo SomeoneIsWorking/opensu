@@ -23,8 +23,8 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::library::Game;
-using paintedwall::library::steam::Library;
+using opensu::library::Game;
+using opensu::library::steam::Library;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -52,7 +52,7 @@ std::string vdfText(const fs::path& path) {
 }
 
 struct Fixture {
-    paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "steam"};
+    opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "steam"};
     fs::path base = scratch.path();
     fs::path root;
     fs::path extra;
@@ -184,9 +184,8 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
                             installedBuild("357303", "macos", apps / "Mac"),
                             installedBuild("357304", "macos", apps / "macos" / "Both"),
                             installedBuild("357304", "windows", apps / "windows" / "Both")});
-    paintedwall::library::steam::Provider provider{
-        library, paintedwall::library::fumarole::Installs{.program = program, .dataDir = data},
-        true};
+    opensu::library::steam::Provider provider{
+        library, opensu::library::fumarole::Installs{.program = program, .dataDir = data}, true};
     const std::vector<Game> games = provider.list(std::stop_token{});
     const Game* snakebird = find(games, "steam:357300");
     expect(snakebird != nullptr && snakebird->installed && snakebird->windowsInstall &&
@@ -203,14 +202,13 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
     const fs::path config = fixture.root / "config" / "config.vdf";
     write(config, R"("InstallConfigStore" { "Software" { "Valve" { "Steam" { "CompatToolMapping" {
               "440" { "name" "proton_9" "config" "" "priority" "250" } } } } } })");
-    paintedwall::library::steam::Provider noClient{
-        library, paintedwall::library::fumarole::Installs{.program = program, .dataDir = data},
-        false};
+    opensu::library::steam::Provider noClient{
+        library, opensu::library::fumarole::Installs{.program = program, .dataDir = data}, false};
     const std::vector<Game> steamless = noClient.list(std::stop_token{});
     fs::remove(config);
     const Game* portalHere = find(steamless, "steam:440");
     const Game* native = find(steamless, "steam:777");
-    if (paintedwall::library::fumaroleOwnOs.empty()) {
+    if (opensu::library::fumaroleOwnOs.empty()) {
         expect(portalHere != nullptr && portalHere->fromFumarole && portalHere->windowsInstall &&
                    portalHere->launch.program == program.string() &&
                    portalHere->launch.args == std::vector<std::string>{"launch", "440"} &&
@@ -224,7 +222,7 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
     expect(find(games, "steam:357301") == nullptr && find(games, "steam:357302") == nullptr,
            "a Linux install, or one whose folder is gone, is not listed");
     const Game* mac = find(games, "steam:357303");
-    if (paintedwall::library::fumaroleOwnOs.empty()) {
+    if (opensu::library::fumaroleOwnOs.empty()) {
         expect(mac == nullptr, "a macOS install is not listed where fumarole cannot run it");
     } else {
         expect(mac != nullptr && mac->installed && !mac->windowsInstall && mac->fromFumarole &&
@@ -235,14 +233,14 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
     }
     expect(find(games, "steam:228980") == nullptr, "Steam's redistributables are no game");
     const Game* both = find(games, "steam:357304");
-    const std::string ownOs{paintedwall::library::fumaroleOwnOs};
+    const std::string ownOs{opensu::library::fumaroleOwnOs};
     expect(both != nullptr &&
                std::ranges::count(games, std::string{"steam:357304"}, &Game::id) == 1 &&
                both->launch.args.back() == (ownOs.empty() ? "windows" : ownOs) &&
                both->windowsInstall == ownOs.empty(),
            "a game with both builds kept is listed once, as this OS's own where it runs");
-    paintedwall::library::steam::Provider without{
-        library, paintedwall::library::fumarole::Installs{.program = {}, .dataDir = data}, false};
+    opensu::library::steam::Provider without{
+        library, opensu::library::fumarole::Installs{.program = {}, .dataDir = data}, false};
     const std::vector<Game> plain = without.list(std::stop_token{});
     expect(find(plain, "steam:357300") == nullptr,
            "without the fumarole program its records are not read");
@@ -263,8 +261,8 @@ void fumaroleOwnedWithoutSteam(const Fixture& fixture) {
                   "\"macos\"]},{\"app_id\":9,\"name\":\"Mac Only\",\"os\":[\"macos\"]}]",
                   asked);
     const Library none = Library::discover(fixture.base / "no-steam-home", {});
-    paintedwall::library::steam::Provider provider{
-        none, paintedwall::library::fumarole::Installs{.program = program, .dataDir = data}, true};
+    opensu::library::steam::Provider provider{
+        none, opensu::library::fumarole::Installs{.program = program, .dataDir = data}, true};
     std::vector<Game> games = provider.list(std::stop_token{});
     const Game* gravity = find(games, "steam:858710");
     expect(gravity != nullptr && !gravity->installed && gravity->fromFumarole &&
@@ -274,7 +272,7 @@ void fumaroleOwnedWithoutSteam(const Fixture& fixture) {
     expect(find(games, "steam:357300") != nullptr && find(games, "steam:357300")->installed &&
                std::ranges::count(games, std::string{"steam:357300"}, &Game::id) == 1,
            "an owned game fumarole installed is listed once, installed");
-    expect((find(games, "steam:9") != nullptr) == !paintedwall::library::fumaroleOwnOs.empty(),
+    expect((find(games, "steam:9") != nullptr) == !opensu::library::fumaroleOwnOs.empty(),
            "a game with only a macOS build is offered where fumarole installs those");
     games = provider.list(std::stop_token{});
     std::ifstream calls{asked};
@@ -282,8 +280,8 @@ void fumaroleOwnedWithoutSteam(const Fixture& fixture) {
     expect(count == 1 && find(games, "steam:858710") != nullptr,
            "the owned list is asked once and kept");
 
-    using paintedwall::library::fumarole::installFailure;
-    using paintedwall::library::fumarole::installProgress;
+    using opensu::library::fumarole::installFailure;
+    using opensu::library::fumarole::installProgress;
     expect(installProgress(
                R"({"event":"progress","app_id":1,"bytes_done":25,"bytes_total":100})") == 0.25,
            "a progress event is the fraction done");
@@ -304,9 +302,9 @@ void fumaroleOwnedBesideSteam(const Fixture& fixture, const Library& library) {
                   "[{\"app_id\":440,\"name\":\"Team Fortress 2\",\"os\":["
                   "\"windows\"]},{\"app_id\":858710,\"name\":\"Gravity Circuit\",\"os\":["
                   "\"windows\"]}]");
-    paintedwall::library::steam::Provider provider{
-        library, paintedwall::library::fumarole::Installs{.program = program, .dataDir = data},
-        false, true};
+    opensu::library::steam::Provider provider{
+        library, opensu::library::fumarole::Installs{.program = program, .dataDir = data}, false,
+        true};
     const std::vector<Game> games = provider.list(std::stop_token{});
     const Game* portal = find(games, "steam:440");
     expect(portal != nullptr && portal->installed &&
@@ -326,8 +324,7 @@ int main() try {
 
     // The install root is also library "0", so folder discovery must return it
     // once rather than twice.
-    const std::vector<paintedwall::library::steam::LibraryFolder> folders =
-        library.libraryFolders();
+    const std::vector<opensu::library::steam::LibraryFolder> folders = library.libraryFolders();
     expect(folders.size() == 2, "two library folders, the root and the extra one");
     int rootCount = 0;
     for (const auto& folder : folders) {
@@ -335,7 +332,7 @@ int main() try {
     }
     expect(rootCount == 1, "the install root appears once");
 
-    paintedwall::library::steam::Provider provider{library, {}, true};
+    opensu::library::steam::Provider provider{library, {}, true};
     const std::vector<Game> games = provider.list(std::stop_token{});
 
     // Four games: the three manifests in the root that are games, plus the extra
@@ -361,7 +358,7 @@ int main() try {
     expect(portal->launch.args.size() == 2 && portal->launch.args[0] == "-applaunch" &&
                portal->launch.args[1] == "440",
            "launch args");
-    expect(portal->processHint == paintedwall::library::steam::processHint("440", "Portal 2"),
+    expect(portal->processHint == opensu::library::steam::processHint("440", "Portal 2"),
            "process hint is this OS's mark of the app and its install folder");
     expect(!portal->artwork.empty() && fs::exists(portal->artwork),
            "modern portrait artwork found");
@@ -403,5 +400,5 @@ int main() try {
     std::printf("steam: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

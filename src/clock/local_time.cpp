@@ -2,7 +2,7 @@
 
 #include <chrono>
 
-namespace paintedwall::clock {
+namespace opensu::clock {
 
 std::int32_t secondsEastOfUtc(std::time_t moment) {
     using namespace std::chrono;
@@ -26,4 +26,4 @@ bool timeFormatIs24Hour(std::string_view format) noexcept {
     return true;
 }
 
-} // namespace paintedwall::clock
+} // namespace opensu::clock

@@ -10,7 +10,7 @@
 #include "artwork_fetcher.hpp"
 #include "ui/shell.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class ArtworkDelivery {
   public:
@@ -41,4 +41,4 @@ class ArtworkDelivery {
     std::vector<std::string> prioritised_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

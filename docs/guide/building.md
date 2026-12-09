@@ -1,12 +1,12 @@
-# Building Painted Wall from source
+# Building openSU from source
 
-Painted Wall is C++20 on SDL3 and [gpu2d](https://github.com/SomeoneIsWorking/gpu2d), a 2D canvas on SDL3
+openSU is C++20 on SDL3 and [gpu2d](https://github.com/SomeoneIsWorking/gpu2d), a 2D canvas on SDL3
 GPU (Vulkan on Linux). The shell is drawn from geometry rather than composed from images, so the
 layout is resolution independent and every size is derived from the window.
 
 ## Dependencies
 
-Painted Wall needs checkouts of [Lucent](https://github.com/SomeoneIsWorking/lucent), its logger, and
+openSU needs checkouts of [Lucent](https://github.com/SomeoneIsWorking/lucent), its logger, and
 [gpu2d](https://github.com/SomeoneIsWorking/gpu2d), its renderer, image codecs and text, and
 [nanosvg](https://github.com/memononen/nanosvg) for its icons: the distribution's package
 (`nanosvg-devel` on Fedora), else a checkout at `NANOSVG_ROOT`, by default `$HOME/dev/nanosvg`.
@@ -19,23 +19,23 @@ libcurl (`libcurl-devel`) downloads missing artwork; libcrypto (`openssl-devel`)
 game's own title and icon with the player's keys; zlib (`zlib-devel`) inflates zips, nlohmann/json
 (`json-devel`) reads and writes the settings, SQLite (`sqlite-devel`) reads Lutris's game list for
 Add a game, libX11 and libXi (`libX11-devel libXi-devel`) read the in-game shortcut keys, and on
-Linux sd-bus from libsystemd (`systemd-devel`) serves Painted Wall's own polkit agent, and
-WebKitGTK 4.1 (`webkit2gtk4.1-devel`; Debian and Ubuntu `libwebkit2gtk-4.1-dev`) is Painted Wall's
-browser, `paintedwall-browser`.
+Linux sd-bus from libsystemd (`systemd-devel`) serves openSU's own polkit agent, and
+WebKitGTK 4.1 (`webkit2gtk4.1-devel`; Debian and Ubuntu `libwebkit2gtk-4.1-dev`) is openSU's
+browser, `opensu-browser`.
 
 Remote play on Linux captures Gamescope and the game's sound through PipeWire (`pipewire-devel`),
 codes the sound with Opus (`opus-devel`) and plays the guest's keys and pointer through
 Gamescope's input emulation (`libei-devel`; the Gamescope fork needs `libeis`); Debian and Ubuntu
 name them `libpipewire-0.3-dev libopus-dev libei-dev libeis-dev`. Its
 video codec is PyroWave, from the pinned [fork](https://github.com/SomeoneIsWorking/pyrowave) and
-pinned Granite (`-DPAINTEDWALL_BUILD_PYROWAVE=OFF`, `tools.check --pyrowave off`, builds without it). For links too slow for PyroWave
+pinned Granite (`-DOPENSU_BUILD_PYROWAVE=OFF`, `tools.check --pyrowave off`, builds without it). For links too slow for PyroWave
 it codes H.264, HEVC or AV1 through libavcodec on VA-API (`libavcodec-free-devel
 libavutil-free-devel libva-devel` on Fedora, `libavcodec-dev libavutil-dev libva-dev` on Debian and
-Ubuntu; `-DPAINTEDWALL_BUILD_VAAPI=OFF` builds without them). Which hardware codecs work is the VA-API
+Ubuntu; `-DOPENSU_BUILD_VAAPI=OFF` builds without them). Which hardware codecs work is the VA-API
 driver's: Fedora's own Mesa encodes none, RPM Fusion's `mesa-va-drivers-freeworld` encodes H.264
 and HEVC. Built with neither, remote play has no codec to stream with.
 
-`paintedwall-retro`, the built-in libretro runner, also needs the Vulkan loader and glslc
+`opensu-retro`, the built-in libretro runner, also needs the Vulkan loader and glslc
 (`vulkan-loader-devel glslc` on Fedora), and Rust (`cargo`) for librashader, the shader preset
 library, from the pinned [fork](https://github.com/SomeoneIsWorking/librashader). Its tests and the shell's draw on any Vulkan driver, lavapipe
 (`mesa-vulkan-drivers`) included, and use the validation layers (`vulkan-validation-layers`) when
@@ -45,9 +45,9 @@ installed.
 
 `uv run --frozen python -m tools.check all` checks out Lucent and gpu2d at the commits
 `tools/check/pins.py` pins into `build/check/deps`, then configures, builds, lints (clang-format,
-clang-tidy, ruff) and tests Painted Wall with Clang in `build/check`, as CI does (`--gamescope off` leaves
+clang-tidy, ruff) and tests openSU with Clang in `build/check`, as CI does (`--gamescope off` leaves
 the fork out of the tree; `--pyrowave off` builds neither PyroWave nor Granite and configures
-`PAINTEDWALL_BUILD_PYROWAVE=OFF`, so remote play codes video with the hardware codecs alone). Each step also runs on its own (`deps`, `configure`, `build`, `lint`, `test`), and
+`OPENSU_BUILD_PYROWAVE=OFF`, so remote play codes video with the hardware codecs alone). Each step also runs on its own (`deps`, `configure`, `build`, `lint`, `test`), and
 `--build-dir` names another tree (`build/agent`, `build/player`). `--platform windows` builds on a
 Windows host with clang-cl and vcpkg, `--platform macos` on an Apple silicon Mac with Xcode's
 Clang (21 or newer) and vcpkg; its `lint` runs Homebrew's `llvm@22` clang-tidy, the Linux gate's, or one
@@ -79,12 +79,12 @@ no `--jobs` cap, memory guard or queue stands in for that.
 On Linux the host needs podman and none of the build tools or dev packages: `deps`, `configure`,
 `build` and `lint` run in the build image, `packaging/ci/Containerfile` on the host's own Fedora
 release (from `/etc/os-release`), so the binaries link against runtime libraries the host already
-has. The image has Clang, CMake, Ninja, Rust and every package Painted Wall and the fork build against;
+has. The image has Clang, CMake, Ninja, Rust and every package openSU and the fork build against;
 it is tagged by the Containerfile's hash and the release, built on the first run (a few GB, several
 minutes) and reused until either changes. The steps run as the calling user with the checkout, its
 git common dir and the shared third-party prefix mounted at their own paths, so the tree configured
 inside is the same tree outside, and everything they write stays in the build directory (Cargo's
-and uv's caches too). The fork builds natively inside it. `test` runs on the host, where Painted Wall
+and uv's caches too). The fork builds natively inside it. `test` runs on the host, where openSU
 runs. The container is always used rather than only when the host lacks a package: one environment,
 the one CI uses, builds every tree, so a tree never changes compiler or headers because the host's
 packages did. A host without a working rootless podman is refused with the install command per
@@ -95,14 +95,14 @@ pinned Fedora 44, with systemd as PID 1 for the tests.
 PyroWave, librashader and the Gamescope and SDL forks are not built in a build tree. `deps` builds
 each `cmake/thirdparty` component the platform needs (`COMPONENTS` in `tools/check/thirdparty.py`)
 once per pinned revision, toolchain and build image into a prefix of its own,
-`~/.local/share/paintedwall-thirdparty/<platform>-<component>-<digest>` (the digest covers the
+`~/.local/share/opensu-thirdparty/<platform>-<component>-<digest>` (the digest covers the
 component's own file with the shared `CMakeLists.txt` and `PinnedSource.cmake`, its own pins in
 `cmake/ThirdParty.cmake`, `cmake/toolchains`, the compiler arguments and versions, the build
-image's tag, which each image's run names in `PAINTEDWALL_BUILD_IMAGE`, and for librashader
+image's tag, which each image's run names in `OPENSU_BUILD_IMAGE`, and for librashader
 `rustc -vV`), so a pin bump rebuilds only the components that pin names, while a new build image
 rebuilds them all. `configure` hands the prefixes to CMake as `CMAKE_PREFIX_PATH`, where
-`find_package(PaintedWallPyroWave)`, `find_package(PaintedWallLibrashader)`,
-`find_package(PaintedWallGamescope)` and `find_package(PaintedWallSDL)` find them; every build tree
+`find_package(OpenSUPyroWave)`, `find_package(OpenSULibrashader)`,
+`find_package(OpenSUGamescope)` and `find_package(OpenSUSDL)` find them; every build tree
 and checkout with the same pins, compilers and image shares them. An Android build does the same per
 ABI with the NDK's toolchain, and the AppImage's container mounts this root over its own. Each pinned
 commit is fetched once, at depth 1 with only the submodules it needs, into the root's `sources/`
@@ -134,7 +134,7 @@ git clone https://github.com/SomeoneIsWorking/lucent.git
 git clone https://github.com/SomeoneIsWorking/gpu2d.git
 ```
 
-Then point Painted Wall at both (`LUCENT_ROOT` defaults to `$HOME/repo/lucent`, `GPU2D_ROOT` to
+Then point openSU at both (`LUCENT_ROOT` defaults to `$HOME/repo/lucent`, `GPU2D_ROOT` to
 `$HOME/repo/gpu2d`)
 
 and at a prefix holding PyroWave, librashader and the Gamescope and SDL forks, which
@@ -153,13 +153,13 @@ cmake --build build/cmake
 The build stages the assets beside the binary, so it runs from any directory:
 
 ```sh
-./build/cmake/src/paintedwall                  # the shell
-./build/cmake/src/paintedwall --render out.png # one frame to a file, no window shown
-./build/cmake/src/paintedwall --hidden         # maintainer run: unmapped window, no pads, free control port
-./build/cmake/src/paintedwall --session        # Painted Wall is the login session, not an app on a desktop
+./build/cmake/src/opensu                  # the shell
+./build/cmake/src/opensu --render out.png # one frame to a file, no window shown
+./build/cmake/src/opensu --hidden         # maintainer run: unmapped window, no pads, free control port
+./build/cmake/src/opensu --session        # openSU is the login session, not an app on a desktop
 ```
 
-`paintedwall --help` lists every flag; [environment.md](environment.md) has the environment and the
+`opensu --help` lists every flag; [environment.md](environment.md) has the environment and the
 control channel.
 
 On macOS the build tree has the Vulkan loader on its rpath but not MoltenVK's driver file, which
@@ -168,43 +168,43 @@ Vulkan Portability library doesn't implement the VK_KHR_surface extension". Poin
 the staged app's driver, as `tools.check test` does (`tools/check/macos.py`):
 
 ```sh
-icd=build/macos/package/stage/Painted Wall.app/Contents/Resources/vulkan/icd.d/MoltenVK_icd.json
-VK_DRIVER_FILES=$icd VK_ICD_FILENAMES=$icd ./build/macos/cmake/src/paintedwall
+icd=build/macos/package/stage/openSU.app/Contents/Resources/vulkan/icd.d/MoltenVK_icd.json
+VK_DRIVER_FILES=$icd VK_ICD_FILENAMES=$icd ./build/macos/cmake/src/opensu
 ```
 
 `uv run --frozen python -m tools.package macos --build-dir build/macos` makes the staged app first.
 
 ## The Gamescope fork
 
-The nested session (Painted Wall started on a desktop) runs Painted Wall's own pinned
-[Gamescope fork](https://github.com/SomeoneIsWorking/gamescope) (branch `paintedwall`), pinned in
+The nested session (openSU started on a desktop) runs openSU's own pinned
+[Gamescope fork](https://github.com/SomeoneIsWorking/gamescope) (branch `opensu`), pinned in
 `cmake/ThirdParty.cmake`. It adds `--close-focused-window`, so Alt+F4 in KDE closes the game
-instead of ending the session, and Painted Wall's frame generation. The shared third-party prefix builds
+instead of ending the session, and openSU's frame generation. The shared third-party prefix builds
 it (`cmake/thirdparty/Gamescope.cmake`: meson, release, Clang, only `src/gamescope`) in the build
 image, which has its build dependencies, with `--jobs` capping the fork's ninja; a build tree only
 copies the binary (`cmake/Gamescope.cmake`), so a second tree builds none of it and a pin or image
 change builds it once more in a new prefix. The staged binary's runtime libraries are checked with
 `ldd`; `sudo dnf install gamescope` installs any that are missing.
 
-To work on the rest of Painted Wall without the fork, configure with `-DPAINTEDWALL_BUILD_GAMESCOPE=OFF`; the
+To work on the rest of openSU without the fork, configure with `-DOPENSU_BUILD_GAMESCOPE=OFF`; the
 nested session then refuses to start and says so. `cmake --install` puts the binary at
-`<prefix>/libexec/paintedwall/gamescope`, where an installed Painted Wall looks; a build-tree Painted Wall looks at
-`<build>/libexec/paintedwall/gamescope`. There is no `PATH` lookup and no fallback to the distribution's
+`<prefix>/libexec/opensu/gamescope`, where an installed openSU looks; a build-tree openSU looks at
+`<build>/libexec/opensu/gamescope`. There is no `PATH` lookup and no fallback to the distribution's
 Gamescope.
 
 ## The SDL fork
 
-On Linux the shell and the runner use Painted Wall's pinned
-[SDL fork](https://github.com/SomeoneIsWorking/SDL) (branch `paintedwall/release-3.4.18`): SDL 3.4.18
+On Linux the shell and the runner use openSU's pinned
+[SDL fork](https://github.com/SomeoneIsWorking/SDL) (branch `opensu/release-3.4.18`): SDL 3.4.18
 whose GPU API also wraps a DMA-BUF plane as a Vulkan texture, so remote play's guest draws the
 hardware decoder's picture, and the shell the stage's picture (`app/hosted_picture`), without
 copying it through the CPU. The shared third-party prefix builds
-it (`cmake/thirdparty/SDL.cmake`) under `paintedwall-sdl/`, with the pinned SDL_ttf and SDL_image
-releases built against it, so no library Painted Wall links brings the system's SDL3 with it;
+it (`cmake/thirdparty/SDL.cmake`) under `opensu-sdl/`, with the pinned SDL_ttf and SDL_image
+releases built against it, so no library openSU links brings the system's SDL3 with it;
 `cmake/SDL.cmake` puts their pkg-config directory first and installs `libSDL3.so.0`,
-`libSDL3_ttf.so.0` and `libSDL3_image.so.0` into `<prefix>/lib64/paintedwall`, which the executables'
+`libSDL3_ttf.so.0` and `libSDL3_image.so.0` into `<prefix>/lib64/opensu`, which the executables'
 RPATH names. A build-tree
-executable loads it from the prefix. `-DPAINTEDWALL_BUILD_SDL_FORK=OFF` builds against the system's
+executable loads it from the prefix. `-DOPENSU_BUILD_SDL_FORK=OFF` builds against the system's
 SDL3; the guest then reads each picture back, and games cannot show inside the shell's window. The
 AppImage bundles the fork.
 
@@ -212,19 +212,19 @@ AppImage bundles the fork.
 
 `uv run --frozen python -m tools.check install --build-dir build/player` installs a built tree
 into `~/.local` (`--prefix` for another) from the build image: the binaries, the fork, the assets,
-the icon and the application menu entry (`share/applications/paintedwall.desktop`), then copies that
+the icon and the application menu entry (`share/applications/opensu.desktop`), then copies that
 entry to the desktop (`xdg-user-dir DESKTOP`) as the desktop shortcut, so both run the installed
-`<prefix>/bin/paintedwall`. It writes the shortcut again on every install; `--destdir` stages an install
+`<prefix>/bin/opensu`. It writes the shortcut again on every install; `--destdir` stages an install
 under another root and writes none.
 
 By hand, install the tree with `cmake --install build/cmake --prefix "$HOME/.local"`. The menu
 entry is written at install time, so its `Exec` names the prefix the install went to, whatever the
-tree was configured with (`-DPAINTEDWALL_DESKTOP_EXEC` replaces it, as the AppImage's `paintedwall` does).
+tree was configured with (`-DOPENSU_DESKTOP_EXEC` replaces it, as the AppImage's `opensu` does).
 For a desktop icon as well, copy the entry to the desktop and mark it executable:
-`cp "$HOME/.local/share/applications/paintedwall.desktop" "$(xdg-user-dir DESKTOP)/" && chmod +x
-"$(xdg-user-dir DESKTOP)/paintedwall.desktop"`.
+`cp "$HOME/.local/share/applications/opensu.desktop" "$(xdg-user-dir DESKTOP)/" && chmod +x
+"$(xdg-user-dir DESKTOP)/opensu.desktop"`.
 
-Session mode needs nothing from the install: Painted Wall stages its root step itself, wherever it
+Session mode needs nothing from the install: openSU stages its root step itself, wherever it
 runs from; see [session.md](session.md).
 
 ## Packages
@@ -234,6 +234,6 @@ runs from; see [session.md](session.md).
 the pinned android-port project), each into an `out/` folder of its build tree.
 
 The AppImage carries every library its programs need except what the system provides
-(`tools/package/appimage/bundle.py`, `HOST_PROVIDED`). The browser (`paintedwall-browser`) takes
+(`tools/package/appimage/bundle.py`, `HOST_PROVIDED`). The browser (`opensu-browser`) takes
 WebKitGTK 4.1 and GTK 3 from the system, since WebKit starts helper processes from the system's own
-paths; on a system without them, the browser does not start and the rest of Painted Wall runs.
+paths; on a system without them, the browser does not start and the rest of openSU runs.

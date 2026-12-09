@@ -7,7 +7,7 @@
 
 #include "net/web_client.hpp"
 
-namespace paintedwall::library::steam_items {
+namespace opensu::library::steam_items {
 namespace {
 
 using nlohmann::json;
@@ -118,4 +118,4 @@ std::map<std::uint32_t, std::string> parseTagList(std::string_view body) {
     return names;
 }
 
-} // namespace paintedwall::library::steam_items
+} // namespace opensu::library::steam_items

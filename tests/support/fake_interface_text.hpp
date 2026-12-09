@@ -1,4 +1,4 @@
-// The interface toolkit's navigator over stand-ins for Painted Wall's face and glyphs: every byte
+// The interface toolkit's navigator over stand-ins for openSU's face and glyphs: every byte
 // half an em wide, a line 1.25 ems, nothing drawn. Layout, focus and the screen stack need no GPU.
 #pragma once
 
@@ -7,7 +7,7 @@
 #include "gpu2d/ui/navigator.hpp"
 #include "gpu2d/ui/typesetter.hpp"
 
-namespace paintedwall::test {
+namespace opensu::test {
 
 class FakeInterfaceText final : public gpu2d::ui::Typesetter {
   public:
@@ -52,4 +52,4 @@ struct InterfaceRig {
     }
 };
 
-} // namespace paintedwall::test
+} // namespace opensu::test

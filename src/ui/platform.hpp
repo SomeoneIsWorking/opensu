@@ -11,7 +11,7 @@
 
 #include "library/shelf.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// A platform's stroke gradient: the reference frame's colours at its two ends.
 struct StrokeGradient {
@@ -55,4 +55,4 @@ class Platforms {
     std::vector<Platform> platforms_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

@@ -3,7 +3,7 @@ requirements installed, no network, the user's X server for the hidden render wi
 
 Checks, per distribution: the runtime is the static type 2 one and libfuse2 is absent; the
 AppImage mounts through FUSE and runs; every bundled ELF resolves every library; the Gamescope fork
-binds every symbol at load; `paintedwall --render` draws a frame; and the run writes only under HOME
+binds every symbol at load; `opensu --render` draws a frame; and the run writes only under HOME
 and the XDG directories.
 """
 
@@ -81,7 +81,7 @@ def check_runtime(appimage: Path) -> None:
 def smoke_image(name: str, distro: Distro, env: Mapping[str, str]) -> str:
     packages = " ".join(distro.packages)
     recipe = f"FROM {distro.image}\nRUN {distro.install.format(packages=packages)}\n"
-    tag = podman.content_tag(f"localhost/paintedwall-appimage-smoke-{name}", recipe)
+    tag = podman.content_tag(f"localhost/opensu-appimage-smoke-{name}", recipe)
     return podman.ensure_image(tag, env, recipe=recipe)
 
 
@@ -134,7 +134,7 @@ def smoke_one(name: str, layout: config.Layout, appimage: Path, env: Mapping[str
         box.run("mkdir -p /work /tmp/home /tmp/xdg && touch /tmp/marker")
         if "libfuse.so.2" in box.run("ldconfig -p").stdout:
             raise RuntimeError(f"{name}: libfuse2 is installed, so the check proves nothing")
-        if "paintedwall" not in box.run(f"{run} --help").stdout:
+        if "opensu" not in box.run(f"{run} --help").stdout:
             raise RuntimeError(f"{name}: `--help` through the FUSE mount printed no usage")
         box.run(f"cd /tmp && {run} --appimage-extract >/dev/null")
         for rel in bundled_elves(layout.appdir):
@@ -142,7 +142,7 @@ def smoke_one(name: str, layout: config.Layout, appimage: Path, env: Mapping[str
             if "not found" in listing:
                 raise RuntimeError(f"{name}: {rel} has unresolved libraries:\n{listing}")
         gamescope = box.run(
-            "LD_BIND_NOW=1 /tmp/squashfs-root/usr/libexec/paintedwall/gamescope --help", check=False
+            "LD_BIND_NOW=1 /tmp/squashfs-root/usr/libexec/opensu/gamescope --help", check=False
         )
         if "usage" not in (gamescope.stdout + gamescope.stderr).lower():
             raise RuntimeError(f"{name}: gamescope did not load:\n{gamescope.stderr}")

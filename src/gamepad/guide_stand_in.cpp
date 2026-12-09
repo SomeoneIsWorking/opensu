@@ -1,6 +1,6 @@
 #include "guide_stand_in.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 namespace {
 
@@ -62,4 +62,4 @@ std::vector<Event> GuideStandIn::feed(const std::vector<Event>& events, Clock::t
     return out;
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

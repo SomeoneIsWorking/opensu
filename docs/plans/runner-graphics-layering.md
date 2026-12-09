@@ -7,7 +7,7 @@ created: 2026-12-05
 
 # How the runners and the Direct3D layers stack
 
-Asked 2026-12-05 (Fedora): how to layer this is unclear: painted-wall is
+Asked 2026-12-05 (Fedora): how to layer this is unclear: openSU is
 its own thing on fumarole; fumarole has a macOS version whose Windows Steam libraries
 serve Proton work; Proton has a macOS version; DirectX goes through DXVK and DXMT, and Mali support
 for DXVK is planned, so perhaps the common DirectX part is unified and the rest split;
@@ -16,7 +16,7 @@ macOS on Apple silicon too, whose state is unknown.
 
 ## The stack
 
-1. Painted Wall: library, launch, input, the game's picture. Every platform.
+1. openSU: library, launch, input, the game's picture. Every platform.
 2. fumarole: installs Steam games and stands in for Steam inside the prefix (its Windows
    `steamclient.dll`). Linux and macOS; Android planned (windows-games-on-android.md).
 3. The runner, one Wine build per system: GE-Proton on Linux; geproton-mac on macOS (x86_64 Wine

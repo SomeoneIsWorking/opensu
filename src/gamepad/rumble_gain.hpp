@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <string>
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 /// FF_GAIN's value for `percent` of full strength, kept within 0 to 100.
 [[nodiscard]] int rumbleGain(int percent) noexcept;
@@ -14,4 +14,4 @@ namespace paintedwall::gamepad {
 /// Writes the gain for `percent` to the event node `node`; empty when done, else why not.
 [[nodiscard]] std::string writeRumbleGain(const std::filesystem::path& node, int percent);
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

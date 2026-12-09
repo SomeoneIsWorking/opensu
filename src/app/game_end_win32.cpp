@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 struct ExceptionName {
@@ -44,4 +44,4 @@ std::string crashName(int exitStatus) {
     return std::format("exception 0x{:08X}", code);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

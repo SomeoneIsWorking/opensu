@@ -18,7 +18,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::steam::DesktopSteam;
+using opensu::steam::DesktopSteam;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -36,7 +36,7 @@ void writePid(const fs::path& home, const std::string& text) {
 
 int main() try {
     const fs::path home =
-        fs::path{PAINTEDWALL_TEST_SCRATCH} / ("paintedwall-steam-test-" + std::to_string(getpid()));
+        fs::path{OPENSU_TEST_SCRATCH} / ("opensu-steam-test-" + std::to_string(getpid()));
     fs::remove_all(home);
     fs::create_directories(home);
     const DesktopSteam steam{home};
@@ -56,13 +56,13 @@ int main() try {
     }
     writePid(home, std::to_string(child) + "\n");
     expect(steam.runningOutside(""), "a live pid with no instance is the desktop's");
-    expect(steam.runningOutside("paintedwall-game-none.scope"),
+    expect(steam.runningOutside("opensu-game-none.scope"),
            "a live pid outside the instance's cgroup is the desktop's");
 
     // A process in a real instance scope stands in for a Steam the instance started.
-    const std::string unit = "paintedwall-steam-test-" + std::to_string(getpid()) + ".scope";
+    const std::string unit = "opensu-steam-test-" + std::to_string(getpid()) + ".scope";
     const fs::path inside = home / "inside.pid";
-    paintedwall::launch::ProcessLauncher instance{paintedwall::launch::chooseContainment()};
+    opensu::launch::ProcessLauncher instance{opensu::launch::chooseContainment()};
     std::string failure;
     expect(instance.start(unit, "/bin/sh",
                           {"-c", "echo $$ > \"$0\"; exec sleep 60", inside.string()}, failure),
@@ -90,5 +90,5 @@ int main() try {
     std::printf("desktop_steam: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

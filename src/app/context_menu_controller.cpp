@@ -9,7 +9,7 @@
 #include "gpu2d/ui/screen.hpp"
 #include "ui/runner_mark.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 ui::SettingsRow entry(std::string_view id, std::string label) {
@@ -224,4 +224,4 @@ void ContextMenuController::uninstall(const library::Game& game) {
                                        }));
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

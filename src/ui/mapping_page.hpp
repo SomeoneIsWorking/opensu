@@ -19,7 +19,7 @@
 #include "grid_focus.hpp"
 #include "mapping_board_layout.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// What the page asks of the pad now.
 enum class MappingMode : std::uint8_t {
@@ -142,4 +142,4 @@ class MappingPage {
     bool open_{false};
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

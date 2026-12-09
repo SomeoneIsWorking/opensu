@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 int clampIconLevel(int level) noexcept {
     return std::clamp(level, minIconLevel, maxIconLevel);
@@ -17,4 +17,4 @@ float relativeIconScale(int level) noexcept {
     return iconScale(level) / iconScale(defaultIconLevel);
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

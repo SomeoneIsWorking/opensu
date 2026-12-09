@@ -11,7 +11,7 @@
 
 #include "gpu2d/geometry.hpp"
 
-namespace paintedwall::svg {
+namespace opensu::svg {
 
 /// One colour of an SVG's paints drawn as another; matched on red, green and blue, and the
 /// paint keeps its own opacity.
@@ -50,4 +50,4 @@ rasteriseSticker(const std::filesystem::path& svg, int width, int height,
 [[nodiscard]] std::optional<std::vector<unsigned char>>
 rasteriseMask(const std::filesystem::path& svg, int pixels);
 
-} // namespace paintedwall::svg
+} // namespace opensu::svg

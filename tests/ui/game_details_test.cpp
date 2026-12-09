@@ -11,13 +11,13 @@
 
 namespace {
 
-using namespace paintedwall::ui;
+using namespace opensu::ui;
 using namespace std::chrono;
-using paintedwall::library::EmulatorOption;
-using paintedwall::library::Game;
-using paintedwall::library::LaunchSpec;
-using paintedwall::library::Source;
-using paintedwall::test::expect;
+using opensu::library::EmulatorOption;
+using opensu::library::Game;
+using opensu::library::LaunchSpec;
+using opensu::library::Source;
+using opensu::test::expect;
 
 const system_clock::time_point now = system_clock::from_time_t(1'800'000'000);
 
@@ -260,7 +260,7 @@ void arcadeRomset() {
                                            "fbneo",
                                            true,
                                            {},
-                                           paintedwall::library::RomsetFit::Mismatch,
+                                           opensu::library::RomsetFit::Mismatch,
                                            "lacks 1 of 16 files: avsp.key",
                                            {},
                                            false},
@@ -270,7 +270,7 @@ void arcadeRomset() {
                                            "mame2010",
                                            true,
                                            {},
-                                           paintedwall::library::RomsetFit::Mismatch,
+                                           opensu::library::RomsetFit::Mismatch,
                                            "lacks 2 of 15 files: a, b",
                                            {},
                                            false}};
@@ -294,7 +294,7 @@ void arcadeRomset() {
                picked.actions.front().label == "Download FinalBurn Neo" &&
                picked.actions.front().value == "42% · A cancels",
            "the download follows Play and reads its progress");
-    avsp.emulatorOptions[1].romset = paintedwall::library::RomsetFit::Matches;
+    avsp.emulatorOptions[1].romset = opensu::library::RomsetFit::Matches;
     avsp.emulator = "MAME 2010";
     expect(valueOf(detailsOf(avsp, GameMarks{.hidden = false}, now), "Emulator") ==
                "MAME 2010 · not installed · romset matches",
@@ -356,16 +356,16 @@ void buildChoice() {
         return found == rows.end() ? nullptr : &*found;
     };
     const std::vector<SettingsRow> own = settingsPageRows(both, false);
-    if (!paintedwall::library::offersBuildChoice(both.builds)) {
+    if (!opensu::library::offersBuildChoice(both.builds)) {
         expect(buildOf(own) == nullptr,
                "where Windows builds are this OS's own there is no choice");
         return;
     }
     expect(buildOf(own) != nullptr &&
-               buildOf(own)->value == std::string{paintedwall::library::ownSystemName} &&
+               buildOf(own)->value == std::string{opensu::library::ownSystemName} &&
                copyRowOf(buildOf(own)->id).gameId == "gog:3",
            "a GOG game with this OS's build and a Windows one offers the choice, its own first");
-    paintedwall::ui::GameSettingsView windowsPicked;
+    opensu::ui::GameSettingsView windowsPicked;
     windowsPicked.windowsBuild = true;
     const std::vector<SettingsRow> picked =
         rowsOf(detailsOf(both, GameMarks{.hidden = false}, now, {}, false, windowsPicked));
@@ -381,7 +381,7 @@ void buildChoice() {
            "a store whose installs do not take the pick has no choice");
     steam.fromFumarole = true;
     expect((buildOf(settingsPageRows(steam, false)) != nullptr) ==
-               !paintedwall::library::fumaroleOwnOs.empty(),
+               !opensu::library::fumaroleOwnOs.empty(),
            "a fumarole game offers the choice where fumarole installs this OS's own build");
 }
 
@@ -422,8 +422,8 @@ void ownGame() {
 }
 
 void versionLabels() {
-    using paintedwall::ui::versionLabel;
-    const std::string system{paintedwall::library::ownSystemName};
+    using opensu::ui::versionLabel;
+    const std::string system{opensu::library::ownSystemName};
     Game own;
     own.source = Source::Own;
     own.appImage = true;
@@ -443,16 +443,16 @@ void versionLabels() {
     fumarole.fromFumarole = true;
     expect(versionLabel(fumarole) == "Steam \xC2\xB7 fumarole",
            "a Steam game fumarole installed says fumarole runs it");
-    paintedwall::library::Game remote;
-    remote.source = paintedwall::library::Source::Remote;
+    opensu::library::Game remote;
+    remote.source = opensu::library::Source::Remote;
     remote.hostName = "Desk";
     remote.remote.platform = "PlayStation";
     remote.remote.option = "DuckStation";
     expect(versionLabel(remote) == "On Desk \xC2\xB7 PlayStation \xC2\xB7 DuckStation",
-           "another Painted Wall's version says where, what it runs as and how");
+           "another " OPENSU_DISPLAY_NAME "'s version says where, what it runs as and how");
 }
 
-/// The versions here lay out as if no other Painted Wall had the game; another's copy has its own
+/// The versions here lay out as if no other openSU had the game; another's copy has its own
 /// rows.
 void remoteBeside() {
     Game here = hades();
@@ -472,15 +472,15 @@ void remoteBeside() {
     expect(labelsOf(details.actions) ==
                std::vector<std::string>{"Play on Desk: Steam", "Copy to this device", "Add to Home",
                                         "Hide game", "Game settings", "More", "Back"},
-           "the other Painted Wall's play and copy are rows of their own");
+           "the other " OPENSU_DISPLAY_NAME "'s play and copy are rows of their own");
     expect(details.actions[0].streams && !details.actions[1].streams && !details.launch.streams,
-           "only the play on the other Painted Wall streams");
+           "only the play on the other " OPENSU_DISPLAY_NAME " streams");
     const std::optional<RunnerMark>& launchMark = details.launch.runner;
     expect(launchMark && launchMark->icon == Icon::Steam && !launchMark->remote,
            "Play shows the library it plays from");
     const std::optional<RunnerMark>& deskMark = details.actions[0].runner;
     expect(deskMark && deskMark->icon == Icon::Steam && deskMark->remote,
-           "the other Painted Wall's play shows its library beside the stream icon");
+           "the other " OPENSU_DISPLAY_NAME "'s play shows its library beside the stream icon");
     expect(copyRowOf(details.actions[0].id).gameId == desk.id &&
                copyRowOf(details.actions[1].id).gameId == desk.id,
            "they act on its copy");
@@ -490,7 +490,7 @@ void remoteBeside() {
     const std::vector<CopyPart> alone{{desk, false, {}}};
     const GameDetails only = detailsOf(desk, marks, now, {}, false, {}, alone);
     expect(only.launch.label == "Play on Desk: Steam" && only.launch.streams,
-           "a game only another Painted Wall has plays there, streamed");
+           "a game only another " OPENSU_DISPLAY_NAME " has plays there, streamed");
 }
 
 } // namespace
@@ -510,5 +510,5 @@ int main() try {
     std::puts("game_details: ok");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

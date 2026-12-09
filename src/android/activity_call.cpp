@@ -2,7 +2,7 @@
 
 #include <SDL3/SDL_system.h>
 
-namespace paintedwall::android {
+namespace opensu::android {
 
 ActivityCall::ActivityCall()
     : env_{static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv())},
@@ -70,4 +70,4 @@ jobjectArray ActivityCall::strings(const std::vector<std::string>& values) const
     return array;
 }
 
-} // namespace paintedwall::android
+} // namespace opensu::android

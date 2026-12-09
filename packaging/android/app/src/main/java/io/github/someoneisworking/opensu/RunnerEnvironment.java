@@ -21,7 +21,7 @@ final class RunnerEnvironment {
             try {
                 Os.setenv(entry.substring(0, equals), entry.substring(equals + 1), true);
             } catch (ErrnoException error) {
-                Log.e("Painted Wall", "cannot set " + entry.substring(0, equals) + ": " + error.getMessage());
+                Log.e("openSU", "cannot set " + entry.substring(0, equals) + ": " + error.getMessage());
             }
         }
     }

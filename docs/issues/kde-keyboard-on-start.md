@@ -1,17 +1,17 @@
 ---
 id: 264
-title: KDE's on-screen keyboard pops up when Painted Wall starts
+title: KDE's on-screen keyboard pops up when openSU starts
 status: fixed
 created: 2026-12-08
 updated: 2026-12-08
 ---
 
-# KDE's on-screen keyboard pops up when Painted Wall starts
+# KDE's on-screen keyboard pops up when openSU starts
 
 The player, 2026-12-08 (device not stated; KDE with a touchscreen, so the Ally's desktop): "KDE
 keyboard pops up when I start it".
 
-Expected: no desktop keyboard at start; Painted Wall types with its own keyboard (the pad's grid
+Expected: no desktop keyboard at start; openSU types with its own keyboard (the pad's grid
 and wheel), and a keyboard's keys type into a focused field.
 
 ## Cause
@@ -27,7 +27,7 @@ call was harmless.
 `ShellWindow::takeText(typing, screenKeyboard)`: the window takes typed text only while a focused
 field is typed on a keyboard (`Navigator::typing` and the keyboard last used) or a field asks for
 the system's keyboard (`KeyboardPad::systemTyping`, Android's). The pad and fingers type through
-Painted Wall's own keyboard, which needs no text input. Limit: with a field already focused by the
+openSU's own keyboard, which needs no text input. Limit: with a field already focused by the
 pad, the first key typed on a keyboard switches text input on and its character is not typed.
 
 Shown on the Ally 2026-12-08: on the 23:00 build KWin's `/VirtualKeyboard` `visible` turned true a

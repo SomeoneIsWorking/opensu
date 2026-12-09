@@ -25,7 +25,7 @@ Causes:
 
 - `shell_window.cpp` took every mouse event SDL makes from a touch device (`SDL_TOUCH_MOUSEID`)
   for a finger on the screen. SDL makes one from a Mac's trackpad and Magic Mouse too, so pointing
-  there switched Painted Wall to its touch layout: the Back and menu buttons in the top bar and finger-high
+  there switched openSU to its touch layout: the Back and menu buttons in the top bar and finger-high
   corner prompts, which a key press then took away again. Only a machine with a touchscreen now
   takes them for a finger, so mouse and keyboard share one layout.
 - `shell_app.cpp:syncChrome` let the top bar's badges take the pointer on Home only, so Downloads

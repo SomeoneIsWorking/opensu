@@ -7,7 +7,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 namespace {
 
 constexpr const char* validationLayer = "VK_LAYER_KHRONOS_validation";
@@ -126,8 +126,8 @@ VulkanInstance::VulkanInstance(
     }
     VkApplicationInfo application{};
     application.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-    application.pApplicationName = "paintedwall-retro";
-    application.pEngineName = "paintedwall";
+    application.pApplicationName = "opensu-retro";
+    application.pEngineName = "opensu";
     application.apiVersion = VK_API_VERSION_1_1;
     if (negotiation != nullptr && negotiation->get_application_info != nullptr) {
         if (const VkApplicationInfo* wanted = negotiation->get_application_info()) {
@@ -447,4 +447,4 @@ void imageBarrier(VkCommandBuffer commands, VkImage image, VkImageLayout from, V
                          &barrier);
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

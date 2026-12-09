@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 /// A named control, presentation-facing rather than device-facing.
 enum class Button : std::uint8_t {
@@ -80,4 +80,4 @@ struct Event {
     float y{};
 };
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

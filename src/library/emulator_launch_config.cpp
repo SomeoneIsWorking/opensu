@@ -22,7 +22,7 @@
 #include "xemu_config.hpp"
 #include "yuzu_config.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 namespace fs = std::filesystem;
@@ -112,4 +112,4 @@ void writeLaunchSettings(const LaunchSetup& setup) {
     }
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

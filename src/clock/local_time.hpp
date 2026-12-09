@@ -7,7 +7,7 @@
 #include <ctime>
 #include <string_view>
 
-namespace paintedwall::clock {
+namespace opensu::clock {
 
 /// `moment` in the local time zone.
 [[nodiscard]] std::tm localTime(std::time_t moment);
@@ -22,4 +22,4 @@ namespace paintedwall::clock {
 /// (%I, %l or %r).
 [[nodiscard]] bool timeFormatIs24Hour(std::string_view format) noexcept;
 
-} // namespace paintedwall::clock
+} // namespace opensu::clock

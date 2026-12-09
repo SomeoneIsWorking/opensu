@@ -8,7 +8,7 @@
 
 #include "fileio/checked_bytes.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 using fileio::CheckedBytes;
@@ -184,4 +184,4 @@ std::optional<ShellLink> readShellLink(const std::filesystem::path& file) {
     return parseShellLink(bytes);
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

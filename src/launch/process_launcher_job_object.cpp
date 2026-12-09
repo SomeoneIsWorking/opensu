@@ -10,7 +10,7 @@
 #include "lucent/log.h"
 #include "win32.hpp"
 
-namespace paintedwall::launch {
+namespace opensu::launch {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -36,7 +36,7 @@ std::wstring nameOf(const std::wstring& entry) {
     return name;
 }
 
-/// Painted Wall's environment with each of `added` set over it, as CreateProcessW's sorted block.
+/// openSU's environment with each of `added` set over it, as CreateProcessW's sorted block.
 std::wstring environmentBlock(const std::vector<std::string>& added) {
     std::vector<std::wstring> entries;
     if (wchar_t* own = GetEnvironmentStringsW(); own != nullptr) {
@@ -288,4 +288,4 @@ void ProcessLauncher::Group::end(int& exitStatus) {
     job.close();
 }
 
-} // namespace paintedwall::launch
+} // namespace opensu::launch

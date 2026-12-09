@@ -12,7 +12,7 @@
 #include "roms.hpp"
 #include "steam.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// Which stores the catalog reads besides the ROM library and the player's own games, which it
 /// always reads, and whether
@@ -26,7 +26,7 @@ struct CatalogStores {
     bool epic{false};
     bool gog{false};
     bool standaloneEmulators{false};
-    /// The games of the Painted Walls on the LAN this one paired with.
+    /// The games of the openSUs on the LAN this one paired with.
     bool lan{false};
 
     bool operator==(const CatalogStores&) const = default;
@@ -45,4 +45,4 @@ struct CatalogStores {
                                   const std::filesystem::path& ownGames, roms::RomsetLists& romsets,
                                   const CatalogStores& stores);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

@@ -12,7 +12,7 @@
 #include "settings/install_folders.hpp"
 #include "ui/size_text.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace fs = std::filesystem;
@@ -692,7 +692,8 @@ std::optional<ui::SettingsRow> LanRoms::importRow(const std::string& peerId) con
     return ui::makeRow(std::string{importPrefix} + peerId, RowKind::Action,
                        "Import " + (games > 0 ? lucent::text::counted(games, "game")
                                               : lucent::text::counted(bios, "BIOS file")),
-                       ui::sizeText(bytes) + (games > 0 ? " into this Painted Wall's ROM folder"
+                       ui::sizeText(bytes) + (games > 0 ? " into this " OPENSU_DISPLAY_NAME
+                                                          "'s ROM folder"
                                                         : " into the runner's BIOS folder"),
                        "");
 }
@@ -962,4 +963,4 @@ std::string LanRoms::glance() const {
     return out;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

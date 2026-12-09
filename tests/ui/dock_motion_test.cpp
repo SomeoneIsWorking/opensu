@@ -9,23 +9,22 @@
 
 namespace {
 
-using paintedwall::test::expect;
-using paintedwall::test::near;
-using paintedwall::ui::DockVisibility;
-using paintedwall::ui::IconPop;
+using opensu::test::expect;
+using opensu::test::near;
+using opensu::ui::DockVisibility;
+using opensu::ui::IconPop;
 
 void easing() {
-    near(paintedwall::ui::motion::fastOutSlowIn(0.0), 0.0, "FastOutSlowIn starts at 0");
-    near(paintedwall::ui::motion::fastOutSlowIn(1.0), 1.0, "and ends at 1");
-    near(paintedwall::ui::motion::fastOutSlowIn(0.5), 0.7756, "the curve is 0.776 at half way",
-         1e-3);
+    near(opensu::ui::motion::fastOutSlowIn(0.0), 0.0, "FastOutSlowIn starts at 0");
+    near(opensu::ui::motion::fastOutSlowIn(1.0), 1.0, "and ends at 1");
+    near(opensu::ui::motion::fastOutSlowIn(0.5), 0.7756, "the curve is 0.776 at half way", 1e-3);
 }
 
 void pinRule() {
-    using paintedwall::library::Section;
-    expect(paintedwall::ui::dockPinned(Section::Home, false), "Home always keeps the dock");
-    expect(paintedwall::ui::dockPinned(Section::Library, true), "a pinned Library keeps the dock");
-    expect(!paintedwall::ui::dockPinned(Section::Library, false), "an unpinned Library hides it");
+    using opensu::library::Section;
+    expect(opensu::ui::dockPinned(Section::Home, false), "Home always keeps the dock");
+    expect(opensu::ui::dockPinned(Section::Library, true), "a pinned Library keeps the dock");
+    expect(!opensu::ui::dockPinned(Section::Library, false), "an unpinned Library hides it");
 }
 
 void pinnedDock() {
@@ -36,8 +35,8 @@ void pinnedDock() {
 }
 
 void revealedDock() {
-    using paintedwall::ui::motion::fastOutLinearIn;
-    using paintedwall::ui::motion::linearOutSlowIn;
+    using opensu::ui::motion::fastOutLinearIn;
+    using opensu::ui::motion::linearOutSlowIn;
     DockVisibility dock;
     dock.setPinned(false, 0.0);
     near(dock.progress(0.0), 1.0, "leaving Home does not snap the dock away");
@@ -138,5 +137,5 @@ int main() try {
     std::printf("dock_motion: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

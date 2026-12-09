@@ -3,7 +3,7 @@
 #include <array>
 #include <cstddef>
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 namespace {
 
 /// SDL_crc16: CRC-16/ARC, reflected polynomial 0xA001, starting at 0.
@@ -42,4 +42,4 @@ std::string sdlGuid(const PadIdentity& pad) {
     return out;
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

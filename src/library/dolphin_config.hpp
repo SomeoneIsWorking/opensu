@@ -1,5 +1,5 @@
 // dolphin_config — Dolphin's launch rule: its pad settings bound to the virtual pads for a launch
-// Painted Wall starts. Dolphin binds a slot to a device by `Device = <source>/<n>/<name>`, `n`
+// openSU starts. Dolphin binds a slot to a device by `Device = <source>/<n>/<name>`, `n`
 // counting devices of that source and name, in `GCPadNew.ini [GCPadN]`, `WiimoteNew.ini [WiimoteN]`
 // and the
 // `[Profile]` of a per-game profile (`GameSettings/<ID>.ini [Controls] PadProfileN` or
@@ -7,7 +7,7 @@
 // slot or profile on an SDL pad is moved to the Nth virtual pad, its mappings kept; a GameCube one
 // on anything else (keyboard and mouse) gets a standard GameCube pad there. For a Wii game with
 // real remotes here (`LaunchSetup::realWiiRemotes`) each real remote's slot is kept, one Painted
-// Wall made emulated is real again (its `PaintedWall/Real Remote` note) and slot 1 is real when
+// Wall made emulated is real again (its `OpenSU/Real Remote` note) and slot 1 is real when
 // none is, with continuous scanning on. Without them slot 1 and every slot with a remote are
 // emulated, a real one noted. An emulated slot gets the game's remote (`wii_controls`) at every
 // launch, since the slot is shared by every Wii game; a player's per-game profile, which Dolphin
@@ -24,7 +24,7 @@
 #include "emulator_launch_config.hpp"
 #include "wii_controls.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// The catalog's Dolphin.
 inline constexpr std::string_view dolphinId{"dolphin"};
@@ -46,4 +46,4 @@ enum class DolphinController : std::uint8_t {
 /// Those files as the launch reads them; none when the game reads the pads themselves.
 [[nodiscard]] std::vector<SettingsWrite> dolphinWrites(const LaunchSetup& setup);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

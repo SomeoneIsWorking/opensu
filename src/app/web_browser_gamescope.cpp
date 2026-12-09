@@ -7,7 +7,7 @@
 #include "session/root_properties.hpp"
 #include "web_browser.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 constexpr std::string_view frontWindow = "GAMESCOPECTRL_BASELAYER_WINDOW";
@@ -19,7 +19,7 @@ class StageWebBrowser final : public WebBrowser {
           windows_{places_.stage.waylandDisplay},
           root_{places_.stage.waylandDisplay, "put the browser in front"} {
         if (!std::filesystem::exists(places_.program)) {
-            throw std::runtime_error{"Painted Wall's browser is not installed beside it"};
+            throw std::runtime_error{OPENSU_DISPLAY_NAME "'s browser is not installed beside it"};
         }
     }
 
@@ -45,8 +45,8 @@ class StageWebBrowser final : public WebBrowser {
         std::vector<std::string> environment = places_.stage.environment();
         // Its window an X one, which Gamescope can be told to put in front.
         environment.emplace_back("GDK_BACKEND=x11");
-        if (!launcher_.start(places_.group, places_.program.string(), args, failure, environment, {},
-                             places_.output)) {
+        if (!launcher_.start(places_.group, places_.program.string(), args, failure, environment,
+                             {}, places_.output)) {
             return false;
         }
         open_ = true;
@@ -128,4 +128,4 @@ std::unique_ptr<WebBrowser> openWebBrowser(const WebBrowserPlaces& places) {
     return std::make_unique<StageWebBrowser>(places);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

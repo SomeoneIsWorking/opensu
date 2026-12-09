@@ -18,7 +18,7 @@
 #include "launch/process_launcher.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::session {
+namespace opensu::session {
 namespace {
 
 /// The stage's scope is `<session><stageSuffix>`.
@@ -184,4 +184,4 @@ bool GameStage::runOnce(const std::stop_token& stop) {
     return true;
 }
 
-} // namespace paintedwall::session
+} // namespace opensu::session

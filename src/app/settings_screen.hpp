@@ -15,7 +15,7 @@
 #include "settings_controller.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class SettingsScreen final : public gpu2d::ui::Screen {
   public:
@@ -72,4 +72,4 @@ class SettingsSubPage final : public gpu2d::ui::Screen {
     std::string title_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

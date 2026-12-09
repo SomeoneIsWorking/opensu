@@ -13,13 +13,13 @@
 #include "lucent/log.h"
 #include "zip/zip_archive.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 namespace {
 
 namespace fs = std::filesystem;
 
 // The version names the line format: a listing kept in an older one is fetched again.
-constexpr std::string_view headerTag = "# paintedwall romsets 4 ";
+constexpr std::string_view headerTag = "# opensu romsets 4 ";
 constexpr std::string_view listingExtension = ".xml";
 /// FinalBurn Neo's arcade listing is 14 MB, MAME 2010's 43 MB.
 constexpr std::size_t maxListingBytes = std::size_t{96} * 1024 * 1024;
@@ -31,7 +31,7 @@ std::int64_t secondsOf(RomsetDats::Clock::time_point at) {
     return std::chrono::duration_cast<std::chrono::seconds>(at.time_since_epoch()).count();
 }
 
-/// The header line `# paintedwall romsets 4 <crc> <fetched>` of `text`.
+/// The header line `# opensu romsets 4 <crc> <fetched>` of `text`.
 std::optional<DatStamp> stampOf(std::string_view line) {
     if (!line.starts_with(headerTag)) {
         return std::nullopt;
@@ -260,4 +260,4 @@ bool RomsetDats::save(const EmulatorEntry& entry, const RomsetDat& dat, std::uin
     return fileio::writeWhole(file(entry), bytes, error);
 }
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

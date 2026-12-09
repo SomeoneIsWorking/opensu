@@ -13,7 +13,7 @@
 #include "cli_install_job.hpp"
 #include "library/game.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class FumaroleInstallJob final : public CliInstallJob {
   public:
@@ -45,4 +45,4 @@ class FumaroleInstallJob final : public CliInstallJob {
     bool windowsPicked_{false};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

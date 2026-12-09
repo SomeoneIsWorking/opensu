@@ -9,7 +9,7 @@
 #include "lucent/log.h"
 #include "qt_config_ini.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 namespace fs = std::filesystem;
@@ -118,4 +118,4 @@ std::vector<SettingsWrite> azaharWrites(const LaunchSetup& setup) {
     return {std::move(*run)};
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

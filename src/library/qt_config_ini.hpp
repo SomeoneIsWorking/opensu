@@ -9,7 +9,7 @@
 
 #include "ini_file.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// `ini` with `key` set to `value` and its `\default` flag false, so the frontend reads the value.
 [[nodiscard]] std::string withQtSetting(std::string_view ini, const IniKey& key,
@@ -28,4 +28,4 @@ namespace paintedwall::library {
 /// SDL pad; any other binding as it was.
 [[nodiscard]] std::string withSdlPad(std::string_view binding, std::string_view guid, int port);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

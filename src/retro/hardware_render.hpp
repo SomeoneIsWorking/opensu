@@ -14,7 +14,7 @@
 #include "frame_compositor.hpp"
 #include "presenter.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 class HardwareRender {
   public:
@@ -95,4 +95,4 @@ class HardwareRender {
     CoreSync pending_;
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

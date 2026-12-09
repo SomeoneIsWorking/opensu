@@ -10,7 +10,7 @@
 
 #include "stage_capture.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 class GameWindow {
   public:
@@ -33,4 +33,4 @@ class GameWindow {
     std::unique_ptr<Connection> connection_;
 };
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

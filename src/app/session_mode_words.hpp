@@ -3,8 +3,8 @@
 
 #include "root_install_controller.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 [[nodiscard]] RootInstallWords sessionModeWords();
 
-} // namespace paintedwall::app
+} // namespace opensu::app

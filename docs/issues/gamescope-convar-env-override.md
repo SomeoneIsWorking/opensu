@@ -12,7 +12,7 @@ Status: open; worked around in tools by a script on `GAMESCOPE_SCRIPT_PATH`.
 
 Observed: `gamescope_log_framegen=debug` in Gamescope's environment logs `Overriding from
 environment variable: gamescope.convars.log_framegen.value = debug`, but the framegen log stays at
-its default level and no `show ... t=` lines appear (fork branch `paintedwall`, the same code at `a04d32dd`).
+its default level and no `show ... t=` lines appear (fork branch `opensu`, the same code at `a04d32dd`).
 
 Cause: `main.cpp` runs each `gamescope_<name>=<value>` as the Lua `gamescope.convars.<name>.value =
 <value>`, and `convar_script.cpp` binds `value` straight to `ConVar<T>::m_Value`, so the write

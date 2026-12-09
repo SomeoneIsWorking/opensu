@@ -9,7 +9,7 @@
 
 #include "browser_options.hpp"
 
-namespace paintedwall::browser {
+namespace opensu::browser {
 
 class BrowserWindow {
   public:
@@ -42,4 +42,4 @@ class BrowserWindow {
     GMainLoop* loop_{nullptr};
 };
 
-} // namespace paintedwall::browser
+} // namespace opensu::browser

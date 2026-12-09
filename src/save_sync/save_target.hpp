@@ -1,4 +1,4 @@
-// save_target — a place a game's saves are shared with (`SaveSync`): a paired Painted Wall on the
+// save_target — a place a game's saves are shared with (`SaveSync`): a paired openSU on the
 // LAN, or a folder or WebDAV share the player picked. It says how its copy of a game's saves
 // stands, hands it over, and takes this one's. Each call is made on the sync's stop, which ends it.
 #pragma once
@@ -12,7 +12,7 @@
 #include "save_bundle.hpp"
 #include "save_versions.hpp"
 
-namespace paintedwall::save_sync {
+namespace opensu::save_sync {
 
 class SaveTarget {
   public:
@@ -23,7 +23,7 @@ class SaveTarget {
             Saves,
             /// It does not have the game, so it shares no saves of it.
             NoGame,
-            /// It does not share saves with this Painted Wall.
+            /// It does not share saves with this openSU.
             NotShared,
             /// It could not be asked (`problem`).
             Failed,
@@ -65,7 +65,7 @@ class SaveTarget {
     /// the taking.
     [[nodiscard]] virtual std::optional<SaveBundle>
     fetch(const std::stop_token& stop, const library::saves::SaveKey& key, std::string& error) = 0;
-    /// This Painted Wall's `bundle` of `key`, at `status`; `picked` when the player chose it over
+    /// This openSU's `bundle` of `key`, at `status`; `picked` when the player chose it over
     /// the target's in a conflict.
     [[nodiscard]] virtual Given give(const std::stop_token& stop,
                                      const library::saves::SaveKey& key, const SaveBundle& bundle,
@@ -75,4 +75,4 @@ class SaveTarget {
                       const SaveStatus& status) = 0;
 };
 
-} // namespace paintedwall::save_sync
+} // namespace opensu::save_sync

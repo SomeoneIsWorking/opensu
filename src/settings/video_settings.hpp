@@ -1,10 +1,10 @@
-// video_settings — how paintedwall-retro shows a game's frame: its aspect, integer scaling,
+// video_settings — how opensu-retro shows a game's frame: its aspect, integer scaling,
 // sampling, filter, shader preset and the resolution the preset is drawn at, whether the player
 // rotated the screen, the size of the touch controls over it, and the art framed around the picture
 // per orientation, which the shell fills in from a visual preset (`library/visual_presets`), and
-// the frames it generates between the core's when the game's frame generation is Painted Wall's.
+// the frames it generates between the core's when the game's frame generation is openSU's.
 // The keys and choices the setting layers keep them under, a game's values resolved from those
-// layers, and their JSON: the per-launch file the shell writes and `paintedwall-retro --settings`
+// layers, and their JSON: the per-launch file the shell writes and `opensu-retro --settings`
 // reads, and the body of the runner's `POST /video`. A shader
 // preset replaces the sampling and the filter; aspect and integer scale still place its output.
 #pragma once
@@ -22,7 +22,7 @@
 #include "setting_layers.hpp"
 #include "setting_schema.hpp"
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 /// The frame's shape on screen.
 enum class Aspect : std::uint8_t {
@@ -107,7 +107,7 @@ enum class TouchLayout : std::uint8_t {
     Gamepad,
     Racing,
     Platformer,
-    /// Keys and mouse, for a game on another Painted Wall; the console's own elsewhere.
+    /// Keys and mouse, for a game on another openSU; the console's own elsewhere.
     Shooter,
 };
 
@@ -131,7 +131,7 @@ struct VideoSettings {
     /// The frame around the picture on a screen wider than tall, and on one taller than wide.
     std::optional<FrameArt> landscapeArt{};
     std::optional<FrameArt> portraitArt{};
-    /// Frame generation in the runner, by Painted Wall's generator or Lossless's; nothing when it
+    /// Frame generation in the runner, by openSU's generator or Lossless's; nothing when it
     /// generates nothing.
     std::optional<FrameGenSettings> frameGen{};
 
@@ -238,7 +238,7 @@ void declareVideo(Schema& schema);
 /// The controls' size where `keys` look; the default for a value out of the range.
 [[nodiscard]] int resolveTouchSize(const SettingLayers& layers, const LayerKeys& keys);
 /// The layout Auto picks for a game of `system` (a ROM's system key; empty for a store game, one
-/// of the player's own or one on another Painted Wall): the console's own, the gamepad where it has
+/// of the player's own or one on another openSU): the console's own, the gamepad where it has
 /// none.
 [[nodiscard]] TouchLayout touchLayoutFor(std::string_view system) noexcept;
 /// The genre layout a game's Steam store `tags` (most voted first) call for: Shooter for a first
@@ -280,4 +280,4 @@ struct TouchLayoutPick {
 [[nodiscard]] std::optional<VideoSettings> parseVideoJson(std::string_view text,
                                                           std::string& error);
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

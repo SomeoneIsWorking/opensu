@@ -28,7 +28,7 @@
 #include "input/last_device.hpp"
 #include "ui/on_screen_keyboard.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// The direction a D-pad button points; Right for any other button.
 [[nodiscard]] ui::Direction directionOf(gamepad::Button button) noexcept;
@@ -59,7 +59,7 @@ class KeyboardPad {
     [[nodiscard]] bool overGame() const noexcept {
         return game_ != nullptr;
     }
-    /// Whether Painted Wall's own keyboard is up.
+    /// Whether openSU's own keyboard is up.
     [[nodiscard]] bool isOpen() const noexcept {
         return keyboard_.isOpen();
     }
@@ -106,4 +106,4 @@ class KeyboardPad {
     std::function<void()> dismissed_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

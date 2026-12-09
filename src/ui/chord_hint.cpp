@@ -1,6 +1,6 @@
 #include "chord_hint.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 std::vector<ChordHintRow> chordHintRows(const input::ChordSet& chords, gamepad::Button modifier) {
     std::vector<ChordHintRow> rows;
@@ -26,4 +26,4 @@ void ChordHint::follow(std::optional<gamepad::Button> modifier, const input::Cho
     fade_.show(now);
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

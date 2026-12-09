@@ -7,7 +7,7 @@
 
 #include "secrets/secret.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using host::polkit::Prompt;
@@ -130,4 +130,4 @@ void PolkitPromptController::dismiss() {
     service();
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

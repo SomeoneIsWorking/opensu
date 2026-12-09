@@ -12,7 +12,7 @@
 #include "shortcut_editor.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class ShortcutSettings {
   public:
@@ -38,4 +38,4 @@ class ShortcutSettings {
     const input::Shortcuts& shortcuts_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

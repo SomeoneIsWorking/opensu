@@ -1,6 +1,6 @@
 #include "frame_pace.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 namespace {
 
 constexpr std::uint64_t microsPerSecond = 1'000'000;
@@ -29,4 +29,4 @@ void FramePace::sent(std::uint64_t capturedUs, std::uint8_t framesPerSecond) noe
         dueUs_ == 0 || capturedUs >= dueUs_ + periodUs ? capturedUs + periodUs : dueUs_ + periodUs;
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

@@ -12,7 +12,7 @@
 
 #include "manifest.hpp"
 
-namespace paintedwall::plugin {
+namespace opensu::plugin {
 
 class Permissions {
   public:
@@ -41,4 +41,4 @@ class Permissions {
     std::vector<std::string> hosts_;
 };
 
-} // namespace paintedwall::plugin
+} // namespace opensu::plugin

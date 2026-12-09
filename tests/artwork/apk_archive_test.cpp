@@ -14,10 +14,10 @@
 
 namespace {
 
-using paintedwall::artwork::ApkArchive;
-using paintedwall::artwork::ApkFile;
-using paintedwall::test::zipfixture::buildZip;
-using paintedwall::test::zipfixture::FixtureEntry;
+using opensu::artwork::ApkArchive;
+using opensu::artwork::ApkFile;
+using opensu::test::zipfixture::buildZip;
+using opensu::test::zipfixture::FixtureEntry;
 
 constexpr std::string_view navigationWav = "RIFF navigation click";
 constexpr std::string_view openWav = "RIFF open";
@@ -110,5 +110,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

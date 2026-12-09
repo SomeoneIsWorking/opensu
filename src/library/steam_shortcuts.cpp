@@ -10,7 +10,7 @@
 
 #include "vdf/binary.hpp"
 
-namespace paintedwall::library::own {
+namespace opensu::library::own {
 namespace {
 
 namespace fs = std::filesystem;
@@ -104,4 +104,4 @@ std::vector<Entry> steamShortcuts(const std::vector<fs::path>& steamRoots) {
     return entries;
 }
 
-} // namespace paintedwall::library::own
+} // namespace opensu::library::own

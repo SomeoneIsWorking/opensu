@@ -2,7 +2,7 @@
 // the install's thread, reports, state and one-at-a-time rule. Steam removes its app through its
 // own uninstaller and the job waits for the manifest to go; a Steam game fumarole installed runs
 // `fumarole uninstall <appid>`; Epic runs `legendary uninstall <app>
-// -y`; GOG deletes the recorded folder only when it lies inside the root Painted Wall gave gogdl,
+// -y`; GOG deletes the recorded folder only when it lies inside the root openSU gave gogdl,
 // then forgets the record. No Wine prefix and no ROM is ever deleted.
 #pragma once
 
@@ -15,7 +15,7 @@
 #include "library/gog_installs.hpp"
 #include "steam/client.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// What uninstalling a game removes, in words for the confirm, or why it cannot be uninstalled.
 struct Removal {
@@ -34,7 +34,7 @@ class UninstallJob final : public InstallJob {
     ~UninstallJob();
 
     /// The next start()'s game: its store, whether fumarole installed it, and the folder that
-    /// store installs under (GOG's root is inside it; none is Painted Wall's data directory). Call
+    /// store installs under (GOG's root is inside it; none is openSU's data directory). Call
     /// while idle.
     void setGame(const library::Game& game, std::optional<std::filesystem::path> folder) {
         store_ = game.source;
@@ -65,4 +65,4 @@ class UninstallJob final : public InstallJob {
     std::optional<std::filesystem::path> folder_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

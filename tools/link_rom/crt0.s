@@ -5,7 +5,7 @@
 _start:
     b reset
     .space 156
-    .ascii "PAINTEDWALL LINK "
+    .ascii "OPENSU LINK "
     .ascii "OSLT"
     .ascii "00"
     .byte 0x96

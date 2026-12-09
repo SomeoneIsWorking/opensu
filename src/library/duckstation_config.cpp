@@ -7,7 +7,7 @@
 #include "ini_file.hpp"
 #include "sdl_pad_ini.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 namespace fs = std::filesystem;
@@ -100,4 +100,4 @@ std::vector<SettingsWrite> duckstationWrites(const LaunchSetup& setup) {
     return files;
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

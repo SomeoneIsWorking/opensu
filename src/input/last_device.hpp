@@ -8,7 +8,7 @@
 
 #include "gamepad/event.hpp"
 
-namespace paintedwall::input {
+namespace opensu::input {
 
 enum class Device : std::uint8_t {
     Pad,
@@ -58,4 +58,4 @@ class LastDevice {
 /// The device as the control channel's `/state` spells it: "pad", "keyboard" or "touch".
 [[nodiscard]] std::string_view name(Device device) noexcept;
 
-} // namespace paintedwall::input
+} // namespace opensu::input

@@ -1,12 +1,12 @@
 ---
 id: 131
-title: fumarole's games vanish after updating Painted Wall
+title: fumarole's games vanish after updating openSU
 status: resolved
 created: 2026-12-01
 updated: 2026-12-01
 ---
 
-# fumarole's games vanish after updating Painted Wall
+# fumarole's games vanish after updating openSU
 
 Found 2026-12-01 on the Mac by mac-rc: after updating to 0.6.0-688-g2a13c77f the library lost every
 fumarole game. settings.json had `integrations.steam=false`, as on 2026-11-28 when the older

@@ -1,4 +1,4 @@
-// peer_ask — one paired Painted Wall's ask of this one that the player answers: one ask at a time,
+// peer_ask — one paired openSU's ask of this one that the player answers: one ask at a time,
 // by peer and what it is about, put to the player as a question, the verdict the asker's polls get
 // (collected once it is given), lapsing after `patience` like a pairing. The owners of each kind of
 // ask (`ProfileCopies`, `LoginCopies`) keep one and say what an ask carries (`Subject`). Safe from
@@ -15,7 +15,7 @@
 #include "host_pairing.hpp"
 #include "peer_book.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 
 template <typename Subject> class PeerAsk {
   public:
@@ -31,7 +31,7 @@ template <typename Subject> class PeerAsk {
             return true;
         }
         if (pending_ && pending_->verdict == Verdict::Waiting) {
-            refusal = "another Painted Wall's ask waits for the player";
+            refusal = "another " OPENSU_DISPLAY_NAME "'s ask waits for the player";
             return false;
         }
         pending_ = Pending{.peer = peer,
@@ -125,4 +125,4 @@ template <typename Subject> class PeerAsk {
     std::optional<Pending> pending_;
 };
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

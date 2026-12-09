@@ -10,7 +10,7 @@
 
 #include "secrets/secret.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 /// Key material that is wiped when it goes out of scope.
 template <std::size_t N> class KeyBytes {
@@ -59,4 +59,4 @@ inline constexpr std::size_t aesBlock = 16;
 [[nodiscard]] bool decryptXts(const Key256& key, std::uint64_t firstSector, std::size_t sectorSize,
                               std::span<std::uint8_t> data);
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

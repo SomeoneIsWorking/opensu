@@ -1,6 +1,6 @@
 #include "console_themes.hpp"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 
 std::vector<ThemeInfo> ConsoleThemes::list() const {
     std::vector<ThemeInfo> themes;
@@ -55,4 +55,4 @@ std::shared_ptr<const ConsoleTheme> ConsoleThemes::openFolder(std::string id,
                              error);
 }
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

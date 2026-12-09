@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace paintedwall::library::steam_items {
+namespace opensu::library::steam_items {
 
 inline constexpr std::string_view itemsApi =
     "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/";
@@ -57,4 +57,4 @@ struct Item {
 /// Every store tag's name by its id. Throws `std::runtime_error` when it is not its shape.
 [[nodiscard]] std::map<std::uint32_t, std::string> parseTagList(std::string_view body);
 
-} // namespace paintedwall::library::steam_items
+} // namespace opensu::library::steam_items

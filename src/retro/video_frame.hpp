@@ -9,7 +9,7 @@
 
 #include <libretro.h>
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 class VideoFrame {
   public:
@@ -41,4 +41,4 @@ class VideoFrame {
     bool fresh_{false};
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

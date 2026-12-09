@@ -4,7 +4,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace paintedwall::library::matches {
+namespace opensu::library::matches {
 namespace {
 
 using nlohmann::json;
@@ -53,4 +53,4 @@ std::string parseReleaseYear(std::string_view json, std::string_view appId) {
                                                       : std::string{};
 }
 
-} // namespace paintedwall::library::matches
+} // namespace opensu::library::matches

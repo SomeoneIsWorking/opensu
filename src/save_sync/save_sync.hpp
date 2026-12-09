@@ -1,5 +1,5 @@
 // save_sync — the saves of the games installed here shared with each target (`SaveTarget`) the
-// player shares them with: paired Painted Walls on the LAN, a folder or a WebDAV share. A game's
+// player shares them with: paired openSUs on the LAN, a folder or a WebDAV share. A game's
 // saves are those of the emulator it starts with (`library::saves::launchedSaves`) kept for one
 // player profile, matched across targets by `SaveKey` (console, game and profile); each job names
 // the profile it syncs; each side's version is in `SaveVersions`, and `syncStateOf` decides. A
@@ -39,7 +39,7 @@
 #include "save_target.hpp"
 #include "save_versions.hpp"
 
-namespace paintedwall::save_sync {
+namespace opensu::save_sync {
 
 /// How a game's saves here stand with one target, as the details page shows them.
 struct TargetSaves {
@@ -53,7 +53,7 @@ struct TargetSaves {
         Conflict,
         /// It cannot be asked now.
         Offline,
-        /// It does not share saves with this Painted Wall.
+        /// It does not share saves with this openSU.
         NotShared,
         /// It could not be asked, or its saves could not be taken (`problem`).
         Failed,
@@ -209,4 +209,4 @@ class SaveSync {
     std::jthread worker_;
 };
 
-} // namespace paintedwall::save_sync
+} // namespace opensu::save_sync

@@ -8,8 +8,8 @@
 
 namespace {
 
-using namespace paintedwall::ui;
-using paintedwall::test::expect;
+using namespace opensu::ui;
+using opensu::test::expect;
 using Clock = VolumeOsd::Clock;
 
 void shownHeldAndFaded() {
@@ -44,5 +44,5 @@ int main() try {
     std::printf("volume_osd: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

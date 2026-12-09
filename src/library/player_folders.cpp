@@ -4,7 +4,7 @@
 #include <charconv>
 #include <utility>
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 constexpr std::string_view idPrefix = "f";
@@ -245,4 +245,4 @@ bool PlayerFolders::unpin(std::string_view id) {
     return std::erase(tabs_, id) > 0;
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

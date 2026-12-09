@@ -5,7 +5,7 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreGraphics/CoreGraphics.h>
 
-namespace paintedwall::launch {
+namespace opensu::launch {
 namespace {
 
 /// A number in a window's description, or -1 when it has none.
@@ -45,4 +45,4 @@ bool DesktopWindows::anyOwnedBy(const std::vector<ProcessId>& pids) {
     return found;
 }
 
-} // namespace paintedwall::launch
+} // namespace opensu::launch

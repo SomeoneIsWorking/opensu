@@ -12,7 +12,7 @@
 
 #include "session/ei_input.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 namespace {
 
 /// The evdev key of each USB HID keyboard usage (SDL's scancodes are those usages), as the
@@ -134,4 +134,4 @@ void ScreenInput::release() {
     }
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

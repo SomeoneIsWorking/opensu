@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 float lerp(float from, float to, float t) noexcept {
@@ -58,4 +58,4 @@ bool PanelFade::visible(Clock::time_point now) const noexcept {
     return shown_ || alpha(now) > 0.0f;
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

@@ -3,7 +3,7 @@
 #include "gpu2d/ui/cell_grid.hpp"
 #include "gpu2d/ui/layout.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using gpu2d::ui::Action;
@@ -59,4 +59,4 @@ bool HomeScreen::act(Action action, gpu2d::ui::ActContext& /*context*/) {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

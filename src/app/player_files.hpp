@@ -14,11 +14,11 @@
 #include "config/config.hpp"
 #include "secrets/secret_store.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class PlayerFiles {
   public:
-    /// Painted Wall's config, data and state dirs and the runner's saves
+    /// openSU's config, data and state dirs and the runner's saves
     /// (`config::Config::savesDir`).
     struct Dirs {
         std::filesystem::path config;
@@ -58,7 +58,7 @@ class PlayerFiles {
     [[nodiscard]] const std::filesystem::path& profilesFile() const noexcept {
         return profiles_;
     }
-    /// This Painted Wall's LAN id and the peers it paired with.
+    /// This openSU's LAN id and the peers it paired with.
     [[nodiscard]] const std::filesystem::path& lanBookFile() const noexcept {
         return lanBook_;
     }
@@ -96,4 +96,4 @@ class PlayerFiles {
     std::filesystem::path saves_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

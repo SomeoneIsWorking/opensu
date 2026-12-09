@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace paintedwall::launch {
+namespace opensu::launch {
 
 class Conversation {
   public:
@@ -53,4 +53,4 @@ class Conversation {
     std::string pending_;
 };
 
-} // namespace paintedwall::launch
+} // namespace opensu::launch

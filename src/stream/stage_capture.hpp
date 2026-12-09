@@ -20,7 +20,7 @@
 
 #include "gpu2d/dmabuf_picture.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 /// A picture's width and height in pixels; zero for none.
 struct PictureSize {
@@ -155,4 +155,4 @@ class StageCapture {
     std::vector<Entry> subscribers_;
 };
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

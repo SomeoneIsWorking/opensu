@@ -7,7 +7,7 @@
 #include "lucent/log.h"
 #include "session_scripts.hpp"
 
-namespace paintedwall::host {
+namespace opensu::host {
 namespace {
 
 namespace fs = std::filesystem;
@@ -108,7 +108,8 @@ class SddmSessionMode final : public SessionMode {
 
     std::string installBlocker() const override {
         if (paths_.program.empty()) {
-            return "Painted Wall cannot tell where it runs from, so no session can start it";
+            return OPENSU_DISPLAY_NAME
+                " cannot tell where it runs from, so no session can start it";
         }
         return rootStepBlocker(installPlan(paths_));
     }
@@ -127,10 +128,10 @@ class SddmSessionMode final : public SessionMode {
     }
 
     std::string switchToSession() override {
-        if (const std::string failure = select("paintedwall"); !failure.empty()) {
+        if (const std::string failure = select("opensu"); !failure.empty()) {
             return failure;
         }
-        lucent::info("session", "ending the desktop session for Painted Wall");
+        lucent::info("session", "ending the desktop session for " OPENSU_DISPLAY_NAME);
         const std::string failure =
             refusalOf("busctl",
                       run_("busctl", {"--user", "call", "org.kde.Shutdown", "/Shutdown",
@@ -157,7 +158,7 @@ class SddmSessionMode final : public SessionMode {
         if (const std::string failure = paths_.request.write(); !failure.empty()) {
             return failure;
         }
-        lucent::info("session", "ending Painted Wall's session by stopping {}",
+        lucent::info("session", "ending " OPENSU_DISPLAY_NAME "'s session by stopping {}",
                      paths_.compositorScope);
         return refusalOf("systemctl", run_("systemctl", {"--user", "stop", paths_.compositorScope}),
                          "end the session");
@@ -220,7 +221,7 @@ class ReadOnlySessionMode final : public SessionMode {
 std::string sessionEntry(const fs::path& program) {
     return "[Desktop Entry]\n"
            "Type=Application\n"
-           "Name=Painted Wall\n"
+           "Name=" OPENSU_DISPLAY_NAME "\n"
            "Comment=Gamepad-first game shell as its own session on Gamescope\n"
            "Exec=" +
            execWord(program.string()) + std::string{sessionArgument} +
@@ -254,4 +255,4 @@ std::unique_ptr<SessionMode> makeReadOnlySessionMode(std::unique_ptr<SessionMode
     return std::make_unique<ReadOnlySessionMode>(std::move(inner), std::move(reason), standInStep);
 }
 
-} // namespace paintedwall::host
+} // namespace opensu::host

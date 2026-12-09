@@ -1,9 +1,9 @@
 #include "cli_stores.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 bool cliStoresRun() noexcept {
     return true;
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

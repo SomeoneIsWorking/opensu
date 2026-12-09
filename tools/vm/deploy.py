@@ -12,10 +12,10 @@ from tools.vm.config import REPO, TEST_USER, VmConfig
 from tools.vm.guest import Guest
 
 GUEST_PREFIX = f"/home/{TEST_USER}/.local"
-SESSION_ENTRY = f"{GUEST_PREFIX}/share/wayland-sessions/paintedwall.desktop"
-SESSION_ROOT_ENTRY = "/usr/local/share/wayland-sessions/paintedwall.desktop"
+SESSION_ENTRY = f"{GUEST_PREFIX}/share/wayland-sessions/opensu.desktop"
+SESSION_ROOT_ENTRY = "/usr/local/share/wayland-sessions/opensu.desktop"
 BUILD_DIR = REPO / "build" / "vm"
-BUILT_FORK = BUILD_DIR / "cmake" / "libexec" / "paintedwall" / "gamescope"
+BUILT_FORK = BUILD_DIR / "cmake" / "libexec" / "opensu" / "gamescope"
 
 
 def build() -> None:
@@ -45,7 +45,7 @@ def stage(cfg: VmConfig, fork: Path, headless_shim: bool = False) -> Path:
     check.main(["install", "--build-dir", str(BUILD_DIR), "--prefix", GUEST_PREFIX,
                 "--destdir", str(root)])  # fmt: skip
     prefix = root / GUEST_PREFIX.lstrip("/")
-    libexec = prefix / "libexec" / "paintedwall"
+    libexec = prefix / "libexec" / "opensu"
     libexec.mkdir(parents=True, exist_ok=True)
     if headless_shim:
         shutil.copy2(fork, libexec / "gamescope.real")
@@ -53,7 +53,7 @@ def stage(cfg: VmConfig, fork: Path, headless_shim: bool = False) -> Path:
         (libexec / "gamescope").chmod(0o755)
     else:
         shutil.copy2(fork, libexec / "gamescope")
-    tarball = cfg.run / "paintedwall-stage.tar"
+    tarball = cfg.run / "opensu-stage.tar"
     with tarfile.open(tarball, "w") as archive:
         archive.add(prefix, arcname=".")
     return tarball
@@ -79,9 +79,9 @@ def ship(cfg: VmConfig, guest: Guest, tarball: Path, packages: list[str]) -> Non
         f"dnf -y install --setopt=install_weak_deps=False {' '.join(map(shlex.quote, packages))}",
         sudo=True, timeout=1800,
     )  # fmt: skip
-    guest.run(f"mkdir -p {GUEST_PREFIX} && rm -rf {GUEST_PREFIX}/share/paintedwall")
-    guest.put(tarball, "/tmp/paintedwall-stage.tar")
-    stage = "/tmp/paintedwall-stage.tar"
+    guest.run(f"mkdir -p {GUEST_PREFIX} && rm -rf {GUEST_PREFIX}/share/opensu")
+    guest.put(tarball, "/tmp/opensu-stage.tar")
+    stage = "/tmp/opensu-stage.tar"
     guest.run(f"tar -C {GUEST_PREFIX} -xf {stage} && rm {stage}")
 
 
@@ -97,5 +97,5 @@ def deploy(
     fork = fork or BUILT_FORK
     build()
     tarball = stage(cfg, fork, headless_shim)
-    packages = runtime_packages([BUILD_DIR / "cmake" / "src" / "paintedwall", fork])
+    packages = runtime_packages([BUILD_DIR / "cmake" / "src" / "opensu", fork])
     ship(cfg, guest, tarball, [*packages, "tar"])

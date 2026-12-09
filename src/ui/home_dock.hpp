@@ -19,7 +19,7 @@
 #include "dock_painter.hpp"
 #include "library/sections.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// A tab as the dock draws it: the tab, and a folder tab's icon by name.
 struct DockTab {
@@ -101,4 +101,4 @@ class HomeDock final : public gpu2d::ui::Screen {
     std::vector<IconPop> pops_{IconPop{true}, IconPop{false}};
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

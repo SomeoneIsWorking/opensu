@@ -35,7 +35,7 @@
 #include "ui/mapping_page.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class MappingEditor {
   public:
@@ -202,4 +202,4 @@ class MappingEditor {
     gamepad::Button held_{gamepad::Button::Guide};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

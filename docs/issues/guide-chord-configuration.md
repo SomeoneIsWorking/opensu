@@ -52,7 +52,7 @@ the pads (`gamepad/pad_translator:PadTranslator`, chords given by `Pads::setChor
 - L2 and R2 chords never fired on analogue triggers: `PadTranslator::translate` made L2/R2 controls
   only from `BTN_TL2/BTN_TR2` on pads without trigger axes. Analogue triggers now press at
   `triggerPressAt` (0.5 of travel) and release at `triggerReleaseAt` (0.3), in
-  `pad_translator.hpp`. This also gives `paintedwall-retro` its L2/R2 (S032).
+  `pad_translator.hpp`. This also gives `opensu-retro` its L2/R2 (S032).
 
 ## Actions and the page
 

@@ -1,6 +1,6 @@
 #include "reduced_output.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 namespace {
 
 constexpr std::uint32_t sampledCode[] = {
@@ -92,4 +92,4 @@ void ReducedOutput::recordDraw(VkCommandBuffer commands) const {
     vkCmdDraw(commands, 3, 1, 0, 0);
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

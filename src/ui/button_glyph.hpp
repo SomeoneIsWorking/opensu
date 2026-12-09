@@ -5,7 +5,7 @@
 // 24-unit vectors (drawable-anydpi), the letters at the PNGs' measured proportions. The shoulder
 // buttons' (`lb_button.png`, `rb_button.png`) are a rounded outline with one large corner and the
 // button's two letters; LT and RT take the same shape. iiSU has no d-pad, stick-click or Guide
-// glyph: Painted Wall draws a direction as the ring around an arrowhead, Search as a magnifier and
+// glyph: openSU draws a direction as the ring around an arrowhead, Search as a magnifier and
 // the rest as a cap with the button's name.
 #pragma once
 
@@ -20,7 +20,7 @@
 #include "input/prompts.hpp"
 #include "on_screen_keyboard.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// With the keyboard and mouse last used, a glyph draws as the key bound to its button: a rounded
 /// outline in the ring's size and stroke around the key's label.
@@ -68,4 +68,4 @@ class InterfacePrompts final : public gpu2d::ui::Prompts {
     const OnScreenKeyboard& keyboard_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

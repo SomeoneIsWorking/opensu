@@ -8,7 +8,7 @@
 
 #include <cstdint>
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 /// How long a hardware codec's packet may wait in the guest's queue: six frames at 60 a second.
 inline constexpr std::uint64_t queuedMostUs = 100'000;
@@ -34,4 +34,4 @@ class LatePackets {
     std::uint64_t now_;
 };
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

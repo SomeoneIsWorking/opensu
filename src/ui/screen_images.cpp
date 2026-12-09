@@ -5,7 +5,7 @@
 
 #include "tile_artwork.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 void ScreenImages::want(const std::filesystem::path& file) {
     if (file.empty()) {
@@ -32,4 +32,4 @@ std::size_t ScreenImages::pending() const noexcept {
     }));
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

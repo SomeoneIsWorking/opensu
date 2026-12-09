@@ -7,7 +7,7 @@
 
 #include "integration_options.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using settings::SteamMode;
@@ -34,16 +34,18 @@ std::string labelOf(std::string_view entry) {
 /// What removing `entry` does, for the question Remove asks.
 std::string removalOf(std::string_view entry) {
     if (entry == "emulators") {
-        return "Painted Wall stops finding and downloading standalone emulators; ROMs keep playing "
-               "on "
-               "libretro.";
+        return OPENSU_DISPLAY_NAME
+            " stops finding and downloading standalone emulators; ROMs keep playing "
+            "on "
+            "libretro.";
     }
     if (entry == "plugins") {
         return "Lua plugins stop running, and what they add goes.";
     }
     if (entry == "lan") {
-        return "Painted Wall stops finding other Painted Walls here; their games leave the "
-               "library.";
+        return OPENSU_DISPLAY_NAME " stops finding other " OPENSU_DISPLAY_NAME "s"
+                                   " here; their games leave the "
+                                   "library.";
     }
     return "Its games leave the library.";
 }
@@ -135,4 +137,4 @@ void IntegrationSettings::run(const std::string& id, int step) {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

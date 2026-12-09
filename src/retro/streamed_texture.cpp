@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 StreamedTexture::StreamedTexture(VulkanDevice& device, VkImageUsageFlags usage)
     : device_{device}, vk_{device.handle()},
@@ -104,4 +104,4 @@ void StreamedTexture::recordUpload(VkCommandBuffer commands, std::span<const std
     endWrite(commands);
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

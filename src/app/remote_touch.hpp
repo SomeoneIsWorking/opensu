@@ -19,7 +19,7 @@
 #include "touch/shooter_keys.hpp"
 #include "touch/touch_layer.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class RemoteTouch {
   public:
@@ -85,4 +85,4 @@ class RemoteTouch {
     bool shown_{false};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

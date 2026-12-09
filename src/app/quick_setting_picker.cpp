@@ -8,7 +8,7 @@
 #include "quick_settings_panel.hpp"
 #include "ui/icon_widgets.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -150,4 +150,4 @@ gpu2d::Rect QuickIconScreen::area(const gpu2d::Rect& viewport, const tk::Theme& 
     return rightEdge(viewport, theme);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

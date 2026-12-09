@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 class ClockText {
   public:
@@ -24,4 +24,4 @@ class ClockText {
     [[nodiscard]] static bool hasLetters(std::string_view text) noexcept;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

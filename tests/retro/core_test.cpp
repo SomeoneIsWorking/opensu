@@ -16,15 +16,15 @@
 
 namespace {
 
-using paintedwall::retro::AudioSink;
-using paintedwall::retro::Core;
-using paintedwall::retro::CoreEnvironment;
-using paintedwall::retro::CoreError;
-using paintedwall::retro::CoreHost;
-using paintedwall::retro::Joypad;
-using paintedwall::retro::VideoFrame;
-using paintedwall::test::expect;
-using paintedwall::test::fail;
+using opensu::retro::AudioSink;
+using opensu::retro::Core;
+using opensu::retro::CoreEnvironment;
+using opensu::retro::CoreError;
+using opensu::retro::CoreHost;
+using opensu::retro::Joypad;
+using opensu::retro::VideoFrame;
+using opensu::test::expect;
+using opensu::test::fail;
 
 template <class Action> void expectCoreError(Action action, const char* what) {
     try {
@@ -43,7 +43,7 @@ int main(int argc, char** argv) try {
         fail("usage: core_test <fake core>");
     }
     const std::filesystem::path library = argv[1];
-    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "retro_core"};
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "retro_core"};
     const std::filesystem::path rom = scratch.path() / "game.bin";
     std::ofstream{rom, std::ios::binary} << "Bgame";
 
@@ -77,8 +77,8 @@ int main(int argc, char** argv) try {
                "the core's options are defined");
         sink.setCoreRate(core.avInfo().timing.sample_rate);
 
-        paintedwall::gamepad::Event start;
-        start.button = paintedwall::gamepad::Button::Start;
+        opensu::gamepad::Event start;
+        start.button = opensu::gamepad::Button::Start;
         start.pressed = true;
         joypad.apply(start);
         for (int frame = 0; frame < 3; ++frame) {
@@ -100,5 +100,5 @@ int main(int argc, char** argv) try {
     std::printf("core: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

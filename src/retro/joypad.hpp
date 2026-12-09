@@ -16,7 +16,7 @@
 #include "gamepad/pad_translator.hpp"
 #include "port_input.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 /// The most ports a launch spreads pads over.
 inline constexpr unsigned maxPlayers = 8;
@@ -67,4 +67,4 @@ class Joypad final : public PortInput {
     std::array<bool, buttons> keys_{};
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

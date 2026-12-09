@@ -16,18 +16,18 @@
 
 namespace {
 
-using paintedwall::library::IniKey;
-using paintedwall::library::iniKeysIn;
-using paintedwall::library::iniValueIn;
-using paintedwall::library::LaunchSetup;
-using paintedwall::library::pcsx2BiosFolder;
-using paintedwall::library::pcsx2Id;
-using paintedwall::library::pcsx2LaunchSettings;
-using paintedwall::library::pcsx2PadSettings;
-using paintedwall::library::pcsx2SettingsFile;
-using paintedwall::test::expect;
-using paintedwall::test::rewriteWritesNothing;
-using paintedwall::test::writtenOver;
+using opensu::library::IniKey;
+using opensu::library::iniKeysIn;
+using opensu::library::iniValueIn;
+using opensu::library::LaunchSetup;
+using opensu::library::pcsx2BiosFolder;
+using opensu::library::pcsx2Id;
+using opensu::library::pcsx2LaunchSettings;
+using opensu::library::pcsx2PadSettings;
+using opensu::library::pcsx2SettingsFile;
+using opensu::test::expect;
+using opensu::test::rewriteWritesNothing;
+using opensu::test::writtenOver;
 
 // The player's own layout: pad 1 on the keyboard, pad 2 on their second SDL pad, pad 3 a guitar.
 constexpr std::string_view player = "[UI]\n"
@@ -87,7 +87,7 @@ void testPads() {
 }
 
 void testWrites() {
-    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "pcsx2-config"};
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "pcsx2-config"};
     const LaunchSetup setup{.emulatorId = std::string{pcsx2Id},
                             .config = scratch.path(),
                             .data = {},
@@ -99,7 +99,7 @@ void testWrites() {
 }
 
 void testBiosFolder() {
-    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "pcsx2-bios"};
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "pcsx2-bios"};
     const std::filesystem::path& config = scratch.path();
     expect(pcsx2BiosFolder(config) == config / "bios", "with no settings the BIOS is in bios/");
     std::filesystem::create_directories(config / "inis");
@@ -125,5 +125,5 @@ int main() try {
     std::printf("pcsx2_config: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

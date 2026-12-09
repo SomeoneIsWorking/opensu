@@ -12,7 +12,7 @@
 
 #include "host/bluetooth.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// What shows Bluetooth: nothing, its state (Quick settings' switch), or the page that scans.
 enum class BluetoothInterest : std::uint8_t { None, State, Scan };
@@ -113,4 +113,4 @@ class BluetoothSession {
     std::string scanRefusal_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

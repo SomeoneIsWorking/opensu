@@ -7,7 +7,7 @@
 
 #include "library/own_games.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class ImportPicks {
   public:
@@ -45,4 +45,4 @@ class ImportPicks {
     std::vector<std::vector<bool>> history_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

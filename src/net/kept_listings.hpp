@@ -12,7 +12,7 @@
 #include "result.hpp"
 #include "web_client.hpp"
 
-namespace paintedwall::net {
+namespace opensu::net {
 
 class KeptListings {
   public:
@@ -33,4 +33,4 @@ class KeptListings {
     std::filesystem::path dir_;
 };
 
-} // namespace paintedwall::net
+} // namespace opensu::net

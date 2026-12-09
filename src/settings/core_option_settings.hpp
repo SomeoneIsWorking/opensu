@@ -1,7 +1,7 @@
 // core_option_settings — a built-in core's own options as layered settings: each kept as
 // `core.<option key>` at the core's layer or a game's, declared in the schema from the definitions
 // the core gives (label, values with their labels, default), and resolved for a game into the
-// option values `paintedwall-retro --option` and its control channel take.
+// option values `opensu-retro --option` and its control channel take.
 #pragma once
 
 #include <map>
@@ -12,7 +12,7 @@
 #include "setting_layers.hpp"
 #include "setting_schema.hpp"
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 /// The prefix every core option's key is kept under.
 inline constexpr std::string_view coreOptionPrefix = "core.";
@@ -43,4 +43,4 @@ void declareCoreOptionFamily(Schema& schema);
 [[nodiscard]] std::map<std::string, std::string> resolveCoreOptions(const SettingLayers& layers,
                                                                     const LayerKeys& keys);
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

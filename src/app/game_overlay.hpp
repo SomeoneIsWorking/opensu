@@ -1,4 +1,4 @@
-// game_overlay — Painted Wall's window composited over a running game, where the platform has such
+// game_overlay — openSU's window composited over a running game, where the platform has such
 // an overlay, and the shortcuts pressed while the game has the keyboard. One backend per OS, picked
 // in CMakeLists.txt: Gamescope's overlay and XInput2 game keys on Linux, or with the games on the
 // shell's stage only the game keys, the window staying in front (`game_overlay_gamescope.cpp`); on
@@ -22,7 +22,7 @@
 #include "input/shortcuts.hpp"
 #include "shell_window.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class GameOverlay {
   public:
@@ -69,4 +69,4 @@ class GameOverlay {
 /// std::runtime_error when the platform has one that cannot be opened.
 [[nodiscard]] std::unique_ptr<GameOverlay> openGameOverlay(ShellWindow& window, EmbedSocket& embed);
 
-} // namespace paintedwall::app
+} // namespace opensu::app

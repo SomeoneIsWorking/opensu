@@ -5,7 +5,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 bool ready(const auto& future) {
@@ -183,4 +183,4 @@ std::string BluetoothSession::forget(const host::BluetoothDevice& device) {
     });
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

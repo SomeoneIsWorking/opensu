@@ -17,7 +17,7 @@ back for a tail, and block legs.
 Head only since 2026-12-03 (below), seen on the Ally's Tomba! Play. First built 2026-12-03: `assets/icons/duckstation.svg`, our own drawing (outline cubes: body, head with
 eyes and a block bill, legs, a tail cube), shipped as `Icon::DuckStation`. `ui::emulatorIcon` names
 it by the catalog's emulator name, so a tile's runner badge and every Play carry it here and for
-another Painted Wall's game alike; since 2026-12-03 it also wins over DuckStation's own icon (`plans/pcsx2-icon.md`), and its initials stay only for an emulator we have no mark of. Seen on the Ally's
+another openSU's game alike; since 2026-12-03 it also wins over DuckStation's own icon (`plans/pcsx2-icon.md`), and its initials stay only for an emulator we have no mark of. Seen on the Ally's
 Tomba! Play button.
 
 ## Asked for

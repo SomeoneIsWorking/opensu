@@ -14,7 +14,7 @@
 
 #include "switch_crypto.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 /// An NCA's rights id: zero for a game card or key-area NCA, else the ticket its title key is in.
 using RightsId = std::array<std::uint8_t, 16>;
@@ -69,4 +69,4 @@ class SwitchKeys {
     std::map<RightsId, Key128> titleKeys_;
 };
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

@@ -1,4 +1,4 @@
-"""Takes Painted Wall records itself: `POST /record` on the shell's or the game runner's control
+"""Takes openSU records itself: `POST /record` on the shell's or the game runner's control
 channel writes every frame it draws, raw RGBA at a steady rate, into a named pipe that ffmpeg reads.
 
 A take holds one or two streams: the shell alone, or the runner's game with the shell over it, as
@@ -54,7 +54,7 @@ class _Running:
         self._pipe.unlink(missing_ok=True)
         os.mkfifo(self._pipe)
         self.out = folder / f"{name}.mkv"
-        # The start answers before Painted Wall opens the pipe, so ffmpeg can follow with its size.
+        # The start answers before openSU opens the pipe, so ffmpeg can follow with its size.
         started = _call(base, "/record", f"{fps} {self._pipe.resolve()}")
         self._started = started
         size = f"{started['width']}x{started['height']}"

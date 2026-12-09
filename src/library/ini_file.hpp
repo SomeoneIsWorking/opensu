@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// The value of `key` in `[section]` of `file`; nothing when the file, the section or the key is
 /// not there.
@@ -37,4 +37,4 @@ struct IniKey {
 /// `text` without `key`'s first line; `text` itself when the key is not there.
 [[nodiscard]] std::string withoutIniValue(std::string_view text, const IniKey& key);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

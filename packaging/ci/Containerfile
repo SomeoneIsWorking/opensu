@@ -1,8 +1,8 @@
-# The Linux build image (tools/check): Fedora with Painted Wall's and the fork's build dependencies, and
+# The Linux build image (tools/check): Fedora with openSU's and the fork's build dependencies, and
 # systemd, which runs as PID 1 in CI so the tests get the user manager their scopes need. CI builds
 # it on the pinned Fedora 44; a maintainer's build passes BASE for the host's own Fedora release,
 # so the binaries link against libraries the host has. lavapipe (mesa-vulkan-drivers) and the
-# validation layers let paintedwall-retro's tests draw with Vulkan on the display CI forwards in.
+# validation layers let opensu-retro's tests draw with Vulkan on the display CI forwards in.
 # Fedora's SDL3_image opens libpng, libjpeg-turbo and libwebp at run time, so they are named here.
 # The SDL fork, SDL_ttf and SDL_image are built with Fedora's build dependencies for each, so they
 # have the backends Fedora's have.

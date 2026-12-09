@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 std::optional<int> BrightnessControl::percent() const {
     return backlight_ != nullptr ? backlight_->percent() : std::nullopt;
@@ -19,4 +19,4 @@ std::string BrightnessControl::step(int delta) {
     return now ? set(*now + delta) : "the brightness cannot be read";
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -22,9 +22,9 @@
 namespace {
 
 using namespace std::chrono_literals;
-using paintedwall::netplay::StateSync;
-using paintedwall::netplay::Transport;
-using paintedwall::test::expect;
+using opensu::netplay::StateSync;
+using opensu::netplay::Transport;
+using opensu::test::expect;
 using Outcome = StateSync::Outcome;
 
 constexpr char offerKind = 16;
@@ -120,7 +120,7 @@ void anOversizedStateIsRefusedUnallocated() {
     const auto own = stateOf(1000, 2);
     StateSync takes{pair.takes, StateSync::Role::Takes, own};
     std::string offer(1, offerKind);
-    paintedwall::fileio::appendLittleEndian(offer, std::uint64_t{1} << 40U, 8);
+    opensu::fileio::appendLittleEndian(offer, std::uint64_t{1} << 40U, 8);
     offer.append(32, 'x');
     pair.takes.arrived.push_back(offer);
     expect(takes.pump(0ms) == Outcome::Refused, "a terabyte is not this core's size");
@@ -160,7 +160,7 @@ void anOversizedChunkIsIgnored() {
     offers.pump(0ms);
     takes.pump(0ms);
     std::string chunk(1, chunkKind);
-    paintedwall::fileio::appendLittleEndian(chunk, std::uint32_t{0}, 4);
+    opensu::fileio::appendLittleEndian(chunk, std::uint32_t{0}, 4);
     chunk.append(4000, 'x');
     pair.takes.arrived.push_back(chunk);
     expect(settle(offers, takes) == Outcome::Received, "a chunk past its size changes nothing");
@@ -179,5 +179,5 @@ int main() try {
     std::printf("state_sync: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

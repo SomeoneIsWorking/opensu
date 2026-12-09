@@ -1,11 +1,11 @@
 // progress_spinner — Material 3's indeterminate CircularProgressIndicator, which iiSU draws
-// around the status pill's bell while tasks run (a32.n, of6.a) and Painted Wall around a starting
+// around the status pill's bell while tasks run (a32.n, of6.a) and openSU around a starting
 // launcher's badge, and in a cover's place while it is on its way.
 #pragma once
 
 #include "paint.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// The arc the spinner draws at one moment, in degrees clockwise from 3 o'clock.
 struct SpinnerArc {
@@ -26,4 +26,4 @@ void drawLineLoading(Canvas& canvas, Point centre, float size, Colour colour, do
 /// The spinner of a cover on its way, centred in `box` at `alpha`: a tile's, the details page's.
 void drawCoverLoading(Canvas& canvas, const Rect& box, float alpha, double seconds);
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

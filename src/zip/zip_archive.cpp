@@ -6,7 +6,7 @@
 
 #include <zlib.h>
 
-namespace paintedwall::zip {
+namespace opensu::zip {
 namespace {
 
 constexpr std::uint32_t endSignature = 0x06054b50;
@@ -208,4 +208,4 @@ std::optional<std::string> Archive::read(std::string_view name, std::string& err
                    maxSize);
 }
 
-} // namespace paintedwall::zip
+} // namespace opensu::zip

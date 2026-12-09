@@ -19,7 +19,7 @@
 #include "library/game.hpp"
 #include "secrets/crypto.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class NetplayRun {
   public:
@@ -96,4 +96,4 @@ class NetplayRun {
     std::optional<Running> running_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

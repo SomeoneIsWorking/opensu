@@ -158,7 +158,7 @@ final class EmbeddedRunner implements RunnerHost, ServiceConnection, SurfaceHold
         try {
             runner.send(message);
         } catch (RemoteException gone) {
-            Log.w("Painted Wall", "the runner did not take a message: " + gone.getMessage());
+            Log.w("openSU", "the runner did not take a message: " + gone.getMessage());
         }
     }
 }

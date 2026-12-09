@@ -12,7 +12,7 @@
 #include <memory>
 #include <string>
 
-namespace paintedwall::session {
+namespace opensu::session {
 
 class EiInput {
   public:
@@ -49,4 +49,4 @@ class EiInput {
     std::unique_ptr<Connection> connection_;
 };
 
-} // namespace paintedwall::session
+} // namespace opensu::session

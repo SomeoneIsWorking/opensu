@@ -18,13 +18,13 @@
 
 namespace {
 
-using paintedwall::gamepad::Button;
-using paintedwall::settings::TouchLayout;
-using paintedwall::touch::ControlPlace;
-using paintedwall::touch::Finger;
-using paintedwall::touch::LayoutWish;
-using paintedwall::touch::TouchLayer;
-using paintedwall::touch::WindowSurface;
+using opensu::gamepad::Button;
+using opensu::settings::TouchLayout;
+using opensu::touch::ControlPlace;
+using opensu::touch::Finger;
+using opensu::touch::LayoutWish;
+using opensu::touch::TouchLayer;
+using opensu::touch::WindowSurface;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -62,7 +62,7 @@ std::size_t sticksIn(const std::vector<ControlPlace>& places) {
 void everyLayoutFits() {
     TouchLayer layer{"no-art"};
     for (const WindowSurface& target : {surface(2400, 1080, 2.75F), surface(1080, 2400, 2.75F)}) {
-        for (std::size_t at = 1; at < paintedwall::settings::touchLayoutChoices.size(); ++at) {
+        for (std::size_t at = 1; at < opensu::settings::touchLayoutChoices.size(); ++at) {
             const auto layout = static_cast<TouchLayout>(at);
             for (const TouchLayout console : {TouchLayout::Pad, TouchLayout::Gamepad}) {
                 for (const ControlPlace& place :
@@ -128,14 +128,14 @@ void sticksLean() {
     const float x = left->x;
     const float y = left->y;
     expect(layer.finger(Finger{1, x, y, Finger::Phase::Down}) == false &&
-               layer.sticks() == paintedwall::gamepad::Sticks{},
+               layer.sticks() == opensu::gamepad::Sticks{},
            "a finger on the stick's centre leans it not at all");
     expect(layer.finger(Finger{1, x + 600.0F, y, Finger::Phase::Move}), "moving it is a change");
-    const paintedwall::gamepad::Sticks pushed = layer.sticks();
+    const opensu::gamepad::Sticks pushed = layer.sticks();
     expect(pushed.leftX == 32767 && pushed.leftY == 0 && layer.held().empty(),
            "past its reach the left stick leans all the way, holding no button");
     layer.finger(Finger{1, x + 600.0F, y, Finger::Phase::Up});
-    expect(layer.sticks() == paintedwall::gamepad::Sticks{}, "let go, it rests");
+    expect(layer.sticks() == opensu::gamepad::Sticks{}, "let go, it rests");
 }
 
 void cButtonsPushTheRightStick() {
@@ -177,26 +177,25 @@ void shooterPlaysKeysAndMouse() {
 
     const std::vector<Button> held{Button::Up, Button::Right, Button::A,    Button::R2,
                                    Button::L2, Button::L3,    Button::Guide};
-    const paintedwall::touch::DeskInput desk = paintedwall::touch::deskInput(held);
+    const opensu::touch::DeskInput desk = opensu::touch::deskInput(held);
     expect(desk.keys == std::vector<std::uint8_t>{0x1a, 0x07, 0x2c, 0xe1} &&
                desk.mouseButtons == 0b101,
            "W, D, Space and Shift, both mouse buttons; Guide presses nothing");
 }
 
 void settingPicksByConsole() {
-    using paintedwall::settings::touchLayoutFor;
+    using opensu::settings::touchLayoutFor;
     expect(touchLayoutFor("n64") == TouchLayout::Nintendo64 &&
                touchLayoutFor("psx") == TouchLayout::PlayStation &&
                touchLayoutFor("gb") == TouchLayout::TwoButtons &&
                touchLayoutFor("") == TouchLayout::Gamepad &&
                touchLayoutFor("arcade") == TouchLayout::Pad,
            "Auto: the console's own, the gamepad for a game with none");
-    paintedwall::settings::VideoSettings video;
+    opensu::settings::VideoSettings video;
     video.touchLayout = TouchLayout::Racing;
     video.touchConsole = TouchLayout::Nintendo64;
     std::string error;
-    const auto read =
-        paintedwall::settings::parseVideoJson(paintedwall::settings::videoJson(video), error);
+    const auto read = opensu::settings::parseVideoJson(opensu::settings::videoJson(video), error);
     expect(read && read->touchLayout == TouchLayout::Racing &&
                read->touchConsole == TouchLayout::Nintendo64,
            "the runner is told the layout and the console's own");
@@ -215,5 +214,5 @@ int main() try {
     std::printf("touch_layout: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

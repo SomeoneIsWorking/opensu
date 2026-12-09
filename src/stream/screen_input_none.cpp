@@ -2,7 +2,7 @@
 
 #include "screen_input.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 struct ScreenInput::Devices {};
 
@@ -21,4 +21,4 @@ void ScreenInput::mouse(const wire::MouseState& /*state*/) {
 void ScreenInput::release() {
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

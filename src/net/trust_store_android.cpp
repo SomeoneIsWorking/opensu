@@ -7,7 +7,7 @@
 #include "lucent/log.h"
 #include "trust_store.hpp"
 
-namespace paintedwall::net {
+namespace opensu::net {
 
 namespace {
 
@@ -34,4 +34,4 @@ TrustStore::TrustStore() {
     lucent::warn("net", "no system CA certificates found; HTTPS requests will fail");
 }
 
-} // namespace paintedwall::net
+} // namespace opensu::net

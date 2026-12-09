@@ -8,7 +8,7 @@ updated: 2026-12-03
 
 # The shell's loop costs millions of instructions a pass with nothing changing
 
-Found 2026-12-03 (ROG Ally) while measuring the hosted view (`plans/painted-wall-hosts-game-view.md`,
+Found 2026-12-03 (ROG Ally) while measuring the hosted view (`plans/opensu-hosts-game-view.md`,
 step 5), with `tools/process_work.py` and the shell's own `[perf] shell loop in game` line.
 
 ## Status

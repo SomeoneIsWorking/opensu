@@ -25,8 +25,8 @@
 namespace {
 
 using namespace std::chrono_literals;
-using namespace paintedwall::gamepad;
-using paintedwall::test::expect;
+using namespace opensu::gamepad;
+using opensu::test::expect;
 
 ff_effect rumbleEffect(std::int16_t id, std::uint16_t strong, std::uint16_t weak,
                        std::uint16_t length) {
@@ -78,7 +78,7 @@ void dualShock4OutputSetsTheMotors() {
     expect(!DualShock4Report::rumbleOf(output), "another report sets none");
 }
 
-/// Answers `pad`'s game as Painted Wall does, for as long as it lives: a game's uploads, and the
+/// Answers `pad`'s game as openSU does, for as long as it lives: a game's uploads, and the
 /// erases closing its node makes, wait until answered.
 class Answering {
   public:
@@ -182,5 +182,5 @@ int main() try {
     std::printf("pad_rumble: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

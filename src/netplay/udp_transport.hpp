@@ -13,7 +13,7 @@
 #include "stream/udp_socket.hpp"
 #include "transport.hpp"
 
-namespace paintedwall::netplay {
+namespace opensu::netplay {
 
 class UdpTransport final : public Transport {
   public:
@@ -36,4 +36,4 @@ class UdpTransport final : public Transport {
     std::vector<char> buffer_;
 };
 
-} // namespace paintedwall::netplay
+} // namespace opensu::netplay

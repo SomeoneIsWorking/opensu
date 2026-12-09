@@ -4,7 +4,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 
 bool ProfileCopies::ask(const Peer& peer, std::string_view profileId, Clock::time_point now,
                         std::string& refusal) {
@@ -54,10 +54,10 @@ bool ProfileCopies::decide(std::string_view peerId, std::string_view profileId, 
             return given ? Verdict::Accepted : Verdict::Declined;
         });
     if (!asked) {
-        error = "the ask lapsed; ask again from the other Painted Wall";
+        error = "the ask lapsed; ask again from the other " OPENSU_DISPLAY_NAME;
         return false;
     }
     return kept;
 }
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

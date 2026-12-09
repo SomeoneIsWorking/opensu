@@ -11,7 +11,7 @@
 #include "lucent/log.h"
 #include "secrets/secret.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -422,4 +422,4 @@ void GuestStream::handle(const Opened& opened, std::uint64_t receivedUs) {
     }
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

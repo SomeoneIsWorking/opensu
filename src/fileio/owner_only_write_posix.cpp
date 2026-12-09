@@ -7,7 +7,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-namespace paintedwall::fileio {
+namespace opensu::fileio {
 namespace {
 
 namespace fs = std::filesystem;
@@ -65,4 +65,4 @@ bool writeOwnerOnly(const fs::path& file, std::string_view bytes, std::string& e
     return true;
 }
 
-} // namespace paintedwall::fileio
+} // namespace opensu::fileio

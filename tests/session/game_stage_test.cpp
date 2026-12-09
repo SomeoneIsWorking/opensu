@@ -13,8 +13,8 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::session::readStageReport;
-using paintedwall::session::writeStageReport;
+using opensu::session::readStageReport;
+using opensu::session::writeStageReport;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -26,14 +26,14 @@ void expect(bool condition, const char* what) {
 } // namespace
 
 int main() try {
-    const fs::path dir = fs::path{PAINTEDWALL_TEST_SCRATCH} / "game-stage";
+    const fs::path dir = fs::path{OPENSU_TEST_SCRATCH} / "game-stage";
     fs::remove_all(dir);
     fs::create_directories(dir);
     const fs::path report = dir / "report";
 
     expect(!readStageReport(report), "no report is no display");
 
-    const paintedwall::display::GameDisplay display{
+    const opensu::display::GameDisplay display{
         .x11Display = ":3", .waylandDisplay = "gamescope-1", .eiSocket = "gamescope-1-ei"};
     expect(writeStageReport(report, display), "the keeper writes its report");
     expect(readStageReport(report) == display, "the report reads back as written");
@@ -51,5 +51,5 @@ int main() try {
     std::printf("game_stage: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

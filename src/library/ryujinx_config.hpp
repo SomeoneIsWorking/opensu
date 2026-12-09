@@ -1,4 +1,4 @@
-// ryujinx_config — Ryujinx's launch rule: `Config.json` set for a launch Painted Wall starts. Its
+// ryujinx_config — Ryujinx's launch rule: `Config.json` set for a launch openSU starts. Its
 // update check is off, since the prompt it opens takes a mouse or a keyboard to close. Ryujinx
 // binds a player to an SDL pad by `id`, `<k>-<GUID>`: the SDL GUID as a .NET Guid with the name's
 // CRC zeroed, `k` counting connected pads of that GUID, so player N's gamepad entry is given the
@@ -16,7 +16,7 @@
 
 #include "emulator_launch_config.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// The catalog's Ryujinx.
 inline constexpr std::string_view ryujinxId{"ryujinx"};
@@ -41,4 +41,4 @@ inline constexpr int ryujinxNewestRead{71};
 /// `Config.json` as the launch reads it; made when the player has none.
 [[nodiscard]] std::vector<SettingsWrite> ryujinxWrites(const LaunchSetup& setup);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

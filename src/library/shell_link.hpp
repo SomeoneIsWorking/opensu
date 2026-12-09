@@ -9,7 +9,7 @@
 #include <span>
 #include <string>
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// What a shortcut holds, its paths as Windows writes them, in UTF-8.
 struct ShellLink {
@@ -32,4 +32,4 @@ struct ShellLink {
 /// What the shortcut file says; nothing when it cannot be read or is not one.
 [[nodiscard]] std::optional<ShellLink> readShellLink(const std::filesystem::path& file);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

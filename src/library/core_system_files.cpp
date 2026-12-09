@@ -12,7 +12,7 @@
 #include "lucent/log.h"
 #include "zip/zip_archive.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 namespace {
 
 using json = nlohmann::json;
@@ -160,7 +160,7 @@ net::Result<std::size_t> CoreSystemFiles::install(const std::stop_token& stop,
             ++left;
         }
     }
-    // Claimed before writing, so a write cut short is still Painted Wall's to finish.
+    // Claimed before writing, so a write cut short is still openSU's to finish.
     InstalledSystemFiles pending{SystemFilesSource{}, claimed};
     pending.source.into = source.into;
     if (before) {
@@ -229,4 +229,4 @@ bool CoreSystemFiles::remove(std::string_view core, std::string& error) const {
     return true;
 }
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

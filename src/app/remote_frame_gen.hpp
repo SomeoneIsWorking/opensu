@@ -1,6 +1,6 @@
 // remote_frame_gen — frame generation on the remote play guest: the host's frames taken on a
 // thread of its own as each is decoded, a picture for each present out, the frames between two real
-// ones made by Painted Wall's generator or the Gamescope fork's framegen library (the LSFG 3
+// ones made by openSU's generator or the Gamescope fork's framegen library (the LSFG 3
 // shaders of the player's Lossless.dll, which their host sends, `pack`) and chosen for each present
 // by its pacer (`framegen::CFramePacer`). Docs/plans/remote-frame-generation.md: a Vulkan device of
 // its own; a real frame in DMA-BUFs is read there (stage B), one in CPU RGBA uploaded (stage A),
@@ -18,7 +18,7 @@
 #include "settings/framegen_settings.hpp"
 #include "stream/guest_video.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class RemoteFrameGen {
   public:
@@ -26,7 +26,7 @@ class RemoteFrameGen {
     /// its guest; nothing with why when it cannot be read or this build has no frame generation.
     [[nodiscard]] static std::optional<std::string> pack(const std::filesystem::path& dll,
                                                          std::string& why);
-    /// A generator for `settings` taking `video`'s frames, which must outlive it: Painted Wall's,
+    /// A generator for `settings` taking `video`'s frames, which must outlive it: openSU's,
     /// or Lossless's from the modules `packed`; nothing with why when this build, the GPU or the
     /// modules cannot generate.
     [[nodiscard]] static std::unique_ptr<RemoteFrameGen>
@@ -61,4 +61,4 @@ class RemoteFrameGen {
     [[nodiscard]] virtual std::string summary() const = 0;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

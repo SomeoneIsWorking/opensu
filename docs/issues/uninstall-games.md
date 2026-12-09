@@ -18,7 +18,7 @@ Requested: "ability to uninstall games".
 
 - An installed Steam, Epic or GOG game has Uninstall on its details page (after Hide) and in its
   tile menu (last). A ROM and a game that is not installed have none.
-- Pressing it: Painted Wall asks `Installs` what would go. A refusal is a toast ("cannot uninstall
+- Pressing it: openSU asks `Installs` what would go. A refusal is a toast ("cannot uninstall
   <title>: <why>") and asks nothing; the tile menu closes. Otherwise a `confirm` dialog asks
   "Uninstall <title>?" with what goes under it and its Uninstall button focused, so A, A
   uninstalls and B keeps the game. What goes names the store, so a title owned in several stores
@@ -31,7 +31,7 @@ Requested: "ability to uninstall games".
 - On success: a toast ("<title> uninstalled", or "<title> forgotten; <folder> is kept") and a
   catalog reload, so the game leaves Home's installed shelf and its page offers Install. On
   failure: "cannot uninstall <title>: <reason>".
-- Refused: a ROM ("Painted Wall never deletes ROMs"), a game not installed, the game whose launch runs,
+- Refused: a ROM ("openSU never deletes ROMs"), a game not installed, the game whose launch runs,
   any install or uninstall under way ("<title> is still installing"/"uninstalling"; installs are
   refused while an uninstall runs too), a Steam game while Steam is not running, a GOG game with
   no record.
@@ -59,8 +59,8 @@ Requested: "ability to uninstall games".
   has since been changed is therefore only forgotten.
 - No Wine prefix is touched: the shared `<data>/wine-prefix` and a game's own
   `<data>/wine-prefixes/<store>-<id>` (`windows-games-wine-prefix.md`) lie outside every game root.
-- ROMs are the player's own files; Painted Wall deletes none (iiSU deletes only ROMs it downloaded from
-  RomM, and Painted Wall downloads none).
+- ROMs are the player's own files; openSU deletes none (iiSU deletes only ROMs it downloaded from
+  RomM, and openSU downloads none).
 
 ## Owners
 
@@ -106,4 +106,4 @@ Requested: "ability to uninstall games".
   it does, the job fails after two minutes and the popup is Steam's. A real Epic or GOG uninstall. Live checks need a
   signed-in store on this machine or the VM (`docs/vm-harness.md`).
 - Epic's `--keep-files` is not offered.
-- ROMs are never deletable from Painted Wall.
+- ROMs are never deletable from openSU.

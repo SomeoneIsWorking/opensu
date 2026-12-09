@@ -1,11 +1,11 @@
-// game_display — where games show and are driven: the Gamescope they run in, Painted Wall's own or
+// game_display — where games show and are driven: the Gamescope they run in, openSU's own or
 // its stage (`session::GameStage`).
 #pragma once
 
 #include <string>
 #include <vector>
 
-namespace paintedwall::display {
+namespace opensu::display {
 
 struct GameDisplay {
     /// Its Xwayland (DISPLAY).
@@ -17,7 +17,7 @@ struct GameDisplay {
 
     bool operator==(const GameDisplay&) const = default;
 
-    /// The "NAME=value"s a program started on it gets over Painted Wall's own environment.
+    /// The "NAME=value"s a program started on it gets over openSU's own environment.
     [[nodiscard]] std::vector<std::string> environment() const {
         std::vector<std::string> set;
         if (!x11Display.empty()) {
@@ -34,4 +34,4 @@ struct GameDisplay {
     }
 };
 
-} // namespace paintedwall::display
+} // namespace opensu::display

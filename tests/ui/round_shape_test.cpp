@@ -8,10 +8,10 @@
 
 namespace {
 
-using paintedwall::test::expect;
-using paintedwall::test::near;
-using paintedwall::ui::Colour;
-using paintedwall::ui::luminance;
+using opensu::test::expect;
+using opensu::test::near;
+using opensu::ui::Colour;
+using opensu::ui::luminance;
 
 void themeBackgrounds() {
     near(luminance(Colour{0, 0, 0, 255}), 0.0f, "black has no luminance");
@@ -29,5 +29,5 @@ int main() try {
     std::printf("round_shape: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

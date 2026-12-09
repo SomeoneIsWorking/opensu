@@ -1,4 +1,4 @@
-// installs — the installers by store, the updaters and the uninstaller: which stores paintedwall
+// installs — the installers by store, the updaters and the uninstaller: which stores opensu
 // can install from, and the one install, update or uninstall that runs at a time. Updates and
 // uninstalls share their refusals.
 #pragma once
@@ -23,7 +23,7 @@
 #include "steam_update_job.hpp"
 #include "uninstall_job.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class Installs {
   public:
@@ -49,7 +49,7 @@ class Installs {
     ownFolders(const config::Config& config, std::optional<std::filesystem::path> steamDefault,
                const settings::Integrations& integrations);
 
-    /// Whether paintedwall installs from this store.
+    /// Whether opensu installs from this store.
     [[nodiscard]] static bool supports(library::Source source) noexcept;
 
     /// Why the folder `game`'s store installs into cannot take an install; empty when it can, or
@@ -57,10 +57,10 @@ class Installs {
     [[nodiscard]] std::string folderRefusal(library::Source store) const;
 
     /// Starts installing `game` through its store. False while a job runs, or for a store
-    /// paintedwall cannot install from.
+    /// opensu cannot install from.
     bool start(const library::Game& game);
 
-    /// Starts taking over a copy of `game` that another Painted Wall's files filled `folder` with,
+    /// Starts taking over a copy of `game` that another openSU's files filled `folder` with,
     /// built for `platform` ("windows", "linux", "mac"): a Steam game with `fumarole install
     /// --path`, which keeps every chunk on disk and fetches the rest; an Epic game with `legendary
     /// import`; a GOG game by recording the install; a games-folder game needs nothing. Empty when
@@ -139,4 +139,4 @@ class Installs {
     Work lastWork_{Work::Install};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

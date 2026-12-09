@@ -14,7 +14,7 @@
 
 #include "gamepad/pad_translator.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// What the screen shows under the preview now.
 struct PadCheckCard {
@@ -59,4 +59,4 @@ class PadCheckScreen final : public gpu2d::ui::Screen {
     Hooks hooks_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

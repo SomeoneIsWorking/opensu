@@ -5,7 +5,7 @@
 #include "settings/install_folders.hpp"
 #include "ui/size_text.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using ui::RowKind;
@@ -146,7 +146,7 @@ ui::SettingsCategory SteamLibrarySettings::page() const {
         page.rows.push_back(ui::makeRow(
             "steamLibraries.state", RowKind::Info, asking ? "Asking Steam" : "Steam is not running",
             asking ? ""
-                   : "Read-only until Painted Wall has started Steam" +
+                   : "Read-only until " OPENSU_DISPLAY_NAME " has started Steam" +
                          (liveError_.empty() ? std::string{} : ": " + liveError_),
             ""));
         for (const library::steam::LibraryFolder& folder : recorded_) {
@@ -242,4 +242,4 @@ void SteamLibrarySettings::addLibrary() {
     paths_.begin(std::move(request));
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -17,7 +17,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace paintedwall;
+using namespace opensu;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -69,7 +69,7 @@ class FakeHelper final : public host::RootHelper {
 
 struct Rig {
     explicit Rig(const char* name, const char* zoneMax)
-        : root{fs::path{PAINTEDWALL_TEST_SCRATCH} / "ring_light_settings" / name},
+        : root{fs::path{OPENSU_TEST_SCRATCH} / "ring_light_settings" / name},
           led{root / "leds" / "ally:rgb:joystick_rings"},
           preferences{(fs::remove_all(root), fs::create_directories(led),
                        settings::Store{root / "settings.json"}),
@@ -220,5 +220,5 @@ int main() try {
     std::printf("ring_light_settings: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -6,7 +6,7 @@
 
 #include "round_shape.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 constexpr float widthDp = 300.0f;
@@ -98,4 +98,4 @@ void VolumeOsdPainter::paint(Canvas& canvas, const VolumeLevel& level, Point siz
                       percentSize, ink);
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

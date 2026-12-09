@@ -16,7 +16,7 @@
 #include "gamepad/event.hpp"
 #include "gamepad/pad_source.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// One connected pad.
 struct ControllerStatus {
@@ -65,4 +65,4 @@ class ControllerRoster {
     std::map<std::string, Reading> batteries_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

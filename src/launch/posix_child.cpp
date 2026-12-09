@@ -28,7 +28,7 @@
 #include "lucent/log.h"
 #include "process_id.hpp"
 
-namespace paintedwall::launch {
+namespace opensu::launch {
 namespace {
 
 namespace fs = std::filesystem;
@@ -358,4 +358,4 @@ std::vector<std::string> Conversation::heard() {
     return lines;
 }
 
-} // namespace paintedwall::launch
+} // namespace opensu::launch

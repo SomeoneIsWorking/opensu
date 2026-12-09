@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 void GameScreen::attachOverlay(EmbedSocket& embed) {
     if (window_ == nullptr) {
@@ -51,4 +51,4 @@ void GameScreen::show(display::OverlayMode wanted) {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -1,7 +1,7 @@
 // sections — the dock's places and how Library lays out its games.
 //
 // iiSU's primary navigation (navigation.md §1) cycles its sections with L1 and R1 and wraps.
-// paintedwall has Home, the games installed here, and Library, every launcher, console and store
+// opensu has Home, the games installed here, and Library, every launcher, console and store
 // library, then a tab for each of the player's folders shown as one (Favourites from the start).
 #pragma once
 
@@ -12,7 +12,7 @@
 #include <string_view>
 #include <vector>
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// What a dock tab shows (iiSU `tg3`: Home, Roms), and a player's folder as a tab.
 enum class Section : std::uint8_t {
@@ -88,4 +88,4 @@ class Sections {
     std::size_t active_{0};
 };
 
-} // namespace paintedwall::library
+} // namespace opensu::library

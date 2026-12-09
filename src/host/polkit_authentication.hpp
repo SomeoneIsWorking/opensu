@@ -1,4 +1,4 @@
-// polkit_authentication — one authentication polkit hands Painted Wall's agent: the helper run for
+// polkit_authentication — one authentication polkit hands openSU's agent: the helper run for
 // the user with the cookie, what PAM's modules say and ask turned into what the player is shown
 // (waiting while a module works without them, asking while one wants an answer), the answers
 // written back and wiped, a refused password asked again with a note, and the outcome. Driven by
@@ -13,7 +13,7 @@
 
 #include "launch/conversation.hpp"
 
-namespace paintedwall::host::polkit {
+namespace opensu::host::polkit {
 
 /// What the player is shown while an authentication is under way.
 struct Prompt {
@@ -93,4 +93,4 @@ class Authentication {
     std::unique_ptr<launch::Conversation> helperRun_;
 };
 
-} // namespace paintedwall::host::polkit
+} // namespace opensu::host::polkit

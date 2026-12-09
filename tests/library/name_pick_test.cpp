@@ -11,10 +11,10 @@
 
 namespace {
 
-using namespace paintedwall::library;
-using paintedwall::settings::Layer;
-using paintedwall::settings::SettingLayers;
-using paintedwall::test::expect;
+using namespace opensu::library;
+using opensu::settings::Layer;
+using opensu::settings::SettingLayers;
+using opensu::test::expect;
 
 Game gameOf(std::string id, std::string title) {
     Game game;
@@ -62,5 +62,5 @@ int main() try {
     std::printf("name_pick: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

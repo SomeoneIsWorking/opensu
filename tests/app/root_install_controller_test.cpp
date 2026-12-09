@@ -17,7 +17,7 @@
 
 namespace {
 
-using namespace paintedwall;
+using namespace opensu;
 using gpu2d::ui::Action;
 using host::InstallResult;
 using test::expect;
@@ -87,7 +87,7 @@ void theDialogExplainsAndCancelAborts() {
     expect(question->title() == "Install session mode", "it is titled");
     for (const char* mention :
          {"login session", "Gamescope", "Switch to desktop",
-          "/usr/local/libexec/paintedwall-session-select", "/etc/sudoers.d",
+          "/usr/local/libexec/opensu-session-select", "/etc/sudoers.d",
           "/usr/local/share/wayland-sessions", "administrator password", "polkit then asks"}) {
         expect(question->body().find(mention) != std::string::npos, mention);
     }
@@ -127,13 +127,12 @@ void aCancelledPasswordIsSaidAsSuch() {
 void anInstallFailureEndsTheFlowWithItsReason() {
     Rig rig;
     rig.session.results = {
-        {InstallResult::Kind::Failed, "paintedwall-install: visudo rejected the sudoers rule"}};
+        {InstallResult::Kind::Failed, "opensu-install: visudo rejected the sudoers rule"}};
     rig.accept();
     rig.finishInstall();
     expect(!rig.controller.active() && rig.top().empty(), "the flow ends");
     expect(rig.said ==
-               std::vector<std::string>{
-                   "error: paintedwall-install: visudo rejected the sudoers rule"},
+               std::vector<std::string>{"error: opensu-install: visudo rejected the sudoers rule"},
            "with the installer's reason");
 }
 
@@ -148,5 +147,5 @@ int main() try {
     std::printf("session_install_controller: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

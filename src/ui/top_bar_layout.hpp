@@ -10,7 +10,7 @@
 #include "home_layout.hpp"
 #include "top_bar_metrics.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// What the layout depends on.
 struct TopBarFrame {
@@ -51,4 +51,4 @@ struct TopBarLayout {
 
 [[nodiscard]] TopBarLayout layoutTopBar(const TopBarMetrics& metrics, const TopBarFrame& frame);
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

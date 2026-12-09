@@ -9,7 +9,7 @@
 #include "lucent/log.h"
 #include "sdl_runner_window.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 namespace {
 
 /// The swapchain format with the frame's bytes passed through unconverted, else the first offered.
@@ -76,7 +76,7 @@ void Presenter::open() {
     instance_ = std::make_unique<VulkanInstance>(window_->surfaceExtensions(), options_.validation,
                                                  options_.negotiation);
     // A hidden run draws offscreen, but the core's device is made for the window's surface too.
-    surface_ = window_->paintedWallrface(instance_->handle());
+    surface_ = window_->openSurface(instance_->handle());
     device_ = std::make_unique<VulkanDevice>(*instance_, surface_, options_.negotiation);
     vk_ = device_->handle();
     if (!options_.hidden) {
@@ -628,4 +628,4 @@ Readback Presenter::readBack() {
     return result;
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

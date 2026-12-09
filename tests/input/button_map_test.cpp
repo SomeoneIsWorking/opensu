@@ -15,12 +15,12 @@
 
 namespace {
 
-using namespace paintedwall::input;
-using paintedwall::gamepad::Button;
-using paintedwall::gamepad::Chord;
-using paintedwall::settings::Layer;
-using paintedwall::settings::LayerKeys;
-using paintedwall::test::expect;
+using namespace opensu::input;
+using opensu::gamepad::Button;
+using opensu::gamepad::Chord;
+using opensu::settings::Layer;
+using opensu::settings::LayerKeys;
+using opensu::test::expect;
 using Kind = Layer::Kind;
 
 ButtonMap sending(Button from, PadOutput to) {
@@ -44,11 +44,12 @@ void aMapTakesPadButtonsOnly() {
            "sending itself is kept, over what a layer under it sets");
     map.clearButton(Button::A);
     expect(!map.buttons().contains(Button::A), "and cleared, the button is not set here");
-    expect(!map.setButton(Button::Guide, PadOutput{Button::A}).empty(), "Guide is Painted Wall's");
+    expect(!map.setButton(Button::Guide, PadOutput{Button::A}).empty(),
+           "Guide is " OPENSU_DISPLAY_NAME "'s");
     expect(!map.setButton(Button::A, PadOutput{Button::Guide}).empty(),
            "and is never sent to a game");
     expect(!map.setChord(PadChord{Button::Guide, Button::X}, PadOutput{Button::A}).empty(),
-           "Guide's chords are Painted Wall's");
+           "Guide's chords are " OPENSU_DISPLAY_NAME "'s");
     expect(!map.setChord(PadChord{Button::L1, Button::L1}, PadOutput{Button::A}).empty(),
            "a chord needs two buttons");
     expect(!map.setChord(PadChord{Button::L1, Button::R1}, Action::Confirm).empty(),
@@ -82,7 +83,7 @@ void aButtonOrChordCanSendAKey() {
                describe(map.output(Button::R5)) == "Alt+F4 key",
            "or a button a key with Alt");
 #if defined(__linux__)
-    const paintedwall::gamepad::ForwardMap forward = forwardMap(map, Shortcuts{});
+    const opensu::gamepad::ForwardMap forward = forwardMap(map, Shortcuts{});
     expect(forward.outputOf(Button::L4).empty() &&
                forward.keysOf(Button::L4) == std::vector<std::uint16_t>{KEY_ESC},
            "the pads press Esc for it and no pad button");
@@ -100,7 +101,7 @@ void thePadsGetButtonsAndPadChords() {
     expect(map.setChord(PadChord{Button::Select, Button::R1}, Action::SaveState).empty() &&
                map.setChord(PadChord{Button::Select, Button::L1}, PadOutput{Button::Start}).empty(),
            "an action chord and a button chord");
-    const paintedwall::gamepad::ForwardMap forward = forwardMap(map, shell);
+    const opensu::gamepad::ForwardMap forward = forwardMap(map, shell);
     expect(forward.outputOf(Button::A) == std::set{Button::B} &&
                forward.outputOf(Button::Y) == std::set{Button::Y},
            "the pads send what the map says and the rest as it is");
@@ -121,7 +122,7 @@ void theNearestScopeApplies() {
     const LayerKeys other{"rom:/r/Metroid.gba", "gba", "mgba"};
     const LayerKeys gambatte{"rom:/r/Tetris.gb", "gb", "gambatte"};
     const LayerKeys native{"steam:620", "", ""};
-    const std::vector<Layer> romLevels = paintedwall::settings::layersOf(rom);
+    const std::vector<Layer> romLevels = opensu::settings::layersOf(rom);
     expect(scopes.resolve(rom).empty() && !scopes.sourceOf(romLevels, Button::A),
            "with nothing kept, nothing applies");
 
@@ -218,5 +219,5 @@ int main() try {
     std::printf("button_map: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

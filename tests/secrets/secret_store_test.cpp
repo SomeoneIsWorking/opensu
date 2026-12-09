@@ -15,8 +15,8 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::secrets::SecretPlace;
-using paintedwall::secrets::SecretStore;
+using opensu::secrets::SecretPlace;
+using opensu::secrets::SecretStore;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -32,7 +32,7 @@ mode_t modeOf(const fs::path& path) {
 }
 
 void testFileKeepsASecretOwnerOnly() {
-    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "secret-store"};
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "secret-store"};
     const fs::path dir = scratch.path() / "config" / "secrets";
     const SecretStore store{dir, false};
     std::string error;
@@ -64,5 +64,5 @@ int main() try {
     std::printf("secret_store: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

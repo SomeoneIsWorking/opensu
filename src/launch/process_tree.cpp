@@ -9,7 +9,7 @@
 #include "process_table.hpp"
 #include "procfs.hpp"
 
-namespace paintedwall::launch {
+namespace opensu::launch {
 namespace {
 
 /// Rounds of find-and-kill before giving up on a tree that keeps forking.
@@ -67,7 +67,7 @@ std::vector<ProcessId> ProcessTree::descendants(ProcessId root) {
 std::vector<ProcessId> ProcessTree::treesMatching(const std::string& hint) {
     std::vector<ProcessId> trees;
     for (const ProcessId root : matching(hint)) {
-        // paintedwall is never one of them, whatever it was started with.
+        // opensu is never one of them, whatever it was started with.
         if (root == ownProcessId()) {
             continue;
         }
@@ -98,4 +98,4 @@ std::size_t ProcessTree::killMatching(const std::string& hint) {
     return sent;
 }
 
-} // namespace paintedwall::launch
+} // namespace opensu::launch

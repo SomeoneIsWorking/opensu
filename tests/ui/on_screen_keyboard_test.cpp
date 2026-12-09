@@ -13,9 +13,9 @@
 
 namespace {
 
-using namespace paintedwall::ui;
-using paintedwall::input::KeyboardStyle;
-using paintedwall::test::expect;
+using namespace opensu::ui;
+using opensu::input::KeyboardStyle;
+using opensu::test::expect;
 
 std::size_t indexOf(KeyKind kind, char character = '\0') {
     const auto keys = gridKeys();
@@ -167,7 +167,7 @@ void layoutsHitTest() {
     for (const Rect frame : {Rect{0.0f, 0.0f, 1280.0f, 800.0f}, Rect{0.0f, 0.0f, 1920.0f, 1080.0f},
                              Rect{0.0f, 0.0f, 400.0f, 300.0f}}) {
         const float dp = std::min(frame.width / 853.0f, frame.height / 480.0f);
-        for (const KeyboardStyle style : paintedwall::input::allKeyboardStyles) {
+        for (const KeyboardStyle style : opensu::input::allKeyboardStyles) {
             const KeyboardLayout layout = layoutKeyboard(frame, dp, style);
             const std::size_t keys =
                 style == KeyboardStyle::Regular ? gridKeys().size() : daisyKeys;
@@ -211,7 +211,7 @@ void overAGameThePreviewLineEchoes() {
     keyboard.open(false);
     keyboard.echo("x");
     expect(!keyboard.preview(), "over a field it holds no line");
-    for (const KeyboardStyle style : paintedwall::input::allKeyboardStyles) {
+    for (const KeyboardStyle style : opensu::input::allKeyboardStyles) {
         const KeyboardLayout layout =
             layoutKeyboard(Rect{0.0f, 0.0f, 1280.0f, 800.0f}, 1.5f, style, true);
         expect(layout.preview.height > 0.0f && layout.preview.y >= layout.panel.y &&
@@ -235,5 +235,5 @@ int main() try {
     std::printf("on_screen_keyboard: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

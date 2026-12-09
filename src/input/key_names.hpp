@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace paintedwall::input {
+namespace opensu::input {
 
 /// Key codes: a letter or digit is its ASCII capital or digit, other keys sit above 255.
 namespace keys {
@@ -104,4 +104,4 @@ enum class Modifier : std::uint8_t { Neither, Ctrl, Shift };
 /// XStringToKeysym; empty for another key.
 [[nodiscard]] std::string x11Name(int key);
 
-} // namespace paintedwall::input
+} // namespace opensu::input

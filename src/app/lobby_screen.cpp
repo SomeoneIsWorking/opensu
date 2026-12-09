@@ -3,7 +3,7 @@
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -88,4 +88,4 @@ std::vector<tk::Hint> LobbyScreen::hints() const {
     return {tk::Hint{{tk::Action::Back}, "Close"}};
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

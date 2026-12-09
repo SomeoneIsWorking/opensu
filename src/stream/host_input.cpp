@@ -7,7 +7,7 @@
 #include "lucent/log.h"
 #include "screen_input.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 class HostInput::Devices {
   public:
@@ -83,4 +83,4 @@ void HostInput::mouse(const wire::MouseState& state) {
     }
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

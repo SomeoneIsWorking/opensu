@@ -1,13 +1,13 @@
 // platform_stroke.hpp — the reference's per-platform stroke gradients.
 //
-// Sampled from the reference's border sprites, which paintedwall does not ship.
+// Sampled from the reference's border sprites, which opensu does not ship.
 #pragma once
 
 #include <array>
 
 #include "platform.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// The two ends of each frame's diagonal stroke gradient, keyed by ES-DE system name.
 inline constexpr std::array kStrokeGradients{
@@ -187,4 +187,4 @@ inline constexpr std::array kStrokeGradients{
     StrokeGradient{"zxspectrum", 0x2b80db, 0x535cd6},
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

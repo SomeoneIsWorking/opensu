@@ -1,4 +1,4 @@
-// peer_client — this Painted Wall asking another one on the LAN, over HTTP to the address and port
+// peer_client — this openSU asking another one on the LAN, over HTTP to the address and port
 // its announcement resolved to: the open pairing calls, and calls signed with the pairing's secret,
 // their bodies and answers sealed with it (`request_signature`), whose answers count only when
 // they open. Nothing is followed off that address.
@@ -17,9 +17,9 @@
 #include "net/result.hpp"
 #include "net/web_client.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 
-/// Where a Painted Wall on the LAN listens.
+/// Where an openSU on the LAN listens.
 struct Endpoint {
     std::string address;
     std::uint16_t port{0};
@@ -37,7 +37,7 @@ class PeerClient {
     [[nodiscard]] net::Result<net::WebClient::Answer>
     post(std::string_view target, const std::string& body, std::size_t largest) const;
 
-    /// Who is asking and with what: this Painted Wall's peer id and the pairing's secret.
+    /// Who is asking and with what: this openSU's peer id and the pairing's secret.
     struct Signer {
         std::string_view selfId;
         std::span<const std::uint8_t> secret;
@@ -61,4 +61,4 @@ class PeerClient {
     std::stop_token stop_;
 };
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

@@ -2,7 +2,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 namespace {
 
 /// librashader's default reference white for SDR output.
@@ -62,4 +62,4 @@ void ShaderChain::record(VkCommandBuffer commands, const ChainImage& input,
     ++frames_;
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

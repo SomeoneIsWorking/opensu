@@ -7,7 +7,7 @@
 #include <optional>
 #include <string>
 
-namespace paintedwall::host {
+namespace opensu::host {
 
 /// The file's first line without its newline; empty when it cannot be read.
 [[nodiscard]] std::string firstLineOf(const std::filesystem::path& file);
@@ -15,4 +15,4 @@ namespace paintedwall::host {
 /// The file's first line as a whole number, or nothing when it cannot be read or is not one.
 [[nodiscard]] std::optional<std::int64_t> numberIn(const std::filesystem::path& file);
 
-} // namespace paintedwall::host
+} // namespace opensu::host

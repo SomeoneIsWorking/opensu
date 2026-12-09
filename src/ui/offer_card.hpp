@@ -13,7 +13,7 @@
 
 #include "screen_images.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 struct OfferCardText {
     std::string title;
@@ -57,4 +57,4 @@ class OfferCard final : public gpu2d::ui::Widget {
     std::string lineShown_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

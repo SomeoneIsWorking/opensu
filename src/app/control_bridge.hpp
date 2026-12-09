@@ -16,7 +16,7 @@
 
 #include "control_channel.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class ControlBridge final : public ControlTarget {
   public:
@@ -131,4 +131,4 @@ class ControlBridge final : public ControlTarget {
     std::optional<ControlAnswer> commandAnswer_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

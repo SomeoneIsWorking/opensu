@@ -11,11 +11,11 @@
 #include "process_id.hpp"
 #include "procfs.hpp"
 
-namespace paintedwall::launch {
+namespace opensu::launch {
 namespace {
 
 /// The executable whose scopes these are.
-constexpr std::string_view program = "paintedwall";
+constexpr std::string_view program = "opensu";
 constexpr auto systemctlWait = std::chrono::seconds{30};
 
 /// The pid in `<prefix><pid><suffix>`, or 0 when the name has another shape.
@@ -35,8 +35,8 @@ long ownerPid(const std::string& unit, std::string_view prefix, std::string_view
     return digits.size() > 9 ? 0 : std::stol(digits);
 }
 
-/// True when `pid` is a live (not exited) Painted Wall.
-bool livePaintedWall(ProcessId pid) {
+/// True when `pid` is a live (not exited) openSU.
+bool liveOpenSU(ProcessId pid) {
     return procfs::running(pid) && procfs::executableName(pid) == program;
 }
 
@@ -57,7 +57,7 @@ std::vector<std::string> OrphanedScopes::find(std::string_view suffix) const {
     std::string unit;
     while (lines >> unit) {
         const long pid = ownerPid(unit, family_, suffix);
-        if (pid > 0 && pid != ownProcessId() && !livePaintedWall(static_cast<ProcessId>(pid))) {
+        if (pid > 0 && pid != ownProcessId() && !liveOpenSU(static_cast<ProcessId>(pid))) {
             orphans.push_back(unit);
         }
         lines.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -76,10 +76,12 @@ bool OrphanedScopes::stop(const std::string& unit) {
 int OrphanedScopes::stopAll(std::string_view suffix) const {
     const std::vector<std::string> orphans = find(suffix);
     for (const std::string& unit : orphans) {
-        lucent::warn("launch", "ending {}, left behind by a Painted Wall that died", unit);
+        lucent::warn("launch",
+                     "ending {}, left behind by an earlier " OPENSU_DISPLAY_NAME " that died",
+                     unit);
         static_cast<void>(stop(unit));
     }
     return static_cast<int>(orphans.size());
 }
 
-} // namespace paintedwall::launch
+} // namespace opensu::launch

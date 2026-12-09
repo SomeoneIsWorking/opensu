@@ -9,7 +9,7 @@ updated: 2026-12-08
 # The host crashes when a stream ends
 
 Found 2026-12-08 (Fedora host, Ally guest, Roboquest): the guest ended remote play and the host's
-Painted Wall died of SIGSEGV in `pw_stream_queue_buffer`, called from
+openSU died of SIGSEGV in `pw_stream_queue_buffer`, called from
 `PipeWireStageLink::onReturned` on PipeWire's loop thread, while the main thread was destroying
 the stage picture.
 

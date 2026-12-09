@@ -3,7 +3,7 @@
 #include "library/game_folder.hpp"
 #include "library/gog_installs.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace fs = std::filesystem;
@@ -74,4 +74,4 @@ std::optional<fs::path> CopyPlaces::folderFor(const lan::wire::InstallCopy& inst
     return folders.front() / install.folder;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

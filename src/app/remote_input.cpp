@@ -4,7 +4,7 @@
 #include <cmath>
 #include <iterator>
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using gamepad::Button;
@@ -179,4 +179,4 @@ void RemoteInput::release() {
     keepKeys();
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -1,4 +1,4 @@
-"""Configuring, building, testing and installing Painted Wall with CMake and Clang."""
+"""Configuring, building, testing and installing openSU with CMake and Clang."""
 
 import dataclasses
 import os
@@ -81,9 +81,7 @@ class Plan:
             )
         arguments = ["-DCMAKE_C_COMPILER=clang", "-DCMAKE_CXX_COMPILER=clang++"]
         if self.gamescope_meson_options:
-            arguments.append(
-                f"-DPAINTEDWALL_GAMESCOPE_MESON_OPTIONS={self.gamescope_meson_options}"
-            )
+            arguments.append(f"-DOPENSU_GAMESCOPE_MESON_OPTIONS={self.gamescope_meson_options}")
         return thirdparty.Toolchain(
             f"linux-{platform.machine()}", arguments, ["clang", "clang++"], image
         )
@@ -136,7 +134,7 @@ class Plan:
             f"-DGPU2D_ROOT={self.deps.gpu2d}",
             found,
         ]
-        args.append(f"-DPAINTEDWALL_BUILD_GAMESCOPE={'ON' if self.gamescope == 'on' else 'OFF'}")
+        args.append(f"-DOPENSU_BUILD_GAMESCOPE={'ON' if self.gamescope == 'on' else 'OFF'}")
         args.append(self.pyrowave_define)
         args += self.linux_footprint_args(env)
         args += list(self.defines)
@@ -144,7 +142,7 @@ class Plan:
 
     @property
     def pyrowave_define(self) -> str:
-        return f"-DPAINTEDWALL_BUILD_PYROWAVE={'ON' if self.pyrowave == 'on' else 'OFF'}"
+        return f"-DOPENSU_BUILD_PYROWAVE={'ON' if self.pyrowave == 'on' else 'OFF'}"
 
     def linux_footprint_args(self, env: Mapping[str, str]) -> list[str]:
         """The debug info and linker defines of a Linux tree; lld is refused when missing rather
@@ -161,9 +159,7 @@ class Plan:
             ]  # fmt: skip
         if self.lld:
             if shutil.which("ld.lld", path=env.get("PATH")) is None:
-                raise SystemExit(
-                    f"Painted Wall links with lld, and ld.lld is not on PATH; {LLD_INSTALL}"
-                )
+                raise SystemExit(f"openSU links with lld, and ld.lld is not on PATH; {LLD_INSTALL}")
             args.append("-DCMAKE_LINKER_TYPE=LLD")
         return args
 

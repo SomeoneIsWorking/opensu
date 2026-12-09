@@ -26,7 +26,7 @@
 #include "uhid_device.hpp"
 #include "uinput_write.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 namespace {
 
 void check(int result, const char* what) {
@@ -340,4 +340,4 @@ void VirtualPad::move(const Motion& motion) {
     uhid_->input(report_.input());
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

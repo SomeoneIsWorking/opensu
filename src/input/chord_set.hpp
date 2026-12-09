@@ -13,7 +13,7 @@
 #include "gamepad/chord_gate.hpp"
 #include "shortcuts.hpp"
 
-namespace paintedwall::input {
+namespace opensu::input {
 
 /// How long a modifier held alone may be and still be a tap when released. Longer, its release
 /// does nothing.
@@ -60,4 +60,4 @@ class ChordSet {
     std::vector<ChordMapping> game_;
 };
 
-} // namespace paintedwall::input
+} // namespace opensu::input

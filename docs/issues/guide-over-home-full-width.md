@@ -8,10 +8,10 @@ updated: 2026-12-01
 
 # The Guide menu over Home fills the screen, its hints over its last row
 
-Seen 2026-11-11 on origin/main 2e92f164 in a hidden Painted Wall, 1280 x 800, demo library
+Seen 2026-11-11 on origin/main 2e92f164 in a hidden openSU, 1280 x 800, demo library
 (`tools.screenshots --parity --scenes home,guide`), on a desktop scaled 2.5 (`Xft.dpi` 240): the
 Guide menu opened over Home is a full-width column of 100 px rows, Home's grid is hidden, and the
-hint bar (B Close, A Select) is drawn over the Settings row. Expected, as the Painted Wall build
+hint bar (B Close, A Select) is drawn over the Settings row. Expected, as the openSU build
 installed on 2026-11-07 11:18 draws it: a left column of compact rows (Home, Library, Search,
 Devices, Downloads, Settings, Power), the page's quick rows beside it, and Home showing to the
 right.
@@ -31,16 +31,16 @@ small phone, gets.
 
 Fix:
 - A hidden window is on no display. `ShellWindow::displayDp` returns the density the run states,
-  `PAINTEDWALL_DISPLAY_SCALE` through `config` (1 unless told), which the runner's hidden window shares,
+  `OPENSU_DISPLAY_SCALE` through `config` (1 unless told), which the runner's hidden window shares,
   and a hidden window is the size asked for with no minimum. `tools.screenshots` passes
-  `PAINTEDWALL_WIDTH`, `PAINTEDWALL_HEIGHT` and `PAINTEDWALL_DISPLAY_SCALE` through, so a phone or tablet is drawn
+  `OPENSU_WIDTH`, `OPENSU_HEIGHT` and `OPENSU_DISPLAY_SCALE` through, so a phone or tablet is drawn
   by naming it.
 - gpu2d 83fd8ae: a stacked row too short for its children gives each the same share of its own
   height, so the places and the quick rows both stay on screen and scroll, clear of the hint bar.
 - A window on a display now opens in dp: [window-opens-in-pixels.md](window-opens-in-pixels.md).
 
 Shown 2026-11-11 on origin/main e5a4c6bf plus the fix, on the same desktop, frames looked at
-(`PAINTEDWALL_WIDTH=.. PAINTEDWALL_HEIGHT=.. PAINTEDWALL_DISPLAY_SCALE=.. python -m tools.screenshots --parity DIR
+(`OPENSU_WIDTH=.. OPENSU_HEIGHT=.. OPENSU_DISPLAY_SCALE=.. python -m tools.screenshots --parity DIR
 --scenes home,guide,details`):
 - 1280 x 800: the compact column, the quick rows beside it, Home on the right.
 - Phone portrait, 1080 x 2400 at 2.625: the places above the quick rows, all on screen.

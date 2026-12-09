@@ -7,7 +7,7 @@
 
 set(root "${CMAKE_BINARY_DIR}/pyrowave")
 set(stage "${root}/prefix")
-# The file the loader finds at run time, and on Windows the import library Painted Wall links.
+# The file the loader finds at run time, and on Windows the import library openSU links.
 if(WIN32)
     set(runtime "bin/libpyrowave-shared-1.dll")
     set(import_library "lib/pyrowave-shared.lib")
@@ -31,12 +31,12 @@ foreach(variable IN ITEMS CMAKE_TOOLCHAIN_FILE CMAKE_OSX_ARCHITECTURES CMAKE_OSX
     endif()
 endforeach()
 
-paintedwall_pinned_source("${root}/granite"
-    REPOSITORY "${PAINTEDWALL_GRANITE_REPOSITORY}" COMMIT "${PAINTEDWALL_GRANITE_COMMIT}"
+opensu_pinned_source("${root}/granite"
+    REPOSITORY "${OPENSU_GRANITE_REPOSITORY}" COMMIT "${OPENSU_GRANITE_COMMIT}"
     SUBMODULES third_party/volk third_party/khronos/vulkan-headers)
-paintedwall_pinned_source("${root}/source"
-    REPOSITORY "${PAINTEDWALL_PYROWAVE_REPOSITORY}" COMMIT "${PAINTEDWALL_PYROWAVE_COMMIT}")
-ExternalProject_Add(paintedwall_pyrowave
+opensu_pinned_source("${root}/source"
+    REPOSITORY "${OPENSU_PYROWAVE_REPOSITORY}" COMMIT "${OPENSU_PYROWAVE_COMMIT}")
+ExternalProject_Add(opensu_pyrowave
     SOURCE_DIR "${root}/source"
     BINARY_DIR "${root}/build"
     INSTALL_DIR "${stage}"
@@ -52,25 +52,25 @@ ExternalProject_Add(paintedwall_pyrowave
     USES_TERMINAL_BUILD ON
 )
 
-file(CONFIGURE OUTPUT "${root}/PaintedWallPyroWaveConfig.cmake" @ONLY CONTENT [=[
-# PyroWave from Painted Wall's shared third-party prefix, at the commit Painted Wall pins.
-get_filename_component(_paintedwall_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
-set(PaintedWallPyroWave_COMMIT "@PAINTEDWALL_PYROWAVE_COMMIT@")
-set(PaintedWallPyroWave_LIBRARY "${_paintedwall_prefix}/@runtime@")
-get_filename_component(PaintedWallPyroWave_SONAME "@runtime@" NAME)
+file(CONFIGURE OUTPUT "${root}/OpenSUPyroWaveConfig.cmake" @ONLY CONTENT [=[
+# PyroWave from openSU's shared third-party prefix, at the commit openSU pins.
+get_filename_component(_opensu_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+set(OpenSUPyroWave_COMMIT "@OPENSU_PYROWAVE_COMMIT@")
+set(OpenSUPyroWave_LIBRARY "${_opensu_prefix}/@runtime@")
+get_filename_component(OpenSUPyroWave_SONAME "@runtime@" NAME)
 if("@import_library@" STREQUAL "")
-    set(PaintedWallPyroWave_IMPORT_LIBRARY "")
+    set(OpenSUPyroWave_IMPORT_LIBRARY "")
 else()
-    set(PaintedWallPyroWave_IMPORT_LIBRARY "${_paintedwall_prefix}/@import_library@")
+    set(OpenSUPyroWave_IMPORT_LIBRARY "${_opensu_prefix}/@import_library@")
 endif()
-set(PaintedWallPyroWave_INCLUDE_DIR "${_paintedwall_prefix}/include")
-unset(_paintedwall_prefix)
+set(OpenSUPyroWave_INCLUDE_DIR "${_opensu_prefix}/include")
+unset(_opensu_prefix)
 ]=])
-# Its pkg-config file names the stage; Painted Wall reads the CMake package below.
+# Its pkg-config file names the stage; openSU reads the CMake package below.
 install(DIRECTORY "${stage}/lib/" DESTINATION lib
     FILES_MATCHING PATTERN "*pyrowave-shared*" PATTERN "pkgconfig" EXCLUDE)
 if(WIN32)
     install(DIRECTORY "${stage}/bin/" DESTINATION bin FILES_MATCHING PATTERN "*pyrowave-shared*")
 endif()
 install(DIRECTORY "${stage}/include/" DESTINATION include)
-install(FILES "${root}/PaintedWallPyroWaveConfig.cmake" DESTINATION lib/cmake/PaintedWallPyroWave)
+install(FILES "${root}/OpenSUPyroWaveConfig.cmake" DESTINATION lib/cmake/OpenSUPyroWave)

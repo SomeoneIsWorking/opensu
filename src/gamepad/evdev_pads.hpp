@@ -1,9 +1,9 @@
-// evdev_pads — every controller, read from evdev for as long as paintedwall runs; Linux's
+// evdev_pads — every controller, read from evdev for as long as opensu runs; Linux's
 // `PadSource`. A pad connected later is picked up when its node appears, and takes the claim in
 // force. The claim says who else sees the pads: Free leaves them to everyone; Shell grabs them so
 // nothing else (Steam above all, which opens Big Picture on Guide) sees them; Game grabs them and
-// gives the game one virtual Xbox 360 pad per pad, Guide reaching paintedwall alone; Away lets them
-// go while a game runs and another window has the focus, its virtual pads resting. paintedwall
+// gives the game one virtual Xbox 360 pad per pad, Guide reaching opensu alone; Away lets them
+// go while a game runs and another window has the focus, its virtual pads resting. opensu
 // reads every pad in every claim. The buttons of a bound chord never reach the game (`ChordGate`,
 // through each pad's `PadTranslator`), and the game's mapping (`ForwardMap`) applies to its virtual
 // pads only. While blocked, the virtual pads rest, so the Guide menu's input never reaches the
@@ -47,7 +47,7 @@
 #include "virtual_pad.hpp"
 #include "wii_slot.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 class EvdevPads final : public PadSource {
   public:
@@ -287,4 +287,4 @@ class EvdevPads final : public PadSource {
     std::jthread thread_;
 };
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

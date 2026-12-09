@@ -8,7 +8,7 @@ updated: 2026-12-03
 
 # The hosted view never draws about one game frame in six
 
-Found 2026-12-03 (ROG Ally) by the step 5 meters of `plans/painted-wall-hosts-game-view.md`.
+Found 2026-12-03 (ROG Ally) by the step 5 meters of `plans/opensu-hosts-game-view.md`.
 
 ## Status
 

@@ -25,7 +25,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace paintedwall;
+using namespace opensu;
 using gamepad::Button;
 using test::expect;
 using Kind = settings::Layer::Kind;
@@ -489,7 +489,8 @@ void aChordIsHeardThenGivenAnOutput(const fs::path& dir) {
            "a free chord is heard and its outputs put up, headed by its glyphs");
     expect(rig.current() == "Quick settings" && rig.page.tabName() == "System functions" &&
                rig.page.picker().tabs.size() == 4 && reachable(rig.page) == onTabShown(rig.page),
-           "a new chord opens on Painted Wall's actions, its fourth tab, every tile reachable");
+           "a new chord opens on " OPENSU_DISPLAY_NAME
+           "'s actions, its fourth tab, every tile reachable");
     rig.choose("Select + Start");
     const input::ButtonMap map = rig.editor.forGame(game);
     expect(map.chords().size() == 1 &&
@@ -559,8 +560,8 @@ void steamInputRefusesTheMapping(const fs::path& dir) {
     expect(rig.row("steam").value == "On" && rig.onDisk().steamInputOf(game.id) == true,
            "Steam Input is turned on for the game and kept");
     expect(rig.editor.forGame(game).empty(), "and no mapping applies to it");
-    expect(rig.page.note() ==
-               "Steam Input has this game: no mapping applies; Painted Wall's chords still work",
+    expect(rig.page.note() == "Steam Input has this game: no mapping applies; " OPENSU_DISPLAY_NAME
+                              "'s chords still work",
            "the page says why");
 
     const std::size_t before = rig.said.size();
@@ -766,7 +767,7 @@ void anAllyListsItsTwoBackButtons(const fs::path& dir) {
 
 int main() try {
     try {
-        const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "mapping_editor"};
+        const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "mapping_editor"};
         aGameGetsItsOwnMapping(scratch.path() / "game");
         anEmulatorsMappingIsSharedAndCopied(scratch.path() / "emulator");
         theLevelEditedIsPicked(scratch.path() / "levels");
@@ -782,5 +783,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

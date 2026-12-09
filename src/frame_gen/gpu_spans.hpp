@@ -15,7 +15,7 @@
 
 #include "lucent/count_histogram.h"
 
-namespace paintedwall::frame_gen {
+namespace opensu::frame_gen {
 
 /// What a measuring run records: the reads its shaders count, which slows them, or the GPU time
 /// of the shaders that ship.
@@ -114,4 +114,4 @@ class GpuSpans {
     std::map<std::string, Reads> reads_;
 };
 
-} // namespace paintedwall::frame_gen
+} // namespace opensu::frame_gen

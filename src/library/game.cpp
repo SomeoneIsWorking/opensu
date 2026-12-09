@@ -9,7 +9,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 using Clock = std::chrono::system_clock;
@@ -33,7 +33,7 @@ std::vector<Game> dedupe(std::vector<Game> games) {
     return out;
 }
 
-/// A not installed Steam copy of each paired Painted Wall's Steam game Steam here does not list,
+/// A not installed Steam copy of each paired openSU's Steam game Steam here does not list,
 /// so it can be installed here too.
 void addSteamCopiesOfRemote(std::vector<Game>& games) {
     std::unordered_set<std::uint32_t> here;
@@ -207,4 +207,4 @@ std::optional<std::uint32_t> steamAppOf(const Game& game) {
     return steamAppNumber(id.substr(steamPrefix.size()));
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

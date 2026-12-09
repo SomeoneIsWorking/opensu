@@ -1,6 +1,6 @@
 #include "pad_chords.hpp"
 
-namespace paintedwall::input {
+namespace opensu::input {
 
 PadChords::Result PadChords::feed(const std::vector<gamepad::Event>& events, Clock::time_point at) {
     Result result;
@@ -61,4 +61,4 @@ bool PadChords::noteLongHold(const std::string& source, const gamepad::ChordGate
     return false;
 }
 
-} // namespace paintedwall::input
+} // namespace opensu::input

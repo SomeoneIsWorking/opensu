@@ -5,7 +5,7 @@
   all   [--version V]   build, then smoke
 
 The AppImage, its .sha256 and .zsync land in build/appimage/out. With
-PAINTEDWALL_APPIMAGE_SIGNING_KEY set to an armored private key, the AppImage is signed with it.
+OPENSU_APPIMAGE_SIGNING_KEY set to an armored private key, the AppImage is signed with it.
 """
 
 import argparse

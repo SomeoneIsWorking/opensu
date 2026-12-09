@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 /// The least width rows beside a side column read well at, in dp.
@@ -55,4 +55,4 @@ TabbedPage tabbedPage(const gpu2d::ui::Theme& theme, const Chrome& chrome, const
     return TabbedPage{std::move(frame.root), frame.body};
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

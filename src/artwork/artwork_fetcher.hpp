@@ -31,7 +31,7 @@
 #include "net/web_client.hpp"
 #include "rom_systems.hpp"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 
 /// Where artwork is downloaded from; tests point these at a local server.
 struct RemoteSources {
@@ -175,4 +175,4 @@ class ArtworkFetcher {
     std::jthread worker_;
 };
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

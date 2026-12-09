@@ -13,7 +13,7 @@
 
 #include "devtools.hpp"
 
-namespace paintedwall::steam {
+namespace opensu::steam {
 
 struct SteamLibrary {
     /// Steam's index, which the calls name the library by.
@@ -54,4 +54,4 @@ class Libraries {
     DevTools& devTools_;
 };
 
-} // namespace paintedwall::steam
+} // namespace opensu::steam

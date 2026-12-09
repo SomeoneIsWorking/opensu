@@ -1,7 +1,7 @@
-// shared_library — the host's library as paired Painted Walls are given it: the games installed
-// here (not those of other Painted Walls), each by its id and title, what it runs as and the ways
+// shared_library — the host's library as paired openSUs are given it: the games installed
+// here (not those of other openSUs), each by its id and title, what it runs as and the ways
 // it can be launched, with a token for its cover that changes when the cover does, and why this
-// Painted Wall cannot stream them now. A cover is sent only by its token, so a peer can never name
+// openSU cannot stream them now. A cover is sent only by its token, so a peer can never name
 // a file. Safe from any thread.
 #pragma once
 
@@ -16,7 +16,7 @@
 #include "library/game.hpp"
 #include "wire.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 
 class SharedLibrary {
   public:
@@ -43,4 +43,4 @@ class SharedLibrary {
     std::map<std::string, std::filesystem::path, std::less<>> covers_;
 };
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

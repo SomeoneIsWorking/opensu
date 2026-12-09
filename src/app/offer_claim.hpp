@@ -1,6 +1,6 @@
 // offer_claim — what Claim on a giveaway does, only ever when the player presses it: the offer's
 // store page opens for the player to claim it there. A Steam offer opens in Big Picture's browser
-// on Painted Wall's own Steam when that Steam is up and logged on (`steam::StorePage`), the shell
+// on openSU's own Steam when that Steam is up and logged on (`steam::StorePage`), the shell
 // handing Steam the screen and pads until the player leaves the page; otherwise, and for Epic and
 // GOG, the page opens in the default browser. Nothing is claimed or bought here. GOG's own claim
 // call (`POST www.gog.com/giveaway/claim`) takes the web store's session token, which Painted
@@ -23,7 +23,7 @@
 #include "launch/steam_gate.hpp"
 #include "steam/devtools.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class OfferClaim {
   public:
@@ -61,7 +61,7 @@ class OfferClaim {
   private:
     struct Job {
         giveaways::Offer offer;
-        /// Open it in Painted Wall's own Steam.
+        /// Open it in openSU's own Steam.
         bool steam{false};
     };
 
@@ -79,4 +79,4 @@ class OfferClaim {
     std::jthread worker_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

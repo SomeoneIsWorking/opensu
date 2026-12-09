@@ -2,7 +2,7 @@
 
 #include "session/gamescope_windows.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 struct GameWindow::Connection {
     explicit Connection(const std::string& display) : windows{display} {
@@ -26,4 +26,4 @@ PictureSize GameWindow::size() {
     return {.width = static_cast<int>(width), .height = static_cast<int>(height)};
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

@@ -8,7 +8,7 @@
 
 #include <zlib.h>
 
-namespace paintedwall::test::zipfixture {
+namespace opensu::test::zipfixture {
 
 struct FixtureEntry {
     std::string name;
@@ -108,4 +108,4 @@ inline std::string buildZip(const std::vector<FixtureEntry>& entries,
     return out;
 }
 
-} // namespace paintedwall::test::zipfixture
+} // namespace opensu::test::zipfixture

@@ -16,7 +16,7 @@
 #include "input/button_map.hpp"
 #include "ui/mapping_board_layout.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// The picker's Remove tile.
 struct RemoveChoice {
@@ -78,4 +78,4 @@ class MappingOffer {
     std::vector<Tile> tiles_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -12,7 +12,7 @@
 
 #include "hud.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 class TopBarChrome final : public gpu2d::ui::Screen {
   public:
@@ -56,4 +56,4 @@ class TopBarChrome final : public gpu2d::ui::Screen {
     Live live_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

@@ -1,5 +1,5 @@
-"""Painted Wall.app from the stage: `cmake --install` of the default component into Contents, its
-icon drawn from assets/icons/paintedwall.svg, the dylibs it links copied into Frameworks, MoltenVK
+"""openSU.app from the stage: `cmake --install` of the default component into Contents, its
+icon drawn from assets/icons/opensu.svg, the dylibs it links copied into Frameworks, MoltenVK
 as its Vulkan driver, ad-hoc signed and zipped with its SHA-256 beside it."""
 
 import json
@@ -12,7 +12,7 @@ from tools import download
 from tools.check import cmake, macos, process
 from tools.package.macos import config
 
-# Everything Painted Wall installs.
+# Everything openSU installs.
 INSTALL_COMPONENT = "Unspecified"
 # What every Mac has; anything else a binary links must be inside the app.
 SYSTEM_PREFIXES = ("/usr/lib/", "/System/Library/")
@@ -75,7 +75,7 @@ def add_moltenvk(contents: Path, root: Path) -> None:
 
 
 def add_icon(layout: config.Layout, env: Mapping[str, str]) -> None:
-    """Contents/Resources/Painted Wall.icns: the iconset drawn by paintedwall-svg-png, packed by the
+    """Contents/Resources/openSU.icns: the iconset drawn by opensu-svg-png, packed by the
     system's iconutil."""
     iconset = layout.iconset
     if iconset.exists():
@@ -92,7 +92,7 @@ def add_icon(layout: config.Layout, env: Mapping[str, str]) -> None:
 def write_info(contents: Path, version: str) -> None:
     text = config.INFO_PLIST.read_text()
     text = text.replace("@VERSION@", version).replace("@MINIMUM_SYSTEM@", macos.DEPLOYMENT_TARGET)
-    text = text.replace("@ICON@", config.ICON)
+    text = text.replace("@ICON@", config.ICON).replace("@DISPLAY_NAME@", config.APP_NAME)
     (contents / "Info.plist").write_text(text)
 
 
@@ -116,7 +116,7 @@ def stage(plan: cmake.Plan, layout: config.Layout, version: str, env: Mapping[st
         if not (layout.contents / "MacOS" / name).is_file():
             raise RuntimeError(f"the stage has no Contents/MacOS/{name}")
     for required in (
-        "Resources/paintedwall",
+        "Resources/opensu",
         "Frameworks/librashader.dylib",
         "Frameworks/libpyrowave-shared.1.dylib",
     ):

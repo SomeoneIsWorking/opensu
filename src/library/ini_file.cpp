@@ -4,7 +4,7 @@
 
 #include "fileio/read_whole.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 constexpr std::string_view blank = " \t\r";
@@ -157,4 +157,4 @@ std::string withoutIniValue(std::string_view text, const IniKey& key) {
     return out;
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

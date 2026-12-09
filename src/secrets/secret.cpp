@@ -5,7 +5,7 @@
 
 #include <openssl/crypto.h>
 
-namespace paintedwall::secrets {
+namespace opensu::secrets {
 namespace {
 
 int hexDigit(char c) {
@@ -61,4 +61,4 @@ std::string hexText(std::span<const std::uint8_t> bytes) {
     return out;
 }
 
-} // namespace paintedwall::secrets
+} // namespace opensu::secrets

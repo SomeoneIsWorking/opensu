@@ -12,7 +12,7 @@
 #include "settings/scaling_settings.hpp"
 #include "settings/video_settings.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 settings::Schema keptSchema() {
@@ -108,4 +108,4 @@ void GameSettings::save() {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

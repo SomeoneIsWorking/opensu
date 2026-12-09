@@ -23,7 +23,7 @@
 #include "gamepad/sdl_pads.hpp"
 #include "touch/touch_surface.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class RunnerRelay {
   public:
@@ -92,4 +92,4 @@ class RunnerRelay {
     std::jthread thread_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -23,15 +23,15 @@
 namespace {
 
 using namespace std::chrono_literals;
-using paintedwall::gamepad::accelPerG;
-using paintedwall::gamepad::DualShock4Report;
-using paintedwall::gamepad::EvdevDevice;
-using paintedwall::gamepad::gyroPerDegree;
-using paintedwall::gamepad::Motion;
-using paintedwall::gamepad::PadEvent;
-using paintedwall::gamepad::rescaled;
-using paintedwall::gamepad::VirtualPad;
-using paintedwall::test::expect;
+using opensu::gamepad::accelPerG;
+using opensu::gamepad::DualShock4Report;
+using opensu::gamepad::EvdevDevice;
+using opensu::gamepad::gyroPerDegree;
+using opensu::gamepad::Motion;
+using opensu::gamepad::PadEvent;
+using opensu::gamepad::rescaled;
+using opensu::gamepad::VirtualPad;
+using opensu::test::expect;
 namespace fs = std::filesystem;
 
 std::int32_t le16(const DualShock4Report::Bytes& bytes, std::size_t at) {
@@ -139,7 +139,7 @@ void theKernelReadsIt() {
     EvdevDevice gamepad{pad.node()};
     EvdevDevice motion{*motionNode};
     expect(motion.isMotion(), "the motion node says so");
-    expect(!gamepad.isPad(paintedwall::gamepad::OwnVirtualPads::Skip) &&
+    expect(!gamepad.isPad(opensu::gamepad::OwnVirtualPads::Skip) &&
                !EvdevDevice::openMotion(*motionNode),
            "the shell reads neither as a controller's");
     std::vector<PadEvent> padRead;
@@ -169,5 +169,5 @@ int main() try {
     std::printf("virtual_dualshock4: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

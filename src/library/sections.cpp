@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 std::string_view key(Section section) noexcept {
     switch (section) {
@@ -82,4 +82,4 @@ const Tab& Sections::cycle(int delta) noexcept {
     return active();
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

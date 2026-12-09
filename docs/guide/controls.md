@@ -2,12 +2,12 @@
 
 Controllers are read from evdev on Linux: any pad whose driver follows the kernel's gamepad codes
 (xpad, xone, hid-playstation, hid-nintendo, ...) works, keyboards are never taken for one, and a
-pad switched on while Painted Wall runs is picked up. Elsewhere pads come through SDL. The mouse works
+pad switched on while openSU runs is picked up. Elsewhere pads come through SDL. The mouse works
 everywhere, and on Android touch: a click or tap focuses and presses.
 
 On a touch screen, a swipe in from the left edge shows a menu button at that edge for 3 seconds,
 in the shell and over a game; tapping it opens the Guide menu. Over a game, a touch that starts at
-the very left edge goes to Painted Wall rather than the game (inside Painted Wall's Gamescope, a
+the very left edge goes to openSU rather than the game (inside openSU's Gamescope, a
 mouse there too; on Android that strip is kept from the Back gesture).
 
 ## In the shell
@@ -28,12 +28,12 @@ mouse there too; on Android that strip is kept from the Back gesture).
 | Guide + Up / Down / Left | Ctrl+Up / Ctrl+Down / Ctrl+M | Volume up / down / mute |
 | Hold Guide (or any chord's held button) | | After half a second, a list of that button's chords, also over a game in session mode; it goes when you let go or play a chord |
 
-Guide › Power › Quit Painted Wall closes Painted Wall, asking first; as the login session Power has Switch to
-desktop instead. Painted Wall also closes the way your system closes an app (Alt+F4, ⌘Q on a Mac, the
+Guide › Power › Quit openSU closes openSU, asking first; as the login session Power has Switch to
+desktop instead. openSU also closes the way your system closes an app (Alt+F4, ⌘Q on a Mac, the
 window's close button). Either way a game that is running closes first, as Close game closes it,
-and Painted Wall closes once it is gone; closing again while it goes closes Painted Wall at once. Inside
-Painted Wall's Gamescope, Alt+F4 closes whichever window is in front, so over a game it closes the game
-and Painted Wall stays.
+and openSU closes once it is gone; closing again while it goes closes openSU at once. Inside
+openSU's Gamescope, Alt+F4 closes whichever window is in front, so over a game it closes the game
+and openSU stays.
 
 ## Typing and pasting
 
@@ -52,12 +52,12 @@ Home holds every console you have ROMs for and every store game and game of your
 this computer, plus whatever you add to it; Library holds everything: the stores, Giveaways, the
 add tiles (Add a game, Add a ROM folder, Set up <integration>), All games and one tile per console.
 
-- After your Home comes each paired Painted Wall's: its tile (Online or Offline), then the games on its
+- After your Home comes each paired openSU's: its tile (Online or Offline), then the games on its
   Home in its order. A game already on your Home is not shown twice.
 - While Home has nothing on it, as on a fresh start, it shows the add tiles too. Once a game or
   console is on Home they leave it and stay in Library.
 
-- **Add to Home** puts any game on Home (a ROM, a game not installed yet, a game on another Painted Wall
+- **Add to Home** puts any game on Home (a ROM, a game not installed yet, a game on another openSU
   on the LAN) or a console you took off. **Remove from Home** takes it off again, an installed game
   or a console too; its place in Library stays. A console opens its ROMs from Home as it does in
   Library. Both are in the tile's menu (Select or a right click) and on a game's details page.
@@ -84,7 +84,7 @@ Folders are yours: make one from Library's Add tile (**New folder**), or from a 
   breadcrumb trail names the path. B goes up one folder.
 - In a folder, a game's menu has **Remove from <folder>**. Anywhere, **Go to folder…** opens the
   folder a game is in, or lists them when it is in several.
-- A folder's menu has **Rename**, **Change icon** (Painted Wall's own drawings), **New folder
+- A folder's menu has **Rename**, **Change icon** (openSU's own drawings), **New folder
   inside**, **Move to…** (Library's top or another folder), **Add to Home** and **Delete folder**.
   Deleting a folder keeps its games in your library and moves its folders up a level.
 - Folders are kept in `settings.json` (`folders`, and the tabs in `folderTabs`).
@@ -98,11 +98,11 @@ title), and "X-Men Legends II" joins "X-Men Legends II: Rise of Apocalypse" when
 that subtitle. A store holds one version of a game, so two same-titled Steam games stay two.
 
 - A game's tile carries one mark, for what runs its default version: its store (Steam, GOG,
-  Epic), Linux, AppImage or Wine for a game of your own, or Painted Wall's runner for a ROM it plays
+  Epic), Linux, AppImage or Wine for a game of your own, or openSU's runner for a ROM it plays
   itself. A ROM on another emulator shows that emulator's own icon, found through its desktop
   entry or icon theme, or a Mac app's own icon, or its initials ("DS") when it has none, as an AppImage nothing names.
-- A game whose default version is on another Painted Wall carries what runs it there, ringed, and its
-  title reads "· On Desk". A game here that another Painted Wall holds too reads "· Also on Desk".
+- A game whose default version is on another openSU carries what runs it there, ringed, and its
+  title reads "· On Desk". A game here that another openSU holds too reads "· Also on Desk".
 - The tile plays the game's default version: the one you made default, else an installed one before
   one that is not, the one you last played, then Steam, GOG, Epic, your own, ROMs.
 - A console's shelf still lists its own ROMs, and All games lists each game once if any version is
@@ -191,10 +191,10 @@ same on every controller, on that screen. Next moves on from each step; nothing 
    centre.
 
 What is measured shows on the preview as it is measured: a dot settles in the middle and reaches the
-circle, a bar fills. Painted Wall reads each stick's resting point as the centre and the farthest it
+circle, a bar fills. openSU reads each stick's resting point as the centre and the farthest it
 reached each way, and each trigger's full travel a tenth short of its farthest pull, so it reaches the end without being pulled all the way, for that controller by its name
 (and unique id) from then on: in the shell, in games here and in games streamed from another
-Painted Wall. The first step also records how far each stick reached in every direction, since a
+openSU. The first step also records how far each stick reached in every direction, since a
 stick's edge is rarely the shape its two axes alone suggest; a stick is then scaled by its own
 reach in the direction it points, so it meets the circle all round and never goes past it. A stick
 turned round less than three quarters of its edge keeps its axes' ends only. An axis not swept at
@@ -202,7 +202,7 @@ least halfway to each end is left as the controller reports it, and the screen n
 saves the rest. B while measuring cancels and changes nothing.
 After Done, Keep (or B) keeps it, Calibrate again measures again, and Undo puts back the
 calibration before it, or none. X on a calibrated controller's row (Reset) forgets its
-calibration. Every reading while the screen is open, raw and as games get it, and the calibration saved, go to a file under `~/.local/state/paintedwall/calibration/` (the newest ten kept). Calibration is the only stick correction; there is no setting for it.
+calibration. Every reading while the screen is open, raw and as games get it, and the calibration saved, go to a file under `~/.local/state/opensu/calibration/` (the newest ten kept). Calibration is the only stick correction; there is no setting for it.
 
 ## Guide chords
 
@@ -221,7 +221,7 @@ before that button. Over a game the list leaves the controller and the keyboard 
 
 ## Button mappings
 
-Button mappings change what a game gets from the controller, never how Painted Wall itself is driven. A
+Button mappings change what a game gets from the controller, never how openSU itself is driven. A
 game's details page has Controls for the game's own mapping; Settings › Controls has the mapping
 for every game and one per emulator, shared by every game it runs. A game's own mapping replaces
 its emulator's, which replaces the one for every game. Each button can send another, two together
@@ -235,12 +235,12 @@ last line in half, and scrolls as the focus moves down. A single button cannot d
 function; give it to a chord. A controller's back
 buttons are L4, R4, L5 and R5 on the board (an Xbox Elite pad's paddles P3, P1, P4 and P2); a ROG
 Ally's card shows its two by their names, M2 on the left and M1 on the right. They send nothing until mapped. With Steam Input on
-(for every game, or per game), Steam has the game's controls and Painted Wall applies no mapping to it.
+(for every game, or per game), Steam has the game's controls and openSU applies no mapping to it.
 
 A button or chord can also press a keyboard key: the picker's last rows are the keys (Esc, Enter,
 the arrows, letters, digits, F1 to F12). Map M1 to Esc and it opens a standalone emulator's menu.
-Keys reach the game through a "Painted Wall keyboard" device that exists only while a mapping in
+Keys reach the game through a "openSU keyboard" device that exists only while a mapping in
 force presses a key, so on Linux only; a remote host's stream carries neither keys nor back buttons.
 
-On Linux a mapping reaches any game through Painted Wall's virtual pads. On Windows, macOS and Android
+On Linux a mapping reaches any game through openSU's virtual pads. On Windows, macOS and Android
 mappings apply to the built-in cores' games only, inside the runner.

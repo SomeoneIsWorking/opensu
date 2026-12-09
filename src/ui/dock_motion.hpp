@@ -4,7 +4,7 @@
 
 #include "library/sections.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// Whether `section` keeps the dock up on its own (navigation.md §1.6): Home always, Library when
 /// the player pins it.
@@ -84,4 +84,4 @@ class IconPop {
     float from_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

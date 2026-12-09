@@ -11,7 +11,7 @@
 
 #include <libretro.h>
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 /// Option key to value, as `--option key=value` gives them.
 using OptionValues = std::map<std::string, std::string, std::less<>>;
@@ -79,4 +79,4 @@ class CoreOptions {
     bool updated_{false};
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

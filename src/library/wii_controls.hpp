@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// The library's key for Wii games.
 inline constexpr std::string_view wiiSystem{"wii"};
@@ -66,4 +66,4 @@ class WiiControls {
     WiiRemote fallback_;
 };
 
-} // namespace paintedwall::library
+} // namespace opensu::library

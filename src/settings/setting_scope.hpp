@@ -14,7 +14,7 @@
 #include "setting_layers.hpp"
 #include "setting_schema.hpp"
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 /// One setting as a scope shows it.
 struct ScopedValue {
@@ -47,4 +47,4 @@ struct ScopedValue {
 /// How many of `rows` the scope keeps.
 [[nodiscard]] std::size_t keptCount(const std::vector<ScopedValue>& rows);
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

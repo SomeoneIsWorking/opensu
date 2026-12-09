@@ -10,7 +10,7 @@
 #include "svg/svg_raster.hpp"
 #include "touch/layout_parts.hpp"
 
-namespace paintedwall::touch {
+namespace opensu::touch {
 namespace {
 
 using gamepad::Button;
@@ -350,4 +350,4 @@ ControlPlan arcadeLayout(const WindowSurface& surface, const Box& picture, const
     return plan;
 }
 
-} // namespace paintedwall::touch
+} // namespace opensu::touch

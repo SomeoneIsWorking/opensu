@@ -1,5 +1,5 @@
 // iisu_pack — iiSU's console cards, tab glyphs and interface sounds from the file the player
-// downloaded and placed in Painted Wall's iiSU folder (`IisuInstall`), never fetched by Painted
+// downloaded and placed in openSU's iiSU folder (`IisuInstall`), never fetched by Painted
 // Wall. The file is iiSU's release APK, whose `assets/iiSU_StarterPack.zip` holds a card per
 // console
 // (`platforms/<system>.webp`), whose `assets/borders/border_pack.json` maps each console to a logo
@@ -19,7 +19,7 @@
 #include "apk_archive.hpp"
 #include "zip/zip_archive.hpp"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 
 class IisuPack {
   public:
@@ -68,4 +68,4 @@ class IisuPack {
     mutable std::optional<Logos> logos_;
 };
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

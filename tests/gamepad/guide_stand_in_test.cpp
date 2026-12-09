@@ -10,11 +10,11 @@
 
 namespace {
 
-using paintedwall::gamepad::Button;
-using paintedwall::gamepad::Event;
-using paintedwall::gamepad::GuideStandIn;
-using paintedwall::gamepad::guideStandInHold;
-using paintedwall::test::expect;
+using opensu::gamepad::Button;
+using opensu::gamepad::Event;
+using opensu::gamepad::GuideStandIn;
+using opensu::gamepad::guideStandInHold;
+using opensu::test::expect;
 using Clock = GuideStandIn::Clock;
 using std::chrono::milliseconds;
 
@@ -98,5 +98,5 @@ int main() try {
     std::puts("guide_stand_in: ok");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

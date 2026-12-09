@@ -10,7 +10,7 @@
 
 #include "round_shape.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 // navigation.md §5.3: the title and the markers are #4D4655 in the light theme, white in the dark.
@@ -135,4 +135,4 @@ void RailPainter::paintTitle(Canvas& canvas, const CarouselLayout& layout, std::
               style);
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

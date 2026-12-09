@@ -11,7 +11,7 @@
 
 #include "little_endian.hpp"
 
-namespace paintedwall::fileio {
+namespace opensu::fileio {
 
 class CheckedBytes {
   public:
@@ -51,4 +51,4 @@ class CheckedBytes {
     std::span<const std::uint8_t> bytes_;
 };
 
-} // namespace paintedwall::fileio
+} // namespace opensu::fileio

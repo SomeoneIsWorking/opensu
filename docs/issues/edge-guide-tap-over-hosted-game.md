@@ -8,7 +8,7 @@ updated: 2026-12-03
 
 # The edge Guide button's tap goes to the game on the stage
 
-Found 2026-12-03 (ROG Ally) checking step 6 of `plans/painted-wall-hosts-game-view.md`.
+Found 2026-12-03 (ROG Ally) checking step 6 of `plans/opensu-hosts-game-view.md`.
 
 ## Status
 

@@ -22,11 +22,11 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::audio::decodeSound;
-using paintedwall::audio::Effect;
-using paintedwall::audio::SdlSoundPlayer;
-using paintedwall::test::expect;
-using paintedwall::test::need;
+using opensu::audio::decodeSound;
+using opensu::audio::Effect;
+using opensu::audio::SdlSoundPlayer;
+using opensu::test::expect;
+using opensu::test::need;
 
 constexpr int rate = 22050;
 constexpr int frames = 2205;
@@ -167,7 +167,7 @@ void playerWithoutDevice(const fs::path& wav, const fs::path& ogg) {
 } // namespace
 
 int main() try {
-    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "sdl-sound"};
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "sdl-sound"};
     const fs::path wav = writeWav(scratch.path());
     const fs::path ogg = writeOgg(scratch.path());
     wavDecodes(wav);
@@ -177,5 +177,5 @@ int main() try {
     std::printf("sdl_sound_player: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

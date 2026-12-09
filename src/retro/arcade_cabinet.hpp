@@ -11,7 +11,7 @@
 
 #include "touch/arcade_layout.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 /// One of port 0's RETRO_DEVICE_JOYPAD controls as the core names it.
 struct InputDescriptor {
@@ -43,4 +43,4 @@ struct CabinetListing {
 [[nodiscard]] touch::ArcadePanel panelOf(std::span<const InputDescriptor> descriptors,
                                          const CabinetListing& listing);
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

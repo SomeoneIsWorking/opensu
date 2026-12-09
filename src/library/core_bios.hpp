@@ -13,7 +13,7 @@
 
 #include "zip/zip_archive.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 /// The libretro buildbot's archive of every core's info file, on the buildbot's origin.
 inline constexpr std::string_view coreInfoArchive = "assets/frontend/info.zip";
@@ -106,7 +106,7 @@ inline constexpr std::string_view lrps2BiosFolder = "pcsx2/bios";
 /// `lrps2BiosFolder`: another PS2 emulator's BIOS folder read for the core.
 [[nodiscard]] std::vector<PickedBios> ps2BiosImagesIn(const std::filesystem::path& folder);
 
-/// A BIOS file offered to another Painted Wall: where the core there looks for it, under its system
+/// A BIOS file offered to another openSU: where the core there looks for it, under its system
 /// folder, and the file here.
 struct SharedBios {
     std::string path;
@@ -137,4 +137,4 @@ struct CoreBios {
 [[nodiscard]] CoreBios biosIn(const std::vector<CoreFirmware>& firmware, WithoutBios without,
                               BiosScan scan, const std::filesystem::path& system);
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

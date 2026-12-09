@@ -1,4 +1,4 @@
-// browser_options — paintedwall-browser's command line: the page to open, the profile it keeps its
+// browser_options — opensu-browser's command line: the page to open, the profile it keeps its
 // cookies and cache in, and the address prefix whose first visit it prints and exits on (a store's
 // sign-in redirect).
 #pragma once
@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace paintedwall::browser {
+namespace opensu::browser {
 
 struct Options {
     std::string url;
@@ -21,9 +21,9 @@ struct Options {
 
 /// What `--help` prints.
 inline constexpr std::string_view usage =
-    "usage: paintedwall-browser [--profile DIR] [--watch PREFIX] URL\n"
-    "\n"
-    "Painted Wall's browser: a full-screen page with Back, Forward, Reload, an address field and\n"
+    "usage: opensu-browser [--profile DIR] [--watch PREFIX] URL\n"
+    "\n" OPENSU_DISPLAY_NAME
+    "'s browser: a full-screen page with Back, Forward, Reload, an address field and\n"
     "Close.\n"
     "\n"
     "  --profile DIR   keep cookies and cache in DIR (default: none kept)\n"
@@ -39,4 +39,4 @@ inline constexpr std::string_view usage =
 /// What the address field's text opens: itself when it is an address, else a web search for it.
 [[nodiscard]] std::string addressOf(std::string_view typed);
 
-} // namespace paintedwall::browser
+} // namespace opensu::browser

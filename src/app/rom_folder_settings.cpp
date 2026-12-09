@@ -10,7 +10,7 @@
 
 #include "library/rom_systems.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace fs = std::filesystem;
@@ -125,4 +125,4 @@ void RomFolderSettings::release(const fs::path& folder) const {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

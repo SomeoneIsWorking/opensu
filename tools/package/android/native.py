@@ -1,5 +1,5 @@
-"""The shared native prefix and Painted Wall's libraries per ABI: libmain.so,
-libpaintedwall-retro.so and librashader.so."""
+"""The shared native prefix and openSU's libraries per ABI: libmain.so,
+libopensu-retro.so and librashader.so."""
 
 import os
 from collections.abc import Mapping
@@ -12,7 +12,7 @@ from tools.check.deps import Deps
 from tools.checkout import REPO
 from tools.package.android import config
 
-TARGETS = ("paintedwall", "paintedwall-retro", "paintedwall_librashader")
+TARGETS = ("opensu", "opensu-retro", "opensu_librashader")
 
 
 def ensure_prefix(layout: config.Layout, port: ModuleType, abi: str) -> object:
@@ -67,12 +67,12 @@ def build(layout: config.Layout, sources: Deps, abi: str, env: Mapping[str, str]
         # The NDK's toolchain finds packages under these roots only.
         f"-DCMAKE_FIND_ROOT_PATH={prefix};{thirdparty.search_path(shared)}",
         "-DPKG_CONFIG_ARGN=--static",
-        # Painted Wall's std::jthread and std::stop_token are experimental in the NDK's libc++.
+        # openSU's std::jthread and std::stop_token are experimental in the NDK's libc++.
         "-DCMAKE_CXX_FLAGS=-fexperimental-library",
         f"-DLUCENT_ROOT={sources.lucent}",
         f"-DGPU2D_ROOT={sources.gpu2d}",
-        "-DPAINTEDWALL_BUILD_GAMESCOPE=OFF",
-        "-DPAINTEDWALL_BUILD_LIBRASHADER=ON",
+        "-DOPENSU_BUILD_GAMESCOPE=OFF",
+        "-DOPENSU_BUILD_LIBRASHADER=ON",
         # The NDK's own shader compiler, so the host needs none.
         f"-DGLSLC={layout.ndk / 'shader-tools' / 'linux-x86_64' / 'glslc'}",
     ]

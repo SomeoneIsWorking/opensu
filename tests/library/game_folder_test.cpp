@@ -19,14 +19,14 @@
 namespace {
 
 namespace fs = std::filesystem;
-namespace folder = paintedwall::library::folder;
-namespace own = paintedwall::library::own;
+namespace folder = opensu::library::folder;
+namespace own = opensu::library::own;
 using folder::Host;
-using paintedwall::library::parseShellLink;
-using paintedwall::library::ShellLink;
-using paintedwall::test::expect;
-using paintedwall::test::LinkFields;
-using paintedwall::test::shellLinkBytes;
+using opensu::library::parseShellLink;
+using opensu::library::ShellLink;
+using opensu::test::expect;
+using opensu::test::LinkFields;
+using opensu::test::shellLinkBytes;
 
 void write(const fs::path& file, const std::string& text = "x") {
     fs::create_directories(file.parent_path());
@@ -296,9 +296,9 @@ void anEntryIsTheProgramItRuns(const fs::path& root) {
     const own::Records records{root / "ports-records.json"};
     own::Provider provider{
         records, {root / "no-lutris", root / "no-lutris"}, {games}, {}, applications};
-    const std::vector<paintedwall::library::Game> listed = provider.list(std::stop_token{});
+    const std::vector<opensu::library::Game> listed = provider.list(std::stop_token{});
     const auto named = [&listed](std::string_view title) {
-        return std::ranges::find(listed, title, &paintedwall::library::Game::title);
+        return std::ranges::find(listed, title, &opensu::library::Game::title);
     };
     expect(listed.size() == 2 && named("Crash") != listed.end() && named("Crash")->file == run &&
                named("Crash")->processHint == "run.sh",
@@ -334,7 +334,7 @@ void aFolderGameLaunches(const fs::path& root) {
     write(exe);
     const std::vector<own::Entry> found = folder::scan(games, Host::Windows);
     expect(found.size() == 1, "one game");
-    const paintedwall::library::Game game = own::gameOf(found.front());
+    const opensu::library::Game game = own::gameOf(found.front());
     expect(game.id == "own:" + found.front().id && game.sourceId == found.front().id,
            "a game of the player's own");
     expect(game.fromGameFolder, "it says it came from a folder");
@@ -352,11 +352,11 @@ void theProviderListsThisOsGames(const fs::path& root) {
     const own::Records records{root / "records.json"};
     own::Provider provider{
         records, {root / "no-lutris", root / "no-lutris"}, {games}, {}, root / "no-applications"};
-    const std::vector<paintedwall::library::Game> listed = provider.list(std::stop_token{});
+    const std::vector<opensu::library::Game> listed = provider.list(std::stop_token{});
     expect(listed.size() == 1 && listed.front().file == program && listed.front().fromGameFolder,
            "the provider lists a folder's games");
     records.add(own::Entry{.id = {}, .title = "Kept", .file = program});
-    const std::vector<paintedwall::library::Game> kept = provider.list(std::stop_token{});
+    const std::vector<opensu::library::Game> kept = provider.list(std::stop_token{});
     expect(kept.size() == 1 && !kept.front().fromGameFolder,
            "a game added by hand is not listed twice");
 }
@@ -411,7 +411,7 @@ void aShortcutNamesItsBoxArt(const fs::path& root) {
 } // namespace
 
 int main() try {
-    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "game_folder"};
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "game_folder"};
     const fs::path& root = scratch.path();
     linkFieldsReadBack();
     brokenLinksEndTheRead();
@@ -430,5 +430,5 @@ int main() try {
     std::printf("game_folder: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

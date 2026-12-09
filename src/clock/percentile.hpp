@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace paintedwall::clock {
+namespace opensu::clock {
 
 /// The value `share` (0 to 1) of the way through `sorted`, which is not empty and ascends.
 [[nodiscard]] inline double percentile(const std::vector<double>& sorted, double share) noexcept {
@@ -14,4 +14,4 @@ namespace paintedwall::clock {
                            static_cast<std::size_t>(share * static_cast<double>(sorted.size())))];
 }
 
-} // namespace paintedwall::clock
+} // namespace opensu::clock

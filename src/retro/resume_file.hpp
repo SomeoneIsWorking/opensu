@@ -14,7 +14,7 @@
 #include <string_view>
 #include <vector>
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 struct ResumeHeader {
     /// The core's name as `coreName` gives it ("mgba"), which decides whether a core may load it.
@@ -53,4 +53,4 @@ struct ResumeContents {
 /// Removes `file`; true when it is gone, also when it was never there.
 [[nodiscard]] bool discardResume(const std::filesystem::path& file, std::string& error);
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

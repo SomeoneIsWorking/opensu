@@ -1,4 +1,4 @@
-// downloaded_emulators — the AppImages Painted Wall downloaded, under `<data dir>/emulators/<id>/`.
+// downloaded_emulators — the AppImages openSU downloaded, under `<data dir>/emulators/<id>/`.
 // Each version sits in a folder of its release asset's id; `installed.json` names the one in use
 // and how it was verified. Writing that record is the switch from one version to the next, so a
 // version is in use only once it is whole and verified, and the one before stays until then.
@@ -10,7 +10,7 @@
 #include <string>
 #include <string_view>
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 /// How a download's bytes were checked.
 enum class Verification : std::uint8_t {
@@ -67,4 +67,4 @@ class DownloadedEmulators {
     std::filesystem::path root_;
 };
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

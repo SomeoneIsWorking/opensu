@@ -5,7 +5,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using gamepad::Button;
@@ -244,4 +244,4 @@ std::optional<MappingChoiceValue> MappingOffer::at(std::size_t at) const {
     return tiles_[at].value;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -17,12 +17,12 @@
 
 namespace {
 
-using paintedwall::app::ControlBridge;
-using paintedwall::app::FrameKind;
-using paintedwall::app::FramePixels;
-using paintedwall::gamepad::Button;
-using paintedwall::input::Device;
-using paintedwall::test::expect;
+using opensu::app::ControlBridge;
+using opensu::app::FrameKind;
+using opensu::app::FramePixels;
+using opensu::gamepad::Button;
+using opensu::input::Device;
+using opensu::test::expect;
 using namespace std::chrono_literals;
 
 /// Every frame's input, long enough after any queued tap that every edge is due.
@@ -52,7 +52,7 @@ void inputIsTakenOnceInOrder() {
     ControlBridge bridge{true};
     bridge.inject({Button::A}, Device::Pad, 0ms, false);
     bridge.inject({Button::B}, Device::KeyboardMouse, 0ms, false);
-    bridge.injectKey(paintedwall::input::Combo{1});
+    bridge.injectKey(opensu::input::Combo{1});
     bridge.typeText("ab");
     const ControlBridge::Input taken = takeLater(bridge);
     expect(taken.buttons.size() == 4 && taken.buttons[0].first.button == Button::A &&
@@ -61,10 +61,10 @@ void inputIsTakenOnceInOrder() {
            "a button is a press and a release, in order with its device");
     const auto* key = taken.keystrokes.empty()
                           ? nullptr
-                          : std::get_if<paintedwall::input::Combo>(&taken.keystrokes[0]);
+                          : std::get_if<opensu::input::Combo>(&taken.keystrokes[0]);
     const auto* text =
         taken.keystrokes.size() < 2 ? nullptr : std::get_if<std::string>(&taken.keystrokes[1]);
-    expect(taken.keystrokes.size() == 2 && key != nullptr && *key == paintedwall::input::Combo{1} &&
+    expect(taken.keystrokes.size() == 2 && key != nullptr && *key == opensu::input::Combo{1} &&
                text != nullptr && *text == "ab",
            "keys and text arrive in the order they were asked for");
     const ControlBridge::Input again = takeLater(bridge);
@@ -136,7 +136,7 @@ void onlyAHiddenRunTakesALinkCap() {
 
 void snapshotIsWhatWasPublished() {
     ControlBridge bridge{true};
-    paintedwall::app::ShellSnapshot state;
+    opensu::app::ShellSnapshot state;
     state.games = 7;
     bridge.publish(state);
     expect(bridge.snapshot().games == 7, "the published state is read back");
@@ -204,5 +204,5 @@ int main() try {
     abandoningReleasesTheCaller();
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

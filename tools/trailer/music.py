@@ -1,4 +1,4 @@
-"""The trailer's music, synthesized here so it is Painted Wall's own: a pad and an arpeggio under
+"""The trailer's music, synthesized here so it is openSU's own: a pad and an arpeggio under
 the title card, drums and bass with the footage, and the pad alone again under the end card.
 
 Needs the `sounds` dependency group (numpy, soundfile).

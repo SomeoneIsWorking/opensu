@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// `text` (UTF-8) with Latin letters folded to unaccented lower case ("Pokémon" -> "pokemon",
 /// "Æon" -> "aeon"), combining marks dropped, the right single quote read as an apostrophe, runs
@@ -17,4 +17,4 @@ namespace paintedwall::library {
 /// when it holds it anywhere; nothing when it does not hold it.
 [[nodiscard]] std::optional<int> matchRank(std::string_view text, std::string_view needle);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

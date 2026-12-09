@@ -8,7 +8,7 @@
 
 #include "touch/touch_surface.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 /// What the window reported since the last poll.
 struct WindowInput {
@@ -29,4 +29,4 @@ struct WindowInput {
     std::optional<bool> focused;
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

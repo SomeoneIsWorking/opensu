@@ -1,4 +1,4 @@
-# Build environment for the Painted Wall AppImage (tools/package/appimage). Ubuntu 24.04 sets the glibc floor
+# Build environment for the openSU AppImage (tools/package/appimage). Ubuntu 24.04 sets the glibc floor
 # (2.39). wlroots 0.20, which the Gamescope fork builds as a subproject, needs wayland, wayland-protocols,
 # libxkbcommon and pixman newer than 24.04 ships, and libdrm 2.4.129 headers: those are built from
 # pinned release tarballs into /usr/local. The AppImage bundles the first four; libdrm is the host's.
@@ -89,7 +89,7 @@ RUN set -eu; \
         -Dvalgrind=disabled -Dman-pages=disabled -Dtests=false; \
     ldconfig
 
-# SDL3, which 24.04 does not package, for paintedwall-retro and the shell; the AppImage bundles it. The
+# SDL3, which 24.04 does not package, for opensu-retro and the shell; the AppImage bundles it. The
 # release tarball's sha256 is the one GitHub publishes for the asset.
 RUN set -eu; \
     curl -fsSL --retry 5 --retry-all-errors -o /tmp/sdl3.tar.gz \

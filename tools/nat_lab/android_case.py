@@ -1,4 +1,4 @@
-"""A hidden Painted Wall on this machine hosts Play online; Painted Wall on an Android Virtual
+"""A hidden openSU on this machine hosts Play online; openSU on an Android Virtual
 Device joins by its code over ZeroTier alone, and each player's held A shows on both screens.
 
 The desktop hosts because only a --hidden shell hands its code to tools; the device types it into
@@ -101,7 +101,7 @@ def open_device(device: AndroidDevice, setup: Setup, roots: Path, rom: Path) -> 
         "device",
         Host(),
         setup.out / "device",
-        setup.build / "src" / "paintedwall",
+        setup.build / "src" / "opensu",
         rom.parent.parent,
         NO_STUN,
     )
@@ -232,7 +232,7 @@ def run(setup: Setup) -> None:
                 "desktop",
                 host,
                 setup.out / "desktop",
-                setup.build / "src" / "paintedwall",
+                setup.build / "src" / "opensu",
                 roms,
                 NO_STUN,
                 {"onlineZeroTierRoots": str(roots)},

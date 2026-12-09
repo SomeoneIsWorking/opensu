@@ -21,7 +21,7 @@
 #include "session/monitor.hpp"
 #include "session/steam_window_hiding.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 constexpr auto stageWait = std::chrono::seconds{10};
@@ -114,20 +114,20 @@ int runStageKeeper(const config::Config& config, const std::string& report) {
 
 SessionHelp sessionHelp() noexcept {
     return {
-        .run = "  paintedwall                run the shell in a window; Steam and games run on\n"
+        .run = "  opensu                run the shell in a window; Steam and games run on\n"
                "                        its own headless Gamescope, shown in the window\n",
-        .hidden = "  paintedwall --hidden       the shell with an unmapped window, no Gamescope, "
+        .hidden = "  opensu --hidden       the shell with an unmapped window, no Gamescope, "
                   "no pads\n"
                   "                        and a free control port (logged), for maintainer runs\n",
         .sound = "        --sound         with --hidden, play the UI sounds on the default audio\n"
                  "                        device (PIPEWIRE_NODE can move them to another sink)\n",
         .options =
-            "  paintedwall --session      Painted Wall is the login session, started by the "
+            "  opensu --session      " OPENSU_DISPLAY_NAME " is the login session, started by the "
             "display manager\n"
             "                        on a top-level Gamescope; the power list offers Switch to\n"
             "                        desktop\n",
         .environment =
-            "  PAINTEDWALL_SESSION      name of the session's scopes (default paintedwall-<pid>)\n",
+            "  OPENSU_SESSION      name of the session's scopes (default opensu-<pid>)\n",
     };
 }
 
@@ -150,4 +150,4 @@ std::optional<int> runInOwnSession(const config::Config& config, const config::A
     return login.run(args);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

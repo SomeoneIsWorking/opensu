@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 using display::FocusHolder;
 using gamepad::Claim;
@@ -38,7 +38,7 @@ Claim PadOwner::claimFor(const Situation& situation) {
         return ours || inFront(situation) == situation.serves ? Claim::Game : Claim::Away;
     }
     if (situation.desktop) {
-        // Between holds on a desktop the pads stay Painted Wall's alone.
+        // Between holds on a desktop the pads stay openSU's alone.
         return Claim::Shell;
     }
     return ours && situation.followsFocus && situation.guardsSteam ? Claim::Shell : Claim::Free;
@@ -196,4 +196,4 @@ std::vector<gamepad::Event> PadOwner::admit(std::vector<gamepad::Event> events) 
     return admitted;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

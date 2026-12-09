@@ -7,7 +7,7 @@
 #include <optional>
 #include <string_view>
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 enum class SaveShareKind : std::uint8_t { Off, Folder, WebDav };
 
@@ -21,4 +21,4 @@ inline constexpr std::array allSaveShareKinds{SaveShareKind::Off, SaveShareKind:
 /// As the player reads it: "Off", "A folder", "WebDAV".
 [[nodiscard]] std::string_view label(SaveShareKind kind) noexcept;
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

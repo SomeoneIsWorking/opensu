@@ -2,7 +2,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 SteamUpdateJob::~SteamUpdateJob() {
     halt();
@@ -26,4 +26,4 @@ void SteamUpdateJob::run(const std::stop_token& stop, const std::string& appId) 
     post(Report{.line = "update queued in Steam", .finished = true});
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

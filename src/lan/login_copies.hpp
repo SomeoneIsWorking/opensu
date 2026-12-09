@@ -1,4 +1,4 @@
-// login_copies — the owner's half of a paired Painted Wall copying this Painted Wall's Steam
+// login_copies — the owner's half of a paired openSU copying this openSU's Steam
 // sign-in: a `PeerAsk` put to the player (Decline or Allow). The sign-in is what fumarole exports
 // (`Export`), read when the ask comes, so one with nothing to give is refused before the player is
 // asked, and again when an allowed asker collects its verdict, which carries it. It is a secret:
@@ -16,13 +16,13 @@
 #include "peer_book.hpp"
 #include "wire.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 
 class LoginCopies {
   public:
     using Clock = std::chrono::steady_clock;
-    /// This Painted Wall's Steam sign-in, a secret; nothing with why there is none. Called on the
-    /// listener's thread; empty when this Painted Wall has no fumarole.
+    /// This openSU's Steam sign-in, a secret; nothing with why there is none. Called on the
+    /// listener's thread; empty when this openSU has no fumarole.
     using Export = std::function<std::optional<std::string>(std::string& why)>;
 
     explicit LoginCopies(Export exported) : exported_{std::move(exported)} {
@@ -35,7 +35,7 @@ class LoginCopies {
     /// under way. An allowed sign-in that cannot be read is declined with why.
     [[nodiscard]] std::optional<wire::LoginVerdict> status(std::string_view peerId,
                                                            Clock::time_point now);
-    /// The Painted Wall whose ask waits for the player.
+    /// The openSU whose ask waits for the player.
     [[nodiscard]] std::optional<Peer> question(Clock::time_point now) const;
     /// The player's answer to `peerId`'s ask; false when it is no longer asked.
     [[nodiscard]] bool decide(std::string_view peerId, bool allow, Clock::time_point now);
@@ -45,4 +45,4 @@ class LoginCopies {
     PeerAsk<std::monostate> asks_;
 };
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

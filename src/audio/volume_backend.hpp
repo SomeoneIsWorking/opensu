@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace paintedwall::audio {
+namespace opensu::audio {
 
 /// The default output's volume and mute.
 struct VolumeState {
@@ -86,4 +86,4 @@ detectBackend(Runner run, const std::function<bool(const std::string& program)>&
 /// `pactl get-sink-volume` and `get-sink-mute` output as a state.
 [[nodiscard]] std::optional<VolumeState> parsePactl(std::string_view volume, std::string_view mute);
 
-} // namespace paintedwall::audio
+} // namespace opensu::audio

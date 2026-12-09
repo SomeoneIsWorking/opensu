@@ -15,7 +15,7 @@
 #include "launch/process_launcher.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::session {
+namespace opensu::session {
 namespace {
 
 namespace fs = std::filesystem;
@@ -37,8 +37,7 @@ CompositorSession::CompositorSession(std::string session, fs::path gamescope, fs
                                      launch::Containment containment,
                                      host::DesktopRequest desktopRequest, RestartLimit restarts)
     : session_{std::move(session)}, gamescope_{std::move(gamescope)}, logDir_{std::move(logDir)},
-      containment_{containment}, desktopRequest_{std::move(desktopRequest)},
-      restarts_{restarts} {
+      containment_{containment}, desktopRequest_{std::move(desktopRequest)}, restarts_{restarts} {
 }
 
 void CompositorSession::stopLeftovers() const {
@@ -51,8 +50,8 @@ int CompositorSession::run(const std::vector<std::string>& args) {
     if (launch::resolveExecutable(gamescope_.string(), {}).empty()) {
         lucent::error(
             "session",
-            "the Gamescope fork is not at '{}'; paintedwall was built without it. Rebuild with "
-            "-DPAINTEDWALL_BUILD_GAMESCOPE=ON (the default)",
+            "the Gamescope fork is not at '{}'; opensu was built without it. Rebuild with "
+            "-DOPENSU_BUILD_GAMESCOPE=ON (the default)",
             gamescope_.string());
         return 1;
     }
@@ -105,8 +104,8 @@ int CompositorSession::runOnce(const std::string& self, const std::vector<std::s
                                          std::string{launch::gamescopeWsiOff} + "=1",
                                          std::string{qtOnXwayland}};
     if (!compositor.start(session_ + "-compositor.scope", gamescope_.string(),
-                          gamescopeArgs(self, args), failure, environment,
-                          {}, logDir_ / sessionLog)) {
+                          gamescopeArgs(self, args), failure, environment, {},
+                          logDir_ / sessionLog)) {
         lucent::error("session", "{}", failure);
         return -1;
     }
@@ -151,4 +150,4 @@ bool CompositorSession::restartAfter(int status, RestartBudget& budget, const si
     return true;
 }
 
-} // namespace paintedwall::session
+} // namespace opensu::session

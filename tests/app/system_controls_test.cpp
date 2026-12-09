@@ -15,7 +15,7 @@
 
 namespace {
 
-using namespace paintedwall;
+using namespace opensu;
 using test::expect;
 
 class FakeProfiles final : public host::PowerProfiles {
@@ -45,7 +45,7 @@ class FakeSensors final : public host::PerformanceSensors {
 
 struct Rig {
     explicit Rig(bool handheld = true)
-        : scratch{PAINTEDWALL_TEST_SCRATCH, "quick-settings"},
+        : scratch{OPENSU_TEST_SCRATCH, "quick-settings"},
           preferences{settings::Store{scratch.path() / "settings.json"},
                       [](const std::string&) {
                       }},
@@ -170,5 +170,5 @@ int main() try {
     std::printf("system controls: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

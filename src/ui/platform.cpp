@@ -8,7 +8,7 @@
 #include "library/game.hpp"
 #include "platform_stroke.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 namespace {
 
@@ -78,4 +78,4 @@ const Platform* Platforms::find(std::string_view key) const {
     return found == platforms_.end() ? nullptr : &*found;
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

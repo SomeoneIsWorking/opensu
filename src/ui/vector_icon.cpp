@@ -4,7 +4,7 @@
 #include <string>
 #include <utility>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 using svg::ColourSwap;
@@ -116,4 +116,4 @@ void IconAtlas::wait() {
     }
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

@@ -1,6 +1,6 @@
 // sdl_sound_player — plays the UI sounds on the default SDL audio device, one audio stream per
 // effect so they overlap, and opens live sound (`LiveSound`) on the same device. The files are
-// Painted Wall's own set; an effect without a file, or a machine without an audio device, plays
+// openSU's own set; an effect without a file, or a machine without an audio device, plays
 // nothing. A looped clip (`SoundLoop`) plays on the same device. One input makes one sound: what a
 // loop pass asks for is held, and `playAsked` plays the one that prevails (`prevailing`).
 #pragma once
@@ -20,7 +20,7 @@
 #include "sound_clip.hpp"
 #include "sound_loop.hpp"
 
-namespace paintedwall::audio {
+namespace opensu::audio {
 
 class SdlSoundPlayer {
   public:
@@ -46,7 +46,7 @@ class SdlSoundPlayer {
     /// The same for a WAV or OGG held in `bytes`, its format by `name`'s extension.
     bool load(Effect effect, std::string_view bytes, std::string_view name);
 
-    /// Decodes every effect's file (`shippedFile`) of Painted Wall's set `set`, a folder of
+    /// Decodes every effect's file (`shippedFile`) of openSU's set `set`, a folder of
     /// `sounds`
     /// (`shippedDirectory`); a missing or unusable one is logged and stays silent. How many loaded.
     std::size_t loadSet(const std::filesystem::path& sounds, std::string_view set);
@@ -94,4 +94,4 @@ class SdlSoundPlayer {
     int askedCount_{0};
 };
 
-} // namespace paintedwall::audio
+} // namespace opensu::audio

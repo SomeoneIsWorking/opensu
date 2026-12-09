@@ -20,7 +20,7 @@
 #include "shared_library.hpp"
 #include "video_frame.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 /// A core or game that cannot be loaded; the message says why.
 class CoreError : public std::runtime_error {
@@ -146,4 +146,4 @@ class Core {
     std::string contentPath_;
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

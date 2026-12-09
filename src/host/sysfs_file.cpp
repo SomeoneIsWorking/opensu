@@ -4,7 +4,7 @@
 #include <fstream>
 #include <system_error>
 
-namespace paintedwall::host {
+namespace opensu::host {
 
 std::string firstLineOf(const std::filesystem::path& file) {
     std::ifstream in{file};
@@ -22,4 +22,4 @@ std::optional<std::int64_t> numberIn(const std::filesystem::path& file) {
                : std::nullopt;
 }
 
-} // namespace paintedwall::host
+} // namespace opensu::host

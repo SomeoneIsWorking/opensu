@@ -6,7 +6,7 @@
 #include "secrets/crypto.hpp"
 #include "secrets/secret.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 namespace {
 
 constexpr std::uint8_t version = 3;
@@ -94,4 +94,4 @@ void PacketOpener::take(std::uint64_t counter) {
     seen_.set(counter % window);
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

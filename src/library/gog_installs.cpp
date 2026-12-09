@@ -9,7 +9,7 @@
 
 #include "fileio/atomic_write.hpp"
 
-namespace paintedwall::library::gog {
+namespace opensu::library::gog {
 namespace {
 
 namespace fs = std::filesystem;
@@ -150,4 +150,4 @@ std::optional<fs::path> ownedFolder(const Installed& installed, const fs::path& 
     return folder;
 }
 
-} // namespace paintedwall::library::gog
+} // namespace opensu::library::gog

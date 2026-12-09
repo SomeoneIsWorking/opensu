@@ -25,7 +25,7 @@
 #include "sd_bus.hpp"
 #include "secrets/secret.hpp"
 
-namespace paintedwall::host {
+namespace opensu::host {
 namespace {
 
 namespace fs = std::filesystem;
@@ -34,7 +34,7 @@ constexpr const char* authorityName = "org.freedesktop.PolicyKit1";
 constexpr const char* authorityPath = "/org/freedesktop/PolicyKit1/Authority";
 constexpr const char* authorityInterface = "org.freedesktop.PolicyKit1.Authority";
 constexpr const char* agentInterface = "org.freedesktop.PolicyKit1.AuthenticationAgent";
-constexpr const char* agentPath = "/org/paintedwall/PolkitAgent";
+constexpr const char* agentPath = "/org/opensu/PolkitAgent";
 constexpr const char* cancelledError = "org.freedesktop.PolicyKit1.Error.Cancelled";
 constexpr const char* failedError = "org.freedesktop.PolicyKit1.Error.Failed";
 /// A process subject's fields: its pid, start time and owner, as polkit keys them.
@@ -203,8 +203,9 @@ class SdBusPolkitAgent final : public PolkitAgent {
             return sd_bus_error_set(error, failedError, "another authentication is under way");
         }
         if (closingNow()) {
-            lucent::info("polkit", "{} asked while Painted Wall is closing; cancelled", action);
-            return sd_bus_error_set(error, cancelledError, "Painted Wall is closing");
+            lucent::info("polkit", "{} asked while " OPENSU_DISPLAY_NAME " is closing; cancelled",
+                         action);
+            return sd_bus_error_set(error, cancelledError, OPENSU_DISPLAY_NAME " is closing");
         }
         // The player's own password when polkit takes it, else the first administrator's.
         const auto own = std::ranges::find(uids, getuid());
@@ -295,7 +296,7 @@ class SdBusPolkitAgent final : public PolkitAgent {
             publish();
         }
         if (pending_) {
-            reply(cancelledError, "Painted Wall is closing");
+            reply(cancelledError, OPENSU_DISPLAY_NAME " is closing");
         }
         unregister();
     }
@@ -331,7 +332,8 @@ class SdBusPolkitAgent final : public PolkitAgent {
             lucent::warn("polkit", "no agent: polkit refused it: {}", error.text(code));
             return false;
         }
-        lucent::info("polkit", "Painted Wall's agent asks for what pkexec children of pid {} need",
+        lucent::info("polkit",
+                     OPENSU_DISPLAY_NAME "'s agent asks for what pkexec children of pid {} need",
                      getpid());
         return true;
     }
@@ -387,8 +389,9 @@ class SdBusPolkitAgent final : public PolkitAgent {
             closing = closing_;
         }
         if (closing && pending_) {
-            lucent::info("polkit", "Painted Wall is closing; the authentication is cancelled");
-            reply(cancelledError, "Painted Wall is closing");
+            lucent::info("polkit",
+                         OPENSU_DISPLAY_NAME " is closing; the authentication is cancelled");
+            reply(cancelledError, OPENSU_DISPLAY_NAME " is closing");
         } else if (cancelling && pending_) {
             lucent::info("polkit", "the player cancelled the authentication");
             reply(cancelledError, "the player cancelled it");
@@ -501,4 +504,4 @@ std::unique_ptr<PolkitAgent> startPolkitAgent(std::string locale, const fs::path
     return agent;
 }
 
-} // namespace paintedwall::host
+} // namespace opensu::host

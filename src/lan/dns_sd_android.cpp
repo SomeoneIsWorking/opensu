@@ -8,7 +8,7 @@
 #include "lucent/log.h"
 #include "peer_book.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 namespace {
 
 using android::ActivityCall;
@@ -100,15 +100,15 @@ class NsdDiscovery final : public ServiceDiscovery {
 std::string machineName() {
     const ActivityCall call;
     if (!call.ready()) {
-        return "Painted Wall";
+        return OPENSU_DISPLAY_NAME;
     }
     auto* name = static_cast<jstring>(call.env()->CallObjectMethod(
         call.activity(), call.method("lanMachineName", "()Ljava/lang/String;")));
     if (!call.takeException().empty() || name == nullptr) {
-        return "Painted Wall";
+        return OPENSU_DISPLAY_NAME;
     }
     std::string named = call.string(name);
-    return named.empty() ? std::string{"Painted Wall"} : named;
+    return named.empty() ? std::string{OPENSU_DISPLAY_NAME} : named;
 }
 
 std::unique_ptr<ServiceDiscovery> startDiscovery(const Announcement& self, std::string& error) {
@@ -134,4 +134,4 @@ std::unique_ptr<ServiceDiscovery> startDiscovery(const Announcement& self, std::
     return std::make_unique<NsdDiscovery>(self.name);
 }
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

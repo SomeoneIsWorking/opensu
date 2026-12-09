@@ -11,8 +11,8 @@
 
 namespace {
 
-using paintedwall::retro::VideoFrame;
-using paintedwall::test::expect;
+using opensu::retro::VideoFrame;
+using opensu::test::expect;
 
 void expectPixel(std::span<const std::uint8_t> rgba, std::size_t index, std::uint8_t r,
                  std::uint8_t g, std::uint8_t b, const char* what) {
@@ -110,5 +110,5 @@ int main() try {
     std::printf("video_frame: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

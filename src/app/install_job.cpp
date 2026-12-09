@@ -4,7 +4,7 @@
 
 #include <utility>
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 void InstallJob::halt() {
     thread_.request_stop();
@@ -118,4 +118,4 @@ void InstallJob::post(Report report) {
     pending_ = std::move(report);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

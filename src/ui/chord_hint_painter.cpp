@@ -5,7 +5,7 @@
 #include "hud.hpp"
 #include "round_shape.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 constexpr float paddingDp = 18.0f;
@@ -74,4 +74,4 @@ void ChordHintPainter::paint(Canvas& canvas, const ChordHint& hint, Point size, 
     }
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

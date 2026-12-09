@@ -6,7 +6,7 @@
 
 #include "save_share.hpp"
 
-namespace paintedwall::save_sync {
+namespace opensu::save_sync {
 
 class FolderShare final : public SaveShare {
   public:
@@ -22,4 +22,4 @@ class FolderShare final : public SaveShare {
     std::filesystem::path root_;
 };
 
-} // namespace paintedwall::save_sync
+} // namespace opensu::save_sync

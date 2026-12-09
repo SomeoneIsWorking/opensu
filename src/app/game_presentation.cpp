@@ -5,7 +5,7 @@
 #include "library/emulator_choice.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 /// Gamescope's sharpness when it starts (`--sharpness`'s default).
@@ -104,9 +104,9 @@ std::optional<FrameGenRequest> GamePresentation::wantedFrameGen() const {
     }
     const settings::FrameGenSettings resolved =
         settings::resolveFrameGen(gameSettings_.layers(), library::layerKeysOf(*front));
-    // Gamescope's generator is Lossless Scaling's; Painted Wall's runs in the built-in runner.
+    // Gamescope's generator is Lossless Scaling's; openSU's runs in the built-in runner.
     if (resolved.mode == settings::FrameGenMode::Off ||
-        resolved.generator == settings::FrameGenGenerator::PaintedWall) {
+        resolved.generator == settings::FrameGenGenerator::OpenSU) {
         return std::nullopt;
     }
     return FrameGenRequest{resolved, *dll_};
@@ -119,7 +119,7 @@ bool GamePresentation::wantsOwnGenerator(const library::Game& game) const {
     const settings::FrameGenSettings resolved =
         settings::resolveFrameGen(gameSettings_.layers(), library::layerKeysOf(game));
     return resolved.mode != settings::FrameGenMode::Off &&
-           resolved.generator == settings::FrameGenGenerator::PaintedWall;
+           resolved.generator == settings::FrameGenGenerator::OpenSU;
 }
 
 void GamePresentation::applyFrameGen() {
@@ -175,7 +175,7 @@ void GamePresentation::applyScaling(bool resize) {
 
 std::string GamePresentation::noted(std::string text) const {
     if (!active()) {
-        text += " · applies in Painted Wall's Gamescope session";
+        text += " · applies in " OPENSU_DISPLAY_NAME "'s Gamescope session";
     }
     return text;
 }
@@ -183,11 +183,11 @@ std::string GamePresentation::noted(std::string text) const {
 PresentationSummary GamePresentation::frameGenSummary(const settings::SettingLookup& applies,
                                                       const std::string& where) const {
     const settings::FrameGenSettings resolved = settings::resolveFrameGen(applies, where);
-    if (resolved.generator == settings::FrameGenGenerator::PaintedWall) {
+    if (resolved.generator == settings::FrameGenGenerator::OpenSU) {
         return PresentationSummary{.id = "framegen.summary",
                                    .line = settings::frameGenSummary(resolved),
-                                   .note =
-                                       "Painted Wall's own, for games the built-in runner plays"};
+                                   .note = OPENSU_DISPLAY_NAME
+                                   "'s own, for games the built-in runner plays"};
     }
     return PresentationSummary{
         .id = "framegen.summary",
@@ -195,7 +195,8 @@ PresentationSummary GamePresentation::frameGenSummary(const settings::SettingLoo
         .note = (dll_ ? std::string{"Lossless Scaling's shaders, from your Steam install"}
                       : std::string{"Needs Lossless Scaling, installed through Steam"}) +
                 (active() ? ""
-                          : " · outside Painted Wall's Gamescope session, for games the built-in "
+                          : " · outside " OPENSU_DISPLAY_NAME
+                            "'s Gamescope session, for games the built-in "
                             "runner plays")};
 }
 
@@ -207,4 +208,4 @@ PresentationSummary GamePresentation::scalingSummary(const settings::SettingLook
         .note = noted("Gamescope draws the game at this size and upscales it to the screen")};
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

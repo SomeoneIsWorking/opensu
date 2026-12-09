@@ -6,7 +6,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 namespace {
 
 enum class Key : std::uint8_t {
@@ -94,10 +94,10 @@ void declareFrameGen(Schema& schema) {
     schema.add(choiceSetting(
         Key::Preset, "Smooth 60 fills a game up to 60 fps; Match display up to the screen's rate",
         SettingType::Preset));
-    Setting generator = choiceSetting(
-        Key::Generator,
-        "Painted Wall's own frame generation, no Lossless Scaling needed. Works in the "
-        "built-in runner and for games streamed from another Painted Wall");
+    Setting generator =
+        choiceSetting(Key::Generator, OPENSU_DISPLAY_NAME
+                      "'s own frame generation, no Lossless Scaling needed. Works in the "
+                      "built-in runner and for games streamed from another " OPENSU_DISPLAY_NAME);
     generator.shownWhen = [](const SettingLookup& applies) {
         const std::string preset = applies(keyOf(Key::Preset).key);
         return !preset.empty() && preset != spellingOf(Preset::Off);
@@ -189,7 +189,7 @@ FrameGenSettings resolveFrameGen(const SettingLookup& applies, std::string_view 
         return FrameGenSettings{};
     }
     const FrameGenGenerator generator = spelling(Key::Generator) == frameGenGeneratorChoices[1].key
-                                            ? FrameGenGenerator::PaintedWall
+                                            ? FrameGenGenerator::OpenSU
                                             : FrameGenGenerator::Lossless;
     if (preset != spellingOf(Preset::Custom)) {
         const PresetValues named = valuesOf(
@@ -254,8 +254,8 @@ std::string frameGenSummary(const FrameGenSettings& settings) {
         }
         break;
     }
-    if (settings.generator == FrameGenGenerator::PaintedWall) {
-        return text + " · Painted Wall";
+    if (settings.generator == FrameGenGenerator::OpenSU) {
+        return text + " · " OPENSU_DISPLAY_NAME;
     }
     if (settings.performance) {
         text += " · performance";
@@ -300,4 +300,4 @@ bool moveFrameGenModesToPresets(SettingLayers& layers) {
     return !older.empty();
 }
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

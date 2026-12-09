@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace paintedwall::input {
+namespace opensu::input {
 
 std::string_view key(KeyboardStyle style) noexcept {
     switch (style) {
@@ -31,4 +31,4 @@ std::string_view label(KeyboardStyle style) noexcept {
     return {};
 }
 
-} // namespace paintedwall::input
+} // namespace opensu::input

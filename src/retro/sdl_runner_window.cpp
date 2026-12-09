@@ -15,7 +15,7 @@
 #include "lucent/log.h"
 #include "touch/sdl_touch.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 SdlRunnerWindow::SdlRunnerWindow(const Options& options)
     : hidden_{options.hidden}, scale_{options.scale} {
@@ -32,7 +32,7 @@ SdlRunnerWindow::SdlRunnerWindow(const Options& options)
             flags |= SDL_WINDOW_FULLSCREEN;
         }
     }
-    window_ = SDL_CreateWindow("Painted Wall", options.width, options.height, flags);
+    window_ = SDL_CreateWindow(OPENSU_DISPLAY_NAME, options.width, options.height, flags);
     if (window_ == nullptr) {
         const std::string reason = SDL_GetError();
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
@@ -54,7 +54,7 @@ std::span<const char* const> SdlRunnerWindow::surfaceExtensions() const {
     return {names, count};
 }
 
-VkSurfaceKHR SdlRunnerWindow::paintedWallrface(VkInstance instance) {
+VkSurfaceKHR SdlRunnerWindow::openSurface(VkInstance instance) {
     VkSurfaceKHR surface = VK_NULL_HANDLE;
     if (!SDL_Vulkan_CreateSurface(window_, instance, nullptr, &surface)) {
         throw std::runtime_error{std::string{"Vulkan surface: "} + SDL_GetError()};
@@ -167,4 +167,4 @@ void SdlRunnerWindow::inject(const touch::Finger& finger) {
     }
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

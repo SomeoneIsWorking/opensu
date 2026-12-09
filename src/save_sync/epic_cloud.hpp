@@ -1,7 +1,7 @@
 // epic_cloud — Epic games' saves in Epic's cloud through legendary, before a game starts and after
 // it ends, with the shared rule and conflict pick, for an installed game whose metadata says it has
 // cloud saves. legendary's own `sync-saves` compares times only and takes the newer side whatever
-// changed, so Painted Wall keeps its own record (`epic-saves.json`: per game the content hash of
+// changed, so openSU keeps its own record (`epic-saves.json`: per game the content hash of
 // the save folder and the cloud save's manifest when they last synced) and moves saves only with
 // `sync-saves --force-download` (the save folder backed up first under
 // `<backups>/save-backups/epic/<app>/<UTC time>/`) or `--force-upload`. The cloud's newest save is
@@ -29,7 +29,7 @@
 #include "library/game.hpp"
 #include "save_sync.hpp"
 
-namespace paintedwall::save_sync {
+namespace opensu::save_sync {
 
 /// The file the record is kept in, under the state dir.
 inline constexpr std::string_view epicSavesFile = "epic-saves.json";
@@ -117,4 +117,4 @@ class EpicCloud {
     std::jthread worker_;
 };
 
-} // namespace paintedwall::save_sync
+} // namespace opensu::save_sync

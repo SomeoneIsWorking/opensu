@@ -4,7 +4,7 @@
 #include "panel.hpp"
 #include "recommended_scale.hpp"
 
-namespace paintedwall::display {
+namespace opensu::display {
 
 float DisplayScale::of(SDL_Window* window, Size pixels) {
     // The window system's scale follows the window from screen to screen; a recommended one only
@@ -39,4 +39,4 @@ float DisplayScale::decide(SDL_Window* window, Size pixels) const {
     return scale > 0.0F ? scale : 1.0F;
 }
 
-} // namespace paintedwall::display
+} // namespace opensu::display

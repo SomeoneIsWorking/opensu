@@ -7,9 +7,9 @@
 
 namespace {
 
-using paintedwall::host::Power;
-using paintedwall::host::PowerAction;
-using paintedwall::host::Runner;
+using opensu::host::Power;
+using opensu::host::PowerAction;
+using opensu::host::Runner;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -23,7 +23,7 @@ struct Calls {
     std::vector<std::vector<std::string>> arguments;
 };
 
-Runner fake(Calls& calls, const std::optional<paintedwall::launch::Captured>& answer) {
+Runner fake(Calls& calls, const std::optional<opensu::launch::Captured>& answer) {
     return [&calls, answer](const std::string& program, const std::vector<std::string>& args) {
         calls.programs.push_back(program);
         calls.arguments.push_back(args);
@@ -33,8 +33,7 @@ Runner fake(Calls& calls, const std::optional<paintedwall::launch::Captured>& an
 
 void verbs() {
     Calls calls;
-    const auto power =
-        paintedwall::host::makeLogindPower(fake(calls, paintedwall::launch::Captured{}));
+    const auto power = opensu::host::makeLogindPower(fake(calls, opensu::launch::Captured{}));
     expect(power->perform(PowerAction::Suspend).empty(), "suspend is accepted");
     expect(power->perform(PowerAction::Restart).empty(), "restart is accepted");
     expect(power->perform(PowerAction::ShutDown).empty(), "shut down is accepted");
@@ -46,29 +45,28 @@ void verbs() {
 
 void refusals() {
     Calls calls;
-    const auto denied = paintedwall::host::makeLogindPower(
-        fake(calls, paintedwall::launch::Captured{1, "  Access denied\nmore\n"}));
+    const auto denied = opensu::host::makeLogindPower(
+        fake(calls, opensu::launch::Captured{1, "  Access denied\nmore\n"}));
     expect(denied->perform(PowerAction::ShutDown) == "Access denied",
            "the first output line is the reason");
-    const auto silent =
-        paintedwall::host::makeLogindPower(fake(calls, paintedwall::launch::Captured{1, ""}));
+    const auto silent = opensu::host::makeLogindPower(fake(calls, opensu::launch::Captured{1, ""}));
     expect(silent->perform(PowerAction::Restart) == "systemctl refused to reboot",
            "a silent refusal still has a reason");
-    const auto missing = paintedwall::host::makeLogindPower(fake(calls, std::nullopt));
+    const auto missing = opensu::host::makeLogindPower(fake(calls, std::nullopt));
     expect(missing->perform(PowerAction::Suspend) == "systemctl could not be run",
            "a missing systemctl is said");
 }
 
 void refusing() {
-    const auto power = paintedwall::host::makeRefusingPower("power is off in a hidden run");
+    const auto power = opensu::host::makeRefusingPower("power is off in a hidden run");
     expect(power->perform(PowerAction::ShutDown) == "power is off in a hidden run",
            "the refusing backend gives its reason");
 }
 
 void labels() {
-    expect(std::string{paintedwall::host::label(PowerAction::Suspend)} == "Sleep" &&
-               std::string{paintedwall::host::label(PowerAction::Restart)} == "Restart" &&
-               std::string{paintedwall::host::label(PowerAction::ShutDown)} == "Shut down",
+    expect(std::string{opensu::host::label(PowerAction::Suspend)} == "Sleep" &&
+               std::string{opensu::host::label(PowerAction::Restart)} == "Restart" &&
+               std::string{opensu::host::label(PowerAction::ShutDown)} == "Shut down",
            "the labels");
 }
 
@@ -81,5 +79,5 @@ int main() try {
     labels();
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

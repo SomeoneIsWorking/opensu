@@ -8,7 +8,7 @@
 
 #include "devtools.hpp"
 
-namespace paintedwall::steam {
+namespace opensu::steam {
 
 class Uninstaller {
   public:
@@ -23,4 +23,4 @@ class Uninstaller {
     DevTools& devTools_;
 };
 
-} // namespace paintedwall::steam
+} // namespace opensu::steam

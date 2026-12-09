@@ -6,7 +6,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 namespace {
 
 std::optional<int> numberIn(std::string_view value) {
@@ -134,4 +134,4 @@ std::size_t Schema::validate(SettingLayers& layers, std::string_view where) cons
     return dropped.size();
 }
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

@@ -5,7 +5,7 @@
 #include "round_shape.hpp"
 #include "tile_painter.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -115,4 +115,4 @@ void OfferCard::paint(tk::Painter& painter) const {
                   text_.strongBadge ? theme.colours.onAccent : theme.colours.inkMuted);
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

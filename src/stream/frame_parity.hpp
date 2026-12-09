@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 /// What parity adds to a frame's bytes.
 inline constexpr double parityShare = 0.2;
@@ -27,4 +27,4 @@ void restoreParts(std::map<std::uint16_t, std::string>& parts,
                   const std::map<std::uint16_t, std::string>& parity, std::size_t expected,
                   std::size_t lastBytes);
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

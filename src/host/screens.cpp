@@ -10,7 +10,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::host {
+namespace opensu::host {
 namespace {
 
 using json = nlohmann::json;
@@ -94,7 +94,7 @@ class KScreenScreens final : public Screens {
     }
 
   private:
-    /// kscreen-doctor on the desktop's socket, as a Wayland client: Painted Wall's children
+    /// kscreen-doctor on the desktop's socket, as a Wayland client: openSU's children
     /// otherwise get Gamescope's socket and its Xwayland, where KScreen finds no screens.
     std::optional<launch::Captured> doctor(std::vector<std::string> args) const {
         args.insert(args.begin(), {"WAYLAND_DISPLAY=" + desktopWayland_, "QT_QPA_PLATFORM=wayland",
@@ -159,4 +159,4 @@ std::unique_ptr<Screens> makeReadOnlyScreens(std::unique_ptr<Screens> inner, std
     return std::make_unique<ReadOnlyScreens>(std::move(inner), std::move(reason));
 }
 
-} // namespace paintedwall::host
+} // namespace opensu::host

@@ -18,7 +18,7 @@
 #include "key_names.hpp"
 #include "shortcuts.hpp"
 
-namespace paintedwall::input {
+namespace opensu::input {
 
 /// Virtual pad buttons pressed together; empty sends nothing.
 using PadOutput = std::set<gamepad::Button>;
@@ -99,4 +99,4 @@ class ButtonMap {
 /// evdev; elsewhere a key output sends nothing.
 [[nodiscard]] gamepad::ForwardMap forwardMap(const ButtonMap& map, const Shortcuts& shell);
 
-} // namespace paintedwall::input
+} // namespace opensu::input

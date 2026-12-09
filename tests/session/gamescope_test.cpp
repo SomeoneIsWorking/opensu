@@ -1,4 +1,4 @@
-// The Gamescope command line that wraps paintedwall in a login session: exact argv, its Wayland
+// The Gamescope command line that wraps opensu in a login session: exact argv, its Wayland
 // socket exposed to its children.
 #include "session/gamescope.hpp"
 #include "support/test_main.hpp"
@@ -10,7 +10,7 @@
 
 namespace {
 
-using paintedwall::session::gamescopeArgs;
+using opensu::session::gamescopeArgs;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -24,13 +24,13 @@ using Args = std::vector<std::string>;
 } // namespace
 
 int main() try {
-    const auto native = gamescopeArgs("/usr/bin/paintedwall", {"--session"});
-    expect(native == Args{"--backend", "drm", "--expose-wayland", "--", "/usr/bin/paintedwall",
-                          "--session"},
+    const auto native = gamescopeArgs("/usr/bin/opensu", {"--session"});
+    expect(native ==
+               Args{"--backend", "drm", "--expose-wayland", "--", "/usr/bin/opensu", "--session"},
            "a top-level DRM Gamescope with no size or window flags");
 
     std::printf("gamescope: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

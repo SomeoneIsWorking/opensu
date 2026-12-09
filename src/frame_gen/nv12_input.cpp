@@ -5,7 +5,7 @@
 #include <bit>
 #include <stdexcept>
 
-namespace paintedwall::frame_gen {
+namespace opensu::frame_gen {
 namespace {
 
 constexpr std::uint32_t code[] = {
@@ -265,4 +265,4 @@ void Nv12Input::clear() {
     targets_.clear();
 }
 
-} // namespace paintedwall::frame_gen
+} // namespace opensu::frame_gen

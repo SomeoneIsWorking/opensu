@@ -14,7 +14,7 @@ DevTools listed no pages"
 
 ## Observed
 
-Asking Painted Wall to update Terraria (Steam app 105600) fails with that toast.
+Asking openSU to update Terraria (Steam app 105600) fails with that toast.
 
 ## Expected
 

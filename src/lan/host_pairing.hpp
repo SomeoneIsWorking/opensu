@@ -19,7 +19,7 @@
 #include "peer_book.hpp"
 #include "secrets/crypto.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 
 /// How long a pairing waits for the player, and the guest for the host.
 inline constexpr std::chrono::seconds patience{120};
@@ -108,4 +108,4 @@ class HostPairing {
     std::optional<Clock::time_point> nextOffer_;
 };
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

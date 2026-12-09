@@ -27,7 +27,7 @@
 #include "settings/setting_schema.hpp"
 #include "settings/setting_scope.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// Where the editor was opened: the layers its rows resolve through and the scopes it shows.
 struct EditorContext {
@@ -155,4 +155,4 @@ class LayeredSettings {
     std::map<std::pair<settings::Layer, std::string>, std::string> removed_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

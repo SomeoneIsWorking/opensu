@@ -14,7 +14,7 @@
 #include "library/game.hpp"
 #include "net/web_client.hpp"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 
 /// SteamGridDB's API root.
 inline constexpr std::string_view steamGridDbApi = "https://www.steamgriddb.com/api/v2";
@@ -103,4 +103,4 @@ class SteamGridDb {
     mutable bool refused_{false};
 };
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

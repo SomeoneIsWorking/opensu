@@ -5,7 +5,7 @@
 #include <cctype>
 #include <cstdio>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 std::string ClockText::format(int hour, int minute, bool twentyFourHour) {
     char text[16]{};
@@ -43,4 +43,4 @@ bool ClockText::hasLetters(std::string_view text) noexcept {
     });
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

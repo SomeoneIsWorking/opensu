@@ -16,10 +16,10 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::library::Game;
-using paintedwall::library::SourceAbsent;
-using paintedwall::library::epic::installFailure;
-using paintedwall::library::epic::Provider;
+using opensu::library::Game;
+using opensu::library::SourceAbsent;
+using opensu::library::epic::installFailure;
+using opensu::library::epic::Provider;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -57,7 +57,7 @@ void testInstallOutput() {
 }
 
 void legendaryDefaultFolder(const fs::path& dir) {
-    using paintedwall::library::epic::legendaryInstallDir;
+    using opensu::library::epic::legendaryInstallDir;
     const fs::path config = dir / "legendary-config";
     fs::create_directories(config);
     expect(legendaryInstallDir(config, "/home/p") == fs::path{"/home/p/Games"},
@@ -75,7 +75,7 @@ void legendaryDefaultFolder(const fs::path& dir) {
 /// Update detection from `list --json` and `list-installed --json` in legendary 0.20.35's shape
 /// (`vars(Game)` and `vars(InstalledGame)`, fixtures/legendary).
 void testUpdates(const fs::path& dir) {
-    const fs::path fixtures{PAINTEDWALL_LEGENDARY_FIXTURES};
+    const fs::path fixtures{OPENSU_LEGENDARY_FIXTURES};
     const fs::path legendary = writeStub(dir, "legendary-versions",
                                          "case \"$1\" in\n"
                                          "list) cat '" +
@@ -113,7 +113,7 @@ void testUpdates(const fs::path& dir) {
 
 int main() try {
     testInstallOutput();
-    const fs::path dir = fs::path{PAINTEDWALL_TEST_SCRATCH} / ("epic-" + std::to_string(getpid()));
+    const fs::path dir = fs::path{OPENSU_TEST_SCRATCH} / ("epic-" + std::to_string(getpid()));
     fs::remove_all(dir);
     legendaryDefaultFolder(dir);
     testUpdates(dir);
@@ -181,5 +181,5 @@ esac
     fs::remove_all(dir);
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -108,13 +108,13 @@ jobs:
           key: android-deps-${{ steps.port.outputs.pin }}-ndk-28.2.13676358
       - name: Build, sign and check the APK
         env:
-          PAINTEDWALL_ANDROID_DEPS: ${{ github.workspace }}/build/android-deps
-          PAINTEDWALL_ANDROID_KEYSTORE: ${{ secrets.PAINTEDWALL_ANDROID_KEYSTORE }}
-          PAINTEDWALL_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.PAINTEDWALL_ANDROID_KEYSTORE_PASSWORD }}
-          PAINTEDWALL_ANDROID_KEY_ALIAS: ${{ secrets.PAINTEDWALL_ANDROID_KEY_ALIAS }}
-          PAINTEDWALL_ANDROID_KEY_PASSWORD: ${{ secrets.PAINTEDWALL_ANDROID_KEY_PASSWORD }}
+          OPENSU_ANDROID_DEPS: ${{ github.workspace }}/build/android-deps
+          OPENSU_ANDROID_KEYSTORE: ${{ secrets.OPENSU_ANDROID_KEYSTORE }}
+          OPENSU_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.OPENSU_ANDROID_KEYSTORE_PASSWORD }}
+          OPENSU_ANDROID_KEY_ALIAS: ${{ secrets.OPENSU_ANDROID_KEY_ALIAS }}
+          OPENSU_ANDROID_KEY_PASSWORD: ${{ secrets.OPENSU_ANDROID_KEY_PASSWORD }}
         run: |
-          test -n "$PAINTEDWALL_ANDROID_KEYSTORE" || { echo "PAINTEDWALL_ANDROID_KEYSTORE is not set"; exit 1; }
+          test -n "$OPENSU_ANDROID_KEYSTORE" || { echo "OPENSU_ANDROID_KEYSTORE is not set"; exit 1; }
           uv run --frozen python -m tools.package.android build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -154,7 +154,7 @@ jobs:
         with:
           path: build/windows-ci/vcpkg-cache
           key: vcpkg-${{ hashFiles('vcpkg.json', 'packaging/windows/triplets/*', 'cmake/toolchains/windows-clang-cl.cmake') }}-${{ github.run_id }}
-      - name: Build the installer, install it and draw a frame with the installed Painted Wall
+      - name: Build the installer, install it and draw a frame with the installed openSU
         run: uv run --frozen python -m tools.package windows --build-dir build/windows-ci --version "ci-$($env:GITHUB_SHA.Substring(0, 12))"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -8,7 +8,7 @@
 #include <iterator>
 #include <system_error>
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 namespace {
 
 namespace fs = std::filesystem;
@@ -136,4 +136,4 @@ std::string appImageRefusal(const fs::path& appImage, const FuseSupport& fuse) {
     return {};
 }
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

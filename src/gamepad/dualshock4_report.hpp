@@ -12,7 +12,7 @@
 #include "pad_rumble.hpp"
 #include "pad_translator.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 /// Motion in hid-playstation's units: rotation in 1/1024 degree per second, acceleration in
 /// 1/8192 g, x y z as its motion node reports them.
@@ -69,4 +69,4 @@ class DualShock4Report {
     Motion motion_;
 };
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

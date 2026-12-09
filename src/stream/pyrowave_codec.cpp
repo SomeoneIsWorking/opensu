@@ -9,7 +9,7 @@
 #include "codec_backends.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::stream::backend {
+namespace opensu::stream::backend {
 namespace {
 
 void check(pyrowave_result result, const char* what) {
@@ -250,4 +250,4 @@ std::unique_ptr<VideoDecoder> openPyroWaveDecoder() {
     return std::make_unique<Decoder>();
 }
 
-} // namespace paintedwall::stream::backend
+} // namespace opensu::stream::backend

@@ -15,7 +15,7 @@
 #include "lucent/log.h"
 #include "rom_systems.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 namespace {
 
 using json = nlohmann::json;
@@ -528,4 +528,4 @@ const EmulatorEntry* EmulatorCatalog::findByName(std::string_view name) const {
     return found == entries_.end() ? nullptr : &*found;
 }
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

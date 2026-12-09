@@ -8,7 +8,7 @@
 
 #include "reconnecting.hpp"
 
-namespace paintedwall::session {
+namespace opensu::session {
 
 /// An evdev key and whether Shift is held over it.
 struct KeyStroke {
@@ -37,4 +37,4 @@ class StageKeymap {
     Reconnecting<Connection> connection_;
 };
 
-} // namespace paintedwall::session
+} // namespace opensu::session

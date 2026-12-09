@@ -14,7 +14,7 @@
 
 #include "gamepad/forward_map.hpp"
 
-namespace paintedwall::stream::wire {
+namespace opensu::stream::wire {
 
 /// Now on the monotonic clock the times are on, in microseconds.
 [[nodiscard]] std::uint64_t nowMicros() noexcept;
@@ -166,4 +166,4 @@ struct End {
 /// A line of text for the player: at most an End's reason long, control characters as spaces.
 [[nodiscard]] std::string readText(std::string_view payload);
 
-} // namespace paintedwall::stream::wire
+} // namespace opensu::stream::wire

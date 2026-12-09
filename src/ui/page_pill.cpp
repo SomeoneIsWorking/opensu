@@ -4,7 +4,7 @@
 
 #include "round_shape.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 // iiSU wf7.n.
@@ -61,4 +61,4 @@ void PagePillPainter::paint(Canvas& canvas, const PagePill& pill, float dp, bool
     }
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

@@ -9,7 +9,7 @@
 
 #include "tile_motion.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 // iiSU e39: the vertical XMB's proportions of the canvas. The slot's left edge is measured, 340.5
@@ -235,4 +235,4 @@ std::optional<std::size_t> railTileAt(const std::vector<Rect>& tiles, std::size_
     return found;
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

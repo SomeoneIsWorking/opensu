@@ -6,7 +6,7 @@
 #include "gpu2d/ui/theme.hpp"
 #include "theme/interface_theme.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// Pixels per dp: the shell's (`dp`, the window on iiSU's canvas) and the display's own.
 struct Density {
@@ -24,4 +24,4 @@ struct Density {
 [[nodiscard]] gpu2d::ui::Theme interfaceTheme(Density density,
                                               const theme::InterfaceTheme& tokens) noexcept;
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

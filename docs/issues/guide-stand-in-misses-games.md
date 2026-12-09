@@ -35,4 +35,4 @@ Select held 1.3 s and let go open the Guide menu; held 1 s, then Y, put `BTN_MOD
 the game's virtual pad and leave the Guide menu shut.
 
 On the ROG Ally's install (2510e99e), over Spyro Classic Collection: Start and Select held 1 s,
-then Y, opened psxport's RmlUi menu, and Painted Wall's Guide menu stayed shut.
+then Y, opened psxport's RmlUi menu, and openSU's Guide menu stayed shut.

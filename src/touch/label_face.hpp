@@ -10,7 +10,7 @@
 
 #include "touch/touch_controls.hpp"
 
-namespace paintedwall::touch {
+namespace opensu::touch {
 
 class LabelFace {
   public:
@@ -36,4 +36,4 @@ class LabelFace {
     std::unique_ptr<TTF_Font, FontClose> font_;
 };
 
-} // namespace paintedwall::touch
+} // namespace opensu::touch

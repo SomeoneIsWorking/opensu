@@ -18,8 +18,8 @@
 namespace {
 
 using namespace std::chrono_literals;
-using namespace paintedwall::online;
-using paintedwall::test::expect;
+using namespace opensu::online;
+using opensu::test::expect;
 
 /// Waits up to `seconds` for `done`.
 bool within(std::chrono::seconds seconds, const std::function<bool()>& done) {
@@ -42,7 +42,7 @@ lucent::p2p::nostr::Event listingOf(lucent::p2p::nostr::RelayStore& store,
             return event;
         }
     }
-    paintedwall::test::fail("the game's listing is on the relay");
+    opensu::test::fail("the game's listing is on the relay");
 }
 
 /// The contact key a listing's content carries.
@@ -144,5 +144,5 @@ int main() try {
     std::printf("lobbies: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

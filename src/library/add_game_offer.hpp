@@ -6,9 +6,9 @@
 
 #include <string_view>
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// The Add a game tile's caption; empty where nothing can be added.
 [[nodiscard]] std::string_view addGameOffer() noexcept;
 
-} // namespace paintedwall::library
+} // namespace opensu::library

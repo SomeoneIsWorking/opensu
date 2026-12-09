@@ -9,9 +9,9 @@
 
 namespace {
 
-using namespace paintedwall::ui;
-using paintedwall::test::expect;
-using paintedwall::test::near;
+using namespace opensu::ui;
+using opensu::test::expect;
+using opensu::test::near;
 using std::chrono::milliseconds;
 
 void showFadesAndGrows() {
@@ -57,5 +57,5 @@ int main() try {
     std::printf("panel_fade: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

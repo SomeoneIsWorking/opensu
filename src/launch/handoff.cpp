@@ -17,7 +17,7 @@
 #include "process_tree.hpp"
 #include "steam_request.hpp"
 
-namespace paintedwall::launch {
+namespace opensu::launch {
 namespace {
 
 using Clock = std::chrono::system_clock;
@@ -58,7 +58,7 @@ void Handoff::forceClose() {
 
 Handoff::Begun Handoff::beginSteam(const library::Game& game, const Hooks& hooks, int& baseline,
                                    std::string& failure) {
-    // A launch starts Painted Wall's own Steam if it stopped; Normal's is not Painted Wall's to
+    // A launch starts openSU's own Steam if it stopped; Normal's is not openSU's to
     // start.
     if (steam_.ownsClient()) {
         steam_.ensureStarted();
@@ -390,4 +390,4 @@ bool Handoff::start(const library::Game& game, const Hooks& hooks,
     return true;
 }
 
-} // namespace paintedwall::launch
+} // namespace opensu::launch

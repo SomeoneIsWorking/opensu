@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 std::string_view key(SaveShareKind kind) noexcept {
     switch (kind) {
@@ -35,4 +35,4 @@ std::string_view label(SaveShareKind kind) noexcept {
     return {};
 }
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings
