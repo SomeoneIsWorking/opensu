@@ -6,9 +6,12 @@
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <thread>
 
 #include "devices_controller.hpp"
+#include "gamepad/calibration_log.hpp"
 #include "host_fakes.hpp"
 #include "support/fake_interface_text.hpp"
 #include "support/test_main.hpp"
@@ -152,7 +155,12 @@ struct Rig {
     std::unique_ptr<gamepad::PadSource> padSource{
         gamepad::openPadSource({.hiddenInputs = std::filesystem::path{PAINTEDWALL_TEST_SCRATCH} /
                                                 "devices_controller" / "pads"})};
-    app::PadCalibrationFlow calibration{ui.navigator, preferences, *padSource, sounds,
+    app::PadCalibrationFlow calibration{ui.navigator,
+                                        preferences,
+                                        *padSource,
+                                        sounds,
+                                        std::filesystem::path{PAINTEDWALL_TEST_SCRATCH} /
+                                            "devices_controller" / "calibration",
                                         [this](const std::string& text, bool) {
                                             said.push_back(text);
                                         }};
@@ -425,7 +433,38 @@ void backGoesToTheTabsThenCloses() {
 
 } // namespace
 
+void aCheckLogsEveryReading() {
+    const std::filesystem::path dir =
+        std::filesystem::path{PAINTEDWALL_TEST_SCRATCH} / "devices_controller" / "log";
+    std::filesystem::remove_all(dir);
+    {
+        gamepad::CalibrationLog log{dir, "Elite 2/pad"};
+        gamepad::PadAxes axes;
+        axes.sticks.leftX = 32767;
+        axes.raw.value = {31000, -200, 0, 5, 6, 180};
+        log.write("sticks", axes);
+        gamepad::PadCalibration saved;
+        saved.axes[0] = {-31000, -200, 31000};
+        saved.gates[0] = gamepad::StickGate(gamepad::gateDirections, 0.95f);
+        log.saved(saved);
+    }
+    std::vector<std::filesystem::path> files;
+    for (const auto& entry : std::filesystem::directory_iterator{dir}) {
+        files.push_back(entry.path());
+    }
+    expect(files.size() == 1 && files[0].filename().string().starts_with("Elite-2-pad-"),
+           "a check starts one log named for its pad");
+    std::ifstream in{files[0]};
+    const std::string text{std::istreambuf_iterator<char>{in}, {}};
+    expect(text.find("sticks,31000,-200,5,6,0,180,32767,") != std::string::npos,
+           "each reading has its step, the raw axes and what games get");
+    expect(text.find("# saved axis0=-31000,-200,31000") != std::string::npos &&
+               text.find("gate0=0.950;") != std::string::npos,
+           "and the calibration saved");
+}
+
 int main() try {
+    aCheckLogsEveryReading();
     hasFourTabs();
     withoutBluetoothItsTabIsLeftOut();
     bluetoothActionsGoThroughTheSession();
