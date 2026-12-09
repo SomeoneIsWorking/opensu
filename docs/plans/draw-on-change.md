@@ -31,3 +31,10 @@ Design:
 
 It changes the frame loop, every animated widget and gpu2d's navigator, so it lands in steps:
 the signal and the loop first, behind every source listed above, then the waiting.
+
+Found 2026-12-09: the home screen is never still by design. The selected tile's ring turns once
+every 5.6 s for as long as it is shown (`ui::motion::ringAngleDegrees`, iiSU's look), so the
+home screen changes every frame even with no input. Drawing nothing when idle needs the ring to
+stop turning after a while without input; keeping it turning leaves the cheaper route, where the
+still layers are drawn once into the scene texture and each frame draws only the ring over them.
+Which one is the player's call.
