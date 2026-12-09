@@ -1866,7 +1866,11 @@ class ShellApp final {
                                          }
                                      }}};
     /// Each pad's calibration, handed to the pads at start.
-    PadCalibrationFlow padCalibration_{shell_.screens().navigator(), preferences_, *pads_, sounds_,
+    PadCalibrationFlow padCalibration_{shell_.screens().navigator(),
+                                       preferences_,
+                                       *pads_,
+                                       sounds_,
+                                       environment_.stateDir / "calibration",
                                        [this](const std::string& text, bool isError) {
                                            shell_.setToast(text, isError);
                                        }};

@@ -11,7 +11,9 @@
 #pragma once
 
 #include <chrono>
+#include <filesystem>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -20,6 +22,7 @@
 
 #include "audio/sdl_sound_player.hpp"
 #include "controller_roster.hpp"
+#include "gamepad/calibration_log.hpp"
 #include "gamepad/pad_calibration.hpp"
 #include "gamepad/pad_source.hpp"
 #include "pad_check_screen.hpp"
@@ -34,9 +37,10 @@ class PadCalibrationFlow {
     /// Says how it went: `error` marks a failure.
     using Say = std::function<void(const std::string& text, bool error)>;
 
-    /// Hands the saved calibrations to `pads`.
+    /// Hands the saved calibrations to `pads`; the readings of each check go under `logDir`.
     PadCalibrationFlow(gpu2d::ui::Navigator& navigator, Preferences& preferences,
-                       gamepad::PadSource& pads, audio::SdlSoundPlayer& sounds, Say say);
+                       gamepad::PadSource& pads, audio::SdlSoundPlayer& sounds,
+                       std::filesystem::path logDir, Say say);
 
     /// The row for `pad`, which opens the screen.
     [[nodiscard]] std::vector<ui::SettingsRow> rows(const ControllerStatus& pad) const;
@@ -56,8 +60,9 @@ class PadCalibrationFlow {
     /// line; empty when no pad is shown.
     [[nodiscard]] std::string shownReading() const;
 
-  private:
     enum class Step : std::uint8_t { Sticks, Triggers, Both, Checked };
+
+  private:
     /// The pad being measured or checked.
     struct Pad {
         std::string id;
@@ -74,6 +79,8 @@ class PadCalibrationFlow {
         std::optional<std::optional<gamepad::PadCalibration>> before;
         /// How the calibration went, or what the check shows.
         std::string line;
+        /// Every reading while the screen is open.
+        std::shared_ptr<gamepad::CalibrationLog> log;
     };
 
     [[nodiscard]] static const ControllerStatus* padOf(const std::string& id,
@@ -100,6 +107,7 @@ class PadCalibrationFlow {
     Preferences& preferences_;
     gamepad::PadSource& pads_;
     audio::SdlSoundPlayer& sounds_;
+    std::filesystem::path logDir_;
     Say say_;
     std::optional<Shown> shown_;
 };

@@ -202,7 +202,7 @@ least halfway to each end is left as the controller reports it, and the screen n
 saves the rest. B while measuring cancels and changes nothing.
 After Done, Keep (or B) keeps it, Calibrate again measures again, and Undo puts back the
 calibration before it, or none. X on a calibrated controller's row (Reset) forgets its
-calibration. Calibration is the only stick correction; there is no setting for it.
+calibration. Every reading while the screen is open, raw and as games get it, and the calibration saved, go to a file under `~/.local/state/paintedwall/calibration/` (the newest ten kept). Calibration is the only stick correction; there is no setting for it.
 
 ## Guide chords
 

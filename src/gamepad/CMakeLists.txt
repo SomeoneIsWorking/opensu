@@ -3,7 +3,7 @@
 # gamepads elsewhere. The SDL backend is portable, so it is compiled on Linux too.
 add_library(paintedwall_pad STATIC
     event.cpp chord_gate.cpp guide_stand_in.cpp forward_map.cpp direction_repeat.cpp sdl_pads.cpp sdl_guid.cpp
-    wii_pointer_range.cpp hall_correction.cpp pad_calibration.cpp)
+    wii_pointer_range.cpp hall_correction.cpp pad_calibration.cpp calibration_log.cpp)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_sources(paintedwall_pad PRIVATE pad_translator.cpp evdev_device.cpp uinput_write.cpp virtual_pad.cpp dualshock4_report.cpp uhid_device.cpp virtual_keyboard.cpp evdev_pads.cpp rumble_gain.cpp pad_rumble.cpp
         pad_source_evdev.cpp remote_pad.cpp wii_remote_layout.cpp wii_slot.cpp)

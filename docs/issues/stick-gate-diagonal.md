@@ -65,3 +65,7 @@ keep 97%. It takes effect at the next Calibrate.
 
 The player, 2026-12-09 09:55 (Ally, Elite 2, after efd0eaa3): "[quote removed]"
 . `/state` now carries the check screen's readings (`padCheck`) to measure it.
+
+The player, 2026-12-09 10:00 (Ally): "[quote removed]"
+. The check screen now
+writes every reading to `<state dir>/calibration/<pad>-<time>.csv`.

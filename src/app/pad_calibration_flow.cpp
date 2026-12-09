@@ -10,6 +10,20 @@
 namespace paintedwall::app {
 namespace {
 
+std::string_view stepName(PadCalibrationFlow::Step step) {
+    switch (step) {
+    case PadCalibrationFlow::Step::Sticks:
+        return "sticks";
+    case PadCalibrationFlow::Step::Triggers:
+        return "triggers";
+    case PadCalibrationFlow::Step::Both:
+        return "both";
+    case PadCalibrationFlow::Step::Checked:
+        break;
+    }
+    return "check";
+}
+
 constexpr std::string_view rowPrefix = "calibrate:";
 constexpr const char* screenId = "pad.check";
 constexpr const char* checkGuide =
@@ -29,9 +43,9 @@ std::string joined(const std::vector<std::string>& parts) {
 
 PadCalibrationFlow::PadCalibrationFlow(gpu2d::ui::Navigator& navigator, Preferences& preferences,
                                        gamepad::PadSource& pads, audio::SdlSoundPlayer& sounds,
-                                       Say say)
+                                       std::filesystem::path logDir, Say say)
     : navigator_{navigator}, preferences_{preferences}, pads_{pads}, sounds_{sounds},
-      say_{std::move(say)} {
+      logDir_{std::move(logDir)}, say_{std::move(say)} {
     applySaved();
 }
 
@@ -80,7 +94,8 @@ void PadCalibrationFlow::run(const std::string& id, const std::vector<Controller
                    .capture = {},
                    .given = {},
                    .before = std::nullopt,
-                   .line = "How games get it now"};
+                   .line = "How games get it now",
+                   .log = std::make_shared<gamepad::CalibrationLog>(logDir_, pad->name)};
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
     navigator_.push(std::make_unique<PadCheckScreen>(
@@ -195,11 +210,17 @@ void PadCalibrationFlow::reset(const std::string& id, const std::vector<Controll
 
 void PadCalibrationFlow::service(Clock::time_point /*now*/) {
     forgetClosed();
-    if (!measuring()) {
+    if (!shown_) {
         return;
     }
     const std::map<std::string, gamepad::PadAxes> axes = pads_.axes();
     const auto found = axes.find(shown_->pad.id);
+    if (found != axes.end()) {
+        shown_->log->write(stepName(shown_->step), found->second);
+    }
+    if (!measuring()) {
+        return;
+    }
     if (found == axes.end()) {
         close(shown_->pad.name + " left before it was calibrated", true);
         return;
@@ -289,6 +310,7 @@ void PadCalibrationFlow::finish() {
     }
     saved[shown_->pad.key] = result;
     preferences_.save();
+    shown_->log->saved(result);
     applySaved();
     shown_->before = before;
     shown_->step = Step::Checked;
