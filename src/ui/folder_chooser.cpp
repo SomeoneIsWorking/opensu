@@ -6,7 +6,7 @@
 
 #include "fileio/host_path.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 namespace fs = std::filesystem;
@@ -101,4 +101,4 @@ void FolderChooser::enter(const fs::path& folder) {
     list();
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

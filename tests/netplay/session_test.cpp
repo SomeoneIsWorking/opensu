@@ -20,12 +20,12 @@
 namespace {
 
 using namespace std::chrono_literals;
-using paintedwall::netplay::PlayerInput;
-using paintedwall::netplay::Session;
-using paintedwall::netplay::SessionConfig;
-using paintedwall::netplay::SessionEnd;
-using paintedwall::netplay::Transport;
-using paintedwall::test::expect;
+using opensu::netplay::PlayerInput;
+using opensu::netplay::Session;
+using opensu::netplay::SessionConfig;
+using opensu::netplay::SessionEnd;
+using opensu::netplay::Transport;
+using opensu::test::expect;
 
 /// One end of a link: what it sends lands in the other's queue, every `dropEvery`th one lost.
 class Link final : public Transport {
@@ -288,5 +288,5 @@ int main() try {
     std::printf("netplay session: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

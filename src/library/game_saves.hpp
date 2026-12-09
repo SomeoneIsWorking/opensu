@@ -19,7 +19,7 @@
 #include "emulator_catalog.hpp"
 #include "game.hpp"
 
-namespace paintedwall::library::saves {
+namespace opensu::library::saves {
 
 /// A game's saves as they are known: the console, the game's own id there, and whose they are.
 struct SaveKey {
@@ -90,7 +90,7 @@ struct SaveHome {
     std::filesystem::path folder;
     /// Its settings folder, where its current profile is chosen.
     std::filesystem::path config;
-    /// The profile's place in Painted Wall's order, which picks the emulator user it plays as.
+    /// The profile's place in openSU's order, which picks the emulator user it plays as.
     std::size_t seat{0};
     std::string titleId;
     /// What the game's control.nacp says of its saves; nothing when it is not known.
@@ -131,7 +131,7 @@ inline constexpr std::string_view runnerSavesId = "built-in";
 [[nodiscard]] std::vector<SaveSlot> storedSlots(const SaveHome& home);
 
 /// Each installed emulator of `game` that keeps saves, in the game's emulator order, with the
-/// slots it keeps of the game for `profile`, which sits `seat` in Painted Wall's order
+/// slots it keeps of the game for `profile`, which sits `seat` in openSU's order
 /// (`ProfileBook::seatOf`), none when it has none yet: standalone ones through
 /// their catalog `SaveStore`, the built-in runner's `.srm` and state in the profile's folder under
 /// `runnerSaves` (`Config::savesDir`), and LRPS2's card where LRPS2 is one of its cores, each
@@ -155,4 +155,4 @@ inline constexpr std::string_view runnerSavesId = "built-in";
 /// Whether `saves` can be copied between: one holds files and another can take them.
 [[nodiscard]] bool copyable(const std::vector<EmulatorSaves>& saves);
 
-} // namespace paintedwall::library::saves
+} // namespace opensu::library::saves

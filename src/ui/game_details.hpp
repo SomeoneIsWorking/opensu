@@ -1,6 +1,6 @@
 // game_details — what a game's details page says (A on its tile, Y, or Details in its menu): its
 // title, the store or system it is from, its cover, the facts known about it and the actions on
-// it as rows. Painted Wall's own; iiSU shows a game's details only on the second screen of a
+// it as rows. openSU's own; iiSU shows a game's details only on the second screen of a
 // dual-display device. Pure, tested without a window.
 #pragma once
 
@@ -16,7 +16,7 @@
 #include "library/game.hpp"
 #include "setting_row.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// The ids of the page's launch button and action rows.
 inline constexpr std::string_view detailsLaunchId = "details.launch";
@@ -42,7 +42,7 @@ inline constexpr std::string_view detailsSavesId = "details.saves";
 inline constexpr std::string_view detailsSyncSavesId = "details.syncSaves";
 inline constexpr std::string_view detailsStartFreshId = "details.startFresh";
 inline constexpr std::string_view detailsLinkedId = "details.linked";
-/// A Play with row's id: this and the paired Painted Wall's id.
+/// A Play with row's id: this and the paired openSU's id.
 inline constexpr std::string_view detailsPlayWithPrefix = "details.playWith:";
 inline constexpr std::string_view detailsPlayOnlineId = "details.playOnline";
 inline constexpr std::string_view detailsMoreId = "details.more";
@@ -60,7 +60,7 @@ struct LaunchButton {
     std::string label;
     /// The game it plays or installs.
     std::string gameId;
-    /// It plays the game streamed from another Painted Wall, and shows the stream icon.
+    /// It plays the game streamed from another openSU, and shows the stream icon.
     bool streams{false};
     /// The mark of the library it plays from, as the game's tile shows it.
     std::optional<RunnerMark> runner;
@@ -121,19 +121,19 @@ struct GameSettingsView {
     /// What the Copy saves row reads, the emulators keeping a save of the game ("Eden, Ryujinx");
     /// empty, and no row, while fewer than two do.
     std::string copySaves;
-    /// How its saves stand with the Painted Walls sharing them ("[quote removed]", "[quote removed]"
+    /// How its saves stand with the openSUs sharing them ("[quote removed]", "[quote removed]"
 ), the Saves fact, and what its row does ("Sync saves now"); both empty, and no fact or
-    /// row, while no Painted Wall shares them.
+    /// row, while no openSU shares them.
     std::string sharedSaves;
     std::string syncSaves;
     /// What the Resume fact reads while Save and close left the game a resume state ("Resumes
     /// from 2026-11-04 18:09"), with the Start fresh row; empty, and neither, while there is none.
     std::string resume;
-    /// The game runs on another Painted Wall with a seat of the profile played here: Continue here.
+    /// The game runs on another openSU with a seat of the profile played here: Continue here.
     bool continues{false};
     /// Whether the game can run on the link core: the Play linked row.
     bool linked{false};
-    /// The paired Painted Walls to play it with, one Play with row each.
+    /// The paired openSUs to play it with, one Play with row each.
     struct Partner {
         std::string id;
         std::string name;
@@ -159,7 +159,7 @@ struct CopyPart {
 [[nodiscard]] std::string copyRowId(std::string_view gameId, std::string_view id);
 
 /// Where a version comes from as its page names it: "PlayStation 2 · LRPS2", "Windows · Wine",
-/// "Linux · AppImage", "Linux", "Steam", "On Desk"; a Lutris game as what it is, as Painted Wall
+/// "Linux · AppImage", "Linux", "Steam", "On Desk"; a Lutris game as what it is, as openSU
 /// runs it from Lutris's settings itself.
 [[nodiscard]] std::string versionLabel(const library::Game& game);
 
@@ -202,4 +202,4 @@ struct GameMarks {
 /// The action row `id`, or null.
 [[nodiscard]] const SettingsRow* actionOf(const GameDetails& details, std::string_view id);
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

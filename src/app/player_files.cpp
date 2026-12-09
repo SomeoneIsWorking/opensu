@@ -14,7 +14,7 @@
 #include "settings/mapping_store.hpp"
 #include "settings/settings.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace fs = std::filesystem;
@@ -101,4 +101,4 @@ PlayerFiles::~PlayerFiles() {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

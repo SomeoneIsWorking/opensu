@@ -9,10 +9,10 @@ updated: 2026-12-08
 # A game that stops drawing before the stage's stream connects shows black until it draws again
 
 Seen 2026-12-08 on the Ally (found by the prism-pad agent, not the player; Prism's record is its
-fork's `docs/issues/0012`): "Prism Launcher (Controller)" launched from Painted Wall showed a black
+fork's `docs/issues/0012`): "Prism Launcher (Controller)" launched from openSU showed a black
 screen. Prism painted its shelf at 23:21:35.63 and then idled, since it repaints only on input.
-Painted Wall logged "[quote removed]" at 36.032, "[quote removed]" at 36.054 and
-"[quote removed]" at 36.055, and nothing reached the screen after that. One Right
+openSU logged "shows a window" at 36.032, "Gamescope streams 1920x1080 NV12" at 36.054 and
+"Gamescope's stream is streaming" at 36.055, and nothing reached the screen after that. One Right
 press on the virtual pad made Prism repaint, and the whole shelf showed at once.
 
 Expected: the stage's current picture shows as soon as its stream starts, whether or not the game
@@ -27,14 +27,14 @@ Gamescope commits after the stream connects.
   while the stream is streaming, but it skips a frame whose windows have no new commit since the
   last frame it pushed. So the stage sends one frame of an idle window, then nothing until the
   window commits again. A frame lost on the way leaves the picture black until then.
-- Painted Wall's link drops a frame whose chunk Gamescope marked `SPA_CHUNK_FLAG_CORRUPTED`, which
+- openSU's link drops a frame whose chunk Gamescope marked `SPA_CHUNK_FLAG_CORRUPTED`, which
   the fork does when the buffer's size is not the texture's. It now logs, as the link closes, how
   many frames it took and how many of those were marked corrupted.
 - Fedora, 2026-12-09 01:09, Prism launched from the installed app: 1 frame taken, 0 corrupted,
   and it was drawn (`stage frames per present` total 1). That case was not black. The Ally's
   case has not been reproduced on a build with the counter; next: take the counter there when its
-  Painted Wall next starts.
-- Ally, 2026-12-09 01:37 (prism-pad's run, Prism Flatpak 578d09b6, Painted Wall 7f9b1f80): the
+  openSU next starts.
+- Ally, 2026-12-09 01:37 (prism-pad's run, Prism Flatpak 578d09b6, openSU 7f9b1f80): the
   shelf showed in full right after the start; at close "took 1502 frames from Gamescope, 0 of them
   marked corrupted and dropped". Not reproduced. That Prism draws its dialogs inside the shelf
   window, so the stage has one toplevel. The 23:21 black screen stays unexplained; the counter

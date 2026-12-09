@@ -27,7 +27,7 @@
 #include "ui/screen_stack.hpp"
 #include "wine_runners.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// One download as the screen shows it.
 struct DownloadsEntry {
@@ -68,7 +68,7 @@ class DownloadsController {
         std::function<std::vector<steam::Download>()> steamQueue;
         /// A game's title by store and id.
         DownloadsBoard::TitleOf titles;
-        /// The copies from paired Painted Walls, and Cancel on one by its id.
+        /// The copies from paired openSUs, and Cancel on one by its id.
         std::function<std::vector<CopyLook>()> copies;
         std::function<void(const std::string& id)> cancelCopy;
     };
@@ -148,4 +148,4 @@ class DownloadsController {
     std::jthread worker_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -17,7 +17,7 @@
 #include "paint.hpp"
 #include "touch_button.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// How long the button stays after the swipe that showed it.
 inline constexpr std::chrono::milliseconds edgeGuideShown{3000};
@@ -55,4 +55,4 @@ class EdgeGuideChrome final : public gpu2d::ui::Screen {
     std::optional<std::chrono::steady_clock::time_point> until_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

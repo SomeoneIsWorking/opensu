@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 /// Drops a scene release number ("0881 - Castlevania" is "Castlevania").
 [[nodiscard]] std::string_view withoutReleaseNumber(std::string_view name);
@@ -20,4 +20,4 @@ namespace paintedwall::library::roms {
 /// `title` without the trademark signs (™, ®) a game's own metadata carries.
 [[nodiscard]] std::string withoutTrademarks(std::string title);
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

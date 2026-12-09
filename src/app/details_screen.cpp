@@ -13,7 +13,7 @@
 #include "ui/page_frame.hpp"
 #include "ui/row_widgets.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -141,4 +141,4 @@ std::vector<tk::Hint> DetailsListScreen::hints() const {
     return {tk::Hint{{tk::Action::Back}, "Back"}};
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

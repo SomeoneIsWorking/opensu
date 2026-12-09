@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace paintedwall::host {
+namespace opensu::host {
 namespace {
 
 const char* verb(PowerAction action) noexcept {
@@ -53,4 +53,4 @@ std::unique_ptr<Power> makeRefusingPower(std::string reason) {
     return std::make_unique<RefusingPower>(std::move(reason));
 }
 
-} // namespace paintedwall::host
+} // namespace opensu::host

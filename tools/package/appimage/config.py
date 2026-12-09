@@ -8,16 +8,16 @@ from tools.checkout import REPO
 from tools.package import FILE_STEM
 
 CONTAINERFILE = REPO / "packaging" / "appimage" / "Containerfile"
-IMAGE_NAME = "localhost/paintedwall-appimage-build"
+IMAGE_NAME = "localhost/opensu-appimage-build"
 
 ARCH = "x86_64"
-DESKTOP_ID = "paintedwall"
+DESKTOP_ID = "opensu"
 UPDATE_INFORMATION = (
-    f"gh-releases-zsync|SomeoneIsWorking|painted-wall|latest|{FILE_STEM}-*-{ARCH}.AppImage.zsync"
+    f"gh-releases-zsync|SomeoneIsWorking|opensu|latest|{FILE_STEM}-*-{ARCH}.AppImage.zsync"
 )
 
 # wlroots and libdisplay-info come from the fork's subprojects: 24.04's are too old. OpenVR is
-# off because 24.04 lacks the 2.x SDK and Painted Wall never runs Gamescope in VR mode.
+# off because 24.04 lacks the 2.x SDK and openSU never runs Gamescope in VR mode.
 GAMESCOPE_MESON_OPTIONS = (
     "-Dforce_fallback_for=libliftoff,vkroots,wlroots,libdisplay-info -Denable_openvr_support=false"
 )
@@ -25,7 +25,7 @@ GAMESCOPE_MESON_OPTIONS = (
 # The floor the build container sets; the bundle check refuses anything newer.
 GLIBC_FLOOR = (2, 39)
 
-SIGNING_KEY_ENV = "PAINTEDWALL_APPIMAGE_SIGNING_KEY"
+SIGNING_KEY_ENV = "OPENSU_APPIMAGE_SIGNING_KEY"
 
 
 @dataclass(frozen=True)

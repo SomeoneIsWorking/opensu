@@ -7,7 +7,7 @@
 
 #include "gpu2d/image/decode.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 using artwork::ThemeArt;
@@ -114,4 +114,4 @@ const gpu2d::Texture* ConsoleArt::glyph(std::string_view system, int pixels) {
     return entry == nullptr ? nullptr : texture(entry->glyph, entry->glyphImage, pixels);
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

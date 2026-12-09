@@ -17,7 +17,7 @@
 #include "setting_choices.hpp"
 #include "setting_layers.hpp"
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 enum class SettingType : std::uint8_t {
     /// One of `choices`.
@@ -156,4 +156,4 @@ class Schema {
     std::vector<std::string> open_;
 };
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

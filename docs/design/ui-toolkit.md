@@ -1,7 +1,7 @@
 # UI toolkit and settings schema
 
 Status: steps 1 to 4 built (see 5): every screen, Home included, is on the navigator and the pointer reaches the shell only through `Navigator::pointer`. `gpu2d::ui` (gpu2d `docs/ui-toolkit.md`) has the theme, layout, widget
-tree, focus, `Navigator`, the widgets and motion; Painted Wall's Settings screen runs on it
+tree, focus, `Navigator`, the widgets and motion; openSU's Settings screen runs on it
 (`src/app/settings_screen.*`, `src/ui/screen_stack.*`, `src/ui/interface_*`). Step 2: every
 layered setting is declared once in `settings::Schema` (`src/settings/setting_schema.*`: video,
 shader preset, frame generation, the emulator pick, each core's options), and one editor
@@ -44,7 +44,7 @@ Evidence: every screen captured at 1280x800 with a map of how each is reached
   screens, worded differently; the Guide menu and the quick menu overlap.
 - Choose artwork says to connect SteamGridDB but has no way to get there (18 presses away).
 - Raw text reaches the screen: filesystem paths in the launch failure toast, "From
-  PAINTEDWALL_HOME_MODE" subtitles; About shows no version; toasts are tiny.
+  OPENSU_HOME_MODE" subtitles; About shows no version; toasts are tiny.
 - Press counts from Home: a game's shader 31, the global aspect 16, frame generation for one game
   9 (Gamescope only).
 
@@ -68,7 +68,7 @@ Evidence: every screen captured at 1280x800 with a map of how each is reached
 
 ### 1. A toolkit: `gpu2d::ui`
 
-Title-neutral, so it lives in gpu2d as its own target beside `gpu2d::render`; Painted Wall supplies the
+Title-neutral, so it lives in gpu2d as its own target beside `gpu2d::render`; openSU supplies the
 theme and the screens.
 
 - **Screen stack.** One `Navigator` owns what is open: push, pop, replace. Input, pointer, drawing,
@@ -116,7 +116,7 @@ setting is one declaration plus its consumer.
 ### 4. Frame generation, redone
 
 - One section in the layered editor everywhere, not only inside Gamescope; outside it a note says
-  it takes effect in Painted Wall's Gamescope session.
+  it takes effect in openSU's Gamescope session.
 - A summary row first: "[quote removed]", then the detail rows
   each with a help line.
 - Presets (Off, Smooth 60, Match display, Custom) as the top choice; Custom shows the detail rows.
@@ -127,7 +127,7 @@ setting is one declaration plus its consumer.
 Each step deletes the code it replaces before the next starts.
 
 1. gpu2d: theme, layout, widget tree, focus, `Navigator`, Row, Toggle, Choice, Slider, List, Tabs,
-   HintBar, motion. Painted Wall: the Settings screen moved onto it; its old page, panel, painter and
+   HintBar, motion. openSU: the Settings screen moved onto it; its old page, panel, painter and
    hit tests deleted.
 2. `settings::Schema`; the layered editor and frame generation on it; `layer_settings`,
    `game_settings_page`, `settings_tabs` and their painters deleted.

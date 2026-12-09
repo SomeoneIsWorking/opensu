@@ -14,13 +14,13 @@ The player: "[quote removed]"
 
 
 
-Observed: B on the launch screen ends Painted Wall's wait, but the launch Steam already accepted goes on;
+Observed: B on the launch screen ends openSU's wait, but the launch Steam already accepted goes on;
 the game runs with sound, not shown, not listed as running, no Close game. Playing it again finds
 it and switches to it. Expected: cancel either stops the launch Steam is doing, or, once the game
-has started, Painted Wall treats it as running.
+has started, openSU treats it as running.
 
 Reproduced 2026-10-21, `scratch/steam-cancel/tools/cancel_repro.py agent-cancel before 4440600`:
-hidden Painted Wall (`--hidden --steam`) in the headless Gamescope fork, Managed mode, the player's Steam
+hidden openSU (`--hidden --steam`) in the headless Gamescope fork, Managed mode, the player's Steam
 and login, Hamsteria Demo, B at each stage (`logs/before.txt`, `shots/before-*.png`).
 
 | B during | Before the fix | After the fix |
@@ -37,7 +37,7 @@ Close game (`shots/before-preparing-quick-menu.png`).
 Cause: `launch/handoff.cpp` `Handoff::start` ended a cancelled Steam launch by SIGKILLing the
 processes matching `AppId=<id>` that existed at that moment and returning, while the launch action
 Steam had accepted (cloud sync, stats, controller config) went on and started the reaper after
-Painted Wall had stopped watching.
+openSU had stopped watching.
 
 Fix: a cancel ends the launch, it does not adopt it. The player pressed B to not play, so a game
 Steam starts regardless is ended, not shown. `Handoff::endSteamLaunch` (also the Close game path
@@ -66,7 +66,7 @@ an action it did accept. The record alone cannot tell "not yet" from "never", so
 waits on `Handoff::startTimeout` in that case. `SteamClient.Apps.RunGame("1", "", -1, 100)` instead
 starts an action that ends `Failed` ("[quote removed]"), and its action appears
 after the call returns, not within it (`logs/explore2.txt`, e4). Proper fix, not done: launch
-through `RunGame` where Painted Wall owns Steam (Managed, Isolated), so every request gets an action that
+through `RunGame` where openSU owns Steam (Managed, Isolated), so every request gets an action that
 ends; Normal keeps `-applaunch`. Open: the meaning of RunGame's fourth argument (the library passes
 its own constant).
 

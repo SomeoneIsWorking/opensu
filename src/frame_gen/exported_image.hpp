@@ -14,7 +14,7 @@
 #include "frame_gen/generator_gpu.hpp"
 #include "framegen/Device.h"
 
-namespace paintedwall::frame_gen {
+namespace opensu::frame_gen {
 
 /// What an exported image is used for: the generator writes it, the shell samples and copies it.
 inline constexpr VkImageUsageFlags exportUsage = VkImageUsageFlags{VK_IMAGE_USAGE_STORAGE_BIT} |
@@ -67,4 +67,4 @@ class ExportedImage {
     std::shared_ptr<const int> lease_{std::make_shared<const int>(0)};
 };
 
-} // namespace paintedwall::frame_gen
+} // namespace opensu::frame_gen

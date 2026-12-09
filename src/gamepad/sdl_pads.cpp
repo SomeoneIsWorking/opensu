@@ -9,7 +9,7 @@
 #include <string>
 #include <utility>
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 namespace {
 
 constexpr float axisTravel = 32767.0f;
@@ -325,4 +325,4 @@ std::vector<std::filesystem::path> SdlPads::keepVirtualPads(std::size_t /*count*
     return {};
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

@@ -17,7 +17,7 @@
 #include "store_builds.hpp"
 #include "titles.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 /// The order the launchers sit in in Library, as the top bar's badges do, the player's own last.
@@ -36,7 +36,7 @@ bool holds(const Launcher& launcher, const Game& game) {
            (launcher.source != Source::Remote || game.hostId == launcher.hostId);
 }
 
-/// One launcher per Painted Wall on the LAN with games listed, in the order their games come.
+/// One launcher per openSU on the LAN with games listed, in the order their games come.
 std::vector<Launcher> hostLaunchers(const std::vector<Game>& games, bool ready) {
     std::vector<Launcher> hosts;
     for (const Game& game : games) {
@@ -338,7 +338,7 @@ std::vector<const Title*> homeTitles(const std::vector<Game>& games,
     return home;
 }
 
-/// Each paired Painted Wall's Home after this one's: its launcher, unless the player put it on Home
+/// Each paired openSU's Home after this one's: its launcher, unless the player put it on Home
 /// already, then the games on its Home in its order, as their titles, leaving out the titles in
 /// `shown`.
 void appendPairedHomes(std::vector<ShelfItem>& shelf, const std::vector<Game>& games,
@@ -393,7 +393,7 @@ std::vector<std::string> homeGameIds(const std::vector<Game>& games, const HomeC
     std::vector<std::string> ids;
     const std::vector<Title> titles = gameTitles(games);
     for (const Title* title : homeTitles(games, titles, choices)) {
-        // Its version here: another Painted Wall's is that one's to list.
+        // Its version here: another openSU's is that one's to list.
         const auto here = std::ranges::find_if(title->copies, [](const Game* copy) {
             return copy->source != Source::Remote;
         });
@@ -662,4 +662,4 @@ std::size_t ShelfBrowser::cycle(int delta) {
     return left_[key(sections_.cycle(delta))];
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

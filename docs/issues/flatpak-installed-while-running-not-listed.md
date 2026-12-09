@@ -1,16 +1,16 @@
 ---
 id: 253
-title: A Flatpak game installed while Painted Wall runs is not listed until a refresh
+title: A Flatpak game installed while openSU runs is not listed until a refresh
 status: fixed
 created: 2026-12-08
 updated: 2026-12-08
 ---
 
-# A Flatpak game installed while Painted Wall runs is not listed until a refresh
+# A Flatpak game installed while openSU runs is not listed until a refresh
 
 Seen 2026-12-08 on the Ally (found by the prism-pad agent, not the player): the Prism fork's
 Flatpak, installed at 16:08 into the user installation with its "Prism Launcher (Controller)" entry
-in `~/.local/share/flatpak/exports/share/applications`, was not found by search on the Painted Wall
+in `~/.local/share/flatpak/exports/share/applications`, was not found by search on the openSU
 started at 15:57. After a restart at 16:20 it was listed (`own:folder-7efbaa757dc66297`).
 
 Cause: `library::folder::flatpakGames` (`src/library/game_folder.cpp`) reads the Flatpak exports
@@ -28,7 +28,7 @@ which lists the player's own games again and leaves the other stores alone. Test
 `flatpak_watch_test`, and `catalog_loader_test` (`refreshOneStore`).
 
 Shown on Fedora 2026-12-08 in a hidden run on a fresh profile. A game's `.desktop` file was written
-to the user export while Painted Wall ran:
+to the user export while openSU ran:
 - before it was written, searching "Watch Probe" found 0 games;
-- 3 s after, the search found 1, "[quote removed]";
+- 3 s after, the search found 1, "Watch Probe Quest";
 - 3 s after the file was removed, the search found 0 again.

@@ -14,7 +14,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 namespace {
 
 void send(int fd, const uhid_event& event, const char* what) {
@@ -140,4 +140,4 @@ void UhidDevice::serve(const std::stop_token& stop) {
     }
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

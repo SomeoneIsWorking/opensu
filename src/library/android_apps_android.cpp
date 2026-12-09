@@ -1,7 +1,7 @@
 #include "activity_call.hpp"
 #include "android_apps.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 std::vector<std::string> installedAndroidApps() {
     const android::ActivityCall call;
@@ -16,4 +16,4 @@ std::vector<std::string> installedAndroidApps() {
     return call.strings(packages);
 }
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

@@ -13,7 +13,7 @@
 #include <string_view>
 #include <utility>
 
-namespace paintedwall::device {
+namespace opensu::device {
 
 /// Where the kernel lists its LEDs on Linux.
 inline constexpr std::string_view ledsDir{"/sys/class/leds"};
@@ -64,4 +64,4 @@ class RingLights {
     bool colours_;
 };
 
-} // namespace paintedwall::device
+} // namespace opensu::device

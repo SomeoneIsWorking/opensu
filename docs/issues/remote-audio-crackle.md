@@ -8,7 +8,7 @@ updated: 2026-12-05
 
 # Remote play audio crackles
 
-The player, 2026-12-05 (Mac playing games streamed from Fedora's Painted Wall): "[quote removed]"
+The player, 2026-12-05 (Mac playing games streamed from Fedora's openSU): "[quote removed]"
 .
 
 Seen on the host (Fedora, 2026-12-05): the game's sound streamed every session with no error. The

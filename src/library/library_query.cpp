@@ -11,7 +11,7 @@
 #include "text_fold.hpp"
 #include "titles.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 /// The folder key of the store or system `game` belongs to.
@@ -274,4 +274,4 @@ std::vector<ShelfItem> visibleShelf(ShelfBrowser& browser, const std::vector<Gam
     return shelf;
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

@@ -8,7 +8,7 @@
 #include "launch/procfs.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::steam {
+namespace opensu::steam {
 namespace {
 
 namespace fs = std::filesystem;
@@ -43,7 +43,9 @@ std::vector<std::string> OrphanedSteam::find() const {
 int OrphanedSteam::stop(const fs::path& steam, std::chrono::milliseconds wait) const {
     const std::vector<std::string> orphans = find();
     for (const std::string& unit : orphans) {
-        lucent::warn("steam", "ending {}, left behind by a Painted Wall that died", unit);
+        lucent::warn("steam",
+                     "ending {}, left behind by an earlier " OPENSU_DISPLAY_NAME " that died",
+                     unit);
         const std::optional<launch::ProcessId> steamPid = desktop_.running();
         if (steamPid && launch::procfs::inUnit(*steamPid, unit)) {
             const auto asked =
@@ -58,4 +60,4 @@ int OrphanedSteam::stop(const fs::path& steam, std::chrono::milliseconds wait) c
     return static_cast<int>(orphans.size());
 }
 
-} // namespace paintedwall::steam
+} // namespace opensu::steam

@@ -8,7 +8,7 @@
 
 #include "input/mapping_scopes.hpp"
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 /// The file's name in the config directory.
 inline constexpr std::string_view mappingsFile = "mappings.json";
@@ -33,4 +33,4 @@ class MappingStore {
     std::filesystem::path file_;
 };
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

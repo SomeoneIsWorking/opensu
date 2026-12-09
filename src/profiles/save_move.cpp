@@ -12,7 +12,7 @@
 #include "retro/save_paths.hpp"
 #include "save_sync/save_versions.hpp"
 
-namespace paintedwall::profiles {
+namespace opensu::profiles {
 namespace {
 
 namespace fs = std::filesystem;
@@ -139,4 +139,4 @@ Moved moveIntoProfile(const SaveMove& move, std::string_view profileId,
     return moved;
 }
 
-} // namespace paintedwall::profiles
+} // namespace opensu::profiles

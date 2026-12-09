@@ -2,7 +2,7 @@
 
 #include "activity_call.hpp"
 
-namespace paintedwall::audio {
+namespace opensu::audio {
 
 namespace {
 
@@ -61,4 +61,4 @@ std::unique_ptr<VolumeBackend> makeAudioManager() {
     return std::make_unique<AudioManagerVolume>();
 }
 
-} // namespace paintedwall::audio
+} // namespace opensu::audio

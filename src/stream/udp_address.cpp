@@ -4,7 +4,7 @@
 
 #include "udp_socket.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 std::string dotted(std::uint32_t ip) {
     std::array<std::uint8_t, 4> bytes{};
@@ -12,4 +12,4 @@ std::string dotted(std::uint32_t ip) {
     return std::format("{}.{}.{}.{}", bytes[0], bytes[1], bytes[2], bytes[3]);
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

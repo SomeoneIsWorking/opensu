@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 class FrameStages {
   public:
@@ -52,4 +52,4 @@ class FrameStages {
     Clock::time_point windowStart_{};
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

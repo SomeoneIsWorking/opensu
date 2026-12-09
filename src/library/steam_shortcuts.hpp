@@ -1,7 +1,7 @@
 // steam_shortcuts — Steam's non-Steam shortcuts, read only from each user's
 // `<Steam root>/userdata/<user>/config/shortcuts.vdf` (binary KeyValues), as the player's own games
 // to import: the shortcut's name, its program (`Exe`), folder (`StartDir`) and launch options.
-// Painted Wall runs the program itself; it never writes Steam's files.
+// openSU runs the program itself; it never writes Steam's files.
 #pragma once
 
 #include <filesystem>
@@ -10,7 +10,7 @@
 
 #include "own_games.hpp"
 
-namespace paintedwall::library::own {
+namespace opensu::library::own {
 
 /// `options` as words, split at blanks outside double quotes; the words after `%command%` when it
 /// is there, since what comes before it wraps Steam's own launch.
@@ -20,4 +20,4 @@ namespace paintedwall::library::own {
 [[nodiscard]] std::vector<Entry>
 steamShortcuts(const std::vector<std::filesystem::path>& steamRoots);
 
-} // namespace paintedwall::library::own
+} // namespace opensu::library::own

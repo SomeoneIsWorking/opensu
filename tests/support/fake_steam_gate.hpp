@@ -13,7 +13,7 @@
 
 #include "launch/steam_gate.hpp"
 
-namespace paintedwall::test {
+namespace opensu::test {
 
 /// A Steam client whose state the test sets.
 class FakeSteamGate final : public launch::SteamGate {
@@ -51,7 +51,7 @@ class FakeSteamGate final : public launch::SteamGate {
         return owns_.load();
     }
 
-    /// Whether Painted Wall is to start and stop this client; false models a desktop Steam
+    /// Whether openSU is to start and stop this client; false models a desktop Steam
     /// (Normal).
     void setOwnsClient(bool owns) {
         owns_.store(owns);
@@ -92,7 +92,7 @@ class FakeSteamGate final : public launch::SteamGate {
         return state_.load();
     }
 
-    /// A desktop Steam's games show outside Painted Wall's Gamescope.
+    /// A desktop Steam's games show outside openSU's Gamescope.
     void setInSession(bool inSession) {
         inSession_.store(inSession);
     }
@@ -107,4 +107,4 @@ class FakeSteamGate final : public launch::SteamGate {
     std::atomic<int> cancels_{0};
 };
 
-} // namespace paintedwall::test
+} // namespace opensu::test

@@ -14,7 +14,7 @@
 #include "touch/touch_art.hpp"
 #include "touch/touch_controls.hpp"
 
-namespace paintedwall::touch {
+namespace opensu::touch {
 
 /// A button of the machine and what it does.
 enum class Limb : std::uint8_t {
@@ -49,4 +49,4 @@ struct ArcadePanel {
                                        const ArcadePanel& panel, const ArtSource& art,
                                        LabelFace& labels, bool rotate);
 
-} // namespace paintedwall::touch
+} // namespace opensu::touch

@@ -13,7 +13,7 @@
 #include "home_layout.hpp"
 #include "paint.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// A rectangle with one corner radius.
 struct RoundRect {
@@ -59,4 +59,4 @@ void drawTextureRound(Canvas& canvas, const RoundRect& shape, const gpu2d::Textu
 /// Straight interpolation between two colours.
 [[nodiscard]] Colour mix(Colour from, Colour to, float t) noexcept;
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

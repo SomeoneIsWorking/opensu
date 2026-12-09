@@ -6,10 +6,10 @@ from pathlib import Path
 from tools.check import cmake, deps, process
 from tools.package.appimage import appdir, bundle, config, pack
 
-# Everything Painted Wall installs; session mode is staged by Painted Wall itself, naming the
+# Everything openSU installs; session mode is staged by openSU itself, naming the
 # AppImage file.
 INSTALL_COMPONENT = "Unspecified"
-SIGNIN_XPI = "paintedwall-signin.xpi"
+SIGNIN_XPI = "opensu-signin.xpi"
 
 
 def plan_for(layout: config.Layout, version: str) -> cmake.Plan:
@@ -21,10 +21,10 @@ def plan_for(layout: config.Layout, version: str) -> cmake.Plan:
         build_type="Release",
         install_prefix="/usr",
         defines=(
-            "-DPAINTEDWALL_DESKTOP_EXEC=paintedwall",
-            f"-DPAINTEDWALL_VERSION={version}",
+            "-DOPENSU_DESKTOP_EXEC=opensu",
+            f"-DOPENSU_VERSION={version}",
             # The host's libavcodec is another library version on each distribution.
-            "-DPAINTEDWALL_BUILD_VAAPI=OFF",
+            "-DOPENSU_BUILD_VAAPI=OFF",
         ),
     )
 
@@ -44,7 +44,5 @@ def build(layout: config.Layout, version: str) -> Path:
     appdir.finish(layout.appdir)
     appimage = pack.pack(layout, version, env)
     # The browser loads the sign-in extension, so the release carries it beside the AppImage.
-    shutil.copy2(
-        layout.appdir / "usr" / "share" / "paintedwall" / SIGNIN_XPI, layout.out / SIGNIN_XPI
-    )
+    shutil.copy2(layout.appdir / "usr" / "share" / "opensu" / SIGNIN_XPI, layout.out / SIGNIN_XPI)
     return appimage

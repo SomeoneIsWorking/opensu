@@ -8,8 +8,8 @@
 
 namespace {
 
-using paintedwall::library::install_log::loggedError;
-using paintedwall::library::install_log::progress;
+using opensu::library::install_log::loggedError;
+using opensu::library::install_log::progress;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -63,5 +63,5 @@ int main() try {
     std::printf("install_log: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

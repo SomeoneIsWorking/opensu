@@ -18,7 +18,7 @@
 #include "gpu2d/ui/scroll_bar.hpp"
 #include "home_layout.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// One focusable thing on the page: a pad button's chip, a chord, Add chord, Steam Input or Reset.
 struct MappingItem {
@@ -162,4 +162,4 @@ struct MappingLayout {
                                           std::size_t choice, std::size_t levels, const Rect& frame,
                                           float dp);
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

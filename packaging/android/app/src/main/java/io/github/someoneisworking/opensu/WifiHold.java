@@ -13,7 +13,7 @@ final class WifiHold {
         int mode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
                 ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
                 : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
-        lock = wifi != null ? wifi.createWifiLock(mode, "paintedwall-stream") : null;
+        lock = wifi != null ? wifi.createWifiLock(mode, "opensu-stream") : null;
         if (lock != null) {
             lock.setReferenceCounted(false);
         }

@@ -10,15 +10,15 @@
 
 namespace {
 
-using paintedwall::app::EdgeTouch;
-using paintedwall::app::PointerFrame;
-using paintedwall::test::expect;
+using opensu::app::EdgeTouch;
+using opensu::app::PointerFrame;
+using opensu::test::expect;
 
 constexpr float band = 40.0F;
 
 PointerFrame finger(float x, std::vector<bool> primary) {
     PointerFrame frame;
-    frame.point = paintedwall::ui::Point{x, 500.0F};
+    frame.point = opensu::ui::Point{x, 500.0F};
     frame.primary = std::move(primary);
     frame.touch = true;
     return frame;
@@ -60,5 +60,5 @@ int main() try {
     std::printf("edge_touch: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

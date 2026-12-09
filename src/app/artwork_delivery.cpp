@@ -1,6 +1,6 @@
 #include "artwork_delivery.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 void ArtworkDelivery::restart() {
     prioritised_.clear();
@@ -34,4 +34,4 @@ void ArtworkDelivery::service() {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

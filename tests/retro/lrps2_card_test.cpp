@@ -15,7 +15,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::test::expect;
+using opensu::test::expect;
 
 std::string read(const fs::path& file) {
     std::ifstream in{file, std::ios::binary};
@@ -30,13 +30,13 @@ void put(const fs::path& file, const std::string& bytes) {
 } // namespace
 
 int main() try {
-    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "lrps2_card"};
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "lrps2_card"};
     const fs::path system = scratch.path() / "system";
     const fs::path one = scratch.path() / "profiles" / "a" / "ps2";
     const fs::path two = scratch.path() / "profiles" / "b" / "ps2";
     const fs::path rom = "/roms/Crash Twinsanity (v1.00).chd";
-    using paintedwall::retro::adoptLrps2SharedCard;
-    using paintedwall::retro::lrps2CardFile;
+    using opensu::retro::adoptLrps2SharedCard;
+    using opensu::retro::lrps2CardFile;
 
     expect(lrps2CardFile(one, rom) == one / "Crash Twinsanity (v1.00).ps2",
            "the card is the ROM's stem with .ps2 in the saves folder");
@@ -44,7 +44,7 @@ int main() try {
     expect(!adoptLrps2SharedCard(system, one, rom) && !fs::exists(lrps2CardFile(one, rom)),
            "without a shared card the core makes its own");
 
-    put(paintedwall::retro::lrps2SharedCard(system), "shared saves");
+    put(opensu::retro::lrps2SharedCard(system), "shared saves");
     expect(adoptLrps2SharedCard(system, one, rom) &&
                read(lrps2CardFile(one, rom)) == "shared saves",
            "a game without a card starts from the shared one");
@@ -54,11 +54,11 @@ int main() try {
     put(lrps2CardFile(two, rom), "b's own");
     expect(!adoptLrps2SharedCard(system, two, rom) && read(lrps2CardFile(two, rom)) == "b's own",
            "another profile's card is its own");
-    expect(read(paintedwall::retro::lrps2SharedCard(system)) == "shared saves" &&
+    expect(read(opensu::retro::lrps2SharedCard(system)) == "shared saves" &&
                !fs::exists(lrps2CardFile(one, rom).string() + ".part"),
            "the shared card stays and nothing is left beside the card");
     std::puts("retro_lrps2_card: ok");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

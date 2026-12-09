@@ -12,7 +12,7 @@
 #include "library/steam_items.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 using nlohmann::json;
@@ -216,4 +216,4 @@ void SteamTags::save() const {
     }
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

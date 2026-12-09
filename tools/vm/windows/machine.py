@@ -58,7 +58,7 @@ def build_command(cfg: WinConfig, disk: Path, cdroms: list[Path]) -> list[str]:
         ]  # fmt: skip
     return [
         "qemu-system-x86_64",
-        "-name", "paintedwall-windows",
+        "-name", "opensu-windows",
         "-machine", "q35,smm=on,accel=kvm",
         "-global", "driver=cfi.pflash01,property=secure,value=on",
         "-drive", f"if=pflash,format=qcow2,unit=0,readonly=on,file={OVMF_CODE}",

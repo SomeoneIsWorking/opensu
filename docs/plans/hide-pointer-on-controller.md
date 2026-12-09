@@ -11,7 +11,7 @@ The player, 2026-12-06 (Fedora desktop): "[quote removed]".
 
 ## Design
 
-- The mouse pointer is hidden over Painted Wall as soon as a controller is used, and shows again the
+- The mouse pointer is hidden over openSU as soon as a controller is used, and shows again the
   moment the mouse moves or a touch lands; the device last used decides (`input::LastDevice`).
 
 ## State

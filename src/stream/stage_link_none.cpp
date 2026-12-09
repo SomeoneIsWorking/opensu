@@ -2,7 +2,7 @@
 
 #include "stage_capture.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 std::string StageLink::missing() {
     return "this system has no Gamescope stream to capture";
@@ -14,4 +14,4 @@ std::unique_ptr<StageLink> StageLink::open(const std::filesystem::path& /*gamesc
     throw std::runtime_error{missing()};
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

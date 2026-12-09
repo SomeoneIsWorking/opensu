@@ -14,7 +14,7 @@
 #include "settings/setting_layers.hpp"
 #include "settings/setting_schema.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// The key the pick is kept under at the game and system layers.
 inline constexpr std::string_view emulatorKey = "emulator";
@@ -58,4 +58,4 @@ void applyEmulatorPicks(const settings::SettingLayers& layers, std::vector<Game>
 /// The layers `game` reads its settings through: its own, its emulator's, its system's.
 [[nodiscard]] settings::LayerKeys layerKeysOf(const Game& game);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

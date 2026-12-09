@@ -8,8 +8,8 @@
 
 namespace {
 
-using paintedwall::test::expect;
-using paintedwall::ui::ClockText;
+using opensu::test::expect;
+using opensu::ui::ClockText;
 
 void twentyFourHour() {
     expect(ClockText::format(0, 5, true) == "00:05", "HH:mm pads the hour");
@@ -49,5 +49,5 @@ int main() try {
     std::printf("clock_text: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

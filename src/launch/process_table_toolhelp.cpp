@@ -7,7 +7,7 @@
 #include <tlhelp32.h>
 #include <winternl.h>
 
-namespace paintedwall::launch::table {
+namespace opensu::launch::table {
 namespace {
 
 using win32::Handle;
@@ -115,4 +115,4 @@ bool kill(ProcessId pid) {
     return process.valid() && TerminateProcess(process.get(), 1) != 0;
 }
 
-} // namespace paintedwall::launch::table
+} // namespace opensu::launch::table

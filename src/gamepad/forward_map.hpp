@@ -15,7 +15,7 @@
 #include "chord_gate.hpp"
 #include "event.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 /// The buttons the virtual pad carries: what a mapping takes from and sends.
 inline constexpr std::array padButtons{Button::A,  Button::B,    Button::X,      Button::Y,
@@ -63,4 +63,4 @@ struct ForwardMap {
     bool operator==(const ForwardMap&) const = default;
 };
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

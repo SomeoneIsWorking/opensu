@@ -5,7 +5,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using Status = artwork::SteamGridDb::Covers::Status;
@@ -214,4 +214,4 @@ void RemoteCoverOffers::perform(const lan::LanNode& node, const std::stop_token&
     finish({choose.gameId, false, "the host stopped answering"});
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

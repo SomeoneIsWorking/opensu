@@ -14,7 +14,7 @@
 #include <thread>
 #include <vector>
 
-namespace paintedwall::fileio {
+namespace opensu::fileio {
 
 class FrameRecord {
   public:
@@ -92,4 +92,4 @@ class FrameRecord {
     std::thread writer_;
 };
 
-} // namespace paintedwall::fileio
+} // namespace opensu::fileio

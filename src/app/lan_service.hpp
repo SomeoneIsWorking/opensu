@@ -1,7 +1,7 @@
 // lan_service — LAN remote play and save sharing on the shell's loop while the player has LAN on
-// (Integrations): the `lan::LanNode`, made when LAN is turned on or this Painted Wall is renamed
+// (Integrations): the `lan::LanNode`, made when LAN is turned on or this openSU is renamed
 // and gone when it is turned off; the question the host's half of a pairing asks the player, with
-// the code; the card a pairing this Painted Wall asks for shows, with the same code, until the host
+// the code; the card a pairing this openSU asks for shows, with the same code, until the host
 // answers; its paired peers as targets of the shell's shared saves (`SaveSharing::engine`); a
 // paired peer's request to play a game here, passed to `Hooks::play`, and this one's to play a
 // host's
@@ -35,7 +35,7 @@
 #include "save_sync/save_sync.hpp"
 #include "secrets/secret_store.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class LanService {
   public:
@@ -75,7 +75,7 @@ class LanService {
         decltype(lan::LanNode::Setup::joinAnswered) joinAnswered;
         /// The frame generation shaders a paired peer asks for; on the listener's thread.
         decltype(lan::LanNode::Setup::frameGenModules) frameGenModules;
-        /// This Painted Wall's Steam sign-in, for a paired peer its player lets copy it; on the
+        /// This openSU's Steam sign-in, for a paired peer its player lets copy it; on the
         /// listener's thread.
         decltype(lan::LanNode::Setup::steamLogin) steamLogin;
     };
@@ -101,7 +101,7 @@ class LanService {
     [[nodiscard]] lan::LanNode* node() noexcept {
         return node_.get();
     }
-    /// The name this Painted Wall goes by: the player's, else the machine's.
+    /// The name this openSU goes by: the player's, else the machine's.
     [[nodiscard]] std::string name() const;
 
     /// Shares the installed games among `games` with paired peers, with why they cannot be
@@ -112,11 +112,11 @@ class LanService {
     void offerGames();
     /// Offers the ROMs and BIOS files of `contents` to paired peers to import.
     void shareRoms(lan::RomShelf::Contents contents);
-    /// The game `id` runs here with `profiles` in its seats; the paired Painted Walls hear of it.
+    /// The game `id` runs here with `profiles` in its seats; the paired openSUs hear of it.
     void playing(std::string id, std::vector<std::string> profiles);
-    /// The paired Painted Walls on the LAN now.
+    /// The paired openSUs on the LAN now.
     [[nodiscard]] std::vector<lan::Peer> announced() const;
-    /// The name the paired Painted Wall `peerId` goes by, or "[quote removed]" when it is not
+    /// The name the paired openSU `peerId` goes by, or "that openSU" when it is not
     /// paired.
     [[nodiscard]] std::string peerName(const std::string& peerId) const;
     /// Runs `work` on the node off the loop, its stop token asked to stop as the node goes, which
@@ -127,7 +127,7 @@ class LanService {
     /// What a host answered an ask for its Steam sign-in: the sign-in (a secret), or why there is
     /// none.
     using LoginAnswer = std::function<void(std::optional<std::string>, std::string)>;
-    /// Asks the paired Painted Wall `hostId` for its Steam sign-in through `askPeers`, waiting
+    /// Asks the paired openSU `hostId` for its Steam sign-in through `askPeers`, waiting
     /// while its player is asked; `answer` is called on that thread, unless `cancel` or the node
     /// going ended the ask first. False when `askPeers` is.
     [[nodiscard]] bool askSteamLogin(std::string hostId, std::stop_token cancel,
@@ -142,14 +142,14 @@ class LanService {
         return node_ == nullptr ? nullptr : &node_->covers();
     }
 
-    /// Starts pairing with the Painted Wall announced as `peerId` and shows its card.
+    /// Starts pairing with the openSU announced as `peerId` and shows its card.
     void pair(const std::string& peerId);
     /// Forgets `peerId` and says so.
     void forget(const std::string& peerId);
 
     /// What a host answered a request to play: its offer, or why there is none.
     using PlayAnswer = std::function<void(std::optional<lan::LanNode::PlayOffer>, std::string)>;
-    /// Asks the paired Painted Wall `hostId` to stream its game `choice` here, played as `profile`,
+    /// Asks the paired openSU `hostId` to stream its game `choice` here, played as `profile`,
     /// off the loop; `waiting` is called on that thread when its player is asked to let this one
     /// join, and `answer` when it is over. False while LAN is off or another request is under way.
     [[nodiscard]] bool askToPlay(std::string hostId, lan::wire::PlayChoice choice,
@@ -159,7 +159,7 @@ class LanService {
     /// What a host answered a request for its ROMs and installs: the listing, or why there is
     /// none.
     using RomsAnswer = std::function<void(std::optional<lan::wire::Shelf>, std::string)>;
-    /// Asks the paired Painted Wall `hostId` for the ROMs and installs it offers, off the loop;
+    /// Asks the paired openSU `hostId` for the ROMs and installs it offers, off the loop;
     /// `answer` is called on that thread. False while LAN is off or another request for ROMs is
     /// under way.
     [[nodiscard]] bool askRoms(std::string hostId, RomsAnswer answer);
@@ -238,4 +238,4 @@ class LanService {
     std::jthread coverAsker_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

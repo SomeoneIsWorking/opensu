@@ -6,7 +6,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::steam {
+namespace opensu::steam {
 namespace {
 
 using nlohmann::json;
@@ -209,4 +209,4 @@ std::optional<std::string> SteamGridDbSignIn::run(const std::stop_token& stop,
     return key;
 }
 
-} // namespace paintedwall::steam
+} // namespace opensu::steam

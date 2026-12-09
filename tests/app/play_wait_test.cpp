@@ -11,13 +11,13 @@
 
 namespace {
 
-using paintedwall::app::EmulatorDownloads;
-using paintedwall::app::LaunchAudience;
-using paintedwall::app::LaunchRequest;
-using paintedwall::app::PlayWait;
-using paintedwall::library::EmulatorOption;
-using paintedwall::library::Game;
-using paintedwall::library::RomsetFit;
+using opensu::app::EmulatorDownloads;
+using opensu::app::LaunchAudience;
+using opensu::app::LaunchRequest;
+using opensu::app::PlayWait;
+using opensu::library::EmulatorOption;
+using opensu::library::Game;
+using opensu::library::RomsetFit;
 
 int failures = 0;
 
@@ -92,7 +92,7 @@ Game romWithoutCore() {
     Game game;
     game.id = "rom";
     game.title = "Crash";
-    game.source = paintedwall::library::Source::Rom;
+    game.source = opensu::library::Source::Rom;
     game.installed = true;
     EmulatorOption core;
     core.name = "PCSX";
@@ -169,7 +169,7 @@ void romsetCheckResolves() {
     Game game;
     game.id = "rom";
     game.title = "Gunlock";
-    game.source = paintedwall::library::Source::Rom;
+    game.source = opensu::library::Source::Rom;
     game.installed = true;
     game.unavailable = "No arcade core matches this romset";
     EmulatorOption core;
@@ -181,7 +181,7 @@ void romsetCheckResolves() {
     world.game = game;
     PlayWait wait{world.hooks()};
     expect(wait.begin(game, LaunchRequest{.profile = "p"}), "a pending romset is waited for");
-    expect(world.line == paintedwall::library::roms::checkingRomset, "the card says it checks");
+    expect(world.line == opensu::library::roms::checkingRomset, "the card says it checks");
     world.game.emulatorOptions.front().romset = RomsetFit::Mismatch;
     wait.service();
     expect(!wait.waiting() &&
@@ -209,5 +209,5 @@ int main() try {
     nothingToWaitFor();
     return failures == 0 ? 0 : 1;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

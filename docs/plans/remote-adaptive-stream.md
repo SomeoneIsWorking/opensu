@@ -74,7 +74,7 @@ lifted.
   the reason the last change was made (`fit="[quote removed]"
 ` on Fedora).
 - Step 4 done 2026-12-02: when the guest asks for fewer frames and no generator runs, it starts
-  Painted Wall's generator (Adaptive, up to the display's rate). "[quote removed]"
+  openSU's generator (Adaptive, up to the display's rate). "[quote removed]"
   (`remote.when-slowed`, "Generate frames" by default) lets the player keep it off. Proof on Fedora
   with the link capped at 15 Mbit/s: 49 % lost asked for 45 frames a second, the generator started
   at once ("[quote removed]"), and it showed

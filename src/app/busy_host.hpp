@@ -1,8 +1,8 @@
-// busy_host — a remote game asked for while its Painted Wall plays another: the question here
-// ("<host> is playing <game>"). The profile playing it, or any profile here when that Painted Wall
+// busy_host — a remote game asked for while its openSU plays another: the question here
+// ("<host> is playing <game>"). The profile playing it, or any profile here when that openSU
 // lets this one control its games (`Game::hostControl`), continues it here or closes it and plays
 // the game asked for; closing another profile's game asks once more. Otherwise it asks to join it.
-// The close goes to that Painted Wall off the loop (`LanNode::askToClose`); once it closed and its
+// The close goes to that openSU off the loop (`LanNode::askToClose`); once it closed and its
 // listing here no longer shows it playing, the game asked for starts.
 #pragma once
 
@@ -20,7 +20,7 @@
 #include "launch_request.hpp"
 #include "library/game.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class BusyHost {
   public:
@@ -74,4 +74,4 @@ class BusyHost {
     std::optional<Pending> pending_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

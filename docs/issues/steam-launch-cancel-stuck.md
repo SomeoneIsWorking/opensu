@@ -8,7 +8,7 @@ updated: 2026-12-04
 
 # A Steam launch that does not start cannot be cancelled or closed
 
-Reported 2026-12-03 (Fedora desktop, the user's own Painted Wall, pid 694304), a photo of the
+Reported 2026-12-03 (Fedora desktop, the user's own openSU, pid 694304), a photo of the
 launch card for Guacamelee! Super Turbo Championship Edition reading "Cancelling" with a moving
 bar: "[quote removed]", "[quote removed]", "[quote removed]"
 .
@@ -17,7 +17,7 @@ bar: "[quote removed]", "[quote removed]", "[quote removed]"
 
 - 20:14:52 `steam -applaunch` exited 0; 20:15:23 "closed before it showed a window".
 - 20:15:26 launched again; 20:15:30 Cancel; then "closing ... from a menu" nine times until
-  20:16:30, when Painted Wall was closed and waited; 20:18:31 "Steam did not let go of Guacamelee!
+  20:16:30, when openSU was closed and waited; 20:18:31 "Steam did not let go of Guacamelee!
   ... within 180s", force-closed.
 - Steam's DevTools listed no pages that run (19:42:21), as in
   [steam-update-devtools-no-pages](steam-update-devtools-no-pages.md).
@@ -36,6 +36,6 @@ The game starts. A launch that does not start can be cancelled at once, and the 
   no process of the game is left. Shown 2026-12-04 on fedora: Guacamelee launched, closed 4 s in,
   over 0.8 s later.
 - The launch that does not start: Steam's log shows the launch "[quote removed]"
-, a dialog in Steam's own window, which Painted Wall hides in its Gamescope
+, a dialog in Steam's own window, which openSU hides in its Gamescope
   and does not handle; without DevTools it cannot even see the task. Before that, "Standalone
   evaluator returned error code for app 275390" (its install script). Not fixed yet.

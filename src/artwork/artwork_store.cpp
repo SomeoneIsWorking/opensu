@@ -9,7 +9,7 @@
 #include "lucent/log.h"
 #include "rom_systems.hpp"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 namespace {
 
 namespace fs = std::filesystem;
@@ -52,7 +52,7 @@ void recordMissAt(const fs::path& file) {
     }
 }
 
-/// The catalog id of the emulator that runs `game` by default, here or on the Painted Wall it is
+/// The catalog id of the emulator that runs `game` by default, here or on the openSU it is
 /// listed from; empty for none, the built-in runner, or another way than that one.
 std::string runnerIdOf(const library::Game& game) {
     if (game.source == library::Source::Remote) {
@@ -212,4 +212,4 @@ void ArtworkStore::saveIndex(std::string_view system, const std::vector<std::str
     }
 }
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

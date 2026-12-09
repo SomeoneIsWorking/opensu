@@ -52,7 +52,7 @@ Requested: "[quote removed]". Then: "[quote removed]"
   comes. Old-style `.icns` elements (RLE) are not read, only PNG ones. A retyped title on the confirm
   card drops the store's match, so the title typed is what is looked up; a `steam_appid.txt` stays.
 - Imports, read only: Steam's `userdata/*/config/shortcuts.vdf` (binary KeyValues, `vdf/binary`),
-  and Lutris's `pga.db` opened `immutable`. Painted Wall starts a Lutris game itself when its runner is
+  and Lutris's `pga.db` opened `immutable`. openSU starts a Lutris game itself when its runner is
   `linux`, or `wine` on Lutris's `ge-proton` with an absolute `game.prefix`: `game.exe`, `args` and
   `working_dir`, `system.env` and `wine.overrides`, read on each listing and never saved, under the
   runner Settings › Wine resolves. Lutris's other options (its Gamescope, pre-launch scripts) are
@@ -82,7 +82,7 @@ Requested: "[quote removed]". Then: "[quote removed]"
 
 ## Checked on the player's setup
 
-Hidden Painted Wall from the worktree build in a headless Gamescope, real XDG dirs, children with
+Hidden openSU from the worktree build in a headless Gamescope, real XDG dirs, children with
 `WAYLAND_DISPLAY` empty and `DISABLE_LSFG=1`, driven through the control channel
 (`scratch/own-games/run.py`). Frames in `scratch/own-games/frames/`.
 

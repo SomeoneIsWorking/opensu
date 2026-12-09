@@ -1,6 +1,6 @@
 // host_services — the machine's own services the shell reaches: power (logind), session mode
 // (SDDM), Bluetooth (BlueZ), the backlight, the power profile, the stick lights' helper and
-// Painted Wall's own polkit agent, and the screens. One place decides what a hidden run may touch:
+// openSU's own polkit agent, and the screens. One place decides what a hidden run may touch:
 // it may read the Bluetooth state, the brightness, whether session mode or the lights' helper is
 // installed, the power profile and the screens, and it never sleeps, restarts, shuts down, installs
 // or switches session mode, installs or runs the lights' helper, scans, pairs, connects, forgets,
@@ -22,9 +22,9 @@
 #include "host/screens.hpp"
 #include "host/session_mode.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
-/// What a hidden run answers when asked to change the machine or what Painted Wall installs.
+/// What a hidden run answers when asked to change the machine or what openSU installs.
 inline constexpr std::string_view hiddenRunRefusal = "changes are off in a hidden run";
 
 struct HostServices {
@@ -41,16 +41,16 @@ struct HostServices {
     std::unique_ptr<host::PowerProfiles> powerProfiles;
     /// What the machine runs at now; null off Linux and on a machine without the sensors.
     std::unique_ptr<host::PerformanceSensors> sensors;
-    /// The agent polkit asks for what Painted Wall's children start through pkexec; null where
+    /// The agent polkit asks for what openSU's children start through pkexec; null where
     /// there is no polkit, and in services made `over` fakes.
     std::unique_ptr<host::PolkitAgent> polkit;
-    /// The screens Painted Wall can be shown on, through the desktop's display settings; null off
+    /// The screens openSU can be shown on, through the desktop's display settings; null off
     /// Linux and in services made `over` fakes.
     std::unique_ptr<host::Screens> screens;
 
     /// The real services for this machine; with `hidden` they can be read but not changed.
     [[nodiscard]] static HostServices detect(const config::Config& config, bool hidden);
-    /// Where session mode is for the Painted Wall `config` describes: the program its entry starts,
+    /// Where session mode is for the openSU `config` describes: the program its entry starts,
     /// the root step staged under the runtime dir, pkexec from PATH, a test run's stand-ins for
     /// the root step and for the root session mode is looked for under.
     [[nodiscard]] static host::SessionPaths sessionPaths(const config::Config& config);
@@ -67,4 +67,4 @@ struct HostServices {
                                            host::RootHelperPaths helper = {});
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

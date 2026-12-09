@@ -7,7 +7,7 @@ created: 2026-11-11
 
 # Mayflash DolphinBar and real Wii Remotes
 
-Requested 2026-11-11: the player owns a Mayflash DolphinBar and wants Painted Wall to support it. Wii
+Requested 2026-11-11: the player owns a Mayflash DolphinBar and wants openSU to support it. Wii
 games should keep the player's real Wii Remotes, since a real remote beats an emulated layout, and
 keep the emulated layout only for players who have none.
 
@@ -16,10 +16,10 @@ keep the emulated layout only for players who have none.
 - A Wii game played on Dolphin uses the real Wii Remotes whenever they are here: a DolphinBar in its
   Wii Remote mode, or a remote connected over Bluetooth. A player without one plays the game's
   emulated remote (`library/wii_controls`) on their virtual pad.
-- The Devices screen says what Wii games will play: "[quote removed]", or that the bar
+- The Devices screen says what Wii games will play: "DolphinBar (Wii Remote mode)", or that the bar
   should be switched to mode 4.
 - Outside Wii games, a Wii Remote can be an ordinary pad, held sideways or with a Nunchuk (step 4).
-- The bar's IR pointer moves Painted Wall's own pointer, so the pointer-first Wii-inspired theme can be
+- The bar's IR pointer moves openSU's own pointer, so the pointer-first Wii-inspired theme can be
   used with a remote (step 5).
 
 ## What the hardware does (from the sources)
@@ -27,16 +27,16 @@ keep the emulated layout only for players who have none.
 - The bar has four modes, chosen with its button; its LEDs show the mode: 1 keyboard and mouse
   (default), 2 keyboard and mouse for games, 3 gamepad with the IR pointer as a mouse, 4 Wii
   Remote mode for Dolphin (Mayflash's manual, as quoted by manualshive.com and manuals.online).
-- In mode 4 it is one USB device `057e:0306` ("[quote removed]") with four HID
+- In mode 4 it is one USB device `057e:0306` ("HJZ Mayflash Wiimote PC Adapter") with four HID
   interfaces, one per slot, each bound by `hid-generic` with its own hidraw node. All four are
   there whether or not a remote is synced; only a write tells an empty slot from a full one (a
   status request fails with EPIPE). Dolphin's `IOhidapi.cpp` says so and does that probe.
-- In mode 3 it is `0079:1803` (the kernel's `hid-mf.c`, "[quote removed]",
+- In mode 3 it is `0079:1803` (the kernel's `hid-mf.c`, "Mayflash Wireless Sensor DolphinBar",
   multi-input). The ids of modes 1 and 2 are not documented anywhere found; the player's check
   (below) reads them.
 - Linux's `hid-wiimote` binds `057e:0306` and `057e:0330` only on Bluetooth (`HID_BLUETOOTH_DEVICE`
   in `hid-wiimote-core.c`), so it never takes a DolphinBar slot. A Bluetooth remote is bus `0005`
-  and gets evdev devices "[quote removed]" (keys only: the d-pad as KEY_UP..., BTN_A, BTN_B,
+  and gets evdev devices "Nintendo Wii Remote" (keys only: the d-pad as KEY_UP..., BTN_A, BTN_B,
   BTN_1, BTN_2, KEY_NEXT, KEY_PREVIOUS, BTN_MODE; no ABS_X/ABS_Y), "... Accelerometer", "... IR"
   (ABS_HAT0X to ABS_HAT3Y) and one per extension ("... Nunchuk", "... Classic Controller").
 - Dolphin finds real remotes through hidapi on hidraw: by name prefix "Nintendo RVL-CNT" or by
@@ -48,7 +48,7 @@ keep the emulated layout only for players who have none.
   `[Core] WiimoteContinuousScanning` keeps looking after start; `[BluetoothPassthrough] Enabled`
   takes a Bluetooth adapter over instead, which leaves hidapi remotes unused.
 - SDL 3.2+ has a HIDAPI Wii driver for `057e:0306`/`0330`, off by default on every platform
-  (`SDL_HINT_JOYSTICK_HIDAPI_WII`) because "[quote removed]". It maps a bare
+  (`SDL_HINT_JOYSTICK_HIDAPI_WII`) because "it doesn't work with the dolphinbar". It maps a bare
   remote upright (A and B east and south, 1 and 2 west and north), a Nunchuk's C and Z to the left
   shoulder and trigger and its stick to the left stick, has no sideways mapping, gives the
   accelerometers and Motion Plus as sensors and does not read the IR camera.
@@ -66,28 +66,28 @@ keep the emulated layout only for players who have none.
    with fake trees (`wii_remotes` test).
 2. The Dolphin rule. Built (`library/dolphin_config`, `LaunchSetup::realWiiRemotes` from the
    shell's launch): for a Wii game with real remotes here, each slot the player set to a real
-   remote stays one; a slot Painted Wall made emulated is real again; slot 1 is made real when no slot
+   remote stays one; a slot openSU made emulated is real again; slot 1 is made real when no slot
    is; `WiimoteContinuousScanning` is turned on so a remote switched on after the start is found.
    Emulated slots keep the game's layout on their virtual pad. Without real remotes, slot 1 and
    every slot with a remote are emulated as before, and a real remote's slot gets the note
-   `PaintedWall/Real Remote = True` in its `[WiimoteN]` section, which Dolphin does not read and keeps
+   `OpenSU/Real Remote = True` in its `[WiimoteN]` section, which Dolphin does not read and keeps
    when it saves (`InputConfig::SaveConfig` loads the file and sets its own keys). Since launch
    rules write the config for good, that note is what gives the slot back. A noted slot the player
    has emptied since loses the note and stays empty. Passthrough stays off for every Wii game.
    Tested (`dolphin_config` test) on scratch configs; an after-run on Dolphin with a fake bar is
    step 2's proof below.
 3. The Devices line. Built (`app/devices_controller`): the Controllers tab adds "DolphinBar (Wii
-   Remote mode)" ("[quote removed]", or "[quote removed]"
-), "DolphinBar" with "[quote removed]"
-for a bar in mode 3, and the Bluetooth remotes counted. Tested
+   Remote mode)" ("Wii games play the remotes synced to it", or "Dolphin cannot open it: install
+   Dolphin's udev rules"), "DolphinBar" with "Switch it to mode 4 (Wii Remote) to play Wii games on
+   real Wii Remotes" for a bar in mode 3, and the Bluetooth remotes counted. Tested
    (`devices_controller` test).
 4. Wii Remotes as pads. Built (`gamepad/wii_remote_layout`, `gamepad/wii_slot`,
-   `gamepad/evdev_pads`). A Bluetooth remote: `hid-wiimote`'s "[quote removed]" device, refused
+   `gamepad/evdev_pads`). A Bluetooth remote: `hid-wiimote`'s "Nintendo Wii Remote" device, refused
    before by `isPad` (no ABS_X/ABS_Y), is a pad when its ids are `057e:0306`/`0330`. Alone it is
    held sideways (the d-pad turned a quarter, 2 as A, 1 as B, B and A as Y and X); with its
-   "[quote removed]" device it is held upright (A and B as A and B, 1 and 2 as X and Y,
+   "Nintendo Wii Remote Nunchuk" device it is held upright (A and B as A and B, 1 and 2 as X and Y,
    the stick as the left stick, its Y turned to grow downwards, C and Z as L1 and L2, the
-   accelerometer dropped); with its "[quote removed]" device only the
+   accelerometer dropped); with its "Nintendo Wii Remote Classic Controller" device only the
    Classic is read, its buttons by place as `assets/wii-controls.json`'s emulated Classic maps them
    (B, A, Y, X as A, B, X, Y; ZL and ZR as L1 and R1; L and R fully in as L2 and R2, their travel
    dropped; both sticks, Y turned). Plus, minus and Home are Start, Select and Guide. The parts are
@@ -111,7 +111,7 @@ for a bar in mode 3, and the Bluetooth remotes counted. Tested
    slot on a pseudo-terminal under a private bar tree, its remote a pad, its Classic read, let go and
    taken back). The real parent pairing and the real bar's protocol are shown only on the real
    hardware (the player's check).
-5. The IR pointer in Painted Wall's own UI. Built for Bluetooth remotes: the remote's "Nintendo Wii
+5. The IR pointer in openSU's own UI. Built for Bluetooth remotes: the remote's "Nintendo Wii
    Remote IR" device (the kernel turns the camera on while it is open) is read as part of its pad
    (`gamepad::WiiPointer`): the middle of the first two dots, mirrored across (as wiiuse does), is
    the camera's aim; the range set (`WiiPointerRange`) says where the screen is in those aims, and
@@ -130,8 +130,8 @@ for a bar in mode 3, and the Bluetooth remotes counted. Tested
    In mode 3 the DolphinBar is a mouse already and reaches the shell through SDL's mouse events. In
    mode 4 the slot's camera is not turned on, so a bar's remote does not point. Tested:
    `wii_remote_layout` (dots to aim, the range from corners, the bar's place) and `pointing_pads`.
-6. A settings row. Built (`app/wii_remote_settings`): Settings › Controls › "[quote removed]"
-: Real when here (default) or Emulated always, for a player who keeps the bar in mode 4
+6. A settings row. Built (`app/wii_remote_settings`): Settings › Controls › "Wii Remotes in Wii
+   games": Real when here (default) or Emulated always, for a player who keeps the bar in mode 4
    but plays with a pad (`settings.json` `realWiiRemotes`). The launch reads it with the remotes'
    presence into `LaunchSetup::realWiiRemotes`, which also picks the hold's `WiiRemoteHold`.
 
@@ -140,30 +140,30 @@ for a bar in mode 3, and the Bluetooth remotes counted. Tested
 - Steps 1 to 3: focused tests (`wii_remotes`, `dolphin_config`, `devices_controller`).
 - Step 2 in Dolphin, proved on scratch copies of the player's config with DKC Returns, a hidden host
   in headless Gamescope and a guest pressing Start and A (`scratch/dolphinbar/runs/`):
-  `wii-absent`, the player's real-remote slot 1, logged "[quote removed]"
-and wrote `Source = 1`, `PaintedWall/Real Remote = True` and the
-  sideways layout on `SDL/0/Xbox 360 Controller`; the presses reached the game ("[quote removed]"
-). `wii-present`, that noted slot with a fake mode-4 bar under
-  `<data>/hidden-hid`, logged "[quote removed]" and wrote `Source = 2`, the note
-  gone, `WiimoteContinuousScanning=True`; the game stayed on "[quote removed]",
+  `wii-absent`, the player's real-remote slot 1, logged "Wiimote1 is an emulated remote set for
+  Donkey Kong Country Returns" and wrote `Source = 1`, `OpenSU/Real Remote = True` and the
+  sideways layout on `SDL/0/Xbox 360 Controller`; the presses reached the game ("Controls set to
+  horizontal position"). `wii-present`, that noted slot with a fake mode-4 bar under
+  `<data>/hidden-hid`, logged "Wiimote1 is a real remote again" and wrote `Source = 2`, the note
+  gone, `WiimoteContinuousScanning=True`; the game stayed on "Press any button on the Wii Remote",
   since the pad no longer plays slot 1. The player's real files were untouched in both. A real
   remote reaching the game needs the player.
 - Step 4's let-go in Dolphin (`scratch/dolphinbar2/runs/wii-bluetooth/`): a fake Bluetooth remote
   (its bus `0005` HID device under `<data>/hidden-hid`, hid-wiimote's remote and camera as uinput
-  devices in `hidden-pads`) was a pad and pointed with its camera; on Play Painted Wall logged "Nintendo
-  Wii Remote (...) is left to the game" before Dolphin started, and while DKC Returns ran Painted Wall
+  devices in `hidden-pads`) was a pad and pointed with its camera; on Play openSU logged "Nintendo
+  Wii Remote (...) is left to the game" before Dolphin started, and while DKC Returns ran openSU
   held only `/dev/uinput` (Dolphin's own evdev backend opens every input node, the fakes too);
   slot 1 stayed `Source = 2`. The player's real files were untouched.
-- Steps 4 to 6 in a hidden Painted Wall (`scratch/dolphinbar2/proof2/`): a mode-4 bar slot on a
+- Steps 4 to 6 in a hidden openSU (`scratch/dolphinbar2/proof2/`): a mode-4 bar slot on a
   pseudo-terminal under `<data>/hidden-hid`, a stand-in remote answering on it, and a uinput
   Bluetooth remote with its Classic Controller and camera. The slot was asked for its status,
   lit player light 1 (`0x10`) and set report 0x30; its remote's d-pad down moved the focus right
-  (sideways); with a Classic plugged in it set up 0x55/0x00, read the id, logged "[quote removed]"
-, switched to 0x32, and the Classic's d-pad left moved the focus back. The
+  (sideways); with a Classic plugged in it set up 0x55/0x00, read the id, logged "read as its
+  Classic Controller", switched to 0x32, and the Classic's d-pad left moved the focus back. The
   Bluetooth Classic's right moved the focus. Settings › Controls shows the Wii Remotes rows (frame
   `6-settings-wii-pointer.png`); fitting with the camera aimed at 0.2, 0.6 and 0.8, 0.9 logged
-  "[quote removed]" and the row read "[quote removed]"
-(`7-pointer-fitted.png`); aiming at 0.5, 0.75 put the pointer on the middle of the
+  "fitted: across 0.200 to 0.800, down 0.600 to 0.900" and the row read "Fitted, sensor bar above
+  the screen" (`7-pointer-fitted.png`); aiming at 0.5, 0.75 put the pointer on the middle of the
   screen (`8-pointer-middle.png`).
 
 ## Player's check with the real bar
@@ -173,28 +173,28 @@ and wrote `Source = 1`, `PaintedWall/Real Remote = True` and the
 2. Run `ls -l /dev/hidraw*` and `getfacl /dev/hidraw*` with the bar in mode 4: each slot's node
    should give your user `rw`. If not, Dolphin needs its udev rules (Fedora's `dolphin-emu`
    package ships them; the Flatpak cannot).
-3. Open Painted Wall's Devices › Controllers: it should say "[quote removed]" and "[quote removed]"
-.
+3. Open openSU's Devices › Controllers: it should say "DolphinBar (Wii Remote mode)" and "Wii games
+   play the remotes synced to it".
 4. Sync a remote to the bar (press the bar's sync button, then the remote's red sync button), start
-   a Wii game from Painted Wall and play it on the remote. Then check `~/.config/dolphin-emu/WiimoteNew.ini`
+   a Wii game from openSU and play it on the remote. Then check `~/.config/dolphin-emu/WiimoteNew.ini`
    (or the Flatpak's): `[Wiimote1] Source = 2`.
 5. Unplug the bar, start the same game with a pad: it should play the emulated remote, and
-   `[Wiimote1]` should read `Source = 1` with `PaintedWall/Real Remote = True`. Plug the bar back in and
+   `[Wiimote1]` should read `Source = 1` with `OpenSU/Real Remote = True`. Plug the bar back in and
    start it again: `Source = 2`, the note gone.
 6. Press the mode button to modes 1, 2 and 3 in turn and send step 1's output for each. In mode 3,
    Devices should tell you to switch to mode 4; point the remote at the screen and say whether
-   Painted Wall's pointer follows it.
+   openSU's pointer follows it.
 7. With the bar unplugged, pair a remote over Bluetooth (Devices › Bluetooth, press 1 and 2
-   together). It should be listed under Controllers as "[quote removed]"; held sideways, 2 is
+   together). It should be listed under Controllers as "Nintendo Wii Remote"; held sideways, 2 is
    A and the d-pad moves the focus. Plug in the Nunchuk: the stick moves the focus, the d-pad is
    no longer turned. Point the remote at the screen with a sensor bar on: the pointer should
    follow it (say if up and down are swapped), and A should press what it points at.
 8. With the bar in mode 4 and a remote synced, outside a game: the remote's player light should
    light and, held sideways, its d-pad should move the focus. Plug a Classic Controller into it:
    its d-pad and buttons should move and press as a pad's do. Then start a Wii game: the remote
-   should play it (Painted Wall lets go of it), and after the game it moves the focus again.
+   should play it (openSU lets go of it), and after the game it moves the focus again.
 9. Settings › Controls › Wii Remote pointer, with a Bluetooth remote and a sensor bar: press A,
    point at the top-left corner and press A, then the bottom-right and press A. The row should
    say whether the sensor bar is above or below the screen, as it is; the pointer should then
-   reach every edge. Set "[quote removed]" to Emulated always and start a Wii game with
+   reach every edge. Set "Wii Remotes in Wii games" to Emulated always and start a Wii game with
    the bar plugged in: it should play on the pad, `[Wiimote1] Source = 1`.

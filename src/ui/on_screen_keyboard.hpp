@@ -22,7 +22,7 @@
 #include "home_layout.hpp"
 #include "input/keyboard_style.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// What a key of the regular grid does.
 enum class KeyKind : std::uint8_t { Character, Space, Backspace, Paste, Done };
@@ -202,4 +202,4 @@ class OnScreenKeyboard {
     std::optional<std::string> preview_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

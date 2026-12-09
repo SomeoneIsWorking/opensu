@@ -13,7 +13,7 @@
 
 #include "offer.hpp"
 
-namespace paintedwall::giveaways::gog {
+namespace opensu::giveaways::gog {
 
 /// Games and packs discounted to nothing, US prices, most popular first.
 inline constexpr std::string_view discountedFreeUrl =
@@ -71,4 +71,4 @@ struct Giveaway {
 /// id, kind and art when there is one.
 [[nodiscard]] Offer giveawayOffer(const Giveaway& giveaway, const std::vector<Product>& found);
 
-} // namespace paintedwall::giveaways::gog
+} // namespace opensu::giveaways::gog

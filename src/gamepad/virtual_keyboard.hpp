@@ -1,5 +1,5 @@
 // virtual_keyboard — a uinput keyboard that sends the keys a game's mapping gives its buttons, read
-// by the compositor as any keyboard is. Marked as Painted Wall's own, so it is never read as a pad.
+// by the compositor as any keyboard is. Marked as openSU's own, so it is never read as a pad.
 #pragma once
 
 #include <string_view>
@@ -7,11 +7,11 @@
 
 #include "pad_translator.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 class VirtualKeyboard {
   public:
-    static constexpr std::string_view name{"Painted Wall keyboard"};
+    static constexpr std::string_view name{OPENSU_DISPLAY_NAME " keyboard"};
 
     /// Creates the device; throws std::system_error when uinput is unavailable.
     VirtualKeyboard();
@@ -26,4 +26,4 @@ class VirtualKeyboard {
     int fd_{-1};
 };
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

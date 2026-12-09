@@ -11,7 +11,7 @@
 
 namespace {
 
-using namespace paintedwall;
+using namespace opensu;
 using input::Action;
 using test::expect;
 
@@ -101,5 +101,5 @@ int main() try {
     std::printf("volume_control: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

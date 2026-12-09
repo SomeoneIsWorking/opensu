@@ -1,5 +1,5 @@
 """A stand-in `wpctl` at a fixed volume, so the volume display and the Audio page read the same
-on every machine. Painted Wall --hidden never writes to the mixer, so only reads need answering."""
+on every machine. openSU --hidden never writes to the mixer, so only reads need answering."""
 
 from pathlib import Path
 

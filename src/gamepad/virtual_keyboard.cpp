@@ -13,7 +13,7 @@
 #include "uinput_write.hpp"
 #include "virtual_pad.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 namespace {
 
 void check(int result, const char* what) {
@@ -54,4 +54,4 @@ void VirtualKeyboard::write(const std::vector<PadEvent>& events) {
     writeUinput(fd_, events);
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

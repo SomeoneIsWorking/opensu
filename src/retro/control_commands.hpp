@@ -19,7 +19,7 @@
 #include "save_state.hpp"
 #include "screen_turn.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 /// The last image `presenter` showed as PNG; empty with `error` when there is none or it fails.
 [[nodiscard]] std::string framePng(Presenter& presenter, std::string& error);
@@ -75,4 +75,4 @@ class ControlCommands {
     bool quitting_{false};
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

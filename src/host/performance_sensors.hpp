@@ -11,7 +11,7 @@
 #include <optional>
 #include <vector>
 
-namespace paintedwall::host {
+namespace opensu::host {
 
 struct PerformanceReading {
     /// The processor package with its integrated graphics (an APU's PPT).
@@ -40,4 +40,4 @@ class PerformanceSensors {
 [[nodiscard]] std::unique_ptr<PerformanceSensors>
 makeSysfsSensors(const std::filesystem::path& sysRoot);
 
-} // namespace paintedwall::host
+} // namespace opensu::host

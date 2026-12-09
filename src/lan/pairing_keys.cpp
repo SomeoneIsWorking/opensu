@@ -6,7 +6,7 @@
 
 #include "secrets/secret.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 namespace {
 
 constexpr std::uint32_t codeRange = 1000000;
@@ -22,12 +22,12 @@ std::string joined(std::span<const std::uint8_t> a, std::span<const std::uint8_t
 
 secrets::crypto::Bytes pairingCommitment(std::span<const std::uint8_t> guestKey,
                                          std::span<const std::uint8_t> guestNonce) {
-    return secrets::crypto::sha256("paintedwall-lan-commit\n" + joined(guestKey, guestNonce));
+    return secrets::crypto::sha256("opensu-lan-commit\n" + joined(guestKey, guestNonce));
 }
 
 std::string pairingCode(const PairingTranscript& transcript) {
     const secrets::crypto::Bytes digest = secrets::crypto::sha256(
-        "paintedwall-lan-code\n" + transcript.guestId + "\n" + transcript.hostId + "\n" +
+        "opensu-lan-code\n" + transcript.guestId + "\n" + transcript.hostId + "\n" +
         joined(transcript.guestKey, transcript.hostKey) +
         joined(transcript.guestNonce, transcript.hostNonce));
     std::uint32_t value = 0;
@@ -45,7 +45,7 @@ secrets::crypto::Bytes pairingSecret(std::span<const std::uint8_t> shared,
     secrets::crypto::Bytes salt = transcript.guestNonce;
     salt.insert(salt.end(), transcript.hostNonce.begin(), transcript.hostNonce.end());
     return secrets::crypto::hkdfSha256(shared, salt,
-                                       "paintedwall-lan-pair\n" + transcript.guestId + "\n" +
+                                       "opensu-lan-pair\n" + transcript.guestId + "\n" +
                                            transcript.hostId + "\n" +
                                            joined(transcript.guestKey, transcript.hostKey),
                                        secrets::crypto::keyBytes);
@@ -53,7 +53,7 @@ secrets::crypto::Bytes pairingSecret(std::span<const std::uint8_t> shared,
 
 std::string pairingVerdictSignature(std::span<const std::uint8_t> secret, std::string_view verdict,
                                     std::span<const std::uint8_t> guestNonce) {
-    return secrets::hexText(secrets::crypto::hmacSha256(secret, "paintedwall-lan-verdict\n" +
+    return secrets::hexText(secrets::crypto::hmacSha256(secret, "opensu-lan-verdict\n" +
                                                                     std::string{verdict} + "\n" +
                                                                     secrets::hexText(guestNonce)));
 }
@@ -62,10 +62,10 @@ StreamKeys streamKeys(std::span<const std::uint8_t> secret, std::span<const std:
                       std::span<const std::uint8_t> hostSalt) {
     secrets::crypto::Bytes salt{guestSalt.begin(), guestSalt.end()};
     salt.insert(salt.end(), hostSalt.begin(), hostSalt.end());
-    return StreamKeys{.host = secrets::crypto::hkdfSha256(secret, salt, "paintedwall-stream\nhost",
+    return StreamKeys{.host = secrets::crypto::hkdfSha256(secret, salt, "opensu-stream\nhost",
                                                           secrets::crypto::keyBytes),
-                      .guest = secrets::crypto::hkdfSha256(
-                          secret, salt, "paintedwall-stream\nguest", secrets::crypto::keyBytes)};
+                      .guest = secrets::crypto::hkdfSha256(secret, salt, "opensu-stream\nguest",
+                                                           secrets::crypto::keyBytes)};
 }
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

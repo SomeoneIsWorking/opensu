@@ -1,4 +1,4 @@
-// plugin_host — every plugin Painted Wall knows: the bundled ones (`<assets>/plugins/<id>/`) and
+// plugin_host — every plugin openSU knows: the bundled ones (`<assets>/plugins/<id>/`) and
 // the player's (`<data dir>/plugins/<id>/`), read from their manifests without running them; a
 // worker for each one started; refreshes posted to them; and what they report taken on the loop as
 // plain C++. Which plugins run is the caller's choice; the frame loop never runs Lua.
@@ -22,7 +22,7 @@
 #include "permissions.hpp"
 #include "plugin_worker.hpp"
 
-namespace paintedwall::plugin {
+namespace opensu::plugin {
 
 /// One plugin as Settings shows it.
 struct PluginInfo {
@@ -115,4 +115,4 @@ class PluginHost {
     std::map<std::string, std::unique_ptr<PluginWorker>> workers_;
 };
 
-} // namespace paintedwall::plugin
+} // namespace opensu::plugin

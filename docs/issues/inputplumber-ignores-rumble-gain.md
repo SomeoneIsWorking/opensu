@@ -12,7 +12,7 @@ Found 2026-12-06 on the ROG Ally while proving Vibration strength ([plan](../pla
 
 ## Observed
 
-Painted Wall writes `EV_FF`/`FF_GAIN` to InputPlumber's Xbox Elite pad (`event18`); InputPlumber's
+openSU writes `EV_FF`/`FF_GAIN` to InputPlumber's Xbox Elite pad (`event18`); InputPlumber's
 journal (debug) logs each as `Unhandled event: ... type: FORCEFEEDBACK, code: 96, value: 32767` and
 the effects it uploads to the Ally's own pad (`evdev://event8`, `hidraw2`) keep their magnitudes.
 
@@ -28,7 +28,7 @@ erases but not `FF_GAIN`, and passes no gain to its source devices.
 
 ## State
 
-Games Painted Wall holds the pads for are not affected: their rumble comes through the virtual pad
+Games openSU holds the pads for are not affected: their rumble comes through the virtual pad
 and is scaled before it reaches InputPlumber (shown: 0xc000/0x6000 arrived as 24575/12287 at 50%).
 Proper fix, open: the root helper writes the gain to the Ally's own pad node (`event8`, root-only),
 or InputPlumber honours `FF_GAIN` upstream (a third-party change: ask first).

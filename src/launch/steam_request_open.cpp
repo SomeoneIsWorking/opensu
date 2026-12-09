@@ -6,7 +6,7 @@
 #include "command.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::launch {
+namespace opensu::launch {
 namespace {
 
 /// `open` hands the link to Steam, starting it when it is not running, and exits.
@@ -29,4 +29,4 @@ bool requestSteamRun(const library::Game& game,
     return true;
 }
 
-} // namespace paintedwall::launch
+} // namespace opensu::launch

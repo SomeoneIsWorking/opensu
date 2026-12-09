@@ -1,4 +1,4 @@
-// rom_shelf — the ROMs this Painted Wall offers paired peers to import: the games of the ROM
+// rom_shelf — the ROMs this openSU offers paired peers to import: the games of the ROM
 // folders it lists (each game's file, or every file of its game folder), grouped by console under
 // the folder name they are kept in, and the BIOS files its runner has for each of those consoles;
 // and the installed store and games-folder games with a folder of their own (`installs`), each
@@ -24,7 +24,7 @@
 #include "library/game.hpp"
 #include "wire.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 
 class RomShelf {
   public:
@@ -33,7 +33,7 @@ class RomShelf {
         /// The ROM folders the catalog reads, in its order.
         std::vector<std::filesystem::path> roots;
         /// The catalog's games: its ROMs in those folders are offered, and apart its installs a
-        /// store on another Painted Wall can take over.
+        /// store on another openSU can take over.
         std::vector<library::Game> games;
         /// The BIOS files offered for each console, by console key.
         std::map<std::string, std::vector<library::roms::SharedBios>, std::less<>> bios;
@@ -95,4 +95,4 @@ class RomShelf {
     std::jthread hasher_;
 };
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

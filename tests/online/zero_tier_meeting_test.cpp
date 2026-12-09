@@ -1,4 +1,4 @@
-// Two Painted Walls agree on a game over the embedded ZeroTier node alone, through a lab root at
+// Two openSUs agree on a game over the embedded ZeroTier node alone, through a lab root at
 // one of this machine's own addresses, and their runners' datagrams cross through the bridges. One
 // node per process: a lab root, a host and a friend, each started through
 // `launch::ProcessLauncher`.
@@ -25,12 +25,12 @@ namespace {
 
 namespace fs = std::filesystem;
 using namespace std::chrono_literals;
-using namespace paintedwall::online;
+using namespace opensu::online;
 using Clock = std::chrono::steady_clock;
-using paintedwall::launch::ProcessLauncher;
-using paintedwall::test::expect;
-using paintedwall::test::fail;
-using paintedwall::test::need;
+using opensu::launch::ProcessLauncher;
+using opensu::test::expect;
+using opensu::test::fail;
+using opensu::test::need;
 
 constexpr std::uint16_t rootPort = 39993;
 constexpr auto mostToMeet = 150s;
@@ -99,7 +99,7 @@ Patience patient() {
     return patience;
 }
 
-paintedwall::lan::wire::NetplayAsk ask() {
+opensu::lan::wire::NetplayAsk ask() {
     return {.console = "gba",
             .file = "link.gba",
             .title = "Link",
@@ -193,27 +193,27 @@ int runFriend(const fs::path& dir, const std::string& code) {
 }
 
 int runTest(const fs::path& self) {
-    const fs::path dir = fs::path{PAINTEDWALL_TEST_SCRATCH} / "zero-tier-meeting";
+    const fs::path dir = fs::path{OPENSU_TEST_SCRATCH} / "zero-tier-meeting";
     fs::remove_all(dir);
     fs::create_directories(dir);
     const std::string endpoint = labAddress() + "/" + std::to_string(rootPort);
     std::printf("lab root at %s\n", endpoint.c_str());
     std::string failure;
-    ProcessLauncher root{paintedwall::launch::chooseContainment()};
-    expect(root.start("paintedwall-zt-root", PAINTEDWALL_ZERO_TIER_ROOT,
+    ProcessLauncher root{opensu::launch::chooseContainment()};
+    expect(root.start("opensu-zt-root", OPENSU_ZERO_TIER_ROOT,
                       {(dir / "root").string(), endpoint, (dir / "roots").string()}, failure, {},
                       {}, dir / "root.log"),
            "the lab root starts");
     expect(lineAfter(dir / "root.log", "root", 20s).has_value(), "the lab root runs");
-    ProcessLauncher host{paintedwall::launch::chooseContainment()};
-    expect(host.start("paintedwall-zt-host", self.string(), {"host", dir.string()}, failure, {}, {},
+    ProcessLauncher host{opensu::launch::chooseContainment()};
+    expect(host.start("opensu-zt-host", self.string(), {"host", dir.string()}, failure, {}, {},
                       dir / "host.log"),
            "the host starts");
     const std::optional<std::string> shown = lineAfter(dir / "host.log", "code", 150s);
     const std::string& code = need(shown, "the host shows a code");
-    ProcessLauncher joiner{paintedwall::launch::chooseContainment()};
-    expect(joiner.start("paintedwall-zt-friend", self.string(), {"friend", dir.string(), code},
-                        failure, {}, {}, dir / "friend.log"),
+    ProcessLauncher joiner{opensu::launch::chooseContainment()};
+    expect(joiner.start("opensu-zt-friend", self.string(), {"friend", dir.string(), code}, failure,
+                        {}, {}, dir / "friend.log"),
            "the friend starts");
     const bool hostCrossed = lineAfter(dir / "host.log", "crossed", mostToMeet + 40s).has_value();
     const bool friendCrossed = lineAfter(dir / "friend.log", "crossed", 40s).has_value();
@@ -254,5 +254,5 @@ int main(int argc, char** argv) try {
     }
     fail("usage: zero_tier_meeting_test [host <dir> | friend <dir> <code>]");
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

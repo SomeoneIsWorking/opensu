@@ -19,7 +19,7 @@ The player, 2026-12-07 (Fedora desktop):
 ## Design
 
 - The switch is the build's: `tools.check --pyrowave off` builds neither PyroWave nor Granite (no
-  third-party prefix for them) and configures `PAINTEDWALL_BUILD_PYROWAVE=OFF`; that Painted Wall
+  third-party prefix for them) and configures `OPENSU_BUILD_PYROWAVE=OFF`; that openSU
   neither offers nor asks for PyroWave, as a host or a guest, and remote play codes video with the
   hardware codecs alone. On by default, so packages keep it.
 - Turned off on the player's Fedora desktop; the ROG Ally keeps it.

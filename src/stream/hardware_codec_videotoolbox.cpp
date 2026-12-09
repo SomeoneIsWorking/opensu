@@ -25,7 +25,7 @@
 #include "lucent/log.h"
 #include "predicted_frames.hpp"
 
-namespace paintedwall::stream::backend {
+namespace opensu::stream::backend {
 namespace {
 
 /// The bytes before each NAL unit in a sample: its length, big-endian.
@@ -324,4 +324,4 @@ std::unique_ptr<VideoDecoder> openHardwareDecoder(VideoCodec codec) {
     return std::make_unique<Decoder>(codec);
 }
 
-} // namespace paintedwall::stream::backend
+} // namespace opensu::stream::backend

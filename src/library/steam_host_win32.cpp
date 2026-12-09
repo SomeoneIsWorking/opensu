@@ -4,7 +4,7 @@
 #define NOMINMAX
 #include <Windows.h>
 
-namespace paintedwall::library::steam {
+namespace opensu::library::steam {
 namespace {
 
 /// Where the Steam installer puts the client unless told otherwise.
@@ -47,4 +47,4 @@ std::string processHint(const std::string& /*appId*/, const std::string& install
     return "\\common\\" + installDir + "\\";
 }
 
-} // namespace paintedwall::library::steam
+} // namespace opensu::library::steam

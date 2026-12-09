@@ -8,7 +8,7 @@ from tools.package.android import config
 
 LIBRARIES = (
     "libmain.so",
-    "libpaintedwall-retro.so",
+    "libopensu-retro.so",
     "librashader.so",
     "libpyrowave-shared.so",
     "libSDL3.so",
@@ -21,7 +21,7 @@ def inspect(apk: Path, layout: config.Layout, port: ModuleType) -> str:
     with zipfile.ZipFile(apk) as archive:
         names = set(archive.namelist())
     required = {f"lib/{abi}/{name}" for abi in config.ABIS for name in LIBRARIES}
-    required |= {"assets/paintedwall/emulators.json", "assets/paintedwall/CalSans-Regular.ttf"}
+    required |= {"assets/opensu/emulators.json", "assets/opensu/CalSans-Regular.ttf"}
     missing = sorted(required - names)
     if missing:
         raise config.refuse(f"{apk.name} lacks " + ", ".join(missing))

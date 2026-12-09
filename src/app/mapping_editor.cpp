@@ -8,7 +8,7 @@
 #include "library/titles.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using gamepad::Button;
@@ -162,10 +162,11 @@ input::ButtonMap MappingEditor::shown() const {
 
 std::string MappingEditor::note() const {
     if (target_.guideChords) {
-        return "Painted Wall's own chords, in its menus and over every game";
+        return OPENSU_DISPLAY_NAME "'s own chords, in its menus and over every game";
     }
     if (steamInputHasIt()) {
-        return "Steam Input has this game: no mapping applies; Painted Wall's chords still work";
+        return "Steam Input has this game: no mapping applies; " OPENSU_DISPLAY_NAME
+               "'s chords still work";
     }
     const Kind kind = edited().kind;
     std::string text = hooks_.levelName(edited()) + ": ";
@@ -514,7 +515,7 @@ void MappingEditor::pickChord(const input::PadChord& chord) {
     }
     picking_ = chord;
     MappingOffer offer = MappingOffer::forChord(does != nullptr);
-    // A new chord opens on what a chord is most often for: Painted Wall's actions.
+    // A new chord opens on what a chord is most often for: openSU's actions.
     ui::MappingPick offered = offer.pick(
         {std::string{input::glyphOf(chord.modifier)}, std::string{input::glyphOf(chord.trigger)}},
         {}, current, systemTab);
@@ -623,7 +624,7 @@ void MappingEditor::capturePad(const std::vector<gamepad::Event>& events) {
             return;
         }
         if (!input::mappable(chord.modifier) || !input::mappable(chord.trigger)) {
-            hooks_.say("Guide's chords are Painted Wall's; hold another button", true);
+            hooks_.say("Guide's chords are " OPENSU_DISPLAY_NAME "'s; hold another button", true);
             continue;
         }
         if (const std::optional<input::Action> shell = shell_.actionFor(chord)) {
@@ -725,4 +726,4 @@ void MappingEditor::runSetting(const std::string& id, int step) {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

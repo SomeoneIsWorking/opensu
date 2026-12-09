@@ -4,7 +4,7 @@
 
 #include "tile_motion.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 bool dockPinned(library::Section section, bool pinLibrary) noexcept {
     return section == library::Section::Home || pinLibrary;
@@ -76,4 +76,4 @@ float IconPop::scale(double nowMs) const noexcept {
     return peak + (restSelected - peak) * motion::easeOutCubic(t);
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

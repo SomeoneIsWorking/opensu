@@ -1,7 +1,7 @@
-// session — runs paintedwall inside its own Gamescope.
+// session — runs opensu inside its own Gamescope.
 //
-// As a login session Painted Wall is the top-level Gamescope on the seat at the native mode, with
-// paintedwall as its client. Steam and every game then run inside it, and everything of the
+// As a login session openSU is the top-level Gamescope on the seat at the native mode, with
+// opensu as its client. Steam and every game then run inside it, and everything of the
 // session ends when Gamescope does.
 #pragma once
 
@@ -16,10 +16,10 @@
 #include "launch/containment.hpp"
 #include "restart_budget.hpp"
 
-namespace paintedwall::session {
+namespace opensu::session {
 
-/// The environment variable that tells the inner paintedwall which session it belongs to.
-inline constexpr const char* sessionVariable = "PAINTEDWALL_SESSION";
+/// The environment variable that tells the inner opensu which session it belongs to.
+inline constexpr const char* sessionVariable = "OPENSU_SESSION";
 
 class CompositorSession {
   public:
@@ -70,4 +70,4 @@ class CompositorSession {
     bool stopRequested_{false};
 };
 
-} // namespace paintedwall::session
+} // namespace opensu::session

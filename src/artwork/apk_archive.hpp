@@ -13,7 +13,7 @@
 
 #include "zip/zip_archive.hpp"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 
 /// What looking for a file in the APK came to.
 struct ApkFile {
@@ -69,4 +69,4 @@ class ApkArchive {
     std::optional<std::vector<zip::Entry>> entries_;
 };
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

@@ -16,13 +16,13 @@
 namespace {
 
 using nlohmann::json;
-using paintedwall::library::LaunchSetup;
-using paintedwall::library::shadps4Id;
-using paintedwall::library::shadps4LaunchUsers;
-using paintedwall::library::shadps4UsersFile;
-using paintedwall::test::expect;
-using paintedwall::test::rewriteWritesNothing;
-using paintedwall::test::writtenOver;
+using opensu::library::LaunchSetup;
+using opensu::library::shadps4Id;
+using opensu::library::shadps4LaunchUsers;
+using opensu::library::shadps4UsersFile;
+using opensu::test::expect;
+using opensu::test::rewriteWritesNothing;
+using opensu::test::writtenOver;
 
 // One user on slot 1, as a player who removed shadPS4's others has it.
 constexpr std::string_view player = R"({
@@ -60,7 +60,7 @@ void testUnread() {
 }
 
 void testWrites() {
-    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "shadps4-config"};
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "shadps4-config"};
     const LaunchSetup setup{.emulatorId = std::string{shadps4Id},
                             .config = scratch.path(),
                             .data = {},
@@ -80,5 +80,5 @@ int main() try {
     std::printf("shadps4_config: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

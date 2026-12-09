@@ -4,7 +4,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 void toLucent(void* /*userdata*/, int /*category*/, SDL_LogPriority priority, const char* message) {
@@ -28,4 +28,4 @@ SdlLog::~SdlLog() {
     SDL_SetLogOutputFunction(SDL_GetDefaultLogOutputFunction(), nullptr);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

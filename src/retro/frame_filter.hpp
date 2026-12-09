@@ -11,7 +11,7 @@
 
 #include "settings/video_settings.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 /// A grid filter: a dark band at the right and bottom edge of every source pixel.
 struct PixelGrid {
@@ -76,4 +76,4 @@ struct FramePush {
 [[nodiscard]] FramePush framePush(const settings::VideoSettings& video, std::array<float, 2> texels,
                                   std::array<float, 2> prescale);
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

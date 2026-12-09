@@ -16,7 +16,7 @@
 
 #include "game.hpp"
 
-namespace paintedwall::library::epic {
+namespace opensu::library::epic {
 
 /// Why an install failed, from one line of `legendary install` output: an ERROR or CRITICAL log
 /// line (`install_log::loggedError`), or a " ! Failure: ..." line of its requirements check;
@@ -55,4 +55,4 @@ class Provider final : public library::Provider {
     std::string binary_;
 };
 
-} // namespace paintedwall::library::epic
+} // namespace opensu::library::epic

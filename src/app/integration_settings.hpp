@@ -17,7 +17,7 @@
 #include "integrations_in_force.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class IntegrationSettings {
   public:
@@ -46,4 +46,4 @@ class IntegrationSettings {
     Changed changed_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace paintedwall::input {
+namespace opensu::input {
 
 bool EdgeSwipe::feed(std::span<const touch::Finger> fingers, float dp) {
     bool swiped = false;
@@ -30,4 +30,4 @@ bool EdgeSwipe::feed(std::span<const touch::Finger> fingers, float dp) {
     return swiped;
 }
 
-} // namespace paintedwall::input
+} // namespace opensu::input

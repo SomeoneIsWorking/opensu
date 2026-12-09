@@ -1,5 +1,5 @@
 // profile_settings — Settings › Profiles: Playing as, then each profile with its name (renamed on
-// an entry card), its picture, Play as and the paired Painted Walls it is linked with, each with
+// an entry card), its picture, Play as and the paired openSUs it is linked with, each with
 // Unlink (asking first), and Add profile, which names a new one on the same card.
 #pragma once
 
@@ -14,7 +14,7 @@
 #include "profiles/profile_book.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class ProfileSettings {
   public:
@@ -25,7 +25,7 @@ class ProfileSettings {
         std::function<void(const std::string& text, bool error)> say;
         /// Makes the profile `id` the one games play as (`ShellApp::switchProfile`).
         std::function<void(const std::string& id)> play;
-        /// The name the paired Painted Wall `peerId` goes by.
+        /// The name the paired openSU `peerId` goes by.
         std::function<std::string(const std::string& peerId)> peerName;
         /// Drops the link of `profileId` with `peerId` (`LanProfiles::unlink`).
         std::function<void(const std::string& profileId, const std::string& peerId)> unlink;
@@ -65,4 +65,4 @@ class ProfileSettings {
     std::string draft_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -6,7 +6,7 @@
 #include "clock/percentile.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 namespace {
 
 double milliseconds(std::chrono::nanoseconds spent) {
@@ -63,4 +63,4 @@ void ShaderScale::step(std::size_t level, double medianMs, double budgetMs) {
                  std::lround(shaderScales[level_] * 100.0F), medianMs, budgetMs);
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

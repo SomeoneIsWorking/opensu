@@ -7,7 +7,7 @@
 #include <sys/proc_info.h>
 #include <sys/sysctl.h>
 
-namespace paintedwall::launch::table {
+namespace opensu::launch::table {
 
 bool available() {
     return true;
@@ -74,4 +74,4 @@ bool kill(ProcessId pid) {
     return ::kill(pid, SIGKILL) == 0;
 }
 
-} // namespace paintedwall::launch::table
+} // namespace opensu::launch::table

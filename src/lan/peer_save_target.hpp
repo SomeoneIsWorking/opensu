@@ -1,4 +1,4 @@
-// peer_save_target — a paired Painted Wall as a `save_sync::SaveTarget` for the profiles linked
+// peer_save_target — a paired openSU as a `save_sync::SaveTarget` for the profiles linked
 // with it: asked over its signed save routes (`/lan/saves/status`, `/get`, `/news`, `/synced`)
 // while it is announced. Saves given to it are told of (`/news`), and it takes them itself. A
 // profile not linked with it is not shared, and it is not asked.
@@ -16,11 +16,11 @@
 #include "profiles/profile_book.hpp"
 #include "save_sync/save_target.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 
 class PeerSaveTarget final : public save_sync::SaveTarget {
   public:
-    /// `online` lists the Painted Walls announced now.
+    /// `online` lists the openSUs announced now.
     PeerSaveTarget(Peer peer, const PeerBook& book, const profiles::ProfileBook& profiles,
                    const net::WebClient& web, std::function<std::vector<Sighting>()> online);
 
@@ -58,4 +58,4 @@ class PeerSaveTarget final : public save_sync::SaveTarget {
     std::function<std::vector<Sighting>()> online_;
 };
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

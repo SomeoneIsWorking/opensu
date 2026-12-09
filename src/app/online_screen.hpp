@@ -11,7 +11,7 @@
 
 #include "online_play.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class OnlineScreen final : public gpu2d::ui::Screen {
   public:
@@ -37,4 +37,4 @@ class OnlineScreen final : public gpu2d::ui::Screen {
     std::string codeSeen_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

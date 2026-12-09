@@ -12,7 +12,7 @@
 #include "lucent/log.h"
 #include "rom_titles.hpp"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 namespace {
 
 constexpr std::string_view pngSuffix = ".png";
@@ -392,4 +392,4 @@ net::Result<std::string> boxArt(const std::stop_token& stop, const net::WebClien
     return net::Failure{folder + std::string{name} + ".png: too many symlinks"};
 }
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

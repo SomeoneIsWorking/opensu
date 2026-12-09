@@ -19,7 +19,7 @@
 #include "settings/video_settings.hpp"
 #include "touch/touch_layer.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 class RunnerTouch {
   public:
@@ -87,4 +87,4 @@ class RunnerTouch {
     std::map<gamepad::Button, unsigned> owed_;
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

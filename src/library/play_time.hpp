@@ -11,7 +11,7 @@
 
 #include "game.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 class PlayTimeReports {
   public:
@@ -35,4 +35,4 @@ class PlayTimeReports {
     std::map<std::string, Report> sources_;
 };
 
-} // namespace paintedwall::library
+} // namespace opensu::library

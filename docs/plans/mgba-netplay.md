@@ -7,9 +7,9 @@ created: 2026-11-05
 
 # Link-cable multiplayer and netplay on the built-in runner
 
-Requested 2026-11-05: GB and GBA link-cable games on Painted Wall's built-in runner with the mGBA fork
+Requested 2026-11-05: GB and GBA link-cable games on openSU's built-in runner with the mGBA fork
 that has splitscreen multiplayer and netplay (`SomeoneIsWorking/mgba`, upstream PR
-libretro/mgba#318), split screen on one machine and netplay between two paired Painted Walls on the LAN,
+libretro/mgba#318), split screen on one machine and netplay between two paired openSUs on the LAN,
 each side playing as its own active profile. Later, the same netplay for any core and over the
 internet with no server of ours.
 
@@ -47,7 +47,7 @@ How it plays:
   netplay, delay or rollback). The core asks two things of it:
   - `RETRO_ENVIRONMENT_GET_NETPLAY_CLIENT_INDEX` (82 | experimental, from RetroArch PR #18776's
     `RARCH_NETPLAY_CTL_GET_SELF_CLIENT_NUM`): which player this machine is, read every frame, for
-    Self's screen and sound. RetroArch answers with its client number; Painted Wall answers with the
+    Self's screen and sound. RetroArch answers with its client number; openSU answers with the
     local player's slot (port), which is what the core uses it as.
   - `RETRO_ENVIRONMENT_GET_SAVESTATE_CONTEXT`: only logged when it says rollback.
 
@@ -62,7 +62,7 @@ machine), and for rollback later, `retro_serialize`/`retro_unserialize` every fr
   x86_64, Windows x64, macOS arm64 and Android arm64-v8a and x86_64 on a pushed tag; the catalog's
   `mgba-core` pins that tag and each zip's SHA-256 and downloads it like any core
   (`docs/design/libretro.md`, Cores).
-- **The fork's branch `paintedwall`** starts at `splitscreen-new` 88d13c6c9. Only changes Painted Wall needs
+- **The fork's branch `opensu`** starts at `splitscreen-new` 88d13c6c9. Only changes openSU needs
   go there, each its own commit; the player's branches are never rewritten.
 - **One mGBA core.** mGBA (built-in) is the fork for single play too: it runs the same emulation
   as libretro/mgba master with the same state format, and carries upstream's MBC2 fix the buildbot
@@ -98,10 +98,10 @@ machine), and for rollback later, `retro_serialize`/`retro_unserialize` every fr
 - **Starting state and saves.** Both sides boot from the same files, so no state crosses the
   link: the ROM must match by SHA-256 (the guest can import it from the host first,
   `lan/rom_import`), and each side hands the other its active profile's `.srm` for the game before
-  launch, over the signed LAN call. Both runners run in a session save folder under Painted Wall's state
+  launch, over the signed LAN call. Both runners run in a session save folder under openSU's state
   folder, never a profile's, holding `<rom stem>.srm` (player 1) and `<rom stem>.p<N>.srm`; when the
   session ends each side copies back only its own player's save into its own profile.
-- **Pairing and approval.** Only paired Painted Walls can ask (`/lan/netplay`, signed and sealed like
+- **Pairing and approval.** Only paired openSUs can ask (`/lan/netplay`, signed and sealed like
   `/lan/play`); the asked side's player is asked first, as for a profile copy, and may refuse.
 - **Splitscreen input.** The runner gives each pad its own port in the order the pads first
   reach it (in the shell, the virtual pads of a Game claim, one per real pad); the keyboard is
@@ -127,10 +127,10 @@ machine), and for rollback later, `retro_serialize`/`retro_unserialize` every fr
    its slot, the desync check and the end when the peer goes quiet or says so. Shown first with two
    hidden runners on one machine.
 6. `/lan/netplay` (ask, approve, keys, ROM check, save handed over, both sides launch) and the
-   saves copied back. Shown with two hidden Painted Walls paired over Avahi: both screens' bands from
+   saves copied back. Shown with two hidden openSUs paired over Avahi: both screens' bands from
    both players, frame pacing and stalls measured, a state CRC compared, one side killed and the
    other ending cleanly.
-7. UI: the details page's "Play linked (2 players)" and "[quote removed]" for GBA games;
+7. UI: the details page's "Play linked (2 players)" and "Play with <paired openSU>" for GBA games;
    the fork's core picked for both, whatever the game's single-play pick.
 8. Game Boy link (a fork change: mGBA's GB SIO lockstep in the core's cooperative scheduler),
    then Windows, macOS and Android builds of the fork.
@@ -146,7 +146,7 @@ machine), and for rollback later, `retro_serialize`/`retro_unserialize` every fr
   frame p50/p95/p99 16.7/16.8/16.8 ms, 2159 frames, 7 and 3 stalls, 17 memory checks matched; each
   side's A shows on both screens; SIGTERM ends the other at once, `kill -9` after 5 s, a different
   ROM at frame 120 on both.
-- Steps 6 and 7 landed. Two hidden Painted Walls paired over Avahi on one machine, both directions: asked,
+- Steps 6 and 7 landed. Two hidden openSUs paired over Avahi on one machine, both directions: asked,
   approved on the other's screen, saves swapped into both session folders, each side's A on the
   other's frame; 59.7 fps, frame p50/p95/p99 16.7/16.8/16.8 ms, 2 stalls in 1787 frames, 14 memory
   checks matched; `kill -9` on one runner ends the other 5.0 s later, each save back in its own
@@ -155,9 +155,9 @@ machine), and for rollback later, `retro_serialize`/`retro_unserialize` every fr
   the asker is told only then, so no port is held free between shell and runner. A second socket
   taking the session file's port ended the host's launch before; the file now names none.
 - `/lan/netplay` carries core revision, BIOS and options and the asked side refuses a difference
-  before its player is asked: each case shown with two hidden Painted Walls.
+  before its player is asked: each case shown with two hidden openSUs.
 - Clock cartridges play. `python -m tools.link_rom --clock` builds the link ROM with a clock it reads
-  over the GPIO and draws, with a boot count kept in flash. Two hidden Painted Walls paired over Avahi, the
+  over the GPIO and draws, with a boot count kept in flash. Two hidden openSUs paired over Avahi, the
   asked in Istanbul and the asker in New York by `TZ`: 5569 frames, 46 memory checks matched, both
   frames at New York's time, a second behind real time after three seconds' wait on the question and
   93 s of play. On the unfixed core the frames showed 19:54:23 and 11:54:23 and the session ended

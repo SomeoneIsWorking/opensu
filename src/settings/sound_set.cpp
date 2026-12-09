@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 std::string_view key(SoundSet choice) noexcept {
     switch (choice) {
@@ -47,4 +47,4 @@ SoundSet shippedSet(SoundSet choice) noexcept {
     return choice == SoundSet::Iisu ? SoundSet::Marimba : choice;
 }
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

@@ -1,7 +1,7 @@
 #include "game_overlay.hpp"
 #include "session/game_keys.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 /// The game runs on the stage and shows inside the window, which stays the one in front: what is
@@ -35,4 +35,4 @@ std::unique_ptr<GameOverlay> openGameOverlay(ShellWindow& /*window*/, EmbedSocke
     return std::make_unique<HostedGameOverlay>();
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

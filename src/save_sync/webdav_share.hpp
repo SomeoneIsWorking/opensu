@@ -8,7 +8,7 @@
 #include "net/web_client.hpp"
 #include "save_share.hpp"
 
-namespace paintedwall::save_sync {
+namespace opensu::save_sync {
 
 class WebDavShare final : public SaveShare {
   public:
@@ -42,4 +42,4 @@ class WebDavShare final : public SaveShare {
     std::string password_;
 };
 
-} // namespace paintedwall::save_sync
+} // namespace opensu::save_sync

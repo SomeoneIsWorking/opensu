@@ -1,4 +1,4 @@
-// A folder share as two Painted Walls see it: saves sealed by one open for the other with the same
+// A folder share as two openSUs see it: saves sealed by one open for the other with the same
 // passphrase, never with another, and a changed or swapped file is refused; a memory card travels
 // as one.
 
@@ -27,7 +27,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace paintedwall;
+using namespace opensu;
 using save_sync::SaveTarget;
 
 void expect(bool condition, const char* what) {
@@ -126,9 +126,9 @@ void aCardTravelsAsACard(const fs::path& root) {
         .processHint = {}};
     std::string error;
     const std::optional<save_sync::SaveBundle> bundle = save_sync::bundleOf(saves, error);
-    const save_sync::SaveBundle read = paintedwall::test::need(
-        bundle ? save_sync::readBundle(save_sync::write(*bundle)) : std::nullopt,
-        "a memory card is bundled and read back");
+    const save_sync::SaveBundle read =
+        opensu::test::need(bundle ? save_sync::readBundle(save_sync::write(*bundle)) : std::nullopt,
+                           "a memory card is bundled and read back");
     expect(read.files.size() == 1 && read.files[0].kind == SlotKind::Card &&
                read.files[0].bytes == "memory card",
            "as a card");
@@ -162,7 +162,7 @@ void sealedSavesOpenOnlyWithThePassphrase(const fs::path& root) {
 
     const auto den = targetOn(folder, "correct horse");
     expect(den->status(std::stop_token{}, kirby).status == status,
-           "another Painted Wall reads the same status");
+           "another " OPENSU_DISPLAY_NAME " reads the same status");
     const std::optional<save_sync::SaveBundle> fetched =
         den->fetch(std::stop_token{}, kirby, error);
     expect(fetched && fetched->hash() == bundle.hash(), "and the same saves");
@@ -198,12 +198,12 @@ void sealedSavesOpenOnlyWithThePassphrase(const fs::path& root) {
 } // namespace
 
 int main() try {
-    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "share-target"};
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "share-target"};
     sealedSavesOpenOnlyWithThePassphrase(scratch.path());
     aResumeStateRidesOnlyWithItsSave(scratch.path());
     aCardTravelsAsACard(scratch.path());
     std::printf("share_target: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

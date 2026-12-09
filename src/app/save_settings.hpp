@@ -1,6 +1,6 @@
 // save_settings — the Settings screen's Saves category: where saves are shared beside the LAN
 // (off, a folder through `PathEditor`, or a WebDAV share's address, user and password), and the
-// passphrase every Painted Wall sharing it seals the saves with. The password and the passphrase go
+// passphrase every openSU sharing it seals the saves with. The password and the passphrase go
 // to the secret store, never the settings file; each change is handed to `SaveSharing::share`.
 #pragma once
 
@@ -18,7 +18,7 @@
 #include "secrets/secret_store.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class SaveSettings {
   public:
@@ -64,4 +64,4 @@ class SaveSettings {
     std::string draft_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -8,7 +8,7 @@
 
 #include <X11/Xlib.h>
 
-namespace paintedwall::session {
+namespace opensu::session {
 
 class XDisplay {
   public:
@@ -42,4 +42,4 @@ class XDisplay {
     bool lost_{false};
 };
 
-} // namespace paintedwall::session
+} // namespace opensu::session

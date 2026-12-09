@@ -16,7 +16,7 @@
 
 #include "romset_dat.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 /// A run of a ROM's bytes: every `stride`th byte of the file with CRC `source` from `offset`, or
 /// `fill` when `source` is 0.
@@ -90,4 +90,4 @@ class RomsetConversions {
 inline constexpr std::string_view conversionsFile = "romset_conversions.json";
 inline constexpr std::string_view cps2KeysFile = "cps2_keys.json";
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

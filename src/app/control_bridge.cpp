@@ -5,7 +5,7 @@
 
 #include "gamepad/direction_repeat.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 ShellSnapshot ControlBridge::snapshot() const {
     const std::lock_guard lock{stateMutex_};
@@ -227,4 +227,4 @@ void ControlBridge::answerRecord(std::optional<RecordStarted> started,
     recordAnswered_.notify_all();
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

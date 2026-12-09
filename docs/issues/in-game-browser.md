@@ -14,10 +14,10 @@ The player: like the Decky web browser plugin, "[quote removed]"
 .
 
 One browser for both (2026-12-05, Fedora, the player): "[quote removed]"
-. It is Painted Wall's own browser of `docs/plans/store-sign-in.md` step 2
+. It is openSU's own browser of `docs/plans/store-sign-in.md` step 2
 (the player, 2026-11-25: "[quote removed]"
 ), on the
-platform's engine, with Painted Wall's own profile and cookies imported on request. The earlier
+platform's engine, with openSU's own profile and cookies imported on request. The earlier
 decision here, an installed Chromium or Firefox in kiosk mode, is dropped: it cannot watch for a
 store's redirect.
 
@@ -34,7 +34,7 @@ Decided:
 
 Started 2026-12-05 (Fedora), the player: "[quote removed]".
 
-Progress (2026-12-05, Fedora): `paintedwall-browser` (WebKitGTK 4.1) opens over a running game on
+Progress (2026-12-05, Fedora): `opensu-browser` (WebKitGTK 4.1) opens over a running game on
 the stage through `/browser/open`, in front of it, and the game is in front again when it closes
 (`/browser/close`); shown with a test game and example.com. Not built yet: the pad driving it,
 sign-ins through it, the shortcuts list and its quick menu rows, cookies from another browser, a

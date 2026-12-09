@@ -7,7 +7,7 @@
 #include <system_error>
 #include <vector>
 
-namespace paintedwall::device {
+namespace opensu::device {
 namespace {
 
 constexpr std::string_view suffix{":rgb:joystick_rings"};
@@ -91,4 +91,4 @@ std::string RingLights::set(RingColour colour, int percent) const {
     return write(dir_ / "brightness", std::to_string(level));
 }
 
-} // namespace paintedwall::device
+} // namespace opensu::device

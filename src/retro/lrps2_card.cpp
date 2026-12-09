@@ -5,7 +5,7 @@
 #include "lucent/log.h"
 #include "save_paths.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 namespace fs = std::filesystem;
 
@@ -38,4 +38,4 @@ bool adoptLrps2SharedCard(const fs::path& system, const fs::path& saves, const f
     return true;
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

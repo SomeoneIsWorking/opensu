@@ -1,6 +1,6 @@
 // game_cost — what the shell's own loop costs while a game runs: user instructions retired per
 // pass on the loop's thread (its CPU time where no counter opens), logged as run-end lines when
-// the game ends, saying where the game showed (docs/plans/painted-wall-hosts-game-view.md).
+// the game ends, saying where the game showed (docs/plans/opensu-hosts-game-view.md).
 #pragma once
 
 #include <cstdint>
@@ -9,7 +9,7 @@
 #include "lucent/count_histogram.h"
 #include "lucent/thread_work_counter.h"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class GameCost {
   public:
@@ -32,4 +32,4 @@ class GameCost {
     lucent::perf::CountHistogram work_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

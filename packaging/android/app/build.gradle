@@ -1,17 +1,18 @@
 plugins { id 'com.android.application' }
 
-// tools.package.android stages this project and passes the version, the signing key and whether
+// tools.package.android stages this project and passes the display name, the version, the signing key and whether
 // the release key's APK is debuggable (a maintainer's build that installs over a player's).
 def env = { String name -> System.getenv(name) }
-def signing = ['PAINTEDWALL_ANDROID_KEYSTORE_FILE', 'PAINTEDWALL_ANDROID_KEYSTORE_PASSWORD',
-               'PAINTEDWALL_ANDROID_KEY_ALIAS', 'PAINTEDWALL_ANDROID_KEY_PASSWORD'].collect { env(it) }
+def signing = ['OPENSU_ANDROID_KEYSTORE_FILE', 'OPENSU_ANDROID_KEYSTORE_PASSWORD',
+               'OPENSU_ANDROID_KEY_ALIAS', 'OPENSU_ANDROID_KEY_PASSWORD'].collect { env(it) }
 if (gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') } && signing.any { !it }) {
-    throw new GradleException('A release APK needs PAINTEDWALL_ANDROID_KEYSTORE_FILE, _KEYSTORE_PASSWORD, _KEY_ALIAS and _KEY_PASSWORD')
+    throw new GradleException('A release APK needs OPENSU_ANDROID_KEYSTORE_FILE, _KEYSTORE_PASSWORD, _KEY_ALIAS and _KEY_PASSWORD')
 }
-def versionName = env('PAINTEDWALL_ANDROID_VERSION_NAME')
-def versionCode = env('PAINTEDWALL_ANDROID_VERSION_CODE')
-if (!versionName || !versionCode) {
-    throw new GradleException('PAINTEDWALL_ANDROID_VERSION_NAME and PAINTEDWALL_ANDROID_VERSION_CODE are set by tools.package.android')
+def displayName = env('OPENSU_ANDROID_DISPLAY_NAME')
+def versionName = env('OPENSU_ANDROID_VERSION_NAME')
+def versionCode = env('OPENSU_ANDROID_VERSION_CODE')
+if (!displayName || !versionName || !versionCode) {
+    throw new GradleException('OPENSU_ANDROID_DISPLAY_NAME, _VERSION_NAME and _VERSION_CODE are set by tools.package.android')
 }
 
 android {
@@ -26,6 +27,7 @@ android {
         targetSdk = 35
         setVersionCode(versionCode.toInteger())
         setVersionName(versionName)
+        resValue 'string', 'app_name', displayName
     }
     signingConfigs {
         release {
@@ -44,7 +46,7 @@ android {
         release {
             minifyEnabled = false
             signingConfig = signingConfigs.release
-            debuggable = env('PAINTEDWALL_ANDROID_DEBUGGABLE') == '1'
+            debuggable = env('OPENSU_ANDROID_DEBUGGABLE') == '1'
         }
     }
     // Native libraries extracted to nativeLibraryDir, where the runner's library is looked up.

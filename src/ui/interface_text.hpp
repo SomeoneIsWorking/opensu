@@ -1,4 +1,4 @@
-// interface_text — the interface theme's face, else Painted Wall's own (Cal Sans), hinted and
+// interface_text — the interface theme's face, else openSU's own (Cal Sans), hinted and
 // kerned: what every painter and the interface toolkit draw words with.
 #pragma once
 
@@ -12,7 +12,7 @@
 #include "gpu2d/text.hpp"
 #include "gpu2d/ui/typesetter.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// Cal Sans's capital height as a share of the em (OS/2 sCapHeight 700 of 1000).
 inline constexpr float capHeightPerEm = 0.70f;
@@ -23,11 +23,11 @@ class InterfaceText final : public gpu2d::ui::Typesetter {
     explicit InterfaceText(std::filesystem::path assetsDir) : assetsDir_{std::move(assetsDir)} {
     }
 
-    /// Loads the first face found onto `device`: the theme's, then Painted Wall's own. Throws
+    /// Loads the first face found onto `device`: the theme's, then openSU's own. Throws
     /// gpu2d::GpuError when none loads.
     void load(SDL_GPUDevice& device);
-    /// Draws with `face` from now on (empty for Painted Wall's own), loaded at once when a device
-    /// is attached; a face that does not load is logged and Painted Wall's own stands in.
+    /// Draws with `face` from now on (empty for openSU's own), loaded at once when a device
+    /// is attached; a face that does not load is logged and openSU's own stands in.
     void useFace(const std::filesystem::path& face);
     /// Releases the labels the last frame did not draw. Once per frame, after it was submitted.
     void retire();
@@ -50,10 +50,10 @@ class InterfaceText final : public gpu2d::ui::Typesetter {
     [[nodiscard]] gpu2d::Text& face();
 
     std::filesystem::path assetsDir_;
-    /// The theme's face; empty for Painted Wall's own.
+    /// The theme's face; empty for openSU's own.
     std::filesystem::path themeFace_;
     SDL_GPUDevice* device_{};
     std::unique_ptr<gpu2d::Text> face_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

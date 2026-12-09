@@ -9,7 +9,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::fileio {
+namespace opensu::fileio {
 
 struct InstanceLock::File {
     int fd{-1};
@@ -37,4 +37,4 @@ InstanceLock::~InstanceLock() {
     }
 }
 
-} // namespace paintedwall::fileio
+} // namespace opensu::fileio

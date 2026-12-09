@@ -8,9 +8,9 @@
 
 #include "runner_window.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 /// The window the shell passed; throws std::runtime_error where there is no such thing.
 [[nodiscard]] std::unique_ptr<RunnerWindow> openHostedWindow();
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

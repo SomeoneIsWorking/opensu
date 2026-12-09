@@ -12,7 +12,7 @@
 #include "shader_preset_tree.hpp"
 #include "ui/page_frame.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -453,4 +453,4 @@ std::string ShaderPresetScreen::initialFocus() const {
     return own == nullptr ? std::string{"inherit"} : "preset/" + *own;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

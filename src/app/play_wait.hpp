@@ -13,7 +13,7 @@
 #include "launch_request.hpp"
 #include "library/game.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class PlayWait {
   public:
@@ -69,4 +69,4 @@ class PlayWait {
     bool lineChanged_{false};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

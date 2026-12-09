@@ -4,10 +4,10 @@
 #include <cstdint>
 #include <string>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// `bytes` in decimal steps, so each unit is what its name says, as Steam and the desktop's file
-/// managers show sizes: "[quote removed]", "512 B".
+/// managers show sizes: "45.2 GB", "512 B".
 [[nodiscard]] std::string sizeText(std::uint64_t bytes);
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

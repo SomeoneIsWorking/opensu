@@ -13,7 +13,7 @@
 #include "platform.hpp"
 #include "runner_mark.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// One entry in the grid, with the artwork loaded for it.
 struct Tile {
@@ -62,4 +62,4 @@ struct Tile {
     }
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

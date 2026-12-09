@@ -99,7 +99,7 @@ def build_iso(work: Path) -> Path:
     iso = work / "unattend.iso"
     iso.unlink(missing_ok=True)
     subprocess.run(
-        ["xorriso", "-as", "mkisofs", "-quiet", "-J", "-r", "-V", "PAINTEDWALL_UNATTEND",
+        ["xorriso", "-as", "mkisofs", "-quiet", "-J", "-r", "-V", "OPENSU_UNATTEND",
          "-o", str(iso), str(content)],
         check=True,
     )  # fmt: skip

@@ -1,9 +1,9 @@
 #include "host_services.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 HostServices HostServices::detect(const config::Config& /*config*/, bool /*hidden*/) {
     return {};
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

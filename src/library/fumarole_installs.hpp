@@ -1,6 +1,6 @@
 // fumarole_installs — Steam games fumarole installed (`fumarole install`), one per build kept side
 // by side, as `fumarole installed --json` lists them offline (app id, name, os, path, state). A
-// complete install is a Steam game Painted Wall starts with
+// complete install is a Steam game openSU starts with
 // `fumarole launch <appid> --os <os>`, which signs in, syncs the app's cloud
 // and runs it with fumarole's own steamclient, no Steam client running: a Windows build under Wine,
 // a macOS one as it is (`fumaroleOwnOs`). Also the account's owned games (`fumarole list --json`),
@@ -16,7 +16,7 @@
 
 #include "game.hpp"
 
-namespace paintedwall::library::fumarole {
+namespace opensu::library::fumarole {
 
 /// Where fumarole is on this machine.
 struct Installs {
@@ -77,4 +77,4 @@ inline constexpr std::uint64_t redistributablesAppId = 228980;
 [[nodiscard]] std::vector<Game> parseInstalled(std::string_view text,
                                                const std::filesystem::path& program);
 
-} // namespace paintedwall::library::fumarole
+} // namespace opensu::library::fumarole

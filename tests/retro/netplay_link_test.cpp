@@ -9,8 +9,8 @@
 
 namespace {
 
-using paintedwall::retro::netplaySetupOf;
-using paintedwall::test::expect;
+using opensu::retro::netplaySetupOf;
+using opensu::test::expect;
 
 constexpr std::string_view keys =
     R"("clockMs": 1793900000000, "utcOffset": -18000, "sendKey": "0011", "receiveKey": "2233")";
@@ -21,7 +21,7 @@ std::string file(const std::string& start) {
 
 void readsTheFile() {
     std::string error;
-    const auto setup = paintedwall::test::need(
+    const auto setup = opensu::test::need(
         netplaySetupOf(
             file(
                 R"({"slot": 1, "players": 2, "delay": 3, "port": 4000, "peer": "192.168.1.2:4001", )"),
@@ -61,5 +61,5 @@ int main() try {
     std::printf("netplay_link: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

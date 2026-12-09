@@ -9,7 +9,7 @@
 
 #include "context_menu_controller.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class ContextMenuScreen final : public gpu2d::ui::Screen {
   public:
@@ -29,4 +29,4 @@ class ContextMenuScreen final : public gpu2d::ui::Screen {
     ContextMenuController& controller_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

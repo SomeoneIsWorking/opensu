@@ -10,7 +10,7 @@
 #include "ui/page_frame.hpp"
 #include "ui/row_widgets.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -133,4 +133,4 @@ std::vector<tk::Hint> SettingsSubPage::hints() const {
     return hints;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

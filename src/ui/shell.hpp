@@ -49,7 +49,7 @@
 #include "volume_osd.hpp"
 #include "volume_osd_painter.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 class Shell {
   public:
@@ -218,7 +218,7 @@ class Shell {
     void setPictureInFront(bool inFront) noexcept {
         pictureInFront_ = inFront;
     }
-    /// The picture of a game another Painted Wall runs, shown whole under the in-game overlay in
+    /// The picture of a game another openSU runs, shown whole under the in-game overlay in
     /// place of the ground; nothing for none. Its owner keeps it alive until the frame is
     /// submitted.
     void setPicture(std::optional<gpu2d::TextureView> picture) noexcept {
@@ -357,4 +357,4 @@ class Shell {
     std::optional<gpu2d::TextureView> pictureControls_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

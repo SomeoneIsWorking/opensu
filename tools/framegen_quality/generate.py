@@ -1,8 +1,8 @@
 """The frames left out, made again by each generator from the real frames around them: every
 `step`-th recorded frame is real, the ones between are written under their own names.
 
-`lossless` (the player's LSFG 3 shaders) and `flow` (Painted Wall's own) run in
-`paintedwall-framegen-pairs`; `repeat` (the last real frame) and `blend` (the two mixed by time) are
+`lossless` (the player's LSFG 3 shaders) and `flow` (openSU's own) run in
+`opensu-framegen-pairs`; `repeat` (the last real frame) and `blend` (the two mixed by time) are
 references to read scores by."""
 
 import subprocess
@@ -12,7 +12,7 @@ import numpy as np
 
 from tools.framegen_quality.images import load_rgb, save_rgb
 
-PAINTEDWALL = ("lossless", "flow")
+OPENSU = ("lossless", "flow")
 REFERENCES = ("repeat", "blend")
 
 
@@ -46,9 +46,9 @@ def generate(
 ) -> None:
     """`core_frames`: the frames are a core's own, which flow scales up while it works."""
     into.mkdir(parents=True, exist_ok=True)
-    if generator in PAINTEDWALL:
+    if generator in OPENSU:
         if pairs is None:
-            raise SystemExit("paintedwall-framegen-pairs is not built")
+            raise SystemExit("opensu-framegen-pairs is not built")
         command = [
             str(pairs),
             "--generator",
@@ -73,7 +73,7 @@ def generate(
                 command, stdout=out, stderr=subprocess.STDOUT, check=False
             ).returncode
         if code != 0:
-            raise SystemExit(f"{generator}: paintedwall-framegen-pairs exited {code}, see {log}")
+            raise SystemExit(f"{generator}: opensu-framegen-pairs exited {code}, see {log}")
         return
     for before, between, after, t in left_out(frames, step):
         if generator == "repeat":

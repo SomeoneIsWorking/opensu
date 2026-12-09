@@ -15,8 +15,8 @@
 
 namespace {
 
-using namespace paintedwall::library;
-using paintedwall::test::expect;
+using namespace opensu::library;
+using opensu::test::expect;
 
 Game game(Source source, std::string id, std::string title, bool installed = true,
           std::string sourceId = {}) {
@@ -119,7 +119,7 @@ void searchRanksPrefixThenWordThenInside() {
     expect(
         gameTitles(searchShelf(LibraryView{copied, sources()}, PlayerFolders{}, "ben 10")).size() ==
             1,
-        "a ROM also on another Painted Wall is found once");
+        "a ROM also on another " OPENSU_DISPLAY_NAME " is found once");
     expect(searchShelf(view, PlayerFolders{}, "zzzz").empty(), "an unmatched text finds nothing");
 }
 
@@ -363,10 +363,11 @@ void playHistoryKeepsTheLaterTime() {
     games[0].lastPlayed = now - hours{1};
     games[1].installed = true;
     history.apply(games);
-    expect(duration_cast<seconds>(paintedwall::test::need(games[1].lastPlayed, "a time") - now)
-                   .count() == 0,
-           "a game with no time takes the recorded one");
-    expect(paintedwall::test::need(games[0].lastPlayed, "a time") > now - hours{2},
+    expect(
+        duration_cast<seconds>(opensu::test::need(games[1].lastPlayed, "a time") - now).count() ==
+            0,
+        "a game with no time takes the recorded one");
+    expect(opensu::test::need(games[0].lastPlayed, "a time") > now - hours{2},
            "a later store time is kept");
     expect(history.entries().size() == 2, "entries are kept by id");
     expect(PlayHistory{history.entries()} == history, "entries round-trip");
@@ -391,5 +392,5 @@ int main() try {
     std::printf("library_query: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

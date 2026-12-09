@@ -10,7 +10,7 @@
 
 #include "game.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// The BIOS the link core boots, in the runner's system folder, when it is there.
 inline constexpr std::string_view linkCoreBios = "gba_bios.bin";
@@ -33,10 +33,10 @@ inline constexpr std::string_view linkCoreBios = "gba_bios.bin";
 /// `game` on the link core, both players side by side; nothing when it is not `linkable`.
 [[nodiscard]] std::optional<Game> splitScreenGame(const Game& game);
 
-/// `game` as the machine `session` (`paintedwall-retro --netplay`) describes: on the link core
+/// `game` as the machine `session` (`opensu-retro --netplay`) describes: on the link core
 /// showing only its own player, or else on its own built-in core; nothing when it is not
 /// `netplayable`.
 [[nodiscard]] std::optional<Game> netplayGame(const Game& game,
                                               const std::filesystem::path& session);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

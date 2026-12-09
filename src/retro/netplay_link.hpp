@@ -22,7 +22,7 @@
 #include "netplay/udp_transport.hpp"
 #include "port_input.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 class Core;
 
@@ -111,4 +111,4 @@ class NetplayLink final : public PortInput {
     std::uint64_t replayed_{0};
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

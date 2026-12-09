@@ -4,7 +4,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 namespace {
 
 /// The context a core asked for, as a player would name it.
@@ -43,9 +43,10 @@ HardwareRender& of(void* self) {
 
 bool HardwareRender::setRender(const retro_hw_render_callback& callback) {
     if (callback.context_type != RETRO_HW_CONTEXT_VULKAN) {
-        refusal_ =
-            "it asks for " + contextName(callback) + ", and Painted Wall draws with Vulkan only";
-        lucent::error("retro", "refused the core's {}: Painted Wall draws with Vulkan only",
+        refusal_ = "it asks for " + contextName(callback) +
+                   ", and " OPENSU_DISPLAY_NAME " draws with Vulkan only";
+        lucent::error("retro",
+                      "refused the core's {}: " OPENSU_DISPLAY_NAME " draws with Vulkan only",
                       contextName(callback));
         return false;
     }
@@ -224,4 +225,4 @@ void HardwareRender::setSignalSemaphore(void* self, VkSemaphore semaphore) {
     of(self).pending_.signal = semaphore;
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

@@ -32,7 +32,7 @@
 #include "stream_wire.hpp"
 #include "video_codec.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 /// How long a stream goes without a picture before the guest warns that it shows none.
 inline constexpr std::chrono::seconds silenceWarned{5};
@@ -216,4 +216,4 @@ class GuestVideo {
     std::jthread decoding_;
 };
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

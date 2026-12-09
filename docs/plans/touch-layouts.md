@@ -17,7 +17,7 @@ same rules as now.
 ## What it does
 
 - A Touch layout setting at every layer, beside Touch controls and their size: Auto (default), or
-  one of the layouts below. Auto picks by the game's console; a game on another Painted Wall, a store
+  one of the layouts below. Auto picks by the game's console; a game on another openSU, a store
   game or one of your own, gets the gamepad.
 - The layouts, each in the console's own letters and places:
   - **Two buttons** (NES, Game Boy, Game Boy Color): d-pad, B and A, Select and Start.
@@ -26,7 +26,7 @@ same rules as now.
   - **Nintendo 64**: stick, d-pad, A and B, the four C buttons, Z, L and R, Start.
   - **PlayStation** (PS1, PS2, PSP): d-pad, the four symbols, L1 L2 R1 R2, Select and Start, and
     both sticks with L3 and R3 when the game reads them (the core names analog controls).
-  - **Genesis 3-button** and **Genesis 6-button**: d-pad, A B C (and X Y Z, Mode), Start. Painted Wall
+  - **Genesis 3-button** and **Genesis 6-button**: d-pad, A B C (and X Y Z, Mode), Start. openSU
     has no Genesis system yet, so Auto never picks them.
   - **Gamepad** (GameCube, Wii U, Switch, Xbox, Xbox 360, PS3, PS4, Dreamcast, remote play): two
     sticks, d-pad, A B X Y, bumpers, triggers, Back and Start.
@@ -68,11 +68,11 @@ same rules as now.
 Steps 1 and 3 built: the setting with Auto, every console layout, Racing and Platformer, analog
 sticks to the core, and the gamepad by default in remote play with its sticks sent to the host.
 Shown in hidden runner frames per layout, and on a tablet in portrait (NES, GBA, PS1, the remote gamepad). Genesis layouts are reachable only
-by hand until Painted Wall has a Genesis system. Step 4 built: the Shooter's keys, mouse buttons and
+by hand until openSU has a Genesis system. Step 4 built: the Shooter's keys, mouse buttons and
 swipe-to-aim as relative mouse motion through XTest; shown in a remote session from a tablet: the stick
 holds W A S D, Fire and Aim the mouse buttons, a swipe turns the view, and a finger on a control
 clicks nothing on the picture. Step 5 built: Steam's store tags kept per app
-(`library::SteamTags`, shown fetched and kept by a hidden Painted Wall with Counter-Strike 2, whose
+(`library::SteamTags`, shown fetched and kept by a hidden openSU with Counter-Strike 2, whose
 remote session on the tablet opened in the Shooter), and Auto
 picking Shooter, Racing or Platformer from them for a game in remote play. Epic, GOG and ROM games
 have no tags, so Auto keeps the console's own or the gamepad for them.

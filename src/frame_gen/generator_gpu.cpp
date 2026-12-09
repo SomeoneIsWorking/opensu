@@ -8,7 +8,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::frame_gen {
+namespace opensu::frame_gen {
 
 void check(VkResult result, const char* what) {
     if (result != VK_SUCCESS) {
@@ -20,9 +20,9 @@ void check(VkResult result, const char* what) {
 GeneratorDevice::GeneratorDevice() {
     const VkApplicationInfo application{.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
                                         .pNext = nullptr,
-                                        .pApplicationName = "Painted Wall frame generation",
+                                        .pApplicationName = OPENSU_DISPLAY_NAME " frame generation",
                                         .applicationVersion = 1,
-                                        .pEngineName = "Painted Wall",
+                                        .pEngineName = OPENSU_DISPLAY_NAME,
                                         .engineVersion = 1,
                                         .apiVersion = VK_API_VERSION_1_2};
     const VkInstanceCreateInfo instanceInfo{.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
@@ -635,4 +635,4 @@ void memoryBarrier(VkCommandBuffer cmd, VkPipelineStageFlags from, VkAccessFlags
     vkCmdPipelineBarrier(cmd, from, to, 0, 1, &barrier, 0, nullptr, 0, nullptr);
 }
 
-} // namespace paintedwall::frame_gen
+} // namespace opensu::frame_gen

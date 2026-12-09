@@ -1,4 +1,4 @@
-// The keys remote play sends: a shortcut this Painted Wall acted on, and a key held when a menu
+// The keys remote play sends: a shortcut this openSU acted on, and a key held when a menu
 // took the controls, stay here until let go, so the Shift-Tab that opens or closes the Guide never
 // reaches the host. A pointer held for a game that hides its cursor sends motion, not its place.
 #include "remote_input.hpp"
@@ -12,9 +12,9 @@
 
 namespace {
 
-using paintedwall::app::PointerFrame;
-using paintedwall::app::RemoteInput;
-using paintedwall::test::expect;
+using opensu::app::PointerFrame;
+using opensu::app::RemoteInput;
+using opensu::test::expect;
 
 constexpr std::uint8_t shift = 225;
 constexpr std::uint8_t tab = 43;
@@ -31,7 +31,7 @@ int main() try {
     RemoteInput input;
     expect(sent(input, {shift}) == std::vector{shift}, "a key pressed in play goes to the host");
 
-    // Shift-Tab opens this Painted Wall's Guide, in a frame the host's game still has the controls.
+    // Shift-Tab opens this openSU's Guide, in a frame the host's game still has the controls.
     input.keepKeys();
     expect(sent(input, {shift, tab}).empty(), "the shortcut that opened the Guide stays here");
     // The menu has the controls.
@@ -46,24 +46,24 @@ int main() try {
     expect(sent(input, {letterA, tab}) == (std::vector{letterA, tab}),
            "a kept key pressed again goes to the host");
 
-    const paintedwall::display::Placed picture{.x = 0, .y = 0, .width = 101, .height = 101};
+    const opensu::display::Placed picture{.x = 0, .y = 0, .width = 101, .height = 101};
     PointerFrame at;
-    at.point = paintedwall::ui::Point{50.0F, 25.0F};
+    at.point = opensu::ui::Point{50.0F, 25.0F};
     input.pointer(at, picture, false);
-    const paintedwall::stream::wire::MouseState placed = input.take().mouse;
+    const opensu::stream::wire::MouseState placed = input.take().mouse;
     expect(placed.x == 32768 && placed.y == 16384,
            "a free pointer sends its place over the picture");
     PointerFrame moved;
-    moved.point = paintedwall::ui::Point{90.0F, 90.0F};
-    moved.counts = paintedwall::ui::Point{2.5F, -1.5F};
+    moved.point = opensu::ui::Point{90.0F, 90.0F};
+    moved.counts = opensu::ui::Point{2.5F, -1.5F};
     input.pointer(moved, picture, true);
     input.pointer(moved, picture, true);
-    const paintedwall::stream::wire::MouseState held = input.take().mouse;
+    const opensu::stream::wire::MouseState held = input.take().mouse;
     expect(held.moveX == placed.moveX + 5 && held.moveY == placed.moveY - 3,
            "a held pointer sends its motion in whole counts");
     expect(held.x == placed.x && held.y == placed.y, "a held pointer keeps the place it had");
     std::printf("remote_input: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -20,7 +20,7 @@ Requested: "[quote removed]"
 - **Model** (`input/button_map`): a `ButtonMap` keeps what each pad button sends (`PadOutput`, a
   set of pad buttons: one, several such as Select + Start, or none) and a list of chords, each
   sending a `PadOutput` or performing a shell `Action` a chord can do (`takesPadChord`). Guide is
-  Painted Wall's: it is never mapped, never an output, and never part of a game chord. A button row
+  openSU's: it is never mapped, never an output, and never part of a game chord. A button row
   takes pad outputs only; actions are only on chords. `forwardMap` turns a map into the pads'
   `gamepad::ForwardMap` (`gamepad/forward_map`), leaving out action chords and any chord the
   shell binds.
@@ -32,7 +32,7 @@ Requested: "[quote removed]"
   an inherited chord away at that level. Libretro keeps no mapping. The Steam Input
   switch is global plus an optional per-game choice; while it has a game, `resolve` gives no
   mapping.
-- **Store** (`settings/mapping_store`): `<config>/paintedwall/mappings.json`
+- **Store** (`settings/mapping_store`): `<config>/opensu/mappings.json`
   (`{"global", "systems": {key}, "emulators": {id}, "games": {id}, "steamInput": {"global",
   "games"}}`), written
   whole through `fileio::writeWhole` (temp file and rename). A damaged file or entry is warned
@@ -41,7 +41,7 @@ Requested: "[quote removed]"
   `app/pad_owner:PadOwner::hold` gives the pads its `ForwardMap` and the chord set its chords.
   `PadTranslator` applies it to the virtual pad only; the shell's controls stay unmapped, so the
   Guide menu and every shell page navigate as before. A trigger mapped to a trigger keeps its
-  travel. `paintedwall-retro` reads the virtual pad, so it gets the same mapping with
+  travel. `opensu-retro` reads the virtual pad, so it gets the same mapping with
   `retro/joypad`'s one fixed table unchanged.
 - **Game chords** (`input/chord_set:ChordSet`): the shell's chords plus the running game's. A
   chord both bind is the shell's. The gate's rule applies to game chords too: the modifier tapped
@@ -69,7 +69,7 @@ Requested: "[quote removed]"
   are Steam Input's (plan `mapping-picker-tabs.md`): Controller buttons (face, shoulders, d-pad,
   sticks, Select and Start, then Nothing and Select + Start; a chord's Select + each instead),
   Keyboard keys, Frequent shortcuts (key combinations, Alt+F4 among them) and, for a chord, System
-  functions (Painted Wall's actions); Remove is on every tab when the chord exists. A tab that runs
+  functions (openSU's actions); Remove is on every tab when the chord exists. A tab that runs
   past the popover has the toolkit's scroll thumb beside it and its last line cut in half. Steam
   Input's three settings have no tabs. B closes it. Add chord dims the board under "[quote removed]"
 (`app/chord_capture`, shared with `ShortcutEditor`), B alone cancels, and Guide and
@@ -116,14 +116,14 @@ Requested: "[quote removed]"
   (`ChordSet::actionFor`); a button's picker has no System functions tab. It needs `ButtonOutput` to
   carry an `Action`, `ChordSet` to hold the game's button actions and `PadChords` to perform them
   and keep the button from the shell's own controls while a game runs.
-- **How the switch reaches Steam.** Painted Wall stores the switch and applies its own side (no mapping
+- **How the switch reaches Steam.** openSU stores the switch and applies its own side (no mapping
   while on). Still to measure on a running client: whether Steam honours the per-app
   `UseSteamControllerConfig` in `localconfig.vdf` or needs a `SteamClient` call, and whether
-  handing Steam Painted Wall's virtual pad is workable (Steam would also see the hidraw pad: doubled
+  handing Steam openSU's virtual pad is workable (Steam would also see the hidraw pad: doubled
   input).
 - A quick menu Controls row for editing in game, and a live re-apply while the pads are held.
 - Pointer input on the mapping page (pad and keyboard only).
-- A `runner_test` run of `paintedwall-retro` against a remapped virtual pad; `pads_test` covers the
+- A `runner_test` run of `opensu-retro` against a remapped virtual pad; `pads_test` covers the
   virtual pad it reads.
 
 ## iiSU reference
@@ -132,7 +132,7 @@ iiSU has no button remapping. The dex has no `input_player*`, `.rmp`, "controlle
 "button layout" strings. It reads `retroarch.cfg` only to find `libretro_directory` (`qo3.z`). Its
 only input mapping is the global "Swap A/B and X/Y" (`swap_abxy`, `jj2.V`, `so7.java:552`) plus
 "Swap A/B glyphs". It has a per-console emulator and core override (`lm7.java`, `kp3.java`). This
-card is therefore Painted Wall's own design. iiSU's swap A/B maps onto a global profile with A↔B and X↔Y
+card is therefore openSU's own design. iiSU's swap A/B maps onto a global profile with A↔B and X↔Y
 swapped.
 
 ## Motion sensors: measurement still needed
@@ -140,7 +140,7 @@ swapped.
 Emulators with gyro support (Cemu, Dolphin, Eden, Citra and others) must still get the real pad's
 motion. `pads_test` shows a motion node is never grabbed and stays readable while the pads are
 held; whether an emulator then reads it has not been seen. To measure on a DualSense or Switch
-Pro: run an emulator under Painted Wall with the pad held and check its gyro input. Measure at the same
+Pro: run an emulator under openSU with the pad held and check its gyro input. Measure at the same
 time whether SDL's HIDAPI drivers, which read hidraw directly, let an SDL emulator see the real
 pad's buttons too (doubled input, and the mapping bypassed). If so, the fix belongs here:
 `SDL_JOYSTICK_HIDAPI=0` in the game's environment (motion then comes from the evdev motion node),

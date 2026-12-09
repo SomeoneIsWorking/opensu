@@ -18,7 +18,7 @@
 
 namespace {
 
-using paintedwall::test::expect;
+using opensu::test::expect;
 
 constexpr std::array<std::uint8_t, 79> pngBytes{
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -80,7 +80,7 @@ template <std::size_t N> void decodes(const std::array<std::uint8_t, N>& bytes, 
         gpu2d::image::decode(std::as_bytes(std::span{bytes}), error);
     if (!bitmap) {
         std::fprintf(stderr, "%s\n", error.c_str());
-        paintedwall::test::fail(what);
+        opensu::test::fail(what);
     }
     expect(bitmap->width == 2 && bitmap->height == 2, what);
     // Lossy formats land near the colour, not on it.
@@ -98,5 +98,5 @@ int main() try {
     std::printf("cover_formats: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

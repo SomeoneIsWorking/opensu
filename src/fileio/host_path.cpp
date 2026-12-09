@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace paintedwall::fileio {
+namespace opensu::fileio {
 
 std::filesystem::path pathOnHost(const std::string& text) {
 #ifdef _WIN32
@@ -25,4 +25,4 @@ std::string pathInWine(const std::filesystem::path& path) {
     return text;
 }
 
-} // namespace paintedwall::fileio
+} // namespace opensu::fileio

@@ -1,5 +1,5 @@
 // sandbox — the bwrap layer Isolated Steam runs in: the player's own files, home and login, with
-// Painted Wall's Gamescope Xwayland as its only display, an empty runtime dir holding only
+// openSU's Gamescope Xwayland as its only display, an empty runtime dir holding only
 // Gamescope's and the audio sockets (no desktop Wayland; a session bus that reaches only the Secret
 // Service, `secret_bus.hpp`), a private /tmp and /dev/shm, the GPU, and only the input nodes it is
 // given. The host's /proc stays, read-write, so the pressure-vessel containers Steam nests inside
@@ -14,7 +14,7 @@
 #include <string_view>
 #include <vector>
 
-namespace paintedwall::steam {
+namespace opensu::steam {
 
 /// The fixed virtual pads Isolated Steam gets in place of the player's controllers: XInput's four.
 /// Nodes are bound when the sandbox starts, so they exist for as long as Steam runs.
@@ -24,7 +24,7 @@ inline constexpr std::size_t isolatedPadSlots{4};
 struct SandboxPlaces {
     /// The player's XDG_RUNTIME_DIR; Steam gets an empty one in its place.
     std::filesystem::path runtimeDir;
-    /// Painted Wall's Gamescope Xwayland, `:1`.
+    /// openSU's Gamescope Xwayland, `:1`.
     std::string display;
     /// Gamescope's Wayland socket name in the runtime dir, the sandbox's WAYLAND_DISPLAY; may be
     /// empty.
@@ -55,4 +55,4 @@ struct SandboxDevices {
                                                         const std::filesystem::path& secretBus,
                                                         std::string& failure);
 
-} // namespace paintedwall::steam
+} // namespace opensu::steam

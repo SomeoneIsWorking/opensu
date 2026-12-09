@@ -13,8 +13,8 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::config::Locations;
-using paintedwall::test::expect;
+using opensu::config::Locations;
+using opensu::test::expect;
 
 void write(const fs::path& file, const std::string& text) {
     fs::create_directories(file.parent_path());
@@ -37,10 +37,10 @@ Locations under(const fs::path& root, const std::string& name) {
 } // namespace
 
 int main() try {
-    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "locations-adopt";
+    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "locations-adopt";
     fs::remove_all(root);
-    const Locations former = under(root, "opensu");
-    const Locations current = under(root, "paintedwall");
+    const Locations former = under(root, "paintedwall");
+    const Locations current = under(root, "opensu");
     write(former.configDir / "settings.json", "old settings");
     write(former.dataDir / "saves" / "snes" / "game.srm", "save");
     write(former.dataDir / "interface-themes" / "mine" / "theme.json", "player's theme");
@@ -71,5 +71,5 @@ int main() try {
     std::printf("locations_adopt: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

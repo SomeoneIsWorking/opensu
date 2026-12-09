@@ -21,7 +21,7 @@
 #include "net/web_client.hpp"
 #include "romset_dats.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 /// How long after a failed fetch a scan asks for the listing again.
 inline constexpr std::chrono::hours romsetRetryAfter{1};
@@ -93,4 +93,4 @@ class RomsetLists {
     std::jthread worker_;
 };
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

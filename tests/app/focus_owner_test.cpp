@@ -26,19 +26,19 @@
 
 namespace {
 
-using paintedwall::app::FocusFollow;
-using paintedwall::app::PadOwner;
-using paintedwall::display::FocusedWindow;
-using paintedwall::display::FocusHolder;
-using paintedwall::display::steamAppId;
-using paintedwall::gamepad::Button;
-using paintedwall::gamepad::Claim;
-using paintedwall::gamepad::Event;
-using paintedwall::test::expect;
+using opensu::app::FocusFollow;
+using opensu::app::PadOwner;
+using opensu::display::FocusedWindow;
+using opensu::display::FocusHolder;
+using opensu::display::steamAppId;
+using opensu::gamepad::Button;
+using opensu::gamepad::Claim;
+using opensu::gamepad::Event;
+using opensu::test::expect;
 
 constexpr std::uint64_t ownWindow = 0x400002;
-constexpr paintedwall::launch::ProcessId steam = 300;
-constexpr paintedwall::launch::ProcessId game = 200;
+constexpr opensu::launch::ProcessId steam = 300;
+constexpr opensu::launch::ProcessId game = 200;
 
 /// Waits up to two seconds for `count` to reach `wanted`.
 bool reaches(const std::atomic<int>& count, int wanted) {
@@ -55,7 +55,7 @@ void theClaimFollowsTheFocus() {
     expect(PadOwner::claimFor(S{.followsFocus = false}) == Claim::Free,
            "with no session (a hidden run) the shell leaves them free");
     expect(PadOwner::claimFor(S{.desktop = true, .windowFocused = false}) == Claim::Shell,
-           "on a desktop the pads are Painted Wall's between holds");
+           "on a desktop the pads are " OPENSU_DISPLAY_NAME "'s between holds");
     const auto desktop = [](bool focused) {
         return S{.game = true,
                  .serves = FocusHolder::Other,
@@ -74,7 +74,8 @@ void theClaimFollowsTheFocus() {
                                .windowFocused = false}),
            "a launched game's hold ignores the desktop's focus, as before");
     expect(PadOwner::claimFor(S{.followsFocus = true, .guardsSteam = false}) == Claim::Free,
-           "with no Steam of Painted Wall's to guard against the shell leaves them free");
+           "with no Steam of " OPENSU_DISPLAY_NAME
+           "'s to guard against the shell leaves them free");
     expect(PadOwner::claimFor(S{.followsFocus = true, .holder = FocusHolder::Other}) == Claim::Free,
            "a Steam dialog in front gets the pads");
     expect(PadOwner::claimFor(S{.followsFocus = true, .holder = FocusHolder::BigPicture}) ==
@@ -92,7 +93,7 @@ void theClaimFollowsTheFocus() {
         PadOwner::claimFor(S{
             .game = true, .followsFocus = true, .holder = FocusHolder::Other, .menuOver = true}) ==
             Claim::Game,
-        "the Guide menu over it is Painted Wall's, whatever is focused under it");
+        "the Guide menu over it is " OPENSU_DISPLAY_NAME "'s, whatever is focused under it");
     const auto lent = [](FocusHolder holder) {
         return S{.game = true,
                  .serves = FocusHolder::BigPicture,
@@ -103,24 +104,24 @@ void theClaimFollowsTheFocus() {
            "pads lent to Steam reach Big Picture through the virtual pads");
     expect(PadOwner::claimFor(lent(FocusHolder::Other)) == Claim::Away,
            "another window over Big Picture gets the real pads");
-    expect(PadOwner::claimFor(lent(FocusHolder::PaintedWall)) == Claim::Game,
+    expect(PadOwner::claimFor(lent(FocusHolder::OpenSU)) == Claim::Game,
            "with the shell back in front the lent pads stay held");
     expect(!PadOwner::listens(lent(FocusHolder::BigPicture)),
            "behind Big Picture the shell hears only Guide");
 
     expect(!PadOwner::listens(S{.followsFocus = true, .holder = FocusHolder::Other}),
            "the shell does not act on the pads behind another window");
-    expect(PadOwner::listens(S{.followsFocus = true, .holder = FocusHolder::PaintedWall}) &&
+    expect(PadOwner::listens(S{.followsFocus = true, .holder = FocusHolder::OpenSU}) &&
                PadOwner::listens(S{.game = true, .holder = FocusHolder::Game}),
            "it does while it or its game is in front");
 }
 
 void behindAnotherWindowOnlyGuideIsHeard() {
-    const paintedwall::input::Shortcuts shortcuts;
-    paintedwall::input::ChordSet chords{shortcuts};
+    const opensu::input::Shortcuts shortcuts;
+    opensu::input::ChordSet chords{shortcuts};
     // The directory a hidden run reads: no pads, so nothing on the machine is touched.
-    const std::unique_ptr<paintedwall::gamepad::PadSource> pads =
-        paintedwall::gamepad::openPadSource(PadOwner::padsFor(PAINTEDWALL_TEST_SCRATCH, true));
+    const std::unique_ptr<opensu::gamepad::PadSource> pads =
+        opensu::gamepad::openPadSource(PadOwner::padsFor(OPENSU_TEST_SCRATCH, true));
     PadOwner owner{*pads, chords};
     const auto press = [](Button button) {
         Event event;
@@ -132,7 +133,7 @@ void behindAnotherWindowOnlyGuideIsHeard() {
     connected.kind = Event::Kind::Connected;
     const std::vector<Event> incoming{press(Button::Down), press(Button::A), press(Button::Guide),
                                       connected};
-    owner.follow(true, FocusHolder::PaintedWall, false, true);
+    owner.follow(true, FocusHolder::OpenSU, false, true);
     expect(owner.admit(incoming).size() == 4, "in front, the shell takes every event");
     owner.follow(true, FocusHolder::Other, false, true);
     const std::vector<Event> letGo = owner.admit({});
@@ -142,12 +143,12 @@ void behindAnotherWindowOnlyGuideIsHeard() {
     expect(admitted.size() == 2 && admitted[0].button == Button::Guide &&
                admitted[1].kind == Event::Kind::Connected,
            "behind a Steam window: no navigation and no sounds, only Guide and controllers");
-    owner.follow(true, FocusHolder::PaintedWall, false, true);
+    owner.follow(true, FocusHolder::OpenSU, false, true);
     expect(owner.admit(incoming).size() == 4, "back in front, everything again");
 }
 
 /// The pads as the owner drives them: what it asked for last, and how often it held and released.
-class RecordingPads final : public paintedwall::gamepad::PadSource {
+class RecordingPads final : public opensu::gamepad::PadSource {
   public:
     [[nodiscard]] bool grabs() const noexcept override {
         return true;
@@ -155,18 +156,18 @@ class RecordingPads final : public paintedwall::gamepad::PadSource {
     [[nodiscard]] std::vector<Event> takeEvents() override {
         return {};
     }
-    [[nodiscard]] std::vector<paintedwall::gamepad::PadInfo> connected() const override {
+    [[nodiscard]] std::vector<opensu::gamepad::PadInfo> connected() const override {
         return {};
     }
-    [[nodiscard]] std::map<std::string, paintedwall::gamepad::PadAxes> axes() const override {
+    [[nodiscard]] std::map<std::string, opensu::gamepad::PadAxes> axes() const override {
         return {};
     }
-    [[nodiscard]] std::optional<paintedwall::device::BatteryStatus>
-    battery(const paintedwall::gamepad::PadInfo& /*pad*/) const override {
+    [[nodiscard]] std::optional<opensu::device::BatteryStatus>
+    battery(const opensu::gamepad::PadInfo& /*pad*/) const override {
         return std::nullopt;
     }
-    paintedwall::gamepad::HeldPads hold(paintedwall::gamepad::ForwardMap map,
-                                        paintedwall::gamepad::WiiRemoteHold /*remotes*/) override {
+    opensu::gamepad::HeldPads hold(opensu::gamepad::ForwardMap map,
+                                   opensu::gamepad::WiiRemoteHold /*remotes*/) override {
         ++holds;
         map_ = std::move(map);
         claim_ = Claim::Game;
@@ -185,20 +186,20 @@ class RecordingPads final : public paintedwall::gamepad::PadSource {
     void setBlocked(bool isBlocked) override {
         blocked = isBlocked;
     }
-    void setChords(paintedwall::gamepad::ChordTriggers /*chords*/) override {
+    void setChords(opensu::gamepad::ChordTriggers /*chords*/) override {
     }
-    void setCalibrations(paintedwall::gamepad::PadCalibrations /*calibrations*/) override {
+    void setCalibrations(opensu::gamepad::PadCalibrations /*calibrations*/) override {
     }
-    void setWiiPointerRange(const paintedwall::gamepad::WiiPointerRange& /*range*/) override {
+    void setWiiPointerRange(const opensu::gamepad::WiiPointerRange& /*range*/) override {
     }
     void setRumbleStrength(int /*percent*/) override {
     }
-    std::shared_ptr<paintedwall::gamepad::VirtualPad> lendPad() override {
+    std::shared_ptr<opensu::gamepad::VirtualPad> lendPad() override {
         return nullptr;
     }
     void returnPad() override {
     }
-    std::shared_ptr<paintedwall::gamepad::VirtualPad> seatPad() override {
+    std::shared_ptr<opensu::gamepad::VirtualPad> seatPad() override {
         return nullptr;
     }
     std::vector<std::filesystem::path> keepVirtualPads(std::size_t /*count*/) override {
@@ -222,7 +223,7 @@ class RecordingPads final : public paintedwall::gamepad::PadSource {
 
   private:
     Claim claim_{Claim::Free};
-    paintedwall::gamepad::ForwardMap map_;
+    opensu::gamepad::ForwardMap map_;
 };
 
 Event buttonEvent(Button button, bool pressed, bool stick = false) {
@@ -234,16 +235,16 @@ Event buttonEvent(Button button, bool pressed, bool stick = false) {
     return event;
 }
 
-/// On a desktop the real pads are always Painted Wall's: the shell in front reads them while the
+/// On a desktop the real pads are always openSU's: the shell in front reads them while the
 /// virtual pads rest, another window in front gets the virtual pads live with no mapping, and the
 /// virtual pads stay while the focus moves.
 void aDesktopWindowGetsTheVirtualPads() {
-    const paintedwall::input::Shortcuts shortcuts;
-    paintedwall::input::ChordSet chords{shortcuts};
+    const opensu::input::Shortcuts shortcuts;
+    opensu::input::ChordSet chords{shortcuts};
     RecordingPads pads;
     PadOwner owner{pads, chords};
     owner.serveDesktop(true);
-    owner.follow(true, FocusHolder::PaintedWall, false, true);
+    owner.follow(true, FocusHolder::OpenSU, false, true);
     expect(pads.holds == 1 && pads.claimed() == Claim::Game && pads.blocked,
            "the shell in front grabs the pads and their virtual pads rest");
     expect(owner.servesDesktop() && !owner.held() && !owner.lent(),
@@ -251,7 +252,7 @@ void aDesktopWindowGetsTheVirtualPads() {
     expect(owner.admit({buttonEvent(Button::A, true)}).size() == 1, "the shell reads the pads");
     expect(owner.admit({buttonEvent(Button::A, false)}).size() == 1, "and their releases");
 
-    owner.follow(true, FocusHolder::PaintedWall, false, false);
+    owner.follow(true, FocusHolder::OpenSU, false, false);
     expect(pads.live() && !pads.mapped(), "another window in front gets them live, unmapped");
     expect(pads.holds == 1 && pads.releases == 0, "the same virtual pads, never made again");
     const std::vector<Event> away =
@@ -259,7 +260,7 @@ void aDesktopWindowGetsTheVirtualPads() {
     expect(away.size() == 1 && away[0].button == Button::Guide,
            "the shell hears only Guide behind it");
 
-    owner.follow(true, FocusHolder::PaintedWall, false, true);
+    owner.follow(true, FocusHolder::OpenSU, false, true);
     expect(pads.blocked && pads.claimed() == Claim::Game && pads.holds == 1,
            "back in front, they rest again and stay");
 }
@@ -267,17 +268,17 @@ void aDesktopWindowGetsTheVirtualPads() {
 /// A switch either way leaves no button held: the shell is let go of what it heard held, and the
 /// virtual pads rest (every key up) when it takes them back.
 void aSwitchLeavesNothingHeld() {
-    const paintedwall::input::Shortcuts shortcuts;
-    paintedwall::input::ChordSet chords{shortcuts};
+    const opensu::input::Shortcuts shortcuts;
+    opensu::input::ChordSet chords{shortcuts};
     RecordingPads pads;
     PadOwner owner{pads, chords};
     owner.serveDesktop(true);
-    owner.follow(true, FocusHolder::PaintedWall, false, true);
+    owner.follow(true, FocusHolder::OpenSU, false, true);
     static_cast<void>(
         owner.admit({buttonEvent(Button::A, true), buttonEvent(Button::Down, true, true),
                      buttonEvent(Button::Guide, true)}));
 
-    owner.follow(true, FocusHolder::PaintedWall, false, false);
+    owner.follow(true, FocusHolder::OpenSU, false, false);
     const std::vector<Event> letGo = owner.admit({buttonEvent(Button::A, false)});
     expect(letGo.size() == 2, "losing the focus lets the shell go of A and the stick's Down");
     for (const Event& event : letGo) {
@@ -296,24 +297,24 @@ void aSwitchLeavesNothingHeld() {
            "Guide, still heard, is released by the pad itself");
 
     expect(owner.admit({buttonEvent(Button::B, true)}).empty(), "B behind the other window");
-    owner.follow(true, FocusHolder::PaintedWall, false, true);
+    owner.follow(true, FocusHolder::OpenSU, false, true);
     expect(pads.blocked, "the shell taking the pads back rests the virtual pads, B up there");
     expect(owner.admit({}).empty(), "and the shell is given no B it never heard pressed");
 }
 
-/// A game Painted Wall launched keeps its own path on a desktop: its mapping, the pads its own
+/// A game openSU launched keeps its own path on a desktop: its mapping, the pads its own
 /// whatever window is in front, and the desktop's hold back at its end.
 void aGameTakesTheDesktopsHold() {
-    const paintedwall::input::Shortcuts shortcuts;
-    paintedwall::input::ChordSet chords{shortcuts};
+    const opensu::input::Shortcuts shortcuts;
+    opensu::input::ChordSet chords{shortcuts};
     RecordingPads pads;
     PadOwner owner{pads, chords};
     owner.serveDesktop(true);
-    owner.follow(true, FocusHolder::PaintedWall, false, false);
-    paintedwall::input::ButtonMap map;
-    expect(map.setButton(Button::A, paintedwall::input::PadOutput{Button::B}).empty(),
+    owner.follow(true, FocusHolder::OpenSU, false, false);
+    opensu::input::ButtonMap map;
+    expect(map.setButton(Button::A, opensu::input::PadOutput{Button::B}).empty(),
            "the game maps A to B");
-    static_cast<void>(owner.hold(map, paintedwall::gamepad::WiiRemoteHold::AsPads));
+    static_cast<void>(owner.hold(map, opensu::gamepad::WiiRemoteHold::AsPads));
     expect(owner.held() && pads.releases == 1 && pads.holds == 2 && pads.mapped(),
            "the launch drops the desktop's hold for the game's, with its mapping");
     owner.follow(true, FocusHolder::Game, false, false);
@@ -321,7 +322,7 @@ void aGameTakesTheDesktopsHold() {
     expect(owner.admit({buttonEvent(Button::A, true)}).size() == 1,
            "and the shell still hears them, as before");
     owner.release();
-    owner.follow(true, FocusHolder::PaintedWall, false, false);
+    owner.follow(true, FocusHolder::OpenSU, false, false);
     expect(owner.servesDesktop() && pads.holds == 3 && pads.live() && !pads.mapped(),
            "its end gives the desktop's windows the virtual pads again, unmapped");
 
@@ -331,7 +332,7 @@ void aGameTakesTheDesktopsHold() {
 }
 
 /// Gamescope's focus as the test sets it.
-class FakeFocus final : public paintedwall::display::FocusSource {
+class FakeFocus final : public opensu::display::FocusSource {
   public:
     explicit FakeFocus(std::optional<FocusedWindow>& next) : next_{next} {
     }
@@ -354,7 +355,7 @@ void aSlowCloseDoesNotHoldTheNextFocus() {
         FocusFollow follow{
             FocusFollow::Hooks{.gamePids =
                                    [] {
-                                       return std::vector<paintedwall::launch::ProcessId>{};
+                                       return std::vector<opensu::launch::ProcessId>{};
                                    },
                                .closeBigPicture =
                                    [&closes, released] {
@@ -377,7 +378,7 @@ void aSlowCloseDoesNotHoldTheNextFocus() {
         release.set_value();
         second.wait();
         expect(returned, "the second focus is answered while the first close runs");
-        expect(follow.holder() == FocusHolder::PaintedWall, "at Home the shell keeps the screen");
+        expect(follow.holder() == FocusHolder::OpenSU, "at Home the shell keeps the screen");
     }
     expect(closes == 2, "the second focus got a close of its own after the first");
 }
@@ -390,7 +391,7 @@ void aDesktopBigPictureIsLeftAlone() {
         FocusFollow follow{
             FocusFollow::Hooks{.gamePids =
                                    [] {
-                                       return std::vector<paintedwall::launch::ProcessId>{};
+                                       return std::vector<opensu::launch::ProcessId>{};
                                    },
                                .closeBigPicture =
                                    [&closes] {
@@ -412,33 +413,33 @@ void theStageCountsOnlyInAGame() {
     std::atomic<int> closes{0};
     std::optional<FocusedWindow> next = FocusedWindow{.window = 0, .appId = {}, .pid = {}};
     {
-        FocusFollow follow{
-            FocusFollow::Hooks{.gamePids =
-                                   [] {
-                                       return std::vector<paintedwall::launch::ProcessId>{game};
-                                   },
-                               .closeBigPicture =
-                                   [&closes] {
-                                       ++closes;
-                                   }}};
+        FocusFollow follow{FocusFollow::Hooks{.gamePids =
+                                                  [] {
+                                                      return std::vector<opensu::launch::ProcessId>{
+                                                          game};
+                                                  },
+                                              .closeBigPicture =
+                                                  [&closes] {
+                                                      ++closes;
+                                                  }}};
         follow.attach(std::make_unique<FakeFocus>(next), ownWindow);
         follow.service(false);
-        expect(follow.holder() == FocusHolder::PaintedWall, "an empty stage leaves the shell");
+        expect(follow.holder() == FocusHolder::OpenSU, "an empty stage leaves the shell");
 
         next = FocusedWindow{.window = 0x600009, .appId = 0x600009, .pid = steam};
         follow.service(false);
-        expect(follow.holder() == FocusHolder::PaintedWall && !follow.guideReturns(false),
+        expect(follow.holder() == FocusHolder::OpenSU && !follow.guideReturns(false),
                "a Steam dialog on the stage is not seen at Home");
 
         next = FocusedWindow{.window = 0x700001, .appId = 0x700001, .pid = game};
         follow.service(true);
         expect(follow.holder() == FocusHolder::Game, "the game on the stage holds it");
         follow.service(false);
-        expect(follow.holder() == FocusHolder::PaintedWall, "its end gives the shell the focus");
+        expect(follow.holder() == FocusHolder::OpenSU, "its end gives the shell the focus");
 
         next = FocusedWindow{.window = 0x600004, .appId = steamAppId, .pid = steam};
         follow.service(false);
-        expect(follow.holder() == FocusHolder::PaintedWall, "Big Picture at Home is not seen");
+        expect(follow.holder() == FocusHolder::OpenSU, "Big Picture at Home is not seen");
         expect(reaches(closes, 1), "but it is closed through Steam");
 
         follow.service(true);
@@ -464,5 +465,5 @@ int main() try {
     std::printf("focus_owner: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

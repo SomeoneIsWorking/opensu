@@ -9,7 +9,7 @@
 
 #include "key_names.hpp"
 
-namespace paintedwall::input {
+namespace opensu::input {
 
 /// The keyboard's state this frame; tests give it a table instead.
 class KeySource {
@@ -76,4 +76,4 @@ struct TextInput {
 /// Whether the keyboard asked to paste this frame: Ctrl+V, Command+V or Shift+Insert.
 [[nodiscard]] bool pastePressed(const KeyFrame& keys);
 
-} // namespace paintedwall::input
+} // namespace opensu::input

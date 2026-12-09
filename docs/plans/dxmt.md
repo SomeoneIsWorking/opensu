@@ -14,13 +14,13 @@ Asked by the player (2026-12-01, Mac):
 > [quote removed]
 > [quote removed]
 
-What it is: Windows games on macOS run through Painted Wall's Wine runner; DXMT translates Direct3D
+What it is: Windows games on macOS run through openSU's Wine runner; DXMT translates Direct3D
 10/11 to Metal directly, where DXVK goes through Vulkan and MoltenVK. The "one thing" is a single
-Direct3D layer Painted Wall ships as a download (never bundled), DXMT where it covers the game and DXVK
+Direct3D layer openSU ships as a download (never bundled), DXMT where it covers the game and DXVK
 where it does not; one combined build is optional.
 
 Work runs on the Mac through the `dxmt-mac` session, which owns geproton-mac and the Mac-side
-runs; Painted Wall's source stays with the Fedora session. Xcode is installed there. The player
+runs; openSU's source stays with the Fedora session. Xcode is installed there. The player
 (2026-12-05, Mac, relayed by `mac-rc`): "[quote removed]"
 .
 
@@ -32,7 +32,7 @@ game, and the D3D11 game [mac-wine-embed](mac-wine-embed.md) asks for).
 ## What DXMT is (read 2026-12-01 from github.com/3Shain/dxmt)
 
 - LGPL-2.1-or-later, Copyright Feifan He for CodeWeavers. Copyleft: our fork may be pinned and
-  its build shipped as a download, its code never copied into Painted Wall's files. Painted Wall bundles no
+  its build shipped as a download, its code never copied into openSU's files. openSU bundles no
   runner (Wine, DXMT or DXVK); it downloads them.
 - Direct3D 10 and 11 only, to Metal. Releases: `dxmt-v0.80-builtin.tar.gz` (2026-04-23), Windows
   PE DLLs plus `winemetal.so`, a Wine unixlib, so it is built against a Wine build (Wine 8+).
@@ -41,7 +41,7 @@ game, and the D3D11 game [mac-wine-embed](mac-wine-embed.md) asks for).
 
 ## Where it stands (2026-12-01, read on the Mac through `mac-rc`)
 
-The Mac runner Painted Wall uses, GE-Proton11-12-macos-x86_64, is built by our own
+The Mac runner openSU uses, GE-Proton11-12-macos-x86_64, is built by our own
 `SomeoneIsWorking/geproton-mac` (GE-Proton11-12's Wine for macOS on Apple silicon under
 Rosetta 2), and it already carries DXMT (3Shain/dxmt `0df86108`): `d3d11`, `dxgi` and
 `d3d10core` are DXMT's in both `x86_64-windows` and `i386-windows`, with `winemetal`, and Wine's
@@ -49,7 +49,7 @@ own are kept in `lib/wine/wined3d/`. No DXVK is in it: Direct3D 9 and older (Dus
 Zuma's DirectDraw/D3D7) go through wined3d on a legacy OpenGL context, which logs GL errors and
 plays laggy (the player on Zuma, 2026-12-01: "very laggy", the balls don't rotate in software mode).
 Step 1 shown 2026-12-01 by mac-rc: The Big Catch: Tacklebox (2985610, Unity 6, D3D11) runs on
-DXMT embedded in Painted Wall's window; Unity's log reads "[quote removed]"
+DXMT embedded in openSU's window; Unity's log reads "[quote removed]"
 , and the Metal HUD log gives about 120 fps (412 frames in 3.44 s, 7-13 ms frames). DXMT's own
 logs (`<exe>_d3d11.log`, `_dxgi.log`) stayed empty at `DXMT_LOG_LEVEL=info`: the level's spelling
 or buffering until exit is still to check.
@@ -57,8 +57,8 @@ or buffering until exit is still to check.
 ## Steps
 
 1. **DXMT shown.** A D3D11 game (The Big Catch: Tacklebox, Unity, 565 MB) installed on the Mac
-   and played through Painted Wall on the runner as it is: frames, and the DXMT log showing it drew.
-   Done 2026-12-05 (`dxmt-mac`, Painted Wall 0.6.0-751): DXMT's lines go to the game's log
+   and played through openSU on the runner as it is: frames, and the DXMT log showing it drew.
+   Done 2026-12-05 (`dxmt-mac`, openSU 0.6.0-751): DXMT's lines go to the game's log
    through Wine's debug output with no variable set ("[quote removed]"
 ); the Metal HUD counter gives about 120 fps. `DXMT_LOG_LEVEL` takes
    trace, debug, info (the default), warn, error or none; with `DXMT_LOG_PATH` set, DXMT's own
@@ -81,20 +81,20 @@ or buffering until exit is still to check.
    The player on the DXVK-macOS options (2026-12-04, Fedora session): "[quote removed]"
 . Gcenx's DXVK-macOS, prebuilt or forked, is dropped. Then on Dust: "[quote removed]"
 ([parked](../issues/mac-dust-elysian-tail-does-not-run.md)); DXMT work goes on.
-3. **Painted Wall downloads the runner** (it is put in place by hand now): a release of geproton-mac
+3. **openSU downloads the runner** (it is put in place by hand now): a release of geproton-mac
    fetched by checksum by `WineRunners` on the Mac, as GE-Proton is on Linux.
    The whole runner is released (2026-12-05, `dxmt-mac`): geproton-mac
    `GE-Proton11-12-macos-1`, `GE-Proton11-12-macos-x86_64.tar.gz`, sha256
    `b00f93f36b1b038771c12bb36177c554e9426be716b8f0966485eb4fdecedb83`. Two things stop Painted
    Wall using it: geproton-mac is private, so an anonymous download fails (making it public is
-   the player's call), and its winemac reads `OPENSU_EMBED_SOCKET` where Painted Wall sets
-   `PAINTEDWALL_EMBED_SOCKET`. `dxmt-mac` moves geproton-mac's ten `patches/macos` patches into
+   the player's call), and its winemac reads `OPENSU_EMBED_SOCKET` where openSU sets
+   `OPENSU_EMBED_SOCKET`. `dxmt-mac` moves geproton-mac's ten `patches/macos` patches into
    commits on a `geproton-macos` branch of SomeoneIsWorking/wine (from fda79a58), with the
    rename and a build that leaves no home path in the binaries, and publishes `-2`.
    `GE-Proton11-12-macos-2` is out (2026-12-05): sha256
    `c1cce0b463b8931ce80775609f350ecf612ef3c63d02a90098bf5a7be81a7749`, from wine `geproton-macos`
    474d1f2f and geproton-mac c690294, licences and sources in `share/licenses/`. It reads
-   `PAINTEDWALL_EMBED_SOCKET`; on the Mac it embedded The Big Catch: Tacklebox on DXMT at feature
+   `OPENSU_EMBED_SOCKET`; on the Mac it embedded The Big Catch: Tacklebox on DXMT at feature
    level 11_1, about 120 fps. Left: geproton-mac is still private (the player's call), and the
    first launch on a new runner stops behind a "[quote removed]" from wineboot's
    prefix update loading the Microsoft mscoree.dll in fumarole's prefix (fumarole's to fix).
@@ -131,7 +131,7 @@ and before it: "[quote removed]".
     install stays as Steam shipped it and `fumarole verify` passes. Built in fumarole d0b081f and
     shown on the Mac with runner `-3` (2026-12-05): the overlay's relinked files match the
     hand-tested ones, FNA3D draws on Direct3D 11, a second launch reuses it and `verify` stays
-    clean. Painted Wall runs `fumarole launch` as before; the first launch of such a game is
+    clean. openSU runs `fumarole launch` as before; the first launch of such a game is
     slower while the overlay is built.
   - The player wants WMV videos played as they are, not converted (relayed by `fumarole-fedora`,
     2026-12-05): Wine's Media Foundation decoding (`winedmo`) on an LGPL FFmpeg limited to the

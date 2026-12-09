@@ -9,7 +9,7 @@
 
 #include "library/game.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class UpdateRequest {
   public:
@@ -30,4 +30,4 @@ class UpdateRequest {
     Hooks hooks_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -10,11 +10,11 @@
 
 namespace {
 
-using paintedwall::input::EdgeSwipe;
-using paintedwall::input::edgeSwipeStartDp;
-using paintedwall::input::edgeSwipeTravelDp;
-using paintedwall::test::expect;
-using paintedwall::touch::Finger;
+using opensu::input::EdgeSwipe;
+using opensu::input::edgeSwipeStartDp;
+using opensu::input::edgeSwipeTravelDp;
+using opensu::test::expect;
+using opensu::touch::Finger;
 
 constexpr float dp = 2.0F;
 
@@ -59,5 +59,5 @@ int main() try {
     std::puts("edge_swipe: ok");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

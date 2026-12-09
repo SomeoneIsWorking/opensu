@@ -19,7 +19,7 @@ import org.libsdl.app.SDL;
 import org.libsdl.app.SDLActivity;
 
 /**
- * Painted Wall's libretro runner with no window of its own, one game per `:retro` process: it draws on
+ * openSU's libretro runner with no window of its own, one game per `:retro` process: it draws on
  * the shell's {@link Surface} and hears its input over the control channel.
  */
 public final class RetroService extends Service {
@@ -29,7 +29,7 @@ public final class RetroService extends Service {
     static final int MENU = 4;
     /** To the shell: Rotate screen, arg1 1 for portrait. */
     static final int TURN = 5;
-    private static final String RUNNER = "paintedwall-retro";
+    private static final String RUNNER = "opensu-retro";
 
     private final Messenger inbox = new Messenger(new Handler(Looper.getMainLooper(), message -> {
         receive(message);
@@ -42,7 +42,7 @@ public final class RetroService extends Service {
         try {
             shell.send(Message.obtain(null, TURN, portrait ? 1 : 0, 0));
         } catch (RemoteException gone) {
-            Log.w("Painted Wall", "the shell did not take the screen's turn: " + gone.getMessage());
+            Log.w("openSU", "the shell did not take the screen's turn: " + gone.getMessage());
         }
     }
 

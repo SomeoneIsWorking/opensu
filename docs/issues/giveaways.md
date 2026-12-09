@@ -20,7 +20,7 @@ Decided:
   - Epic: the store's free games promotions listing (current and upcoming).
   - GOG: the current giveaway, and catalogue games discounted to free.
   - Steam: games discounted 100% for a limited time (free to keep), not free-to-play titles.
-  - Prime Gaming: needs an Amazon sign-in and Painted Wall has no Prime integration; listed only if its
+  - Prime Gaming: needs an Amazon sign-in and openSU has no Prime integration; listed only if its
     public offer listing works without one, else left for a Prime integration.
 - Claiming: GOG through the signed-in GOG account where its API allows; Epic and Steam open the
   offer's store page (Epic in the browser, Steam in Steam's own browser like the SteamGridDB
@@ -56,7 +56,7 @@ All are public, need no key or sign-in, and are read by `src/giveaways/offer_fee
   `properties.endDate`, `properties.product.title`, `slug`, `coverHorizontal`. The product's id
   comes from the catalogue search by title. Claiming on GOG's site is
   `POST https://www.gog.com/giveaway/claim` with the web store's own bearer token, which is not
-  the Galaxy token Painted Wall holds, so Claim opens `https://www.gog.com/en/#giveaway`.
+  the Galaxy token openSU holds, so Claim opens `https://www.gog.com/en/#giveaway`.
 - Steam: `GET https://store.steampowered.com/search/results/?query=&start=0&count=100&maxprice=free&specials=1&infinite=1&cc=us&l=english&ignore_preferences=1`
   with `Cookie: wants_mature_content=1; birthtime=0` (without it adult-only apps are left out),
   JSON `results_html`; rows with `data-discount="100"` give `data-ds-appid`. Then
@@ -77,7 +77,7 @@ All are public, need no key or sign-in, and are read by `src/giveaways/offer_fee
 offers are cached in `<cache>/giveaways/offers.json` and their art in `<cache>/giveaways/art/`.
 `giveaways::shownOffers` drops ended offers; turned-on stores come first. Owned is the same store's
 game in the library by id or title. After the first read a later read that makes an offer free shows
-one toast. Claim: Steam opens the store page in Big Picture when Painted Wall's own Steam is Ready, else
+one toast. Claim: Steam opens the store page in Big Picture when openSU's own Steam is Ready, else
 the browser (`xdg-open`); Epic and GOG open the page in the browser.
 
 Check it: in a hidden run open Library › Giveaways; each read logs `[giveaways] <Store>: N free

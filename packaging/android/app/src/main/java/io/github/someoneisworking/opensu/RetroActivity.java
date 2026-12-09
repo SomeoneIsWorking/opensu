@@ -4,7 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Messenger;
 
-/** Painted Wall's libretro runner, one game per `:retro` process, as paintedwall-retro is on the desktop. */
+/** openSU's libretro runner, one game per `:retro` process, as opensu-retro is on the desktop. */
 public final class RetroActivity extends LandscapeActivity {
     static final String EXTRA_ARGUMENTS = "io.github.someoneisworking.opensu.ARGUMENTS";
     static final String EXTRA_ENVIRONMENT = "io.github.someoneisworking.opensu.ENVIRONMENT";
@@ -21,7 +21,7 @@ public final class RetroActivity extends LandscapeActivity {
 
     @Override
     protected String[] getLibraries() {
-        return new String[] {"SDL3", "paintedwall-retro"};
+        return new String[] {"SDL3", "opensu-retro"};
     }
 
     // Runs on SDL's main thread, so a large game is copied off the UI thread.

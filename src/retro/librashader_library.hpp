@@ -1,5 +1,5 @@
 // librashader_library — the librashader C API (`librashader.h`, MIT) loaded at run time from the
-// file Painted Wall stages beside the runner (`Config::librashader`), by explicit path: the
+// file openSU stages beside the runner (`Config::librashader`), by explicit path: the
 // header's own loader, `librashader_ld.h`, opens the bare name `librashader.so` from the loader's
 // search path, which would find a system copy or none. Only the Vulkan runtime and the preset calls
 // the chain uses are bound; a missing file, symbol or ABI mismatch refuses with the reason.
@@ -16,7 +16,7 @@
 
 #include "shared_library.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 /// A shader preset that cannot run; the message says why, for the player.
 class ShaderError : public std::runtime_error {
@@ -67,4 +67,4 @@ class Librashader {
     PFN_libra_vk_filter_chain_free chainFree_{nullptr};
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

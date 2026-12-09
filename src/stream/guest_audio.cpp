@@ -6,7 +6,7 @@
 
 #include "clock/percentile.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 namespace {
 
 /// Packets the arrival times are kept of: the last ten seconds.
@@ -64,4 +64,4 @@ std::string GuestAudio::summary() const {
     return out;
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

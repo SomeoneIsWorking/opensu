@@ -15,7 +15,7 @@
 #include "root_helper.hpp"
 #include "runner.hpp"
 
-namespace paintedwall::host {
+namespace opensu::host {
 
 /// One power limit in force, as the firmware or the power daemon holds it now.
 struct PowerLimit {
@@ -65,4 +65,4 @@ withArmouryLimits(RootHelper& helper, const std::filesystem::path& sysRoot,
 [[nodiscard]] std::unique_ptr<PowerProfiles>
 makeReadOnlyPowerProfiles(std::unique_ptr<PowerProfiles> inner, std::string reason);
 
-} // namespace paintedwall::host
+} // namespace opensu::host

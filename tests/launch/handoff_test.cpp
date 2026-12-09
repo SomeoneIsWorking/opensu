@@ -48,16 +48,16 @@ namespace {
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
-using paintedwall::launch::GameWindows;
-using paintedwall::launch::Handoff;
-using paintedwall::launch::LaunchProgress;
-using paintedwall::launch::ProcessTree;
-using paintedwall::launch::SteamAppActivity;
-using paintedwall::launch::SteamGate;
-using paintedwall::launch::SteamState;
-using FakeSteam = paintedwall::test::FakeSteamGate;
-using paintedwall::library::Game;
-using paintedwall::library::Source;
+using opensu::launch::GameWindows;
+using opensu::launch::Handoff;
+using opensu::launch::LaunchProgress;
+using opensu::launch::ProcessTree;
+using opensu::launch::SteamAppActivity;
+using opensu::launch::SteamGate;
+using opensu::launch::SteamState;
+using FakeSteam = opensu::test::FakeSteamGate;
+using opensu::library::Game;
+using opensu::library::Source;
 
 // Where the fixtures' programs live; tests do not read the environment.
 std::vector<fs::path> searchPath() {
@@ -135,8 +135,7 @@ struct Fixture {
     fs::path home;
 
     Fixture() {
-        base = fs::path{PAINTEDWALL_TEST_SCRATCH} /
-               ("paintedwall-handoff-test-" + std::to_string(getpid()));
+        base = fs::path{OPENSU_TEST_SCRATCH} / ("opensu-handoff-test-" + std::to_string(getpid()));
         fs::remove_all(base);
         home = base / "home";
         fs::create_directories(home);
@@ -156,13 +155,13 @@ struct Fixture {
 
     /// Names this run's scopes, so two runs never share one.
     std::string session() const {
-        return "paintedwall-test-" + std::to_string(getpid());
+        return "opensu-test-" + std::to_string(getpid());
     }
 
     /// A hint no process holds by accident: this run's own pid keeps a second
     /// test binary from matching the first one's marker.
     std::string marker(const std::string& stem) const {
-        return "paintedwall-handoff-" + stem + "-" + std::to_string(getpid());
+        return "opensu-handoff-" + stem + "-" + std::to_string(getpid());
     }
 };
 
@@ -382,7 +381,7 @@ void testStartBlocksUntilTheGameIsOver() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
 
     const Clock::time_point began = Clock::now();
@@ -411,7 +410,7 @@ void testStartBlocksUntilTheGameIsOver() {
     expect(shell.hiddenAt.load() < shell.shownAt.load(), "hide precedes show");
 }
 
-/// A Steam game fumarole installed runs as Painted Wall's own process, Steam ready or not.
+/// A Steam game fumarole installed runs as openSU's own process, Steam ready or not.
 void testFumaroleGameRunsWithoutSteam() {
     const Fixture fixture;
     RunningGame child = runningGame(fixture, "fumarole", 2);
@@ -424,7 +423,7 @@ void testFumaroleGameRunsWithoutSteam() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     std::future<Outcome> pending = startOnWorker(handoff, child.game, shell);
     const pid_t pid = awaitRecordedPid(child.pidFile, "fumarole's launch started at once");
@@ -440,7 +439,7 @@ void testEnvironmentReachesTheGame() {
     const std::string marker = fixture.marker("environment");
     const fs::path seen = fixture.base / "environment.txt";
     const fs::path script = fixture.script(marker + ".sh", "#!/bin/sh\n"
-                                                           "echo \"$PAINTEDWALL_TEST_VALUE\" > \"" +
+                                                           "echo \"$OPENSU_TEST_VALUE\" > \"" +
                                                                seen.string() +
                                                                "\"\n"
                                                                "sleep 1\n");
@@ -452,10 +451,10 @@ void testEnvironmentReachesTheGame() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     std::future<Outcome> pending =
-        startOnWorker(handoff, entry, shell, {"PAINTEDWALL_TEST_VALUE=from-the-shell"});
+        startOnWorker(handoff, entry, shell, {"OPENSU_TEST_VALUE=from-the-shell"});
     const Outcome outcome = awaitStart(pending, "start() returns when the game exits");
     expect(outcome.ok, "the game ran");
     std::ifstream in{seen};
@@ -479,7 +478,7 @@ void testExitStatusIsReported() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     const Game crashing = launchScript("segv", "ulimit -c 0\nsleep 1\nkill -SEGV $$\n");
     Shell crashed;
@@ -550,7 +549,7 @@ void testStartWaitsAcrossAHandOff() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     const Clock::time_point began = Clock::now();
     std::future<Outcome> pending = startOnWorker(handoff, entry, shell);
@@ -621,7 +620,7 @@ void testShellWaitsForTheWindow() {
                     steam,
                     &windows,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     std::future<Outcome> pending = startOnWorker(handoff, child.game, shell);
 
@@ -664,7 +663,7 @@ void testWrappedGameIsAskedAboutByItsGroup() {
                     steam,
                     &windows,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     std::future<Outcome> pending = startOnWorker(handoff, game, shell);
 
@@ -708,7 +707,7 @@ void testFirstFrameEndsTheCard() {
                     steam,
                     &windows,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     std::atomic<bool> drawn{false};
     std::future<Outcome> pending = startOnWorker(handoff, child.game, shell, {}, [&drawn] {
@@ -748,7 +747,7 @@ void testGameLeavingBeforeAWindowFails() {
                     steam,
                     &windows,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     std::future<Outcome> pending = startOnWorker(handoff, child.game, shell);
     const Outcome outcome =
@@ -773,7 +772,7 @@ void testMissingProgramReportsFailurePromptly() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     const Clock::time_point began = Clock::now();
     std::future<Outcome> pending = startOnWorker(handoff, entry, shell);
@@ -799,7 +798,7 @@ void testForceCloseEndsTheRunPhase() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     std::future<Outcome> pending = startOnWorker(handoff, child.game, shell);
 
@@ -839,7 +838,7 @@ void testForceCloseReturnsWhileTheStopIsSlow() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     std::future<Outcome> pending = startOnWorker(handoff, child.game, shell);
     const pid_t pid = awaitRecordedPid(child.pidFile, "the game started");
@@ -872,7 +871,7 @@ void testForceCloseEndsTheStartPhase() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     std::future<Outcome> pending = startOnWorker(handoff, entry, shell);
 
@@ -898,7 +897,7 @@ void testInstanceExitEndsTheWait() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     std::future<Outcome> pending = startOnWorker(handoff, entry, shell);
     const Outcome outcome =
@@ -971,7 +970,7 @@ void testSteamWaitsForReadiness() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     Shell shell;
     std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
@@ -1002,7 +1001,7 @@ void testSteamWaitsForReadiness() {
 }
 
 /// A desktop Steam's game is on its way once it runs: its window opens on the desktop, where
-/// Painted Wall's Gamescope cannot see it.
+/// openSU's Gamescope cannot see it.
 void testDesktopSteamGameNeedsNoSessionWindow() {
     const Fixture fixture;
     const FakeSteamProgram steamProgram{fixture, 3};
@@ -1014,7 +1013,7 @@ void testDesktopSteamGameNeedsNoSessionWindow() {
                     steam,
                     &windows,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     Shell shell;
     std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
@@ -1025,7 +1024,7 @@ void testDesktopSteamGameNeedsNoSessionWindow() {
                },
                std::chrono::seconds{10}),
            "the shell steps aside without a window in its Gamescope");
-    expect(windows.asked().empty(), "Painted Wall's Gamescope is not asked about the game");
+    expect(windows.asked().empty(), OPENSU_DISPLAY_NAME "'s Gamescope is not asked about the game");
     const Outcome outcome = awaitStart(pending, "start() returns when the game exits");
     expect(outcome.ok, "the desktop Steam's game ran");
 }
@@ -1043,7 +1042,7 @@ void testSteamUpdateKeepsTheShellUp() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     Shell shell;
     std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
@@ -1093,7 +1092,7 @@ void testSteamLaunchSpansSetupAndGap() {
                     steam,
                     &windows,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     Shell shell;
     std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
@@ -1149,7 +1148,7 @@ void testSteamLaunchErrorIsTheFailure() {
                     steam,
                     &windows,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     Shell shell;
     std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
@@ -1170,7 +1169,7 @@ void testSteamLaunchErrorIsTheFailure() {
 }
 
 /// A game Steam already runs is returned to: no second -applaunch, which only gets Steam's
-/// "[quote removed]" dialog.
+/// "Game already running" dialog.
 void testSteamRunningGameIsReturnedTo() {
     const Fixture fixture;
     const FakeSteamProgram steamProgram{fixture, 3};
@@ -1181,7 +1180,7 @@ void testSteamRunningGameIsReturnedTo() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     Shell shell;
     std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
@@ -1210,7 +1209,7 @@ void testSteamBlockedAndFailedAreRefused() {
                         steam,
                         nullptr,
                         fixture.base / "games",
-                        paintedwall::launch::chooseContainment(),
+                        opensu::launch::chooseContainment(),
                         {}};
         Shell shell;
         std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
@@ -1218,7 +1217,7 @@ void testSteamBlockedAndFailedAreRefused() {
             awaitStart(pending, "a blocked Steam refuses the launch", std::chrono::seconds{10});
         expect(!outcome.ok, "a launch beside a desktop Steam fails");
         expect(outcome.failure ==
-                   "Steam is running on the desktop; quit it to use it inside paintedwall",
+                   "Steam is running on the desktop; quit it to use it inside opensu",
                "the failure is the named one");
         expect(shell.hidden.load() == 0, "the shell was never hidden");
     }
@@ -1229,7 +1228,7 @@ void testSteamBlockedAndFailedAreRefused() {
                         steam,
                         nullptr,
                         fixture.base / "games",
-                        paintedwall::launch::chooseContainment(),
+                        opensu::launch::chooseContainment(),
                         {}};
         Shell shell;
         std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
@@ -1253,7 +1252,7 @@ void testSteamForceCloseKillsTheGameNotTheClient() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
 
     // Stands in for the client process: unrelated to the game's command line.
@@ -1312,7 +1311,7 @@ void testSteamForceCloseCancelsSteamsLaunch() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     Shell shell;
     std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
@@ -1366,7 +1365,7 @@ void testSteamForceCloseWithUnreadLaunches() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     Shell shell;
     std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
@@ -1392,7 +1391,7 @@ void testSteamForceCloseCancelsTheWait() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     Shell shell;
     std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
@@ -1420,7 +1419,7 @@ void testEmptyHintIsRefusedPromptly() {
                     steam,
                     nullptr,
                     fixture.base / "games",
-                    paintedwall::launch::chooseContainment(),
+                    opensu::launch::chooseContainment(),
                     {}};
     const Clock::time_point began = Clock::now();
     std::future<Outcome> pending = startOnWorker(handoff, entry, shell);

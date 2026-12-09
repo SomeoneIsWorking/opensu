@@ -4,7 +4,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 namespace fs = std::filesystem;
@@ -72,4 +72,4 @@ std::vector<SettingsWrite> cemuWrites(const LaunchSetup& setup) {
     return files;
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

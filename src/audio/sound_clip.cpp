@@ -13,7 +13,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::audio {
+namespace opensu::audio {
 namespace {
 
 struct SdlFree {
@@ -158,4 +158,4 @@ std::optional<SoundClip> decodeSound(const std::filesystem::path& file) {
     return decodeSound(bytes, file.string());
 }
 
-} // namespace paintedwall::audio
+} // namespace opensu::audio

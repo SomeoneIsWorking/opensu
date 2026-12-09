@@ -1,6 +1,6 @@
 #include "keyboard_bindings.hpp"
 
-namespace paintedwall::input {
+namespace opensu::input {
 
 void KeyFrame::keyDown(int key, bool repeat) {
     if (repeat) {
@@ -74,4 +74,4 @@ bool pastePressed(const KeyFrame& keys) {
     return (command && keys.pressed(keys::V)) || (shift && keys.pressed(keys::Insert));
 }
 
-} // namespace paintedwall::input
+} // namespace opensu::input

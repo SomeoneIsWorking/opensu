@@ -15,7 +15,7 @@
 #include "theme/interface_themes.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class InterfaceThemeSettings {
   public:
@@ -48,4 +48,4 @@ class InterfaceThemeSettings {
     std::shared_ptr<const theme::InterfaceTheme> current_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

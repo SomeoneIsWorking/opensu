@@ -3,7 +3,7 @@
 // window, through `stream::ScreenInput`, as motion while the game hides its cursor (one that locks
 // the mouse); everything let go while a menu is up. The pads are the
 // game's own virtual pads (`PadOwner`) and the shortcuts come through `GameKeys`, as in the shared
-// Gamescope (docs/plans/painted-wall-hosts-game-view.md).
+// Gamescope (docs/plans/opensu-hosts-game-view.md).
 #pragma once
 
 #include <cstdint>
@@ -16,7 +16,7 @@
 #include "stream/game_window.hpp"
 #include "stream/screen_input.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class HostedInput {
   public:
@@ -42,4 +42,4 @@ class HostedInput {
     stream::GameWindow window_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

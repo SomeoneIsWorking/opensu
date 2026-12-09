@@ -9,8 +9,8 @@ updated: 2026-12-04
 # An added game keeps its shortcut's old command
 
 Reported 2026-12-04 (Fedora desktop) by `fitgirl-extract`, for the user's Astro Bot (own:10):
-"[quote removed]"
-Astro Bot"` on an existing entry doesn't refresh it, nor
+"own:10 still launches the OLD command: openSU keeps it in own-games.json ... and
+`opensu games add <desktop> --title "Astro Bot"` on an existing entry doesn't refresh it, nor
 did the library load at 11:05:58Z."
 
 ## Observed

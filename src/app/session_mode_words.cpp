@@ -4,14 +4,15 @@
 
 #include "host/session_mode.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 RootInstallWords sessionModeWords() {
     return RootInstallWords{
         .cardId = "session.installing",
         .title = "Install session mode",
         .explanation =
-            "Session mode starts Painted Wall as its own login session: full screen on Gamescope, "
+            "Session mode starts " OPENSU_DISPLAY_NAME
+            " as its own login session: full screen on Gamescope, "
             "with "
             "no desktop under it. You come back with Power, then Switch to desktop.\n\n" +
             std::string{"This installs the session entry in "} +
@@ -22,4 +23,4 @@ RootInstallWords sessionModeWords() {
         .installed = "Session mode installed. Power now has Switch to session mode"};
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

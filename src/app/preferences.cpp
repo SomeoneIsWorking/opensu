@@ -4,7 +4,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 void Preferences::save() {
     std::string error;
@@ -14,4 +14,4 @@ void Preferences::save() {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

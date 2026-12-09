@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <string>
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 using settings::Layer;
@@ -104,4 +104,4 @@ settings::Setting emulatorPickSetting(const std::vector<std::string>& names,
     return setting;
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

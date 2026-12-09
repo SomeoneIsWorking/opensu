@@ -23,15 +23,15 @@ namespace {
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
-using paintedwall::app::GogInstallJob;
-using paintedwall::app::InstallJob;
-using paintedwall::app::Installs;
-using paintedwall::app::UninstallJob;
-using paintedwall::library::Game;
-using paintedwall::library::Source;
-using paintedwall::library::gog::Installed;
-using paintedwall::library::gog::InstallRecords;
-using paintedwall::library::gog::Paths;
+using opensu::app::GogInstallJob;
+using opensu::app::InstallJob;
+using opensu::app::Installs;
+using opensu::app::UninstallJob;
+using opensu::library::Game;
+using opensu::library::Source;
+using opensu::library::gog::Installed;
+using opensu::library::gog::InstallRecords;
+using opensu::library::gog::Paths;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -81,18 +81,18 @@ InstallJob::Report finish(Installs& installs) {
     return {};
 }
 
-paintedwall::steam::Client stoppedSteam(const fs::path& dir) {
-    return paintedwall::steam::Client{paintedwall::steam::Client::Options{
-        .home = dir / "home",
-        .executablePath = {},
-        .session = "uninstall-test",
-        .steamRoots = {},
-        .containment = paintedwall::launch::chooseContainment()}};
+opensu::steam::Client stoppedSteam(const fs::path& dir) {
+    return opensu::steam::Client{
+        opensu::steam::Client::Options{.home = dir / "home",
+                                       .executablePath = {},
+                                       .session = "uninstall-test",
+                                       .steamRoots = {},
+                                       .containment = opensu::launch::chooseContainment()}};
 }
 
 Game game(Source source, const std::string& id, const std::string& title) {
     Game made;
-    made.id = std::string{paintedwall::library::label(source)} + ":" + id;
+    made.id = std::string{opensu::library::label(source)} + ":" + id;
     made.source = source;
     made.sourceId = id;
     made.title = title;
@@ -101,7 +101,7 @@ Game game(Source source, const std::string& id, const std::string& title) {
 }
 
 void testEpic(const fs::path& dir) {
-    paintedwall::steam::Client steam{stoppedSteam(dir)};
+    opensu::steam::Client steam{stoppedSteam(dir)};
     const fs::path ok =
         writeStub(dir / "legendary-ok", R"(echo "$@" > ')" + (dir / "args").string() + R"('
 echo "[cli] INFO: Removing game files..." >&2
@@ -136,21 +136,21 @@ exit 1
 }
 
 void testGog(const fs::path& dir) {
-    paintedwall::steam::Client steam{stoppedSteam(dir)};
+    opensu::steam::Client steam{stoppedSteam(dir)};
     const fs::path data = dir / "data";
     const Paths paths = Paths::under(data);
     const InstallRecords records{paths.records};
     const fs::path folder = dir / "gog-folder";
 
-    // Inside the root Painted Wall gave gogdl: the folder goes, then the record; the prefixes stay.
+    // Inside the root openSU gave gogdl: the folder goes, then the record; the prefixes stay.
     const fs::path inside = paths.gameRoot(folder, "1") / "Game One";
     fs::create_directories(inside / "bin");
     std::ofstream{inside / "bin" / "game"} << "x";
     records.add("1", Installed{.path = inside, .platform = "windows"});
     UninstallJob job{steam, "legendary", "fumarole", data};
     const Game one = game(Source::Gog, "1", "One");
-    const fs::path shared = paintedwall::library::wine::sharedPrefix(data) / "drive_c";
-    const fs::path ownPrefix = paintedwall::library::wine::ownPrefix(data, one) / "drive_c";
+    const fs::path shared = opensu::library::wine::sharedPrefix(data) / "drive_c";
+    const fs::path ownPrefix = opensu::library::wine::ownPrefix(data, one) / "drive_c";
     fs::create_directories(shared);
     fs::create_directories(ownPrefix);
     expect(job.removal(one, folder).what == "deletes the GOG copy at " + inside.string(),
@@ -194,7 +194,7 @@ void testGog(const fs::path& dir) {
     expect(fs::exists(target / "save") && !records.find("3"),
            "the folder it pointed at is untouched and the record goes");
 
-    // The root under Painted Wall's data directory when no folder is set.
+    // The root under openSU's data directory when no folder is set.
     const fs::path own = paths.gameRoot(std::nullopt, "4") / "Game Four";
     fs::create_directories(own);
     records.add("4", Installed{.path = own, .platform = "linux"});
@@ -203,13 +203,13 @@ void testGog(const fs::path& dir) {
     expect(finish(job).line == "uninstalled" && !fs::exists(own),
            "a game under the data directory is deleted");
 
-    expect(job.removal(game(Source::Gog, "5", "Five"), folder).refusal ==
-               "Painted Wall has no record of the GOG install",
+    expect(job.removal(game(Source::Gog, "5", "Five"), folder).refusal == OPENSU_DISPLAY_NAME
+               " has no record of the GOG install",
            "a game with no record cannot be uninstalled");
 }
 
 void testSteamWithoutSteam(const fs::path& dir) {
-    paintedwall::steam::Client steam{stoppedSteam(dir)};
+    opensu::steam::Client steam{stoppedSteam(dir)};
     UninstallJob job{steam, "legendary", "fumarole", dir / "data"};
     expect(job.removal(game(Source::Steam, "480", "Spacewar"), std::nullopt).refusal ==
                "Steam is not running",
@@ -220,7 +220,7 @@ void testSteamWithoutSteam(const fs::path& dir) {
 }
 
 void testFumarole(const fs::path& dir) {
-    paintedwall::steam::Client steam{stoppedSteam(dir)};
+    opensu::steam::Client steam{stoppedSteam(dir)};
     const fs::path ok =
         writeStub(dir / "fumarole-ok", R"(echo "$@" > ')" + (dir / "fumarole-args").string() + R"('
 exit 0
@@ -250,7 +250,7 @@ exit 1
 }
 
 void testInstallsRefuse(const fs::path& dir) {
-    paintedwall::steam::Client steam{stoppedSteam(dir)};
+    opensu::steam::Client steam{stoppedSteam(dir)};
     const fs::path slow =
         writeStub(dir / "legendary-slow", R"(echo "$@" >> ')" + (dir / "calls").string() + R"('
 sleep 0.5
@@ -264,7 +264,7 @@ exit 0
                       [](Source) -> std::optional<fs::path> {
                           return std::nullopt;
                       },
-                      [](const paintedwall::library::Game&) {
+                      [](const opensu::library::Game&) {
                           return false;
                       },
                       [&playing](const Game& game) {
@@ -322,7 +322,7 @@ exit 0
 } // namespace
 
 int main() try {
-    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "uninstall-job"};
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "uninstall-job"};
     testEpic(scratch.path() / "epic");
     testGog(scratch.path() / "gog");
     testSteamWithoutSteam(scratch.path() / "steam");
@@ -331,5 +331,5 @@ int main() try {
     std::printf("uninstall_job: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

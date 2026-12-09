@@ -16,7 +16,7 @@
 #include "stream/remote_reach.hpp"
 #include "stream/udp_socket.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -55,13 +55,13 @@ RemotePlay::RemotePlay(Screen screen, Hooks hooks)
 
 RemotePlay::~RemotePlay() {
     if (guest_) {
-        guest_->end("Painted Wall closed");
+        guest_->end(OPENSU_DISPLAY_NAME " closed");
     }
     const std::lock_guard lock{hostMutex_};
     if (hosted_) {
         for (const std::unique_ptr<Guest>& guest : hosted_->guests) {
             if (guest->stream) {
-                guest->stream->end("Painted Wall closed");
+                guest->stream->end(OPENSU_DISPLAY_NAME " closed");
             }
         }
     }
@@ -272,7 +272,7 @@ lan::PlayOutcome RemotePlay::offer(const lan::Peer& peer, const lan::wire::PlayC
         if (std::ranges::any_of(hosted.guests, [&peer](const std::unique_ptr<Guest>& guest) {
                 return guest->peer.id == peer.id && guest->stream;
             })) {
-            return refuse("this Painted Wall plays it there already");
+            return refuse("this " OPENSU_DISPLAY_NAME " plays it there already");
         }
         if (hosted.guests.size() >= maxGuests &&
             std::ranges::none_of(hosted.guests, [&peer](const std::unique_ptr<Guest>& guest) {
@@ -310,7 +310,7 @@ lan::PlayOutcome RemotePlay::offer(const lan::Peer& peer, const lan::wire::PlayC
             keys);
         hosted->video = std::make_unique<stream::HostVideo>(hosted->audience, *screen_.stage);
         hosted->audio = std::make_unique<stream::HostAudio>(
-            hosted->audience, "paintedwall.remote." + std::to_string(port));
+            hosted->audience, "opensu.remote." + std::to_string(port));
         hosted->window = std::make_unique<stream::GameWindow>(screen_.input.waylandDisplay);
         hosted_ = std::move(hosted);
         return lan::PlayOutcome{
@@ -609,7 +609,7 @@ std::optional<std::string> RemotePlay::invited(const lan::Peer& peer,
     });
     received_.push_back(
         Invited{.peer = peer, .gameId = game.game, .title = game.title, .at = Clock::now()});
-    lucent::info("remote", "{} invites this Painted Wall to {}", peer.name, game.title);
+    lucent::info("remote", "{} invites this " OPENSU_DISPLAY_NAME " to {}", peer.name, game.title);
     return std::nullopt;
 }
 
@@ -1016,8 +1016,8 @@ void RemotePlay::serviceGuest() {
 }
 
 void RemotePlay::engageFrameGen() {
-    if (generation_.generator == settings::FrameGenGenerator::PaintedWall) {
-        startFrameGen(std::string{}, {}, "Painted Wall");
+    if (generation_.generator == settings::FrameGenGenerator::OpenSU) {
+        startFrameGen(std::string{}, {}, OPENSU_DISPLAY_NAME);
         return;
     }
     // A slot of this session's own, so an answer to an earlier one lands elsewhere.
@@ -1089,8 +1089,8 @@ void RemotePlay::fillSlowed() {
         return;
     }
     generation_ = settings::FrameGenSettings{.mode = settings::FrameGenMode::Adaptive,
-                                             .generator = settings::FrameGenGenerator::PaintedWall};
-    startFrameGen(std::string{}, {}, "Painted Wall, since the stream slowed");
+                                             .generator = settings::FrameGenGenerator::OpenSU};
+    startFrameGen(std::string{}, {}, OPENSU_DISPLAY_NAME ", since the stream slowed");
 }
 
 void RemotePlay::startFrameGen(std::optional<std::string> packed, std::string why,
@@ -1330,4 +1330,4 @@ RemotePlay::Glance RemotePlay::glance() const {
     return glance;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

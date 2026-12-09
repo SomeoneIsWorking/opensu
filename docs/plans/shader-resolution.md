@@ -58,8 +58,8 @@ fork change is needed.
 
 ## How to check it
 
-- Linux: `paintedwall-retro --hidden` with crt-1tap-bloom under Auto logs no step; with the target made
-  large (`PAINTEDWALL_WIDTH=16384 PAINTEDWALL_HEIGHT=4096`) Full falls to 31/s while Auto logs the steps
+- Linux: `opensu-retro --hidden` with crt-1tap-bloom under Auto logs no step; with the target made
+  large (`OPENSU_WIDTH=16384 OPENSU_HEIGHT=4096`) Full falls to 31/s while Auto logs the steps
   down, holds the core's rate, and steps back up when `POST /video` lowers the work.
 - The tablet: crt-1tap-bloom under Full holds the old 33/s; under Auto it logs the steps down to
   50% and holds 49/s, short of the core's rate

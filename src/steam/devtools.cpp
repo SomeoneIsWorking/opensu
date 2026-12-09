@@ -3,7 +3,7 @@
 #include <condition_variable>
 #include <string>
 
-namespace paintedwall::steam {
+namespace opensu::steam {
 namespace {
 
 using nlohmann::json;
@@ -140,4 +140,4 @@ std::optional<json> DevTools::evaluate(std::string_view expression, std::string&
     }
 }
 
-} // namespace paintedwall::steam
+} // namespace opensu::steam

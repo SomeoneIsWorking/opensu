@@ -7,7 +7,7 @@
 #include <string_view>
 #include <utility>
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 std::string_view stepName(PadCalibrationFlow::Step step) {
@@ -357,4 +357,4 @@ void PadCalibrationFlow::close(const std::string& why, bool error) {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

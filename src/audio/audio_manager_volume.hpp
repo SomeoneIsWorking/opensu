@@ -6,8 +6,8 @@
 
 #include "volume_backend.hpp"
 
-namespace paintedwall::audio {
+namespace opensu::audio {
 
 [[nodiscard]] std::unique_ptr<VolumeBackend> makeAudioManager();
 
-} // namespace paintedwall::audio
+} // namespace opensu::audio

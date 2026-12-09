@@ -2,7 +2,7 @@
 
 #include "game_window.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 struct GameWindow::Connection {};
 
@@ -20,4 +20,4 @@ PictureSize GameWindow::size() {
     return {};
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

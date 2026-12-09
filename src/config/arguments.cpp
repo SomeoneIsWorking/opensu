@@ -1,6 +1,6 @@
 #include "arguments.hpp"
 
-namespace paintedwall::config {
+namespace opensu::config {
 
 Arguments Arguments::parse(std::span<const std::string> args) {
     Arguments parsed;
@@ -26,4 +26,4 @@ Arguments Arguments::parse(std::span<const std::string> args) {
     return parsed;
 }
 
-} // namespace paintedwall::config
+} // namespace opensu::config

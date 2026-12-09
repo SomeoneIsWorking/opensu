@@ -9,7 +9,7 @@
 #include "game.hpp"
 #include "settings/setting_layers.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// The key the name is kept under at the game layer.
 inline constexpr std::string_view nameKey = "name";
@@ -17,4 +17,4 @@ inline constexpr std::string_view nameKey = "name";
 /// Gives each game the player renamed its name as `title`, keeping its source's in `sourceTitle`.
 void applyNamePicks(const settings::SettingLayers& layers, std::vector<Game>& games);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

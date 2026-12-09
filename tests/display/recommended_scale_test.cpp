@@ -12,7 +12,7 @@
 
 namespace {
 
-namespace display = paintedwall::display;
+namespace display = opensu::display;
 using display::Panel;
 using display::recommendedScale;
 
@@ -102,5 +102,5 @@ int main() try {
     std::printf("recommended_scale: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

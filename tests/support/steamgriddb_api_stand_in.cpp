@@ -1,4 +1,4 @@
-// A stand-in SteamGridDB API for running Painted Wall against: the test fake on loopback, holding
+// A stand-in SteamGridDB API for running openSU against: the test fake on loopback, holding
 // for each Steam app id named a square, a portrait and a wide cover drawn here, each game in its
 // own colour. Prints `api <root>` once listening and serves until its stdin closes. `--slow <ms>`
 // waits that long before every answer.
@@ -60,7 +60,7 @@ int main(int argc, char** argv) try {
         std::fprintf(stderr, "usage: %s [--slow <ms>] <key> <app id>...\n", argv[0]);
         return 2;
     }
-    paintedwall::test::SteamGridDbServer api{argv[first]};
+    opensu::test::SteamGridDbServer api{argv[first]};
     api.slowBy(delay);
     for (int i = first + 1; i < argc; ++i) {
         const std::string appId = argv[i];
@@ -77,5 +77,5 @@ int main(int argc, char** argv) try {
     }
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

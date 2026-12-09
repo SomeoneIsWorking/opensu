@@ -1,4 +1,4 @@
-// xemu_config — xemu's launch rule: `xemu.toml` set for a launch Painted Wall starts. Its
+// xemu_config — xemu's launch rule: `xemu.toml` set for a launch openSU starts. Its
 // first-boot welcome window is off. xemu binds a port to a pad by SDL's joystick GUID,
 // `[input.bindings] portN`, or to the keyboard by `keyboard`; a pad takes the first free port that
 // lists its GUID, and pads of one GUID share the ports listing it (`xemu-input.c`). The virtual
@@ -13,7 +13,7 @@
 
 #include "emulator_launch_config.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// The catalog's xemu.
 inline constexpr std::string_view xemuId{"xemu"};
@@ -29,4 +29,4 @@ inline constexpr int xemuPorts{4};
 /// The settings file as the launch reads it, made when the player has none.
 [[nodiscard]] std::vector<SettingsWrite> xemuWrites(const LaunchSetup& setup);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

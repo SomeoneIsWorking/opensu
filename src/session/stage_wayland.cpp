@@ -8,7 +8,7 @@
 
 #include "gamescope-windows-client-protocol.h"
 
-namespace paintedwall::session {
+namespace opensu::session {
 const wl_registry_listener StageWayland::registryListener{.global = global,
                                                           .global_remove = globalRemove};
 
@@ -27,8 +27,9 @@ StageWayland::StageWayland(const std::string& display, std::string_view purpose,
                          ((wanted_ & Seat) == 0 || seat_ != nullptr);
     if (!connected || !offered) {
         close();
-        throw std::runtime_error{"the Wayland display " + display +
-                                 (connected ? " lacks a global Painted Wall needs" : " closed")};
+        throw std::runtime_error{
+            "the Wayland display " + display +
+            (connected ? " lacks a global " OPENSU_DISPLAY_NAME " needs" : " closed")};
     }
 }
 
@@ -101,4 +102,4 @@ void StageWayland::global(void* data, wl_registry* registry, std::uint32_t name,
 void StageWayland::globalRemove(void* /*data*/, wl_registry* /*registry*/, std::uint32_t /*name*/) {
 }
 
-} // namespace paintedwall::session
+} // namespace opensu::session

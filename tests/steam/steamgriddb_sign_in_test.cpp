@@ -21,8 +21,8 @@
 namespace {
 
 using nlohmann::json;
-using paintedwall::steam::SteamGridDbSignIn;
-using paintedwall::test::FakeSteam;
+using opensu::steam::SteamGridDbSignIn;
+using opensu::test::FakeSteam;
 using Step = SteamGridDbSignIn::Step;
 using namespace std::chrono_literals;
 
@@ -141,7 +141,7 @@ void testSignsInAndReadsTheKey() {
     expect(rig.steam.pageUrl("VIEW").empty(), "the view is gone");
 }
 
-/// Painted Wall's own Steam: on its desktop UI until Big Picture is asked for, and only Big
+/// openSU's own Steam: on its desktop UI until Big Picture is asked for, and only Big
 /// Picture's browser opens SteamGridDB.
 struct BigPictureRig {
     FakeSteam* self{nullptr};
@@ -317,11 +317,11 @@ void testNoSteamIsUnreachable() {
 }
 
 void testKeyShape() {
-    expect(paintedwall::steam::isSteamGridDbKey(fakeKey), "32 hex digits are a key");
-    expect(paintedwall::steam::isSteamGridDbKey("0123456789ABCDEF0123456789ABCDEF"),
+    expect(opensu::steam::isSteamGridDbKey(fakeKey), "32 hex digits are a key");
+    expect(opensu::steam::isSteamGridDbKey("0123456789ABCDEF0123456789ABCDEF"),
            "capitals are a key");
-    expect(!paintedwall::steam::isSteamGridDbKey("0123456789abcdef0123456789abcde"), "31 are not");
-    expect(!paintedwall::steam::isSteamGridDbKey("0123456789abcdef0123456789abcdeg"),
+    expect(!opensu::steam::isSteamGridDbKey("0123456789abcdef0123456789abcde"), "31 are not");
+    expect(!opensu::steam::isSteamGridDbKey("0123456789abcdef0123456789abcdeg"),
            "a letter past f is not");
 }
 
@@ -345,5 +345,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

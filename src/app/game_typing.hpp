@@ -1,12 +1,12 @@
-// game_typing — the on-screen keyboard's way into the game in front, where Painted Wall has no
+// game_typing — the on-screen keyboard's way into the game in front, where openSU has no
 // field of its own: each character, Backspace, Return and the caret keys go straight to the game's
 // window, which keeps the text. Inside Gamescope on Linux they are keys of Gamescope's input
 // emulation (`session::EiInput`) found on the stage's own key map (`session::StageKeymap`), which
 // Gamescope gives the window it focused while the overlay leaves it the keyboard
 // (`display::OverlayMode::Typing`). On macOS they are `key` messages to a Wine game embedded in
-// Painted Wall's window, through the same `EmbedSocket` its keyboard goes through
+// openSU's window, through the same `EmbedSocket` its keyboard goes through
 // (`game_typing_layer_host.cpp`). Elsewhere there is none (`game_typing_none.cpp`), so the
-// keyboard types only into Painted Wall's own fields.
+// keyboard types only into openSU's own fields.
 #pragma once
 
 #include <memory>
@@ -15,7 +15,7 @@
 
 #include "display/game_display.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class GameTyping {
   public:
@@ -39,7 +39,7 @@ class GameTyping {
 
 class EmbedSocket;
 
-/// Whether Painted Wall can type into the game in front here: on the Gamescope stage on Linux, into
+/// Whether openSU can type into the game in front here: on the Gamescope stage on Linux, into
 /// a game embedded through `embed` on macOS.
 [[nodiscard]] bool typesIntoGames(bool onGamescope, const EmbedSocket& embed) noexcept;
 /// Typing into the games on the Gamescope stage `stage`, or the game embedded through `embed`;
@@ -47,4 +47,4 @@ class EmbedSocket;
 [[nodiscard]] std::unique_ptr<GameTyping> openGameTyping(const display::GameDisplay& stage,
                                                          EmbedSocket& embed);
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -6,7 +6,7 @@
 #include "frame_gen/generator_gpu.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::frame_gen {
+namespace opensu::frame_gen {
 
 GpuSpans::GpuSpans(VkDevice device, float periodNs, std::uint32_t validBits, Measure measure)
     : device_{device}, periodNs_{periodNs},
@@ -131,4 +131,4 @@ void GpuSpans::report() const {
     }
 }
 
-} // namespace paintedwall::frame_gen
+} // namespace opensu::frame_gen

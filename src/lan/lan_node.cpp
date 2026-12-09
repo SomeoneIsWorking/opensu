@@ -16,7 +16,7 @@
 #include "peer_save_target.hpp"
 #include "secrets/secret.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 namespace {
 
 namespace fs = std::filesystem;
@@ -97,12 +97,16 @@ LanNode::LanNode(Setup setup)
                                    : "port " + std::to_string(setup.port) + " is taken";
         lucent::warn("lan", "the LAN listener cannot start: {}", problem_);
     } else {
-        lucent::info("lan", "listening for other Painted Walls on port {}", listener_.port());
+        lucent::info("lan",
+                     "listening for other " OPENSU_DISPLAY_NAME "s"
+                     " on port {}",
+                     listener_.port());
         std::string error;
         discovery_ = setup.discovery(Announcement{book_.id(), name_, listener_.port()}, error);
         if (!discovery_) {
             problem_ = error;
-            lucent::warn("lan", "this Painted Wall cannot be found on the LAN: {}", problem_);
+            lucent::warn("lan", "this " OPENSU_DISPLAY_NAME " cannot be found on the LAN: {}",
+                         problem_);
         }
     }
     RomImport::Setup roms = std::move(setup.roms);
@@ -153,7 +157,7 @@ bool LanNode::answer(const std::string& guestId, bool accept, std::string& error
     if (!pairing_.decide(guestId, accept ? Verdict::Accepted : Verdict::Declined,
                          HostPairing::Clock::now()) &&
         accept) {
-        error = "the pairing lapsed; ask again from the other Painted Wall";
+        error = "the pairing lapsed; ask again from the other " OPENSU_DISPLAY_NAME;
         return false;
     }
     return true;
@@ -167,7 +171,7 @@ bool LanNode::pair(const std::string& peerId, std::string& refusal) {
     const std::vector<Sighting> seen = sightings();
     const auto host = std::ranges::find(seen, peerId, &Sighting::id);
     if (host == seen.end()) {
-        refusal = "that Painted Wall is no longer on the LAN";
+        refusal = "that " OPENSU_DISPLAY_NAME " is no longer on the LAN";
         return false;
     }
     asking_ = std::make_unique<GuestPairing>(web_, book_, Peer{book_.id(), name_}, *host);
@@ -225,8 +229,8 @@ LanNode::askToPlay(const std::stop_token& stop, const std::string& hostId,
     const auto host = std::ranges::find(seen, hostId, &Sighting::id);
     std::optional<secrets::crypto::Bytes> secret = book_.secretOf(hostId);
     if (host == seen.end() || !secret) {
-        error = host == seen.end() ? "that Painted Wall is not on the LAN now"
-                                   : "that Painted Wall is not paired with this one";
+        error = host == seen.end() ? "that " OPENSU_DISPLAY_NAME " is not on the LAN now"
+                                   : "that " OPENSU_DISPLAY_NAME " is not paired with this one";
         return std::nullopt;
     }
     const secrets::crypto::Bytes salt = secrets::crypto::randomBytes(secrets::crypto::nonceBytes);
@@ -325,7 +329,7 @@ std::optional<std::string> LanNode::addressOf(const std::string& peerId, std::st
     const std::vector<Sighting> seen = sightings();
     const auto peer = std::ranges::find(seen, peerId, &Sighting::id);
     if (peer == seen.end()) {
-        error = "that Painted Wall is not on the LAN now";
+        error = "that " OPENSU_DISPLAY_NAME " is not on the LAN now";
         return std::nullopt;
     }
     return peer->address;
@@ -337,7 +341,7 @@ std::optional<StreamKeys> LanNode::netplayKeys(const std::string& peerId,
                                                std::string& error) const {
     std::optional<secrets::crypto::Bytes> secret = book_.secretOf(peerId);
     if (!secret) {
-        error = "that Painted Wall is not paired with this one";
+        error = "that " OPENSU_DISPLAY_NAME " is not paired with this one";
         return std::nullopt;
     }
     StreamKeys keys = streamKeys(*secret, guestSalt, hostSalt);
@@ -353,8 +357,8 @@ std::optional<RomImport::Link> LanNode::linkTo(const std::string& hostId, std::s
         if (secret) {
             secrets::wipeBytes(secret->data(), secret->size());
         }
-        why = host == seen.end() ? "that Painted Wall is not on the LAN now"
-                                 : "that Painted Wall is not paired with this one";
+        why = host == seen.end() ? "that " OPENSU_DISPLAY_NAME " is not on the LAN now"
+                                 : "that " OPENSU_DISPLAY_NAME " is not paired with this one";
         return std::nullopt;
     }
     return RomImport::Link{Endpoint{host->address, host->port}, std::move(*secret)};
@@ -814,12 +818,13 @@ void LanNode::tell(const std::stop_token& stop, const Notice& notice) const {
     const net::Result<net::WebClient::Answer> answer = client.call(
         "POST", "/lan/unpair", "{}", PeerClient::Signer{book_.id(), notice.secret}, largestNotice);
     if (answer && answer->status == ok) {
-        lucent::info("lan", "the unpaired Painted Wall at {} was told", notice.endpoint.address);
+        lucent::info("lan", "the unpaired " OPENSU_DISPLAY_NAME " at {} was told",
+                     notice.endpoint.address);
     } else if (!answer.stopped()) {
-        lucent::info("lan", "the unpaired Painted Wall at {} was not told: {}",
+        lucent::info("lan", "the unpaired " OPENSU_DISPLAY_NAME " at {} was not told: {}",
                      notice.endpoint.address,
                      answer ? "HTTP " + std::to_string(answer->status) : answer.error());
     }
 }
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

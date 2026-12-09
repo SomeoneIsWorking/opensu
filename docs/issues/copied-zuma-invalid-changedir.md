@@ -25,8 +25,8 @@ The copied game runs, as it would from Steam.
 
 ## Known so far
 
-Owner: fumarole's launch (`~/repo/fumarole`, `src/launch/wine_launch.*`), not Painted Wall: the
-command Painted Wall hands over is `fumarole launch 3620`.
+Owner: fumarole's launch (`~/repo/fumarole`, `src/launch/wine_launch.*`), not openSU: the
+command openSU hands over is `fumarole launch 3620`.
 
 - fumarole's plan runs `fumarole-launch.exe` with `ZumasRevenge.exe` and no arguments (launch
   option 0, no arguments), so `-changedir` comes from inside the game's folder: it carries

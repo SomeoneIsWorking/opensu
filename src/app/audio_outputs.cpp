@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 void AudioOutputs::refresh() {
     sinks_ = volume_.sinks();
@@ -23,4 +23,4 @@ std::string AudioOutputs::unavailable() const {
     return volume_.available() ? std::string{} : volume_.unavailable();
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -12,10 +12,10 @@
 
 namespace {
 
-using paintedwall::app::PointingPads;
-using paintedwall::gamepad::Button;
-using paintedwall::gamepad::Event;
-using paintedwall::test::expect;
+using opensu::app::PointingPads;
+using opensu::gamepad::Button;
+using opensu::gamepad::Event;
+using opensu::test::expect;
 
 constexpr const char* remote = "/dev/input/event9";
 
@@ -66,5 +66,5 @@ int main() try {
     std::printf("pointing_pads: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

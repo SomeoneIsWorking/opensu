@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 std::string_view key(NightLightChoice choice) noexcept {
     switch (choice) {
@@ -36,4 +36,4 @@ std::string_view label(NightLightChoice choice) noexcept {
     return {};
 }
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

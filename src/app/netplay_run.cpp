@@ -15,7 +15,7 @@
 #include "retro/save_paths.hpp"
 #include "secrets/secret.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 /// Player 1's save is the frontend's; the core keeps the others' by player.
@@ -149,4 +149,4 @@ void NetplayRun::ended(const library::Game& game) {
     lucent::info("netplay", "the session's save went back to {}", session.profile.string());
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

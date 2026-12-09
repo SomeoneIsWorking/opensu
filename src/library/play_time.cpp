@@ -1,6 +1,6 @@
 #include "play_time.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 void PlayTimeReports::set(const std::string& source, Report report) {
     sources_[source] = std::move(report);
@@ -26,4 +26,4 @@ void PlayTimeReports::apply(std::vector<Game>& games) const {
     }
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

@@ -19,10 +19,10 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::artwork::IisuInstall;
-using paintedwall::artwork::IisuPack;
-using paintedwall::test::zipfixture::buildZip;
-using paintedwall::test::zipfixture::FixtureEntry;
+using opensu::artwork::IisuInstall;
+using opensu::artwork::IisuPack;
+using opensu::test::zipfixture::buildZip;
+using opensu::test::zipfixture::FixtureEntry;
 
 constexpr std::string_view gcCard = "RIFF a GameCube card";
 // The border pack maps gc to a logo in the APK, snes to one the APK lacks and n64 to one outside
@@ -143,7 +143,7 @@ void testInstall(const fs::path& dir) {
 
 int main() try {
     try {
-        const fs::path dir = fs::path{PAINTEDWALL_TEST_SCRATCH} / "iisu_pack";
+        const fs::path dir = fs::path{OPENSU_TEST_SCRATCH} / "iisu_pack";
         fs::remove_all(dir);
         fs::create_directories(dir);
         testRelease(dir, 0);
@@ -159,5 +159,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

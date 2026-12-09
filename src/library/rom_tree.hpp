@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 /// One file or folder in a ROM tree.
 struct RomNode {
@@ -65,7 +65,7 @@ class RomTree {
     [[nodiscard]] virtual std::string label(const std::filesystem::path& folder) const = 0;
     /// Why files cannot be put in `folder`; empty when they can.
     [[nodiscard]] virtual std::string writeRefusal(const std::filesystem::path& folder) const = 0;
-    /// Gives back what the OS keeps granted on `folder`, once Painted Wall no longer uses it.
+    /// Gives back what the OS keeps granted on `folder`, once openSU no longer uses it.
     virtual void release(const std::filesystem::path& folder) const = 0;
     /// Moves `staged` to `relative` (`/`-separated, checked by the caller) under `folder`, making
     /// the folders on the way and replacing a file there. False with `error` when it cannot.
@@ -94,4 +94,4 @@ class FileTree final : public RomTree {
 /// This OS's tree: the filesystem, with picked document folders on Android.
 [[nodiscard]] std::unique_ptr<RomTree> openRomTree();
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

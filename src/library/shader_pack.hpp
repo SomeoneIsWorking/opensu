@@ -1,10 +1,10 @@
 // shader_pack — libretro's slang shader pack, which the player downloads for shader presets: the
-// buildbot's `shaders_slang.zip`, unpacked whole under `<data>/paintedwall/shaders/slang/` with a
+// buildbot's `shaders_slang.zip`, unpacked whole under `<data>/opensu/shaders/slang/` with a
 // record beside it (`slang.json`: Last-Modified, size, URL) so a newer pack can be told apart, its
 // update check, its removal, and the `.slangp` presets it holds by top-level folder. The buildbot
 // publishes no digest for the zip: a download comes over HTTPS from the buildbot's origin only,
 // must be as long as its Content-Length says, and every file in it is checked against its zip
-// CRC-32 as it is unpacked. The pack's shaders carry their own licences; Painted Wall never ships
+// CRC-32 as it is unpacked. The pack's shaders carry their own licences; openSU never ships
 // them.
 #pragma once
 
@@ -18,7 +18,7 @@
 
 #include "net/web_client.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 inline constexpr std::string_view shaderPackUrl =
     "https://buildbot.libretro.com/assets/frontend/shaders_slang.zip";
@@ -34,7 +34,7 @@ struct ShaderPackBuild {
     std::uint64_t size{0};
     std::string url;
 
-    /// "[quote removed]" (UTC): the build's version as the player reads it.
+    /// "2026-10-21 14:05" (UTC): the build's version as the player reads it.
     [[nodiscard]] std::string version() const;
     /// What tells two builds apart.
     [[nodiscard]] std::string key() const;
@@ -62,7 +62,7 @@ class ShaderPack {
   public:
     explicit ShaderPack(std::filesystem::path folder) : folder_{std::move(folder)} {
     }
-    /// The pack under Painted Wall's data directory: `<dataDir>/shaders`.
+    /// The pack under openSU's data directory: `<dataDir>/shaders`.
     [[nodiscard]] static ShaderPack under(const std::filesystem::path& dataDir);
 
     /// Where the presets are; the `video.shader` setting is relative to it.
@@ -111,4 +111,4 @@ class ShaderPackDownload {
     std::string url_;
 };
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

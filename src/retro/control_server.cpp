@@ -13,7 +13,7 @@
 #include "launch/process_id.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 namespace {
 
 lucent::http::Response text(int status, std::string reason, std::string body) {
@@ -367,8 +367,8 @@ lucent::http::Response ControlServer::run(ControlRequest request) {
     if (answer.status == 200 && !answer.rgba.empty()) {
         lucent::http::Response response =
             lucent::http::Response::binary(200, "OK", "application/octet-stream", answer.rgba);
-        response.headers.push_back({"X-PaintedWall-Width", std::to_string(answer.width)});
-        response.headers.push_back({"X-PaintedWall-Height", std::to_string(answer.height)});
+        response.headers.push_back({"X-OpenSU-Width", std::to_string(answer.width)});
+        response.headers.push_back({"X-OpenSU-Height", std::to_string(answer.height)});
         return response;
     }
     if (answer.status == 200 && !answer.json.empty()) {
@@ -542,4 +542,4 @@ lucent::http::Response ControlServer::handle(const lucent::http::Request& reques
     return run(std::move(command));
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

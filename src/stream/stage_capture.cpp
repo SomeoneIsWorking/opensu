@@ -6,7 +6,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 StageCapture::Subscription::~Subscription() {
     stage_.leave(id_);
@@ -118,4 +118,4 @@ void StageCapture::hand(const StageFrame& frame) {
     }
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

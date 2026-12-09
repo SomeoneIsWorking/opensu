@@ -14,7 +14,7 @@
 
 #include "ui/home_grid.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class HomeScreen final : public gpu2d::ui::Screen {
   public:
@@ -58,4 +58,4 @@ class HomeScreen final : public gpu2d::ui::Screen {
     Hooks hooks_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

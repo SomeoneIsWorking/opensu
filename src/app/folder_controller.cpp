@@ -13,7 +13,7 @@
 #include "ui/entry_screen.hpp"
 #include "ui/icon_catalogue.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 constexpr std::string_view pickPrefix = "folder-pick:";
@@ -381,4 +381,4 @@ void FolderController::closeName() {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

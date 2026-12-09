@@ -11,46 +11,46 @@
 
 namespace {
 
-using paintedwall::audio::Debounce;
-using paintedwall::audio::Effect;
-using paintedwall::test::expect;
+using opensu::audio::Debounce;
+using opensu::audio::Effect;
+using opensu::test::expect;
 using std::chrono::milliseconds;
 
 void filesAreDistinct() {
     std::set<std::string> seen;
-    for (const Effect effect : paintedwall::audio::allEffects) {
-        const std::string_view file = paintedwall::audio::shippedFile(effect);
+    for (const Effect effect : opensu::audio::allEffects) {
+        const std::string_view file = opensu::audio::shippedFile(effect);
         expect(file.ends_with(".ogg"), "every shipped sound is Ogg Vorbis");
         expect(seen.insert(std::string{file}).second, "no two effects share a file");
-        const std::string_view iisu = paintedwall::audio::iisuFile(effect);
+        const std::string_view iisu = opensu::audio::iisuFile(effect);
         expect(iisu.ends_with(".wav") ||
                    (iisu.starts_with("domino_icons") && iisu.ends_with(".ogg")),
                "iiSU's is a WAV, or a domino cue's OGG");
     }
-    expect(paintedwall::audio::iisuFile(Effect::EnterConsolesApps) == "Enter ConsolesApps.wav",
+    expect(opensu::audio::iisuFile(Effect::EnterConsolesApps) == "Enter ConsolesApps.wav",
            "iiSU's name keeps its space");
-    expect(paintedwall::audio::iisuFile(Effect::DominoThreeToFive) == "domino_icons_0_5.ogg",
+    expect(opensu::audio::iisuFile(Effect::DominoThreeToFive) == "domino_icons_0_5.ogg",
            "the 3 to 5 cue is iiSU's _0_5 file");
 }
 
 void dominoCueSizes() {
     // xp8.a: 1 and 2 have their own cues, 3 to 5, 6 to 11 and 12 or more share one each.
-    expect(!paintedwall::audio::dominoFor(0), "no tiles, no cue: domino_icons.ogg is unreachable");
-    expect(paintedwall::audio::dominoFor(1) == Effect::DominoOne, "one tile");
-    expect(paintedwall::audio::dominoFor(2) == Effect::DominoTwo, "two tiles");
+    expect(!opensu::audio::dominoFor(0), "no tiles, no cue: domino_icons.ogg is unreachable");
+    expect(opensu::audio::dominoFor(1) == Effect::DominoOne, "one tile");
+    expect(opensu::audio::dominoFor(2) == Effect::DominoTwo, "two tiles");
     for (const std::size_t tiles : {3U, 4U, 5U}) {
-        expect(paintedwall::audio::dominoFor(tiles) == Effect::DominoThreeToFive, "three to five");
+        expect(opensu::audio::dominoFor(tiles) == Effect::DominoThreeToFive, "three to five");
     }
     for (const std::size_t tiles : {6U, 8U, 11U}) {
-        expect(paintedwall::audio::dominoFor(tiles) == Effect::DominoSixToEleven, "six to eleven");
+        expect(opensu::audio::dominoFor(tiles) == Effect::DominoSixToEleven, "six to eleven");
     }
     for (const std::size_t tiles : {12U, 13U, 100U}) {
-        expect(paintedwall::audio::dominoFor(tiles) == Effect::DominoTwelvePlus, "twelve or more");
+        expect(opensu::audio::dominoFor(tiles) == Effect::DominoTwelvePlus, "twelve or more");
     }
 }
 
 void oneEffectPrevails() {
-    using paintedwall::audio::prevailing;
+    using opensu::audio::prevailing;
     expect(prevailing(Effect::Close, Effect::Open) == Effect::Open, "the opening over the closing");
     expect(prevailing(Effect::Open, Effect::Navigation) == Effect::Open, "over the press itself");
     expect(prevailing(Effect::Navigation, Effect::Close) == Effect::Close, "a close over a press");
@@ -98,5 +98,5 @@ int main() try {
     std::printf("effect: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

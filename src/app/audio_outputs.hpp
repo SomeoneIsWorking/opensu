@@ -8,7 +8,7 @@
 
 #include "audio/system_volume.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class AudioOutputs {
   public:
@@ -32,4 +32,4 @@ class AudioOutputs {
     std::vector<audio::AudioSink> sinks_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

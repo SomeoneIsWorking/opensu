@@ -4,7 +4,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 namespace {
 
 /// Axes 2 and 5 (`ABS_Z`, `ABS_RZ`) are the triggers; the rest are sticks.
@@ -268,4 +268,4 @@ std::vector<std::string> CalibrationCapture::missed() const {
     return names;
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

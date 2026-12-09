@@ -1,6 +1,6 @@
 #include "content_insets.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 gpu2d::ui::Insets contentInsets(SDL_Window* window) {
     SDL_Rect safe{};
@@ -17,4 +17,4 @@ gpu2d::ui::Insets contentInsets(SDL_Window* window) {
                              .bottom = static_cast<float>(height - safe.y - safe.h) * density};
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

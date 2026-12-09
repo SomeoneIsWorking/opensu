@@ -9,7 +9,7 @@
 
 #include "setting_layers.hpp"
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 /// The file's name in the config directory.
 inline constexpr std::string_view gameSettingsFile = "game-settings.json";
@@ -34,4 +34,4 @@ class GameSettingsStore {
     std::filesystem::path file_;
 };
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

@@ -13,8 +13,8 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace paintedwall::ui;
-using paintedwall::test::expect;
+using namespace opensu::ui;
+using opensu::test::expect;
 
 void typedPathsLoseQuotesAndTakeEitherSlash(const fs::path& root) {
     const std::string written = (root / "alpha").string();
@@ -84,7 +84,7 @@ void startBelowAMissingFolderFallsBackUp(const fs::path& root) {
 } // namespace
 
 int main() try {
-    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "folder_chooser";
+    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "folder_chooser";
     fs::remove_all(root);
     fs::create_directories(root / "alpha");
     fs::create_directories(root / "Beta");
@@ -100,5 +100,5 @@ int main() try {
     std::printf("folder_chooser: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -6,7 +6,7 @@
 #include "command.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::launch {
+namespace opensu::launch {
 namespace {
 
 /// `steam -applaunch` only hands the request to the running client.
@@ -33,4 +33,4 @@ bool requestSteamRun(const library::Game& game,
     return true;
 }
 
-} // namespace paintedwall::launch
+} // namespace opensu::launch

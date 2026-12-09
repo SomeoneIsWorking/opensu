@@ -13,7 +13,7 @@
 #include "downloads_controller.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class DownloadsScreen final : public gpu2d::ui::Screen {
   public:
@@ -34,4 +34,4 @@ class DownloadsScreen final : public gpu2d::ui::Screen {
 /// The id of button `action` on the row `key`.
 [[nodiscard]] std::string downloadButtonId(const std::string& key, std::size_t action);
 
-} // namespace paintedwall::app
+} // namespace opensu::app

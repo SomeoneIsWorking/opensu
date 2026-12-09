@@ -16,7 +16,7 @@
 
 #include "transport.hpp"
 
-namespace paintedwall::netplay {
+namespace opensu::netplay {
 
 class StateSync {
   public:
@@ -71,4 +71,4 @@ class StateSync {
     Clock::time_point sent_{};
 };
 
-} // namespace paintedwall::netplay
+} // namespace opensu::netplay

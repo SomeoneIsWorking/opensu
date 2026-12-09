@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 class MacBundle {
   public:
@@ -34,4 +34,4 @@ class MacBundle {
     std::string plist_;
 };
 
-} // namespace paintedwall::library
+} // namespace opensu::library

@@ -12,9 +12,9 @@
 
 namespace {
 
-using paintedwall::retro::AudioSink;
-using paintedwall::test::expect;
-using paintedwall::test::near;
+using opensu::retro::AudioSink;
+using opensu::test::expect;
+using opensu::test::near;
 
 constexpr int outputRate = 48000;
 constexpr std::size_t target = 1920;
@@ -120,5 +120,5 @@ int main() try {
     std::printf("audio_sink: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

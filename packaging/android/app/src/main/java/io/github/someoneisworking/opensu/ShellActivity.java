@@ -52,7 +52,7 @@ public final class ShellActivity extends LandscapeActivity {
             AssetInstall.ensure(this);
         } catch (IOException error) {
             // The shell reports the missing typeface itself; this says why it is missing.
-            Log.e("Painted Wall", "the shipped assets could not be installed: " + error.getMessage());
+            Log.e("openSU", "the shipped assets could not be installed: " + error.getMessage());
         }
         launches = new Launches(this);
         volume = new MusicVolume(this);
@@ -245,7 +245,7 @@ public final class ShellActivity extends LandscapeActivity {
         return documents.open(location);
     }
 
-    /** Called from the document RomTree: whether Painted Wall may write in a picked folder. */
+    /** Called from the document RomTree: whether openSU may write in a picked folder. */
     public boolean documentWritable(String location) {
         return documents.writable(location);
     }
@@ -288,7 +288,7 @@ public final class ShellActivity extends LandscapeActivity {
         }
     }
 
-    /** The other Painted Walls found: "id TAB name TAB address TAB port" each. */
+    /** The other openSUs found: "id TAB name TAB address TAB port" each. */
     public synchronized String[] lanSightings() {
         return lan != null ? lan.sightings() : new String[0];
     }

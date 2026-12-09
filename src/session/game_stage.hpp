@@ -1,5 +1,5 @@
-// session — the stage: a headless Gamescope of Painted Wall's that games, Steam and emulators run
-// in while Painted Wall's window shows their picture (docs/plans/painted-wall-hosts-game-view.md).
+// session — the stage: a headless Gamescope of openSU's that games, Steam and emulators run
+// in while openSU's window shows their picture (docs/plans/opensu-hosts-game-view.md).
 #pragma once
 
 #include <chrono>
@@ -16,7 +16,7 @@
 #include "launch/containment.hpp"
 #include "restart_budget.hpp"
 
-namespace paintedwall::session {
+namespace opensu::session {
 
 using display::GameDisplay;
 
@@ -77,4 +77,4 @@ class GameStage {
     std::jthread keeper_;
 };
 
-} // namespace paintedwall::session
+} // namespace opensu::session

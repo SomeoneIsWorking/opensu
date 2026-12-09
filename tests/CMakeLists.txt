@@ -2,7 +2,7 @@
 include_directories("${CMAKE_SOURCE_DIR}/tests")
 
 add_executable(vdf_test vdf/vdf_test.cpp)
-target_link_libraries(vdf_test PRIVATE paintedwall::vdf)
+target_link_libraries(vdf_test PRIVATE opensu::vdf)
 add_test(NAME vdf COMMAND vdf_test)
 
 add_subdirectory(config)
@@ -54,13 +54,13 @@ if(WIN32)
         battery_test sign_in_test uninstall_job_test wii_remote_layout_test wii_slot_test
         rumble_gain_test pad_rumble_test
         PROPERTIES EXCLUDE_FROM_ALL TRUE)
-    get_property(paintedwall_config_tests DIRECTORY config PROPERTY TESTS)
+    get_property(opensu_config_tests DIRECTORY config PROPERTY TESTS)
     set_property(TEST handoff process_launcher process_tree command DIRECTORY launch
         PROPERTY DISABLED TRUE)
     set_property(TEST roms gog epic gog_install wine steam_compat own_games DIRECTORY library
         PROPERTY DISABLED TRUE)
     set_property(TEST battery DIRECTORY device PROPERTY DISABLED TRUE)
-    set_property(TEST ${paintedwall_config_tests} DIRECTORY config PROPERTY DISABLED TRUE)
+    set_property(TEST ${opensu_config_tests} DIRECTORY config PROPERTY DISABLED TRUE)
     set_property(TEST install_folders DIRECTORY settings PROPERTY DISABLED TRUE)
     set_property(TEST desktop_steam steam_client steam_devtools steamgriddb_sign_in
         DIRECTORY steam PROPERTY DISABLED TRUE)
@@ -85,4 +85,4 @@ if(APPLE)
         pad_rumble DIRECTORY gamepad PROPERTY DISABLED TRUE)
 endif()
 
-paintedwall_pyrowave_path("${CMAKE_CURRENT_SOURCE_DIR}")
+opensu_pyrowave_path("${CMAKE_CURRENT_SOURCE_DIR}")

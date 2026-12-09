@@ -9,15 +9,15 @@
 
 namespace {
 
-using paintedwall::display::FocusedWindow;
-using paintedwall::display::FocusHolder;
-using paintedwall::display::FocusParties;
-using paintedwall::display::holderOf;
-using paintedwall::display::steamAppId;
-using paintedwall::session::describeFocus;
-using paintedwall::session::FocusableWindow;
-using paintedwall::session::parseFocusable;
-using paintedwall::test::expect;
+using opensu::display::FocusedWindow;
+using opensu::display::FocusHolder;
+using opensu::display::FocusParties;
+using opensu::display::holderOf;
+using opensu::display::steamAppId;
+using opensu::session::describeFocus;
+using opensu::session::FocusableWindow;
+using opensu::session::parseFocusable;
+using opensu::test::expect;
 
 constexpr pid_t self = 100;
 constexpr pid_t game = 200;
@@ -40,22 +40,22 @@ void focusableWindowsAreTriples() {
 }
 
 void xdgWindowsAreNoXWindows() {
-    expect(paintedwall::session::isXdgWindow(0x80000001) &&
-               paintedwall::session::isXdgWindow(0xffffffff80000001),
+    expect(opensu::session::isXdgWindow(0x80000001) &&
+               opensu::session::isXdgWindow(0xffffffff80000001),
            "the fork's xdg ids carry the top bit");
-    expect(!paintedwall::session::isXdgWindow(0x600004), "an Xwayland window's id does not");
+    expect(!opensu::session::isXdgWindow(0x600004), "an Xwayland window's id does not");
 }
 
 void theHolderFollowsTheFocusedWindow() {
     const FocusParties shell{.self = self, .ownWindow = ownWindow, .game = {}};
     const FocusParties playing{.self = self, .ownWindow = ownWindow, .game = {game, game + 1}};
-    expect(holderOf({}, shell) == FocusHolder::PaintedWall,
-           "nothing focused leaves Painted Wall in front");
-    expect(holderOf({.window = ownWindow}, shell) == FocusHolder::PaintedWall,
-           "Painted Wall's own window");
+    expect(holderOf({}, shell) == FocusHolder::OpenSU,
+           "nothing focused leaves " OPENSU_DISPLAY_NAME " in front");
+    expect(holderOf({.window = ownWindow}, shell) == FocusHolder::OpenSU,
+           OPENSU_DISPLAY_NAME "'s own window");
     expect(holderOf({.window = 0x500001, .appId = 0x500001, .pid = self}, shell) ==
-               FocusHolder::PaintedWall,
-           "another window of Painted Wall's");
+               FocusHolder::OpenSU,
+           "another window of " OPENSU_DISPLAY_NAME "'s");
     expect(holderOf({.window = 0x600004, .appId = steamAppId, .pid = steam}, shell) ==
                FocusHolder::BigPicture,
            "a window carrying STEAM_BIGPICTURE is Big Picture");
@@ -73,7 +73,7 @@ void theHolderFollowsTheFocusedWindow() {
            "once the game is over, its pid is no one's");
     expect(holderOf({.window = 0x700002}, playing) == FocusHolder::Game,
            "an unlisted window over a game is the game's");
-    expect(holderOf({.window = 0x700002}, shell) == FocusHolder::PaintedWall,
+    expect(holderOf({.window = 0x700002}, shell) == FocusHolder::OpenSU,
            "and over the shell, the shell's");
 }
 
@@ -86,5 +86,5 @@ int main() try {
     std::printf("window_focus: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

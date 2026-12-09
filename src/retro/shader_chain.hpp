@@ -13,7 +13,7 @@
 #include "librashader_library.hpp"
 #include "vulkan_device.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 /// A Vulkan image with what librashader needs to know of it.
 struct ChainImage {
@@ -46,4 +46,4 @@ class ShaderChain {
     std::size_t frames_{0};
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

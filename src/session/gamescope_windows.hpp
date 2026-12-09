@@ -17,7 +17,7 @@
 #include "reconnecting.hpp"
 #include "window_focus.hpp"
 
-namespace paintedwall::session {
+namespace opensu::session {
 
 class GamescopeWindows final : public launch::GameWindows, public display::FocusSource {
   public:
@@ -36,8 +36,8 @@ class GamescopeWindows final : public launch::GameWindows, public display::Focus
     [[nodiscard]] std::vector<launch::ProcessId> owners();
 
     /// The first focusable X window one of `pids` owns, or nothing.
-    [[nodiscard]] std::optional<std::uint64_t> xWindowOwnedBy(
-        const std::vector<launch::ProcessId>& pids);
+    [[nodiscard]] std::optional<std::uint64_t>
+    xWindowOwnedBy(const std::vector<launch::ProcessId>& pids);
 
     /// The first call answers with the focus as it is; later calls only when it or the list
     /// changed.
@@ -54,4 +54,4 @@ class GamescopeWindows final : public launch::GameWindows, public display::Focus
     bool reported_{false};
 };
 
-} // namespace paintedwall::session
+} // namespace opensu::session

@@ -1,4 +1,4 @@
-// melonds_config — melonDS's launch rule: `melonDS.toml` set for a launch Painted Wall starts.
+// melonds_config — melonDS's launch rule: `melonDS.toml` set for a launch openSU starts.
 // melonDS reads one SDL joystick by index, `[Instance0] JoystickID`, which counts only the virtual
 // pads a launch lets SDL see, so the first instance is given joystick 0. Its buttons are raw SDL
 // joystick codes in `[Instance0.Joystick]`: the player's are kept, and when every button is unbound
@@ -13,7 +13,7 @@
 
 #include "emulator_launch_config.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// The catalog's melonDS.
 inline constexpr std::string_view melondsId{"melonds"};
@@ -27,4 +27,4 @@ inline constexpr std::string_view melondsSettingsFile{"melonDS.toml"};
 /// reads the pads themselves.
 [[nodiscard]] std::vector<SettingsWrite> melondsWrites(const LaunchSetup& setup);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

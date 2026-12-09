@@ -4,7 +4,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 GameCost::GameCost(std::string where) : where_{std::move(where)}, last_{counter_.read()} {
 }
@@ -23,4 +23,4 @@ void GameCost::pass() {
     last_ = now;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

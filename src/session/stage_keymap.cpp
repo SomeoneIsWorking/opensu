@@ -10,7 +10,7 @@
 
 #include "stage_wayland.hpp"
 
-namespace paintedwall::session {
+namespace opensu::session {
 namespace {
 
 /// XKB numbers its keycodes from 8 above evdev's.
@@ -128,4 +128,4 @@ std::optional<KeyStroke> StageKeymap::strokeFor(std::uint32_t keysym) {
     return std::nullopt;
 }
 
-} // namespace paintedwall::session
+} // namespace opensu::session

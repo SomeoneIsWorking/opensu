@@ -10,7 +10,7 @@
 #include "rom_systems.hpp"
 #include "rom_titles.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 namespace {
 
 namespace fs = std::filesystem;
@@ -225,7 +225,8 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     for (const fs::path& root : roots_) {
         const std::optional<RootTop> top = readRoot(*tree_, root);
         if (!top) {
-            lucent::warn("roms", "{}: not a folder Painted Wall can read", root.string());
+            lucent::warn("roms", "{}: not a folder " OPENSU_DISPLAY_NAME " can read",
+                         root.string());
             continue;
         }
         for (const RootEntry& folder : top->folders) {
@@ -250,4 +251,4 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     return games;
 }
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

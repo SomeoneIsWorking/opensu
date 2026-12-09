@@ -1,8 +1,8 @@
 # On-screen keyboard
 
-One keyboard types into every Painted Wall text field (gpu2d `TextField`): Global Search, a folder
+One keyboard types into every openSU text field (gpu2d `TextField`): Global Search, a folder
 path (the folder chooser's Path field) and the SteamGridDB key. It is an input method: the text
-lives in the field, the keyboard holds none. Inside Painted Wall's Gamescope it also types into the game
+lives in the field, the keyboard holds none. Inside openSU's Gamescope it also types into the game
 in front (any program launched from the library, a browser among them), which keeps the text
 (see Over a game).
 
@@ -15,7 +15,7 @@ in front (any program launched from the library, a browser among them), which ke
 | Drawing | `ui/on_screen_keyboard_painter` |
 | The style chosen | `input/keyboard_style`, saved as `keyboard` (`daisy`, `regular`) in `settings.json`, Settings › Controls › Keyboard |
 | Docking it under the screens, pointer on its keys | `ui/shell` (`keyboard`, `aboveKeyboard`) |
-| Typing into the game in front | `app/game_typing` (`GameTyping`; Gamescope's input emulation through `session/ei_input` on the stage's key map (`session/stage_keymap`) on Linux, `key` messages through `app/embed_socket` to a Wine game shown inside Painted Wall's window on macOS, none elsewhere) |
+| Typing into the game in front | `app/game_typing` (`GameTyping`; Gamescope's input emulation through `session/ei_input` on the stage's key map (`session/stage_keymap`) on Linux, `key` messages through `app/embed_socket` to a Wine game shown inside openSU's window on macOS, none elsewhere) |
 | What the overlay is while it types into a game | `app/game_screen` (`display::OverlayMode::Typing`) |
 | Opening it over a game | `app/guide_menu_controller` (Keyboard), `input/shortcuts` (`Action::Keyboard`, Guide + X), `ShellApp::openGameKeyboard` |
 
@@ -29,7 +29,7 @@ corner hints, toasts stand above it, it shows its own hints, and overlay cards l
 
 While touch controls show (a finger leads), a field types on the system's on-screen
 keyboard where the system has one (Android's IME, as iiSU does): `KeyboardPad::open` starts
-editing without opening Painted Wall's keyboard (`systemTyping`), `ShellApp` shows the system's
+editing without opening openSU's keyboard (`systemTyping`), `ShellApp` shows the system's
 (`ShellWindow::takeText`), whose text and Backspace and Enter arrive as a physical
 keyboard's do without hiding the touch controls, and putting it away ends the editing. Where the
 system has none (the desktop), the touch controls open the regular grid, which a finger or the
@@ -109,23 +109,23 @@ A single character is centred on its ink (`InterfaceText::drawInkCentred`, from 
 ## Over a game
 
 Keyboard in the Guide menu's places (the quick menu, Guide + A, is the same menu), offered over a
-game running here when Painted Wall runs inside Gamescope (`typesIntoGames`), or the Keyboard chord
+game running here when openSU runs inside Gamescope (`typesIntoGames`), or the Keyboard chord
 (Guide + X, Steam's, changed in Settings › Controls › Guide chords) opens the keyboard over the game:
-`ShellApp::openGameKeyboard` opens `GameTyping` on Painted Wall's own `DISPLAY`, Gamescope's Xwayland,
+`ShellApp::openGameKeyboard` opens `GameTyping` on openSU's own `DISPLAY`, Gamescope's Xwayland,
 the first time, and `KeyboardPad::openOverGame` opens the keyboard in the chosen style. A remote
-game and Painted Wall outside Gamescope are refused with a toast.
+game and openSU outside Gamescope are refused with a toast.
 
 - Gamescope gives keyboard focus to the overlay only while it carries `STEAM_INPUT_FOCUS`, so the
   overlay is `Typing` (drawn, no input focus) and Gamescope delivers the emulated keys to the
   game's window. The game's pads are rested as for a menu (`display::takesPads`), so A types and
   does not also jump.
 - Each character goes out as key presses of Gamescope's input emulation (libei, the
-  `paintedwall-typing` client) on the key map Gamescope gives its clients, read from its seat
+  `opensu-typing` client) on the key map Gamescope gives its clients, read from its seat
   keyboard (`session/stage_keymap`), with Shift where the map puts it on its second level; Delete is BackSpace, the caret is Left and Right, Start is
   Return and closes the keyboard. A character with no key on the map is not typed and logs a
   warning. Paste and Clear do nothing; the game owns its text.
 - The keyboard keeps a one-line echo of what it typed since it opened, on a preview line over the
-  strip ("[quote removed]" while empty), its end in view; the grid's B closes the keyboard
+  strip ("Typing into the game" while empty), its end in view; the grid's B closes the keyboard
   when the echo is empty.
 - It closes with Start or B, when any screen opens over it (Guide opens the menu) and when the game
   ends (`KeyboardPad::follow`).
@@ -145,14 +145,14 @@ game and Painted Wall outside Gamescope are refused with a toast.
 
 ## Checking it in the product
 
-Run `paintedwall --hidden` and drive its control channel: `POST /input` with `search` opens search
+Run `opensu --hidden` and drive its control channel: `POST /input` with `search` opens search
 with the keyboard up,
 `up stick 3000ms` holds the stick up, `a` types, `r2` steps the set, `GET /frame.png` captures.
-`up+a stick` presses the stick and A together in one batch. `PAINTEDWALL_WIDTH` and `PAINTEDWALL_HEIGHT`
+`up+a stick` presses the stick and A together in one batch. `OPENSU_WIDTH` and `OPENSU_HEIGHT`
 set the window size; the dock's top should sit at or below four fifths of the frame's height.
 
 Over a game: run the hidden shell as the only client of a headless Gamescope
-(`gamescope --backend headless -W 1280 -H 720 -- paintedwall --hidden`), with a program whose window
+(`gamescope --backend headless -W 1280 -H 720 -- opensu --hidden`), with a program whose window
 takes text (`GDK_BACKEND=x11 zenity --entry`) added as an own game in `own-games.json`. Launch it
 from Library › Linux, press `guide+a`, walk to `guide.keyboard` and press `a`, type with
 `up+right+a stick` and the like, then `start`. `gamescopectl screenshot` (with the Gamescope

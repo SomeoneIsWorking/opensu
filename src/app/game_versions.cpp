@@ -4,7 +4,7 @@
 
 #include "library/titles.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 void GameVersions::makeDefault(const library::Game& version) {
     std::vector<std::string> ids;
@@ -16,4 +16,4 @@ void GameVersions::makeDefault(const library::Game& version) {
     changed_();
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

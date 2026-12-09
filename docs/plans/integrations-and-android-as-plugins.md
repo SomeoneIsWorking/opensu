@@ -42,7 +42,7 @@ Then, 2026-12-06 (device not stated), after the iOS answer: "[quote removed]"
   login from a launcher already signed in (Epic Games Launcher, Legendary, Heroic), or the browser.
   A plugin needs one of a set, not each of them, and the prompt offers what is found here first.
   A copied login is copied only after the player says yes, kept in the secret store with
-  Painted Wall's other secrets, and never logged (agreed 2026-12-06: "Yeah obviously").
+  openSU's other secrets, and never logged (agreed 2026-12-06: "Yeah obviously").
 - iOS: dropped, or a build that bundles a few plugins inside the signed app (undecided).
 - What the plugin API lacks for either (a store that installs and launches, a runner that is not
   an emulator) is added to the API, not worked around inside the shell.
@@ -50,8 +50,8 @@ Then, 2026-12-06 (device not stated), after the iOS answer: "[quote removed]"
 ## Open
 
 - Which Android runtime the plugin drives on Linux (Waydroid, an emulator image) and on the
-  Ally, and that no runtime ships inside Painted Wall (downloads only).
-- Whether C++ plugins are built into Painted Wall (one binary, each plugin a module it can turn
+  Ally, and that no runtime ships inside openSU (downloads only).
+- Whether C++ plugins are built into openSU (one binary, each plugin a module it can turn
   off) or loaded as shared libraries at run time; the second needs a stable C ABI, one build per
   platform, and on iOS only what ships inside the signed app loads: a plugin there is a framework
   bundled at build time, as RetroArch bundles its cores, never one downloaded later. The player

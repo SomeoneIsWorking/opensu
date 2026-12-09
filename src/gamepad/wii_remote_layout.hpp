@@ -1,8 +1,8 @@
 // wii_remote_layout — a Wii Remote as an ordinary pad. Linux's hid-wiimote gives a Bluetooth remote
-// one evdev device for its buttons ("[quote removed]": the d-pad as KEY_UP and the rest, A,
+// one evdev device for its buttons ("Nintendo Wii Remote": the d-pad as KEY_UP and the rest, A,
 // B, 1, 2, plus as KEY_NEXT, minus as KEY_PREVIOUS, Home as BTN_MODE; no axes) and one per
-// extension ("[quote removed]": the stick on ABS_HAT0X/Y with up positive, C, Z and
-// its accelerometer; "[quote removed]": the sticks on ABS_HAT1 and ABS_HAT2
+// extension ("Nintendo Wii Remote Nunchuk": the stick on ABS_HAT0X/Y with up positive, C, Z and
+// its accelerometer; "Nintendo Wii Remote Classic Controller": the sticks on ABS_HAT1 and ABS_HAT2
 // with up positive, the triggers' travel on ABS_HAT3, the buttons by their own names), all with
 // the remote's USB ids. A DolphinBar slot's remote (`WiiSlot`) comes out as the same events.
 // Alone, the remote is held sideways like an NES pad: the d-pad turned a quarter, 2 and 1 as
@@ -13,7 +13,7 @@
 // play it (`assets/wii-controls.json`): ZL and ZR as the shoulders, L and R fully in as the
 // triggers, the sticks as the sticks. Plus, minus and Home are Start, Select and Guide every way.
 // Events come out in the kernel's gamepad codes, which `PadTranslator` reads. The remote's IR
-// camera ("[quote removed]", which the kernel turns on while it is open) says where the
+// camera ("Nintendo Wii Remote IR", which the kernel turns on while it is open) says where the
 // remote points (`WiiPointer`).
 #pragma once
 
@@ -26,7 +26,7 @@
 #include "pad_translator.hpp"
 #include "wii_pointer_range.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 /// Which of a remote's evdev devices one is.
 enum class WiiRemotePart : std::uint8_t {
@@ -103,4 +103,4 @@ class WiiPointer {
     bool pressing_{false};
 };
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

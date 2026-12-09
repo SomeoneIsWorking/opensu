@@ -15,7 +15,7 @@
 #include "lucent/log.h"
 #include "rom_systems.hpp"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 namespace {
 
 bool isNotFound(const std::string& error) {
@@ -339,8 +339,8 @@ ArtworkFetcher::Outcome ArtworkFetcher::fetchBoxPick(const library::Game& game,
         slash == std::string::npos ? nullptr
                                    : library::roms::systemForFolder(game.boxArt.substr(0, slash));
     if (system == nullptr) {
-        lucent::warn("artwork", "{}: box art \"{}\" names no system Painted Wall knows", game.title,
-                     game.boxArt);
+        lucent::warn("artwork", "{}: box art \"{}\" names no system " OPENSU_DISPLAY_NAME " knows",
+                     game.title, game.boxArt);
         return Outcome::Missing;
     }
     return keepBoxArt(game, *system, game.boxArt.substr(slash + 1), stop);
@@ -549,4 +549,4 @@ const std::vector<std::string>* ArtworkFetcher::index(const library::roms::RomSy
     return &indexes_.emplace(std::string{system}, *std::move(names)).first->second;
 }
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

@@ -9,8 +9,8 @@
 
 namespace {
 
-using paintedwall::test::expect;
-using paintedwall::ui::BatteryIcon;
+using opensu::test::expect;
+using opensu::ui::BatteryIcon;
 
 bool near(float a, float b) {
     return std::abs(a - b) < 0.001f;
@@ -51,5 +51,5 @@ int main() try {
     std::printf("battery_icon: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

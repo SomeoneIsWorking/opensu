@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <string>
 
-namespace paintedwall::steam {
+namespace opensu::steam {
 
 std::uint64_t uint64Of(const nlohmann::json& object, const char* key) {
     if (!object.is_object()) {
@@ -22,4 +22,4 @@ std::uint64_t uint64Of(const nlohmann::json& object, const char* key) {
     return 0;
 }
 
-} // namespace paintedwall::steam
+} // namespace opensu::steam

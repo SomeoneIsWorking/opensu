@@ -9,7 +9,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-namespace paintedwall::launch::procfs {
+namespace opensu::launch::procfs {
 
 /// A gone process's entries fail read() with ESRCH, where libstdc++'s filebuf would throw.
 std::string read(ProcessId pid, std::string_view entry) {
@@ -101,4 +101,4 @@ std::string flatpakApp(ProcessId pid) {
     return info.substr(first, info.find('\n', first) - first);
 }
 
-} // namespace paintedwall::launch::procfs
+} // namespace opensu::launch::procfs

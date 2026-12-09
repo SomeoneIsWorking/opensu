@@ -10,7 +10,7 @@ updated: 2026-12-01
 
 Status: open. Built: Settings › Emulators shows each chosen built-in core's BIOS mode and files.
 Not built: the PS3 system software extraction. It waits for a game that fails under HLE, and it
-would be a separate tool, not Painted Wall code.
+would be a separate tool, not openSU code.
 
 The player: "[quote removed]"
 , then "[quote removed]"
@@ -25,8 +25,8 @@ The player: "[quote removed]"
 3. An open replacement BIOS (a ROM image of its own, as PCSX-Redux OpenBIOS or melonDS's FreeBIOS):
    recorded as an alternative only. It is not HLE.
 
-Painted Wall's part is choosing cores, showing each core's BIOS mode and files, and the optional
-real-BIOS download. No emulator or HLE code goes in Painted Wall, and no core patches.
+openSU's part is choosing cores, showing each core's BIOS mode and files, and the optional
+real-BIOS download. No emulator or HLE code goes in openSU, and no core patches.
 
 ## Built: the BIOS rows in Settings › Emulators
 
@@ -44,7 +44,7 @@ real-BIOS download. No emulator or HLE code goes in Painted Wall, and no core pa
 - For each built-in core that is a system's chosen emulator, the page shows:
   - a "<Systems> BIOS"[quote removed]"HLE built in", "[quote removed]",
     "Not needed", "Missing", or "[quote removed]" when a listed file is in
-    `<data>/paintedwall/system`;
+    `<data>/opensu/system`;
   - one row per listed file with its description, marked Present or Missing.
 - Proof, in a hidden shell on a scratch data dir (`scratch/bios/proof/`):
   - `02-bios-before.png`: PlayStation BIOS reads "[quote removed]" and its four files read Missing,
@@ -78,7 +78,7 @@ and that file reads Present. The file was the OpenBIOS image (below), copied
 ## PS1: HLE measured on the player's games
 
 PCSX ReARMed (buildbot 2026-10-21), HLE (`No BIOS files found.`, `HLE BIOS initialized.`). Each of
-the 19 games in `/mnt/Boy/ROM/PSX CHD/` was run hidden in `paintedwall-retro` for 3600 frames, with
+the 19 games in `/mnt/Boy/ROM/PSX CHD/` was run hidden in `opensu-retro` for 3600 frames, with
 Cross and Start pressed in turn from frame 900. Frames are in `scratch/bios/hle/`, and the
 contact sheet is `scratch/bios/hle-sheet.jpg`.
 
@@ -115,7 +115,7 @@ OpenBIOS on PCSX ReARMed, the same 19 games and presses, with `openbios.bin` in 
 
 Decision (2026-10-21): not built. All 19 of the player's PS1 games run under HLE, so there is no
 measured need. It waits for a game that HLE fails, and when built it is a separate tool that writes
-the BIOS into `<data>/paintedwall/system`, not Painted Wall code. Painted Wall's rows then show the file like any
+the BIOS into `<data>/opensu/system`, not openSU code. openSU's rows then show the file like any
 other.
 
 - Sony's download is `PS3UPDAT.PUP` 4.93, 206 197 916 bytes, listed in
@@ -144,7 +144,7 @@ other.
   - The `ps1emu` package's number in 4.93 is not known; it has to be found by scanning the
     packages.
 - Keys: `SCEPKG_ERK`, `SCEPKG_RIV` and the PUP HMAC key are public in RPCS3's
-  `rpcs3/Crypto/key_vault.h`. Keys may not be committed here, so Painted Wall would fetch that header at
+  `rpcs3/Crypto/key_vault.h`. Keys may not be committed here, so openSU would fetch that header at
   a pinned revision, check its SHA-256 and read the keys from it at run time.
 - Estimated size, about 500 lines of C++ plus tests:
   - PUP reader and HMAC check;
@@ -190,7 +190,7 @@ other.
 ## Emulation work, separate repos (notes only)
 
 - PS1: PCSX ReARMed's built-in HLE is the near-term path. The long-term PS1 HLE BIOS is psxport's
-  own (`~/repo/psx/psxport`), because psxport is planned to become Painted Wall's PS1 core with per-game
+  own (`~/repo/psx/psxport`), because psxport is planned to become openSU's PS1 core with per-game
   enhancement packs (`forked-console-cores.md`). Games that fail under PCSX ReARMed's HLE become
   the reference list for psxport's HLE; none failed in the measurement above. The PS3 real BIOS is
   the fallback. No PCSX ReARMed fork for HLE.

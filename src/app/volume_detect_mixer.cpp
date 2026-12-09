@@ -1,7 +1,7 @@
 #include "launch/command.hpp"
 #include "volume_control.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 std::unique_ptr<audio::VolumeBackend> VolumeControl::detect(const config::Config& config,
                                                             bool readOnly) {
@@ -24,4 +24,4 @@ std::unique_ptr<audio::VolumeBackend> VolumeControl::detect(const config::Config
     return backend;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

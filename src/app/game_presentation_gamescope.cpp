@@ -3,7 +3,7 @@
 #include "game_presentation.hpp"
 #include "session/root_properties.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 /// GamescopeUpscaleFilter and GamescopeUpscaleScaler (Gamescope's `src/main.hpp`).
@@ -45,7 +45,7 @@ class GamescopePresentation final : public PresentationOutput {
     }
 
     void resize(settings::ScreenSize size) override {
-        // Xwayland server 0, where Painted Wall and its games live; no size past the output.
+        // Xwayland server 0, where openSU and its games live; no size past the output.
         const std::array<std::uint32_t, 4> mode{0, static_cast<std::uint32_t>(size.width),
                                                 static_cast<std::uint32_t>(size.height), 0};
         root_.setCardinals("GAMESCOPE_XWAYLAND_MODE_CONTROL", mode);
@@ -96,4 +96,4 @@ std::unique_ptr<PresentationOutput> openPresentationOutput(bool onGamescope,
     return std::make_unique<GamescopePresentation>(waylandDisplay);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

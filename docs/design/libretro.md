@@ -1,11 +1,11 @@
 # Built-in libretro runner
 
-Status: phases 1, 2 and 3 built (`paintedwall-retro` with its control channel and Vulkan GPU cores,
+Status: phases 1, 2 and 3 built (`opensu-retro` with its control channel and Vulkan GPU cores,
 S032); core downloads and launch are S031.
 
 ## 1. Goal
 
-Retro systems play inside Painted Wall with one fixed controller mapping in the runner for every core
+Retro systems play inside openSU with one fixed controller mapping in the runner for every core
 (a player's button mapping, S033, is applied by the shell to the virtual pad the runner reads),
 saves that survive any crash, and the Guide overlay and quick menu working as they do over any
 game. A core that crashes ends its game, never the shell.
@@ -16,18 +16,18 @@ better (Switch, PS2 and later, Wii U, GameCube/Wii, Xbox, Xbox 360).
 
 ## 2. Shape
 
-Each game runs `paintedwall-retro`, a second executable built from this repository, in the game's own
+Each game runs `opensu-retro`, a second executable built from this repository, in the game's own
 systemd scope like any other emulator. It loads one core with `dlopen`, opens its own window and
 runs the core's frame loop. Gamescope shows that window, the shell's overlay goes over it, and the
 handoff sees it appear and end exactly as it sees a standalone emulator. On Android, Windows and
 macOS the runner has its own window or Activity the same way and the system compositor, not
-Painted Wall, puts the shell's panels over it (below).
+openSU, puts the shell's panels over it (below).
 
 ```
-shell ── Handoff (scope) ──▶ paintedwall-retro --core <so> [options] <rom>
+shell ── Handoff (scope) ──▶ opensu-retro --core <so> [options] <rom>
                                  │ SDL window, Vulkan    │ evdev pads (the shell's virtual pad
                                  │ SDL audio             │ while the shell holds the real ones)
-                                 └ saves under <data>/paintedwall/saves/profiles/<profile>/<system>/
+                                 └ saves under <data>/opensu/saves/profiles/<profile>/<system>/
 ```
 
 Why a child window and not frames sent back to the shell: the overlay, scopes, game-quit handling
@@ -58,7 +58,7 @@ running under an open Guide, sound included, on its own frame clock; the shell o
 | macOS | `RaisedWindowOverlay` over a window gpu2d made non-opaque with its Metal layer | live, any game, where the two windows overlap |
 | Windows | `RaisedWindowOverlay` over an opaque window; `GameBackdrop` reads the runner's last frame (`GET /frame.png`) as the menu opens and draws it behind the panels | the last frame, the built-in runner; nothing else |
 
-Linux has no other path: an interactive shell always runs in Painted Wall's own Gamescope
+Linux has no other path: an interactive shell always runs in openSU's own Gamescope
 (`runInOwnSession`), and only `--hidden` and `--render` run without one, with no window to overlay.
 
 Android stops an opaque window's neighbours, which was the Guide's solid background before: an
@@ -75,7 +75,7 @@ on screen. A runner gone for any reason ends its game: `Launches.running` answer
 and, while it forks, its task, because a shell stopped under the game may never have seen the pid. A game being closed stays
 behind the menu until it has gone (`GameScreen::closing`): sent forward, it would stop the shell,
 whose SDL thread then blocks and never sees the game end. A standalone
-emulator on Android gets no Guide at all: nothing of Painted Wall's hears its input, and the shell coming
+emulator on Android gets no Guide at all: nothing of openSU's hears its input, and the shell coming
 forward means the game is over.
 
 Under the shell the runner is `covered`: it has lost window focus (SDL pauses only on `onStop` from
@@ -105,7 +105,7 @@ the runner's callback trampolines reach the one loaded core through a single poi
 | Owner | Owns |
 | --- | --- |
 | `cmake/Libretro.cmake` | `libretro.h` and `libretro_vulkan.h` (MIT) from libretro-common at a pinned commit, SHA-256 checked |
-| `cmake/Librashader.cmake`, `cmake/thirdparty/` | librashader from the `SomeoneIsWorking/librashader` fork at the commit `cmake/ThirdParty.cmake` pins: its header (MIT, SHA-256 checked), and `librashader-capi` built with cargo (Rust 1.88 or newer; for Windows or an Android ABI cross-built for its target) once into the shared third-party prefix, found there, staged in the build tree as `<libdir>/paintedwall/librashader.so` and installed; the APK carries it beside the runner |
+| `cmake/Librashader.cmake`, `cmake/thirdparty/` | librashader from the `SomeoneIsWorking/librashader` fork at the commit `cmake/ThirdParty.cmake` pins: its header (MIT, SHA-256 checked), and `librashader-capi` built with cargo (Rust 1.88 or newer; for Windows or an Android ABI cross-built for its target) once into the shared third-party prefix, found there, staged in the build tree as `<libdir>/opensu/librashader.so` and installed; the APK carries it beside the runner |
 | `src/retro/port_input.hpp` | What a core's input reads (`PortInput`): `Joypad`, or `NetplayLink` in a session |
 | `src/retro/netplay_link.*` | `--netplay`: the session file read (`netplaySetupOf`), this machine's pad into `netplay::Session` each frame, the core's input from it, the system RAM's CRC-32 to compare |
 | `src/netplay/` | The session and its transport, no core or LAN knowledge above the seam (`docs/plans/mgba-netplay.md`) |
@@ -131,16 +131,16 @@ the runner's callback trampolines reach the one loaded core through a single poi
 | `src/retro/png_encoder.*` | RGBA to PNG bytes through libpng |
 | `src/retro/shaders/frame.{vert,frag}`, `sharp_bilinear.frag`, `frame_grid.glsl`, `crt_lottes.frag` | The frame's shaders (sharp-bilinear: integer prescale then bilinear; `frame_grid.glsl`: the scanline and LCD-grid bands both sampling shaders apply; crt-lottes), compiled by glslc at build time into SPIR-V headers under the build tree |
 | `src/retro/save_state.*` | The one state slot `<saves>/<rom stem>.state`: `retro_serialize` written whole, read back through `retro_unserialize` |
-| `src/retro/resume_file.*` | The resume state's format, shared with the shell (`paintedwall::retro_saves`): `paintedwall-resume 1`, a JSON line (core name, its label and version, when, the save RAM's CRC-32), the core's state; written whole, its header read alone, removed |
+| `src/retro/resume_file.*` | The resume state's format, shared with the shell (`opensu::retro_saves`): `opensu-resume 1`, a JSON line (core name, its label and version, when, the save RAM's CRC-32), the core's state; written whole, its header read alone, removed |
 | `src/retro/resume_state.*` | Save and close's state taken (`suspend`) and put back before the first frame (`resume`) under the checks in **Save and close** below |
 | `src/retro/control_server.*` | The runner's loopback `lucent::http::Server`: the control file (port and pid, or the load failure), the routes, the hand-over of each command and of the control pad's input to the frame loop |
 | `src/retro/control_commands.*` | What each queued command does to the game between frames, Save and close's stop included |
 | `src/retro/frame_stages.*` | Each frame's stages timed (core, audio, fence, acquire, record, present, sleep) and logged with the frame time and audio queue as p50/p95/p99 every 5 s |
 | `src/retro/runner_app.*` | Composition: core and owners, presenter, pads, keyboard, sound, the loop and its pacing, save checks, control commands between frames, the hidden mode for tests |
-| `src/retro/main.cpp` | `paintedwall-retro`'s command line, the `--settings` file read into `settings::VideoSettings` |
+| `src/retro/main.cpp` | `opensu-retro`'s command line, the `--settings` file read into `settings::VideoSettings` |
 | `src/settings/setting_layers.*` | The setting layers (Global, System, Emulator — the core layer —, Game) and the one resolution rule, each value with the layer it came from |
 | `src/settings/video_settings.*` | `video.aspect`, `video.integer`, `video.sampling`, `video.filter`, `video.shader` (a path in the pack, `""` for None; a preset replaces sampling and filter): their choices and labels, resolution to typed values, the per-launch settings file and `POST /video`'s body (`videoJson`, `parseVideoJson`) |
-| `src/settings/game_settings_store.*` | `<config>/paintedwall/game-settings.json`, every layer of every key |
+| `src/settings/game_settings_store.*` | `<config>/opensu/game-settings.json`, every layer of every key |
 | `src/settings/emulator_pick_migration.*` | The one-time move of `settings.json`'s `emulators` and `systemEmulators` into the game settings |
 | `src/app/game_settings.*` | The layers as the shell holds them, saved with a toast on failure; the words a source reads with |
 | `src/app/retro_launch.*` | A launch on a built-in core: its video settings resolved, written to the launch's settings file, `--settings` added; the core options the layers keep as `--option` |
@@ -149,8 +149,8 @@ the runner's callback trampolines reach the one loaded core through a single poi
 | `src/app/layered_settings.*`, `layered_editor.*` | The one layered editor (any scope; a page or a panel over the game) and what it edits, each change saved and applied to the running game |
 | `src/app/core_option_store.*` | Each core's option definitions as last seen, for editing while nothing runs |
 | `src/app/shader_preset_tree.*` | The shader pack's folder tree and a preset's label; the picker is `ShaderPresetScreen` in `layered_editor` |
-| `src/library/shader_pack.*` | libretro's `shaders_slang.zip`: the latest build (HEAD: `Last-Modified` and size), the download checked by length and each member's CRC-32, unpacked into `<data>/paintedwall/shaders/slang/` with its record, removal, the presets it holds |
-| `src/library/libretro_cores.*` | Finding a core (Painted Wall's downloads, RetroArch's and the system's folders) and its info file; core downloads from the libretro buildbot under `<data>/paintedwall/cores/`, with their info and record |
+| `src/library/shader_pack.*` | libretro's `shaders_slang.zip`: the latest build (HEAD: `Last-Modified` and size), the download checked by length and each member's CRC-32, unpacked into `<data>/opensu/shaders/slang/` with its record, removal, the presets it holds |
+| `src/library/libretro_cores.*` | Finding a core (openSU's downloads, RetroArch's and the system's folders) and its info file; core downloads from the libretro buildbot under `<data>/opensu/cores/`, with their info and record |
 | `src/library/core_bios.*` | A core's BIOS files from its core info, what it does without them, which are in the system folder |
 | `src/library/romset_dat.*` | An arcade core's ROM-set listing: a Logiqx datafile or MAME `-listxml` parsed (a set's `<input>` among it, `DatControls`), its line format under the cache |
 | `src/library/romset_dats.*` | The arcade cores' listings fetched over HTTPS from the catalog's `"romsets"` and kept under `<cache>/romsets/` for 30 days |
@@ -159,8 +159,8 @@ the runner's callback trampolines reach the one loaded core through a single poi
 | `src/library/romset_conversions.*` | Recipes, aliases and CPS2 keys from `assets/`, and the plan that turns held zips into a listing's set. |
 | `src/library/romset_convert.*` | That plan built at launch into a cached zip, checked by CRC-32. |
 | `src/library/emulator_choice.*` | The `emulator` key at the Game and System layers: game pick, romset, system pick, search; the layer keys a game reads its settings through |
-| `assets/emulators.json`, `src/library/emulator_catalog.*` | A built-in emulator is an entry with `"core": "<name>_libretro"[quote removed]"coreOptions"` the core options it starts with (a GPU core's Vulkan renderer) |
-| `src/library/emulators.*` | A built-in emulator is installed when its core is found and `paintedwall-retro` is beside `paintedwall` (`config::retroRunnerBeside`); it starts as `paintedwall-retro --core <core> [--option <key>=<value>]... <rom>`; a hidden shell adds `--silent` inside a Gamescope and `--hidden` elsewhere (`RunnerMode`) |
+| `assets/emulators.json`, `src/library/emulator_catalog.*` | A built-in emulator is an entry with `"core": "<name>_libretro"` and no launchers or release; `"coreOptions"` the core options it starts with (a GPU core's Vulkan renderer) |
+| `src/library/emulators.*` | A built-in emulator is installed when its core is found and `opensu-retro` is beside `opensu` (`config::retroRunnerBeside`); it starts as `opensu-retro --core <core> [--option <key>=<value>]... <rom>`; a hidden shell adds `--silent` inside a Gamescope and `--hidden` elsewhere (`RunnerMode`) |
 | `src/app/emulator_downloads.*`, `emulator_settings.*`, `details_controller.*` | Download, update check, update and removal of a core and of the shader pack, on the same paths as an AppImage; the Shader presets rows; the details page's video sources, Game settings button and Clear |
 | `src/library/linked_play.*`, `src/app/lan_netplay.*` | A game on a core that links its system (`"links"`): split screen and netplay commands (`linkable`, `splitScreenGame`, `netplayGame`, `sessionCore`); the shell's half of a session (Play with <name>, the question, saves, the session's file) |
 | `src/app/retro_session.*` | The shell's side of the control channel: each launch's control file, the port read from it, the requests (`setVideo` for `POST /video`), the load failure handed over and the file removed |
@@ -169,26 +169,26 @@ the runner's callback trampolines reach the one loaded core through a single poi
 | `src/app/game_end.*`, `src/launch/handoff.*` | How a game ended (`Hooks::ended`, the scope's exit status) and the toast it gets |
 
 `retro` depends on `gamepad`, `fileio`, Lucent, nlohmann/json, SDL3, the Vulkan loader and libpng;
-`config` is read by `main.cpp` only. Nothing outside `retro` and the `paintedwall-retro` executable links
+`config` is read by `main.cpp` only. Nothing outside `retro` and the `opensu-retro` executable links
 it. Only `presenter`, `frame_compositor`, `shader_chain`, `gpu_timer`, `reduced_output`,
 `librashader_library`, `vulkan_device`
 and `hardware_render` (and through it `core_environment`) include Vulkan, only the last two
 `libretro_vulkan.h`, and only `presenter` uses SDL video; `audio_output` includes SDL audio;
-`joypad` uses SDL's scancode values only. `netplay` (below) links `paintedwall::datagram` and `paintedwall::secrets`, not
+`joypad` uses SDL's scancode values only. `netplay` (below) links `opensu::datagram` and `opensu::secrets`, not
 `stream`, so the runner carries no PipeWire or codecs.
 
 ## 4. Contracts
 
-**Command line.** `paintedwall-retro --core <path.so> [--saves <dir>] [--system <dir>] [--settings
+**Command line.** `opensu-retro --core <path.so> [--saves <dir>] [--system <dir>] [--settings
 <file>] [--option <key>=<value>]... [--players N] [--netplay <file>] [--arcade <buttons>:<ways>] [--hidden | --silent] [--touch <dp>] [--validate] [--frames N] [--frame-png <file>]
 <rom>`. `--arcade` says the game is an arcade machine and what its set's listing says of its controls (**Touch controls**). `--option` sets a core option for this run: the core's value for that key when it offers
 it, else (a warning logged) its default. `--settings` names a JSON
 object of resolved video settings (`{"video.aspect": "4:3", "video.integer": "off",
-"video.sampling": "nearest", "video.filter": "none", "video.shader": "[quote removed]",
+"video.sampling": "nearest", "video.filter": "none", "video.shader": "<absolute .slangp path>",
 "video.shader-resolution": "auto"}`);
 a key it lacks keeps its default, a value that is no choice is exit 1. The runner never reads `game-settings.json`. `--saves` defaults to
-`<data>/paintedwall/saves/<core name>/` (the core file's stem without `_libretro`; the launcher passes
-the active profile's system folder), `--system` to `<data>/paintedwall/system/`, both from `config::Config`. `--hidden`,
+`<data>/opensu/saves/<core name>/` (the core file's stem without `_libretro`; the launcher passes
+the active profile's system folder), `--system` to `<data>/opensu/system/`, both from `config::Config`. `--hidden`,
 `--validate`, `--frames` and `--frame-png` are for tests and tools: `--hidden` is an unmapped SDL
 window (`SDL_WINDOW_HIDDEN`) whose Vulkan surface the core's device is made for (Dolphin builds its
 frontend swapchain from it) but never presented to, drawing into an offscreen image, no sound device (the sink is drained
@@ -199,10 +199,10 @@ reaches that Gamescope's screen alone, so the hidden rule (nothing on the player
 while a tool run takes the player's present path; the sound device and the pads are the player's
 in any session, so they stay off. `--touch <dp>` (hidden only) shows
 the touch controls at that many pixels per dp, as Android's window does, for `POST /touch`
-(without it the window's density is `display::DisplayScale`'s, as the shell's: `PAINTEDWALL_DISPLAY_SCALE`, else the screen's own or recommended scale); `--validate` enables
+(without it the window's density is `display::DisplayScale`'s, as the shell's: `OPENSU_DISPLAY_SCALE`, else the screen's own or recommended scale); `--validate` enables
 `VK_LAYER_KHRONOS_validation` when installed and counts its errors; `--frames` stops after N frames;
 `--frame-png` (hidden only) writes the last image shown, letterboxing included, at the window's
-size (`PAINTEDWALL_WIDTH` × `PAINTEDWALL_HEIGHT`, 1280 × 800 by default). Inside Gamescope the window is
+size (`OPENSU_WIDTH` × `OPENSU_HEIGHT`, 1280 × 800 by default). Inside Gamescope the window is
 fullscreen.
 
 **Exit status.** 0 when the player quits (window closed, Escape, SIGTERM or SIGINT, which SDL turns
@@ -219,7 +219,7 @@ SIGABRT. A death by any signal but SIGTERM, SIGKILL, SIGINT and SIGHUP is toaste
 (SIGSEGV)`; a load failure the runner left in its control file is toasted as its reason instead.
 Other ends keep the launch's own toast (`<title> closed`, or its failure).
 
-**Control channel.** The shell sets `PAINTEDWALL_RETRO_CONTROL=<runtime>/paintedwall/retro-<shell pid>-<n>.json`
+**Control channel.** The shell sets `OPENSU_RETRO_CONTROL=<runtime>/opensu/retro-<shell pid>-<n>.json`
 (`<runtime>` is `$XDG_RUNTIME_DIR`) in every launch's environment; `config::Config::retroControl` is
 how the runner reads it. With it set, once the game has loaded and the window is up, the runner
 listens on a free loopback port (`lucent::http::Server`, port 0) and writes
@@ -282,8 +282,8 @@ from its own save, where keeping the state until the next Save and close would p
 at an older point each start and, once the game had saved, could only be refused. Plain Close game
 keeps no resume state: its confirm says unsaved play is lost, and a setting that made it keep one
 would make Close mean two things. The details page reads the header (`retro::readResumeHeader` on
-`library::saves::runnerResumeFile` for the active profile): a Resume fact "Resumes from <date>", or "[quote removed]"
-when the game's core is another, and Start fresh, which asks first,
+`library::saves::runnerResumeFile` for the active profile): a Resume fact "Resumes from <date>", or "Kept by <core>, which
+<game> does not start on" when the game's core is another, and Start fresh, which asks first,
 removes the state and starts the game.
 
 **The resume state travels with the save.** It is a save slot (`SlotKind::Resume`), so Copy saves
@@ -425,13 +425,13 @@ the Game layer if it differs from what the layers resolve to. The next launch re
 like any video setting; set in Global or a system's scope it applies to more than one game.
 
 Art and words are rasterised at the drawn size. To check:
-`paintedwall-retro --hidden --touch <dp> --arcade <b>:<w>` with `PAINTEDWALL_WIDTH` and
-`PAINTEDWALL_HEIGHT` as the screen, `GET /touch`, `POST /touch`, `GET /frame.png`; the log's `arcade panel:`
+`opensu-retro --hidden --touch <dp> --arcade <b>:<w>` with `OPENSU_WIDTH` and
+`OPENSU_HEIGHT` as the screen, `GET /touch`, `POST /touch`, `GET /frame.png`; the log's `arcade panel:`
 and `touch holds` lines.
 
 **Netplay.** `--netplay <file>` makes this runner one machine of a session. The file is owner-only
-JSON: `{"slot": 0, "players": 2, "delay": 2, "ahead": 6, "port": 0, "peer": "[quote removed]", "clockMs": <Unix
-ms>, "utcOffset"[quote removed]"sendKey": hex, "receiveKey": hex}`, a file without the clock
+JSON: `{"slot": 0, "players": 2, "delay": 2, "ahead": 6, "port": 0, "peer": "192.168.1.2:4000", "clockMs": <Unix
+ms>, "utcOffset": <seconds east of UTC>, "sendKey": hex, "receiveKey": hex}`, a file without the clock
 refused; port 0 binds one of the system's choosing, reported in the control file, and without `peer`
 the runner learns it from the first datagram that opens. Every
 machine runs every player, so each must load the same ROM, core and options. Each frame the runner
@@ -474,11 +474,11 @@ taking 45 %; `crt`: crt-lottes at its defaults, which does its own sampling, so 
 change it). The scanline and grid bands follow the source pixel grid at any scale: an output pixel
 is darkened by the share of its footprint they cover, so a band always sits on a source pixel edge
 and the picture's mean brightness does not depend on the scale. They are kept in the setting layers
-(`settings/setting_layers`, `<config>/paintedwall/game-settings.json`): a game's own value, else its
+(`settings/setting_layers`, `<config>/opensu/game-settings.json`): a game's own value, else its
 core's (the `Emulator` layer, by catalog id), else its console's, else Global's, else the
 default; a layer keeps only what it sets and clearing deletes the key. At launch the shell
 (`app/retro_launch`) resolves them for a game on a built-in core, writes
-`<runtime>/paintedwall/retro-<shell pid>-<n>.settings.json` and starts the runner with `--settings`; the
+`<runtime>/opensu/retro-<shell pid>-<n>.settings.json` and starts the runner with `--settings`; the
 file is removed when the session ends. A launch whose file cannot be written does not start.
 Settings › Emulators opens the layered editor for Global, each console (its emulator pick too) and
 each built-in core; a game's details page shows the source of each value a layer keeps.
@@ -494,7 +494,7 @@ under Custom) read the values in effect at the tab's scope. The core's own optio
 same editor at the core's and the game's layers, as `core.<option>`; a launch passes them as
 `--option`, and a running core gets a change over `POST /option`. Each change is saved at once and,
 when that game is running, resolved again (`retroVideoOf`) and sent as `POST /video`, so it shows
-on the next frame. To check: `paintedwall-retro --hidden --settings <file> --frames N --frame-png <png>`
+on the next frame. To check: `opensu-retro --hidden --settings <file> --frames N --frame-png <png>`
 and compare the picture's box in the PNG; for a filter, divide its frame by the `none` frame inside
 the box and compare each pixel with 1 − shade × band coverage.
 
@@ -528,14 +528,14 @@ the runner may not move, is blitted into the frame texture first and the chain r
 renderer submits as it shuts down; RetroArch keeps its driver up until after the core), then the
 device (`destroy_device`, `vkDestroyDevice`) and the instance,
 then `retro_deinit`. A core asking for OpenGL, GLES or Direct3D is refused; the load fails with
-`<core> cannot load <rom>: it asks for OpenGL core 3.3, and Painted Wall draws with Vulkan only`, which
+`<core> cannot load <rom>: it asks for OpenGL core 3.3, and openSU draws with Vulkan only`, which
 the shell toasts. Cores whose renderer is an option get it from the catalog's `"coreOptions"`:
 Mupen64Plus-Next `mupen64plus-rdp-plugin=parallel`, `mupen64plus-rsp-plugin=parallel` (its default
 is GLideN64, OpenGL); ParaLLEl N64 `parallel-n64-gfxplugin=parallel`,
 `parallel-n64-rspplugin=parallel`; Beetle PSX HW `beetle_psx_hw_renderer=hardware_vk`; SwanStation
 `swanstation_GPU_Renderer=Vulkan`; PPSSPP `ppsspp_backend=vulkan`; Flycast has no renderer option
 and picks its context from the preferred one (PPSSPP and Flycast not yet run here: no PSP or
-Dreamcast games). To check: `paintedwall-retro --hidden --validate --option ...
+Dreamcast games). To check: `opensu-retro --hidden --validate --option ...
 --frames N --frame-png <png>` logs `the core draws with Vulkan` and `drawing on <GPU>, the device
 made by the core`, and exits 3 on any validation error.
 
@@ -576,7 +576,7 @@ viewport passes shrink with it, and that image is drawn bilinearly into the rect
 chain draws into the target as before. librashader sizes viewport passes by the output image, the
 whole target, not the rectangle, so at full resolution a letterboxed frame costs as much as a
 stretched one. A queue without timestamps keeps Auto at 100 % and says so. To check:
-`paintedwall-retro --hidden` with `PAINTEDWALL_WIDTH`/`PAINTEDWALL_HEIGHT` as the target size. On an RX 6700 XT,
+`opensu-retro --hidden` with `OPENSU_WIDTH`/`OPENSU_HEIGHT` as the target size. On an RX 6700 XT,
 crt-1tap-bloom at 1280x800 takes 0.5-1.4 ms and Auto never steps; at 16384x4096 Full runs at 31/s
 (shader 30.7 ms) and Auto steps to 85, 70 and 60 % within 1.3 s and holds 59.7/s (shader 11.6 ms),
 then back up to 70 % once `POST /video` changes Stretch to Core.
@@ -601,7 +601,7 @@ one pair for every game and profile. A game without its card starts from a copy 
 written over. The card is one of the runner's save slots of the game (`SlotKind::Card`,
 `library::game_saves`, listed when an installed built-in emulator of the game runs LRPS2), so
 Copy saves, its backups and save sharing carry it per profile like save RAM; a card copied without
-a resume state removes the target's. Check: two hidden Painted Walls with one profile id and a folder
+a resume state removes the target's. Check: two hidden openSUs with one profile id and a folder
 share, the first plays the game and gives the card, the second's Sync saves now takes it byte for
 byte (`scratch/ps2-card/tools/proof.py`).
 
@@ -610,10 +610,10 @@ save RAM, or one that cannot be read, is a load failure (`SaveError`): the game 
 runner exits 2 with the reason in the control file for the shell's toast, and the file is left
 byte for byte. Refusing beats a backup or a blank start: a blank start writes the game's freshly
 formatted save over the player's within a second, and a run whose saves are not kept loses the
-session's progress silently. Check it with `paintedwall-retro --hidden` on a copy of a save padded past
+session's progress silently. Check it with `opensu-retro --hidden` on a copy of a save padded past
 the core's size: exit 2, the error naming the file, the copy's hash unchanged.
 
-**Cores.** A built-in emulator's core is looked for in `<data>/paintedwall/cores/` (Painted Wall's
+**Cores.** A built-in emulator's core is looked for in `<data>/opensu/cores/` (openSU's
 downloads), then `~/.config/retroarch/cores`, `/usr/lib64/libretro`, `/usr/lib/libretro` and
 `/usr/lib/x86_64-linux-gnu/libretro`. Downloads come from
 `https://buildbot.libretro.com/nightly/linux/x86_64/latest/<core>.so.zip` over HTTPS only; the `.so` taken out of the zip is
@@ -621,31 +621,31 @@ checked against the CRC-32 in that folder's `.index-extended`, which is the libr
 digest, so this catches corruption, not a compromised host. The listing and the zip are fetched with
 every redirect hop on the folder's own origin. The zip must hold exactly `<core>.so`, which is
 written whole (`fileio::writeWhole`), then its record `<core>.json` (build date, CRC-32, URL); the
-update check compares the listed CRC-32 with the record's. Only a core with a record is Painted Wall's to
+update check compares the listed CRC-32 with the record's. Only a core with a record is openSU's to
 update and remove. With the zip, the core's libretro core info `<core>.info` is taken out of the
 buildbot's `assets/frontend/info.zip` (same origin) and written beside it; the update check fetches
 it for a core downloaded without one. A core installed another way has its info in
 `~/.config/retroarch/info` or `/usr/share/libretro/info`.
 
-A core the buildbot's build cannot run comes from Painted Wall's own build: its catalog entry's
+A core the buildbot's build cannot run comes from openSU's own build: its catalog entry's
 `"release"` names a GitHub release and, by build (`coreTarget.build`: `android-arm64-v8a`, ...), the
 asset to take; a build it names none for takes the buildbot's. The asset is a zip holding the one
 library, downloaded through `EmulatorRelease::fetch` and refused unless it matches a SHA-256: the
-one the catalog pins for that build (`"sha256"[quote removed]"assets"`; a release
+one the catalog pins for that build (`"sha256"`, by the same build names as `"assets"`; a release
 publishing another is refused), else the one the release publishes. When the catalog also pins
 `"library"` (the SHA-256 of the library inside each build's zip, by the same build names; it needs a
 release pinned by tag), the library taken out of the zip is refused unless it is that build's
 (`CoreDownload::place`). Its info still comes from the
 buildbot, its record keeps the release's tag as its date and the asset's URL, which the update check
-compares. Settings › Emulators names its source "[quote removed]". A buildbot core Painted Wall downloaded
+compares. Settings › Emulators names its source "openSU build". A buildbot core openSU downloaded
 before the catalog named the release reads "libretro buildbot" and is offered as an update until
 the first update check that reads the release while no game plays: then
 `EmulatorDownloads::moveToReleases` installs the release's, once per emulator and run, and says
-"[quote removed]". A failed move keeps the buildbot core and its
-update; a core the player installed (no record of Painted Wall's) is never touched. MAME 2010 on
+"<name> moved to openSU's build, which plays linked". A failed move keeps the buildbot core and its
+update; a core the player installed (no record of openSU's) is never touched. MAME 2010 on
 Android (`docs/issues/more-libretro-cores.md`) and mGBA on every platform come this way.
 
-mGBA (built-in) is the `SomeoneIsWorking/mgba` fork, branch `paintedwall`: libretro/mgba master with
+mGBA (built-in) is the `SomeoneIsWorking/mgba` fork, branch `opensu`: libretro/mgba master with
 the link-cable multiplayer of libretro/mgba PR #318, a netplay session's clock and the upstream MBC
 fix for Final Fantasy Adventure (`docs/issues/runner-core-crashes.md`). The fork's `release.yml`
 builds `mgba_libretro` with mGBA's CMake (`-DLIBMGBA_ONLY=ON -DBUILD_LIBRETRO=ON`) for each
@@ -659,11 +659,11 @@ derived. Its
 move: a shell launch keeps them by profile and system, not by core.
 
 **BIOS.** A core's BIOS files are its info's `firmware*` entries, looked for in the runner's
-system folder (`<data>/paintedwall/system/`). The catalog's `"withoutBios"` says what the core does
+system folder (`<data>/opensu/system/`). The catalog's `"withoutBios"` says what the core does
 when none is there: `hle` (mGBA, PCSX ReARMed), `open` (melonDS DS's FreeBIOS), `skipped` (boot
 ROMs and add-on BIOSes: Gambatte, Snes9x, Mesen), `needed` by default. Settings › Emulators shows,
-for each chosen built-in core but the arcade ones, the mode ("[quote removed]", "[quote removed]"
-, ...) and each file in use, there but not used, or missing. A core that takes images from
+for each chosen built-in core but the arcade ones, the mode ("HLE built in", "Your BIOS file
+<name>", ...) and each file in use, there but not used, or missing. A core that takes images from
 the folder by its own rule has `"biosScan"` in the catalog; `pcsx_rearmed` applies PCSX ReARMed's
 `loadPSXBios` rule (its own names, then every file; exactly 512 KiB, the reset or "PS compatible"
 signature, one per region), so the rows name the file it will load, listed or not; `lrps2`
@@ -685,8 +685,8 @@ after `GBPlayer: ROM save set to`; GitHub's archive of a commit is byte-stable),
 moves to a newer commit the pin stays until the catalog moves it. `EmulatorDownloads` installs it
 after the core (Settings › Emulators, the details page), and the update check installs it for a
 core found without it; every redirect hop stays on the zip's origin. The record
-`<cores>/<core>.system.json` lists the pin and each file Painted Wall wrote. Only those are replaced or
-removed: a file already there that Painted Wall did not write (a player's `Sys/GC/USA/IPL.bin`) stays,
+`<cores>/<core>.system.json` lists the pin and each file openSU wrote. Only those are replaced or
+removed: a file already there that openSU did not write (a player's `Sys/GC/USA/IPL.bin`) stays,
 a file of an older pin the new one lacks goes with its empty folders, and the files are claimed in
 the record before they are written, so an install cut short is finished by the next. Removing the
 core removes them. Without Dolphin's `Sys` the core logs `Core file codehandler.bin missing!`,
@@ -717,8 +717,8 @@ in the same folder, and each disk is at `<set>/<disk>.chd`. A zip any listing ma
 not listed as a game (`Provider::list`), but stays a parent to the games beside it. `applyRomsets` keeps the search's
 emulator when it matches, else takes the first matching one installed, else names the first
 matching one as not installed (the details page offers its download); with every core checked and
-none matching the game's `launch` is empty and `unavailable` is "[quote removed]"
-, with `romsetNearest` the core that lacks the fewest files and which. A core whose listing
+none matching the game's `launch` is empty and `unavailable` is "No arcade core matches this
+romset", with `romsetNearest` the core that lacks the fewest files and which. A core whose listing
 cannot be had is unchecked and changes nothing. `library::applyEmulatorPicks` skips a system's pick
 the romset does not match (the game layer's automatic value); a game's own pick always applies. Verdicts are kept in
 `<cache>/romsets/matches.json` with the stamp (size, modification time, as the folder's listing
@@ -790,10 +790,10 @@ been asked, which a resume in a fresh run would otherwise hit.
   stick's ways through `TouchLayer`.
 - `core_test` loads the fake core through `Core` with the real owners: frames, samples, the
   joypad and save RAM reach them, a second core and a missing library or ROM are `CoreError`s.
-- `runner_test` runs `paintedwall-retro --hidden --validate --frames 30 --frame-png` against the fake
+- `runner_test` runs `opensu-retro --hidden --validate --frames 30 --frame-png` against the fake
   core (RGB565 bars letterboxed in the PNG, the `.srm` holding the frame count, a second run
   continuing from it), exit 2 for a missing core or ROM, exit 1 for a bad command line, and the
-  crashing core killing the runner by SIGSEGV with the last save intact. With `PAINTEDWALL_RETRO_CONTROL` set: the control file
+  crashing core killing the runner by SIGSEGV with the last save intact. With `OPENSU_RETRO_CONTROL` set: the control file
   appears with the runner's pid and port, `/status` names the game, loading before a save is 404, a
   save writes the `.state`, a later load leaves the `.srm`'s frame count showing the frames between
   them undone, a reset zeroes it, the stateless core's save is 409 with its reason, an unknown

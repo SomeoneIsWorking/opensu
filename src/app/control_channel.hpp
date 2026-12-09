@@ -26,7 +26,7 @@
 #include "lucent/http.h"
 #include "sign_in.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// One download as `/state` lists it.
 struct DownloadLine {
@@ -129,7 +129,7 @@ struct ShellSnapshot {
     std::string devicesTab;
     /// Every download the Downloads page lists, in its order.
     std::vector<DownloadLine> downloads{};
-    /// The night light's temperature for now, and whether Painted Wall shows it (its login
+    /// The night light's temperature for now, and whether openSU shows it (its login
     /// session).
     std::size_t nightLightKelvin{0};
     bool nightLightShown{false};
@@ -144,7 +144,7 @@ struct ShellSnapshot {
     /// Whether the shell follows a pointer (a mouse, a trackpad or a finger led last), which
     /// "keyboard" alone does not tell from the keys.
     bool pointing{false};
-    /// How many other Painted Walls LAN finds and is paired with, and the code a pairing under way
+    /// How many other openSUs LAN finds and is paired with, and the code a pairing under way
     /// on either side shows.
     std::size_t lanSeen{0};
     std::size_t lanPaired{0};
@@ -152,7 +152,7 @@ struct ShellSnapshot {
     /// Where Play online stands, and in a hidden run the code on its screen.
     std::string onlineStep;
     std::string onlineCode;
-    /// ROMs being imported from paired Painted Walls (`LanRoms::glance`); empty for none.
+    /// ROMs being imported from paired openSUs (`LanRoms::glance`); empty for none.
     std::string lanImport;
     /// The open details page's Saves fact, how its game's shared saves stand; empty for none.
     std::string lanSaves;
@@ -290,9 +290,9 @@ struct ControlCommand {
         /// `argument` is an item of the open mapping card (`button.r5`), then optionally ` > ` and
         /// a picker tab (`Keyboard keys`): A on the item, then that tab.
         MappingPick,
-        /// `argument` is an address or words to search: open it in Painted Wall's browser.
+        /// `argument` is an address or words to search: open it in openSU's browser.
         BrowserOpen,
-        /// Close Painted Wall's browser.
+        /// Close openSU's browser.
         BrowserClose,
         /// The player's folders.
         GetFolders,
@@ -415,4 +415,4 @@ class ControlChannel {
     lucent::http::Server server_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

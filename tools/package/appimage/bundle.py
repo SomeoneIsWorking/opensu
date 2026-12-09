@@ -70,7 +70,7 @@ def closure(
     """Every library the roots reach that the host does not provide, by soname.
 
     One the install put in the AppDir (`installed`, by file name) is that file, whatever the build
-    environment's loader would find: Painted Wall's own SDL fork, not the container's SDL.
+    environment's loader would find: openSU's own SDL fork, not the container's SDL.
     """
     bundled: dict[str, Path] = {}
     pending = list(roots)

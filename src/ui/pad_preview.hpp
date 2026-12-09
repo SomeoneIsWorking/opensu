@@ -7,7 +7,7 @@
 
 #include "gamepad/pad_translator.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 class PadPreview final : public gpu2d::ui::Widget {
   public:
@@ -22,4 +22,4 @@ class PadPreview final : public gpu2d::ui::Widget {
     gamepad::PadAxes axes_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

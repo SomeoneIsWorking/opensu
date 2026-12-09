@@ -13,7 +13,7 @@ Asked 2026-12-04 (Fedora desktop session), after the X crash
 
 ## Why it is X11 now
 
-Gamescope's control surface is X root properties on its Xwayland, so Painted Wall keeps X
+Gamescope's control surface is X root properties on its Xwayland, so openSU keeps X
 connections to the stage's display:
 
 - `session::GamescopeWindows` (now on the fork's Wayland protocol, step 1): `GAMESCOPE_FOCUSABLE_WINDOWS`, `GAMESCOPE_FOCUSED_WINDOW` (whether a
@@ -28,7 +28,7 @@ The pointer and keys go through libei (`session::EiInput`), not X.
 
 The Gamescope fork gets a private Wayland protocol (beside its `gamescope-control`) that carries
 what the root properties carry: the focusable windows with pids and the focused one as events,
-and the settings as requests. Painted Wall talks it on the stage's `gamescope-0` socket.
+and the settings as requests. openSU talks it on the stage's `gamescope-0` socket.
 
 1. The fork's protocol: focus and window list events, the property writes as requests; Xwayland
    and xdg windows alike, so no xdg-id special case.
@@ -37,7 +37,7 @@ and the settings as requests. Painted Wall talks it on the stage's `gamescope-0`
    (e8515a40) sets a root property as an X client would, so steamcompmgr's handlers take it
    unchanged; `session::RootProperties` (night light, frame generation, scaling, Steam window
    hiding) writes through it.
-2. Painted Wall's session owners move to it one by one behind their current interfaces
+2. openSU's session owners move to it one by one behind their current interfaces
    (`launch::GameWindows`, `display::FocusSource`, the setting writers), each shown on the stage.
 3. Typing goes through libei's keyboard beside its pointer; XTest goes.
    Done: `session::EiInput` sends the keys, `session::StageKeymap` reads the key map from the
@@ -45,7 +45,7 @@ and the settings as requests. Painted Wall talks it on the stage's `gamescope-0`
 4. Remote play's window size and cursor come from the protocol.
    Done: gamescope_windows v2 (53baf8bf) sends the focused window's size and whether the cursor
    has no visible pixel; `stream::GameWindow` reads them through `session::GamescopeWindows`.
-5. Shortcuts over a game come from the pads and keyboards Painted Wall already reads, or the
+5. Shortcuts over a game come from the pads and keyboards openSU already reads, or the
    fork's `gamescope-action-binding` inside the stage; XInput2 goes.
 6. `session::XDisplay` is deleted with the last X owner; games keep
-   Xwayland, Painted Wall has no X connection.
+   Xwayland, openSU has no X connection.

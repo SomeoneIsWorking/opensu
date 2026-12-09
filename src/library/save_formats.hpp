@@ -8,7 +8,7 @@
 
 #include "game_saves.hpp"
 
-namespace paintedwall::library::saves {
+namespace opensu::library::saves {
 
 /// Whether a save in `from` must be converted to be one in `to`.
 [[nodiscard]] bool reformatted(SaveFormat from, SaveFormat to) noexcept;
@@ -18,4 +18,4 @@ namespace paintedwall::library::saves {
 [[nodiscard]] std::optional<std::string> converted(SaveFormat from, SaveFormat to,
                                                    std::string bytes, std::string& error);
 
-} // namespace paintedwall::library::saves
+} // namespace opensu::library::saves

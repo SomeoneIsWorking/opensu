@@ -4,7 +4,7 @@
 
 #include <SDL3/SDL_video.h>
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 /// The desktop as it is (Windows, macOS): the game's windows are the desktop's, nothing is hidden
@@ -52,10 +52,10 @@ std::unique_ptr<ShellSession> openShellSession(const config::Config& /*config*/,
 
 SessionHelp sessionHelp() noexcept {
     return {
-        .run = "  paintedwall                run the shell in a window on the desktop; Steam and "
+        .run = "  opensu                run the shell in a window on the desktop; Steam and "
                "games\n"
                "                        open their own, and the shell is raised over them\n",
-        .hidden = "  paintedwall --hidden       the shell with a hidden window, no pads and a free "
+        .hidden = "  opensu --hidden       the shell with a hidden window, no pads and a free "
                   "control\n"
                   "                        port (logged), for maintainer runs\n",
         .sound = "        --sound         with --hidden, play the UI sounds on the default audio\n"
@@ -76,4 +76,4 @@ int runStageKeeper(const config::Config& /*config*/, const std::string& /*report
     return 1;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

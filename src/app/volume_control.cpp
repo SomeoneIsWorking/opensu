@@ -1,6 +1,6 @@
 #include "volume_control.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 VolumeControl::VolumeControl(std::unique_ptr<audio::VolumeBackend> backend, Hooks hooks)
     : volume_{std::move(backend)}, hooks_{std::move(hooks)} {
@@ -29,4 +29,4 @@ void VolumeControl::act(input::Action action) {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

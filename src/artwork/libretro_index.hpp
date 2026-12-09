@@ -14,7 +14,7 @@
 #include "library/rom_systems.hpp"
 #include "net/web_client.hpp"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 
 class ArtworkStore;
 
@@ -84,4 +84,4 @@ boxArtNames(const std::stop_token& stop, const net::WebClient& web, const Artwor
 boxArt(const std::stop_token& stop, const net::WebClient& web, std::string_view base,
        const LibretroMirror& mirror, const library::roms::RomSystem& system, std::string_view name);
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

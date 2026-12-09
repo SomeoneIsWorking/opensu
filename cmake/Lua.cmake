@@ -5,25 +5,25 @@
 
 include(FetchContent)
 
-set(PAINTEDWALL_LUA_VERSION "5.4.9")
-set(PAINTEDWALL_LUA_SHA256 "2335b6c582a52654f94612bf10d2f4672805d05329aa6568b1d8cd9e5c6fb8e6")
+set(OPENSU_LUA_VERSION "5.4.9")
+set(OPENSU_LUA_SHA256 "2335b6c582a52654f94612bf10d2f4672805d05329aa6568b1d8cd9e5c6fb8e6")
 
 FetchContent_Declare(lua
-    URL "https://www.lua.org/ftp/lua-${PAINTEDWALL_LUA_VERSION}.tar.gz"
-    URL_HASH "SHA256=${PAINTEDWALL_LUA_SHA256}"
+    URL "https://www.lua.org/ftp/lua-${OPENSU_LUA_VERSION}.tar.gz"
+    URL_HASH "SHA256=${OPENSU_LUA_SHA256}"
     # The tarball has no CMakeLists.txt; this only unpacks it.
     SOURCE_SUBDIR "no-cmake"
 )
 FetchContent_MakeAvailable(lua)
 
-set(PAINTEDWALL_LUA_SOURCES
+set(OPENSU_LUA_SOURCES
     lapi.c lcode.c lctype.c ldebug.c ldo.c ldump.c lfunc.c lgc.c llex.c lmem.c lobject.c
     lopcodes.c lparser.c lstate.c lstring.c ltable.c ltm.c lundump.c lvm.c lzio.c
     lauxlib.c lbaselib.c lstrlib.c ltablib.c lmathlib.c lutf8lib.c)
-list(TRANSFORM PAINTEDWALL_LUA_SOURCES PREPEND "${lua_SOURCE_DIR}/src/")
-set_source_files_properties(${PAINTEDWALL_LUA_SOURCES} PROPERTIES LANGUAGE CXX)
+list(TRANSFORM OPENSU_LUA_SOURCES PREPEND "${lua_SOURCE_DIR}/src/")
+set_source_files_properties(${OPENSU_LUA_SOURCES} PROPERTIES LANGUAGE CXX)
 
-add_library(paintedwall_lua STATIC ${PAINTEDWALL_LUA_SOURCES})
-add_library(paintedwall::lua ALIAS paintedwall_lua)
-target_include_directories(paintedwall_lua SYSTEM PUBLIC "${lua_SOURCE_DIR}/src")
-target_compile_features(paintedwall_lua PUBLIC cxx_std_20)
+add_library(opensu_lua STATIC ${OPENSU_LUA_SOURCES})
+add_library(opensu::lua ALIAS opensu_lua)
+target_include_directories(opensu_lua SYSTEM PUBLIC "${lua_SOURCE_DIR}/src")
+target_compile_features(opensu_lua PUBLIC cxx_std_20)

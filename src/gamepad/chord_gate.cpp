@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 namespace {
 
 ChordGate::Step edge(Button button, bool pressed) {
@@ -114,4 +114,4 @@ std::vector<ChordGate::Step> ChordGate::release(Button button, Clock::time_point
     return steps;
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

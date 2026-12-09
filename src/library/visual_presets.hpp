@@ -3,7 +3,7 @@
 // consoles Auto Console gives it to, and per orientation the art framed around the picture with the
 // picture's rect in it. The art is never shipped: each image downloads on demand from the URL the
 // catalog pins, checked by its size and SHA-256 and kept to that URL's origin, into
-// `<data>/paintedwall/overlays/<id>.png`. `apply` puts a preset into a game's video settings.
+// `<data>/opensu/overlays/<id>.png`. `apply` puts a preset into a game's video settings.
 #pragma once
 
 #include <cstdint>
@@ -18,7 +18,7 @@
 #include "net/web_client.hpp"
 #include "settings/video_settings.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 /// The download job's and the Downloads page's id for the presets' art.
 inline constexpr std::string_view overlayArtId = "overlay-art";
@@ -124,4 +124,4 @@ class VisualPresets {
     std::filesystem::path folder_;
 };
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

@@ -1,6 +1,6 @@
 #include "effect.hpp"
 
-namespace paintedwall::audio {
+namespace opensu::audio {
 
 std::string_view shippedFile(Effect effect) noexcept {
     switch (effect) {
@@ -132,4 +132,4 @@ std::chrono::milliseconds debounceOf(Effect effect) noexcept {
     return std::chrono::milliseconds{0};
 }
 
-} // namespace paintedwall::audio
+} // namespace opensu::audio

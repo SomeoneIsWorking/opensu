@@ -11,7 +11,7 @@
 
 #include "gpu2d/ui/screen.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// An entry card's width, in dp.
 inline constexpr float entryCardDp = 440.0f;
@@ -56,4 +56,4 @@ class EntryScreen final : public gpu2d::ui::Screen {
     Entry entry_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

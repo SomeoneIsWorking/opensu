@@ -12,7 +12,7 @@
 #include "launch/descriptor.hpp"
 #endif
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 namespace fs = std::filesystem;
 
@@ -149,4 +149,4 @@ bool FileTree::place(const fs::path& folder, std::string_view relative, const fs
     return true;
 }
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

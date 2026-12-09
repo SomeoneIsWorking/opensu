@@ -8,8 +8,8 @@
 
 namespace {
 
-using namespace paintedwall::settings;
-using paintedwall::test::expect;
+using namespace opensu::settings;
+using opensu::test::expect;
 
 void aGameOverridesGlobal() {
     SettingLayers layers;
@@ -38,5 +38,5 @@ int main() try {
     std::puts("rumble_settings: all checks passed");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -18,14 +18,14 @@ Status: open. Rules are in [remote-busy-host](../plans/remote-busy-host.md).
 
 The game was the agent's own Super Metroid test on Fedora, started as Fedora's Player 1. The
 Ally's Player 1 is a profile of its own, not linked with Fedora's (`lanPaired` covers the
-Painted Walls, not the profiles), so `app/busy_host.cpp` `BusyHost::ask` finds the Ally's profile
+openSUs, not the profiles), so `app/busy_host.cpp` `BusyHost::ask` finds the Ally's profile
 not in the game's `playingAs` and offers only Ask to join it and Cancel, as the rules say for
 another profile. The only way to link today is Settings › LAN › Profiles on fedora › Copy, which
 makes a second profile on the Ally rather than linking the one already there.
 
 ## Next
 
-Let an existing profile be linked with one on a paired Painted Wall (the same person), so the
+Let an existing profile be linked with one on a paired openSU (the same person), so the
 busy question offers Continue it here and Close it and play.
 
 ## The player's call (2026-12-02, ROG Ally)

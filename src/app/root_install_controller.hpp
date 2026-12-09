@@ -1,10 +1,10 @@
 // root_install_controller — the flow that installs something with one root step
 // (`host::RootInstall`): a question says what it is and what gets installed; Install hands the root
 // step to a worker, which runs it through polkit, while a card says polkit is waiting for
-// administrator authentication (asked in Painted Wall by `polkit_prompt_controller`, or by the
-// desktop's agent without Painted Wall's). The outcome is said: installed, cancelled at
+// administrator authentication (asked in openSU by `polkit_prompt_controller`, or by the
+// desktop's agent without openSU's). The outcome is said: installed, cancelled at
 // authentication, or the reason it failed. Cancel, or B, at the question installs nothing. The root
-// step waits on Painted Wall's polkit agent while it asks, so ending the flow shuts the agent's
+// step waits on openSU's polkit agent while it asks, so ending the flow shuts the agent's
 // authentication down before waiting for it.
 #pragma once
 
@@ -20,7 +20,7 @@
 #include "host/polkit_agent.hpp"
 #include "host/root_install.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// What the flow says, from the owner of what is installed.
 struct RootInstallWords {
@@ -38,7 +38,7 @@ class RootInstallController {
     /// What the flow tells the player: `error` marks a refusal.
     using Say = std::function<void(const std::string& text, bool error)>;
 
-    /// The question and the waiting card go on `navigator`; `agent`, Painted Wall's polkit agent
+    /// The question and the waiting card go on `navigator`; `agent`, openSU's polkit agent
     /// when there is one, outlives it.
     RootInstallController(gpu2d::ui::Navigator& navigator, host::RootInstall& install,
                           RootInstallWords words, host::PolkitAgent* agent,
@@ -81,4 +81,4 @@ class RootInstallController {
     std::future<host::InstallResult> job_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

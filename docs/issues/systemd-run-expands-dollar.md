@@ -21,7 +21,7 @@ passes `--expand-environment=no` (systemd 254 and later; the AppImage's floor, U
 255), so the command is passed through as given on every supported systemd.
 
 Reproduced on systemd 259 (`scratch/dollar/runs/dollar-before/shell.log`): the ROM
-`Kirby $HOME ${X} (Europe).gba` reached paintedwall-retro as `Kirby $HOME  (Europe).gba` and failed to
+`Kirby $HOME ${X} (Europe).gba` reached opensu-retro as `Kirby $HOME  (Europe).gba` and failed to
 load. After the fix (`scratch/dollar/runs/dollar-after/`), `/proc/<runner pid>/cmdline` holds the
 name unchanged, the runner's `/status` frames rise (189, 248, 308) and Close game ends it.
 `instance_test` starts a program whose path and arguments hold `$HOME`, `${HOME}`, `$$` and `$`

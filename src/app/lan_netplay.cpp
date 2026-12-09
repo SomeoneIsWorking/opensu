@@ -11,7 +11,7 @@
 #include "lucent/log.h"
 #include "secrets/crypto.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 constexpr auto pollEvery = std::chrono::seconds{1};
@@ -314,4 +314,4 @@ void LanNetplay::ended(const library::Game& /*game*/) {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

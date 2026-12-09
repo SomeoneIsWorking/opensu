@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 bool isPlace(const Crumb& crumb) noexcept {
     return crumb.kind != CrumbKind::Filter && crumb.kind != CrumbKind::Game &&
@@ -60,4 +60,4 @@ BreadcrumbLayout layoutBreadcrumbs(const BreadcrumbFrame& frame,
     return layout;
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

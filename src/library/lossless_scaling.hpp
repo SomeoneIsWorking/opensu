@@ -9,7 +9,7 @@
 
 #include "steam.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// Where the DLL sits in a Steam library folder.
 inline constexpr std::string_view losslessDllInLibrary =
@@ -18,4 +18,4 @@ inline constexpr std::string_view losslessDllInLibrary =
 /// `Lossless.dll` in the first of `steam`'s library folders that holds it, or nothing.
 [[nodiscard]] std::optional<std::filesystem::path> findLosslessDll(const steam::Library& steam);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

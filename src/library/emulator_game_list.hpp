@@ -1,5 +1,5 @@
 // emulator_game_list — an emulator's own list of the games it knows, as a plugin reads it from
-// the emulator's files, and which of Painted Wall's games each entry is: the same file when the
+// the emulator's files, and which of openSU's games each entry is: the same file when the
 // emulator records paths, else the same title.
 #pragma once
 
@@ -11,7 +11,7 @@
 
 #include "game.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// One game in an emulator's list.
 struct EmulatorGameEntry {
@@ -32,4 +32,4 @@ struct EmulatorGameEntry {
 [[nodiscard]] std::map<std::string, std::size_t>
 matchGameList(const std::vector<Game>& games, const std::vector<EmulatorGameEntry>& entries);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

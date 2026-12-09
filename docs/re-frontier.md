@@ -12,7 +12,7 @@ guessed. G002 builds only on rows marked grounded.
   from the APK enters git). App code is 56 classes under `com/iisulauncher`;
   the UI is Jetpack Compose, R8-obfuscated into `defpackage/`.
 - Evidence with `file:line` citations: `reference/iisu/`; summary in `reference/design-reference.md`.
-  Both are in the private `paintedwall-re` repository, checked out at the gitignored `docs/reference/`.
+  Both are in the private `opensu-re` repository, checked out at the gitignored `docs/reference/`.
 
 ## Chain
 
@@ -25,21 +25,21 @@ guessed. G002 builds only on rows marked grounded.
 | Dock: items, bottom-centre capsule geometry, glass colours, icons, selected scale, not focusable, L1/R1, visibility policy (pinned on Home, 1200 ms reveal elsewhere), 250 ms show/hide | grounded | `reference/iisu/navigation.md` §1 (Ghidra `bk2.Y`); slide direction and whether a dock tap plays the domino cue not traced |
 | ROMs category modes: Standard grid 2×4, XMB (vertical) and Carousel (horizontal) metrics, menu picker, persistence; ToggleMode unused | partial | `reference/iisu/navigation.md` §2 (Ghidra `gh3.E`/`gh3.d`); XMB/Carousel labels, hero and scrim drawing in `l39`/`nz3` not read; gz6.List has no picker or renderer |
 | ROM browser modes inside a console: Grid / list styles | partial | `reference/iisu/navigation.md` §3; defaults and renderer rule grounded, VerticalCarousel disabled; no ROM picker for `fa0`/`ia0` found, list style to XMB path mapping open |
-| ROM title source: iiSU has no local name database; it scrapes ScreenScraper/TheGamesDB per user key (`api.screenscraper.fr`, `api.thegamesdb.net` strings) and ships `psvita_title_ids.json` for Vita only | grounded | strings in the jadx output (`tg6` opens the Vita table); the scrape flow itself not read. Painted Wall uses libretro-database instead (`project-state.md`) |
+| ROM title source: iiSU has no local name database; it scrapes ScreenScraper/TheGamesDB per user key (`api.screenscraper.fr`, `api.thegamesdb.net` strings) and ships `psvita_title_ids.json` for Vita only | grounded | strings in the jadx output (`tg6` opens the Vita table); the scrape flow itself not read. openSU uses libretro-database instead (`project-state.md`) |
 | Tile composition: chrome, frame nine-patch, art fit, tint, logo, focus ring | grounded | `reference/iisu/home-grid.md` §3; logo condition and dark chrome read with Ghidra |
-| "[quote removed]" and "[quote removed]" tiles: size and game choice | grounded | `reference/iisu/home-grid.md` §1.4 (Ghidra); how the tile body is drawn is untraced |
+| "Jump back in!" and "Been a while" tiles: size and game choice | grounded | `reference/iisu/home-grid.md` §1.4 (Ghidra); how the tile body is drawn is untraced |
 | Grid insets from the HUD (`er3`, `dl3`, `jj2.q0`) | grounded | `reference/iisu/home-grid.md` §2.1; measured-HUD callbacks' call sites not recovered, captures match the unmeasured values |
 | Palette | grounded | `reference/iisu/home-grid.md` §4 |
 | Input routing, section cycling, grid focus rules incl. page crossing, repeat, triggers | grounded | `reference/iisu/input-sound.md` §1 |
 | Per-screen key maps for Compose screens | partial | `reference/iisu/input-sound.md` §6, not re-read against source |
-| Touch: corner prompt chips tap their button (B, A, + Start, − Select) with no touch look or glyph swap; dock icons tap; a bottom-middle tap reveals a hidden dock for 3200 ms; grid drag follows 1:1 past the slop, a paged release flips on a fling or 0.18 page (2 slops min) with a 260 ms snap, flow flings; long press is the system timeout; a scrim tap dismisses; system Back is B; no on-page back arrows, the one glass icon button is 52 dp | grounded | jadx `jj2.b` (chips), `g23` (dock reveal), `pb0` (grid drag), `xe4.i` (icon button); `InputMode {Controller, Touch}` has no setter found. Painted Wall adds a top-bar Back and Menu button and 48 dp chips shown while touch was the last input, which iiSU has not |
+| Touch: corner prompt chips tap their button (B, A, + Start, − Select) with no touch look or glyph swap; dock icons tap; a bottom-middle tap reveals a hidden dock for 3200 ms; grid drag follows 1:1 past the slop, a paged release flips on a fling or 0.18 page (2 slops min) with a 260 ms snap, flow flings; long press is the system timeout; a scrim tap dismisses; system Back is B; no on-page back arrows, the one glass icon button is 52 dp | grounded | jadx `jj2.b` (chips), `g23` (dock reveal), `pb0` (grid drag), `xe4.i` (icon button); `InputMode {Controller, Touch}` has no setter found. openSU adds a top-bar Back and Menu button and 48 dp chips shown while touch was the last input, which iiSU has not |
 | Haptics | grounded | `reference/iisu/input-sound.md` §2 |
-| Sound effects and domino cue | grounded; effects played (`audio::`), Domino cues not (Painted Wall has no tabs) | `reference/iisu/input-sound.md` §3; home grid moves play `Navigation.wav` |
+| Sound effects and domino cue | grounded; effects played (`audio::`), Domino cues not (openSU has no tabs) | `reference/iisu/input-sound.md` §3; home grid moves play `Navigation.wav` |
 | Music presets, loop windows, fades | grounded | `reference/iisu/input-sound.md` §4 |
 | Motion: focus, domino entrance, pulse, dialogs, startup | grounded | `reference/iisu/motion.md` §1–4 |
 | Motion: idle pause default, domino replay on return, art fade-in | missing | `reference/iisu/motion.md` §6 |
 | Status pill bell while tasks run: Material indeterminate ring (of6.a, stroke 3, surfaceTint) of f4 = clamp(22c,10,28) behind a bell icon box f9 = clamp(50c,18,62) at (f7, f8) = (max(0, fE15 - fE13), clamp(1c,0,6)) | partial | `a32.java:5472` (a32.n), sizes `a32.java:5896-5919`; the Box alignments wj0.o/wj0.k are unresolved, so how the ring shows around a larger icon is not known |
-| Game launch: pulse, OpenAppRom sound, music cut, 350 ms, then the app; no launch screen on one display ("LaunchScreen" is the dual-screen display chooser) | grounded | `reference/iisu/launch.md`; three callbacks on the launch path unresolved. Painted Wall's launch panel is its own, since a PC game needs seconds to show a window |
+| Game launch: pulse, OpenAppRom sound, music cut, 350 ms, then the app; no launch screen on one display ("LaunchScreen" is the dual-screen display chooser) | grounded | `reference/iisu/launch.md`; three callbacks on the launch path unresolved. openSU's launch panel is its own, since a PC game needs seconds to show a window |
 
 Spot-checked against the decompile: setContent call, dialog state names, 3×4
 default grid, gap defaults, page-dot colour, focus scale timings, trigger

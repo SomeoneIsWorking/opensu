@@ -1,6 +1,6 @@
 #include "edge_touch.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 bool EdgeTouch::shells(const PointerFrame& frame, float band) noexcept {
     // The mouse, or the window holding the pointer, between a finger's events leaves the finger.
@@ -20,4 +20,4 @@ bool EdgeTouch::shells(const PointerFrame& frame, float band) noexcept {
     return shells;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

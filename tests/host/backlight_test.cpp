@@ -10,7 +10,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::host::Runner;
+using opensu::host::Runner;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -20,7 +20,7 @@ void expect(bool condition, const char* what) {
 }
 
 fs::path freshRoot(const char* name) {
-    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "backlight" / name;
+    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "backlight" / name;
     fs::remove_all(root);
     fs::create_directories(root);
     return root;
@@ -37,7 +37,7 @@ struct Calls {
     std::vector<std::vector<std::string>> arguments;
 };
 
-Runner fake(Calls& calls, const std::optional<paintedwall::launch::Captured>& answer) {
+Runner fake(Calls& calls, const std::optional<opensu::launch::Captured>& answer) {
     return [&calls, answer](const std::string& program, const std::vector<std::string>& args) {
         calls.programs.push_back(program);
         calls.arguments.push_back(args);
@@ -48,18 +48,18 @@ Runner fake(Calls& calls, const std::optional<paintedwall::launch::Captured>& an
 void reading() {
     Calls calls;
     const fs::path root = freshRoot("reading");
-    expect(paintedwall::host::makeLogindBacklight(fake(calls, {}), root) == nullptr,
+    expect(opensu::host::makeLogindBacklight(fake(calls, {}), root) == nullptr,
            "no device, no backlight");
-    expect(paintedwall::host::makeLogindBacklight(fake(calls, {}), root / "absent") == nullptr,
+    expect(opensu::host::makeLogindBacklight(fake(calls, {}), root / "absent") == nullptr,
            "a missing class directory, no backlight");
     fs::create_directories(root / "broken");
     std::ofstream{root / "broken" / "brightness"} << "text\n";
     std::ofstream{root / "broken" / "max_brightness"} << "100\n";
-    expect(paintedwall::host::makeLogindBacklight(fake(calls, {}), root) == nullptr,
+    expect(opensu::host::makeLogindBacklight(fake(calls, {}), root) == nullptr,
            "an unreadable device is skipped");
     device(root, "b_second", "10", "10");
     device(root, "a_first", "1", "3");
-    const auto light = paintedwall::host::makeLogindBacklight(fake(calls, {}), root);
+    const auto light = opensu::host::makeLogindBacklight(fake(calls, {}), root);
     expect(light != nullptr, "a device is found");
     expect(light->percent() == 33, "the first device by name, 1/3 rounds to 33");
     std::ofstream{root / "a_first" / "brightness"} << "2\n";
@@ -72,7 +72,7 @@ void writing() {
     const fs::path root = freshRoot("writing");
     device(root, "intel_backlight", "400", "1000");
     const auto light =
-        paintedwall::host::makeLogindBacklight(fake(calls, paintedwall::launch::Captured{}), root);
+        opensu::host::makeLogindBacklight(fake(calls, opensu::launch::Captured{}), root);
     expect(light->setPercent(50).empty(), "a set is accepted");
     expect(calls.programs.back() == "busctl", "it runs busctl");
     expect(calls.arguments.back() ==
@@ -88,7 +88,7 @@ void writing() {
     device(root, "tiny", "1", "5");
     fs::remove_all(root / "intel_backlight");
     const auto small =
-        paintedwall::host::makeLogindBacklight(fake(calls, paintedwall::launch::Captured{}), root);
+        opensu::host::makeLogindBacklight(fake(calls, opensu::launch::Captured{}), root);
     expect(small->setPercent(1).empty() && calls.arguments.back().back() == "1",
            "the raw value is never below 1");
 }
@@ -97,10 +97,10 @@ void refused() {
     Calls calls;
     const fs::path root = freshRoot("refused");
     device(root, "lcd", "5", "10");
-    const auto denied = paintedwall::host::makeLogindBacklight(
-        fake(calls, paintedwall::launch::Captured{1, " Access denied\nx\n"}), root);
+    const auto denied = opensu::host::makeLogindBacklight(
+        fake(calls, opensu::launch::Captured{1, " Access denied\nx\n"}), root);
     expect(denied->setPercent(40) == "Access denied", "the reason is the first line");
-    const auto missing = paintedwall::host::makeLogindBacklight(fake(calls, std::nullopt), root);
+    const auto missing = opensu::host::makeLogindBacklight(fake(calls, std::nullopt), root);
     expect(missing->setPercent(40) == "busctl could not be run", "a missing busctl is said");
 }
 
@@ -108,8 +108,8 @@ void readOnly() {
     Calls calls;
     const fs::path root = freshRoot("readonly");
     device(root, "lcd", "50", "100");
-    const auto light = paintedwall::host::makeReadOnlyBacklight(
-        paintedwall::host::makeLogindBacklight(fake(calls, paintedwall::launch::Captured{}), root));
+    const auto light = opensu::host::makeReadOnlyBacklight(
+        opensu::host::makeLogindBacklight(fake(calls, opensu::launch::Captured{}), root));
     expect(light->percent() == 50, "it reads the real value once");
     std::ofstream{root / "lcd" / "brightness"} << "80\n";
     expect(light->percent() == 50, "then holds it");
@@ -127,5 +127,5 @@ int main() try {
     readOnly();
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

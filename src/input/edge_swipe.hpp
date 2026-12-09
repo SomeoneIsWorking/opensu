@@ -8,7 +8,7 @@
 
 #include "touch/touch_surface.hpp"
 
-namespace paintedwall::input {
+namespace opensu::input {
 
 /// How near the left edge a finger goes down for a swipe in, in dp.
 inline constexpr float edgeSwipeStartDp = 16.0F;
@@ -25,4 +25,4 @@ class EdgeSwipe {
     std::map<std::uint64_t, touch::Finger> starts_;
 };
 
-} // namespace paintedwall::input
+} // namespace opensu::input

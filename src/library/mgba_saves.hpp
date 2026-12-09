@@ -11,7 +11,7 @@
 #include <optional>
 #include <string>
 
-namespace paintedwall::library::saves {
+namespace opensu::library::saves {
 
 /// Where the standalone mGBA keeps `rom`'s save, its settings in `config` (`~/.config/mgba`).
 [[nodiscard]] std::filesystem::path mgbaSaveFile(const std::filesystem::path& config,
@@ -25,4 +25,4 @@ namespace paintedwall::library::saves {
 /// from the host's. Nothing, with `error`, when its size is not one mGBA reads as save RAM.
 [[nodiscard]] std::optional<std::string> mgbaOfSaveRam(std::string ram, std::string& error);
 
-} // namespace paintedwall::library::saves
+} // namespace opensu::library::saves

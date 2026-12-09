@@ -7,7 +7,7 @@
 #include "secrets/secret.hpp"
 #include "ui/entry_screen.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using ui::RowKind;
@@ -78,7 +78,7 @@ ui::SettingsCategory ArtworkSettings::page() const {
     if (status.state == State::Connected) {
         ui::SettingsRow disconnect = ui::makeRow(disconnectId, RowKind::Action,
                                                  "Disconnect SteamGridDB", "Forgets the key", "");
-        disconnect.confirm = "Painted Wall forgets the key; Connect signs in again.";
+        disconnect.confirm = OPENSU_DISPLAY_NAME " forgets the key; Connect signs in again.";
         page.rows.push_back(std::move(disconnect));
         return page;
     }
@@ -232,4 +232,4 @@ void ArtworkSettings::dismiss() {
     secrets::wipe(key_);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -13,7 +13,7 @@
 #include "lucent/log.h"
 #include "store_builds.hpp"
 
-namespace paintedwall::library::epic {
+namespace opensu::library::epic {
 namespace {
 
 using nlohmann::json;
@@ -219,4 +219,4 @@ std::filesystem::path legendaryInstallDir(const std::filesystem::path& legendary
     return home / "Games";
 }
 
-} // namespace paintedwall::library::epic
+} // namespace opensu::library::epic

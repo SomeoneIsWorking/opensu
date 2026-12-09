@@ -3,7 +3,7 @@
 #include "library/player_folders.hpp"
 #include "library/store_builds.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 static_assert(folderIcons.front().name == library::defaultFolderIcon);
 
@@ -200,4 +200,4 @@ Icon dockIcon(library::Section section, bool selected) noexcept {
     return selected ? Icon::LibrarySelected : Icon::Library;
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

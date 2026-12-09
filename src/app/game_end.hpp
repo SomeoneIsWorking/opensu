@@ -6,7 +6,7 @@
 #include <optional>
 #include <string>
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 struct GameEnd {
     std::string title;
@@ -14,7 +14,7 @@ struct GameEnd {
     std::string failure;
     /// `ProcessLauncher::exitStatus` from the handoff's `ended`; none when a forced close skips it.
     std::optional<int> exitStatus;
-    /// The load failure paintedwall-retro left in its control file.
+    /// The load failure opensu-retro left in its control file.
     std::string runnerError;
     /// The player cancelled the launch from its panel.
     bool cancelled{false};
@@ -33,4 +33,4 @@ struct EndNotice {
 
 [[nodiscard]] EndNotice noticeOf(const GameEnd& end);
 
-} // namespace paintedwall::app
+} // namespace opensu::app

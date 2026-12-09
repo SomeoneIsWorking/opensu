@@ -29,14 +29,14 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::artwork::CoverFitter;
-using paintedwall::artwork::CoverListing;
-using paintedwall::artwork::CoverOffers;
-using paintedwall::artwork::CoverOverrides;
-using paintedwall::artwork::CoverShape;
-using paintedwall::artwork::FittedCover;
-using paintedwall::artwork::SteamGridDb;
-using paintedwall::test::SteamGridDbServer;
+using opensu::artwork::CoverFitter;
+using opensu::artwork::CoverListing;
+using opensu::artwork::CoverOffers;
+using opensu::artwork::CoverOverrides;
+using opensu::artwork::CoverShape;
+using opensu::artwork::FittedCover;
+using opensu::artwork::SteamGridDb;
+using opensu::test::SteamGridDbServer;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -61,12 +61,12 @@ std::string readFile(const fs::path& file) {
     return {std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{}};
 }
 
-paintedwall::library::Game steamGame(const std::string& appId, const std::string& title,
-                                     const fs::path& cover) {
-    paintedwall::library::Game game;
+opensu::library::Game steamGame(const std::string& appId, const std::string& title,
+                                const fs::path& cover) {
+    opensu::library::Game game;
     game.id = "steam:" + appId;
     game.title = title;
-    game.source = paintedwall::library::Source::Steam;
+    game.source = opensu::library::Source::Steam;
     game.sourceId = appId;
     game.artwork = cover;
     return game;
@@ -87,16 +87,16 @@ void writeFile(const fs::path& file, const std::string& bytes) {
 
 struct Rig {
     explicit Rig(const char* name)
-        : scratch{PAINTEDWALL_TEST_SCRATCH, name},
+        : scratch{OPENSU_TEST_SCRATCH, name},
           overrides{scratch.path() / "data" / "chosen", scratch.path() / "cache" / "fitted"} {
         steamGridDb.setKey(key);
     }
 
-    paintedwall::test::ScratchDir scratch;
+    opensu::test::ScratchDir scratch;
     SteamGridDbServer api{key};
     SteamGridDb steamGridDb{api.api()};
     CoverOverrides overrides;
-    paintedwall::artwork::ArtworkStore store{scratch.path() / "cache" / "artwork"};
+    opensu::artwork::ArtworkStore store{scratch.path() / "cache" / "artwork"};
 };
 
 void testFitsAPortraitCoverToASquareTile() {
@@ -113,7 +113,7 @@ void testFitsAPortraitCoverToASquareTile() {
     rig.api.putTitle("Nothing Here", 9);
     const fs::path nothing = rig.scratch.path() / "own" / "nothing.png";
     writeFile(nothing, tallBytes);
-    paintedwall::library::Game unknown = steamGame("1", "Nothing Here", nothing);
+    opensu::library::Game unknown = steamGame("1", "Nothing Here", nothing);
 
     CoverFitter fitter{rig.overrides, rig.steamGridDb, rig.store};
     fitter.request({steamGame("620", "Portal 2", tall), steamGame("400", "Portal", boxy), unknown},
@@ -133,7 +133,7 @@ void testFitsAPortraitCoverToASquareTile() {
     expect(readFile(tall) == tallBytes, "the game's own cover stays on disk");
     expect(rig.overrides.shown("steam:400").empty(), "a cover that fits is left alone");
     expect(rig.overrides.shown("steam:1").empty() &&
-               !rig.overrides.wantsFit("steam:1", paintedwall::artwork::ArtworkStore::Clock::now()),
+               !rig.overrides.wantsFit("steam:1", opensu::artwork::ArtworkStore::Clock::now()),
            "a game SteamGridDB has no square cover for is not asked again soon");
     bool squareAsked = false;
     for (const SteamGridDbServer::Seen& seen : rig.api.seen()) {
@@ -142,25 +142,25 @@ void testFitsAPortraitCoverToASquareTile() {
     }
     expect(squareAsked, "the square shape is asked for");
 
-    std::vector<paintedwall::library::ShelfItem> shelf{steamGame("620", "Portal 2", tall),
-                                                       steamGame("400", "Portal", boxy)};
+    std::vector<opensu::library::ShelfItem> shelf{steamGame("620", "Portal 2", tall),
+                                                  steamGame("400", "Portal", boxy)};
     rig.overrides.apply(shelf);
-    expect(std::get<paintedwall::library::Game>(shelf[0]).artwork == fitted[0].cover &&
-               std::get<paintedwall::library::Game>(shelf[1]).artwork == boxy,
+    expect(std::get<opensu::library::Game>(shelf[0]).artwork == fitted[0].cover &&
+               std::get<opensu::library::Game>(shelf[1]).artwork == boxy,
            "a shelf shows the fitted cover in place of the own one only where there is one");
 
     std::string error;
     expect(rig.overrides.chooseOwn("steam:620", error), "the own cover can be chosen");
     expect(rig.overrides.shown("steam:620").empty(), "a kept own cover wins over the fitted one");
-    expect(!rig.overrides.wantsFit("steam:620", paintedwall::artwork::ArtworkStore::Clock::now()),
+    expect(!rig.overrides.wantsFit("steam:620", opensu::artwork::ArtworkStore::Clock::now()),
            "and is not fitted again");
 }
 
-paintedwall::library::Game gogGame(const std::string& id, const std::string& title) {
-    paintedwall::library::Game game;
+opensu::library::Game gogGame(const std::string& id, const std::string& title) {
+    opensu::library::Game game;
     game.id = "gog:" + id;
     game.title = title;
-    game.source = paintedwall::library::Source::Gog;
+    game.source = opensu::library::Source::Gog;
     game.sourceId = id;
     return game;
 }
@@ -170,8 +170,8 @@ void testFitsAGameWhoseSourceHasNoCover() {
     const std::string square = png(64, 64);
     rig.api.putGame("Missed Game", 11, {"missed-square.png", square, 512, 512});
     rig.api.putGame("Pending Game", 12, {"pending-square.png", png(64, 64), 512, 512});
-    const paintedwall::library::Game missed = gogGame("1", "Missed Game");
-    const paintedwall::library::Game pending = gogGame("2", "Pending Game");
+    const opensu::library::Game missed = gogGame("1", "Missed Game");
+    const opensu::library::Game pending = gogGame("2", "Pending Game");
     rig.store.recordMiss(missed);
 
     CoverFitter fitter{rig.overrides, rig.steamGridDb, rig.store};
@@ -197,10 +197,10 @@ void testAGameMatchedToASteamAppIsFittedAgain() {
     const std::string remake = png(32, 32);
     rig.api.putGame("Resident Evil 4 Remake", 21, {"classic-square.png", classic, 512, 512});
     rig.api.putSteam("2050650", {"remake-square.png", remake, 512, 512});
-    paintedwall::library::Game game;
+    opensu::library::Game game;
     game.id = "own:7";
     game.title = "Resident Evil 4 Remake";
-    game.source = paintedwall::library::Source::Own;
+    game.source = opensu::library::Source::Own;
     game.sourceId = "7";
     rig.store.recordMiss(game);
 
@@ -274,16 +274,16 @@ void testChooseArtwork() {
     }
     expect(listing->gameId == "steam:620" && listing->offers.size() == 3, "every shape is offered");
     bool thumbs = true;
-    for (const paintedwall::artwork::CoverOffer& offer : listing->offers) {
+    for (const opensu::artwork::CoverOffer& offer : listing->offers) {
         thumbs = thumbs && fs::is_regular_file(offer.thumb);
     }
     expect(thumbs, "each offer's thumbnail is on disk");
 
     offers.choose("steam:620", listing->offers[0].cover);
-    std::vector<paintedwall::artwork::CoverChoice> choices;
+    std::vector<opensu::artwork::CoverChoice> choices;
     waitUntil(
         [&] {
-            for (paintedwall::artwork::CoverChoice& choice : offers.takeChoices()) {
+            for (opensu::artwork::CoverChoice& choice : offers.takeChoices()) {
                 choices.push_back(std::move(choice));
             }
             return !choices.empty();
@@ -301,7 +301,7 @@ void testChooseArtwork() {
     choices.clear();
     waitUntil(
         [&] {
-            for (paintedwall::artwork::CoverChoice& choice : offers.takeChoices()) {
+            for (opensu::artwork::CoverChoice& choice : offers.takeChoices()) {
                 choices.push_back(std::move(choice));
             }
             return !choices.empty();
@@ -337,5 +337,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

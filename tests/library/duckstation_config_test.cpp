@@ -21,14 +21,14 @@ namespace {
 
 namespace fs = std::filesystem;
 
-using paintedwall::library::duckstationLaunchSettings;
-using paintedwall::library::duckstationPadSettings;
-using paintedwall::library::IniKey;
-using paintedwall::library::iniValueIn;
-using paintedwall::library::LaunchSetup;
-using paintedwall::library::writeLaunchSettings;
-using paintedwall::test::expect;
-using paintedwall::test::rewriteWritesNothing;
+using opensu::library::duckstationLaunchSettings;
+using opensu::library::duckstationPadSettings;
+using opensu::library::IniKey;
+using opensu::library::iniValueIn;
+using opensu::library::LaunchSetup;
+using opensu::library::writeLaunchSettings;
+using opensu::test::expect;
+using opensu::test::rewriteWritesNothing;
 
 std::string read(const fs::path& file) {
     std::ifstream in{file, std::ios::binary};
@@ -92,7 +92,7 @@ void testPads() {
 }
 
 void testWrites() {
-    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "duckstation-config"};
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "duckstation-config"};
     const fs::path& root = scratch.path();
     fs::create_directories(root / "inputprofiles");
     std::ofstream{root / "inputprofiles" / "Pad.ini", std::ios::binary}
@@ -122,5 +122,5 @@ int main() try {
     std::printf("duckstation_config: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

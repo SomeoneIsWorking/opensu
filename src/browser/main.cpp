@@ -1,4 +1,4 @@
-// Command paintedwall-browser opens a page in Painted Wall's browser (browser_options.hpp's usage).
+// Command opensu-browser opens a page in openSU's browser (browser_options.hpp's usage).
 #include <cstdio>
 #include <exception>
 #include <string_view>
@@ -12,18 +12,17 @@
 
 int main(int argc, char** argv) try {
     const std::vector<std::string_view> args(argv + 1, argv + argc);
-    const std::optional<paintedwall::browser::Options> options =
-        paintedwall::browser::parseOptions(args);
+    const std::optional<opensu::browser::Options> options = opensu::browser::parseOptions(args);
     if (options && options->help) {
-        std::fputs(paintedwall::browser::usage.data(), stdout);
+        std::fputs(opensu::browser::usage.data(), stdout);
         return 0;
     }
     if (!options) {
-        std::fputs(paintedwall::browser::usage.data(), stderr);
+        std::fputs(opensu::browser::usage.data(), stderr);
         return 1;
     }
     gtk_init(nullptr, nullptr);
-    paintedwall::browser::BrowserWindow window{*options};
+    opensu::browser::BrowserWindow window{*options};
     window.run();
     return 0;
 } catch (const std::exception& error) {

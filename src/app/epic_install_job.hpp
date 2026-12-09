@@ -8,7 +8,7 @@
 
 #include "cli_install_job.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class EpicInstallJob final : public CliInstallJob {
   public:
@@ -53,4 +53,4 @@ class EpicInstallJob final : public CliInstallJob {
     std::optional<Import> import_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

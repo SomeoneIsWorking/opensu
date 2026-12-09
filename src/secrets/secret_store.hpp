@@ -1,4 +1,4 @@
-// secret_store — a secret Painted Wall keeps between runs (the SteamGridDB API key): in the
+// secret_store — a secret openSU keeps between runs (the SteamGridDB API key): in the
 // desktop's Secret Service (the keyring) when the build has libsecret and the service answers, else
 // in an owner-only file under the config dir. A secret never reaches a log line or an error text.
 #pragma once
@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace paintedwall::secrets {
+namespace opensu::secrets {
 
 /// The folder under the config dir secrets are kept in as files.
 inline constexpr std::string_view secretsFolder = "secrets";
@@ -52,4 +52,4 @@ class SecretStore {
     bool keyring_;
 };
 
-} // namespace paintedwall::secrets
+} // namespace opensu::secrets

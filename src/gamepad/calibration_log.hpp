@@ -12,7 +12,7 @@
 #include "pad_calibration.hpp"
 #include "pad_translator.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 inline constexpr std::size_t keptLogs = 10;
 
@@ -31,4 +31,4 @@ class CalibrationLog {
     std::chrono::steady_clock::time_point start_;
 };
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

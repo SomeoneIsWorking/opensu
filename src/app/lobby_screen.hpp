@@ -12,7 +12,7 @@
 
 #include "online_play.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class LobbyScreen final : public gpu2d::ui::Screen {
   public:
@@ -40,4 +40,4 @@ class LobbyScreen final : public gpu2d::ui::Screen {
     bool offered_{false};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -7,7 +7,7 @@
 
 #include "host/backlight.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// How much one brightness step moves.
 inline constexpr int brightnessStep = 5;
@@ -32,4 +32,4 @@ class BrightnessControl {
     host::Backlight* backlight_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

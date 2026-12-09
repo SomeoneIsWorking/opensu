@@ -1,12 +1,12 @@
 ---
 id: 128
-title: Gaps in building Painted Wall on a Mac
+title: Gaps in building openSU on a Mac
 status: open
 created: 2026-12-01
 updated: 2026-12-01
 ---
 
-# Gaps in building Painted Wall on a Mac
+# Gaps in building openSU on a Mac
 
 Reported by the Mac session (2026-12-01, Mac), building 46dbf0a8:
 
@@ -17,7 +17,7 @@ Reported by the Mac session (2026-12-01, Mac), building 46dbf0a8:
 
 Reported by the Mac session (2026-12-01, Mac), configuring 68b40ef7 in a `build/check` from before
 it: configure stopped with "[quote removed]". The cache named the new
-triplet `arm64-osx-paintedwall`, but `OPENSSL_CRYPTO_LIBRARY`, `OPENSSL_INCLUDE_DIR` and
+triplet `arm64-osx-opensu`, but `OPENSSL_CRYPTO_LIBRARY`, `OPENSSL_INCLUDE_DIR` and
 `pkgcfg_lib__OPENSSL_crypto` still pointed into `vcpkg_installed/arm64-osx-opensu`, which vcpkg's
 install step did not touch. Deleting `build/check` fixed it; a Windows tree from before the rename
 would meet the same.

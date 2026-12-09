@@ -14,7 +14,7 @@
 #include "passed_asks.hpp"
 #include "remote_play.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class TogetherQuestions {
   public:
@@ -51,4 +51,4 @@ class TogetherQuestions {
     std::string title_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -1,10 +1,10 @@
-// overlay_mode — what Painted Wall's window shows over a running game, whichever window system
+// overlay_mode — what openSU's window shows over a running game, whichever window system
 // draws it.
 #pragma once
 
 #include <cstdint>
 
-namespace paintedwall::display {
+namespace opensu::display {
 
 enum class OverlayMode : std::uint8_t {
     /// Nothing; the game has the input.
@@ -22,4 +22,4 @@ enum class OverlayMode : std::uint8_t {
     return mode == OverlayMode::Interactive || mode == OverlayMode::Typing;
 }
 
-} // namespace paintedwall::display
+} // namespace opensu::display

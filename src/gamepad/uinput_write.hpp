@@ -6,9 +6,9 @@
 
 #include "pad_translator.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 /// Writes `events` to uinput descriptor `fd`; throws std::system_error when uinput refuses them.
 void writeUinput(int fd, const std::vector<PadEvent>& events);
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

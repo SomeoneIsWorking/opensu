@@ -1,4 +1,4 @@
-// duckstation_config — DuckStation's launch rule: `settings.ini` set for a launch Painted Wall
+// duckstation_config — DuckStation's launch rule: `settings.ini` set for a launch openSU
 // starts. Its start-up update check, whose dialog covers a fullscreen boot, its setup wizard and
 // its launcher-shortcut question, which an AppImage asks before the boot, are off. DuckStation
 // binds a pad as `SDL-<device>/<input>`, the device an SDL player index or a persistent identifier,
@@ -15,7 +15,7 @@
 
 #include "emulator_launch_config.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// The catalog's DuckStation.
 inline constexpr std::string_view duckstationId{"duckstation"};
@@ -37,4 +37,4 @@ inline constexpr int duckstationPads{8};
 /// them.
 [[nodiscard]] std::vector<SettingsWrite> duckstationWrites(const LaunchSetup& setup);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

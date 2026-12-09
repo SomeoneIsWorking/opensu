@@ -5,7 +5,7 @@
 #include "launch/steam_gate.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 IntegrationSwitch::IntegrationSwitch(const IntegrationsInForce& integrations, Targets targets,
                                      Hooks hooks)
@@ -133,4 +133,4 @@ void IntegrationSwitch::steamLoop(const std::stop_token& stop) {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

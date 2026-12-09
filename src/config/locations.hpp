@@ -1,8 +1,8 @@
-// locations — where Painted Wall keeps its settings, its data, its cache, its logs and its
+// locations — where openSU keeps its settings, its data, its cache, its logs and its
 // per-login files on this OS, by Lucent's per-OS resolvers (`lucent/platform.h`). On Linux they are
-// the XDG directories' `paintedwall` folders; the folder name is the build's
-// (`PAINTEDWALL_LOCATION_NAME`, set in CMakeLists.txt). Folders left under the project's former
-// name (`PAINTEDWALL_FORMER_LOCATION_NAME`, openSU's) are moved into them as they are resolved,
+// the XDG directories' `opensu` folders; the folder name is the build's
+// (`OPENSU_LOCATION_NAME`, set in CMakeLists.txt). Folders left under the project's former
+// name (`OPENSU_FORMER_LOCATION_NAME`, Painted Wall's) are moved into them as they are resolved,
 // merged where both exist.
 #pragma once
 
@@ -11,7 +11,7 @@
 
 #include "lucent/platform.h"
 
-namespace paintedwall::config {
+namespace opensu::config {
 
 struct Locations {
     std::filesystem::path configDir;
@@ -34,4 +34,4 @@ struct Locations {
     void adopt(const Locations& former) const;
 };
 
-} // namespace paintedwall::config
+} // namespace opensu::config

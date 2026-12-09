@@ -1,6 +1,6 @@
 #include "procfs.hpp"
 
-namespace paintedwall::launch::procfs {
+namespace opensu::launch::procfs {
 
 std::string read(ProcessId /*pid*/, std::string_view /*entry*/) {
     return {};
@@ -30,4 +30,4 @@ std::string flatpakApp(ProcessId /*pid*/) {
     return {};
 }
 
-} // namespace paintedwall::launch::procfs
+} // namespace opensu::launch::procfs

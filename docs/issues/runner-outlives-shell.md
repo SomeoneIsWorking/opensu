@@ -15,12 +15,12 @@ vs. Predator left the game running behind it.
 
 ## Evidence
 
-`files/paintedwall.log` and `dumpsys activity exit-info`:
+`files/opensu.log` and `dumpsys activity exit-info`:
 
 - 17:34:00 (local) the shell (pid 1936) starts the game in `RetroActivity` (`:retro`, pid 6667),
   control file `cache/run/retro-1936-0.json`.
-- 17:34:08 the system kills the shell: `DEPENDENCY DIED`, "[quote removed]"
-. The game goes on.
+- 17:34:08 the system kills the shell: `DEPENDENCY DIED`, "depends on provider
+  com.android.externalstorage/.ExternalStorageProvider in dying proc". The game goes on.
 - 17:34:59 a new shell (pid 8469) starts; the player presses Play and it launches again with
   `retro-8469-0.json`. `TaskRunnerHost.start` sends `FLAG_ACTIVITY_NEW_TASK`, the runner's task
   still stands, so Android brings the old game forward and drops the intent: no new runner, no
@@ -40,5 +40,5 @@ A shell starting finds control files other shells left (`RetroSession::closeLeft
 runner Save and close (`/suspend`: save RAM written, resume state taken) and quit (`/quit`: the
 frame loop ends as a closed window ends it, and the runner's Activity with it), before any launch.
 The next Play resumes from the resume state. Proof: on the phone, start a game, kill the shell's
-process alone (`run-as <package> kill <shell pid>`), open Painted Wall, Play again: the game resumes
+process alone (`run-as <package> kill <shell pid>`), open openSU, Play again: the game resumes
 where it was and the Guide holds it.

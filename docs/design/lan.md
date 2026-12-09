@@ -1,10 +1,10 @@
 # LAN
 
-The LAN integration (added from Library's Add page, off by default) makes this Painted Wall findable by
-the other Painted Walls on the network, pairs with them, lists the installed games of each paired one in
-Library under that Painted Wall's name, shares the games' saves with the ones the player chose, and
+The LAN integration (added from Library's Add page, off by default) makes this openSU findable by
+the other openSUs on the network, pairs with them, lists the installed games of each paired one in
+Library under that openSU's name, shares the games' saves with the ones the player chose, and
 plays such a game remotely: it runs on the host and streams here (see [Remote play](#remote-play)),
-and imports a paired Painted Wall's ROMs into this one's ROM folder (see [ROM import](#rom-import)).
+and imports a paired openSU's ROMs into this one's ROM folder (see [ROM import](#rom-import)).
 Module rows are in `docs/codemap.md` under LAN and Remote play.
 
 ## Owners and data flow
@@ -12,7 +12,7 @@ Module rows are in `docs/codemap.md` under LAN and Remote play.
 - `app::IntegrationSwitch` turns `app::LanService` on and off with the integration and rebuilds
   the catalog, which lists `lan::remoteProvider` while LAN is on.
 - `app::LanService` owns `lan::LanNode` while LAN is on. Turning LAN off, or renaming this
-  Painted Wall, ends the node: its listener, announcement, pairing and worker stop, and the remote games
+  openSU, ends the node: its listener, announcement, pairing and worker stop, and the remote games
   leave the catalog. Each frame it shows the host's question and the guest's card as the pairings
   stand, and passes the node's news on: changed remote games reload the catalog, changed peers
   refresh Settings.
@@ -22,7 +22,7 @@ Module rows are in `docs/codemap.md` under LAN and Remote play.
   2 s at who is announced and asks each paired, announced peer for its listing and any cover it
   does not hold yet. It asks again when the set changes, when a pairing changes, after a peer that
   did not answer (2 s, then doubling up to 60 s), and every 60 s. Covers are kept under
-  `<cache>/paintedwall/lan/<peer id>/<token>.<ext>`; those of peers no longer paired are deleted.
+  `<cache>/opensu/lan/<peer id>/<token>.<ext>`; those of peers no longer paired are deleted.
 - `lan::RemoteLibrary` holds the remote games (`Source::Remote`, id `lan:<peer>:<game>`, the host's
   id and name, the cached cover, `installed`, no launch). `library::libraryShelf` gives each host
   a launcher (`launcher:lan:<peer id>`), sorted by name, after the player's own games. `library::homeShelf`
@@ -34,7 +34,7 @@ Module rows are in `docs/codemap.md` under LAN and Remote play.
   copies of profiles asked of this one are `lan::ProfileCopies` (in the node), and
   `app::LanProfiles` (on the shell's loop) asks the player and asks peers for theirs. See
   [Profiles](#profiles) and [Shared saves](#shared-saves).
-- A paired peer's ask for this Painted Wall's Steam sign-in is `lan::LoginCopies` (in the node);
+- A paired peer's ask for this openSU's Steam sign-in is `lan::LoginCopies` (in the node);
   `app::LanLoginAsks` (on the shell's loop) asks the player, and the integration wizard asks a
   peer for its own (`LanService::askSteamLogin`). See [Steam sign-in](#steam-sign-in).
 - `app::RemotePlay` (on the shell's loop, both ways) runs remote play's sessions; see
@@ -45,16 +45,16 @@ Module rows are in `docs/codemap.md` under LAN and Remote play.
 
 ## Discovery
 
-Each node announces `_paintedwall._tcp` on its listener's port with TXT `id` (its 32-hex peer id),
+Each node announces `_opensu._tcp` on its listener's port with TXT `id` (its 32-hex peer id),
 `name` (at most 63 bytes, no control bytes) and `v` (protocol `3`: sealed bodies and profiles).
-Every backend keeps only IPv4 resolutions of the same protocol and skips its own id; a Painted Wall on
+Every backend keeps only IPv4 resolutions of the same protocol and skips its own id; an openSU on
 the same machine resolves on every interface, loopback included, and the first one is listed.
 
 Discovery and the listener are on every interface, not only the default route's: the listener binds
 `0.0.0.0`, and each daemon announces and browses on every multicast-capable interface it runs on.
-So two Painted Walls whose only shared path is a ZeroTier network find and pair with each other over it
+So two openSUs whose only shared path is a ZeroTier network find and pair with each other over it
 (`tools.nat_lab zerotier-lan`): ZeroTier carries multicast. Tailscale does not, so over a tailnet
-Painted Walls find nothing and play by code (`docs/design/online.md`). A link-local address a daemon
+openSUs find nothing and play by code (`docs/design/online.md`). A link-local address a daemon
 resolves is kept as resolved: it reaches the peer on that link, which is where it was heard. On
 Windows a ZeroTier network is Public until the player makes it Private, and the firewall then
 blocks the listener on it.
@@ -62,7 +62,7 @@ blocks the listener on it.
 A peer is its id: pairings, saves, profile links and listings all go by it, and machines that share
 a default hostname stay apart. The DNS-SD service instance has to be unique on the LAN, so each
 backend renames it on a clash, and Windows' announces a unique one from the start; the TXT `name`, which is what peers list and pair under, stays the
-player's, and two Painted Walls of one name show as that name twice, told apart by address. Settings ›
+player's, and two openSUs of one name show as that name twice, told apart by address. Settings ›
 LAN shows the instance this one is announced as.
 
 On Linux, `dns_sd_avahi.cpp` uses Avahi's D-Bus API (`EntryGroupNew`/`AddService`/`Commit`,
@@ -83,16 +83,16 @@ thread, every operation on one shared connection (`DNSServiceCreateConnection`):
 `DNSServiceRegister` (a clash takes Bonjour's automatic rename, "name (2)"), `DNSServiceBrowse`,
 then for each service `DNSServiceResolve` for its TXT and port and `DNSServiceGetAddrInfo` for its
 IPv4 address. A service browsing reports gone is dropped at once. The app's `Info.plist` names
-`_paintedwall._tcp` in `NSBonjourServices` and says why in `NSLocalNetworkUsageDescription`: macOS 15
+`_opensu._tcp` in `NSBonjourServices` and says why in `NSLocalNetworkUsageDescription`: macOS 15
 asks the player once for local network access, and a refusal is reported as the reason
 (`kDNSServiceErr_PolicyDenied`). The machine's name is the computer name from Sharing
 (`SCDynamicStoreCopyComputerName`).
 
 On Windows, `dns_sd_windns.cpp` uses dnsapi.dll's DNS-SD calls (`DnsServiceRegister`,
 `DnsServiceBrowse`, `DnsServiceResolve`), which Windows 10 version 1809 added. They are looked up
-when discovery starts (`GetProcAddress`), so an older Windows still starts Painted Wall and Settings ›
-LAN says "[quote removed]". The service is announced
-as `<name> <first 8 of its id>._paintedwall._tcp.local` on `<computer name>.local` (a `.` in the name
+when discovery starts (`GetProcAddress`), so an older Windows still starts openSU and Settings ›
+LAN says "Finding other openSUs needs Windows 10 version 1809 or newer". The service is announced
+as `<name> <first 8 of its id>._opensu._tcp.local` on `<computer name>.local` (a `.` in the name
 becomes `-` in the instance label; TXT `name` keeps it). `DnsServiceRegister` takes a second service
 of one name and reports no clash, and a browser then hears one of the two, so the id keeps the
 label unique, and Settings › LAN shows it. Windows' browse never reports a service leaving, so the
@@ -102,30 +102,30 @@ this round nor the last, or that said goodbye (TTL 0), is dropped. The callbacks
 threads; every call Windows holds keeps its context until Windows says it ended. The machine's
 name is its DNS host name (`GetComputerNameExW`).
 
-Windows Defender Firewall asks once, when the LAN listener first opens, whether Painted Wall may be
+Windows Defender Firewall asks once, when the LAN listener first opens, whether openSU may be
 reached on private networks; without Allow other machines cannot reach its port. The DNS client
 service announces and browses for it, so finding works either way.
 
 ## Wire
 
 HTTP/1.1 on the LAN listener (`lucent::http::Server`, `ListenScope::LocalNetwork`, every
-IPv4 interface, 16 KiB bodies), port `PAINTEDWALL_LAN_PORT` (default 7312, a free one in a hidden run).
+IPv4 interface, 16 KiB bodies), port `OPENSU_LAN_PORT` (default 7312, a free one in a hidden run).
 It never shares the loopback control channel's port.
 
 | Route | Who | What |
 | --- | --- | --- |
-| `GET /lan/hello` | anyone | `{"id","name","v"}`: all an unpaired Painted Wall learns |
+| `GET /lan/hello` | anyone | `{"id","name","v"}`: all an unpaired openSU learns |
 | `POST /lan/pair` | anyone | `{"id","name","commitment"}` → `{"key","nonce"}` (host's X25519 key, 16-byte nonce); 409 while another guest pairs |
 | `POST /lan/pair/reveal` | anyone | `{"id","key","nonce"}`; 409 unless it matches the commitment |
 | `POST /lan/pair/status` | anyone | `{"id"}` → `{"verdict","signature"}`: `waiting`, `accepted` or `declined` |
-| `GET /lan/library` | paired, signed | `{"games":[{"id","title","cover","match","platform","source","options","runner","runnerBuiltIn","playingAs"}],"hosting","home"}`, installed local games only; each game's `match` says what it can be matched to (`steam`, `added` or `rom:<system>`), `options` the ways it launches there, `runner`, `runnerId` and `runnerBuiltIn` what launches it there by default (name, catalog id, whether it is the built-in runner: the guest's tile badge and Play mark, with the guest's own kept icon of that emulator); `hosting` why this Painted Wall cannot stream now (absent when it can); `home` the listed games' ids on this Painted Wall's Home, in its order (`library::homeGameIds`) |
+| `GET /lan/library` | paired, signed | `{"games":[{"id","title","cover","match","platform","source","options","runner","runnerBuiltIn","playingAs"}],"hosting","home"}`, installed local games only; each game's `match` says what it can be matched to (`steam`, `added` or `rom:<system>`), `options` the ways it launches there, `runner`, `runnerId` and `runnerBuiltIn` what launches it there by default (name, catalog id, whether it is the built-in runner: the guest's tile badge and Play mark, with the guest's own kept icon of that emulator); `hosting` why this openSU cannot stream now (absent when it can); `home` the listed games' ids on this openSU's Home, in its order (`library::homeGameIds`) |
 | `GET /lan/cover/<token>` | paired, signed | one listed cover, at most 16 MiB |
-| `POST /lan/unpair` | paired, signed | the caller forgets this Painted Wall; this one forgets it |
-| `GET /lan/profiles` | paired, signed | `{"profiles":[{"id","name","picture","linked"}]}`: this Painted Wall's profiles, `linked` with the caller |
+| `POST /lan/unpair` | paired, signed | the caller forgets this openSU; this one forgets it |
+| `GET /lan/profiles` | paired, signed | `{"profiles":[{"id","name","picture","linked"}]}`: this openSU's profiles, `linked` with the caller |
 | `POST /lan/profiles/copy` | paired, signed | `{"profile"}`: the caller asks for a copy; the player here is asked. 404 for no such profile, 409 while another ask waits |
 | `POST /lan/profiles/copy/status` | paired, signed | the same ask → `{"verdict","profile"}`: `waiting`, `accepted` (with the profile) or `declined`; 404 when none is under way |
 | `POST /lan/profiles/unlink` | paired, signed | the caller unlinked its copy of `profile`; this one unlinks it too |
-| `POST /lan/steam/login` | paired, signed | `{}` → `{}`: the caller asks for this Painted Wall's Steam sign-in; the player here is asked. 409 with why when there is none to give (no fumarole, not signed in) or another ask waits |
+| `POST /lan/steam/login` | paired, signed | `{}` → `{}`: the caller asks for this openSU's Steam sign-in; the player here is asked. 409 with why when there is none to give (no fumarole, not signed in) or another ask waits |
 | `POST /lan/steam/login/status` | paired, signed | `{}` → `{"verdict","login","refusal"}`: `waiting`, `accepted` with `login`, the line `fumarole auth --export` printed (a secret), or `declined`, with `refusal` when it was not the player's answer; 404 when none is under way |
 | `POST /lan/saves/status` | linked profile, signed | `{"system","game","profile"}` → `{"counter","hash","bytes","modified"}`; 404 when no game here has that key |
 | `POST /lan/saves/get` | linked profile, signed | the same ask → the saves as a bundle (below), at most 512 MiB |
@@ -136,11 +136,11 @@ It never shares the loopback control channel's port.
 | `POST /lan/roms/chunk` | paired, signed | `{"kind","root","path","offset","length"}` → at most 2 MiB of the file from `offset`, as raw bytes |
 | `POST /lan/roms/install` | paired, signed | `{"id"}` → `{"files":[{"path","bytes","x"}]}`, every file of that listed install's folder, links out of it left out |
 | `POST /lan/play` | paired, signed | `{"game","profile","salt"}` → `{"port","salt","waiting","joined","continued"}`: the host streams that listed game to the caller, played as `profile` (the caller's active one) when it is linked with the caller, else as the host's first profile; `joined` when the game already ran there, `waiting` (no port yet) while its player is asked; 404 for a game it does not list, 409 with why when it will not (another game running, four guests, outside Gamescope, no capture) |
-| `POST /lan/invite` | paired, signed | `{"game","title"}` → `{}`: the caller invites this Painted Wall to its game running now; 409 with why when this one is in a game |
-| `POST /lan/covers` | paired, signed | `{"game","fresh"}` → `{"game","status","complete","offers":[{"id","width","height","thumb"}],"own","choice"}`: what this Painted Wall offers as covers of a game it lists, with `/lan/cover/<token>` thumbnails, and how the last pick stands. `fresh` starts the listing; the guest asks about once a second until `complete`. One listing at a time: the last game asked for |
+| `POST /lan/invite` | paired, signed | `{"game","title"}` → `{}`: the caller invites this openSU to its game running now; 409 with why when this one is in a game |
+| `POST /lan/covers` | paired, signed | `{"game","fresh"}` → `{"game","status","complete","offers":[{"id","width","height","thumb"}],"own","choice"}`: what this openSU offers as covers of a game it lists, with `/lan/cover/<token>` thumbnails, and how the last pick stands. `fresh` starts the listing; the guest asks about once a second until `complete`. One listing at a time: the last game asked for |
 | `POST /lan/covers/pick` | paired, signed | `{"game","cover"}` → `{}`: keeps offer `cover` (its SteamGridDB id, checked against the listing), or the game's own without `cover`; `choice` on `/lan/covers` tells how it ended |
 | `POST /lan/match` | paired, signed | `{"game","key","title"}` → `{}`: keeps `key` as what a listed game is (`library::matchKey`) |
-| `POST /lan/library/news` | paired, signed | `{}` → `{}`: the caller's listing changed (who plays what there); this Painted Wall reads it again |
+| `POST /lan/library/news` | paired, signed | `{}` → `{}`: the caller's listing changed (who plays what there); this openSU reads it again |
 | `POST /lan/play/status` | paired, signed | `{"game"}` → `{"verdict","port","why"}`: `waiting`, `accepted` with the stream's port, or `declined` with why, for this caller's ask |
 | `POST /lan/netplay` | paired, signed | `{"console","file","title","size","sha256","salt","coreRevision","options","bios","clockMs","utcOffset"}` → `{}`: asks to play that ROM together; the player here is asked |
 | `POST /lan/netplay/status` | paired, signed | `{"sha256"}` → `{"verdict","refusal","port","salt","clockMs"}`: `waiting`, `declined` or `allowed` with the session's UDP port, the asked side's salt and the time the session's clock starts from |
@@ -153,7 +153,7 @@ ROM routes are 403 for any path that is not a file the host lists (below).
 ## Pairing
 
 1. The guest makes a fresh X25519 key `Kg` and nonce `Ng` and sends
-   `commitment = SHA-256("paintedwall-lan-commit\n" || Kg || Ng)`.
+   `commitment = SHA-256("opensu-lan-commit\n" || Kg || Ng)`.
 2. The host answers with its fresh `Kh` and `Nh`. The guest reveals `Kg`, `Ng`, and the host
    checks them against the commitment.
 3. Both hold the transcript (ids, both keys, both nonces) and show the same code, six digits from
@@ -161,12 +161,12 @@ ROM routes are 403 for any path that is not a file the host lists (below).
    code until the answer comes or 120 s pass.
 4. Accepted, both derive `secret = HKDF-SHA-256(X25519(Kg, Kh), salt = Ng || Nh, info = ids and
    keys)`; it never crosses the wire. The host keeps it first, then answers. Its verdict is
-   `HMAC(secret, "paintedwall-lan-verdict\n" + verdict + "\n" + hex(Ng))`, and the guest keeps the host
+   `HMAC(secret, "opensu-lan-verdict\n" + verdict + "\n" + hex(Ng))`, and the guest keeps the host
    only when the signature matches.
 
 The guest commits before it sees the host's key, so a man in the middle has to fix his half of
 each transcript first. The two codes then differ, except for a one-in-a-million guess. One secret
-serves both directions, so each paired Painted Wall lists the other's games.
+serves both directions, so each paired openSU lists the other's games.
 
 The code is a short authentication string over both keys, so it binds the key exchange only if a
 man in the middle gets few guesses. In protocol 1 the host answered a new `/lan/pair` at once
@@ -177,9 +177,9 @@ takes a new offer at most every 10 s (`offerSpacing`) until its player has answe
 
 ## Signed and sealed requests
 
-A signed request carries `X-PaintedWall-Peer` (the caller's id), `X-PaintedWall-Time` (Unix seconds),
-`X-PaintedWall-Nonce` (16 random bytes, hex) and `X-PaintedWall-Signature`:
-`HMAC(secret, "paintedwall-lan-request\n" METHOD "\n" TARGET "\n" time "\n" nonce "\n" hex(SHA-256(body)))`,
+A signed request carries `X-OpenSU-Peer` (the caller's id), `X-OpenSU-Time` (Unix seconds),
+`X-OpenSU-Nonce` (16 random bytes, hex) and `X-OpenSU-Signature`:
+`HMAC(secret, "opensu-lan-request\n" METHOD "\n" TARGET "\n" time "\n" nonce "\n" hex(SHA-256(body)))`,
 over the body as sent (sealed). The host takes it only from a paired id, within 120 s of its own
 clock, with a nonce not seen from that peer within that window (`ReplayGuard`), and compares the
 signature in constant time. Redirects are not followed.
@@ -189,7 +189,7 @@ body and every answer, refusals included; a GET's request body is empty. Each re
 has its own key:
 
 - `key = HKDF-SHA-256(secret, salt = the request nonce's 16 bytes, info)`, with
-  `info = "paintedwall-lan-seal\n" ("request" | "answer") "\n" METHOD "\n" TARGET "\n" time`.
+  `info = "opensu-lan-seal\n" ("request" | "answer") "\n" METHOD "\n" TARGET "\n" time`.
 - The additional data is `info "\n" status` (0 for a request), so an answer's status is
   authenticated with its body.
 - The sealed body is a random 12-byte AEAD nonce, then the ciphertext and the 16-byte tag. The key
@@ -211,7 +211,7 @@ copying it, which its owner allows, as pairing is:
 1. Settings › LAN › Profiles on X lists X's profiles (`GET /lan/profiles`, `LanNode::profilesOf`).
 2. Copy asks X (`/copy`); X's player is asked "Copy <name> to <this>?", Decline focused, for up to
    120 s (`ProfileCopies::patience`); one ask waits at a time.
-3. Allowed, X links its profile with this Painted Wall in its book first, then answers. This one polls
+3. Allowed, X links its profile with this openSU in its book first, then answers. This one polls
    `/copy/status` every second; on `accepted` it adopts the profile with the same id, linked with
    X (`ProfileBook::adopt`), and syncs every known game's saves for it (`SaveSync::syncAll`), which
    pulls X's.
@@ -227,16 +227,16 @@ linked with its peer without asking it, and the listener's save routes refuse on
 
 ## Steam sign-in
 
-fumarole's Steam sign-in is copied from a paired Painted Wall the same way a profile is, so a second
+fumarole's Steam sign-in is copied from a paired openSU the same way a profile is, so a second
 device signs in without a phone or a password:
 
 1. The integration wizard's Login page (Library › Add › Steam, through fumarole) has Copy from
-   <name> for each paired, announced Painted Wall (`LanService::announced`). Picking it asks that one
+   <name> for each paired, announced openSU (`LanService::announced`). Picking it asks that one
    (`/lan/steam/login`, `LanNode::copySteamLogin`) off the loop through `LanService::askSteamLogin`
    and waits on a page of its own; Back stops waiting (the wizard's stop token ends the poll).
 2. The host refuses at once with why when it has nothing to give: no fumarole, or
    `fumarole auth --export` printing nothing (not signed in, and no saved login of a Steam client
-   there). Otherwise its player is asked "[quote removed]", Decline focused, for
+   there). Otherwise its player is asked "<name> asks for your Steam sign-in", Decline focused, for
    up to 120 s; one ask waits at a time.
 3. The asker polls `/status` every second. Allowed, the host runs `fumarole auth --export` again
    as the verdict is collected (`LoginCopies::Export`), so the sign-in leaves fumarole only after
@@ -245,7 +245,7 @@ device signs in without a phone or a password:
    `launch::runStreaming`), which logs on with it before storing it, and Steam is added as the
    other sign-ins add it. A refusal, lapse or failed logon says why and stays on the Login page.
 
-The sign-in is a secret: it crosses only in the sealed body, is wiped from Painted Wall's memory once
+The sign-in is a secret: it crosses only in the sealed body, is wiped from openSU's memory once
 handed over (`secrets::wipe`), and is never logged; the host logs who asked and the answer.
 
 ## Shared saves
@@ -253,7 +253,7 @@ handed over (`secrets::wipe`), and is never logged; the host logs who asked and 
 Saves cross for a profile linked with the peer, while the peer is announced.
 
 - Which saves: those of the emulator the game starts with (`library::saves::launchedSaves`), the
-  slots a copy carries (`copiedSlots`), matched across Painted Walls by `SaveKey` (console and Switch
+  slots a copy carries (`copiedSlots`), matched across openSUs by `SaveKey` (console and Switch
   title id, or the ROM's name for the runner, and the profile's id). The shell syncs the active
   profile's saves; a peer's news or ask for any linked profile is answered. The saves taken are copied over the ones here by
   `library::saves::SaveCopier`, so a Switch save made by Eden on one side lands in Ryujinx's
@@ -265,7 +265,7 @@ Saves cross for a profile linked with the peer, while the peer is announced.
   count), and per target (a peer's id) the hash both held when they last synced.
 - The rule (`syncStateOf`): the same hash is in sync; no save on one side takes the other's; else
   a side whose hash differs from the last-synced one changed. One side changed: its saves go to
-  the other. Both changed, or two Painted Walls that never synced hold different saves: conflict, and
+  the other. Both changed, or two openSUs that never synced hold different saves: conflict, and
   nothing is replaced until the player picks.
 - When: before a game starts (`SaveSharing::before` holds the launch on the shell's loop, "Syncing
   X's saves first", until `SaveSync::prepared`); after it ends; from Sync saves now; on opening its
@@ -283,7 +283,7 @@ Saves cross for a profile linked with the peer, while the peer is announced.
   the LAN is one group of targets (`PeerSaveTarget`), listed afresh each sync from the paired
   peers, and dropped when the node stops.
 - The work runs on `SaveSync`'s thread, one game at a time; no lock is held while a peer is asked,
-  so two Painted Walls syncing each other cannot deadlock. A hidden run keeps the record, staging and
+  so two openSUs syncing each other cannot deadlock. A hidden run keeps the record, staging and
   backups in its own folder (`PlayerFiles::stateDir`).
 
 The Saves fact on the details page shows the peer most worth attention: Conflict with X, Newer on
@@ -292,7 +292,7 @@ be reached, In sync with X.
 
 ## Remote play
 
-Play on another Painted Wall's game (`ShellApp::launch`, `library::playsStreamed`) goes to
+Play on another openSU's game (`ShellApp::launch`, `library::playsStreamed`) goes to
 `app::RemotePlay::start`, which asks that host over `/lan/play` with the active profile; the shell
 shows the host's picture until the session ends. Every Play of such a game (the details page's button
 and More, `ui::launchOf`; a tile's menu, `contextEntriesFor`) is marked `streams` by the same
@@ -304,7 +304,7 @@ runner's save folder and the saves synced before and after (`SaveSharing::before
 that profile's; the host's own active profile does not change.
 
 - Keys: each side sends 16 fresh random bytes (`salt`); both derive
-  `host, guest = HKDF-SHA-256(secret, salt = guest salt || host salt, info = "paintedwall-stream\n" ("host" | "guest"))`
+  `host, guest = HKDF-SHA-256(secret, salt = guest salt || host salt, info = "opensu-stream\n" ("host" | "guest"))`
   (`lan::streamKeys`), one key per sender, new every session.
 - Datagrams (`stream::PacketSeal`): a clear 10-byte header (version, kind, the sender's 64-bit
   packet counter), then the payload under ChaCha20-Poly1305 with the sender's key, the counter as
@@ -324,7 +324,7 @@ that profile's; the host's own active profile does not change.
   (a subscription to `stream::StageCapture`, below; each frame coded on the capture thread with the
   link's codec and rate, cut into 1400-byte packets, each carrying its codec, key flag and part of
   parts) and `stream::HostAudio` (a PipeWire null sink of the
-  session's own, `paintedwall.remote.<port>`, its monitor coded with Opus in 10 ms frames at 192 kbit/s).
+  session's own, `opensu.remote.<port>`, its monitor coded with Opus in 10 ms frames at 192 kbit/s).
   The loop then starts the game through the normal launch path with `PIPEWIRE_NODE` and
   `PULSE_SINK` naming that sink. The game ending ends the session; the last guest leaving closes
   a game started for a guest.
@@ -360,7 +360,7 @@ that profile's; the host's own active profile does not change.
   its own stream, its pad and its port in the game. The saves stay the profile's the game
   started as. See `docs/plans/remote-play-together.md` for why.
 - Inviting: Guide › Invite to play (a game here, inside Gamescope, under four guests) lists the
-  paired, announced Painted Walls not in the game and `RemotePlay::invite` posts `/lan/invite` (a
+  paired, announced openSUs not in the game and `RemotePlay::invite` posts `/lan/invite` (a
   refusal comes back as a toast). `TogetherQuestions` asks that player, Decline focused; Join plays
   the game by the catalog's entry. The host keeps the invitation for 120 s, for that peer and game:
   its `/lan/play` is let in at the first poll with no question. Guide › Players lists the guests
@@ -378,7 +378,7 @@ that profile's; the host's own active profile does not change.
   back from any device; Kick frees it; a held seat counts toward the four. When the hold runs
   out the seat is freed as if the guest left, closing a game started for it with nobody left.
 - Continue here: `/lan/library` lists with a running game the profiles in its seats (`playingAs`,
-  `SharedLibrary::playing`). `LanNode` posts `/lan/library/news` to the paired, announced Painted Walls
+  `SharedLibrary::playing`). `LanNode` posts `/lan/library/news` to the paired, announced openSUs
   when they change, and they read the listing again. The details page reads Continue here while
   the active profile is in `library::Game::playingAs`.
 - A game the player started here is streamed from the first guest on: the same capture, and the
@@ -470,9 +470,9 @@ that profile's; the host's own active profile does not change.
   frames a second under the rate that arrived (`GuestStream::keepsUpWith`, sent as the slower of
   it and the game's stream rate), and after three calm windows (under 2 %) for the step above,
   twice as many windows each time a raise had to be taken back. When it asks for fewer and no
-  generator runs, the guest reads its pictures back and starts Painted Wall's generator (Adaptive,
-  up to the display's rate), unless the game's or the global "[quote removed]" (`remote.when-slowed`) is "[quote removed]"
-(`RemotePlay::fillSlowed`). A step down whose next window
+  generator runs, the guest reads its pictures back and starts openSU's generator (Adaptive,
+  up to the display's rate), unless the game's or the global "When the stream slows" (`remote.when-slowed`) is "Show as it
+  comes" (`RemotePlay::fillSlowed`). A step down whose next window
   does not halve the share lost is taken back at once and none is tried for a minute, twice as
   long each time, for loss a lower rate does not cure. The host codes an asked rate by a running
   schedule (`stream::FramePace`): a frame is due at each step of it, met by the first capture
@@ -507,7 +507,7 @@ that profile's; the host's own active profile does not change.
   frames or when asked, reopened when the rate moves by a fifth. The guest decodes the same way
   into NV12 surfaces (four more than the codec needs, so shown pictures are not overwritten).
   Where its window's device imports DMA-BUFs (`ShellWindow::importsDmabuf`: SDL GPU on Vulkan
-  through Painted Wall's SDL fork) each surface is exported as two DMA-BUF planes (`av_hwframe_map` to
+  through openSU's SDL fork) each surface is exported as two DMA-BUF planes (`av_hwframe_map` to
   DRM PRIME), which `gpu2d::DmabufPicture` samples where they lie and draws into RGBA (BT.709 full
   range, `stream::rgbFromBt709`), holding the surface until that draw's fence signals: no copy
   through the CPU. Otherwise, or once an import fails (`RemotePicture::show` returns false and
@@ -546,7 +546,7 @@ that profile's; the host's own active profile does not change.
   (`PadOwner::forwarding`, the same `ForwardMap` a local launch gives its pads, and the chord hold
   delay) goes with each ping; the host's `RemotePad` plays the pad through a `PadTranslator` with
   it, as a local game's virtual pad is played. Guide
-  opens this Painted Wall's own menu, whose Close game row reads End remote play; the system's Back
+  opens this openSU's own menu, whose Close game row reads End remote play; the system's Back
   does the same while the game has the controls. With a touchscreen and no pad connected the
   runner's on-screen pad is drawn over the picture (`app::RemoteTouch` on `touch::TouchLayer`)
   and its buttons, pause as Guide, enter as any pad's would; fingers on it are not pointer input.
@@ -591,7 +591,7 @@ time. Both write it to the session's file.
 
 The asked side is player 1, the asker player 2. Both write `<rom stem>.srm` (player 1's) and
 `<rom stem>.p2.srm` into `<state>/netplay/saves/<system>`, emptied first, and the session's keys,
-slot, clock and the asker's peer address into `<state>/netplay/session.json` (owner-only), and start `paintedwall-retro --netplay`
+slot, clock and the asker's peer address into `<state>/netplay/session.json` (owner-only), and start `opensu-retro --netplay`
 through the launch path as the active profile (`ShellApp::launchSession`), with no save sync before
 it. The asked side's runner learns its peer from the first datagram that opens. When the game ends
 each side's own player's file goes into its profile's `<rom stem>.srm`, then the shared saves push it
@@ -627,10 +627,10 @@ there are several, nothing more when none is paired (`SettingsController::openLa
 - **Guest.** `lan::RomImport` (its own thread) fetches each picked game file by file in 2 MiB
   chunks (`wire::romChunkBytes`), each a signed, sealed request, appending to
   `<state>/lan-roms/<host id>/{rom-<root>|bios}/<path>.part`. A part already there is hashed and
-  the transfer goes on from its end ("[quote removed]"). When the part reaches the host's size
+  the transfer goes on from its end ("goes on from byte N"). When the part reaches the host's size
   compares it with the host's SHA-256 (a large file the host is still hashing makes it wait,
   Checking, and ask again every 500 ms); a mismatch deletes the part and fails the game
-  ("[quote removed]"). A whole file is placed through
+  ("arrived different from <host>'s copy"). A whole file is placed through
   `library::roms::RomTree::place` into the destination folder, then the next. A network error, or
   the host off the LAN, leaves the game Waiting and tries again after 1 s, doubling to 30 s; a
   refusal or a failed place fails it. Stop importing drops what has not arrived and its parts;
@@ -658,7 +658,7 @@ there are several, nothing more when none is paired (`SettingsController::openLa
 
 ## Keys and secrets
 
-`lan.json` (config dir) holds this Painted Wall's peer id and each paired peer's id and name. Each
+`lan.json` (config dir) holds this openSU's peer id and each paired peer's id and name. Each
 secret is in `secrets::SecretStore` as `lan-peer-<id>`: the desktop keyring when it is there, else
 an owner-only file under `<config>/secrets/`. A hidden run uses its own copies and files only.
 Secrets are wiped from memory after use (`secrets::wipeBytes`) and never logged.
@@ -674,7 +674,7 @@ Library on both sides.
   until answered or lapsed, and an Allow then is never collected.
 - Who talks to whom, when, which routes and how much crosses the LAN in clear; what is said does
   not. No forward secrecy: the pairing's secret opens recorded traffic.
-- Anyone on the LAN can see that a Painted Wall runs, its name and id, and can ask to pair. The host's
+- Anyone on the LAN can see that an openSU runs, its name and id, and can ask to pair. The host's
   player sees each request, one at a time.
 - A request is good for 120 s of clock skew, and the replay guard forgets nonces after that.
   Machines whose clocks differ by more cannot talk.
@@ -688,9 +688,9 @@ Library on both sides.
 - The import queue is not kept across restarts; the parts are, so importing the same game again
   goes on from them.
 - A save bundle is held whole in memory on both sides (at most 512 MiB).
-- Saves sync only while both Painted Walls run. One that was off syncs at its next launch of the game,
+- Saves sync only while both openSUs run. One that was off syncs at its next launch of the game,
   or when its details open and Sync saves now is pressed.
-- A game whose emulator keeps no saves Painted Wall can find (store games, standalone emulators of
+- A game whose emulator keeps no saves openSU can find (store games, standalone emulators of
   consoles other than the Switch) shares none.
 - Only Linux hosts remote play: a host needs Gamescope's PipeWire stream, a PipeWire sink for the
   game's sound, uinput and libei. Windows and macOS have none of these and no backend for their
@@ -707,9 +707,9 @@ Library on both sides.
   listing. A lossy Wi-Fi link drives `LinkRate` to its floor (`docs/issues/stream-over-lossy-wifi.md`).
 - Hardware codecs need a VA-API driver that encodes (host) or decodes (guest) them. Fedora's own
   Mesa encodes none and decodes only AV1 there; RPM Fusion's `mesa-va-drivers-freeworld` adds
-  H.264 and HEVC. The AppImage is built without them (`PAINTEDWALL_BUILD_VAAPI=OFF`: libavcodec's
+  H.264 and HEVC. The AppImage is built without them (`OPENSU_BUILD_VAAPI=OFF`: libavcodec's
   soname differs per distro), so it streams PyroWave only.
-- Hardware pictures stay on the GPU only with Painted Wall's SDL fork (`cmake/SDL.cmake`; upstream SDL
+- Hardware pictures stay on the GPU only with openSU's SDL fork (`cmake/SDL.cmake`; upstream SDL
   GPU imports no external memory) on a Vulkan device with `VK_EXT_external_memory_dma_buf` and
   `VK_EXT_image_drm_format_modifier`; a build against the system's SDL reads them back. PyroWave decodes
   into CPU memory and uploads a new texture each frame.
@@ -720,8 +720,8 @@ Library on both sides.
 ## Checking it
 
 Playing together: `askedToPlayTogether` in `lan_node_test.cpp`. In the product, pair two `--hidden`
-Painted Walls with different `lanName`s and a ROM folder holding the same `tools/link_rom` ROM, put a
-different `<rom stem>.srm` in each one's `<runtime>/paintedwall/hidden-<pid>/saves/profiles/<id>/gba`, take
+openSUs with different `lanName`s and a ROM folder holding the same `tools/link_rom` ROM, put a
+different `<rom stem>.srm` in each one's `<runtime>/opensu/hidden-<pid>/saves/profiles/<id>/gba`, take
 Play with <name>, answer on the other. The runners' control ports are in the shells' logs; a button
 on one shows on the other's `/frame.png`, and on the end the log's `netplay:` line and each profile's
 save, unswapped, say the rest.
@@ -733,7 +733,7 @@ the replaced saves backed up, an unlinked profile not shared, Unlink on both.
 `lan_node_test --system-discovery` (ctest `lan_discovery`, registered on macOS and Windows, where CI
 runs it) starts two nodes on the system's own daemon instead, mDNSResponder or Windows' DNS client,
 waits until each resolves the other, pairs them at the resolved address and lists the host's game;
-on Linux it runs the same against Avahi by hand. In the product, start two or three `--hidden` Painted Walls, each with its
+on Linux it runs the same against Avahi by hand. In the product, start two or three `--hidden` openSUs, each with its
 own `HOME` and the XDG dirs under it and `"integrations": {"lan": true}` in its settings. Drive
 Settings › LAN through each control channel. `/state` reports `lanSeen`, `lanPaired`, `lanCode`
 and, with a details page open, `lanSaves` (its Saves fact); `/frame.png` shows the code on both
@@ -744,16 +744,16 @@ routes and lengths but no save bytes.
 ROM import: `romsComeOverInChunks` in `lan_node_test.cpp` lists a host's ROMs and BIOS, imports a
 game larger than two chunks that resumes from a part, fails a damaged part on its hash, and waits
 while the host is away; `signedRequestsAreCheckedOnce` asks for unlisted and `..` paths and gets
-403. In the product, give the host a scratch ROM folder through `PAINTEDWALL_ROM_ROOTS`, pair, and on
+403. In the product, give the host a scratch ROM folder through `OPENSU_ROM_ROOTS`, pair, and on
 the guest walk Settings › LAN › ROMs on <host>, a console, Whole console, Back, Import; `lanImport`
 reaches `done` for each game, the guest's library shows them and they play. Kill the host by its
-PID during a large file and start it again: the guest's log says "[quote removed]". A signed,
+PID during a large file and start it again: the guest's log says "goes on from byte". A signed,
 sealed `/lan/roms/chunk` for `../x` or an unlisted file gets 403 and the host logs the refusal.
 
 Steam sign-in: `loginAsksAreAnsweredOnce` and `steamSignInComesOver` in `lan_node_test.cpp` cover
 the ask, the lapse and the sealed round trip; `wizardCopiesASignIn` in `integration_flow_test.cpp`
 covers the Login page's rows, Back while waiting, a decline and a failed import. In the product,
-pair two `--hidden` Painted Walls, each with a stand-in `fumarole` first on `PATH` (the host's prints a
+pair two `--hidden` openSUs, each with a stand-in `fumarole` first on `PATH` (the host's prints a
 made-up line for `auth --export`, the guest's keeps what `auth --import` reads), then on the guest
 `/library/add` `set-up:steam`, `/wizard/pick` `wizard.kind.fumarole` and
 `wizard.login.copy:<host id>`. The host's `/frame.png` shows the question with Decline focused; on
@@ -774,15 +774,15 @@ pictures with a lost packet held until the next key frame, `LinkRate`'s choices 
 a third of one, no hardware codec in common, a lossy second, a later probe ramping from the plan's
 rate and stopping just past a 60 Mbit/s link's once its queue grows, one passing, a refused codec),
 `LinkCap` carrying its rate with its 20 ms queue, and Opus with a lost packet concealed. In the product, run the host as the only client of a headless Gamescope
-(`gamescope --backend headless -W 1280 -H 720 -r 60 -- paintedwall --hidden`, `WAYLAND_DISPLAY` set to
-empty, the user's `XDG_RUNTIME_DIR` for PipeWire) and the guest as a plain `--hidden` Painted Wall, pair
+(`gamescope --backend headless -W 1280 -H 720 -r 60 -- opensu --hidden`, `WAYLAND_DISPLAY` set to
+empty, the user's `XDG_RUNTIME_DIR` for PipeWire) and the guest as a plain `--hidden` openSU, pair
 them and press Play on the host's game in the guest's Library. `/state` reports `remotePlay`
 (`asking`, `playing`, `hosting`), `remotePeer`, `remoteRoundTripUs` and `remoteBytesPerSecond`;
 on the host `remoteVideo` is the link (codec, rate, delivered, loss, switches, probes, and `paced=` the video datagrams the pacer held back of those sent), on the guest
 the codec and switches, frames decoded, dropped and late, the share of the picture (`scale`) and
 the frames a second (`fps`, 0 for all) it asks for, why it last changed what it asks for (`fit`),
 and each stage's p50/p95 in ms from capture to the submitted frame and `remoteAudio` (packets, lost, arrival p50/p95). On both
-sides `/remote/frame.png` returns the newest remote picture, numbered in `X-PaintedWall-Frame`: the one
+sides `/remote/frame.png` returns the newest remote picture, numbered in `X-OpenSU-Frame`: the one
 sent on the host and the one decoded on the guest (read back from the GPU, the one shown, when it
 stays there), so the same number can be compared. The `shell` log line names whether the window
 imports DMA-BUFs (`DMA-BUFs sampled`, `no DMA-BUF import`); a fall back mid-session logs a

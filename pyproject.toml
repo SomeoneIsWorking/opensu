@@ -1,7 +1,7 @@
 [project]
-name = "paintedwall-tools"
+name = "opensu-tools"
 version = "0"
-description = "Maintainer tooling for Painted Wall (headless VM harness)"
+description = "Maintainer tooling for openSU (headless VM harness)"
 requires-python = ">=3.11"
 dependencies = []
 

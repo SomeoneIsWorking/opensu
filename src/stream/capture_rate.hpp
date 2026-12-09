@@ -6,7 +6,7 @@
 #include <deque>
 #include <optional>
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 inline constexpr double captureRateWindowUs = 2'000'000.0;
 /// The span of frames needed before a rate is given.
@@ -78,4 +78,4 @@ class RateShortfall {
     std::optional<double> since_;
 };
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

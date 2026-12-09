@@ -11,7 +11,7 @@ updated: 2026-12-01
 Status: open. Seen 2026-11-06 with a Huawei tablet on 2.4 GHz (Wi-Fi 6, RSSI -50) and a wired host.
 
 The link loses packets at any rate: 4.3 % of 1500 pings at 100 a second during a stream, round
-trips up to 382 ms, with no UDP receive buffer errors on the tablet. Painted Wall's reports show 1 to 2 %
+trips up to 382 ms, with no UDP receive buffer errors on the tablet. openSU's reports show 1 to 2 %
 of datagrams lost, and the same share of audio packets, with the low-latency Wi-Fi lock held.
 
 Two things follow in `LinkRate` and the predicted codecs:

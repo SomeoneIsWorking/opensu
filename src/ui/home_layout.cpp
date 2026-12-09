@@ -5,7 +5,7 @@
 
 #include "gpu2d/ui/scroll_bar.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 // iiSU ix2: gapFraction 0.12, minGapPx 10.
@@ -616,4 +616,4 @@ PagePill HomeLayout::pagePill(int currentPage) const {
     return pill;
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

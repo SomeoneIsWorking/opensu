@@ -4,7 +4,7 @@
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -52,4 +52,4 @@ std::vector<tk::Hint> AuthenticationScreen::hints() const {
     return {tk::Hint{{tk::Action::Back}, "Cancel"}};
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

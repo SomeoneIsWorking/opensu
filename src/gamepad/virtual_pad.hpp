@@ -17,7 +17,7 @@
 #include "pad_rumble.hpp"
 #include "pad_translator.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 class UhidDevice;
 
@@ -34,7 +34,7 @@ class VirtualPad {
         bool operator==(const UsbId&) const = default;
     };
 
-    /// What marks Painted Wall's own virtual pads, so they are never grabbed or read as a
+    /// What marks openSU's own virtual pads, so they are never grabbed or read as a
     /// controller; named before the rename, since the name makes the SDL GUID Steam and emulators
     /// know them by.
     static constexpr std::string_view phys{"opensu/virtual-pad"};
@@ -43,7 +43,7 @@ class VirtualPad {
     /// nodes have no phys.
     static constexpr std::string_view dualShock4Name{"opensu virtual DualShock 4"};
 
-    /// Whether the input device named `deviceName` with `devicePhys` is one of Painted Wall's own.
+    /// Whether the input device named `deviceName` with `devicePhys` is one of openSU's own.
     [[nodiscard]] static bool isOwn(std::string_view deviceName, std::string_view devicePhys);
     /// Xbox 360 wired: the identity every game and SDL's mapping database knows.
     static constexpr std::uint16_t vendor{0x045e};
@@ -115,4 +115,4 @@ class VirtualPad {
     std::filesystem::path node_;
 };
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

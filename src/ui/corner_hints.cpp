@@ -1,6 +1,6 @@
 #include "corner_hints.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 std::vector<Prompt> startPrompts(const HintContext& context) {
     std::vector<Prompt> prompts;
@@ -30,4 +30,4 @@ std::vector<Prompt> endPrompts(const HintContext& context) {
     return prompts;
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

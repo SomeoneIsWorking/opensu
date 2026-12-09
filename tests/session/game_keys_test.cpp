@@ -22,13 +22,13 @@
 
 namespace {
 
-using paintedwall::input::Action;
-using paintedwall::input::Combo;
-using paintedwall::input::Shortcuts;
-using paintedwall::session::GameKeys;
+using opensu::input::Action;
+using opensu::input::Combo;
+using opensu::input::Shortcuts;
+using opensu::session::GameKeys;
 
 int code(const char* name) {
-    return paintedwall::test::need(paintedwall::input::comboNamed(name), "a key name").key;
+    return opensu::test::need(opensu::input::comboNamed(name), "a key name").key;
 }
 
 void expect(bool condition, const char* what) {
@@ -151,7 +151,7 @@ int rawKeysFromAServer() {
 
     Shortcuts remapped;
     remapped.removeKey(Action::Guide,
-                       paintedwall::test::need(remapped.primary(Action::Guide), "Guide's key"));
+                       opensu::test::need(remapped.primary(Action::Guide), "Guide's key"));
     expect(remapped.addKey(Action::Guide, Combo{code("f9")}).empty(), "a remap");
     tap(injector, XK_Shift_L, XK_Tab);
     tap(injector, NoSymbol, XK_F9);
@@ -165,5 +165,5 @@ int rawKeysFromAServer() {
 } // namespace
 
 int main() try { return rawKeysFromAServer(); } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

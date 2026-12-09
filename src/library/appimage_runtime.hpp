@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 /// What this machine offers AppImages.
 struct FuseSupport {
@@ -33,4 +33,4 @@ struct FuseSupport {
 /// The command that installs libfuse.so.2 on `distro` (os-release `ID` and `ID_LIKE` words).
 [[nodiscard]] std::string libfuse2Install(std::string_view distro);
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

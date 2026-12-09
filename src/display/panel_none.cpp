@@ -1,9 +1,9 @@
 #include "panel.hpp"
 
-namespace paintedwall::display {
+namespace opensu::display {
 
 Panel connectedPanel() {
     return Panel{};
 }
 
-} // namespace paintedwall::display
+} // namespace opensu::display

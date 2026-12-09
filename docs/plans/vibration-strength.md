@@ -10,8 +10,8 @@ created: 2026-12-06
 The player, 2026-12-06 (Fedora desktop), relayed by the astrobot session, after an Xbox controller's
 (xone, "[quote removed]") rumble was "[quote removed]" in Astro Bot:
 
-- "I realized, painted-wall doesn't have vibration strength so maybe we can add it"
-- "I think it should be a part of painted-wall anyway"
+- "I realized, opensu doesn't have vibration strength so maybe we can add it"
+- "I think it should be a part of opensu anyway"
 - "Yeah, vibration strength that is also overridable using the standard layered config system in it
   would be nice"
 
@@ -23,9 +23,9 @@ The player, 2026-12-06 (Fedora desktop), relayed by the astrobot session, after 
 
 ## Design
 
-- One setting, Vibration strength, in Painted Wall's layered settings: a global default, overridden
+- One setting, Vibration strength, in openSU's layered settings: a global default, overridden
   per game and per controller where the layers allow; no separate setting beside them.
-- It applies to every game Painted Wall launches.
+- It applies to every game openSU launches.
 - A way that reaches any game (astrobot's finding, proven on Fedora on the Xbox pad's event node):
   every evdev pad on ff-memless (xone, xpad, hid-playstation and others) lists `FF_GAIN` in
   `/sys/class/input/eventN/device/capabilities/ff`, and one `input_event` {`EV_FF`, `FF_GAIN`,
@@ -34,8 +34,8 @@ The player, 2026-12-06 (Fedora desktop), relayed by the astrobot session, after 
   connect and at each launch.
 - Astro Bot's own in-game option was dropped so this setting is the one owner.
 
-- Grabbed pads have no rumble at all: while Painted Wall holds the pads for a game (`Claim::Game`,
-  session mode), the game reads Painted Wall's virtual pad (`gamepad::VirtualPad`: a uinput Xbox
+- Grabbed pads have no rumble at all: while openSU holds the pads for a game (`Claim::Game`,
+  session mode), the game reads openSU's virtual pad (`gamepad::VirtualPad`: a uinput Xbox
   360 pad or a uhid DualShock 4), and neither carries force feedback. So the virtual pad takes the
   game's rumble (uinput `EV_FF`/`FF_RUMBLE` uploads and plays; the DualShock 4's output reports) and
   plays it on the real pad at the strength; a game that reads the real pad gets `FF_GAIN` on it.
@@ -43,7 +43,7 @@ The player, 2026-12-06 (Fedora desktop), relayed by the astrobot session, after 
 ## State
 
 - Built 2026-12-06: Controls › Vibration strength (a slider, 0 to 100%, every layer: Global,
-  console, game) and the gain on every pad Painted Wall reads, applied at start, at each launch, at
+  console, game) and the gain on every pad openSU reads, applied at start, at each launch, at
   a game's end and on each change. Not yet felt: whether a game's rumble is weaker on the player's
   Xbox pad (Fedora).
 - Built and shown 2026-12-06 (ROG Ally): rumble through the virtual pads. The virtual Xbox 360 pad

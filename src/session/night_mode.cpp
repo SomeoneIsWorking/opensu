@@ -4,7 +4,7 @@
 #include <bit>
 #include <cmath>
 
-namespace paintedwall::session {
+namespace opensu::session {
 namespace {
 
 using Rgb = std::array<double, 3>;
@@ -80,4 +80,4 @@ NightMode nightModeOf(int kelvin) noexcept {
     return {.amount = 1.0F, .hue = hue, .saturation = delta / high, .value = high};
 }
 
-} // namespace paintedwall::session
+} // namespace opensu::session

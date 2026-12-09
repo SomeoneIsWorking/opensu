@@ -1,4 +1,4 @@
-// A tile's runner mark: a store's or an own game's shipped mark, Painted Wall's runner's, or
+// A tile's runner mark: a store's or an own game's shipped mark, openSU's runner's, or
 // another emulator's own icon over its initials.
 #include "runner_mark.hpp"
 
@@ -9,13 +9,13 @@
 
 namespace {
 
-using paintedwall::library::EmulatorOption;
-using paintedwall::library::Game;
-using paintedwall::library::Source;
-using paintedwall::test::expect;
-using paintedwall::ui::Icon;
-using paintedwall::ui::initials;
-using paintedwall::ui::runnerMark;
+using opensu::library::EmulatorOption;
+using opensu::library::Game;
+using opensu::library::Source;
+using opensu::test::expect;
+using opensu::ui::Icon;
+using opensu::ui::initials;
+using opensu::ui::runnerMark;
 
 void testInitials() {
     expect(initials("DuckStation") == "DS", "a name's capitals");
@@ -44,7 +44,7 @@ void testMarks() {
     core.name = "LRPS2";
     core.builtIn = true;
     const auto own = runnerMark(rom(core));
-    expect(own && own->icon == Icon::Libretro, "Painted Wall's runner's own mark");
+    expect(own && own->icon == Icon::Libretro, OPENSU_DISPLAY_NAME "'s runner's own mark");
 
     EmulatorOption duck;
     duck.name = "DuckStation";
@@ -77,7 +77,7 @@ void testMarks() {
     desk.remote.source = "steam";
     const auto there = runnerMark(desk);
     expect(there && there->icon == Icon::Steam && there->remote,
-           "another Painted Wall's game carries its store's mark there, ringed");
+           "another " OPENSU_DISPLAY_NAME "'s game carries its store's mark there, ringed");
     desk.remote = {.platform = "PlayStation",
                    .source = "rom",
                    .option = "DuckStation",
@@ -89,7 +89,7 @@ void testMarks() {
     expect(rom && rom->icon == Icon::DuckStation && rom->letters == "DS" && rom->remote,
            "its ROM, the mark of its emulator there");
     desk.remote.option.clear();
-    desk.remote.runner = "Painted Wall (Beetle PSX)";
+    desk.remote.runner = OPENSU_DISPLAY_NAME " (Beetle PSX)";
     desk.remote.runnerBuiltIn = true;
     const auto builtIn = runnerMark(desk);
     expect(builtIn && builtIn->icon == Icon::Libretro && builtIn->remote,
@@ -118,14 +118,13 @@ void testMarks() {
 void testWhereElse() {
     Game here;
     here.source = Source::Rom;
-    expect(paintedwall::ui::whereElse(here).empty(), "a game only here says nothing");
+    expect(opensu::ui::whereElse(here).empty(), "a game only here says nothing");
     here.alsoOn = {"Desk", "Loft"};
-    expect(paintedwall::ui::whereElse(here) == "Also on Desk, Loft",
-           "one here too says where else");
+    expect(opensu::ui::whereElse(here) == "Also on Desk, Loft", "one here too says where else");
     Game there;
     there.source = Source::Remote;
     there.hostName = "Desk";
-    expect(paintedwall::ui::whereElse(there) == "On Desk", "one only there says where");
+    expect(opensu::ui::whereElse(there) == "On Desk", "one only there says where");
 }
 
 } // namespace
@@ -136,5 +135,5 @@ int main() try {
     testWhereElse();
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

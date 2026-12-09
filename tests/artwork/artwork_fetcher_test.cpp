@@ -21,13 +21,13 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::artwork::ArtworkFetcher;
-using paintedwall::artwork::ArtworkStore;
-using paintedwall::artwork::Fetched;
-using paintedwall::artwork::Stage;
-using paintedwall::library::Game;
-using paintedwall::library::Source;
-using paintedwall::library::roms::NameDb;
+using opensu::artwork::ArtworkFetcher;
+using opensu::artwork::ArtworkStore;
+using opensu::artwork::Fetched;
+using opensu::artwork::Stage;
+using opensu::library::Game;
+using opensu::library::Source;
+using opensu::library::roms::NameDb;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -47,7 +47,7 @@ Game game(Source source, std::string id, std::string sourceId, std::string key =
 }
 
 /// The fake sources' stand-in for libretro-thumbnails' GitHub repositories.
-paintedwall::artwork::LibretroMirror mirrorAt(const std::string& base) {
+opensu::artwork::LibretroMirror mirrorAt(const std::string& base) {
     return {.api = base + "/gh-api", .raw = base + "/gh-raw"};
 }
 
@@ -74,8 +74,8 @@ constexpr std::string_view arcadeDat =
     "clrmamepro (\n\tname \"Fixture\"\n)\n\n"
     "game (\n\tname \"Street Fighter II: The World Warrior (World 910522)\"\n\tyear \"1991\"\n"
     "\trom ( name sf2.zip size 3551819 crc B62D0BC7 )\n)\n";
-constexpr paintedwall::artwork::DatPin arcadePin{"fbneo-split/FBNeo - Arcade Games.dat", 162,
-                                                 0x209290d5};
+constexpr opensu::artwork::DatPin arcadePin{"fbneo-split/FBNeo - Arcade Games.dat", 162,
+                                            0x209290d5};
 
 class FakeSources {
   public:
@@ -138,7 +138,7 @@ class FakeSources {
             return lucent::http::Response::binary(200, "OK", "image/jpeg", "gog tile");
         }
         if (path == std::string{"/ldb/"} +
-                        std::string{paintedwall::library::roms::libretroDatabaseRevision} +
+                        std::string{opensu::library::roms::libretroDatabaseRevision} +
                         "/metadat/fbneo-split/FBNeo%20-%20Arcade%20Games.dat") {
             return lucent::http::Response::text(200, "OK", std::string{arcadeDat});
         }
@@ -465,7 +465,7 @@ void testStages(const fs::path& root) {
 void testShelfPicksUpLateArtwork(const fs::path& root) {
     ArtworkStore store{root};
     const Game worms = game(Source::Gog, "gog:1421309312", "1421309312");
-    std::vector<paintedwall::library::ShelfItem> shelf{worms};
+    std::vector<opensu::library::ShelfItem> shelf{worms};
     store.apply(shelf);
     expect(std::get<Game>(shelf[0]).artwork.empty(), "a game with no file has no art");
 
@@ -477,7 +477,7 @@ void testShelfPicksUpLateArtwork(const fs::path& root) {
            "a shelf built after the download carries the game's art");
 }
 
-// Another Painted Wall's game run by an emulator this device keeps the icon of shows that icon.
+// Another openSU's game run by an emulator this device keeps the icon of shows that icon.
 void testRemoteRunnerIcon(const fs::path& root) {
     ArtworkStore store{root};
     Game ben = game(Source::Remote, "lan:desk:rom:ben10", "ben10");
@@ -500,7 +500,7 @@ void testRemoteRunnerIcon(const fs::path& root) {
 
 int main() try {
     try {
-        const fs::path root = fs::temp_directory_path() / "paintedwall-artwork-test";
+        const fs::path root = fs::temp_directory_path() / "opensu-artwork-test";
         fs::remove_all(root);
         testFetches(root / "fetch");
         testArcadeNames(root / "names");
@@ -518,5 +518,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -25,7 +25,7 @@
 #include "ui/screen_stack.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class FolderController final : public ui::RowActions {
   public:
@@ -124,4 +124,4 @@ class FolderController final : public ui::RowActions {
     std::function<void(std::string)> named_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

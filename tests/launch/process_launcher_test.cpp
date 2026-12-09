@@ -22,8 +22,8 @@ namespace {
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
-using paintedwall::launch::Containment;
-using paintedwall::launch::ProcessLauncher;
+using opensu::launch::Containment;
+using opensu::launch::ProcessLauncher;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -52,7 +52,7 @@ bool alive(pid_t pid) {
 }
 
 std::string unitName(const char* stem) {
-    return std::string{"paintedwall-test-"} + stem + "-" + std::to_string(getpid()) + ".scope";
+    return std::string{"opensu-test-"} + stem + "-" + std::to_string(getpid()) + ".scope";
 }
 
 pid_t readPid(const fs::path& path) {
@@ -108,7 +108,7 @@ bool endsWithin(pid_t pid) {
         std::chrono::seconds{8});
 }
 
-/// The stand-in Painted Wall: two games under keepers, their grandchildren's pids in `dir`, then it
+/// The stand-in openSU: two games under keepers, their grandchildren's pids in `dir`, then it
 /// waits to be killed.
 int standInParent(const fs::path& dir) {
     ProcessLauncher first{Containment::keeper};
@@ -121,8 +121,8 @@ int standInParent(const fs::path& dir) {
     }
 }
 
-/// A Painted Wall that dies without stopping its launchers still ends every game's tree: each
-/// keeper sees Painted Wall's end of its pipe close, and neither keeper holds the other's.
+/// An openSU that dies without stopping its launchers still ends every game's tree: each
+/// keeper sees openSU's end of its pipe close, and neither keeper holds the other's.
 void checkParentDeath(const fs::path& scratch) {
     const fs::path dir = scratch / "parent";
     fs::create_directories(dir);
@@ -145,8 +145,8 @@ void checkParentDeath(const fs::path& scratch) {
     ::kill(parent, SIGKILL);
     int status = 0;
     waitpid(parent, &status, 0);
-    expect(endsWithin(first), "the first game's tree ends with its Painted Wall");
-    expect(endsWithin(second), "the second game's tree ends with its Painted Wall");
+    expect(endsWithin(first), "the first game's tree ends with its " OPENSU_DISPLAY_NAME);
+    expect(endsWithin(second), "the second game's tree ends with its " OPENSU_DISPLAY_NAME);
 }
 
 /// Checks only a keeper has to make: a double fork stays owned, and the game's own status
@@ -398,8 +398,8 @@ int main(int argc, char** argv) try {
     if (argc == 3 && std::string_view{argv[1]} == "parent") {
         return standInParent(argv[2]);
     }
-    const fs::path scratch = fs::path{PAINTEDWALL_TEST_SCRATCH} /
-                             ("paintedwall-instance-test-" + std::to_string(getpid()));
+    const fs::path scratch =
+        fs::path{OPENSU_TEST_SCRATCH} / ("opensu-instance-test-" + std::to_string(getpid()));
     fs::create_directories(scratch);
     checkLauncher(Containment::systemdScope, scratch / "scope");
     checkScopeEscape(scratch / "scope-escape");
@@ -409,5 +409,5 @@ int main(int argc, char** argv) try {
     std::printf("instance: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

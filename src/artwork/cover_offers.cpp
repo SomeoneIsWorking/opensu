@@ -7,7 +7,7 @@
 #include "fileio/atomic_write.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 namespace {
 
 namespace fs = std::filesystem;
@@ -165,4 +165,4 @@ void CoverOffers::perform(const std::stop_token& stop, const Choose& choose) {
     choices_.push_back(std::move(choice));
 }
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

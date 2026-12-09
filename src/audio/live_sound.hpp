@@ -9,7 +9,7 @@
 
 #include <SDL3/SDL_audio.h>
 
-namespace paintedwall::audio {
+namespace opensu::audio {
 
 class LiveSound {
   public:
@@ -42,4 +42,4 @@ class LiveSound {
     int dropped_{0};
 };
 
-} // namespace paintedwall::audio
+} // namespace opensu::audio

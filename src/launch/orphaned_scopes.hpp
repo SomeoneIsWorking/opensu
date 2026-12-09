@@ -1,14 +1,14 @@
-// orphaned_scopes — finds and stops the systemd scopes a Painted Wall that died left behind.
+// orphaned_scopes — finds and stops the systemd scopes an openSU that died left behind.
 #pragma once
 
 #include <string>
 #include <string_view>
 #include <vector>
 
-namespace paintedwall::launch {
+namespace opensu::launch {
 
-/// A Painted Wall names its scopes `<family><pid><suffix>` (`sessionFamily`:
-/// `paintedwall-<pid>-stage.scope`). A scope is an orphan when `<pid>` is no longer a live Painted
+/// An openSU names its scopes `<family><pid><suffix>` (`sessionFamily`:
+/// `opensu-<pid>-stage.scope`). A scope is an orphan when `<pid>` is no longer a live Painted
 /// Wall and not this process; no other family's scope is ever looked at.
 class OrphanedScopes {
   public:
@@ -27,4 +27,4 @@ class OrphanedScopes {
     std::string family_;
 };
 
-} // namespace paintedwall::launch
+} // namespace opensu::launch

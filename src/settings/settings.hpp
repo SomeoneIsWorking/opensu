@@ -1,4 +1,4 @@
-// settings — what the player chose and paintedwall keeps between runs, in one JSON file under the
+// settings — what the player chose and opensu keeps between runs, in one JSON file under the
 // config directory (`config::Config::configDir`).
 #pragma once
 
@@ -28,7 +28,7 @@
 #include "save_share_kind.hpp"
 #include "sound_set.hpp"
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 /// The file's name in the config directory.
 inline constexpr std::string_view settingsFile = "settings.json";
@@ -103,7 +103,7 @@ struct Settings {
     library::LibraryMode libraryMode{library::LibraryMode::Standard};
 
     /// Whether the dock stays up on Library (iiSU `persistentNavBarOnPlatforms`, which iiSU
-    /// defaults to off; Painted Wall defaults to on so the way back to Home stays visible).
+    /// defaults to off; openSU defaults to on so the way back to Home stays visible).
     bool pinLibraryDock{true};
 
     /// How large Library's tiles are, 1 to 20 (iiSU `xmbIconSizeLevel`).
@@ -125,10 +125,10 @@ struct Settings {
     /// The version the player made each game's default.
     library::VersionDefaults versionDefaults;
 
-    /// When each game was last launched from paintedwall.
+    /// When each game was last launched from opensu.
     library::PlayHistory lastPlayed;
 
-    /// How the home grid scrolls, when the player chose; else PAINTEDWALL_HOME_MODE (iiSU
+    /// How the home grid scrolls, when the player chose; else OPENSU_HOME_MODE (iiSU
     /// `singleScreenHomeDashboardMode`).
     std::optional<config::HomeMode> homeMode;
 
@@ -138,7 +138,7 @@ struct Settings {
     /// Built-in cores' games draw in the shell's window, the core still in its own process
     /// (`GameOverlay`'s `embedsGames`).
     bool embeddedRunner{false};
-    /// Whether Painted Wall looks for ROM folders when `romFolders` is empty; off once the player
+    /// Whether openSU looks for ROM folders when `romFolders` is empty; off once the player
     /// removed their last one, until they ask it to find them.
     bool findRomFolders{true};
 
@@ -154,10 +154,10 @@ struct Settings {
     /// Where games install.
     InstallFolders installFolders;
 
-    /// The Wine binary Windows GOG and Epic games run under; the newest GE-Proton Painted Wall
+    /// The Wine binary Windows GOG and Epic games run under; the newest GE-Proton openSU
     /// keeps up to date when empty.
     std::filesystem::path wineRunner;
-    /// Whether Painted Wall checks for GE-Proton at start and daily, downloads the newest and
+    /// Whether openSU checks for GE-Proton at start and daily, downloads the newest and
     /// removes all but the newest two; off, it checks only when asked and removes nothing.
     bool keepGeProtonCurrent{true};
     /// Whether Wii games on Dolphin play the real Wii Remotes when they are here; off, they always
@@ -188,7 +188,7 @@ struct Settings {
     /// The shell stands in portrait where the screen can be turned (`app::screen_orientation`).
     bool portrait{false};
 
-    /// Which on-screen keyboard Painted Wall's fields open.
+    /// Which on-screen keyboard openSU's fields open.
     input::KeyboardStyle keyboardStyle{input::KeyboardStyle::DaisyWheel};
 
     /// The night light in session mode.
@@ -202,11 +202,11 @@ struct Settings {
     /// The interface theme the shell is drawn and sounds in (`theme::InterfaceThemes`); empty for
     /// the default.
     std::string interfaceTheme;
-    /// The name other Painted Walls on the LAN list this one by; empty for the machine's host name.
+    /// The name other openSUs on the LAN list this one by; empty for the machine's host name.
     std::string lanName;
-    /// Whether a game streamed from another Painted Wall shows the stream's meter over its picture.
+    /// Whether a game streamed from another openSU shows the stream's meter over its picture.
     bool streamMeter{true};
-    /// Whether paired Painted Walls see this one's games and may play them from here.
+    /// Whether paired openSUs see this one's games and may play them from here.
     bool lanShareGames{true};
     /// The STUN servers Play online asks, `host:port` and comma-separated; empty for the default.
     std::string onlineStunServers;
@@ -226,7 +226,7 @@ struct Settings {
     std::string saveShareUser;
     /// Where saves are shared beside the LAN; its passphrase and WebDAV password are secrets.
     SaveShareKind saveShare{SaveShareKind::Off};
-    /// Which interface sounds play, when the player chose: one of Painted Wall's sets, or iiSU's
+    /// Which interface sounds play, when the player chose: one of openSU's sets, or iiSU's
     /// from the file placed in the iiSU folder (`artwork::IisuInstall`); else the interface
     /// theme's.
     std::optional<SoundSet> interfaceSounds;
@@ -285,4 +285,4 @@ class Store {
     std::filesystem::path file_;
 };
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

@@ -8,7 +8,7 @@
 
 #include "forward_map.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 RemotePad::RemotePad(std::shared_ptr<VirtualPad> seat)
     : pad_{seat ? std::move(seat) : std::make_shared<VirtualPad>()},
@@ -74,4 +74,4 @@ void RemotePad::rest() {
     follow(PadSnapshot{});
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

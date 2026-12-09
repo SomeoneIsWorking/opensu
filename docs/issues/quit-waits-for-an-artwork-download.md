@@ -20,7 +20,7 @@ holds each CONNECT to libretro-thumbnails unanswered for 20 s and refuses every 
 `POST /quit` once the box art listing's CONNECT arrived took 8.6 to 9.2 s in four rounds (libcurl's
 10 s connect limit). gdb during the wait: the main thread in `~ArtworkFetcher` joining the worker,
 which was in `ArtworkFetcher::index` → `boxArtNames` → `WebClient::get`.
-(`PAINTEDWALL_STEAMGRIDDB_API` reaches only the cover fitter, not this fetcher, hence the proxy.)
+(`OPENSU_STEAMGRIDDB_API` reaches only the cover fitter, not this fetcher, hence the proxy.)
 
 Cause: `src/artwork/artwork_fetcher.cpp` `ArtworkFetcher::run` looked at its stop token only
 between items, and `fetch` (`keep`, `index` → `boxArtNames`, `fetchArcadeNames`, `fetchGog`)
@@ -33,7 +33,7 @@ returns with nothing kept, no miss recorded, the queue left alone and nothing lo
 listings only reach the cache whole (`fileio::writeWhole`, after the whole body arrived).
 
 Shown 2026-11-05, the same runs on the fix: 8 rounds exited in 0.016 to 0.035 s, and no file
-(artwork, listing or miss marker) was left under `<cache>/paintedwall`.
+(artwork, listing or miss marker) was left under `<cache>/opensu`.
 
 The giveaway feed has the same wait for its store reads:
 `docs/issues/quit-waits-for-the-giveaway-feed.md`.

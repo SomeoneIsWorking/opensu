@@ -33,7 +33,7 @@
 #include "ui/screen_images.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class QuickSettingsPanel final : public ui::RowActions {
   public:
@@ -211,4 +211,4 @@ class QuickSettingsScreen final : public gpu2d::ui::Screen {
     std::string firstGameRow_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

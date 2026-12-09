@@ -22,13 +22,13 @@
 
 namespace {
 
-using paintedwall::gamepad::PadEvent;
-using paintedwall::gamepad::WiiPartEvent;
-using paintedwall::gamepad::WiiRemoteLayout;
-using paintedwall::gamepad::WiiRemotePart;
-using paintedwall::gamepad::WiiSlot;
-using paintedwall::test::expect;
-using paintedwall::test::FakeBarRemote;
+using opensu::gamepad::PadEvent;
+using opensu::gamepad::WiiPartEvent;
+using opensu::gamepad::WiiRemoteLayout;
+using opensu::gamepad::WiiRemotePart;
+using opensu::gamepad::WiiSlot;
+using opensu::test::expect;
+using opensu::test::FakeBarRemote;
 
 struct Pair {
     WiiSlot slot;
@@ -150,5 +150,5 @@ int main() try {
     std::printf("wii_slot: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

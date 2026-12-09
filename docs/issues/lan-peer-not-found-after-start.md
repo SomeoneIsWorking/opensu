@@ -1,23 +1,23 @@
 ---
 id: 210
-title: A started Painted Wall sometimes never finds a paired one Avahi lists
+title: A started openSU sometimes never finds a paired one Avahi lists
 status: open
 created: 2026-12-03
 updated: 2026-12-03
 ---
 
-# A started Painted Wall sometimes never finds a paired one Avahi lists
+# A started openSU sometimes never finds a paired one Avahi lists
 
-Found 2026-12-03 on the Ally (bazzite), while proving the ROMs page: Painted Wall started at
-19:29:07 and logged "[quote removed]" but never "found fedora"; `/state` said
-`lanSeen: 0` minutes later, and ROMs on fedora said "[quote removed]".
-`avahi-browse -tpr _paintedwall._tcp` on the Ally listed and resolved fedora at 192.168.1.107:7312
+Found 2026-12-03 on the Ally (bazzite), while proving the ROMs page: openSU started at
+19:29:07 and logged "listening for other openSUs" but never "found fedora"; `/state` said
+`lanSeen: 0` minutes later, and ROMs on fedora said "that openSU is not on the LAN now".
+`avahi-browse -tpr _opensu._tcp` on the Ally listed and resolved fedora at 192.168.1.107:7312
 the whole time. fedora found bazzite at 19:29:08. Every earlier start that day found fedora within
 0.3 s.
 
 ## Expected
 
-A paired Painted Wall Avahi lists is found, whenever either one started.
+A paired openSU Avahi lists is found, whenever either one started.
 
 ## Cause
 

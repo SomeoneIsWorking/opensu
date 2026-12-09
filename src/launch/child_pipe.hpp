@@ -5,10 +5,10 @@
 
 #include <array>
 
-namespace paintedwall::launch {
+namespace opensu::launch {
 
 /// Opens a pipe into `ends` (read, write), both closed on exec. False with errno set when it
 /// cannot be made.
 [[nodiscard]] bool openChildPipe(std::array<int, 2>& ends);
 
-} // namespace paintedwall::launch
+} // namespace opensu::launch

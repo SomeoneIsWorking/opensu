@@ -10,7 +10,7 @@
 #include "libretro_index.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 namespace {
 
 namespace fs = std::filesystem;
@@ -145,4 +145,4 @@ void CoverOverrides::forgetOtherFit(std::string_view id, std::string_view lookup
     fs::remove(kept, ec);
 }
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

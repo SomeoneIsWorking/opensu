@@ -10,7 +10,7 @@
 #include "screen_orientation.hpp"
 #include "settings/night_light_choice.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using ui::RowKind;
@@ -213,11 +213,11 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
         if (powerProfile_->helper == Helper::Wanted) {
             rows.push_back(ui::makeRow(powerAllowId, ui::RowKind::Action, "Power limits",
                                        "PowerStation sets them now; one administrator password "
-                                       "lets Painted Wall set them itself",
+                                       "lets " OPENSU_DISPLAY_NAME " set them itself",
                                        "Allow"));
         } else if (powerProfile_->helper == Helper::Installed) {
             rows.push_back(ui::makeRow(powerHelperId, ui::RowKind::Info, "Power limits",
-                                       "Painted Wall sets them itself", "Installed"));
+                                       OPENSU_DISPLAY_NAME " sets them itself", "Installed"));
         }
         return rows;
     }
@@ -294,4 +294,4 @@ void SystemControls::refuse(const std::string& reason) const {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

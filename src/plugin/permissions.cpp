@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <system_error>
 
-namespace paintedwall::plugin {
+namespace opensu::plugin {
 namespace {
 
 namespace fs = std::filesystem;
@@ -114,4 +114,4 @@ std::vector<fs::path> Permissions::readPaths() const {
     return all;
 }
 
-} // namespace paintedwall::plugin
+} // namespace opensu::plugin

@@ -1,6 +1,6 @@
 // reconnecting — an owner's connection to a display (X or Wayland), opened again once it is lost,
-// as when the stage's Gamescope restarts. `Connection` is built from the display's name and a purpose,
-// sets itself up, throws std::runtime_error when it cannot, and says when it was `lost()`.
+// as when the stage's Gamescope restarts. `Connection` is built from the display's name and a
+// purpose, sets itself up, throws std::runtime_error when it cannot, and says when it was `lost()`.
 #pragma once
 
 #include <chrono>
@@ -11,7 +11,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::session {
+namespace opensu::session {
 
 template <typename Connection> class Reconnecting {
   public:
@@ -51,4 +51,4 @@ template <typename Connection> class Reconnecting {
     std::chrono::steady_clock::time_point nextTry_{};
 };
 
-} // namespace paintedwall::session
+} // namespace opensu::session

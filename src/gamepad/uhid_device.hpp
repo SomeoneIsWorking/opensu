@@ -11,7 +11,7 @@
 #include <thread>
 #include <vector>
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 class UhidDevice {
   public:
@@ -53,4 +53,4 @@ class UhidDevice {
     std::jthread thread_;
 };
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

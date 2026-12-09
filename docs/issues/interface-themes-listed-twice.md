@@ -15,7 +15,7 @@ Expected: each theme once: iiSU, then Channels.
 
 ## Cause
 
-The install puts the assets in `<prefix>/share/paintedwall`, which for a `~/.local` install is the
+The install puts the assets in `<prefix>/share/opensu`, which for a `~/.local` install is the
 data directory too, so `theme/theme_folders.cpp:ThemeFolders::user` listed the shipped
 `interface-themes` folders a second time as the player's (`user/glass`, `user/channels`). It has
 been so since interface themes came in (ed98317b, 2026-11-11), on Fedora as on the Ally; none of

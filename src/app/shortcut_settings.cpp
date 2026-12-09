@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using ui::RowKind;
@@ -149,4 +149,4 @@ void ShortcutSettings::runKey(input::Action action, std::string_view verb) {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

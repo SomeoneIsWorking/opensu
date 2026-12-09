@@ -15,15 +15,15 @@
 
 namespace {
 
-using paintedwall::library::IniKey;
-using paintedwall::library::iniValueIn;
-using paintedwall::library::LaunchSetup;
-using paintedwall::library::withIniValue;
-using paintedwall::library::yuzuLaunchSettings;
-using paintedwall::library::yuzuSettingsFile;
-using paintedwall::test::expect;
-using paintedwall::test::rewriteWritesNothing;
-using paintedwall::test::writtenOver;
+using opensu::library::IniKey;
+using opensu::library::iniValueIn;
+using opensu::library::LaunchSetup;
+using opensu::library::withIniValue;
+using opensu::library::yuzuLaunchSettings;
+using opensu::library::yuzuSettingsFile;
+using opensu::test::expect;
+using opensu::test::rewriteWritesNothing;
+using opensu::test::writtenOver;
 
 constexpr std::string_view sdlGuid = "0300cece5e0400008e02000010010000";
 // Eden zeroes the name's CRC.
@@ -156,7 +156,7 @@ void testHandheld() {
 }
 
 void testWrites() {
-    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "yuzu-config"};
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "yuzu-config"};
     const LaunchSetup setup{.emulatorId = std::string{"eden"},
                             .config = scratch.path(),
                             .data = {},
@@ -179,5 +179,5 @@ int main() try {
     std::printf("yuzu_config: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

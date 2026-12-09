@@ -5,7 +5,7 @@
 
 #include "shell_window.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class EdgeTouch {
   public:
@@ -17,4 +17,4 @@ class EdgeTouch {
     bool held_{false};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

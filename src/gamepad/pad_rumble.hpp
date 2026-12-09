@@ -12,7 +12,7 @@
 
 #include <linux/input.h>
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 /// What the motors are asked to do: both at 0 stops them.
 struct Rumble {
@@ -70,4 +70,4 @@ class PadMotors {
     std::int16_t effect_{-1};
 };
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

@@ -20,6 +20,6 @@ image, so any one of those changing makes a new prefix built from nothing.
 
 Fix: each dependency is its own prefix, keyed only by its own CMake file, its own pin, the
 toolchain and the image (and the prefixes it builds against: Gamescope's on the frame generation
-library), and a Painted Wall tree's `CMAKE_PREFIX_PATH` lists them. A pin bump then rebuilds that
+library), and an openSU tree's `CMAKE_PREFIX_PATH` lists them. A pin bump then rebuilds that
 dependency and what builds on it. A build image change still rebuilds everything built in it,
 which is correct: the system libraries they link changed.

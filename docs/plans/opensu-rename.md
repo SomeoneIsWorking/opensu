@@ -1,12 +1,12 @@
 ---
 id: 136
-title: Less iiSU, and a new name: Painted Wall
+title: Less iiSU, and the name in one place
 status: open
 created: 2026-12-01
 updated: 2026-12-09
 ---
 
-# Less iiSU, and a new name: Painted Wall
+# Less iiSU, and the name in one place
 
 Asked 2026-12-01 (fedora session): "[quote removed]"
 
@@ -67,3 +67,14 @@ committed and the tree put back; the name stays Painted Wall until the player pi
 2026-12-09, the player: "[quote removed]"
 . Every identifier goes back to `opensu`;
 the name shown to the player is one variable, openSU for now.
+
+- 2026-12-09: the code name is `opensu` again everywhere Painted Wall had renamed it (executable,
+  folders, namespace, targets, `OPENSU_*`, wire names, the Lua global, the dependency layer). The
+  shown name is `display-name.txt` at the repository root: CMake defines `OPENSU_DISPLAY_NAME` from
+  it for the C++ strings and the desktop entry, and `tools.package` reads it for the macOS bundle,
+  the Windows installer, Android's label (Gradle's `app_name`) and the release file names. Folders,
+  keyring items, the box art key, resume files and the frame generator's spelling from the Painted
+  Wall builds still read and move as above; the folder names follow the code name, not the shown
+  one, so changing the shown name moves nothing on disk. The ring lights and the login session
+  need installing again from the app; Painted Wall builds and these do not see each other on the
+  LAN.

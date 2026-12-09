@@ -5,7 +5,7 @@
 
 #include "library/own_games.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 bool upper(char c) {
@@ -29,7 +29,7 @@ RunnerMark emulatorMark(std::string_view name, std::filesystem::path picture) {
                       .remote = false};
 }
 
-/// What runs another Painted Wall's game there, by what its listing says.
+/// What runs another openSU's game there, by what its listing says.
 std::optional<RunnerMark> remoteMark(const library::Game& game) {
     // `runnerIcon` is this device's picture of the emulator that runs it there.
     const library::RemoteVersion& there = game.remote;
@@ -130,4 +130,4 @@ std::string initials(std::string_view name) {
     return first;
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

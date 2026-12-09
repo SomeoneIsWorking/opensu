@@ -35,7 +35,7 @@
 #include "ui/mapping_page.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class MappingEditor {
   public:
@@ -52,7 +52,7 @@ class MappingEditor {
         std::function<void()> changed;
         /// The catalog's emulators, for Settings › Controls.
         std::function<std::vector<Emulator>()> emulators;
-        /// A level's name on its tab: "All games", "[quote removed]", "mGBA", "This game".
+        /// A level's name on its tab: "All games", "Game Boy Advance", "mGBA", "This game".
         std::function<std::string(const settings::Layer& level)> levelName;
     };
 
@@ -150,7 +150,7 @@ class MappingEditor {
     [[nodiscard]] input::ButtonMap shown() const;
     /// What the level edited is, or why it cannot change.
     [[nodiscard]] std::string note() const;
-    /// Where `does` for `what` comes from: "[quote removed]".
+    /// Where `does` for `what` comes from: "Square sends Cross, from mGBA".
     [[nodiscard]] std::string sourceLine(const std::string& what, const std::string& does,
                                          const std::optional<settings::Layer>& from,
                                          const std::optional<settings::Layer>& above) const;
@@ -202,4 +202,4 @@ class MappingEditor {
     gamepad::Button held_{gamepad::Button::Guide};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

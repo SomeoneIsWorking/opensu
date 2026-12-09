@@ -6,7 +6,7 @@
 #define NOMINMAX
 #include <Windows.h>
 
-namespace paintedwall::steam {
+namespace opensu::steam {
 namespace {
 
 /// HKCU\Software\Valve\Steam\ActiveProcess's `pid`, which the client sets while it runs; 0 when
@@ -57,9 +57,9 @@ std::optional<launch::ProcessId> DesktopSteam::running() const {
     return static_cast<launch::ProcessId>(pid);
 }
 
-/// Painted Wall owns no Steam of its own on Windows, so every running client is outside it.
+/// openSU owns no Steam of its own on Windows, so every running client is outside it.
 bool DesktopSteam::runningOutside(const std::string& /*instanceUnit*/) const {
     return running().has_value();
 }
 
-} // namespace paintedwall::steam
+} // namespace opensu::steam

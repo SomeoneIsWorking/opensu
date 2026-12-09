@@ -10,7 +10,7 @@
 #include "player_files.hpp"
 #include "profiles/profile_book.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class PlayerProfiles {
   public:
@@ -40,4 +40,4 @@ class PlayerProfiles {
     std::string moveProblem_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

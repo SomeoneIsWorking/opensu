@@ -1,6 +1,6 @@
 #include "forward_map.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 std::set<Button> ForwardMap::outputOf(Button button) const {
     const auto found = buttons.find(button);
@@ -17,4 +17,4 @@ std::vector<std::uint16_t> ForwardMap::keysOf(Button button) const {
     return found == keys.end() ? std::vector<std::uint16_t>{} : found->second;
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

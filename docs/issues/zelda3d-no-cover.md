@@ -19,7 +19,7 @@ Expected: the game's tile shows art of its own, like the other games beside it.
 
 Asked the zelda3d-revamp agent for a cover and an icon, 2026-12-08.
 
-The zelda3d-revamp agent added `X-PaintedWall-BoxArt=3ds/Legend of Zelda, The - Ocarina of Time 3D
+The zelda3d-revamp agent added `X-OpenSU-BoxArt=3ds/Legend of Zelda, The - Ocarina of Time 3D
 (USA) (En,Fr,Es)` and an icon of its own (z3d-mods 4757389). The tile stayed a placeholder: the key's
 system was looked up by its key alone (`n3ds`), so `3ds` named none and the fetch recorded a miss
 without a word. `artwork_fetcher.cpp:ArtworkFetcher::fetchBoxPick` now takes any name a ROM folder

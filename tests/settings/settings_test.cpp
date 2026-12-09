@@ -14,10 +14,10 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::library::LibraryMode;
-using paintedwall::settings::Settings;
-using paintedwall::settings::Store;
-using paintedwall::test::expect;
+using opensu::library::LibraryMode;
+using opensu::settings::Settings;
+using opensu::settings::Store;
+using opensu::test::expect;
 
 void write(const fs::path& file, const std::string& text) {
     fs::create_directories(file.parent_path());
@@ -41,8 +41,8 @@ Settings unpinned() {
     return settings;
 }
 
-paintedwall::library::Game hades() {
-    paintedwall::library::Game game;
+opensu::library::Game hades() {
+    opensu::library::Game game;
     game.id = "steam:1";
     game.title = "Hades";
     return game;
@@ -56,7 +56,7 @@ void defaults(const fs::path& root) {
 
 void roundTrip(const fs::path& root) {
     const Store store{root / "nested" / "dir" / "settings.json"};
-    for (const LibraryMode mode : paintedwall::library::allLibraryModes) {
+    for (const LibraryMode mode : opensu::library::allLibraryModes) {
         std::string error;
         expect(store.save(withMode(mode), error), "a save makes its directories and writes");
         expect(store.load().libraryMode == mode, "what was saved is read back");
@@ -88,22 +88,20 @@ void damaged(const fs::path& root) {
     write(file, "[1, 2]");
     expect(store.load() == Settings{}, "JSON that is not an object gives the defaults");
     write(file, R"({"libraryMode": "list"})");
-    expect(store.load() == Settings{}, "a layout paintedwall has no card for gives the default");
+    expect(store.load() == Settings{}, "a layout opensu has no card for gives the default");
     write(file, R"({"libraryMode": 3})");
     expect(store.load() == Settings{}, "a mode that is not a string gives the default");
     write(file, R"({"libraryMode": "xmb", "other": true})");
-    expect(store.load().libraryMode == LibraryMode::Xmb,
-           "a key paintedwall does not know is ignored");
+    expect(store.load().libraryMode == LibraryMode::Xmb, "a key opensu does not know is ignored");
 }
 
 void libraryTools(const fs::path& root) {
     const fs::path file = root / "tools" / "settings.json";
     const Store store{file};
-    expect(store.load().iconSize == paintedwall::settings::defaultIconSize,
-           "icon size defaults to 9");
+    expect(store.load().iconSize == opensu::settings::defaultIconSize, "icon size defaults to 9");
     Settings saved;
     saved.iconSize = 15;
-    saved.view.sort = paintedwall::library::SortKey::Name;
+    saved.view.sort = opensu::library::SortKey::Name;
     saved.view.installedOnly = true;
     saved.view.source = "launcher:epic";
     saved.view.search = "not kept";
@@ -116,15 +114,15 @@ void libraryTools(const fs::path& root) {
     saved.folders.setIcon(couch, "people");
     saved.folders.add(couch, {.key = "title:hades"});
     saved.folders.take(
-        paintedwall::library::favouritesId,
-        {.key = "title:celeste", .rules = {std::string{paintedwall::library::favouriteRule}}});
+        opensu::library::favouritesId,
+        {.key = "title:celeste", .rules = {std::string{opensu::library::favouriteRule}}});
     saved.folders.pin(couch);
     saved.versionDefaults.makeDefault("rom:x", {"rom:x", "own:1"});
     saved.lastPlayed.record("epic:celeste", std::chrono::system_clock::from_time_t(1700000000));
     std::string error;
     expect(store.save(saved, error), "the tools save");
     const Settings loaded = store.load();
-    expect(loaded.iconSize == 15 && loaded.view.sort == paintedwall::library::SortKey::Name &&
+    expect(loaded.iconSize == 15 && loaded.view.sort == opensu::library::SortKey::Name &&
                loaded.view.installedOnly && loaded.view.source == "launcher:epic",
            "icon size, sort and filters round trip");
     expect(loaded.view.search.empty() && !loaded.view.hiddenOnly,
@@ -136,7 +134,7 @@ void libraryTools(const fs::path& root) {
     expect(loaded.folders == saved.folders && loaded.folders.path(couch) == "Co-op / Couch" &&
                loaded.folders.holds(couch, {.key = "title:hades"}) &&
                loaded.folders.tabs().size() == 2 &&
-               loaded.folders.find(paintedwall::library::favouritesId)->removed.size() == 1,
+               loaded.folders.find(opensu::library::favouritesId)->removed.size() == 1,
            "the player's folders round trip, nested, with their icons, games, tabs and the "
            "favourites taken out");
     expect(loaded.versionDefaults == saved.versionDefaults &&
@@ -147,14 +145,14 @@ void libraryTools(const fs::path& root) {
         file,
         R"({"iconSize": 99, "sort": "bogus", "hidden": [1, "id:a"], "lastPlayed": {"x": "y", "z": 5}, "home": {"id:a": "pinned"}, "folders": [{"name": "no id"}]})");
     const Settings damagedTools = store.load();
-    expect(damagedTools.iconSize == paintedwall::settings::defaultIconSize,
+    expect(damagedTools.iconSize == opensu::settings::defaultIconSize,
            "an icon size out of range keeps the default");
-    expect(damagedTools.view.sort == paintedwall::library::SortKey::Recent, "an unknown sort too");
+    expect(damagedTools.view.sort == opensu::library::SortKey::Recent, "an unknown sort too");
     expect(damagedTools.hidden.keys().empty(), "a hidden list with a non-string hides nothing");
     expect(damagedTools.lastPlayed.entries().empty(),
            "a play time that is not a number is dropped");
     expect(damagedTools.home.entries().empty(), "a Home choice that is not one keeps the default");
-    expect(damagedTools.folders == paintedwall::library::PlayerFolders{},
+    expect(damagedTools.folders == opensu::library::PlayerFolders{},
            "a folder without an id keeps none but Favourites");
 }
 
@@ -188,16 +186,16 @@ void installAndSources(const fs::path& root) {
     const Settings fresh = store.load();
     expect(fresh.uiSounds && !fresh.homeMode && fresh.romFolders.empty() &&
                fresh.steamRoots.empty() &&
-               fresh.installFolders == paintedwall::settings::InstallFolders{},
+               fresh.installFolders == opensu::settings::InstallFolders{},
            "sounds are on and nothing else is set by default");
     Settings saved;
     saved.uiSounds = false;
-    saved.homeMode = paintedwall::config::HomeMode::Pages;
+    saved.homeMode = opensu::config::HomeMode::Pages;
     saved.romFolders = {"/mnt/roms", "/home/p/Roms"};
     saved.findRomFolders = false;
     saved.steamRoots = {"/mnt/steam"};
     saved.installFolders.setDefault("/mnt/games");
-    saved.installFolders.setStore(paintedwall::library::Source::Gog, "/mnt/gog");
+    saved.installFolders.setStore(opensu::library::Source::Gog, "/mnt/gog");
     std::string error;
     expect(store.save(saved, error), "the sources save");
     expect(store.load() == saved, "sounds, scroll mode, folders and install folders round trip");
@@ -207,15 +205,15 @@ void installAndSources(const fs::path& root) {
     write(file, R"({"homeMode": "carousel", "romFolders": [1], "installFolders": {"steam": 4}})");
     const Settings damagedSources = store.load();
     expect(!damagedSources.homeMode && damagedSources.romFolders.empty() &&
-               damagedSources.installFolders == paintedwall::settings::InstallFolders{},
+               damagedSources.installFolders == opensu::settings::InstallFolders{},
            "damaged source settings fall back to nothing set");
 }
 
 void scaleAndShortcuts(const fs::path& root) {
-    using namespace paintedwall::input;
+    using namespace opensu::input;
     const fs::path file = root / "shortcuts" / "settings.json";
     const Store store{file};
-    expect(store.load().uiScale == paintedwall::settings::defaultUiScale &&
+    expect(store.load().uiScale == opensu::settings::defaultUiScale &&
                store.load().shortcuts.keys.empty() && !store.load().portrait,
            "the scale is 100%, the shell is landscape and the shortcuts are the shipped ones by "
            "default");
@@ -226,12 +224,12 @@ void scaleAndShortcuts(const fs::path& root) {
     expect(table.addKey(Action::VolumeMute, Combo{keys::F9}).empty(), "a key added");
     table.removeKey(Action::Confirm, Combo{keys::Space});
     expect(table
-               .addChord(Action::VolumeUp, PadChord{paintedwall::gamepad::Button::R2,
-                                                    paintedwall::gamepad::Button::Up})
+               .addChord(Action::VolumeUp,
+                         PadChord{opensu::gamepad::Button::R2, opensu::gamepad::Button::Up})
                .empty(),
            "a chord added");
-    table.removeChord(Action::VolumeMute, PadChord{paintedwall::gamepad::Button::Guide,
-                                                   paintedwall::gamepad::Button::Left});
+    table.removeChord(Action::VolumeMute,
+                      PadChord{opensu::gamepad::Button::Guide, opensu::gamepad::Button::Left});
     saved.shortcuts = table.overrides();
     std::string error;
     expect(store.save(saved, error), "saved");
@@ -244,14 +242,15 @@ void scaleAndShortcuts(const fs::path& root) {
                     std::to_string(keys::F9) + R"(}], "volumeDown": 7},
         "pads": {"volumeUp": [["a", "nothing"], ["r2", "up"]], "volumeMute": [["r2"]]}}})");
     const Settings damagedFile = store.load();
-    expect(damagedFile.uiScale == paintedwall::settings::defaultUiScale,
+    expect(damagedFile.uiScale == opensu::settings::defaultUiScale,
            "an out-of-range scale is dropped");
-    using paintedwall::gamepad::Button;
+    using opensu::gamepad::Button;
     expect(damagedFile.shortcuts ==
                ShortcutOverrides{{{Action::VolumeUp, {Combo{keys::F9}}}},
                                  {{Action::VolumeUp, {PadChord{Button::R2, Button::Up}}},
                                   {Action::VolumeMute, {}}}},
-           "an unknown action (Quit, which Painted Wall no longer has), a list that is not one, a "
+           "an unknown action (Quit, which " OPENSU_DISPLAY_NAME
+           " no longer has), a list that is not one, a "
            "clash and a bad chord are each dropped, the rest of a list kept");
 
     write(file, R"({"shortcuts": 3})");
@@ -274,11 +273,11 @@ void wineChoices(const fs::path& root) {
 }
 
 void nightLight(const fs::path& root) {
-    using paintedwall::settings::NightLightChoice;
+    using opensu::settings::NightLightChoice;
     const Store store{root / "night" / "settings.json"};
     expect(store.load().nightLight == NightLightChoice::Desktop,
            "the night light follows the desktop by default");
-    for (const NightLightChoice choice : paintedwall::settings::allNightLightChoices) {
+    for (const NightLightChoice choice : opensu::settings::allNightLightChoices) {
         Settings saved;
         saved.nightLight = choice;
         std::string error;
@@ -300,7 +299,7 @@ void padCalibrations(const fs::path& root) {
     saved.padCalibrations["Microsoft X-Box 360 pad"].axes[5] = {0, 0, 221};
     saved.padCalibrations["Microsoft X-Box 360 pad"].triggerPullX = -0.28f;
     saved.padCalibrations["Microsoft X-Box 360 pad"].gates[1] =
-        paintedwall::gamepad::StickGate(paintedwall::gamepad::gateDirections, 0.93f);
+        opensu::gamepad::StickGate(opensu::gamepad::gateDirections, 0.93f);
     saved.padCalibrations["Microsoft X-Box 360 pad"].gates[1][16] = 0.81f;
     std::string error;
     expect(store.save(saved, error), "the calibrations are saved");
@@ -317,7 +316,7 @@ void padCalibrations(const fs::path& root) {
 }
 
 void interfaceSounds(const fs::path& root) {
-    using paintedwall::settings::SoundSet;
+    using opensu::settings::SoundSet;
     const Store store{root / "sounds" / "settings.json"};
     expect(!store.load().interfaceSounds && !store.load().menuMusic,
            "the theme's sounds and no menu music by default");
@@ -345,19 +344,19 @@ void interfaceSounds(const fs::path& root) {
 }
 
 void resolution() {
-    paintedwall::config::Config env;
-    env.homeMode = paintedwall::config::HomeMode::Pages;
+    opensu::config::Config env;
+    env.homeMode = opensu::config::HomeMode::Pages;
     env.romRoots = {"/env/roms"};
     env.steamRoots = {"/env/steam"};
-    const paintedwall::config::Config untouched = paintedwall::settings::resolved(env, Settings{});
-    expect(untouched.homeMode == paintedwall::config::HomeMode::Pages &&
+    const opensu::config::Config untouched = opensu::settings::resolved(env, Settings{});
+    expect(untouched.homeMode == opensu::config::HomeMode::Pages &&
                untouched.romRoots == env.romRoots && untouched.steamRoots == env.steamRoots,
            "with nothing set, the environment's values stand");
     Settings chosen;
-    chosen.homeMode = paintedwall::config::HomeMode::Standard;
+    chosen.homeMode = opensu::config::HomeMode::Standard;
     chosen.romFolders = {"/set/roms"};
-    const paintedwall::config::Config over = paintedwall::settings::resolved(env, chosen);
-    expect(over.homeMode == paintedwall::config::HomeMode::Standard &&
+    const opensu::config::Config over = opensu::settings::resolved(env, chosen);
+    expect(over.homeMode == opensu::config::HomeMode::Standard &&
                over.romRoots == chosen.romFolders && over.steamRoots == env.steamRoots,
            "what the player set wins over the environment, field by field");
     expect(untouched.findRomRoots, "ROM folders are looked for until the player says otherwise");
@@ -369,38 +368,38 @@ void resolution() {
                emptied.findRomFolders,
            "one of several folders goes; the rest stand");
     emptied.removeRomFolder("/set/b");
-    expect(!paintedwall::settings::resolved(paintedwall::config::Config{}, emptied).findRomRoots,
+    expect(!opensu::settings::resolved(opensu::config::Config{}, emptied).findRomRoots,
            "the last one gone, none are looked for");
     emptied.saveShareFolder = "/share";
-    emptied.installFolders.setStore(paintedwall::library::Source::Gog, "/gog");
+    emptied.installFolders.setStore(opensu::library::Source::Gog, "/gog");
     expect(emptied.namesFolder("/share") && emptied.namesFolder("/gog") &&
                !emptied.namesFolder("/set/b"),
            "a folder is named by whatever setting keeps it");
 }
 
 void offeredScale() {
-    using paintedwall::settings::offeredUiScale;
+    using opensu::settings::offeredUiScale;
     expect(offeredUiScale(100) == 100 && offeredUiScale(105) == 105, "a size on a step stays");
     expect(offeredUiScale(103) == 105 && offeredUiScale(101) == 100, "between steps, the nearest");
-    expect(offeredUiScale(400) == paintedwall::settings::maxUiScale &&
-               offeredUiScale(10) == paintedwall::settings::minUiScale,
+    expect(offeredUiScale(400) == opensu::settings::maxUiScale &&
+               offeredUiScale(10) == opensu::settings::minUiScale,
            "past either end, that end");
 }
 
 /// Integration choices: all off with no file, kept as chosen, a damaged entry all off.
 void integrationChoices(const fs::path& root) {
     const Store store{root / "integrations" / "settings.json"};
-    expect(store.load().integrations == paintedwall::settings::IntegrationChoices{},
+    expect(store.load().integrations == opensu::settings::IntegrationChoices{},
            "no file has every integration off");
     Settings chosen;
-    chosen.integrations = paintedwall::settings::IntegrationChoices{
-        .steam = true,
-        .steamMode = paintedwall::settings::SteamMode::Isolated,
-        .steamPads = paintedwall::settings::SteamPads::All,
-        .epic = false,
-        .gog = true,
-        .emulators = false,
-        .plugins = true};
+    chosen.integrations =
+        opensu::settings::IntegrationChoices{.steam = true,
+                                             .steamMode = opensu::settings::SteamMode::Isolated,
+                                             .steamPads = opensu::settings::SteamPads::All,
+                                             .epic = false,
+                                             .gog = true,
+                                             .emulators = false,
+                                             .plugins = true};
     std::string error;
     expect(store.save(chosen, error), "choices save");
     expect(store.load().integrations == chosen.integrations, "choices read back");
@@ -409,18 +408,18 @@ void integrationChoices(const fs::path& root) {
            "the mode and Isolated's controllers are kept by name");
 
     write(store.file(), R"({"integrations": "everything"})");
-    expect(store.load().integrations == paintedwall::settings::IntegrationChoices{},
+    expect(store.load().integrations == opensu::settings::IntegrationChoices{},
            "a damaged entry leaves every integration off");
     write(store.file(), R"({"integrations": {"steam": true, "steamMode": "sandboxed"}})");
     const auto odd = store.load().integrations;
     expect(odd.steam && !odd.steamMode, "an unknown mode takes the default");
     write(store.file(), R"({"integrations": {"steam": true, "steamKind": "fumarole"}})");
-    expect(store.load().integrations.steamKind == paintedwall::settings::SteamKind::Fumarole,
+    expect(store.load().integrations.steamKind == opensu::settings::SteamKind::Fumarole,
            "fumarole is kept by name");
 }
 
 void interfaceSizeMultiplies(const fs::path& root) {
-    using paintedwall::settings::uiScaleFactor;
+    using opensu::settings::uiScaleFactor;
     const fs::path file = root / "uiscale" / "settings.json";
     const Store store{file};
     expect(uiScaleFactor(100) == 1.0f && uiScaleFactor(150) == 1.5f,
@@ -432,27 +431,26 @@ void interfaceSizeMultiplies(const fs::path& root) {
 void patched() {
     Settings settings;
     std::string error;
-    expect(paintedwall::settings::patch(settings, R"({"uiScale": 140, "iconSize": 7})", error) &&
+    expect(opensu::settings::patch(settings, R"({"uiScale": 140, "iconSize": 7})", error) &&
                settings.uiScale == 140 && settings.iconSize == 7,
            "a patch sets the keys it names");
-    expect(paintedwall::settings::toText(settings).find("\"uiScale\":140") != std::string::npos,
+    expect(opensu::settings::toText(settings).find("\"uiScale\":140") != std::string::npos,
            "toText writes them as the file does");
-    expect(!paintedwall::settings::patch(settings, R"({"uiScale": 400})", error) &&
+    expect(!opensu::settings::patch(settings, R"({"uiScale": 400})", error) &&
                settings.uiScale == 140 && error.find("uiScale") != std::string::npos,
            "a value the file would refuse is refused, and nothing changes");
-    expect(
-        !paintedwall::settings::patch(settings, R"({"noSuchSetting": 1, "iconSize": 5})", error) &&
-            settings.iconSize == 7,
-        "an unknown key is refused with the rest of its patch");
-    expect(!paintedwall::settings::patch(settings, "[1]", error), "a patch is an object");
-    expect(paintedwall::settings::patch(settings, R"({"integrations": {"lan": true}})", error) &&
+    expect(!opensu::settings::patch(settings, R"({"noSuchSetting": 1, "iconSize": 5})", error) &&
+               settings.iconSize == 7,
+           "an unknown key is refused with the rest of its patch");
+    expect(!opensu::settings::patch(settings, "[1]", error), "a patch is an object");
+    expect(opensu::settings::patch(settings, R"({"integrations": {"lan": true}})", error) &&
                settings.integrations.lan,
            "a nested key is set without naming its siblings");
-    expect(!paintedwall::settings::patch(settings,
-                                         R"({"integrations": {"noSuchIntegration": true}})", error),
+    expect(!opensu::settings::patch(settings, R"({"integrations": {"noSuchIntegration": true}})",
+                                    error),
            "an unknown nested key is refused");
-    expect(paintedwall::settings::patch(
-               settings, R"({"uiScale": null, "integrations": {"lan": null}})", error) &&
+    expect(opensu::settings::patch(settings, R"({"uiScale": null, "integrations": {"lan": null}})",
+                                   error) &&
                settings.uiScale == Settings{}.uiScale &&
                settings.integrations.lan == Settings{}.integrations.lan && settings.iconSize == 7,
            "null restores a key's default, nested too, and leaves the rest");
@@ -463,7 +461,7 @@ void patched() {
 int main() try {
     offeredScale();
     patched();
-    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "settings";
+    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "settings";
     fs::remove_all(root);
     defaults(root);
     roundTrip(root);
@@ -485,5 +483,5 @@ int main() try {
     std::printf("settings: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

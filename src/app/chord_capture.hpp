@@ -9,7 +9,7 @@
 #include "gamepad/event.hpp"
 #include "input/shortcuts.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class ChordCapture {
   public:
@@ -35,4 +35,4 @@ class ChordCapture {
     bool loneB_{false};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

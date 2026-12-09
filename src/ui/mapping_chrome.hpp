@@ -11,7 +11,7 @@
 #include "mapping_page_painter.hpp"
 #include "panel_fade.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 class MappingChrome final : public gpu2d::ui::Screen {
   public:
@@ -35,4 +35,4 @@ class MappingChrome final : public gpu2d::ui::Screen {
     ChromeFrame frame_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

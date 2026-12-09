@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <climits>
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 namespace {
 
 constexpr std::size_t headerSize = 0xC00;
@@ -260,4 +260,4 @@ std::optional<std::string> Nca::readRomFs(const RomFsFile& file, std::uint64_t l
     return std::string{bytes.begin(), bytes.end()};
 }
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

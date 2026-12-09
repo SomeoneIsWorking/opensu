@@ -1,8 +1,8 @@
 // gog_install_job — one GOG install or update: runs `gogdl download`, or `gogdl update` over a
 // recorded install, and shows the progress it logs.
 //
-// Authentication: Painted Wall's TokenStore is the one saved token. Before the download the token
-// is refreshed through `gog::Auth` (Painted Wall's own refresh) and handed to gogdl in a transient
+// Authentication: openSU's TokenStore is the one saved token. Before the download the token
+// is refreshed through `gog::Auth` (openSU's own refresh) and handed to gogdl in a transient
 // owner-only file; whatever gogdl refreshed meanwhile is saved back and the file deleted. The
 // download takes the Linux build when the library listing says GOG has one, else the Windows
 // build, else the install fails. An update keeps the recorded folder and platform; gogdl appends
@@ -21,12 +21,12 @@
 #include "library/gogdl_auth.hpp"
 #include "net/web_client.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class GogInstallJob final : public CliInstallJob {
   public:
     struct Options {
-        /// Painted Wall's data directory, where the token, the install records and the games are.
+        /// openSU's data directory, where the token, the install records and the games are.
         std::filesystem::path dataDir;
         /// The gogdl executable; the tests point it at a stub.
         std::string gogdl{"gogdl"};
@@ -45,7 +45,7 @@ class GogInstallJob final : public CliInstallJob {
     }
 
     /// The folder the next install goes under, as `<folder>/<game id>/<gogdl's folder>`; none uses
-    /// Painted Wall's data directory. Call before start(), while idle.
+    /// openSU's data directory. Call before start(), while idle.
     void setFolder(std::optional<std::filesystem::path> folder) {
         folder_ = std::move(folder);
     }
@@ -83,4 +83,4 @@ class GogInstallJob final : public CliInstallJob {
     std::string platform_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

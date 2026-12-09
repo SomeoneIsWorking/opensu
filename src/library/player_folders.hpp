@@ -12,7 +12,7 @@
 #include <string_view>
 #include <vector>
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// The icon a new folder gets.
 inline constexpr std::string_view defaultFolderIcon = "folder";
@@ -123,4 +123,4 @@ class PlayerFolders {
     std::vector<std::string> tabs_;
 };
 
-} // namespace paintedwall::library
+} // namespace opensu::library

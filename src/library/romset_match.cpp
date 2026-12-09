@@ -13,7 +13,7 @@
 #include "lucent/log.h"
 #include "zip/zip_archive.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 namespace {
 
 namespace fs = std::filesystem;
@@ -666,4 +666,4 @@ void RomsetMatcher::save() {
     changed_ = false;
 }
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

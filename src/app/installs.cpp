@@ -7,7 +7,7 @@
 #include "library/gog_installs.hpp"
 #include "settings/install_folders.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 Installs::Installs(steam::Client& steam, const std::string& legendary,
                    const GogInstallJob::Options& gog, const std::string& fumarole, Folders folders,
@@ -115,7 +115,7 @@ std::optional<std::string> Installs::adopt(const library::Game& game,
     case library::Source::Remote:
         break;
     }
-    return "Painted Wall does not take over copies of that game";
+    return OPENSU_DISPLAY_NAME " does not take over copies of that game";
 }
 
 bool Installs::begin(InstallJob& job, const library::Game& game, Work work) {
@@ -156,7 +156,7 @@ std::string Installs::update(const library::Game& game) {
             return error.what();
         }
         if (!record) {
-            return "Painted Wall has no record of the GOG install";
+            return OPENSU_DISPLAY_NAME " has no record of the GOG install";
         }
         gog_.setUpdate(std::move(record));
         job = &gog_;
@@ -190,8 +190,8 @@ std::string Installs::busy() {
 
 std::string Installs::refusal(const library::Game& game, Work work) {
     if (!supports(game.source)) {
-        return work == Work::Uninstall ? "Painted Wall never deletes ROMs"
-                                       : "Painted Wall does not update ROMs";
+        return work == Work::Uninstall ? OPENSU_DISPLAY_NAME " never deletes ROMs"
+                                       : OPENSU_DISPLAY_NAME " does not update ROMs";
     }
     if (!game.installed) {
         return game.title + " is not installed";
@@ -271,4 +271,4 @@ void Installs::decide(bool accepted) {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -18,7 +18,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace paintedwall;
+using namespace opensu;
 using test::expect;
 
 void touch(const fs::path& file) {
@@ -26,7 +26,7 @@ void touch(const fs::path& file) {
 }
 
 struct Bench {
-    Bench() : root{fs::path{PAINTEDWALL_TEST_SCRATCH} / "session-mode"} {
+    Bench() : root{fs::path{OPENSU_TEST_SCRATCH} / "session-mode"} {
         fs::remove_all(root);
         fs::create_directories(root / "bin");
         setenv("PATH", (root / "bin").string().append(":/usr/bin:/bin").c_str(), 1);
@@ -43,17 +43,17 @@ if [ -e "$BENCH_DIR/cancel" ]; then exit 126; fi
 if [ -e "$BENCH_DIR/deny" ]; then
     echo "Error executing command as another user: Not authorized" >&2; exit 127
 fi
-echo "paintedwall-install: start"
+echo "opensu-install: start"
 if [ -e "$BENCH_DIR/installer-fails" ]; then
-    echo "paintedwall-install: visudo rejected the sudoers rule" >&2; exit 1
+    echo "opensu-install: visudo rejected the sudoers rule" >&2; exit 1
 fi
 if [ ! -e "$BENCH_DIR/installer-does-nothing" ]; then
     stage=$(dirname "$2")
     mkdir -p "$BENCH_DIR/local-sessions"
-    cp "$stage/paintedwall.desktop" "$BENCH_DIR/local-sessions/paintedwall.desktop"
-    cp "$stage/paintedwall-session-select" "$BENCH_DIR/selector"
+    cp "$stage/opensu.desktop" "$BENCH_DIR/local-sessions/opensu.desktop"
+    cp "$stage/opensu-session-select" "$BENCH_DIR/selector"
 fi
-echo "paintedwall-install: done")");
+echo "opensu-install: done")");
         script("busctl", R"(echo "busctl $*" >> "$BENCH_LOG"
 if [ -e "$BENCH_DIR/logout-fails" ]; then echo "Failed to call method: no KDE here" >&2; exit 1; fi)");
         script("systemctl", R"(echo "systemctl $*" >> "$BENCH_LOG")");
@@ -86,7 +86,7 @@ if [ -e "$BENCH_DIR/logout-fails" ]; then echo "Failed to call method: no KDE he
         host::SessionPaths paths;
         paths.entryDirs = {root / "local-sessions", root / "sessions"};
         paths.selector = root / "selector";
-        paths.program = root / "prefix" / "bin" / "paintedwall";
+        paths.program = root / "prefix" / "bin" / "opensu";
         paths.stage = root / "run" / "session-install";
         paths.pkexec = root / "bin" / "pkexec";
         paths.request = host::DesktopRequest{root / "run" / "desktop"};
@@ -105,49 +105,48 @@ if [ -e "$BENCH_DIR/logout-fails" ]; then echo "Failed to call method: no KDE he
     }
     void entry(const char* dir, const std::string& exec) const {
         fs::create_directories(root / dir);
-        std::ofstream{root / dir / "paintedwall.desktop"}
-            << "[Desktop Entry]\nName=Painted Wall\nExec=" << exec << "\n";
+        std::ofstream{root / dir / "opensu.desktop"}
+            << "[Desktop Entry]\nName=" OPENSU_DISPLAY_NAME "\nExec=" << exec << "\n";
     }
 
     fs::path root;
 };
 
-void installedMeansAnEntryForThisPaintedWallAndTheSelector() {
+void installedMeansAnEntryForThisOpenSUAndTheSelector() {
     const Bench bench;
-    const std::string exec =
-        (bench.root / "prefix" / "bin" / "paintedwall").string() + " --session";
+    const std::string exec = (bench.root / "prefix" / "bin" / "opensu").string() + " --session";
     const auto without = bench.mode(false);
     expect(!without->installed(), "nothing is installed at first");
     bench.entry("sessions", exec);
     expect(!without->installed(), "an entry without the selector is not session mode");
     const auto with = bench.mode();
     expect(with->installed(), "an entry in any directory SDDM reads, and the selector, is");
-    fs::remove(bench.root / "sessions" / "paintedwall.desktop");
+    fs::remove(bench.root / "sessions" / "opensu.desktop");
     bench.entry("local-sessions", exec);
     expect(with->installed(), "the first directory counts as well");
     bench.entry("local-sessions",
-                (bench.root / "other" / "bin" / "paintedwall").string() + " --session");
-    expect(!with->installed(), "an entry for another Painted Wall is not this one");
-    bench.entry("local-sessions", (bench.root / "prefix" / "bin" / "paintedwall").string());
+                (bench.root / "other" / "bin" / "opensu").string() + " --session");
+    expect(!with->installed(), "an entry for another " OPENSU_DISPLAY_NAME " is not this one");
+    bench.entry("local-sessions", (bench.root / "prefix" / "bin" / "opensu").string());
     expect(!with->installed(), "an entry that does not start the session is not it");
     fs::create_directories(bench.root / "prefix" / "bin");
     fs::create_directory_symlink(bench.root / "prefix", bench.root / "linked");
     bench.entry("local-sessions",
-                (bench.root / "linked" / "bin" / "paintedwall").string() + " --session");
-    expect(with->installed(), "a symlinked path to this Painted Wall is this Painted Wall");
+                (bench.root / "linked" / "bin" / "opensu").string() + " --session");
+    expect(with->installed(),
+           "a symlinked path to this " OPENSU_DISPLAY_NAME " is this " OPENSU_DISPLAY_NAME);
 }
 
-void theEntryStartsThisPaintedWallWhereverItIs() {
+void theEntryStartsThisOpenSUWhereverItIs() {
     const Bench bench;
     host::SessionPaths paths = bench.paths();
-    paths.program = bench.root / "my \"games\" $HOME" / "PaintedWall.AppImage";
+    paths.program = bench.root / "my \"games\" $HOME" / "OpenSU.AppImage";
     const auto mode = bench.mode(paths, true);
     static_cast<void>(mode->stage());
     fs::create_directories(bench.root / "local-sessions");
-    fs::copy_file(paths.stage / "paintedwall.desktop",
-                  bench.root / "local-sessions" / "paintedwall.desktop");
+    fs::copy_file(paths.stage / "opensu.desktop", bench.root / "local-sessions" / "opensu.desktop");
     expect(mode->installed(),
-           "an entry for a path that needs quoting reads back as this Painted Wall");
+           "an entry for a path that needs quoting reads back as this " OPENSU_DISPLAY_NAME);
 }
 
 void installBlockerNamesWhatIsMissing() {
@@ -173,7 +172,7 @@ void theRootStepGoesThroughPkexecOverTheStagedFiles() {
     expect(bench.calls() == std::vector<std::string>{"pkexec /bin/sh " + installer.string()},
            "one pkexec runs the staged installer through /bin/sh");
     expect(fs::is_regular_file(installer) &&
-               fs::is_regular_file(bench.paths().stage / "paintedwall-session-select"),
+               fs::is_regular_file(bench.paths().stage / "opensu-session-select"),
            "the installer and the selector are staged");
     expect(mode->installed(), "and session mode is in place after");
 }
@@ -194,7 +193,7 @@ void cancelRefusalAndFailureAreToldApart() {
     bench.flag("installer-fails");
     const host::InstallResult failed = bench.mode(false)->install();
     expect(failed.kind == host::InstallResult::Kind::Failed &&
-               failed.message == "paintedwall-install: visudo rejected the sudoers rule",
+               failed.message == "opensu-install: visudo rejected the sudoers rule",
            "the installer's failure is Failed with its last line");
     bench.clearFlag("installer-fails");
     bench.flag("installer-does-nothing");
@@ -215,12 +214,11 @@ void switchingToSessionModeSelectsThenLogsOut() {
     const Bench bench;
     const auto mode = bench.mode();
     expect(mode->switchToSession().empty(), "switching is accepted");
-    expect(
-        bench.calls() ==
-            std::vector<std::string>{"sudo -n " + bench.paths().selector.string() + " paintedwall",
-                                     "busctl --user call org.kde.Shutdown /Shutdown "
-                                     "org.kde.Shutdown logout"},
-        "it selects Painted Wall through sudo -n, then asks KDE to log out");
+    expect(bench.calls() ==
+               std::vector<std::string>{"sudo -n " + bench.paths().selector.string() + " opensu",
+                                        "busctl --user call org.kde.Shutdown /Shutdown "
+                                        "org.kde.Shutdown logout"},
+           "it selects " OPENSU_DISPLAY_NAME " through sudo -n, then asks KDE to log out");
 
     bench.forgetCalls();
     bench.flag("logout-fails");
@@ -237,21 +235,21 @@ void switchingToSessionModeSelectsThenLogsOut() {
     expect(bench.calls().size() == 1, "and nothing is logged out");
 }
 
-void switchingToTheDesktopRestoresThenEndsPaintedWall() {
+void switchingToTheDesktopRestoresThenEndsOpenSU() {
     const Bench bench;
     const auto mode = bench.mode();
     expect(mode->switchToDesktop().empty(), "switching is accepted");
     expect(bench.calls() ==
                std::vector<std::string>{"sudo -n " + bench.paths().selector.string() + " restore",
                                         "systemctl --user stop s-compositor.scope"},
-           "it restores through sudo -n, then stops Painted Wall's Gamescope");
+           "it restores through sudo -n, then stops " OPENSU_DISPLAY_NAME "'s Gamescope");
     expect(fs::exists(bench.root / "run" / "desktop"),
            "the selector path leaves the note that marks the end as deliberate");
 
     bench.forgetCalls();
     bench.flag("select-fails");
     expect(mode->switchToDesktop() == "sudo: a password is required", "a refused restore is said");
-    expect(bench.calls().size() == 1, "and Painted Wall keeps running");
+    expect(bench.calls().size() == 1, "and " OPENSU_DISPLAY_NAME " keeps running");
 }
 
 void withoutTheSelectorTheSessionStartsTheDesktopItself() {
@@ -272,8 +270,7 @@ void withoutTheSelectorTheSessionStartsTheDesktopItself() {
 
 void aReadOnlyModeReadsAndRefusesEverythingElse() {
     const Bench bench;
-    bench.entry("sessions",
-                (bench.root / "prefix" / "bin" / "paintedwall").string() + " --session");
+    bench.entry("sessions", (bench.root / "prefix" / "bin" / "opensu").string() + " --session");
     const auto mode = host::makeReadOnlySessionMode(bench.mode(), "changes are off", false);
     expect(mode->installed(), "it still reads what is installed");
     expect(mode->switchToSession() == "changes are off" &&
@@ -304,18 +301,18 @@ void aReadOnlyModeRunsOnlyAStandInRootStep() {
 } // namespace
 
 int main() try {
-    installedMeansAnEntryForThisPaintedWallAndTheSelector();
-    theEntryStartsThisPaintedWallWhereverItIs();
+    installedMeansAnEntryForThisOpenSUAndTheSelector();
+    theEntryStartsThisOpenSUWhereverItIs();
     installBlockerNamesWhatIsMissing();
     theRootStepGoesThroughPkexecOverTheStagedFiles();
     cancelRefusalAndFailureAreToldApart();
     aMissingPkexecFails();
     switchingToSessionModeSelectsThenLogsOut();
-    switchingToTheDesktopRestoresThenEndsPaintedWall();
+    switchingToTheDesktopRestoresThenEndsOpenSU();
     withoutTheSelectorTheSessionStartsTheDesktopItself();
     aReadOnlyModeReadsAndRefusesEverythingElse();
     aReadOnlyModeRunsOnlyAStandInRootStep();
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

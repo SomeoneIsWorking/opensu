@@ -4,7 +4,7 @@ Two people play one game over the internet with no server of ours: no relay, and
 on Nostr relays or a lobby server the player names (Public games). Lucent's transport
 (`lucent::p2p`, `lucent/docs/p2p.md`) takes a code to an authenticated path; `src/online/` gets two
 shells to agree on a game over it; the game itself then runs as a LAN session does, over
-`netplay::UdpTransport` in `paintedwall-retro`. The reasoning is in `docs/plans/wan-netplay.md`.
+`netplay::UdpTransport` in `opensu-retro`. The reasoning is in `docs/plans/wan-netplay.md`.
 
 ## Owns
 
@@ -12,8 +12,8 @@ shells to agree on a game over it; the game itself then runs as a LAN session do
   (Lucent's `p2p::DirectNetwork`: STUN servers, interfaces, the router) and `Patience` (Lucent's,
   plus `agreeing`); output: a `View` for the screen, and an `Agreement` (port, peer, the game keys,
   saves, clock, delay). It runs Lucent's `p2p::Connector` to a path, then Ask, Answer, Save and Go
-  over Lucent's `ReliableLink` with Painted Wall's caps. It owns Painted Wall's code prefixes (`OSU`, `OSR`), its
-  key label (`paintedwall-online`) and the words for each failure and code problem.
+  over Lucent's `ReliableLink` with openSU's caps. It owns openSU's code prefixes (`OSU`, `OSR`), its
+  key label (`opensu-online`) and the words for each failure and code problem.
 - Lucent owns the rest: codes (`p2p::Descriptor`), STUN, NAT-PMP, UPnP and the lease, which
   addresses a code keeps (`p2p::reachable_locals`), the sealed Hello, Welcome and Knock
   (`p2p::Handshake`) and the session's keys (`p2p::SessionKeys`: `link` and `game`, one per
@@ -43,7 +43,7 @@ shells to agree on a game over it; the game itself then runs as a LAN session do
 - Nothing but a STUN answer is read unless it opens under a key from the code's secret, and a STUN
   answer must match its transaction id and come from the server asked.
 - A socket and a mapping exist only from Play online to the end of the game. The ZeroTier node,
-  once Play online started it, stays until Painted Wall quits: libzt cannot start a node again in the
+  once Play online started it, stays until openSU quits: libzt cannot start a node again in the
   same process.
 - No code, key or datagram is logged. A code is on the screen and the clipboard only.
 - Four kinds of message cross, each with a cap checked against its declared size before anything is
@@ -61,7 +61,7 @@ Tailscale and ZeroTier.
 
 ### Tailscale and ZeroTier
 
-With Tailscale or ZeroTier on both machines nothing changes in Painted Wall, which neither ships nor
+With Tailscale or ZeroTier on both machines nothing changes in openSU, which neither ships nor
 installs either: it uses the interface the player's own install made. A code holds at most 3 local
 addresses (Lucent's `p2p::kMostAddresses`), and `p2p::reachable_locals` picks them:
 
@@ -72,13 +72,13 @@ addresses (Lucent's `p2p::kMostAddresses`), and `p2p::reachable_locals` picks th
    interface the default gateway is on; then the rest, in the system's order.
 
 ZeroTier is known by what it names its interface: `zt` and a hash of the network on Linux, `feth` on
-macOS, and the adapter description "[quote removed]" on Windows. A Linux interface the player
+macOS, and the adapter description "ZeroTier Virtual Port" on Windows. A Linux interface the player
 renamed (`devicemap`) is not recognised and is ranked as any other, so it still goes in when the
 slots allow. The address itself says nothing: ZeroTier's pools are ordinary private ranges.
 
 Both people install Tailscale and share a machine or a tailnet, or install ZeroTier and join one
 network, then play by code as usual. On Windows, ZeroTier's network is a Public one until the player
-makes it Private, and Windows Defender Firewall then blocks Painted Wall's port on it.
+makes it Private, and Windows Defender Firewall then blocks openSU's port on it.
 
 #### Trying it over a real ZeroTier network
 
@@ -91,19 +91,19 @@ The lab proves the path with a stand-in interface; a real network is the player'
 4. On the host, Play online on a game: its log's `[p2p] ... local (...)` line names the `zt`
    address first.
 5. The friend pastes the code: both connect with no reply code needed, as over a LAN.
-6. With LAN on in both, Settings › LAN lists the other Painted Wall found over ZeroTier (`[lan] found
+6. With LAN on in both, Settings › LAN lists the other openSU found over ZeroTier (`[lan] found
    <name> at <zt address>`), and pairing works as on a LAN.
 
 ### Embedded ZeroTier
 
-So that the fallback needs no install and no account, Painted Wall carries a ZeroTier node of its own:
+So that the fallback needs no install and no account, openSU carries a ZeroTier node of its own:
 Lucent's `lucent::zerotier` on libzt (`cmake/thirdparty/Libzt.cmake`, licences in
 `docs/prior-art.md`), owned by `online::ZeroTier` (`src/online/zero_tier.*`). This puts ZeroTier's
 roots in the path when no direct path works, which `docs/plans/wan-netplay.md` had ruled out; the
 reasons it is taken now are there. What stands:
 
 - The node starts when the player first opens Play online (host or join), keeps its identity in
-  `<data>/zerotier/` (`identity.secret` is never logged), and joins Painted Wall's one ad-hoc network,
+  `<data>/zerotier/` (`identity.secret` is never logged), and joins openSU's one ad-hoc network,
   `online::zeroTierPort`. A host waits up to Lucent's `Patience::zerotier` for it to be there, so
   the code carries its node; with warm nodes a pasted code connects in about 2 s. A code that
   carries a node does not warn of a strict router: a strict one cannot stop ZeroTier.
@@ -117,12 +117,12 @@ reasons it is taken now are there. What stands:
   `onlineZeroTier` (default on). It is read each time Play online opens: off, no node starts and
   the meeting gets none; on, the node starts then. libzt cannot start a node twice in one process,
   so a node already started is not stopped when the switch goes off: no later meeting uses it, it
-  stays until Painted Wall closes, and the row says so; turned on again, meetings use that same node.
-  With the switch off, "[quote removed]" names the switch and Tailscale.
+  stays until openSU closes, and the row says so; turned on again, meetings use that same node.
+  With the switch off, "If you cannot connect" names the switch and Tailscale.
 - `onlineZeroTierRoots` names a root set file in place of ZeroTier's roots (the lab's) and has no
-  row. `PAINTEDWALL_BUILD_ZEROTIER` (on) builds it on every platform; a build without it has no switch
+  row. `OPENSU_BUILD_ZEROTIER` (on) builds it on every platform; a build without it has no switch
   and says so in Settings.
-- libzt is a library linked into Painted Wall, not a runner, so G001's rule against bundled runners does
+- libzt is a library linked into openSU, not a runner, so G001's rule against bundled runners does
   not apply to it.
 
 ## Public games
@@ -134,7 +134,7 @@ through Lucent's `p2p::LobbyHost` (`lucent/docs/p2p.md`, Discovery): the listing
 name, the seats, `online::lobbyVersion` and a contact key made for this listing, never the code or an
 address. The first player who asks gets the code sealed to their own key; later ones hear the game
 is full. The listing comes down when the code goes to someone, when the meeting leaves Inviting
-(someone joined by the pasted code) or when the host cancels, and lapses within 300 s if Painted Wall
+(someone joined by the pasted code) or when the host cancels, and lapses within 300 s if openSU
 dies. Listing again makes a new contact key and signs with a new Nostr key, so two hostings by
 one player are not linked by either.
 
@@ -167,21 +167,21 @@ Play with <name> on the LAN stays on the link core.
 across `nft` NATs with a STUN server and, for `nat-pmp` and `upnp`, a router (`gateway.py`), and keeps
 frames and logs in `scratch/wan-netplay-proof/<case>/`. Each case that plays checks each player's
 held A on both screens' bands, and that no code is in a log and no socket is left. Pad B is the
-console's A: pads name buttons by place. Every shell plays on mGBA (built-in) as Painted Wall downloads
-it (`core_cache.py`): a hidden Painted Wall outside the namespaces downloads the catalog's pinned release
+console's A: pads name buttons by place. Every shell plays on mGBA (built-in) as openSU downloads
+it (`core_cache.py`): a hidden openSU outside the namespaces downloads the catalog's pinned release
 once into `scratch/nat-lab-cores/<release hash>/`, and each shell gets a copy. `any-core` plays a
 generated Game Boy ROM on it at 120 ms of round trip and asks for frames run again.
 `zerotier` puts symmetric NATs on both sides, a ZeroTier stand-in (`zt0`, `10.147.17.0/24`, not the
 default route) between the machines and two idle bridges on the host (`docker0`, `virbr0`), and
 plays by one code; `zerotier-lan` gives each machine its own system bus and Avahi (`mdns.py`) and
 pairs the two over LAN discovery on `zt0`. Both capture `zt0` in `wire-zt0.log`.
-`zerotier-embedded` puts symmetric NATs on both sides and nothing between the machines but Painted Wall's
+`zerotier-embedded` puts symmetric NATs on both sides and nothing between the machines but openSU's
 own node, through a lab root on a machine of its own past the internet node
 (Lucent's `lucent_zerotier_root`; ZeroTier binds each address to its interface, so the root's
 address is on the link it is reached by); both logs must say `connected over ZeroTier`, no node's
 private key may be in a log, and the sockets left are only the node's, bound to an interface. Every other case plays with
 `onlineZeroTier` off, so the symmetric cases still prove the direct path alone fails.
-`android --avd <name> [--apk <file>]` boots that AVD (from `ANDROID_AVD_HOME`, 2 GiB) and runs Painted Wall's APK there, joining a hidden Painted Wall on this machine over the lab's ZeroTier root on the machine's LAN address, with no STUN server. The desktop hosts because only a `--hidden` shell hands its code to tools; the device types it into its own code card. It checks both players' held A on both runners' frames, keeps the device's logcat, and stops itself and the AVD when available memory falls under 1.5 GiB. It needs `DISPLAY` (the emulator runs `-gpu host`) and the app's mGBA download or one already on the device. The device as host was proven by hand (an Android host's code read off its frame, a desktop joining, both presses crossing) and comes back to the lab once codes are drawn in a face a reader cannot misread (`docs/issues/invite-code-legibility.md`).
+`android --avd <name> [--apk <file>]` boots that AVD (from `ANDROID_AVD_HOME`, 2 GiB) and runs openSU's APK there, joining a hidden openSU on this machine over the lab's ZeroTier root on the machine's LAN address, with no STUN server. The desktop hosts because only a `--hidden` shell hands its code to tools; the device types it into its own code card. It checks both players' held A on both runners' frames, keeps the device's logcat, and stops itself and the AVD when available memory falls under 1.5 GiB. It needs `DISPLAY` (the emulator runs `-gpu host`) and the app's mGBA download or one already on the device. The device as host was proven by hand (an Android host's code read off its frame, a desktop joining, both presses crossing) and comes back to the lab once codes are drawn in a face a reader cannot misread (`docs/issues/invite-code-legibility.md`).
 `online_zero_tier_meeting` (ctest, every platform with ZeroTier) runs `lucent_zerotier_root` at
 one of the machine's own addresses (on Linux a dummy `lab0` in a network namespace of the test's
 own) and a host and a friend as processes of their own with no direct way:

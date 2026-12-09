@@ -12,7 +12,7 @@
 #include "host/power.hpp"
 #include "host/session_mode.hpp"
 
-namespace paintedwall::test {
+namespace opensu::test {
 
 class FakePower final : public host::Power {
   public:
@@ -187,4 +187,4 @@ class FakeMixer final : public audio::VolumeBackend {
     std::vector<audio::AudioSink> outputs{{"1", "Speakers", true}, {"2", "Headphones", false}};
 };
 
-} // namespace paintedwall::test
+} // namespace opensu::test

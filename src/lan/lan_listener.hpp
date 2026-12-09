@@ -1,6 +1,6 @@
-// lan_listener — this Painted Wall's listener on the LAN (`lucent::http::Server` on every IPv4
+// lan_listener — this openSU's listener on the LAN (`lucent::http::Server` on every IPv4
 // interface, never the loopback control port). Open to anyone: `GET /lan/hello` (the id and name,
-// all an unpaired Painted Wall learns) and the three pairing calls. Everything else is for paired
+// all an unpaired openSU learns) and the three pairing calls. Everything else is for paired
 // peers only, signed, its body and answer sealed (`request_signature`): `GET /lan/library` (the
 // shared listing), `GET /lan/cover/<token>` (one shared cover), `POST /lan/unpair` (the peer
 // forgets this one, and this one it), the profiles (`GET /lan/profiles`, a copy asked of the player
@@ -38,9 +38,9 @@
 #include "shared_library.hpp"
 #include "wire.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 
-/// What this Painted Wall says to a peer's request to play a game here.
+/// What this openSU says to a peer's request to play a game here.
 struct PlayOutcome {
     /// The UDP port the peer's stream takes packets on; nothing while waiting or refused.
     std::optional<std::uint16_t> port;
@@ -65,14 +65,14 @@ class LanListener {
         profiles::ProfileBook& profiles;
         /// The copies of them asked for, each put to the player.
         ProfileCopies& copies;
-        /// The asks for this Painted Wall's Steam sign-in, each put to the player.
+        /// The asks for this openSU's Steam sign-in, each put to the player.
         LoginCopies& logins;
         /// The asks to play a ROM together, and the saves handed over for one.
         NetplayAsks& netplay;
         RomShelf& roms;
         /// The asks about a listed game's cover and match.
         CoverDesk& covers;
-        /// The name this Painted Wall goes by now.
+        /// The name this openSU goes by now.
         std::function<std::string()> name;
         /// A guest collected its accepted pairing and is kept; called on the listener's thread.
         std::function<void(const Peer&)> paired;
@@ -101,14 +101,14 @@ class LanListener {
         /// listener's thread.
         std::function<std::optional<std::string>(const Peer& peer, const wire::JoinAsk& ask)>
             joinAsked;
-        /// The Painted Wall the player here plays from answers an ask passed to it; why it was not
+        /// The openSU the player here plays from answers an ask passed to it; why it was not
         /// taken, or nothing. Called on the listener's thread.
         std::function<std::optional<std::string>(const Peer& peer, const wire::JoinAnswer& answer)>
             joinAnswered;
         /// A peer's listing changed; called on the listener's thread.
         std::function<void()> libraryNews;
         /// The frame generation shaders for a peer, or nothing with why; called on the listener's
-        /// thread. Empty answers that this Painted Wall has none.
+        /// thread. Empty answers that this openSU has none.
         std::function<std::optional<std::string>(std::string& why)> frameGenModules;
     };
 
@@ -182,4 +182,4 @@ class LanListener {
     lucent::http::Server server_;
 };
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

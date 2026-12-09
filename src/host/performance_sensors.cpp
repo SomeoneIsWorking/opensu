@@ -8,7 +8,7 @@
 
 #include "sysfs_file.hpp"
 
-namespace paintedwall::host {
+namespace opensu::host {
 namespace {
 
 namespace fs = std::filesystem;
@@ -139,4 +139,4 @@ std::unique_ptr<PerformanceSensors> makeSysfsSensors(const fs::path& sysRoot) {
     return sensors->any() ? std::move(sensors) : nullptr;
 }
 
-} // namespace paintedwall::host
+} // namespace opensu::host

@@ -1,4 +1,4 @@
-// pcsx2_config — PCSX2's launch rule: `inis/PCSX2.ini` set for a launch Painted Wall starts. Its
+// pcsx2_config — PCSX2's launch rule: `inis/PCSX2.ini` set for a launch openSU starts. Its
 // setup wizard is off, since it opens on a config without `[UI] SetupWizardIncomplete = false` and
 // takes a mouse to finish. PCSX2 binds a pad as `SDL-<n>/<input>`, n the SDL player index, which
 // counts only the virtual pads a launch lets SDL see: `[PadN]`'s SDL bindings are made `SDL-<N-1>`,
@@ -13,7 +13,7 @@
 
 #include "emulator_launch_config.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// The catalog's PCSX2.
 inline constexpr std::string_view pcsx2Id{"pcsx2"};
@@ -39,4 +39,4 @@ inline constexpr int pcsx2Pads{8};
 /// them.
 [[nodiscard]] std::vector<SettingsWrite> pcsx2Writes(const LaunchSetup& setup);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

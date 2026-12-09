@@ -1,5 +1,5 @@
 // remote_cover_offers — "Choose artwork" for a game on a paired host: the host lists SteamGridDB's
-// covers with its own key and keeps the pick, so its cover changes on every Painted Wall. This one
+// covers with its own key and keeps the pick, so its cover changes on every openSU. This one
 // asks about once a second, off the loop, and fetches each thumbnail as it is offered.
 #pragma once
 
@@ -16,7 +16,7 @@
 #include "artwork/cover_offers.hpp"
 #include "lan/lan_node.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class RemoteCoverOffers final : public artwork::CoverSource {
   public:
@@ -71,4 +71,4 @@ class RemoteCoverOffers final : public artwork::CoverSource {
     std::vector<artwork::CoverChoice> choices_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

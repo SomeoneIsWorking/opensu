@@ -9,7 +9,7 @@
 #include "gpu2d/image/decode.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 namespace {
 
 std::int32_t scaledBy(std::uint32_t length, float scale) {
@@ -73,4 +73,4 @@ const ArtImage* FrameArtImages::forRoom(VkExtent2D extent) const {
     return art ? &*art : nullptr;
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

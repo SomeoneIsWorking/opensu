@@ -14,7 +14,7 @@
 #include "paint.hpp"
 #include "screen_images.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// What the shell's chrome takes from the window, which a full screen leaves room for.
 struct Chrome {
@@ -66,4 +66,4 @@ class ScreenStack {
     ScreenImages images_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

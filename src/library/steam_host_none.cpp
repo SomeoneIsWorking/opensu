@@ -1,6 +1,6 @@
 #include "steam_host.hpp"
 
-namespace paintedwall::library::steam {
+namespace opensu::library::steam {
 
 std::vector<std::filesystem::path> standardRoots(const std::filesystem::path& /*home*/) {
     return {};
@@ -10,4 +10,4 @@ std::string processHint(const std::string& /*appId*/, const std::string& /*insta
     return {};
 }
 
-} // namespace paintedwall::library::steam
+} // namespace opensu::library::steam

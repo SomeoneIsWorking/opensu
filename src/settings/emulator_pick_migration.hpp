@@ -10,7 +10,7 @@
 #include "game_settings_store.hpp"
 #include "setting_layers.hpp"
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 /// What a migration moved.
 struct MovedPicks {
@@ -25,4 +25,4 @@ struct MovedPicks {
                                         SettingLayers& layers, const GameSettingsStore& store,
                                         MovedPicks& moved, std::string& error);
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

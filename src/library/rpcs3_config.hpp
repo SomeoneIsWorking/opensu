@@ -1,5 +1,5 @@
 // rpcs3_config — RPCS3's launch rule: its input profiles and `GuiConfigs/CurrentSettings.ini` set
-// for a launch Painted Wall starts. The welcome dialog, which opens even with `--no-gui` and takes
+// for a launch openSU starts. The welcome dialog, which opens even with `--no-gui` and takes
 // a mouse to close, is off. RPCS3's SDL handler binds a player by name, `Device: <SDL name> <k>`, k
 // counting pads of that name from 1, and a launch lets SDL see only the virtual pads, so player N
 // plays `Xbox 360 Controller N`: an SDL player keeps its mappings with only `Device` retargeted;
@@ -15,7 +15,7 @@
 
 #include "emulator_launch_config.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// The catalog's RPCS3.
 inline constexpr std::string_view rpcs3Id{"rpcs3"};
@@ -36,4 +36,4 @@ inline constexpr int rpcs3Players{7};
 /// The interface settings and, on the virtual pads, every input profile as the launch reads them.
 [[nodiscard]] std::vector<SettingsWrite> rpcs3Writes(const LaunchSetup& setup);
 
-} // namespace paintedwall::library
+} // namespace opensu::library

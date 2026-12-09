@@ -1,5 +1,5 @@
 // library_additions — Library's one Add tile, last on its shelf and alone on an empty Home, and the
-// "[quote removed]" page it opens: each integration this build offers that the player has not
+// "Add to library" page it opens: each integration this build offers that the player has not
 // added or that cannot list its games until the player signs in, then what adds games: Add a game
 // and Add a game folder where this OS can start a game of the player's own
 // (`library::addGameOffer`), Add a ROM folder, and Import from a PC on your network while LAN is
@@ -21,7 +21,7 @@
 #include "ui/screen_stack.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class LibraryAdditions final : public ui::RowActions {
   public:
@@ -67,4 +67,4 @@ class LibraryAdditions final : public ui::RowActions {
     Hooks hooks_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -14,7 +14,7 @@ screenshot of the toast with ":(": "[quote removed]"
 
 ## Observed
 
-Asking Painted Wall to update Terraria (Steam app 105600) fails with that toast.
+Asking openSU to update Terraria (Steam app 105600) fails with that toast.
 
 ## Expected
 

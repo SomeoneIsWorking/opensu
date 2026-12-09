@@ -1,4 +1,4 @@
-// launcher_status — what the top bar's badges show: Steam from the client paintedwall owns, or
+// launcher_status — what the top bar's badges show: Steam from the client opensu owns, or
 // through fumarole from the catalog's last read of it as Epic and GOG are, and Downloads from the
 // Downloads page's live rows.
 #pragma once
@@ -13,7 +13,7 @@
 #include "launcher_badges.hpp"
 #include "library/game.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// One badge per launcher, Steam first, then Downloads. `steamClient` is the Steam client's state
 /// when Steam comes through it; none when it comes through fumarole. A store not on this machine or
@@ -28,4 +28,4 @@ launcherBadges(std::optional<launch::SteamState> steamClient,
 /// The badges as `steam=ready epic=failed`, hidden ones left out, for the control channel.
 [[nodiscard]] std::string describe(std::span<const ui::LauncherBadge> badges);
 
-} // namespace paintedwall::app
+} // namespace opensu::app

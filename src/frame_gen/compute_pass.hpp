@@ -13,7 +13,7 @@
 
 #include "frame_gen/gpu_spans.hpp"
 
-namespace paintedwall::frame_gen {
+namespace opensu::frame_gen {
 
 /// A Vulkan handle destroyed with its device.
 template <typename Handle, void (*destroy)(VkDevice, Handle, const VkAllocationCallbacks*)>
@@ -99,4 +99,4 @@ struct NamedWork {
 /// Reports each part of the submission `key` to `spans` as `key name`, and their sum as `key`.
 void reportWork(GpuSpans& spans, const std::string& key, std::span<const NamedWork> parts);
 
-} // namespace paintedwall::frame_gen
+} // namespace opensu::frame_gen

@@ -6,7 +6,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::session {
+namespace opensu::session {
 namespace {
 
 constexpr std::size_t errorTextSize = 128;
@@ -47,4 +47,4 @@ void XDisplay::onLost(Display* display, void* self) {
                  owner->purpose_);
 }
 
-} // namespace paintedwall::session
+} // namespace opensu::session

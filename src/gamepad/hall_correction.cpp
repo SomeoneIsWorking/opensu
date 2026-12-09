@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 namespace {
 
 /// Two pulls of travel stretched over three: the shift's two and the one the end cut off.
@@ -63,4 +63,4 @@ StickPositions deadzoned(StickPositions sticks, const HallTerms& terms) {
     return sticks;
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

@@ -24,7 +24,7 @@ client is installed and fumarole is in use (`integration_flow` test `oldSettings
 
 Shown on the MacBook Air 2026-12-08 (mac-rc, f6632b5f): the log says "[quote removed]",
 settings keep `steamKind` "fumarole", and Install on Zuma Deluxe went through fumarole to the end.
-Zuma's Revenge still said "[quote removed]": fumarole listed it with no system, so Painted Wall
+Zuma's Revenge still said "[quote removed]": fumarole listed it with no system, so openSU
 did not take it as a fumarole game (fumarole `docs/issues/app-without-oslist.md`, fixed in fumarole
 70a6365). A failed install now logs its reason (`[install] <title> (<id>) failed: <why>`).
 Status: fixed; Zuma's Revenge's Install through fumarole to be shown on the Mac.

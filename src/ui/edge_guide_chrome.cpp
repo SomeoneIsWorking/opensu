@@ -1,6 +1,6 @@
 #include "edge_guide_chrome.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 namespace {
 
@@ -63,4 +63,4 @@ std::unique_ptr<gpu2d::ui::Widget> EdgeGuideChrome::build(const gpu2d::ui::Theme
     return root;
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

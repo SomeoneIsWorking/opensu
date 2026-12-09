@@ -25,6 +25,6 @@ The helper's rainbow is the controller's own hidraw command and does not need th
 
 ## Fix
 
-Rainbow is offered on an Ally's lights (`RingLights::rogAlly`) whenever this Painted Wall's helper
+Rainbow is offered on an Ally's lights (`RingLights::rogAlly`) whenever this openSU's helper
 is in place, whatever the files carry; a colour still goes to the files when they take it. A
 missing or older helper on such a driver has a row that installs it for the rainbow.

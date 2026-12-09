@@ -13,13 +13,13 @@
 #include <string>
 #include <string_view>
 
-namespace paintedwall::library::saves {
+namespace opensu::library::saves {
 
 /// A PS1 memory card's bytes.
 inline constexpr std::size_t ps1CardBytes = std::size_t{128} * 1024;
 
 /// Where DuckStation, its data folder `data` (`~/.local/share/duckstation`) holding its
-/// `settings.ini` and `memcards`, keeps the first card of the game `title` (Painted Wall's) in
+/// `settings.ini` and `memcards`, keeps the first card of the game `title` (openSU's) in
 /// `rom`: the card by the title when it is there or the file's is not, else the file's. Nothing
 /// when its card type keeps no card per game (Shared, None) or names it by the disc's serial
 /// (PerGame).
@@ -31,4 +31,4 @@ duckStationCard(const std::filesystem::path& data, const std::filesystem::path& 
 /// `error`, for any other size.
 [[nodiscard]] std::optional<std::string> wholeCard(std::string card, std::string& error);
 
-} // namespace paintedwall::library::saves
+} // namespace opensu::library::saves

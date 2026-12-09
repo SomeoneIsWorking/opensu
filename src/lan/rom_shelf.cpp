@@ -13,7 +13,7 @@
 #include "secrets/crypto.hpp"
 #include "secrets/secret.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 namespace {
 
 namespace fs = std::filesystem;
@@ -42,7 +42,7 @@ std::optional<std::string> hashOf(const fs::path& file, std::uint64_t bytes,
     return secrets::hexText(hash.finish());
 }
 
-/// Whether Painted Wall here can hand a copy of `game`'s install folder to another Painted Wall to
+/// Whether openSU here can hand a copy of `game`'s install folder to another openSU to
 /// adopt.
 bool copyable(const library::Game& game) {
     using library::Source;
@@ -377,4 +377,4 @@ void RomShelf::hashAll(const std::stop_token& stop) {
     }
 }
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

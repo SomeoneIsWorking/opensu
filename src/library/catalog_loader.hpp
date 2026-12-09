@@ -13,7 +13,7 @@
 
 #include "game.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 class CatalogLoader {
   public:
@@ -73,4 +73,4 @@ class CatalogLoader {
     std::vector<std::jthread> retiredThreads_;
 };
 
-} // namespace paintedwall::library
+} // namespace opensu::library

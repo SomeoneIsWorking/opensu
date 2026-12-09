@@ -2,7 +2,7 @@
 
 #include <set>
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 void declareCoreOptions(Schema& schema, const std::vector<CoreOptionDefinition>& options) {
     for (const CoreOptionDefinition& option : options) {
@@ -44,4 +44,4 @@ std::map<std::string, std::string> resolveCoreOptions(const SettingLayers& layer
     return resolved;
 }
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

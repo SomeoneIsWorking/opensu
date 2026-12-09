@@ -4,7 +4,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 constexpr int neutralKelvin = 6500;
@@ -50,4 +50,4 @@ void NightLight::service(settings::NightLightChoice choice,
     lucent::info("nightlight", "{}: {} K", settings::label(choice), kelvin_);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -1,14 +1,14 @@
-// pad_owner — who has the pads (`gamepad::Claim`), from what Painted Wall is doing, whose window
+// pad_owner — who has the pads (`gamepad::Claim`), from what openSU is doing, whose window
 // Gamescope has focused (`display::FocusHolder`) and whether the desktop focused the shell's.
 //
 // Inside Gamescope the shell grabs the pads while its own window is in front, so the Steam client
 // it runs (Managed, Isolated) never sees them (Guide would open Big Picture). With no Steam of
-// Painted Wall's to guard against (Steam off) the shell there, and a hidden run, leave them
-// free. A game Painted Wall launched gets them as virtual pads. Any other window in
+// openSU's to guard against (Steam off) the shell there, and a hidden run, leave them
+// free. A game openSU launched gets them as virtual pads. Any other window in
 // front gets the real pads, and the shell then acts only on Guide, which always belongs to Painted
-// Wall. A menu up over a game is Painted Wall's, whatever is focused under it.
+// Wall. A menu up over a game is openSU's, whatever is focused under it.
 //
-// As a window on a desktop (`serveDesktop`) the pads are Painted Wall's alone and the desktop's
+// As a window on a desktop (`serveDesktop`) the pads are openSU's alone and the desktop's
 // other windows read only its virtual pads: with no game held or Steam lent them, they are held
 // for the desktop with no mapping, resting while the desktop gives the shell's window the focus and
 // the shell reads the pads, live while another window has it and the shell hears only Guide. A
@@ -20,7 +20,7 @@
 // (`gamepad::ForwardMap`); at its end both are dropped. The chords in force reach the pads whenever
 // they change, and the game's virtual pads rest while a menu is up.
 //
-// While a page of Painted Wall's own Steam waits on the player in Big Picture (the SteamGridDB
+// While a page of openSU's own Steam waits on the player in Big Picture (the SteamGridDB
 // sign-in), the pads are lent to Steam under the same rule as a game, with Big Picture as the
 // window they serve: held as virtual pads with no mapping (Isolated's sandbox sees only those),
 // Game while Big Picture is in front, the shell hearing only Guide there, and the virtual pads
@@ -38,7 +38,7 @@
 #include "input/button_map.hpp"
 #include "input/chord_set.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class PadOwner {
   public:
@@ -53,14 +53,14 @@ class PadOwner {
         /// Gamescope's focus is followed, so the shell may grab.
         bool followsFocus{false};
         /// Whose window the stage has focused.
-        display::FocusHolder holder{display::FocusHolder::PaintedWall};
+        display::FocusHolder holder{display::FocusHolder::OpenSU};
         /// The shell is a window on a desktop, whose other windows read only the virtual pads.
         bool desktop{false};
         /// The desktop gives the shell's window the focus; read only on a desktop.
         bool windowFocused{true};
-        /// A menu or page of Painted Wall's is up over the game.
+        /// A menu or page of openSU's is up over the game.
         bool menuOver{false};
-        /// Painted Wall's own Steam runs in its Gamescope, which the shell keeps the pads from.
+        /// openSU's own Steam runs in its Gamescope, which the shell keeps the pads from.
         bool guardsSteam{true};
         /// The pads can be grabbed and forwarded (`gamepad::PadSource::grabs`); without it the
         /// claim is only ever Free or Away.
@@ -97,7 +97,7 @@ class PadOwner {
     [[nodiscard]] bool held() const noexcept {
         return situation_.game && situation_.serves == display::FocusHolder::Game;
     }
-    /// Whether the pads are lent to Painted Wall's own Steam.
+    /// Whether the pads are lent to openSU's own Steam.
     [[nodiscard]] bool lent() const noexcept {
         return situation_.game && situation_.serves == display::FocusHolder::BigPicture;
     }
@@ -108,8 +108,8 @@ class PadOwner {
     /// The shell is a window on a desktop: the pads are held for its other windows whenever no
     /// game holds them. Nothing where the pads cannot be grabbed.
     void serveDesktop(bool desktop);
-    /// Lends the pads to Painted Wall's own Steam while `lend`, as to a game shown by Big Picture,
-    /// and takes them back after; nothing while a game holds them or Steam is not Painted Wall's.
+    /// Lends the pads to openSU's own Steam while `lend`, as to a game shown by Big Picture,
+    /// and takes them back after; nothing while a game holds them or Steam is not openSU's.
     void lendToSteam(bool lend);
     /// Rests the game's virtual pads while a menu is up; nothing while no game holds them.
     void setBlocked(bool blocked);
@@ -119,7 +119,7 @@ class PadOwner {
     /// Applies the focus as it is now: the stage's, and whether the desktop gives the shell's
     /// window the focus (`windowFocused`); the pads change hands only when the claim does.
     void follow(bool followsFocus, display::FocusHolder holder, bool menuOver, bool windowFocused);
-    /// Whether the shell keeps the pads from Painted Wall's own Steam; applied with the next
+    /// Whether the shell keeps the pads from openSU's own Steam; applied with the next
     /// `follow`.
     void guardSteam(bool guards) noexcept {
         situation_.guardsSteam = guards;
@@ -151,4 +151,4 @@ class PadOwner {
     std::vector<gamepad::Event> heard_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -10,7 +10,7 @@
 #include "artwork/iisu_pack.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 void InterfaceSounds::loadTheme(const theme::InterfaceTheme& theme) {
     std::string error;
@@ -78,4 +78,4 @@ void InterfaceSounds::apply(const settings::Settings& chosen,
                  pack->file().filename().string());
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

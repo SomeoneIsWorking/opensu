@@ -10,7 +10,7 @@ updated: 2026-12-01
 
 Status: open, not reproduced.
 
-Observed (user, real session, Cuphead): after Steam's "[quote removed]" dialog was
+Observed (user, real session, Cuphead): after Steam's "Game already running" dialog was
 closed, pressing Guide opened the menu and the game drew small at the top-left of the
 screen.
 
@@ -25,7 +25,7 @@ was not seen; that request saves the base plane to `/tmp/gamescope.png`, while
 composite (`docs/issues/overlay-blacks-out-game.md`).
 
 What the Guide does: `session/gamescope_overlay.cpp:setShown` sets `_NET_WM_WINDOW_OPACITY`
-and `STEAM_INPUT_FOCUS` on Painted Wall's own window; it touches no game window.
+and `STEAM_INPUT_FOCUS` on openSU's own window; it touches no game window.
 
 Leads:
 - The run that showed it had a second, failed `-applaunch` and a Steam dialog in focus

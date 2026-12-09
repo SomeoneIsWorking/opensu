@@ -10,7 +10,7 @@
 
 #include "library/game.hpp"
 
-namespace paintedwall::giveaways {
+namespace opensu::giveaways {
 
 /// Unix time in seconds.
 using Seconds = std::int64_t;
@@ -56,4 +56,4 @@ struct Cached {
 };
 [[nodiscard]] std::optional<Cached> fromJson(std::string_view text);
 
-} // namespace paintedwall::giveaways
+} // namespace opensu::giveaways

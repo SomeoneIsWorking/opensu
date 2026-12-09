@@ -15,7 +15,7 @@
 
 #include "token_bucket.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 class LinkCap {
   public:
@@ -43,4 +43,4 @@ class LinkCap {
     std::deque<Out> queued_;
 };
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

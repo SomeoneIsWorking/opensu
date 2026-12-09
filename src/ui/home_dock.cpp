@@ -10,7 +10,7 @@
 #include "chrome_panel.hpp"
 #include "hud.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 // iiSU's backdrop blur radius for glass (`homeGlassBlurRadiusDp`), as a Gaussian's sigma.
@@ -20,7 +20,7 @@ constexpr std::string_view tabsId = "dock/sections";
 
 /// The sections' tabs where the bar draws its items, the bar's full height and slid with it;
 /// resting on the bar where it rests asks for it, and a press there while it is out of sight
-/// brings it in rather than choosing (iiSU g23: "[quote removed]").
+/// brings it in rather than choosing (iiSU g23: "Tap the bottom middle to bring back the navbar").
 class SectionTabs final : public gpu2d::ui::TabDock {
   public:
     SectionTabs(std::size_t count, std::size_t chosen, std::function<void(std::size_t)> chose,
@@ -173,4 +173,4 @@ void HomeDock::paint(gpu2d::ui::Painter& painter, std::optional<std::size_t> hov
     painter_.paint(painter.canvas, dock.layout, dock.metrics, icons, dock.style);
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

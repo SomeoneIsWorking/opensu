@@ -1,7 +1,7 @@
 // lan_roms — ROM import over the LAN on the shell's loop, both ways. As a host: the catalog's ROMs
 // and the BIOS files its runner has for their consoles, offered to paired peers (`share`). As a
 // guest: Settings › LAN › ROMs on <host>, the host's ROMs by console with their sizes, picked a
-// game or a whole console at a time, with the BIOS files this Painted Wall's runner lacks for those
+// game or a whole console at a time, with the BIOS files this openSU's runner lacks for those
 // consoles, and Import, on the host's page and each console's, which copies them into this Painted
 // Wall's first ROM folder it may write (asking for one when there is none) through the ROM folders'
 // owner (`library::roms::RomTree`), showing each game's progress on its console's page and the
@@ -34,7 +34,7 @@
 #include "path_editor.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class LanRoms {
   public:
@@ -47,7 +47,7 @@ class LanRoms {
         std::function<void(const std::filesystem::path& folder)> addRomFolder;
         /// The BIOS the runner here takes for a console; nothing when it is not known.
         std::function<std::optional<library::roms::CoreBios>(std::string_view system)> bios;
-        /// The BIOS files offered to paired Painted Walls for the console `system`.
+        /// The BIOS files offered to paired openSUs for the console `system`.
         std::function<std::vector<library::roms::SharedBios>(std::string_view system)> biosToShare;
         /// The runner's BIOS folder.
         std::function<std::filesystem::path()> biosFolder;
@@ -152,7 +152,7 @@ class LanRoms {
         std::string peerId;
         /// The game's id on its host, as the host's listing names it.
         std::string hostGameId;
-        /// The game the player asked to copy, as this Painted Wall lists it.
+        /// The game the player asked to copy, as this openSU lists it.
         std::string remoteId;
         std::string title;
     };
@@ -229,4 +229,4 @@ class LanRoms {
     std::shared_ptr<Arrived> arrived_{std::make_shared<Arrived>()};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

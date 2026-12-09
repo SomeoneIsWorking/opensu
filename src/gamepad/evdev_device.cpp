@@ -16,7 +16,7 @@
 #include "lucent/log.h"
 #include "virtual_pad.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 namespace {
 
 /// Sony's USB vendor id; its pads report their face buttons by position.
@@ -164,7 +164,7 @@ EvdevDevice::~EvdevDevice() {
 }
 
 bool EvdevDevice::isPad(OwnVirtualPads own) const {
-    // Steam Input's virtual gamepad, which Steam feeds from a pad paintedwall already reads.
+    // Steam Input's virtual gamepad, which Steam feeds from a pad opensu already reads.
     constexpr std::uint16_t valve = 0x28de;
     constexpr std::uint16_t steamVirtualGamepad = 0x11ff;
     return (capabilities_.isGamepad() || wiiRemotePart()) &&
@@ -259,4 +259,4 @@ bool EvdevDevice::read(std::vector<PadEvent>& out) {
     }
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

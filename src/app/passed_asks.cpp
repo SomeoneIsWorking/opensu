@@ -7,13 +7,13 @@
 
 #include "remote_play.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 std::optional<std::string> PassedAsks::passed(const lan::Peer& host,
                                               const lan::wire::JoinAsk& ask) {
     const std::lock_guard lock{mutex_};
     if (streamingFrom_ != host.id) {
-        return "this Painted Wall does not play that game from there now";
+        return "this " OPENSU_DISPLAY_NAME " does not play that game from there now";
     }
     std::erase_if(asks_, [&ask](const Passed& passed) {
         return passed.asker.id == ask.asker;
@@ -75,4 +75,4 @@ void PassedAsks::answer(const std::string& askerId, bool allow) {
     hooks_.say(allow ? name + " joins" : "Declined " + name, false);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

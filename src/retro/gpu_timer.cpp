@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 GpuTimer::GpuTimer(const VulkanDevice& device) : device_{device.handle()} {
     std::uint32_t count = 0;
@@ -66,4 +66,4 @@ std::optional<std::chrono::nanoseconds> GpuTimer::take(std::size_t slot) {
         static_cast<std::int64_t>(static_cast<double>(spent) * nanosecondsPerTick_)};
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

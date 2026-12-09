@@ -20,14 +20,14 @@
 namespace {
 
 using namespace std::chrono_literals;
-using namespace paintedwall::online;
+using namespace opensu::online;
 using lucent::net::Endpoint;
 using lucent::net::UdpSocket;
 using lucent::p2p::CodeProblem;
 using lucent::p2p::Descriptor;
 using lucent::p2p::DirectReach;
 using lucent::p2p::Invite;
-using paintedwall::test::expect;
+using opensu::test::expect;
 namespace crypto = lucent::p2p::crypto;
 
 constexpr std::uint32_t loopbackIp = 0x7F000001U;
@@ -36,7 +36,7 @@ UdpSocket bound(std::uint16_t port) {
     std::string error;
     std::optional<UdpSocket> socket = UdpSocket::bind(port, error);
     if (!socket) {
-        paintedwall::test::fail("a UDP socket");
+        opensu::test::fail("a UDP socket");
     }
     return std::move(*socket);
 }
@@ -107,7 +107,7 @@ Patience quick() {
     return patience;
 }
 
-paintedwall::lan::wire::NetplayAsk ask() {
+opensu::lan::wire::NetplayAsk ask() {
     return {.console = "gba",
             .file = "link.gba",
             .title = "Link",
@@ -145,8 +145,8 @@ std::string inviteFrom(const Meeting& host) {
 
 Invite invited(const std::string& code) {
     CodeProblem problem{};
-    return paintedwall::test::need(lucent::p2p::read_invite(code, codePrefixes, problem),
-                                   "the code reads");
+    return opensu::test::need(lucent::p2p::read_invite(code, codePrefixes, problem),
+                              "the code reads");
 }
 
 void oneCodeToASession(bool rollback) {
@@ -337,5 +337,5 @@ int main() try {
     std::printf("meeting: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -1,6 +1,6 @@
 #include "frame_generation.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 std::unique_ptr<FrameGeneration>
 FrameGeneration::open(const settings::FrameGenSettings& /*settings*/,
@@ -10,4 +10,4 @@ FrameGeneration::open(const settings::FrameGenSettings& /*settings*/,
     return nullptr;
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

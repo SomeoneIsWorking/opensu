@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 namespace {
 
 constexpr std::uint32_t frameCode[] = {
@@ -74,4 +74,4 @@ FramePush framePush(const settings::VideoSettings& video, std::array<float, 2> t
     return pushOf(GridPush{texels, prescale, grid.band, grid.shade});
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

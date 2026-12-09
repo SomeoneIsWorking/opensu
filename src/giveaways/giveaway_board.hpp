@@ -19,7 +19,7 @@
 #include "net/web_client.hpp"
 #include "offer.hpp"
 
-namespace paintedwall::giveaways {
+namespace opensu::giveaways {
 
 inline constexpr std::chrono::hours refreshEvery{6};
 /// How long after a read that failed everywhere the stores are asked again.
@@ -75,4 +75,4 @@ class GiveawayBoard {
     std::jthread worker_;
 };
 
-} // namespace paintedwall::giveaways
+} // namespace opensu::giveaways

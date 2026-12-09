@@ -14,7 +14,7 @@
 
 #include "guide_menu_controller.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class GuideMenuScreen final : public gpu2d::ui::Screen {
   public:
@@ -58,4 +58,4 @@ class GuideListScreen final : public gpu2d::ui::Screen {
     std::function<std::vector<ui::SettingsRow>()> rows_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

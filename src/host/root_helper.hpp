@@ -1,8 +1,8 @@
-// root_helper — what Painted Wall does as root on a handheld, through one root-owned helper
-// (`packaging/paintedwall-root-helper.sh`): the stick lights' colour where the kernel's LED class
+// root_helper — what openSU does as root on a handheld, through one root-owned helper
+// (`packaging/opensu-root-helper.sh`): the stick lights' colour where the kernel's LED class
 // cannot carry it (the ROG Ally's driver caps each packed zone at 255), and the platform profile
 // and ASUS armoury power limits. One root step installs it with a sudoers rule that lets the user
-// run that helper and nothing else, and Painted Wall runs it through `sudo -n`.
+// run that helper and nothing else, and openSU runs it through `sudo -n`.
 #pragma once
 
 #include <cstdint>
@@ -13,11 +13,11 @@
 #include "root_install.hpp"
 #include "runner.hpp"
 
-namespace paintedwall::host {
+namespace opensu::host {
 
 /// Where the installer puts the helper, and what its sudoers rule is called.
-inline constexpr const char* rootHelperPath = "/usr/local/libexec/paintedwall-root-helper";
-inline constexpr const char* rootHelperRulePath = "/etc/sudoers.d/zz-paintedwall-root-helper";
+inline constexpr const char* rootHelperPath = "/usr/local/libexec/opensu-root-helper";
+inline constexpr const char* rootHelperRulePath = "/etc/sudoers.d/zz-opensu-root-helper";
 
 struct RootHelperPaths {
     std::filesystem::path helper{rootHelperPath};
@@ -32,7 +32,7 @@ struct RootHelperPaths {
 /// The root step that installs the helper and its sudoers rule, staged in `paths.stage`.
 [[nodiscard]] RootStepPlan rootHelperInstallPlan(const RootHelperPaths& paths);
 
-/// Installed when the helper in place is the one this Painted Wall carries; an older one still runs
+/// Installed when the helper in place is the one this openSU carries; an older one still runs
 /// what it knew, and installing again replaces it.
 class RootHelper : public RootInstall {
   public:
@@ -54,4 +54,4 @@ class RootHelper : public RootInstall {
 [[nodiscard]] std::unique_ptr<RootHelper>
 makeReadOnlyRootHelper(std::unique_ptr<RootHelper> inner, std::string reason, bool standInStep);
 
-} // namespace paintedwall::host
+} // namespace opensu::host

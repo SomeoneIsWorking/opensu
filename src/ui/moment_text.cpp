@@ -4,7 +4,7 @@
 
 #include "clock/local_time.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 std::string momentText(std::chrono::system_clock::time_point at) {
     const std::tm parts = clock::localTime(std::chrono::system_clock::to_time_t(at));
@@ -13,4 +13,4 @@ std::string momentText(std::chrono::system_clock::time_point at) {
     return text;
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

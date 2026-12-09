@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Painted Wall
+Name=@OPENSU_DISPLAY_NAME@
 GenericName=Game Library
 Comment=Gamepad-first shell for Steam, Epic, GOG and emulator games
-Exec=@PAINTEDWALL_DESKTOP_EXEC@
-Icon=paintedwall
+Exec=@OPENSU_DESKTOP_EXEC@
+Icon=opensu
 Terminal=false
 Categories=Game;
 Keywords=games;launcher;gamescope;steam;emulator;

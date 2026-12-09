@@ -3,7 +3,7 @@
 // signed answer, into `<staging>/<host>/…/<path>.part`, never whole in memory; a dropped
 // connection waits for the host and goes on from what the part holds, and so does an import of
 // the same file asked again. A file whose SHA-256 is not the host's is thrown away; one that
-// matches is handed to `place`, which puts it in this Painted Wall's ROM or BIOS folder.
+// matches is handed to `place`, which puts it in this openSU's ROM or BIOS folder.
 #pragma once
 
 #include <condition_variable>
@@ -22,7 +22,7 @@
 #include "secrets/crypto.hpp"
 #include "wire.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 
 class RomImport {
   public:
@@ -129,4 +129,4 @@ class RomImport {
 
 [[nodiscard]] std::string_view label(RomImport::State state) noexcept;
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

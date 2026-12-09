@@ -9,14 +9,14 @@
 
 namespace {
 
-using paintedwall::host::Bluetooth;
-using paintedwall::host::BluetoothState;
-using paintedwall::host::Holder;
-using paintedwall::host::Runner;
-using paintedwall::host::Spawner;
-using paintedwall::launch::Captured;
-using paintedwall::test::expect;
-using paintedwall::test::need;
+using opensu::host::Bluetooth;
+using opensu::host::BluetoothState;
+using opensu::host::Holder;
+using opensu::host::Runner;
+using opensu::host::Spawner;
+using opensu::launch::Captured;
+using opensu::test::expect;
+using opensu::test::need;
 using Args = std::vector<std::string>;
 
 inline constexpr const char* adapterPath = "/org/bluez/hci0";
@@ -117,7 +117,7 @@ Args call(std::initializer_list<const char*> tail) {
 }
 
 void parsesTheAdapterAndSortsDevices() {
-    const BluetoothState state = paintedwall::host::parseManagedObjects(managed);
+    const BluetoothState state = opensu::host::parseManagedObjects(managed);
     expect(state.unavailable.empty() && state.adapter.has_value(), "an adapter is found");
     expect(need(state.adapter, "an adapter").path == adapterPath &&
                need(state.adapter, "an adapter").name == "desk" &&
@@ -140,19 +140,19 @@ void parsesTheAdapterAndSortsDevices() {
 }
 
 void reportsWhatIsMissing() {
-    expect(paintedwall::host::parseManagedObjects("not json").unavailable == "BlueZ is not running",
+    expect(opensu::host::parseManagedObjects("not json").unavailable == "BlueZ is not running",
            "malformed JSON is BlueZ not running");
-    expect(paintedwall::host::parseManagedObjects(R"({"data":[{"/org/bluez":{}}]})").unavailable ==
+    expect(opensu::host::parseManagedObjects(R"({"data":[{"/org/bluez":{}}]})").unavailable ==
                "no Bluetooth adapter",
            "no adapter object");
     Script script;
     script.status = 1;
     Spawns spawns;
-    auto bluez = paintedwall::host::makeBluez(script.runner(), spawns.spawner());
+    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner());
     expect(bluez->read().unavailable == "BlueZ is not running", "a failing busctl is no BlueZ");
     Script gone;
     gone.missing = true;
-    expect(paintedwall::host::makeBluez(gone.runner(), spawns.spawner())->read().unavailable ==
+    expect(opensu::host::makeBluez(gone.runner(), spawns.spawner())->read().unavailable ==
                "BlueZ is not running",
            "a missing busctl is no BlueZ");
 }
@@ -160,7 +160,7 @@ void reportsWhatIsMissing() {
 void issuesTheCommands() {
     Script script;
     Spawns spawns;
-    auto bluez = paintedwall::host::makeBluez(script.runner(), spawns.spawner());
+    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner());
     expect(bluez->read().adapter.has_value(), "read goes through busctl");
     expect(script.calls.back() == Args({"--system", "--json=short", "call", "org.bluez", "/",
                                         "org.freedesktop.DBus.ObjectManager", "GetManagedObjects"}),
@@ -192,7 +192,7 @@ void issuesTheCommands() {
 void trimsRefusals() {
     Script script;
     Spawns spawns;
-    auto bluez = paintedwall::host::makeBluez(script.runner(), spawns.spawner());
+    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner());
     script.status = 1;
     script.output = "Call failed: Authentication Failed\n";
     expect(bluez->pair(padPath) == "Authentication Failed", "BlueZ's reason is kept");
@@ -205,7 +205,7 @@ void trimsRefusals() {
 void refusesBadPaths() {
     Script script;
     Spawns spawns;
-    auto bluez = paintedwall::host::makeBluez(script.runner(), spawns.spawner());
+    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner());
     for (const char* bad : {"", "/org/bluez/", "/etc/passwd", "/org/bluez/hci0/dev;rm", "--help",
                             "/org/bluez/hci0/dev x"}) {
         expect(!bluez->pair(bad).empty() && !bluez->remove(bad).empty() &&
@@ -215,7 +215,7 @@ void refusesBadPaths() {
     expect(script.calls.empty(), "a refused path runs nothing");
     Script none;
     none.readOutput = R"({"data":[{}]})";
-    expect(paintedwall::host::makeBluez(none.runner(), spawns.spawner())->startDiscovery() ==
+    expect(opensu::host::makeBluez(none.runner(), spawns.spawner())->startDiscovery() ==
                    "no Bluetooth adapter" &&
                spawns.started.empty(),
            "a scan without an adapter is refused and holds nothing");
@@ -225,7 +225,7 @@ void holdsTheScan() {
     Script script;
     Spawns spawns;
     {
-        auto bluez = paintedwall::host::makeBluez(script.runner(), spawns.spawner());
+        auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner());
         expect(bluez->stopDiscovery().empty() && spawns.ended == 0,
                "stopping without a scan does nothing");
         expect(bluez->startDiscovery().empty(), "a scan starts");
@@ -249,7 +249,7 @@ void holdsTheScan() {
     }
     expect(spawns.ended == 3, "destroying the backend ends a running scan");
     spawns.missing = true;
-    auto bluez = paintedwall::host::makeBluez(script.runner(), spawns.spawner());
+    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner());
     expect(bluez->startDiscovery() == "scanning needs bluetoothctl (package bluez)",
            "without bluetoothctl a scan is refused with the package");
     expect(bluez->stopDiscovery().empty(), "and there is nothing to stop");
@@ -264,7 +264,7 @@ void readsTheScanAsSoonAsItChanges() {
     lagging.replace(lagging.find(discovering), discovering.size(), idle);
     script.readOutput = lagging;
     Spawns spawns;
-    auto bluez = paintedwall::host::makeBluez(script.runner(), spawns.spawner());
+    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner());
     expect(!bluez->read().scanning, "nothing scans at first");
     expect(bluez->startDiscovery().empty() && bluez->read().scanning,
            "the read right after starting shows the scan before BlueZ does");
@@ -319,7 +319,7 @@ class Counting final : public Bluetooth {
 void readOnlyNeverChanges() {
     auto inner = std::make_unique<Counting>();
     const Counting& seen = *inner;
-    auto guarded = paintedwall::host::makeReadOnlyBluetooth(std::move(inner), "hidden run");
+    auto guarded = opensu::host::makeReadOnlyBluetooth(std::move(inner), "hidden run");
     (void)guarded->read();
     expect(seen.reads == 1, "reads pass through");
     expect(guarded->setPowered(true) == "hidden run" && guarded->startDiscovery() == "hidden run" &&
@@ -344,5 +344,5 @@ int main() try {
     readOnlyNeverChanges();
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -11,7 +11,7 @@
 #include <X11/extensions/XInput2.h>
 #include <X11/keysym.h>
 
-namespace paintedwall::session {
+namespace opensu::session {
 
 struct GameKeys::Connection {
     /// Selects the root's raw key events on `name`.
@@ -97,4 +97,4 @@ std::vector<input::Action> GameKeys::poll(const input::Shortcuts& shortcuts) {
     return actions;
 }
 
-} // namespace paintedwall::session
+} // namespace opensu::session

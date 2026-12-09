@@ -40,7 +40,7 @@
 #include "ui/interface_input.hpp"
 #include "ui/section_view.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 /// A launch held for its saves, shared by the held call so copying it cannot throw.
@@ -587,7 +587,8 @@ void ShellApp::startSignIn(Store store) {
     signInOpener_ = std::jthread{[this, store, name] {
         const SignInResult result = signIn_.open(store);
         mailbox_.postToast(result.ok ? "Sign in to " + name +
-                                           " in your browser. Painted Wall's sign-in add-on for "
+                                           " in your browser. " OPENSU_DISPLAY_NAME
+                                           "'s sign-in add-on for "
                                            "Firefox or Zen brings the sign-in back here"
                                      : result.message,
                            !result.ok);
@@ -981,7 +982,8 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
     }
     if (library::playsStreamed(game)) {
         if (!game.hostOnline) {
-            shell_.setToast(game.hostName + " is offline; start Painted Wall there", true);
+            shell_.setToast(game.hostName + " is offline; start " OPENSU_DISPLAY_NAME " there",
+                            true);
             return false;
         }
         if (!game.unavailable.empty()) {
@@ -1114,7 +1116,7 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     std::optional<library::LaunchSetup> setup = library::launchSetupOf(
         started, emulatorSettings_.catalog(), emulatorDownloads_.setup().wiiControls,
         wiiRemoteSettings_.realRemotes() && device::findWiiRemotes(hidPlaces_).present());
-    // A Wii game on real remotes plays them itself: Painted Wall lets them go for it.
+    // A Wii game on real remotes plays them itself: openSU lets them go for it.
     gamepad::HeldPads held = padOwner_.hold(
         mappings_.forGame(game), setup && setup->realWiiRemotes ? gamepad::WiiRemoteHold::ToGame
                                                                 : gamepad::WiiRemoteHold::AsPads);
@@ -1160,7 +1162,8 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     if (running && request.audience == LaunchAudience::Player && builtIn == nullptr &&
         presentation_.wantsOwnGenerator(game)) {
         shell_.setToast(
-            "Painted Wall's frame generation works in the built-in runner and remote play, so " +
+            OPENSU_DISPLAY_NAME
+                "'s frame generation works in the built-in runner and remote play, so " +
                 game.title + " runs without it",
             false);
     }
@@ -1253,7 +1256,7 @@ void ShellApp::closeRunningGame() {
 
 bool ShellApp::stillOpen(bool closeAsked) {
     // The window's close (Alt+F4) over a game closes the game; with a tray, at rest, it only puts
-    // the window away and Painted Wall goes on serving remote play.
+    // the window away and openSU goes on serving remote play.
     bool windowClosed = window_->takeWindowClose();
     if (windowClosed && launches_.running() && !quitting_) {
         closeRunningGame();
@@ -1273,7 +1276,8 @@ bool ShellApp::stillOpen(bool closeAsked) {
     if (asked) {
         quitting_ = true;
         if (launches_.running()) {
-            lucent::info("shell", "closing {} before Painted Wall closes", launches_.game().title);
+            lucent::info("shell", "closing {} before " OPENSU_DISPLAY_NAME " closes",
+                         launches_.game().title);
             closeRunningGame();
         }
     }
@@ -1414,7 +1418,7 @@ void ShellApp::setOnHome(const library::ShelfItem& item, bool on) {
     library::setOnHome(games_, item, on, preferences_.values().home);
     preferences_.save();
     refreshShelf();
-    // Paired Painted Walls show this Home after theirs.
+    // Paired openSUs show this Home after theirs.
     shareLibrary();
     const auto* game = std::get_if<library::Game>(&item);
     const std::optional<library::Folder> folder = library::folderOf(item);
@@ -1615,7 +1619,7 @@ void ShellApp::syncChrome() {
     shell_.setLaunchers(
         launcherBadges(steamClientState(), downloadsScreen_.board().rows(), sources_));
     const gpu2d::ui::Navigator& navigator = shell_.screens().navigator();
-    // iiSU's Home has no title (pl3.q); Painted Wall's names the focused tile, except over a
+    // iiSU's Home has no title (pl3.q); openSU's names the focused tile, except over a
     // screen, whose trail names where it is.
     shell_.setTitle(navigator.atRoot() ? shell_.grid().pillTitle() : std::string{});
     shell_.setTrail(currentTrail());
@@ -2129,7 +2133,7 @@ void ShellApp::serviceRequests() {
 int ShellApp::run() {
     reloadCatalog();
 
-    if (!openWindow("Painted Wall", settings_.hidden)) {
+    if (!openWindow(OPENSU_DISPLAY_NAME, settings_.hidden)) {
         return 1;
     }
     // Read before any game makes the screen smaller.
@@ -2148,7 +2152,7 @@ int ShellApp::run() {
         focusFollow_.attach(session_->focusSource(), window_->x11Window());
         padOwner_.serveDesktop(session_->hidesWindow());
         if (!settings_.hidden) {
-            tray_ = ShellTray::open(environment_.assetsDir / "icons" / "paintedwall.svg", *session_,
+            tray_ = ShellTray::open(environment_.assetsDir / "icons" / "opensu.svg", *session_,
                                     window_->sdlWindow());
         }
     }
@@ -2184,7 +2188,7 @@ int ShellApp::run() {
         }
         shell_.setDisplayDp(window_->displayDp());
         shell_.setSafeArea(window_->contentInsets());
-        // Files added to a ROM folder while Painted Wall was away show when it comes back.
+        // Files added to a ROM folder while openSU was away show when it comes back.
         if (window_->takeForeground()) {
             lucent::info("catalog", "back in the foreground; listing the library again");
             reloadCatalog();
@@ -2196,7 +2200,7 @@ int ShellApp::run() {
         // Between a game's windows Gamescope focuses the shell's window, which then draws its own.
         shell_.setStandsIn(remotePlay_.streaming() ||
                            (shell_.inGame() && focusFollow_.following() &&
-                            focusFollow_.holder() == display::FocusHolder::PaintedWall));
+                            focusFollow_.holder() == display::FocusHolder::OpenSU));
         shell_.setPictureInFront(stageInFront() && !shell_.inGame());
         presentation_.showOn(remotePlay_.playerScreen());
         presentation_.follow(gameInFront(), launches_.running() ? &launches_.game() : nullptr);
@@ -2267,7 +2271,7 @@ int ShellApp::run() {
             keyboardPad_.close();
         }
         keyboardPad_.follow(shell_.inGame());
-        // Keys type into a focused field; the pad and fingers type through Painted Wall's keyboard.
+        // Keys type into a focused field; the pad and fingers type through openSU's keyboard.
         window_->takeText(shell_.screens().navigator().typing() &&
                               shell_.inputDevice().current() == input::Device::KeyboardMouse,
                           keyboardPad_.systemTyping());
@@ -2350,7 +2354,7 @@ bool ShellApp::renderToFile(const std::string& path, bool keyboardPrompts) {
     }
 
     // Textures need a device, and the device a window, which is never mapped.
-    if (!openWindow("paintedwall render", true)) {
+    if (!openWindow("opensu render", true)) {
         return false;
     }
     shell_.loadArtworkNow();
@@ -2381,4 +2385,4 @@ bool ShellApp::renderToFile(const std::string& path, bool keyboardPrompts) {
     return written;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

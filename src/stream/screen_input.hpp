@@ -9,7 +9,7 @@
 
 #include "stream_wire.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 class ScreenInput {
   public:
@@ -41,4 +41,4 @@ class ScreenInput {
     std::unique_ptr<Devices> devices_;
 };
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

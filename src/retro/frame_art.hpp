@@ -12,7 +12,7 @@
 
 #include "settings/video_settings.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 /// Decoded art, RGBA rows top first, straight alpha.
 struct ArtImage {
@@ -47,4 +47,4 @@ class FrameArtImages {
     std::optional<ArtImage> portrait_;
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

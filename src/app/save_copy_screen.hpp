@@ -12,7 +12,7 @@
 #include "save_copy_controller.hpp"
 #include "ui/screen_stack.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class SaveCopyScreen final : public gpu2d::ui::Screen {
   public:
@@ -33,4 +33,4 @@ class SaveCopyScreen final : public gpu2d::ui::Screen {
     const ui::Chrome& chrome_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

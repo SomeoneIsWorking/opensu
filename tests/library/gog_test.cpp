@@ -20,20 +20,20 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::library::Game;
-using paintedwall::library::gog::Auth;
-using paintedwall::library::gog::Endpoints;
-using paintedwall::library::gog::Installed;
-using paintedwall::library::gog::InstallRecords;
-using paintedwall::library::gog::NotSignedIn;
-using paintedwall::library::gog::Paths;
-using paintedwall::library::gog::Provider;
-using paintedwall::library::gog::Setup;
-using paintedwall::library::gog::Token;
-using paintedwall::library::gog::TokenStore;
-using paintedwall::net::WebClient;
-using paintedwall::test::LoopbackServer;
-using paintedwall::test::reply;
+using opensu::library::Game;
+using opensu::library::gog::Auth;
+using opensu::library::gog::Endpoints;
+using opensu::library::gog::Installed;
+using opensu::library::gog::InstallRecords;
+using opensu::library::gog::NotSignedIn;
+using opensu::library::gog::Paths;
+using opensu::library::gog::Provider;
+using opensu::library::gog::Setup;
+using opensu::library::gog::Token;
+using opensu::library::gog::TokenStore;
+using opensu::net::WebClient;
+using opensu::test::LoopbackServer;
+using opensu::test::reply;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -260,7 +260,7 @@ void testLibrary() {
     TokenStore::under(dir).save(Token{"ACCESS-1", "REFRESH-1", "4242", 4'000'000'000});
     std::stop_source quitting;
     quitting.request_stop();
-    expect(!paintedwall::library::readProvider(provider, quitting.get_token()) &&
+    expect(!opensu::library::readProvider(provider, quitting.get_token()) &&
                gog.libraryRequests() == 0,
            "a listing on a requested stop is dropped, nothing of it asked");
     const std::vector<Game> games = provider.list(std::stop_token{});
@@ -269,7 +269,7 @@ void testLibrary() {
     expect(games[0].id == "gog:1207658930" && games[0].sourceId == "1207658930" &&
                games[0].title == "Alpha",
            "a game is keyed by its product id");
-    expect(games[0].source == paintedwall::library::Source::Gog && !games[0].installed &&
+    expect(games[0].source == opensu::library::Source::Gog && !games[0].installed &&
                games[0].launch.empty(),
            "an owned game is listed as not installed");
     expect(games[0].artworkUrl == "https://images-4.gog.com/aaa" &&
@@ -281,7 +281,7 @@ void testLibrary() {
     expect(games[1].builds.windows && !games[1].builds.linuxNative,
            "a game GOG does not list for Linux has no Linux build");
 
-    // An install paintedwall recorded makes the game installed and launchable through gogdl.
+    // An install opensu recorded makes the game installed and launchable through gogdl.
     const InstallRecords records{Paths::under(dir).records};
     records.add("1207658930",
                 Installed{.path = dir / "gog-games/1207658930/Alpha", .platform = "linux"});
@@ -352,5 +352,5 @@ int main() try {
     std::printf("gog: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

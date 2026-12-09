@@ -9,11 +9,11 @@
 
 namespace {
 
-using paintedwall::input::Combo;
-using paintedwall::input::ShortcutChord;
+using opensu::input::Combo;
+using opensu::input::ShortcutChord;
 
 int code(const char* name) {
-    return paintedwall::test::need(paintedwall::input::comboNamed(name), "a key name").key;
+    return opensu::test::need(opensu::input::comboNamed(name), "a key name").key;
 }
 
 void expect(bool condition, const char* what) {
@@ -24,9 +24,9 @@ void expect(bool condition, const char* what) {
 }
 
 void chordEdges() {
-    const int leftShift = paintedwall::input::modifierKeys()[0];
-    const int rightShift = paintedwall::input::modifierKeys()[1];
-    const int leftControl = paintedwall::input::modifierKeys()[2];
+    const int leftShift = opensu::input::modifierKeys()[0];
+    const int rightShift = opensu::input::modifierKeys()[1];
+    const int leftControl = opensu::input::modifierKeys()[2];
     ShortcutChord chord;
     const Combo shiftTab{code("tab"), false, true};
     expect(chord.key(code("tab"), true) == Combo{code("tab")}, "Tab alone is a bare Tab");
@@ -55,5 +55,5 @@ int main() try {
     chordEdges();
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

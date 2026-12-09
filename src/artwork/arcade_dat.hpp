@@ -14,7 +14,7 @@
 #include "arcade_names.hpp"
 #include "net/web_client.hpp"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 
 /// One listing: its path under `metadat/`, size and CRC-32.
 struct DatPin {
@@ -39,4 +39,4 @@ inline constexpr std::string_view libretroDatabaseUrl =
                                                                    std::string_view base,
                                                                    std::span<const DatPin> pins);
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

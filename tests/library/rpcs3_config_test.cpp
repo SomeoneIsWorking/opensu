@@ -16,15 +16,15 @@
 
 namespace {
 
-using paintedwall::library::iniValueIn;
-using paintedwall::library::LaunchSetup;
-using paintedwall::library::rpcs3DefaultProfile;
-using paintedwall::library::rpcs3GuiLaunchSettings;
-using paintedwall::library::rpcs3Id;
-using paintedwall::library::rpcs3PadProfile;
-using paintedwall::test::expect;
-using paintedwall::test::rewriteWritesNothing;
-using paintedwall::test::writtenOver;
+using opensu::library::iniValueIn;
+using opensu::library::LaunchSetup;
+using opensu::library::rpcs3DefaultProfile;
+using opensu::library::rpcs3GuiLaunchSettings;
+using opensu::library::rpcs3Id;
+using opensu::library::rpcs3PadProfile;
+using opensu::test::expect;
+using opensu::test::rewriteWritesNothing;
+using opensu::test::writtenOver;
 
 // The player's own: 1 and 3 on the keyboard, 2 off, 4 on an SDL pad.
 constexpr std::string_view player = "Player 1 Input:\n"
@@ -92,7 +92,7 @@ void testWelcome() {
 }
 
 void testWrites() {
-    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "rpcs3-config"};
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "rpcs3-config"};
     const LaunchSetup setup{.emulatorId = std::string{rpcs3Id},
                             .config = scratch.path(),
                             .data = {},
@@ -112,5 +112,5 @@ int main() try {
     std::printf("rpcs3_config: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

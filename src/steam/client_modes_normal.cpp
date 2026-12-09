@@ -2,7 +2,7 @@
 
 #include <array>
 
-namespace paintedwall::steam {
+namespace opensu::steam {
 namespace {
 
 constexpr std::array modes{Client::Mode::Normal};
@@ -13,4 +13,4 @@ std::span<const Client::Mode> clientModes() noexcept {
     return modes;
 }
 
-} // namespace paintedwall::steam
+} // namespace opensu::steam

@@ -15,7 +15,7 @@
 #include "game.hpp"
 #include "lutris_wine.hpp"
 
-namespace paintedwall::library::own {
+namespace opensu::library::own {
 
 /// Where an entry came from.
 enum class Origin : std::uint8_t {
@@ -23,7 +23,7 @@ enum class Origin : std::uint8_t {
     File,
     /// One of Steam's non-Steam shortcuts.
     SteamShortcut,
-    /// A Lutris game, started as its Lutris config says, or by Lutris for a runner Painted Wall
+    /// A Lutris game, started as its Lutris config says, or by Lutris for a runner openSU
     /// lacks.
     Lutris,
     /// Found on this listing in a games folder (`folder::scan`) or among the installed Flatpaks
@@ -33,7 +33,7 @@ enum class Origin : std::uint8_t {
 
 /// One game the player added.
 struct Entry {
-    /// Painted Wall's id for it, unique in the records; the game's `sourceId`.
+    /// openSU's id for it, unique in the records; the game's `sourceId`.
     std::string id;
     std::string title;
     /// The program, script, AppImage or `.exe`; for a Lutris game, what its config names on this
@@ -59,7 +59,7 @@ struct Entry {
     /// The file name of the game Lutris starts, which shows it is running; read from Lutris, never
     /// saved.
     std::string lutrisProgram{};
-    /// The program Lutris's config names, whether Painted Wall or Lutris starts it; read from
+    /// The program Lutris's config names, whether openSU or Lutris starts it; read from
     /// Lutris, never saved.
     std::filesystem::path lutrisExe{};
     /// The prefix Lutris keeps the game in; read from Lutris, never saved.
@@ -87,7 +87,7 @@ enum class Kind : std::uint8_t {
     Windows,
 };
 
-/// What `file` is, by its extension and execute bit; nothing for a file Painted Wall cannot start.
+/// What `file` is, by its extension and execute bit; nothing for a file openSU cannot start.
 [[nodiscard]] std::optional<Kind> kindOf(const std::filesystem::path& file);
 
 /// Why `file` cannot be added as a game, in words for the player; empty when it can.
@@ -177,4 +177,4 @@ class Provider final : public library::Provider {
     std::filesystem::path applications_;
 };
 
-} // namespace paintedwall::library::own
+} // namespace opensu::library::own

@@ -10,7 +10,7 @@
 #include "steam_appinfo.hpp"
 #include "vdf/node.hpp"
 
-namespace paintedwall::library::steam {
+namespace opensu::library::steam {
 namespace {
 
 namespace fs = std::filesystem;
@@ -189,4 +189,4 @@ std::set<std::string, std::less<>> windowsBuilds(const Library& library,
     return windows;
 }
 
-} // namespace paintedwall::library::steam
+} // namespace opensu::library::steam

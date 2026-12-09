@@ -1,8 +1,8 @@
-// emulator_catalog — the emulators Painted Wall knows, read from the shipped `emulators.json`:
+// emulator_catalog — the emulators openSU knows, read from the shipped `emulators.json`:
 // which systems each runs, how it is found and started on this machine, where it keeps its
 // settings, where it keeps games' saves, and, for one that publishes an official AppImage, where
 // its releases are. An Android launcher names the app's activity, started by an intent. A built-in
-// emulator names a libretro core instead, which Painted Wall's runner plays.
+// emulator names a libretro core instead, which openSU's runner plays.
 #pragma once
 
 #include <cstdint>
@@ -15,7 +15,7 @@
 #include "core_bios.hpp"
 #include "core_target.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 
 /// One way an emulator is installed and started.
 struct EmulatorLauncher {
@@ -149,7 +149,7 @@ struct EmulatorEntry {
     std::optional<ReleaseSource> release;
     /// A built-in emulator's release tag and every build's library, when the catalog pins them.
     std::optional<PinnedLibraries> libraries;
-    /// Absent for an emulator whose saves Painted Wall cannot read; a built-in one's are the
+    /// Absent for an emulator whose saves openSU cannot read; a built-in one's are the
     /// runner's.
     std::optional<SaveStore> saves;
     /// The libretro core a built-in emulator runs ("mgba_libretro"); empty for a standalone one.
@@ -188,7 +188,7 @@ struct EmulatorEntry {
     [[nodiscard]] bool fromRelease(std::string_view url) const noexcept {
         return release && url.starts_with(release->downloads);
     }
-    /// Whether Painted Wall can download it: an official AppImage, or a core from the buildbot or
+    /// Whether openSU can download it: an official AppImage, or a core from the buildbot or
     /// its release.
     [[nodiscard]] bool downloadable() const noexcept {
         return release.has_value() || builtIn();
@@ -225,7 +225,7 @@ class EmulatorCatalog {
     }
     [[nodiscard]] const EmulatorEntry* find(std::string_view id) const;
     [[nodiscard]] const EmulatorEntry* findByName(std::string_view name) const;
-    /// The built-in emulators alone, which Painted Wall's runner plays.
+    /// The built-in emulators alone, which openSU's runner plays.
     [[nodiscard]] EmulatorCatalog builtInOnly() const;
     /// The keys of the systems an entry serves, in the order the library lists systems.
     [[nodiscard]] std::vector<std::string> servedSystems() const;
@@ -244,4 +244,4 @@ class EmulatorCatalog {
 /// The shipped catalog's file name in the assets folder.
 inline constexpr std::string_view catalogFile = "emulators.json";
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

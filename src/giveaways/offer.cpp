@@ -5,7 +5,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace paintedwall::giveaways {
+namespace opensu::giveaways {
 namespace {
 
 using nlohmann::json;
@@ -74,4 +74,4 @@ std::optional<Cached> fromJson(std::string_view text) {
     return cached;
 }
 
-} // namespace paintedwall::giveaways
+} // namespace opensu::giveaways

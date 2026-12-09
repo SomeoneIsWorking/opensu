@@ -5,7 +5,7 @@
 
 #include <linux/input-event-codes.h>
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 namespace {
 
 // Report 1's offsets (hid-playstation's dualshock4_input_report_usb).
@@ -282,4 +282,4 @@ DualShock4Report::Bytes DualShock4Report::input() const {
     return out;
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

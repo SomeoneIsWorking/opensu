@@ -4,7 +4,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace paintedwall::plugin {
+namespace opensu::plugin {
 namespace {
 
 using json = nlohmann::json;
@@ -208,4 +208,4 @@ std::optional<std::filesystem::path> expandPath(std::string_view pattern,
     return rest.empty() ? base : base / std::string{rest};
 }
 
-} // namespace paintedwall::plugin
+} // namespace opensu::plugin

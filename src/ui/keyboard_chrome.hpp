@@ -13,7 +13,7 @@
 #include "on_screen_keyboard_painter.hpp"
 #include "panel_fade.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 class KeyboardChrome final : public gpu2d::ui::Screen {
   public:
@@ -43,4 +43,4 @@ class KeyboardChrome final : public gpu2d::ui::Screen {
     ChromeFrame frame_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

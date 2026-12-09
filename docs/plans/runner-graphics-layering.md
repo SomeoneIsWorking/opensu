@@ -16,7 +16,7 @@ macOS + Silicone, I don't know what state this is in".
 
 ## The stack
 
-1. Painted Wall: library, launch, input, the game's picture. Every platform.
+1. openSU: library, launch, input, the game's picture. Every platform.
 2. fumarole: installs Steam games and stands in for Steam inside the prefix (its Windows
    `steamclient.dll`). Linux and macOS; Android planned (windows-games-on-android.md).
 3. The runner, one Wine build per system: GE-Proton on Linux; geproton-mac on macOS (x86_64 Wine

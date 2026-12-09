@@ -2,7 +2,7 @@
 #include "link_hold.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 void holdLink(bool held) {
     const android::ActivityCall call;
@@ -16,4 +16,4 @@ void holdLink(bool held) {
     }
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

@@ -10,7 +10,7 @@
 
 #include "audio_sink.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 
 class AudioOutput {
   public:
@@ -67,4 +67,4 @@ class ClockOutput final : public AudioOutput {
     double owed_{0.0};
 };
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

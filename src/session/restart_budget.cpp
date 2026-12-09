@@ -1,6 +1,6 @@
 #include "restart_budget.hpp"
 
-namespace paintedwall::session {
+namespace opensu::session {
 
 RestartBudget::RestartBudget(RestartLimit limit) : limit_{limit} {
 }
@@ -16,4 +16,4 @@ bool RestartBudget::spend(Clock::time_point now) {
     return true;
 }
 
-} // namespace paintedwall::session
+} // namespace opensu::session

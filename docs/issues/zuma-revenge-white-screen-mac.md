@@ -14,7 +14,7 @@ Zuma's Revenge (Steam 3620) starts through fumarole on GE-Proton11-12-macos-x86_
 -changedir fix (fumarole 3d9f7d1) and stays white. It draws through DirectDraw 7 / Direct3D 7
 (wined3d on OpenGL on this runner); DXMT covers only Direct3D 10 and 11.
 
-From the Mac agent's launch log (paintedwall-87176-game-1.log), counted:
+From the Mac agent's launch log (opensu-87176-game-1.log), counted:
 - 12x `err:opengl:fs_hack_setup_gamma_shader Compiling gamma vertex shader failed: ERROR: 0:1: '' :
   version '330' is not supported`
 - 12x GL_INVALID_ENUM from "Querying context profile" (adapter_gl.c:3437) and from "Reading back the
@@ -49,7 +49,7 @@ The player, 2026-12-08 (MacBook Air), after "[quote removed]": "[quote removed]"
 Plan (geproton-mac `docs/plans/d3d9-metal.md`, 280a70e): the game's `ddraw.dll` is a
 SomeoneIsWorking fork of dxwrapper's Dd7to9 (zlib), over a native `d3d9.dll` in our DXMT fork
 (branch d3d9), then winemetal and Metal: no OpenGL and no Vulkan. Games get resizable windows.
-Records in geproton-mac 66b58fd, 4c0d258 and bb43879. Painted Wall and fumarole need no change.
+Records in geproton-mac 66b58fd, 4c0d258 and bb43879. openSU and fumarole need no change.
 
 Progress 2026-12-08, reported by runner-mac through mac-rc and not yet seen by the player: on a
 runner build that has not been released, the game reaches its "[quote removed]" title screen,

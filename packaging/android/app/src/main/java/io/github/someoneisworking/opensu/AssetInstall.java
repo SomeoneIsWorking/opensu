@@ -13,16 +13,16 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-/** Copies the APK's assets/paintedwall to filesDir/share/paintedwall once per installed version. */
+/** Copies the APK's assets/opensu to filesDir/share/opensu once per installed version. */
 final class AssetInstall {
-    private static final String SOURCE = "paintedwall";
+    private static final String SOURCE = "opensu";
 
     private AssetInstall() {
     }
 
     static void ensure(Context context) throws IOException {
-        File root = new File(context.getFilesDir(), "share/paintedwall");
-        File stamp = new File(context.getFilesDir(), "share/paintedwall.version");
+        File root = new File(context.getFilesDir(), "share/opensu");
+        File stamp = new File(context.getFilesDir(), "share/opensu.version");
         String version = installedVersion(context);
         if (stamp.isFile() && root.isDirectory()
                 && version.equals(new String(Files.readAllBytes(stamp.toPath()), StandardCharsets.UTF_8))) {

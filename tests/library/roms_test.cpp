@@ -31,33 +31,33 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::library::Game;
-using paintedwall::library::roms::arcadeCoresOf;
-using paintedwall::library::roms::checkingRomset;
-using paintedwall::library::roms::coreTarget;
-using paintedwall::library::roms::EmulatorCatalog;
-using paintedwall::library::roms::EmulatorEntry;
-using paintedwall::library::roms::Emulators;
-using paintedwall::library::roms::EmulatorSearch;
-using paintedwall::library::roms::EmulatorSetup;
-using paintedwall::library::roms::gameFile;
-using paintedwall::library::roms::holdsGames;
-using paintedwall::library::roms::NameDb;
-using paintedwall::library::roms::NameMap;
-using paintedwall::library::roms::noRomsetMatch;
-using paintedwall::library::roms::Provider;
-using paintedwall::library::roms::readRoot;
-using paintedwall::library::roms::RomsetDat;
-using paintedwall::library::roms::RomsetDats;
-using paintedwall::library::roms::RomsetLists;
-using paintedwall::library::roms::systemForFile;
-using paintedwall::library::roms::systemForFolder;
-using paintedwall::test::zipfixture::buildZip;
-using paintedwall::test::zipfixture::crcOf;
-using paintedwall::test::zipfixture::FixtureEntry;
+using opensu::library::Game;
+using opensu::library::roms::arcadeCoresOf;
+using opensu::library::roms::checkingRomset;
+using opensu::library::roms::coreTarget;
+using opensu::library::roms::EmulatorCatalog;
+using opensu::library::roms::EmulatorEntry;
+using opensu::library::roms::Emulators;
+using opensu::library::roms::EmulatorSearch;
+using opensu::library::roms::EmulatorSetup;
+using opensu::library::roms::gameFile;
+using opensu::library::roms::holdsGames;
+using opensu::library::roms::NameDb;
+using opensu::library::roms::NameMap;
+using opensu::library::roms::noRomsetMatch;
+using opensu::library::roms::Provider;
+using opensu::library::roms::readRoot;
+using opensu::library::roms::RomsetDat;
+using opensu::library::roms::RomsetDats;
+using opensu::library::roms::RomsetLists;
+using opensu::library::roms::systemForFile;
+using opensu::library::roms::systemForFolder;
+using opensu::test::zipfixture::buildZip;
+using opensu::test::zipfixture::crcOf;
+using opensu::test::zipfixture::FixtureEntry;
 
 EmulatorCatalog shipped() {
-    return EmulatorCatalog::shipped(PAINTEDWALL_ASSETS_DIR, "/home/p");
+    return EmulatorCatalog::shipped(OPENSU_ASSETS_DIR, "/home/p");
 }
 
 [[noreturn]] void fail(const char* what) {
@@ -137,8 +137,7 @@ void writeExecutable(const fs::path& path) {
 }
 
 struct Fixture {
-    fs::path base =
-        fs::temp_directory_path() / ("paintedwall-roms-test-" + std::to_string(getpid()));
+    fs::path base = fs::temp_directory_path() / ("opensu-roms-test-" + std::to_string(getpid()));
     fs::path home = base / "home";
     fs::path mounts = base / "mnt";
     fs::path root = mounts / "Boy" / "ROM";
@@ -209,10 +208,10 @@ void systemsByFolder() {
 }
 
 /// The file `system` starts for the game at `entry`, found on the filesystem.
-std::optional<fs::path> fileOf(const paintedwall::library::roms::RomSystem& system,
+std::optional<fs::path> fileOf(const opensu::library::roms::RomSystem& system,
                                const fs::path& entry) {
-    const paintedwall::library::roms::FileTree files;
-    return gameFile(files, system, paintedwall::library::roms::FileTree::node(entry));
+    const opensu::library::roms::FileTree files;
+    return gameFile(files, system, opensu::library::roms::FileTree::node(entry));
 }
 
 void gameFiles(const Fixture& f) {
@@ -242,8 +241,7 @@ void gameFiles(const Fixture& f) {
 }
 
 void rootsAreDiscovered(const Fixture& f) {
-    const std::vector<fs::path> roots =
-        paintedwall::library::roms::discoverRoots(f.home, {f.mounts});
+    const std::vector<fs::path> roots = opensu::library::roms::discoverRoots(f.home, {f.mounts});
     expect(roots.size() == 1 && roots.front() == f.root,
            "the drive's ROM folder is the one root; a roms folder without systems is not");
 }
@@ -313,7 +311,7 @@ void macAppsAreFound(const Fixture& f) {
     const Emulators emulators =
         Emulators::discover(shipped(), EmulatorSearch{.macAppDirs = {apps}}, {});
     const auto* duck = emulators.installed("duckstation");
-    expect(duck != nullptr && duck->source == paintedwall::library::roms::InstallSource::MacApp &&
+    expect(duck != nullptr && duck->source == opensu::library::roms::InstallSource::MacApp &&
                duck->where == bundle.string() && duck->version == "0.1-9000" &&
                duck->command.front() ==
                    (bundle / "Contents" / "MacOS" / "DuckStation-bin").string(),
@@ -403,7 +401,7 @@ void looseFilesArePlaced(const Fixture& f) {
     write(empty / "notes.txt");
     write(empty / "gba" / "readme.txt");
 
-    for (const auto& system : paintedwall::library::roms::romSystems()) {
+    for (const auto& system : opensu::library::roms::romSystems()) {
         for (const std::string_view extension : system.loose) {
             expect(std::ranges::find(system.extensions, extension) != system.extensions.end(),
                    "a loose extension is one of the system's game extensions");
@@ -415,7 +413,7 @@ void looseFilesArePlaced(const Fixture& f) {
                systemForFile("a.rvz") == nullptr,
            "an extension more than one console uses places nothing");
 
-    const paintedwall::library::roms::FileTree files;
+    const opensu::library::roms::FileTree files;
     const auto top = need(readRoot(files, loose), "the loose root reads");
     expect(top.loose.size() == 2 && top.folders.size() == 1 && top.leftOut == 3,
            "two loose games placed, one console folder, the iso, chd and zip left out");
@@ -495,8 +493,8 @@ void installedCoresFirst(const Fixture& f) {
            "with nothing installed the catalog's order stands");
     write(cores / ("mame2010_libretro" + std::string{coreTarget.librarySuffix}));
     EmulatorSearch search;
-    search.cores = paintedwall::library::roms::CoreSearch{{}, {cores}, {}};
-    search.runner = cores / "paintedwall-retro";
+    search.cores = opensu::library::roms::CoreSearch{{}, {cores}, {}};
+    search.runner = cores / "opensu-retro";
     writeExecutable(search.runner);
     const std::vector<std::string> installed = order(Emulators::discover(shipped(), search, {}));
     expect(installed.front() == "mame2010-core" && installed[1] == "fbneo-core" &&
@@ -506,17 +504,17 @@ void installedCoresFirst(const Fixture& f) {
 
 /// A hidden shell's runner is silent in a Gamescope and hidden elsewhere; the player's is neither.
 void runnerModeWords(const Fixture& f) {
-    using paintedwall::library::roms::RunnerMode;
+    using opensu::library::roms::RunnerMode;
     const fs::path cores = f.base / "mode-cores";
     write(cores / ("mame2010_libretro" + std::string{coreTarget.librarySuffix}));
     EmulatorSearch search;
-    search.cores = paintedwall::library::roms::CoreSearch{{}, {cores}, {}};
-    search.runner = cores / "paintedwall-retro";
+    search.cores = opensu::library::roms::CoreSearch{{}, {cores}, {}};
+    search.runner = cores / "opensu-retro";
     writeExecutable(search.runner);
     const auto words = [&search](RunnerMode mode) {
         search.runnerMode = mode;
         const Emulators emulators = Emulators::discover(shipped(), search, {});
-        const paintedwall::library::roms::EmulatorInstall* install =
+        const opensu::library::roms::EmulatorInstall* install =
             emulators.installed("mame2010-core");
         return install != nullptr ? install->command : std::vector<std::string>{};
     };
@@ -584,10 +582,10 @@ void biosIsNoGame(const Fixture& f) {
 }
 
 void downloadsMergeWithDetected(const Fixture& f) {
-    using paintedwall::library::roms::DownloadedEmulator;
-    using paintedwall::library::roms::DownloadedEmulators;
-    using paintedwall::library::roms::FuseSupport;
-    using paintedwall::library::roms::InstallSource;
+    using opensu::library::roms::DownloadedEmulator;
+    using opensu::library::roms::DownloadedEmulators;
+    using opensu::library::roms::FuseSupport;
+    using opensu::library::roms::InstallSource;
     const fs::path bin = f.base / "merge-bin";
     const fs::path appImages = f.base / "merge-AppImages";
     const fs::path flatpaks = f.base / "merge-flatpak";
@@ -597,11 +595,10 @@ void downloadsMergeWithDetected(const Fixture& f) {
     const fs::path ours = store.versionDir("mgba", "42") / "mGBA-0.10.5-appimage-x64.appimage";
     writeAppImage(ours, false);
     std::string error;
-    expect(
-        store.install(DownloadedEmulator{"mgba", "0.10.5", "42", ours, "ab", 4096,
-                                         paintedwall::library::roms::Verification::Observed, "u"},
-                      error),
-        "the download is recorded");
+    expect(store.install(DownloadedEmulator{"mgba", "0.10.5", "42", ours, "ab", 4096,
+                                            opensu::library::roms::Verification::Observed, "u"},
+                         error),
+           "the download is recorded");
     writeAppImage(appImages / "PPSSPP-v1.20-anylinux-x86_64.AppImage", true);
     writeAppImage(appImages / "Cemu-2.6-x86_64.AppImage", false);
     const fs::path metainfo =
@@ -621,7 +618,7 @@ void downloadsMergeWithDetected(const Fixture& f) {
     const auto* mgba = found.installed("mgba");
     expect(mgba != nullptr && mgba->source == InstallSource::Downloaded &&
                mgba->version == "0.10.5" && mgba->where == ours.string(),
-           "Painted Wall's download is the mGBA that runs, ahead of the package on PATH");
+           OPENSU_DISPLAY_NAME "'s download is the mGBA that runs, ahead of the package on PATH");
     const auto gba = found.launch("gba", "/g.gba");
     expect(gba && gba->program == ours.string() &&
                gba->args == std::vector<std::string>{"-f", "/g.gba"},
@@ -643,11 +640,11 @@ void downloadsMergeWithDetected(const Fixture& f) {
     const auto* xemu = found.installed("xemu");
     expect(xemu != nullptr && xemu->source == InstallSource::Flatpak && xemu->version == "0.8.136",
            "a Flatpak's version is its newest release in the metainfo");
-    expect(paintedwall::library::roms::needsLibfuse2(appImages /
-                                                     "PPSSPP-v1.20-anylinux-x86_64.AppImage") &&
-               !paintedwall::library::roms::needsLibfuse2(ours),
-           "only the runtime is read for libfuse.so.2");
-    expect(paintedwall::library::roms::libfuse2Install("ubuntu debian").starts_with("sudo apt"),
+    expect(
+        opensu::library::roms::needsLibfuse2(appImages / "PPSSPP-v1.20-anylinux-x86_64.AppImage") &&
+            !opensu::library::roms::needsLibfuse2(ours),
+        "only the runtime is read for libfuse.so.2");
+    expect(opensu::library::roms::libfuse2Install("ubuntu debian").starts_with("sudo apt"),
            "Debian family gets apt");
 }
 
@@ -669,5 +666,5 @@ int main() try {
     std::printf("roms: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

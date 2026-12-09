@@ -9,7 +9,7 @@
 #include "paint.hpp"
 #include "panel_fade.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 class ChordHintPainter {
   public:
@@ -26,4 +26,4 @@ class ChordHintPainter {
     ButtonGlyphPainter glyphs_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

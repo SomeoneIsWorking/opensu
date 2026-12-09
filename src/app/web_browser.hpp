@@ -1,4 +1,4 @@
-// web_browser — Painted Wall's browser (`paintedwall-browser`) started on the game stage, over the game
+// web_browser — openSU's browser (`opensu-browser`) started on the game stage, over the game
 // while one runs: Gamescope is told to show its window in front (`GAMESCOPECTRL_BASELAYER_WINDOW`)
 // while it is open, and the game is in front again when it closes. A sign-in opens it with a
 // watched address and gets the address it reached. Inside Gamescope on Linux
@@ -13,7 +13,7 @@
 #include "display/game_display.hpp"
 #include "launch/process_launcher.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class WebBrowser {
   public:
@@ -36,7 +36,7 @@ class WebBrowser {
 };
 
 struct WebBrowserPlaces {
-    /// `paintedwall-browser`.
+    /// `opensu-browser`.
     std::filesystem::path program;
     /// Its cookies and cache.
     std::filesystem::path profile;
@@ -51,4 +51,4 @@ struct WebBrowserPlaces {
 /// The browser on the stage `places` names; throws std::runtime_error saying why there is none.
 [[nodiscard]] std::unique_ptr<WebBrowser> openWebBrowser(const WebBrowserPlaces& places);
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -1,12 +1,12 @@
-// downloads_board — every download Painted Wall knows of as one list, the Downloads page's model:
+// downloads_board — every download openSU knows of as one list, the Downloads page's model:
 // Steam's queue (its own auto-updates included), the store install, update or uninstall that runs
 // (Epic, GOG, Steam's installer; a Steam update joins Steam's queue row), the emulator, core or
 // shader pack download, the Wine runner download (GE-Proton, umu-launcher), the copies taken from
-// paired Painted Walls (`LanRoms`), the arcade cores' romset lists (`library::roms::RomsetLists`),
-// and the updates the emulator update check found for what Painted Wall downloaded, each with its
+// paired openSUs (`LanRoms`), the arcade cores' romset lists (`library::roms::RomsetLists`),
+// and the updates the emulator update check found for what openSU downloaded, each with its
 // Update button (`update:<id>`). Each frame the sources' state goes in and one row per download
 // comes out, with its state, progress and the actions its owner supports, and a game's a way to its
-// page. A download that ended stays listed until Painted Wall quits. Pure; no UI and no threads.
+// page. A download that ended stays listed until openSU quits. Pure; no UI and no threads.
 #pragma once
 
 #include <cstdint>
@@ -22,11 +22,11 @@
 #include "library/game.hpp"
 #include "steam/downloads.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// `Tool`: what Steam lists as a tool (Proton, a Steam Linux Runtime, the redistributables).
-/// `WineRunner`: GE-Proton or umu-launcher, which Painted Wall installs for Windows games.
-/// `LanCopy`: a game, ROM or BIOS file copied from a paired Painted Wall.
+/// `WineRunner`: GE-Proton or umu-launcher, which openSU installs for Windows games.
+/// `LanCopy`: a game, ROM or BIOS file copied from a paired openSU.
 enum class DownloadKind : std::uint8_t {
     Game,
     Tool,
@@ -51,7 +51,7 @@ enum class DownloadState : std::uint8_t {
     /// A store game being removed; it has no buttons.
     Uninstalling,
     Uninstalled,
-    /// A newer version of what Painted Wall downloaded, not yet asked for.
+    /// A newer version of what openSU downloaded, not yet asked for.
     Available,
 };
 
@@ -65,7 +65,7 @@ enum class DownloadAction : std::uint8_t {
     MoveDown,
     /// Takes a Steam download off the queue.
     Remove,
-    /// Stops an install or emulator download Painted Wall runs.
+    /// Stops an install or emulator download openSU runs.
     Cancel,
     /// Starts the download of an available update.
     Update,
@@ -87,7 +87,7 @@ struct DownloadRow {
     std::string title{};
     DownloadState state{DownloadState::Queued};
     /// An update rather than a first install: Steam says so of its active download, and an update
-    /// Painted Wall runs is one.
+    /// openSU runs is one.
     bool update{false};
     /// 0 to 1, when the owner measures it.
     std::optional<double> fraction{};
@@ -98,7 +98,7 @@ struct DownloadRow {
     std::optional<int> secondsLeft{};
     /// The owner's own line: an install's stage, or why it failed.
     std::string detail{};
-    /// The paired Painted Wall a copy comes from.
+    /// The paired openSU a copy comes from.
     std::string from{};
     /// Steam lists it, at this place of its queue (0 is the head, -1 out of the queue).
     bool inSteamQueue{false};
@@ -146,7 +146,7 @@ struct RomsetListLook {
     std::string detail{};
 };
 
-/// One copy from a paired Painted Wall, as `LanRoms` has it.
+/// One copy from a paired openSU, as `LanRoms` has it.
 struct CopyLook {
     /// The import's id, which Cancel names.
     std::string id{};
@@ -161,7 +161,7 @@ struct CopyLook {
     std::string detail{};
 };
 
-/// A newer version of an emulator, core or the shader pack than the one Painted Wall downloaded.
+/// A newer version of an emulator, core or the shader pack than the one openSU downloaded.
 struct UpdateLook {
     std::string id{};
     std::string name{};
@@ -264,4 +264,4 @@ class DownloadsBoard {
     std::uint64_t tick_{0};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

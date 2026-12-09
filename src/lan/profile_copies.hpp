@@ -1,4 +1,4 @@
-// profile_copies — the owner's half of a paired Painted Wall copying one of this Painted Wall's
+// profile_copies — the owner's half of a paired openSU copying one of this openSU's
 // profiles: a `PeerAsk` about the profile's id, put to the player (Decline or Allow). Allowed, the
 // profile is linked with the asker in the book before the verdict says so. Safe from any thread:
 // the LAN listener's and the loop.
@@ -13,7 +13,7 @@
 #include "peer_book.hpp"
 #include "profiles/profile_book.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 
 class ProfileCopies {
   public:
@@ -53,4 +53,4 @@ class ProfileCopies {
     PeerAsk<profiles::Profile> asks_;
 };
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

@@ -1,6 +1,6 @@
 #include "remote_frame_gen.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 bool RemoteFrameGen::built() noexcept {
     return false;
@@ -20,4 +20,4 @@ std::unique_ptr<RemoteFrameGen> RemoteFrameGen::open(const settings::FrameGenSet
     return nullptr;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

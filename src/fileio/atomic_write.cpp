@@ -3,7 +3,7 @@
 #include <fstream>
 #include <system_error>
 
-namespace paintedwall::fileio {
+namespace opensu::fileio {
 
 bool writeWhole(const std::filesystem::path& file, std::string_view bytes, std::string& error) {
     std::error_code ec;
@@ -28,4 +28,4 @@ bool writeWhole(const std::filesystem::path& file, std::string_view bytes, std::
     return true;
 }
 
-} // namespace paintedwall::fileio
+} // namespace opensu::fileio

@@ -18,13 +18,13 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::library::gog::GogdlAuthFile;
-using paintedwall::library::gog::Installed;
-using paintedwall::library::gog::installedBuild;
-using paintedwall::library::gog::InstallRecords;
-using paintedwall::library::gog::ownedFolder;
-using paintedwall::library::gog::Paths;
-using paintedwall::library::gog::Token;
+using opensu::library::gog::GogdlAuthFile;
+using opensu::library::gog::Installed;
+using opensu::library::gog::installedBuild;
+using opensu::library::gog::InstallRecords;
+using opensu::library::gog::ownedFolder;
+using opensu::library::gog::Paths;
+using opensu::library::gog::Token;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -176,5 +176,5 @@ int main() try {
     std::printf("gog_install: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

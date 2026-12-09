@@ -1,6 +1,6 @@
 // hosted_picture — the stage's picture inside the shell's window: the stage's PipeWire stream left
 // in Gamescope's DMA-BUFs and drawn into RGBA on the GPU, for the shell to draw under its UI while
-// a game runs there (docs/plans/painted-wall-hosts-game-view.md). The stage's frames come with
+// a game runs there (docs/plans/opensu-hosts-game-view.md). The stage's frames come with
 // jitter, two at times between the shell's presents, so each is drawn once and in order, at most
 // `waiting` held back; only a frame beyond that is never drawn. At its end it logs how the frames
 // came: how many arrived for each present, how many were never drawn, and how old each was when
@@ -20,7 +20,7 @@
 #include "lucent/count_histogram.h"
 #include "stream/stage_capture.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class HostedPicture {
   public:
@@ -65,4 +65,4 @@ class HostedPicture {
     stream::StageCapture::Subscription capture_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

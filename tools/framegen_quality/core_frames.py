@@ -1,6 +1,6 @@
 """uv run --frozen --group framegen python -m tools.framegen_quality.core_frames --frames DIR
 
-Whether flow on a core's own frames (`paintedwall-framegen-pairs --core-frames`, which works on them
+Whether flow on a core's own frames (`opensu-framegen-pairs --core-frames`, which works on them
 scaled up by `frame_gen::flowContentScale`) loses nothing writing its frames back: each must equal,
 at the centres of the scaled pixels, what flow makes from the same frames scaled up nearest by
 that factor beforehand (`identical`). The factor is the one the pairs tool reports. Runs in
@@ -48,9 +48,9 @@ def main() -> None:
     parser.add_argument("--step", type=int, default=2)
     args = parser.parse_args()
 
-    pairs = binary(args.build, "paintedwall-framegen-pairs")
+    pairs = binary(args.build, "opensu-framegen-pairs")
     if pairs is None:
-        raise SystemExit(f"no paintedwall-framegen-pairs under {args.build}")
+        raise SystemExit(f"no opensu-framegen-pairs under {args.build}")
     run = SCRATCH / "core-frames"
     shutil.rmtree(run, ignore_errors=True)
     provenance.save(provenance.check(args.build, pairs), run)

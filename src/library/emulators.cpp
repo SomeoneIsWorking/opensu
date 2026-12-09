@@ -11,7 +11,7 @@
 #include "lucent/log.h"
 #include "mac_bundle.hpp"
 
-namespace paintedwall::library::roms {
+namespace opensu::library::roms {
 namespace {
 
 namespace fs = std::filesystem;
@@ -171,7 +171,7 @@ std::optional<EmulatorInstall> locate(const EmulatorLauncher& launcher,
     return std::nullopt;
 }
 
-/// How built-in `entry` is installed: its core, on Painted Wall's runner.
+/// How built-in `entry` is installed: its core, on openSU's runner.
 std::optional<EmulatorInstall> locateCore(const EmulatorEntry& entry,
                                           const EmulatorSearch& search) {
     std::optional<FoundCore> core = search.cores.find(entry.core);
@@ -202,11 +202,11 @@ std::optional<EmulatorInstall> locateCore(const EmulatorEntry& entry,
                            std::move(command),
                            executable(search.runner)
                                ? std::string{}
-                               : "Painted Wall's libretro runner is missing at " +
-                                     search.runner.string() + "; reinstall Painted Wall"};
+                               : OPENSU_DISPLAY_NAME "'s libretro runner is missing at " +
+                                     search.runner.string() + "; reinstall " OPENSU_DISPLAY_NAME};
 }
 
-/// How `entry` is installed: Painted Wall's download first, then each launcher in turn.
+/// How `entry` is installed: openSU's download first, then each launcher in turn.
 std::optional<EmulatorInstall> locate(const EmulatorEntry& entry, const EmulatorSearch& search) {
     if (entry.builtIn()) {
         return locateCore(entry, search);
@@ -276,7 +276,7 @@ std::string_view label(InstallSource source) {
     case InstallSource::AppImage:
         return "AppImage";
     case InstallSource::Downloaded:
-        return "AppImage (Painted Wall)";
+        return "AppImage (" OPENSU_DISPLAY_NAME ")";
     case InstallSource::Flatpak:
         return "Flatpak";
     case InstallSource::AndroidApp:
@@ -286,14 +286,14 @@ std::string_view label(InstallSource source) {
     case InstallSource::DownloadedCore:
         return "libretro buildbot";
     case InstallSource::ReleasedCore:
-        return "Painted Wall build";
+        return OPENSU_DISPLAY_NAME " build";
     case InstallSource::Core:
         return "Core";
     }
     return "Package";
 }
 
-bool downloadedByPaintedWall(InstallSource source) noexcept {
+bool downloadedByOpenSU(InstallSource source) noexcept {
     return source == InstallSource::Downloaded || source == InstallSource::DownloadedCore ||
            source == InstallSource::ReleasedCore;
 }
@@ -424,4 +424,4 @@ std::vector<std::string_view> Emulators::candidates(std::string_view system) con
     return names;
 }
 
-} // namespace paintedwall::library::roms
+} // namespace opensu::library::roms

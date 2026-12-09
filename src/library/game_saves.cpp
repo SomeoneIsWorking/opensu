@@ -12,7 +12,7 @@
 #include "retro/save_paths.hpp"
 #include "switch_saves.hpp"
 
-namespace paintedwall::library::saves {
+namespace opensu::library::saves {
 namespace {
 
 namespace fs = std::filesystem;
@@ -262,4 +262,4 @@ std::vector<EmulatorSaves> savesOf(const Game& game, const roms::EmulatorCatalog
     return found;
 }
 
-} // namespace paintedwall::library::saves
+} // namespace opensu::library::saves

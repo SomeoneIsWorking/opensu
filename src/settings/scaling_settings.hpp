@@ -17,7 +17,7 @@
 #include "setting_layers.hpp"
 #include "setting_schema.hpp"
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 /// The screen Gamescope draws on, in pixels.
 struct ScreenSize {
@@ -84,4 +84,4 @@ void declareScaling(Schema& schema, std::optional<ScreenSize> screen);
 [[nodiscard]] std::string scalingSummary(const ScalingSettings& settings,
                                          std::optional<ScreenSize> screen);
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

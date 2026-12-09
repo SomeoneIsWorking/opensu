@@ -19,7 +19,7 @@
 
 #include "lua.h"
 
-namespace paintedwall::plugin {
+namespace opensu::plugin {
 
 struct Limits {
     std::size_t memoryBytes{std::size_t{32} << 20U};
@@ -147,4 +147,4 @@ class Activation {
     Pusher delivered_;
 };
 
-} // namespace paintedwall::plugin
+} // namespace opensu::plugin

@@ -20,9 +20,9 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace paintedwall::library::roms;
-using paintedwall::test::expect;
-using paintedwall::test::need;
+using namespace opensu::library::roms;
+using opensu::test::expect;
+using opensu::test::need;
 
 constexpr std::string_view info = R"info(# Firmware / BIOS
 display_name = "Sony - PlayStation (PCSX ReARMed)"
@@ -50,7 +50,7 @@ void firmwareIsRead() {
 
 void archiveIsRead() {
     std::string error;
-    const std::string zip = paintedwall::test::zipfixture::buildZip(
+    const std::string zip = opensu::test::zipfixture::buildZip(
         {{"mgba_libretro.info", "firmware_count = 0\n", true, {}},
          {"pcsx_rearmed_libretro.info", std::string{info}, true, {}}});
     const CoreInfoArchive archive = need(CoreInfoArchive::open(zip, error), "the archive opens");
@@ -254,7 +254,7 @@ void catalogNamesTheMode() {
 
 int main() try {
     try {
-        const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "core_bios"};
+        const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "core_bios"};
         firmwareIsRead();
         archiveIsRead();
         presenceAndMode(scratch.path() / "system");
@@ -268,5 +268,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

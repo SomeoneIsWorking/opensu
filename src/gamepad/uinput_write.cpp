@@ -6,7 +6,7 @@
 #include <linux/input.h>
 #include <unistd.h>
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 void writeUinput(int fd, const std::vector<PadEvent>& events) {
     std::vector<input_event> out(events.size());
@@ -22,4 +22,4 @@ void writeUinput(int fd, const std::vector<PadEvent>& events) {
     }
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

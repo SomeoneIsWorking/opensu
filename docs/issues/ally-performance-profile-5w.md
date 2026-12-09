@@ -39,7 +39,7 @@ Shown on the Ally 2026-12-06: from Boost -25 and `ppt_platform_sppt` 5 (the repo
 D-Bus), Quick settings' Power profile (`/quick/row system.powerProfile -1`, then `1`) gave balanced
 TDP 15, Boost 0, `ppt_platform_sppt` 15, then performance TDP 30, Boost 0, `ppt_platform_sppt` 30.
 
-The player's idea, relayed the same day: a root helper in Painted Wall for power, like the RGB one,
+The player's idea, relayed the same day: a root helper in openSU for power, like the RGB one,
 with an install option. Not needed for this fix (PowerStation writes as root); not built.
 
 The player, 2026-12-06 (Fedora desktop): "[quote removed]"

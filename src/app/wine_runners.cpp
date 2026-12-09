@@ -12,7 +12,7 @@
 #include "library/umu_launcher.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace fs = std::filesystem;
@@ -539,4 +539,4 @@ void WineRunners::sweep() {
     }};
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

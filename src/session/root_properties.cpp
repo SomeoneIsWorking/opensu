@@ -8,7 +8,7 @@
 #include "gamescope-windows-client-protocol.h"
 #include "stage_wayland.hpp"
 
-namespace paintedwall::session {
+namespace opensu::session {
 
 struct RootProperties::Connection {
     Connection(const std::string& name, std::string_view purpose)
@@ -52,4 +52,4 @@ void RootProperties::flush() {
     connection_.get().stage.dispatch();
 }
 
-} // namespace paintedwall::session
+} // namespace opensu::session

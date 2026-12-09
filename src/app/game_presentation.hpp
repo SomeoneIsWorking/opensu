@@ -9,7 +9,7 @@
 // come back. One output per OS, picked in CMakeLists.txt: the Gamescope fork's root atoms inside
 // Gamescope on Linux (`game_presentation_gamescope.cpp`); none elsewhere
 // (`game_presentation_none.cpp`). The settings are offered wherever the OS has an output, also
-// outside Gamescope, where they wait for Painted Wall's Gamescope session.
+// outside Gamescope, where they wait for openSU's Gamescope session.
 #pragma once
 
 #include <cstdint>
@@ -26,7 +26,7 @@
 #include "settings/scaling_settings.hpp"
 #include "settings/setting_layers.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// Frame generation for the window in front.
 struct FrameGenRequest {
@@ -93,7 +93,7 @@ class GamePresentation {
     [[nodiscard]] static bool supported() noexcept {
         return presentationOnPlatform();
     }
-    /// Whether they work now: Painted Wall runs inside its Gamescope session.
+    /// Whether they work now: openSU runs inside its Gamescope session.
     [[nodiscard]] bool active() const noexcept {
         return output_ != nullptr;
     }
@@ -127,7 +127,7 @@ class GamePresentation {
     /// sharpness the running game.
     void changed();
 
-    /// Whether `game` is set to Painted Wall's own generator, which Gamescope does not run.
+    /// Whether `game` is set to openSU's own generator, which Gamescope does not run.
     [[nodiscard]] bool wantsOwnGenerator(const library::Game& game) const;
 
     /// The frame generation the values `applies` reads come to; `where` names them in a report.
@@ -197,4 +197,4 @@ class GamePresentation {
     LastWritten<Upscale> upscale_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

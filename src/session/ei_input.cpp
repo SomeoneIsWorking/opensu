@@ -12,7 +12,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::session {
+namespace opensu::session {
 namespace {
 
 /// The span of the fork's stream frame.
@@ -191,4 +191,4 @@ void EiInput::flush() {
     connection_->frame();
 }
 
-} // namespace paintedwall::session
+} // namespace opensu::session

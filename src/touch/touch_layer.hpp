@@ -25,7 +25,7 @@
 #include "touch/touch_controls.hpp"
 #include "touch/touch_surface.hpp"
 
-namespace paintedwall::touch {
+namespace opensu::touch {
 
 /// Where a control is on the target: a stick (`button` None, how far it reaches) or a button.
 struct ControlPlace {
@@ -115,4 +115,4 @@ class TouchLayer {
     bool dirty_{true};
 };
 
-} // namespace paintedwall::touch
+} // namespace opensu::touch

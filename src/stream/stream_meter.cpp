@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 namespace {
 
 constexpr double microsPerSecond = 1'000'000.0;
@@ -54,4 +54,4 @@ std::optional<StreamReading> StreamMeter::take(const StreamCounts& counts, std::
     return reading;
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

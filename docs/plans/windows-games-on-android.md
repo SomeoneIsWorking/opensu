@@ -14,10 +14,10 @@ run by Wine with FEX emulating x86. Today Android has no Steam, Epic or GOG at a
 
 ## Parts, in the order they are built
 
-1. **Steam games through fumarole on Linux.** Painted Wall starts an owned Steam game's Windows build
+1. **Steam games through fumarole on Linux.** openSU starts an owned Steam game's Windows build
    with `fumarole launch` (its own `steamclient.dll` under Wine, cloud sync before and after)
    instead of the isolated Steam client, for a game that needs no Steam Input or anti-cheat: the
-   game is Painted Wall's own child, with no kept virtual pads for a sandbox, the sound sink's
+   game is openSU's own child, with no kept virtual pads for a sandbox, the sound sink's
    environment reaching it and no client to hide. Windows builds only until fumarole has a native
    `steamclient.so`. It is where fumarole is verified today, and every later part reuses it.
    How it is built:
@@ -27,24 +27,24 @@ run by Wine with FEX emulating x86. Today Android has no Steam, Epic or GOG at a
      folders, and a game Steam has installed stays Steam's.
    - Its launch is `fumarole launch <appid>`; `wine::prepare` adds `--wine <runner's wine>` from
      Settings › Wine, as it adds GOG's and Epic's runner. fumarole keeps its own prefix per app and
-     syncs the cloud before and after, waiting for Wine. It runs as Painted Wall's own process, not
+     syncs the cloud before and after, waiting for Wine. It runs as openSU's own process, not
      through Steam's handoff (`Handoff::start`), watched by the `fumarole launch <appid>` command
      line (`processHint`).
    - The `fumarole` program is found on PATH; without it the records are not read. fumarole's
      `tools.fumarole_tools.install` puts it in `~/.local/bin`.
-   - Shown 2026-11-19: Zuma Deluxe (3330), installed only by fumarole, started from Painted Wall's search
-     ran in Painted Wall's game scope through GE-Proton, showed a window and closed from the Guide.
+   - Shown 2026-11-19: Zuma Deluxe (3330), installed only by fumarole, started from openSU's search
+     ran in openSU's game scope through GE-Proton, showed a window and closed from the Guide.
      Snakebird and Upload Labs are installed by Steam here too, so they stay Steam's.
    - Left: a remote guest's pad moving a fumarole game's menu; closing from the Guide stops the
      scope, fumarole with it, so that session's saves go up at the next launch's sync instead.
-2. **GOG and Epic downloads without Python.** A C++ downloader per store in Painted Wall: GOG's
-   content-system v2 manifests and Epic's chunked manifests, signed in with the tokens Painted Wall
+2. **GOG and Epic downloads without Python.** A C++ downloader per store in openSU: GOG's
+   content-system v2 manifests and Epic's chunked manifests, signed in with the tokens openSU
    already holds (`gog-token.json`, Legendary's). It replaces `gogdl` and `legendary` on every
    platform, so the desktop drops its Python dependency too and Android gets the same code.
 3. **The Android runtime.** A Wine build for Android (bionic) running natively on ARM64, with
    FEX's ARM64EC and WoW64 DLLs (`libarm64ecfex.dll`, `libwow64fex.dll`) emulating the game's
    x86-64 and x86 code inside it; DXVK and VKD3D-Proton over the device's Vulkan driver (Turnip
-   on Adreno); a surface Wine draws into inside Painted Wall's activity; the touch layer and pads
+   on Adreno); a surface Wine draws into inside openSU's activity; the touch layer and pads
    feeding Wine's input. Downloaded at first use like the emulators, never shipped in the APK
    (`docs/plans/embedded-runner.md` for how runners are fetched).
 4. **fumarole on Android.** fumarole built for Android ARM64, its Windows `steamclient.dll`

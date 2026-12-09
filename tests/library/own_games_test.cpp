@@ -1,4 +1,4 @@
-// The player's own games: the records kept in Painted Wall's data dir (ids never given twice), what
+// The player's own games: the records kept in openSU's data dir (ids never given twice), what
 // a file is and the entry a picked one stands for, the launch each kind gets (an added .exe through
 // `wine::prepare` in its own prefix), and the imports from Steam's shortcuts.vdf and Lutris's
 // pga.db, both read only.
@@ -27,10 +27,10 @@
 namespace {
 
 namespace fs = std::filesystem;
-namespace own = paintedwall::library::own;
-namespace wine = paintedwall::library::wine;
-using paintedwall::library::Game;
-using paintedwall::library::Source;
+namespace own = opensu::library::own;
+namespace wine = opensu::library::wine;
+using opensu::library::Game;
+using opensu::library::Source;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -180,7 +180,7 @@ void windowsRunsInItsOwnPrefix(const fs::path& dir) {
     const wine::Choice viaUmu{.found = {{.name = "GE-Proton11-5",
                                          .wine = protonWine,
                                          .proton = build,
-                                         .origin = wine::Origin::PaintedWall}},
+                                         .origin = wine::Origin::OpenSU}},
                               .dataDir = data,
                               .umuRun = umu};
     const wine::Prepared umuRun = wine::prepare(proton, viaUmu);
@@ -222,9 +222,9 @@ void steamShortcutsAreRead(const fs::path& dir) {
         "\x08\x08";
     fs::create_directories(root / "userdata/1/config");
     std::ofstream{root / "userdata/1/config/shortcuts.vdf", std::ios::binary} << bytes;
-    const std::optional<paintedwall::vdf::Node> parsed = paintedwall::vdf::parseBinary(bytes);
+    const std::optional<opensu::vdf::Node> parsed = opensu::vdf::parseBinary(bytes);
     expect(parsed && parsed->str({"shortcuts", "1", "AppName"}) == "RE4", "binary KeyValues parse");
-    expect(!paintedwall::vdf::parseBinary(std::string{"\x00", 1} + "open"),
+    expect(!opensu::vdf::parseBinary(std::string{"\x00", 1} + "open"),
            "a cut-off file does not parse");
 
     const std::vector<own::Entry> found = own::steamShortcuts({root, root});
@@ -241,11 +241,11 @@ void lutrisGamesAreRead(const fs::path& dir) {
     expect(own::lutrisGames({dir / "none", dir / "none"}).empty(), "no Lutris is no games");
     // Newer Lutris keeps its YAML under the config home, its database under the data home.
     fs::create_directories(dir / "config/lutris/games");
-    const paintedwall::library::lutris::Folders lutris =
-        paintedwall::library::lutris::foldersOf(dir, dir / "config");
+    const opensu::library::lutris::Folders lutris =
+        opensu::library::lutris::foldersOf(dir, dir / "config");
     expect(lutris.data == dir / "lutris" && lutris.config == dir / "config/lutris",
            "Lutris's YAML is read from its config folder once there is one");
-    expect(paintedwall::library::lutris::foldersOf(dir, dir / "none").config == dir / "lutris",
+    expect(opensu::library::lutris::foldersOf(dir, dir / "none").config == dir / "lutris",
            "else from its data folder");
     fs::create_directories(dir / "lutris");
     const fs::path db = dir / "lutris/pga.db";
@@ -372,8 +372,8 @@ void shortcutsSharingAProgramAreEachListed(const fs::path& dir) {
     file(dir / "games/xmen.desktop",
          "[Desktop Entry]\nType=Application\nName=X-Men 2\nExec=/bin/uv run xmen\n", false);
     const own::Records records{dir / "own-games.json"};
-    const paintedwall::library::lutris::Folders lutris =
-        paintedwall::library::lutris::foldersOf(dir / "none", dir / "none");
+    const opensu::library::lutris::Folders lutris =
+        opensu::library::lutris::foldersOf(dir / "none", dir / "none");
     own::Provider provider{records, lutris, {dir / "games"}, {}, dir / "no-applications"};
     const std::vector<Game> games = provider.list(std::stop_token{});
     expect(games.size() == 2, "shortcuts that run one interpreter are each a game");
@@ -382,7 +382,7 @@ void shortcutsSharingAProgramAreEachListed(const fs::path& dir) {
 } // namespace
 
 int main() try {
-    const paintedwall::test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "own-games"};
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "own-games"};
     recordsKeepEntries(scratch.path() / "records");
     filesAreKnownAndTitled(scratch.path() / "files");
     launchesFollowTheKind(scratch.path() / "launch");
@@ -394,5 +394,5 @@ int main() try {
     std::printf("own_games: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -8,7 +8,7 @@
 #include "integration_options.hpp"
 #include "row_page_screen.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using settings::SteamKind;
@@ -20,7 +20,7 @@ constexpr std::string_view kindClientId = "wizard.kind.client";
 constexpr std::string_view modePrefix = "wizard.mode.";
 constexpr std::string_view loginQrId = "wizard.login.qr";
 constexpr std::string_view loginSteamId = "wizard.login.steam";
-/// A copy's row is this and the paired Painted Wall's id.
+/// A copy's row is this and the paired openSU's id.
 constexpr std::string_view loginCopyPrefix = "wizard.login.copy:";
 /// Every step's page id starts with this.
 constexpr std::string_view pagePrefix = "wizard/";
@@ -89,7 +89,7 @@ ui::SettingsCategory IntegrationWizard::page(Step step) const {
     ui::SettingsCategory page{std::string{stepId(step)}, {}, {}};
     switch (step) {
     case Step::Kind:
-        page.label = "How should Painted Wall get Steam games?";
+        page.label = "How should " OPENSU_DISPLAY_NAME " get Steam games?";
         page.rows.push_back(action(kindFumaroleId, "fumarole",
                                    "Installs and plays Steam's games without the Steam client"));
         page.rows.push_back(action(kindClientId, "Steam client",
@@ -116,7 +116,8 @@ ui::SettingsCategory IntegrationWizard::page(Step step) const {
         }
         break;
     case Step::Copy: {
-        const std::string host = copying_ ? copying_->name : std::string{"the other Painted Wall"};
+        const std::string host =
+            copying_ ? copying_->name : std::string{"the other " OPENSU_DISPLAY_NAME};
         page.label = "Copy from " + host;
         page.rows.push_back(ui::makeRow("wizard.copy.waiting", ui::RowKind::Info,
                                         signingIn_ ? "Signing in" : "Waiting for " + host,
@@ -286,4 +287,4 @@ void IntegrationWizard::finish(const std::string& text) {
     hooks_.toast(text, false);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

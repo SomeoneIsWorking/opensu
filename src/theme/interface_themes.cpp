@@ -6,7 +6,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::theme {
+namespace opensu::theme {
 
 std::vector<std::shared_ptr<const InterfaceTheme>> InterfaceThemes::list() const {
     std::vector<std::shared_ptr<const InterfaceTheme>> themes;
@@ -52,4 +52,4 @@ std::shared_ptr<const InterfaceTheme> InterfaceThemes::openOrDefault(std::string
     return std::make_shared<const InterfaceTheme>(std::move(fallback));
 }
 
-} // namespace paintedwall::theme
+} // namespace opensu::theme

@@ -5,7 +5,7 @@
 
 #include "launch/process_table.hpp"
 
-namespace paintedwall::steam {
+namespace opensu::steam {
 namespace {
 
 /// The client's executable in `Steam.AppBundle/Steam/Contents/MacOS`.
@@ -27,9 +27,9 @@ std::optional<launch::ProcessId> DesktopSteam::running() const {
     return std::nullopt;
 }
 
-/// Painted Wall owns no Steam of its own on macOS, so every running client is outside it.
+/// openSU owns no Steam of its own on macOS, so every running client is outside it.
 bool DesktopSteam::runningOutside(const std::string& /*instanceUnit*/) const {
     return running().has_value();
 }
 
-} // namespace paintedwall::steam
+} // namespace opensu::steam

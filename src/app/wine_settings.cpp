@@ -17,7 +17,7 @@
 #include "lucent/text.h"
 #include "ui/size_text.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace fs = std::filesystem;
@@ -95,8 +95,8 @@ steamGamesByTool(const library::steam::Library& steam, std::vector<library::Game
 /// Where a runner lives, as the player reads it.
 std::string whereOf(const library::wine::Runner& runner) {
     switch (runner.origin) {
-    case library::wine::Origin::PaintedWall:
-        return "Downloaded by Painted Wall";
+    case library::wine::Origin::OpenSU:
+        return "Downloaded by " OPENSU_DISPLAY_NAME;
     case library::wine::Origin::SteamTools:
         return "Added to Steam's tools folder";
     case library::wine::Origin::Steam:
@@ -110,7 +110,7 @@ std::string whereOf(const library::wine::Runner& runner) {
 }
 
 bool isManaged(const library::wine::Runner& runner) {
-    return runner.origin == library::wine::Origin::PaintedWall;
+    return runner.origin == library::wine::Origin::OpenSU;
 }
 
 } // namespace
@@ -336,7 +336,7 @@ std::optional<ui::SettingsCategory> WineSettings::subPage(const std::string& id)
         }
         page.label = piece->name;
         page.rows.push_back(ui::makeRow("wine.where", RowKind::Info, "Where",
-                                        "Downloaded by Painted Wall", piece->dir.string()));
+                                        "Downloaded by " OPENSU_DISPLAY_NAME, piece->dir.string()));
         page.rows.push_back(
             ui::makeRow("wine.size", RowKind::Info, "Size", "On disk", ui::sizeText(piece->bytes)));
         const std::vector<library::Game> onProton = gamesOn({});
@@ -374,9 +374,9 @@ std::optional<ui::SettingsCategory> WineSettings::subPage(const std::string& id)
     }
     if (const auto kept = look.kept.find(runner->name);
         isManaged(*runner) && kept != look.kept.end()) {
-        page.rows.push_back(ui::makeRow("wine.kept", RowKind::Info, "Not removed",
-                                        "Painted Wall keeps only the newest two GE-Proton builds",
-                                        kept->second));
+        page.rows.push_back(ui::makeRow(
+            "wine.kept", RowKind::Info, "Not removed",
+            OPENSU_DISPLAY_NAME " keeps only the newest two GE-Proton builds", kept->second));
     }
     const std::vector<library::Game> fromSteam = steamGamesOn(*runner);
     if (!fromSteam.empty()) {
@@ -530,4 +530,4 @@ library::wine::Prepared WineSettings::prepare(library::Game& game) {
     return prepared;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

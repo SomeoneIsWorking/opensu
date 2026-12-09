@@ -2,7 +2,7 @@
 // Guide, for a pad whose Guide button stops answering. The pad's events pass unchanged. After the
 // hold, letting either go is a Guide tap, and another press first presses Guide, released when
 // either is let go, so that press plays Guide's chords. Fed where a pad's buttons first become
-// Painted Wall's (`PadTranslator`, `SdlPads`). Pure state with the time passed in.
+// openSU's (`PadTranslator`, `SdlPads`). Pure state with the time passed in.
 #pragma once
 
 #include <chrono>
@@ -13,7 +13,7 @@
 
 #include "event.hpp"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 /// How long Start and Select are held together before they count as Guide.
 inline constexpr std::chrono::milliseconds guideStandInHold{700};
@@ -38,4 +38,4 @@ class GuideStandIn {
     std::map<std::string, Held> pads_;
 };
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

@@ -21,7 +21,7 @@ system folders, game folders and loose files alike.
 Shown on the Ally: the library went from 2607 games to 629; Vagrant Story (a real file) is listed,
 Ace Combat 2 (empty) is not.
 
-- Painted Wall's PSX shelf on the Ally lists files that are downloads still in progress.
+- openSU's PSX shelf on the Ally lists files that are downloads still in progress.
 - The player suspects the ROM scan reads a hidden folder in the PSX ROM folder.
 
 2026-12-03 (ROG Ally): "You can also skip known incomplete torrent download folders like I think

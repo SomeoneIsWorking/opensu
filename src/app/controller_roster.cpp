@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 bool ControllerRoster::note(const gamepad::Event& event) {
     if (event.kind != gamepad::Event::Kind::Button || event.source.empty()) {
@@ -52,4 +52,4 @@ std::vector<ControllerStatus> ControllerRoster::controllers(Clock::time_point no
     return list;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

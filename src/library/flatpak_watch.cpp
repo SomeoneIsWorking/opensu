@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 FlatpakWatch::FlatpakWatch(std::vector<std::filesystem::path> exports) {
     folders_.reserve(exports.size());
@@ -37,4 +37,4 @@ bool FlatpakWatch::changed(std::chrono::steady_clock::time_point now) {
     return true;
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

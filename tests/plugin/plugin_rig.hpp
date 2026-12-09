@@ -13,7 +13,7 @@
 #include "plugin/plugin_host.hpp"
 #include "ui/check.hpp"
 
-namespace paintedwall::test {
+namespace opensu::test {
 
 inline void writeFile(const std::filesystem::path& file, const std::string& bytes) {
     std::filesystem::create_directories(file.parent_path());
@@ -116,4 +116,4 @@ class PluginRig {
     std::unique_ptr<plugin::PluginHost> host_;
 };
 
-} // namespace paintedwall::test
+} // namespace opensu::test

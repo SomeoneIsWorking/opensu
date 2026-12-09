@@ -14,7 +14,7 @@
 #include "preferences.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 inline constexpr std::string_view optionLayoutId = "layout";
 inline constexpr std::string_view optionIconSizeId = "iconSize";
@@ -67,4 +67,4 @@ class ShelfOptions {
     Hooks hooks_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

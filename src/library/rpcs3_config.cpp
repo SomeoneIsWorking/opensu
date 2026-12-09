@@ -8,7 +8,7 @@
 #include "ini_file.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 namespace fs = std::filesystem;
@@ -226,4 +226,4 @@ std::vector<SettingsWrite> rpcs3Writes(const LaunchSetup& setup) {
     return files;
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

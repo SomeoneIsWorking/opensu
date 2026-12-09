@@ -10,7 +10,7 @@
 
 #include "settings/scaling_settings.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 /// Who a launch is for.
 enum class LaunchAudience : std::uint8_t {
@@ -30,4 +30,4 @@ struct LaunchRequest {
     std::optional<settings::ScreenSize> screen{};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

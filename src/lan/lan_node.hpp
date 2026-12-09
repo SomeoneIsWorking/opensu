@@ -1,4 +1,4 @@
-// lan_node — this Painted Wall on the LAN while the player has LAN on: its book of paired peers,
+// lan_node — this openSU on the LAN while the player has LAN on: its book of paired peers,
 // its listener, its DNS-SD announcement and browsing, the pairing it hosts and the one it asks for,
 // its paired peers as targets of `save_sync::SaveSync` for the profiles linked with each
 // (`PeerSaveTarget`, the group `lan`), the copies of its profiles they ask for (`ProfileCopies`)
@@ -41,7 +41,7 @@
 #include "secrets/secret_store.hpp"
 #include "shared_library.hpp"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 
 class LanNode {
   public:
@@ -77,13 +77,13 @@ class LanNode {
         decltype(LanListener::Sources::joinAnswered) joinAnswered;
         /// The frame generation shaders a peer asks for (`LanListener::Sources::frameGenModules`).
         decltype(LanListener::Sources::frameGenModules) frameGenModules;
-        /// This Painted Wall's Steam sign-in, for a peer its player lets copy it
+        /// This openSU's Steam sign-in, for a peer its player lets copy it
         /// (`LoginCopies::Export`); empty refuses every such ask.
         LoginCopies::Export steamLogin;
         /// Where ROMs being imported are staged, where each one taken goes, and when an import's
         /// progress changes (`RomImport::Setup`; this node gives its id and the hosts' links).
         RomImport::Setup roms;
-        /// Announces this Painted Wall and finds the others.
+        /// Announces this openSU and finds the others.
         std::function<std::unique_ptr<ServiceDiscovery>(const Announcement&, std::string&)>
             discovery{startDiscovery};
     };
@@ -118,7 +118,7 @@ class LanNode {
     /// Shares the installed games among `games` with paired peers from now on, with why they
     /// cannot be streamed from here (`hosting`, empty when they can) and the ids on Home in its
     /// order (`home`). The paired, announced
-    /// Painted Walls are told to read the listing again when it changed.
+    /// openSUs are told to read the listing again when it changed.
     void share(const std::vector<library::Game>& games, std::string hosting,
                const std::vector<std::string>& home);
     /// The guests' asks about a listed game's cover and match.
@@ -152,7 +152,7 @@ class LanNode {
         return copies_.decide(peerId, profileId, allow, ProfileCopies::Clock::now(), error);
     }
 
-    /// The paired Painted Wall whose ask for this one's Steam sign-in waits for the player.
+    /// The paired openSU whose ask for this one's Steam sign-in waits for the player.
     [[nodiscard]] std::optional<Peer> loginQuestion() const {
         return logins_.question(LoginCopies::Clock::now());
     }
@@ -161,7 +161,7 @@ class LanNode {
         return logins_.decide(peerId, allow, LoginCopies::Clock::now());
     }
 
-    // Asked of the paired, announced Painted Wall `hostId`. Each blocks for the call, so never on
+    // Asked of the paired, announced openSU `hostId`. Each blocks for the call, so never on
     // the loop, and is nothing or false with `error` when it is gone, unpaired or refuses, or
     // without one when `stop` ended the call.
     /// Its profiles, each saying whether it is linked with this one.
@@ -195,7 +195,7 @@ class LanNode {
     void shareRoms(RomShelf::Contents contents) {
         shelf_.share(std::move(contents));
     }
-    /// The ROMs and installs the paired, announced Painted Wall `hostId` offers. Blocks for the
+    /// The ROMs and installs the paired, announced openSU `hostId` offers. Blocks for the
     /// call, so never on the loop. Nothing with `error` when it is gone, unpaired or refuses;
     /// nothing without one when `stop` ended the call.
     [[nodiscard]] std::optional<wire::Shelf>
@@ -220,7 +220,7 @@ class LanNode {
     /// pairing could not be kept, which the guest is then told was declined.
     [[nodiscard]] bool answer(const std::string& guestId, bool accept, std::string& error);
 
-    /// Starts pairing with the Painted Wall announced as `peerId`. False with `refusal` when a
+    /// Starts pairing with the openSU announced as `peerId`. False with `refusal` when a
     /// pairing is under way or it is no longer announced.
     [[nodiscard]] bool pair(const std::string& peerId, std::string& refusal);
     /// The pairing this one asks for, while it is kept.
@@ -237,7 +237,7 @@ class LanNode {
         /// This one took over a seat of its profile.
         bool continued{false};
     };
-    /// Asks the paired, announced Painted Wall `hostId` to start its game `gameId` (its own id) as
+    /// Asks the paired, announced openSU `hostId` to start its game `gameId` (its own id) as
     /// `profile`, this one's active profile, and stream it here, or to let this one join it while
     /// it runs there: then `waiting` is called and its answer is waited for, asked every second,
     /// for as long as its player may take. Blocks for the calls, so never on the loop. Nothing with
@@ -248,7 +248,7 @@ class LanNode {
               const wire::PlayChoice& choice, const std::string& profile,
               const std::function<void()>& waiting, std::string& error) const;
 
-    /// Closes the paired, announced Painted Wall `hostId`'s game `gameId` running there as
+    /// Closes the paired, announced openSU `hostId`'s game `gameId` running there as
     /// `profile`, this one's active profile, which must play it there; how it stands is asked every
     /// second until it closed. Blocks, so never on the loop. False with `error` when it does not
     /// close; false without one when `stop` ended the call.
@@ -256,7 +256,7 @@ class LanNode {
                                   const std::string& gameId, const std::string& profile,
                                   std::string& error) const;
 
-    /// The asks to play a ROM together, this one's and the paired Painted Walls'.
+    /// The asks to play a ROM together, this one's and the paired openSUs'.
     [[nodiscard]] NetplayAsks& netplay() const noexcept {
         return netplay_;
     }
@@ -283,13 +283,13 @@ class LanNode {
                                                         std::span<const std::uint8_t> hostSalt,
                                                         std::string& error) const;
     /// The game `id` runs here with `profiles` in its seats (an empty id, none runs): listed so,
-    /// and the paired, announced Painted Walls are told to read the listing again.
+    /// and the paired, announced openSUs are told to read the listing again.
     void playing(std::string id, std::vector<std::string> profiles);
-    /// Invites the paired, announced Painted Wall `peerId` to `game` running here. Blocks for the
+    /// Invites the paired, announced openSU `peerId` to `game` running here. Blocks for the
     /// call, so never on the loop. False with `error` when it is gone or will not be asked.
     [[nodiscard]] bool invite(const std::stop_token& stop, const std::string& peerId,
                               const wire::Invitation& game, std::string& error) const;
-    /// Passes a guest's ask to join the game here to the paired, announced Painted Wall `peerId`
+    /// Passes a guest's ask to join the game here to the paired, announced openSU `peerId`
     /// the player plays it from, and sends the host `peerId` its player's answer to one. Block for
     /// the call, so never on the loop; false with `error` when it was not taken.
     [[nodiscard]] bool passJoinAsk(const std::stop_token& stop, const std::string& peerId,
@@ -371,4 +371,4 @@ class LanNode {
     std::jthread worker_;
 };
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

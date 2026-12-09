@@ -30,10 +30,10 @@
 #include "pipewire_session.hpp"
 #include "stream_wire.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 namespace {
 
-/// The Painted Wall fork's key for a size of the consumer's own shape, scaled down to the output's.
+/// The openSU fork's key for a size of the consumer's own shape, scaled down to the output's.
 constexpr std::uint32_t exactSizeKey = 0x70002;
 /// DRM_FORMAT_MOD_LINEAR: Gamescope exports its NV12 frames linear, as one plane.
 constexpr std::int64_t linearModifier = 0;
@@ -178,8 +178,7 @@ std::optional<std::uint64_t> number(std::string_view text) {
 class PipeWireStageLink final : public StageLink {
   public:
     PipeWireStageLink(const std::filesystem::path& gamescopeSocket, Hand hand)
-        : hand_{std::move(hand)}, gamescope_{peerOf(gamescopeSocket)},
-          session_{"paintedwall-capture"} {
+        : hand_{std::move(hand)}, gamescope_{peerOf(gamescopeSocket)}, session_{"opensu-capture"} {
         const PipeWireSession::Lock lock{session_};
         try {
             connect(lock);
@@ -254,7 +253,7 @@ class PipeWireStageLink final : public StageLink {
         pw_properties* props = pw_properties_new(PW_KEY_MEDIA_TYPE, "Video", PW_KEY_MEDIA_CATEGORY,
                                                  "Capture", PW_KEY_MEDIA_ROLE, "Screen",
                                                  PW_KEY_TARGET_OBJECT, serial.c_str(), nullptr);
-        stream_ = pw_stream_new(session_.core(), "Painted Wall stage", props);
+        stream_ = pw_stream_new(session_.core(), OPENSU_DISPLAY_NAME " stage", props);
         if (stream_ == nullptr) {
             throw std::runtime_error{"cannot make a PipeWire stream"};
         }
@@ -555,4 +554,4 @@ std::unique_ptr<StageLink> StageLink::open(const std::filesystem::path& gamescop
     return std::make_unique<PipeWireStageLink>(gamescopeSocket, std::move(hand));
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

@@ -1,5 +1,5 @@
-// The root helper's scripts, run for real against a temp root (PAINTEDWALL_SELECT_ROOT, honoured
-// only for a non-root caller): the installer staged as Painted Wall stages it, its helper and
+// The root helper's scripts, run for real against a temp root (OPENSU_SELECT_ROOT, honoured
+// only for a non-root caller): the installer staged as openSU stages it, its helper and
 // sudoers rule checked by the real visudo; the lights' strict colour and the five reports written
 // to the Ally's configuration interface and nowhere else; the power profile and the armoury limits
 // it writes.
@@ -22,7 +22,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace paintedwall;
+using namespace opensu;
 using test::expect;
 
 constexpr int skipped = 77;
@@ -51,10 +51,10 @@ Run runSh(const std::vector<std::string>& argv) {
 }
 
 fs::path freshRoot(const std::string& name) {
-    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "root-helper-scripts" / name;
+    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "root-helper-scripts" / name;
     fs::remove_all(root);
     fs::create_directories(root);
-    setenv("PAINTEDWALL_SELECT_ROOT", root.c_str(), 1);
+    setenv("OPENSU_SELECT_ROOT", root.c_str(), 1);
     return root;
 }
 
@@ -90,17 +90,15 @@ void theInstallerPlacesTheHelperAndAValidSudoersRule() {
     const std::string user = getpwuid(getuid())->pw_name;
     setenv("PKEXEC_UID", std::to_string(getuid()).c_str(), 1);
     const Run done = runSh({step.args.back()});
-    expect(done.status == 0 &&
-               done.output == "paintedwall-install: start\npaintedwall-install: done\n",
+    expect(done.status == 0 && done.output == "opensu-install: start\nopensu-install: done\n",
            "the installer succeeds between the marker and done");
-    const fs::path helper = root / "usr/local/libexec/paintedwall-root-helper";
-    expect(slurp(helper) ==
-               slurp(fs::path{PAINTEDWALL_PACKAGING_DIR} / "paintedwall-root-helper.sh"),
-           "the helper built into Painted Wall is installed");
-    const fs::path rule = root / "etc/sudoers.d/zz-paintedwall-root-helper";
-    expect(slurp(rule) == "# Installed by Painted Wall: " + user +
+    const fs::path helper = root / "usr/local/libexec/opensu-root-helper";
+    expect(slurp(helper) == slurp(fs::path{OPENSU_PACKAGING_DIR} / "opensu-root-helper.sh"),
+           "the helper built into " OPENSU_DISPLAY_NAME " is installed");
+    const fs::path rule = root / "etc/sudoers.d/zz-opensu-root-helper";
+    expect(slurp(rule) == "# Installed by " OPENSU_DISPLAY_NAME ": " + user +
                               " may set the stick lights and the power limits.\n" + user +
-                              " ALL=(root) NOPASSWD: /usr/local/libexec/paintedwall-root-helper\n",
+                              " ALL=(root) NOPASSWD: /usr/local/libexec/opensu-root-helper\n",
            "the rule lets pkexec's user run the helper and nothing else");
     const auto checked = launch::runCaptured("/usr/sbin/visudo", {"-cf", rule.string()},
                                              launch::CaptureErrors::Merged);
@@ -114,8 +112,7 @@ void theHelperWritesFiveReportsToTheConfigurationInterface() {
     // A keyboard interface first, then the configuration one: vendor page 0xff31, report 0x5a.
     hidraw(root, 1, std::string{"\x05\x01\x09\x06\xa1\x01\x85\x01", 8});
     hidraw(root, 3, std::string{"\x06\x31\xff\x09\x76\xa1\x01\x85\x5a\xc0", 10});
-    const std::string script =
-        (fs::path{PAINTEDWALL_PACKAGING_DIR} / "paintedwall-root-helper.sh").string();
+    const std::string script = (fs::path{OPENSU_PACKAGING_DIR} / "opensu-root-helper.sh").string();
     const Run done = runSh({script, "ring-lights", "ff6000"});
     expect(done.status == 0, "a colour is set");
     expect(slurp(root / "dev/hidraw1").empty(), "the keyboard interface is left alone");
@@ -175,8 +172,7 @@ void powerSetsTheProfileAndTheArmouryLimits() {
     limit(root, "ppt_pl3_fppt", 5, 15, 53, 53);
     write(root / "sys/firmware/acpi/platform_profile", "balanced\n");
     write(root / "sys/firmware/acpi/platform_profile_choices", "quiet balanced performance\n");
-    const std::string script =
-        (fs::path{PAINTEDWALL_PACKAGING_DIR} / "paintedwall-root-helper.sh").string();
+    const std::string script = (fs::path{OPENSU_PACKAGING_DIR} / "opensu-root-helper.sh").string();
     expect(runSh({script, "power", "performance", "30"}).status == 0, "performance is set");
     expect(slurp(root / "sys/firmware/acpi/platform_profile") == "performance\n" &&
                current(root, "ppt_pl1_spl") == "30\n" && current(root, "ppt_pl2_sppt") == "43\n" &&
@@ -228,5 +224,5 @@ int main() try {
     powerSetsTheProfileAndTheArmouryLimits();
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

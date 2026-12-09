@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 
 /// An absolute axis' range as the device reports it.
 struct AxisRange {
@@ -120,4 +120,4 @@ class CalibrationCapture {
     bool pulled_{false};
 };
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

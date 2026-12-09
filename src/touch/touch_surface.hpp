@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <span>
 
-namespace paintedwall::touch {
+namespace opensu::touch {
 
 /// A finger on the touchscreen, in the target's pixels.
 struct Finger {
@@ -74,4 +74,4 @@ struct OverlayImage {
     bool changed{true};
 };
 
-} // namespace paintedwall::touch
+} // namespace opensu::touch

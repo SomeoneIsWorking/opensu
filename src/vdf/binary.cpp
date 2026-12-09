@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace paintedwall::vdf {
+namespace opensu::vdf {
 namespace {
 
 constexpr char blockType = 0x00;
@@ -105,4 +105,4 @@ std::optional<Node> parseBinaryFile(const std::filesystem::path& path) {
     return parseBinary(bytes);
 }
 
-} // namespace paintedwall::vdf
+} // namespace opensu::vdf

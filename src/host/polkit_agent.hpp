@@ -1,7 +1,7 @@
-// polkit_agent — Painted Wall's own polkit authentication agent, for what Painted Wall itself
-// starts through pkexec. It registers on the system bus for Painted Wall's process (a unix-process
+// polkit_agent — openSU's own polkit authentication agent, for what openSU itself
+// starts through pkexec. It registers on the system bus for openSU's process (a unix-process
 // subject, as `pkttyagent --process` does), so polkit asks it instead of the desktop's agent when a
-// child of Painted Wall wants an action, and the desktop's agent stays the session's for everything
+// child of openSU wants an action, and the desktop's agent stays the session's for everything
 // else. polkit's questions become a `Prompt` the shell draws; the answer goes to
 // polkit-agent-helper-1. Linux only, over sd-bus on a thread of its own.
 #pragma once
@@ -14,7 +14,7 @@
 
 #include "polkit_authentication.hpp"
 
-namespace paintedwall::host {
+namespace opensu::host {
 
 class PolkitAgent {
   public:
@@ -28,7 +28,7 @@ class PolkitAgent {
     /// Ends the authentication being asked for; polkit tells pkexec it was dismissed.
     virtual void cancel() = 0;
     /// Ends the authentication being asked for as `cancel` does, and every one polkit begins
-    /// afterwards, so nothing Painted Wall started through pkexec waits on the player once it
+    /// afterwards, so nothing openSU started through pkexec waits on the player once it
     /// quits.
     virtual void shutDown() = 0;
 };
@@ -39,4 +39,4 @@ class PolkitAgent {
 [[nodiscard]] std::unique_ptr<PolkitAgent>
 startPolkitAgent(std::string locale, const std::filesystem::path& helperStandIn);
 
-} // namespace paintedwall::host
+} // namespace opensu::host

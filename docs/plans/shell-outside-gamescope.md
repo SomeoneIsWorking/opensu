@@ -1,11 +1,11 @@
 ---
 id: 194
-title: Painted Wall's own window outside Gamescope
+title: openSU's own window outside Gamescope
 status: done
 created: 2026-12-03
 ---
 
-# Painted Wall's own window outside Gamescope
+# openSU's own window outside Gamescope
 
 Asked 2026-12-03 (Fedora desktop), after the nested Gamescope was found holding the menus to 30 fps
 ([nested-gamescope-pacing](../issues/nested-gamescope-pacing.md)) and drawing a huge, blurry cursor
@@ -15,7 +15,7 @@ Asked 2026-12-03 (Fedora desktop), after the nested Gamescope was found holding 
 
 ## Status
 
-Built 2026-12-03. On a desktop Painted Wall runs as a fullscreen window of the desktop's own
+Built 2026-12-03. On a desktop openSU runs as a fullscreen window of the desktop's own
 (`app::GamescopeShellSession` with no compositor around it; `runInOwnSession` only for a login
 session); games and Steam stay on the headless stage, and the window hides with `SDL_HideWindow`.
 On the Ally's 60 Hz TV the shell's worst frame each second read 17.3-18.2 ms while stepping Home,
@@ -27,5 +27,5 @@ paired frames nor the scaled cursor apply.
 
 ## Asked for
 
-- Painted Wall's own window does not run inside Gamescope.
+- openSU's own window does not run inside Gamescope.
 - Where Session Mode depends on it, find what Session Mode does instead.

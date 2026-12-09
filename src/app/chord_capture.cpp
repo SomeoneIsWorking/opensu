@@ -1,6 +1,6 @@
 #include "chord_capture.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 void ChordCapture::begin() {
     held_.clear();
@@ -29,4 +29,4 @@ std::optional<ChordCapture::Heard> ChordCapture::feed(const gamepad::Event& even
     return heard;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

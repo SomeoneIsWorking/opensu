@@ -18,7 +18,7 @@
 #include "console_theme.hpp"
 #include "vector_icon.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// How a console tile's card is drawn.
 enum class CardLook : std::uint8_t {
@@ -74,4 +74,4 @@ class ConsoleArt {
     std::map<std::string, Entry, std::less<>> entries_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

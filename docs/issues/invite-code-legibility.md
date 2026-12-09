@@ -40,7 +40,7 @@ cost is a friend who cannot get in and does not know which letter is wrong.
    but the check is 2 bytes, so each extra variant tried raises the odds of a wrong code passing
    (1 in 65 536 per variant); it is only safe for a few swaps, and it hides which letter was wrong.
 3. Drop `Z` (and any other symbol the chosen face still draws close to a digit) from the alphabet. A
-   wire change: old and new Painted Walls could not read each other's codes, so it needs a new code
+   wire change: old and new openSUs could not read each other's codes, so it needs a new code
    version (`CodeProblem::Version` covers the refusal).
 
 ## Proposed
@@ -48,7 +48,7 @@ cost is a friend who cannot get in and does not know which letter is wrong.
 Option 1, as reviewed for the UI: a `TextRole::Code` drawn in a monospaced face made to tell
 characters apart (Atkinson Hyperlegible Mono Bold or B612 Mono Bold, both OFL 1.1, to be checked
 rendered for `Z`/`2` before choosing), about 1.2 times Body, slightly tracked, a fixed four groups a
-line so a reader can say "[quote removed]", and the same face for the text typed into the reply
+line so a reader can say "line 3, group 2", and the same face for the text typed into the reply
 field. Themes may size it but not swap its face. The toolkit's typesetter and interface text hold
 one face today, so a second face is the main work. A QR code beside the code would serve the photo
 case better than any face; the code is about 72 symbols long. Option 2 at most for one or two swaps;

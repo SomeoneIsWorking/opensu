@@ -1,7 +1,7 @@
-// lan_profiles — player profiles across paired Painted Walls, on the shell's loop. As the owner: a
-// paired Painted Wall's ask for a copy of a profile here, put to the player as a question (Decline
+// lan_profiles — player profiles across paired openSUs, on the shell's loop. As the owner: a
+// paired openSU's ask for a copy of a profile here, put to the player as a question (Decline
 // focused, Allow), the way pairing asks. As the asker: Settings › LAN › Profiles on <name>, that
-// Painted Wall's profiles, each copied with Copy: asked of it, waited for, and once allowed kept
+// openSU's profiles, each copied with Copy: asked of it, waited for, and once allowed kept
 // here as a profile with the same id linked with it, whose saves are then synced from it. Unlink
 // drops a profile's link on both, each keeping its profile. The calls run off the loop through
 // `LanService::askPeers`.
@@ -28,7 +28,7 @@
 #include "save_sync/save_sync.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class LanProfiles {
   public:
@@ -48,7 +48,7 @@ class LanProfiles {
     /// The page listing `peerId`'s profiles.
     [[nodiscard]] static std::string pageOf(const std::string& peerId);
     [[nodiscard]] static bool owns(const std::string& id);
-    /// The page `id` opens asks that Painted Wall for its profiles.
+    /// The page `id` opens asks that openSU for its profiles.
     void opening(const std::string& id);
     /// A peer's page; nothing for another id.
     [[nodiscard]] std::optional<ui::SettingsCategory> subPage(const std::string& id) const;
@@ -104,4 +104,4 @@ class LanProfiles {
     PeerQuestion question_{navigator_, sounds_};
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

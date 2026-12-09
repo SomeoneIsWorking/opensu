@@ -1,17 +1,17 @@
 ---
 id: 150
-title: Gamescope aborts when a remote player's capture ends, taking Painted Wall's Steam with it
+title: Gamescope aborts when a remote player's capture ends, taking openSU's Steam with it
 status: open
 created: 2026-12-02
 updated: 2026-12-02
 ---
 
-# Gamescope aborts when a remote player's capture ends, taking Painted Wall's Steam with it
+# Gamescope aborts when a remote player's capture ends, taking openSU's Steam with it
 
 Status: fixed in the Gamescope fork (a6bb62f4) from the core dump and the code; not reproduced on demand.
 
-Seen 2026-12-02 on Fedora (host unit `paintedwall-1796193381`, Isolated Steam): the Mac guest
-ended remote play of Roboquest at 06:40:27 UTC. Painted Wall closed the game and disconnected from
+Seen 2026-12-02 on Fedora (host unit `opensu-1796193381`, Isolated Steam): the Mac guest
+ended remote play of Roboquest at 06:40:27 UTC. openSU closed the game and disconnected from
 Gamescope's PipeWire stream, and Gamescope aborted:
 `pipewire.cpp:57: void destroy_buffer(struct pipewire_buffer *): Assertion 'false' failed.`
 The session restarted Gamescope (status 134), and the isolated Steam, whose only display was that
@@ -37,6 +37,6 @@ crash it; the window is narrow.
 Not reproduced on demand: 60 remote sessions started and ended by the hidden host-and-guest
 harness on the old Gamescope (1056d46e prefix) didn't crash it either. After the fix, 300
 `pipewiresrc` cycles all got their frames, 300 frames still took 5.0 s at 60 Hz as before, and the
-Mac guest ended 10 Roboquest sessions on the installed host (unit `paintedwall-1796199586`) with
+Mac guest ended 10 Roboquest sessions on the installed host (unit `opensu-1796199586`) with
 Steam up for each next start. At about 1 crash in 28 ends before, 10 clean ends don't prove it;
 a crash of this kind after a6bb62f4 reopens this.

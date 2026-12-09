@@ -10,7 +10,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::host {
+namespace opensu::host {
 namespace {
 
 using json = nlohmann::json;
@@ -19,7 +19,7 @@ constexpr const char* service = "org.shadowblip.InputPlumber";
 constexpr const char* compositeInterface = "org.shadowblip.Input.CompositeDevice";
 constexpr const char* targetInterface = "org.shadowblip.Input.Target";
 constexpr std::string_view compositePrefix = "/org/shadowblip/InputPlumber/CompositeDevice";
-/// Not the Xbox 360 pad Painted Wall's virtual pads are, which a game must tell apart by its ids;
+/// Not the Xbox 360 pad openSU's virtual pads are, which a game must tell apart by its ids;
 /// the one InputPlumber pad with paddles, which carry a handheld's back buttons.
 constexpr std::string_view xboxElite = "xbox-elite";
 
@@ -113,9 +113,11 @@ class InputPlumberPads final : public ReadablePads {
             const std::optional<std::vector<std::string>> readable =
                 targets ? readableTargets(*targets) : std::nullopt;
             if (readable && setTargets(device, *readable)) {
-                lucent::info("gamepad",
-                             "InputPlumber's {} presents {} in place of {} while Painted Wall runs",
-                             device, joined(*readable), joined(*targets));
+                lucent::info(
+                    "gamepad",
+                    "InputPlumber's {} presents {} in place of {} while " OPENSU_DISPLAY_NAME
+                    " runs",
+                    device, joined(*readable), joined(*targets));
                 changed_.emplace_back(device, *targets);
             }
         }
@@ -164,4 +166,4 @@ std::unique_ptr<ReadablePads> makeReadablePads(Runner run) {
     return std::make_unique<InputPlumberPads>(std::move(run));
 }
 
-} // namespace paintedwall::host
+} // namespace opensu::host

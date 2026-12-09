@@ -9,7 +9,7 @@
 #include "clock/local_time.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::lan {
+namespace opensu::lan {
 namespace {
 
 constexpr std::string_view waiting = "waiting";
@@ -71,7 +71,7 @@ bool NetplayAsks::ask(const Peer& peer, const wire::NetplayAsk& rom, Clock::time
         return true;
     }
     if (pending_ && pending_->verdict.verdict == waiting) {
-        refusal = "another Painted Wall's ask waits for the player";
+        refusal = "another " OPENSU_DISPLAY_NAME "'s ask waits for the player";
         return false;
     }
     wire::NetplayVerdict verdict;
@@ -151,4 +151,4 @@ std::optional<std::string> NetplayAsks::takeSave(std::string_view peerId, std::s
     return save;
 }
 
-} // namespace paintedwall::lan
+} // namespace opensu::lan

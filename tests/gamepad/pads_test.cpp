@@ -2,7 +2,7 @@
 // virtual pad a game would read. Every device is found by the uinput descriptor that made it, never
 // by name, and every EvdevPads reads a private directory linking only the test's own nodes, so a
 // second run or any other controller on the machine is never opened, read or grabbed. The fake
-// pads carry Painted Wall's virtual pad mark, so a running Painted Wall leaves them alone. A
+// pads carry openSU's virtual pad mark, so a running openSU leaves them alone. A
 // DolphinBar's slot is a pseudo-terminal under a private bar tree, a stand-in remote on its far
 // end.
 #include "evdev_pads.hpp"
@@ -33,23 +33,23 @@
 namespace {
 
 using namespace std::chrono_literals;
-using paintedwall::gamepad::Button;
-using paintedwall::gamepad::Chord;
-using paintedwall::gamepad::ChordTriggers;
-using paintedwall::gamepad::Claim;
-using paintedwall::gamepad::EvdevDevice;
-using paintedwall::gamepad::EvdevPads;
-using paintedwall::gamepad::Event;
-using paintedwall::gamepad::ForwardMap;
-using paintedwall::gamepad::HeldPads;
-using paintedwall::gamepad::OwnVirtualPads;
-using paintedwall::gamepad::PadEvent;
-using paintedwall::gamepad::PadInfo;
-using paintedwall::gamepad::VirtualPad;
-using paintedwall::gamepad::WiiRemoteHold;
-using paintedwall::test::expect;
-using paintedwall::test::fail;
-using paintedwall::test::FakeBarRemote;
+using opensu::gamepad::Button;
+using opensu::gamepad::Chord;
+using opensu::gamepad::ChordTriggers;
+using opensu::gamepad::Claim;
+using opensu::gamepad::EvdevDevice;
+using opensu::gamepad::EvdevPads;
+using opensu::gamepad::Event;
+using opensu::gamepad::ForwardMap;
+using opensu::gamepad::HeldPads;
+using opensu::gamepad::OwnVirtualPads;
+using opensu::gamepad::PadEvent;
+using opensu::gamepad::PadInfo;
+using opensu::gamepad::VirtualPad;
+using opensu::gamepad::WiiRemoteHold;
+using opensu::test::expect;
+using opensu::test::fail;
+using opensu::test::FakeBarRemote;
 namespace fs = std::filesystem;
 
 /// The event node of the uinput device made through `fd`, once it is open to this user. No node
@@ -104,7 +104,7 @@ std::vector<EvdevDevice> openAll(const std::vector<fs::path>& nodes) {
 class InputDir {
   public:
     explicit InputDir(std::string_view tag)
-        : path_{fs::path{PAINTEDWALL_TEST_SCRATCH} /
+        : path_{fs::path{OPENSU_TEST_SCRATCH} /
                 ("pads-" + std::string{tag} + "-" + std::to_string(::getpid()))} {
         fs::remove_all(path_);
         fs::create_directories(path_);
@@ -351,7 +351,7 @@ class FakeWiiClassic {
 class FakeBar {
   public:
     explicit FakeBar(std::string_view tag)
-        : root_{fs::path{PAINTEDWALL_TEST_SCRATCH} /
+        : root_{fs::path{OPENSU_TEST_SCRATCH} /
                 ("bar-" + std::string{tag} + "-" + std::to_string(::getpid()))} {
         fs::remove_all(root_);
         const fs::path slot = root_ / "devices" / "0003:057E:0306.0001";
@@ -367,7 +367,7 @@ class FakeBar {
         expect(far_ >= 0 && ::grantpt(far_) == 0 && ::unlockpt(far_) == 0,
                "a pseudo-terminal stands in for the slot");
         node_ = ::ptsname(far_);
-        // Held open, so the far end stays while Painted Wall closes the slot.
+        // Held open, so the far end stays while openSU closes the slot.
         near_ = ::open(node_.c_str(), O_RDWR | O_NOCTTY | O_CLOEXEC);
         termios raw{};
         expect(near_ >= 0 && ::tcgetattr(near_, &raw) == 0, "the slot's end opens");
@@ -384,7 +384,7 @@ class FakeBar {
         fs::remove_all(root_, ignored);
     }
 
-    [[nodiscard]] paintedwall::device::HidPlaces places() const {
+    [[nodiscard]] opensu::device::HidPlaces places() const {
         return {.devices = root_ / "devices", .dev = root_ / "dev"};
     }
     /// The slot's node, as the pads name its remote.
@@ -522,18 +522,18 @@ int main() try {
     std::vector<Event> seen;
 
     {
-        const FakePad leftAlone{"paintedwall left-alone pad", 0x045e, 0x0b12,
+        const FakePad leftAlone{"opensu left-alone pad", 0x045e, 0x0b12,
                                 EvdevDevice::leftAlonePhys};
         expect(!EvdevDevice::openPad(leftAlone.node(), OwnVirtualPads::Read),
                "a pad marked left alone is never read");
     }
 
     // Connected after the reader started, as a pad switched on mid-session is.
-    std::optional<FakePad> physical{std::in_place, "paintedwall test pad", 0x054c, 0x0ce6};
+    std::optional<FakePad> physical{std::in_place, "opensu test pad", 0x054c, 0x0ce6};
     const fs::path testLink = inputs.add(physical->node());
     expect(collect(pads, seen,
                    [&] {
-                       return has(seen, Event::Kind::Connected, "paintedwall test pad");
+                       return has(seen, Event::Kind::Connected, "opensu test pad");
                    }),
            "a pad connected later is picked up");
     physical->send({{EV_KEY, BTN_SOUTH, 1}});
@@ -546,15 +546,14 @@ int main() try {
 
     std::string testId;
     for (const Event& event : seen) {
-        if (event.kind == Event::Kind::Connected && event.device == "paintedwall test pad") {
+        if (event.kind == Event::Kind::Connected && event.device == "opensu test pad") {
             testId = event.source;
         }
     }
     expect(testId == testLink.string(), "a connection names the pad's node");
     const auto listed = pads.connected();
     const auto mine = std::ranges::find(listed, testId, &PadInfo::id);
-    expect(mine != listed.end() && mine->name == "paintedwall test pad",
-           "connected() lists the pad");
+    expect(mine != listed.end() && mine->name == "opensu test pad", "connected() lists the pad");
     expect(std::ranges::any_of(seen,
                                [&](const Event& event) {
                                    return event.kind == Event::Kind::Button &&
@@ -562,28 +561,28 @@ int main() try {
                                }),
            "a button event names the pad that pressed it");
     {
-        const FakePad second{"paintedwall second pad", 0x054c, 0x0ce6};
+        const FakePad second{"opensu second pad", 0x054c, 0x0ce6};
         inputs.add(second.node());
         expect(collect(pads, seen,
                        [&] {
-                           return has(seen, Event::Kind::Connected, "paintedwall second pad");
+                           return has(seen, Event::Kind::Connected, "opensu second pad");
                        }),
                "a second pad is picked up");
         const auto both = pads.connected();
         const auto first = std::ranges::find(both, testId, &PadInfo::id);
         const auto later =
-            std::ranges::find(both, std::string{"paintedwall second pad"}, &PadInfo::name);
+            std::ranges::find(both, std::string{"opensu second pad"}, &PadInfo::name);
         expect(first != both.end() && later != both.end() && first < later,
                "pads are listed in the order they connected");
     }
     expect(collect(pads, seen,
                    [&] {
-                       return has(seen, Event::Kind::Disconnected, "paintedwall second pad");
+                       return has(seen, Event::Kind::Disconnected, "opensu second pad");
                    }),
            "the second pad leaves");
     expect(std::ranges::none_of(pads.connected(),
                                 [](const PadInfo& info) {
-                                    return info.name == "paintedwall second pad";
+                                    return info.name == "opensu second pad";
                                 }),
            "a pad that left is no longer listed");
 
@@ -597,7 +596,7 @@ int main() try {
     }
 
     // The test pad's motion node, made before the hold as a pad brings it up with its gamepad node.
-    const FakeMotion motion{"paintedwall test pad Motion Sensors"};
+    const FakeMotion motion{"opensu test pad Motion Sensors"};
     inputs.add(motion.node());
     std::optional<EvdevDevice> motionNode{std::in_place, motion.node()};
     const std::vector<fs::path> fakes{physical->node(), motion.node()};
@@ -635,7 +634,7 @@ int main() try {
     expect(leaked.empty(), "nothing else reads a held pad");
     expect(std::ranges::none_of(pads.connected(),
                                 [](const PadInfo& info) {
-                                    return info.name == "paintedwall test pad Motion Sensors";
+                                    return info.name == "opensu test pad Motion Sensors";
                                 }),
            "a motion node is no pad");
     // EVIOCGRAB fails with EBUSY while another reader holds the grab.
@@ -648,7 +647,7 @@ int main() try {
            "and its motion reaches a game's reader while the pads are held");
 
     {
-        // A game process reading pads, as paintedwall-retro does: the virtual pad is its
+        // A game process reading pads, as opensu-retro does: the virtual pad is its
         // controller.
         const InputDir gameInputs{"game"};
         for (const fs::path& node : ownUinputNodes(fakes)) {
@@ -689,7 +688,7 @@ int main() try {
                    [&] {
                        return pressed(seen, Button::Guide);
                    }),
-           "Guide is reported to paintedwall");
+           "Guide is reported to opensu");
     read.clear();
     game->read(read);
     for (const PadEvent& event : read) {
@@ -706,7 +705,7 @@ int main() try {
                    [&] {
                        return pressed(seen, Button::B);
                    }),
-           "paintedwall still sees B");
+           "opensu still sees B");
     read.clear();
     game->read(read);
     for (const PadEvent& event : read) {
@@ -759,7 +758,7 @@ int main() try {
                    [&] {
                        return pressed(seen, Button::Y);
                    }),
-           "and paintedwall still hears it");
+           "and opensu still hears it");
     read.clear();
     game->read(read);
     expect(std::ranges::find(read, PadEvent{EV_KEY, BTN_Y, 1}) == read.end(), "the game does not");
@@ -783,7 +782,7 @@ int main() try {
     expect(other->grab() == EvdevDevice::Grab::Held, "a free pad is no one's");
     other->ungrab();
 
-    // The shell's claim: paintedwall reads the pad and nothing else does, Guide above all.
+    // The shell's claim: opensu reads the pad and nothing else does, Guide above all.
     pads.claim(Claim::Shell);
     expect(other->grab() == EvdevDevice::Grab::Elsewhere,
            "a shell-held pad cannot be grabbed by another reader");
@@ -835,7 +834,7 @@ int main() try {
                    [&] {
                        return pressed(seen, Button::A);
                    }),
-           "while paintedwall hears A");
+           "while opensu hears A");
     physical->send({{EV_KEY, BTN_SOUTH, 0}});
     pads.release(Claim::Free);
 
@@ -843,7 +842,7 @@ int main() try {
     physical.reset();
     expect(collect(pads, seen,
                    [&] {
-                       return has(seen, Event::Kind::Disconnected, "paintedwall test pad");
+                       return has(seen, Event::Kind::Disconnected, "opensu test pad");
                    }),
            "a pad that leaves is reported");
     expect(std::ranges::none_of(pads.connected(),
@@ -949,7 +948,7 @@ int main() try {
             remote.press(BTN_2, 0);
         }
 
-        // A game that plays the real remotes itself gets them: Painted Wall closes every part.
+        // A game that plays the real remotes itself gets them: openSU closes every part.
         seen.clear();
         static_cast<void>(pads.hold({}, WiiRemoteHold::ToGame));
         expect(collect(pads, seen,
@@ -958,7 +957,7 @@ int main() try {
                        }),
                "a Wii game on real remotes has them let go");
         expect(opened(remote.node()) == 0 && opened(camera.node()) == 0,
-               "and Painted Wall holds none of their nodes");
+               "and " OPENSU_DISPLAY_NAME " holds none of their nodes");
         {
             // A part plugged in meanwhile is told from sysfs and never opened.
             const FakeWiiClassic late;
@@ -1050,14 +1049,14 @@ int main() try {
         // A pad another reader holds alone, as InputPlumber holds a handheld's own pad.
         const InputDir heldInputs{"held"};
         EvdevPads heldPads{heldInputs.path(), std::nullopt, OwnVirtualPads::Read};
-        const FakePad taken{"paintedwall taken pad", 0x045e, 0x028e};
+        const FakePad taken{"opensu taken pad", 0x045e, 0x028e};
         std::optional<EvdevDevice> owner{std::in_place, taken.node()};
         expect(owner->grab() == EvdevDevice::Grab::Held, "another reader holds the pad");
         heldInputs.add(taken.node());
         std::vector<Event> heard;
         expect(collect(heldPads, heard,
                        [&] {
-                           return has(heard, Event::Kind::Connected, "paintedwall taken pad");
+                           return has(heard, Event::Kind::Connected, "opensu taken pad");
                        }),
                "the pad is listed");
         const std::vector<fs::path> before = ownUinputNodes({});
@@ -1071,5 +1070,5 @@ int main() try {
     std::printf("pads: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

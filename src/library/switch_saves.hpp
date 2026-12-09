@@ -18,7 +18,7 @@
 
 #include "game_saves.hpp"
 
-namespace paintedwall::library::saves {
+namespace opensu::library::saves {
 
 /// The account and device saves of `titleId` under yuzu's NAND folder `nand`, unmeasured; the
 /// current one is that of the user `seat` plays as, `<config>/qt-config.ini` picking the first.
@@ -53,4 +53,4 @@ struct NewSlot {
 /// `std::filesystem::filesystem_error`.
 void makeSlot(const SaveHome& home, const NewSlot& planned);
 
-} // namespace paintedwall::library::saves
+} // namespace opensu::library::saves

@@ -14,14 +14,14 @@
 
 #include "secrets/crypto.hpp"
 
-namespace paintedwall::lan::wire {
+namespace opensu::lan::wire {
 
 /// A string field of a document, empty when it is absent or not a string.
 [[nodiscard]] std::string textField(const nlohmann::json& document, const char* key);
 /// `key`'s boolean in `document`, or `otherwise` when it is missing or not a boolean.
 [[nodiscard]] bool flagField(const nlohmann::json& document, const char* key, bool otherwise);
 
-/// `GET /lan/hello`: who answers, the one thing an unpaired Painted Wall learns.
+/// `GET /lan/hello`: who answers, the one thing an unpaired openSU learns.
 struct Hello {
     std::string id;
     std::string name;
@@ -96,14 +96,14 @@ struct ListedGame {
     bool operator==(const ListedGame&) const = default;
 };
 
-/// `GET /lan/library`: the games, and why this Painted Wall cannot stream them to a peer now (empty
+/// `GET /lan/library`: the games, and why this openSU cannot stream them to a peer now (empty
 /// when it can).
 struct Listing {
     std::vector<ListedGame> games;
     std::string hosting{};
-    /// The ids of the listed games on this Painted Wall's Home, in its order.
+    /// The ids of the listed games on this openSU's Home, in its order.
     std::vector<std::string> home{};
-    /// Whether the Painted Wall asking may start games here and continue or close the running one.
+    /// Whether the openSU asking may start games here and continue or close the running one.
     bool control{false};
 
     bool operator==(const Listing&) const = default;
@@ -132,7 +132,7 @@ struct ListedProfile {
     std::string id;
     std::string name;
     std::uint8_t picture{0};
-    /// It is linked with the Painted Wall that asked.
+    /// It is linked with the openSU that asked.
     bool linked{false};
 
     bool operator==(const ListedProfile&) const = default;
@@ -160,7 +160,7 @@ struct CopyVerdict {
 /// Nothing when `body` is not one, or an accepted one carries no profile.
 [[nodiscard]] std::optional<CopyVerdict> readCopyVerdict(std::string_view body);
 
-/// The routes a paired peer asks for this Painted Wall's Steam sign-in by, its body `{}`.
+/// The routes a paired peer asks for this openSU's Steam sign-in by, its body `{}`.
 inline constexpr std::string_view steamLoginRoute = "/lan/steam/login";
 inline constexpr std::string_view steamLoginStatusRoute = "/lan/steam/login/status";
 
@@ -245,15 +245,15 @@ struct PlayAnswer {
 
 /// `POST /lan/play/status`: how the caller's waiting ask to join `game` stands there.
 inline constexpr std::string_view playStatusRoute = "/lan/play/status";
-/// A game named by its id on the Painted Wall asked: the body of `/lan/play/status`.
+/// A game named by its id on the openSU asked: the body of `/lan/play/status`.
 struct GameRef {
     std::string game;
 };
 [[nodiscard]] std::string write(const GameRef& ref);
 [[nodiscard]] std::optional<GameRef> readGameRef(std::string_view body);
-/// `POST /lan/close`: a paired Painted Wall closes `game`, running here, as its active `profile`,
+/// `POST /lan/close`: a paired openSU closes `game`, running here, as its active `profile`,
 /// which must be linked with it and play the game; any other gets 403. Its answer is a
-/// `PlayVerdict`: "closed"[quote removed]"waiting"[quote removed]"declined" with why it
+/// `PlayVerdict`: "closed" once nothing plays it, "waiting" while it closes, "declined" with why it
 /// did not. Asked again for how it stands.
 inline constexpr std::string_view closeRoute = "/lan/close";
 struct CloseRequest {
@@ -336,7 +336,7 @@ struct GameMatch {
 
 /// `POST /lan/library/news`: what the caller lists changed, so it is read again.
 inline constexpr std::string_view libraryNewsRoute = "/lan/library/news";
-/// `POST /lan/invite`: the host's player invites this Painted Wall to its game running now.
+/// `POST /lan/invite`: the host's player invites this openSU to its game running now.
 inline constexpr std::string_view inviteRoute = "/lan/invite";
 struct Invitation {
     std::string game;
@@ -344,7 +344,7 @@ struct Invitation {
 };
 [[nodiscard]] std::string write(const Invitation& invitation);
 [[nodiscard]] std::optional<Invitation> readInvitation(std::string_view body);
-/// `POST /lan/join/ask`: the host passes a guest's ask to join its game to the Painted Wall its
+/// `POST /lan/join/ask`: the host passes a guest's ask to join its game to the openSU its
 /// player plays the game from, whose player answers it; `asker` and `name` are the guest's.
 inline constexpr std::string_view joinAskRoute = "/lan/join/ask";
 struct JoinAsk {
@@ -373,7 +373,7 @@ struct PlayVerdict {
 /// Nothing when `body` is not one, or an accepted one has no port.
 [[nodiscard]] std::optional<PlayVerdict> readPlayVerdict(std::string_view body);
 
-/// `POST /lan/netplay`: a paired Painted Wall asks to play a ROM both have, linked, with its half
+/// `POST /lan/netplay`: a paired openSU asks to play a ROM both have, linked, with its half
 /// of the session's salt. Its answer is `{}`; the player here is asked.
 inline constexpr std::string_view netplayRoute = "/lan/netplay";
 /// `POST /lan/netplay/status` with a `NetplayRom`: how the ask stands.
@@ -424,7 +424,7 @@ struct NetplayRom {
 [[nodiscard]] std::string write(const NetplayRom& rom);
 [[nodiscard]] std::optional<NetplayRom> readNetplayRom(std::string_view body);
 
-/// "waiting", "declined"[quote removed]"allowed" with the UDP port of the session and
+/// "waiting", "declined" with why when it says, or "allowed" with the UDP port of the session and
 /// the asked side's half of the salt.
 struct NetplayVerdict {
     std::string verdict;
@@ -555,4 +555,4 @@ struct RomFacts {
 [[nodiscard]] std::string write(const RomFacts& facts);
 [[nodiscard]] std::optional<RomFacts> readRomFacts(std::string_view body);
 
-} // namespace paintedwall::lan::wire
+} // namespace opensu::lan::wire

@@ -9,9 +9,9 @@
 
 namespace {
 
-using paintedwall::app::GameScreen;
-using paintedwall::display::OverlayMode;
-using paintedwall::test::expect;
+using opensu::app::GameScreen;
+using opensu::display::OverlayMode;
+using opensu::test::expect;
 
 void theChordListLeavesThePadsToTheGame() {
     std::vector<bool> blocks;
@@ -58,5 +58,5 @@ int main() try {
     std::printf("game_screen: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -11,7 +11,7 @@
 #include "library/install_log.hpp"
 #include "library/store_builds.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace fs = std::filesystem;
@@ -132,4 +132,4 @@ std::optional<std::string> GogInstallJob::ended(const std::string& gameId, bool 
     return std::nullopt;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -6,7 +6,7 @@
 
 #include "touch/touch_surface.hpp"
 
-namespace paintedwall::touch {
+namespace opensu::touch {
 
 /// `event` (a finger going down, moving, up or cancelled) in `window`'s pixels.
 [[nodiscard]] Finger fingerOf(SDL_Window* window, const SDL_TouchFingerEvent& event);
@@ -19,4 +19,4 @@ namespace paintedwall::touch {
 [[nodiscard]] WindowSurface surfaceOf(SDL_Window* window, unsigned width, unsigned height,
                                       float dp);
 
-} // namespace paintedwall::touch
+} // namespace opensu::touch

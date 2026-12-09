@@ -19,7 +19,7 @@
 #include "net/web_client.hpp"
 #include "steamgriddb.hpp"
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 
 /// One cover offered, with its thumbnail once it is on disk.
 struct CoverOffer {
@@ -111,4 +111,4 @@ class CoverOffers final : public CoverSource {
     std::jthread worker_;
 };
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

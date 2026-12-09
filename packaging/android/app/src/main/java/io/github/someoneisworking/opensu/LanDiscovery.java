@@ -13,10 +13,10 @@ import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** This Painted Wall announced as `_paintedwall._tcp` through NsdManager, and the other Painted Walls it finds. */
+/** This openSU announced as `_opensu._tcp` through NsdManager, and the other openSUs it finds. */
 final class LanDiscovery {
-    private static final String TYPE = "_paintedwall._tcp";
-    private static final String TAG = "Painted Wall";
+    private static final String TYPE = "_opensu._tcp";
+    private static final String TAG = "openSU";
 
     private final NsdManager nsd;
     private final WifiManager.MulticastLock multicast;
@@ -65,7 +65,7 @@ final class LanDiscovery {
 
         @Override
         public void onStartDiscoveryFailed(String type, int error) {
-            Log.w(TAG, "lan: looking for Painted Walls failed, NSD error " + error);
+            Log.w(TAG, "lan: looking for openSUs failed, NSD error " + error);
         }
 
         @Override
@@ -91,7 +91,7 @@ final class LanDiscovery {
     LanDiscovery(Context context, String id, String name, int port) {
         nsd = (NsdManager) context.getSystemService(Context.NSD_SERVICE);
         WifiManager wifi = (WifiManager) context.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-        multicast = wifi != null ? wifi.createMulticastLock("paintedwall-lan") : null;
+        multicast = wifi != null ? wifi.createMulticastLock("opensu-lan") : null;
         selfId = id;
         announced = name;
         self = new NsdServiceInfo();

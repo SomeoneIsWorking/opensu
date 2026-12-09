@@ -1,12 +1,12 @@
 ---
 id: 242
-title: The Ally's power limits go back to the firmware's defaults after Painted Wall sets them
+title: The Ally's power limits go back to the firmware's defaults after openSU sets them
 status: open
 created: 2026-12-06
 updated: 2026-12-06
 ---
 
-# The Ally's power limits go back to the firmware's defaults after Painted Wall sets them
+# The Ally's power limits go back to the firmware's defaults after openSU sets them
 
 Found 2026-12-06 on the ROG Ally while showing the profile's limits (no player report yet).
 

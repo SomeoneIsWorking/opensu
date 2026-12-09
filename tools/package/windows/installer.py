@@ -8,9 +8,10 @@ from pathlib import Path
 from tools import download
 from tools.check import cmake, process
 from tools.checkout import REPO
+from tools.package import DISPLAY_NAME
 from tools.package.windows import config
 
-# Everything Painted Wall installs.
+# Everything openSU installs.
 INSTALL_COMPONENT = "Unspecified"
 
 
@@ -18,8 +19,8 @@ def stage(plan: cmake.Plan, layout: config.Layout, env: Mapping[str, str]) -> Pa
     if layout.stage.exists():
         shutil.rmtree(layout.stage)
     cmake.install_to(plan, layout.stage, INSTALL_COMPONENT, env)
-    for required in ("bin/paintedwall.exe", "bin/paintedwall-retro.exe", "bin/SDL3.dll",
-                     "bin/libpyrowave-shared-1.dll", "share/paintedwall"):  # fmt: skip
+    for required in ("bin/opensu.exe", "bin/opensu-retro.exe", "bin/SDL3.dll",
+                     "bin/libpyrowave-shared-1.dll", "share/opensu"):  # fmt: skip
         if not (layout.stage / required).exists():
             raise RuntimeError(f"the stage has no {required}")
     return layout.stage
@@ -33,8 +34,8 @@ def pack(plan: cmake.Plan, layout: config.Layout, version: str, env: Mapping[str
     layout.out.mkdir(parents=True, exist_ok=True)
     target = layout.installer(version)
     process.run(
-        [config.ISCC, "/Qp", f"/DAppVersion={version}", f"/DStageDir={staged}",
-         f"/DOutputDir={layout.out}", f"/DOutputName={target.stem}",
+        [config.ISCC, "/Qp", f"/DAppName={DISPLAY_NAME}", f"/DAppVersion={version}",
+         f"/DStageDir={staged}", f"/DOutputDir={layout.out}", f"/DOutputName={target.stem}",
          f"/DLicenseFile={REPO / 'LICENSE'}", config.SCRIPT],
         env,
     )  # fmt: skip

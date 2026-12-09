@@ -14,7 +14,7 @@
 #include <unistd.h>
 #endif
 
-namespace paintedwall::fileio {
+namespace opensu::fileio {
 
 namespace {
 
@@ -31,7 +31,7 @@ class Sink {
             error = "cannot open " + path.string();
         }
 #else
-        // A reader that leaves makes a write fail with EPIPE, not end Painted Wall with SIGPIPE.
+        // A reader that leaves makes a write fail with EPIPE, not end openSU with SIGPIPE.
         sigset_t pipe{};
         sigemptyset(&pipe);
         sigaddset(&pipe, SIGPIPE);
@@ -203,4 +203,4 @@ void FrameRecord::write() {
     totals_.error = error;
 }
 
-} // namespace paintedwall::fileio
+} // namespace opensu::fileio

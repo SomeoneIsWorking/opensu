@@ -11,11 +11,11 @@
 namespace {
 
 using namespace std::chrono_literals;
-using paintedwall::gamepad::Button;
-using paintedwall::gamepad::Chord;
-using paintedwall::gamepad::ChordGate;
-using paintedwall::gamepad::ChordTriggers;
-using paintedwall::test::expect;
+using opensu::gamepad::Button;
+using opensu::gamepad::Chord;
+using opensu::gamepad::ChordGate;
+using opensu::gamepad::ChordTriggers;
+using opensu::test::expect;
 using Step = ChordGate::Step;
 using Steps = std::vector<Step>;
 
@@ -172,5 +172,5 @@ int main() try {
     std::printf("chord_gate: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

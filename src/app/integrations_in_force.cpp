@@ -3,7 +3,7 @@
 #include "lucent/log.h"
 #include "steam/client_modes.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 settings::SteamMode settingOf(steam::Client::Mode mode) noexcept {
@@ -83,4 +83,4 @@ std::optional<steam::Client::Mode> IntegrationsInForce::steamMode() const noexce
     return std::nullopt;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -6,7 +6,7 @@
 #include <string_view>
 #include <utility>
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 constexpr const char* colourId = "lights.colour";
@@ -130,18 +130,19 @@ std::vector<ui::SettingsRow> RingLightSettings::rows() const {
     if (helper_ != nullptr && !helper_->installed() && (throughHelper() || lights_->rogAlly())) {
         if (helper_->runs()) {
             rows.push_back(ui::makeRow(allowId, ui::RowKind::Action, "Stick light rainbow",
-                                       "Painted Wall's root helper needs updating; one "
-                                       "administrator password",
+                                       OPENSU_DISPLAY_NAME "'s root helper needs updating; one "
+                                                           "administrator password",
                                        "Update"));
         } else if (throughHelper()) {
             rows.push_back(ui::makeRow(allowId, ui::RowKind::Action, "Stick light colours",
                                        "This handheld's driver turns them off only; one "
-                                       "administrator password lets Painted Wall set a colour",
+                                       "administrator password lets " OPENSU_DISPLAY_NAME
+                                       " set a colour",
                                        "Allow"));
         } else {
             rows.push_back(ui::makeRow(allowId, ui::RowKind::Action, "Stick light rainbow",
                                        "The controller's own rainbow; one administrator password "
-                                       "lets Painted Wall set it",
+                                       "lets " OPENSU_DISPLAY_NAME " set it",
                                        "Allow"));
         }
     }
@@ -210,4 +211,4 @@ void RingLightSettings::applySaved() {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

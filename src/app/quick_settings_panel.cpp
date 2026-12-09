@@ -13,7 +13,7 @@
 #include "ui/entry_screen.hpp"
 #include "ui/icon_widgets.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace tk = gpu2d::ui;
@@ -626,4 +626,4 @@ std::vector<tk::Hint> QuickSettingsScreen::hints() const {
     return hints;
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

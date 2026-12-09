@@ -1,17 +1,17 @@
 ---
 id: 75
-title: Painted Wall's generator inside Gamescope
+title: openSU's generator inside Gamescope
 status: dropped
 created: 2026-11-13
 ---
 
-# Painted Wall's generator inside Gamescope
+# openSU's generator inside Gamescope
 
 Asked for 2026-11-13, from the frame generation work (`remote-frame-generation.md`, "Left").
 
 ## Target
 
-A game outside the built-in runner, played inside Painted Wall's Gamescope with Painted Wall's generator
+A game outside the built-in runner, played inside openSU's Gamescope with openSU's generator
 chosen (`framegen.generator`), gets `flow`'s frames between its own, paced by Gamescope's
 `CFramePacer` as Lossless's are. Today Gamescope's generators are Lossless and a linear blend
 (`GeneratorKind`, fork `src/FrameGen/FrameGenerator.h`), so that game gets no frame generation.
@@ -23,11 +23,11 @@ Proven when such a game shows generated frames at the pacer's rate on its own sc
 - **One implementation, in the fork's `framegen` library.** `flow` moves from `src/frame_gen/`
   (`flow_interpolator.cpp`, `shaders/flow_*.comp`) into the fork's MIT `framegen` library as
   `framegen::CFlowGenerator` on `framegen::CDevice` and `IQueue`, the shape of
-  `CLosslessGenerator`, its shaders compiled in the library's build. Painted Wall's `frame_gen::flow`
-  wraps it as `lossless` does, for the runner, remote play and `paintedwall-framegen-pairs`; Gamescope
+  `CLosslessGenerator`, its shaders compiled in the library's build. openSU's `frame_gen::flow`
+  wraps it as `lossless` does, for the runner, remote play and `opensu-framegen-pairs`; Gamescope
   gets `GeneratorKind::Flow` and a `CFlowSynthesizer` beside `CLosslessSynthesizer`.
 - **The meter with it.** `IQueue` gains a per-dispatch timing mark (Gamescope's `CGpuTimestamps`
-  and Painted Wall's `GpuSpans` implement it), and the shaders' read counting becomes a library setting
+  and openSU's `GpuSpans` implement it), and the shaders' read counting becomes a library setting
   whose counts the host reads, so `--measure counts|time` reads the same lines.
 - **Device and format.** `flow` needs no device feature Lossless does not. Gamescope captures only 8-bit SDR commits (`IsSupportedCommit`: no YCbCr, no HDR,
   BGRA8 or RGBA8) into ABGR8888 copies, which are `flow`'s `rgba8` images; HDR stays off as it is
@@ -42,7 +42,7 @@ Proven when such a game shows generated frames at the pacer's rate on its own sc
   `FrameGenGenerator`, and `flow` needs no DLL.
 
 Not taken: a copy of `flow` in Gamescope (a second implementation), and Gamescope loading `flow`
-from Painted Wall as a plugin (a second ABI to keep).
+from openSU as a plugin (a second ABI to keep).
 
 ## Steps
 
@@ -50,10 +50,10 @@ from Painted Wall as a plugin (a second ABI to keep).
   `--same-as` on the core frames and every quality scene, the runner's proof run unchanged and
   the count lines the same.
 - **(b) Gamescope's synthesizer and the property.** Proven by the fork's tests and a game outside
-  the runner, inside Painted Wall's Gamescope with `flow` chosen, showing generated frames and their
+  the runner, inside openSU's Gamescope with `flow` chosen, showing generated frames and their
   pacing on its own screen.
 - **(c) Quality on 3D content, first.** `flow` against Lossless and the linear blend on 3D scenes
-  recorded through `paintedwall-retro` with 3D cores, at scale 1 with a 1 x 1 source pixel (the
+  recorded through `opensu-retro` with 3D cores, at scale 1 with a 1 x 1 source pixel (the
   Gamescope case): a slow pan, a fast camera turn and an object crossing. If `flow` loses there
   clearly, (a) and (b) are not built, or `flow` stays the runner's.
 
@@ -63,7 +63,7 @@ from Painted Wall as a plugin (a second ABI to keep).
 four it is no better than the linear blend. It stays the runner's generator, where content is
 pixel art; Gamescope keeps Lossless.
 
-Scenes, through `paintedwall-retro`: Ocarina of Time's title (a slow pan with a rider crossing; a fast
+Scenes, through `opensu-retro`: Ocarina of Time's title (a slow pan with a rider crossing; a fast
 camera swoop over the field) and Majora's Mask's opening (the camera pulling back and turning from
 the clock into the town) on the catalog's `mupen64plus_next` with ParaLLEl-RDP, and Crash
 Bandicoot's title (Crash running at the camera) on the libretro buildbot's `pcsx_rearmed` (no

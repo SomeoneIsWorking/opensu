@@ -10,11 +10,11 @@
 
 namespace {
 
-using namespace paintedwall::library;
-using paintedwall::settings::Layer;
-using paintedwall::settings::LayerKeys;
-using paintedwall::settings::SettingLayers;
-using paintedwall::test::expect;
+using namespace opensu::library;
+using opensu::settings::Layer;
+using opensu::settings::LayerKeys;
+using opensu::settings::SettingLayers;
+using opensu::test::expect;
 
 Game kirby() {
     Game game;
@@ -86,5 +86,5 @@ int main() try {
     std::puts("emulator_choice: ok");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

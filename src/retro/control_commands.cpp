@@ -5,7 +5,7 @@
 #include "gpu2d/image/png_encoder.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 namespace {
 
 ControlAnswer answerOf(const StateOutcome& outcome) {
@@ -234,4 +234,4 @@ ControlAnswer ControlCommands::perform(const ControlRequest& request) {
     return answer;
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

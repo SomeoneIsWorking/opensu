@@ -19,7 +19,7 @@
 #include "preferences.hpp"
 #include "ui/setting_row.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class RingLightSettings {
   public:
@@ -51,7 +51,7 @@ class RingLightSettings {
     [[nodiscard]] bool throughHelper() const;
     /// Whether a colour can be set now.
     [[nodiscard]] bool colourful() const;
-    /// Whether the controller's rainbow can be set now: an Ally's, with this Painted Wall's helper
+    /// Whether the controller's rainbow can be set now: an Ally's, with this openSU's helper
     /// in place.
     [[nodiscard]] bool rainbow() const;
 
@@ -61,4 +61,4 @@ class RingLightSettings {
     Hooks hooks_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

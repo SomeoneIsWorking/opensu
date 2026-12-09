@@ -25,9 +25,9 @@
 namespace {
 
 namespace fs = std::filesystem;
-using namespace paintedwall::library::roms;
-using paintedwall::test::expect;
-using paintedwall::test::need;
+using namespace opensu::library::roms;
+using opensu::test::expect;
+using opensu::test::need;
 
 std::string read(const fs::path& file) {
     std::ifstream in{file, std::ios::binary};
@@ -86,11 +86,11 @@ void assetsAreRead() {
 }
 
 void digestMatchesAndMismatches(const fs::path& root) {
-    paintedwall::test::ReleaseServer server;
+    opensu::test::ReleaseServer server;
     const EmulatorEntry entry = server.entry(
         {.id = "emu", .name = "Emu", .system = "gba", .asset = "^Emu-[0-9.]+-x86_64\\.AppImage$"});
     const DownloadedEmulators store{root / "emulators"};
-    const paintedwall::net::WebClient web;
+    const opensu::net::WebClient web;
     const EmulatorRelease release{web, {}};
 
     server.publish("emu", "v1.0", 100, "Emu-1.0-x86_64.AppImage", "first build");
@@ -140,11 +140,11 @@ void digestMatchesAndMismatches(const fs::path& root) {
 }
 
 void noDigestIsObserved(const fs::path& root) {
-    paintedwall::test::ReleaseServer server;
+    opensu::test::ReleaseServer server;
     const EmulatorEntry entry = server.entry(
         {.id = "plain", .name = "Plain", .system = "gb", .asset = "^plain\\.appimage$"});
     const DownloadedEmulators store{root / "emulators"};
-    const paintedwall::net::WebClient web;
+    const opensu::net::WebClient web;
     const EmulatorRelease release{web, {}};
     server.publish("plain", "0.10.5", 5, "plain.appimage", "no digest here", "");
     const ReleaseAsset asset = need(
@@ -158,7 +158,7 @@ void noDigestIsObserved(const fs::path& root) {
 
 std::string zipOf(const std::vector<std::pair<std::string, std::string>>& files) {
     std::ostringstream out;
-    paintedwall::zip::Writer writer{out};
+    opensu::zip::Writer writer{out};
     std::string error;
     for (const auto& [name, bytes] : files) {
         expect(writer.add(name, bytes, error), "the test zip takes each file");
@@ -168,14 +168,14 @@ std::string zipOf(const std::vector<std::pair<std::string, std::string>>& files)
 }
 
 void zipMemberIsUnpacked(const fs::path& root) {
-    paintedwall::test::ReleaseServer server;
+    opensu::test::ReleaseServer server;
     const EmulatorEntry entry = server.entry({.id = "zipped",
                                               .name = "Zipped",
                                               .system = "nds",
                                               .asset = "^Zipped-[0-9.]+-x86_64\\.zip$",
                                               .member = "^Zipped-x86_64\\.AppImage$"});
     const DownloadedEmulators store{root / "emulators"};
-    const paintedwall::net::WebClient web;
+    const opensu::net::WebClient web;
     const EmulatorRelease release{web, {}};
     const std::string archive =
         zipOf({{"README.txt", "read me"}, {"Zipped-x86_64.AppImage", "the appimage"}});
@@ -208,11 +208,11 @@ void zipMemberIsUnpacked(const fs::path& root) {
 }
 
 void cancelKeepsNothing(const fs::path& root) {
-    paintedwall::test::ReleaseServer server;
+    opensu::test::ReleaseServer server;
     const EmulatorEntry entry =
         server.entry({.id = "stop", .name = "Stop", .system = "gb", .asset = "^stop\\.AppImage$"});
     const DownloadedEmulators store{root / "emulators"};
-    const paintedwall::net::WebClient web;
+    const opensu::net::WebClient web;
     const EmulatorRelease release{web, {}};
     server.publish("stop", "1", 1, "stop.AppImage", std::string(std::size_t{256} * 1024, 'x'));
     const ReleaseAsset asset = need(
@@ -229,11 +229,11 @@ void cancelKeepsNothing(const fs::path& root) {
 }
 
 void removeDeletesOnlyOurs(const fs::path& root) {
-    paintedwall::test::ReleaseServer server;
+    opensu::test::ReleaseServer server;
     const EmulatorEntry entry =
         server.entry({.id = "gone", .name = "Gone", .system = "gb", .asset = "^gone\\.AppImage$"});
     const DownloadedEmulators store{root / "emulators"};
-    const paintedwall::net::WebClient web;
+    const opensu::net::WebClient web;
     const EmulatorRelease release{web, {}};
     server.publish("gone", "1", 3, "gone.AppImage", "bytes");
     std::string error;
@@ -253,7 +253,7 @@ void removeDeletesOnlyOurs(const fs::path& root) {
 
 int main() try {
     try {
-        const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "emulator_release";
+        const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "emulator_release";
         std::error_code ec;
         fs::remove_all(root, ec);
         assetsAreRead();
@@ -270,5 +270,5 @@ int main() try {
         return 1;
     }
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

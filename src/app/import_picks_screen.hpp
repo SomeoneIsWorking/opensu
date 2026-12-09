@@ -14,7 +14,7 @@
 
 #include "import_picks.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 inline constexpr std::string_view importPicksId = "import";
 inline constexpr std::string_view importAllId = "import/all";
@@ -60,4 +60,4 @@ class ImportPicksScreen final : public gpu2d::ui::Screen {
     Hooks hooks_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

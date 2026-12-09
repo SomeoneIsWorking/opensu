@@ -15,7 +15,7 @@
 
 #include "screen_images.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 /// A button the work waits on.
 struct ProgressChoice {
@@ -65,4 +65,4 @@ class ProgressScreen final : public gpu2d::ui::Screen {
     ScreenImages* images_;
 };
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

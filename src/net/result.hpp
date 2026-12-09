@@ -7,7 +7,7 @@
 #include <utility>
 #include <variant>
 
-namespace paintedwall::net {
+namespace opensu::net {
 
 /// A request that failed, and why ("HTTP 404", a refusal, libcurl's reason).
 struct Failure {
@@ -75,4 +75,4 @@ template <typename T> class Result {
     std::variant<T, Failure, Stopped> state_;
 };
 
-} // namespace paintedwall::net
+} // namespace opensu::net

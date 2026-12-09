@@ -3,7 +3,7 @@
 #include <array>
 #include <cstdint>
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 /// A run of code points `first` to `last` that fold to `to`.
@@ -129,4 +129,4 @@ std::optional<int> matchRank(std::string_view text, std::string_view needle) {
     return 2;
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

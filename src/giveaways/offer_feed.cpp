@@ -14,7 +14,7 @@
 #include "lucent/log.h"
 #include "steam_offers.hpp"
 
-namespace paintedwall::giveaways {
+namespace opensu::giveaways {
 namespace {
 
 // Steam leaves adult-only apps out of an anonymous search without a mature-content preference.
@@ -100,4 +100,4 @@ std::vector<StoreRead> readStores(const net::WebClient& web, const std::stop_tok
     return reads;
 }
 
-} // namespace paintedwall::giveaways
+} // namespace opensu::giveaways

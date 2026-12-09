@@ -13,7 +13,7 @@
 
 #include "sysfs_file.hpp"
 
-namespace paintedwall::host {
+namespace opensu::host {
 namespace {
 
 using json = nlohmann::json;
@@ -161,7 +161,8 @@ class ArmouryPowerProfiles final : public PowerProfiles {
     std::string set(const std::string& profile) override {
         if (!helper_.installed()) {
             return fallback_ ? fallback_->set(profile)
-                             : "Allow Painted Wall's root helper to set the power profile";
+                             : "Allow " OPENSU_DISPLAY_NAME
+                               "'s root helper to set the power profile";
         }
         const std::filesystem::path spl = attributes_ / armouryLimits[0].first;
         const std::optional<std::int64_t> low = numberIn(spl / "min_value");
@@ -251,4 +252,4 @@ std::unique_ptr<PowerProfiles> makeReadOnlyPowerProfiles(std::unique_ptr<PowerPr
                  : nullptr;
 }
 
-} // namespace paintedwall::host
+} // namespace opensu::host

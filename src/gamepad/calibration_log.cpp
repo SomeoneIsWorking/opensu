@@ -10,7 +10,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::gamepad {
+namespace opensu::gamepad {
 namespace {
 
 namespace fs = std::filesystem;
@@ -94,4 +94,4 @@ void CalibrationLog::saved(const PadCalibration& calibration) {
     out_.flush();
 }
 
-} // namespace paintedwall::gamepad
+} // namespace opensu::gamepad

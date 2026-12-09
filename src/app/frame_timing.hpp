@@ -5,7 +5,7 @@
 #include <chrono>
 #include <deque>
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class FrameTiming {
   public:
@@ -30,4 +30,4 @@ class FrameTiming {
     std::deque<Frame> recent_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

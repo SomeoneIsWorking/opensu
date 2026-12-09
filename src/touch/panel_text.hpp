@@ -9,10 +9,10 @@
 
 #include "arcade_layout.hpp"
 
-namespace paintedwall::touch {
+namespace opensu::touch {
 
 [[nodiscard]] std::string panelText(const ArcadePanel& panel);
 /// The panel `text` writes; nothing when it is malformed.
 [[nodiscard]] std::optional<ArcadePanel> panelFromText(std::string_view text);
 
-} // namespace paintedwall::touch
+} // namespace opensu::touch

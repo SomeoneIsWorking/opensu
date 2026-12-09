@@ -7,10 +7,10 @@
 
 #include "library/game_saves.hpp"
 
-namespace paintedwall::launch {
+namespace opensu::launch {
 
 /// "Close Ryujinx first: it is running"; empty when `saves`' emulator is not running or has no
 /// process hint, as the built-in runner, which the shell's own launch knows.
 [[nodiscard]] std::string runningRefusal(const library::saves::EmulatorSaves& saves);
 
-} // namespace paintedwall::launch
+} // namespace opensu::launch

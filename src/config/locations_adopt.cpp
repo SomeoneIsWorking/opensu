@@ -6,7 +6,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::config {
+namespace opensu::config {
 namespace {
 
 namespace fs = std::filesystem;
@@ -59,4 +59,4 @@ void Locations::adopt(const Locations& former) const {
     }
 }
 
-} // namespace paintedwall::config
+} // namespace opensu::config

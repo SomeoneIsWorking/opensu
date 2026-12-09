@@ -10,14 +10,14 @@
 #include "lucent/log.h"
 #include "lutris_wine.hpp"
 
-namespace paintedwall::library::wine {
+namespace opensu::library::wine {
 namespace {
 
 namespace fs = std::filesystem;
 
 constexpr const char* sharedPrefixName = "wine-prefix";
 constexpr const char* ownPrefixesName = "wine-prefixes";
-/// umu looks a game's fixes up by id; Painted Wall knows none, so every game gets the default.
+/// umu looks a game's fixes up by id; openSU knows none, so every game gets the default.
 
 /// The Wine binary inside Proton build `dir`: `files/bin/wine`, older builds `dist/bin/wine`.
 fs::path protonWine(const fs::path& dir) {
@@ -37,10 +37,10 @@ fs::path protonOf(const fs::path& wine) {
     return !build.empty() && fs::is_regular_file(build / "proton", error) ? build : fs::path{};
 }
 
-/// The Proton builds (and, for Lutris and Painted Wall, plain Wine builds with `bin/wine`) directly
+/// The Proton builds (and, for Lutris and openSU, plain Wine builds with `bin/wine`) directly
 /// inside `parent` whose name passes `accept`.
 /// The `WINEDLLOVERRIDES` that keeps plain Wine from asking to install the Mono or Gecko its build
-/// lacks, a dialog that would stop a launch behind Painted Wall's window; empty when it has both.
+/// lacks, a dialog that would stop a launch behind openSU's window; empty when it has both.
 std::vector<std::string> missingAddOns(const Runner& runner) {
     const fs::path share = runner.wine.parent_path().parent_path() / "share" / "wine";
     std::error_code error;
@@ -72,17 +72,15 @@ std::vector<Runner> buildsIn(const fs::path& parent, Origin origin, Accept accep
     for (const fs::directory_entry& entry : fs::directory_iterator{parent, error}) {
         const std::string name = entry.path().filename().string();
         // A dotted name is a build being put in place or taken out (`.new`, `.old`).
-        if (!accept(name) ||
-            (origin == Origin::PaintedWall && name.find('.') != std::string::npos)) {
+        if (!accept(name) || (origin == Origin::OpenSU && name.find('.') != std::string::npos)) {
             continue;
         }
         if (fs::path binary = protonWine(entry.path()); !binary.empty()) {
             const fs::path build = protonOf(binary);
             runners.push_back(
                 Runner{.name = name, .wine = std::move(binary), .proton = build, .origin = origin});
-        } else if (std::error_code ec;
-                   (origin == Origin::Lutris || origin == Origin::PaintedWall) &&
-                   fs::is_regular_file(entry.path() / "bin" / "wine", ec)) {
+        } else if (std::error_code ec; (origin == Origin::Lutris || origin == Origin::OpenSU) &&
+                                       fs::is_regular_file(entry.path() / "bin" / "wine", ec)) {
             runners.push_back(
                 Runner{.name = name, .wine = entry.path() / "bin" / "wine", .origin = origin});
         }
@@ -191,12 +189,12 @@ std::vector<Runner> discover(const Search& search) {
         runners.push_back(Runner{.name = build.name,
                                  .wine = build.dir / "files" / "bin" / "wine",
                                  .proton = build.dir,
-                                 .origin = Origin::PaintedWall});
+                                 .origin = Origin::OpenSU});
     }
     // A Wine build put there by hand, such as macOS's, which GE-Proton does not publish.
     if (!search.managed.empty()) {
         std::vector<Runner> ours =
-            buildsIn(search.managed, Origin::PaintedWall, [&managed](const std::string& name) {
+            buildsIn(search.managed, Origin::OpenSU, [&managed](const std::string& name) {
                 return std::ranges::find(managed, name, &ge_proton::Build::name) == managed.end();
             });
         addNew(runners, std::move(ours));
@@ -325,8 +323,7 @@ std::optional<Resolved> resolve(const Choice& choice, const std::string& gameId)
             .runner = Runner{.name = picked.string(), .wine = picked, .proton = protonOf(picked)},
             .reason = reason};
     }
-    if (std::optional<Resolved> ours =
-            firstOf(choice, {Origin::PaintedWall}, Reason::PaintedWallGeProton)) {
+    if (std::optional<Resolved> ours = firstOf(choice, {Origin::OpenSU}, Reason::OpenSUGeProton)) {
         return ours;
     }
     if (std::optional<Resolved> steam =
@@ -481,4 +478,4 @@ Prepared prepare(Game& game, const Choice& choice) {
     return {.refusal = {}, .environment = std::move(invocation.environment)};
 }
 
-} // namespace paintedwall::library::wine
+} // namespace opensu::library::wine

@@ -14,8 +14,8 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::device::RingColour;
-using paintedwall::device::RingLights;
+using opensu::device::RingColour;
+using opensu::device::RingLights;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
@@ -25,7 +25,7 @@ void expect(bool condition, const char* what) {
 }
 
 fs::path freshRoot(const char* name) {
-    const fs::path root = fs::path{PAINTEDWALL_TEST_SCRATCH} / "ring_lights" / name;
+    const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "ring_lights" / name;
     fs::remove_all(root);
     fs::create_directories(root);
     return root;
@@ -97,5 +97,5 @@ int main() try {
     std::printf("ring_lights: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -7,7 +7,7 @@
 #include "round_shape.hpp"
 #include "tile_motion.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 // compose-material3 ProgressIndicator.kt indeterminate circular constants.
@@ -80,4 +80,4 @@ void drawCoverLoading(Canvas& canvas, const Rect& box, float alpha, double secon
                 withAlpha(coverLoadingInk, alpha), seconds);
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

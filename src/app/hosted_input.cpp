@@ -2,7 +2,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 HostedInput::HostedInput(const display::GameDisplay& stage)
     : screen_{{.waylandDisplay = stage.waylandDisplay, .eiSocket = stage.eiSocket}},
@@ -27,4 +27,4 @@ void HostedInput::send(bool controls, const std::vector<std::uint8_t>& keysHeld)
     screen_.mouse(state.mouse);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

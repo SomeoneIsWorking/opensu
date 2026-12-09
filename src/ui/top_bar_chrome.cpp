@@ -5,7 +5,7 @@
 
 #include "chrome_panel.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 std::string TopBarChrome::crumbId(std::size_t index) {
     return "topbar/crumb/" + std::to_string(index);
@@ -89,4 +89,4 @@ void TopBarChrome::paint(gpu2d::ui::Painter& painter) {
     hud_.drawTopBar(painter.canvas, hover);
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

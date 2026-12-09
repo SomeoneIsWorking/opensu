@@ -11,7 +11,7 @@
 #include "game.hpp"
 #include "game_identify.hpp"
 
-namespace paintedwall::library::own {
+namespace opensu::library::own {
 namespace {
 
 namespace fs = std::filesystem;
@@ -31,7 +31,7 @@ std::optional<Entry> entryNamed(const Records& records, const std::string& named
     return found == all.end() ? std::nullopt : std::optional<Entry>{*found};
 }
 
-/// The title the files give `entry`, as "[quote removed]" guesses it before the store is asked.
+/// The title the files give `entry`, as "Add a game" guesses it before the store is asked.
 std::string titleOf(const Entry& entry) {
     const identify::Guess guess = identify::identify(
         entry.file,
@@ -119,4 +119,4 @@ int runGamesCommand(std::span<const std::string> args, const Records& records, s
     return 1;
 }
 
-} // namespace paintedwall::library::own
+} // namespace opensu::library::own

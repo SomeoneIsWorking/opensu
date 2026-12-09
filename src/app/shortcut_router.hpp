@@ -17,7 +17,7 @@
 #include "retro_session.hpp"
 #include "volume_control.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class ShortcutRouter {
   public:
@@ -82,4 +82,4 @@ class ShortcutRouter {
     Hooks hooks_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

@@ -1,4 +1,4 @@
-// shell_session — the session Painted Wall's shell runs in and what it offers: its own compositor
+// shell_session — the session openSU's shell runs in and what it offers: its own compositor
 // started around the shell, the windows a launched game shows, the focus, and Steam's own windows
 // kept out of sight. One backend per OS, picked in CMakeLists.txt: Gamescope on Linux
 // (`shell_session_gamescope.cpp`, the only user of `src/session`); the Windows or macOS desktop,
@@ -21,7 +21,7 @@
 
 struct SDL_Window;
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class ShellSession {
   public:
@@ -34,7 +34,7 @@ class ShellSession {
 
     /// Tells the handoff when a game shows a window; null where the session cannot tell.
     [[nodiscard]] virtual launch::GameWindows* gameWindows() noexcept = 0;
-    /// Keeps Painted Wall's own Steam's windows out of sight, or lets them show again.
+    /// Keeps openSU's own Steam's windows out of sight, or lets them show again.
     virtual void hideSteamWindows(bool hides) = 0;
     /// A reader of the window in focus where games show, the stage's when there is one, for
     /// `FocusFollow`; null where there is none.
@@ -42,7 +42,7 @@ class ShellSession {
     /// Whether the shell's window covers its monitor, fullscreen, as a console's screen does: on
     /// Linux, where games show inside it.
     [[nodiscard]] virtual bool coversMonitor() const noexcept = 0;
-    /// Whether the shell's window can leave the desktop while Painted Wall goes on running: a
+    /// Whether the shell's window can leave the desktop while openSU goes on running: a
     /// desktop window, not a session of its own.
     [[nodiscard]] virtual bool hidesWindow() const noexcept = 0;
     /// Takes the shell's window `shell` off the desktop, or puts it back; only where
@@ -60,14 +60,14 @@ class ShellSession {
 [[nodiscard]] std::unique_ptr<ShellSession>
 openShellSession(const config::Config& config, launch::Containment containment, bool hidden);
 
-/// The Gamescope Painted Wall itself runs in, as the display games show on when they have no stage.
+/// The Gamescope openSU itself runs in, as the display games show on when they have no stage.
 [[nodiscard]] inline display::GameDisplay ownGameDisplay(const config::Config& config) {
     return {.x11Display = config.x11Display,
             .waylandDisplay = config.gamescopeWaylandDisplay,
             .eiSocket = config.eiSocket};
 }
 
-/// Runs a login session's compositor with Painted Wall inside it (Gamescope on the seat, on Linux):
+/// Runs a login session's compositor with openSU inside it (Gamescope on the seat, on Linux):
 /// the run's exit status. Nothing when the shell is to run here as it is, on a desktop.
 [[nodiscard]] std::optional<int> runInOwnSession(const config::Config& config,
                                                  const config::Arguments& arguments,
@@ -89,4 +89,4 @@ struct SessionHelp {
 
 [[nodiscard]] SessionHelp sessionHelp() noexcept;
 
-} // namespace paintedwall::app
+} // namespace opensu::app

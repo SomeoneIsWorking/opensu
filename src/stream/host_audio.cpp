@@ -5,7 +5,7 @@
 
 #include "stream_wire.hpp"
 
-namespace paintedwall::stream {
+namespace opensu::stream {
 
 HostAudio::HostAudio(Audience& audience, std::string sinkName)
     : audience_{audience}, sound_{GameSound::Setup{.sinkName = std::move(sinkName),
@@ -47,4 +47,4 @@ void HostAudio::take(std::span<const float> samples, std::uint64_t capturedUs) {
     });
 }
 
-} // namespace paintedwall::stream
+} // namespace opensu::stream

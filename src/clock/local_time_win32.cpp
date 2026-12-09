@@ -9,7 +9,7 @@
 
 #include "lucent/log.h"
 
-namespace paintedwall::clock {
+namespace opensu::clock {
 
 std::tm localTime(std::time_t moment) {
     std::tm parts{};
@@ -18,7 +18,7 @@ std::tm localTime(std::time_t moment) {
 }
 
 bool localeClock24Hour() {
-    // The user's long time format: "[quote removed]" is 24-hour, "[quote removed]" is 12-hour.
+    // The user's long time format: "HH:mm:ss" is 24-hour, "h:mm:ss tt" is 12-hour.
     std::array<wchar_t, LOCALE_NAME_MAX_LENGTH> format{};
     const int length = GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_STIMEFORMAT, format.data(),
                                        static_cast<int>(format.size()));
@@ -29,4 +29,4 @@ bool localeClock24Hour() {
     return std::wstring_view{format.data()}.find(L'H') != std::wstring_view::npos;
 }
 
-} // namespace paintedwall::clock
+} // namespace opensu::clock

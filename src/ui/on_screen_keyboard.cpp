@@ -5,7 +5,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 /// The dock with its margin is a fifth of iiSU's 480 dp reference height.
@@ -378,4 +378,4 @@ std::string OnScreenKeyboard::typeFace(DaisyFace face) {
     return std::string(1, daisyCharacter(set_, *picked, face));
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

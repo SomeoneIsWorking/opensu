@@ -10,11 +10,11 @@
 #include "session/ei_input.hpp"
 #include "session/stage_keymap.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
-/// The client name Painted Wall's typing goes to Gamescope's input emulation as.
-constexpr const char* typingClient = "paintedwall-typing";
+/// The client name openSU's typing goes to Gamescope's input emulation as.
+constexpr const char* typingClient = "opensu-typing";
 /// How long Gamescope gets to hand over its input device.
 constexpr auto deviceWait = std::chrono::seconds{2};
 
@@ -82,4 +82,4 @@ std::unique_ptr<GameTyping> openGameTyping(const display::GameDisplay& stage,
     return std::make_unique<StageGameTyping>(stage);
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

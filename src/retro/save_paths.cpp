@@ -1,6 +1,6 @@
 #include "save_paths.hpp"
 
-namespace paintedwall::retro {
+namespace opensu::retro {
 namespace {
 
 namespace fs = std::filesystem;
@@ -49,4 +49,4 @@ fs::path resumeStateFile(const fs::path& folder, const fs::path& rom) {
     return named(folder, rom, ".resume");
 }
 
-} // namespace paintedwall::retro
+} // namespace opensu::retro

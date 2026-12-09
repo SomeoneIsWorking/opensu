@@ -8,7 +8,7 @@
 #include "gamescope-windows-client-protocol.h"
 #include "stage_wayland.hpp"
 
-namespace paintedwall::session {
+namespace opensu::session {
 
 struct GamescopeWindows::Connection {
     Connection(const std::string& name, std::string_view purpose)
@@ -76,12 +76,13 @@ std::vector<launch::ProcessId> GamescopeWindows::owners() {
     return pids;
 }
 
-std::optional<std::uint64_t> GamescopeWindows::xWindowOwnedBy(
-    const std::vector<launch::ProcessId>& pids) {
+std::optional<std::uint64_t>
+GamescopeWindows::xWindowOwnedBy(const std::vector<launch::ProcessId>& pids) {
     Connection& connection = connection_.get();
     connection.stage.dispatch();
     for (const FocusableWindow& window : connection.focusable) {
-        if ((window.window & xdgWindowBit) == 0 && std::ranges::find(pids, window.pid) != pids.end()) {
+        if ((window.window & xdgWindowBit) == 0 &&
+            std::ranges::find(pids, window.pid) != pids.end()) {
             return window.window;
         }
     }
@@ -117,4 +118,4 @@ std::optional<display::FocusedWindow> GamescopeWindows::takeChange() {
     return describeFocus(connection.focused, connection.focusable);
 }
 
-} // namespace paintedwall::session
+} // namespace opensu::session

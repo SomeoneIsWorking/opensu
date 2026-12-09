@@ -16,7 +16,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using paintedwall::library::FlatpakWatch;
+using opensu::library::FlatpakWatch;
 using Clock = std::chrono::steady_clock;
 
 void expect(bool condition, const char* what) {
@@ -65,12 +65,12 @@ void anInstallIsNoticed(const fs::path& root) {
 
 int main() try {
     const fs::path root =
-        fs::path{PAINTEDWALL_TEST_SCRATCH} / ("flatpak-watch-" + std::to_string(getpid()));
+        fs::path{OPENSU_TEST_SCRATCH} / ("flatpak-watch-" + std::to_string(getpid()));
     fs::remove_all(root);
     anInstallIsNoticed(root);
     fs::remove_all(root);
     std::printf("flatpak_watch: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

@@ -7,7 +7,7 @@
 #include "ini_file.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::library {
+namespace opensu::library {
 namespace {
 
 constexpr std::string_view sdlDevice{"SDL-"};
@@ -87,4 +87,4 @@ std::string sdlPadSettings(std::string_view ini, const SdlPadLayout& layout) {
     return out;
 }
 
-} // namespace paintedwall::library
+} // namespace opensu::library

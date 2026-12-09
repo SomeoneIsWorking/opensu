@@ -16,8 +16,8 @@ yet run on a Mac (S047, "Step 3 as built"); step 4 (Android) is in progress ("St
 Requested: "[quote removed]"
 .
 
-Before step 1 Painted Wall configured only on Linux: the top-level `find_package(X11 REQUIRED)`, the
-Gamescope fork, `paintedwall_session` linking `X11::Xi`, POSIX/Linux headers in 15+ translation units,
+Before step 1 openSU configured only on Linux: the top-level `find_package(X11 REQUIRED)`, the
+Gamescope fork, `opensu_session` linking `X11::Xi`, POSIX/Linux headers in 15+ translation units,
 and gpu2d's window including `X11/Xlib.h`. CI and `release.yml` build Linux only.
 
 ## 1. What is Linux-only, by owner
@@ -29,7 +29,7 @@ and gpu2d's window including `X11/Xlib.h`. CI and `release.yml` build Linux only
 | `src/launch/process_tree.*` | `/proc` scans by command line | Windows: Toolhelp32; macOS: `proc_listpids`/`sysctl`; only needed where Steam and Wine are, so Linux-only by use |
 | `src/launch/handoff.*`, `game_windows.hpp` | Window-shown check through Gamescope's root properties | `GameWindows` is already an interface: Windows `EnumWindows` + `GetWindowThreadProcessId`, macOS `CGWindowListCopyWindowInfo` (owner pid needs no permission), Android: our Activity paused |
 | `src/session/*` (all), `cmake/Gamescope.cmake`, `packaging/gamescope-build/` | Nested and DRM Gamescope, overlay atoms, XInput2 game keys, focus, Steam window hiding, X11 monitor read, restart budget | None. Not built outside Linux |
-| `src/host/session_mode.*`, `login_session_end.*`, `desktop_request.*`, `packaging/install-session.sh`, `paintedwall-session-select.sh` | Login session, SDDM, pkexec, sudo | None |
+| `src/host/session_mode.*`, `login_session_end.*`, `desktop_request.*`, `packaging/install-session.sh`, `opensu-session-select.sh` | Login session, SDDM, pkexec, sudo | None |
 | `src/host/power.*`, `bluetooth.*`, `backlight.*`, `runner.*`; `app/bluetooth_session.*`, `brightness_control.*` | logind over `busctl`, `bluetoothctl`, sysfs backlight | Off; the OS's own settings own them |
 | `src/device/battery.*` | controller batteries from sysfs | The system battery is `SDL_GetPowerInfo` on every OS since step 1; controller batteries are a Linux backend, none elsewhere (`SDL_GetGamepadPowerInfo` through `SdlPads` is the step 2 candidate) |
 | `src/audio/volume_backend.*` | `wpctl`/`pactl` | Windows `IAudioEndpointVolume`, macOS CoreAudio, Android `AudioManager`, or off in the first release of each |
@@ -50,7 +50,7 @@ and gpu2d's window including `X11/Xlib.h`. CI and `release.yml` build Linux only
 | `src/library/gog_token.*` (`writeOwnerOnly`), `settings/install_folders.*`, `app/retro_session.cpp`, `retro/control_server.cpp` | `unistd.h`: `chmod 0600`, `access(W_OK)`, `getpid` | `std::filesystem::permissions` plus Lucent's `ensure_user_data_directory`; writability by a probe write; the own pid from the `ProcessLauncher` backend (`GetCurrentProcessId` on Windows) |
 | `src/library/switch_crypto.*` | Nothing; needs libcrypto | OpenSSL 3 from the platform's dependency set (vcpkg, android prefix) |
 | `src/net/web_client.*` | Nothing; needs libcurl and a CA store | Windows: Schannel. macOS: SecureTransport/system curl. Android: OpenSSL with the system's CA files as one in-memory bundle (`net::TrustStore`, `CURLOPT_CAINFO_BLOB`); their names use OpenSSL's old subject hash, so `CURLOPT_CAPATH` finds none |
-| `extension/paintedwall-signin/` | Nothing | Firefox and Zen on Windows and macOS; none on Android (sign-in off there) |
+| `extension/opensu-signin/` | Nothing | Firefox and Zen on Windows and macOS; none on Android (sign-in off there) |
 | Lucent | Log, config, `lucent::http::Server` already build on Windows (`http_socket.h` has a Winsock path) and macOS; `platform::user_data_directory` already resolves APPDATA, Application Support, XDG and the Android override | Reused as is; the cache, data and runtime dirs are added beside it (title-neutral, so Lucent) |
 
 Already builds anywhere in principle (no OS calls): `vdf`, `zip`, `fileio`, `settings`, `input`,
@@ -67,7 +67,7 @@ compiling with the platform's compiler; "no OS calls" is a reading, not a build.
 | Home grid, Library, search, details, settings, sounds, mouse and keyboard | yes | yes | yes | yes, plus touch |
 | Artwork (Steam CDN, gamesdb, libretro-thumbnails, iiSU's APK packs) | yes | yes | yes | yes |
 | Switch titles and icons from the player's keys | yes | yes | yes | yes |
-| ROMs, `paintedwall-retro` with shaders, filters and the setting layers, save states from the quick menu | yes | yes | yes | yes (runner in its own Activity) |
+| ROMs, `opensu-retro` with shaders, filters and the setting layers, save states from the quick menu | yes | yes | yes | yes (runner in its own Activity) |
 | Built-in cores, BIOS rows, slang pack downloads (Downloads page) | yes | yes | yes | yes |
 | Standalone emulators | AppImage download, PATH, Flatpak | found and launched; release download where the project ships a Windows zip | found in `/Applications` and launched | launched by intent; installed from the store by the player |
 | Steam | Normal, Managed, Isolated | Normal (the player's client), `steam://` launch, DevTools rows once verified | Normal, as Windows | off |
@@ -114,25 +114,25 @@ external pad remapping, Wine, power and Bluetooth tabs; on Android also Steam, E
 | Compiler | clang-cl (MSVC STL and Windows SDK): Lucent's CI already builds this way; `CMAKE_CXX_COMPILER_ID` is `Clang`, so `tools/check/cmake.py`'s refusal holds. MinGW-clang would allow cross builds here but costs vcpkg and Rust MSVC-target compatibility; not chosen | Homebrew LLVM Clang for the checked build (as Lucent's CI); a second AppleClang build in the same job keeps it building. The release package comes from one of them, decided in step 3 | NDK r28 Clang (`~/.local/share/android/ndk/28.2.13676358`, the android-port pin) |
 | Native deps | vcpkg manifest with a pinned baseline and a ClangCL triplet: SDL3, SDL3_ttf, SDL3_image, curl, OpenSSL, libwebp, libvorbis, zlib, nanosvg, Vulkan headers | vcpkg, same manifest (Homebrew is not pinned and its dylibs need relinking); MoltenVK from the Vulkan SDK release by checksum | `shared/android-port` prefix (SDL3, SDL3_ttf, SDL3_image pinned already), extended with curl, OpenSSL, libwebp, libvorbis |
 | Rust | `x86_64-pc-windows-msvc` | `aarch64-apple-darwin` | `aarch64-linux-android`, `x86_64-linux-android` |
-| Package | Per-user Inno Setup installer (no admin) installing `paintedwall.exe`, `paintedwall-retro.exe`, DLLs, `share/paintedwall`; Start-menu entry | `Painted Wall.app` (both binaries in `Contents/MacOS`, assets in `Resources`, MoltenVK and `librashader.dylib` in `Frameworks`), zipped; arm64 only unless the player asks for Intel | Signed APK for the GitHub Release; AAB only if Play is chosen |
+| Package | Per-user Inno Setup installer (no admin) installing `opensu.exe`, `opensu-retro.exe`, DLLs, `share/opensu`; Start-menu entry | `openSU.app` (both binaries in `Contents/MacOS`, assets in `Resources`, MoltenVK and `librashader.dylib` in `Frameworks`), zipped; arm64 only unless the player asks for Intel | Signed APK for the GitHub Release; AAB only if Play is chosen |
 | Signing | Authenticode needs a certificate that does not exist; unsigned means a SmartScreen warning. Options for the player: unsigned, or a paid service (Azure Trusted Signing) | Ad-hoc `codesign -s -` is the floor (arm64 requires a signature); Developer ID and notarisation need an Apple Developer account. Unsigned/ad-hoc means right-click Open on first run | Release keystore generated by the agent and stored as secrets |
 | Secrets | none yet | none yet | none yet |
-| User data (one resolver) | config and data `%APPDATA%\Painted Wall`, cache `%LOCALAPPDATA%\Painted Wall\cache`, runtime `%LOCALAPPDATA%\Temp\Painted Wall` | config and data `~/Library/Application Support/Painted Wall`, cache `~/Library/Caches/Painted Wall`, runtime `$TMPDIR/Painted Wall` | config and data the Activity's `filesDir`, cache `cacheDir`, runtime `cacheDir/run`, through `lucent::platform::set_user_data_directory` |
+| User data (one resolver) | config and data `%APPDATA%\openSU`, cache `%LOCALAPPDATA%\openSU\cache`, runtime `%LOCALAPPDATA%\Temp\openSU` | config and data `~/Library/Application Support/openSU`, cache `~/Library/Caches/openSU`, runtime `$TMPDIR/openSU` | config and data the Activity's `filesDir`, cache `cacheDir`, runtime `cacheDir/run`, through `lucent::platform::set_user_data_directory` |
 
-`gh secret list -R SomeoneIsWorking/painted-wall` holds only `PAINTEDWALL_APPIMAGE_SIGNING_KEY`. To add:
-`PAINTEDWALL_ANDROID_KEYSTORE` (base64), `PAINTEDWALL_ANDROID_KEYSTORE_PASSWORD`, `PAINTEDWALL_ANDROID_KEY_ALIAS`,
-`PAINTEDWALL_ANDROID_KEY_PASSWORD` (agent-generated; the private key also needs an off-GitHub backup the
+`gh secret list -R SomeoneIsWorking/opensu` holds only `OPENSU_APPIMAGE_SIGNING_KEY`. To add:
+`OPENSU_ANDROID_KEYSTORE` (base64), `OPENSU_ANDROID_KEYSTORE_PASSWORD`, `OPENSU_ANDROID_KEY_ALIAS`,
+`OPENSU_ANDROID_KEY_PASSWORD` (agent-generated; the private key also needs an off-GitHub backup the
 player keeps, since losing it ends updates for every installed copy); optional
-`PAINTEDWALL_MACOS_CERT_P12`, `_PASSWORD`, `PAINTEDWALL_NOTARY_KEY_ID`, `_ISSUER`, `_KEY` and
-`PAINTEDWALL_WINDOWS_SIGNING_*` only if the player buys those identities.
+`OPENSU_MACOS_CERT_P12`, `_PASSWORD`, `OPENSU_NOTARY_KEY_ID`, `_ISSUER`, `_KEY` and
+`OPENSU_WINDOWS_SIGNING_*` only if the player buys those identities.
 
 Location resolver: `config::Locations` is the one owner of config, data, cache and runtime
 directories per OS, built on Lucent's `platform` (extended there with cache and runtime, since it
 is title-neutral). `Config` stops reading `XDG_*` directly; on Linux the values stay exactly
-today's (`$XDG_CONFIG_HOME/paintedwall` and so on), so nothing moves for existing players. The
+today's (`$XDG_CONFIG_HOME/opensu` and so on), so nothing moves for existing players. The
 executable and assets come from `SDL_GetBasePath` instead of `/proc/self/exe` (it resolves the
 AppImage mount and `.app/Contents/Resources` alike); Android assets are extracted once per version
-from the APK into `filesDir/share/paintedwall` so the filesystem readers stay unchanged.
+from the APK into `filesDir/share/opensu` so the filesystem readers stay unchanged.
 
 CI (`ci.yml` and `release.yml`, still `v*` tags and `workflow_dispatch` only, actions by SHA,
 downloads checksummed, explicit timeouts):
@@ -173,7 +173,7 @@ Tooling: `tools/check` gains `--platform`; packaging moves into one modular `too
   which Android allows (W^X forbids `exec`, not `dlopen` of app-private files). Google Play's
   policy forbids downloading executable code, so a Play build would ship cores in the APK or as
   feature modules; the GitHub APK downloads them as on desktop.
-- Runner: `paintedwall-retro` cannot be `exec`ed from app storage. It becomes a second Activity in
+- Runner: `opensu-retro` cannot be `exec`ed from app storage. It becomes a second Activity in
   `android:process=":retro"` with the same `RunnerApp` entry (SDL main), started by the intent
   backend; `retro_session`'s loopback control channel works unchanged across the two processes.
 - Standalone emulators: launch by intent from per-console templates in `emulators.json`
@@ -192,7 +192,7 @@ Each step lands and is pushed on its own; "shown working" is a run of the real p
 1. **Platform seams, Linux unchanged.** `ProcessLauncher`, `PadSource`, `Presentation`,
    `ClientModes`, `Locations`, `CoreTarget`, `SDL_LoadObject`, battery on `SDL_GetPowerInfo`,
    capability-listed UI rows; X11, Gamescope, session and host targets only added on Linux.
-   gpu2d: X11 visual only under X11. Shown working: on this machine, `paintedwall` launches a Steam game,
+   gpu2d: X11 visual only under X11. Shown working: on this machine, `opensu` launches a Steam game,
    a ROM on a built-in core and an AppImage emulator with Gamescope nested, frames and `/state`
    identical in owned-instance and pad-claim behaviour; the AppImage builds and smokes.
    Project-state's baseline drops "[quote removed]" and lists the per-OS deltas.
@@ -251,10 +251,10 @@ a power service and the session rows without session mode, and the night light r
 through `app::DesktopNight` (`desktop_night_kde.cpp`, none elsewhere). The platform-neutral parts
 moved out: `src/secrets` (the secret store; libsecret looked for on Linux only) and
 `fileio::InstanceLock` (`flock`, or an unshared handle on Windows).
-`config::Config::executable` is Painted Wall's executable in `SDL_GetBasePath` (with the target's
-executable suffix), not `/proc/self/exe`; the assets, the Gamescope fork, `paintedwall-retro` and
+`config::Config::executable` is openSU's executable in `SDL_GetBasePath` (with the target's
+executable suffix), not `/proc/self/exe`; the assets, the Gamescope fork, `opensu-retro` and
 librashader are found beside it as before. `CoreSearch::standard` is `core_search_linux.cpp`
-(RetroArch's and the system's Linux core folders) or `core_search_none.cpp` (Painted Wall's downloads only).
+(RetroArch's and the system's Linux core folders) or `core_search_none.cpp` (openSU's downloads only).
 `device::ControllerBatteries` is `controller_batteries_sysfs.cpp` on Linux and
 `controller_batteries_none.cpp` (no controller battery) elsewhere.
 
@@ -271,9 +271,9 @@ baseline) and `packaging/windows/triplets/x64-windows-clangcl.cmake` (release-on
 toolchain). Every manifest port builds that way except OpenSSL, whose Windows port needs `nmake`.
 
 State of the Windows build (clang-cl, local cross-compile, 2026-10-28): every translation unit of
-`paintedwall` and `paintedwall-retro` compiles, and both link, against a stand-in OpenSSL (the Linux headers
+`opensu` and `opensu-retro` compiles, and both link, against a stand-in OpenSSL (the Linux headers
 and an import library made from `libcrypto.num`, outside the repo), with
-`-DPAINTEDWALL_BUILD_LIBRASHADER=OFF`. Neither has been run. Left for step 2: OpenSSL from vcpkg on a
+`-DOPENSU_BUILD_LIBRASHADER=OFF`. Neither has been run. Left for step 2: OpenSSL from vcpkg on a
 Windows host (its port needs `nmake`); librashader's cargo build for `x86_64-pc-windows-msvc`;
 the targets' `-Wall -Wextra -Wpedantic`, which clang-cl reads as `-Weverything` (needs `/W4` under
 the MSVC front end); a Windows `ProcessLauncher` and process table; the tests (POSIX-only, not
@@ -287,16 +287,16 @@ Every Windows backend is one source file picked in its owner's CMakeLists; Linux
 
 - `launch::ProcessLauncher`: `process_launcher_job_object.cpp`. The program starts suspended, joins
   a Job Object with `KILL_ON_JOB_CLOSE`, then resumes, so nothing it starts escapes the job. The
-  environment block is Painted Wall's own with the launch's variables set over it (sorted, names compared
+  environment block is openSU's own with the launch's variables set over it (sorted, names compared
   without case). `stop` posts `WM_CLOSE` to every top-level window of the job's processes, waits
   5 s (systemd's TimeoutStopSec), then terminates the job. `running` is the job's active process
   count; `startedRunning` and `exitStatus` the started process's handle and exit code.
 - `launch::table`: `process_table_toolhelp.cpp` (Toolhelp32 snapshots; each command line from
   `NtQueryInformationProcess` class 60, split as `CommandLineToArgvW` splits it).
-- A launched game's output: a Job Object's program inherits Painted Wall's stdout, and Painted Wall is a GUI
+- A launched game's output: a Job Object's program inherits openSU's stdout, and openSU is a GUI
   program with none, so `ProcessLauncher::keepsOutput` is false there and `Handoff` gives each
   launch its own file, `<runtimeDir>/games/<session>-game-N.log` (`Config::gameOutputDir`;
-  `%LOCALAPPDATA%\Temp\paintedwall\games`), named in Painted Wall's log. Linux keeps the scope on Painted Wall's
+  `%LOCALAPPDATA%\Temp\opensu\games`), named in openSU's log. Linux keeps the scope on openSU's
   own output, which the session keeps.
 - `launch::GameWindows`: `Win32Windows` (a visible, unowned, non-tool top-level window of any of the
   game's processes). `launch/win32.*` holds the RAII `Handle`, UTF-8/16 text and command-line quoting
@@ -316,7 +316,7 @@ Every Windows backend is one source file picked in its owner's CMakeLists; Linux
   `Win32Windows`, no Steam window hiding, `coversMonitor` false so the window keeps its size).
 - Controller batteries: `PadSource::battery`. `SdlPads` reads `SDL_GetGamepadPowerInfo` (and asks SDL
   for pad events while unfocused, since the shell is minimized under a game); `EvdevPads` keeps sysfs.
-- Build: `paintedwall_warnings` gives clang-cl `/W4`; `paintedwall_windowed` makes both executables GUI
+- Build: `opensu_warnings` gives clang-cl `/W4`; `opensu_windowed` makes both executables GUI
   programs entered at `main`; librashader builds as `librashader.dll` with cargo's
   `x86_64-pc-windows-msvc` target, clang-cl and lld-link (from Linux too, against xwin);
   `vcpkg.json` adds the host tools `pkgconf` and `shaderc` (glslc).
@@ -326,7 +326,7 @@ Every Windows backend is one source file picked in its owner's CMakeLists; Linux
 - Tooling: `tools.check all --platform windows` on a Windows host (vcpkg at the manifest's baseline,
   Visual Studio's environment, clang-tidy, ctest on lavapipe from a pinned mesa-dist-win);
   `tools/package` holds `appimage` (moved from `tools/appimage`) and `windows` (stage the default
-  install component, Inno Setup's `packaging/windows/paintedwall.iss` per user, `.sha256`, then a silent
+  install component, Inno Setup's `packaging/windows/opensu.iss` per user, `.sha256`, then a silent
   install, `--help` and a `--render` frame). `ci.yml` and `release.yml` have a `windows` job on
   `windows-2025`; the release publishes the installer beside the AppImage, unsigned.
 - Defects the Windows tests found in shared code: `library::identify`'s folder depth compared
@@ -336,7 +336,7 @@ Every Windows backend is one source file picked in its owner's CMakeLists; Linux
 - Linted on Windows: clang-tidy over the translation units the build compiles
   (`compile_commands.json` within `ninja -t inputs all`), so the POSIX-fake tests left out of the
   Windows build are not read there. Worked off in the shared code: every test `main` ends in
-  `paintedwall::test::escaped()` (`tests/support/test_main.hpp`); destructors no longer wait on
+  `opensu::test::escaped()` (`tests/support/test_main.hpp`); destructors no longer wait on
   `std::async` futures (each future's own destructor waits); `secrets::wipe` cannot throw; config
   reads the environment through `lucent::config::text` (the UCRT deprecates `getenv`); lambdas
   copy const captures into init-captures so moving them moves; Lucent's log helpers report a
@@ -354,7 +354,7 @@ Every Windows backend is one source file picked in its owner's CMakeLists; Linux
   environment, output file, grandchild ownership and stop pass.
 - The installer carries Visual Studio's C++ runtime (`msvcp140*`, `vcruntime140*`) in `bin`
   (`InstallRequiredSystemLibraries`, found in the Visual Studio install, so a Linux cross build
-  installs none). Without it a clean Windows 11 refused to start `paintedwall.exe` ("MSVCP140.dll was
+  installs none). Without it a clean Windows 11 refused to start `opensu.exe` ("MSVCP140.dll was
   not found"); hosted runners and Wine have the runtime, so only the VM showed it.
 - Defects the installed build showed: with no `HOME` (Windows sets `USERPROFILE`) the home folder
   was empty and every path under it relative (`config::read`); Add a game offered Lutris on
@@ -370,35 +370,35 @@ Every Windows backend is one source file picked in its owner's CMakeLists; Linux
   `--hidden` in a headless Gamescope, frames from the control channel's `/frame.png`): the
   first-run chooser, Home (empty slots: no store integration on), the Guide menu, Settings, Library
   with the consoles of the ROMs found, a game's details, Mesen downloaded from the buildbot's
-  `windows/x86_64` folder, and `paintedwall-retro.exe` drawing the game when run directly. Started from
+  `windows/x86_64` folder, and `opensu-retro.exe` drawing the game when run directly. Started from
   the shell, the runner ran in its job but the shell stayed on "Starting": `Handoff` finds a
   started game by its command line (`ProcessTree::treesMatching`), which Wine cannot read (class
   60 above), so this needs real Windows.
 - Shown on Windows 11 Enterprise 26H2 (evaluation) under KVM (`tools/vm/windows`, lavapipe, no
   audio device): the CI installer installed silently per user; first run, Home, the Guide menu,
   Settings, Library and a game's details drawn; Mesen downloaded from the buildbot; Play on a
-  generated test ROM started `paintedwall-retro.exe` in its job, `Handoff` logged it running and
+  generated test ROM started `opensu-retro.exe` in its job, `Handoff` logged it running and
   showing a window and hid the shell; the Guide menu came up over the game, Close game ended the
   runner and the shell returned to the library. The runner's output landed in
-  `%TEMP%\paintedwall\games\<session>-game-0.log`.
+  `%TEMP%\opensu\games\<session>-game-0.log`.
 - Close game was told as "crashed (exception 0xFFFFFFFF)": a forced close tells no exit status and
   `GameEnd` marked that with -1, which on Windows reads as an NTSTATUS error. `GameEnd::exitStatus`
   is now optional.
-- Not yet on Windows: `config`'s `PATH` and `PAINTEDWALL_ROM_ROOTS` are split on `:`, which breaks
-  `C:\...;...` lists (legendary and gogdl are found on `PATH`); Painted Wall's own log goes nowhere
+- Not yet on Windows: `config`'s `PATH` and `OPENSU_ROM_ROOTS` are split on `:`, which breaks
+  `C:\...;...` lists (legendary and gogdl are found on `PATH`); openSU's own log goes nowhere
   unless `LUCENT_LOG_FILE` names a file (a GUI program has no stderr).
 
 ## Step 3 as built
 
 Every macOS backend is one source file picked in its owner's CMakeLists (`APPLE`); Linux keeps its
 code. The `_none`/`unavailable` backends that only "elsewhere" used (`process_launcher_unavailable`,
-`shell_session_none`, `game_overlay_none`) are gone: every OS Painted Wall configures for now has its own.
+`shell_session_none`, `game_overlay_none`) are gone: every OS openSU configures for now has its own.
 
 - `launch::ProcessLauncher`: `process_launcher_process_group.cpp`. `posix_spawnp` with
   `POSIX_SPAWN_SETPGROUP` (the program leads a new group), no signal blocked or ignored,
-  `POSIX_SPAWN_CLOEXEC_DEFAULT` (only stdin and the output file or Painted Wall's stdout and stderr are
+  `POSIX_SPAWN_CLOEXEC_DEFAULT` (only stdin and the output file or openSU's stdout and stderr are
   handed over) and `posix_spawn_file_actions_addchdir_np` for the working folder. The environment
-  is Painted Wall's with the launch's variables set over it (`ChildEnvironment`, now the one reader of
+  is openSU's with the launch's variables set over it (`ChildEnvironment`, now the one reader of
   `environ` for every POSIX backend). `running` is the leader or any group member alive
   (`kill(-pgid, 0)`); `stop` sends SIGTERM to the group, SIGKILL after 5 s, and reaps the leader.
   Weaker than a scope or a job: a process that calls `setsid` or `setpgid` leaves the group and
@@ -426,20 +426,20 @@ code. The `_none`/`unavailable` backends that only "elsewhere" used (`process_la
   on Darwin), so `list` shows the titles with a Mac build and `install` takes it. Add a game offers
   a file and Steam shortcuts (`add_game_offer_desktop.cpp`, shared with Windows).
 - Cores: the buildbot's `apple/osx/arm64` `.dylib`s (`coreTarget`, from step 1).
-- Locations: Lucent's resolvers as they were (`~/Library/Application Support/Painted Wall`,
-  `~/Library/Caches/Painted Wall`, `$TMPDIR/Painted Wall`).
+- Locations: Lucent's resolvers as they were (`~/Library/Application Support/openSU`,
+  `~/Library/Caches/openSU`, `$TMPDIR/openSU`).
 - Runner: `VulkanInstance` enables `VK_KHR_portability_enumeration` with
   `VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR` wherever the loader offers it (MoltenVK's ICD
   is marked `is_portability_driver`, so the loader hides it otherwise), also on an instance a core
   creates; `VulkanDevice` enables `VK_KHR_portability_subset` wherever the device offers it, as the
   spec requires. Both are capabilities, not OS checks; on Linux the loader offers the first and no
   driver the second.
-- Install layout: on macOS the install prefix is `Painted Wall.app/Contents`: `CMAKE_INSTALL_BINDIR`
+- Install layout: on macOS the install prefix is `openSU.app/Contents`: `CMAKE_INSTALL_BINDIR`
   `MacOS`, `DATADIR` `Resources`, `LIBDIR` `Frameworks`, install RPATH
   `@executable_path/../Frameworks` (set before any project includes GNUInstallDirs). The assets
-  path is `PAINTEDWALL_ASSETS_RELATIVE` (`Resources/paintedwall` there, `share/paintedwall` elsewhere) and
+  path is `OPENSU_ASSETS_RELATIVE` (`Resources/opensu` there, `share/opensu` elsewhere) and
   librashader is `Frameworks/librashader.dylib`, in the build tree as installed.
-- Dependencies: vcpkg at the manifest's baseline with `packaging/macos/triplets/arm64-osx-paintedwall.cmake`
+- Dependencies: vcpkg at the manifest's baseline with `packaging/macos/triplets/arm64-osx-opensu.cmake`
   (dylibs, release, macOS 14), installed before configuring because gpu2d's `ProvisionShadercross`
   builds SDL_shadercross against vcpkg's SDL3; libcurl is the system's on macOS (`"platform":
   "!osx"`), which trusts the Keychain. Dylibs, not static ports: pkg-config's flags for a static
@@ -468,21 +468,21 @@ code. The `_none`/`unavailable` backends that only "elsewhere" used (`process_la
   also reports padding in structs holding a `std::function` (`Setting`, `ShellApp`), which is
   x86_64's alone (libc++'s buffer is `aligned_storage<24>`, 16-aligned there, 8 on Apple arm64),
   and findings in Linux-only sources the macOS tree does not compile.
-- Package: `tools.package macos` installs into `Painted Wall.app/Contents`, writes `Info.plist`, draws
-  the iconset from `packaging/paintedwall.svg` with `paintedwall-svg-png` (the shell's nanosvg rasteriser,
-  built only on macOS) and packs it into `Resources/Painted Wall.icns` with the system's `iconutil`
+- Package: `tools.package macos` installs into `openSU.app/Contents`, writes `Info.plist`, draws
+  the iconset from `packaging/opensu.svg` with `opensu-svg-png` (the shell's nanosvg rasteriser,
+  built only on macOS) and packs it into `Resources/openSU.icns` with the system's `iconutil`
   (`CFBundleIconFile`), follows
   every `@rpath` dylib the executables and Frameworks link and copies it from vcpkg into
   Frameworks (anything linked from outside the app and the system is refused), adds MoltenVK and
   its ICD manifest at `Resources/vulkan/icd.d` (the loader's in-bundle search path; its
   `library_path` points into Frameworks), signs ad hoc inside out (`codesign -s -`) and verifies,
-  then zips with `ditto` as `PaintedWall-<version>-macos-arm64.zip` with its `.sha256`. Its smoke run
+  then zips with `ditto` as `OpenSU-<version>-macos-arm64.zip` with its `.sha256`. Its smoke run
   unpacks the zip, verifies the signature, runs `--help`, `--render frame.png`, and the bundled
-  `paintedwall-retro` on the tests' fake core with `--frame-png runner.png` and no `VK_*` variable, so
+  `opensu-retro` on the tests' fake core with `--frame-png runner.png` and no `VK_*` variable, so
   the frame comes through the app's own loader and MoltenVK. It prints `--help`, the icon
   `Info.plist` names and `Resources`, and renders once more with `/dev/null` for every stream, as
   launchd starts an app opened from Finder, and prints the log that run leaves in
-  `~/Library/Logs/Painted Wall/paintedwall.log`.
+  `~/Library/Logs/openSU/opensu.log`.
 - Tests: `tests/launch/darwin_launch_test.cpp` covers the process group, the process table and the
   window list with real processes. The Linux backends' own tests (systemd scopes, `/proc`, the
   Steam pid file, evdev and uinput pads) are left unbuilt and reported as not run.
@@ -493,11 +493,11 @@ code. The `_none`/`unavailable` backends that only "elsewhere" used (`process_la
   fakes, so those fakes use only what BSD and GNU tools share (`ls -ln` for a file's mode, `sed`
   without `-i`) and a stopped process is checked with `kill(pid, 0)`, not `/proc`. Settings shows
   no night light row where `nightLightSupported` is false. The state and log folder is Lucent's
-  `resolve_state_directory` (`config_state_dir` on Linux, `~/Library/Logs/Painted Wall` in
+  `resolve_state_directory` (`config_state_dir` on Linux, `~/Library/Logs/openSU` in
   `config_library_dirs`).
 - Session text: `--help` takes its run, `--hidden`, `--sound` and session lines from the OS's
   `shell_session_*.cpp` (`sessionHelp`), so macOS and Windows name no Gamescope, `--session`,
-  `PAINTEDWALL_SESSION` or PipeWire, and the path lists name the OS's separator.
+  `OPENSU_SESSION` or PipeWire, and the path lists name the OS's separator.
 - CI: `macos` in `ci.yml` and `release.yml` on `macos-26` (Xcode 26.6, Apple Clang 21; `macos-15`
   defaults to Apple Clang 17): `brew install llvm@22 ninja` for clang-tidy and Ninja,
   `tools.check all --platform macos` (vcpkg binary cache restored and saved like Windows'), ctest
@@ -508,9 +508,9 @@ code. The `_none`/`unavailable` backends that only "elsewhere" used (`process_la
   522 translation units, 139 of 139 tests, the seven Linux-backend suites not run); the app draws
   its first-run dialog on the runner's Apple Paravirtual device through Metal, and the bundled
   runner draws the fake core through the app's MoltenVK. Run 41706050004 at 88990d1 shows the
-  macOS `--help` (no Gamescope, `--session` or `PAINTEDWALL_SESSION`), `CFBundleIconFile` `Painted Wall` with
-  `Painted Wall.icns` in `Resources`, and the Finder-started run's log in
-  `~/Library/Logs/Painted Wall/paintedwall.log`.
+  macOS `--help` (no Gamescope, `--session` or `OPENSU_SESSION`), `CFBundleIconFile` `openSU` with
+  `openSU.icns` in `Resources`, and the Finder-started run's log in
+  `~/Library/Logs/openSU/opensu.log`.
 - Not yet shown on a Mac: the window, pads and audio; Gatekeeper on the ad-hoc signed,
   unnotarized download; a launched game's process group, its windows and the shell raised over
   it; Steam's detection and `steam://` launches; GOG and Epic Mac installs; buildbot cores and
@@ -522,11 +522,11 @@ The shell runs on Android as `libmain.so` under android-port's SDL Activity; the
 `uv run --frozen python -m tools.package.android build` (pinned android-port checked out by commit,
 its shared native prefix reused or built, both ABIs, Gradle 9.4.1 with AGP 9.2, minSdk 28 for
 `posix_spawn` and the Vulkan loader) and signed with the release key from the
-`PAINTEDWALL_ANDROID_*` secrets (certificate SHA-256
+`OPENSU_ANDROID_*` secrets (certificate SHA-256
 `BDC838D582DDC695CDAB431D2053B636EB93A0C2E1C3F468DD002D1011E43238`, checked by the tool).
 `packaging/android` holds the Gradle project, manifest, icon and Java: `ShellActivity` (installs the
-assets from the APK into `filesDir/share/paintedwall` once per install, then SDL), `RetroActivity`
-(`paintedwall-retro` as `libpaintedwall-retro.so` in `android:process=":retro"`, its arguments and
+assets from the APK into `filesDir/share/opensu` once per install, then SDL), `RetroActivity`
+(`opensu-retro` as `libopensu-retro.so` in `android:process=":retro"`, its arguments and
 environment from the intent, the process ended when the runner returns), `Launches` (the runner,
 or another app by component or am-style action/data/extras with read permission on `content://`
 data) and `MusicVolume`. Native owners added: `config::installLayout` (beside the executable, or

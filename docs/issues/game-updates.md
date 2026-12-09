@@ -17,7 +17,7 @@ Requested: "game updating".
 ## Decisions
 
 - Updates are checked when the catalog loads; there is no timer of their own.
-- Painted Wall never updates a game by itself; the player presses Update.
+- openSU never updates a game by itself; the player presses Update.
 - A launch does not ask to update first; it starts the installed version. The tile and the details
   page show that an update is there.
 
@@ -25,21 +25,21 @@ Requested: "game updating".
 
 - An installed Steam, Epic or GOG game whose store has a newer build has `Game::updateAvailable`:
   - its tile carries a down arrow on the store icons' dark disc in the content's top-right corner
-    (`ui::updateBadge`, the store badge's size and margin; Painted Wall's own, since iiSU's grid draws
+    (`ui::updateBadge`, the store badge's size and margin; openSU's own, since iiSU's grid draws
     no badges);
-  - its details page reads "[quote removed]" and has Update after Play;
+  - its details page reads "Installed, update available" and has Update after Play;
   - its tile menu has Update after Launch.
 - Update takes one press (an update replaces what the store already holds): "updating <title>", or
   "cannot update <title>: <why>" (`app::UpdateRequest`, shared by both).
-- Refused, by the rules `Installs` shares with uninstall: a ROM ("[quote removed]"), a
+- Refused, by the rules `Installs` shares with uninstall: a ROM ("openSU does not update ROMs"), a
   game not installed, the game whose launch runs, any install, update or uninstall under way
-  ("[quote removed]"; installs and uninstalls are refused while an update runs). Also:
-  no update known ("[quote removed]"), Steam not running, a GOG game with no record.
+  ("<title> is still updating"; installs and uninstalls are refused while an update runs). Also:
+  no update known ("<title> is up to date"), Steam not running, a GOG game with no record.
 - The Downloads page lists an Epic or GOG update as "Updating" (`/state` spelling `downloading`)
   with Cancel, then Finished, Failed or Cancelled. A Steam update's row is Steam's queue row once
   Steam lists it; the job's own row goes when it ends, so nothing reads Finished before Steam has
   run it.
-- On success: a toast ("<title> updated", or "[quote removed]") and a catalog
+- On success: a toast ("<title> updated", or "<title> update queued in Steam") and a catalog
   reload, which reads the new versions; a failure says why.
 
 ## Per store
@@ -82,7 +82,7 @@ Requested: "game updating".
     keeps its folder and platform and takes the new build.
   - Sources read through `gh api` at tag v1.3.1 of `Heroic-Games-Launcher/heroic-gogdl` and the
     default branch of `Heroic-Games-Launcher/HeroicGamesLauncher`; nothing was run.
-- **Steam.** Steam updates itself; Painted Wall only marks and queues.
+- **Steam.** Steam updates itself; openSU only marks and queues.
   - Pending: `library/steam` sets `updateAvailable` for an installed app whose manifest
     `StateFlags` has StateUpdateRequired (2), the bit `Library::installed` already treats as "not
     ready to run". Evidence on this machine: `appmanifest_1628350.acf` reads `StateFlags 6`,
@@ -95,7 +95,7 @@ Requested: "game updating".
     in the downloads page's item, as a callback whose value is discarded, so this build of Steam
     never calls it. The library's Update and Resume actions call
     `SteamClient.Downloads.ResumeAppUpdate(appid, clientid)` (`DownloadControl::moveToTop`), which
-    starts the app's update at once, so Painted Wall's Update makes the same call.
+    starts the app's update at once, so openSU's Update makes the same call.
   - Steam's per-app auto-update policy (`SteamClient.Apps.SetAppAutoUpdateBehavior`) is left to
     Steam.
 

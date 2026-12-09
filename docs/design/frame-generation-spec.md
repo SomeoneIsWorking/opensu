@@ -175,7 +175,7 @@ vulkan1.2`; a sample also passes vulkan1.0. The DXBC versions of 257..302 carry 
 
 ### 2.4 Extraction at run time
 
-1. Resolve the player's `Lossless.dll` (see the card's "[quote removed]"). Read it in place,
+1. Resolve the player's `Lossless.dll` (see the card's "Lossless.dll for openSU"). Read it in place,
    never copy it.
 2. Parse the PE resource directory: root → type 10 → name id → language 1033 → data entry (RVA,
    size). Map the RVA through the section table to a file offset. This is the standard PE layout;

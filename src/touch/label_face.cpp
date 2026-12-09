@@ -12,7 +12,7 @@
 #include "lucent/log.h"
 #include "touch/touch_art.hpp"
 
-namespace paintedwall::touch {
+namespace opensu::touch {
 namespace {
 
 /// Below this a word is not read, however narrow its button.
@@ -129,4 +129,4 @@ Art LabelFace::label(std::string_view text, float size, float widest) {
     return set;
 }
 
-} // namespace paintedwall::touch
+} // namespace opensu::touch

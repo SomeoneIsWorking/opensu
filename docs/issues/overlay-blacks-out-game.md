@@ -48,14 +48,14 @@ buffer Xwayland would have made from that visual.
 The shell runs without the layer and goes through Xwayland on its 32-bit visual, as the design
 intended; games keep it. `CompositorSession::runOnce` gives Gamescope (and so the shell)
 `DISABLE_GAMESCOPE_WSI=1` (`launch::gamescopeWsiOff`), and `launch::ChildEnvironment` leaves that
-variable out of every program Painted Wall starts (`Instance::start`, `runCommand`, `runStreaming`,
+variable out of every program openSU starts (`Instance::start`, `runCommand`, `runStreaming`,
 `runCaptured`), so games, Steam and the libretro runner load the layer as
 before.
 
 Not chosen: a `PRE_MULTIPLIED` swapchain through the layer needs SDL changed (a maintained, pinned
 SDL fork built in place of the system library) for no gain over Xwayland for a 2D overlay.
 
-A `DISABLE_GAMESCOPE_WSI` the player sets on the desktop no longer reaches games started by Painted Wall.
+A `DISABLE_GAMESCOPE_WSI` the player sets on the desktop no longer reaches games started by openSU.
 
 ## Evidence
 

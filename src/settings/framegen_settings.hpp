@@ -3,10 +3,10 @@
 // refresh) or Custom, which reads the detail keys: a fixed ratio or adaptive to a target rate with
 // a maximum of generated frames per real frame and a tolerance, and the Lossless generator's
 // performance mode and flow scale. `framegen.generator` picks Lossless Scaling's shaders or
-// Painted Wall's own, which runs where Painted Wall has the game's frames: the built-in runner and
-// a game played from another Painted Wall. The keys, their schema declarations, a game's values
+// openSU's own, which runs where openSU has the game's frames: the built-in runner and
+// a game played from another openSU. The keys, their schema declarations, a game's values
 // resolved into what the Gamescope fork's GAMESCOPE_FRAMEGEN_* root atoms take, and the one-line
-// summary the editor shows. Every default is off. A game played from another Painted Wall generates
+// summary the editor shows. Every default is off. A game played from another openSU generates
 // on this one with the same keys, and beside them asks its host for a stream rate
 // (`remote.stream-rate`).
 #pragma once
@@ -22,10 +22,10 @@
 #include "setting_layers.hpp"
 #include "setting_schema.hpp"
 
-namespace paintedwall::settings {
+namespace opensu::settings {
 
 enum class FrameGenMode : std::uint8_t { Off, Fixed, Adaptive };
-enum class FrameGenGenerator : std::uint8_t { Lossless, PaintedWall };
+enum class FrameGenGenerator : std::uint8_t { Lossless, OpenSU };
 
 /// One game's frame generation, in the units of the fork's atoms.
 struct FrameGenSettings {
@@ -55,7 +55,7 @@ inline constexpr std::array<ChoiceText, 4> frameGenPresetChoices{{
 }};
 inline constexpr std::array<ChoiceText, 2> frameGenGeneratorChoices{{
     {"lossless", "Lossless Scaling"},
-    {"paintedwall", "Painted Wall"},
+    {"opensu", OPENSU_DISPLAY_NAME},
 }};
 inline constexpr std::array<ChoiceText, 2> frameGenModeChoices{{
     {"fixed", "Fixed ratio"},
@@ -149,7 +149,7 @@ inline constexpr int frameGenFlowScaleDefault = 100;
 /// Declares frame generation's settings in `schema`: the preset, then the detail rows Custom shows.
 void declareFrameGen(Schema& schema);
 
-/// Declares the stream rate of a game played from another Painted Wall, and what its guest shows
+/// Declares the stream rate of a game played from another openSU, and what its guest shows
 /// when it lowers that rate itself, under frame generation.
 void declareRemoteStream(Schema& schema);
 /// The frames a second `keys`' remote game asks its host for, 0 for the game's own.
@@ -167,7 +167,7 @@ void declareRemoteStream(Schema& schema);
                                                std::string_view where);
 
 /// What `settings` does in one line: "Off", "Fixed ratio · 2x", "Adaptive · target 60 fps · up to
-/// 3x · tolerance 5 fps", with " · Painted Wall" for Painted Wall's generator.
+/// 3x · tolerance 5 fps", with " · openSU" for openSU's generator.
 [[nodiscard]] std::string frameGenSummary(const FrameGenSettings& settings);
 
 /// The detail keys and values a named preset (`smooth-60`, `display`) stands for, so choosing
@@ -175,9 +175,9 @@ void declareRemoteStream(Schema& schema);
 [[nodiscard]] std::vector<std::pair<std::string_view, std::string_view>>
 frameGenPresetValues(std::string_view preset);
 
-/// Moves layers an older Painted Wall wrote (`framegen.mode` off, fixed or adaptive, no preset)
+/// Moves layers an older openSU wrote (`framegen.mode` off, fixed or adaptive, no preset)
 /// onto the preset: off becomes the Off preset, a mode becomes Custom with it. True when anything
 /// moved.
 bool moveFrameGenModesToPresets(SettingLayers& layers);
 
-} // namespace paintedwall::settings
+} // namespace opensu::settings

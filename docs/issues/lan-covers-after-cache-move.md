@@ -9,7 +9,7 @@ updated: 2026-12-01
 # LAN covers unreadable on the first start after the cache folder moves
 
 Reported 2026-12-01 by the Mac session (Air, macOS), on the first start after the rename moved
-`~/Library/Caches/openSU` to `Caches/Painted Wall`: 306 lines of `[artwork:warn] lan:…: cover
+`~/Library/Caches/openSU` to `Caches/openSU`: 306 lines of `[artwork:warn] lan:…: cover
 unreadable: cannot open …/Library/Caches/openSU/lan/<peer>/<file>` within three seconds, until
 the host's fresh listing replaced them.
 

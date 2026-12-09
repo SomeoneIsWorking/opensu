@@ -1,5 +1,5 @@
 // titles — one game across every source: its versions (ROMs of any console, the player's own
-// games, store copies, copies on paired Painted Walls) grouped by title. This is the one place that
+// games, store copies, copies on paired openSUs) grouped by title. This is the one place that
 // groups them, and the one rule
 // for which version an entry uses (`TitleCopies`).
 #pragma once
@@ -13,7 +13,7 @@
 
 #include "game.hpp"
 
-namespace paintedwall::library {
+namespace opensu::library {
 
 /// `title` as the stores compare it: lower-case letters and digits only, "&" read as "and", so
 /// "Hades II", "HADES II™" and "Hades  II" match. Nothing but letters and digits of ASCII
@@ -36,11 +36,11 @@ is "Baldur's Gate 3" but "Devoid" is not "De:Void".
 /// One game and every version of it.
 struct Title {
     /// Preferred first: the player's default first, installed before not, this machine's before
-    /// another Painted Wall's, then Steam, GOG, Epic, the player's own, ROMs.
+    /// another openSU's, then Steam, GOG, Epic, the player's own, ROMs.
     std::vector<const Game*> copies;
 };
 
-/// What `game` runs as, as its version's label and another Painted Wall's listing name it: its
+/// What `game` runs as, as its version's label and another openSU's listing name it: its
 /// console, "Windows · Wine", "Linux", "Linux · AppImage", or its store. A remote game's, as its
 /// host said.
 [[nodiscard]] std::string versionPlatform(const Game& game);
@@ -51,7 +51,7 @@ struct Title {
 /// `baseKey` of the other and no other subtitled game shares that base. A store or another Painted
 /// Wall holds at most one version of a game, so two of one store with the same key stay apart. A
 /// version the player kept apart is a game of its own; one they grouped with another joins that
-/// one's game whatever its title. A game of a Painted Wall that is offline is left out. Ordered by
+/// one's game whatever its title. A game of an openSU that is offline is left out. Ordered by
 /// the catalog position of each game's preferred version. The pointers refer to `games`.
 [[nodiscard]] std::vector<Title> gameTitles(const std::vector<Game>& games);
 
@@ -81,7 +81,7 @@ class TitleCopies {
     explicit TitleCopies(const std::vector<Game>& games);
 
     /// Every version of `game`'s game, top first: the player's default first, installed before not,
-    /// this machine's before another Painted Wall's, within that by when they were last played,
+    /// this machine's before another openSU's, within that by when they were last played,
     /// latest first, then Steam, GOG, Epic, the player's own, ROMs. Empty for a game not in the
     /// catalog.
     [[nodiscard]] std::vector<const Game*> ordered(const Game& game) const;
@@ -96,7 +96,7 @@ class TitleCopies {
     /// Whether any copy of `game`'s title has an update.
     [[nodiscard]] bool updatePending(const Game& game) const;
 
-    /// The other Painted Walls holding a version of `game`'s game, by name, each once,
+    /// The other openSUs holding a version of `game`'s game, by name, each once,
     /// in version order; `game`'s own host is left out.
     [[nodiscard]] std::vector<std::string> hostsOf(const Game& game) const;
 
@@ -108,4 +108,4 @@ class TitleCopies {
     std::unordered_map<std::string, std::size_t> byGame_;
 };
 
-} // namespace paintedwall::library
+} // namespace opensu::library

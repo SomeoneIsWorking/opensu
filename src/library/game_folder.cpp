@@ -21,7 +21,7 @@
 #include "shell_link.hpp"
 #include "titles.hpp"
 
-namespace paintedwall::library::folder {
+namespace opensu::library::folder {
 namespace {
 
 namespace fs = std::filesystem;
@@ -560,4 +560,4 @@ std::vector<Entry> scan(const fs::path& folder, Host host) {
     return games;
 }
 
-} // namespace paintedwall::library::folder
+} // namespace opensu::library::folder

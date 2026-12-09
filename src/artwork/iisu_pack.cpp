@@ -6,7 +6,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace paintedwall::artwork {
+namespace opensu::artwork {
 namespace {
 
 constexpr std::string_view starterPackEntry = "assets/iiSU_StarterPack.zip";
@@ -165,4 +165,4 @@ std::optional<std::string> IisuPack::sound(std::string_view file, std::string& e
     return entry == nullptr ? std::nullopt : archive_.extract(*entry, error);
 }
 
-} // namespace paintedwall::artwork
+} // namespace opensu::artwork

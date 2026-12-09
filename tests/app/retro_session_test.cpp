@@ -19,7 +19,7 @@
 
 namespace {
 
-using namespace paintedwall;
+using namespace opensu;
 using test::expect;
 
 std::filesystem::path fileOf(const std::string& entry) {
@@ -27,11 +27,11 @@ std::filesystem::path fileOf(const std::string& entry) {
 }
 
 void eachLaunchHasItsOwnFile() {
-    const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "retro_session_files"};
-    app::RetroSession session{scratch.path() / "paintedwall"};
+    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "retro_session_files"};
+    app::RetroSession session{scratch.path() / "opensu"};
     const std::string first = session.begin();
-    expect(first == "PAINTEDWALL_RETRO_CONTROL=" + (scratch.path() / "paintedwall").string() +
-                        "/retro-" + std::to_string(getpid()) + "-0.json",
+    expect(first == "OPENSU_RETRO_CONTROL=" + (scratch.path() / "opensu").string() + "/retro-" +
+                        std::to_string(getpid()) + "-0.json",
            "the environment entry names the runtime directory's control file");
     expect(session.end().empty(), "a launch that left nothing has no failure");
     const std::string second = session.begin();
@@ -42,7 +42,7 @@ void eachLaunchHasItsOwnFile() {
 }
 
 void requestsReachTheRunner() {
-    const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "retro_session_requests"};
+    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "retro_session_requests"};
     app::RetroSession session{scratch.path()};
     test::FakeRunner runner;
     const std::string entry = session.begin();
@@ -76,7 +76,7 @@ void requestsReachTheRunner() {
 }
 
 void loadFailureIsHandedOver() {
-    const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "retro_session_failure"};
+    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "retro_session_failure"};
     app::RetroSession session{scratch.path()};
     const std::filesystem::path file = fileOf(session.begin());
     std::ofstream{file} << R"({"error": "mGBA cannot load /roms/broken.gba"})";
@@ -87,7 +87,7 @@ void loadFailureIsHandedOver() {
 }
 
 void rotateIsLeftForTheShell() {
-    const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "retro_session_turned"};
+    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "retro_session_turned"};
     app::RetroSession session{scratch.path()};
     const std::filesystem::path file = fileOf(session.begin());
     std::ofstream{file} << R"({"port": 1, "pid": 1})";
@@ -100,10 +100,10 @@ void rotateIsLeftForTheShell() {
 }
 
 void leftoversAreClosed() {
-    const test::ScratchDir scratch{PAINTEDWALL_TEST_SCRATCH, "retro_session_leftovers"};
+    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "retro_session_leftovers"};
     test::FakeRunner left;
     const std::filesystem::path theirs = scratch.path() / "retro-1-0.json";
-    left.announce("PAINTEDWALL_RETRO_CONTROL=" + theirs.string());
+    left.announce("OPENSU_RETRO_CONTROL=" + theirs.string());
     std::ofstream{scratch.path() / "retro-1-0.settings.json"} << "{}";
     app::RetroSession session{scratch.path()};
     test::FakeRunner mine;
@@ -112,12 +112,12 @@ void leftoversAreClosed() {
     session.closeLeftovers();
     const std::vector<std::string> calls = left.calls();
     expect(calls.size() == 2 && calls[0] == "/suspend" && calls[1] == "/quit",
-           "a runner an earlier Painted Wall left is saved and closed");
+           "a runner an earlier " OPENSU_DISPLAY_NAME " left is saved and closed");
     expect(!std::filesystem::exists(theirs) &&
                !std::filesystem::exists(scratch.path() / "retro-1-0.settings.json"),
            "its files are removed");
     expect(mine.calls().empty() && std::filesystem::exists(fileOf(entry)),
-           "this Painted Wall's own game is left alone");
+           "this " OPENSU_DISPLAY_NAME "'s own game is left alone");
     static_cast<void>(session.end());
 }
 
@@ -137,5 +137,5 @@ int main() try {
     std::printf("retro_session: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

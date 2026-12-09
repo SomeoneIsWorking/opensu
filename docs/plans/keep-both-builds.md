@@ -9,11 +9,11 @@ created: 2026-12-05
 
 Asked 2026-12-05 (Mac, relayed by `dxmt-mac`): "[quote removed]"
 . fumarole keeps every OS build side by side since 96d96a1 and lists them in
-`fumarole installed --json` (Painted Wall reads it since 5bccd42e).
+`fumarole installed --json` (openSU reads it since 5bccd42e).
 
 ## What exists
 
-- Painted Wall lists one game per app and launches this OS's own build where both are kept, else
+- openSU lists one game per app and launches this OS's own build where both are kept, else
   the Windows one, with that build's `--os`.
 - The game page's Build row (`choosesBuild`, macOS) only changes which build the next install
   takes: "installs its Windows build next time; uninstall it to switch now". Uninstall removes

@@ -1,7 +1,7 @@
 // game_keys — keyboard shortcuts the player presses while a game has the keyboard (the Guide menu
 // and the volume), by the same table the shell reads.
 //
-// Gamescope hands its keys to the focused window on its Xwayland, so Painted Wall's own window
+// Gamescope hands its keys to the focused window on its Xwayland, so openSU's own window
 // gets none while a game runs. XInput2 raw key events selected on the root reach every
 // client whatever the focus, and only while the desktop gives Gamescope the keyboard.
 // The game still receives the keys: nothing is grabbed.
@@ -15,7 +15,7 @@
 #include "input/shortcuts.hpp"
 #include "reconnecting.hpp"
 
-namespace paintedwall::session {
+namespace opensu::session {
 
 class GameKeys {
   public:
@@ -37,4 +37,4 @@ class GameKeys {
     input::ShortcutChord chord_;
 };
 
-} // namespace paintedwall::session
+} // namespace opensu::session

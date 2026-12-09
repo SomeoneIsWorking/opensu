@@ -1,4 +1,4 @@
-// game_screen — how Painted Wall's window relates to a running game. Inside Gamescope the window is
+// game_screen — how openSU's window relates to a running game. Inside Gamescope the window is
 // the overlay over the game: interactive while a menu or page is up, which takes the keyboard and
 // rests the game's pads, passive while the chord list is up, which leaves both to the game (the
 // shell still hears every pad edge, so chords play), and typing while the on-screen keyboard is up
@@ -16,7 +16,7 @@
 #include "game_overlay.hpp"
 #include "shell_window.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 
 class GameScreen {
   public:
@@ -69,4 +69,4 @@ class GameScreen {
     std::unique_ptr<GameOverlay> overlay_;
 };
 
-} // namespace paintedwall::app
+} // namespace opensu::app

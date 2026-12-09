@@ -1,9 +1,9 @@
 # Profiles
 
-A profile is one player on this Painted Wall: a name, a colour and their own saves. Games load and keep
+A profile is one player on this openSU: a name, a colour and their own saves. Games load and keep
 the saves of the profile you play as, Copy saves copies them, and save sharing shares them.
 
-Painted Wall starts with one profile, *Player 1*, and asks nothing until you add another.
+openSU starts with one profile, *Player 1*, and asks nothing until you add another.
 
 ## Settings › Profiles
 
@@ -12,26 +12,26 @@ Painted Wall starts with one profile, *Player 1*, and asks nothing until you add
 - **Play as** *name*: makes it the profile games play as from now on. The one you play as reads
   *Playing now*.
 - **Add profile**: names a new profile, with saves of its own, empty until it plays.
-- **Linked with** *name*: a profile copied to or from another Painted Wall on the LAN. Its saves stay
+- **Linked with** *name*: a profile copied to or from another openSU on the LAN. Its saves stay
   the same on both. **Unlink** asks first, then both keep it as a profile of their own with the
   saves each has, no longer synced.
 
 ## Profiles on the LAN
 
-Settings › LAN › Profiles on *name* lists another paired Painted Wall's profiles. **Copy** asks it for
-one: the other Painted Wall asks its player, Decline first, as pairing does. Allowed, the profile is
-copied here with its saves and linked with that Painted Wall; from then on its saves follow whoever
+Settings › LAN › Profiles on *name* lists another paired openSU's profiles. **Copy** asks it for
+one: the other openSU asks its player, Decline first, as pairing does. Allowed, the profile is
+copied here with its saves and linked with that openSU; from then on its saves follow whoever
 played it last ([lan.md](lan.md#shared-saves)). A profile not linked with it keeps its saves to
-this Painted Wall. Removing the pairing unlinks every profile linked with it.
+this openSU. Removing the pairing unlinks every profile linked with it.
 
-Remote play of another Painted Wall's game plays there as the profile you play as here when it is linked
-with that Painted Wall, else as that Painted Wall's first profile.
+Remote play of another openSU's game plays there as the profile you play as here when it is linked
+with that openSU, else as that openSU's first profile.
 
 ## Switching
 
 - **Playing as** at the top of Settings › Profiles, also in Quick settings' System tab: A lists the
   profiles and picking one plays as it. It is refused while a game runs; close the game first.
-- With two or more profiles, Painted Wall asks *Who is playing?* when it starts, the last one played as
+- With two or more profiles, openSU asks *Who is playing?* when it starts, the last one played as
   focused. B keeps it.
 
 ## Switch emulators
@@ -46,7 +46,7 @@ too when another profile plays. Device saves are shared by every profile.
 ## Where the saves are
 
 The built-in runner keeps each profile's saves in
-`~/.local/share/paintedwall/saves/profiles/<profile id>/<console>/`, and Copy saves backs up under
-`~/.local/state/paintedwall/save-backups/profiles/<profile id>/`. The saves you had before profiles
-became *Player 1*'s the first time this Painted Wall started with profiles, backed up first under
-`~/.local/state/paintedwall/save-backups/before-profiles/<time>/`.
+`~/.local/share/opensu/saves/profiles/<profile id>/<console>/`, and Copy saves backs up under
+`~/.local/state/opensu/save-backups/profiles/<profile id>/`. The saves you had before profiles
+became *Player 1*'s the first time this openSU started with profiles, backed up first under
+`~/.local/state/opensu/save-backups/before-profiles/<time>/`.

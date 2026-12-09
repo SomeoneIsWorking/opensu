@@ -17,7 +17,7 @@
 #include "lucent/text.h"
 #include "settings/setting_schema.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 namespace {
 
 constexpr long long monthSeconds = 86400LL * 31;
@@ -466,8 +466,8 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
                       std::chrono::system_clock::time_point now, const std::string& download,
                       bool ownWinePrefix, const GameSettingsView& settings,
                       const std::vector<CopyPart>& copies) {
-    // The versions here make the page as if no other Painted Wall had the game; theirs get rows of
-    // their own. A game only other Painted Walls have is theirs to show.
+    // The versions here make the page as if no other openSU had the game; theirs get rows of
+    // their own. A game only other openSUs have is theirs to show.
     std::vector<PageCopy> page;
     std::vector<PageCopy> elsewhere;
     for (const CopyPart& copy : copies) {
@@ -618,4 +618,4 @@ const SettingsRow* actionOf(const GameDetails& details, std::string_view id) {
     return found == details.actions.end() ? nullptr : &*found;
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui

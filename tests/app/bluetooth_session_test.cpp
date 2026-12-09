@@ -12,7 +12,7 @@
 
 namespace {
 
-using namespace paintedwall;
+using namespace opensu;
 using test::expect;
 
 /// Polls until the read or change in flight has been taken.
@@ -146,5 +146,5 @@ int main() try {
     std::printf("bluetooth_session: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

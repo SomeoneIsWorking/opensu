@@ -1,10 +1,10 @@
 #!/bin/sh
-# paintedwall-root-helper ring-lights RRGGBB | ring-lights rainbow LEVEL | power PROFILE WATTS
+# opensu-root-helper ring-lights RRGGBB | ring-lights rainbow LEVEL | power PROFILE WATTS
 #
-# Installed root-owned as /usr/local/libexec/paintedwall-root-helper and run by the user through one
+# Installed root-owned as /usr/local/libexec/opensu-root-helper and run by the user through one
 # sudoers rule (see install-root-helper.sh). Each command takes only strict arguments and writes
 # only its own device's files.
-# POSIX sh on purpose: it runs as root on a machine Painted Wall does not control.
+# POSIX sh on purpose: it runs as root on a machine openSU does not control.
 #
 # ring-lights: the ROG Ally's (and Ally X's) stick rings in one solid colour, or the controller's own
 # rainbow at LEVEL (1 to 3), with its own RGB command; 000000 turns them off. The kernel's LED class
@@ -12,7 +12,7 @@
 # The controller's configuration interface is the hidraw node of ASUS's 0b05:1abe or 0b05:1b4c
 # whose report descriptor has the vendor page 0xff31 and report 0x5a. Each command is one 64-byte
 # report, 0x5a first, zero padded:
-#   5a "[quote removed]"        start talking to the light controller
+#   5a "ASUS Tech.Inc."        start talking to the light controller
 #   5a ba c5 c4 LEVEL          the hardware brightness, 0 (off) to 3
 #   5a b3 00 00 RR GG BB       every zone, static, this colour
 #   5a b3 00 03 00 00 00 eb    every zone, the rainbow at medium speed
@@ -21,7 +21,7 @@
 # power: the platform profile (one of platform_profile_choices) and the ASUS armoury power limits:
 # the sustained limit (ppt_pl1_spl) WATTS, the slow and fast limits (ppt_pl2_sppt, ppt_pl3_fppt) in
 # the firmware defaults' proportion to it, each kept within its own minimum and maximum.
-# PAINTEDWALL_SELECT_ROOT prefixes /sys and /dev, but only for a non-root caller (tests): sudo drops it.
+# OPENSU_SELECT_ROOT prefixes /sys and /dev, but only for a non-root caller (tests): sudo drops it.
 
 set -eu
 umask 022
@@ -30,15 +30,15 @@ LC_ALL=C
 export PATH LC_ALL
 
 fail() {
-    echo "paintedwall-root-helper: $*" >&2
+    echo "opensu-root-helper: $*" >&2
     exit 1
 }
 
 root=
 if [ "$(id -u)" -eq 0 ]; then
     :
-elif [ -n "${PAINTEDWALL_SELECT_ROOT:-}" ]; then
-    root=$PAINTEDWALL_SELECT_ROOT
+elif [ -n "${OPENSU_SELECT_ROOT:-}" ]; then
+    root=$OPENSU_SELECT_ROOT
 else
     fail "must run as root, through sudo"
 fi
@@ -166,7 +166,7 @@ power() {
     done
 }
 
-usage="usage: paintedwall-root-helper ring-lights RRGGBB | ring-lights rainbow LEVEL | power PROFILE WATTS"
+usage="usage: opensu-root-helper ring-lights RRGGBB | ring-lights rainbow LEVEL | power PROFILE WATTS"
 [ "$#" -ge 1 ] || fail "$usage"
 command=$1
 shift

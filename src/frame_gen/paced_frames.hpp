@@ -25,7 +25,7 @@
 #include "framegen/FramePacer.h"
 #include "settings/framegen_settings.hpp"
 
-namespace paintedwall::frame_gen {
+namespace opensu::frame_gen {
 
 /// Real frames whose images and outputs are kept: the interval shown, the one after, and the next.
 inline constexpr std::uint64_t bufferedFrames = 3;
@@ -166,4 +166,4 @@ class PacedFrames {
     std::uint64_t shownGenerated_{0};
 };
 
-} // namespace paintedwall::frame_gen
+} // namespace opensu::frame_gen

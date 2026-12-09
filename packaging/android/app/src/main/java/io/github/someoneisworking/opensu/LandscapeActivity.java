@@ -5,7 +5,7 @@ import android.content.pm.ActivityInfo;
 import io.github.someoneisworking.android.AndroidActivity;
 
 /**
- * Painted Wall stands where the player chose, landscape as iiSU does unless they chose portrait, and a
+ * openSU stands where the player chose, landscape as iiSU does unless they chose portrait, and a
  * game's Rotate screen turns it from there; SDL would otherwise pick an orientation from the
  * window size.
  */

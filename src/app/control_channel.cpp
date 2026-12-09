@@ -17,11 +17,11 @@
 #include "lucent/log.h"
 #include "lucent/text.h"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 /// Why a request was refused, so a caller is told the difference between "you
-/// asked for something that does not exist" and "[quote removed]".
+/// asked for something that does not exist" and "the shell cannot do that now".
 lucent::http::Response refuse(std::string reason) {
     return lucent::http::Response::text(400, "Bad Request", std::move(reason));
 }
@@ -576,9 +576,8 @@ lucent::http::Response ControlChannel::handle(const lucent::http::Request& reque
             lucent::http::Response response = lucent::http::Response::binary(
                 200, "OK", "application/octet-stream",
                 std::string(frame.pixels.rgba.begin(), frame.pixels.rgba.end()));
-            response.headers.push_back({"X-PaintedWall-Width", std::to_string(frame.pixels.width)});
-            response.headers.push_back(
-                {"X-PaintedWall-Height", std::to_string(frame.pixels.height)});
+            response.headers.push_back({"X-OpenSU-Width", std::to_string(frame.pixels.width)});
+            response.headers.push_back({"X-OpenSU-Height", std::to_string(frame.pixels.height)});
             return response;
         }
         // On the server's thread, so the loop does not wait for the encode.
@@ -592,7 +591,7 @@ lucent::http::Response ControlChannel::handle(const lucent::http::Request& reque
         lucent::http::Response response =
             lucent::http::Response::binary(200, "OK", "image/png", std::move(png));
         if (kind == FrameKind::Remote) {
-            response.headers.push_back({"X-PaintedWall-Frame", std::to_string(frame.number)});
+            response.headers.push_back({"X-OpenSU-Frame", std::to_string(frame.number)});
         }
         return response;
     }
@@ -686,4 +685,4 @@ lucent::http::Response ControlChannel::signIn(const lucent::http::Request& reque
                                             ",\"message\":" + jsonString(result.message) + "}");
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

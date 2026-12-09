@@ -10,7 +10,7 @@
 #include "ui/moment_text.hpp"
 #include "ui/size_text.hpp"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 using library::saves::EmulatorSaves;
@@ -362,4 +362,4 @@ void SaveCopyController::undo(Opened opened) {
           });
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

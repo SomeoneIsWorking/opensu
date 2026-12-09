@@ -23,7 +23,7 @@
 #include "lucent/log.h"
 #include "yuzu_config.hpp"
 
-namespace paintedwall::library::saves {
+namespace opensu::library::saves {
 namespace {
 
 namespace fs = std::filesystem;
@@ -591,4 +591,4 @@ void makeSlot(const SaveHome& home, const NewSlot& planned) {
     }
 }
 
-} // namespace paintedwall::library::saves
+} // namespace opensu::library::saves

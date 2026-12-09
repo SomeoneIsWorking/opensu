@@ -6,7 +6,7 @@
 #include "fileio/little_endian.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::netplay {
+namespace opensu::netplay {
 namespace {
 
 using namespace std::chrono_literals;
@@ -253,4 +253,4 @@ void Session::leave() {
     }
 }
 
-} // namespace paintedwall::netplay
+} // namespace opensu::netplay

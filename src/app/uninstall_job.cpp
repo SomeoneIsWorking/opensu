@@ -11,7 +11,7 @@
 #include "library/install_log.hpp"
 #include "lucent/log.h"
 
-namespace paintedwall::app {
+namespace opensu::app {
 namespace {
 
 namespace fs = std::filesystem;
@@ -56,7 +56,7 @@ Removal UninstallJob::removal(const library::Game& game,
             return Removal{.refusal = error.what()};
         }
         if (!record) {
-            return Removal{.refusal = "Painted Wall has no record of the GOG install"};
+            return Removal{.refusal = OPENSU_DISPLAY_NAME " has no record of the GOG install"};
         }
         if (library::gog::ownedFolder(*record, paths_.gameRoot(folder, game.sourceId))) {
             return Removal{.what = "deletes the GOG copy at " + record->path.string()};
@@ -64,14 +64,15 @@ Removal UninstallJob::removal(const library::Game& game,
         return Removal{.what = "forgets the GOG copy; " + record->path.string() + " is kept"};
     }
     case library::Source::Own:
-        return Removal{.refusal = "Painted Wall never deletes your own games; Remove from library "
-                                  "forgets one"};
+        return Removal{.refusal =
+                           OPENSU_DISPLAY_NAME " never deletes your own games; Remove from library "
+                                               "forgets one"};
     case library::Source::Remote:
-        return Removal{.refusal = "a game on another Painted Wall is removed there"};
+        return Removal{.refusal = "a game on another " OPENSU_DISPLAY_NAME " is removed there"};
     case library::Source::Rom:
         break;
     }
-    return Removal{.refusal = "Painted Wall never deletes ROMs"};
+    return Removal{.refusal = OPENSU_DISPLAY_NAME " never deletes ROMs"};
 }
 
 void UninstallJob::run(const std::stop_token& stop, const std::string& appId) {
@@ -90,16 +91,17 @@ void UninstallJob::run(const std::stop_token& stop, const std::string& appId) {
         uninstallGog(appId);
         return;
     case library::Source::Own:
-        post(Report{.finished = true, .failure = "Painted Wall never deletes your own games"});
+        post(Report{.finished = true,
+                    .failure = OPENSU_DISPLAY_NAME " never deletes your own games"});
         return;
     case library::Source::Remote:
-        post(
-            Report{.finished = true, .failure = "a game on another Painted Wall is removed there"});
+        post(Report{.finished = true,
+                    .failure = "a game on another " OPENSU_DISPLAY_NAME " is removed there"});
         return;
     case library::Source::Rom:
         break;
     }
-    post(Report{.finished = true, .failure = "Painted Wall never deletes ROMs"});
+    post(Report{.finished = true, .failure = OPENSU_DISPLAY_NAME " never deletes ROMs"});
 }
 
 void UninstallJob::uninstallSteam(const std::stop_token& stop, const std::string& appId) {
@@ -187,7 +189,7 @@ void UninstallJob::uninstallGog(const std::string& gameId) {
         const std::optional<library::gog::Installed> record = records_.find(gameId);
         if (!record) {
             post(Report{.finished = true,
-                        .failure = "Painted Wall has no record of the GOG install"});
+                        .failure = OPENSU_DISPLAY_NAME " has no record of the GOG install"});
             return;
         }
         post(Report{.line = "Removing its files"});
@@ -214,4 +216,4 @@ void UninstallJob::uninstallGog(const std::string& gameId) {
     }
 }
 
-} // namespace paintedwall::app
+} // namespace opensu::app

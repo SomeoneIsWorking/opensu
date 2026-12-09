@@ -14,7 +14,7 @@
 #include "lucent/content.h"
 #include "lucent/log.h"
 
-namespace paintedwall::net {
+namespace opensu::net {
 namespace {
 
 namespace fs = std::filesystem;
@@ -125,4 +125,4 @@ Result<std::string> KeptListings::get(const std::stop_token& stop, const std::st
     return Failure{"HTTP " + std::to_string(answer->status)};
 }
 
-} // namespace paintedwall::net
+} // namespace opensu::net

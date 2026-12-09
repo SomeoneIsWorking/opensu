@@ -8,15 +8,15 @@
 
 namespace {
 
-using namespace paintedwall::ui;
-using paintedwall::gamepad::Button;
-using paintedwall::input::Action;
-using paintedwall::input::ChordMapping;
-using paintedwall::input::ChordSet;
-using paintedwall::input::PadChord;
-using paintedwall::input::PadOutput;
-using paintedwall::input::Shortcuts;
-using paintedwall::test::expect;
+using namespace opensu::ui;
+using opensu::gamepad::Button;
+using opensu::input::Action;
+using opensu::input::ChordMapping;
+using opensu::input::ChordSet;
+using opensu::input::PadChord;
+using opensu::input::PadOutput;
+using opensu::input::Shortcuts;
+using opensu::test::expect;
 using Clock = ChordHint::Clock;
 using Rows = std::vector<ChordHintRow>;
 
@@ -80,5 +80,5 @@ int main() try {
     std::printf("chord_hint: all checks passed\n");
     return 0;
 } catch (...) {
-    return paintedwall::test::escaped();
+    return opensu::test::escaped();
 }

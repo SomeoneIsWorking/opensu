@@ -6,7 +6,7 @@
 #include "gpu2d/ui/focus.hpp"
 #include "paint.hpp"
 
-namespace paintedwall::ui {
+namespace opensu::ui {
 
 void MappingPage::open(std::string title, std::vector<MappingItem> items, std::string note) {
     title_ = std::move(title);
@@ -187,4 +187,4 @@ void MappingPage::showBoard(std::string note) {
     prompt_.clear();
 }
 
-} // namespace paintedwall::ui
+} // namespace opensu::ui
