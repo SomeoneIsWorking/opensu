@@ -3,7 +3,7 @@ id: 254
 title: Zuma's Revenge shows only a white screen on the Mac
 status: open
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # Zuma's Revenge shows only a white screen on the Mac
@@ -69,3 +69,10 @@ the game, DXMT's ddraw, DXMT's d3d9, Metal. Not yet in a runner release.
 
 The issue stays open until the release reaches the player, who still sees white on the current
 runner.
+
+The player, 2026-12-09 (Mac), relayed by mac-rc: "[quote removed]"
+. Earlier, relayed the same day: "[quote removed]"
+. The Air was still on the 5 December runner, since openSU never updates a Mac runner
+(`library/ge_proton`'s `publishedHere` is false on macOS). mac-rc installed release
+GE-Proton11-12-macos-5 by hand, and on it the game reaches its title screen in runner-mac's probe
+frames. The fix is for openSU to follow `SomeoneIsWorking/geproton-mac`'s runner releases itself.
