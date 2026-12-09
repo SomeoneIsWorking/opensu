@@ -88,7 +88,13 @@ openSU to winemac:
   "modifiers": <NSEventModifierFlags>, "repeat": true|false}}`.
 - `{"mouse": {"window": <id>, "x", "y", "buttons": <bit mask, left 1, right 2, middle 4>}}` for
   motion and button changes, in that window's points; `{"scroll": {"window": <id>, "dx", "dy",
-  "precise": true|false}}`; `{"relative": {"dx", "dy"}}` while the game has captured the mouse.
+  "precise": true|false}}`; `{"relative": {"dx", "dy"}}`, also in the game window's points and
+  fractional, beside each move's `mouse` while the game hides its cursor. Each move is applied once:
+  winemac uses `relative` while Wine has the cursor captured (clipped, or warped for mouselook) and
+  `mouse` otherwise, as its NSWindow does for Cocoa's own events, and keeps the cursor position it
+  dedupes `mouse` against in step with what it applied. (2026-12-09: winemac 4e51660 applied both
+  and truncated `relative` to whole points, so the game's cursor juddered and drifted once the
+  window was scaled; issues/mac-embedded-cursor-desync.md.)
 - Pads are not forwarded: Wine reads them through IOKit HID whatever window is key.
 
 ## Each side

@@ -429,7 +429,7 @@ class LayerHostOverlay final : public GameOverlay {
             embed_.mouse(place->window, x, y,
                          static_cast<unsigned>(NSEvent.pressedMouseButtons) & 7U);
             if (embed_.cursorHidden() && (event.deltaX != 0 || event.deltaY != 0)) {
-                embed_.relative(event.deltaX, event.deltaY);
+                embed_.relative(event.deltaX / place->scale, event.deltaY / place->scale);
             }
             return true;
         }
