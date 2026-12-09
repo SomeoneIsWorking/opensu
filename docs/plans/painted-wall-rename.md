@@ -1,7 +1,7 @@
 ---
 id: 136
 title: Less iiSU, and a new name: Painted Wall
-status: open
+status: done
 created: 2026-12-01
 updated: 2026-12-09
 ---
@@ -60,3 +60,6 @@ Painted Wall"".
 
 The player, 2026-12-09 (Ally): asked about "xopal" (x cross-platform, op open source, a all,
 l launcher) and "Polywall?", then "[quote removed]".
+
+Then, 2026-12-09: "[quote removed]". The rename back was stopped before it was
+committed and the tree put back; the name stays Painted Wall until the player picks one.
