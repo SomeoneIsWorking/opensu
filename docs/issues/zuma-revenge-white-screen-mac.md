@@ -87,3 +87,9 @@ runner -6 the game exits 0 after 52 s and openSU logs "[quote removed]". openSU 
 sets `OPENSU_EMBED_SOCKET` and the runner's winemac waits on `PAINTEDWALL_EMBED_SOCKET`. runner-mac
 is asked for a `-7` that reads the new name; until it is on the Air, Windows games do not run in
 openSU there.
+
+2026-12-09, mac-rc: with runner `GE-Proton11-12-macos-7` (winemac reads `OPENSU_EMBED_SOCKET`,
+installed by hand since geproton-mac is private) and openSU 2a8ddbb6 in /Applications, the game runs
+embedded: "[quote removed]", "[embed] the
+game is shown inside openSU's window", and DXMT's dump at present 900 is the title screen. The
+rename regression is over. Open until the player sees it in openSU.
