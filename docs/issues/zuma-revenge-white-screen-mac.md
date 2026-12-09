@@ -1,7 +1,7 @@
 ---
 id: 254
 title: Zuma's Revenge shows only a white screen on the Mac
-status: open
+status: fixed
 created: 2026-12-08
 updated: 2026-12-09
 ---
@@ -93,3 +93,7 @@ installed by hand since geproton-mac is private) and openSU 2a8ddbb6 in /Applica
 embedded: "[quote removed]", "[embed] the
 game is shown inside openSU's window", and DXMT's dump at present 900 is the title screen. The
 rename regression is over. Open until the player sees it in openSU.
+
+2026-12-09: the player plays it in openSU on the Air on runner -7 (mac-rc saw the session) and sent
+a screenshot from inside the game's options, so the white screen is fixed. The Hi-Res warning in
+that screenshot is issues/zuma-hi-res-not-recommended-mac.md.
