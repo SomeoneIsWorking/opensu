@@ -81,3 +81,9 @@ frames. The fix is for openSU to follow `SomeoneIsWorking/geproton-mac`'s runner
 GE-Proton11-12-macos-5, the game shows a window 13 s in and DXMT's probe frame 2000 is the title
 screen. openSU now fetches that runner itself on macOS (`library/ge_proton`, a15e947e); not yet run
 on the Air, and the player has not seen the game in openSU yet.
+
+2026-12-09, mac-rc, regression from the rename back to `opensu` (9a31022f): on openSU a15e947e with
+runner -6 the game exits 0 after 52 s and openSU logs "[quote removed]". openSU now
+sets `OPENSU_EMBED_SOCKET` and the runner's winemac waits on `PAINTEDWALL_EMBED_SOCKET`. runner-mac
+is asked for a `-7` that reads the new name; until it is on the Air, Windows games do not run in
+openSU there.
