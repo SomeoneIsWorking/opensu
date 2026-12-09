@@ -224,6 +224,8 @@ struct ReadyPrefix {
 struct Prepared {
     /// Why it cannot run, in words for the player; empty when it can.
     std::string refusal;
+    /// It cannot run because no runner is installed at all.
+    bool noRunner{false};
     /// What the launch's environment gets.
     std::vector<std::string> environment;
 };

@@ -126,6 +126,8 @@ class WineRunners {
 
     [[nodiscard]] bool busy() const;
     [[nodiscard]] std::optional<Progress> progress() const;
+    /// The GE-Proton build being downloaded or unpacked now, if one is.
+    [[nodiscard]] std::optional<Progress> runnerDownload() const;
     [[nodiscard]] std::optional<Finished> lastFinished() const;
     [[nodiscard]] Look look() const;
     /// The newest `umu-run`, or empty.

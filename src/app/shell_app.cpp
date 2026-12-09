@@ -1086,6 +1086,14 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
                            const std::filesystem::path& saves) {
     library::Game started = game;
     const library::wine::Prepared wine = wineSettings_.prepare(started);
+    if (const std::optional<WineRunners::Progress> downloading = wineRunners_.runnerDownload();
+        wine.noRunner && downloading) {
+        shell_.setToast(game.title + " needs " + downloading->name +
+                            ", which is downloading; it can start once that is in",
+                        false);
+        openDownloads();
+        return false;
+    }
     if (!wine.refusal.empty()) {
         shell_.setToast(wine.refusal, true);
         return false;

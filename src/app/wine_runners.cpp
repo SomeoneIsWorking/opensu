@@ -93,6 +93,14 @@ bool WineRunners::start(Job job) {
     return true;
 }
 
+std::optional<WineRunners::Progress> WineRunners::runnerDownload() const {
+    std::optional<Progress> now = progress();
+    if (now && now->id != geId) {
+        now.reset();
+    }
+    return now;
+}
+
 std::string WineRunners::checkNow() {
     if (hidden_) {
         return std::string{hiddenRunRefusal};

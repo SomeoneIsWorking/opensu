@@ -19,7 +19,9 @@ GE-Proton and umu-launcher are openSU's own, under `<data>/opensu/wine/`: downlo
 background while GOG or Epic is signed in, checked at start, every day and on Check for GE-Proton
 now, verified against their published SHA-512 and SHA-256, and shown on the Downloads page. Keep
 GE-Proton up to date removes all but the newest two builds, unless a running game, the runner pick
-or a pinned game keeps one. Test the runner starts a small Windows program with it.
+or a pinned game keeps one. Test the runner starts a small Windows program with it. Play on a Windows game
+while openSU has no runner yet but is downloading GE-Proton opens Downloads on that download, and
+the game can start once it is in.
 
 A Proton build runs through umu-launcher, with the game's protonfixes picked from the umu database
 by its GOG product id or Epic app name (a local copy is fetched with the GE-Proton check). Plain
