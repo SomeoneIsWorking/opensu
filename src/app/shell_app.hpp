@@ -1588,36 +1588,39 @@ class ShellApp final {
     /// hidden run.
     WineRunners wineRunners_{
         resolved_.dataDir, resolved_.cacheDir, resolved_.geProtonRelease, settings_.hidden,
-        WineRunners::Hooks{.say =
-                               [this](const std::string& text, bool isError) {
-                                   shell_.setToast(text, isError);
-                               },
-                           .changed =
-                               [this] {
-                                   wineSettings_.rescan();
-                                   settingsScreen_.refresh();
-                               },
-                           .refresh =
-                               [this] {
-                                   settingsScreen_.refresh();
-                               },
-                           .wanted =
-                               [this] {
-                                   return library::isReady(sources_, library::Source::Gog) ||
-                                          library::isReady(sources_, library::Source::Epic);
-                               },
-                           .keepCurrent =
-                               [this] {
-                                   return preferences_.values().keepGeProtonCurrent;
-                               },
-                           .inUse =
-                               [this] {
-                                   return wineSettings_.inUse();
-                               },
-                           .gameRunning =
-                               [this] {
-                                   return launches_.running();
-                               }}};
+        WineRunners::Hooks{
+            .say =
+                [this](const std::string& text, bool isError) {
+                    shell_.setToast(text, isError);
+                },
+            .changed =
+                [this] {
+                    wineSettings_.rescan();
+                    settingsScreen_.refresh();
+                },
+            .refresh =
+                [this] {
+                    settingsScreen_.refresh();
+                },
+            .wanted =
+                [this] {
+                    const settings::Integrations& in = integrations_.current();
+                    return std::ranges::any_of(settings::wineSources, [&](library::Source source) {
+                        return in.runsOnWine(source) && library::isReady(sources_, source);
+                    });
+                },
+            .keepCurrent =
+                [this] {
+                    return preferences_.values().keepGeProtonCurrent;
+                },
+            .inUse =
+                [this] {
+                    return wineSettings_.inUse();
+                },
+            .gameRunning =
+                [this] {
+                    return launches_.running();
+                }}};
     /// Settings › Wine, and the runner and prefix a Windows launch gets.
     WineSettings wineSettings_{
         preferences_, resolved_, integrations_.current(), wineRunners_,

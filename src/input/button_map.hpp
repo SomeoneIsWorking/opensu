@@ -3,8 +3,8 @@
 // several pressed together, or none, or a keyboard key (`Combo`); a chord sends either of those
 // or performs a shell action. A button left out sends itself. Kept at a setting layer, a map holds
 // only what that layer sets: `overlay` lays one over the layers under it, button by button and
-// chord by chord, and a chord sending nothing there takes away the one under it. Guide is Painted
-// Wall's and is never mapped. `forwardMap` turns a mapping into what the held pads apply.
+// chord by chord, and a chord sending nothing there takes away the one under it. Guide is openSU's
+// and is never mapped. `forwardMap` turns a mapping into what the held pads apply.
 #pragma once
 
 #include <map>

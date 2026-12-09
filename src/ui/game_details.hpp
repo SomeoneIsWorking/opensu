@@ -104,8 +104,8 @@ struct GameDetails {
 lastPlayedText(const std::optional<std::chrono::system_clock::time_point>& at,
                std::chrono::system_clock::time_point now);
 
-/// The emulator a ROM that cannot start can download: its pick when that is missing and Painted
-/// Wall can download it, else the first such emulator of its system; null for none.
+/// The emulator a ROM that cannot start can download: its pick when that is missing and openSU
+/// can download it, else the first such emulator of its system; null for none.
 [[nodiscard]] const library::EmulatorOption* emulatorToDownload(const library::Game& game);
 
 /// The game's settings as the page shows them.

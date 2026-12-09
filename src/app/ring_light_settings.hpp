@@ -4,8 +4,8 @@
 // the lights, as the saved choice is at start. Where the kernel's files carry no colour (the ROG
 // Ally's older driver) the colour and its brightness go through the root helper
 // (`host::RootHelper`), the brightness folded into the colour; until the helper is installed only
-// off is offered. On an Ally, Rainbow, the controller's own, is offered whenever this Painted
-// Wall's helper is in place, whatever the files carry; a missing or older helper has a row that
+// off is offered. On an Ally, Rainbow, the controller's own, is offered whenever this openSU's
+// helper is in place, whatever the files carry; a missing or older helper has a row that
 // starts its install (`Hooks::allowColours`). Without the lights it has no rows and sets nothing.
 #pragma once
 

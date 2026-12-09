@@ -137,8 +137,8 @@ inline constexpr std::array<ChoiceText, 2> remoteSlowedChoices{{
     {"generate", "Generate frames"},
     {"as-is", "Show as it comes"},
 }};
-/// What a remote game's guest shows when it asks the host for fewer frames to keep up: Painted
-/// Wall's generator fills them back up to the display's rate, unless frame generation already runs.
+/// What a remote game's guest shows when it asks the host for fewer frames to keep up: openSU's
+/// generator fills them back up to the display's rate, unless frame generation already runs.
 inline constexpr ChoiceKey remoteSlowedKey{"remote.when-slowed", "When the stream slows",
                                            remoteSlowedChoices, 0};
 /// Lossless Scaling's flow scale slider: 25 to 100 percent in steps of 5.

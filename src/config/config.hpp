@@ -111,8 +111,8 @@ struct Config {
     std::filesystem::path sessionXdgConfigHome;
 
     /// openSU's logs and the state a run leaves that is no setting, the session's Gamescope
-    /// logs among it (`Locations`): `$XDG_STATE_HOME/opensu` on Linux, `~/Library/Logs/Painted
-    /// Wall` on macOS, `%LOCALAPPDATA%/OpenSU/state` on Windows, the app's files directory on
+    /// logs among it (`Locations`): `$XDG_STATE_HOME/opensu` on Linux, `~/Library/Logs/openSU
+    /// ` on macOS, `%LOCALAPPDATA%/OpenSU/state` on Windows, the app's files directory on
     /// Android.
     std::filesystem::path stateDir;
 

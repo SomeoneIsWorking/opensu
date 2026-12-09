@@ -95,8 +95,8 @@ class ContextMenuController final : public ui::RowActions {
         /// Whether `launcher` can be taken out of the library: an integration that is on, or
         /// another openSU.
         std::function<bool(const library::Launcher& launcher)> removable;
-        /// Takes `launcher` out of the library: its store's integration off, or another Painted
-        /// Wall forgotten.
+        /// Takes `launcher` out of the library: its store's integration off, or another openSU
+        /// forgotten.
         std::function<void(const library::Launcher& launcher)> remove;
         /// Where `game` sits among the player's folders.
         std::function<FolderPlace(const library::Game& game)> place;

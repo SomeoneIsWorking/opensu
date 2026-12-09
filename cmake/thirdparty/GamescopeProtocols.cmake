@@ -8,8 +8,8 @@ opensu_pinned_source("${root}/source"
     COMMIT "${OPENSU_GAMESCOPE_COMMIT}")
 
 file(CONFIGURE OUTPUT "${root}/OpenSUGamescopeProtocolsConfig.cmake" @ONLY CONTENT [=[
-# The Gamescope fork's protocols from openSU's shared third-party prefix, at the commit Painted
-# Wall pins.
+# The Gamescope fork's protocols from openSU's shared third-party prefix, at the commit openSU
+# pins.
 get_filename_component(_opensu_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
 set(OpenSUGamescopeProtocols_COMMIT "@OPENSU_GAMESCOPE_COMMIT@")
 set(OpenSUGamescopeProtocols_XML_DIR "${_opensu_prefix}/share/opensu/gamescope-protocols")

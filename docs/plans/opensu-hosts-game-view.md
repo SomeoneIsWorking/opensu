@@ -67,8 +67,8 @@ Gamescope runs on the stage.
   - Pacing: about 15% of the stage's frames were never drawn; since `HostedPicture` draws each
     once and in order (`issues/hosted-view-drops-frames.md`), 1 to 2%, a frame drawn p50 3.2 to
     6.1 ms, p99 16 to 23 ms, max 32 ms after the handover.
-  - A Steam game: Terraria (Steam, native) launched on the Ally shows its title screen in Painted
-    Wall's window, the Guide menu over it, and Close game ends it.
+  - A Steam game: Terraria (Steam, native) launched on the Ally shows its title screen in openSU's
+    window, the Guide menu over it, and Close game ends it.
 - Step 6 built 2026-12-03: the toggle and `hostedGames` are gone, the session always opens the
   stage (a stage that cannot start fails the start, as the display does), and the shared path's
   overlay (`session::GamescopeOverlay`, `GameScreen::takeFocus`) is removed. The left edge's

@@ -3,8 +3,8 @@
 // on openSU's own Steam when that Steam is up and logged on (`steam::StorePage`), the shell
 // handing Steam the screen and pads until the player leaves the page; otherwise, and for Epic and
 // GOG, the page opens in the default browser. Nothing is claimed or bought here. GOG's own claim
-// call (`POST www.gog.com/giveaway/claim`) takes the web store's session token, which Painted
-// Wall's Galaxy sign-in is not, so GOG opens its page too. Each claim runs on one worker; the loop
+// call (`POST www.gog.com/giveaway/claim`) takes the web store's session token, which openSU's
+// Galaxy sign-in is not, so GOG opens its page too. Each claim runs on one worker; the loop
 // takes what to tell the player with `take`.
 #pragma once
 

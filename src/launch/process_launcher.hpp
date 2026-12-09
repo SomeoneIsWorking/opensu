@@ -45,8 +45,8 @@ class ProcessLauncher {
     ~ProcessLauncher();
 
     /// Starts `program` in the group `group` (the scope's unit name on Linux), with each
-    /// "NAME=value" of `environment` added to its environment, in `workingDirectory` (Painted
-    /// Wall's own when empty), its stdout and stderr appended to `output` when one is given
+    /// "NAME=value" of `environment` added to its environment, in `workingDirectory` (openSU's
+    /// own when empty), its stdout and stderr appended to `output` when one is given
     /// (openSU's own otherwise). Returns once the group exists, so a following stop() always
     /// reaches it. The program starts with no signal blocked. False with `failure` when it cannot
     /// be started.

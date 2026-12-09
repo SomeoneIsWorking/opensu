@@ -1,7 +1,7 @@
 #!/bin/sh
 # install-root-helper.sh — the one root step that lets openSU do what needs root on a handheld:
-# the stick lights' colour where the kernel cannot set it, and the power profile and limits. Painted
-# Wall builds this script in, puts it with root-install.sh and the helper in a directory of its own
+# the stick lights' colour where the kernel cannot set it, and the power profile and limits. openSU
+# builds this script in, puts it with root-install.sh and the helper in a directory of its own
 # (<runtime dir>/root-helper-install) and runs it there through polkit:
 #
 #   pkexec /bin/sh <runtime dir>/root-helper-install/install-root-helper.sh

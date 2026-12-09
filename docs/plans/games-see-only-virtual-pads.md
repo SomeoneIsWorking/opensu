@@ -23,8 +23,8 @@ ROG Ally reads InputPlumber's pad directly, so Vibration strength cannot reach i
 ## Design
 
 - Whenever openSU runs, every game reads openSU's virtual pads and never a real pad:
-  the games it launches (as now) and any other program with the focus. The real pads are Painted
-  Wall's alone: grabbed, so their evdev and joystick nodes carry nothing to anyone else.
+  the games it launches (as now) and any other program with the focus. The real pads are openSU's
+  alone: grabbed, so their evdev and joystick nodes carry nothing to anyone else.
 - The shell in front reads the real pads and the virtual pads rest; another window in front gets
   the virtual pads live, with no game mapping; a game openSU launched gets them with its
   mapping, as now. The virtual pads stay while focus moves, so no program sees a pad come and go.

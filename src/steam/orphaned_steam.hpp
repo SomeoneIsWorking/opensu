@@ -14,8 +14,8 @@ namespace opensu::steam {
 
 /// openSU runs Steam in `<family><pid>-steam.scope`, and Isolated's Secret Service relay in
 /// `<family><pid>-steam-bus.scope` (`launch::sessionFamily`: `opensu-<pid>-steam.scope`); both
-/// outlive a killed openSU. A scope is an orphan when `<pid>` is no longer a live Painted
-/// Wall. A Steam started outside openSU never sits in such a scope, so it is never an orphan,
+/// outlive a killed openSU. A scope is an orphan when `<pid>` is no longer a live openSU
+/// . A Steam started outside openSU never sits in such a scope, so it is never an orphan,
 /// and no other family's scope is ever looked at.
 class OrphanedSteam {
   public:

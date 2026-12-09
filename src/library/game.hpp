@@ -215,8 +215,8 @@ struct Game {
     /// The installed build is a Windows one this OS runs under Wine (`wine::prepare`); GOG, Epic
     /// and an added `.exe`. Never on Windows, which runs them itself (`windowsBuildsNative`).
     bool windowsInstall{false};
-    /// The Wine prefix another launcher keeps the game in, which it stays in; empty when Painted
-    /// Wall picks one (`wine::prefixFor`).
+    /// The Wine prefix another launcher keeps the game in, which it stays in; empty when openSU
+    /// picks one (`wine::prefixFor`).
     std::filesystem::path winePrefix;
     /// A picture of the game's own that a shortcut names: a file, or a theme icon's name; empty
     /// for none, its program's own icon then standing in.

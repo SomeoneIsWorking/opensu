@@ -1,7 +1,7 @@
 // own_games — the games the player added themselves: a Linux program, a script or an AppImage, a
 // Windows `.exe` (run under Wine by `wine::prepare`, in a prefix of its own), or an entry imported
-// from Steam's non-Steam shortcuts (`steam_shortcuts`) or from Lutris (`lutris_games`). Painted
-// Wall keeps the entries in `<data dir>/own-games.json` and never writes in the game's folder;
+// from Steam's non-Steam shortcuts (`steam_shortcuts`) or from Lutris (`lutris_games`). openSU
+// keeps the entries in `<data dir>/own-games.json` and never writes in the game's folder;
 // removing an entry leaves the files alone.
 #pragma once
 

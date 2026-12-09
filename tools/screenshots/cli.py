@@ -1,13 +1,13 @@
 """Command line: `uv run --frozen python -m tools.screenshots [--profile demo|real] ...`.
 
 `--profile real` runs openSU --hidden on the player's own home with the network, as their
-session has it, and writes the README's WebPs to docs/screenshots/. It refuses while another Painted
-Wall runs and puts the player's settings files back afterwards. A second run, in a home of its own
+session has it, and writes the README's WebPs to docs/screenshots/. It refuses while another openSU
+runs and puts the player's settings files back afterwards. A second run, in a home of its own
 kept in scratch/screenshots/retro/, plays a freely licensed homebrew game on a built-in core with a
 shader preset (retro.py): openSU downloads the core and the shader pack into it the first
 time, and the game's saves stay there. `--game` and `--console` pick what the first run shows.
-`--console-theme THEME` shows another console art theme (iiSU's needs its file placed in Painted
-Wall's iiSU themes folder) and writes only Library in it, `library-<theme>`; the default run
+`--console-theme THEME` shows another console art theme (iiSU's needs its file placed in openSU's
+iiSU themes folder) and writes only Library in it, `library-<theme>`; the default run
 (Photos, openSU's default) writes `library-photos` beside the README set.
 
 `--profile demo` (the default) builds the demo library, then runs openSU --hidden offline in a
