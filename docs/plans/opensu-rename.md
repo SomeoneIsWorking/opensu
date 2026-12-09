@@ -78,3 +78,7 @@ the name shown to the player is one variable, openSU for now.
   one, so changing the shown name moves nothing on disk. The ring lights and the login session
   need installing again from the app; Painted Wall builds and these do not see each other on the
   LAN.
+
+2026-12-09 (fedora session), asked whether the OS repo (painted-wall-os) takes the rename too, with
+its shown name from `display-name.txt`: "[quote removed]"
+.
