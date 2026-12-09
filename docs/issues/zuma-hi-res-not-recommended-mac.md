@@ -21,3 +21,15 @@ is not yet traced. Owner: the Mac runner (runner-mac, through mac-rc); openSU on
 
 The player, 2026-12-09 (MacBook Air): "[quote removed]". Enabling Hi-Res
 anyway does not stick: the game goes back to its lower mode by itself.
+
+## Cause (2026-12-09, runner-mac through mac-rc)
+
+The game's check (popcapgame1.exe 0x5bc280) accepts a card whose `System32\<Driver>` is dated 2002 or
+later or whose description holds "nvidia", "radeon" or "ati ". Zuma asks Direct3D 8, which is Wine's
+own d3d8 over wined3d on OpenGL, whose adapter reports "Apple M2", 1002:6810 and the driver
+"aticfx32.dll"[quote removed]"Unsupported video card: Apple M2",
+the game draws with software DirectDraw, and at each start it forces Hi-Res off unless 3D is
+supported (0x47b931), which is the revert. Video memory is fine (512 MB, 92 wanted). DXMT 4d2243b
+(in -8) names winemetal.dll as the driver for d3d9 and ddraw; the fix is a Direct3D 8 front end on
+DXMT's d3d9, which runner-mac has started (a later runner release). Runner records:
+geproton-mac docs/issues/zuma-hi-res-not-recommended.md.

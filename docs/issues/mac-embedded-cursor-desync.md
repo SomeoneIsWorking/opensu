@@ -36,3 +36,11 @@ Fix, split by owner: openSU sends `relative` in the game window's points (divide
 winemac applies one of the two per move, `relative` only while Wine has the cursor captured, and
 keeps `embed_cursor` in step (contract in docs/plans/mac-wine-embed.md). Not yet built or run on
 the Mac.
+
+2026-12-09, runner-mac through mac-rc: the winemac half is in Wine 03e3fa1, released as
+`GE-Proton11-12-macos-8`. `relative` applies only while the game captures the cursor (a ClipCursor
+smaller than the screen, or a hidden cursor moved with SetCursorPos), else `mouse`; an applied
+relative moves `embed_cursor`, clamped to the clip, and keeps the fraction. Zuma uses neither, so it
+gets `mouse` only. Its test client (tests/embed/client.py --cursor, tests/embed_input.c) lands all
+7 clicks on -8, where -7 missed the 3 captured ones. Open until the player sees the cursor follow
+in openSU with 8fab8ecf and -8.
