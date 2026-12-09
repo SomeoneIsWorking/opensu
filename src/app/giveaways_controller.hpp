@@ -72,6 +72,8 @@ class GiveawaysController {
     std::uint64_t generation_{UINT64_MAX};
     giveaways::Board board_;
     std::vector<giveaways::ShownOffer> shown_;
+    /// The second the list was last built in.
+    giveaways::Seconds rebuiltAt_{0};
     /// The offers free now as last seen; nothing until the stores were first read.
     std::optional<std::set<std::string>> known_;
 };

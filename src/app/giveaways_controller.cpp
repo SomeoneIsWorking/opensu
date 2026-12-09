@@ -53,20 +53,26 @@ void GiveawaysController::refresh() {
 }
 
 void GiveawaysController::service() {
-    if (const std::uint64_t generation = parts_.board.generation(); generation != generation_) {
+    for (const OfferClaim::News& news : parts_.claim.take()) {
+        parts_.say(news.text, news.error);
+    }
+    const std::uint64_t generation = parts_.board.generation();
+    // The list follows the board, the library and the clock, read once a second.
+    if (generation == generation_ && now() == rebuiltAt_) {
+        return;
+    }
+    if (generation != generation_) {
         generation_ = generation;
         board_ = parts_.board.board();
     }
     rebuild();
     announce();
-    for (const OfferClaim::News& news : parts_.claim.take()) {
-        parts_.say(news.text, news.error);
-    }
 }
 
 void GiveawaysController::rebuild() {
+    rebuiltAt_ = now();
     shown_ = giveaways::shownOffers(board_, parts_.games(),
-                                    giveaways::ListRules{parts_.turnedOn(), now()});
+                                    giveaways::ListRules{parts_.turnedOn(), rebuiltAt_});
 }
 
 void GiveawaysController::announce() {

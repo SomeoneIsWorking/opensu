@@ -16,5 +16,26 @@ the audio thread was 0.3% and the stage's headless Gamescope (3840x2160 at 60 Hz
 Expected: a shell nobody uses does next to no work; the home screen redraws only when something on
 it changes.
 
-Not traced yet. Next: count the main loop's passes and draws per second while idle with the
-shell's own perf lines (`perf-units`), then find what keeps it drawing.
+## Measured
+
+The installed app on Fedora, the home screen idle 30 s after start, then the main thread over 10 s
+(`perf stat -e instructions:u -t`): 22.47 G user instructions, 3.31 s of CPU. The frame loop
+(`app/shell_app.cpp`) presents every display refresh and `ShellWindow::present` draws the whole
+shell each time, whether or not anything on it changed. A 10 s profile (`perf record -F 499`):
+
+- drawing about 45%: tile chrome tessellated on the CPU each frame (`ui::strokeSoft`, `ui::mix`,
+  `Mesh::triangle`, `TilePainter::paintChrome`'s colour callbacks, `gpu2d::Canvas::mesh`) and
+  radv recording;
+- `GiveawaysController::service` rebuilding the offer list every frame, matching each offer
+  against the whole library (`giveaways::owned`, `library::titleKey`), about 3%.
+
+## Fixed so far
+
+`GiveawaysController::service` rebuilds the list only when the board changed or a new second
+began. Main thread over 10 s idle: 21.34 G and 21.32 G user instructions over two runs (0.1%
+spread), from 22.47 G: about 5% less.
+
+## Left
+
+What remains is drawing frames nobody needs: the shell must draw only when something it shows
+changed. That is `docs/plans/draw-on-change.md`.
