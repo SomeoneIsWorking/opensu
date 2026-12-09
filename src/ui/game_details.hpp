@@ -104,25 +104,25 @@ struct GameDetails {
 lastPlayedText(const std::optional<std::chrono::system_clock::time_point>& at,
                std::chrono::system_clock::time_point now);
 
-/// The emulator a ROM that cannot start can download: its pick when that is missing and Painted
-/// Wall can download it, else the first such emulator of its system; null for none.
+/// The emulator a ROM that cannot start can download: its pick when that is missing and openSU
+/// can download it, else the first such emulator of its system; null for none.
 [[nodiscard]] const library::EmulatorOption* emulatorToDownload(const library::Game& game);
 
 /// The game's settings as the page shows them.
 struct GameSettingsView {
-    /// Where the game's emulator comes from ("Automatic (romset)", "[quote removed]"), added
+    /// Where the game's emulator comes from ("Automatic (romset)", "From Super Nintendo"), added
     /// to the Emulator fact; empty for none.
     std::string emulatorSource;
     /// After the Emulator fact: the value of each setting a layer keeps and where it comes from.
     std::vector<SettingsRow> facts;
-    /// What the Game settings row reads ("[quote removed]", "[quote removed]"
-); nothing when the game has nothing to set.
+    /// What the Game settings row reads ("Same as every game", "2 changed: Shader, Button
+    /// mapping"); nothing when the game has nothing to set.
     std::optional<std::string> gameSettings;
     /// What the Copy saves row reads, the emulators keeping a save of the game ("Eden, Ryujinx");
     /// empty, and no row, while fewer than two do.
     std::string copySaves;
-    /// How its saves stand with the openSUs sharing them ("[quote removed]", "[quote removed]"
-), the Saves fact, and what its row does ("Sync saves now"); both empty, and no fact or
+    /// How its saves stand with the openSUs sharing them ("In sync with Desk", "Conflict with
+    /// Desk"), the Saves fact, and what its row does ("Sync saves now"); both empty, and no fact or
     /// row, while no openSU shares them.
     std::string sharedSaves;
     std::string syncSaves;

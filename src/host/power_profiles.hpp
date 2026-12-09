@@ -1,6 +1,6 @@
 // power_profiles — the handheld's power profile (Quiet, Balanced, Performance) and its share of the
-// processor's power limit. Where the ASUS armoury firmware attributes are (the ROG Ally), Painted
-// Wall's root helper sets the platform profile and the limits itself once it is installed; until
+// processor's power limit. Where the ASUS armoury firmware attributes are (the ROG Ally), openSU's
+// root helper sets the platform profile and the limits itself once it is installed; until
 // then, and on other handhelds, PowerStation (ShadowBlip's power daemon on Bazzite, ChimeraOS and
 // the like) does, without root. A machine with neither has no power profile row.
 #pragma once

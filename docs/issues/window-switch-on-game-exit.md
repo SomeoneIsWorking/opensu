@@ -19,8 +19,8 @@ Reported 2026-12-02 (ROG Ally): "[quote removed]"
   at .915 and `focus on 0xc0002f: openSU` at .978. KDE screenshots every ~0.4 s show one
   black frame between the game and Home.
 - openSU's own frames (`/record` at 30 fps) go from transparent straight to Home in one
-  frame, so the black is in Gamescope's composite between the game's window going and Painted
-  Wall's taking focus, not in what openSU draws.
+  frame, so the black is in Gamescope's composite between the game's window going and openSU's
+  taking focus, not in what openSU draws.
 
 ## Next
 
@@ -30,7 +30,7 @@ own menu) to see what the player sees as the switch, then trace Gamescope's focu
 2026-12-03 (ROG Ally): asked again, "[quote removed]"
 and "[quote removed]".
 
-2026-12-03 (ROG Ally), on the answer that the switch is the game's window closing and Painted
-Wall's taking focus back: "[quote removed]"
+2026-12-03 (ROG Ally), on the answer that the switch is the game's window closing and openSU's
+taking focus back: "[quote removed]"
 The fix
 asked for is `plans/opensu-hosts-game-view.md`.

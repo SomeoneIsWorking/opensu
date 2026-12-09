@@ -2,8 +2,8 @@
 // callbacks run as coroutines, the I/O they wait on sent to the shared pool and resumed when it
 // is done, and its faults counted. A refresh lists the emulator's games (when the plugin has a
 // game list), matches them to openSU's, then reads play time; what comes of it is handed to
-// the host as plain C++. Three faults in a row stop the plugin; nothing a plugin does stops Painted
-// Wall.
+// the host as plain C++. Three faults in a row stop the plugin; nothing a plugin does stops openSU
+// .
 #pragma once
 
 #include <atomic>

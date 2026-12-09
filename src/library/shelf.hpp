@@ -99,7 +99,7 @@ using ShelfItem = std::variant<Game, Console, Launcher, Giveaways, AddTile, Fold
 [[nodiscard]] std::optional<Folder> folderOf(const ShelfItem& item);
 
 /// The folder as the control channel names it: the system, "launcher:steam",
-/// "[quote removed]", "[quote removed]", "launcher:lan:<peer id>" or, for the player's,
+/// "launcher:own:native", "launcher:own:windows", "launcher:lan:<peer id>" or, for the player's,
 /// "folder:<id>".
 [[nodiscard]] std::string key(const Folder& folder);
 
@@ -158,8 +158,8 @@ folderTiles(const std::vector<Game>& games, const PlayerFolders& folders, std::s
 /// other openSUs once the player added them), then the games in `games`' order
 /// (the library's sort): each game once, as its preferred version (`gameTitles`), when that is a
 /// store game or one of the player's own installed here, unless the player took it off, and each
-/// game the player added whose preferred version is a ROM, not installed or on another Painted
-/// Wall. With none of those, the add tiles `adds` once no store in `sources` is still loading its
+/// game the player added whose preferred version is a ROM, not installed or on another openSU
+/// . With none of those, the add tiles `adds` once no store in `sources` is still loading its
 /// first listing; nothing while one is. Then each paired openSU's Home: its launcher, then
 /// the games on its Home in its order, each as its game's tile, leaving out a game already shown.
 [[nodiscard]] std::vector<ShelfItem> homeShelf(const std::vector<Game>& games,
@@ -191,8 +191,8 @@ void setOnHome(const std::vector<Game>& games, const ShelfItem& item, bool on,
 [[nodiscard]] std::vector<ShelfItem> consoleShelf(const std::vector<Game>& games,
                                                   std::string_view system);
 
-/// One launcher's whole library, installed or not, in catalog order: a store's, or one Painted
-/// Wall's on the LAN. A tile here stands for that launcher's game, so `ownedIn` stays empty.
+/// One launcher's whole library, installed or not, in catalog order: a store's, or one openSU's
+/// on the LAN. A tile here stands for that launcher's game, so `ownedIn` stays empty.
 [[nodiscard]] std::vector<ShelfItem> launcherShelf(const std::vector<Game>& games,
                                                    const Launcher& launcher);
 

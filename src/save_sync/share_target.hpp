@@ -1,5 +1,5 @@
-// share_target — a folder or WebDAV share (`SaveShare`) as a `SaveTarget` that several Painted
-// Walls share: under `opensu-saves/`, each game's status and bundle sealed with ChaCha20-Poly1305
+// share_target — a folder or WebDAV share (`SaveShare`) as a `SaveTarget` that several openSUs
+// share: under `opensu-saves/`, each game's status and bundle sealed with ChaCha20-Poly1305
 // (`<hash of the key>.status`, `.bundle`; the key's profile among it, so each profile keeps its
 // own there and meets only its linked copies on other openSUs), the file's name authenticated
 // with it so files cannot be swapped. The key is the scrypt of the player's passphrase with the

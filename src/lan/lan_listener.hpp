@@ -4,8 +4,8 @@
 // peers only, signed, its body and answer sealed (`request_signature`): `GET /lan/library` (the
 // shared listing), `GET /lan/cover/<token>` (one shared cover), `POST /lan/unpair` (the peer
 // forgets this one, and this one it), the profiles (`GET /lan/profiles`, a copy asked of the player
-// through `ProfileCopies`: `POST /lan/profiles/copy`, `/copy/status`, and `/unlink`), this Painted
-// Wall's Steam sign-in asked of the player through `LoginCopies` (`POST /lan/steam/login`,
+// through `ProfileCopies`: `POST /lan/profiles/copy`, `/copy/status`, and `/unlink`), this openSU's
+// Steam sign-in asked of the player through `LoginCopies` (`POST /lan/steam/login`,
 // `/status`), the save routes of a profile linked with the peer (`save_sync::SaveSync`:
 // `/lan/saves/status`, `/get`,
 // `/news`,

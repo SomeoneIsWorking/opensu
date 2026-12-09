@@ -93,8 +93,21 @@ void modesOffered() {
 
 } // namespace
 
+void wineFollowsTheStoresThatNeedIt() {
+    expect(!Integrations{}.usesWine(), "nothing on uses no Wine");
+    Integrations steam{.steam = SteamUse::Normal};
+    expect(!steam.usesWine(), "Steam's client keeps its own Proton");
+    steam.steam = SteamUse::Fumarole;
+    expect(steam.runsOnWine(Source::Steam) && steam.usesWine(),
+           "Steam through fumarole runs on " OPENSU_DISPLAY_NAME "'s Wine runner");
+    const Integrations gog{.gog = true};
+    expect(gog.runsOnWine(Source::Gog) && !gog.runsOnWine(Source::Epic) && gog.usesWine(),
+           "GOG's Windows builds do, Epic's only when it is on");
+}
+
 int main() try {
     nothingChosen();
+    wineFollowsTheStoresThatNeedIt();
     choicesInForce();
     modesOffered();
     std::printf("integrations: all checks passed\n");

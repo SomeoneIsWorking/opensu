@@ -85,22 +85,28 @@ or buffering until exit is still to check.
    fetched by checksum by `WineRunners` on the Mac, as GE-Proton is on Linux.
    The whole runner is released (2026-12-05, `dxmt-mac`): geproton-mac
    `GE-Proton11-12-macos-1`, `GE-Proton11-12-macos-x86_64.tar.gz`, sha256
-   `b00f93f36b1b038771c12bb36177c554e9426be716b8f0966485eb4fdecedb83`. Two things stop Painted
-   Wall using it: geproton-mac is private, so an anonymous download fails (making it public is
-   the player's call), and its winemac reads `OPENSU_EMBED_SOCKET` where openSU sets
-   `OPENSU_EMBED_SOCKET`. `dxmt-mac` moves geproton-mac's ten `patches/macos` patches into
+   `b00f93f36b1b038771c12bb36177c554e9426be716b8f0966485eb4fdecedb83`. Two things stop openSU
+   using it: geproton-mac is private, so an anonymous download fails (making it public is
+   the player's call), and its winemac reads `OPENSU_EMBED_SOCKET` where openSU, then named
+   Painted Wall, set `PAINTEDWALL_EMBED_SOCKET`. `dxmt-mac` moves geproton-mac's ten `patches/macos` patches into
    commits on a `geproton-macos` branch of SomeoneIsWorking/wine (from fda79a58), with the
    rename and a build that leaves no home path in the binaries, and publishes `-2`.
    `GE-Proton11-12-macos-2` is out (2026-12-05): sha256
    `c1cce0b463b8931ce80775609f350ecf612ef3c63d02a90098bf5a7be81a7749`, from wine `geproton-macos`
    474d1f2f and geproton-mac c690294, licences and sources in `share/licenses/`. It reads
-   `OPENSU_EMBED_SOCKET`; on the Mac it embedded The Big Catch: Tacklebox on DXMT at feature
+   `PAINTEDWALL_EMBED_SOCKET`; on the Mac it embedded The Big Catch: Tacklebox on DXMT at feature
    level 11_1, about 120 fps. Left: geproton-mac is still private (the player's call), and the
    first launch on a new runner stops behind a "[quote removed]" from wineboot's
    prefix update loading the Microsoft mscoree.dll in fumarole's prefix (fumarole's to fix).
    fumarole fixed that dialog (80f171d). `GE-Proton11-12-macos-3` is out (2026-12-05): sha256
    `44010346d7596df50f45303246b59500545c5ce310e6bcba45aaac94dde2bffd`, Wine c3d20419 (Cmd-Q quits,
    the window-close hang and the no-hostname prefix update fixed), DXMT 0df86108, FNA in `fna/`.
+   2026-12-09: openSU takes the newest `GE-Proton*-macos-*` release itself (a15e947e) and its Wine
+   page shows with Steam through fumarole alone; both need geproton-mac public, since the check is
+   anonymous and the repository still answers 404 (the player's call). The rename back to `opensu`
+   made openSU set `OPENSU_EMBED_SOCKET`, while released runners up to `-6` read
+   `PAINTEDWALL_EMBED_SOCKET`: games show in a window of their own until a runner reads the new
+   name (runner-mac asked).
 
 ## XNA on DXMT, no OpenGL (2026-12-05, Mac, relayed by `dxmt-mac`)
 

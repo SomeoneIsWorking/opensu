@@ -21,12 +21,12 @@ namespace opensu::library {
 [[nodiscard]] std::string titleKey(std::string_view title);
 
 /// `title`'s words as a store app is told apart by: runs of lower-case ASCII letters and digits,
-/// one space between, an apostrophe inside a word dropped and "&" read as "and", so "[quote removed]"
-is "Baldur's Gate 3" but "Devoid" is not "De:Void".
+/// one space between, an apostrophe inside a word dropped and "&" read as "and", so "Baldurs Gate
+/// 3" is "Baldur's Gate 3" but "Devoid" is not "De:Void".
 [[nodiscard]] std::string titleWords(std::string_view title);
 
 /// What the player's choices about `game` (hidden, on Home) are kept under: its title across
-/// stores ("title:<key>"[quote removed]"id:<id>").
+/// stores ("title:<key>"), or its id for a ROM or a title with an empty key ("id:<id>").
 [[nodiscard]] std::string choiceKey(const Game& game);
 
 /// The `titleKey` of `title` before its subtitle ("X-Men Legends II" of "X-Men Legends II - Rise
@@ -48,8 +48,8 @@ struct Title {
 /// Every game grouped into its versions. Versions are one game when they are one Steam app
 /// (`steamAppOf`), whatever their titles, and never when they are two; otherwise when their
 /// `titleKey`s are equal (ROM titles lost their dump tags at the scan), or when one has only the
-/// `baseKey` of the other and no other subtitled game shares that base. A store or another Painted
-/// Wall holds at most one version of a game, so two of one store with the same key stay apart. A
+/// `baseKey` of the other and no other subtitled game shares that base. A store or another openSU
+/// holds at most one version of a game, so two of one store with the same key stay apart. A
 /// version the player kept apart is a game of its own; one they grouped with another joins that
 /// one's game whatever its title. A game of an openSU that is offline is left out. Ordered by
 /// the catalog position of each game's preferred version. The pointers refer to `games`.

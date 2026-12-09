@@ -51,8 +51,8 @@ struct SessionPaths {
     std::filesystem::path pkexec;
     /// What pkexec runs in place of the installer, for a test run; empty for the installer.
     std::filesystem::path rootStepStandIn;
-    /// The fallback's note, and the scope of the session's Gamescope, which ending is how Painted
-    /// Wall's session ends.
+    /// The fallback's note, and the scope of the session's Gamescope, which ending is how openSU's
+    /// session ends.
     DesktopRequest request{{}};
     std::string compositorScope;
 };

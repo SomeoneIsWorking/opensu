@@ -209,8 +209,7 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
     pages.push_back(ui::withIcon(controlsPage(), ui::Icon::QuickGamepad));
     pages.push_back(ui::withIcon(installPage(), ui::Icon::FolderDown));
     pages.push_back(ui::withIcon(artwork_.page(), ui::Icon::Picture));
-    // Wine runs the Windows builds of GOG and Epic games.
-    if (in.epic || in.gog) {
+    if (in.usesWine()) {
         pages.push_back(ui::withIcon(wine_.page(), ui::Icon::Glass));
     }
     if (in.plugins) {

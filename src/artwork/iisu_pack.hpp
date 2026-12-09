@@ -1,6 +1,6 @@
 // iisu_pack — iiSU's console cards, tab glyphs and interface sounds from the file the player
-// downloaded and placed in openSU's iiSU folder (`IisuInstall`), never fetched by Painted
-// Wall. The file is iiSU's release APK, whose `assets/iiSU_StarterPack.zip` holds a card per
+// downloaded and placed in openSU's iiSU folder (`IisuInstall`), never fetched by openSU
+// . The file is iiSU's release APK, whose `assets/iiSU_StarterPack.zip` holds a card per
 // console
 // (`platforms/<system>.webp`), whose `assets/borders/border_pack.json` maps each console to a logo
 // PNG beside it and whose `assets/` holds the sounds, or that starter pack zip alone (cards; no

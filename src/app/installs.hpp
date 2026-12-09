@@ -41,8 +41,8 @@ class Installs {
              const std::string& fumarole, Folders folders, WindowsBuild windowsBuild,
              Playing playing);
 
-    /// Where each store `integrations` lists installs when no folder is set: GOG under Painted
-    /// Wall's data dir (gogdl's `<data>/gog-games`), Epic where legendary's own default is, Steam
+    /// Where each store `integrations` lists installs when no folder is set: GOG under openSU's
+    /// data dir (gogdl's `<data>/gog-games`), Epic where legendary's own default is, Steam
     /// its default library (`steamDefault`, known while Steam runs). A store not listed is not
     /// read.
     [[nodiscard]] static settings::StoreFolders

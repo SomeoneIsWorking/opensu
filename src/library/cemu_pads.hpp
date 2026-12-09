@@ -1,5 +1,5 @@
-// cemu_pads — Cemu's launch rule: its controller profiles bound to the virtual pads a game Painted
-// Wall launched reads. Cemu binds `controllerProfiles/controller<N>.xml` to an SDL pad by its uuid,
+// cemu_pads — Cemu's launch rule: its controller profiles bound to the virtual pads a game openSU
+// launched reads. Cemu binds `controllerProfiles/controller<N>.xml` to an SDL pad by its uuid,
 // `<index>_<SDL GUID>`, the index counting pads of that GUID in SDL's order (the event number),
 // so a profile made with the player's own pad matches none of openSU's virtual pads. Each
 // profile with an SDL controller is bound to the Nth virtual pad, its mappings kept.

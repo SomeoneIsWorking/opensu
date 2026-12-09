@@ -5,8 +5,8 @@
 // it runs (Managed, Isolated) never sees them (Guide would open Big Picture). With no Steam of
 // openSU's to guard against (Steam off) the shell there, and a hidden run, leave them
 // free. A game openSU launched gets them as virtual pads. Any other window in
-// front gets the real pads, and the shell then acts only on Guide, which always belongs to Painted
-// Wall. A menu up over a game is openSU's, whatever is focused under it.
+// front gets the real pads, and the shell then acts only on Guide, which always belongs to openSU
+// . A menu up over a game is openSU's, whatever is focused under it.
 //
 // As a window on a desktop (`serveDesktop`) the pads are openSU's alone and the desktop's
 // other windows read only its virtual pads: with no game held or Steam lent them, they are held
@@ -88,8 +88,8 @@ class PadOwner {
     /// Holds the pads for a game playing with `map`, the real Wii Remotes as `remotes` says;
     /// returns what the game is given (`gamepad::PadSource::hold`).
     gamepad::HeldPads hold(const input::ButtonMap& map, gamepad::WiiRemoteHold remotes);
-    /// What the pads forward for a game playing with `map`, the shell's chords kept for Painted
-    /// Wall: what `hold` gives the local pads and remote play sends the host.
+    /// What the pads forward for a game playing with `map`, the shell's chords kept for openSU
+    /// : what `hold` gives the local pads and remote play sends the host.
     [[nodiscard]] gamepad::ForwardMap forwarding(const input::ButtonMap& map) const;
     /// The game is over: its chords are dropped and the pads go back to the shell's claim.
     void release();

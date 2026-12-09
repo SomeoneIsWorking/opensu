@@ -74,8 +74,8 @@ class Layout:
 
     @property
     def emulator_lock(self) -> Path:
-        """The shared emulator's lock in the shared android-port checkout beside the main Painted
-        Wall checkout, the one every worktree of it shares."""
+        """The shared emulator's lock in the shared android-port checkout beside the main openSU
+        checkout, the one every worktree of it shares."""
         common = subprocess.run(
             ["git", "-C", str(REPO), "rev-parse", "--path-format=absolute", "--git-common-dir"],
             capture_output=True,

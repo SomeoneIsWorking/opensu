@@ -2,12 +2,13 @@
 // rule for what is in force from that choice: the ROM library and the libretro runner are always
 // on; Steam, Epic, GOG, standalone emulators, Lua plugins and the LAN only when chosen. Steam comes
 // through fumarole (no Steam client) or through the Steam client, which runs in a mode: Normal uses
-// the player's desktop Steam, Managed is openSU's own in its Gamescope, Isolated is Painted
-// Wall's own in a sandbox that shows it only openSU's display and the controllers it is
+// the player's desktop Steam, Managed is openSU's own in its Gamescope, Isolated is openSU's
+// own in a sandbox that shows it only openSU's display and the controllers it is
 // given. Only the modes the build's Steam client has are offered (`steam::clientModes`), and a
 // login session has no desktop Steam, so there Normal is not offered.
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -87,6 +88,10 @@ enum class SteamUse : std::uint8_t { Off, Normal, Managed, Isolated, Fumarole };
 
 [[nodiscard]] std::string_view label(SteamUse use) noexcept;
 
+/// The sources whose games can run under openSU's Wine runner.
+inline constexpr std::array wineSources{library::Source::Gog, library::Source::Epic,
+                                        library::Source::Steam};
+
 /// The integrations in force.
 struct Integrations {
     SteamUse steam{SteamUse::Off};
@@ -110,9 +115,14 @@ struct Integrations {
     /// The controller choices Isolated offers, the default first.
     [[nodiscard]] static std::vector<SteamPads> padsOffered();
 
-    /// Whether the catalog lists `source`; ROMs and the player's own games always, other Painted
-    /// Walls' with the LAN on.
+    /// Whether the catalog lists `source`; ROMs and the player's own games always, other openSUs'
+    /// with the LAN on.
     [[nodiscard]] bool lists(library::Source source) const noexcept;
+    /// Whether `source`'s Windows builds run under openSU's Wine runner: GOG's and Epic's, and
+    /// Steam's through fumarole, which has no Proton of Steam's own.
+    [[nodiscard]] bool runsOnWine(library::Source source) const noexcept;
+    /// Whether any source in force does.
+    [[nodiscard]] bool usesWine() const noexcept;
 
     bool operator==(const Integrations&) const = default;
 };
