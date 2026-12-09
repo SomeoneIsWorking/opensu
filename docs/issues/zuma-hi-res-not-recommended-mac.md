@@ -33,3 +33,10 @@ supported (0x47b931), which is the revert. Video memory is fine (512 MB, 92 want
 (in -8) names winemetal.dll as the driver for d3d9 and ddraw; the fix is a Direct3D 8 front end on
 DXMT's d3d9, which runner-mac has started (a later runner release). Runner records:
 geproton-mac docs/issues/zuma-hi-res-not-recommended.md.
+
+2026-12-09, runner-mac through mac-rc: `GE-Proton11-12-macos-9` (geproton-mac ab9a621) carries
+`d3d8.dll`, Direct3D 8 from DXVK's d3d8 (zlib) on DXMT's d3d9 (DXMT fd9dcc0, c1ee8ff, 043854c),
+reporting winemetal.dll as its driver (4d2243b); the 32-bit DLLs build with SSE (efa11cc), so
+Hi-Res loading under Rosetta drops from 285 s to 63 s. runner-mac saw Test3D's warning empty, the
+Hi-Res title in 3D at 1280x720 and HiRes still 1 after a restart. Wine is as in -8, so the cursor
+fix is in it. Open until the player sees Hi-Res stay on in openSU.
