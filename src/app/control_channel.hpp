@@ -91,6 +91,9 @@ struct ShellSnapshot {
     std::string mappingTab;
     /// The level the mapping card edits.
     std::string mappingLevel;
+    /// The check screen's pad as games get it, then as it reads: the left stick's x and y, the
+    /// right's, both triggers, twice over; empty when the screen is not open.
+    std::string padCheck;
     /// The system volume as last read (0 to 100) and whether it is muted.
     std::size_t volumePercent{0};
     bool volumeMuted{false};

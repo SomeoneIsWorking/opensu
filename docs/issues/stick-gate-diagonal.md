@@ -62,3 +62,6 @@ RT must be pulled too hard to reach its end after calibration, and calibration s
 margin. A trigger's end was its farthest pull brought in by 3% (`endReach`), so full travel
 needed nearly a full pull. Now its end is 90% of its swept travel (`triggerReach`); the sticks
 keep 97%. It takes effect at the next Calibrate.
+
+The player, 2026-12-09 09:55 (Ally, Elite 2, after efd0eaa3): LS still weakens around 190
+degrees. `/state` now carries the check screen's readings (`padCheck`) to measure it.

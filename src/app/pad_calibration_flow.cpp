@@ -1,5 +1,7 @@
 #include "pad_calibration_flow.hpp"
 
+#include <format>
+
 #include <algorithm>
 #include <memory>
 #include <string_view>
@@ -83,17 +85,10 @@ void PadCalibrationFlow::run(const std::string& id, const std::vector<Controller
     sounds_.play(audio::Effect::Open);
     navigator_.push(std::make_unique<PadCheckScreen>(
         screenId, pad->name,
-        PadCheckScreen::Hooks{.axes = [this]() -> std::optional<gamepad::PadAxes> {
-                                  if (!shown_) {
-                                      return std::nullopt;
-                                  }
-                                  const std::map<std::string, gamepad::PadAxes> axes = pads_.axes();
-                                  const auto found = axes.find(shown_->pad.id);
-                                  if (found == axes.end()) {
-                                      return std::nullopt;
-                                  }
-                                  return found->second;
-                              },
+        PadCheckScreen::Hooks{.axes =
+                                  [this] {
+                                      return shownAxes();
+                                  },
                               .card =
                                   [this] {
                                       return shown_ ? card() : PadCheckCard{};
@@ -231,6 +226,30 @@ void PadCalibrationFlow::service(Clock::time_point /*now*/) {
         shown_->given = std::move(measured);
         applySaved(&shown_->given);
     }
+}
+
+std::optional<gamepad::PadAxes> PadCalibrationFlow::shownAxes() const {
+    if (!shown_) {
+        return std::nullopt;
+    }
+    const std::map<std::string, gamepad::PadAxes> axes = pads_.axes();
+    const auto found = axes.find(shown_->pad.id);
+    if (found == axes.end()) {
+        return std::nullopt;
+    }
+    return found->second;
+}
+
+std::string PadCalibrationFlow::shownReading() const {
+    const std::optional<gamepad::PadAxes> axes = shownAxes();
+    if (!axes) {
+        return {};
+    }
+    const gamepad::RawAxes& raw = axes->raw;
+    return std::format("{} {} {} {} {} {} | {} {} {} {} {} {}", axes->sticks.leftX,
+                       axes->sticks.leftY, axes->sticks.rightX, axes->sticks.rightY,
+                       axes->leftTrigger, axes->rightTrigger, raw.value[0], raw.value[1],
+                       raw.value[3], raw.value[4], raw.value[2], raw.value[5]);
 }
 
 void PadCalibrationFlow::next() {
