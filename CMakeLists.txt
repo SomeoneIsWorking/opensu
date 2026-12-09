@@ -9,8 +9,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# The name the player sees, kept in one file so a rename touches only it.
-file(STRINGS "${CMAKE_SOURCE_DIR}/display-name.txt" OPENSU_DISPLAY_NAME LIMIT_COUNT 1)
+# The name the player sees; tools.package reads this line too.
+set(OPENSU_DISPLAY_NAME "openSU")
 add_compile_definitions(OPENSU_DISPLAY_NAME="${OPENSU_DISPLAY_NAME}")
 
 find_package(Threads REQUIRED)
