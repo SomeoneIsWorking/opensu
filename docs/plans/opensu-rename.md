@@ -70,7 +70,7 @@ the name shown to the player is one variable, openSU for now.
 
 - 2026-12-09: the code name is `opensu` again everywhere Painted Wall had renamed it (executable,
   folders, namespace, targets, `OPENSU_*`, wire names, the Lua global, the dependency layer). The
-  shown name is `display-name.txt` at the repository root: CMake defines `OPENSU_DISPLAY_NAME` from
+  shown name was `display-name.txt` at the repository root: CMake defines `OPENSU_DISPLAY_NAME` from
   it for the C++ strings and the desktop entry, and `tools.package` reads it for the macOS bundle,
   the Windows installer, Android's label (Gradle's `app_name`) and the release file names. Folders,
   keyring items, the box art key, resume files and the frame generator's spelling from the Painted
@@ -82,3 +82,5 @@ the name shown to the player is one variable, openSU for now.
 2026-12-09 (fedora session), asked whether the OS repo (painted-wall-os) takes the rename too, with
 its shown name from `display-name.txt`: "[quote removed]"
 .
+- 2026-12-09: the shown name is the constant `set(OPENSU_DISPLAY_NAME "openSU")` in the top-level
+  `CMakeLists.txt` instead of a file; `tools.package` reads that line for the packages.
