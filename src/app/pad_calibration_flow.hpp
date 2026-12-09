@@ -52,6 +52,9 @@ class PadCalibrationFlow {
     }
     /// Moves on from the step shown, as its Next does; the last one ends the measuring.
     void next();
+    /// The shown pad's sticks and triggers now, as games get them, then as it reads them, in one
+    /// line; empty when no pad is shown.
+    [[nodiscard]] std::string shownReading() const;
 
   private:
     enum class Step : std::uint8_t { Sticks, Triggers, Both, Checked };
@@ -77,6 +80,8 @@ class PadCalibrationFlow {
                                                        const std::vector<ControllerStatus>& pads);
     /// What the screen shows now.
     [[nodiscard]] PadCheckCard card();
+    /// The shown pad's axes now; nothing when none is shown or it is gone.
+    [[nodiscard]] std::optional<gamepad::PadAxes> shownAxes() const;
     /// Whether the screen is still up.
     [[nodiscard]] bool screenOpen() const;
     /// Lets go of a screen something else closed, putting the saved calibrations back if it was
