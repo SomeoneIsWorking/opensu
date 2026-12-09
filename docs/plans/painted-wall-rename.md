@@ -1,7 +1,7 @@
 ---
 id: 136
 title: Less iiSU, and a new name: Painted Wall
-status: done
+status: open
 created: 2026-12-01
 updated: 2026-12-09
 ---
@@ -63,3 +63,7 @@ l launcher) and "Polywall?", then since it keeps being called openSU, the name m
 
 Then, 2026-12-09: none of the names work. The rename back was stopped before it was
 committed and the tree put back; the name stays Painted Wall until the player picks one.
+
+2026-12-09, the player: the code name can be opensu, as it came first, and the display name is a
+single variable that is easy to change, set to openSU for now. Every identifier goes back to `opensu`;
+the name shown to the player is one variable, openSU for now.
