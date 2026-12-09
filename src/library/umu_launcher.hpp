@@ -13,6 +13,13 @@
 
 namespace opensu::library::umu {
 
+/// Whether games here run Proton through umu: not on macOS, whose runner is plain Wine.
+#ifdef __APPLE__
+inline constexpr bool neededHere = false;
+#else
+inline constexpr bool neededHere = true;
+#endif
+
 inline constexpr std::string_view latestApi =
     "https://api.github.com/repos/Open-Wine-Components/umu-launcher/releases/latest";
 inline constexpr std::string_view downloads =

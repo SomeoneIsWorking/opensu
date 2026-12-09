@@ -119,11 +119,37 @@ std::optional<fs::path> unpackMember(const fs::path& archive, const std::string&
     return part;
 }
 
+/// Of a listing (`/releases`), the newest published release whose tag matches `source.tag` and
+/// that has an asset matching `source.asset`; nothing when none does.
+const json* listedRelease(const json& listing, const ReleaseSource& source) {
+    const std::regex tag{source.tag.empty() ? std::string{".*"} : source.tag};
+    const std::regex asset{source.asset};
+    for (const json& release : listing) {
+        if (!release.is_object() || release.value("draft", false) ||
+            release.value("prerelease", false) || !release.contains("assets") ||
+            !release["assets"].is_array() || !std::regex_match(textOf(release, "tag_name"), tag)) {
+            continue;
+        }
+        if (std::ranges::any_of(release["assets"], [&asset](const json& file) {
+                return file.is_object() && std::regex_match(textOf(file, "name"), asset);
+            })) {
+            return &release;
+        }
+    }
+    return nullptr;
+}
+
 } // namespace
 
 std::optional<ReleaseAsset> releaseAssetOf(std::string_view body, const ReleaseSource& source,
                                            std::string& error) {
-    const json release = json::parse(body, nullptr, false);
+    const json parsed = json::parse(body, nullptr, false);
+    const json* listed = parsed.is_array() ? listedRelease(parsed, source) : &parsed;
+    if (listed == nullptr) {
+        error = "no release has a file matching " + source.asset;
+        return std::nullopt;
+    }
+    const json& release = *listed;
     if (release.is_discarded() || !release.is_object() || !release.contains("assets") ||
         !release["assets"].is_array()) {
         error = "the release listing is not a release";

@@ -85,6 +85,28 @@ void assetsAreRead() {
            "a release whose digest is not the pin is refused");
 }
 
+void listsGiveTheNewestTaggedRelease() {
+    ReleaseSource source{"https://api.example/releases", "^Wine-x86_64\\.tar\\.gz$",
+                         "https://github.com/w/w/releases/download/"};
+    source.tag = "wine-[0-9]+";
+    constexpr std::string_view listing = R"([
+        {"tag_name":"layers-3","assets":[{"id":1,"name":"Wine-x86_64.tar.gz",
+         "browser_download_url":"https://github.com/w/w/releases/download/layers-3/Wine-x86_64.tar.gz"}]},
+        {"tag_name":"wine-6","draft":true,"assets":[{"id":2,"name":"Wine-x86_64.tar.gz",
+         "browser_download_url":"https://github.com/w/w/releases/download/wine-6/Wine-x86_64.tar.gz"}]},
+        {"tag_name":"wine-5","assets":[{"id":3,"name":"Wine-x86_64.tar.gz",
+         "browser_download_url":"https://github.com/w/w/releases/download/wine-5/Wine-x86_64.tar.gz"}]},
+        {"tag_name":"wine-4","assets":[{"id":4,"name":"Wine-x86_64.tar.gz",
+         "browser_download_url":"https://github.com/w/w/releases/download/wine-4/Wine-x86_64.tar.gz"}]}])";
+    std::string error;
+    const ReleaseAsset asset = need(releaseAssetOf(listing, source, error), "a listed release");
+    expect(asset.version == "wine-5" && asset.assetId == "3",
+           "the newest published release with the tag is taken, not another kind or a draft");
+    source.tag = "none-[0-9]+";
+    expect(!releaseAssetOf(listing, source, error) && error.find("no release") != std::string::npos,
+           "a list without the tag says so");
+}
+
 void digestMatchesAndMismatches(const fs::path& root) {
     opensu::test::ReleaseServer server;
     const EmulatorEntry entry = server.entry(
@@ -257,6 +279,7 @@ int main() try {
         std::error_code ec;
         fs::remove_all(root, ec);
         assetsAreRead();
+        listsGiveTheNewestTaggedRelease();
         digestMatchesAndMismatches(root / "digest");
         noDigestIsObserved(root / "observed");
         zipMemberIsUnpacked(root / "zip");

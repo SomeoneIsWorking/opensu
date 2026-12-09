@@ -97,9 +97,6 @@ std::string WineRunners::checkNow() {
     if (hidden_) {
         return std::string{hiddenRunRefusal};
     }
-    if (!library::ge_proton::publishedHere) {
-        return "GE-Proton has no build for this system";
-    }
     return check(CheckMode::Asked);
 }
 
@@ -177,8 +174,9 @@ void WineRunners::runCheck(const std::stop_token& stop, CheckMode mode) {
         checkFailure_.clear();
     }
     const bool ge = updateGeProton(stop, mode);
-    const bool umu = !stop.stop_requested() && updateUmu(stop, mode);
-    const bool ids = !stop.stop_requested() && updateDatabase(stop, mode);
+    const bool umu = !library::umu::neededHere || (!stop.stop_requested() && updateUmu(stop, mode));
+    const bool ids =
+        !library::umu::neededHere || (!stop.stop_requested() && updateDatabase(stop, mode));
     measure();
     const std::lock_guard lock{mutex_};
     look_.checking = false;
@@ -256,6 +254,13 @@ bool WineRunners::updateGeProton(const std::stop_token& stop, CheckMode mode) {
     if (!sums) {
         lucent::warn("wine", "GE-Proton's checksum file cannot be read: {}", sums.error());
         checkFailed(mode, geId, name, "Could not check for GE-Proton");
+        return false;
+    }
+    // Every geproton-mac revision names its tarball alike, so the sums must be the same release's.
+    if (sums->version != tag) {
+        lucent::warn("wine", "{} has no checksum file; the newest is {}'s", tag, sums->version);
+        checkFailed(mode, geId, name,
+                    name + " has no checksum to check it against, so it was not installed");
         return false;
     }
     const net::Result<std::string> listing = web_.get(stop, sums->url);
@@ -455,7 +460,7 @@ void WineRunners::service(Clock::time_point now) {
     for (const Finished& finished : news) {
         hooks_.say(finished.text, finished.outcome == Outcome::Failed);
     }
-    const bool keepCurrent = !hidden_ && library::ge_proton::publishedHere && hooks_.keepCurrent();
+    const bool keepCurrent = !hidden_ && hooks_.keepCurrent();
     if (checked && keepCurrent) {
         rotate();
     }

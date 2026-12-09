@@ -2,8 +2,9 @@
 
 On Linux, the Windows builds of GOG and Epic games (and Windows `.exe` files added with Add a game)
 run under a Wine runner openSU picks. Steam games keep the compatibility tool chosen in Steam. On
-Windows openSU runs a store's Windows builds itself; on macOS Wine is not offered and a store's Mac
-builds are installed instead.
+Windows openSU runs a store's Windows builds itself. On macOS a game's Windows build runs under
+openSU's own Wine, the newest GE-Proton build for macOS from `SomeoneIsWorking/geproton-mac`, and
+neither umu-launcher nor its database is fetched there.
 
 ![Settings › Wine](../screenshots/settings-wine.webp)
 
