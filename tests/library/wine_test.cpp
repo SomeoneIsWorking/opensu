@@ -315,7 +315,9 @@ void launchesGetTheRunnerAndPrefix(const fs::path& dir) {
 
     choice.runner = dir / "runners/gone";
     Game gone = windowsGame(Source::Gog, "5");
-    expect(wine::prepare(gone, choice).refusal ==
+    const wine::Prepared missingPick = wine::prepare(gone, choice);
+    expect(!missingPick.noRunner, "a missing pick is not the same as no runner at all");
+    expect(missingPick.refusal ==
                    "The runner picked for Game 5 is no longer installed; pick another in "
                    "Settings › Wine" &&
                gone.launch.args.size() == 2,
@@ -324,9 +326,10 @@ void launchesGetTheRunnerAndPrefix(const fs::path& dir) {
     choice.runner.clear();
     choice.found.clear();
     Game none = windowsGame(Source::Epic, "Owned");
-    expect(wine::prepare(none, choice).refusal ==
-               "Game Owned cannot start: no Wine or Proton is installed",
-           "nothing Automatic can run refuses the launch");
+    const wine::Prepared nothing = wine::prepare(none, choice);
+    expect(nothing.noRunner &&
+               nothing.refusal == "Game Owned cannot start: no Wine or Proton is installed",
+           "nothing Automatic can run refuses the launch, as no runner at all");
 }
 
 } // namespace

@@ -415,6 +415,7 @@ Prepared prepare(Game& game, const Choice& choice) {
     const std::optional<Runner> runner = runnerOf(choice, game.id);
     if (!runner) {
         return {.refusal = game.title + " cannot start: no Wine or Proton is installed",
+                .noRunner = true,
                 .environment = {}};
     }
     std::error_code error;
