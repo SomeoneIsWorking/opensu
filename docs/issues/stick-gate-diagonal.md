@@ -36,3 +36,10 @@ the circle.
 
 To be shown on the player's pad: Calibrate again, then turn the right stick round its edge on the
 check screen.
+
+The player, 2026-12-09 09:43 (Ally, Elite 2 on the check screen): "[quote removed]". The
+screen showed both dots past the circle: the left near straight up, the right a little below
+straight right. The Elite 2's saved calibration was still the one from before the gate
+(axes 3: [-25252, 2541, 31860], 4: [-28806, -1, 31784], no `leftGate` or `rightGate`;
+settings.json last written 01:36), so what it showed is this issue as it was before the fix. It
+needs Calibrate run once on the new build.
