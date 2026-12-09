@@ -18,3 +18,6 @@ from what the runner reports. The game draws DirectDraw 7 through the dxwrapper 
 DXMT's Direct3D 9 (geproton-mac `docs/plans/d3d9-metal.md`). PopCap's framework judges the machine
 from its 3D test and from the video memory and caps DirectDraw and Direct3D report; the reading here
 is not yet traced. Owner: the Mac runner (runner-mac, through mac-rc); openSU only launches the game.
+
+The player, 2026-12-09 (MacBook Air): "[quote removed]". Enabling Hi-Res
+anyway does not stick: the game goes back to its lower mode by itself.
