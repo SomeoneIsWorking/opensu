@@ -125,7 +125,8 @@ class EmbedSocket {
     /// 2, middle 4).
     void mouse(const Window& window, double x, double y, unsigned buttons);
     void scroll(const Window& window, double dx, double dy, bool precise);
-    /// Mouse motion while the game has hidden its cursor.
+    /// Mouse motion while the game has hidden its cursor, in the game window's points, sent with
+    /// the same move's `mouse`; Wine applies one of the two (docs/plans/mac-wine-embed.md).
     void relative(double dx, double dy);
 
   private:
