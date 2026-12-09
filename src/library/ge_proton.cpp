@@ -11,12 +11,20 @@ namespace {
 namespace fs = std::filesystem;
 
 constexpr std::string_view namePrefix = "GE-Proton";
+constexpr std::string_view revisionInfix = "-macos-";
 constexpr std::size_t sha512HexLength = 128;
 
-#if defined(__aarch64__)
+#if defined(__APPLE__)
+// x86_64 only: Apple silicon runs it under Rosetta.
+constexpr const char* tagPattern = R"(GE-Proton[0-9]+-[0-9]+-macos-[0-9]+)";
+constexpr const char* tarballPattern = R"(GE-Proton[0-9]+-[0-9]+-macos-x86_64\.tar\.gz)";
+constexpr const char* checksumPattern = R"(GE-Proton[0-9]+-[0-9]+-macos-x86_64\.sha512sum)";
+#elif defined(__aarch64__)
+constexpr const char* tagPattern = "";
 constexpr const char* tarballPattern = R"(GE-Proton[0-9]+-[0-9]+-aarch64\.tar\.gz)";
 constexpr const char* checksumPattern = R"(GE-Proton[0-9]+-[0-9]+-aarch64\.sha512sum)";
 #else
+constexpr const char* tagPattern = "";
 constexpr const char* tarballPattern = R"(GE-Proton[0-9]+-[0-9]+(-x86_64)?\.tar\.gz)";
 constexpr const char* checksumPattern = R"(GE-Proton[0-9]+-[0-9]+(-x86_64)?\.sha512sum)";
 #endif
@@ -60,10 +68,22 @@ std::optional<Version> versionOf(std::string_view name) {
     }
     name.remove_prefix(1);
     const std::optional<int> minor = numberAt(name);
-    if (!minor || !name.empty()) {
+    if (!minor) {
         return std::nullopt;
     }
-    return Version{.major = *major, .minor = *minor};
+    int revision = 0;
+    if (name.starts_with(revisionInfix)) {
+        name.remove_prefix(revisionInfix.size());
+        const std::optional<int> number = numberAt(name);
+        if (!number) {
+            return std::nullopt;
+        }
+        revision = *number;
+    }
+    if (!name.empty()) {
+        return std::nullopt;
+    }
+    return Version{.major = *major, .minor = *minor, .revision = revision};
 }
 
 std::optional<Version> protonVersionOf(std::string_view name) {
@@ -91,13 +111,15 @@ fs::path runnersDir(const fs::path& dataDir) {
 roms::ReleaseSource tarballSource(std::string_view api) {
     return roms::ReleaseSource{.api = std::string{api.empty() ? latestApi : api},
                                .asset = tarballPattern,
-                               .downloads = std::string{downloads}};
+                               .downloads = std::string{downloads},
+                               .tag = tagPattern};
 }
 
 roms::ReleaseSource checksumSource(std::string_view api) {
     return roms::ReleaseSource{.api = std::string{api.empty() ? latestApi : api},
                                .asset = checksumPattern,
-                               .downloads = std::string{downloads}};
+                               .downloads = std::string{downloads},
+                               .tag = tagPattern};
 }
 
 std::optional<std::string> sha512Listed(std::string_view listing, std::string_view file) {
@@ -134,12 +156,21 @@ std::vector<Build> installed(const fs::path& runners) {
         const std::string name = entry.path().filename().string();
         const std::optional<Version> version = versionOf(name);
         std::error_code ec;
-        if (!version || !entry.is_directory(ec) ||
-            !fs::is_regular_file(entry.path() / "proton", ec) ||
-            !fs::is_regular_file(entry.path() / "files" / "bin" / "wine", ec)) {
+        if (!version || !entry.is_directory(ec)) {
             continue;
         }
-        builds.push_back(Build{.name = name, .version = *version, .dir = entry.path()});
+        const fs::path& dir = entry.path();
+        if (fs::is_regular_file(dir / "proton", ec) &&
+            fs::is_regular_file(dir / "files" / "bin" / "wine", ec)) {
+            builds.push_back(Build{.name = name,
+                                   .version = *version,
+                                   .dir = dir,
+                                   .wine = dir / "files" / "bin" / "wine",
+                                   .proton = dir});
+        } else if (fs::is_regular_file(dir / "bin" / "wine", ec)) {
+            builds.push_back(
+                Build{.name = name, .version = *version, .dir = dir, .wine = dir / "bin" / "wine"});
+        }
     }
     std::ranges::sort(builds, std::greater{}, &Build::version);
     return builds;

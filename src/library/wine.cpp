@@ -187,11 +187,11 @@ std::vector<Runner> discover(const Search& search) {
     runners.reserve(managed.size());
     for (const ge_proton::Build& build : managed) {
         runners.push_back(Runner{.name = build.name,
-                                 .wine = build.dir / "files" / "bin" / "wine",
-                                 .proton = build.dir,
+                                 .wine = build.wine,
+                                 .proton = build.proton,
                                  .origin = Origin::OpenSU});
     }
-    // A Wine build put there by hand, such as macOS's, which GE-Proton does not publish.
+    // A Wine build put there by hand.
     if (!search.managed.empty()) {
         std::vector<Runner> ours =
             buildsIn(search.managed, Origin::OpenSU, [&managed](const std::string& name) {

@@ -37,7 +37,8 @@ struct EmulatorLauncher {
 
 /// Where an emulator's official releases are published.
 struct ReleaseSource {
-    /// The latest release as GitHub's or Forgejo's release JSON.
+    /// The latest release as GitHub's or Forgejo's release JSON, or a list of releases newest
+    /// first (`/releases`), of which the first with `tag` and the asset is taken.
     std::string api;
     /// The asset to download, as an ECMAScript regular expression over its file name.
     std::string asset;
@@ -52,6 +53,9 @@ struct ReleaseSource {
     /// The SHA-256 of the core library inside a core release's asset (`"library"`), lower-case
     /// hex; empty when the catalog pins none.
     std::string library{};
+    /// Of a list of releases, only those whose tag matches this ECMAScript regular expression;
+    /// empty for any.
+    std::string tag{};
 };
 
 /// A core release's tag and the SHA-256 of the library inside every build's asset (`"library"`).

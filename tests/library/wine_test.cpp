@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "library/ge_proton.hpp"
 #include "library/umu_database.hpp"
 #include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
@@ -90,6 +91,17 @@ void runnersAreFound(const fs::path& dir) {
                                               .origin = wine::Origin::OpenSU}},
            "a plain Wine build in " OPENSU_DISPLAY_NAME "'s runners folder is " OPENSU_DISPLAY_NAME
            "'s, run as plain Wine");
+    const fs::path older = binary(runners / "GE-Proton11-12-macos-4/bin/wine");
+    const fs::path newer = binary(runners / "GE-Proton11-12-macos-5/bin/wine");
+    expect(
+        wine::discover(wine::Search{.managed = runners}) ==
+            std::vector<wine::Runner>{
+                {.name = "GE-Proton11-12-macos-5", .wine = newer, .origin = wine::Origin::OpenSU},
+                {.name = "GE-Proton11-12-macos-4", .wine = older, .origin = wine::Origin::OpenSU},
+                {.name = "GE-Proton11-12-macos-x86_64",
+                 .wine = mac,
+                 .origin = wine::Origin::OpenSU}},
+        "downloaded macOS builds come first, newest revision first, and run as plain Wine");
     expect(wine::discover(wine::Search{}).empty(), "nothing searched finds nothing");
     expect(wine::discover(wine::Search{.executablePath = {},
                                        .steamRoots = {root, root},
@@ -319,6 +331,20 @@ void launchesGetTheRunnerAndPrefix(const fs::path& dir) {
 
 } // namespace
 
+void macRevisionsAreVersions() {
+    using opensu::library::ge_proton::Version;
+    using opensu::library::ge_proton::versionOf;
+    expect(versionOf("GE-Proton11-12-macos-5") == Version{.major = 11, .minor = 12, .revision = 5},
+           "a macOS release's revision is part of its version");
+    expect(versionOf("GE-Proton11-12-macos-5") > versionOf("GE-Proton11-12-macos-4") &&
+               versionOf("GE-Proton11-12-macos-4") > versionOf("GE-Proton11-11-macos-9"),
+           "revisions order within a GE-Proton version");
+    expect(versionOf("GE-Proton11-12") == Version{.major = 11, .minor = 12},
+           "GE-Proton's own builds have none");
+    expect(!versionOf("GE-Proton11-12-macos-x86_64") && !versionOf("GE-Proton11-12-macos-"),
+           "a tarball's folder name is no release");
+}
+
 void namesReadAsWords() {
     expect(wine::displayName("GE-Proton11-5-x86_64") == "GE-Proton 11-5", "CPU suffix dropped");
     expect(wine::displayName("GE-Proton11-11") == "GE-Proton 11-11", "a space before the version");
@@ -393,6 +419,7 @@ void protonLaunchesGetTheirUmuId(const fs::path& dir) {
 }
 
 int main() try {
+    macRevisionsAreVersions();
     namesReadAsWords();
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "wine"};
     runnersAreFound(scratch.path() / "found");
