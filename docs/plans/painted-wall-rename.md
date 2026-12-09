@@ -1,8 +1,9 @@
 ---
 id: 136
 title: Less iiSU, and a new name: Painted Wall
-status: done
+status: open
 created: 2026-12-01
+updated: 2026-12-09
 ---
 
 # Less iiSU, and a new name: Painted Wall
@@ -54,3 +55,8 @@ Painted Wall"".
   `paintedwall-thirdparty`, the `paintedwall-build` images, the macOS triplet), in the change that
   fetches each pinned source once into a shared cache, which rebuilt every prefix anyway.
 - 2026-12-01: `--help` answers before the folder move and the log, so it changes nothing on disk.
+
+## Back to openSU
+
+The player, 2026-12-09 (Ally): asked about "xopal" (x cross-platform, op open source, a all,
+l launcher) and "Polywall?", then "[quote removed]".
