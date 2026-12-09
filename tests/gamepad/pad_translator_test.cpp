@@ -734,6 +734,20 @@ void calibrationTakesTheHallTermsPlace() {
            "a calibrated stick's rest is not taken off a second time");
 }
 
+void aMeasuredPullKeepsTheDiagonals() {
+    // An Elite 2 whose third step measured a small pull: its diagonals still reach the circle.
+    paintedwall::gamepad::PadCalibration elite;
+    elite.axes[ABS_X] = {-32767, 0, 32767};
+    elite.axes[ABS_Y] = {-32767, 0, 32767};
+    elite.triggerPullX = -0.05f;
+    PadTranslator pad{allyPad()};
+    pad.setCalibration(elite);
+    const auto diagonal = static_cast<std::int32_t>(std::lround(32767 / std::numbers::sqrt2));
+    const Run run = feed(pad, {{EV_ABS, ABS_X, diagonal}, {EV_ABS, ABS_Y, diagonal}});
+    const double radius = std::hypot(lastOn(run, ABS_X), lastOn(run, ABS_Y)) / 32767.0;
+    expect(radius > 0.99 && radius < 1.001, "a full diagonal push reaches the circle");
+}
+
 int main() try {
     faceButtonsPassThrough();
     aSonyPadsFacesAreByPosition();
@@ -765,6 +779,7 @@ int main() try {
     captureMeasuresTheTriggersPull();
     aGateBringsTheStickOntoTheCircle();
     calibrationTakesTheHallTermsPlace();
+    aMeasuredPullKeepsTheDiagonals();
     std::printf("pad_translator: all checks passed\n");
     return 0;
 } catch (...) {

@@ -43,3 +43,16 @@ straight right. The Elite 2's saved calibration was still the one from before th
 (axes 3: [-25252, 2541, 31860], 4: [-28806, -1, 31784], no `leftGate` or `rightGate`;
 settings.json last written 01:36), so what it showed is this issue as it was before the fix. It
 needs Calibrate run once on the new build.
+
+The player, 2026-12-09 09:46 (Ally, Elite 2, recalibrated at 09:44 with both gates saved): "look
+at LS" and "[quote removed]"
+.
+
+Cause: the third step measured a pull of -0.05 on the Elite, and any measured pull turns on the
+hall correction's terms (`PadTranslator::hallInForce`), whose 0.15 left deadzone
+`gamepad/hall_correction.cpp:applyDeadzone` took out and stretched back on each axis apart. That
+brings a full diagonal in to 0.93 while each axis still reaches its end, and it ran before the
+gate, which was measured without it. Fix: the deadzone is round and stretched along the stick's
+direction, and the translator takes the pull off, then applies the gate, then the deadzone
+(`unpulled`, `ontoCircle`, `deadzoned`). `pad_translator_test`'s
+`aMeasuredPullKeepsTheDiagonals` pushes a diagonal fully with a pull of -0.05 measured: radius 1.
