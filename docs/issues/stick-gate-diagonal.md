@@ -56,3 +56,9 @@ gate, which was measured without it. Fix: the deadzone is round and stretched al
 direction, and the translator takes the pull off, then applies the gate, then the deadzone
 (`unpulled`, `ontoCircle`, `deadzoned`). `pad_translator_test`'s
 `aMeasuredPullKeepsTheDiagonals` pushes a diagonal fully with a pull of -0.05 measured: radius 1.
+
+The player, 2026-12-09 09:50 (Ally, Elite 2): "[quote removed]"
+
+. A trigger's end was its farthest pull brought in by 3% (`endReach`), so full travel
+needed nearly a full pull. Now its end is 90% of its swept travel (`triggerReach`); the sticks
+keep 97%. It takes effect at the next Calibrate.

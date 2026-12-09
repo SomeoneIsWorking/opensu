@@ -569,8 +569,8 @@ void captureMeasuresWhatWasSwept() {
     expect(result.axes.at(ABS_RX).rest == 2700, "a stick's rest is where it was left");
     expect(result.axes.at(ABS_RX).low > -26000 && result.axes.at(ABS_RX).low < -24000,
            "its end is brought a little in, so a full push always reaches it");
-    expect(result.axes.at(ABS_RZ).high > 210 && result.axes.at(ABS_RZ).high < 228,
-           "the right trigger's end is measured");
+    expect(result.axes.at(ABS_RZ).high == 205,
+           "the right trigger's end is a tenth short of its pull, so it reaches full travel first");
     expect(!result.axes.contains(ABS_Z), "the left trigger never pulled is left out");
     expect(capture.missed() == std::vector<std::string>{"left trigger"}, "and named as missed");
 }

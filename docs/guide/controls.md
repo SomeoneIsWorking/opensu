@@ -192,7 +192,7 @@ same on every controller, on that screen. Next moves on from each step; nothing 
 
 What is measured shows on the preview as it is measured: a dot settles in the middle and reaches the
 circle, a bar fills. Painted Wall reads each stick's resting point as the centre and the farthest it
-reached each way, and each trigger's farthest pull, as full travel, for that controller by its name
+reached each way, and each trigger's full travel a tenth short of its farthest pull, so it reaches the end without being pulled all the way, for that controller by its name
 (and unique id) from then on: in the shell, in games here and in games streamed from another
 Painted Wall. The first step also records how far each stick reached in every direction, since a
 stick's edge is rarely the shape its two axes alone suggest; a stick is then scaled by its own

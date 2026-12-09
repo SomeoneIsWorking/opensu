@@ -16,6 +16,8 @@ constexpr std::array<const char*, 6> axisNames{
 constexpr double sweptEnough = 0.5;
 /// The measured ends are brought this far in, so a full push reaches full travel every time.
 constexpr double endReach = 0.97;
+/// A trigger's measured end is brought further in, so it reaches full travel before it bottoms out.
+constexpr double triggerReach = 0.9;
 /// How far down the left trigger must be, of its swept travel, for the pull step to count.
 constexpr double pulledEnough = 0.9;
 constexpr std::size_t leftX = 0;
@@ -230,7 +232,7 @@ std::optional<AxisCalibration> CalibrationCapture::measured(std::size_t axis) co
         return std::nullopt;
     }
     if (isTrigger[axis]) {
-        return AxisCalibration{rest, rest, along(rest, high_[axis], endReach)};
+        return AxisCalibration{rest, rest, along(rest, high_[axis], triggerReach)};
     }
     if (!reached(low_[axis], range.min)) {
         return std::nullopt;
