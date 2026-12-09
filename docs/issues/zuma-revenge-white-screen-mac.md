@@ -76,3 +76,8 @@ The player, 2026-12-09 (Mac), relayed by mac-rc: "[quote removed]"
 (`library/ge_proton`'s `publishedHere` is false on macOS). mac-rc installed release
 GE-Proton11-12-macos-5 by hand, and on it the game reaches its title screen in runner-mac's probe
 frames. The fix is for openSU to follow `SomeoneIsWorking/geproton-mac`'s runner releases itself.
+
+2026-12-09, mac-rc: launched through openSU (`/game/launch steam:3620`) on the hand-installed
+GE-Proton11-12-macos-5, the game shows a window 13 s in and DXMT's probe frame 2000 is the title
+screen. openSU now fetches that runner itself on macOS (`library/ge_proton`, a15e947e); not yet run
+on the Air, and the player has not seen the game in openSU yet.
