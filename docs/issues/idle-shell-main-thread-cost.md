@@ -13,6 +13,10 @@ started by this agent at 16:44 the day before and left on the home screen with n
 input, averaged 29.5% of a core over 8.4 hours. `top -H` over 3 s put 23.6% on the main thread;
 the audio thread was 0.3% and the stage's headless Gamescope (3840x2160 at 60 Hz) 2.3%.
 
+The player, 2026-12-09 09:41 (Fedora): "[quote removed]"
+. The frame loop has drawn every display refresh since the shell's first
+frame loop; no commit ever made it wait when idle (`git log -S SDL_WaitEvent` finds none).
+
 Expected: a shell nobody uses does next to no work; the home screen redraws only when something on
 it changes.
 
