@@ -472,16 +472,19 @@ Sticks PadTranslator::correctedSticks() const {
     const std::int32_t leftTrigger = pulled != triggers_.end() ? pulled->second : 0;
     StickPositions sticks{unit(sticks_.leftX), unit(sticks_.leftY), unit(sticks_.rightX),
                           unit(sticks_.rightY)};
+    // The trigger's pull off, then the gate it was measured over, then the deadzone.
     if (sticksTerms_) {
-        sticks = corrected(sticks,
-                           static_cast<float>(leftTrigger) / static_cast<float>(virtualTrigger.max),
-                           *sticksTerms_);
+        sticks = unpulled(sticks,
+                          static_cast<float>(leftTrigger) / static_cast<float>(virtualTrigger.max),
+                          *sticksTerms_);
     }
-    // The trigger's pull taken off, each stick's gate is brought onto the circle.
     std::tie(sticks.leftX, sticks.leftY) =
         ontoCircle(sticks.leftX, sticks.leftY, calibration_.gates[0]);
     std::tie(sticks.rightX, sticks.rightY) =
         ontoCircle(sticks.rightX, sticks.rightY, calibration_.gates[1]);
+    if (sticksTerms_) {
+        sticks = deadzoned(sticks, *sticksTerms_);
+    }
     return Sticks{.leftX = stick(sticks.leftX),
                   .leftY = stick(sticks.leftY),
                   .rightX = stick(sticks.rightX),

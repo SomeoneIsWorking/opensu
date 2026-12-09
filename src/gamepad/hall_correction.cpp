@@ -28,36 +28,38 @@ float withoutPull(float value, float pull) {
     return value - pull;
 }
 
-float remapped(float value, float deadzone) {
-    const float past = (std::abs(value) - deadzone) / (1.0f - deadzone);
-    return std::copysign(std::max(0.0f, past), value);
-}
-
-/// A stick inside `deadzone` on both axes reads centred.
+/// A stick inside `deadzone` of centre reads centred; past it, with `remap`, its travel is
+/// stretched along its direction to the full circle, so the circle stays a circle.
 void applyDeadzone(float& x, float& y, float deadzone, bool remap) {
     if (deadzone <= 0.0f || deadzone >= 1.0f) {
         return;
     }
-    if (std::abs(x) < deadzone && std::abs(y) < deadzone) {
+    const float radius = std::hypot(x, y);
+    if (radius < deadzone) {
         x = 0.0f;
         y = 0.0f;
     } else if (remap) {
-        x = remapped(x, deadzone);
-        y = remapped(y, deadzone);
+        const float scale = (radius - deadzone) / (1.0f - deadzone) / radius;
+        x *= scale;
+        y *= scale;
     }
 }
 
 } // namespace
 
-StickPositions corrected(StickPositions sticks, float leftTrigger, const HallTerms& terms) {
+StickPositions unpulled(StickPositions sticks, float leftTrigger, const HallTerms& terms) {
     const float trigger = std::clamp(leftTrigger, 0.0f, 1.0f);
     float& leftX = sticks.leftX;
     float& rightX = sticks.rightX;
     leftX = std::clamp(withoutPull(leftX, terms.triggerPullX * trigger), -1.0f, 1.0f);
     leftX = std::clamp(leftX - terms.leftIdleX * edgeGain(leftX), -1.0f, 1.0f);
     rightX = std::clamp(rightX - terms.rightIdleX * edgeGain(rightX), -1.0f, 1.0f);
-    applyDeadzone(leftX, sticks.leftY, terms.leftDeadzone, terms.remapDeadzone);
-    applyDeadzone(rightX, sticks.rightY, terms.rightDeadzone, terms.remapDeadzone);
+    return sticks;
+}
+
+StickPositions deadzoned(StickPositions sticks, const HallTerms& terms) {
+    applyDeadzone(sticks.leftX, sticks.leftY, terms.leftDeadzone, terms.remapDeadzone);
+    applyDeadzone(sticks.rightX, sticks.rightY, terms.rightDeadzone, terms.remapDeadzone);
     return sticks;
 }
 
