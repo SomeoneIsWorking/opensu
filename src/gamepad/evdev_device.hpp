@@ -52,6 +52,11 @@ class EvdevDevice {
     [[nodiscard]] const std::string& name() const {
         return name_;
     }
+    /// The name the player knows it by: InputPlumber's pad for a handheld's own controls takes
+    /// the handheld's name, any other its own.
+    [[nodiscard]] const std::string& shownName() const {
+        return shownName_;
+    }
     [[nodiscard]] const std::string& phys() const {
         return phys_;
     }
@@ -110,6 +115,7 @@ class EvdevDevice {
     int fd_{-1};
     std::filesystem::path node_;
     std::string name_;
+    std::string shownName_;
     std::string phys_;
     std::string uniq_;
     std::uint16_t vendor_{0};

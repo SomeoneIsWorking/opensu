@@ -1,5 +1,7 @@
 #include "sdl_pads.hpp"
 
+#include "pad_calibration.hpp"
+
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_init.h>
 
@@ -236,6 +238,7 @@ std::optional<PadInfo> SdlPads::open(SDL_JoystickID id) {
     pad.info = PadInfo{.id = idOf(id),
                        .name = name != nullptr ? name : "Gamepad",
                        .uniq = serial != nullptr ? serial : ""};
+    pad.info.calibration = calibrationKey(pad.info.name, pad.info.uniq);
     return pad.info;
 }
 

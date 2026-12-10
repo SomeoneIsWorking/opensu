@@ -5,6 +5,7 @@
 #include <charconv>
 #include <climits>
 #include <fstream>
+#include <string_view>
 #include <system_error>
 #include <utility>
 
@@ -13,6 +14,7 @@
 #include <sys/ioctl.h>
 #include <unistd.h>
 
+#include "device/handheld.hpp"
 #include "lucent/log.h"
 #include "virtual_pad.hpp"
 
@@ -21,6 +23,9 @@ namespace {
 
 /// Sony's USB vendor id; its pads report their face buttons by position.
 constexpr std::uint16_t sonyVendor = 0x054c;
+/// The pad InputPlumber presents for a handheld's own controls while openSU runs
+/// (`host::readableTargets`).
+constexpr std::string_view inputPlumberPad = "Microsoft X-Box One Elite";
 constexpr std::size_t bitsPerLong = sizeof(unsigned long) * CHAR_BIT;
 
 template <std::size_t Bits>
@@ -39,6 +44,18 @@ std::string readString(int fd, unsigned long request) {
 }
 
 /// The device the kernel made input node `node` for, from sysfs; empty when there is none.
+/// Whether `node` is a device a program made (uinput), not hardware.
+bool virtualNode(const std::filesystem::path& node) {
+    std::error_code failed;
+    const std::filesystem::path real = std::filesystem::canonical(node, failed);
+    if (failed) {
+        return false;
+    }
+    const std::filesystem::path device = std::filesystem::canonical(
+        std::filesystem::path{"/sys/class/input"} / real.filename() / "device", failed);
+    return !failed && device.string().starts_with("/sys/devices/virtual/");
+}
+
 std::filesystem::path parentOf(const std::filesystem::path& node) {
     std::error_code failed;
     // A hidden run reads links to the nodes.
@@ -95,6 +112,12 @@ EvdevDevice::EvdevDevice(const std::filesystem::path& node) : node_{node} {
         throw std::system_error{errno, std::generic_category(), "open " + node.string()};
     }
     name_ = readString(fd_, EVIOCGNAME(256));
+    shownName_ = name_;
+    if (name_.starts_with(inputPlumberPad) && virtualNode(node)) {
+        if (std::string family = device::family(); !family.empty()) {
+            shownName_ = std::move(family);
+        }
+    }
     phys_ = readString(fd_, EVIOCGPHYS(256));
     uniq_ = readString(fd_, EVIOCGUNIQ(256));
     input_id id{};
@@ -131,8 +154,9 @@ EvdevDevice::EvdevDevice(const std::filesystem::path& node) : node_{node} {
 
 EvdevDevice::EvdevDevice(EvdevDevice&& other) noexcept
     : fd_{std::exchange(other.fd_, -1)}, node_{std::move(other.node_)},
-      name_{std::move(other.name_)}, phys_{std::move(other.phys_)}, uniq_{std::move(other.uniq_)},
-      vendor_{other.vendor_}, product_{other.product_}, parent_{std::move(other.parent_)},
+      name_{std::move(other.name_)}, shownName_{std::move(other.shownName_)},
+      phys_{std::move(other.phys_)}, uniq_{std::move(other.uniq_)}, vendor_{other.vendor_},
+      product_{other.product_}, parent_{std::move(other.parent_)},
       capabilities_{std::move(other.capabilities_)}, motion_{other.motion_},
       resolutions_{std::move(other.resolutions_)} {
 }
@@ -145,6 +169,7 @@ EvdevDevice& EvdevDevice::operator=(EvdevDevice&& other) noexcept {
         fd_ = std::exchange(other.fd_, -1);
         node_ = std::move(other.node_);
         name_ = std::move(other.name_);
+        shownName_ = std::move(other.shownName_);
         phys_ = std::move(other.phys_);
         uniq_ = std::move(other.uniq_);
         vendor_ = other.vendor_;
