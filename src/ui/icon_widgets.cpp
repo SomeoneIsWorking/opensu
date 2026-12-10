@@ -87,17 +87,13 @@ void want(ScreenImages& images, const std::vector<RunnerMark>& marks) {
 
 } // namespace
 
-std::function<void(tk::Painter&, const gpu2d::Rect&, gpu2d::Colour)> iconMark(ScreenImages& images,
-                                                                              Icon icon) {
-    return [shown = &images, icon](tk::Painter& painter, const gpu2d::Rect& box,
-                                   gpu2d::Colour ink) {
-        drawIcon(painter, *shown, icon,
-                 gpu2d::Point{box.x + box.width * 0.5f, box.y + box.height * 0.5f}, box.width, ink);
-    };
+void IconMark::operator()(tk::Painter& painter, const gpu2d::Rect& box, gpu2d::Colour ink) const {
+    drawIcon(painter, *images_, icon_,
+             gpu2d::Point{box.x + box.width * 0.5f, box.y + box.height * 0.5f}, box.width, ink);
 }
 
 tk::Tabs::Tab markedTab(std::string key, std::string label, ScreenImages& images, Icon icon) {
-    return tk::Tabs::Tab{std::move(key), std::move(label), iconMark(images, icon)};
+    return tk::Tabs::Tab{std::move(key), std::move(label), IconMark{images, icon}};
 }
 
 std::vector<RunnerMark> playMarks(const std::optional<RunnerMark>& runner, bool streams) {

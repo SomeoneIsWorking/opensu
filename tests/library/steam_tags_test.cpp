@@ -11,10 +11,9 @@
 #include <thread>
 #include <vector>
 
-#include <unistd.h>
-
 #include "settings/video_settings.hpp"
 #include "support/loopback_server.hpp"
+#include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
 
 namespace {
@@ -132,12 +131,11 @@ void testGenres() {
 } // namespace
 
 int main() try {
-    const fs::path dir = fs::path{OPENSU_TEST_SCRATCH} / ("steam-tags-" + std::to_string(getpid()));
-    fs::remove_all(dir);
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "steam-tags"};
+    const fs::path& dir = scratch.path();
     testAppOf();
     testFetchAndKeep(dir);
     testGenres();
-    fs::remove_all(dir);
     std::printf("steam_tags: all checks passed\n");
     return 0;
 } catch (...) {

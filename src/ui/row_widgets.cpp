@@ -121,7 +121,7 @@ tk::Item* made(tk::Column& rows, const SettingsRow& row, RowActions& actions,
 void add(tk::Column& rows, const SettingsRow& row, RowActions& actions, ScreenImages* images) {
     tk::Item* item = made(rows, row, actions, images);
     if (item != nullptr && row.icon && images != nullptr) {
-        item->leading(iconMark(*images, *row.icon));
+        item->leading(IconMark{*images, *row.icon});
     }
 }
 
