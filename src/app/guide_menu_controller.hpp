@@ -86,6 +86,8 @@ class GuideMenuController final : public ui::RowActions {
         std::function<void()> keepScreenTurn;
         /// Opens the Install session mode dialog.
         std::function<void()> installSession;
+        /// Minimises openSU's window, so the desktop behind it shows; a running game keeps running.
+        std::function<void()> minimise;
         /// Closes openSU as the OS's close does: a running game ends first.
         std::function<void()> quit;
         /// Tells the player something; `error` marks a refusal.

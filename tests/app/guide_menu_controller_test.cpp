@@ -67,6 +67,10 @@ struct Rig {
                              [this] {
                                  calls.emplace_back("install");
                              },
+                         .minimise =
+                             [this] {
+                                 calls.emplace_back("minimise");
+                             },
                          .quit =
                              [this] {
                                  calls.emplace_back("quit");
@@ -352,13 +356,23 @@ void quitAsksFirst() {
            "confirmed, Quit " OPENSU_DISPLAY_NAME " closes the menu and quits");
 }
 
-void withoutPowerOrSessionPowerOnlyQuits() {
+void minimiseLeavesAtOnce() {
+    Rig rig;
+    rig.open();
+    rig.choose("guide.power");
+    rig.choose("power.minimise");
+    expect(rig.calls == std::vector<std::string>{"minimise"} && !rig.controller.isOpen(),
+           "Minimise " OPENSU_DISPLAY_NAME " closes the menu and minimises without asking");
+}
+
+void withoutPowerOrSessionPowerOnlyLeaves() {
     Rig rig{{}, false};
     rig.open();
     const std::vector<ui::SettingsRow> power = rig.controller.power();
-    expect(power.size() == 1 && power.front().id == "power.quit" &&
+    expect(power.size() == 2 && power.front().id == "power.minimise" &&
+               power.back().id == "power.quit" &&
                std::ranges::count(rig.places(), "guide.power") == 1,
-           "without power or session mode, Power holds Quit " OPENSU_DISPLAY_NAME " alone");
+           "without power or session mode, Power holds Minimise and Quit " OPENSU_DISPLAY_NAME);
 }
 
 } // namespace
@@ -372,7 +386,8 @@ int main() try {
     theGuideHoldsPlacesAndActionsOnly();
     powerAsksAndSaysRefusals();
     sessionInstalledOffersTheSwitch();
-    withoutPowerOrSessionPowerOnlyQuits();
+    withoutPowerOrSessionPowerOnlyLeaves();
+    minimiseLeavesAtOnce();
     quitAsksFirst();
     std::printf("guide menu controller: all checks passed\n");
     return 0;
