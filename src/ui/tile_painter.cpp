@@ -13,6 +13,7 @@
 #include <string_view>
 #include <vector>
 
+#include "fingerprint.hpp"
 #include "interface_theme.hpp"
 #include "progress_spinner.hpp"
 
@@ -33,38 +34,6 @@ struct ChromeVariant {
 };
 
 namespace {
-
-/// FNV-1a over the fields of a `TileVisual`.
-class Fold {
-  public:
-    template <typename Value> void add(const Value& value) noexcept {
-        const auto bytes = std::bit_cast<std::array<std::uint8_t, sizeof(Value)>>(value);
-        for (const std::uint8_t byte : bytes) {
-            step(byte);
-        }
-    }
-    void add(std::string_view text) noexcept {
-        add(text.size());
-        for (const char letter : text) {
-            step(static_cast<std::uint8_t>(letter));
-        }
-    }
-    template <typename Value> void add(const std::optional<Value>& value) noexcept {
-        add(value.has_value());
-        if (value) {
-            add(*value);
-        }
-    }
-    [[nodiscard]] std::uint64_t value() const noexcept {
-        return hash_;
-    }
-
-  private:
-    void step(std::uint8_t byte) noexcept {
-        hash_ = (hash_ ^ byte) * 0x100000001b3ULL;
-    }
-    std::uint64_t hash_{0xcbf29ce484222325ULL};
-};
 
 constexpr ChromeVariant darkChrome{0.92f, 0.82f, 0.72f, 0.56f, 0.14f,
                                    0.2f,  0.34f, 0.46f, 1.75f, 0.16f};
@@ -223,7 +192,7 @@ gpu2d::Rect coverSource(float width, float height, const Rect& target) noexcept 
 }
 
 std::uint64_t TileVisual::fingerprint() const noexcept {
-    Fold fold;
+    Fingerprint fold;
     for (const float each :
          {rect.x, rect.y, rect.width, rect.height, cell, scale, alpha, ringDegrees}) {
         fold.add(each);
@@ -248,28 +217,37 @@ std::uint64_t TileVisual::fingerprint() const noexcept {
 }
 
 void TilePainter::paint(Canvas& canvas, const TileVisual& tile) {
+    paintRing(canvas, tile, false);
+    paintBody(canvas, tile);
+    paintRing(canvas, tile, true);
+}
+
+void TilePainter::paintRing(Canvas& canvas, const TileVisual& tile, bool over) const {
+    if (tile.alpha <= 0.0f || !tile.focused || !tile.selectionRing ||
+        tiles_.style == theme::TileStyle::Channel) {
+        return;
+    }
+    // iiSU nx2.j: the canvas is scaled about the tile centre.
+    const PanelScope scaled{canvas, Point{tile.rect.centreX(), tile.rect.centreY()}, tile.scale};
+    paintRing(canvas, tileGeometry(tile.rect, tile.cell),
+              {over ? ringOverInset : ringUnderInset, tile.ringDegrees, tile.alpha});
+}
+
+void TilePainter::paintBody(Canvas& canvas, const TileVisual& tile) {
     if (tile.alpha <= 0.0f) {
         return;
     }
     const TileGeometry geometry = tileGeometry(tile.rect, tile.cell);
-    // iiSU nx2.j: the canvas is scaled about the tile centre.
     const PanelScope scaled{canvas, Point{tile.rect.centreX(), tile.rect.centreY()}, tile.scale};
     if (tiles_.style == theme::TileStyle::Channel) {
         paintChannel(canvas, tile, geometry);
         return;
     }
     const ChromeVariant& variant = tile.dark ? darkChrome : lightChrome;
-    const bool selected = tile.focused && tile.selectionRing;
     paintShadow(canvas, geometry, variant, tile.alpha);
-    if (selected) {
-        paintRing(canvas, geometry, {ringUnderInset, tile.ringDegrees, tile.alpha});
-    }
-    paintChrome(canvas, geometry, variant, selected, tile.alpha);
+    paintChrome(canvas, geometry, variant, tile.focused && tile.selectionRing, tile.alpha);
     if (!tile.placeholder) {
         paintContent(canvas, tile, geometry);
-    }
-    if (selected) {
-        paintRing(canvas, geometry, {ringOverInset, tile.ringDegrees, tile.alpha});
     }
 }
 

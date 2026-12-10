@@ -171,7 +171,8 @@ class Hud {
         std::optional<TouchButton> button;
     };
 
-    void drawGround(Canvas& canvas) const;
+    /// The ground, kept in a layer and drawn again when the theme or the size changes.
+    void drawGround(Canvas& canvas);
     /// The theme's clock bar: a band along the bottom edge the dock stands on, the time before the
     /// dock and the date after it, or both on a line above it on a narrow screen; nothing for a
     /// theme without one.
@@ -185,6 +186,7 @@ class Hud {
   private:
     /// One hundredth of the window's shorter side, the unit of openSU's own chrome.
     [[nodiscard]] float unit() const noexcept;
+    void paintGround(Canvas& canvas) const;
     [[nodiscard]] TopBarMetrics metrics() const noexcept;
     /// Whether the clock bar's time and date stand either side of the dock: the screen is wide
     /// enough for them between it and the corner prompts.
@@ -245,6 +247,8 @@ class Hud {
     TouchButtons touchButtons_;
     HintContext hints_;
     theme::InterfaceTheme tokens_;
+    gpu2d::Layer ground_;
+    std::optional<std::uint64_t> groundPrint_;
     std::vector<float> dockItems_{plainItem, wideItem};
 };
 

@@ -76,6 +76,32 @@ driver's recording. Frames from both builds at the same screen differ only on th
 angle), the clock (another minute) and by at most 3 of 255 elsewhere, from the layer's 8-bit
 rounding; after Right twice the layer shows the new focus and the old focused tile at rest.
 
-Left: step 2, the loop presenting nothing when nothing changed and waiting instead of spinning,
-for screens with nothing moving (Settings, a game with the Guide shut), and the ring-only frame
-covering everything above the grid as well.
+## Step 2a as built (2026-12-10)
+
+Counted per part of an idle home frame first (instructions on the shell's thread, frames after the
+first 15 s): the focused tile 1.38 M (its ring 0.66 M, its body 0.71 M), the ground 0.76 M, the top
+bar 0.55 M, the dock 0.27 M, the hints 0.17 M; the still tiles' kept layer next to nothing. So:
+
+- The ground is a kept layer in `ui::Hud`, drawn again when the size or the theme's ground
+  colours change.
+- The focused tile's body is a second kept layer in `ui::HomeGrid`, keyed by its fingerprint
+  without the ring's angle; each frame draws the ring under it, covers with it, then the ring over
+  it (`TilePainter::paintRing`, `paintBody`).
+- `fillBand` colours each outline point once and shares it between its triangles (it coloured
+  every point four times), which is most of the ring's cost.
+- The fingerprint moved to `ui/fingerprint.hpp` (`Fingerprint`), used by the tiles and the ground.
+
+Measured, same recipe as step 1 (hidden run at 1920x1080, home idle 40 s, two runs):
+
+| Build | p50 insn/pass | mean insn/pass | spread of totals |
+| --- | --- | --- | --- |
+| step 1 | 3.70 M | 4.63 M | 2% |
+| step 2a | 1.90 M | 2.95 M | 1.5% |
+
+Frames from step 1's build and this one at the same screen differ only on the ring (another
+angle) and the clock (another minute, which moves the launcher icons beside it); after Right twice
+both show the ring on the new focus.
+
+Left: the top bar, the dock and the hints still draw every frame (about 1 M); and the loop
+presenting nothing when nothing changed and waiting instead of spinning, for screens with nothing
+moving (Settings, a game with the Guide shut).

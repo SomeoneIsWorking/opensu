@@ -115,6 +115,10 @@ class TilePainter {
     }
 
     void paint(Canvas& canvas, const TileVisual& tile);
+    /// A focused tile's selection ring, under its body or over it; nothing for a tile without one.
+    void paintRing(Canvas& canvas, const TileVisual& tile, bool over) const;
+    /// The tile without its selection ring.
+    void paintBody(Canvas& canvas, const TileVisual& tile);
 
   private:
     /// The `channel` style's body, well, edge and focus outline around the same content.

@@ -283,6 +283,9 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     gpu2d::Layer still_;
     std::uint64_t stillPrint_{0};
     bool stillStale_{true};
+    /// The focused tile without its ring, which turns every frame.
+    gpu2d::Layer focusedBody_;
+    std::uint64_t focusedPrint_{0};
     RailPainter railPainter_;
     PagePillPainter pillPainter_;
     PageArrowPainter arrowPainter_;

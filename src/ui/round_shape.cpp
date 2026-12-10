@@ -135,17 +135,33 @@ void fillBand(Canvas& canvas, const RoundRect& outer, const RoundRect& inner,
     }
     const std::vector<Point> out = outline(outer, cut);
     const std::vector<Point> in = outline(inner, cut);
-    Mesh mesh{out.size() * 2};
-    for (std::size_t i = 0; i < out.size(); ++i) {
-        const std::size_t j = (i + 1) % out.size();
-        const Colour o0 = colour(out[i], 1.0f);
-        const Colour o1 = colour(out[j], 1.0f);
-        const Colour i0 = colour(in[i], 0.0f);
-        const Colour i1 = colour(in[j], 0.0f);
-        mesh.triangle(out[i], o0, in[i], i0, in[j], i1);
-        mesh.triangle(out[i], o0, in[j], i1, out[j], o1);
+    // Each outline point is one vertex, coloured once: outer ones first, then inner ones.
+    const std::size_t count = out.size();
+    std::vector<gpu2d::Vertex> vertices;
+    vertices.reserve(count * 2);
+    for (const auto& [points, across] : {std::pair{&out, 1.0f}, std::pair{&in, 0.0f}}) {
+        for (const Point point : *points) {
+            const Colour shade = colour(point, across);
+            vertices.push_back(gpu2d::Vertex{.x = point.x,
+                                             .y = point.y,
+                                             .u = 0.0f,
+                                             .v = 0.0f,
+                                             .r = shade.r,
+                                             .g = shade.g,
+                                             .b = shade.b,
+                                             .a = shade.a});
+        }
     }
-    mesh.draw(canvas);
+    std::vector<std::uint32_t> indices;
+    indices.reserve(count * 6);
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto o0 = static_cast<std::uint32_t>(i);
+        const auto o1 = static_cast<std::uint32_t>((i + 1) % count);
+        const auto i0 = static_cast<std::uint32_t>(count + i);
+        const auto i1 = static_cast<std::uint32_t>(count + (i + 1) % count);
+        indices.insert(indices.end(), {o0, i0, i1, o0, i1, o1});
+    }
+    canvas.mesh(gpu2d::TextureView{}, vertices, indices);
 }
 
 void strokeSoft(Canvas& canvas, const RoundRect& centre, float width, float blur,

@@ -10,6 +10,7 @@
 #include "clock_text.hpp"
 #include "corner_hints.hpp"
 #include "dock_metrics.hpp"
+#include "fingerprint.hpp"
 #include "gpu2d/ui/text_fit.hpp"
 #include "interface_theme.hpp"
 #include "round_shape.hpp"
@@ -89,7 +90,25 @@ void Hud::tick(Clock::time_point now) {
     }
 }
 
-void Hud::drawGround(Canvas& canvas) const {
+void Hud::drawGround(Canvas& canvas) {
+    const theme::Palette& colours = tokens_.palette;
+    Fingerprint print;
+    print.add(width_);
+    print.add(height_);
+    print.add(unit());
+    for (const Colour each :
+         {colourOf(colours.groundTop), colourOf(colours.groundBottom), colourOf(colours.ink)}) {
+        print.add(each);
+    }
+    print.add(colours.groundDots);
+    const bool changed = print.value() != groundPrint_;
+    groundPrint_ = print.value();
+    canvas.layer(ground_, changed, [this, &canvas] {
+        paintGround(canvas);
+    });
+}
+
+void Hud::paintGround(Canvas& canvas) const {
     const theme::Palette& colours = tokens_.palette;
     const auto height = static_cast<float>(height_);
     const Rect whole{0.0f, 0.0f, static_cast<float>(width_), height};
