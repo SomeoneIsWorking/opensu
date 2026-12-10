@@ -17,6 +17,7 @@
 
 #include <sqlite3.h>
 
+#include "library/game_folder.hpp"
 #include "library/lutris_games.hpp"
 #include "library/steam_shortcuts.hpp"
 #include "library/wine.hpp"
@@ -27,6 +28,7 @@
 namespace {
 
 namespace fs = std::filesystem;
+namespace folder = opensu::library::folder;
 namespace own = opensu::library::own;
 namespace wine = opensu::library::wine;
 using opensu::library::Game;
@@ -317,6 +319,10 @@ void lutrisGamesAreRead(const fs::path& dir) {
                !fs::exists(dir / "lutris/pga.db-shm"),
            "Lutris's database is only read");
 
+    // Lutris and the folder scan that finds its Windows games are Linux's.
+    if (folder::thisHost() != folder::Host::Linux) {
+        return;
+    }
     const own::Records records{dir / "own-games.json"};
     records.add({.id = {},
                  .title = "Resident Evil 4 Remake",
@@ -367,6 +373,10 @@ void aShortcutStartsAsItSaysNow(const fs::path& dir) {
 }
 
 void shortcutsSharingAProgramAreEachListed(const fs::path& dir) {
+    // Only Linux's folder scan reads `.desktop` shortcuts.
+    if (folder::thisHost() != folder::Host::Linux) {
+        return;
+    }
     file(dir / "games/z3d.desktop",
          "[Desktop Entry]\nType=Application\nName=Zelda 3D\nExec=/bin/uv run z3d\n", false);
     file(dir / "games/xmen.desktop",

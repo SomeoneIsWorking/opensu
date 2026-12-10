@@ -11,6 +11,7 @@
 #include <system_error>
 #include <utility>
 
+#include "clock/local_time.hpp"
 #include "lucent/content.h"
 #include "lucent/log.h"
 
@@ -54,11 +55,7 @@ std::string untilOf(const std::string& reset) {
     if (error != std::errc{} || end != reset.data() + reset.size()) {
         return {};
     }
-    const std::time_t time = static_cast<std::time_t>(when);
-    std::tm local{};
-    if (localtime_r(&time, &local) == nullptr) {
-        return {};
-    }
+    const std::tm local = clock::localTime(static_cast<std::time_t>(when));
     std::array<char, 16> text{};
     const std::size_t length = std::strftime(text.data(), text.size(), "%H:%M", &local);
     return length == 0 ? std::string{} : " until " + std::string{text.data(), length};

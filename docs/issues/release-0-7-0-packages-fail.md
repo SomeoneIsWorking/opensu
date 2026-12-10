@@ -37,3 +37,20 @@ v0.6.0:
 
 The AppImage's smoke runs locally in the same containers (`tools.package appimage all`); the
 Windows step is checked by the next tag.
+
+## Second run (48622391171)
+
+The re-tagged `v0.7.0` (d0fccc3a) published the AppImage (Release created 2026-12-10, notes say
+the other packages are missing). LLVM 22 compiled Granite; three more causes:
+
+- **Windows**: `src/net/kept_listings.cpp` and `src/gamepad/calibration_log.cpp` called
+  `localtime_r`, which the Windows CRT lacks. Both now take `clock::localTime`, the one owner that
+  wraps `localtime_r`/`localtime_s`.
+- **macOS**: `own_games_test` expected Lutris games and `.desktop` shortcuts found by the folder
+  scan, which only Linux's scan reads (the Mac scan finds `.app` bundles). Those two cases run on
+  Linux only.
+- **Android**: AGP 9.2 leaves `resValues` off, and `app_name` is a `resValue`; Gradle refused to
+  configure. `app/build.gradle` turns the feature on (checked by configuring the project locally
+  with and without it).
+
+The missing packages ship with the next tag.
