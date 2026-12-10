@@ -38,6 +38,9 @@ inline constexpr std::size_t gateDirections = 32;
 /// the circle; empty when not measured. A stick's gate is rarely the shape its two axes imply.
 using StickGate = std::vector<float>;
 
+/// Where along the gate's directions (0 to `gateDirections`) the direction of (`x`, `y`) is.
+[[nodiscard]] float gateDirectionOf(float x, float y) noexcept;
+
 /// A pad's measured axes, by evdev code (`ABS_X` to `ABS_RZ`); an axis missing reads as reported.
 struct PadCalibration {
     std::map<std::uint16_t, AxisCalibration> axes;

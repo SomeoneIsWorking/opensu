@@ -22,8 +22,8 @@ gamepad::Event button(const std::string& source, Button which, bool pressed) {
 }
 
 struct Rig {
-    std::vector<gamepad::PadInfo> pads{{"/dev/input/event5", "Pad One", "aa"},
-                                       {"/dev/input/event7", "Pad Two", "bb"}};
+    std::vector<gamepad::PadInfo> pads{{"/dev/input/event5", "Pad One", "aa", "Pad One aa"},
+                                       {"/dev/input/event7", "Pad Two", "bb", "Pad Two bb"}};
     int batteryReads{0};
     app::ControllerRoster roster{app::ControllerRoster::Sources{
         [this] {
@@ -71,7 +71,7 @@ void aPadThatLeavesIsForgotten() {
     static_cast<void>(rig.roster.controllers(now));
     rig.pads.pop_back();
     expect(rig.roster.controllers(now).size() == 1, "one pad left");
-    rig.pads.push_back({"/dev/input/event7", "Pad Two", "bb"});
+    rig.pads.push_back({"/dev/input/event7", "Pad Two", "bb", "Pad Two bb"});
     expect(rig.roster.controllers(now)[1].held.empty(), "it holds nothing when it returns");
 }
 

@@ -1,7 +1,9 @@
 #include "pad_preview.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
+#include <numbers>
 
 namespace opensu::ui {
 namespace {
@@ -61,6 +63,26 @@ void stick(const tk::Painter& painter, gpu2d::Point centre, float radius, gpu2d:
                               painter.fade(colours.accent));
 }
 
+/// The farthest the stick has played in each direction, joined between neighbouring directions.
+void trace(const tk::Painter& painter, gpu2d::Point centre, float radius,
+           const gamepad::StickReach& reach) {
+    const std::array<float, gamepad::gateDirections>& far = reach.reach();
+    const auto at = [&](std::size_t direction) {
+        const float angle = 2.0f * std::numbers::pi_v<float> * static_cast<float>(direction) /
+                            static_cast<float>(gamepad::gateDirections);
+        const float out = std::min(far[direction], 1.1f) * radius;
+        return gpu2d::Point{centre.x + std::cos(angle) * out, centre.y + std::sin(angle) * out};
+    };
+    const float width = painter.px(painter.theme.shape.outline) * 2.0f;
+    for (std::size_t direction = 0; direction < gamepad::gateDirections; ++direction) {
+        const std::size_t then = (direction + 1) % gamepad::gateDirections;
+        if (far[direction] > 0.0f && far[then] > 0.0f) {
+            painter.canvas.line(at(direction), at(then), width,
+                                painter.fade(painter.theme.colours.ink));
+        }
+    }
+}
+
 void trigger(const tk::Painter& painter, const gpu2d::Rect& bar, float played, float read) {
     const tk::Palette& colours = painter.theme.colours;
     const float radius = bar.height * 0.5f;
@@ -102,8 +124,10 @@ void PadPreview::paint(tk::Painter& painter) const {
     };
     stick(painter, left, radius, played(axes_.sticks.leftX, axes_.sticks.leftY),
           read(leftX, leftY));
+    trace(painter, left, radius, reach_[0]);
     stick(painter, right, radius, played(axes_.sticks.rightX, axes_.sticks.rightY),
           read(rightX, rightY));
+    trace(painter, right, radius, reach_[1]);
     const float barY = top + radius * 2.0f + gap * 2.0f;
     const float width = radius * 2.0f;
     trigger(painter, gpu2d::Rect{left.x - radius, barY, width, bar},

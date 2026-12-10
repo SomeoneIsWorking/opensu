@@ -39,13 +39,6 @@ constexpr float leastReach = 0.6f;
 constexpr float mostReach = 1.4f;
 constexpr AxisRange unitStick{-32768, 32767};
 
-/// Where along the directions (0 to `gateDirections`) the direction of (`x`, `y`) is.
-float directionOf(float x, float y) {
-    const float turn = std::atan2(y, x) / (2.0f * std::numbers::pi_v<float>);
-    const float place = (turn < 0.0f ? turn + 1.0f : turn) * static_cast<float>(gateDirections);
-    return place >= static_cast<float>(gateDirections) ? 0.0f : place;
-}
-
 float unit(std::int32_t value) {
     return static_cast<float>(value) / static_cast<float>(unitStick.max);
 }
@@ -55,6 +48,12 @@ std::int32_t along(std::int32_t from, std::int32_t to, double share) {
 }
 
 } // namespace
+
+float gateDirectionOf(float x, float y) noexcept {
+    const float turn = std::atan2(y, x) / (2.0f * std::numbers::pi_v<float>);
+    const float place = (turn < 0.0f ? turn + 1.0f : turn) * static_cast<float>(gateDirections);
+    return place >= static_cast<float>(gateDirections) ? 0.0f : place;
+}
 
 std::string calibrationKey(const std::string& name, const std::string& uniq) {
     return uniq.empty() ? name : name + " " + uniq;
@@ -83,7 +82,7 @@ std::pair<float, float> ontoCircle(float x, float y, const StickGate& gate) {
     if (gate.size() != gateDirections || radius <= 0.0f) {
         return {x, y};
     }
-    const float place = directionOf(x, y);
+    const float place = gateDirectionOf(x, y);
     const auto below = static_cast<std::size_t>(place);
     const float share = place - static_cast<float>(below);
     const float reach = gate[below] + share * (gate[(below + 1) % gateDirections] - gate[below]);
@@ -148,7 +147,7 @@ StickGate CalibrationCapture::measuredGate(std::size_t stick) const {
         const float atX = unit(stickValue(rawX, *x, unitStick));
         const float atY = unit(stickValue(rawY, *y, unitStick));
         const auto nearest =
-            static_cast<std::size_t>(std::lround(directionOf(atX, atY))) % gateDirections;
+            static_cast<std::size_t>(std::lround(gateDirectionOf(atX, atY))) % gateDirections;
         readings[nearest].push_back(std::hypot(atX, atY));
     }
     std::array<float, gateDirections> farthest{};
