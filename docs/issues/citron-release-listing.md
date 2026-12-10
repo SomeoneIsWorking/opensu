@@ -32,3 +32,6 @@ run on Fedora, 2026-12-10).
 
 Left, the player's decision: whether Citron stays in the catalog, and from where it would be
 downloaded now that its own repository is taken down.
+
+The player, 2026-12-10 (Fedora): Citron is doubtful; the common 3DS emulator is Azahar, which
+has a libretro core, so no standalone is needed.
