@@ -141,17 +141,19 @@ int main(int argc, char** argv) try {
         }
     }
 
+    // A frame rendered to a file is a maintainer run, as a hidden one is: no stage, no ports.
+    const bool maintainer = arguments.hidden || renderPath.has_value();
     opensu::app::Settings settings{
         .width = config.width,
         .height = config.height,
         .scale = {.stated = config.displayScale,
                   .unscaled = config.insideGamescope,
                   .connector = config.insideGamescope},
-        .controlPort = arguments.hidden ? std::uint16_t{0} : config.controlPort,
-        .lanPort = arguments.hidden ? std::uint16_t{0} : config.lanPort,
+        .controlPort = maintainer ? std::uint16_t{0} : config.controlPort,
+        .lanPort = maintainer ? std::uint16_t{0} : config.lanPort,
         .controlChannel = config.controlChannel,
         .homeMode = config.homeMode,
-        .hidden = arguments.hidden,
+        .hidden = maintainer,
         .loginSession = arguments.loginSession,
         .startSteam = arguments.startsSteam(),
         .playSounds = arguments.playsSounds(),
