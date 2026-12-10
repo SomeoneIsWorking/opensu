@@ -20,6 +20,8 @@ android {
     compileSdk = 35
     ndkVersion = '28.2.13676358'
 
+    // The app's name is a resource value (`app_name`), which AGP 9 leaves off unless asked.
+    buildFeatures { resValues = true }
     defaultConfig {
         applicationId = 'io.github.someoneisworking.opensu'
         // posix_spawn and the Vulkan loader both need API 28.

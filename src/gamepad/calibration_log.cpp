@@ -8,6 +8,7 @@
 #include <system_error>
 #include <vector>
 
+#include "clock/local_time.hpp"
 #include "lucent/log.h"
 
 namespace opensu::gamepad {
@@ -54,9 +55,7 @@ CalibrationLog::CalibrationLog(const fs::path& dir, std::string_view key)
     : start_{std::chrono::steady_clock::now()} {
     std::error_code ec;
     fs::create_directories(dir, ec);
-    const std::time_t now = std::time(nullptr);
-    std::tm local{};
-    localtime_r(&now, &local);
+    const std::tm local = clock::localTime(std::time(nullptr));
     std::array<char, 32> stamp{};
     std::strftime(stamp.data(), stamp.size(), "%Y%m%d-%H%M%S", &local);
     const fs::path file = dir / (fileStem(key) + "-" + stamp.data() + ".csv");
