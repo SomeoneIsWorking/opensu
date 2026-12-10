@@ -48,13 +48,19 @@ for remote play: 8.4% of a core for the shell over 5 s (top), 8 min 16 s of CPU 
 
 The tiles but the focused one stay in a kept layer: an idle home screen's pass fell from 34.60 M to
 3.70 M user instructions at p50 (hidden run at 1920x1080, two runs each, spread 0.15% and 2%;
-`docs/plans/draw-on-change.md`, "[quote removed]").
+`docs/plans/draw-on-change.md`, "Step 1 as built").
 
 ## Step 2a of plan 271 (2026-12-10)
 
 The ground and the focused tile's body stay in kept layers too, and the ring's band is coloured
 once per point: an idle home pass fell from 3.70 M to 1.90 M at p50 (same recipe, two runs, spread
 1.5%; "Step 2a as built").
+
+## Step 2b of plan 271 (2026-12-10)
+
+The top bar, the corner hints and the dock stay in kept layers over their own areas (gpu2d's area
+layer): an idle home pass fell from 1.90 M to 0.94 M at p50, and the 40 s run's total from 10.69 G
+to 6.71 G (same recipe, two runs, spread 0.5% and 2%; "Step 2b as built").
 
 ## Left
 

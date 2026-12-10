@@ -44,6 +44,13 @@ struct Rect {
         return Rect{left, top, std::max(0.0f, std::min(right(), other.right()) - left),
                     std::max(0.0f, std::min(bottom(), other.bottom()) - top)};
     }
+    /// The smallest rect covering both.
+    [[nodiscard]] Rect united(const Rect& other) const noexcept {
+        const float left = std::min(x, other.x);
+        const float top = std::min(y, other.y);
+        return Rect{left, top, std::max(right(), other.right()) - left,
+                    std::max(bottom(), other.bottom()) - top};
+    }
 };
 
 /// iiSU ap6: Flow scrolls continuously, Paged shows whole pages with peeks.

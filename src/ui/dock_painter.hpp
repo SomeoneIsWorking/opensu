@@ -3,6 +3,8 @@
 // or mouse leads, which taps the icons instead.
 #pragma once
 
+#include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 
@@ -51,10 +53,13 @@ class DockPainter {
     [[nodiscard]] static float top(const DockLayout& layout, const DockStyle& style) noexcept;
 
     /// Draws the bar of `layout`, `icons` in item order.
+    /// Kept in a layer over the bar and its badges, drawn again when what it shows changes.
     void paint(Canvas& canvas, const DockLayout& layout, const DockMetrics& metrics,
                std::span<const DockIcon> icons, const DockStyle& style);
 
   private:
+    void paintBar(Canvas& canvas, const DockLayout& layout, const DockMetrics& metrics,
+                  std::span<const DockIcon> icons, const DockStyle& style);
     [[nodiscard]] static float slideOffset(const DockLayout& layout,
                                            const DockStyle& style) noexcept;
 
@@ -62,6 +67,8 @@ class DockPainter {
     const input::Prompts& prompts_;
     IconAtlas& icons_;
     ButtonGlyphPainter glyphs_;
+    gpu2d::Layer layer_;
+    std::optional<std::uint64_t> print_;
 };
 
 } // namespace opensu::ui

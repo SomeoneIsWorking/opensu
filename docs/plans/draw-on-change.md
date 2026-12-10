@@ -105,3 +105,33 @@ both show the ring on the new focus.
 Left: the top bar, the dock and the hints still draw every frame (about 1 M); and the loop
 presenting nothing when nothing changed and waiting instead of spinning, for screens with nothing
 moving (Settings, a game with the Guide shut).
+
+## Step 2b as built (2026-12-10)
+
+- gpu2d 21d9b2e: `Canvas::layer(layer, area, changed, paint)` keeps only `area` of the target, so
+  a kept layer costs the pixels it covers, not the whole screen; a layer is drawn unclipped and its
+  cover takes the clip.
+- `ui::Hud` keeps the top bar and the corner hints in a layer each, over the bar's row and the two
+  prompt panels. Each is keyed by a fingerprint of the window, the theme (a revision counted in
+  `setTheme`), what it shows (clock, battery, badges, title, trail; the prompts and the keys their
+  caps name) and the hover; a starting badge's spinner adds the clock, so it turns.
+- `ui::DockPainter` keeps the bar, its icons and its LB/RB badges in a layer over them, keyed by
+  the layout, the slide, each icon's pop and hover, and the badges' caps; the backdrop blur under
+  it is still drawn each frame, since what lies behind the dock moves.
+- A layer whose icons have not all landed (`IconAtlas::pending`) is drawn again the next frame, so
+  an icon that lands late still shows.
+
+Measured, same recipe (hidden run at 1920x1080, home idle 40 s, two runs each):
+
+| Build | p50 insn/pass | total |
+| --- | --- | --- |
+| step 2a | 1.90 M | 10.66 G, 10.72 G |
+| top bar and hints kept | 1.21 M, 1.23 M | 7.94 G, 7.95 G |
+| dock kept too | 0.94 M | 6.78 G, 6.64 G |
+
+Frames against step 2a's build at the same screens differ only on the turning ring and the
+clock's minute; after Right twice the top bar's title follows the new focus, and after a switch to
+Library the dock matches step 2a's pixel for pixel.
+
+Left: the loop presenting nothing when nothing changed and waiting instead of spinning, for
+screens with nothing moving (Settings, a game with the Guide shut).

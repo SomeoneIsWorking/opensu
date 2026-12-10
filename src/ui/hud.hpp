@@ -19,6 +19,7 @@
 #include "corner_hints.hpp"
 #include "device/battery.hpp"
 #include "dock_metrics.hpp"
+#include "fingerprint.hpp"
 #include "glass.hpp"
 #include "gpu2d/ui/typesetter.hpp"
 #include "interface_theme.hpp"
@@ -58,7 +59,8 @@ class Hud {
 
     /// `device` is which prompts the corner hints draw.
     Hud(const input::Prompts& prompts, gpu2d::ui::Typesetter& text, IconAtlas& icons) noexcept
-        : text_{text}, crumbs_{text}, glyphs_{prompts, text}, statusPill_{text, icons} {
+        : text_{text}, icons_{icons}, crumbs_{text}, glyphs_{prompts, text},
+          statusPill_{text, icons} {
     }
 
     /// The window in pixels and its pixels per dp.
@@ -73,9 +75,7 @@ class Hud {
     };
     void setSize(const Size& size) noexcept;
     /// The interface theme the chrome is drawn in.
-    void setTheme(const theme::InterfaceTheme& tokens) {
-        tokens_ = tokens;
-    }
+    void setTheme(const theme::InterfaceTheme& tokens);
 
     /// Height the top bar takes from the grid, in pixels (iiSU dl3.i), the safe area's included.
     [[nodiscard]] float topInset() const noexcept;
@@ -177,8 +177,10 @@ class Hud {
     /// dock and the date after it, or both on a line above it on a narrow screen; nothing for a
     /// theme without one.
     void drawClockBar(Canvas& canvas) const;
+    /// The top bar, kept in a layer over its rows and drawn again when what it shows changes.
     void drawTopBar(Canvas& canvas, const TopBarHover& hover);
-    void drawHints(Canvas& canvas) const;
+    /// The corner prompts, kept in a layer over their panels.
+    void drawHints(Canvas& canvas);
     /// The toast, centred low on the screen and kept above `floor`, the top of what the shell
     /// draws along the bottom edge (the dock).
     void drawToast(Canvas& canvas, float floor) const;
@@ -187,6 +189,9 @@ class Hud {
     /// One hundredth of the window's shorter side, the unit of openSU's own chrome.
     [[nodiscard]] float unit() const noexcept;
     void paintGround(Canvas& canvas) const;
+    void paintTopBar(Canvas& canvas, const TopBarHover& hover);
+    /// What every chrome layer is drawn from: the window and the theme.
+    void addFrame(Fingerprint& print) const;
     [[nodiscard]] TopBarMetrics metrics() const noexcept;
     /// Whether the clock bar's time and date stand either side of the dock: the screen is wide
     /// enough for them between it and the corner prompts.
@@ -223,6 +228,7 @@ class Hud {
     Clock::time_point now_{};
     Clock::time_point toastUntil_{};
     gpu2d::ui::Typesetter& text_;
+    IconAtlas& icons_;
     BreadcrumbPainter crumbs_;
     ButtonGlyphPainter glyphs_;
     std::string status_;
@@ -247,8 +253,14 @@ class Hud {
     TouchButtons touchButtons_;
     HintContext hints_;
     theme::InterfaceTheme tokens_;
+    /// Counts the themes set, so a layer knows the theme changed without comparing it.
+    std::uint64_t themeRevision_{};
     gpu2d::Layer ground_;
     std::optional<std::uint64_t> groundPrint_;
+    gpu2d::Layer topBar_;
+    std::optional<std::uint64_t> topBarPrint_;
+    gpu2d::Layer hintsLayer_;
+    std::optional<std::uint64_t> hintsPrint_;
     std::vector<float> dockItems_{plainItem, wideItem};
 };
 
