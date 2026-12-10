@@ -72,3 +72,20 @@ writes every reading to `<state dir>/calibration/<pad>-<time>.csv`.
 
 The player, 2026-12-10 (Ally, Elite 2), after recalibrating at 14:13: "[quote removed]".
 Its readings are `ally:~/.local/state/opensu/calibration/Microsoft-X-Box-One-Elite-2-pad-20261210-141313.csv`.
+
+Read from that file (left stick; directions are SDL's, 0° right and 90° down, 32 gate directions):
+
+- Up-left (214° to 236°): both sweeps reached 1.27 to 1.30 of the axis ends, a median of 1.20 to
+  1.22 across their readings, so the saved gate there is 1.23 to 1.26. Circling in the check after
+  saving reached 1.09 to 1.17 there, so the output topped out at 0.89 to 0.93 of full.
+- Down-left (101° to 135°): gate 0.94 to 0.96, the check reached 0.90 to 0.92, so the output was
+  about 0.95.
+- Everywhere else the check reached full output.
+- The stick's left and up travel passes the axes' ends: raw x and y read -32768 for much of that
+  side, so up-left is where both axes clip and the reach depends most on how hard the stick is
+  pushed into the corner.
+
+Cause, as far as the readings show: `gamepad/pad_calibration.cpp` `CalibrationCapture::measuredGate`
+takes each direction's farthest swept reading, and in the sweeps the stick went farther up-left than
+in the check's circling. Not yet known: whether the check's pushes up-left were as hard as play
+pushes them, which decides whether the gate should come from a softer reach than the sweep's.
