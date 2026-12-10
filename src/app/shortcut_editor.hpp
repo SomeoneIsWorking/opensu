@@ -24,10 +24,12 @@ class ShortcutEditor {
 
     /// `stopped` is told when it stops listening, whether it took a combination or not;
     /// `changed` after the table changed and was saved.
+    /// `back` names the back buttons in what it says.
     ShortcutEditor(input::Shortcuts& shortcuts, Preferences& preferences, Say say,
-                   std::function<void()> stopped, std::function<void()> changed)
+                   std::function<void()> stopped, std::function<void()> changed,
+                   input::BackNames back = gamepad::namedBackButtons)
         : shortcuts_{shortcuts}, preferences_{preferences}, say_{std::move(say)},
-          stopped_{std::move(stopped)}, changed_{std::move(changed)} {
+          stopped_{std::move(stopped)}, changed_{std::move(changed)}, back_{back} {
     }
 
     /// Listens for a key to add to `action`'s.
@@ -69,6 +71,7 @@ class ShortcutEditor {
     Say say_;
     std::function<void()> stopped_;
     std::function<void()> changed_;
+    input::BackNames back_;
     std::optional<input::Action> target_;
     ChordCapture capture_;
 };

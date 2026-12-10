@@ -117,8 +117,8 @@ class Shell {
         return volumeOsd_;
     }
     /// Shows the chords of `modifier`, held long, or hides them for nothing.
-    void followChordHint(std::optional<gamepad::Button> modifier) {
-        chordHint_.follow(modifier, chords_, now_);
+    void followChordHint(std::optional<gamepad::Button> modifier, input::BackNames back) {
+        chordHint_.follow(modifier, chords_, back, now_);
     }
     [[nodiscard]] const ChordHint& chordHint() const noexcept {
         return chordHint_;

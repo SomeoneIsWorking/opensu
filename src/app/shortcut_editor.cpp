@@ -64,7 +64,7 @@ void ShortcutEditor::bindChord(const input::PadChord& chord, input::Action actio
     if (holder) {
         shortcuts_.removeChord(*holder, chord);
     }
-    keep(action, shortcuts_.addChord(action, chord), input::describe(chord));
+    keep(action, shortcuts_.addChord(action, chord), input::describe(chord, back_));
 }
 
 void ShortcutEditor::removeKey(input::Action action, const input::Combo& combo) {
@@ -74,7 +74,7 @@ void ShortcutEditor::removeKey(input::Action action, const input::Combo& combo) 
 
 void ShortcutEditor::removeChord(input::Action action, const input::PadChord& chord) {
     shortcuts_.removeChord(action, chord);
-    done(std::string{input::label(action)} + ": " + input::describe(chord) + " removed");
+    done(std::string{input::label(action)} + ": " + input::describe(chord, back_) + " removed");
 }
 
 void ShortcutEditor::resetKeys(std::optional<input::Action> action) {

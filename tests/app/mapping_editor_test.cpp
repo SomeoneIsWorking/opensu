@@ -130,8 +130,8 @@ library::Game steamGame() {
 }
 
 struct Rig {
-    explicit Rig(const fs::path& dir)
-        : file{dir / "mappings.json"},
+    explicit Rig(const fs::path& dir, input::BackNames back = gamepad::namedBackButtons)
+        : file{dir / "mappings.json"}, back{back},
           preferences{settings::Store{dir / "settings.json"}, [](const std::string&) {
                       }} {
     }
@@ -195,13 +195,15 @@ struct Rig {
     }
 
     fs::path file;
+    input::BackNames back;
     audio::SdlSoundPlayer sounds;
     input::Shortcuts shortcuts;
     std::vector<Said> said;
     int changes{0};
     int chordChanges{0};
     app::Preferences preferences;
-    app::ShortcutEditor shellChords{shortcuts, preferences,
+    app::ShortcutEditor shellChords{shortcuts,
+                                    preferences,
                                     [this](const std::string& text, bool error) {
                                         said.push_back({text, error});
                                     },
@@ -209,7 +211,8 @@ struct Rig {
                                     },
                                     [this] {
                                         ++chordChanges;
-                                    }};
+                                    },
+                                    back};
     ui::MappingPage page;
     app::MappingEditor editor{
         page,
@@ -242,7 +245,8 @@ struct Rig {
                                           return std::string{"Libretro"};
                                       }
                                       return level.id;
-                                  }}};
+                                  }},
+        back};
 };
 
 void aGameGetsItsOwnMapping(const fs::path& dir) {
@@ -713,57 +717,62 @@ void guideChordsAreSetOnTheSameCard(const fs::path& dir) {
            "Restore default chords puts the shipped ones back");
 }
 
-} // namespace
-
-void anAllyListsItsTwoBackButtons(const fs::path& dir) {
-    fs::create_directories(dir);
-    audio::SdlSoundPlayer sounds;
-    input::Shortcuts shortcuts;
-    app::Preferences preferences{settings::Store{dir / "settings.json"}, [](const std::string&) {
-                                 }};
-    app::ShortcutEditor shellChords{shortcuts, preferences,
-                                    [](const std::string&, bool) {
-                                    },
-                                    [] {
-                                    },
-                                    [] {
-                                    }};
-    ui::MappingPage page;
-    app::MappingEditor editor{
-        page,
-        settings::MappingStore{dir / "mappings.json"},
-        sounds,
-        shortcuts,
-        shellChords,
-        app::MappingEditor::Hooks{[](const std::string&, bool) {
-                                  },
-                                  [] {
-                                  },
-                                  [] {
-                                      return std::vector<app::MappingEditor::Emulator>{};
-                                  },
-                                  [](const settings::Layer& level) {
-                                      return level.id;
-                                  }},
-        gamepad::allyBackButtons};
-    editor.openGlobal();
-    const auto listed = [&page](std::string_view id) {
-        return std::ranges::any_of(page.items(), [id](const ui::MappingItem& item) {
+void anAllyNamesItsTwoBackButtons(const fs::path& dir) {
+    Rig rig{dir, gamepad::allyBackButtons};
+    rig.editor.openGlobal();
+    const auto listed = [&rig](std::string_view id) {
+        return std::ranges::any_of(rig.page.items(), [id](const ui::MappingItem& item) {
             return item.id == id;
         });
     };
     expect(listed("button.l4") && listed("button.r4") && !listed("button.l5") &&
                !listed("button.r5"),
            "an Ally's card lists its two back buttons and not L5 or R5");
-    const auto named = [&page](std::string_view id) {
-        const auto item = std::ranges::find(page.items(), id, &ui::MappingItem::id);
-        return item != page.items().end() ? item->label : std::string{};
-    };
-    expect(named("button.l4") == "M2" && named("button.r4") == "M1",
+    expect(rig.row("button.l4").label == "M2" && rig.row("button.r4").label == "M1" &&
+               rig.row("button.r4").glyphs == std::vector<std::string>{"M1"},
            "named as ASUS names them, M2 on the left and M1 on the right");
-    const auto item = std::ranges::find(page.items(), "button.r4", &ui::MappingItem::id);
-    expect(item != page.items().end() && item->value == "M1", "and unmapped, it sends itself, M1");
+    expect(rig.row("button.r4").value == "M1", "and unmapped, it sends itself, M1");
+
+    rig.focus("add");
+    rig.editor.act(Button::A);
+    rig.editor.capturePad({event(Button::R4, true), event(Button::A, true)});
+    expect(rig.page.state() == "picking" &&
+               rig.page.picker().glyphs == std::vector<std::string>{"M1", "A"},
+           "a chord held on M1 is headed M1");
+    rig.choose("B");
+    expect(rig.row("chord.r4.a").label == "M1 + A" &&
+               rig.row("chord.r4.a").glyphs == std::vector<std::string>{"M1", "A"},
+           "and its row is M1 + A");
+
+    rig.editor.close();
+    rig.editor.runSetting("mapping.guideChords", 0);
+    rig.focus("hold");
+    rig.editor.act(Button::A);
+    expect(std::ranges::any_of(rig.page.picker().choices,
+                               [](const ui::MappingChoice& tile) {
+                                   return tile.label == "M1" &&
+                                          tile.glyphs == std::vector<std::string>{"M1"};
+                               }) &&
+               std::ranges::none_of(rig.page.picker().choices,
+                                    [](const ui::MappingChoice& tile) {
+                                        return tile.label == "R4" || tile.label == "L4";
+                                    }),
+           "Hold offers M1 and M2, not R4 and L4");
+    rig.choose("M1");
+    expect(rig.row("hold").value == "M1", "the Hold row says M1");
+    rig.focus("button.a");
+    rig.editor.act(Button::A);
+    expect(rig.page.picker().glyphs == std::vector<std::string>{"M1", "A"},
+           "a Guide chord held on M1 is headed M1");
+    rig.choose("Mute");
+    expect(rig.said.back().text == "Mute: M1 + A added", "and is told as M1 + A");
+    rig.focus("hold");
+    rig.editor.act(Button::A);
+    rig.choose("Guide");
+    expect(rig.row("chord.r4.a").label == "M1 + A", "on Guide's board it is M1 + A");
 }
+
+} // namespace
 
 int main() try {
     try {
@@ -774,7 +783,7 @@ int main() try {
         aChordIsHeardThenGivenAnOutput(scratch.path() / "chord");
         steamInputRefusesTheMapping(scratch.path() / "steam");
         settingsControlsHoldsTheOtherScopes(scratch.path() / "settings");
-        anAllyListsItsTwoBackButtons(scratch.path() / "ally");
+        anAllyNamesItsTwoBackButtons(scratch.path() / "ally");
         guideChordsAreSetOnTheSameCard(scratch.path() / "guide");
         std::printf("mapping_editor: all checks passed\n");
         return 0;

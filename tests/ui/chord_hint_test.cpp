@@ -50,7 +50,7 @@ void rowsListTheGamesChords() {
                Rows{{"+", "Close game"}, {"Y", "Save state"}, {"A", "Sends Select"}},
            "L2 lists the shell's chord, then the game's, and not the one the shell has");
     ChordHint hint;
-    hint.follow(Button::L2, chords, Clock::time_point{});
+    hint.follow(Button::L2, chords, opensu::gamepad::namedBackButtons, Clock::time_point{});
     expect(hint.rows().size() == 3, "the list over a game shows the game's chords");
 }
 
@@ -60,12 +60,12 @@ void followsTheHold() {
     ChordHint hint;
     const Clock::time_point start{std::chrono::seconds{10}};
     expect(!hint.visible(start) && !hint.modifier(), "nothing shown at first");
-    hint.follow(Button::Guide, chords, start);
+    hint.follow(Button::Guide, chords, opensu::gamepad::namedBackButtons, start);
     expect(hint.visible(start) && hint.modifier() == Button::Guide && hint.rows().size() == 6 &&
                hint.modifierGlyph() == "GUIDE",
            "a long hold shows the modifier's chords");
     const auto ended = start + std::chrono::seconds{1};
-    hint.follow(std::nullopt, chords, ended);
+    hint.follow(std::nullopt, chords, opensu::gamepad::namedBackButtons, ended);
     expect(!hint.modifier() && hint.visible(ended) && hint.rows().size() == 6,
            "its end starts the fade, the list kept while it fades");
     expect(!hint.visible(ended + std::chrono::seconds{1}), "and it is gone");

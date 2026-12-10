@@ -47,13 +47,13 @@ bool mappable(Button button) noexcept {
            std::ranges::find(gamepad::backButtons, button) != gamepad::backButtons.end();
 }
 
-std::string describe(const PadOutput& output) {
+std::string describe(const PadOutput& output, BackNames back) {
     if (output.empty()) {
         return "Nothing";
     }
     std::string text;
     for (const Button button : output) {
-        text += (text.empty() ? "" : " + ") + buttonLabel(button);
+        text += (text.empty() ? "" : " + ") + buttonLabel(button, back);
     }
     return text;
 }

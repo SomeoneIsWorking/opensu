@@ -1367,7 +1367,7 @@ void ShellApp::openGameKeyboard() {
 
 void ShellApp::syncOverlay() {
     using display::OverlayMode;
-    shell_.followChordHint(router_.longHeld(std::chrono::steady_clock::now()));
+    shell_.followChordHint(router_.longHeld(std::chrono::steady_clock::now()), backButtons_);
     // A screen over Home, the keyboard or the mapping editor takes the buttons; the keyboard over a
     // game leaves it the keys it types.
     const bool typing = keyboardPad_.overGame();

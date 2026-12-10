@@ -24,18 +24,19 @@ struct ChordHintRow {
 };
 
 /// The rows for every chord in force on `modifier`: the shell's in action order, then the running
-/// game's.
-[[nodiscard]] std::vector<ChordHintRow> chordHintRows(const input::ChordSet& chords,
-                                                      gamepad::Button modifier);
+/// game's, with the back buttons as `back` names them.
+[[nodiscard]] std::vector<ChordHintRow>
+chordHintRows(const input::ChordSet& chords, gamepad::Button modifier,
+              input::BackNames back = gamepad::namedBackButtons);
 
 class ChordHint {
   public:
     using Clock = std::chrono::steady_clock;
 
     /// Follows the long hold: `modifier`'s chords are shown while it is held, nothing once it is
-    /// not. A change of modifier replaces the list.
+    /// not. A change of modifier replaces the list; `back` names the back buttons.
     void follow(std::optional<gamepad::Button> modifier, const input::ChordSet& chords,
-                Clock::time_point now);
+                input::BackNames back, Clock::time_point now);
 
     /// The modifier whose chords are up, or nothing while hidden or fading out.
     [[nodiscard]] std::optional<gamepad::Button> modifier() const noexcept {

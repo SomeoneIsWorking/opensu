@@ -36,7 +36,8 @@ inline constexpr std::string_view systemTab = "System functions";
 /// The key combinations on Frequent shortcuts.
 [[nodiscard]] std::vector<input::Combo> frequentShortcuts();
 /// The glyph keys of `output`'s buttons, Select and Start first as a chord's modifier would be.
-[[nodiscard]] std::vector<std::string> glyphsOf(const input::PadOutput& output);
+[[nodiscard]] std::vector<std::string> glyphsOf(const input::PadOutput& output,
+                                                input::BackNames back = gamepad::namedBackButtons);
 
 class MappingOffer {
   public:
@@ -46,8 +47,9 @@ class MappingOffer {
     [[nodiscard]] static MappingOffer forChord(bool removable);
     /// What a Guide chord can do; Remove when the shell has it.
     [[nodiscard]] static MappingOffer forShellChord(bool removable);
-    /// The button a Guide chord is held on: Guide, then the pad buttons.
-    [[nodiscard]] static MappingOffer forHeld(std::span<const gamepad::Button> buttons);
+    /// The button a Guide chord is held on: Guide, the pad buttons, then the back buttons `back`
+    /// names.
+    [[nodiscard]] static MappingOffer forHeld(input::BackNames back);
 
     /// The picker for the `source` glyphs (or `label` without any), focused on `current` where it
     /// is offered, else on the first tile of the tab named `opening`, else on the first tile.
@@ -76,6 +78,8 @@ class MappingOffer {
 
     std::vector<std::string> tabs_;
     std::vector<Tile> tiles_;
+    /// The names the back buttons' tiles carry.
+    input::BackNames back_{gamepad::namedBackButtons};
 };
 
 } // namespace opensu::app

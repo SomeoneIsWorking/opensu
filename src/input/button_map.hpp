@@ -47,7 +47,8 @@ struct ChordMapping {
 [[nodiscard]] bool removes(const ChordOutput& output) noexcept;
 
 /// "B", "Select + Start", "Nothing".
-[[nodiscard]] std::string describe(const PadOutput& output);
+[[nodiscard]] std::string describe(const PadOutput& output,
+                                   BackNames back = gamepad::namedBackButtons);
 /// A pad output as `describe` names it, or "Esc key".
 [[nodiscard]] std::string describe(const ButtonOutput& output);
 /// A pad output as `describe` names it, the action's name, or "Esc key".

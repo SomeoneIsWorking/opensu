@@ -15,6 +15,7 @@
 
 #include "gamepad/chord_gate.hpp"
 #include "gamepad/event.hpp"
+#include "gamepad/forward_map.hpp"
 #include "key_names.hpp"
 
 namespace opensu::input {
@@ -85,10 +86,15 @@ inline constexpr std::array allActions{
 /// does what the button does (`gamepad::ChordGate`).
 using PadChord = gamepad::Chord;
 
-/// A button's name for the player: "A", "L2", "Select".
-[[nodiscard]] std::string buttonLabel(gamepad::Button button);
+/// The back buttons by the names this machine's pads give them (`gamepad::allyBackButtons`).
+using BackNames = std::span<const gamepad::BackButton>;
+
+/// A button's name for the player: "A", "L2", "Select", a back button as `back` names it.
+[[nodiscard]] std::string buttonLabel(gamepad::Button button,
+                                      BackNames back = gamepad::namedBackButtons);
 /// `L2 + Up`: a name for the chord.
-[[nodiscard]] std::string describe(const PadChord& chord);
+[[nodiscard]] std::string describe(const PadChord& chord,
+                                   BackNames back = gamepad::namedBackButtons);
 
 /// An action and the pad chord that plays it.
 struct ChordBinding {
@@ -188,8 +194,9 @@ class Shortcuts {
 };
 
 /// The glyph key `ui::ButtonGlyphPainter` draws for a button: "A", "-" for Select, "+" for Start,
-/// "LB", "LT", "UP", and the button's prompt for the rest.
-[[nodiscard]] std::string_view glyphOf(gamepad::Button button);
+/// "LB", "LT", "UP", a back button as `back` names it, and the button's prompt for the rest.
+[[nodiscard]] std::string_view glyphOf(gamepad::Button button,
+                                       BackNames back = gamepad::namedBackButtons);
 /// The button of a glyph key, or `None`.
 [[nodiscard]] gamepad::Button buttonOfGlyph(std::string_view glyph);
 
