@@ -1,7 +1,7 @@
 // runner_mark — the one mark a game's tile carries for what runs its default version: its store;
 // Linux, AppImage or Wine for one of the player's own; openSU's runner for a ROM it plays
-// itself; another emulator's own icon, or its initials until that icon is found; on another openSU's
-// game, ringed. Also the words that say a tile's game is on another openSU too.
+// itself; another emulator's own icon, or its initials until that icon is found; on another
+// openSU's game, ringed. Also the words that say a tile's game is on another openSU too.
 #pragma once
 
 #include <filesystem>

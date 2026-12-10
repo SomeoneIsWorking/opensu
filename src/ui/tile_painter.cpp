@@ -2,10 +2,12 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <numbers>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -31,6 +33,38 @@ struct ChromeVariant {
 };
 
 namespace {
+
+/// FNV-1a over the fields of a `TileVisual`.
+class Fold {
+  public:
+    template <typename Value> void add(const Value& value) noexcept {
+        const auto bytes = std::bit_cast<std::array<std::uint8_t, sizeof(Value)>>(value);
+        for (const std::uint8_t byte : bytes) {
+            step(byte);
+        }
+    }
+    void add(std::string_view text) noexcept {
+        add(text.size());
+        for (const char letter : text) {
+            step(static_cast<std::uint8_t>(letter));
+        }
+    }
+    template <typename Value> void add(const std::optional<Value>& value) noexcept {
+        add(value.has_value());
+        if (value) {
+            add(*value);
+        }
+    }
+    [[nodiscard]] std::uint64_t value() const noexcept {
+        return hash_;
+    }
+
+  private:
+    void step(std::uint8_t byte) noexcept {
+        hash_ = (hash_ ^ byte) * 0x100000001b3ULL;
+    }
+    std::uint64_t hash_{0xcbf29ce484222325ULL};
+};
 
 constexpr ChromeVariant darkChrome{0.92f, 0.82f, 0.72f, 0.56f, 0.14f,
                                    0.2f,  0.34f, 0.46f, 1.75f, 0.16f};
@@ -186,6 +220,31 @@ gpu2d::Rect coverSource(float width, float height, const Rect& target) noexcept 
         sourceAspect > targetAspect ? sourceHeight : sourceWidth / targetAspect;
     return gpu2d::Rect{(sourceWidth - cropWidth) * 0.5f, (sourceHeight - cropHeight) * 0.5f,
                        cropWidth, cropHeight};
+}
+
+std::uint64_t TileVisual::fingerprint() const noexcept {
+    Fold fold;
+    for (const float each :
+         {rect.x, rect.y, rect.width, rect.height, cell, scale, alpha, ringDegrees}) {
+        fold.add(each);
+    }
+    for (const bool each :
+         {focused, selectionRing, placeholder, dark, runnerRemote, update, loading}) {
+        fold.add(each);
+    }
+    for (const void* each :
+         {static_cast<const void*>(art), static_cast<const void*>(icon),
+          static_cast<const void*>(platform), static_cast<const void*>(runnerPicture)}) {
+        fold.add(each);
+    }
+    for (const std::string_view each : {console, title, caption, runnerLetters}) {
+        fold.add(each);
+    }
+    fold.add(kind);
+    fold.add(logo);
+    fold.add(runner);
+    fold.add(seconds);
+    return fold.value();
 }
 
 void TilePainter::paint(Canvas& canvas, const TileVisual& tile) {

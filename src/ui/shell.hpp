@@ -294,7 +294,7 @@ class Shell {
     [[nodiscard]] float dp() const noexcept;
     [[nodiscard]] Hud::Size hudSize() const noexcept;
     /// Logs what failed to load among `uploads`.
-    static void land(const gpu2d::ImageUploads& uploads);
+    void land(const gpu2d::ImageUploads& uploads);
     /// Gives the grid the window and the room the chrome keeps.
     void frameGrid();
     /// The held modifier's chords, while shown or fading out.

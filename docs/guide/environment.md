@@ -6,7 +6,7 @@
 | --- | --- |
 | (none) | The shell. From a desktop on Linux it starts its own Gamescope, and Steam and games run inside it ([session.md](session.md)). |
 | `--render FILE` | Renders one frame to `FILE` and exits; no window is shown. `--keyboard` draws the keyboard's prompts. |
-| `--hidden` | A maintainer run: an unmapped window, no Gamescope, no pads and a free control port, which it logs. |
+| `--hidden` | A maintainer run: an unmapped window, no Gamescope, no pads and a free control port, which it logs. It draws every frame the shown shell would, into an offscreen target its size, so its `[perf] shell loop` lines are what the shown shell costs. |
 | `--steam` | With `--hidden`, starts the Steam client in its mode; end the run with `POST /quit` so Steam shuts down with it. |
 | `--sound` | With `--hidden`, plays the UI sounds on the default audio device (`PIPEWIRE_NODE` can move them to another sink). |
 | `--session` | openSU is the login session, started by the display manager on a top-level Gamescope. |
@@ -68,7 +68,7 @@ On the control port the run logs, `POST /input` with `guide`, then `down` five t
 (Power), then `down` three times; `GET /state` must show `"screenFocus": "power.installSession"`
 before going on, then `a` (the Install question) and `a` (Install). pkexec then runs `/bin/true`
 through polkit, which asks openSU's agent, and the card shows. A hidden run refuses Switch to
-session mode and Switch to desktop whatever it is pressed ("[quote removed]"),
+session mode and Switch to desktop whatever it is pressed ("changes are off in a hidden run"),
 and the empty folder means neither is offered.
 
 A stand-in helper takes the user as its argument and polkit's cookie as one line on stdin,
@@ -76,7 +76,7 @@ writes one line per PAM message (`PAM_PROMPT_ECHO_OFF <text>`, `PAM_PROMPT_ECHO_
 `PAM_ERROR_MSG <text>`, `PAM_TEXT_INFO <text>`, the text `g_strescape`d), reads each answer as one
 line, and ends with `SUCCESS` or `FAILURE`; one that runs `pam_start` on its own PAM service puts
 that service in front of the card. It cannot answer polkit, so polkit then refuses `/bin/true`
-("[quote removed]"), which says nothing about the card.
+("This incident has been reported."), which says nothing about the card.
 
 ## Control channel
 

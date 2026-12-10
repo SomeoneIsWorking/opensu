@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -120,9 +121,12 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     void artworkStarted(std::string_view gameId);
     /// Whether game `gameId`'s tile waits for artwork downloading or queued.
     [[nodiscard]] bool artworkDownloading(std::string_view gameId) const;
-    /// Whose console art the tiles show.
-    [[nodiscard]] ConsoleArt& consoleArt() noexcept {
-        return consoleArt_;
+    /// Shows `theme`'s console art for `systems` on the tiles, or none when `theme` is null.
+    void useConsoleArt(std::shared_ptr<const artwork::ConsoleTheme> theme,
+                       const std::vector<std::string>& systems);
+    /// Pictures landed in the image loader, which tiles may draw without naming them.
+    void picturesLanded() noexcept {
+        stillStale_ = true;
     }
 
     /// Lays out `section`'s shelf: Home fills its pages with empty slots, Library does not.
@@ -275,6 +279,10 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     /// Where an XMB's or a Carousel's focus has eased to, in tiles.
     motion::VisualIndexEaser railFocus_;
     TilePainter tilePainter_;
+    /// The tiles but the focused one, as last drawn, and what they were.
+    gpu2d::Layer still_;
+    std::uint64_t stillPrint_{0};
+    bool stillStale_{true};
     RailPainter railPainter_;
     PagePillPainter pillPainter_;
     PageArrowPainter arrowPainter_;

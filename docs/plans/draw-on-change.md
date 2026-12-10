@@ -1,7 +1,7 @@
 ---
 id: 271
 title: The shell draws a frame only when something it shows changed
-status: open
+status: in-progress
 created: 2026-12-09
 updated: 2026-12-10
 ---
@@ -46,3 +46,36 @@ nothing moving draws nothing.
 
 The player, 2026-12-10 (Fedora), relayed by the fedora agent: "[quote removed]"
 , then "[quote removed]".
+
+## Step 1 as built (2026-12-10)
+
+- The tiles but the focused one are drawn into a kept layer (`gpu2d::Layer`, gpu2d 996cacc) and
+  drawn again only when a tile's `TileVisual::fingerprint`, the theme, the console art or a landed
+  picture changed, or the layer's size, transform or clip moved; each frame covers the screen with
+  the layer and draws the focused tile, its turning ring, and everything above the grid over it. A
+  visual carries the ring's angle only on the focused tile and the spinner's clock only on a
+  loading one, so a still tile's visual stays the same.
+- `app/loop_cost.*` replaces `game_cost.*`: `[perf] shell loop <stretch>` and `[perf] shell present
+  <stretch>` run-end lines for the whole run, not only in game.
+- A `--hidden` run now draws every frame into an offscreen target, so its lines are what the shown
+  shell costs. It had drawn nothing (no swapchain image for an unmapped window): 0.2 G user
+  instructions in 10 s against 21.3 G for the shown one. It still asks SDL for the window's image,
+  since SDL frees a finished frame's resources only after a command buffer asked for one; drawing
+  offscreen without asking grew GPU memory by about 300 MiB a second until radv crashed.
+
+Measured: hidden run at 1920x1080, home screen idle about 40 s, `[perf] shell loop out of game`,
+two runs each:
+
+| Build | p50 insn/pass | total, about 4180 passes | spread |
+| --- | --- | --- | --- |
+| before (loop meter and hidden draw only) | 34.60 M | 142.11 G, 142.33 G | 0.15% |
+| kept layer | 3.70 M | 19.36 G, 18.97 G | 2% |
+
+The present is 3.51 M of the 3.70 M: the focused tile with its ring, the top bar, the dock and the
+driver's recording. Frames from both builds at the same screen differ only on the ring (another
+angle), the clock (another minute) and by at most 3 of 255 elsewhere, from the layer's 8-bit
+rounding; after Right twice the layer shows the new focus and the old focused tile at rest.
+
+Left: step 2, the loop presenting nothing when nothing changed and waiting instead of spinning,
+for screens with nothing moving (Settings, a game with the Guide shut), and the ring-only frame
+covering everything above the grid as well.

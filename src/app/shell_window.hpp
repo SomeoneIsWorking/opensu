@@ -22,6 +22,7 @@
 #include "gpu2d/canvas.hpp"
 #include "gpu2d/gpu_window.hpp"
 #include "gpu2d/image/bitmap.hpp"
+#include "gpu2d/render_target.hpp"
 #include "gpu2d/surface.hpp"
 #include "gpu2d/ui/widget.hpp"
 
@@ -203,8 +204,9 @@ class ShellWindow {
     /// Whether the app came back to the foreground (Android's resume), once per return.
     [[nodiscard]] bool takeForeground() noexcept;
 
-    /// A frame `present` submitted: when, and whether the window had a surface to draw it into
-    /// (a hidden window has none).
+    /// A frame `present` submitted: when, and whether the window had a surface to draw it into.
+    /// A hidden window draws into an offscreen target of its size, so a maintainer run does the
+    /// frame work the shown one does.
     struct Presented {
         /// When the pass began asking for the window's image, got it, and submitted.
         std::chrono::steady_clock::time_point began;
@@ -247,9 +249,13 @@ class ShellWindow {
     void handle(const SDL_Event& event);
     /// Waits out what is left of the frame's interval.
     void pace();
+    /// Where a hidden window draws: an offscreen target the window's size.
+    [[nodiscard]] gpu2d::Surface offscreen();
 
     gpu2d::GpuWindow window_;
     gpu2d::Canvas canvas_;
+    bool hidden_;
+    std::optional<gpu2d::RenderTarget> offscreen_;
     input::KeyFrame keys_;
     std::vector<std::uint8_t> keysHeld_;
     std::vector<touch::Finger> fingers_;

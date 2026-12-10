@@ -96,6 +96,7 @@ void HomeGrid::setFrame(const Frame& frame) {
 void HomeGrid::setTheme(const theme::InterfaceTheme& tokens) {
     tokens_ = tokens;
     tilePainter_.setTiles(tokens.tiles);
+    stillStale_ = true;
     relayout();
 }
 
@@ -299,6 +300,12 @@ SlotRange HomeGrid::artWindow() const {
     window.last = std::min(window.last, tiles_.size());
     window.first = std::min(window.first, window.last);
     return window;
+}
+
+void HomeGrid::useConsoleArt(std::shared_ptr<const artwork::ConsoleTheme> theme,
+                             const std::vector<std::string>& systems) {
+    consoleArt_.use(std::move(theme), systems);
+    stillStale_ = true;
 }
 
 void HomeGrid::requestArtwork() {
@@ -811,10 +818,15 @@ TileVisual HomeGrid::visualFor(std::size_t slot, const Rect& rect) const {
         visual.alpha = railAlpha(static_cast<int>(distance));
     }
     visual.selectionRing = grid;
-    visual.ringDegrees = motion::ringAngleDegrees(nowMs());
-    visual.seconds = nowMs() / 1000.0;
+    // Clocks only where they are drawn, so a still tile's visual stays the same.
+    if (visual.focused && visual.selectionRing) {
+        visual.ringDegrees = motion::ringAngleDegrees(nowMs());
+    }
     if (!visual.placeholder) {
         fillContent(visual, tiles_[slot]);
+    }
+    if (visual.loading) {
+        visual.seconds = nowMs() / 1000.0;
     }
     return visual;
 }
@@ -823,13 +835,16 @@ void HomeGrid::drawGrid(Canvas& canvas) {
     // iiSU nx2.d: unfocused tiles first, the focused tile last, over its neighbours.
     const SlotRange seen = layout_.visibleSlots(scroll(), static_cast<float>(frame_.width));
     const std::size_t focused = focus_.index();
+    // Everything but the focused tile is drawn into a kept layer, again only when it changed: the
+    // focused tile's ring turns every frame, the rest mostly stand still.
+    std::vector<TileVisual> still;
     for (const Rect& well : layout_.emptyCells(scroll())) {
         TileVisual visual;
         visual.rect = well;
         visual.cell = std::min(well.width, well.height);
         visual.placeholder = true;
         visual.dark = chromeDark(tokens_.palette);
-        tilePainter_.paint(canvas, visual);
+        still.push_back(visual);
     }
     for (std::size_t slot = seen.first; slot < seen.last; ++slot) {
         if (slot == focused) {
@@ -837,9 +852,21 @@ void HomeGrid::drawGrid(Canvas& canvas) {
         }
         const TileVisual visual = visualFor(slot, layout_.canvasRect(slot, scroll()));
         if (intersectsCanvas(visual.rect, frame_.width, frame_.height)) {
-            tilePainter_.paint(canvas, visual);
+            still.push_back(visual);
         }
     }
+    std::uint64_t print = still.size();
+    for (const TileVisual& visual : still) {
+        print = print * 0x100000001b3ULL ^ visual.fingerprint();
+    }
+    const bool changed = stillStale_ || print != stillPrint_;
+    canvas.layer(still_, changed, [this, &canvas, &still] {
+        for (const TileVisual& visual : still) {
+            tilePainter_.paint(canvas, visual);
+        }
+    });
+    stillPrint_ = print;
+    stillStale_ = false;
     if (tiles_.empty()) {
         if (libraryLoading_) {
             drawLibraryLoading(canvas, std::min(layout_.cellWidth(), layout_.cellHeight()));

@@ -57,7 +57,7 @@ Gamescope runs on the stage.
   neither page is opened without the player.
 - Step 5 measured 2026-12-03 on the Ally, Tomba! for 30 s from 20 s after launch, two runs each
   way, every line within 0.8% run to run (`tools/process_work.py` on the Gamescopes and the
-  shell; the shell's own `[perf] shell loop in game` and `[perf] stage …` lines at the game's end):
+  shell; the shell's own `[perf] shell loop in game, …` and `[perf] stage …` lines at the game's end):
   - Gamescope: 0.97 G user instructions shared; hosted 0.43 G (the outer) plus 0.78 G (the stage),
     1.21 G, 25% more.
   - The shell: 0.26 to 0.37 M instructions a pass at p50 hosted against 10.5 M shared, where the

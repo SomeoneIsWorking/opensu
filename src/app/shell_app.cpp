@@ -413,7 +413,7 @@ void ShellApp::requestArtwork() {
     for (const library::Console& console : library::consoles(games_)) {
         systems.push_back(console.system);
     }
-    shell_.grid().consoleArt().use(consoleTheme_, systems);
+    shell_.grid().useConsoleArt(consoleTheme_, systems);
     // The iiSU file placed serves the sounds too.
     interfaceSounds_.apply(chosen, interfaceThemeSettings_.current());
     artworkFetcher_.request(games_);
@@ -2180,15 +2180,12 @@ int ShellApp::run() {
 
     while (stillOpen(window_->pollEvents())) {
         frameTiming_.start(std::chrono::steady_clock::now());
-        if (gameCost_) {
-            gameCost_->pass();
-        }
-        if (shell_.inGame() != gameCost_.has_value()) {
-            if (shell_.inGame()) {
-                gameCost_.emplace(hostsGames_ ? "on the stage" : "beside the shell");
-            } else {
-                gameCost_.reset();
-            }
+        if (!loopCost_ || shell_.inGame() != loopInGame_) {
+            loopInGame_ = shell_.inGame();
+            loopCost_.reset();
+            loopCost_.emplace(!loopInGame_  ? "out of game"
+                              : hostsGames_ ? "in game, on the stage"
+                                            : "in game, beside the shell");
         }
         // A resize changes the framebuffer, so the layout is recomputed before anything is drawn.
         if (const std::optional<gpu2d::PixelSize> size = window_->takeResize()) {
@@ -2295,12 +2292,18 @@ int ShellApp::run() {
         // Taken once the swapchain gave a picture to draw into, so a remote frame does not sit
         // out the wait for the next vsync before it is drawn.
         bool pictured = false;
+        if (loopCost_) {
+            loopCost_->presentBegins();
+        }
         const ShellWindow::Presented presented =
             window_->present([this, &pictured](ui::Canvas& canvas, const gpu2d::Surface& target) {
                 showGamePicture();
                 pictured = true;
                 shell_.draw(canvas, target);
             });
+        if (loopCost_) {
+            loopCost_->presentEnds(presented.drawn);
+        }
         recordFrame();
         if (presented.drawn && remotePlay_.streaming()) {
             remotePlay_.passed(stream::wire::microsOf(presented.began),
@@ -2316,8 +2319,12 @@ int ShellApp::run() {
             showGamePicture();
         }
         clock_.service(std::chrono::steady_clock::now());
+        if (loopCost_) {
+            loopCost_->pass();
+        }
     }
 
+    loopCost_.reset();
     // Anything waiting on a frame will never get one now.
     bridge_.abandonFrame();
     if (control_) {

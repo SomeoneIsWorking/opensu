@@ -127,6 +127,9 @@ bool Shell::settleIcons() {
 }
 
 void Shell::land(const gpu2d::ImageUploads& uploads) {
+    if (uploads.textures > 0) {
+        grid_.picturesLanded();
+    }
     for (const gpu2d::ImageFailure& failure : uploads.failures) {
         lucent::warn("ui", "image {} unreadable: {}", failure.key, failure.error);
     }
