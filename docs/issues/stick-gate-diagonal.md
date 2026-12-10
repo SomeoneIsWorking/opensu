@@ -102,3 +102,6 @@ rests when pushed, brought in to 0.88 (`stickReach`) as the triggers are to 0.9.
 0.86 up-left and down-left with the old rule; a fitted model is not needed for this). `pad_translator_test`
 sweeps a stick that is forced past its rim up-left now and then; a push to the rim there reaches
 the circle. It takes effect at the next Calibrate; not yet calibrated with it on the Ally.
+
+The player, 2026-12-10 (Fedora): "[quote removed]"
+.
