@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <vector>
 
 namespace opensu::gamepad {
 namespace {
@@ -18,6 +19,11 @@ constexpr double sweptEnough = 0.5;
 constexpr double endReach = 0.97;
 /// A trigger's measured end is brought further in, so it reaches full travel before it bottoms out.
 constexpr double triggerReach = 0.9;
+/// A stick's reach in a direction is the median of its readings within this share of the farthest
+/// there: where the stick rests when pushed, not the hardest push of the sweep.
+constexpr float rimShare = 0.9f;
+/// And brought in this far, so a push that rests a little short still reaches the circle.
+constexpr float stickReach = 0.88f;
 /// How far down the left trigger must be, of its swept travel, for the pull step to count.
 constexpr double pulledEnough = 0.9;
 constexpr std::size_t leftX = 0;
@@ -137,14 +143,27 @@ StickGate CalibrationCapture::measuredGate(std::size_t stick) const {
     if (!x || !y) {
         return {};
     }
-    std::array<float, gateDirections> farthest{};
+    std::array<std::vector<float>, gateDirections> readings;
     for (const auto& [rawX, rawY] : sweptPoints_[stick]) {
         const float atX = unit(stickValue(rawX, *x, unitStick));
         const float atY = unit(stickValue(rawY, *y, unitStick));
-        const float radius = std::hypot(atX, atY);
         const auto nearest =
             static_cast<std::size_t>(std::lround(directionOf(atX, atY))) % gateDirections;
-        farthest[nearest] = std::max(farthest[nearest], radius);
+        readings[nearest].push_back(std::hypot(atX, atY));
+    }
+    std::array<float, gateDirections> farthest{};
+    for (std::size_t at = 0; at < gateDirections; ++at) {
+        std::vector<float>& radii = readings[at];
+        if (radii.empty()) {
+            continue;
+        }
+        const float most = *std::ranges::max_element(radii);
+        std::erase_if(radii, [most](float radius) {
+            return radius < rimShare * most;
+        });
+        const auto middle = radii.begin() + static_cast<std::ptrdiff_t>(radii.size() / 2);
+        std::ranges::nth_element(radii, middle);
+        farthest[at] = *middle;
     }
     // Only readings near the edge say where it is.
     std::size_t covered = 0;
@@ -171,8 +190,7 @@ StickGate CalibrationCapture::measuredGate(std::size_t stick) const {
                                 ? before
                                 : before + (after - before) * static_cast<float>(back) /
                                                static_cast<float>(back + ahead);
-        // Brought in as the ends are, so a full push always reaches the circle.
-        gate[at] = std::clamp(reach * static_cast<float>(endReach), leastReach, mostReach);
+        gate[at] = std::clamp(reach * stickReach, leastReach, mostReach);
     }
     return gate;
 }

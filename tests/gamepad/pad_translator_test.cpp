@@ -642,6 +642,12 @@ void aGateBringsTheStickOntoTheCircle() {
         const auto [x, y] = at(step / 2.0, 1.0);
         raw.value = {x, y, 0, x, y, 0};
         capture.sweep(raw, PadPart::Sticks);
+        // Now and then the sweep forces the stick past its rim up and to the left.
+        if (step / 2.0 > 215.0 && step / 2.0 < 235.0 && step % 4 == 0) {
+            const auto [hardX, hardY] = at(step / 2.0, 1.15);
+            raw.value = {hardX, hardY, 0, hardX, hardY, 0};
+            capture.sweep(raw, PadPart::Sticks);
+        }
     }
     const opensu::gamepad::PadCalibration result = capture.result();
     expect(result.gates[1].size() == opensu::gamepad::gateDirections,
@@ -665,8 +671,10 @@ void aGateBringsTheStickOntoTheCircle() {
            "a push near an axis reaches the circle and stays on it");
     const double alongAxis = radius(0.0, 1.0);
     expect(alongAxis <= 1.0 && alongAxis > 0.98, "and so does one along it");
-    expect(std::abs(radius(135.0, 0.5) - 0.5 / 0.97) < 0.03,
-           "half way along the short diagonal reads half way, over the ends' reach");
+    expect(radius(225.0, 1.0) > 0.98,
+           "a push to the rim reaches the circle where the sweep forced the stick past it");
+    expect(std::abs(radius(135.0, 0.5) - 0.5 / 0.88) < 0.03,
+           "half way along the short diagonal reads half way, over the stick's reach");
 }
 
 void captureMeasuresTheTriggersPull() {

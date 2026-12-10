@@ -69,12 +69,7 @@
       "saves": {"layout": "yuzu", "folder": "~/.local/share/citron/nand"},
       "launchers": [
         {"programs": ["citron"], "appImage": "citron", "args": ["-f", "-g", "{rom}"]}
-      ],
-      "release": {
-        "api": "https://api.github.com/repos/citron-neo/CI/releases/tags/nightly-linux",
-        "asset": "^citron_nightly-[0-9a-f]+-linux-x86_64-use-nopgo\\.AppImage$",
-        "downloads": "https://github.com/citron-neo/CI/releases/download/"
-      }
+      ]
     },
     {
       "id": "sudachi",

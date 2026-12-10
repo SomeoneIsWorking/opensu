@@ -111,5 +111,7 @@ own host is accepted and the checksum seen is recorded. Settings › Emulators a
 updates (nothing updates by itself) and removes openSU's AppImages. openSU links no BIOS, keys or
 firmware. An AppImage needs FUSE (`/dev/fuse`, `fusermount`); one built on the older runtime also
 needs libfuse2, and openSU names the package to install when it is missing.
+Citron and sudachi start only from a copy you installed yourself: Citron's release repository was
+taken down on GitHub (2026-11-16, a DMCA notice), and sudachi publishes no AppImage.
 
 Every download, with its progress, is on the Downloads page ([stores.md](stores.md#downloads)).
