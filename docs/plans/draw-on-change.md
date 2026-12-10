@@ -3,7 +3,7 @@ id: 271
 title: The shell draws a frame only when something it shows changed
 status: open
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 
 # The shell draws a frame only when something it shows changed
@@ -38,3 +38,11 @@ home screen changes every frame even with no input. Drawing nothing when idle ne
 stop turning after a while without input; keeping it turning leaves the cheaper route, where the
 still layers are drawn once into the scene texture and each frame draws only the ring over them.
 Which one is the player's call.
+
+The player, 2026-12-09 (Fedora), asked "Ring stops when idle" or "Ring always turns": neither, neither; just
+fix the performance. So the ring keeps turning and the cost goes: the still layers are drawn once
+and kept, and a frame where only the ring moved draws only the ring over them; a screen with
+nothing moving draws nothing.
+
+The player, 2026-12-10 (Fedora), relayed by the fedora agent: it kept insisting there was no
+performance issue, then start it.
