@@ -9,9 +9,7 @@ created: 2026-12-03
 
 Asked 2026-12-03 (Fedora desktop), after the nested Gamescope was found holding the menus to 30 fps
 ([nested-gamescope-pacing](../issues/nested-gamescope-pacing.md)) and drawing a huge, blurry cursor
-([cursor-huge-and-blurry](../issues/cursor-huge-and-blurry.md)): "[quote removed]"
-
-
+([cursor-huge-and-blurry](../issues/cursor-huge-and-blurry.md)): openSU itself should not run in Gamescope at all, and if Session Mode needs it, a way must be found there too
 
 ## Status
 

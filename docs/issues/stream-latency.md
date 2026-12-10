@@ -10,10 +10,10 @@ updated: 2026-12-08
 
 The player, 2026-12-08 (device not named):
 
-> Can we reduce stream latency?
+asked to reduce the stream's latency.
 
-The player, 2026-12-08, with a crop of the stream meter on the Mac ("[quote removed]"
-, the dot orange) while the MacBook Air played Zelda3D: Revamped from Fedora: it was laggy.
+The player, 2026-12-08, with a crop of the stream meter on the Mac ("72 ms · ping 5 ms · 39.7 Mb/s ·
+49 fps", the dot orange) while the MacBook Air played Zelda3D: Revamped from Fedora: it was laggy.
 
 Fedora's side of that session (21:20 to 21:28): HEVC 1920x1164 at 33 Mbit/s, dropped to 25 once
 for a minute when the link lost frames; the stage drew 22023 game frames in about 485 s, so the game

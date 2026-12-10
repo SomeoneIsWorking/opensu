@@ -9,15 +9,12 @@ created: 2026-11-26
 
 Status: built (2026-11-26); the 2026-11-27 Steam and Epic settings below built 2026-12-03: Settings
 has no Steam page, Configure on Steam's tile opens it by itself (with Steam's install folder), and
-Configure on Epic's or GOG's opens that store's page with its install folder. Asked again 2026-12-03 (Fedora): "[quote removed]"
-.
+Configure on Epic's or GOG's opens that store's page with its install folder. Asked again 2026-12-03 (Fedora): that removing Steam from Settings, with Steam's settings in its library context menu, had been asked before.
 
-The player: "[quote removed]"
-
-
-
-
-. Adding one runs a wizard; for Steam:
+The player: the library view shows no games, only sub-libraries such as Steam and the consoles; its
+add buttons go, leaving one Add at the end that opens a screen listing the integrations that can be
+added; the integration settings menu goes too, and an added integration is configured, removed or
+added to Home from the context menu Start opens on it (a library added to Home shows as a library). Adding one runs a wizard; for Steam:
 fumarole or the Steam client, then for the client its mode with a line on each (in a login session
 always openSU's own), then the login, normally or copied from another openSU on the LAN.
 
@@ -52,7 +49,7 @@ Picking one starts its wizard; one with nothing to ask turns on and says so.
 Each is a short run of pages over the list, Back stepping back a page; nothing is kept until the
 last page.
 
-- Steam: "[quote removed]" fumarole (installs and runs Steam games without the
+- Steam: how openSU should get Steam games fumarole (installs and runs Steam games without the
   Steam client) or the Steam client. The client asks its mode, each with a line: Normal (your
   desktop Steam, left running), Managed (openSU's own Steam in its session, closed with it),
   Isolated (openSU's own Steam that sees only openSU's display and the controllers it is given).
@@ -105,8 +102,8 @@ should not count as added when it cannot work.
 
 - A store that cannot list its games until the player acts (fumarole not signed in, Epic or GOG
   with no sign-in: `Availability::Attention`) has no Library tile, Giveaways do not count it, and
-  it stays on the Add page, "[quote removed]", picking it running that store's sign-in.
-- The Steam wizard has no "[quote removed]": fumarole adds Steam only when its sign-in succeeds.
+  it stays on the Add page, "Sign in to <store>", picking it running that store's sign-in.
+- The Steam wizard has no "Sign in later": fumarole adds Steam only when its sign-in succeeds.
 
 ## Store settings live on the store's tile
 

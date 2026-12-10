@@ -12,7 +12,7 @@ Status: partial. Built and verified by unit tests through the shipping owners an
 `details-uninstall` and `downloads-uninstalling` parity scenes against a stand-in `legendary`; no
 real Steam, Epic or GOG uninstall has been run.
 
-Requested: "[quote removed]".
+Requested: a way to uninstall games.
 
 ## Behaviour
 
@@ -22,17 +22,17 @@ Requested: "[quote removed]".
   <title>: <why>") and asks nothing; the tile menu closes. Otherwise a `confirm` dialog asks
   "Uninstall <title>?" with what goes under it and its Uninstall button focused, so A, A
   uninstalls and B keeps the game. What goes names the store, so a title owned in several stores
-  says which copy: "[quote removed]", "[quote removed]", "[quote removed]"
-, "[quote removed]".
+  says which copy: "Steam uninstalls the Steam copy", "legendary deletes the Epic copy", "deletes
+  the GOG copy at <folder>", "forgets the GOG copy; <folder> is kept".
 - Confirmed: the uninstall starts ("uninstalling <title>"), on a worker. The Downloads page
-  lists it as Uninstalling with the store's line ("[quote removed]", "[quote removed]"
-, "[quote removed]"), then Uninstalled or Failed; it has no buttons, since a stopped
+  lists it as Uninstalling with the store's line ("Steam is removing it", "legendary is removing
+  it", "Removing its files"), then Uninstalled or Failed; it has no buttons, since a stopped
   uninstall leaves half a game.
 - On success: a toast ("<title> uninstalled", or "<title> forgotten; <folder> is kept") and a
   catalog reload, so the game leaves Home's installed shelf and its page offers Install. On
   failure: "cannot uninstall <title>: <reason>".
-- Refused: a ROM ("[quote removed]"), a game not installed, the game whose launch runs,
-  any install or uninstall under way ("[quote removed]"/"uninstalling"; installs are
+- Refused: a ROM ("openSU never deletes ROMs"), a game not installed, the game whose launch runs,
+  any install or uninstall under way ("<title> is still installing"/"uninstalling"; installs are
   refused while an uninstall runs too), a Steam game while Steam is not running, a GOG game with
   no record.
 - `/state`: `screen` reads `dialog` while the confirm is up; the uninstall's row in `downloads` with state `uninstalling`, then `uninstalled`.
@@ -43,7 +43,7 @@ Requested: "[quote removed]".
   true)` through `steam::DevTools`, the call Steam's own library menu makes
   (`~/.steam/steam/steamui/chunk~2dcc5aaf7.js`); a non-numeric id asks nothing (`library::isSteamAppId`). The
   job then polls every second until no library holds the app's manifest (`Client::hasManifest`),
-  failing after two minutes with "[quote removed]".
+  failing after two minutes with "Steam did not remove it".
 - **Epic:** `legendary uninstall <app> -y` through `launch::runStreaming`; the failure is the
   first ERROR/CRITICAL line (`library/install_log`), else the exit status. On Linux legendary runs
   no Windows uninstaller (`legendary/cli.py:uninstall_game`); it deletes the files and its record.

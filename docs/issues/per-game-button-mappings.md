@@ -12,8 +12,7 @@ Status: partial. Model, store, scopes, forward path, game chords, editor and the
 switch are built and tested, with key outputs and the tabbed picker; a single button doing a
 system function, the switch reaching Steam and the hardware checks below are not.
 
-Requested: "[quote removed]"
-.
+Requested: custom button mappings for games and emulators (emulated games sharing a config), chord buttons included.
 
 ## Built
 
@@ -71,21 +70,21 @@ Requested: "[quote removed]"
   Keyboard keys, Frequent shortcuts (key combinations, Alt+F4 among them) and, for a chord, System
   functions (openSU's actions); Remove is on every tab when the chord exists. A tab that runs
   past the popover has the toolkit's scroll thumb beside it and its last line cut in half. Steam
-  Input's three settings have no tabs. B closes it. Add chord dims the board under "[quote removed]"
-(`app/chord_capture`, shared with `ShortcutEditor`), B alone cancels, and Guide and
+  Input's three settings have no tabs. B closes it. Add chord dims the board under "Hold a button, then
+  press another" (`app/chord_capture`, shared with `ShortcutEditor`), B alone cancels, and Guide and
   the shell's chords are refused.
 - **Levels on the page**: the levels it was opened over are tabs at the right of the title, least
   specific first (a game's: All games, its console, its emulator, This game; an emulator's: All
   games and the emulator; All games alone), the edited one filled; LB and RB pick it (the probe's
   `level.<kind>`). Each chip shows what applies at the level edited, in the accent when that level
   sets it, ink when inherited, dim when it sends itself; the note line names the focused item's
-  source ("[quote removed]", "[quote removed]", "[quote removed]"). A pick
+  source ("L1 sends R1, from mGBA", "set for This game", "· This game sets it over this"). A pick
   sets it at the level edited; Remove (on a button or chord the level sets) puts back what is under
   it, and Remove on an inherited chord turns it off at that level ("Off"). Clear <level> empties
   the level.
-- **Steam Input**: while on for a game, its page says "[quote removed]"
-, and a button row or Add a chord is refused with "[quote removed]"
-. Shell chords keep working. A Steam game's page also notes
+- **Steam Input**: while on for a game, its page says "no mapping applies; openSU's chords still
+  work", and a button row or Add a chord is refused with "Steam Input has this game's controls;
+  turn it off here to map its buttons". Shell chords keep working. A Steam game's page also notes
   that Steam may read the pad itself.
 - **Motion**: `Pads` grabs a pad's gamepad evdev node only. Its "Motion Sensors" node is read,
   never grabbed, into the pad's virtual DualShock 4 (`astro-bot-no-gyro-swapped-buttons.md`);

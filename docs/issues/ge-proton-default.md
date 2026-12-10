@@ -12,12 +12,8 @@ updated: 2026-12-07
 Status: partial. Built and shown in the hidden product (below), including an Epic game on the
 player's setup under each fallback; a GOG game is not. Project state S038.
 
-Requested: "[quote removed]"
-
-. Then: "We can
-add a list of installed runtimes and show how many games using them". Then, rejecting a launch
-that waited for the download: "[quote removed]"
-.
+Requested: system Wine as the default is not good; make it GE-Proton, updated automatically, using the newest installed version and deleting the one before the previous. Then: a list of the installed runtimes, with how many games use each. Then, rejecting a launch
+that waited for the download: no such waits: until GE-Proton is downloaded, fall back to Steam's Proton, then to what Lutris uses, then to the system's.
 
 ## How a runner runs a game
 
@@ -69,27 +65,27 @@ that waited for the download: "[quote removed]"
   or cancel removes the staging folder and leaves the installed builds alone. SHA-512 is Lucent's
   (`lucent::content::sha512_file`, added for this).
 - `app/wine_runners`: the check runs in the background at start and every 24 h while GOG or Epic is
-  signed in (`library::isReady`; an hour after a failed start) and "[quote removed]" is
-  on, and on "[quote removed]",
+  signed in (`library::isReady`; an hour after a failed start) and "Keep GE-Proton up to date" is
+  on, and on "Check for GE-Proton now",
   and downloads the latest GE-Proton and umu-launcher when they are missing or older. A scheduled
   check that cannot read the release (HTTP 403, GitHub's rate limit) logs it once and waits for
   the next scheduled check. Sizes are measured again when a game ends, which is when the Steam
   Linux Runtime umu fetched on a first Proton launch shows up. After a successful check, while
-  "[quote removed]" is on, the rotation runs on the main loop: builds past the newest
+  "Keep GE-Proton up to date" is on, the rotation runs on the main loop: builds past the newest
   two are renamed into `<data>/wine/.trash` and removed on a thread; a build kept back says why
-  ("[quote removed]", "[quote removed]", "[quote removed]"
-). Progress and
+  ("Kept because 1 game is pinned to it", "Kept because a game is running on it", "Kept because it
+  runs every game"). Progress and
   Cancel on the Downloads page (`wine:ge-proton`, `wine:umu-launcher`, "Wine runner").
 - Settings › Wine: Wine runner, whose value names what Automatic resolves to now ("Automatic
   (GE-Proton 11-5)"), or an explicit pick by name; Check for GE-Proton now with the download in
-  progress ("Downloading GE-Proton 11-11 · 7%"[quote removed]"Up to date: GE-Proton 11-11"); Test the runner (`cmd /c ver` in
+  progress ("Downloading GE-Proton 11-11 · 7%") or the last outcome ("Up to date: GE-Proton 11-11"); Test the runner (`cmd /c ver` in
   `<data>/wine/test-prefix` through the same invocation a launch uses), then "Runners and
-  runtimes"[quote removed]"Downloaded by openSU", "[quote removed]"
-for Valve's Proton in `steamapps/common`, "[quote removed]" for a build in
-  `compatibilitytools.d`, "From Lutris", "[quote removed]"), size for openSU's builds, and how many games use it by store ("[quote removed]"
-, "Not used"); umu-launcher and the Steam Linux Runtime with their sizes and
+  runtimes": every runner with who put it there ("Downloaded by openSU", "Installed by
+  Steam" for Valve's Proton in `steamapps/common`, "Added to Steam's tools folder" for a build in
+  `compatibilitytools.d`, "From Lutris", "Installed on the system"), size for openSU's builds, and how many games use it by store ("3 games from
+  Steam, 1 from Epic", "Not used"); umu-launcher and the Steam Linux Runtime with their sizes and
   the GOG and Epic games openSU runs on Proton. Each opens a page: where, size, why kept, the
-  games using it under a heading per store (Steam's "[quote removed]";
+  games using it under a heading per store (Steam's "Change it in Steam; it can't be pinned here";
   A unpins a pinned GOG or Epic one; pins of games the library does not list now) and "Pin a
   game to it" for the other Windows games.
 - Steam's games are counted by Steam's own choice (`library/steam_compat`): the game's entry in
@@ -103,9 +99,9 @@ for Valve's Proton in `steamapps/common`, "[quote removed]" for a build in
   `proton-stable`) was under no runner; it is now listed under Proton 11.0 "From Steam" in
   Settings › Wine (hidden run, main vs fix). "Kept because …" still counts only openSU's pins and
   pick.
-- "[quote removed]" (`keepGeProtonCurrent`, default on): off, no scheduled check,
+- "Keep GE-Proton up to date" (`keepGeProtonCurrent`, default on): off, no scheduled check,
   background download or rotation (`WineRunners::service`); the installed builds stay and
-  Automatic still uses them; "[quote removed]" reads "[quote removed]".
+  Automatic still uses them; "Check for GE-Proton now" reads "Downloads only when pressed".
 - Migration: an empty `wineRunner` means Automatic; an explicit pick stays as it was. Nothing is
   rewritten.
 - Prefixes (`library::wine::readyPrefix`, for launches and the test):
@@ -130,13 +126,13 @@ Frames and logs in `scratch/ge-proton/`. `OPENSU_GE_PROTON_RELEASE` named an old
 for the first two runs and the fifth.
 
 1. GE-Proton11-9: downloaded with its row on Downloads (`downloads-ge-proton11-9.png`), "matches
-   its published SHA-512 30160946…"[quote removed]"matches its published SHA-256
-   eb590691…"[quote removed]"Proton: Upgrading prefix from None to
+   its published SHA-512 30160946…", unpacked; umu-launcher 1.4.4 "matches its published SHA-256
+   eb590691…". Test the runner: umu fetched steamrt4, "Proton: Upgrading prefix from None to
    GE-Proton11-9", then `Microsoft Windows 10.0.19045` (`logs/run1b.log`).
 2. GE-Proton11-10 installed; two builds kept. Runner set to System Wine, Test made the test
    prefix with plain Wine; a save file was put in `drive_c/users/bhamil/AppData/Roaming`; runner
-   back to Latest GE-Proton, Test: "[quote removed]"
-, "[quote removed]", Windows
+   back to Latest GE-Proton, Test: "was made by plain Wine; its saves are copied to
+   …test-prefix.system-wine-saves", "Upgrading prefix from None to GE-Proton11-10", Windows
    answered; `drive_c/users/steamuser -> bhamil` and the save reads back unchanged
    (`logs/run2.log`, `settings-wine-two-builds.png`).
 3. With `gog:1207658930` pinned to GE-Proton11-9 in `settings.json`, the latest GE-Proton11-11
@@ -146,9 +142,9 @@ for the first two runs and the fifth.
 4. Unpinned on GE-Proton11-9's page (`runtime-page-pinned.png`), Check now: "rotation removes
    GE-Proton11-9 (keeping GE-Proton11-11 and GE-Proton11-10)"; the runners folder holds 11-10 and
    11-11 and the trash is gone (`settings-wine-after-rotation.png`). Test now runs
-   "[quote removed]" and answers (`logs/run4.log`).
-5. Test the runner pressed while GE-Proton11-9 downloads is refused with a toast, "[quote removed]"
-(`settings-wine-test-refused.png`).
+   "Upgrading prefix from GE-Proton11-10 to GE-Proton11-11" and answers (`logs/run4.log`).
+5. Test the runner pressed while GE-Proton11-9 downloads is refused with a toast, "A Wine runner
+   download or test is running; try again when it ends" (`settings-wine-test-refused.png`).
 
 The player's `~/.local/share/umu` and `~/.local/share/Steam/compatibilitytools.d` were not touched
 (mtimes unchanged).
@@ -179,9 +175,9 @@ their own filesystems for each run and restored after:
 Runner names read as words everywhere the player sees one (`library::wine::displayName`: the CPU
 suffix dropped, a space before the version, parentheses dropped, so "GE-Proton 11-5" and "Proton
 9.0 Beta"). On the same setup with the gate build (`scratch/ge-proton-real/ge4/frames/`):
-openSU's GE-Proton moved aside, "Automatic (GE-Proton 11-5)" with "[quote removed]"
-on the Check row (`dl-0.png`); restored, "Automatic (GE-Proton 11-11)" and "[quote removed]"
-(`idle-0.png`); every pick stepped through, Proton 9.0 Beta and Automatic
+openSU's GE-Proton moved aside, "Automatic (GE-Proton 11-5)" with "Downloading GE-Proton 11-11 ·
+7%" on the Check row (`dl-0.png`); restored, "Automatic (GE-Proton 11-11)" and "Up to date:
+GE-Proton 11-11" (`idle-0.png`); every pick stepped through, Proton 9.0 Beta and Automatic
 (GE-Proton 11-11) fit between the arrows at 1280x800 (`idle-picks-strip.png`).
 
 Counts by store and the toggle, same setup (`scratch/ge-proton-real/ge5/`): Settings › Wine shows

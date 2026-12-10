@@ -7,10 +7,7 @@ created: 2026-12-03
 
 # A device that only plays others' games: no sharing, no streaming off it
 
-Asked 2026-12-03 (ROG Ally): "[quote removed]"
-
-
-
+Asked 2026-12-03 (ROG Ally): streaming itself should be a permission: the Ally should never show as a remote library, only ever a client, so a setting stops games being streamed from it
 
 ## To build
 

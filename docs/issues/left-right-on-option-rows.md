@@ -10,14 +10,12 @@ updated: 2026-12-01
 
 Reported by the player three times:
 
-- 2026-11-03: "[quote removed]"
-
-
-- 2026-11-25: "[quote removed]"
-
-
-- 2026-12-01: "[quote removed]"
-
+- 2026-11-03: in an earlier build (made with DeepSeek) sliders were activated and deactivated
+  rather than taking input at once, so pressing Right into a submenu and landing on a slider, Left
+  still went back; without that, navigation is inconsistent.
+- 2026-11-25: still present: Right from a menu item into its submenu lands on a row with several
+  options, and Left then switches the option instead of going back.
+- 2026-12-01: the same issue, Right from a menu landing on a Left/Right option row, raised again.
 
 Right from a menu into a submenu can land focus on a slider or a row of choices; Left then changes
 that row instead of going back. A slider or choice row should take Left and Right only once it is

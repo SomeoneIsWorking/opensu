@@ -7,9 +7,7 @@ created: 2026-12-03
 
 # Bluetooth scans while its page is open
 
-Asked 2026-12-03 (Fedora desktop): "[quote removed]"
-
-
+Asked 2026-12-03 (Fedora desktop): scanning could always run while this menu is open with Bluetooth on, with a way to restart it, since scanning sometimes gets stuck
 
 ## Status
 

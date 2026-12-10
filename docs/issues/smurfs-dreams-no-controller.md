@@ -12,7 +12,7 @@ Reported by the player (2026-11-27, Ally, 55c76dd3): the controller does not wor
 The Smurfs – Dreams (`Smurf_DreamsGOG.exe` from the games folder, GE-Proton11-6 through umu-run)
 running from openSU.
 
-The player: "[quote removed]" (through Steam, which starts
+The player: it played fine before from Bazzite's game mode (through Steam, which starts
 Lutris game 24: GE-Proton10-34, prefix `~/.wineprefix`, which holds the saves).
 
 Not the controller (2026-11-27, Ally): openSU's virtual pad gets every press, Proton's XInput has it

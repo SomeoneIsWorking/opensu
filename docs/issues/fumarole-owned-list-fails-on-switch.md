@@ -8,8 +8,7 @@ updated: 2026-12-04
 
 # Switching Steam to fumarole dropped every Steam game until a restart
 
-Found 2026-12-04 (Fedora desktop, my own openSU unit) while doing the user's "[quote removed]"
-(2026-12-03).
+Found 2026-12-04 (Fedora desktop, my own openSU unit) while doing the user's request to switch Fedora to fumarole as well (2026-12-03).
 
 ## Observed
 

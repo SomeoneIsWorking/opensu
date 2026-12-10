@@ -7,11 +7,9 @@ created: 2026-12-03
 
 # Launch options for a game
 
-Asked 2026-12-03 (Fedora desktop): "[quote removed]"
+Asked 2026-12-03 (Fedora desktop): there are no command-line or launch options anywhere
 
-
-Asked 2026-12-03 (Fedora desktop): "[quote removed]"
-
+Asked 2026-12-03 (Fedora desktop): no support for games with several start routes, such as Play Game or Open Settings, as Sonic Adventure has
 
 ## To build
 

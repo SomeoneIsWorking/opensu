@@ -8,9 +8,7 @@ updated: 2026-12-02
 
 # Holding Start and Select is no Guide to the game in front
 
-Reported 2026-12-02 (ROG Ally, Bazzite, the Ally's Guide button not answering): "[quote removed]"
-
-.
+Reported 2026-12-02 (ROG Ally, Bazzite, the Ally's Guide button not answering): with the Guide button dead, psxport's RmlUi menu cannot be opened, and holding Start and Select then pressing Y did nothing.
 
 Status: fixed 2026-12-02 (`src/gamepad/guide_stand_in.*`, fed ahead of each pad's chord gate).
 

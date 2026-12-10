@@ -11,8 +11,7 @@ updated: 2026-12-08
 Status: fixed (startup); nothing-installed not shown in the product.
 
 The player, 2026-12-05 (Mac, screenshot of Home: an empty grey tile with the focus ring at the left,
-no title, nothing else): "[quote removed]"
-.
+no title, nothing else): the app looks like this at startup, and probably with nothing installed too; both are problems.
 
 Two problems:
 

@@ -7,8 +7,7 @@ created: 2026-12-02
 
 # Icons on menu items, and a search over the menus
 
-Asked 2026-12-02 (ROG Ally), from [menus-too-complex](../issues/menus-too-complex.md): "My only
-proposal is adding icons to items. And also menu search probs."
+Asked 2026-12-02 (ROG Ally), from [menus-too-complex](../issues/menus-too-complex.md): icons on the items, and probably a search of the menus
 
 ## Status
 
@@ -18,8 +17,7 @@ none yet. Search built 2026-12-03: the search card lists the Settings categories
 text names after the games, and A on one opens Settings there (`SettingsController::find`). Rows on
 Settings' deeper pages and the Guide's are not searched.
 
-Asked 2026-12-03 (ROG Ally): "[quote removed]"
-
+Asked 2026-12-03 (ROG Ally): a search in Settings, and perhaps in game settings, or the main search finding game settings' items
 
 ## To build
 

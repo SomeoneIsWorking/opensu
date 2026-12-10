@@ -9,7 +9,7 @@ updated: 2026-12-03
 # The mapping card's last button reads "Use the mapping it would i..."
 
 Reported 2026-12-03 (ROG Ally, photo of a game's mapping card, the focused button at its bottom
-right cut off as "[quote removed]"): "[quote removed]"
+right cut off as "Use the mapping it would i..."): puzzled by it
 
 Status: fixed 2026-12-03: the button reads "Undo changes" ("Clear the mapping" on the mapping for
 every game).

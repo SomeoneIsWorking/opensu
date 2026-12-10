@@ -10,10 +10,9 @@ created: 2026-12-01
 Asked by the player (2026-12-01, Mac), of the "Installing · 57%" card that opens over a game's
 page after Install is confirmed:
 
-> I don't think this dialog is needed after confirming download, instead you can show it somewhere
-> on the game page, also downloading indicator and progress on the tile, could be like what iOS
-> does
-> Also need numeric progress like 512MB/3.45GB
+the dialog is not needed after the download is confirmed; show progress on the game page instead,
+and a downloading mark with progress on the tile, as iOS does, plus numeric progress such as
+512MB/3.45GB.
 
 - No card after Install is confirmed; the game's page shows the install's progress itself.
 - The game's tile in the library shows that it is downloading and how far, as iOS shows an app

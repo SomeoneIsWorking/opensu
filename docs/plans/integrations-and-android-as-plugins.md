@@ -7,21 +7,16 @@ created: 2026-12-03
 
 # Integrations as plugins, and Android apps as a plugin
 
-Asked 2026-12-03 (device not stated): "[quote removed]"
-
-
-
+Asked 2026-12-03 (device not stated): a plan for plugins: the existing integrations as plugins, and Android support as one, first for an Android YouTube usable with a controller
 
 Then, the same day: "I don't think Lua will work here or maybe I'm wrong, I was thinking like C++
 libraries as plugins"
 
-Then, 2026-12-06 (device not stated), after the iOS answer: "[quote removed]"
-
-
-
-
-
-
+Then, 2026-12-06 (device not stated), after the iOS answer: iOS can be dropped, or a few things
+bundled in it. Wanted: a plugin system with dependencies and prompts; adding the Epic library, for
+example, asks "Epic plugin is not installed, would you like to install", then signing in through a
+browser asks for the browser plugin, and a cookie import plugin for players who want to bring their
+browser's cookies and keep an existing login. Asked for an opinion on it.
 
 ## To build
 
@@ -33,12 +28,10 @@ Then, 2026-12-06 (device not stated), after the iOS answer: "[quote removed]"
 - An Android plugin: Android apps run here and show in the library like games, started and
   closed like one. The first one is YouTube, the Android app because it is made for a controller.
 - Plugins that depend on plugins, installed on demand: an action that needs a plugin not
-  installed asks to install it ("[quote removed]"), and
+  installed asks to install it ("Epic plugin is not installed, would you like to install"), and
   the plugins it needs come with it. Sign-in through the browser asks for the browser plugin;
   importing another browser's cookies to keep an existing login asks for the cookie import plugin.
-  The player, the same day: "[quote removed]"
-
-. So a store's sign-in is one of several ways, each its own plugin: copying the
+  The player, the same day: a browser is not strictly needed for Epic, since the player may already be signed in through Epic Games Launcher, Legendary or Heroic, whose login can be copied. So a store's sign-in is one of several ways, each its own plugin: copying the
   login from a launcher already signed in (Epic Games Launcher, Legendary, Heroic), or the browser.
   A plugin needs one of a set, not each of them, and the prompt offers what is found here first.
   A copied login is copied only after the player says yes, kept in the secret store with
@@ -55,13 +48,12 @@ Then, 2026-12-06 (device not stated), after the iOS answer: "[quote removed]"
   off) or loaded as shared libraries at run time; the second needs a stable C ABI, one build per
   platform, and on iOS only what ships inside the signed app loads: a plugin there is a framework
   bundled at build time, as RetroArch bundles its cores, never one downloaded later. The player
-  asked, 2026-12-06: "[quote removed]"
-
+  asked, 2026-12-06: how RetroArch handles cores on iOS, if C++ plugins cannot work there
 - Which integrations move first, and whether a built-in integration's speed or access needs
   native code behind the plugin.
 
-Then, 2026-12-03: "[quote removed]"
-. Lua stays: the bundled
+Then, 2026-12-03: plugins are undecided for now; the Lua parts can go since nothing uses them, or
+Lua can stay for the work it suits. Lua stays: the bundled
 `eden-playtime` plugin (`assets/plugins/`) reports Eden's Switch play time through it.
 
 ## Status

@@ -8,8 +8,7 @@ created: 2026-12-03
 # Install shows that the game is installing
 
 Asked 2026-12-03 (ROG Ally, photo of Roboquest's details page, Install with a red toast "Roboquest
-is still installing"): "[quote removed]"
-
+is still installing"): the Install button could show that it is installing instead of an error on a press, and perhaps open Downloads when pressed
 
 ## Status
 

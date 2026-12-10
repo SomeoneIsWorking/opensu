@@ -12,8 +12,8 @@ Status: planned.
 
 Asked by the player (2026-12-01, Mac):
 
-> [quote removed]
-> [quote removed]
+start the work on DXMT, perhaps as one thing with DXVK though that is not necessary; Xcode is
+installed on the Mac and the `mac-rc` agent is there to talk to.
 
 What it is: Windows games on macOS run through openSU's Wine runner; DXMT translates Direct3D
 10/11 to Metal directly, where DXVK goes through Vulkan and MoltenVK. The "one thing" is a single
@@ -22,8 +22,7 @@ where it does not; one combined build is optional.
 
 Work runs on the Mac through the `dxmt-mac` session, which owns geproton-mac and the Mac-side
 runs; openSU's source stays with the Fedora session. Xcode is installed there. The player
-(2026-12-05, Mac, relayed by `mac-rc`): "[quote removed]"
-.
+(2026-12-05, Mac, relayed by `mac-rc`): an agent can be started for DXMT or other work there, working with the opensu agent.
 
 To settle first: which Wine the Mac runner uses and how its D3D is provided now, DXMT's licence
 and build (Xcode, its Wine requirement), and which games prove it ([Dust: An Elysian
@@ -50,8 +49,8 @@ own are kept in `lib/wine/wined3d/`. No DXVK is in it: Direct3D 9 and older (Dus
 Zuma's DirectDraw/D3D7) go through wined3d on a legacy OpenGL context, which logs GL errors and
 plays laggy (the player on Zuma, 2026-12-01: very laggy, and the balls don't rotate in software mode).
 Step 1 shown 2026-12-01 by mac-rc: The Big Catch: Tacklebox (2985610, Unity 6, D3D11) runs on
-DXMT embedded in openSU's window; Unity's log reads "[quote removed]"
-, and the Metal HUD log gives about 120 fps (412 frames in 3.44 s, 7-13 ms frames). DXMT's own
+DXMT embedded in openSU's window; Unity's log reads "Direct3D 11.0 [level 11.1], Renderer: Apple
+M2", and the Metal HUD log gives about 120 fps (412 frames in 3.44 s, 7-13 ms frames). DXMT's own
 logs (`<exe>_d3d11.log`, `_dxgi.log`) stayed empty at `DXMT_LOG_LEVEL=info`: the level's spelling
 or buffering until exit is still to check.
 
@@ -60,8 +59,8 @@ or buffering until exit is still to check.
 1. **DXMT shown.** A D3D11 game (The Big Catch: Tacklebox, Unity, 565 MB) installed on the Mac
    and played through openSU on the runner as it is: frames, and the DXMT log showing it drew.
    Done 2026-12-05 (`dxmt-mac`, openSU 0.6.0-751): DXMT's lines go to the game's log
-   through Wine's debug output with no variable set ("[quote removed]"
-); the Metal HUD counter gives about 120 fps. `DXMT_LOG_LEVEL` takes
+   through Wine's debug output with no variable set ("Using feature level
+   D3D_FEATURE_LEVEL_11_1"); the Metal HUD counter gives about 120 fps. `DXMT_LOG_LEVEL` takes
    trace, debug, info (the default), warn, error or none; with `DXMT_LOG_PATH` set, DXMT's own
    files stay empty because DXMT 0df86108 never flushes them (geproton-mac 08b0473, its README).
 2. **DXVK beside DXMT in geproton-mac.** DXVK's `d3d9` (and `d3d8` through it) on MoltenVK in
@@ -72,8 +71,8 @@ or buffering until exit is still to check.
    `f67d99d0a8eeedd7d406b283a3df9f939b5965acb00efcb33d0c6235c195a516`, which has `x32/d3d9.dll`
    and `x64/d3d9.dll` (its `-repack-builtin` tarball has no `d3d9`). Only `d3d9` is taken; Wine's
    own is kept beside it as DXMT's script does. wined3d's Vulkan renderer was tried first on Dust
-   and fails: it has no Direct3D 9 shader path ("[quote removed]"
-, then "[quote removed]").
+   and fails: it has no Direct3D 9 shader path ("shader_spirv_compile_shader Failed to compile
+   shader, ret -5", then "No pipeline layout set").
    Decided by the player (2026-12-04, Mac, relayed by `mac-rc`) when the Mac's safety check
    stopped Wine running the prebuilt DXVK-macOS `d3d9.dll`: pivot to DXMT. DXMT has no
    Direct3D 9, so Dust's route under DXMT is open; asked of the player through `mac-rc`. Building
@@ -97,7 +96,7 @@ or buffering until exit is still to check.
    474d1f2f and geproton-mac c690294, licences and sources in `share/licenses/`. It reads
    `PAINTEDWALL_EMBED_SOCKET`; on the Mac it embedded The Big Catch: Tacklebox on DXMT at feature
    level 11_1, about 120 fps. Left: geproton-mac is still private (the player's call), and the
-   first launch on a new runner stops behind a "[quote removed]" from wineboot's
+   first launch on a new runner stops behind a ".NET Framework Initialization Error" from wineboot's
    prefix update loading the Microsoft mscoree.dll in fumarole's prefix (fumarole's to fix).
    fumarole fixed that dialog (80f171d). `GE-Proton11-12-macos-3` is out (2026-12-05): sha256
    `44010346d7596df50f45303246b59500545c5ce310e6bcba45aaac94dde2bffd`, Wine c3d20419 (Cmd-Q quits,
@@ -116,14 +115,10 @@ or buffering until exit is still to check.
 
 ## XNA on DXMT, no OpenGL (2026-12-05, Mac, relayed by `dxmt-mac`)
 
-The player:
-
-> [quote removed]
-> [quote removed]
-> [quote removed]
-> [quote removed]
-
-and before it: "[quote removed]".
+The player: nothing should run under OpenGL, so wined3d is out; something like an OGLMT for native
+OpenGL games would be nice but is not needed; the plan is both FNA in the Mac Proton and DirectX 9
+in DXMT, which is hard work, and hard work rather than quick fixes is the point. Before that: Dust
+running does not matter; fumarole, Proton, DXMT and XNA working do.
 
 - No game runs through OpenGL on the Mac: wined3d is out.
 - Windows XNA games under fumarole and the Mac runner reach Metal through DXMT, by two routes:
@@ -157,15 +152,15 @@ and before it: "[quote removed]".
     WMV videos now play: Dust plays its 15 s splash and goes on.
   - Left: hitches on heavy scenes (12 of about 10,000 frames over 20 ms), likely .NET's 32-bit JIT
     using x87. A 64-bit stand-in for Dust's own `SteamWrapper.dll` is not built: the player's rule is
-    "[quote removed]". Dust stops at its WMV splash until the runner plays WMV
-    ("[quote removed]").
+    no work specific to Dust. Dust stops at its WMV splash until the runner plays WMV
+    (it may stay broken until then).
 - OGLMT, OpenGL on Metal for native OpenGL games, is wanted but not scheduled.
 - Order on the Mac, one build at a time: `GE-Proton11-12-macos-2`, then the FNA route, then
   Direct3D 9 in DXMT.
 - Native FNA games on the Mac (Dust's macOS build bundles FNA3D on OpenGL 2.1) could run without
   OpenGL with a source-built FNA, FNA3D and SDL3 swapped in: current FNA3D draws through SDL_GPU,
   which is Metal on macOS. It is the FNA route's build for the other target. Keeping both OS builds
-  of a game installed ("[quote removed]", the
+  of a game installed (perhaps the binaries can simply be swapped, keeping the older ones, the
   player, 2026-12-05, Mac) is fumarole's to build and went to its owner.
 
 ## Abandoned

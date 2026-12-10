@@ -12,7 +12,7 @@ updated: 2026-12-08
 Status: partial. The two defects are fixed and the configuration page ships; nothing has been tried
 on a real pad.
 
-Requested: "[quote removed]".
+Requested: Guide chord buttons with a configuration menu.
 
 ## The chord rule
 
@@ -60,7 +60,7 @@ the pads (`gamepad/pad_translator:PadTranslator`, chords given by `Pads::setChor
   Save state, Load state, Reset game, Devices, Downloads (no chord shipped), Home, Keyboard (the
   on-screen keyboard over the game, `docs/design/on-screen-keyboard.md`). Adding one is an
   `Action`, its row in `shortcuts.cpp:infos` and a case in
-  `app/shortcut_router:ShortcutRouter::perform`, which the compiler asks for. Close game and the retro actions toast "[quote removed]" without a game;
+  `app/shortcut_router:ShortcutRouter::perform`, which the compiler asks for. Close game and the retro actions toast "no game is running" without a game;
   save, load and reset go through `RetroSession::perform`, which the quick menu shares.
 - Shipped chords hold Guide, which no game receives: Guide + A quick menu, Guide + X keyboard
   (Steam's), Guide + Up/Down/Left volume (L2 before; as a modifier it would have kept a held L2
@@ -71,8 +71,8 @@ the pads (`gamepad/pad_translator:PadTranslator`, chords given by `Pads::setChor
   Hold chip picks another) plus that one, with its action or "Nothing"; A puts up the tabbed picker
   on System functions (`app/mapping_choices:MappingOffer::forShellChord`), Remove when set. Chords
   on other buttons are strip chips; + Add chord listens through `ChordCapture` (the first button
-  held, then another; B alone cancels on its release); "[quote removed]" puts the chords
-  back and keeps the keys. The action's keys are on Controls › Shortcuts, marked "[quote removed]".
+  held, then another; B alone cancels on its release); "Restore default chords" puts the chords
+  back and keeps the keys. The action's keys are on Controls › Shortcuts, marked "Over a game too".
   A shell chord only performs an action, so its picker has that one tab.
 - Storage is unchanged: `shortcuts.pads` in `settings.json`, written by
   `ShortcutEditor::bindChord` / `removeChord` / `resetChords`; nothing to migrate. A change is

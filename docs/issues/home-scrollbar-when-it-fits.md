@@ -11,7 +11,7 @@ updated: 2026-12-05
 Status: fixed 2026-12-05.
 
 The player, 2026-12-05 (Mac, Library home with four tiles: Steam, fedora, Giveaways, Add):
-"[quote removed]". The bar runs the full width under the row though nothing
+the scroll bar shows even when everything fits. The bar runs the full width under the row though nothing
 is off screen.
 
 Cause: `src/ui/home_layout.cpp` `HomeLayout::computeMaxScroll` let Flow scroll until the last column

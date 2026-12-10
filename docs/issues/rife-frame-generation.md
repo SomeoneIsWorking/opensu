@@ -11,8 +11,7 @@ updated: 2026-12-01
 Status: closed, not pursued. Decided 2026-11-15: frame generation stays on Lossless (and `flow`
 where Lossless cannot run); RIFE was removed.
 
-The player asked for machine-learning frame generation; the bar they set: "[quote removed]"
-, for high resolutions too, with a flow scale
+The player asked for machine-learning frame generation; the bar they set: not usable at runtime on low-end hardware means not viable, for high resolutions too, with a flow scale
 of 75% at the least for PC games at 1080p.
 
 ## What was built and measured

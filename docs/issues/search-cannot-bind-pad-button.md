@@ -9,7 +9,7 @@ updated: 2026-12-02
 # Search cannot be bound to Y
 
 Reported 2026-12-02 (ROG Ally, Settings › Controls › Shortcuts, photo of the Search row waiting
-with "[quote removed]"): "[quote removed]"
+with "Press the new key"): Search cannot be bound to Y
 
 Status: fixed 2026-12-02 by making Y the search on Home and Library, where it opened the same
 details page A does; the corner names it ("Y Search") when a pad was used last. Shortcuts still

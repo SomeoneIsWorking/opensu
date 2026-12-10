@@ -7,9 +7,7 @@ created: 2026-12-02
 
 # Holding Start and Select acts as Guide
 
-Asked for 2026-12-02 (ROG Ally, Bazzite): "[quote removed]"
-
-.
+Asked for 2026-12-02 (ROG Ally, Bazzite): the Ally sometimes breaks and its Guide button stops until a restart (Bazzite or the Ally, unclear); holding Start and Select or the like should act as Guide.
 
 Status: built 2026-12-02 (`src/gamepad/guide_stand_in.*`, fed ahead of each pad's chord gate): held together for 0.7 s, let go for a Guide tap.
 

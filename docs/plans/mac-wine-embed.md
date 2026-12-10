@@ -8,8 +8,8 @@ updated: 2026-12-10
 
 # Wine games inside openSU's window on macOS
 
-Asked for 2026-11-20 ("[quote removed]"); the user ruled out Screen
-Recording ("[quote removed]").
+Asked for 2026-11-20 (integrated launches and Gamescope on macOS); the user ruled out Screen
+Recording (confidence that it can be done without Screen Recording).
 
 ## Target
 
@@ -85,7 +85,7 @@ openSU to winemac:
 - `{"focus": true|false}`: the game is (or is not) the foreground app, as if its window were key.
   openSU sends `false` while the Guide or another openSU screen has the input, `true` when the
   game does. A game that pauses on losing focus pauses then, as it would on Windows.
-- `{"key": {"down": true|false, "keycode"[quote removed]"chars": "...",
+- `{"key": {"down": true|false, "keycode": <Mac virtual keycode>, "chars": "...",
   "modifiers": <NSEventModifierFlags>, "repeat": true|false}}`.
 - `{"mouse": {"window": <id>, "x", "y", "buttons": <bit mask, left 1, right 2, middle 4>}}` for
   motion and button changes, in that window's points; `{"scroll": {"window": <id>, "dx", "dy",
@@ -126,7 +126,7 @@ openSU to winemac:
 
 (a) and (b) are done in geproton-mac: (a) in b8fd0bf picked (A), the only one that shows OpenGL,
 Metal and GDI windows alike; (b) in 63ba3de, proven with `tests/embed/client.py` on Vampire
-Survivors (`-force-d3d11`, Player.log "[quote removed]") and `tests/embed_input.c`.
+Survivors (`-force-d3d11`, Player.log "Direct3D 11.0 [level 11.1]") and `tests/embed_input.c`.
 Under (A) Metal's frame stats count the frames as not shown, so (A) has no commit-to-glass number
 of its own. (B) with a separate CAMetalLayer measured 120 of 120 frames at p50 31.5–31.8 ms against
 31.5 ms in its own window; the hosting path is the same window-server composite, so (c) proves (A)
@@ -146,8 +146,8 @@ by frames reaching openSU's view rather than by a Metal timestamp.
   from `explorer.exe` 11 s after the game ran, then `VampireSurvivors.exe` and its 1280x800 window
   2.4 s later, shown inside openSU's window at once. The player saw it live, and the mouse and the
   keyboard reached it. The Guide drew over it; Close game ended it in 5 s with nothing left.
-  Without Screen Recording no picture of the composite can be taken here, so "[quote removed]"
-is the player's eye, not a number.
+  Without Screen Recording no picture of the composite can be taken here, so "frames reaching the
+  view" is the player's eye, not a number.
 - **Gravity Circuit**: on the first runner winemac put the hidden window at window level 21. The
   display's window list counts level 0 only, so the launch never counted it shown; openSU now
   counts the socket's window report as well (`Handoff::Hooks::embedded`), and winemac keeps

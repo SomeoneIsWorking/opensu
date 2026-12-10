@@ -11,9 +11,7 @@ updated: 2026-12-01
 Status: open. Build order steps 1–5 built; step 7 built except preset parameters; steps 6, 8 and
 9 not started.
 
-The player: "[quote removed]", "overlays", "[quote removed]"
-, and "[quote removed]"
-.
+The player: filters and shaders as RetroArch has, "overlays", chosen per console, core or game, in config layers that can override, and a core configuration per console with per-game overrides.
 
 ## Where the runner stands
 
@@ -85,7 +83,7 @@ The player: "[quote removed]", "overlays", "[quote removed]"
   installs it there. The header comes from the same revision, checked by SHA-256.
 - `retro/librashader_library` opens that file by its path (`Config::librashader`, beside the
   runner), checks ABI and API, and turns librashader errors into `ShaderError`. Without the file
-  the runner refuses: "[quote removed]"; the
+  the runner refuses: "shader presets need librashader, which is not installed (<path>)"; the
   shell shows that as the launch's error toast. It never draws without the preset.
 - `retro/shader_chain` builds the preset on the runner's device (render passes, one frame in
   flight) and records it from the frame texture into the placed rectangle of the target;
@@ -96,7 +94,7 @@ The player: "[quote removed]", "overlays", "[quote removed]"
   explicit None, so a game can turn off a console's preset. The shell resolves it against
   `<data>/opensu/shaders/slang/` and writes the absolute path into the launch file.
 - How it combines with the built-ins: a preset replaces Sampling and Filter (the rows say "not
-  used with a shader preset"[quote removed]"Not used"). Aspect and Integer scale
+  used with a shader preset" and the details buttons read "Not used"). Aspect and Integer scale
   still place the preset's output rectangle.
 - The pack (`library/shader_pack`): Settings › Emulators has a "Shader presets" row (Download,
   progress, Installed, Up to date, Update to <date>) and a two-press Remove row; the download shows
@@ -136,9 +134,7 @@ Replaced since by the layered editor (`docs/design/ui-toolkit.md` step 2, `app/l
 no Override checkbox; every list starts with "Use <value> from <layer>", a chip names each value's
 layer, and the core layer is a tab. What follows is the step as it was built.
 
-The player turned down "Save to…": "[quote removed]"
-
-. So there is no unsaved state and no save step.
+The player turned down "Save to…": Save to does not fit with per-setting overrides; tabs for global, system and game instead, with an inherit option or an override checkbox outside global. So there is no unsaved state and no save step.
 
 - One page, two doors: the quick menu's "Game settings" row (while a game runs on `opensu-retro`)
   and the details page's "Game settings" button open `app/game_settings_page` on the Game tab. It
@@ -148,10 +144,10 @@ The player turned down "Save to…": "[quote removed]"
   and Right move between the checkbox and the value, B backs out (picker, then list, then the page,
   back to the quick menu or the details page). A tap is focus plus A, a tap on a tab shows it.
 - Global rows are plain values. System and Game rows carry an Override checkbox: unticked, the row
-  shows the value it inherits, dimmed, and where it comes from ("From Global", "[quote removed]"
-, "Default"); ticking copies that value into the layer and opens it for editing;
-  unticking deletes the key. A row a higher layer overrides says so ("[quote removed]"
-); with a preset, Sampling and Filter say "[quote removed]".
+  shows the value it inherits, dimmed, and where it comes from ("From Global", "From Snes9x
+  (built-in)", "Default"); ticking copies that value into the layer and opens it for editing;
+  unticking deletes the key. A row a higher layer overrides says so ("Overridden by Snes9x
+  (built-in)"); with a preset, Sampling and Filter say "Not used with a shader preset".
 - The core layer is not a tab. It sits between System and Game, stays editable in Settings ›
   Emulators, and shows here only as a source. The System tab inherits from Global and the default
   only (`SettingLayers::inherited`, `SettingLayers::over`).
@@ -170,12 +166,12 @@ The player turned down "Save to…": "[quote removed]"
     the running game.
   - `proof/20`–`22`: System Filter ticked (store gains `systems.snes.video.filter: none`), set to
     Scanlines; `22-runner-system-scanlines.png` shows it live.
-  - `proof/23`–`26`: Game tab shows "[quote removed]", ticked, set to CRT;
+  - `proof/23`–`26`: Game tab shows "Scanlines · From Super Nintendo", ticked, set to CRT;
     `26-runner-game-crt.png` shows the CRT mask live.
   - `proof/27`: unticked, the store drops the game's key and `27-runner-game-unchecked.png` is
     back to scanlines; the shell log's `video now` lines show each change.
   - `proof/31`–`33`: Super Metroid launched afterwards draws scanlines and its Game tab reads
-    "[quote removed]".
+    "Scanlines · From Super Nintendo".
   - `runner/smoke-*`: `POST /video` none → crt → crt-royale → none on a hidden runner with
     validation on (0 errors), a bad value (400) and a missing preset (409, settings kept).
   - Each `proof/*.json` is the store after that step.
@@ -208,7 +204,7 @@ to these would break the one-owner rule.
     Resolution: game's manual pick → the game's automatic value (the core its romset matches,
     from `library/romset_match`) → system pick → what the search found. This is how
     `EmulatorChoices::apply` already behaves, now stated as layers. The UI shows the romset's
-    choice as "[quote removed]" at the game layer, and a manual pick overrides it.
+    choice as "Automatic (romset: FinalBurn Neo)" at the game layer, and a manual pick overrides it.
   - `video.aspect`, `video.integer`, `video.sampling`, `video.filter`, `video.shader` (preset
     path), `video.shaderParams.<name>`, `video.overlay` (cfg path), `video.overlayOpacity`.
   - `options.<core>.<key>`: core options, always keyed by core at every layer, so a system's
@@ -315,7 +311,7 @@ to these would break the one-owner rule.
 
   Several thousand lines, which is what librashader already is. Not recommended.
 - (c) Curated built-ins only. Small, and they cover what most players pick. They are the
-  "[quote removed]" list above, and they do not open the libretro packs.
+  "Scaling and filters" list above, and they do not open the libretro packs.
 - Recommendation: (c) first, then (a) for the packs. Not (b).
 - Packs:
   - libretro's buildbot ships `https://buildbot.libretro.com/assets/frontend/shaders_slang.zip`
@@ -323,7 +319,7 @@ to these would break the one-owner rule.
   - It would be downloaded on request through the core download path (HTTPS, same-origin
     redirects, a Downloads page row) into `<data>/opensu/shaders/slang/`, with a record for
     update and removal.
-  - The buildbot publishes no digest for it (see "[quote removed]" for what is checked).
+  - The buildbot publishes no digest for it (see "What step 7 built" for what is checked).
   - `libretro/slang-shaders` has no repository licence (GitHub reports none). Each shader carries
     its own: crt-lottes public domain, crt-geom GPL-2+, crt-royale GPL-2+, crt-easymode GPL, many
     with no header at all. The player downloads them at run time like cores, and the tree never

@@ -7,8 +7,7 @@ created: 2026-12-03
 
 # A PCSX2 icon of our own
 
-Asked 2026-12-03 (ROG Ally), after seeing PCSX2's own icon on Ben 10's Play: "[quote removed]"
-
+Asked 2026-12-03 (ROG Ally), after seeing PCSX2's own icon on Ben 10's Play: a PCSX2 icon made to fit the app instead of that one
 
 ## Status
 

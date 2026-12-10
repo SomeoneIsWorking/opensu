@@ -7,8 +7,7 @@ created: 2026-11-07
 
 # Touch controls that step aside for a controller
 
-Requested 2026-11-07: "[quote removed]"
-.
+Requested 2026-11-07: touch controls hidden while a controller is used, switching dynamically, as an option on by default.
 
 ## What it does
 

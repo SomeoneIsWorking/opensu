@@ -7,9 +7,7 @@ created: 2026-12-02
 
 # Shortcuts as a page of their own, like Button mapping
 
-Asked 2026-12-02 (ROG Ally): "[quote removed]"
-
-.
+Asked 2026-12-02 (ROG Ally): with a button mapping menu already there, Controls' separate shortcuts section confuses; shortcuts should be a submenu like button mapping.
 
 ## To build
 

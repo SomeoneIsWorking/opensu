@@ -7,7 +7,7 @@ created: 2026-11-03
 
 # Cloud saves
 
-Requested 2026-11-03: "[quote removed]".
+Requested 2026-11-03: cloud saves would be nice too.
 
 ## What it does
 

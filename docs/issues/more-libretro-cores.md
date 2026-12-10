@@ -12,9 +12,7 @@ updated: 2026-12-01
 Status: open. Arcade, Nintendo DS, the Vulkan GPU cores, PS2, 3DS, GameCube and
 Wii are done (below); the Sega cores and the rest of the list are next.
 
-The player: "[quote removed]"
-, and "[quote removed]"
-.
+The player: more libretro options, since arcade games cannot be played with no libretro option for them, and newer emulator versions stop older romsets working, and every romset version should be supported.
 
 ## Cores
 
@@ -68,8 +66,8 @@ CRC-32 78c08a1d and 75dcc4c4) and both core infos say `hw_render = "true"` with 
 firmware file optional. Both ran Dawn of Sorrow in `opensu-retro --hidden` as it is: neither asked
 for `RETRO_ENVIRONMENT_SET_HW_RENDER` (melonDS DS's Render Mode defaults to Software; the refused
 commands, with `LUCENT_DEBUG=retro`, are rotation, rumble, username, language, controller and
-subsystem info and the like). melonDS DS is taken: it boots without any file ("[quote removed]"
-, "[quote removed]"), it reads the right stick and a pointer for the
+subsystem info and the like). melonDS DS is taken: it boots without any file ("Falling back to
+built-in firmware", "Falling back to FreeBIOS"), it reads the right stick and a pointer for the
 touch screen, and it is the maintained one (DeSmuME's libretro core reports "git 95b4d79" and needs
 an option to use real BIOS files). So no refusal is needed: a player's `bios7.bin`, `bios9.bin`
 and `firmware.bin` would go in `<data>/opensu/system/` (not tried).
@@ -211,7 +209,7 @@ on the tablet.
 
 The first scan, and each after a listing's 30 days, downloaded about 100 MB of listings (17.1,
 22.6, 43.4 and 19.7 MB) inside the ROM scan, so the whole ROM library stayed hidden until they were
-in. The player: "[quote removed]". Now `library/romset_lists`
+in. The player: this should show as downloading somewhere. Now `library/romset_lists`
 fetches them off the scan: arcade games are listed at once with "Checking romset…" (Play says the
 lists are downloading), each list is a Downloads page row with its bytes and end state, each end is
 toasted, and the catalog is read again when one ends. Proof: `scratch/romset-downloads/` (empty
@@ -224,9 +222,9 @@ On Android openSU downloads it from openSU's own build instead: the fork
 `SomeoneIsWorking/mame2010-libretro` (branch `opensu`) adds the flag, and its CI publishes each
 tag's arm64-v8a and x86_64 cores as a release, named in the catalog entry's `"release"` by build.
 The flag is also offered upstream (libretro/mame2010-libretro#174). Shown on an Honor phone (arm64-v8a, Android 16): MAME 2010 downloaded from release
-`2026-11-07` ("[quote removed]") and Alien vs. Predator (`avspu`) reached its attract mode;
+`2026-11-07` ("openSU build 2026-11-07") and Alien vs. Predator (`avspu`) reached its attract mode;
 the screen stayed black for about 35 s after Play, not yet explained. sfiii3n reaches Android through a rebuild for FinalBurn Neo
-("[quote removed]"), not yet shown on the tablet.
+("Older romsets rebuilt for a stock core"), not yet shown on the tablet.
 
 Not done: samples are never required; 7z sets are not matched (the arcade system lists `.zip`
 only). A romset list row has no Cancel or Retry button; a failed list is asked for again by the
@@ -239,13 +237,13 @@ See `integrations-opt-in.md`.
 
 ## Older romsets rebuilt for a stock core
 
-The player: "[quote removed]". No fork:
+The player: a FinalBurn core able to run every romset, if possible. No fork:
 at launch openSU rebuilds a set that matches no listing into the zip stock FinalBurn Neo asks for
 (`library/romset_convert`), so the buildbot's core runs it.
 
 Proof, 2026-11-06, a hidden shell on the buildbot's `fbneo_libretro.so` (CRC-32 92a99e81), the
 player's zips (`scratch/finalburn-fork/p/`): the log has "armwar rebuilt", "avspu rebuilt", "sfiii3n
-rebuilt", FBNeo's "[quote removed]" and its `armwar.key` and `avspu.key` by CRC. armwar
+rebuilt", FBNeo's "No missing files, proceeding" and its `armwar.key` and `avspu.key` by CRC. armwar
 reached its mission briefing (`armwar-play-5.png`), avspu round 1 (`avspu-play-4.png`), sfiii3n a live
 round (`sfiii3n-play-4.png`). The second sfiii3n launch logged "kept". sfiii3n's panel on the runner
 with `--touch` is `6 buttons (L Punch, M Punch, H Punch, L Kick, M Kick, H Kick)`. Not shown: any of

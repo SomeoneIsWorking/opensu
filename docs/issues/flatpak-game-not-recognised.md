@@ -11,9 +11,7 @@ updated: 2026-12-01
 Status: fixed (21195246, c3594444, 5f08099b, 228a1b6d, c8f7d099); shown on the Ally (2026-11-27).
 
 Reported by the player (2026-11-26, Ally, desktop mode, Sonic Robo Blast 2 from Flatpak
-`org.srb2.SRB2`): "[quote removed]"
-
-; then "Weird, controller works in it now, but guide doesn't".
+`org.srb2.SRB2`): in Sonic Robo Blast 2 the controller did not work (likely the game's own setup), and the game could not be left because Guide did not work with it in a separate window; then later the controller worked in it but Guide still did not.
 
 ## Evidence (Ally, `~/.local/state/opensu/opensu.log`)
 
@@ -38,14 +36,12 @@ finds through each process's `/.flatpak-info`.
 ## After the fix (2026-11-26, Ally)
 
 With 21195246 the game's window is taken for the game (`focus on 0xffffffff80000001: the game`,
-`Sonic Robo Blast 2 shows a window`). The player then: "[quote removed]".
+`Sonic Robo Blast 2 shows a window`). The player then: the controller does not work in SRB2 either.
 Open.
 
 ## Quitting openSU leaves the Flatpak game behind (2026-11-26, Ally)
 
-The player: "[quote removed]"
-
-.
+The player: Quit openSU with the game open removed openSU but left the game running; Guide then played openSU's sounds without showing it.
 
 Also seen the same evening: `/game/close` answered "closed" while SRB2 kept running, twice. Close
 and quit stop openSU's own `opensu-<pid>-game-N.scope`, and Flatpak moved the game into its own

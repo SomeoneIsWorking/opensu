@@ -7,8 +7,7 @@ created: 2026-11-04
 
 # ROM import over the LAN
 
-Requested 2026-11-04: "[quote removed]"
-.
+Requested 2026-11-04: LAN ROM import, to bring ROMs from the PC and play them on the phone.
 
 ## What it does
 

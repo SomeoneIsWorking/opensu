@@ -11,8 +11,7 @@ updated: 2026-11-27
 Status: fixed (3fbc0258, d82c9c3b); shown on the Ally (2026-11-27).
 
 Reported by the player (2026-11-26, after calibrating a controller in Devices › Controllers ›
-Calibrate; the Ally's openSU was the one running): "[quote removed]"
-.
+Calibrate; the Ally's openSU was the one running): the calibration ran, but no preview or result showed whether it worked.
 
 Observed: the Calibrate card ends with a message naming any axis not swept far enough, and
 nothing else. Expected: a screen after it that shows the sticks and triggers live, as corrected by

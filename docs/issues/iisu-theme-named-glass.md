@@ -13,6 +13,6 @@ iiSU, and naming a theme after it is fine.
 
 Status: fixed 2026-12-03: the theme reads "iiSU" (id `glass` kept, so a saved choice stays).
 
-- The default theme, made to resemble iiSU, is listed as "Glass"[quote removed]"iiSU".
-- The rename came from the 2026-12-01 "[quote removed]" request (plans/opensu-rename.md);
+- The default theme, made to resemble iiSU, is listed as "Glass". The player wants it named "iiSU".
+- The rename came from the 2026-12-01 giving iiSU less emphasis request (plans/opensu-rename.md);
   naming the theme after what it resembles is not what that asked.

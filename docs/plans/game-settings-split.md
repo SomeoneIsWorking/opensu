@@ -18,7 +18,7 @@ design call. What do you think?"
 
 ## Status
 
-Decided 2026-12-02 (the player: "[quote removed]"): building the design below.
+Decided 2026-12-02 (the player left the choice to the agent): building the design below.
 
 Built 2026-12-02: More holds the library rows; Game settings holds the settings with Button
 mapping leading Controls and Build and Wine prefix under Compatibility (replacing "This game");
@@ -34,10 +34,9 @@ and the game's own rows on Quick settings' Game tab.
 - The details page still shows which in-game settings the game overrides and opens them without
   launching the game.
 
-2026-12-02: the player asked for the design to be drawn up with Fable ("[quote removed]"
-).
+2026-12-02: the player asked for the design to be drawn up with Fable (asking Fable for both designs, this one and game settings).
 
-## Design (Fable, 2026-12-02; the player: "[quote removed]")
+## Design (Fable, 2026-12-02; the choice left to the agent)
 
 Principle: Game settings is how this one game runs; More is what the game is in the library;
 Settings › Emulators is the only place a value for many games is edited directly.
@@ -49,15 +48,15 @@ Settings › Emulators is the only place a value for many games is edited direct
   Reset this game's settings, Defaults for other games.
 - More: Choose artwork, Match a different game, Rename, Change file, Copy saves and sync, version
   rows, Uninstall or Remove from library.
-- The Game settings row reads "[quote removed]", "[quote removed]"
-or "[quote removed]".
+- The Game settings row reads "Same as every game", "3 changed: Shader, Frame generation, Button
+  mapping" or "5 changed: Shader, Frame generation and 3 more".
 - On a game's page a row edits that game only: no level sheet; the chip says This game, From
   PlayStation, From every game or Default; the first choice is "Use <value> from <level>", X does
-  the same. "[quote removed]" opens the editor at Every game, Built-in cores, the console
+  the same. "Defaults for other games" opens the editor at Every game, Built-in cores, the console
   or the core, titled for who it affects. The level sheet stays in Settings › Emulators only.
 - Guide › Game settings opens the same editor as a panel beside the game, titled Game settings;
   Quick settings' Game tab stays and shows the same categories. Rows that cannot change while
-  running say "[quote removed]".
+  running say "Applies next launch".
 - Rejected: Game settings only under Guide › Settings (loses opening overrides without
   launching); keeping the level sheet on a game's page; dropping Quick settings' Game tab.
 - Build order: game_details (split rows), mapping_editor (rows for the game's mapping),

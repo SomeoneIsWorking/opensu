@@ -10,7 +10,7 @@ updated: 2026-12-01
 
 Status: open, idea; nothing built.
 
-The player: "[quote removed]".
+The player: something like Legendary for Steam, or Steam added to Legendary.
 
 What such a tool can and cannot replace:
 - Can, without the Steam client: sign in (password plus Steam Guard, or the mobile app's QR),

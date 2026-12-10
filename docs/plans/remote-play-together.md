@@ -7,7 +7,7 @@ created: 2026-11-05
 
 # Remote play together
 
-Requested 2026-11-05: "[quote removed]". Remote play streams one host's game
+Requested 2026-11-05: remote play and remote play together. Remote play streams one host's game
 to one guest (`docs/design/lan.md#remote-play`). Play together streams one host game to several
 paired guests at once, each guest's controller its own player in the game, as Steam's Remote Play
 Together does.
@@ -31,8 +31,8 @@ Both ways, and the host's player approves every guest either way, as pairing and
 do (`HostPairing`, `ProfileCopies`: one question at a time, Decline focused, lapsing after 120 s).
 
 - **A guest asks.** Play on a host's game that the host is running (on its own or with guests)
-  goes over `/lan/play` as now. Instead of the 409 "[quote removed]", the host
-  answers `waiting` and asks its player "[quote removed]" over whatever it shows; the
+  goes over `/lan/play` as now. Instead of the 409 "a game is already running there", the host
+  answers `waiting` and asks its player "<guest> asks to join <game>" over whatever it shows; the
   guest polls `/lan/play/status` every second and shows "Waiting for <host>". Allowed, the status
   gives the stream's port. A different game running there is still refused, saying which.
 - **The host invites.** Guide › Invite to play, while a game runs, lists the paired, announced
@@ -108,7 +108,7 @@ after are the profile's alone.
 
 ### Limits
 
-- At most four guests (`maxGuests`). A fifth's ask is refused with "[quote removed]".
+- At most four guests (`maxGuests`). A fifth's ask is refused with "<game> has four guests".
 - One host game at a time, as now; a guest plays one remote game at a time.
 - Guide › Players on the host lists each guest in join order with Kick, which asks first. Kick ends
   that guest's stream ("<host> removed you"), and its pad goes.

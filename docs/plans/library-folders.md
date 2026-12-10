@@ -10,20 +10,13 @@ updated: 2026-12-08
 
 The player, 2026-12-08 (Fedora desktop):
 
-> [quote removed]
->
-> [quote removed]
->
-> [quote removed]
->
-> [quote removed]
->
-> [quote removed]
->
-> [quote removed]
->
-> [quote removed]
-> [quote removed]
+- Folders the player creates, gives an icon and puts things in.
+- Automatic folders like Steam's automatic categories, all local co-op games for example.
+- The game manifest plan gains tags.
+- Folders can nest; a game's context menu moves it to a folder and navigates there.
+- Favourite games appear in Favourites, its own tab.
+- With Home and Library already tabs, custom tabs can be added there.
+- Then: that was rushed; the original idea was just folders, or tags shown as folders.
 
 ## Asked for
 
@@ -112,7 +105,7 @@ automatic folders are folders of the same kind. Each one is filled by a rule as 
     several list the folders to pick from.
 - On a folder's tile: Open, Rename, Change icon, New folder inside, Move to… (another folder or the
   top), Show as a tab or Remove the tab, Add to Home or Remove from Home, and Delete folder. Delete
-  asks first and names what happens: "[quote removed]".
+  asks first and names what happens: "Its games stay in your library".
 - Library's Add page gets "New folder", which makes a top-level folder after asking for its name.
 
 ### Favourites
@@ -148,7 +141,7 @@ automatic folders are folders of the same kind. Each one is filled by a rule as 
     tag list (`IStoreService/GetTagList`), fetched and kept by the same owner.
   - Other games: the tags the game manifest gives them, once the manifest exists
     (`docs/ideas.md`, the manifest).
-- "[quote removed]" lists the tags the library's games carry, most common first, for example
+- "New automatic folder" lists the tags the library's games carry, most common first, for example
   "Local Co-Op (14)". Picking one makes a folder with the tag's name, that rule and the people icon
   for the co-op tags, or the folder icon otherwise.
 - An automatic folder updates itself as tags arrive. The player can still add a game to it or take
@@ -189,7 +182,7 @@ Built as above (`library::Tab`, `PlayerFolders` rules and tabs, the dock's `Dock
 probe, `tabs` in `/state`). On a hidden run:
 
 - `/folders` held Favourites alone, as a tab; the dock showed Home, Library and a star;
-- Roboquest's menu inside Co-op said "[quote removed]";
+- Roboquest's menu inside Co-op said "Roboquest added to Favourites";
 - Co-op's Show as a tab put a people icon after the star; R1 from Library reached Favourites with
   Roboquest in it, R1 again Co-op (the people icon blue, the trail "Co-op");
 - Library showed Favourites (star, "0 games" once Roboquest was taken out) and Co-op first;

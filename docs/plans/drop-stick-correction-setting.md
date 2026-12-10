@@ -7,8 +7,7 @@ created: 2026-12-02
 
 # Take Stick correction out of the controls settings
 
-Asked for 2026-12-02 (ROG Ally): "[quote removed]"
-.
+Asked for 2026-12-02 (ROG Ally): the stick correction can leave Controls, since calibration handles it now.
 
 ## To build
 

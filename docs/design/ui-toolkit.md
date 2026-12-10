@@ -11,8 +11,8 @@ Emulators, a game's details and the Guide menu (a panel over the game, changes a
 deleted. Not yet: core options' `SET_CORE_OPTIONS_DISPLAY` is not honoured, so options a
 core hides for the loaded game (mGBA's Game Boy ones on a GBA game) are listed.
 
-The player: menus "aren't intuitive", it "looks rushed", "layered
-config not implemented well. Same for frame generation", and "[quote removed]".
+The player: the menus are not intuitive and look rushed, layered config and frame generation are not
+implemented well, and UI-library-like code is in order.
 
 Evidence: every screen captured at 1280x800 with a map of how each is reached
 (`scratch/ux-review/`, gitignored), and a survey of `src/ui`, `src/app`, `src/settings` at 708bd96.
@@ -26,17 +26,17 @@ Evidence: every screen captured at 1280x800 with a map of how each is reached
   once, the first step only pins "Core" with no visible change), the details emulator button (Left/Right cycle, A steps).
 - Layered settings: an Override checkbox beside the value is two controls for one decision;
   unticking throws the chosen value away; "Default" never says which layer a value comes from; the
-  Global tab offers "[quote removed]" with nothing below it; in game the layer
-  tabs shrink to "…"[quote removed]"Game settings" on the Global tab; picking an emulator
-  counts as "[quote removed]" while no row shows an override.
+  Global tab offers "Not set, the layer below decides" with nothing below it; in game the layer
+  tabs shrink to "…"; the panel is titled "Game settings" on the Global tab; picking an emulator
+  counts as "1 custom setting" while no row shows an override.
 - Settings › Emulators is one flat list of about 80 rows with no headings.
 - A core option changed in game is not kept: nothing is written and it is back after relaunch.
 - Frame generation: rows exist only inside Gamescope, so outside it a Steam game's details lose
   Game settings; focus opens on a heading that cannot be selected; Fixed and Adaptive add rows with
-  no explanation ("Display refresh", Tolerance "None"[quote removed]"Lossless Scaling,
+  no explanation ("Display refresh", Tolerance "None", Flow scale); a ROM reads "Lossless Scaling,
   from Steam"; with Global Off and the game Adaptive, the Global tab hides Target, Max and
   Tolerance though the game uses Global's values for them; the Core layer has no frame generation
-  rows at all; "[quote removed]" and a layer's Clear leave every `framegen.*` key behind.
+  rows at all; "Clear game settings" and a layer's Clear leave every `framegen.*` key behind.
 - A Global, System or Core video change made over a running game is saved but not applied.
 - Integrations drops a staged change without a word if Settings closes before Apply.
 - Close game and Clear game settings act on one press; Load state and Reset need two.
@@ -117,10 +117,10 @@ setting is one declaration plus its consumer.
 
 - One section in the layered editor everywhere, not only inside Gamescope; outside it a note says
   it takes effect in openSU's Gamescope session.
-- A summary row first: "[quote removed]", then the detail rows
+- A summary row first: "Adaptive · target 60 fps · up to 3x · tolerance 5 fps", then the detail rows
   each with a help line.
 - Presets (Off, Smooth 60, Match display, Custom) as the top choice; Custom shows the detail rows.
-- The generator source named correctly ("[quote removed]").
+- The generator source named correctly ("Lossless Scaling's shaders, from your Steam install").
 
 ### 5. Order of work
 

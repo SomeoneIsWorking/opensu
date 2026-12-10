@@ -10,9 +10,7 @@ updated: 2026-12-01
 
 Status: fixed (8323751a).
 
-The player: "[quote removed]"
-
-
+The player: a Steam game cancelled still launched in the background and could be heard, but did not show as running in openSU; starting it again switched to it
 
 Observed: B on the launch screen ends openSU's wait, but the launch Steam already accepted goes on;
 the game runs with sound, not shown, not listed as running, no Close game. Playing it again finds
@@ -64,7 +62,7 @@ record, neither an action nor `GetActiveGameActions` nor `GetGameActionForApp` (
 12 s (`logs/explore.txt`, e2), which is also what the record shows in the moment before Steam starts
 an action it did accept. The record alone cannot tell "not yet" from "never", so the cancel still
 waits on `Handoff::startTimeout` in that case. `SteamClient.Apps.RunGame("1", "", -1, 100)` instead
-starts an action that ends `Failed` ("[quote removed]"), and its action appears
+starts an action that ends `Failed` ("Game configuration unavailable"), and its action appears
 after the call returns, not within it (`logs/explore2.txt`, e4). Proper fix, not done: launch
 through `RunGame` where openSU owns Steam (Managed, Isolated), so every request gets an action that
 ends; Normal keeps `-applaunch`. Open: the meaning of RunGame's fourth argument (the library passes

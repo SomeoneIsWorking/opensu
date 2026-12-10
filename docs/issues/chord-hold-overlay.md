@@ -11,7 +11,7 @@ updated: 2026-11-26
 Status: partial. Built and verified in hidden runs; the list over a real game in Gamescope and on a
 real pad has not been seen.
 
-Requested: "[quote removed]".
+Requested: holding a chord button could show that button's mappings.
 
 ## Behaviour
 

@@ -7,10 +7,7 @@ created: 2026-12-03
 
 # Button mapping overrides from the button, on a pad that looks like the pad
 
-Asked 2026-12-03 (ROG Ally): "[quote removed]"
-
-
-
+Asked 2026-12-03 (ROG Ally): unsure how mapping overrides should work: perhaps pick a button, show its binding, then offer to add an override; the pad drawing could be better and look like a pad, show an Ally when mapping one, and the Ally's back buttons are M1 and M2, not L4 and R4
 
 ## Status
 

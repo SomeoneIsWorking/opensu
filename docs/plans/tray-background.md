@@ -7,8 +7,7 @@ created: 2026-12-01
 
 # openSU in the system tray
 
-Asked 2026-12-01 (device not stated): "[quote removed]"
-.
+Asked 2026-12-01 (device not stated): with this remote used most of the time, a system tray icon so it can run in the background.
 
 ## What it does
 

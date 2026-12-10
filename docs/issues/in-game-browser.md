@@ -10,8 +10,7 @@ updated: 2026-12-05
 
 Status: open, planned.
 
-The player: like the Decky web browser plugin, "[quote removed]"
-.
+The player: like the Decky web browser plugin, browser shortcuts to look something up while playing; a browser is needed.
 
 One browser for both (2026-12-05, Fedora, the player): not only an in-game browser, but one for
 things such as GOG's sign-in too. It is openSU's own browser of `docs/plans/store-sign-in.md` step 2
@@ -32,7 +31,7 @@ Decided:
   shown in the quick menu during play. Defaults: a web search, the game's wiki search, the game's
   page on its store.
 
-Started 2026-12-05 (Fedora), the player: "[quote removed]".
+Started 2026-12-05 (Fedora), the player: the built-in browser could be worked on meanwhile.
 
 Progress (2026-12-05, Fedora): `opensu-browser` (WebKitGTK 4.1) opens over a running game on
 the stage through `/browser/open`, in front of it, and the game is in front again when it closes

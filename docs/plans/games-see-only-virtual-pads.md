@@ -10,14 +10,14 @@ created: 2026-12-06
 The player, 2026-12-06 (Fedora desktop), on hearing that a game started outside openSU on the
 ROG Ally reads InputPlumber's pad directly, so Vibration strength cannot reach it there:
 
-- "IMO games should only see the virtual pad"
-- "Well if we make the Distro then I don't plan on installing Steam or InputPlumber there anyway"
-- "I mean unless you think InputPlumber is worth using there too"
-- "these sound fine, I don't care much about what Steam sees btw" (2026-12-06, Fedora desktop), on
+- Games should see only the virtual pad.
+- On the distro, Steam and InputPlumber would not be installed anyway,
+- unless InputPlumber is worth using there too.
+- The proposal is fine, and what Steam sees matters little (2026-12-06, Fedora desktop), on
   the proposal: no InputPlumber in the distro, openSU reading the Ally's back buttons, side
   buttons and gyro itself, and every window outside openSU getting the virtual pads, the
   desktop's Steam included
-- "I'm more favored towards using fumarole for Steam everywhere" (2026-12-06, Fedora desktop): Steam
+- fumarole for Steam everywhere is preferred (2026-12-06, Fedora desktop): Steam
   games run through fumarole, launched by openSU, rather than through the Steam client
 
 ## Design

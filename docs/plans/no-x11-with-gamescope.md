@@ -8,8 +8,7 @@ created: 2026-12-04
 # Talk to Gamescope over Wayland, not X11
 
 Asked 2026-12-04 (Fedora desktop session), after the X crash
-([x-io-error-exits-app](../issues/x-io-error-exits-app.md)): "[quote removed]"
-
+([x-io-error-exits-app](../issues/x-io-error-exits-app.md)): whether any part needs X11 at all; if only for Gamescope, that should change
 
 ## Why it is X11 now
 

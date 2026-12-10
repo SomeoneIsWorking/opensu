@@ -11,7 +11,7 @@ updated: 2026-12-01
 
 Status: open, planned; phase 3, which they wait for, is built.
 
-The player: "[quote removed]", "[quote removed]".
+The player: cores for Eden and Ryujinx, Ryujinx and Eden cannot be on GitHub, perhaps on GitLab.
 The Wii U and GameCube fork cores are dropped with setsail, wiiuport, Sunbright and the Cemu fork
 (2026-11-10); those consoles stay on the downloaded Cemu and Dolphin cores and standalones.
 
@@ -37,8 +37,7 @@ Order: phase 3, then Eden, then Ryujinx. GitLab-hosted cores are built and downl
 
 ## Later: the PSX ports
 
-The player would like the psxport titles (`~/repo/psx`) in openSU, "[quote removed]"
-. Not a core per port: psxport (`~/repo/psx/psxport`) is already the shared PS1 runtime
+The player would like the psxport titles (`~/repo/psx`) in openSU, though that is not feasible now. Not a core per port: psxport (`~/repo/psx/psxport`) is already the shared PS1 runtime
 (Lightrec dynarec, devices, HLE, rendering, audio), so the core is psxport itself, a PS1 emulator
 that runs any disc. Each title's native overrides and enhancements load as that game's enhancement
 pack when its disc is recognised. That makes it openSU's PS1 core outright, with no fallback core,

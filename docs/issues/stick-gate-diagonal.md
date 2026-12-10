@@ -45,8 +45,7 @@ settings.json last written 01:36), so what it showed is this issue as it was bef
 needs Calibrate run once on the new build.
 
 The player, 2026-12-09 09:46 (Ally, Elite 2, recalibrated at 09:44 with both gates saved): "look
-at LS" and "[quote removed]"
-.
+at LS" and even though it reaches fully right and fully down, it falls short between them over a quarter circle.
 
 Cause: the third step measured a pull of -0.05 on the Elite, and any measured pull turns on the
 hall correction's terms (`PadTranslator::hallInForce`), whose 0.15 left deadzone

@@ -9,7 +9,7 @@ updated: 2026-12-03
 # A ROMs-on-<device> switch offers Add to Quick settings
 
 Reported 2026-12-03 (ROG Ally), about Settings › LAN › ROMs on fedora › Arcade (Whole console and
-each game's switch): "[quote removed]"Add to quick settings""
+each game's switch): these rows need no "Add to quick settings"
 
 ## Observed
 

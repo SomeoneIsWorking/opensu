@@ -8,14 +8,13 @@ created: 2026-12-06
 # Vibration strength
 
 The player, 2026-12-06 (Fedora desktop), relayed by the astrobot session, after an Xbox controller's
-(xone, "[quote removed]") rumble was "[quote removed]" in Astro Bot:
+(xone, "Microsoft Xbox Controller") rumble was a bit too strong in Astro Bot:
 
-- "I realized, opensu doesn't have vibration strength so maybe we can add it"
-- "I think it should be a part of opensu anyway"
-- "Yeah, vibration strength that is also overridable using the standard layered config system in it
-  would be nice"
+- openSU has no vibration strength, so it could be added;
+- it belongs in openSU anyway;
+- a vibration strength that the usual layered config can also override would be good.
 
-- "I think controller should work the same for both modes" (2026-12-06, Fedora desktop, on hearing
+- The controller should work the same in both modes (2026-12-06, Fedora desktop, on hearing
   that games in session mode get no rumble through the virtual pads)
 - "you can add it to the helper but I was more thinking of we can just soft attune it over the
   virtual pad" (2026-12-06, on hearing that InputPlumber ignores the gain on the Ally and that the
@@ -56,7 +55,7 @@ The player, 2026-12-06 (Fedora desktop), relayed by the astrobot session, after 
   game's effect on both virtual pads and a pad's motors playing it.
 - InputPlumber ignores `FF_GAIN` ([issue](../issues/inputplumber-ignores-rumble-gain.md)), so on the
   Ally a game reading the pad itself (desktop mode) keeps full strength.
-- `pads_test` fails on the Ally at its own setup ("[quote removed]": InputPlumber takes
+- `pads_test` fails on the Ally at its own setup ("the test's node appears": InputPlumber takes
   new pad nodes there); not checked against `main` on the Ally.
 - No per-controller layer exists in the layered settings.
 - Next: the gain on the Ally's own pad through the root helper; the built-in cores' rumble

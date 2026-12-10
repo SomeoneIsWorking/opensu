@@ -7,8 +7,7 @@ created: 2026-11-05
 
 # Player profiles
 
-Raised 2026-11-04: "[quote removed]"
-. The player
+Raised 2026-11-04: save sync could be optional, for two separate players on the LAN for example; undecided, perhaps a profile system. The player
 approved it and left its open questions to us; the defaults below are the spec.
 
 ## What it does
@@ -77,7 +76,7 @@ its own current user: openSU does not pick the user it launches as.
 - `GET /lan/profiles` (paired, signed) lists this openSU's profiles: id, name, picture, and whether
   each is linked with the asker.
 - Settings › LAN › Profiles on <peer> lists them. Copy asks over `POST /lan/profiles/copy`; the
-  owner shows "[quote removed]" with Decline (focused) and Allow, the way it asks
+  owner shows "<peer> asks for a copy of <name>" with Decline (focused) and Allow, the way it asks
   to pair, one question at a time, lapsing after 120 s. The asker polls
   `POST /lan/profiles/copy/status` and shows a card until the answer.
 - Allowed, the owner records the link (profile id, peer id) and the asker makes the profile here
@@ -127,7 +126,7 @@ before and after, and the runner's `--saves` all use that profile.
 5. Done. Switch emulators' user per profile: `SaveHome::seat` from `ProfileBook::seatOf`, the
    seat's user in `switch_saves`, only the profile's slots in `EmulatorSaves`. Shown: one hidden
    openSU whose Eden has two users, Player 1 seeing and copying the first user's save and Ana the
-   second's, Ana's copy to a one-user Ryujinx refused with "[quote removed]", then made for
+   second's, Ana's copy to a one-user Ryujinx refused with "add a user in it", then made for
    Ryujinx's second user once it has one.
 6. Done. Remote play as the linked or first profile: `PlayRequest::profile`, picked in
    `LanListener::playRoute`, carried by `RemotePlay::offer` into `ShellApp::launch`, which passes

@@ -9,9 +9,9 @@ created: 2026-12-01
 
 Asked by the player (2026-12-01):
 
-> Downloads menu needs a clear option for stale items such as completed or cancelled. We need to
-> rework cancelling, we can either stop an active download then resume or cancel it, cancelling
-> also removes whatever is downloaded so far
+Downloads needs a way to clear finished items such as completed or cancelled ones. Cancelling is
+reworked: an active download can be stopped and resumed, or cancelled, and cancelling also removes
+what was downloaded so far.
 
 - A Clear option on the Downloads page removes the ended items (finished, failed, cancelled) from
   the list.

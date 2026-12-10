@@ -7,11 +7,10 @@ created: 2026-11-24
 
 # The guest's mouse in a remote game, where the player points, and locked when the game locks it
 
-Requested 2026-11-24 from the Mac: "[quote removed]"
-and "[quote removed]".
+Requested 2026-11-24 from the Mac: with no mouse lock, keyboard-and-mouse play is hard in games that lock the mouse and the stream's mouse position is not reflected correctly.
 
 Reported again 2026-12-01 from the Mac, playing remotely (a Fedora host, the game borderless):
-"[quote removed]" and "[quote removed]".
+the game's own cursor and the Mac's are in different places and still no cursor lock.
 
 ## What is wrong today
 

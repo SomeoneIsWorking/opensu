@@ -7,11 +7,8 @@ created: 2026-12-03
 
 # openSU hosts the game's view
 
-Asked 2026-12-03 (ROG Ally), answering "[quote removed]"
-(`issues/window-switch-on-game-exit.md`): "[quote removed]"
-
-
-
+Asked 2026-12-03 (ROG Ally), answering "game's window closing and openSU's window taking focus
+back" (`issues/window-switch-on-game-exit.md`): openSU hosting the game's window inside its own, staying at the top of the window order without switching; openSU could host a Gamescope view inside it instead of Gamescope hosting openSU
 
 ## Status
 
@@ -106,7 +103,7 @@ Gamescope ever shows:
   restart budget.
 - **Launches.** `launch/child_environment` sets the stage's display variables over every program
   openSU starts, so games, Steam and emulators open there.
-- **Game display owners.** What reads or drives "[quote removed]" takes the stage's
+- **Game display owners.** What reads or drives "the Gamescope the game is in" takes the stage's
   display: focus and the handoff (`GamescopeWindows`), presentation (resolution, upscaling, frame
   generation atoms), Steam window hiding, typing into the game, remote play's capture and input.
 - **The picture.** The stage's PipeWire stream, DMA-BUF NV12 (`StageCapture`, whose one link

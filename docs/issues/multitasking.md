@@ -10,14 +10,12 @@ updated: 2026-12-01
 
 Status: open, planned.
 
-The player: "[quote removed]"
-
-
+The player: browsing the library and starting another game while one runs, perhaps with suspending, or a silent minimised game and switching between what is open
 
 Decided:
 - While a game runs, Guide opens the full shell (library, search, details), not only the quick menu.
 - Launching another game leaves the first one open in the background. What happens to a background
-  game is a layered setting, "[quote removed]":
+  game is a layered setting, "In the background":
   - Pause (default for ROM games): the runner pauses itself over its control channel (no frames,
     no audio, state kept); a standalone emulator's scope is frozen with the cgroup freezer
     (`systemctl --user freeze`), thawed when it comes back.

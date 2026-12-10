@@ -8,19 +8,14 @@ created: 2026-12-03
 # The mapping picker in tabs, and Guide chords on the same system
 
 Asked 2026-12-03 (Fedora desktop), with a screenshot of Controls › Button mapping › every game,
-R5's picker open (pad buttons, key caps, Nothing, then a grid of keys running off the bottom): "it
-is not clear from this view that there are more options underneath and I was hoping you could add
-categories here, maybe tabs like Steam has, Controller buttons, Keyboard keys, frequently used
-shortcuts, system functions like screenshot, volume control etc, and guide chords should also have
-the same configuration system"
+R5's picker open (pad buttons, key caps, Nothing, then a grid of keys running off the bottom): this view does not show there are more options below; categories are wanted, perhaps tabs as Steam has (controller buttons, keyboard keys, frequent shortcuts, system functions such as screenshot and volume), and Guide chords should use the same configuration system
 
 The player, 2026-12-08 (Fedora desktop), with a screenshot of R5's picker on Frequent shortcuts
-("R5 →"[quote removed]"What's R5? Also I
-think this UI could be better and maybe a bit larger with more things visible"
+("R5 →" at its top, the tabs and a grid of shortcut tiles with empty space below): what R5 is; and this view could be better and somewhat larger, showing more
 
 The player, 2026-12-08 (Fedora desktop), with a screenshot of the larger picker over the mapping
-card: "[quote removed]"
-Mapping for <input>""
+card: a modal over a modal should put the backdrop under the topmost one only, and the header can
+simply read "Mapping for <input>".
 
 ## Status
 
@@ -37,7 +32,7 @@ Built 2026-12-08, shown in a hidden run; not yet seen on the Ally or by the play
   (`app/mapping_choices:MappingOffer`):
   - Controller buttons: the pad buttons, Nothing and Select + Start (a chord: Select + each).
   - Keyboard keys: every key a mapping can press, the menus' keys first.
-  - Frequent shortcuts (the player's "[quote removed]", shortened to fit the tab): Esc,
+  - Frequent shortcuts (the player's frequently used shortcuts, shortened to fit the tab): Esc,
     Enter, Tab, Space, Alt+Tab, Alt+F4, Alt+Enter, Ctrl+C, Ctrl+V, Ctrl+X, Ctrl+Z, Ctrl+Y, Ctrl+A,
     Ctrl+S. `input::Combo` gained Alt for them (sent as Left Alt by the virtual keyboard, named
     `alt+` in `mappings.json`).
@@ -48,16 +43,16 @@ Built 2026-12-08, shown in a hidden run; not yet seen on the Ally or by the play
   (`MappingEditor::openGuideChords`): each board chip is Guide plus that button with its action or
   "Nothing"; A puts up the same picker on System functions; Hold on the strip picks another held
   button; + Add chord hears one; Restore default chords. Its own Settings pages (per action, named
-  from two lists) are gone; their keys are on Controls › Shortcuts, marked "[quote removed]". A Guide
+  from two lists) are gone; their keys are on Controls › Shortcuts, marked "Over a game too". A Guide
   chord is stored as before (`shortcuts.pads`), so nothing migrates.
 - Probes `/mapping/open` and `/mapping/pick` drive the card (`docs/guide/environment.md`).
 - **Named and larger** (2026-12-08, the player's "What's R5?"): the header writes the button in words
-  after its glyph (`gamepad::spokenName`: R5 is the "[quote removed]"), and a tabbed picker
+  after its glyph (`gamepad::spokenName`: R5 is the "Lower right back button"), and a tabbed picker
   fills the card under its title, over the note and the board, so its grid is 638 dp wide instead
   of 400: every keyboard key shows at once on Keyboard keys. Shown in a hidden run on Fedora.
 - **The topmost modal** (2026-12-08): a tabbed picker is the card's modal (`MappingPopover::modal`):
   the one backdrop is drawn over the card and under it, the picker reaches over the card's hint
-  row, which is its own, and its header reads "Mapping for"[quote removed]"Mapping for R5 Lower
+  row, which is its own, and its header reads "Mapping for" and the input ("Mapping for R5 Lower
   right back button"). The small Hold picker stays a popover on the card. Shown in a hidden run on
   Fedora.
 

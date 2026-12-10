@@ -27,10 +27,8 @@ embedded inside openSU's Gamescope.
 Capture the nested Gamescope's composite at frame rate across a close (and a quit from the game's
 own menu) to see what the player sees as the switch, then trace Gamescope's focus change.
 
-2026-12-03 (ROG Ally): asked again, "[quote removed]"
-and "[quote removed]".
+2026-12-03 (ROG Ally): asked again, why a window switch shows when a game exits, if games run embedded in openSU's Gamescope and noting it had not been answered.
 
 2026-12-03 (ROG Ally), on the answer that the switch is the game's window closing and openSU's
-taking focus back: "[quote removed]"
-The fix
+taking focus back: hoping openSU would host the game's window inside its own, staying on top without any switch. The fix
 asked for is `plans/opensu-hosts-game-view.md`.

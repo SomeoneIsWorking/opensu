@@ -7,8 +7,7 @@ created: 2026-12-05
 
 # Keep a game's Windows and native builds installed and switch between them
 
-Asked 2026-12-05 (Mac, relayed by `dxmt-mac`): "[quote removed]"
-. fumarole keeps every OS build side by side since 96d96a1 and lists them in
+Asked 2026-12-05 (Mac, relayed by `dxmt-mac`): perhaps the binaries can simply be swapped, keeping the older ones. fumarole keeps every OS build side by side since 96d96a1 and lists them in
 `fumarole installed --json` (openSU reads it since 5bccd42e).
 
 ## What exists

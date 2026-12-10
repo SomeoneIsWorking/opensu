@@ -12,12 +12,12 @@ Status: open. Seen on the Mac (M2, macOS 26.7.3) on 2026-11-20; not fixed.
 
 ## Observed
 
-- The player's Z01 controller shows up as a DualShock 4: openSU's log says "[quote removed]"
-, and SDL reads it through its HIDAPI driver.
+- The player's Z01 controller shows up as a DualShock 4: openSU's log says "controller ready: PS4
+  Controller", and SDL reads it through its HIDAPI driver.
 - Pressing its Guide (PS) button opens openSU's Guide menu and also brings up the Games overlay (Apple's Games app panel).
 - It happens with openSU on its home screen and no game running, and with a Wine game shown
   inside openSU's window, so it isn't caused by the embed work (`docs/plans/mac-wine-embed.md`).
-- The player says Guide opens the Games app "[quote removed]".
+- The player says Guide opens the Games app every time, whatever openSU does.
 
 ## What is known
 
@@ -31,8 +31,8 @@ Status: open. Seen on the Mac (M2, macOS 26.7.3) on 2026-11-20; not fixed.
 
 ## Tested (2026-11-20)
 
-A small front app (an AppKit window plus GameController) found the pad as "[quote removed]"
-. Its Home and Options buttons report `isBoundToSystemGesture` true. The app set
+A small front app (an AppKit window plus GameController) found the pad as "DUALSHOCK 4 Wireless
+Controller". Its Home and Options buttons report `isBoundToSystemGesture` true. The app set
 `preferredSystemGestureState = .disabled` on them, and reading it back gave disabled. It ran
 once with `shouldMonitorBackgroundEvents` off and once on (openSU's SDL sets it on through
 `SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS`).

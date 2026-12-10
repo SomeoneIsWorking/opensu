@@ -13,14 +13,14 @@ fork), the key in the keyring, fitting (games with no art included), "Choose art
 Disconnect's dialog checked on the real library. Not checked: a shown (not hidden) session, the pad
 pressing Steam's "Sign In", Normal mode.
 
-The player: "[quote removed]".
+The player: SteamGridDB, with the API key got automatically through the Steam login.
 
 SteamGridDB has no OAuth or key endpoint: an account signs in only with Steam (OpenID) and makes
 its API key on `steamgriddb.com/profile/preferences/api`. Every API call carries it as a bearer
 token.
 
 Decided:
-- First, with fumarole signed in (the player: "[quote removed]"): `fumarole web-session`
+- First, with fumarole signed in (the player: asked whether fumarole could do it): `fumarole web-session`
   gives the account's Steam web login (`steamLoginSecure`), and `steam/steamgriddb_openid` runs
   SteamGridDB's Steam OpenID sign-in over HTTP with it (Steam's form posted as multipart, the
   redirect back read, not followed), then reads `data.user.api_key` from `/api/public/prefs`, or
@@ -48,7 +48,7 @@ Decided:
     Normal is the desktop launcher, so the desktop's browser is the right fallback there, and
     openSU never switches a desktop Steam to Big Picture.
   - No Steam to use (Steam off, not installed, or a hidden run that starts none): the system
-    browser and a field to paste the key with the on-screen keyboard. "[quote removed]" opens the same
+    browser and a field to paste the key with the on-screen keyboard. "Enter a key" opens the same
     page in any mode.
 - The key is a secret: kept in the Secret Service (else a 0600 file under the config dir), never
   logged or shown in full; "Disconnect" forgets it.
@@ -79,21 +79,21 @@ Checked:
   `steamgriddb_api_stand_in`, `OPENSU_SECRET_STORE=file`): a key typed in Settings › Artwork,
   six demo covers replaced by square grids, the picker open, a pick shown on the details page.
 
-- The player's report "[quote removed]" (Isolated, journal of
+- The player's report that SteamGridDB opened the player's own browser, not Steam's (Isolated, journal of
   2026-10-22/23), reproduced in a hidden run with the player's Steam in the headless Gamescope
   fork (`scratch/steamgriddb-signin/drive.py`, frames from Gamescope's PipeWire stream):
   - The system browser at 21:06:25: that openSU was in Isolated with its Steam Blocked by a
     desktop Steam an earlier Normal run had started, so nothing answered on 8080 and
     `SteamGridDbAccount::perform(Connect)` took any unreachable DevTools as "no Steam" and opened
     the default browser. Fixed: own Steam is started and waited for, Blocked is an error.
-  - "[quote removed]" at 21:07:18, :24, :35 and 17:51:50: Steam was Ready, but
+  - "sign-in through Steam: cancelled" at 21:07:18, :24, :35 and 17:51:50: Steam was Ready, but
     `SteamGridDbSignIn::run` sent `steam://openurl` to the desktop UI of the `-silent` client,
     which opens no page and no window (the DevTools page list does not change), so the sign-in
     waited for a view that never came until the player pressed Cancel (Settings › Artwork ›
     Cancel, `SteamGridDbAccount::cancel`). Had a view opened, GAMESCOPE_HIDE_STEAM_CLIENT 1 kept it
     out of the composite: with the atom 1 Gamescope composited nothing, with 0 the page showed.
     Fixed: Big Picture's browser, Steam's windows shown while the sign-in runs.
-  - Found on the way: "[quote removed]" was matched by /steam/i, which first hit the page's
+  - Found on the way: "Login via Steam" was matched by /steam/i, which first hit the page's
     "Steam Pre-Greenlight Project" link; and clicking the real button makes Steam's browser open
     the OpenID page in a popup of its own, outside the view. The button is now matched by "log
     in" and "Steam" together and its link followed in the view.
@@ -103,7 +103,7 @@ Checked:
   - After the fix, both with Steam already up and with Steam stopped before Connect: Big Picture
     opens, Steam's OpenID "Sign In" page for www.steamgriddb.com shows in front, Cancel closes
     Big Picture and hides Steam again; no system browser.
-  - The pads during the sign-in: in Isolated with "[quote removed]" Steam's sandbox sees only
+  - The pads during the sign-in: in Isolated with "openSU's virtual pads" Steam's sandbox sees only
     openSU's kept virtual pads, which rest unless a game holds them, so the player's pad could not
     reach Big Picture. Fixed: `PadOwner::lendToSteam` holds the pads for Big Picture while the
     sign-in runs, by the same claim rule as a game (`serves` = Big Picture), and releases them when
@@ -121,9 +121,9 @@ Checked:
     for www.steamgriddb.com (realm and `return_to` on www.steamgriddb.com) already signed in to
     the player's account; "Sign In" was pressed through DevTools, as the pad cannot reach it.
     `/login/steam` redirected to the API page, the key was read about 2 s later, Big Picture
-    closed, the hide atom went back to 1, "SteamGridDB connected", "[quote removed]". The
+    closed, the hide atom went back to 1, "SteamGridDB connected", "Key kept in the keyring". The
     keyring holds a 32-character secret under `name=steamgriddb-api-key`; no log or frame holds it.
-    A restart reads it back ("[quote removed]").
+    A restart reads it back ("connected, key kept in the keyring").
   - Fitting: the real API and CDN answer; Steam, GOG, Epic and ROM covers of another shape got
     square grids (ROMs and GOG/Epic by title search, e.g. both X-Men Legends II ROMs).
   - "Choose artwork" on Absolute Drift (GOG and Epic): 24 covers listed with thumbnails; a pick
@@ -157,8 +157,8 @@ Checked:
       `ArtworkDelivery::Hooks::coverMissing`. A cover still to be downloaded is not coverless. On
       start, Gears of War (Xbox 360) and Marvel Ultimate Alliance got square covers by title
       (SteamGridDB's first title match for Gears carries "Redux" art).
-    - Disconnect asks first ("[quote removed]"
-, the row's `confirm` through the toolkit's dialog); Cancel left the key. After a
+    - Disconnect asks first ("Disconnect SteamGridDB? openSU forgets the key; Connect signs in
+      again.", the row's `confirm` through the toolkit's dialog); Cancel left the key. After a
       disconnect and the same key typed back in through Enter a key, the keyring held the same
       key and the focus went to Console art: the row pressed is gone and the navigator would
       otherwise take the nearest, Disconnect (`ArtworkSettings::service`). The status row is an

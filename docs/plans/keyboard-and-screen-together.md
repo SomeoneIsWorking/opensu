@@ -7,11 +7,7 @@ created: 2026-12-03
 
 # The keyboard and its screen usable at the same time
 
-Asked 2026-12-03 (ROG Ally): "[quote removed]"
-
-
-
-
+Asked 2026-12-03 (ROG Ally): screens that need the keyboard could have the keyboard and the screen usable together: with the left stick held the buttons type, released they drive the menu; this suits only the daisy wheel and the regular keyboard would need another design, not yet worked out, though it seems possible
 
 ## To build
 

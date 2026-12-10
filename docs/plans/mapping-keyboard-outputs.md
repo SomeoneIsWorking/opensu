@@ -7,8 +7,7 @@ created: 2026-12-02
 
 # Bind a controller button to a keyboard key, as Steam's controller settings do
 
-Asked for 2026-12-02 (ROG Ally): "[quote removed]"
-.
+Asked for 2026-12-02 (ROG Ally): a Steam-like binding interface, to bind a back button to the keyboard's Esc for example, which was thought to exist.
 
 ## What exists
 

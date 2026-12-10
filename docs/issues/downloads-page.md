@@ -12,7 +12,7 @@ Status: partial. Built and verified by unit tests, a hidden run and the `downloa
 against stand-ins; real Steam pause, resume, reorder and remove, and a real Epic or GOG cancel, have
 not been seen.
 
-Requested: "[quote removed]".
+Requested: a downloads menu showing active downloads and their progress.
 
 ## Decisions
 
@@ -89,8 +89,8 @@ iiSU has no Downloads screen. Background work appears as Active Tasks:
 
 - `bw.java` keeps `active_task_keys` and `task:<key>:title`, with keys such as
   `romm_download:<hash>` and `update_install:apk`.
-- The "Active Tasks" menu is `ye4` and the "Active Task: %1$s" line is `bk2`, with "[quote removed]"
-and "Progress"[quote removed]"Task queue full" (`u39`).
+- The "Active Tasks" menu is `ye4` and the "Active Task: %1$s" line is `bk2`, with "Cancel current
+  task" and "Progress" strings. The queue limit message is "Task queue full" (`u39`).
 - These sit inside the notification center (`fn4`, tabs "iiSU Notifications" / "System
   Notifications"), opened with R2 (`tl4.java:147`, `docs/reference/iisu/screens.md` §2). RomM ROM
   downloads report "Downloading %1$s (%2$d%%)" (`g37.java`).
@@ -117,14 +117,14 @@ It follows iiSU's content: one row per task with its title, progress and a cance
 
 ## "Steam app <id>" rows (2026-10-27)
 
-The player: "[quote removed]". Reproduced with the player's Steam
+The player: some Steam updates show as Steam app and a number. Reproduced with the player's Steam
 (Isolated, hidden openSU in headless Gamescope, `scratch/steam-titles/tools/live.py`): Proton
-Hotfix (2180100) and Steam Linux Runtime 4.0 (4183110) listed as "[quote removed]" and
-"[quote removed]". Cause: `app/downloads_board:DownloadsBoard::applySteam` named a row only from
+Hotfix (2180100) and Steam Linux Runtime 4.0 (4183110) listed as "Steam app 2180100" and
+"Steam app 4183110". Cause: `app/downloads_board:DownloadsBoard::applySteam` named a row only from
 the library, which leaves Steam's tools out, and kept the first title it set, so even a game the
 library learnt of later stayed "Steam app <id>". Now `steam/downloads:parseDownloads` carries
 Steam's name and tool type and the board picks the title every frame; the same queue then read
-"Proton Hotfix" and "[quote removed]", source "Steam tool"
+"Proton Hotfix" and "Steam Linux Runtime 4.0", source "Steam tool"
 (`scratch/steam-titles/shots/{before,after}-downloads.png`).
 
 ## Not done

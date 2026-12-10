@@ -12,10 +12,7 @@ Status: open. Built: Settings › Emulators shows each chosen built-in core's BI
 Not built: the PS3 system software extraction. It waits for a game that fails under HLE, and it
 would be a separate tool, not openSU code.
 
-The player: "[quote removed]"
-, then "[quote removed]"
-, and BIOS/HLE work "[quote removed]"
-.
+The player: open BIOS files where possible; the PS3 BIOS is on Sony's site, so perhaps a download button, then an open BIOS is not an HLE BIOS, and HLE is preferred where possible, and BIOS/HLE work it drifts from openSU into emulation, so probably its own repositories.
 
 ## Order of preference
 
@@ -42,15 +39,15 @@ real-BIOS download. No emulator or HLE code goes in openSU, and no core patches.
   (Gambatte, Snes9x, Mesen: boot ROMs or add-on BIOSes the games don't need), or `needed` by
   default. Arcade cores show no rows, because their BIOS sets are romsets.
 - For each built-in core that is a system's chosen emulator, the page shows:
-  - a "<Systems> BIOS"[quote removed]"HLE built in", "[quote removed]",
-    "Not needed", "Missing", or "[quote removed]" when a listed file is in
+  - a "<Systems> BIOS" row whose value is the mode: "HLE built in", "Open BIOS built in",
+    "Not needed", "Missing", or "Your BIOS file <name>" when a listed file is in
     `<data>/opensu/system`;
   - one row per listed file with its description, marked Present or Missing.
 - Proof, in a hidden shell on a scratch data dir (`scratch/bios/proof/`):
-  - `02-bios-before.png`: PlayStation BIOS reads "[quote removed]" and its four files read Missing,
+  - `02-bios-before.png`: PlayStation BIOS reads "HLE built in" and its four files read Missing,
     right after PCSX ReARMed and its info were downloaded through Settings.
-  - `03-bios-after.png`: with a file at `system/scph5501.bin`, the row reads "[quote removed]"
-and that file reads Present. The file was the OpenBIOS image (below), copied
+  - `03-bios-after.png`: with a file at `system/scph5501.bin`, the row reads "Your BIOS file
+    scph5501.bin" and that file reads Present. The file was the OpenBIOS image (below), copied
     there under that name for the proof only.
   - Tekken 3 started from the shell:
     - with the file, the core log reads `found US BIOS file ... scph5501.bin` and
@@ -69,7 +66,7 @@ and that file reads Present. The file was the OpenBIOS image (below), copied
   - The region comes from 0x7ff51: " E" is EU; " J", or one of three JP CRC-32s, is JP; anything
     else is US. The first file of each region is kept.
   - The rows then name every file the core will take ("In use · US"), a listed file it rejects
-    reads "Not used"[quote removed]"Found in the folder").
+    reads "Not used", and an unlisted one it takes gets its own row ("Found in the folder").
   - Proof: `proof/07-bios-scan-openbios.png` shows `openbios.bin`, under its own name, as "Your BIOS
     file openbios.bin" and "In use · US". Tekken 3 started from the shell then logged
     `found US BIOS file, crc32 8895083b: …/openbios.bin` and `Loaded BIOS "…/openbios.bin"`
@@ -164,14 +161,14 @@ other.
   pass PCSX2's ROMDIR/ROMVER check.
 - Open replacement: OpenPS2BIOS (`github.com/TamaribaEmu/OpenPS2BIOS`, MIT, v0.2 2026-10-17, 4 MiB
   with a published SHA-256).
-  - It is tested only in PCSX2: 38 games listed, all "[quote removed]", none playing.
+  - It is tested only in PCSX2: 38 games listed, all "reaches main menu", none playing.
   - It has no system menu, memory card browser, PS1 mode or DVD video. Unimplemented syscalls
     halt the game.
   - An alternative, not the default.
 - Prior art: the player's `ps2/avpe` HLE BIOS covers one game's EE/IOP calls (Aliens vs. Predator:
   Extinction). It is reference material, not a general BIOS.
-- From the PS3 firmware: the player points at a comment in the r/emulation thread "[quote removed]"
-(`old.reddit.com/r/emulation/comments/1x8iv0c/`, not readable from here) saying the PS2
+- From the PS3 firmware: the player points at a comment in the r/emulation thread "Open source PS2
+  BIOS" (`old.reddit.com/r/emulation/comments/1x8iv0c/`, not readable from here) saying the PS2
   BIOS is in the PS3 firmware. That fits the PUP findings above: no BIOS file, but the `ps2emu`
   programs carry one inside, which unofficial scripts cut out. To measure when a PS2 core exists:
   whether such an image passes PCSX2's ROMDIR/ROMVER check and boots the player's games.

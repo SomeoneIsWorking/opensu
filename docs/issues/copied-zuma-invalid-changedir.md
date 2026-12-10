@@ -11,7 +11,7 @@ updated: 2026-12-08
 Status: fixed 2026-12-08 (fumarole 3d9f7d1; Cause, below).
 
 Reported 2026-12-03 (Fedora desktop, eb039121), a screenshot of a Windows message box
-"[quote removed]" with OK, and: "[quote removed]".
+"Invalid command line parameter: -changedir" with OK, and: it did not run.
 
 ## Observed
 

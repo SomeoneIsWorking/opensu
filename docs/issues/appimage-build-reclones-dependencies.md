@@ -8,7 +8,7 @@ updated: 2026-12-01
 
 # The AppImage build re-clones every dependency from GitHub
 
-Asked 2026-12-01 (fedora): "[quote removed]"
+Asked 2026-12-01 (fedora): why GitHub was being hit so hard
 
 `tools.package appimage build` keeps its own third-party prefix inside the container home
 (`build/appimage/home/.local/share/opensu-thirdparty/`), apart from the shared prefix `build/agent`

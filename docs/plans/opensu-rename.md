@@ -8,9 +8,8 @@ updated: 2026-12-09
 
 # Less iiSU, and the name in one place
 
-Asked 2026-12-01 (fedora session): "[quote removed]"
-
-Painted Wall"".
+Asked 2026-12-01 (fedora session): less emphasis in the repo on openSU being an iiSU clone, since it
+no longer is one, and probably a rename, perhaps to Painted Wall.
 
 ## Less iiSU
 
@@ -18,7 +17,7 @@ Painted Wall"".
   credit or a reference the work is checked against (`docs/reference/iisu/`, `docs/prior-art.md`),
   not as what the project is.
 - The default theme is described by its own look. 2026-12-03: its name is "iiSU", the look it was made to resemble (issues/iisu-theme-named-glass.md).
-- 2026-12-01 (fedora session): "[quote removed]". The
+- 2026-12-01 (fedora session): it can say openSU was first inspired by iiSU. The
   README's opening says Painted Wall was first inspired by iiSU.
 - Code comments that measure a layout against iiSU keep the reference where it is the source of a
   number, and drop it where it only says "like iiSU".
@@ -58,15 +57,14 @@ Painted Wall"".
 
 ## Back to openSU
 
-The player, 2026-12-09 (Ally): asked about "xopal" (x cross-platform, op open source, a all,
-l launcher) and "Polywall?", then "[quote removed]".
+The player, 2026-12-09 (Ally): asked about xopal (x cross-platform, op open source, a all,
+l launcher) and Polywall, then about renaming back to openSU, the name they kept using.
 
-Then, 2026-12-09: "[quote removed]". The rename back was stopped before it was
+Then, 2026-12-09: none of the names are liked. The rename back was stopped before it was
 committed and the tree put back; the name stays Painted Wall until the player picks one.
 
-2026-12-09, the player: "[quote removed]"
-. Every identifier goes back to `opensu`;
-the name shown to the player is one variable, openSU for now.
+2026-12-09, the player: the code name can be opensu, as it was first, with the shown name one
+variable easy to change, openSU for now.
 
 - 2026-12-09: the code name is `opensu` again everywhere Painted Wall had renamed it (executable,
   folders, namespace, targets, `OPENSU_*`, wire names, the Lua global, the dependency layer). The
@@ -80,7 +78,6 @@ the name shown to the player is one variable, openSU for now.
   LAN.
 
 2026-12-09 (fedora session), asked whether the OS repo (painted-wall-os) takes the rename too, with
-its shown name from `display-name.txt`: "[quote removed]"
-.
+its shown name from `display-name.txt`: agreed, with no display-name.txt needed, a constant instead.
 - 2026-12-09: the shown name is the constant `set(OPENSU_DISPLAY_NAME "openSU")` in the top-level
   `CMakeLists.txt` instead of a file; `tools.package` reads that line for the packages.

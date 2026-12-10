@@ -8,8 +8,8 @@ created: 2026-12-02
 # Remote play adapts resolution, frame rate and bitrate together
 
 Asked for 2026-12-02 (Fedora session, after the Mac guest dropped PyroWave for its 63 ms decode):
-"[quote removed]"
-.
+the stream adjusts resolution, frame rate and bitrate as conditions change, with upscaling and frame
+generation on the guest.
 
 ## Target
 
@@ -71,13 +71,13 @@ lifted.
   fewer bytes on the wire. On the Mac's Wi-Fi, even 50 % stayed slower than HEVC, and falling back
   was correct (`docs/issues/mac-pyrowave-falls-back.md`).
 - Step 5 done 2026-12-02: the guest's `/state` `remoteVideo` carries `scale=`, `fps=` and `fit="…"`,
-  the reason the last change was made (`fit="[quote removed]"
-` on Fedora).
+  the reason the last change was made (`fit="PyroWave's frames were decoded 72 ms after their send:
+  asking for 50% of the picture"` on Fedora).
 - Step 4 done 2026-12-02: when the guest asks for fewer frames and no generator runs, it starts
-  openSU's generator (Adaptive, up to the display's rate). "[quote removed]"
+  openSU's generator (Adaptive, up to the display's rate). "When the stream slows"
   (`remote.when-slowed`, "Generate frames" by default) lets the player keep it off. Proof on Fedora
   with the link capped at 15 Mbit/s: 49 % lost asked for 45 frames a second, the generator started
-  at once ("[quote removed]"), and it showed
+  at once ("pacing generating at real frame 15: base 44.96 fps, target 60.00 fps"), and it showed
   2053 frames for 1285 real ones. Still open: lateness on a hardware codec stepping the picture.
 - Open: a macOS guest has no frame generation (`frame_gen` is built for Linux and Android only, so
   the Mac links `remote_frame_gen_none.cpp`); there the stream slows without filling the frames
@@ -105,4 +105,4 @@ lifted.
   30 with 64 frames decoded late; that didn't recur.
 - The Mac at a 5 Mbit/s cap (1a5a6387, Roboquest menu, 66 s): no lossy step, no frame-rate ask,
   17 of 3911 frames dropped (482 the run before). The host rose 3.1, 3.5, 3.7, 3.8 Mbit/s, each
-  window "[quote removed]"; the picture stayed 960x600, below the 3.9 Mbit/s a 75 % picture needs.
+  window "the link kept up"; the picture stayed 960x600, below the 3.9 Mbit/s a 75 % picture needs.

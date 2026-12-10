@@ -7,8 +7,7 @@ created: 2026-12-02
 
 # Rename any game
 
-Asked 2026-12-02 (ROG Ally): "[quote removed]"
-
+Asked 2026-12-02 (ROG Ally): games should be renamable, just the entry's name
 
 ## Status
 

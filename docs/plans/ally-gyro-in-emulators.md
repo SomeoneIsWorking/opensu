@@ -7,8 +7,7 @@ created: 2026-12-03
 
 # The Ally's gyro as the gyro in emulators
 
-Asked 2026-12-03 (ROG Ally): "[quote removed]"
-
+Asked 2026-12-03 (ROG Ally): the Ally's own gyro working as gyro in emulators such as Eden and Ryujinx
 
 ## Status
 

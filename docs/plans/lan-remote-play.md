@@ -7,8 +7,7 @@ created: 2026-11-03
 
 # LAN remote play
 
-Requested 2026-11-03: "[quote removed]"
-
+Requested 2026-11-03: LAN remote play, showing games on the LAN from openSU seamlessly; Steam moved to PyroWave, which could be used too
 
 ## What it does
 

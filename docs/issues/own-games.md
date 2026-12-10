@@ -12,14 +12,12 @@ updated: 2026-12-01
 Status: partial. Built and shown in the hidden product on the player's real setup (below). Project
 state S045.
 
-Requested: "[quote removed]". Then: "[quote removed]"
-, and "[quote removed]"
-.
+Requested: how to add games that are not Steam, GOG, Epic or emulated. Then: on adding a game, guess what it is, tested on the games in the player's games folder, and the player picks the program, not the folder.
 
 ## What it does
 
-- Library's Add page has an Add a game row. It offers "[quote removed]"
-  and, when there are any not imported yet, "[quote removed]" and "[quote removed]".
+- Library's Add page has an Add a game row. It offers "Choose a file"
+  and, when there are any not imported yet, "Import N Steam shortcuts" and "Import N Lutris games".
   Each opens a pick list: a switch per game, all on at first, Select all, Deselect all, Undo of
   each change and Import selected, which adds only the games chosen; Back adds nothing.
 - Choose a file opens the folder chooser in file mode: folders and the files `own::kindOf` accepts
@@ -75,7 +73,7 @@ Requested: "[quote removed]". Then: "[quote removed]"
   one fitted for another lookup, or kept without one, is dropped and fitted again. Cause of the
   Resident Evil 4 Remake showing the 2005 game: `lutris_games.cpp:lutrisGames` read only the name,
   so the game had no Steam app and `SteamGridDb::covers` took the first title match.
-- Details of an own game: a File fact (or "[quote removed]"), no Wine prefix row and no
+- Details of an own game: a File fact (or "Runs through: Lutris"), no Wine prefix row and no
   Uninstall, plus a Steam app fact, Match a different game, Rename, Change file and Remove from library, which asks first and says the file
   stays. After a removal the focus goes to the tile now in the removed game's slot; when the last
   one goes, its library (Linux or Windows) goes with it and Library is focused on the tile now in its slot.

@@ -10,8 +10,7 @@ updated: 2026-10-22
 
 Status: open, planned.
 
-The player: "[quote removed]"
-. Which art each theme uses is still to be settled ("Hero/Cover/Logo TBD").
+The player: the details page shows the cover; themes could show the logo and hero as Steam does. Which art each theme uses is still to be settled ("Hero/Cover/Logo TBD").
 
 Decided so far:
 - The game details page gets a theme setting. "Cover" is today's page, the default.

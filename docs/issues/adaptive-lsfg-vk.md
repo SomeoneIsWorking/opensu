@@ -16,15 +16,14 @@ atoms for the game in front) is shown with a libretro game in headless Gamescope
 game in openSU's nested Gamescope (`docs/project-state.md` S041, "Nested proof" below); Settings ›
 Emulators rows and the DRM backend are still open.
 
-The player: "[quote removed]". lsfg-vk is the Vulkan layer that runs
+The player: adaptive LSFG-VK as well. lsfg-vk is the Vulkan layer that runs
 Lossless Scaling's frame generation on Linux; the player has a fork (`SomeoneIsWorking/lsfg-vk`).
 It needs the player's own `Lossless.dll` from their Lossless Scaling install on Steam, which is
 never copied or shipped.
 
 ## Decision
 
-The player chose the compositor-side route and then: "[quote removed]"
-. So:
+The player chose the compositor-side route and then: an LSFG-VK of our own under MIT, the fork dropped. So:
 
 - Frame generation lives in the Gamescope fork (BSD-2, like the rest of Gamescope). Gamescope keeps
   the focused window's previous and current committed images, has a generator make the images in
@@ -51,7 +50,7 @@ Gamescope's device, queue, timestamps and textures (`docs/plans/remote-frame-gen
     became ready (the commit's `present_time`, not when Gamescope took it, so a commit taken again
     after a restart keeps its own time). An interval 6x off the mean restarts the history without
     itself: a stall or a burst measures no rate. Lossless Scaling's `frametime_buffer_size` and
-    `frametime_buffer_reset_multiplier` (see "[quote removed]").
+    `frametime_buffer_reset_multiplier` (see "Lossless Scaling's Adaptive mode").
   - Nothing is generated, in either mode, until the history is full: after a settings change or
     a restart the first 15 real frames show as they come.
   - Count: the step is `1 / ratio` (fixed) or `base rate / target` (adaptive, never below
@@ -159,7 +158,7 @@ show until it refills, which the log shows as `Pacing measuring`.
 
 Absolute Drift (GOG, native Linux, Unity GL) at 3840x2160 in openSU's nested Gamescope on a
 private 60 Hz KWin, the player's own `Lossless.dll` 3.2.2.0 (balanced, FP16), the game capped by
-MangoHud's GL limiter, title flythrough with its "[quote removed]" text. Shown/s, holds (a vblank
+MangoHud's GL limiter, title flythrough with its "PRESS ANY BUTTON" text. Shown/s, holds (a vblank
 with nothing new while an output was queued) and arrival-to-screen latency from the fork's debug
 log over 12 s; distinct/s from Gamescope's PipeWire stream; GPU busy from `gpu_busy_percent`.
 Other agents shared the GPU, so single runs vary.
@@ -270,12 +269,12 @@ switch into Fixed read a base of 210 to 1735 fps, and one adaptive restart read 
 
 From the player, the bar for adaptive:
 
-- A target frame rate, with "[quote removed]" as one choice.
+- A target frame rate, with "the display's refresh rate" as one choice.
 - A maximum number of generated frames per real frame.
 - Output never exceeds either limit.
 - A tolerance: a game close to the target generates nothing (55 fps against a 60 target with
   enough tolerance shows the real frames only).
-- "[quote removed]" Fixed
+- Being adaptive matters most; it is not wanted unless fully adaptive. Fixed
   multipliers alone do not count. The generated count changes from one real frame to the next
   (fractional ratios like 60/43), and output is paced to the target.
 
@@ -312,7 +311,7 @@ From the player, the bar for adaptive:
   `lsfg-vk-cli` (benchmark, validate, healthcheck). It also adds process matching by Steam App ID.
   It needs the **`lsfg-vk` beta branch of Lossless Scaling on Steam**, which ships the shaders as
   `lsfg-vk.dll` with new resource ids (Kenji-NX `docs/project-state.md` S010).
-- **Adaptive.** Not supported. "[quote removed]" and dual-GPU are listed as planned on
+- **Adaptive.** Not supported. "Adaptive frame generation" and dual-GPU are listed as planned on
   [lsfg-vk.dev](https://lsfg-vk.dev) and were left out of the release. The
   [pacing page](https://lsfg-vk.dev/docs/configuration/pacing-modes/) lists only `vsync`: frames
   are presented as soon as they are generated, and vsync has to be on.
@@ -343,7 +342,7 @@ From the player, the bar for adaptive:
   `DISABLE_GAMESCOPE_WSI`, which only the shell sets). So inside our nested Gamescope, the layer's
   extra presents go through the Gamescope WSI layer, and implicit-layer order decides which layer
   sees which present. Tested in step 1: the layer sits above Gamescope WSI, and Gamescope drops
-  the generated commits (see "[quote removed]").
+  the generated commits (see "Step 1 result").
 
 ## The fork `SomeoneIsWorking/lsfg-vk`
 
@@ -468,7 +467,7 @@ math. It covers nothing on pacing.
 4. **Gamescope.** In our fork of Gamescope, check that FIFO holds through its WSI for nested
    games, that present-wait or timing is exposed, and the order of the lsfg layer against the
    Gamescope WSI layer. Fix it in our Gamescope fork if needed. Step 1 answered the order and
-   FIFO: the FIFO latch has to keep commit order (see "[quote removed]"); present-wait and timing
+   FIFO: the FIFO latch has to keep commit order (see "Step 1 result"); present-wait and timing
    are still unchecked.
 
 An alternative, not a substitute: Lossless Scaling's own model is a compositor that captures the
@@ -592,8 +591,8 @@ Never copied. `library/lossless_scaling` looks for
 (`library/steam`, `libraryfolders.vdf`) lists, so libraries such as `/mnt/Boy/SteamLibrary`,
 which the fork's resolver misses, count. It is looked up again each time a game comes in front and
 when the game settings tabs open. The path goes to Gamescope in `GAMESCOPE_FRAMEGEN_DLL`.
-- Without it the "Frame generation" heading reads "[quote removed]"
-, no row below it shows, and the atoms stay off.
+- Without it the "Frame generation" heading reads "Needs Lossless Scaling installed through
+  Steam", no row below it shows, and the atoms stay off.
 - Path visibility: the Steam Runtime container does not matter here, since Gamescope reads the
   DLL outside every game's container.
 

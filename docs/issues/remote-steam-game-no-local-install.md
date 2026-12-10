@@ -9,7 +9,7 @@ updated: 2026-12-03
 # A Steam game installed on another device offers only Play there, no install here
 
 Reported 2026-12-03 (Fedora desktop, eb039121), a screenshot of Zuma's Revenge's details page:
-"[quote removed]"
+it said installed but offered only playing on Bazzite, with no install option either
 
 ## Observed
 

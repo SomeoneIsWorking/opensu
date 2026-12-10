@@ -17,8 +17,7 @@ do: Wayland-native clients inside Gamescope, windows that are not a game launche
 sign-in browser), opening it when Steam or a game asks for one, layouts per language, the right
 stick as a cursor, and the regular grid extended to a full layout.
 
-The player: "[quote removed]"
-.
+The player: an Xbox-style daisy wheel keyboard as the default, with a regular keyboard as an option.
 
 openSU's own fields type on `ui/on_screen_keyboard` (`app/keyboard_pad` for its buttons).
 
@@ -37,8 +36,7 @@ Decided:
 
 ## Step 2: a compact wheel that leaves the screen visible
 
-The player on step 1: "[quote removed]"
-.
+The player on step 1: the daisy wheel has alignment and aliasing problems, and something usable without covering the screen is wanted.
 
 Decided:
 - The keyboard docks along the bottom edge, at most a fifth of the window's height, centred, on a
@@ -63,8 +61,8 @@ Evidence (`scratch/osk-xtest/tools/type_into_app.py`, a hidden openSU in a headl
 with a GTK `zenity --entry` on X11 as its own game, all input injected over the control channel):
 Guide + A opened the quick menu with Keyboard second; A on it opened the wheel with "Typing into
 the game" on its preview line; five stick chords typed h, e, l, l, o; Gamescope's screenshot showed
-"hello"[quote removed]"hello"; Start sent Return,
-zenity printed `hello` and exited 0, and openSU toasted "[quote removed]". Focused tests:
+"hello" in zenity's field (empty before) and the preview line read "hello"; Start sent Return,
+zenity printed `hello` and exited 0, and openSU toasted "Typing Probe closed". Focused tests:
 `keyboard_pad`, `on_screen_keyboard`, `game_screen`, `guide_menu_controller`, `shortcut_router`,
 `shortcuts`, `chord_hint`, `settings_controller`, `library_tools`, `stream`.
 

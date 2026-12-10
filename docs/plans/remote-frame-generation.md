@@ -80,7 +80,7 @@ Stage A (first):
 The player, 2026-12-08 (device not named), after Smooth 60 was found reading every streamed
 picture back to the CPU for the generator:
 
-> Imo there is no reason to decode on CPU
+the player sees no reason to decode on the CPU.
 
 Stage B (after A is proven): no CPU copies. PyroWave decodes on the generator's device
 (`pyrowave_create_device`, `pyrowave_decoder_decode_gpu_buffer` into plane images), a compute pass

@@ -7,8 +7,8 @@ created: 2026-12-03
 
 # A DuckStation icon of our own
 
-Asked 2026-12-03 (Fedora, from the ROG Ally screenshots where Play read "DS"): "[quote removed]"
-, with a picture of a duck drawn as isometric cubes in black
+Asked 2026-12-03 (Fedora, from the ROG Ally screenshots where Play read "DS"): a DuckStation icon
+like the one in a picture sent with it, a picture of a duck drawn as isometric cubes in black
 outline: a cube head with two square eyes and a flat block bill, a cube body, a small cube on its
 back for a tail, and block legs.
 

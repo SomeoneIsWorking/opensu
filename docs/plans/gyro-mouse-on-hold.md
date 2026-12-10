@@ -7,8 +7,7 @@ created: 2026-12-05
 
 # Hold a button to aim with the gyro as a mouse
 
-Asked for 2026-12-05 (ROG Ally): "[quote removed]"
-.
+Asked for 2026-12-05 (ROG Ally): whether M1 (the Ally's back button) can be mapped so that, while held, the gyro acts as a mouse for gyro aim.
 
 Same message, on why the Z01 shows games a DualShock 4 rather than a generic pad with gyro: "why
 don't we just present them as an SDL controller with gyro, does that work or not?" A game sees

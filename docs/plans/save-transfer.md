@@ -7,8 +7,7 @@ created: 2026-11-03
 
 # Copying saves between emulators
 
-Requested 2026-11-03: "[quote removed]"
-.
+Requested 2026-11-03: copying saves between emulators on demand, the Switch emulators for example.
 
 ## What it does
 
@@ -60,7 +59,7 @@ undone while either emulator runs.
 - Each save is carried through the core's save RAM (`library::saves` `save_formats`); one owner per
   console's format (`mgba_saves`, `ps1_cards`) beside `switch_saves`.
 - Each emulator's save location comes from the emulator catalog entry (`assets/emulators.json`),
-  one owner for "[quote removed]".
+  one owner for "where does this emulator keep this game's save".
 
 ## Order
 

@@ -9,7 +9,7 @@ updated: 2026-12-03
 # ROMs on fedora › Arcade: no way to actually copy the games
 
 Reported 2026-12-03 (ROG Ally, 70bb286f), a photo of Settings › LAN › ROMs on fedora › Arcade
-(Whole console on, 5 games · 252.0 MB, each game switched on): "[quote removed]"
+(Whole console on, 5 games · 252.0 MB, each game switched on): how to actually copy them
 
 ## Observed
 

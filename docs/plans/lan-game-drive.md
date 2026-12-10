@@ -7,15 +7,12 @@ created: 2026-11-24
 
 # Play a paired openSU's Windows game from where it is installed
 
-Requested 2026-11-24: "[quote removed]"
-, "for easier
-testing": the Mac and the tablet run fedora's installed Windows games under their own Wine, so a
+Requested 2026-11-24: the tablet and the Mac playing games installed here under Wine, not streamed but as from a network drive that needs no setting up, to make
+testing easier: the Mac and the tablet run fedora's installed Windows games under their own Wine, so a
 runner change there is checked against real games without copying each one over first. Players get
 the same row.
 
-Asked again 2026-12-01 (relayed from the Mac session): "[quote removed]"
-
-. The Mac's DXMT work
+Asked again 2026-12-01 (relayed from the Mac session): the Mac has little disk space and few games, so for DXMT tests it could play the games here directly, as from a network drive. The Mac's DXMT work
 (`dxmt.md`) is the first user: Direct3D 11 games installed on fedora, run on the Mac's runner.
 
 ## What it does

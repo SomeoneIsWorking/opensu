@@ -12,24 +12,24 @@ decides what is in it, not openSU.
 
 ## The player's design
 
-In the player's words:
+As the player put it:
 
-- "[quote removed]"Settings"[quote removed]"
-- "[quote removed]"add to quick menu"
-  to every option either" — then: "[quote removed]"
-
-- "[quote removed]"
-- What was agreed when this was filed (#54, 2026-11-24): default tabs "[quote removed]"
-
-
-
-
-- "[quote removed]"
-- "[quote removed]"
-
-- "[quote removed]"
-- "[quote removed]"
-
+- Either every setting is in Settings, or there is a quick menu panel on the right.
+- Nobody should have to decide what goes in the quick menu, and an add-to-quick-menu option on every
+  setting is not wanted either; then: a Customize button in Quick settings lets the player customise
+  its tabs (icons only), categories and items.
+- The defaults would be volume, brightness, power and so on.
+- What was agreed when this was filed (#54, 2026-11-24): default tabs "System: volume, mute,
+  brightness, power profile, Bluetooth, night light. Game: that game's settings. This replaces the
+  side panel next to the Guide. View: the page's sort and filters. Device: pad battery and the
+  Ally's lights and sticks. Every setting also lives in Settings, and the Guide keeps only places
+  and actions."
+- The player can add anything from Settings to the quick menu.
+- Reordering should be more intuitive, as in an edit mode where an item is grabbed and moved up or
+  down.
+- The quick settings part of the Guide menu was not removed.
+- A pin can be added there, as long as the design stays: Quick settings with an edit option and icon
+  tabs.
 
 So: icon-only tabs; each tab holds categories; each category holds items, and an item is any
 Settings row; an edit mode (Customize) arranges all three by grabbing and moving; Settings rows can
@@ -71,8 +71,8 @@ also be pinned from Settings itself; the Guide menu has no quick rows.
   - X removes the focused item, category (with its items) or tab (with its categories);
   - Y on a category renames it on an entry card;
   - Y on a tab changes its icon, from the icon list;
-  - each category ends with "[quote removed]", which browses Settings' categories and pages and adds
-    the picked row to that category; the tab ends with "[quote removed]"; the tab strip ends with a
+  - each category ends with "Add a setting", which browses Settings' categories and pages and adds
+    the picked row to that category; the tab ends with "Add a category"; the tab strip ends with a
     "+" tab; Done leaves edit mode.
 - **Pinning from Settings**: View/Options on a pinnable Settings row adds it to the first tab's last
   category, or takes it out of Quick settings when it is in; the hint names which, and a toast
@@ -100,7 +100,7 @@ through `DevicesController`:
 
 - Controllers on the Device tab (`QuickLayoutEditor::padsPin`): each connected pad as Devices ›
   Controllers shows it (`DevicesController::padRows`: its name, player and battery, the buttons
-  held), or "[quote removed]".
+  held), or "No controller connected".
 - Bluetooth on System (`QuickLayoutEditor::bluetoothPin`): the Bluetooth tab's switch
   (`DevicesController::bluetoothSwitch`), "Checking" until BlueZ answers, nothing on a machine
   without a Bluetooth adapter. BlueZ is read while the tab in view holds it

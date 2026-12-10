@@ -7,15 +7,12 @@ created: 2026-11-25
 
 # Audio devices, per-game audio, and one volume display
 
-Requested 2026-11-25 from the Ally: "[quote removed]"
-, "[quote removed]"
-, and
-"[quote removed]"
-.
+Requested 2026-11-25 from the Ally: showing the audio devices, choosing output and input, configuring each, and perhaps per-game audio, in desktop mode (not session mode), when the desktop has its own volume display, ours does not show, and
+options such as Audio should not be shown only to say they are in the Guide; duplicate them there.
 
 ## What it does
 
-1. **Every Guide-only setting also in Settings or Devices.** Rows that say "[quote removed]"
+1. **Every Guide-only setting also in Settings or Devices.** Rows that say "In the Guide menu"
    (Devices › Display's brightness and interface size, the volume) become the same controls the
    Guide has, each built by one owner that both use (as `interface_size_setting` does).
 2. **Devices › Audio** lists outputs and inputs (PipeWire sinks and sources through
