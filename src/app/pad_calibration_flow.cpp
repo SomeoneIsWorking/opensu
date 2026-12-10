@@ -3,6 +3,7 @@
 #include <format>
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <string_view>
 #include <utility>
@@ -27,8 +28,9 @@ std::string_view stepName(PadCalibrationFlow::Step step) {
 constexpr std::string_view rowPrefix = "calibrate:";
 constexpr const char* screenId = "pad.check";
 constexpr const char* checkGuide =
-    "Let go: each dot should rest in the middle. Turn the sticks: they should reach the circle all "
-    "round. Pull the triggers: the bars should fill. The faint marks are what the pad reads by "
+    "Let go: each dot should rest in the middle. Turn the sticks: the line each draws should "
+    "reach the circle all round. Pull the triggers: the bars should fill. The faint marks are what "
+    "the pad reads by "
     "itself.";
 
 std::string joined(const std::vector<std::string>& parts) {
@@ -37,6 +39,29 @@ std::string joined(const std::vector<std::string>& parts) {
         text += (text.empty() ? "" : ", ") + part;
     }
     return text;
+}
+
+/// A direction in degrees from straight right, turning down, in words.
+std::string_view compass(float degrees) {
+    constexpr std::array<std::string_view, 8> names{"right", "down-right", "down", "down-left",
+                                                    "left",  "up-left",    "up",   "up-right"};
+    const auto eighth = static_cast<std::size_t>(std::lround(degrees / 45.0f)) % names.size();
+    return names[eighth];
+}
+
+/// Each stick's weakest direction, once it has been round its edge.
+std::string reached(const std::array<gamepad::StickReach, 2>& reach) {
+    std::string said;
+    constexpr std::array<std::string_view, 2> sticks{"Left stick", "right stick"};
+    for (std::size_t stick = 0; stick < reach.size(); ++stick) {
+        const std::optional<gamepad::StickReach::Weakest> weakest = reach[stick].weakest();
+        said += std::string{stick == 0 ? "" : "; "} + std::string{sticks[stick]};
+        said += weakest ? std::format(" reaches {}% at its weakest, {}",
+                                      std::lround(std::min(weakest->reach, 1.0f) * 100.0f),
+                                      compass(weakest->degrees))
+                        : ": turn it round its edge";
+    }
+    return said;
 }
 
 } // namespace
@@ -132,6 +157,7 @@ void PadCalibrationFlow::measure() {
     shown_->step = Step::Sticks;
     shown_->capture = {};
     shown_->given = {};
+    shown_->reach = {};
     // Measured from the raw readings, so the preview starts from what the pad reports.
     applySaved(&shown_->given);
 }
@@ -141,6 +167,8 @@ PadCheckCard PadCalibrationFlow::card() {
     PadCheckCard shown{.title = "Calibrating " + now.pad.name,
                        .line = {},
                        .guide = {},
+                       .reach = now.reach,
+                       .reached = now.step == Step::Triggers ? std::string{} : reached(now.reach),
                        .buttons = {PadCheckCard::Button{.id = "pad.calibrate.next",
                                                         .label = "Next",
                                                         .pressed =
@@ -198,8 +226,7 @@ PadCheckCard PadCalibrationFlow::card() {
 
 void PadCalibrationFlow::reset(const std::string& id, const std::vector<ControllerStatus>& pads) {
     const ControllerStatus* pad = padOf(id, pads);
-    if (pad == nullptr || preferences_.values().padCalibrations.erase(
-                              gamepad::calibrationKey(pad->name, pad->uniq)) == 0) {
+    if (pad == nullptr || preferences_.values().padCalibrations.erase(pad->calibration) == 0) {
         return;
     }
     preferences_.save();
@@ -216,6 +243,9 @@ void PadCalibrationFlow::service(Clock::time_point /*now*/) {
     const auto found = axes.find(shown_->pad.id);
     if (found != axes.end()) {
         shown_->log->write(stepName(shown_->step), found->second);
+        const gamepad::Sticks& sticks = found->second.sticks;
+        shown_->reach[0].add(sticks.leftX, sticks.leftY);
+        shown_->reach[1].add(sticks.rightX, sticks.rightY);
     }
     if (!measuring()) {
         return;
@@ -278,6 +308,7 @@ void PadCalibrationFlow::next() {
     }
     // input-sound.md 3.4 Navigation: a step on.
     sounds_.play(audio::Effect::Navigation);
+    shown_->reach = {};
     switch (shown_->step) {
     case Step::Sticks:
         shown_->step = Step::Triggers;
@@ -313,6 +344,7 @@ void PadCalibrationFlow::finish() {
     applySaved();
     shown_->before = before;
     shown_->step = Step::Checked;
+    shown_->reach = {};
     shown_->line = missed.empty() ? "Calibrated"
                                   : "Calibrated; not reached far enough, so left as it reports: " +
                                         joined(missed);

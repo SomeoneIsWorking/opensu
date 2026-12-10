@@ -24,7 +24,10 @@ std::unique_ptr<tk::Widget> PadCheckScreen::build(const tk::Theme& theme) {
     card.add<tk::Label>(shown.title, tk::TextRole::Title, true);
     card.add<tk::Label>(shown.line, tk::TextRole::Body, true);
     if (const std::optional<gamepad::PadAxes> axes = hooks_.axes()) {
-        card.add<ui::PadPreview>(*axes).grow(1.0f);
+        card.add<ui::PadPreview>(*axes, shown.reach).grow(1.0f);
+    }
+    if (!shown.reached.empty()) {
+        card.add<tk::Label>(shown.reached, tk::TextRole::Body, true);
     }
     if (!shown.guide.empty()) {
         card.add<tk::Label>(shown.guide, tk::TextRole::Caption, true)

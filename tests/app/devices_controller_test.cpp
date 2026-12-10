@@ -72,7 +72,7 @@ struct Rig {
                           return wiiRemotes;
                       }}} {
         radio.state = test::pairedPadAndHeadset();
-        pads = {{"/dev/input/event5", "Pro Pad", "aa"}};
+        pads = {{"/dev/input/event5", "Pro Pad", "aa", "Pro Pad aa"}};
     }
 
     /// Lets the session finish what it started and shows the result.

@@ -6,10 +6,13 @@
 // again, which measures the left trigger's pull on the left stick (the hall-effect correction).
 // What is measured so far is handed to the pads as it grows, so the preview shows it taking effect;
 // Done saves it in `settings::Settings::padCalibrations` by the pad's `calibrationKey`, and the
-// screen offers Keep, Calibrate again and Undo. Back while measuring cancels and puts the saved
-// calibrations back. X on a calibrated pad's row (Reset) forgets its calibration.
+// screen offers Keep, Calibrate again and Undo. Each step and the check start a fresh trace of
+// how far the sticks reach (`gamepad::StickReach`), drawn on the preview and its weakest named.
+// Back while measuring cancels and puts the saved calibrations back. X on a calibrated pad's row
+// (Reset) forgets its calibration.
 #pragma once
 
+#include <array>
 #include <chrono>
 #include <filesystem>
 #include <functional>
@@ -25,6 +28,7 @@
 #include "gamepad/calibration_log.hpp"
 #include "gamepad/pad_calibration.hpp"
 #include "gamepad/pad_source.hpp"
+#include "gamepad/stick_reach.hpp"
 #include "pad_check_screen.hpp"
 #include "preferences.hpp"
 #include "ui/setting_row.hpp"
@@ -79,6 +83,8 @@ class PadCalibrationFlow {
         std::optional<std::optional<gamepad::PadCalibration>> before;
         /// How the calibration went, or what the check shows.
         std::string line;
+        /// How far the left and right sticks have played since the step began.
+        std::array<gamepad::StickReach, 2> reach{};
         /// Every reading while the screen is open.
         std::shared_ptr<gamepad::CalibrationLog> log;
     };

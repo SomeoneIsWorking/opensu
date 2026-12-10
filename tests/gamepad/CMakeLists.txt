@@ -68,3 +68,9 @@ target_include_directories(pad_rumble_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/
 opensu_warnings(pad_rumble_test)
 add_test(NAME pad_rumble COMMAND pad_rumble_test)
 set_tests_properties(pad_rumble PROPERTIES TIMEOUT 30)
+
+add_executable(stick_reach_test stick_reach_test.cpp)
+target_link_libraries(stick_reach_test PRIVATE opensu::pad)
+target_include_directories(stick_reach_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
+opensu_warnings(stick_reach_test)
+add_test(NAME stick_reach COMMAND stick_reach_test)

@@ -105,3 +105,9 @@ the circle. It takes effect at the next Calibrate; not yet calibrated with it on
 
 The player, 2026-12-10 (Fedora): "[quote removed]"
 .
+
+The check screen now shows it live: each stick's circle draws a line at the farthest the stick has
+played in each of the gate's 32 directions (`gamepad::StickReach`), and the card names each stick's
+weakest direction and its percentage once the stick has been round three quarters of them. The
+trace starts fresh at each step and when Done saves, so the check right after calibrating shows what
+the new calibration gives. Not yet seen on the Ally: it needs a stick turned there.

@@ -1,9 +1,11 @@
 // pad_check_screen — a pad's sticks and triggers drawn live as games get them (`ui::PadPreview`),
 // under a line and buttons its owner gives on every build: the calibration's steps, each moved on
 // with a button while the preview shows the measurement taking effect, then Keep, Calibrate again
-// and Undo; or, opened to check, Keep and Calibrate. Back does what the card names.
+// and Undo; or, opened to check, Keep and Calibrate. Each stick's circle traces how far it has
+// reached in every direction. Back does what the card names.
 #pragma once
 
+#include <array>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -13,6 +15,7 @@
 #include "gpu2d/ui/screen.hpp"
 
 #include "gamepad/pad_translator.hpp"
+#include "gamepad/stick_reach.hpp"
 
 namespace opensu::app {
 
@@ -29,6 +32,10 @@ struct PadCheckCard {
     std::string line;
     /// What to look for in the preview; empty for none.
     std::string guide;
+    /// How far each stick (left, right) has reached, drawn in its circle.
+    std::array<gamepad::StickReach, 2> reach{};
+    /// The weakest direction each stick has reached; empty for none.
+    std::string reached;
     std::vector<Button> buttons;
     /// What Back does, and its hint's word.
     std::function<void()> back;

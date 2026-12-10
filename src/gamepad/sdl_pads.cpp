@@ -235,10 +235,10 @@ std::optional<PadInfo> SdlPads::open(SDL_JoystickID id) {
     const std::lock_guard lock{mutex_};
     Pad& pad = pads_[id];
     pad.gamepad = gamepad;
-    pad.info = PadInfo{.id = idOf(id),
-                       .name = name != nullptr ? name : "Gamepad",
-                       .uniq = serial != nullptr ? serial : ""};
-    pad.info.calibration = calibrationKey(pad.info.name, pad.info.uniq);
+    const std::string shown = name != nullptr ? name : "Gamepad";
+    const std::string uniq = serial != nullptr ? serial : "";
+    pad.info = PadInfo{
+        .id = idOf(id), .name = shown, .uniq = uniq, .calibration = calibrationKey(shown, uniq)};
     return pad.info;
 }
 
