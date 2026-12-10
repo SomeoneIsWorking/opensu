@@ -1,8 +1,9 @@
 ---
 id: 126
 title: Direct3D on the Mac through DXMT
-status: in-progress
+status: dropped
 created: 2026-12-01
+updated: 2026-12-10
 ---
 
 # Direct3D on the Mac through DXMT
@@ -166,3 +167,8 @@ and before it: "I don't care about Dust running, I want fumarole + proton + DXMT
   which is Metal on macOS. It is the FNA route's build for the other target. Keeping both OS builds
   of a game installed ("Maybe it's possible to just swap binaries and keep the older ones", the
   player, 2026-12-05, Mac) is fumarole's to build and went to its owner.
+
+## Abandoned
+
+The user, 2026-12-10, on Fedora (relayed by the fedora session): Mac work is abandoned.
+Nothing further is done here.

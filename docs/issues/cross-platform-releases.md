@@ -4,14 +4,13 @@ title: Windows, macOS and Android releases beside the Linux AppImage
 status: open
 state_items: S042, S046, S047
 created: 2026-10-22
-updated: 2026-12-01
+updated: 2026-12-10
 ---
 
 # Windows, macOS and Android releases beside the Linux AppImage
 
 Status: open. Goal G005. Step 1 landed (S042, "Step 1 as built"); step 2, the Windows release,
-landed (S046, "Step 2 as built"); step 3, the macOS release, is built and checked on CI but not
-yet run on a Mac (S047, "Step 3 as built"); step 4 (Android) is in progress ("Step 4 as built").
+landed (S046, "Step 2 as built"); step 3, the macOS release, is built and checked on CI and stops there, Mac work abandoned (the user, 2026-12-10, Fedora) (S047, "Step 3 as built"); step 4 (Android) is in progress ("Step 4 as built").
 
 Requested: "I want Windows/Linux/macOS/Android releases, ofc the isolation and gamescope features
 only work in Linux, other platforms just act as a launcher".
