@@ -7,8 +7,7 @@ created: 2026-11-05
 
 # Player profiles
 
-Raised 2026-11-04: save sync can be optional, since two separate players may play
-on the LAN; the exact logic is undecided, perhaps a profile system. The player
+Raised 2026-11-04: save sync could be optional, for two separate players on the LAN for example; undecided, perhaps a profile system. The player
 approved it and left its open questions to us; the defaults below are the spec.
 
 ## What it does

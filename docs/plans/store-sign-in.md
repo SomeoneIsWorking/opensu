@@ -7,10 +7,8 @@ created: 2026-11-25
 
 # Store sign-in inside openSU, without Steam's browser
 
-Requested 2026-11-25 from the Ally: why does Epic sign-in open the Steam browser?, "I wanna reduce the
-dependency on Steam, not increase it", "openSU needs its own browser with an option to import
-cookies from other browsers (Zen in this case) so we can use google login on GoG and Epic", and
-`epicgames.com/activate` "can also work".
+Requested 2026-11-25 from the Ally: why Epic's sign-in opens Steam's browser, less dependency on Steam, not more, openSU needs its own browser that can import cookies from another browser, Zen here, so a Google login works on GOG and Epic, and
+`epicgames.com/activate` can also work.
 
 ## What is wrong today
 

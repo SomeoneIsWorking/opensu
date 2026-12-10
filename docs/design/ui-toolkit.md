@@ -11,8 +11,8 @@ Emulators, a game's details and the Guide menu (a panel over the game, changes a
 deleted. Not yet: core options' `SET_CORE_OPTIONS_DISPLAY` is not honoured, so options a
 core hides for the loaded game (mGBA's Game Boy ones on a GBA game) are listed.
 
-The player: menus are not intuitive, it looks rushed, the layered
-config and frame generation are poorly done, and "a UI library like code is in order".
+The player: the menus are not intuitive and look rushed, layered config and frame generation are not
+implemented well, and UI-library-like code is in order.
 
 Evidence: every screen captured at 1280x800 with a map of how each is reached
 (`scratch/ux-review/`, gitignored), and a survey of `src/ui`, `src/app`, `src/settings` at 708bd96.

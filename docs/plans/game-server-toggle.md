@@ -7,9 +7,8 @@ created: 2026-12-03
 
 # A Game Server switch in place of the per-device "control games here" permission
 
-Asked 2026-12-03 (device not stated): instead of a permission to remotely launch
-games from here, a Game Server toggle: much the same, but it also
-controls things like the tray icon's behaviour
+Asked 2026-12-03 (device not stated): in place of a permission to launch games remotely from here, a
+Game Server switch that does the same and also decides things such as the tray icon's behaviour.
 
 ## To build
 

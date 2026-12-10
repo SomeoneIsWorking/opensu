@@ -7,10 +7,7 @@ created: 2026-12-03
 
 # Shortcuts: several bindings per action, added and removed
 
-Asked 2026-12-03 (ROG Ally): instead of binding one input, allow adding and removing bindings,
-with explicit chord button support, since shortcuts here apply only to the UI while
-Guide chords are global (in-game too); Guide chords belong in Controls, not at the top
-level
+Asked 2026-12-03 (ROG Ally): add and remove bindings instead of binding one input, with explicit chord-button support, since shortcuts apply to the interface only while Guide chords are global and work in game; Guide chords belong in Controls, not at the top level
 
 ## Status
 

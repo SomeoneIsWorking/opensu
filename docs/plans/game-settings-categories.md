@@ -7,9 +7,7 @@ created: 2026-11-07
 
 # Game settings by category
 
-Requested 2026-11-07: game settings options could be categorized better, at the agent's discretion,
-since there is little categorizing now. Then: Game settings needs submenus, since for
-example FB Neo has too many core options.
+Requested 2026-11-07: game settings could be categorised better, as judged best, since now there is no categorising. Then: game settings need submenus, FB Neo for one having too many core options.
 
 ## Now
 
@@ -22,10 +20,7 @@ Steps 4 and 5 are built: a core's v2 categories reach Game settings, each as a r
 settings") that opens a page of its options; options in no category stay on the main page. Seen
 with mGBA's options at phone size; FinalBurn Neo not yet seen.
 
-Asked 2026-11-18: Game Settings is not intuitive: poorly categorized, with many
-top-level entries and then groups; nothing should be top level; overrides applied top to bottom: global, then
-library, system, emulator; "Removing overrides should just be an X near the override, don't show
-all overrides at once also, show the main settings then add override buttons". Built: the editor
+Asked 2026-11-18: Game Settings is not intuitive: badly categorised, with many top-level entries before the groups; better nothing at the top level; overrides top to bottom: global, library, system, emulator; removing an override should be an X beside it, and not every override shown at once: the main settings first, then buttons to add overrides. Built: the editor
 opens on its categories only (`settings::sectionOrder`, touch controls under Controls, the game's
 own rows under This game); a setting's sheet shows the value for all games, the overrides it has in
 that order, each with an × (X on a pad), and Add override per level without one. Seen over Crash

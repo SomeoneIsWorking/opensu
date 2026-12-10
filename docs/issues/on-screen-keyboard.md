@@ -17,8 +17,7 @@ do: Wayland-native clients inside Gamescope, windows that are not a game launche
 sign-in browser), opening it when Steam or a game asks for one, layouts per language, the right
 stick as a cursor, and the regular grid extended to a full layout.
 
-The player: a daisy wheel keyboard (as on Xbox) by default, with a regular keyboard as an
-option.
+The player: an Xbox-style daisy wheel keyboard as the default, with a regular keyboard as an option.
 
 openSU's own fields type on `ui/on_screen_keyboard` (`app/keyboard_pad` for its buttons).
 
@@ -37,8 +36,7 @@ Decided:
 
 ## Step 2: a compact wheel that leaves the screen visible
 
-The player on step 1: the daisy wheel has alignment and aliasing problems, and something
-usable without covering the screen was intended.
+The player on step 1: the daisy wheel has alignment and aliasing problems, and something usable without covering the screen is wanted.
 
 Decided:
 - The keyboard docks along the bottom edge, at most a fifth of the window's height, centred, on a

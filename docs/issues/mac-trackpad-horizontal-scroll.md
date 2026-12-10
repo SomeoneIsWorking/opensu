@@ -12,8 +12,8 @@ Status: fixed here; the Mac check is open.
 
 Reported by the player (2026-12-01, Mac):
 
-> Two finger horizontal touchpad scrolling wasn't working fine on macOS when scrolling the game
-> list, should be inspected
+two-finger horizontal trackpad scrolling of the game list did not work well on macOS and should be
+looked at.
 
 Possibly related: SDL makes mouse events of a Mac trackpad's touches as of a touchscreen's, which
 switched openSU to its touch layout ([the top bar](pointer-and-keys-top-bar-differ.md), fixed in

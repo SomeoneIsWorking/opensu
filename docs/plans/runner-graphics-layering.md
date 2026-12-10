@@ -7,12 +7,11 @@ created: 2026-12-05
 
 # How the runners and the Direct3D layers stack
 
-Asked 2026-12-05 (Fedora): how to layer this is unclear: openSU is
-its own thing on fumarole; fumarole has a macOS version whose Windows Steam libraries
-serve Proton work; Proton has a macOS version; DirectX goes through DXVK and DXMT, and Mali support
-for DXVK is planned, so perhaps the common DirectX part is unified and the rest split;
-it needs an investigation. And: GE-Proton support for
-macOS on Apple silicon too, whose state is unknown.
+Asked 2026-12-05 (Fedora): how to layer it is unclear. openSU is its own thing using fumarole;
+fumarole has a macOS version, which has Windows Steam libraries for Proton work; Proton has a macOS
+version; DirectX runs on DXVK and DXMT, with Mali support planned for DXVK, so perhaps unify the
+common DirectX part and split the rest; it needs investigating. Also GE-Proton's state on macOS and
+Apple silicon is unknown.
 
 ## The stack
 

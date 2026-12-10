@@ -10,9 +10,7 @@ updated: 2026-12-01
 
 Status: open, planned.
 
-The player: browsing the library and launching another game while one runs, perhaps
-by suspending, or by muting a minimized game and switching between what is
-open.
+The player: browsing the library and starting another game while one runs, perhaps with suspending, or a silent minimised game and switching between what is open
 
 Decided:
 - While a game runs, Guide opens the full shell (library, search, details), not only the quick menu.

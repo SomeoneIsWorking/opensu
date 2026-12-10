@@ -9,9 +9,7 @@ updated: 2026-12-03
 # Search and the on-screen keyboard close apart; the d-pad acts as the left stick in the daisy wheel
 
 Reported 2026-12-03 (ROG Ally, 70bb286f), a photo of the search card open with the daisy wheel
-under it: "Keyboard and search being separate entities causes an issue where you open search but
-then it opens search and keyboard and you can close the keyboard while having search still open,
-also in daisy, dpad weirdly acts as left stick"
+under it: with keyboard and search separate, opening search opens both, the keyboard can be closed while search stays open, and on the daisy wheel the D-pad acts like the left stick
 
 ## Observed
 

@@ -12,7 +12,7 @@ Status: partial. Built and verified by unit tests through the shipping owners an
 `details-uninstall` and `downloads-uninstalling` parity scenes against a stand-in `legendary`; no
 real Steam, Epic or GOG uninstall has been run.
 
-Requested: "ability to uninstall games".
+Requested: a way to uninstall games.
 
 ## Behaviour
 

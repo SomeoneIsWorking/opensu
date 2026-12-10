@@ -12,11 +12,8 @@ Status: partial. Integrations, their Library Set up tiles and all four Steam mod
 and its controller option are shown working with the player's real Steam (As built); what is left
 is listed under Left.
 
-The player's words: integrations should not all be on at first; Steam, for example, is an
-option to turn on, since some only want libretro, and for Steam: keep
-the isolation, but also offer a fully isolated Steam ("you can put it in docker and just connect to
-it via remote connection ... possibly not via using docker") and "an option to just use Steam
-normally, no isolation".
+The player's words: not every integration should be on at first; Steam, for example, could be an option to integrate, since some only want it for libretro, and for Steam: keep
+the isolation, but also offer a fully isolated Steam (Steam in a container reached over a remote connection, possibly without Docker) and an option to use Steam normally, without isolation.
 
 ## Integrations
 
@@ -116,14 +113,12 @@ was kept for the devices and the desktop, with the real HOME. The Docker idea is
 
 ### Which mode applies
 
-- The player on Normal: someone with Steam already running who does not want isolated Steam
-  should be able to use that Steam. Normal attaches to a Steam already running on the desktop
+- The player on Normal: someone with Steam already running who does not want an isolated one should simply be able to use theirs. Normal attaches to a Steam already running on the desktop
   and never starts a second one.
 - In session mode there is no desktop Steam to attach to, so Normal is not offered there; Managed
   (as SteamOS runs Steam) is the default and Isolated stays a choice.
 
-- Isolated uses the player's own Steam install and data, not a copy ("isolated Steam should reuse
-  login", "Steam should use the same thing so it shouldn't be THAT isolated"): same login, same
+- Isolated uses the player's own Steam install and data, not a copy (an isolated Steam should reuse the login, Steam should use the same data, so not be fully isolated): same login, same
   library folders, same client. What it isolates is the screen and the devices: Steam's windows on
   a display of their own and only openSU's virtual pads. One Steam client per data dir, so the
   desktop Steam cannot run beside it, as in Managed.
@@ -198,8 +193,7 @@ was kept for the devices and the desktop, with the real HOME. The Docker idea is
     shell's grab still keeps them from Steam while openSU holds them. No pads are kept.
   Left out: Steam Input on a virtual pad openSU hands it needs `/dev/uinput` and nodes made after
   start, which a static bind cannot expose without the real pads, and turning Steam Input on for
-  that pad is a Steam setting; Steam owning the real pads contradicts "I'd rather Steam not grab
-  the device". Neither was measured.
+  that pad is a Steam setting; Steam owning the real pads contradicts the player's preference that Steam not grab the device. Neither was measured.
 - `--steam` makes a `--hidden` run start Steam in its mode (a hidden run otherwise starts none).
 - Steam imports screenshots taken through Gamescope (`gamescope_control take_screenshot`) into
   its own screenshot library for the running app and removes the originals.
@@ -241,7 +235,7 @@ was kept for the devices and the desktop, with the real HOME. The Docker idea is
 - Normal-mode installs and the download queue go through Steam's CEF DevTools, which a desktop
   Steam only serves when started with `-cef-enable-debugging`; without it those fail with an error.
 - Normal mode has not been run against a real desktop Steam.
-- The player wants the pad held over Normal-mode games: yes if it works; Steam should preferably not grab the device; kept.
+- The player wants the pad held over Normal-mode games: yes if it works; Steam should rather not grab the device; kept.
 
 ### Hiding Steam inside openSU's own Gamescope (preferred over a second Gamescope)
 
@@ -256,8 +250,7 @@ isolation stays separate (the optional bwrap layer, or Steam Input off and the p
 
 ### Steam's view of the controller: an option, several ways to try
 
-The player: several ways to make the controller behave as wanted can be tried and
-offered as an option. Candidates, each measured on the player's pad before it becomes a choice:
+The player: a few approaches can be tried to make the controller behave as wanted, offered as an option. Candidates, each measured on the player's pad before it becomes a choice:
 
 1. openSU holds the real pads (today): Steam and its games see only openSU's virtual pads.
 2. The bwrap layer: Steam's process only has openSU's virtual pad nodes (measured above: works;

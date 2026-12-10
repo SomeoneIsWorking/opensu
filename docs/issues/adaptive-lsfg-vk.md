@@ -16,15 +16,14 @@ atoms for the game in front) is shown with a libretro game in headless Gamescope
 game in openSU's nested Gamescope (`docs/project-state.md` S041, "Nested proof" below); Settings ›
 Emulators rows and the DRM backend are still open.
 
-The player: adaptive LSFG-VK is also requested. lsfg-vk is the Vulkan layer that runs
+The player: adaptive LSFG-VK as well. lsfg-vk is the Vulkan layer that runs
 Lossless Scaling's frame generation on Linux; the player has a fork (`SomeoneIsWorking/lsfg-vk`).
 It needs the player's own `Lossless.dll` from their Lossless Scaling install on Steam, which is
 never copied or shipped.
 
 ## Decision
 
-The player chose the compositor-side route and then: our own LSFG-VK can be written under MIT,
-dropping the fork. So:
+The player chose the compositor-side route and then: an LSFG-VK of our own under MIT, the fork dropped. So:
 
 - Frame generation lives in the Gamescope fork (BSD-2, like the rest of Gamescope). Gamescope keeps
   the focused window's previous and current committed images, has a generator make the images in
@@ -275,7 +274,7 @@ From the player, the bar for adaptive:
 - Output never exceeds either limit.
 - A tolerance: a game close to the target generates nothing (55 fps against a 60 target with
   enough tolerance shows the real frames only).
-- "Being adaptive is very important. I don't want it if it can't be FULLY adaptive." Fixed
+- Being adaptive matters most; it is not wanted unless fully adaptive. Fixed
   multipliers alone do not count. The generated count changes from one real frame to the next
   (fractional ratios like 60/43), and output is paced to the target.
 

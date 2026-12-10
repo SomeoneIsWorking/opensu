@@ -7,11 +7,8 @@ created: 2026-11-25
 
 # Audio devices, per-game audio, and one volume display
 
-Requested 2026-11-25 from the Ally: audio device options: choosing the output and input,
-configuring each, and perhaps per-game audio, "if in desktop
-mode (not in session mode) and the current DE has its own volume display, we don't show ours", and
-"I don't understand why you show some options like Audio but then say it's in guide ... just
-duplicate it there".
+Requested 2026-11-25 from the Ally: showing the audio devices, choosing output and input, configuring each, and perhaps per-game audio, in desktop mode (not session mode), when the desktop has its own volume display, ours does not show, and
+options such as Audio should not be shown only to say they are in the Guide; duplicate them there.
 
 ## What it does
 

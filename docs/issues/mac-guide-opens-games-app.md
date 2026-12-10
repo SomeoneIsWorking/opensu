@@ -17,7 +17,7 @@ Status: open. Seen on the Mac (M2, macOS 26.7.3) on 2026-11-20; not fixed.
 - Pressing its Guide (PS) button opens openSU's Guide menu and also brings up the Games overlay (Apple's Games app panel).
 - It happens with openSU on its home screen and no game running, and with a Wine game shown
   inside openSU's window, so it isn't caused by the embed work (`docs/plans/mac-wine-embed.md`).
-- The player says Guide opens the Games app always, whatever openSU does.
+- The player says Guide opens the Games app every time, whatever openSU does.
 
 ## What is known
 

@@ -12,8 +12,8 @@ Status: planned.
 
 Asked by the player (2026-12-01, Mac):
 
-> I want to also start the work on DXMT, I think we can make one thing that is DXMT+DXVK
-> although not necessary, I installed Xcode on Mac and there is a mac-rc agent you can talk to.
+start the work on DXMT, perhaps as one thing with DXVK though that is not necessary; Xcode is
+installed on the Mac and the `mac-rc` agent is there to talk to.
 
 What it is: Windows games on macOS run through openSU's Wine runner; DXMT translates Direct3D
 10/11 to Metal directly, where DXVK goes through Vulkan and MoltenVK. The "one thing" is a single
@@ -22,8 +22,7 @@ where it does not; one combined build is optional.
 
 Work runs on the Mac through the `dxmt-mac` session, which owns geproton-mac and the Mac-side
 runs; openSU's source stays with the Fedora session. Xcode is installed there. The player
-(2026-12-05, Mac, relayed by `mac-rc`): an agent can be started here for DXMT or other work,
-working with the opensu agent.
+(2026-12-05, Mac, relayed by `mac-rc`): an agent can be started for DXMT or other work there, working with the opensu agent.
 
 To settle first: which Wine the Mac runner uses and how its D3D is provided now, DXMT's licence
 and build (Xcode, its Wine requirement), and which games prove it ([Dust: An Elysian
@@ -116,14 +115,10 @@ or buffering until exit is still to check.
 
 ## XNA on DXMT, no OpenGL (2026-12-05, Mac, relayed by `dxmt-mac`)
 
-The player:
-
-> I don't care about OpenGL and I don't want anything to run under OpenGL so wined3d is out and
-> if you can even make something like OGLMT that would be nice for native OpenGL games, well,
-> whatever, umm but I'm thinking about both adding FNA to mac proton and DX9 to DXMT so yes this
-> is hard work but we are here for hard work and not quick fixes
-
-and before it: "I don't care about Dust running, I want fumarole + proton + DXMT and XNA working".
+The player: nothing should run under OpenGL, so wined3d is out; something like an OGLMT for native
+OpenGL games would be nice but is not needed; the plan is both FNA in the Mac Proton and DirectX 9
+in DXMT, which is hard work, and hard work rather than quick fixes is the point. Before that: Dust
+running does not matter; fumarole, Proton, DXMT and XNA working do.
 
 - No game runs through OpenGL on the Mac: wined3d is out.
 - Windows XNA games under fumarole and the Mac runner reach Metal through DXMT, by two routes:
@@ -157,15 +152,15 @@ and before it: "I don't care about Dust running, I want fumarole + proton + DXMT
     WMV videos now play: Dust plays its 15 s splash and goes on.
   - Left: hitches on heavy scenes (12 of about 10,000 frames over 20 ms), likely .NET's 32-bit JIT
     using x87. A 64-bit stand-in for Dust's own `SteamWrapper.dll` is not built: the player's rule is
-    no work may be specific to Dust. Dust stops at its WMV splash until the runner plays WMV
-    ("it can stay broken until then").
+    no work specific to Dust. Dust stops at its WMV splash until the runner plays WMV
+    (it may stay broken until then).
 - OGLMT, OpenGL on Metal for native OpenGL games, is wanted but not scheduled.
 - Order on the Mac, one build at a time: `GE-Proton11-12-macos-2`, then the FNA route, then
   Direct3D 9 in DXMT.
 - Native FNA games on the Mac (Dust's macOS build bundles FNA3D on OpenGL 2.1) could run without
   OpenGL with a source-built FNA, FNA3D and SDL3 swapped in: current FNA3D draws through SDL_GPU,
   which is Metal on macOS. It is the FNA route's build for the other target. Keeping both OS builds
-  of a game installed ("Maybe it's possible to just swap binaries and keep the older ones", the
+  of a game installed (perhaps the binaries can simply be swapped, keeping the older ones, the
   player, 2026-12-05, Mac) is fumarole's to build and went to its owner.
 
 ## Abandoned

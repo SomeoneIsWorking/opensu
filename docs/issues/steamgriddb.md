@@ -13,14 +13,14 @@ fork), the key in the keyring, fitting (games with no art included), "Choose art
 Disconnect's dialog checked on the real library. Not checked: a shown (not hidden) session, the pad
 pressing Steam's "Sign In", Normal mode.
 
-The player: SteamGridDB, with the API key obtained automatically through the Steam login.
+The player: SteamGridDB, with the API key got automatically through the Steam login.
 
 SteamGridDB has no OAuth or key endpoint: an account signs in only with Steam (OpenID) and makes
 its API key on `steamgriddb.com/profile/preferences/api`. Every API call carries it as a bearer
 token.
 
 Decided:
-- First, with fumarole signed in (the player: could fumarole do this): `fumarole web-session`
+- First, with fumarole signed in (the player: asked whether fumarole could do it): `fumarole web-session`
   gives the account's Steam web login (`steamLoginSecure`), and `steam/steamgriddb_openid` runs
   SteamGridDB's Steam OpenID sign-in over HTTP with it (Steam's form posted as multipart, the
   redirect back read, not followed), then reads `data.user.api_key` from `/api/public/prefs`, or
@@ -79,7 +79,7 @@ Checked:
   `steamgriddb_api_stand_in`, `OPENSU_SECRET_STORE=file`): a key typed in Settings › Artwork,
   six demo covers replaced by square grids, the picker open, a pick shown on the details page.
 
-- The player's report "SteamGridDB uses my own browser, not steam browser" (Isolated, journal of
+- The player's report that SteamGridDB opened the player's own browser, not Steam's (Isolated, journal of
   2026-10-22/23), reproduced in a hidden run with the player's Steam in the headless Gamescope
   fork (`scratch/steamgriddb-signin/drive.py`, frames from Gamescope's PipeWire stream):
   - The system browser at 21:06:25: that openSU was in Isolated with its Steam Blocked by a

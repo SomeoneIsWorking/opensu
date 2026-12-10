@@ -10,9 +10,7 @@ updated: 2026-12-01
 
 Status: fixed (8323751a).
 
-The player: a Steam game started and then cancelled still launched in the background and
-was audible, but did not show as running in openSU; starting it again
-switched to it.
+The player: a Steam game cancelled still launched in the background and could be heard, but did not show as running in openSU; starting it again switched to it
 
 Observed: B on the launch screen ends openSU's wait, but the launch Steam already accepted goes on;
 the game runs with sound, not shown, not listed as running, no Close game. Playing it again finds

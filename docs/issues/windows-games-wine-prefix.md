@@ -12,9 +12,7 @@ updated: 2026-12-01
 Status: partial. The shared prefix, the per-game own prefix and the runner setting are built;
 Steam's "Use <compatibility tool>" is not built (below). Project state S038.
 
-Requested: by default one shared wineprefix for all games, separate prefixes only
-when asked for; Steam can keep its own handling or be given
-the Proton path, configurable.
+Requested: one shared Wine prefix for all games by default, separate ones only when asked; Steam left to handle its own or given the Proton path, configurable.
 
 ## Built
 

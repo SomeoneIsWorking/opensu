@@ -12,10 +12,7 @@ Status: open. Built: Settings › Emulators shows each chosen built-in core's BI
 Not built: the PS3 system software extraction. It waits for a game that fails under HLE, and it
 would be a separate tool, not openSU code.
 
-The player: open BIOS replacements can be used, and the PS3 BIOS is on Sony's website, so a
-download button for them is possible, then an open BIOS is not an HLE BIOS, and HLE is
-preferred where possible, and BIOS/HLE work "drifts from openSU category into
-emulation category, probably needs its own repos".
+The player: open BIOS files where possible; the PS3 BIOS is on Sony's site, so perhaps a download button, then an open BIOS is not an HLE BIOS, and HLE is preferred where possible, and BIOS/HLE work it drifts from openSU into emulation, so probably its own repositories.
 
 ## Order of preference
 

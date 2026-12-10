@@ -12,24 +12,24 @@ decides what is in it, not openSU.
 
 ## The player's design
 
-In the player's words:
+As the player put it:
 
-- "either all the settings should be in "Settings" or we need a right panel quick menu"
-- "who decides what goes in quick menu and what is out? I don't want to add a "add to quick menu"
-  to every option either" — then: "we can add a customize button in quick settings where user can
-  customize quick settings tabs (just icons), categories and items"
-- "the defaults would be volume, brightness, power and..."
+- Either every setting is in Settings, or there is a quick menu panel on the right.
+- Nobody should have to decide what goes in the quick menu, and an add-to-quick-menu option on every
+  setting is not wanted either; then: a Customize button in Quick settings lets the player customise
+  its tabs (icons only), categories and items.
+- The defaults would be volume, brightness, power and so on.
 - What was agreed when this was filed (#54, 2026-11-24): default tabs "System: volume, mute,
   brightness, power profile, Bluetooth, night light. Game: that game's settings. This replaces the
   side panel next to the Guide. View: the page's sort and filters. Device: pad battery and the
   Ally's lights and sticks. Every setting also lives in Settings, and the Guide keeps only places
   and actions."
-- "I wanted the user to be able to add anything from the settings into quick menu"
-- "reorder should be more intuitive like in edit mode, you can grab an item and move it up and
-  down"
-- "you also didn't remove the quick settings part in the guide menu"
-- "you can add pin there but make sure my design stays like quick settings will have an edit option
-  and icon tabs"
+- The player can add anything from Settings to the quick menu.
+- Reordering should be more intuitive, as in an edit mode where an item is grabbed and moved up or
+  down.
+- The quick settings part of the Guide menu was not removed.
+- A pin can be added there, as long as the design stays: Quick settings with an edit option and icon
+  tabs.
 
 So: icon-only tabs; each tab holds categories; each category holds items, and an item is any
 Settings row; an edit mode (Customize) arranges all three by grabbing and moving; Settings rows can

@@ -9,7 +9,7 @@ updated: 2026-12-08
 # A Mac guest tries frame generation it does not have when the stream lags
 
 The player, 2026-12-08 (Mac, relayed by mac-rc), on a stream of Zelda3D: Revamped from Fedora:
-the first time it lags; it seems to try frame generation and fails, saying it is not installed.
+the first time it lags, apparently trying frame generation and failing as not installed.
 
 Asked which way, the player, 2026-12-08 (Mac, relayed by mac-rc): it should get frame generation.
 The Mac's generator is step 7 of `docs/plans/remote-frame-generation.md`; until it lands a

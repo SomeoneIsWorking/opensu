@@ -8,10 +8,7 @@ created: 2026-12-03
 # openSU hosts the game's view
 
 Asked 2026-12-03 (ROG Ally), answering "game's window closing and openSU's window taking focus
-back" (`issues/window-switch-on-game-exit.md`): "I was hoping for something like openSU hosting
-the game window inside it so openSU is always at the top of the window hierarchy without
-switching. We can make openSU host a gamescope view inside it instead of gamescope hosting
-openSU"
+back" (`issues/window-switch-on-game-exit.md`): openSU hosting the game's window inside its own, staying at the top of the window order without switching; openSU could host a Gamescope view inside it instead of Gamescope hosting openSU
 
 ## Status
 

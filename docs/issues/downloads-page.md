@@ -12,7 +12,7 @@ Status: partial. Built and verified by unit tests, a hidden run and the `downloa
 against stand-ins; real Steam pause, resume, reorder and remove, and a real Epic or GOG cancel, have
 not been seen.
 
-Requested: "downloads menu showing active downloads and progess".
+Requested: a downloads menu showing active downloads and their progress.
 
 ## Decisions
 
@@ -117,7 +117,7 @@ It follows iiSU's content: one row per task with its title, progress and a cance
 
 ## "Steam app <id>" rows (2026-10-27)
 
-The player: some Steam updates show as Steam app <id>. Reproduced with the player's Steam
+The player: some Steam updates show as Steam app and a number. Reproduced with the player's Steam
 (Isolated, hidden openSU in headless Gamescope, `scratch/steam-titles/tools/live.py`): Proton
 Hotfix (2180100) and Steam Linux Runtime 4.0 (4183110) listed as "Steam app 2180100" and
 "Steam app 4183110". Cause: `app/downloads_board:DownloadsBoard::applySteam` named a row only from

@@ -12,12 +12,8 @@ updated: 2026-12-07
 Status: partial. Built and shown in the hidden product (below), including an Epic game on the
 player's setup under each fallback; a GOG game is not. Project state S038.
 
-Requested: "Wine default being system is not good. Can we make it GE-Proton and update it
-automatically, it will use the last installed version and when new one is installed it will start
-using that one and it will delete not the previous one but the one before previous". Then: "We can
-add a list of installed runtimes and show how many games using them". Then, rejecting a launch
-that waited for the download: "I don't want waits like this, if GE-Proton not downloaded yet then
-you can fallback to Steam Proton which falls back to what Lutris uses which falls back to system".
+Requested: system Wine as the default is not good; make it GE-Proton, updated automatically, using the newest installed version and deleting the one before the previous. Then: a list of the installed runtimes, with how many games use each. Then, rejecting a launch
+that waited for the download: no such waits: until GE-Proton is downloaded, fall back to Steam's Proton, then to what Lutris uses, then to the system's.
 
 ## How a runner runs a game
 

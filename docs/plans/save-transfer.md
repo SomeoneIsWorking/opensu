@@ -7,8 +7,7 @@ created: 2026-11-03
 
 # Copying saves between emulators
 
-Requested 2026-11-03: for example, copying saves between Switch emulators
-on demand.
+Requested 2026-11-03: copying saves between emulators on demand, the Switch emulators for example.
 
 ## What it does
 

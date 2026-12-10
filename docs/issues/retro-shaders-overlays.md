@@ -11,9 +11,7 @@ updated: 2026-12-01
 Status: open. Build order steps 1–5 built; step 7 built except preset parameters; steps 6, 8 and
 9 not started.
 
-The player: filters and shaders as in RetroArch, "overlays", selectable per console, core and game,
-with config layers that support overrides, and "core per console configuration and per game
-override".
+The player: filters and shaders as RetroArch has, "overlays", chosen per console, core or game, in config layers that can override, and a core configuration per console with per-game overrides.
 
 ## Where the runner stands
 
@@ -136,9 +134,7 @@ Replaced since by the layered editor (`docs/design/ui-toolkit.md` step 2, `app/l
 no Override checkbox; every list starts with "Use <value> from <layer>", a chip names each value's
 layer, and the core layer is a tab. What follows is the step as it was built.
 
-The player turned down "Save to…": Save to… does not fit per-setting overrides;
-tabs for global, system and game could work, with an inherit option or an override
-checkbox outside global. So there is no unsaved state and no save step.
+The player turned down "Save to…": Save to does not fit with per-setting overrides; tabs for global, system and game instead, with an inherit option or an override checkbox outside global. So there is no unsaved state and no save step.
 
 - One page, two doors: the quick menu's "Game settings" row (while a game runs on `opensu-retro`)
   and the details page's "Game settings" button open `app/game_settings_page` on the Game tab. It

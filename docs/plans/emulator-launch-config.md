@@ -7,10 +7,7 @@ created: 2026-11-10
 
 # Standalone emulators set up for each launch
 
-Requested 2026-11-10: "we should have this [automatic Cemu pad config] for other non-libretro
-emulators like Switch ones or also maybe for all of them", and "Eden ... launches asking for update,
-which can't be dismissed without a mouse or keyboard ... we should still be able to update
-emulators. We can make our own updater".
+Requested 2026-11-10: the same automatic pad setup as Cemu's for the other non-libretro emulators, such as the Switch ones, or perhaps all of them, and Eden starts asking to update, which cannot be dismissed without a mouse or keyboard; emulators should still be updatable, perhaps by an updater of our own.
 
 ## What it does
 

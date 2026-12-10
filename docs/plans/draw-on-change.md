@@ -10,7 +10,7 @@ updated: 2026-12-10
 
 From issue 270: an idle home screen costs a quarter of a core on Fedora because the frame loop
 redraws the whole shell every display refresh. The fedora agent's statement of the goal
-(2026-12-09): "an idle home screen should draw nothing and wake for nothing".
+(2026-12-09): an idle home screen draws nothing and wakes for nothing.
 
 Design:
 

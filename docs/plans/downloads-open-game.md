@@ -12,7 +12,7 @@ included) has a Game page button when the library lists the game.
 
 Asked by the player (2026-12-01, while playing remotely from the Mac):
 
-> being able to go to the game's screen from downloads, ofc if the download is a game download
+going to the game's screen from Downloads, when the download is a game's.
 
 - A download row that is a game's (a Steam game, a store install, update or uninstall) can open
   that game's details page from the Downloads page.

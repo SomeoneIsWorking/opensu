@@ -10,20 +10,13 @@ updated: 2026-12-08
 
 The player, 2026-12-08 (Fedora desktop):
 
-> I think I want folders, we can create folders, give them an icon and place things in them
->
-> Also auto-folders like Steam's auto-categories like let's say all local co-op games
->
-> Tags added to the game manifest plan
->
-> Folders can be nested, you can select a game and context menu, move to folder, navigate to it
->
-> Ability to favorite games and they appear in favorites (let's make this another tab)
->
-> Now that I think about it, we have home and library, we can add custom tabs there
->
-> Okay I rushed into this, what I had in mind was originally just folders, or maybe tags and tags as
-> folders
+- Folders the player creates, gives an icon and puts things in.
+- Automatic folders like Steam's automatic categories, all local co-op games for example.
+- The game manifest plan gains tags.
+- Folders can nest; a game's context menu moves it to a folder and navigates there.
+- Favourite games appear in Favourites, its own tab.
+- With Home and Library already tabs, custom tabs can be added there.
+- Then: that was rushed; the original idea was just folders, or tags shown as folders.
 
 ## Asked for
 

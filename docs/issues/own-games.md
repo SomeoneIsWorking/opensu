@@ -12,9 +12,7 @@ updated: 2026-12-01
 Status: partial. Built and shown in the hidden product on the player's real setup (below). Project
 state S045.
 
-Requested: "how do I add games that aren't Steam, GoG, Epic or emulated". Then: "when I try to add
-a game, try to guess what it is, you can test it on games in /mnt/Boy/Games", and "I will pick the
-program, not the folder".
+Requested: how to add games that are not Steam, GOG, Epic or emulated. Then: on adding a game, guess what it is, tested on the games in the player's games folder, and the player picks the program, not the folder.
 
 ## What it does
 

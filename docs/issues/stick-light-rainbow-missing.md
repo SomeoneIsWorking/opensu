@@ -8,8 +8,7 @@ updated: 2026-12-08
 
 # Rainbow is missing from Stick lights on the Ally
 
-The player, 2026-12-08 (device not stated; the Ally, the only handheld with stick lights): "Rainbow
-missing from stick lights (I honestly think you are sabotaging work because we had this)".
+The player, 2026-12-08 (device not stated; the Ally, the only handheld with stick lights): Rainbow is missing from the stick lights, which the player took as work undermined since it had existed.
 
 Expected: Devices › Controllers › Stick lights offers Rainbow, as it has since 87a3ab8c
 (2026-11-25).

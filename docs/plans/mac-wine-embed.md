@@ -8,8 +8,8 @@ updated: 2026-12-10
 
 # Wine games inside openSU's window on macOS
 
-Asked for 2026-11-20 ("integrated launches and gamescope on macOS"); the user ruled out Screen
-Recording ("I'm sure you can do it without screen recording").
+Asked for 2026-11-20 (integrated launches and Gamescope on macOS); the user ruled out Screen
+Recording (confidence that it can be done without Screen Recording).
 
 ## Target
 

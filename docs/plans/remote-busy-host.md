@@ -7,12 +7,11 @@ created: 2026-11-18
 
 # Remote play by profile
 
-Asked 2026-11-18: Fedora was already running The Legend of Zelda and the remote was locked out;
-show the running game, with options to resume it, take it over remotely or close it, then: the goal is a
-seamless remote experience for the same profile on another device, as if it were
-local. Remote play together, where another profile joins the game, is an extra case, and
-it should work even when both profiles are remote; things are profile based, and people on the same LAN with
-different profiles count as friends who can discover a game and ask to join. Think of Steam's remote
+Asked 2026-11-18: with fedora already running a Zelda game, the other device is locked out; it should
+show the running game with options to resume it, take it over remotely or close it. Then: the same
+profile on another device should get a seamless remote experience, as if playing locally; another
+profile can join through remote play together, even with both remote; things are profile based, and
+people on the same LAN with other profiles count as friends who can find the game and ask to join. Think of Steam's remote
 play: nobody need be at the computer that runs the game.
 
 ## The rules

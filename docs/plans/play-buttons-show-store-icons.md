@@ -7,8 +7,7 @@ created: 2026-12-03
 
 # Play buttons show the library's icon
 
-Asked 2026-12-03: Play buttons show the library's icon (as on the tile), and Remote options
-show both the remote and the library icon, such as Steam + Remote
+Asked 2026-12-03: Play buttons should show the library's icon as the tile does, and remote options both the remote and the library icon, such as Steam and Remote
 
 ## Status
 

@@ -8,19 +8,14 @@ created: 2026-12-03
 # The mapping picker in tabs, and Guide chords on the same system
 
 Asked 2026-12-03 (Fedora desktop), with a screenshot of Controls › Button mapping › every game,
-R5's picker open (pad buttons, key caps, Nothing, then a grid of keys running off the bottom): "it
-is not clear from this view that there are more options underneath and I was hoping you could add
-categories here, maybe tabs like Steam has, Controller buttons, Keyboard keys, frequently used
-shortcuts, system functions like screenshot, volume control etc, and guide chords should also have
-the same configuration system"
+R5's picker open (pad buttons, key caps, Nothing, then a grid of keys running off the bottom): this view does not show there are more options below; categories are wanted, perhaps tabs as Steam has (controller buttons, keyboard keys, frequent shortcuts, system functions such as screenshot and volume), and Guide chords should use the same configuration system
 
 The player, 2026-12-08 (Fedora desktop), with a screenshot of R5's picker on Frequent shortcuts
-("R5 →" at its top, the tabs and a grid of shortcut tiles with empty space below): "What's R5? Also I
-think this UI could be better and maybe a bit larger with more things visible"
+("R5 →" at its top, the tabs and a grid of shortcut tiles with empty space below): what R5 is; and this view could be better and somewhat larger, showing more
 
 The player, 2026-12-08 (Fedora desktop), with a screenshot of the larger picker over the mapping
-card: "Is this a modal in front of a modal? if then the backdrop should be under the topmost modal,
-another thing, you can just write "Mapping for <input>""
+card: a modal over a modal should put the backdrop under the topmost one only, and the header can
+simply read "Mapping for <input>".
 
 ## Status
 
@@ -37,7 +32,7 @@ Built 2026-12-08, shown in a hidden run; not yet seen on the Ally or by the play
   (`app/mapping_choices:MappingOffer`):
   - Controller buttons: the pad buttons, Nothing and Select + Start (a chord: Select + each).
   - Keyboard keys: every key a mapping can press, the menus' keys first.
-  - Frequent shortcuts (the player's shortcuts used often, shortened to fit the tab): Esc,
+  - Frequent shortcuts (the player's frequently used shortcuts, shortened to fit the tab): Esc,
     Enter, Tab, Space, Alt+Tab, Alt+F4, Alt+Enter, Ctrl+C, Ctrl+V, Ctrl+X, Ctrl+Z, Ctrl+Y, Ctrl+A,
     Ctrl+S. `input::Combo` gained Alt for them (sent as Left Alt by the virtual keyboard, named
     `alt+` in `mappings.json`).

@@ -12,9 +12,7 @@ updated: 2026-12-01
 Status: open. Arcade, Nintendo DS, the Vulkan GPU cores, PS2, 3DS, GameCube and
 Wii are done (below); the Sega cores and the rest of the list are next.
 
-The player: more libretro options: arcade games cannot be played since no libretro option
-exists for them yet, and "new emulator versions make it so the older rom sets don't work, I
-also want to make it so we can support all romset versions".
+The player: more libretro options, since arcade games cannot be played with no libretro option for them, and newer emulator versions stop older romsets working, and every romset version should be supported.
 
 ## Cores
 
@@ -211,7 +209,7 @@ on the tablet.
 
 The first scan, and each after a listing's 30 days, downloaded about 100 MB of listings (17.1,
 22.6, 43.4 and 19.7 MB) inside the ROM scan, so the whole ROM library stayed hidden until they were
-in. The player: show this as a download somewhere. Now `library/romset_lists`
+in. The player: this should show as downloading somewhere. Now `library/romset_lists`
 fetches them off the scan: arcade games are listed at once with "Checking romset…" (Play says the
 lists are downloading), each list is a Downloads page row with its bytes and end state, each end is
 toasted, and the catalog is read again when one ends. Proof: `scratch/romset-downloads/` (empty
@@ -239,7 +237,7 @@ See `integrations-opt-in.md`.
 
 ## Older romsets rebuilt for a stock core
 
-The player: a FinalBurn core that runs every ROM set, if possible. No fork:
+The player: a FinalBurn core able to run every romset, if possible. No fork:
 at launch openSU rebuilds a set that matches no listing into the zip stock FinalBurn Neo asks for
 (`library/romset_convert`), so the buildbot's core runs it.
 

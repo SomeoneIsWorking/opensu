@@ -9,11 +9,11 @@ created: 2026-12-07
 
 The player, 2026-12-07 (Fedora desktop):
 
-- "Hell man, I was stupid, PyroWave is only for VERY high bandwidth, I don't want it"
-- "I read news where it said "Steam switched to PyroWave for much faster streaming" etc and people
-  were saying it's much faster, I thought it was gonna be more efficient not the opposite"
-- "Just allow me to disable it and set it disabled here, I asked for removal since I won't be using
-  it and it brings a ton of additional dependencies" (after hearing that PyroWave trades bandwidth
+- PyroWave suits only very high bandwidth, so it is not wanted.
+- News of Steam moving to PyroWave for faster streaming suggested it was more efficient, not the
+  opposite.
+- It should be possible to turn it off, and off on this machine; removal had been asked since it
+  will not be used and brings many dependencies (after hearing that PyroWave trades bandwidth
   for latency and is used only on a link that carries it)
 
 ## Design

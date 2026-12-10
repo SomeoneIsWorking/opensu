@@ -8,8 +8,8 @@ created: 2026-12-02
 # Remote play adapts resolution, frame rate and bitrate together
 
 Asked for 2026-12-02 (Fedora session, after the Mac guest dropped PyroWave for its 63 ms decode):
-"You gotta dynamically adjust the streaming conditions like resolution and framerate and bitrate,
-we can upscale on the guest and apply framegen".
+the stream adjusts resolution, frame rate and bitrate as conditions change, with upscaling and frame
+generation on the guest.
 
 ## Target
 

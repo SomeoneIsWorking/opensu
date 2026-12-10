@@ -12,8 +12,7 @@ Status: partial. Model, store, scopes, forward path, game chords, editor and the
 switch are built and tested, with key outputs and the tabbed picker; a single button doing a
 system function, the switch reaching Steam and the hardware checks below are not.
 
-Requested: "custom button mappings for games and emulators (emulated games can share config) and
-again allow chord buttons".
+Requested: custom button mappings for games and emulators (emulated games sharing a config), chord buttons included.
 
 ## Built
 

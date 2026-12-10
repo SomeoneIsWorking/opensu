@@ -12,7 +12,7 @@ updated: 2026-12-08
 Status: partial. The two defects are fixed and the configuration page ships; nothing has been tried
 on a real pad.
 
-Requested: "Guide chord buttons with a configuration menu".
+Requested: Guide chord buttons with a configuration menu.
 
 ## The chord rule
 

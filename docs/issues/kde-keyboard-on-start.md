@@ -8,8 +8,7 @@ updated: 2026-12-08
 
 # KDE's on-screen keyboard pops up when openSU starts
 
-The player, 2026-12-08 (device not stated; KDE with a touchscreen, so the Ally's desktop): "KDE
-keyboard pops up when I start it".
+The player, 2026-12-08 (device not stated; KDE with a touchscreen, so the Ally's desktop): KDE's keyboard pops up when openSU starts.
 
 Expected: no desktop keyboard at start; openSU types with its own keyboard (the pad's grid
 and wheel), and a keyboard's keys type into a focused field.

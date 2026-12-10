@@ -13,7 +13,7 @@ needed. Steam and .NET work through fumarole 82e5edc; Direct3D 9 is the only gap
 
 Reported by the player (2026-12-01, Mac):
 
-> last time I used Mac I tried to play Dust: Elysian Tale but it couldn't run
+Dust: An Elysian Tail did not run when last tried on the Mac.
 
 Read from the Mac's logs (2026-12-01, through `mac-rc`): the Windows build installed by
 fumarole, run with GE-Proton11-12-macos-x86_64 on 2026-11-28. Two faults, both fumarole's:
@@ -52,5 +52,5 @@ already has Vulkan (MoltenVK 1.4.2, `--with-vulkan`), so first wined3d's own Vul
 (`WINE_D3D_CONFIG=renderer=vulkan`), then DXVK's `d3d9` on MoltenVK if that fails.
 
 Tried 2026-12-04: wined3d's Vulkan renderer has no Direct3D 9 shader path ("Failed to compile
-shader, ret -5"); DXVK-macOS was dropped by the player ("I don't trust these things"); DXMT has no
+shader, ret -5"); DXVK-macOS was dropped by the player (distrust of them); DXMT has no
 Direct3D 9. Nothing is built for Dust until the player asks.

@@ -10,8 +10,7 @@ updated: 2026-12-01
 
 Status: partial. Built; Claim not run against real accounts (see Unproven).
 
-The player: a section for giveaways from Epic, GOG and Steam, and perhaps Amazon Prime
-once there is Prime integration.
+The player: a section showing giveaways from Epic, GOG and Steam, perhaps Amazon Prime's too, though there is no Prime integration yet.
 
 Decided:
 - A Giveaways section: each free-to-keep offer with its art, store, and when it ends, the stores

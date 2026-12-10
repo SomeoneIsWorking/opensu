@@ -12,7 +12,7 @@ The player, 2026-12-08 (device not stated), with a crop of the dock (Home, Libra
 Favourites sticker star, both unchosen and chosen): the star's outline looks thinner than the others.
 
 The player, 2026-12-08 (device not stated), with a crop of the dock's Favourites tab, a flat purple
-outline star: "this icon doesn't match the rest".
+outline star: this icon does not match the rest.
 
 The tab icons beside it, Home and Library, are coloured, filled drawings (`home.svg`,
 `library.svg`). The star is the folder icon `folder/star`, a one-colour 24 px stroke drawing drawn

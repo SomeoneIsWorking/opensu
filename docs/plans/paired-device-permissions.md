@@ -8,12 +8,11 @@ created: 2026-12-02
 # Paired devices: permissions for play and control, linked profiles for saves
 
 Asked 2026-12-02 (ROG Ally): see [remote-busy-host-no-close](../issues/remote-busy-host-no-close.md)
-for the player's words (a device that can start a game remotely should also be able to close
-the running game, perhaps through paired device permissions).
+for the player's words (a device that can start a game remotely should also be able to close the running game and the like; perhaps paired-device permissions).
 
 ## Status
 
-Decided 2026-12-02: the player said build something; built as proposed below.
+Decided 2026-12-02: the player left the choice to the agent; built as proposed below.
 
 Built 2026-12-02: the two switches per paired device (`PeerBook::allow`, Settings › LAN), the
 host's listing telling a guest whether it may control (`Listing::control`, `Game::hostControl`),

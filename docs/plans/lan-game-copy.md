@@ -7,8 +7,8 @@ created: 2026-11-20
 
 # Copy a paired openSU's game to this device
 
-Requested 2026-11-20: an option to copy to this device, and, after the ROM version
-landed, coverage of as much as possible.
+Requested 2026-11-20: an option to copy a game to this device, and, after the ROM version landed,
+covering as much as possible.
 
 ## What it does
 
