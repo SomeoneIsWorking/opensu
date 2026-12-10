@@ -49,7 +49,8 @@ clang-tidy, ruff) and tests openSU with Clang in `build/check`, as CI does (`--g
 the fork out of the tree; `--pyrowave off` builds neither PyroWave nor Granite and configures
 `OPENSU_BUILD_PYROWAVE=OFF`, so remote play codes video with the hardware codecs alone). Each step also runs on its own (`deps`, `configure`, `build`, `lint`, `test`), and
 `--build-dir` names another tree (`build/agent`, `build/player`). `--platform windows` builds on a
-Windows host with clang-cl and vcpkg, `--platform macos` on an Apple silicon Mac with Xcode's
+Windows host with clang-cl (22 or newer, which Visual Studio 18's STL needs) and vcpkg,
+`--platform macos` on an Apple silicon Mac with Xcode's
 Clang (21 or newer) and vcpkg; its `lint` runs Homebrew's `llvm@22` clang-tidy, the Linux gate's, or one
 on PATH. `--jobs N` caps the compilers and clang-tidy processes that run at once, the fork's
 ninja included (one per core by default). A Linux tree links with lld, which the build image has

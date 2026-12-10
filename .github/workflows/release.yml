@@ -111,6 +111,17 @@ jobs:
           version: "0.12.19"
           checksum: "6dbb02d79e419522f1c500f0adb1cddcff0cda7d59b0d66ea7f5e3b4a1b2f5f0"
           enable-cache: false
+      # Visual Studio 18's STL takes Clang 22 or newer; the image's LLVM is older.
+      - name: LLVM 22.1.8 in place of the image's
+        shell: pwsh
+        run: |
+          $installer = "$env:RUNNER_TEMP\LLVM-22.1.8-win64.exe"
+          Invoke-WebRequest -Uri "https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-win64.exe" -OutFile $installer
+          $sum = (Get-FileHash -Algorithm SHA256 $installer).Hash
+          if ($sum -ne "16e5709785fef73c854646241c4a92c5cd574318d1b33c63330dd7721903e55c") { throw "LLVM installer checksum $sum does not match" }
+          Start-Process -FilePath $installer -ArgumentList "/S", "/D=$env:ProgramFiles\LLVM" -Wait
+          $version = & "$env:ProgramFiles\LLVM\bin\clang-cl.exe" --version
+          if (-not ($version -match "clang version 22\.1\.8")) { throw "clang-cl is not 22.1.8: $version" }
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/windows-ci/vcpkg-cache

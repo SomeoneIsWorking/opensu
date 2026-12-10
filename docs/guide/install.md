@@ -51,12 +51,15 @@ Requirements, which a desktop install of a current distribution already has:
 - x86_64 Linux with glibc 2.39 or newer
 - OpenGL and Vulkan drivers for the GPU (Mesa or the vendor's), and Xwayland
 - FUSE 3 (`fusermount3`); libfuse2 is not needed, the runtime is the static type 2 one
-- libcurl, libcrypto (OpenSSL 3), the PipeWire, ALSA and PulseAudio client libraries and a systemd
-  user session
+- libcurl, OpenSSL 3, the PipeWire, ALSA and PulseAudio client libraries and a systemd user
+  session
+- for signing in to stores inside openSU, WebKitGTK 4.1 and GTK 3; without them the sign-in
+  browser does not start and the rest of openSU runs
 
 On Fedora: `sudo dnf install fuse3 libcurl openssl-libs pipewire-libs alsa-lib pulseaudio-libs
-mesa-vulkan-drivers xorg-x11-server-Xwayland`. On Ubuntu: `sudo apt install fuse3 libcurl4t64
-libssl3t64 libpipewire-0.3-0t64 libasound2t64 libpulse0 mesa-vulkan-drivers xwayland`.
+mesa-vulkan-drivers xorg-x11-server-Xwayland webkit2gtk4.1`. On Ubuntu: `sudo apt install fuse3 libcurl4t64
+libssl3t64 libpipewire-0.3-0t64 libasound2t64 libpulse0 mesa-vulkan-drivers xwayland
+libwebkit2gtk-4.1-0`.
 
 Tested on Fedora 44 and Ubuntu 24.04 (clean containers with only the runtime libraries above: the
 AppImage mounts, every bundled library resolves, the Gamescope binary loads and openSU renders a

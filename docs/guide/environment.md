@@ -5,7 +5,7 @@
 | Flag | Meaning |
 | --- | --- |
 | (none) | The shell. From a desktop on Linux it starts its own Gamescope, and Steam and games run inside it ([session.md](session.md)). |
-| `--render FILE` | Renders one frame to `FILE` and exits; no window is shown. `--keyboard` draws the keyboard's prompts. |
+| `--render FILE` | Renders one frame to `FILE` and exits; no window is shown. A maintainer run as `--hidden` is: no Gamescope, no ports, the player's files copied. `--keyboard` draws the keyboard's prompts. |
 | `--hidden` | A maintainer run: an unmapped window, no Gamescope, no pads and a free control port, which it logs. It draws every frame the shown shell would, into an offscreen target its size, so its `[perf] shell loop` lines are what the shown shell costs. |
 | `--steam` | With `--hidden`, starts the Steam client in its mode; end the run with `POST /quit` so Steam shuts down with it. |
 | `--sound` | With `--hidden`, plays the UI sounds on the default audio device (`PIPEWIRE_NODE` can move them to another sink). |
