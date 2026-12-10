@@ -95,3 +95,9 @@ fixed in the code:
 
 The lambda findings only show against libc++, so the macOS run is their check; clang-tidy 22 here,
 against libstdc++, reports nothing for them before or after.
+
+CI dispatched for macOS and Windows on fff811ea: macOS's lint was down to two (a lambda in
+`lan_roms.cpp` still capturing `const` picks; `iconMark` returning a `std::function` the analyzer
+read as holding stack memory, now an `IconMark` callable converted where it is used). Windows
+stopped on `steam_tags_test` including `unistd.h` for `getpid`; it takes the tests' `ScratchDir`
+like the rest.
