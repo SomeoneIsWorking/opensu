@@ -44,6 +44,12 @@ spread), from 22.47 G: about 5% less.
 "It kept telling me there is no performance issue". Measured the same day on Fedora, openSU started
 for remote play: 8.4% of a core for the shell over 5 s (top), 8 min 16 s of CPU in 86 min.
 
+## Step 1 of plan 271 (2026-12-10)
+
+The tiles but the focused one stay in a kept layer: an idle home screen's pass fell from 34.60 M to
+3.70 M user instructions at p50 (hidden run at 1920x1080, two runs each, spread 0.15% and 2%;
+`docs/plans/draw-on-change.md`, "Step 1 as built").
+
 ## Left
 
 What remains is drawing frames nobody needs: the shell must draw only when something it shows

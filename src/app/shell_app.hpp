@@ -48,7 +48,6 @@
 #include "frame_timing.hpp"
 #include "fumarole_sign_in.hpp"
 #include "game_backdrop.hpp"
-#include "game_cost.hpp"
 #include "game_launch.hpp"
 #include "game_match_controller.hpp"
 #include "game_presentation.hpp"
@@ -101,6 +100,7 @@
 #include "library/shelf.hpp"
 #include "library/steam_tags.hpp"
 #include "library_additions.hpp"
+#include "loop_cost.hpp"
 #include "lucent/log.h"
 #include "mapping_editor.hpp"
 #include "menu_music.hpp"
@@ -569,7 +569,8 @@ class ShellApp final {
     /// The stage's picture could not be shown in this game.
     bool stagePictureRefused_{false};
     /// The loop's cost while a game runs.
-    std::optional<GameCost> gameCost_;
+    std::optional<LoopCost> loopCost_;
+    bool loopInGame_{false};
     /// The keyboard and mouse into the stage while its picture shows.
     std::unique_ptr<HostedInput> hostedInput_;
     /// They could not reach the stage in this game.

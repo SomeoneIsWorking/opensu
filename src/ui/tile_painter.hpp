@@ -96,6 +96,9 @@ struct TileVisual {
     bool loading{false};
     /// The clock the spinner turns by.
     double seconds{0.0};
+
+    /// Every field above folded into one number: two visuals that draw alike have the same one.
+    [[nodiscard]] std::uint64_t fingerprint() const noexcept;
 };
 
 struct ChromeVariant;

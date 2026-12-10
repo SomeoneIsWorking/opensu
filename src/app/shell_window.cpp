@@ -104,7 +104,8 @@ SDL_GPUCommandBuffer* acquireCommands(SDL_GPUDevice& device) {
 } // namespace
 
 ShellWindow::ShellWindow(const Options& options)
-    : window_{windowOptions(options)}, canvas_{window_.device()}, scale_{scaleSource(options)} {
+    : window_{windowOptions(options)}, canvas_{window_.device()}, hidden_{options.hidden},
+      scale_{scaleSource(options)} {
     // A hidden window is the screen a tool names, whatever its size.
     if (!options.hidden) {
         sizeInDp(window_.window(), {.width = options.width, .height = options.height});
@@ -600,7 +601,12 @@ void ShellWindow::submit(SDL_GPUCommandBuffer* commands) {
 ShellWindow::Presented ShellWindow::present(const Draw& draw) {
     const auto began = std::chrono::steady_clock::now();
     SDL_GPUCommandBuffer* commands = acquireCommands(device());
-    const std::optional<gpu2d::Surface> surface = window_.acquire(commands);
+    // A hidden window gets no image, but asks: SDL frees finished frames' resources only when a
+    // command buffer asked for the window's image.
+    std::optional<gpu2d::Surface> surface = window_.acquire(commands);
+    if (hidden_) {
+        surface = offscreen();
+    }
     const auto acquired = std::chrono::steady_clock::now();
     if (surface) {
         draw(canvas_, *surface);
@@ -620,6 +626,14 @@ gpu2d::image::Bitmap ShellWindow::render(const Draw& draw) {
     draw(canvas_, target.surface());
     submit(acquireCommands(device()));
     return target.read();
+}
+
+gpu2d::Surface ShellWindow::offscreen() {
+    const gpu2d::PixelSize frame = size();
+    if (!offscreen_ || offscreen_->width() != frame.width || offscreen_->height() != frame.height) {
+        offscreen_.emplace(device(), frame.width, frame.height);
+    }
+    return offscreen_->surface();
 }
 
 void ShellWindow::pace() {

@@ -3,13 +3,13 @@ id: 189
 title: The shell's loop costs millions of instructions a pass with nothing changing
 status: open
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-10
 ---
 
 # The shell's loop costs millions of instructions a pass with nothing changing
 
 Found 2026-12-03 (ROG Ally) while measuring the hosted view (`plans/opensu-hosts-game-view.md`,
-step 5), with `tools/process_work.py` and the shell's own `[perf] shell loop in game` line.
+step 5), with `tools/process_work.py` and the shell's own `[perf] shell loop in game` line (now `[perf] shell loop in game, …`).
 
 ## Status
 
@@ -49,3 +49,7 @@ The whole picture is rebuilt every vblank though none of it changed.
 
 Draw only what changed: a frame whose inputs are the last frame's is not drawn again, and a tile
 whose look did not change is not tessellated again.
+
+A tile whose look did not change is no longer tessellated again: plan 271 step 1 (2026-12-10,
+`docs/plans/draw-on-change.md`), Home idle 34.60 M to 3.70 M per pass at p50 on Fedora at
+1920x1080. Not frames skipped yet.
