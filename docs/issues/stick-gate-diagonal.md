@@ -89,3 +89,6 @@ Cause, as far as the readings show: `gamepad/pad_calibration.cpp` `CalibrationCa
 takes each direction's farthest swept reading, and in the sweeps the stick went farther up-left than
 in the check's circling. Not yet known: whether the check's pushes up-left were as hard as play
 pushes them, which decides whether the gate should come from a softer reach than the sweep's.
+
+The player, 2026-12-10 (Fedora): "[quote removed]"
+.
