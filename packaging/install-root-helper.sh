@@ -21,8 +21,10 @@ place 0755 "$here/opensu-root-helper" "$helper"
 sudoers_rule "$rule" "$user may set the stick lights and the power limits." \
     "$user ALL=(root) NOPASSWD: $helper"
 relabel "$helper" "$rule"
-# The lights' own helper this one replaces, and what was placed while the project was named openSU.
+# The lights' own helper this one replaces, and what was placed while the project was named Painted
+# Wall.
 rm -f "$root/usr/local/libexec/opensu-ring-lights" "$root/etc/sudoers.d/zz-opensu-ring-lights" \
-    "$root/usr/local/libexec/opensu-ring-lights" "$root/etc/sudoers.d/zz-opensu-ring-lights"
+    "$root/usr/local/libexec/paintedwall-root-helper" "$root/etc/sudoers.d/zz-paintedwall-root-helper" \
+    "$root/usr/local/libexec/paintedwall-ring-lights" "$root/etc/sudoers.d/zz-paintedwall-ring-lights"
 
 echo "opensu-install: done"

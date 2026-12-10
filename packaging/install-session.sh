@@ -24,8 +24,9 @@ place 0644 "$here/opensu.desktop" "$entry"
 sudoers_rule "$rule" "$user may switch the login session between openSU and the desktop." \
     "$user ALL=(root) NOPASSWD: $selector opensu, $selector restore"
 relabel "$selector" "$entry" "$rule"
-# What the installer placed while the project was named openSU.
-rm -f "$root/usr/local/libexec/opensu-session-select" "$root/usr/local/share/wayland-sessions/opensu.desktop" \
-    "$root/etc/sudoers.d/zz-opensu-session-select"
+# What the installer placed while the project was named Painted Wall.
+rm -f "$root/usr/local/libexec/paintedwall-session-select" \
+    "$root/usr/local/share/wayland-sessions/paintedwall.desktop" \
+    "$root/etc/sudoers.d/zz-paintedwall-session-select"
 
 echo "opensu-install: done"
