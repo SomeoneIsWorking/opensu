@@ -50,6 +50,12 @@ The tiles but the focused one stay in a kept layer: an idle home screen's pass f
 3.70 M user instructions at p50 (hidden run at 1920x1080, two runs each, spread 0.15% and 2%;
 `docs/plans/draw-on-change.md`, "[quote removed]").
 
+## Step 2a of plan 271 (2026-12-10)
+
+The ground and the focused tile's body stay in kept layers too, and the ring's band is coloured
+once per point: an idle home pass fell from 3.70 M to 1.90 M at p50 (same recipe, two runs, spread
+1.5%; "Step 2a as built").
+
 ## Left
 
 What remains is drawing frames nobody needs: the shell must draw only when something it shows

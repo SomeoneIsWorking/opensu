@@ -859,8 +859,8 @@ void HomeGrid::drawGrid(Canvas& canvas) {
     for (const TileVisual& visual : still) {
         print = print * 0x100000001b3ULL ^ visual.fingerprint();
     }
-    const bool changed = stillStale_ || print != stillPrint_;
-    canvas.layer(still_, changed, [this, &canvas, &still] {
+    const bool stale = stillStale_;
+    canvas.layer(still_, stale || print != stillPrint_, [this, &canvas, &still] {
         for (const TileVisual& visual : still) {
             tilePainter_.paint(canvas, visual);
         }
@@ -874,9 +874,19 @@ void HomeGrid::drawGrid(Canvas& canvas) {
         return;
     }
     const TileVisual visual = visualFor(focused, layout_.canvasRect(focused, scroll()));
-    if (intersectsCanvas(visual.rect, frame_.width, frame_.height)) {
-        tilePainter_.paint(canvas, visual);
+    if (!intersectsCanvas(visual.rect, frame_.width, frame_.height)) {
+        return;
     }
+    // The body is kept like the still tiles; only the ring around it is drawn every frame.
+    TileVisual body = visual;
+    body.ringDegrees = 0.0f;
+    const std::uint64_t bodyPrint = body.fingerprint();
+    tilePainter_.paintRing(canvas, visual, false);
+    canvas.layer(focusedBody_, stale || bodyPrint != focusedPrint_, [this, &canvas, &body] {
+        tilePainter_.paintBody(canvas, body);
+    });
+    tilePainter_.paintRing(canvas, visual, true);
+    focusedPrint_ = bodyPrint;
 }
 
 float HomeGrid::aspectOf(const Tile& tile) const noexcept {
