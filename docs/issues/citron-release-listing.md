@@ -15,3 +15,20 @@ Issue 234 found GitHub answering HTTP 451 for Citron's listing on 2026-12-06: th
 blocked there, so no kept listing helps.
 
 Expected: Citron shows its newest release from where Citron publishes it.
+
+## Cause
+
+`assets/emulators.json` lists Citron from `github.com/citron-neo/CI` (`nightly-linux`). GitHub
+blocked that repository on 2026-11-16 for a DMCA notice from Nintendo
+(github/dmca 2026/11/2026-11-12-nintendo-4.md) and answers HTTP 451, so neither the listing nor
+the downloads exist there. With no listing ever read, nothing is kept to fall back on either, so
+when the hourly limit was used up (14:13 on the Ally) it said that instead.
+
+## So far
+
+`net::KeptListings` names a 451 for what it is: the Ally's line now reads "Citron: the release
+listing cannot be read: the server withholds it for legal reasons (HTTP 451)" (shown in a hidden
+run on Fedora, 2026-12-10).
+
+Left, the player's decision: whether Citron stays in the catalog, and from where it would be
+downloaded now that its own repository is taken down.
