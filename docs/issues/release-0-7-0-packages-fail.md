@@ -54,3 +54,10 @@ the other packages are missing). LLVM 22 compiled Granite; three more causes:
   with and without it).
 
 The missing packages ship with the next tag.
+
+## v0.7.1 (run 48634207367)
+
+The AppImage and the signed Android APK built. Windows stopped once more on code GCC's library
+accepts and MSVC's does not: `std::ranges::find` over a `std::array` held as `const auto*`
+(`src/touch/shooter_keys.cpp`, `src/app/system_controls.cpp`); an array's iterator is a pointer
+only in libstdc++. Both take `const auto`.
