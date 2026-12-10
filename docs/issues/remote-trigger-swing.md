@@ -10,11 +10,10 @@ updated: 2026-11-26
 
 Status: open, unverified since the seat fix.
 
-Reported by the player (2026-11-25, streaming from fedora to the Ally): in Spider-Man the
-controller worked but seemed mapped as a keyboard, since A did not jump; only
-some buttons worked, and jumping and swinging did not; after the first fix: "Now jump works but I
-can't swing using RT, I checked if RT is broken but openSU -> Devices shows it being pressed"; and
-"it feels like RS right is stronger than RS left (camera rotate)".
+Reported by the player (2026-11-25, streaming from fedora to the Ally): in Spider-Man the pad worked
+but seemed mapped as a keyboard; only some buttons worked, and A did not jump or swing. After the
+first fix jumping worked, but RT did not swing, though openSU's Devices showed RT pressed; and the
+right stick turned the camera harder to the right than to the left.
 
 ## Known
 

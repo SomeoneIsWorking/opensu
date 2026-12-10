@@ -20,8 +20,7 @@ psxport opens its RmlUi menu on the pad's Guide (`runtime/ui/rmlui_overlay.cpp`,
 `ShellApp::handlePads`, so the game never saw a Guide press.
 
 2026-12-02, the user: the chord menu lists Guide + Y as Guide pass-through, and even if it worked
-the problem stays in general; psxport needs another button for its menu,
-such as Start + Select or R3 + L3. The stand-in's Guide is fed ahead of each pad's chord gate, so
+the problem stays; psxport needs another button for its menu, such as Start + Select or R3 + L3. The stand-in's Guide is fed ahead of each pad's chord gate, so
 holding Start and Select then Y plays Guide + Y (Guide pass-through) as Guide does. A menu button of
 psxport's own is psxport's change, sent to the psxport agent 2026-12-02.
 

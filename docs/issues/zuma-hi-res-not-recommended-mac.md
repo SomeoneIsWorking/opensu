@@ -19,7 +19,7 @@ DXMT's Direct3D 9 (geproton-mac `docs/plans/d3d9-metal.md`). PopCap's framework 
 from its 3D test and from the video memory and caps DirectDraw and Direct3D report; the reading here
 is not yet traced. Owner: the Mac runner (runner-mac, through mac-rc); openSU only launches the game.
 
-The player, 2026-12-09 (MacBook Air): it does not work; the setting reverted by itself. Enabling Hi-Res
+The player, 2026-12-09 (MacBook Air): it does not work, it reverted by itself. Enabling Hi-Res
 anyway does not stick: the game goes back to its lower mode by itself.
 
 ## Cause (2026-12-09, runner-mac through mac-rc)

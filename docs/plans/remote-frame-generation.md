@@ -179,7 +179,7 @@ device samples through gpu2d's DMA-BUF import (the SDL fork's), an RGBA single-p
    over IOSurface) imported into the generator's device (`VK_EXT_metal_objects`) as stage B does
    with DMA-BUFs, the generated frames handed to the shell's SDL GPU Metal device the same way;
    stage A's CPU copies first if the import is not ready. Built, installed and tried on the Air
-   through mac-rc. The player, 2026-12-08: Xcode is installed there for Metal (Xcode 27.2, `metal` and
+   through mac-rc. The player, 2026-12-08: Xcode is on the Mac for Metal (Xcode 27.2, `metal` and
    `metallib` work). Still one implementation of each generator: openSU's flow shaders and
    the Lossless modules the host sends are SPIR-V, which MoltenVK turns into Metal, so no second
    generator is written in Metal; Xcode builds MoltenVK where no release fits.

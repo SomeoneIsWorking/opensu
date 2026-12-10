@@ -7,8 +7,8 @@ created: 2026-11-26
 
 # Friends
 
-Not started. Asked by the player (2026-11-24): friends as well: Steam and Epic friends, chat,
-joining friends' games and showing what friends play.
+Not started. Asked by the player (2026-11-24): friends too (Steam and Epic friends, chat, joining
+friends' games, showing what friends are playing).
 
 ## Scope
 

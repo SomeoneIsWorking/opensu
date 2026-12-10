@@ -8,10 +8,9 @@ updated: 2026-11-27
 
 # A games folder's `.desktop` lists as its file name, not the game it starts
 
-Reported by the player (2026-11-27, Fedora): the PSX revamped games on Fedora show their
-.desktop files as entries; the entries should take the .desktop contents instead, and
-the library here needs reorganizing, since they are listed as tomba_port and should
-read like Tomba Revamped Collection.
+Reported by the player (2026-11-27, Fedora): openSU lists the player's PSX revamped games on Fedora
+as their .desktop files; it should read what a .desktop file says instead, and the games should be
+named properly (Tomba Revamped Collection, not tomba_port).
 
 Expected: a `.desktop` in a games folder lists under the `Name` it gives, with its `Icon`, and
 starts its `Exec`, so the PSX revamped ports read as their titles ("Tomba Revamped Collection"), not

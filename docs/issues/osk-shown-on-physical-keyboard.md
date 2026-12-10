@@ -8,8 +8,8 @@ updated: 2026-12-06
 
 # The on-screen keyboard shows while typing on a keyboard
 
-Reported 2026-12-03 (device not stated): showing the daisy wheel with keyboard prompts makes no sense
-when a keyboard is already in use
+Reported 2026-12-03 (device not stated): the daisy wheel shows with keyboard prompts, though no
+on-screen keyboard is needed when a keyboard is in use.
 
 ## Observed
 

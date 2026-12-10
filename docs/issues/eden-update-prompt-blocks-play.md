@@ -8,8 +8,7 @@ updated: 2026-12-06
 
 # Eden asks to update before a game can be played
 
-The player, 2026-12-06 (Fedora desktop): Eden on Fedora still asks to update, so it cannot be
-played.
+The player, 2026-12-06 (Fedora desktop): Eden on Fedora still asks to update, so it cannot be played.
 
 ## Observed
 

@@ -8,9 +8,9 @@ updated: 2026-12-06
 
 # Power limits keeps offering Allow after the helper is installed
 
-The player, 2026-12-06 (ROG Ally): installing the power helper does not remove the option until power
-settings are switched; once installed it should say so (uninstall optional), and
-the distro version can always have it installed.
+The player, 2026-12-06 (ROG Ally): installing the power helper leaves its option until the power
+settings are switched; once installed it should say so (offering an uninstall is open), and the
+distro's build can always have it installed.
 
 ## Observed
 

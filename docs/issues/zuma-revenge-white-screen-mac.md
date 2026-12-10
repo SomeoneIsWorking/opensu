@@ -8,7 +8,7 @@ updated: 2026-12-09
 
 # Zuma's Revenge shows only a white screen on the Mac
 
-The player, 2026-12-08 (MacBook Air): Zuma's Revenge shows only a white screen on the Mac
+The player, 2026-12-08 (MacBook Air): Zuma's Revenge shows only a white screen on the Mac.
 
 Zuma's Revenge (Steam 3620) starts through fumarole on GE-Proton11-12-macos-x86_64 since its
 -changedir fix (fumarole 3d9f7d1) and stays white. It draws through DirectDraw 7 / Direct3D 7
@@ -26,7 +26,7 @@ The Mac agent's reading, not yet checked: Proton's fullscreen hack draws the gam
 gamma shader, and macOS gives a 2.1 legacy context unless a 3.2 core profile is asked for, so the
 shader fails and its output never reaches the window. Owner: the Mac runner (dxmt-mac).
 
-The player, 2026-12-08 (MacBook Air): OpenGL is not wanted
+The player, 2026-12-08 (MacBook Air): not OpenGL.
 
 So the fix is not the fullscreen hack on OpenGL, but Direct3D 9 on Metal with no OpenGL in the path:
 first wined3d's Vulkan renderer over the runner's MoltenVK, then, if that falls short, Direct3D 9 in
@@ -40,11 +40,10 @@ in `HKCU\Software\SteamPopCap\ZumasRevenge\Test3D`), and the game then loops on 
 DirectDraw. The player's OpenGL logs show the same. The GLSL 330 gamma shader above is not the
 cause.
 
-The player, 2026-12-08 (MacBook Air), after why Vulkan rather than Metal: "Add
-metal please". Then: game windows should ideally be windowed and resizable so the
-Mac's own full-screen mode can be used, though this does not matter when launched from
-openSU, and on a game asking for full screen: "Well it can mimic what the green button does if game
-requests fullscreen, I don't think it's mandatory though".
+The player, 2026-12-08 (MacBook Air), asking why it runs on Vulkan rather than Metal: add Metal.
+Then: game windows should ideally be windowed and resizable, so the Mac's own full screen can be
+used (moot when launched from openSU); and a game asking for full screen could do what the green
+button does, though that is optional.
 
 Plan (geproton-mac `docs/plans/d3d9-metal.md`, 280a70e): the game's `ddraw.dll` is a
 SomeoneIsWorking fork of dxwrapper's Dd7to9 (zlib), over a native `d3d9.dll` in our DXMT fork
@@ -70,9 +69,9 @@ the game, DXMT's ddraw, DXMT's d3d9, Metal. Not yet in a runner release.
 The issue stays open until the release reaches the player, who still sees white on the current
 runner.
 
-The player, 2026-12-09 (Mac), relayed by mac-rc: make Zuma work in openSU here, with openSU
-downloading and using the correct runner. Earlier, relayed the same day: Zuma's Revenge did not seem to work
-in openSU yet. The Air was still on the 5 December runner, since openSU never updates a Mac runner
+The player, 2026-12-09 (Mac), relayed by mac-rc: Zuma should work in openSU there, with openSU
+downloading and using the right runner. Earlier the same day: Zuma's Revenge did not yet work in
+openSU. The Air was still on the 5 December runner, since openSU never updates a Mac runner
 (`library/ge_proton`'s `publishedHere` is false on macOS). mac-rc installed release
 GE-Proton11-12-macos-5 by hand, and on it the game reaches its title screen in runner-mac's probe
 frames. The fix is for openSU to follow `SomeoneIsWorking/geproton-mac`'s runner releases itself.

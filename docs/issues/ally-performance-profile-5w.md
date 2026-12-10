@@ -8,9 +8,9 @@ updated: 2026-12-06
 
 # Performance cut the Ally to 5 W
 
-The player, 2026-12-06 (ROG Ally), relayed by the psxport session: switching the Ally to performance
-in openSU's power settings made it much worse, "Putting back on balanced made it
-better", "please ask opensu if the performance settings are f-ed up".
+The player, 2026-12-06 (ROG Ally), relayed by the psxport session: switching the Ally to
+Performance in openSU's power settings made it much worse, and going back to Balanced made it
+better; they asked whether the performance settings are broken.
 
 ## Observed
 
@@ -42,5 +42,5 @@ TDP 15, Boost 0, `ppt_platform_sppt` 15, then performance TDP 30, Boost 0, `ppt_
 The player's idea, relayed the same day: a root helper in openSU for power, like the RGB one,
 with an install option. Not needed for this fix (PowerStation writes as root); not built.
 
-The player, 2026-12-06 (Fedora desktop): a root helper is preferred; check PowerStation's AI policy
-before filing an issue there.
+The player, 2026-12-06 (Fedora desktop) leaned towards the root helper, and asked for PowerStation's
+AI policy to be checked before opening an issue there.

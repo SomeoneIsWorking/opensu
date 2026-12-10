@@ -83,52 +83,43 @@ game's state follow Steam Input's model: the manifest holds every set, and the g
 active one at run time (one line on openSU's control channel, as Steam's `ActivateActionSet`),
 so the overlay swaps layouts; a game that says nothing keeps its one default set.
 
-The player (2026-12-08): tags go in the game manifest plan: the manifest also carries the
+The player (2026-12-08) asked for tags in the game manifest plan: the manifest also carries the
 game's tags (local co-op and the like), which the library's automatic folders read
 (`docs/plans/library-folders.md`).
 
 ## An openSU distro
 
-The player (2026-11-24): Bazzite is no longer wanted; either install
-Fedora KDE here with openSU or build an openSU distro (again Fedora KDE based
-and immutable); then (2026-11-26) the custom distro was meant as KDE, but is GNOME better for
-touch? Answered: GNOME is the better touch desktop; KDE has the handheld gaming
+The player (2026-11-24) would rather leave Bazzite: install Fedora KDE with openSU on the Ally, or
+make an openSU distro of their own (Fedora KDE based, immutable); then (2026-11-26) asked whether
+GNOME is the more touch-friendly desktop. Answered: GNOME is the better touch desktop; KDE has the handheld gaming
 ecosystem (Bazzite and SteamOS desktop mode, XWayland scaling). Undecided.
-The player again (2026-12-06, Fedora desktop): Bazzite has become frustrating; a Fedora or CachyOS
-distro of our own with KDE or GNOME is possible (KDE preferred, but GNOME is better for touch,
-and the Ally has a touch screen).
-"Catchy" was autocorrect for Cachy (CachyOS), the player said the same day.
+The player again (2026-12-06, Fedora desktop), fed up with Bazzite: an openSU distro of our own on
+Fedora or CachyOS, with KDE (their preference) or GNOME (better for the Ally's touch screen).
 Asked Fedora or CachyOS, the player chose an immutable base (2026-12-06).
 The desktop is still open: KDE the player's preference, GNOME for touch.
 Installing it: the Ally rebases from Bazzite's image with `bootc switch`, Bazzite left as a boot
-entry; an installer ISO for fresh machines. Parked (the player, 2026-12-06): agreed in principle, but both
-machines are too busy for this work and the disk is too full.
-What it holds (the player, 2026-12-06, Fedora desktop): the user's xone driver
-change (with soft pairing) ships in the distro, with a pairing starter option and
-options to disconnect controllers on the xone dongle in Painted Wall; desktop mode gets a small
-app for power, RGB, system updates and the xone driver, the things KDE
-does not cover; Painted Wall needs its own updater as an app, and the distro an updater of
-its own. So: the player's xone driver with soft pairing in the image; openSU
+entry; an installer ISO for fresh machines. Parked (the player, 2026-12-06): both machines were too
+busy for it and the disk too full.
+What it holds (the player, 2026-12-06, Fedora desktop): the player's xone driver with soft pairing in the image; openSU
 starting the dongle's pairing and disconnecting its controllers; a small desktop-mode app for power,
 lights, system updates and the xone driver; openSU's own updater as an app, and the distro's
 updater for the image.
-Without the rest (the player, 2026-12-06, Fedora desktop): with it, Lutris, Steam and the rest
-are not needed: openSU the one place games are added, launched and
+Without the rest (the player, 2026-12-06, Fedora desktop): no Lutris, Steam or anything else is
+needed; openSU the one place games are added, launched and
 played, Steam games through fumarole ([plan](plans/games-see-only-virtual-pads.md)). Not shut
-out: "People can still install Steam if they want to I guess" (the player, the same day); a Steam
+out: people can still install Steam if they want to (the player, the same day); a Steam
 installed by the player sees the virtual pads like any other program.
-Updating apps apart from the image (the player, 2026-12-06, Fedora desktop): how app updates such as
-openSU's are handled in the distro is open, ideally without updating the
-whole distro each time. So the image holds only what needs root or the kernel (drivers such as xone,
+Updating apps apart from the image (the player, 2026-12-06, Fedora desktop): openSU's updates
+should not need the whole distro updated each time. So the image holds only what needs root or the kernel (drivers such as xone,
 udev rules, the root helper, the session entry); openSU lives outside it, in a versioned
 directory its own updater switches between with the previous one kept for a rollback, and updates on
 its own schedule; the image updates (bootc) only for the system's parts.
-Started (the player, 2026-12-08, Fedora desktop): work on the distro starts, tried on
-the Ally.
+Started (the player, 2026-12-08, Fedora desktop): start the work on the distro and try it on the
+Ally.
 
 ## Passive stick calibration
 
-The player (2026-11-27): passive calibration may be possible, though how is unclear. A sketch:
+The player (2026-11-27) asked for passive calibration, if it can work. A sketch:
 calibration that keeps learning from play instead of only from the Calibrate card. Each stick's
 ends grow when play pushes it past them, so a stick that never reaches the edge after a card
 calibration still does; its rest is re-measured when the stick sits still with no input for a

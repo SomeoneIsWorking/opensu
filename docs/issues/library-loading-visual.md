@@ -11,10 +11,10 @@ updated: 2026-12-08
 Status: fixed 2026-12-08; the spinner alone, no heading, shown in a hidden run.
 
 The player, 2026-12-08 (device not stated), with a crop of Home's "Loading your library" heading
-pill: "this text isn't needed".
+pill: that text is not needed.
 
-The player, 2026-12-08 (device not stated), on Home's loading spinner: the loading spinner belongs
-in the middle, not as a tile.
+The player, 2026-12-08 (device not stated), on Home's loading spinner: it should be in the middle,
+not a tile itself.
 
 The player, 2026-12-08 (device not stated): library loading needs a better visual, such as a spinner.
 

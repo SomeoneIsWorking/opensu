@@ -10,8 +10,7 @@ updated: 2026-12-04
 
 Reported 2026-12-03 (Fedora desktop, the user's own openSU, pid 694304), a photo of the
 launch card for Guacamelee! Super Turbo Championship Edition reading "Cancelling" with a moving
-bar: "this is stuck", "And I can't close it no matter what I do", "It also couldn't launch
-earlier".
+bar: it is stuck, nothing closes it, and the game had also failed to launch earlier.
 
 ## Observed
 

@@ -8,7 +8,7 @@ updated: 2026-12-06
 
 # Emulators: "the release listing cannot be read"
 
-The player, 2026-12-06 (ROG Ally, by its log): Emulators shows Cemu: the release listing cannot...
+The player, 2026-12-06 (ROG Ally, by its log): the Emulators page said Cemu's release listing cannot be read.
 
 ## Observed
 

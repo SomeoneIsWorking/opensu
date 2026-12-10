@@ -11,8 +11,8 @@ updated: 2026-12-06
 Status: fixed 2026-12-06: Global is the one row of Settings › Game settings, after Library
 (`app::LayerSettings::gamesPage`); Emulators keeps Libretro, Consoles and Built-in cores.
 
-The player, 2026-12-06 (ROG Ally): Emulators › Global looks like global game settings,
-which then should not sit under Emulators.
+The player, 2026-12-06 (ROG Ally): Emulators › Global holds the global game settings, which should not
+then be under Emulators.
 
 ## Observed
 

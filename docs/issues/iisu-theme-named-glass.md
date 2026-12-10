@@ -8,8 +8,8 @@ updated: 2026-12-03
 
 # The iiSU theme was renamed Glass
 
-Reported 2026-12-03: the iiSU theme was renamed to Glass for no clear reason; it was made to
-resemble iiSU, and naming a theme iiSU is fine
+Reported 2026-12-03: the iiSU theme should not have been renamed Glass; it was made to resemble
+iiSU, and naming a theme after it is fine.
 
 Status: fixed 2026-12-03: the theme reads "iiSU" (id `glass` kept, so a saved choice stays).
 

@@ -7,10 +7,9 @@ created: 2026-11-17
 
 # One game, many versions
 
-Requested 2026-11-17, relayed from the user by the macOS session: LAN games first-class, next
-to local ones (one tile per game across this openSU and paired ones, remote marks on tiles, the
-paired openSUs' Home on this Home), then versions of one game grouped across platforms and
-sources. The example on the user's PC: X-Men Legends II shows as four tiles, a PS2 ROM
+Requested 2026-11-17, relayed from the user by the macOS session: LAN games first-class beside local
+ones (one tile per game across this openSU and paired ones, remote marks on tiles, the paired
+openSUs' Home on this Home), then versions of one game grouped across platforms and sources. The example on the user's PC: X-Men Legends II shows as four tiles, a PS2 ROM
 (`X-Men Legends II - Rise of Apocalypse (USA).chd`), an Xbox ROM (`… (USA, Europe).iso`), a native
 port (`xmen2-port.desktop`, "X-Men Legends II") and a Lutris Wine install ("X-Men Legends II: Rise of
 Apocalypse"). They are to be one tile.

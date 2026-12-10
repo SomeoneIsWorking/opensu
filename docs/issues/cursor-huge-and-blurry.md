@@ -8,8 +8,8 @@ updated: 2026-12-03
 
 # The mouse cursor is huge and low resolution
 
-Reported 2026-12-03 (device not stated; Fedora desktop likely): the mouse cursor is huge and low
-resolution in Painted Wall; is it an X11 issue?
+Reported 2026-12-03 (device not stated; Fedora desktop likely): the mouse pointer is huge and low
+resolution in openSU, perhaps an X11 matter.
 
 ## Observed
 

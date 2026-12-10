@@ -7,12 +7,12 @@ created: 2026-12-06
 
 # Emulator handling as swappable recipes
 
-The player, 2026-12-06 (Fedora desktop): non-functional code such as how
-to update an emulator could be swappable plugins, Lua scripts or similar.
-- "And like libretro cores can also be outside sourced like my own mgba fork for netplay" (the same
-  day).
-- "yea this is not good, also I meant my own mgba libretro fork for netplay I mean" (the same day),
-  on hearing that a core's source ships inside openSU.
+The player, 2026-12-06 (Fedora desktop): recipes that are not product code, such as how to update an
+emulator, could be swappable plugins, Lua scripts or the like.
+- Libretro cores can also come from outside, such as the player's own mGBA fork for netplay (the
+  same day).
+- A core's source shipping inside openSU is not good; the player meant their own mGBA libretro fork
+  for netplay (the same day).
 
 ## Design
 

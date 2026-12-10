@@ -45,13 +45,10 @@ Not built yet:
 
 2026-11-26:
 
-> Remote play stutter and it should also take into factor the guest resolution when launching the
-> game or tell the game that the resolution is changed when... when the resolution changes... but
-> that also applies to local
->
-> So like remote screen and local screen change behavior remains the same, screen changes get
-> detected, if guest screen then guest screen if host then host but the game always sees whatever
-> monitor I'm playing on
+Remote play stutters. A game should be launched at the guest's resolution, or be told when the
+resolution changes, and the same applies locally: a change of screen is detected the same way for a
+remote or a local screen, and the game always sees the screen being played on, the guest's or the
+host's.
 
 ## Proof
 
