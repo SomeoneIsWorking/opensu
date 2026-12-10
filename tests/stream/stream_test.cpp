@@ -752,7 +752,7 @@ void aFullLinkFallsToWhatArrives() {
         back.probeDatagrams = burst.sent;
         return back;
     });
-    const std::uint64_t planned = link.plan()->bitsPerSecond;
+    const std::uint64_t planned = link.plan().value().bitsPerSecond;
     const double carried = static_cast<double>(planned) / 3;
     constexpr double datagramBytes = 1428;
     std::uint64_t now = 3'000'000;
@@ -760,7 +760,7 @@ void aFullLinkFallsToWhatArrives() {
     double received = 0;
     for (int tick = 0; tick < 50; ++tick) {
         now += 100'000;
-        const double rate = static_cast<double>(link.plan()->bitsPerSecond);
+        const double rate = static_cast<double>(link.plan().value().bitsPerSecond);
         const double datagrams = rate / 8 / datagramBytes / 10;
         sent += datagrams;
         received += datagrams * std::min(1.0, carried / rate);
@@ -768,7 +768,7 @@ void aFullLinkFallsToWhatArrives() {
                              static_cast<std::uint64_t>(datagramBytes), hevc),
                     now);
     }
-    const double fell = static_cast<double>(link.plan()->bitsPerSecond);
+    const double fell = static_cast<double>(link.plan().value().bitsPerSecond);
     std::printf("stream: a link carrying %.1f of %.1f Mbit/s planned %.1f after 5 s\n",
                 carried / 1e6, static_cast<double>(planned) / 1e6, fell / 1e6);
     expect(fell <= carried, "a full link's plan falls to what it carried within five seconds");
@@ -794,13 +794,13 @@ void aFilledLinkBoundsRaisesWithoutProbes() {
     bool lost = false;
     std::uint64_t highest = 0;
     for (std::uint64_t now = 2'000'000; now < 122'000'000; now += 100'000) {
-        const double rate = static_cast<double>(link.plan()->bitsPerSecond);
+        const double rate = static_cast<double>(link.plan().value().bitsPerSecond);
         const double datagrams = rate / 8 / datagramBytes / 10;
         sent += datagrams;
         received += datagrams * std::min(1.0, capacity / rate);
         lost = lost || rate > capacity;
         if (lost) {
-            highest = std::max(highest, link.plan()->bitsPerSecond);
+            highest = std::max(highest, link.plan().value().bitsPerSecond);
         }
         link.report(reported(static_cast<std::uint64_t>(sent), static_cast<std::uint64_t>(received),
                              static_cast<std::uint64_t>(datagramBytes), hevc),
@@ -847,7 +847,7 @@ void aRaiseStopsWhereAProbeFoundTheLinkFull() {
     std::uint64_t highest = 0;
     bool stopped = false;
     for (std::uint64_t now = 2'000'000; now < 62'000'000; now += 1000) {
-        sending = static_cast<double>(link.plan()->bitsPerSecond);
+        sending = static_cast<double>(link.plan().value().bitsPerSecond);
         if (const std::optional<stream::LinkRate::Probing> probing = link.probe(now)) {
             burst = probing->burst;
             sending = static_cast<double>(probing->bitsPerSecond);
@@ -862,7 +862,7 @@ void aRaiseStopsWhereAProbeFoundTheLinkFull() {
         sent += datagrams;
         received += datagrams * std::min(1.0, capacity / sending);
         if (stopped) {
-            highest = std::max(highest, link.plan()->bitsPerSecond);
+            highest = std::max(highest, link.plan().value().bitsPerSecond);
         }
         if (now % 20'000 == 0) {
             link.report(
@@ -1021,8 +1021,10 @@ void aStreamsRateComesFromItsCaptureTimes() {
     double at = 0.0;
     // `seconds` of frames `every` microseconds apart.
     const auto frames = [&](double seconds, double every) {
-        for (const double end = at + seconds * 1'000'000.0; at < end; at += every) {
+        const auto count = static_cast<int>(std::ceil(seconds * 1'000'000.0 / every));
+        for (int frame = 0; frame < count; ++frame) {
             rateNow = rate.take(at);
+            at += every;
         }
     };
     frames(0.5, 1'000'000.0 / 60.0);
@@ -1041,10 +1043,12 @@ void aShortfallCountsOnlyOnceItHolds() {
     Verdict last = Verdict::Holds;
     // `seconds` of readings at `rate` against a least of 55, ten a second.
     const auto readings = [&](double seconds, double rate) {
-        for (const double end = at + seconds * 1'000'000.0; at < end; at += 100'000.0) {
+        const auto count = static_cast<int>(std::ceil(seconds * 10.0));
+        for (int reading = 0; reading < count; ++reading) {
             if (const Verdict verdict = gate.take(rate, 55.0, at); verdict != Verdict::Holds) {
                 last = verdict;
             }
+            at += 100'000.0;
         }
         const Verdict seen = last;
         last = Verdict::Holds;

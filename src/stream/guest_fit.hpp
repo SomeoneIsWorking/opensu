@@ -79,11 +79,11 @@ class GuestFit {
     }
     /// The share of its screen's size to ask the host's picture for, 1 for all of it.
     [[nodiscard]] double scale() const noexcept {
-        return pictureScaleSteps.at(scaleStep_);
+        return pictureScaleSteps[scaleStep_];
     }
     /// The frames a second to ask the host for, 0 for all.
     [[nodiscard]] std::uint8_t framesPerSecond() const noexcept {
-        return frameRateSteps.at(step_);
+        return frameRateSteps[step_];
     }
     /// The share of frames lost or late in the last window judged.
     [[nodiscard]] double missed() const noexcept {

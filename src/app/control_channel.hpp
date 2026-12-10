@@ -48,8 +48,6 @@ struct ShellSnapshot {
     std::size_t installed{0};
     /// Tiles near the canvas still showing the loading placeholder.
     std::size_t artworkPending{0};
-    /// The empty shelf shows the spinner of a library still loading.
-    bool libraryLoading{false};
     /// Pictures the open screens (details, cover picker, giveaways) asked for and still load.
     std::size_t imagesPending{0};
     /// The longest frame of the last second, in microseconds (`FrameTiming`).
@@ -99,6 +97,11 @@ struct ShellSnapshot {
     bool volumeMuted{false};
     /// Whether the volume display is up.
     bool volumeShown{false};
+    /// The empty shelf shows the spinner of a library still loading.
+    bool libraryLoading{false};
+    /// Whether the shell follows a pointer (a mouse, a trackpad or a finger led last), which
+    /// "keyboard" alone does not tell from the keys.
+    bool pointing{false};
     /// The modifier whose chord list is up ("guide"), or empty.
     std::string chordHint;
     /// The interface size in percent.
@@ -141,9 +144,6 @@ struct ShellSnapshot {
     std::string launchers;
     /// Which device gave the latest input (`input::name`): "pad", "keyboard" or "touch".
     std::string inputDevice{"pad"};
-    /// Whether the shell follows a pointer (a mouse, a trackpad or a finger led last), which
-    /// "keyboard" alone does not tell from the keys.
-    bool pointing{false};
     /// How many other openSUs LAN finds and is paired with, and the code a pairing under way
     /// on either side shows.
     std::size_t lanSeen{0};

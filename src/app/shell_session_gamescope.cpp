@@ -54,7 +54,7 @@ class GamescopeShellSession final : public ShellSession {
     GamescopeShellSession(const config::Config& config, launch::Containment containment)
         : onDesktop_{!config.insideGamescope},
           pads_{onDesktop_ ? host::makeReadablePads(host::systemRunner()) : nullptr},
-          stage_{openStage(config, containment)}, gameDisplay_{*stage_->display()},
+          stage_{openStage(config, containment)}, gameDisplay_{stage_->display().value()},
           windows_{gameDisplay_.waylandDisplay}, steamWindowHiding_{gameDisplay_.waylandDisplay} {
     }
 

@@ -357,7 +357,7 @@ void aShortcutStartsAsItSaysNow(const fs::path& dir) {
                                    false);
     std::string refused;
     const own::Records records{dir / "own-games.json"};
-    records.add(*own::pickedEntry(shortcut, refused));
+    records.add(own::pickedEntry(shortcut, refused).value());
     file(shortcut,
          "[Desktop Entry]\nType=Application\nName=Astro\nPath=/g/astro\n"
          "Exec=new-launcher play\n",

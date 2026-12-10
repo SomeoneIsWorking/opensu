@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "check.hpp"
+#include "support/test_main.hpp"
 
 namespace {
 
@@ -120,7 +121,7 @@ void aDamagedFileIsMended() {
 
 } // namespace
 
-int main() {
+int main() try {
     foldersAreMadeAndNamed();
     aGameSitsInSeveral();
     nestingStaysATree();
@@ -129,4 +130,6 @@ int main() {
     aDamagedFileIsMended();
     std::printf("player_folders: all checks passed\n");
     return 0;
+} catch (...) {
+    return opensu::test::escaped();
 }

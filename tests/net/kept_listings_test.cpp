@@ -5,6 +5,7 @@
 #include "kept_listings.hpp"
 
 #include <atomic>
+#include <cstdint>
 #include <cstdio>
 #include <string>
 
@@ -19,7 +20,7 @@ using namespace opensu;
 using test::expect;
 
 /// What the server does next.
-enum class Mode { Fresh, Limited, Withheld };
+enum class Mode : std::uint8_t { Fresh, Limited, Withheld };
 
 } // namespace
 

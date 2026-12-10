@@ -6,7 +6,9 @@ namespace opensu::stream {
 namespace {
 
 constexpr int half = 1 << 15;
-constexpr float fixedOne = 65536.0F;
+/// 1.0 in the 16.16 fixed point the chroma terms are kept in.
+constexpr int fixedScale = 65536;
+constexpr float fixedOne = static_cast<float>(fixedScale);
 /// Chroma's zero, as a sample in [0, 1].
 constexpr float chromaZero = 128.0F / 255.0F;
 
@@ -42,11 +44,11 @@ void rgbaFromYcbcr(const YcbcrPlanes& planes, std::vector<std::uint8_t>& rgba) {
         const std::uint8_t* luma = planes.luma.data() + y * planes.lumaStride;
         std::uint8_t* out = rgba.data() + y * columns * 4;
         for (std::size_t x = 0; x < columns; ++x) {
-            const int lumaValue = luma[x] << 16;
-            // A shift rounds down where a quotient rounds toward zero; both clamp to 0.
-            out[x * 4] = clamped((lumaValue + redParts[x]) >> 16);
-            out[x * 4 + 1] = clamped((lumaValue + greenParts[x]) >> 16);
-            out[x * 4 + 2] = clamped((lumaValue + blueParts[x]) >> 16);
+            const int lumaValue = luma[x] * fixedScale;
+            // A negative sum's quotient rounds toward zero, which clamps to 0 as its floor would.
+            out[x * 4] = clamped((lumaValue + redParts[x]) / fixedScale);
+            out[x * 4 + 1] = clamped((lumaValue + greenParts[x]) / fixedScale);
+            out[x * 4 + 2] = clamped((lumaValue + blueParts[x]) / fixedScale);
             out[x * 4 + 3] = 255;
         }
     }

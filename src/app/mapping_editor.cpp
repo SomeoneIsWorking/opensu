@@ -214,6 +214,7 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
     const input::ButtonMap* own = scopes_.at(edited());
     const bool mapped = !steamInputHasIt();
     std::vector<gamepad::BackButton> sources;
+    sources.reserve(gamepad::padButtons.size() + back_.size());
     for (const Button button : gamepad::padButtons) {
         sources.push_back(gamepad::BackButton{button, {}});
     }
@@ -283,7 +284,9 @@ std::vector<ui::MappingItem> MappingEditor::guideChordItems() const {
     held.label = "Hold";
     held.value = input::buttonLabel(held_, back_);
     items.push_back(std::move(held));
-    std::vector<Button> buttons{gamepad::padButtons.begin(), gamepad::padButtons.end()};
+    std::vector<Button> buttons;
+    buttons.reserve(gamepad::padButtons.size() + back_.size());
+    buttons.insert(buttons.end(), gamepad::padButtons.begin(), gamepad::padButtons.end());
     for (const gamepad::BackButton& back : back_) {
         buttons.push_back(back.button);
     }

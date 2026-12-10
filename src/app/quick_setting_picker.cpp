@@ -100,7 +100,7 @@ void QuickSettingPicker::addPin(tk::Column& rows, const settings::QuickPin& pin,
         return;
     }
     item.onPress(
-        [this, pin] {
+        [this, pin = pin] {
             panel_.layout().addItem(tab_, category_, pin);
             panel_.say("Added " + pin.label + " to Quick settings");
             close();

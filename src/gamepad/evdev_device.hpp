@@ -92,7 +92,7 @@ class EvdevDevice {
         return parent_;
     }
 
-    enum class Grab {
+    enum class Grab : std::uint8_t {
         /// opensu is the device's only reader.
         Held,
         /// Another reader holds it alone (InputPlumber holds a handheld's own pad it presents

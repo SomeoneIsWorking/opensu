@@ -17,8 +17,12 @@ using opensu::test::expect;
 
 const Tab home{Section::Home};
 const Tab library{Section::Library};
-const Tab favourites{.section = Section::Folder, .folder = "favourites"};
-const Tab coop{.section = Section::Folder, .folder = "f1"};
+Tab favouritesTab() {
+    return Tab{.section = Section::Folder, .folder = "favourites"};
+}
+Tab coopTab() {
+    return Tab{.section = Section::Folder, .folder = "f1"};
+}
 
 void cyclingWraps() {
     Sections sections;
@@ -36,11 +40,11 @@ void folderTabsFollowLibrary() {
     Sections sections;
     expect(!sections.setFolders({"favourites", "f1"}) && sections.tabs().size() == 4,
            "folder tabs come after Home and Library");
-    expect(sections.cycle(2) == favourites && sections.cycle(1) == coop &&
+    expect(sections.cycle(2) == favouritesTab() && sections.cycle(1) == coopTab() &&
                sections.cycle(1) == home,
            "R1 walks through them and wraps to Home");
     sections.cycle(3);
-    expect(!sections.setFolders({"f1"}) && sections.active() == coop,
+    expect(!sections.setFolders({"f1"}) && sections.active() == coopTab(),
            "the tab showing stays when another goes");
     expect(sections.setFolders({}) && sections.active() == library,
            "and Library shows when its own tab goes");
@@ -65,7 +69,7 @@ void stepsReachATab() {
 void spellings() {
     expect(opensu::library::key(Section::Home) == "home" &&
                opensu::library::key(Section::Library) == "library" &&
-               opensu::library::key(favourites) == "folder:favourites",
+               opensu::library::key(favouritesTab()) == "folder:favourites",
            "sections have control channel names");
     for (const LibraryMode mode : opensu::library::allLibraryModes) {
         expect(opensu::library::libraryModeOf(opensu::library::key(mode)) == mode,

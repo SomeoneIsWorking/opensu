@@ -159,9 +159,12 @@ void writeFumarole(const fs::path& program, const std::vector<std::string>& inst
                    const std::string& owned = "[]", const fs::path& asked = {}) {
     std::string builds = "[";
     for (const std::string& build : installed) {
-        builds += (builds.size() > 1 ? "," : "") + build;
+        if (builds.size() > 1) {
+            builds += ',';
+        }
+        builds += build;
     }
-    builds += "]";
+    builds += ']';
     const std::string note = asked.empty() ? "" : "echo x >> '" + asked.string() + "'; ";
     write(program, "#!/bin/sh\ncase \"$1\" in\ninstalled) echo '" + builds + "' ;;\nlist) " + note +
                        "echo '" + owned + "' ;;\nesac\n");
@@ -206,9 +209,9 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
         library, opensu::library::fumarole::Installs{.program = program, .dataDir = data}, false};
     const std::vector<Game> steamless = noClient.list(std::stop_token{});
     fs::remove(config);
-    const Game* portalHere = find(steamless, "steam:440");
-    const Game* native = find(steamless, "steam:777");
     if (opensu::library::fumaroleOwnOs.empty()) {
+        const Game* portalHere = find(steamless, "steam:440");
+        const Game* native = find(steamless, "steam:777");
         expect(portalHere != nullptr && portalHere->fromFumarole && portalHere->windowsInstall &&
                    portalHere->launch.program == program.string() &&
                    portalHere->launch.args == std::vector<std::string>{"launch", "440"} &&

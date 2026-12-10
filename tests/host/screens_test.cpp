@@ -34,9 +34,9 @@ constexpr const char* docked = R"({"outputs": [
 void theAnswerIsRead() {
     const auto screens = opensu::host::screensOf(docked);
     expect(screens && screens->size() == 2, "the connected screens");
-    expect((*screens)[0] == Screen{"eDP-1", "Built-in screen", "1920x1080 at 120 Hz", false},
+    expect(screens.value()[0] == Screen{"eDP-1", "Built-in screen", "1920x1080 at 120 Hz", false},
            "the built-in one first, off");
-    expect((*screens)[1] == Screen{"DP-2", "DisplayPort (DP-2)", "1920x1080 at 60 Hz", true},
+    expect(screens.value()[1] == Screen{"DP-2", "DisplayPort (DP-2)", "1920x1080 at 60 Hz", true},
            "the TV in use, in the mode it is in");
     expect(!opensu::host::screensOf("not json") && !opensu::host::screensOf("{}"),
            "anything else is no answer");

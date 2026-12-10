@@ -7,7 +7,8 @@ namespace opensu::library {
 FlatpakWatch::FlatpakWatch(std::vector<std::filesystem::path> exports) {
     folders_.reserve(exports.size());
     for (std::filesystem::path& share : exports) {
-        folders_.push_back(std::move(share) / "applications");
+        share /= "applications";
+        folders_.push_back(std::move(share));
     }
     seen_ = stamps();
 }

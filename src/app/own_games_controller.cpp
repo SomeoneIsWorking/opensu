@@ -266,7 +266,7 @@ void OwnGamesController::rename(const library::Game& game) {
     askTitle("Rename",
              "The name the library shows. Name it " + library::sourceTitleOf(game) +
                  " again to undo.",
-             game.title, [this, game](const std::string& title) {
+             game.title, [this, game = game](const std::string& title) {
                  hooks_.renamed(game, title);
              });
 }

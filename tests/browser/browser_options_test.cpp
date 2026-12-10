@@ -27,7 +27,8 @@ int main() {
                options->url == "x.org" && !options->help,
            "profile, watch and the page are read");
     const std::vector<std::string_view> help{"--help"};
-    expect(parseOptions(help) && parseOptions(help)->help, "--help is asked for");
+    const auto asked = parseOptions(help);
+    expect(asked && asked->help, "--help is asked for");
     const std::vector<std::string_view> none{};
     const std::vector<std::string_view> two{"a", "b"};
     const std::vector<std::string_view> dangling{"x.org", "--watch"};

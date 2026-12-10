@@ -12,10 +12,10 @@ std::string refusal(const Combo& combo) {
     return keyName(combo.key) ? std::string{} : "that key cannot be sent";
 }
 
-/// The evdev codes `combo` presses, Ctrl, Shift and Alt first.
-[[maybe_unused]] std::vector<std::uint16_t> keyCodes(const Combo& combo) {
-    std::vector<std::uint16_t> codes;
+/// The evdev codes `combo` presses, Ctrl, Shift and Alt first; none off Linux.
 #if defined(__linux__)
+std::vector<std::uint16_t> keyCodes(const Combo& combo) {
+    std::vector<std::uint16_t> codes;
     if (combo.ctrl) {
         codes.push_back(evdevCode(keys::LeftControl));
     }
@@ -26,9 +26,13 @@ std::string refusal(const Combo& combo) {
         codes.push_back(evdevCode(keys::LeftAlt));
     }
     codes.push_back(evdevCode(combo.key));
-#endif
     return codes;
 }
+#else
+std::vector<std::uint16_t> keyCodes(const Combo& /*combo*/) {
+    return {};
+}
+#endif
 
 /// Why `output` cannot be sent, or empty.
 std::string refusal(const PadOutput& output) {

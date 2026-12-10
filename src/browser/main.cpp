@@ -14,11 +14,11 @@ int main(int argc, char** argv) try {
     const std::vector<std::string_view> args(argv + 1, argv + argc);
     const std::optional<opensu::browser::Options> options = opensu::browser::parseOptions(args);
     if (options && options->help) {
-        std::fputs(opensu::browser::usage.data(), stdout);
+        std::fwrite(opensu::browser::usage.data(), 1, opensu::browser::usage.size(), stdout);
         return 0;
     }
     if (!options) {
-        std::fputs(opensu::browser::usage.data(), stderr);
+        std::fwrite(opensu::browser::usage.data(), 1, opensu::browser::usage.size(), stderr);
         return 1;
     }
     gtk_init(nullptr, nullptr);

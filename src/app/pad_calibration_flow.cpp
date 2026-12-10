@@ -154,16 +154,17 @@ void PadCalibrationFlow::forgetClosed() {
 }
 
 void PadCalibrationFlow::measure() {
-    shown_->step = Step::Sticks;
-    shown_->capture = {};
-    shown_->given = {};
-    shown_->reach = {};
+    Shown& now = shown_.value();
+    now.step = Step::Sticks;
+    now.capture = {};
+    now.given = {};
+    now.reach = {};
     // Measured from the raw readings, so the preview starts from what the pad reports.
-    applySaved(&shown_->given);
+    applySaved(&now.given);
 }
 
 PadCheckCard PadCalibrationFlow::card() {
-    const Shown& now = *shown_;
+    const Shown& now = shown_.value();
     PadCheckCard shown{.title = "Calibrating " + now.pad.name,
                        .line = {},
                        .guide = {},
@@ -308,13 +309,14 @@ void PadCalibrationFlow::next() {
     }
     // input-sound.md 3.4 Navigation: a step on.
     sounds_.play(audio::Effect::Navigation);
-    shown_->reach = {};
-    switch (shown_->step) {
+    Shown& now = shown_.value();
+    now.reach = {};
+    switch (now.step) {
     case Step::Sticks:
-        shown_->step = Step::Triggers;
+        now.step = Step::Triggers;
         break;
     case Step::Triggers:
-        shown_->step = Step::Both;
+        now.step = Step::Both;
         break;
     case Step::Both:
         finish();
@@ -325,8 +327,9 @@ void PadCalibrationFlow::next() {
 }
 
 void PadCalibrationFlow::finish() {
-    const gamepad::PadCalibration result = shown_->capture.result();
-    const std::vector<std::string> missed = shown_->capture.missed();
+    Shown& now = shown_.value();
+    const gamepad::PadCalibration result = now.capture.result();
+    const std::vector<std::string> missed = now.capture.missed();
     if (result.axes.empty()) {
         close("Nothing was measured: turn both sticks round their edges and pull both triggers all "
               "the way before pressing Next",
@@ -335,24 +338,25 @@ void PadCalibrationFlow::finish() {
     }
     gamepad::PadCalibrations& saved = preferences_.values().padCalibrations;
     std::optional<gamepad::PadCalibration> before;
-    if (const auto was = saved.find(shown_->pad.key); was != saved.end()) {
+    if (const auto was = saved.find(now.pad.key); was != saved.end()) {
         before = was->second;
     }
-    saved[shown_->pad.key] = result;
+    saved[now.pad.key] = result;
     preferences_.save();
-    shown_->log->saved(result);
+    now.log->saved(result);
     applySaved();
-    shown_->before = before;
-    shown_->step = Step::Checked;
-    shown_->reach = {};
-    shown_->line = missed.empty() ? "Calibrated"
-                                  : "Calibrated; not reached far enough, so left as it reports: " +
-                                        joined(missed);
+    now.before = before;
+    now.step = Step::Checked;
+    now.reach = {};
+    now.line = missed.empty()
+                   ? "Calibrated"
+                   : "Calibrated; not reached far enough, so left as it reports: " + joined(missed);
 }
 
 void PadCalibrationFlow::undo() {
-    const Pad pad = shown_->pad;
-    const std::optional<gamepad::PadCalibration> before = shown_->before.value_or(std::nullopt);
+    const Shown& now = shown_.value();
+    const Pad pad = now.pad;
+    const std::optional<gamepad::PadCalibration> before = now.before.value_or(std::nullopt);
     gamepad::PadCalibrations& kept = preferences_.values().padCalibrations;
     if (before) {
         kept[pad.key] = *before;

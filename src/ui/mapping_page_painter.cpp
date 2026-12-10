@@ -306,7 +306,6 @@ void MappingPagePainter::paintPopover(Canvas& canvas, const MappingPage& page,
     }
     if (pick.glyphs.empty()) {
         text_.drawCentred(canvas, pick.label, Point{x, centreY}, heading, ink);
-        x += text_.measure(pick.label, heading);
     } else {
         for (std::size_t i = 0; i < pick.glyphs.size(); ++i) {
             if (i > 0) {
@@ -320,7 +319,6 @@ void MappingPagePainter::paintPopover(Canvas& canvas, const MappingPage& page,
             const std::string named = "  " + pick.label;
             text_.drawCentred(canvas, named, Point{x, centreY}, heading,
                               withAlpha(palette::inkSoft, alpha));
-            x += text_.measure(named, heading);
         }
     }
 

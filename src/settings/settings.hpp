@@ -208,6 +208,10 @@ struct Settings {
     bool streamMeter{true};
     /// Whether paired openSUs see this one's games and may play them from here.
     bool lanShareGames{true};
+    /// Play online also dials over the embedded ZeroTier node, which reaches ZeroTier's roots.
+    bool onlineZeroTier{true};
+    /// Whether the interface theme's menu music plays behind the menus.
+    bool menuMusic{false};
     /// The STUN servers Play online asks, `host:port` and comma-separated; empty for the default.
     std::string onlineStunServers;
     /// The Nostr relays public games are listed on, `wss://` URLs comma-separated; empty for
@@ -215,8 +219,6 @@ struct Settings {
     std::string onlineLobbyRelays;
     /// A self-hosted lobby server's base URL, listing public games in place of the relays.
     std::string onlineLobbyServer;
-    /// Play online also dials over the embedded ZeroTier node, which reaches ZeroTier's roots.
-    bool onlineZeroTier{true};
     /// A file holding the ZeroTier root set Play online's node uses; empty for ZeroTier's own
     /// roots.
     std::filesystem::path onlineZeroTierRoots;
@@ -230,8 +232,6 @@ struct Settings {
     /// from the file placed in the iiSU folder (`artwork::IisuInstall`); else the interface
     /// theme's.
     std::optional<SoundSet> interfaceSounds;
-    /// Whether the interface theme's menu music plays behind the menus.
-    bool menuMusic{false};
 
     /// The player's changes to the shortcut table.
     input::ShortcutOverrides shortcuts;

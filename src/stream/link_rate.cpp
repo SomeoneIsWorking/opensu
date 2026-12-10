@@ -286,7 +286,7 @@ void LinkRate::judge(std::uint64_t nowUs) {
             choose(deliveredBps_, nowUs, "the link lost frames");
         } else if (lossyWindows_ >= hardwareLossyWindows) {
             lossyWindows_ = 0;
-            LinkPlan lowered = *plan_;
+            LinkPlan lowered = plan_.value();
             double rate = static_cast<double>(lowered.bitsPerSecond) * hardwareBackOff;
             if (loss_ > fullLoss) {
                 rate = std::min(rate, deliveredBps_ * ceilingShare);
@@ -299,7 +299,7 @@ void LinkRate::judge(std::uint64_t nowUs) {
     if (loss_ >= (pyroWave ? quiet : hardwareQuiet)) {
         return;
     }
-    LinkPlan raised = *plan_;
+    LinkPlan raised = plan_.value();
     std::uint64_t top = pyroWave ? pyroWaveTop : hardwareTop;
     if (ceilingBps_ && nowUs - ceilingUs_ >= ceilingKeptUs) {
         ceilingBps_.reset();

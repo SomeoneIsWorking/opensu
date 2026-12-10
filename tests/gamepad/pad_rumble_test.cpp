@@ -28,27 +28,37 @@ using namespace std::chrono_literals;
 using namespace opensu::gamepad;
 using opensu::test::expect;
 
-ff_effect rumbleEffect(std::int16_t id, std::uint16_t strong, std::uint16_t weak,
-                       std::uint16_t length) {
+/// A rumble effect's fields, named at each call.
+struct EffectFields {
+    std::int16_t id;
+    std::uint16_t strong;
+    std::uint16_t weak;
+    std::uint16_t length;
+};
+
+ff_effect rumbleEffect(const EffectFields& rumble) {
     ff_effect effect{};
     effect.type = FF_RUMBLE;
-    effect.id = id;
-    effect.u.rumble.strong_magnitude = strong;
-    effect.u.rumble.weak_magnitude = weak;
-    effect.replay.length = length;
+    effect.id = rumble.id;
+    effect.u.rumble.strong_magnitude = rumble.strong;
+    effect.u.rumble.weak_magnitude = rumble.weak;
+    effect.replay.length = rumble.length;
     return effect;
 }
 
 void effectsPlayTheLastPlayed() {
     RumbleEffects effects;
-    expect(!effects.upload(rumbleEffect(0, 0x8000, 0x4000, 200)), "an upload alone plays nothing");
+    expect(
+        !effects.upload(rumbleEffect({.id = 0, .strong = 0x8000, .weak = 0x4000, .length = 200})),
+        "an upload alone plays nothing");
     expect(!effects.play(3, 1), "an effect never uploaded plays nothing");
     expect(effects.play(0, 1) == Rumble{.strong = 0x8000, .weak = 0x4000, .length = 200},
            "playing it sets the motors");
-    expect(effects.upload(rumbleEffect(0, 0xffff, 0, 200)) ==
+    expect(effects.upload(rumbleEffect({.id = 0, .strong = 0xffff, .weak = 0, .length = 200})) ==
                Rumble{.strong = 0xffff, .weak = 0, .length = 200},
            "updating the one playing sets them again");
-    expect(!effects.upload(rumbleEffect(1, 1, 1, 0)), "another upload changes nothing");
+    expect(!effects.upload(rumbleEffect({.id = 1, .strong = 1, .weak = 1, .length = 0})),
+           "another upload changes nothing");
     expect(effects.play(1, 2) == Rumble{.strong = 1, .weak = 1, .length = 0, .count = 2},
            "the last one played wins, with its count");
     expect(!effects.play(0, 0), "stopping one not playing changes nothing");
@@ -120,7 +130,7 @@ class Answering {
 
 /// What a game does: uploads a rumble effect to `node` and plays it.
 bool gamePlays(int fd, std::uint16_t strong, std::uint16_t weak) {
-    ff_effect effect = rumbleEffect(-1, strong, weak, 500);
+    ff_effect effect = rumbleEffect({.id = -1, .strong = strong, .weak = weak, .length = 500});
     if (ioctl(fd, EVIOCSFF, &effect) < 0) {
         return false;
     }

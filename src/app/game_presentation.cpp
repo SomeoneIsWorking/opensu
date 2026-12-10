@@ -150,12 +150,12 @@ void GamePresentation::applyFrameGen() {
 
 void GamePresentation::applyScaling(bool resize) {
     const library::Game* game = running_.get();
-    settings::ScreenSize size = *screen_;
+    settings::ScreenSize size = screen_.value();
     Upscale upscale{.sharpness = gamescopeDefaultSharpness};
     if (game != nullptr) {
         const settings::ScalingSettings resolved =
             settings::resolveScaling(gameSettings_.layers(), library::layerKeysOf(*game));
-        size = resolved.renderSize(*shownOn());
+        size = resolved.renderSize(shownOn().value());
         upscale = Upscale{.filter = resolved.filter, .sharpness = resolved.gamescopeSharpness()};
     }
     const std::string title = game != nullptr ? game->title : std::string{"no game"};

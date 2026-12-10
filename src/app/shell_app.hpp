@@ -566,13 +566,14 @@ class ShellApp final {
     std::unique_ptr<RemotePicture> remotePicture_;
     /// The stage's picture while a game runs there.
     std::unique_ptr<HostedPicture> hostedPicture_;
-    /// The stage's picture could not be shown in this game.
-    bool stagePictureRefused_{false};
     /// The loop's cost while a game runs.
     std::optional<LoopCost> loopCost_;
-    bool loopInGame_{false};
     /// The keyboard and mouse into the stage while its picture shows.
     std::unique_ptr<HostedInput> hostedInput_;
+    /// The stage's picture could not be shown in this game.
+    bool stagePictureRefused_{false};
+    /// Whether `loopCost_` counts a game's stretch.
+    bool loopInGame_{false};
     /// They could not reach the stage in this game.
     bool stageInputRefused_{false};
     std::unique_ptr<GameBackdrop> gameBackdrop_;
@@ -2058,7 +2059,7 @@ class ShellApp final {
                 },
             .openGameSettings =
                 [this] {
-                    const library::Game game = launches_.game();
+                    library::Game game = launches_.game();
                     openGameSettings(game,
                                      EditorRows{[this, game] {
                                                     return details_.settingsRowsOf(game);
@@ -2106,6 +2107,12 @@ class ShellApp final {
     bool pointerIn_{false};
     /// Whether the primary button or a finger is down.
     bool pointerHeld_{false};
+    /// openSU was asked to close and waits for the running game to end.
+    bool quitting_{false};
+    /// The Guide's Quit openSU, taken by the next `stillOpen` as the OS's close.
+    bool quitAsked_{false};
+    /// The orientation last asked of the screen, so a layout pass asks only on a change.
+    std::optional<bool> standing_;
     /// When the touch controls show over the remote game, as its settings say; read while the
     /// game has the controls, unset while it does not.
     std::optional<settings::TouchShow> remoteTouchShow_;
@@ -2118,8 +2125,6 @@ class ShellApp final {
     std::vector<library::Game> games_;
     /// How many of `games_` are installed, counted when the catalog arrives.
     std::size_t installedCount_{0};
-    /// The orientation last asked of the screen, so a layout pass asks only on a change.
-    std::optional<bool> standing_;
     /// Each store's state from the last catalog read.
     std::vector<library::SourceStatus> sources_;
     /// Home or the open folder. Main loop only.
@@ -2376,10 +2381,6 @@ class ShellApp final {
     GameLaunch launches_{handoff_, mailbox_, retro_, embed_};
     /// The profile the game `launches_` started last plays as: the active one, or a remote guest's.
     std::string playingAs_;
-    /// openSU was asked to close and waits for the running game to end.
-    bool quitting_{false};
-    /// The Guide's Quit openSU, taken by the next `stillOpen` as the OS's close.
-    bool quitAsked_{false};
     /// Opens a store's sign-in page; after the mailbox it posts to, so it is joined first.
     std::jthread signInOpener_;
 };
