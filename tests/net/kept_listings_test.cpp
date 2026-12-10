@@ -1,6 +1,7 @@
 // Kept listings against a loopback server standing in for GitHub: the first GET keeps the body and
 // its ETag, the next asks conditionally and takes the kept body on 304, a refusal for the hourly
-// limit answers from what is kept or says until when, and nothing is kept without a directory.
+// limit answers from what is kept or says until when, one withheld for legal reasons says so, and
+// nothing is kept without a directory.
 #include "kept_listings.hpp"
 
 #include <atomic>
@@ -18,7 +19,7 @@ using namespace opensu;
 using test::expect;
 
 /// What the server does next.
-enum class Mode { Fresh, Limited };
+enum class Mode { Fresh, Limited, Withheld };
 
 } // namespace
 
@@ -26,6 +27,9 @@ int main() try {
     std::atomic<Mode> mode{Mode::Fresh};
     std::atomic<int> conditional{0};
     test::LoopbackServer server{[&](const lucent::http::Request& request) {
+        if (mode == Mode::Withheld) {
+            return test::reply(451, R"({"message":"Repository access blocked"})");
+        }
         if (mode == Mode::Limited) {
             lucent::http::Response refused = test::reply(403, R"({"message":"rate limit"})");
             refused.headers.push_back({"X-RateLimit-Remaining", "0"});
@@ -62,6 +66,11 @@ int main() try {
     mode = Mode::Limited;
     const net::Result<std::string> limited = kept.get(stop.get_token(), url, {});
     expect(limited && *limited == *first, "a refusal for the limit is answered from what is kept");
+
+    mode = Mode::Withheld;
+    const net::Result<std::string> withheld = kept.get(stop.get_token(), url, {});
+    expect(!withheld && withheld.error() == "the server withholds it for legal reasons (HTTP 451)",
+           "a repository withheld says so, not only its status");
 
     const net::KeptListings none{web, {}};
     mode = Mode::Fresh;

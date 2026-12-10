@@ -22,6 +22,8 @@ namespace fs = std::filesystem;
 /// A listing is a few hundred KiB at most; anything larger is not one.
 constexpr std::size_t maxListing = std::size_t{8} << 20U;
 constexpr long notModified = 304;
+/// Unavailable for legal reasons: GitHub's answer for a repository taken down.
+constexpr long withheld = 451;
 
 std::optional<std::string> readAll(const fs::path& file) {
     std::ifstream in{file, std::ios::binary};
@@ -121,6 +123,9 @@ Result<std::string> KeptListings::get(const std::stop_token& stop, const std::st
             return *kept;
         }
         return Failure{"the server's hourly limit for requests is used up" + until};
+    }
+    if (answer->status == withheld) {
+        return Failure{"the server withholds it for legal reasons (HTTP 451)"};
     }
     return Failure{"HTTP " + std::to_string(answer->status)};
 }
