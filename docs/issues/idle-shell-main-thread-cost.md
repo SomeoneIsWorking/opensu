@@ -3,7 +3,7 @@ id: 270
 title: An idle shell on its home screen keeps a quarter of a core busy
 status: open
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 
 # An idle shell on its home screen keeps a quarter of a core busy
@@ -38,6 +38,11 @@ shell each time, whether or not anything on it changed. A 10 s profile (`perf re
 `GiveawaysController::service` rebuilds the list only when the board changed or a new second
 began. Main thread over 10 s idle: 21.34 G and 21.32 G user instructions over two runs (0.1%
 spread), from 22.47 G: about 5% less.
+
+## The user, 2026-12-10, Fedora
+
+"[quote removed]". Measured the same day on Fedora, openSU started
+for remote play: 8.4% of a core for the shell over 5 s (top), 8 min 16 s of CPU in 86 min.
 
 ## Left
 
