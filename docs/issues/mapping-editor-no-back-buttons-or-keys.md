@@ -8,8 +8,8 @@ updated: 2026-12-03
 
 # Button mapping shows no back buttons and cannot bind a key
 
-Reported 2026-12-02 (ROG Ally): "[quote removed]"
-.
+Reported 2026-12-02 (ROG Ally): button mapping shows no back buttons, and nothing can be bound to a
+keyboard key, so not to Esc either.
 
 Status: fixed 2026-12-03 (see the cause below).
 

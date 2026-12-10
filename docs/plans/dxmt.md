@@ -48,7 +48,7 @@ Rosetta 2), and it already carries DXMT (3Shain/dxmt `0df86108`): `d3d11`, `dxgi
 `d3d10core` are DXMT's in both `x86_64-windows` and `i386-windows`, with `winemetal`, and Wine's
 own are kept in `lib/wine/wined3d/`. No DXVK is in it: Direct3D 9 and older (Dust's XNA 4,
 Zuma's DirectDraw/D3D7) go through wined3d on a legacy OpenGL context, which logs GL errors and
-plays laggy (the player on Zuma, 2026-12-01: "very laggy", the balls don't rotate in software mode).
+plays laggy (the player on Zuma, 2026-12-01: very laggy, and the balls don't rotate in software mode).
 Step 1 shown 2026-12-01 by mac-rc: The Big Catch: Tacklebox (2985610, Unity 6, D3D11) runs on
 DXMT embedded in openSU's window; Unity's log reads "[quote removed]"
 , and the Metal HUD log gives about 120 fps (412 frames in 3.44 s, 7-13 ms frames). DXMT's own
@@ -75,13 +75,13 @@ or buffering until exit is still to check.
    and fails: it has no Direct3D 9 shader path ("[quote removed]"
 , then "[quote removed]").
    Decided by the player (2026-12-04, Mac, relayed by `mac-rc`) when the Mac's safety check
-   stopped Wine running the prebuilt DXVK-macOS `d3d9.dll`: "[quote removed]". DXMT has no
+   stopped Wine running the prebuilt DXVK-macOS `d3d9.dll`: pivot to DXMT. DXMT has no
    Direct3D 9, so Dust's route under DXMT is open; asked of the player through `mac-rc`. Building
    DXVK-macOS's `d3d9` from source in our fork (no downloaded binary) remains possible if the
    player wants it.
-   The player on the DXVK-macOS options (2026-12-04, Fedora session): "[quote removed]"
-. Gcenx's DXVK-macOS, prebuilt or forked, is dropped. Then on Dust: "[quote removed]"
-([parked](../issues/mac-dust-elysian-tail-does-not-run.md)); DXMT work goes on.
+   The player on the DXVK-macOS options (2026-12-04, Fedora session) did not trust them.
+   Gcenx's DXVK-macOS, prebuilt or forked, is dropped. Then on Dust: it can stay broken as long as
+   needed ([parked](../issues/mac-dust-elysian-tail-does-not-run.md)); DXMT work goes on.
 3. **openSU downloads the runner** (it is put in place by hand now): a release of geproton-mac
    fetched by checksum by `WineRunners` on the Mac, as GE-Proton is on Linux.
    The whole runner is released (2026-12-05, `dxmt-mac`): geproton-mac
@@ -109,7 +109,7 @@ or buffering until exit is still to check.
    `PAINTEDWALL_EMBED_SOCKET`: games show in a window of their own until a runner reads the new
    name (runner-mac asked). `GE-Proton11-12-macos-7` reads `OPENSU_EMBED_SOCKET`; on it Zuma's
    Revenge runs embedded in openSU on the Air (mac-rc, 2026-12-09). The player, 2026-12-09 (fedora
-   session), on making geproton-mac public: "[quote removed]". Public since 2026-12-09
+   session), on making geproton-mac public: it should be public. Public since 2026-12-09
    (go-public scan: no account names or home paths, only GitHub's CI path and documented default
    folders; MIT licence and AI note added, 444387f). Anonymously its release list answers 200 and
    the newest runner release is `-7`, so openSU's check can fetch it.
@@ -170,5 +170,5 @@ and before it: "[quote removed]".
 
 ## Abandoned
 
-The user, 2026-12-10, on Fedora (relayed by the fedora session): "[quote removed]".
+The user, 2026-12-10, on Fedora (relayed by the fedora session): Mac work is abandoned.
 Nothing further is done here.

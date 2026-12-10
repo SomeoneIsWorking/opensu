@@ -8,7 +8,7 @@ updated: 2026-12-06
 
 # Emulators: "the release listing cannot be read"
 
-The player, 2026-12-06 (ROG Ally, by its log): "Emulators say "[quote removed]""
+The player, 2026-12-06 (ROG Ally, by its log): the Emulators page said Cemu's release listing cannot be read.
 
 ## Observed
 
@@ -34,5 +34,5 @@ with `If-None-Match` and takes the kept one on 304, and answers from it when the
 its limit or cannot be reached; with nothing kept a refusal for the limit says until when.
 `EmulatorRelease` reads every listing through it (emulators, GE-Proton, umu, the romset lists).
 Shown on the Ally 2026-12-06: the first start kept every listing it could read; the next, with the
-limit used up again, logged "[quote removed]"
-for each and no emulator warned.
+limit used up again, logged "the server's hourly limit is used up until 22:17; the listing kept
+answers" for each and no emulator warned.

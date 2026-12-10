@@ -9,8 +9,8 @@ updated: 2026-12-04
 # Updating a Steam game fails: DevTools listed no pages
 
 Reported 2026-12-03 (Fedora desktop, the installed build d03f63da started from the menu), a
-screenshot of the toast with ":(": "[quote removed]"
-
+screenshot of the toast with ":(": "cannot update Terraria: Steam would not start 105600 now: Steam
+DevTools listed no pages"
 
 ## Observed
 
@@ -30,5 +30,5 @@ is taken.
 
 ## Decision (2026-12-04, Fedora desktop)
 
-The user: "[quote removed]". Fedora's Steam integration runs through
+The user: Fedora can switch to fumarole too. Fedora's Steam integration runs through
 fumarole, as the Ally's does, so no Steam client and no DevTools port are needed there.

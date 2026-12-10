@@ -7,10 +7,10 @@ created: 2026-11-18
 
 # Touch layouts by console and genre
 
-Requested 2026-11-17, relayed from the user by the macOS session: "[quote removed]"
-
-
-: per console layouts, a full modern gamepad for remote play, genre presets
+Requested 2026-11-17, relayed from the user by the macOS session: every non-arcade system shows only
+the usual pad (a D-pad and buttons), which cannot play most games; layouts should match what the game
+needs, picked automatically, with a per-game override in Game settings (the same layers as Touch
+controls size): per console layouts, a full modern gamepad for remote play, genre presets
 on top (racing, platformer, and the keyboard-and-mouse shooter of [ideas](../ideas.md)), under the
 same rules as now.
 

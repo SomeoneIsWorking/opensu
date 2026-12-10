@@ -57,5 +57,5 @@ in openSU's Mac notes. openSU's pad code can't stop it from inside the app.
 
 ## Abandoned
 
-The user, 2026-12-10, on Fedora (relayed by the fedora session): "[quote removed]".
+The user, 2026-12-10, on Fedora (relayed by the fedora session): Mac work is abandoned.
 Nothing further is done here.

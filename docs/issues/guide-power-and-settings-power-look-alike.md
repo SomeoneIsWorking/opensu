@@ -8,8 +8,8 @@ updated: 2026-12-06
 
 # Guide's Power and Settings' Power look like one setting
 
-The player, 2026-12-06 (ROG Ally): "[quote removed]"
-.
+The player, 2026-12-06 (ROG Ally): Power in the Guide menu and Power in Settings look like the same
+settings twice, though they differ; they should be told apart, how is open.
 
 ## Observed
 

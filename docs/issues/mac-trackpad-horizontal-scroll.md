@@ -29,5 +29,5 @@ not ten; `wheel 640 300 0 0.25` eight times: two columns.
 
 ## Abandoned
 
-The user, 2026-12-10, on Fedora (relayed by the fedora session): "[quote removed]".
+The user, 2026-12-10, on Fedora (relayed by the fedora session): Mac work is abandoned.
 Nothing further is done here.

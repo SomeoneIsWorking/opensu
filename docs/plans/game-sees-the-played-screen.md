@@ -45,13 +45,10 @@ Not built yet:
 
 2026-11-26:
 
-> [quote removed]
-> [quote removed]
-> [quote removed]
->
-> [quote removed]
-> [quote removed]
-> [quote removed]
+Remote play stutters. A game should be launched at the guest's resolution, or be told when the
+resolution changes, and the same applies locally: a change of screen is detected the same way for a
+remote or a local screen, and the game always sees the screen being played on, the guest's or the
+host's.
 
 ## Proof
 

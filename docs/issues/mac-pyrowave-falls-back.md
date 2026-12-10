@@ -10,8 +10,8 @@ updated: 2026-12-05
 
 Status: closed 2026-12-02: on this Mac's Wi-Fi, HEVC is the faster codec, and falling back to it is correct.
 
-Reported 2026-12-02 by the user (MacBook Air M2 as guest of the Fedora host): "[quote removed]"
-.
+Reported 2026-12-02 by the user (MacBook Air M2 as guest of the Fedora host): PyroWave cannot
+decode on macOS.
 
 Observed by the Mac session on 2026-12-01 (tree at 6ad00928, MoltenVK 1.4.2, fullscreen
 2940x1846, Roboquest): PyroWave decoded with no lost frames, but its pictures were taken 63 ms
@@ -66,8 +66,8 @@ than this one has. The scale steps still help a guest whose PyroWave cost is dec
 on Fedora, where 50 % decoded on time. Not chased: frames at 50 % arrived about every 24.5 ms
 (around 40 a second) in that run, against 17 ms in the one before.
 
-The player asked, 2026-12-05 (Mac, streaming from Fedora): "[quote removed]"
-better"?" Answer from the measurements above: PyroWave has the lower delay only
+The player asked, 2026-12-05 (Mac, streaming from Fedora), why there is an HEVC fallback at all if
+PyroWave is simply better. Answer from the measurements above: PyroWave has the lower delay only
 where the link has room for it. At about 1.5 bits a pixel each frame is hundreds of KB against tens
 for HEVC, so over this Mac's Wi-Fi its frames reach the Mac later than HEVC's whole frames do. That
 day's runs fell back after about 12 s each, as designed.

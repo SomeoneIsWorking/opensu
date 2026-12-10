@@ -10,9 +10,9 @@ updated: 2026-11-27
 
 Status: fix landed (b949272a) and installed on the Ally; waiting on the player to see full left hold with LT pulled on Devices › Controllers › Check.
 
-Reported by the player (2026-11-27, ROG Ally): "[quote removed]"
-
-.
+Reported by the player (2026-11-27, ROG Ally): the hall-effect correction works but overcorrects
+with the left stick fully left and the left trigger pulled, moving the stick slightly right; the
+live readings showed it.
 
 Observed: LS held fully left with LT pulled reads a little right of full left after the
 correction. Expected: full left stays full left whatever LT does.
@@ -38,6 +38,6 @@ With the player holding the left stick still and moving only the left trigger, `
 calibration's -0.12 at the right end. The pull is about the same across the travel, so the first
 fix (2f87b56d), which faded it over the whole left half, took out too little there (-0.617 for
 -0.532); this one gives -0.543.
-The player (2026-11-27, ROG Ally): "[quote removed]"
-. It fades to nothing at the left end, over the last two pulls of travel
+The player (2026-11-27, ROG Ally) suggested the correction scale with how far the stick is from
+fully left. It fades to nothing at the left end, over the last two pulls of travel
 (the measurement above showed the pull whole at -0.53).

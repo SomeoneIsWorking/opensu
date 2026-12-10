@@ -10,7 +10,7 @@ updated: 2026-12-10
 # Windows, macOS and Android releases beside the Linux AppImage
 
 Status: open. Goal G005. Step 1 landed (S042, "[quote removed]"); step 2, the Windows release,
-landed (S046, "[quote removed]"); step 3, the macOS release, is built and checked on CI and stops there: "[quote removed]" (the user, 2026-12-10, Fedora) (S047, "[quote removed]"); step 4 (Android) is in progress ("[quote removed]").
+landed (S046, "[quote removed]"); step 3, the macOS release, is built and checked on CI and stops there, Mac work abandoned (the user, 2026-12-10, Fedora) (S047, "[quote removed]"); step 4 (Android) is in progress ("[quote removed]").
 
 Requested: "[quote removed]"
 .

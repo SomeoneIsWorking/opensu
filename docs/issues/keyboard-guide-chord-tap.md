@@ -8,9 +8,9 @@ updated: 2026-12-01
 
 # Tapping Shift+Tab shows the chord list instead of the Guide menu
 
-Reported 2026-12-01 on the Mac: "[quote removed]"
-
-. The screenshot shows the "Shift+Tab Hold and press" panel (Quick settings, volume,
+Reported 2026-12-01 on the Mac: pressing Shift-Tab on macOS acts as if both were held and shows the
+chord display; it should only open on Tab tapped while Shift is held, yet it opens when both are
+tapped together. The screenshot shows the "Shift+Tab Hold and press" panel (Quick settings, volume,
 Mute, Keyboard, Guide to the game).
 
 Expected: Shift and Tab tapped together open the Guide menu, as tapping Tab with Shift held does.

@@ -95,9 +95,8 @@ Requested: "[quote removed]"
 
 ### Decisions
 
-- The layered config UI (reported 2026-12-08, device not stated: "[quote removed]"
-
-): a mapping is layered per button and chord like any
+- The layered config UI (reported 2026-12-08, device not stated: button mapping shows no layers; a
+  button set does not say for which layer, and the layer cannot be picked as other settings' can): a mapping is layered per button and chord like any
   setting, replacing the earlier whole-map-per-scope rule, and the page picks the level edited.
 
 - Shared config is per emulator, not per system.

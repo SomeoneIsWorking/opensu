@@ -7,8 +7,8 @@ created: 2026-12-06
 
 # One root helper for what needs root on a handheld
 
-The player, 2026-12-06 (Fedora desktop), after PowerStation cut the Ally to 5 W: "[quote removed]"
-, then "[quote removed]".
+The player, 2026-12-06 (Fedora desktop), after PowerStation cut the Ally to 5 W, leaned towards a
+root helper, then said the RGB and power root helpers can be bundled.
 
 ## Design
 

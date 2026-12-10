@@ -25,7 +25,7 @@ between the finger's events read as the mouse's (`PointerFrame::touch` false).
 A finger on the screen leaves the hold off until the mouse moves again; the hold does not flip per
 event.
 
-The player, 2026-12-06: "[quote removed]". Parked until it shows in play.
+The player, 2026-12-06: not seen in play; work on something else. Parked until it shows in play.
 
 ## Suspected cause (not reproduced)
 

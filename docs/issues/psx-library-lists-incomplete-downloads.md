@@ -8,8 +8,8 @@ updated: 2026-12-03
 
 # The PSX library on the Ally lists incomplete downloads
 
-Reported 2026-12-03 (ROG Ally): "[quote removed]"
-
+Reported 2026-12-03 (ROG Ally): the PSX library on the Ally lists incomplete downloads, probably from
+scanning the hidden folder there.
 
 Status: fixed 2026-12-03 (again).
 

@@ -10,8 +10,8 @@ updated: 2026-11-27
 
 Status: fixed; shown on the Ally 2026-11-27: the top bar shows only Steam, ready (`launchers: steam=ready`).
 
-Reported by the player (2026-11-27, Ally, 3c200b21): "[quote removed]"
-.
+Reported by the player (2026-11-27, Ally, 3c200b21): the top right shows Epic and GOG, which are not
+integrated, and not Steam, which is.
 
 Cause: `launcher_status.cpp:launcherBadges` took Steam's badge from the Steam client only, which
 does not run when Steam comes through fumarole, and showed a store that needs a sign-in as failed

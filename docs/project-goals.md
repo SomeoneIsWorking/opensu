@@ -55,7 +55,7 @@ libraries, runs a ROM on a built-in core with a shader preset, launches a standa
 a store game, and returns to the shell when it exits; saves and settings sit in that OS's
 user-data location. Plan: `docs/issues/cross-platform-releases.md`.
 
-macOS: "[quote removed]" (the user, 2026-12-10, Fedora). The macOS package keeps building in CI as it is; nothing further is done for it.
+macOS: Mac work is abandoned (the user, 2026-12-10, Fedora). The macOS package keeps building in CI as it is; nothing further is done for it.
 
 Not part of G005: Gamescope (nested, login session, FSR, frame generation), Isolated and Managed
 Steam, virtual pads remapping another program's input, Wine and session installs outside Linux;

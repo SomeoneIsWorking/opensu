@@ -10,8 +10,8 @@ updated: 2026-12-02
 
 Status: fixed in the Gamescope fork (b8dfe095); proof on fedora pending.
 
-Reported 2026-12-01 from the Mac, playing remotely from a Fedora host: "[quote removed]"
-. The screenshot shows the game's picture inset on every side of the
+Reported 2026-12-01 from the Mac, playing remotely from a Fedora host: there is padding around the
+picture, with the game set to borderless. The screenshot shows the game's picture inset on every side of the
 Mac's window, about 70 px left and right and 65 px top and bottom at 2000x1256, with the stream's
 stats in the top-right corner above the border.
 

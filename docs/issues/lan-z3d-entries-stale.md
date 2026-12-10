@@ -10,10 +10,10 @@ updated: 2026-12-08
 
 Closed 2026-12-08 at the player's word: fixed in code, Fedora and the Ally shown; the Mac's stale z3d record not seen gone.
 
-The player, 2026-12-08 (device not stated), on the Mac checks still pending for this and issue 244: "[quote removed]".
+The player, 2026-12-08 (device not stated), on the Mac checks still pending for this and issue 244: close them.
 
-Reported 2026-12-03 (Fedora desktop): "[quote removed]"
-
+Reported 2026-12-03 (Fedora desktop): the zelda3d-revamped entry does not show there, while the
+Bazzite and macOS machines still show z3d (since deleted from the Mac for disk space).
 
 ## Observed
 
@@ -42,4 +42,4 @@ and the lists of the PCs that show it.
   the other PCs' lists once its openSU runs this build.
 
 Seen on the Mac 2026-12-08 after the close, by mac-rc in a hidden run on the player's library
-(build 04790958): searching "z3d"[quote removed]"zelda" lists Zelda3D: Revamped.
+(build 04790958): searching "z3d" finds nothing, and "zelda" lists Zelda3D: Revamped.

@@ -9,8 +9,7 @@ updated: 2026-12-01
 # "Use this PC's Steam login" does not sign fumarole in
 
 
-Reported by the player (2026-11-27, Ally, e040b6d1): "[quote removed]"
-.
+Reported by the player (2026-11-27, Ally, e040b6d1): Use this PC's Steam login does not work there.
 
 Cause: the Ally's Steam remembers two accounts, neither marked `MostRecent`, and only one has a
 saved token. fumarole's `steam_login.cpp:most_recent_account` refused any choice among several

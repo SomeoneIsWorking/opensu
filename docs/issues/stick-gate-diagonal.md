@@ -8,9 +8,9 @@ updated: 2026-12-10
 
 # A calibrated stick stops short on a diagonal and overshoots the circle near an axis
 
-The player, 2026-12-08, after calibrating on the new check screen (device not stated): "[quote removed]"
-
-.
+The player, 2026-12-08, after calibrating on the new check screen (device not stated): the right
+stick reaches the circle left and up but still not up-left, and held at about 350 degrees it goes
+past the circle.
 
 Expected: after calibrating, the right stick reaches the circle all round and never goes past it.
 
@@ -37,7 +37,7 @@ the circle.
 To be shown on the player's pad: Calibrate again, then turn the right stick round its edge on the
 check screen.
 
-The player, 2026-12-09 09:43 (Ally, Elite 2 on the check screen): "[quote removed]". The
+The player, 2026-12-09 09:43 (Ally, Elite 2 on the check screen) pointed at the sticks. The
 screen showed both dots past the circle: the left near straight up, the right a little below
 straight right. The Elite 2's saved calibration was still the one from before the gate
 (axes 3: [-25252, 2541, 31860], 4: [-28806, -1, 31784], no `leftGate` or `rightGate`;
@@ -57,20 +57,19 @@ direction, and the translator takes the pull off, then applies the gate, then th
 (`unpulled`, `ontoCircle`, `deadzoned`). `pad_translator_test`'s
 `aMeasuredPullKeepsTheDiagonals` pushes a diagonal fully with a pull of -0.05 measured: radius 1.
 
-The player, 2026-12-09 09:50 (Ally, Elite 2): "[quote removed]"
-
-. A trigger's end was its farthest pull brought in by 3% (`endReach`), so full travel
+The player, 2026-12-09 09:50 (Ally, Elite 2): the triggers need softening; after calibration RT has
+to be pulled too hard to reach its end, and calibration should leave some leeway. A trigger's end was its farthest pull brought in by 3% (`endReach`), so full travel
 needed nearly a full pull. Now its end is 90% of its swept travel (`triggerReach`); the sticks
 keep 97%. It takes effect at the next Calibrate.
 
-The player, 2026-12-09 09:55 (Ally, Elite 2, after efd0eaa3): "[quote removed]"
-. `/state` now carries the check screen's readings (`padCheck`) to measure it.
+The player, 2026-12-09 09:55 (Ally, Elite 2, after efd0eaa3): the left stick still weakens at about
+190 degrees. `/state` now carries the check screen's readings (`padCheck`) to measure it.
 
-The player, 2026-12-09 10:00 (Ally): "[quote removed]"
-. The check screen now
+The player, 2026-12-09 10:00 (Ally): calibration should record every value, then the player
+recalibrates and the readings are read. The check screen now
 writes every reading to `<state dir>/calibration/<pad>-<time>.csv`.
 
-The player, 2026-12-10 (Ally, Elite 2), after recalibrating at 14:13: "[quote removed]".
+The player, 2026-12-10 (Ally, Elite 2) recalibrated at 14:13.
 Its readings are `ally:~/.local/state/opensu/calibration/Microsoft-X-Box-One-Elite-2-pad-20261210-141313.csv`.
 
 Read from that file (left stick; directions are SDL's, 0° right and 90° down, 32 gate directions):
@@ -90,8 +89,8 @@ takes each direction's farthest swept reading, and in the sweeps the stick went 
 in the check's circling. Not yet known: whether the check's pushes up-left were as hard as play
 pushes them, which decides whether the gate should come from a softer reach than the sweep's.
 
-The player, 2026-12-10 (Fedora): "[quote removed]"
-.
+The player, 2026-12-10 (Fedora): fix the calibration rather than argue about it, with a machine-learned
+one if need be.
 
 ## Fix (2026-12-10)
 

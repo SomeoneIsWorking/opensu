@@ -13,8 +13,8 @@ started by this agent at 16:44 the day before and left on the home screen with n
 input, averaged 29.5% of a core over 8.4 hours. `top -H` over 3 s put 23.6% on the main thread;
 the audio thread was 0.3% and the stage's headless Gamescope (3840x2160 at 60 Hz) 2.3%.
 
-The player, 2026-12-09 09:41 (Fedora): "[quote removed]"
-. The frame loop has drawn every display refresh since the shell's first
+The player, 2026-12-09 09:41 (Fedora): it uses resources when idle because the work keeps being
+undermined. The frame loop has drawn every display refresh since the shell's first
 frame loop; no commit ever made it wait when idle (`git log -S SDL_WaitEvent` finds none).
 
 Expected: a shell nobody uses does next to no work; the home screen redraws only when something on
@@ -41,7 +41,7 @@ spread), from 22.47 G: about 5% less.
 
 ## The user, 2026-12-10, Fedora
 
-"[quote removed]". Measured the same day on Fedora, openSU started
+openSU kept being reported as having no performance issue. Measured the same day on Fedora, openSU started
 for remote play: 8.4% of a core for the shell over 5 s (top), 8 min 16 s of CPU in 86 min.
 
 ## Step 1 of plan 271 (2026-12-10)

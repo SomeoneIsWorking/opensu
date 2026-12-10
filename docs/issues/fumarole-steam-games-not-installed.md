@@ -8,8 +8,8 @@ updated: 2026-12-03
 
 # Steam games installed through fumarole do not show as installed
 
-Reported 2026-12-03 (ROG Ally): "[quote removed]"
-
+Reported 2026-12-03 (ROG Ally): games installed in Steam still do not show as installed when
+fumarole is used.
 
 Status: fixed 2026-12-03.
 

@@ -35,7 +35,7 @@ player picks which to keep, every replaced copy is backed up first).
    `.srm` and `.state` from `retro/save_paths`; an installed emulator that keeps no save of the
    game yet is listed too, as somewhere a save can go, its Flatpak's folders when it is one.
    Store games and the standalone emulators of other consoles have no save store yet.
-2. LAN sharing first (the player, 2026-11-03: "[quote removed]"): openSU machines
+2. LAN sharing first (the player, 2026-11-03, welcomed LAN save sharing): openSU machines
    that found and paired with each other ([LAN pairing](lan-remote-play.md), step 1) sync saves
    directly. Built (2026-11-04, `save_sync::SaveSync` with `lan::PeerSaveTarget`, [lan.md](../design/lan.md#shared-saves)): Share
    saves per paired openSU, off by default; the launched emulator's saves by `SaveKey`, pulled

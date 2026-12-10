@@ -8,8 +8,8 @@ updated: 2026-12-10
 
 # "Citron: The release listing cannot be read"
 
-The player, 2026-12-10 (Fedora, from the Ally's Emulators page): "[quote removed]"
-.
+The player, 2026-12-10 (Fedora, from the Ally's Emulators page): Citron's line said its release
+listing cannot be read.
 
 Issue 234 found GitHub answering HTTP 451 for Citron's listing on 2026-12-06: the repository is
 blocked there, so no kept listing helps.
@@ -33,8 +33,8 @@ run on Fedora, 2026-12-10).
 Left, the player's decision: whether Citron stays in the catalog, and from where it would be
 downloaded now that its own repository is taken down.
 
-The player, 2026-12-10 (Fedora): "[quote removed]"
-.
+The player, 2026-12-10 (Fedora), unsure about Citron, recalled that the usual 3DS emulator is Azahar,
+which has a Libretro core, so no standalone is needed.
 
 Citron is Switch's emulator (yuzu's line), not the 3DS's; Azahar, the 3DS's, is a different
 emulator, so its core does not stand in for Citron.

@@ -10,14 +10,12 @@ updated: 2026-12-03
 
 Status: fixed 2026-12-03 by running the shell outside Gamescope (below). Reproduced on the Fedora desktop (2026-12-03); not reproduced on a64e3707 on the Ally panel (2026-11-27); the VRR cause below is ruled out on 60 Hz screens.
 
-Reported by the player (2026-11-24, Ally, desktop mode): "[quote removed]"
-; then
-"[quote removed]"
-; and (2026-11-26) "[quote removed]"
-[quote removed]"[quote removed]"
-(2026-11-26, Fedora); and (2026-12-03, Fedora desktop) "[quote removed]"
-, then "[quote removed]"
-.
+Reported by the player (2026-11-24, Ally, desktop mode): the interface is not smooth; the Ally's
+screen is 120 Hz but the selection box moves as if at 30 fps, sometimes back to normal and sometimes
+visibly low, to be tested on the Ally's own screen. On 2026-11-26 it was traced to KWin and
+Gamescope, and the cost of running nested is to be fixed (Fedora). On 2026-12-03 (Fedora desktop)
+pressing up and down showed the same low frame rate on the player's open instance (a low frame rate,
+not delayed input).
 
 On a KDE desktop (the Ally in Bazzite's desktop mode), openSU's nested Gamescope hands KWin some
 frames in pairs: one present waits two refreshes and the next returns at once, so motion steps at
@@ -85,7 +83,7 @@ underneath hmm idk about this, maybe openSU should have its own compositor".
 
 - `-r` (`session::gamescopeArgs`, from the monitor's mode) is only the starting rate: the fork's
   Wayland backend follows the host after that (`WaylandBackend.cpp`: the presentation feedback's
-  refresh on a fixed-rate output, the entered outputs' modes under VRR; "[quote removed]" in
+  refresh on a fixed-rate output, the entered outputs' modes under VRR; "Changed refresh to" in
   the nested log). Unchecked on a dock change: whether the shell follows, since
   `ShellApp::presentInterval` is read in `showGamePicture` and the nested `wl_output` gives its
   refresh when a client binds it.

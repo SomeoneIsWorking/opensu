@@ -45,10 +45,8 @@ macOS + Silicone, I don't know what state this is in".
 
 ## FEX in place of Rosetta 2
 
-The player, 2026-12-05 (Fedora): "[quote removed]"
-
-
-.
+The player, 2026-12-05 (Fedora): FEX was discussed since Rosetta is going away, and Android needs
+something like FEX anyway with no Rosetta there; the player doubts FEX will be fast enough.
 
 - In an arm64 Wine, FEX runs as ARM64EC: Wine, DXVK or DXMT and the system DLLs run natively and
   only the game's own x86 code is translated, as Windows on Arm does with Prism.

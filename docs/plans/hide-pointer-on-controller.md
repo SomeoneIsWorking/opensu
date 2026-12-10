@@ -7,7 +7,7 @@ created: 2026-12-06
 
 # Hide the pointer while a controller is used
 
-The player, 2026-12-06 (Fedora desktop): "[quote removed]".
+The player, 2026-12-06 (Fedora desktop): hide the mouse pointer while a controller is used.
 
 ## Design
 

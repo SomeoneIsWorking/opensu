@@ -26,8 +26,8 @@ folds pairing into the join:
   An openSU that does not want to be seen playing turns it off in Settings › LAN.
 - An unpaired openSU lists it on Home as "<name> is playing <game>", with **Ask to join**.
 - Ask to join runs the pairing handshake (`/lan/pair`, the commitment and reveal) with a join
-  flag and the game. The host does not show the pairing question: it shows "[quote removed]"
-to the player, wherever they play it (step 2's passing). Let in pairs the two as
+  flag and the game. The host does not show the pairing question: it shows "Let <name> join
+  <game>?" to the player, wherever they play it (step 2's passing). Let in pairs the two as
   pairing would and admits the guest; Decline leaves them unpaired.
 - A pairing made this way is a guest pairing: it lists nothing, shares no saves, ROMs or profiles,
   and ends with the session unless the player keeps it from the Players list in the Guide.
@@ -47,7 +47,7 @@ context, its threads onto `retro_run`), kept in a fork pinned by revision. Until
 
 Fan-made native PC ports built from decompilations exist for some titles; openSU could offer one as
 another way to run a game it lists, beside the emulator, on the player's own game data. What exists
-for Super Mario Galaxy is in `docs/prior-art.md` ("[quote removed]").
+for Super Mario Galaxy is in `docs/prior-art.md` ("Native ports of console games").
 
 ## Game identity from IDs across stores and ROMs
 
@@ -83,52 +83,43 @@ game's state follow Steam Input's model: the manifest holds every set, and the g
 active one at run time (one line on openSU's control channel, as Steam's `ActivateActionSet`),
 so the overlay swaps layouts; a game that says nothing keeps its one default set.
 
-The player (2026-12-08): "[quote removed]": the manifest also carries the
+The player (2026-12-08) asked for tags in the game manifest plan: the manifest also carries the
 game's tags (local co-op and the like), which the library's automatic folders read
 (`docs/plans/library-folders.md`).
 
 ## An openSU distro
 
-The player (2026-11-24): "[quote removed]"
-
-; then (2026-11-26) "[quote removed]"
-Answered: GNOME is the better touch desktop; KDE has the handheld gaming
+The player (2026-11-24) would rather leave Bazzite: install Fedora KDE with openSU on the Ally, or
+make an openSU distro of their own (Fedora KDE based, immutable); then (2026-11-26) asked whether
+GNOME is the more touch-friendly desktop. Answered: GNOME is the better touch desktop; KDE has the handheld gaming
 ecosystem (Bazzite and SteamOS desktop mode, XWayland scaling). Undecided.
-The player again (2026-12-06, Fedora desktop): "[quote removed]"
-
-.
-"Catchy" was autocorrect for Cachy (CachyOS), the player said the same day.
-Asked Fedora or CachyOS, the player chose an immutable base (2026-12-06): "[quote removed]".
+The player again (2026-12-06, Fedora desktop), fed up with Bazzite: an openSU distro of our own on
+Fedora or CachyOS, with KDE (their preference) or GNOME (better for the Ally's touch screen).
+Asked Fedora or CachyOS, the player chose an immutable base (2026-12-06).
 The desktop is still open: KDE the player's preference, GNOME for touch.
 Installing it: the Ally rebases from Bazzite's image with `bootc switch`, Bazzite left as a boot
-entry; an installer ISO for fresh machines. Parked (the player, 2026-12-06): "[quote removed]"
-.
-What it holds (the player, 2026-12-06, Fedora desktop): "[quote removed]"
-
-
-
-
-. So: the player's xone driver with soft pairing in the image; openSU
+entry; an installer ISO for fresh machines. Parked (the player, 2026-12-06): both machines were too
+busy for it and the disk too full.
+What it holds (the player, 2026-12-06, Fedora desktop): the player's xone driver with soft pairing in the image; openSU
 starting the dongle's pairing and disconnecting its controllers; a small desktop-mode app for power,
 lights, system updates and the xone driver; openSU's own updater as an app, and the distro's
 updater for the image.
-Without the rest (the player, 2026-12-06, Fedora desktop): "[quote removed]"
-: openSU the one place games are added, launched and
+Without the rest (the player, 2026-12-06, Fedora desktop): no Lutris, Steam or anything else is
+needed; openSU the one place games are added, launched and
 played, Steam games through fumarole ([plan](plans/games-see-only-virtual-pads.md)). Not shut
-out: "[quote removed]" (the player, the same day); a Steam
+out: people can still install Steam if they want to (the player, the same day); a Steam
 installed by the player sees the virtual pads like any other program.
-Updating apps apart from the image (the player, 2026-12-06, Fedora desktop): "[quote removed]"
-
-. So the image holds only what needs root or the kernel (drivers such as xone,
+Updating apps apart from the image (the player, 2026-12-06, Fedora desktop): openSU's updates
+should not need the whole distro updated each time. So the image holds only what needs root or the kernel (drivers such as xone,
 udev rules, the root helper, the session entry); openSU lives outside it, in a versioned
 directory its own updater switches between with the previous one kept for a rollback, and updates on
 its own schedule; the image updates (bootc) only for the system's parts.
-Started (the player, 2026-12-08, Fedora desktop): "[quote removed]"
-.
+Started (the player, 2026-12-08, Fedora desktop): start the work on the distro and try it on the
+Ally.
 
 ## Passive stick calibration
 
-The player (2026-11-27): "[quote removed]". A sketch:
+The player (2026-11-27) asked for passive calibration, if it can work. A sketch:
 calibration that keeps learning from play instead of only from the Calibrate card. Each stick's
 ends grow when play pushes it past them, so a stick that never reaches the edge after a card
 calibration still does; its rest is re-measured when the stick sits still with no input for a

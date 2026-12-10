@@ -8,8 +8,8 @@ updated: 2026-12-08
 
 # The Ally looks blurry and Icon size does nothing
 
-The player, 2026-12-08 (device not stated, about the Ally): "[quote removed]"
-.
+The player, 2026-12-08 (device not stated, about the Ally): openSU looks blurry on the Ally and the
+icon size setting does nothing.
 
 Expected: openSU on the Ally draws sharp at the screen's own pixels, and Settings' Icon size
 changes how large the shelf's tiles are.
@@ -18,7 +18,7 @@ changes how large the shelf's tiles are.
 
 The Ally runs the Channels theme, whose Home is a set page (4 x 3 channels).
 `ui/home_layout.cpp:HomeLayout::layoutSetPage` sized its cells to fill the page and never read the
-icon level; a test held that on purpose ("[quote removed]"), a rule of
+icon level; a test held that on purpose ("the icon size leaves a set page alone"), a rule of
 ours, not the player's. Now an icon size off the default scales a set page's cells, never past one
 the page can hold, and the page holds as many as then fit (`docs/design/interface-themes.md`, "The
 page"). Shown on Fedora 2026-12-08 in hidden runs under Channels at 1920x1080: the default level
@@ -32,7 +32,7 @@ X11 over Wayland on KWin unless told, and only the Gamescope session's `session:
 for Wayland first. `app/shell_window.cpp:ShellWindow` now asks for `wayland,x11` on a Wayland desktop
 (`ShellWindow::Options::waylandDesktop`, from `Config::desktopWaylandDisplay`; gpu2d
 `WindowOptions::videoDrivers`); openSU's own session stays on Gamescope's Xwayland. Shown on
-Fedora 2026-12-08 (KDE at 2.5x): the window is a Wayland one, "[quote removed]", its
+Fedora 2026-12-08 (KDE at 2.5x): the window is a Wayland one, "2.5 pixels per dp on 3840x2160", its
 text sharp at the panel's pixels. Shown on the Ally 2026-12-08 (the player's own launch of the
-22:44 build): "[quote removed]", no "openSU"
+22:44 build): "[display] 1.5 pixels per dp on 1920x1080: the window system's", no "openSU"
 window on Xwayland, and a screenshot's text sharp at the panel's 1920x1080.

@@ -35,9 +35,8 @@ that waited for the download: "[quote removed]"
 - A Steam game through fumarole: `--wine <the build's wine> --wrapper <umu-run>` with the same
   environment minus `WINEPREFIX` (fumarole keeps its own prefix and gives umu-run its path) and
   `GAMEID=umu-<app id>`; plain Wine gets `--wine` alone. Until 2026-12-07 fumarole ran the bare
-  `wine`, so Steam games got wined3d (the player, 2026-12-07, Roboquest from the Mac: "[quote removed]"
-, then "[quote removed]";
-  fumarole's `docs/issues/proton-runner-without-dxvk.md`).
+  `wine`, so Steam games got wined3d (the player, 2026-12-07, Roboquest from the Mac: the game looked
+  wrong, and it should have used GE-Proton; fumarole's `docs/issues/proton-runner-without-dxvk.md`).
 - One rule picks a game's runner (`library::wine::resolve`): the game's pin (`settings.json`
   `wineRunnerPins`), else the runner picked in Settings › Wine (`wineRunner`), else Automatic, the
   first that can run of: the newest GE-Proton openSU installed; the newest Proton in Steam's

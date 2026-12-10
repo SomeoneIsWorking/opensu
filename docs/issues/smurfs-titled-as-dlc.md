@@ -8,7 +8,7 @@ updated: 2026-11-27
 
 # The Smurfs – Dreams is titled "The Smurfs – Dreams – Cosmic Skin"
 
-Reported by the player (2026-11-27, Ally): "[quote removed]", of the
+Reported by the player (2026-11-27, Ally): they had wondered why it said Cosmic Skin, of the
 games-folder game `~/Games/The Smurfs - Dreams/Smurf_DreamsGOG.exe`, which openSU's tile, loading
 card and Quick settings name "The Smurfs – Dreams – Cosmic Skin", a DLC's name, not the game's.
 

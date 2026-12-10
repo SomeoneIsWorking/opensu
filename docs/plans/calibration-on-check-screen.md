@@ -47,7 +47,7 @@ Shown on the Ally 2026-12-08 with its Xbox Elite 2 pad: Calibrate opens the chec
 ("[quote removed]") with `settings.json` unchanged. A full calibration needs
 the player's hands on the pad.
 
-The player, 2026-12-08 23:30 (Ally): "[quote removed]". The openSU they
+The player, 2026-12-08 23:30 (Ally): every step looked undermined. The openSU they
 were running (`app-opensu@…`, pid 420928) started at 23:14, before fa5aa333 was installed
 (23:20) and 1c9f63c8 and 04d5eb09 (23:29), so it showed none of them: two rows, no Rainbow, the
 screen that would not reopen. Installing replaces the file only; a running copy keeps the old

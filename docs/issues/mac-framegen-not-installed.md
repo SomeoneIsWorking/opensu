@@ -11,8 +11,8 @@ updated: 2026-12-08
 The player, 2026-12-08 (Mac, relayed by mac-rc), on a stream of Zelda3D: Revamped from Fedora:
 "[quote removed]".
 
-Asked which way, the player, 2026-12-08 (Mac, relayed by mac-rc): "[quote removed]"
-. The Mac's generator is step 7 of `docs/plans/remote-frame-generation.md`; until it lands a
+Asked which way, the player, 2026-12-08 (Mac, relayed by mac-rc): it should get frame generation.
+The Mac's generator is step 7 of `docs/plans/remote-frame-generation.md`; until it lands a
 build without one stays quiet.
 
 The Mac's log (build 7e1629c3): at 18:24:27 UTC 24% of frames were lost or late, the guest asked

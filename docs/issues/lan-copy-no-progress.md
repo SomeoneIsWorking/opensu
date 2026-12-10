@@ -8,9 +8,9 @@ updated: 2026-12-03
 
 # Copying a game from another device shows no progress and cannot be stopped
 
-Reported 2026-12-03 (ROG Ally, Roboquest's details page copying from fedora): "[quote removed]"
-
-
+Reported 2026-12-03 (ROG Ally, Roboquest's details page copying from fedora): copying from another
+device shows no progress in Downloads and no stop or cancel, and keeps going from 1% to Checking and
+back to 1%; the player is tired of half-finished features.
 
 Status: fixed 2026-12-03.
 

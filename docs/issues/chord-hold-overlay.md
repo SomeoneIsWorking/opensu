@@ -86,7 +86,7 @@ them to `chordsOn`'s source when it lands.
 
 ## On the Ally (open)
 
-Reported by the player (2026-11-26): "[quote removed]". The
+Reported by the player (2026-11-26): on the Ally, holding Guide did not show the chord list. The
 list shows when the hold is sent through the control channel (`/input "guide 1500ms"`), so the
 shell side works. The Ally's MCU (`0b05:1abe`) was missing from USB after a suspend resume, so the
 physical Control Center button sent nothing; a warm reboot did not bring it back and it needs a full

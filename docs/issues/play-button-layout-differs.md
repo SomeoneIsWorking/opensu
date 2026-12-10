@@ -8,8 +8,8 @@ updated: 2026-12-03
 
 # The Play button lays out unlike every other row
 
-Reported 2026-12-03 (ROG Ally): "[quote removed]"
-
+Reported 2026-12-03 (ROG Ally): other menu items have the text on the left and the icon on the right,
+but the main Play button has its icon on the left and the text in the centre.
 
 Status: fixed 2026-12-03. `ui/icon_widgets.cpp:IconButton::paint` draws the label at the row inset
 on the left and the marks at the right end, as `IconItem` rows do; the page's Play is always an

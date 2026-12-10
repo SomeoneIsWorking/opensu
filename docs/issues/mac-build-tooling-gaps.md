@@ -16,7 +16,7 @@ Reported by the Mac session (2026-12-01, Mac), building 46dbf0a8:
   configured; `configure` is missing from the sequence.
 
 Reported by the Mac session (2026-12-01, Mac), configuring 68b40ef7 in a `build/check` from before
-it: configure stopped with "[quote removed]". The cache named the new
+it: configure stopped with "openSU needs libcrypto (OpenSSL 3)". The cache named the new
 triplet `arm64-osx-opensu`, but `OPENSSL_CRYPTO_LIBRARY`, `OPENSSL_INCLUDE_DIR` and
 `pkgcfg_lib__OPENSSL_crypto` still pointed into `vcpkg_installed/arm64-osx-opensu`, which vcpkg's
 install step did not touch. Deleting `build/check` fixed it; a Windows tree from before the rename
@@ -29,5 +29,5 @@ step printed the move and configured against the current prefix.
 
 ## Abandoned
 
-The user, 2026-12-10, on Fedora (relayed by the fedora session): "[quote removed]".
+The user, 2026-12-10, on Fedora (relayed by the fedora session): Mac work is abandoned.
 Nothing further is done here.

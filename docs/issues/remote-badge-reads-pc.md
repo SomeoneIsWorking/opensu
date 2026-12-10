@@ -8,7 +8,7 @@ updated: 2026-12-03
 
 # Another openSU's PS2 game is marked "PC"
 
-Reported 2026-12-03 (ROG Ally): "[quote removed]"
+Reported 2026-12-03 (ROG Ally): Ben 10 is also marked PC, with no telling why or what PC means.
 
 Status: fixed 2026-12-03. The listing carries the default emulator's catalog id (`runnerId`), and
 `artwork/artwork_store.cpp:giveStored` gives another openSU's game the icon this device keeps

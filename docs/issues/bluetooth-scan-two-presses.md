@@ -8,8 +8,8 @@ updated: 2026-12-08
 
 # Bluetooth's scan button takes two presses
 
-Reported 2026-12-03 (Fedora desktop): "[quote removed]"
-Scanning, press to stop"[quote removed]"
+Reported 2026-12-03 (Fedora desktop): on Bluetooth, the scan button takes two presses to change to
+its scanning state, and two more to stop.
 
 ## Observed
 

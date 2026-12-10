@@ -8,9 +8,8 @@ updated: 2026-12-02
 
 # A paired device sees the host's game but cannot close it or start another
 
-Reported 2026-12-02 (ROG Ally, Fedora hosting): "[quote removed]"
-
-
+Reported 2026-12-02 (ROG Ally, Fedora hosting): the Ally says fedora is playing Super Metroid, but
+nothing anywhere closes it to start another game, though the Ally is paired.
 
 Status: open. Rules are in [remote-busy-host](../plans/remote-busy-host.md).
 

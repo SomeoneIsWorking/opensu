@@ -8,8 +8,8 @@ updated: 2026-12-10
 
 # The Ally's own pad is named as an Xbox One Elite 2 pad
 
-The player, 2026-12-10 (Fedora, about the Ally): "[quote removed]"
-. The calibration log of their recalibration at 14:13 is named
+The player, 2026-12-10 (Fedora, about the Ally): the Ally's own pad shows as an Xbox One Elite 2.
+The calibration log of their recalibration at 14:13 is named
 `Microsoft-X-Box-One-Elite-2-pad-20261210-141313.csv` (issue 267), and openSU names the pad the same
 way elsewhere.
 

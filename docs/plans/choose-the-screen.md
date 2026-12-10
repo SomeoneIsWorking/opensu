@@ -9,8 +9,8 @@ created: 2026-11-27
 
 Status: built on a desktop (Devices › Display, `host/screens`); not yet in openSU's own session.
 
-Asked by the player (2026-11-27, Ally docked to a TV): "[quote removed]"
-.
+Asked by the player (2026-11-27, Ally docked to a TV): point the Ally at the TV, and make that an
+option in openSU.
 
 openSU offers the screens connected to the machine (the built-in panel, a TV or monitor on the dock)
 and moves itself, and the game running in it, to the one the player picks: that screen turns on and

@@ -10,12 +10,11 @@ updated: 2026-12-08
 
 Closed 2026-12-08 at the player's word: fixed in code, not seen on the Mac.
 
-The player, 2026-12-08 (device not stated), on the Mac checks still pending for this and issue 197: "[quote removed]".
+The player, 2026-12-08 (device not stated), on the Mac checks still pending for this and issue 197: close them.
 
 
-The player, 2026-12-07 (MacBook Air): "[quote removed]"
-
-.
+The player, 2026-12-07 (MacBook Air): moving the mouse over another, focused app on macOS still plays
+openSU's hover sounds, so the pointer still moves inside openSU when it is not focused.
 
 macOS (and KDE) send pointer motion to the window under the pointer whether or not it has keyboard
 focus. `ShellWindow` (`src/app/shell_window.cpp`) turns every `SDL_EVENT_MOUSE_MOTION` into a pointer

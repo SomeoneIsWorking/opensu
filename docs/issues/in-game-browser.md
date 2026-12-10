@@ -13,10 +13,10 @@ Status: open, planned.
 The player: like the Decky web browser plugin, "[quote removed]"
 .
 
-One browser for both (2026-12-05, Fedora, the player): "[quote removed]"
-. It is openSU's own browser of `docs/plans/store-sign-in.md` step 2
-(the player, 2026-11-25: "[quote removed]"
-), on the
+One browser for both (2026-12-05, Fedora, the player): not only an in-game browser, but one for
+things such as GOG's sign-in too. It is openSU's own browser of `docs/plans/store-sign-in.md` step 2
+(the player, 2026-11-25: openSU needs its own browser that can import cookies from another browser,
+Zen here, so a Google login works on GOG and Epic when the player wants it), on the
 platform's engine, with openSU's own profile and cookies imported on request. The earlier
 decision here, an installed Chromium or Firefox in kiosk mode, is dropped: it cannot watch for a
 store's redirect.

@@ -8,8 +8,8 @@ updated: 2026-12-03
 
 # The mouse cursor is huge and low resolution
 
-Reported 2026-12-03 (device not stated; Fedora desktop likely): "[quote removed]"
-
+Reported 2026-12-03 (device not stated; Fedora desktop likely): the mouse pointer is huge and low
+resolution in openSU, perhaps an X11 matter.
 
 ## Observed
 

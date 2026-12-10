@@ -19,8 +19,8 @@ Requested 2026-11-10: "[quote removed]"
   pad profile written when none does.
 - No emulator stops on a dialog a pad cannot close at start: its own update check, first-run
   wizard or "new version" prompt is off for openSU's launches.
-- openSU's settings stay in the emulator's own files: decided by the player on 2026-11-11 ("[quote removed]"
-). Starting the emulator outside
+- openSU's settings stay in the emulator's own files: decided by the player on 2026-11-11 (openSU may
+  change emulator configs permanently, with no reason to restore them). Starting the emulator outside
   openSU then runs with them too.
 - Updates come from openSU: Settings › Emulators checks and installs each emulator's official
   build (`library/emulator_release`, `app/emulator_downloads`), for every emulator that publishes

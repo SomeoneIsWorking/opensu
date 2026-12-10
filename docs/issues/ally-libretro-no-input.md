@@ -8,8 +8,8 @@ updated: 2026-12-03
 
 # Libretro games take no input on the Ally
 
-Reported 2026-12-03 (ROG Ally, 70bb286f): "[quote removed]"
-
+Reported 2026-12-03 (ROG Ally, 70bb286f): Libretro games take no input on the Ally, so they cannot
+be played.
 
 ## Observed
 

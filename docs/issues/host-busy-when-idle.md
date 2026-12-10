@@ -10,8 +10,8 @@ updated: 2026-12-01
 
 Status: open, not investigated.
 
-Reported by the player (2026-11-25): "[quote removed]"
-. Reported with a remote play session from fedora to the Ally,
+Reported by the player (2026-11-25): Fedora sounded busy with heavy CPU use while no agents were
+working on it. Reported with a remote play session from fedora to the Ally,
 so openSU's host side (capture, encode, the nested Gamescope) is the first suspect.
 
 ## Next

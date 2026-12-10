@@ -8,9 +8,9 @@ updated: 2026-12-08
 
 # Minecraft from openSU through Prism Launcher's controller mode
 
-The player, 2026-12-08 (relayed by the Prism Launcher session, prism-pad): "[quote removed]"
-
-.
+The player, 2026-12-08 (relayed by the Prism Launcher session, prism-pad): first a gamepad interface
+for Prism Launcher, added to openSU on the Ally and on Fedora, so games can be started and played
+with a controller.
 
 Prism's side lives in the fork `SomeoneIsWorking/PrismLauncher`, installed as the Flatpak
 `org.prismlauncher.PrismLauncher` on Fedora and the Ally.
@@ -40,11 +40,11 @@ instance (Prism applied Fabric and fetched its libraries), and Close game ended 
 empty). On the Ally (prism-pad's run, Prism ee00acc02): the "Minecraft" tile
 (`own:folder-d7f43d35843d82db`) started `--gamepad --launch Minecraft`, Minecraft 1.21.7 booted, and
 Controllable played it in a world from openSU's virtual pad. Save and Quit, then Quit Game,
-brought back Prism's shelf, and quitting Prism ended the tile ("[quote removed]", `inGame` false).
+brought back Prism's shelf, and quitting Prism ended the tile ("Minecraft is over", `inGame` false).
 Not yet played by the player.
 
-Phase 2 taken back. The player, 2026-12-08 (Fedora, relayed by the fedora session): "[quote removed]"
-. Only the "Prism Launcher (Controller)" tile
+Phase 2 taken back. The player, 2026-12-08 (Fedora, relayed by the fedora session): the individual
+Minecraft instances should leave openSU's library. Only the "Prism Launcher (Controller)" tile
 stays; the per-instance tiles go at their source, `library/prism_instances`.
 Removed 2026-12-08: `library/prism_instances` is gone and the library no longer runs
 `--list-instances`; nothing in openSU passes Prism `--list-instances` or `--launch` now.

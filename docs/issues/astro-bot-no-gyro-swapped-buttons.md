@@ -21,8 +21,7 @@ openSU (20261204-141916, 20261204-142028, 20261205-002510). openSU's journal sho
 Expected: a game launched from openSU sees the player's motion sensors and its face buttons
 by position, as it does from a terminal.
 
-Priority, the user's words on 2026-12-05: "[quote removed]"
-. Gyro passthrough comes first.
+Priority (2026-12-05): gyro support had been asked for many times. Gyro passthrough comes first.
 
 ## Cause
 

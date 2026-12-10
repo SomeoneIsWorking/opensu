@@ -44,5 +44,5 @@ hopping channels: with AirDrop off the late arrivals went from 7.3 a second to n
 
 ## Abandoned
 
-The user, 2026-12-10, on Fedora (relayed by the fedora session): "[quote removed]".
+The user, 2026-12-10, on Fedora (relayed by the fedora session): Mac work is abandoned.
 Nothing further is done here.

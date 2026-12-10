@@ -97,7 +97,7 @@ Visible deltas from the baseline:
   iiSU names no place.
 - The dock stays shown on Library by default: iiSU hides it there 1.2 s after L1/R1
   (`persistentNavBarOnPlatforms` false), which left a mouse or keyboard player no visible way back
-  to Home. The Library layout picker has iiSU's "[quote removed]" option (here "on Library"),
+  to Home. The Library layout picker has iiSU's "Pin navigation bar" option (here "on Library"),
   default on, kept in `settings.json` as `pinLibraryDock`; off gives iiSU's behaviour.
 - Library tools, openSU's own (iiSU has none of the filters or the sort). Global Search is iiSU's
   panel (S, Ctrl+F, `/`, the bottom-left corner's Search prompt, or Search in the Guide menu off a game): case- and accent-insensitive substring on the
@@ -231,7 +231,7 @@ game has been observed running yet.
 | S044 | Giveaways: free-to-keep offers from Epic, GOG and Steam read in the background, a Library tile opening a toolkit screen with art, store, ends-in and Owned, details with Claim (store page; Steam's in Big Picture when openSU's Steam runs) (`docs/issues/giveaways.md`) | partial | S002, S007, S043 | G001 |
 | S045 | The player's own games: Add a game picks a Linux program, script, AppImage, Windows `.exe` or shortcut, identifies it (title, platform, Steam app and cover) for the player to confirm; Steam shortcuts and Lutris games imported read only, picked from a list, a Lutris game as the Steam app Lutris runs it as; Add a game folder keeps a folder of shortcuts or games in step with the library; Match a different game, Rename, Change file, Remove from library (`docs/issues/own-games.md`) | partial | S004, S038 | G001 |
 | S046 | Windows release: clang-cl build with vcpkg, Job Object launches, Win32 process table and game windows, the shell minimized under a game and raised for the Guide, Steam from the registry and `steam://`, native GOG and Epic builds, controller batteries through SDL, librashader `.dll`, per-user Inno Setup installer, `windows` CI and release jobs (`docs/issues/cross-platform-releases.md` step 2) | partial | S042 | G005 |
-| S047 | macOS release: Homebrew LLVM build with vcpkg, process-group launches, libproc process table, game windows from the window server, the shell minimized under a game and raised for the Guide, Steam from Application Support and `steam://`, GOG and Epic Mac builds, `apple/osx/arm64` cores, librashader `.dylib`, MoltenVK through portability enumeration, ad-hoc signed `openSU.app` zip, `macos` CI and release jobs (`docs/issues/cross-platform-releases.md` step 3); abandoned: "[quote removed]" (the user, 2026-12-10, Fedora) | partial | S042 | G005 |
+| S047 | macOS release: Homebrew LLVM build with vcpkg, process-group launches, libproc process table, game windows from the window server, the shell minimized under a game and raised for the Guide, Steam from Application Support and `steam://`, GOG and Epic Mac builds, `apple/osx/arm64` cores, librashader `.dylib`, MoltenVK through portability enumeration, ad-hoc signed `openSU.app` zip, `macos` CI and release jobs (`docs/issues/cross-platform-releases.md` step 3); Mac work abandoned (the user, 2026-12-10, Fedora) | partial | S042 | G005 |
 | S049 | A game's saves per emulator (`library::saves`: Switch's yuzu, Eden's newer, Ryubing's and Kenji-NX's layouts, Flatpak folders, the runner's `.srm`, state and LRPS2's `.ps2` card, mGBA's `.sav`, DuckStation's cards) and Copy saves between installed emulators of a game from the details page (Switch emulators; mGBA and the runner for GB/GBC/GBA; DuckStation and the runner for PS1, converted where the formats differ), into a save the target lacks too, off the frame, refused while either runs, backed up first and undoable (`docs/plans/save-transfer.md`, `docs/plans/cloud-saves.md` step 1) | partial | S008, S026 | G001 |
 | S048 | Touch UI: tap, drag, fling and long press through gpu2d's navigator; while a finger or mouse leads, a top-bar Back and Menu button, every hint a 48 dp button, the corner prompts side by side and tappable, scroll bars; the system's Back as B (`docs/issues/cross-platform-releases.md`) | partial | S042 | G002, G005 |
 | S050 | LAN step 1: `_opensu._tcp` announced and found over Avahi (Linux), NSD (Android), Bonjour's dns_sd (macOS) and windns (Windows 10 version 1809 and newer), a name clash renaming the service instance (Windows' instance carries the id's start, as its DNS client reports no clash) while the peer stays its id, pairing with a six-digit code on both screens and a per-peer secret in the secret store, signed requests with ChaCha20-Poly1305-sealed bodies on a LAN listener of its own, each paired openSU's installed games and covers as a Library launcher, Remove revoking both sides; shown with three hidden openSUs on one machine over real mDNS, and on macOS and Windows CI runners by `lan_discovery`, two nodes of one name pairing and listing games through mDNSResponder and Windows' DNS client; a hidden openSU on this PC and a Huawei tablet found and paired each other over Wi-Fi (`docs/design/lan.md`, `docs/plans/lan-remote-play.md`) | partial | S001 | G001 |
@@ -250,7 +250,7 @@ game has been observed running yet.
 | S063 | Mayflash DolphinBar and real Wii Remotes (`docs/plans/dolphinbar.md`): the bar's mode and Bluetooth remotes found from the HID devices and said on Devices › Controllers; a Wii game on Dolphin keeps the player's real remotes while they are here and gets back a slot openSU emulated, emulated remotes only without them; built, tested with fake devices and proved in Dolphin on scratch configs with a fake bar (`docs/plans/dolphinbar.md` Proof), not tried on the real bar; a Wii Remote is a shell pad over Bluetooth or in a mode-4 bar's slot (sideways, upright with its Nunchuk, or its Classic Controller by button place), let go of while a Wii game plays the real remotes and taken back after; a Bluetooth remote's IR camera points the shell's pointer in the range fitted in Settings › Controls › Wii Remote pointer, which also says where the sensor bar stands; Settings › Controls › Wii Remotes in Wii games (Real when here, Emulated always); shown with fakes (a bar slot on a pseudo-terminal, uinput remotes) in a hidden openSU and in Dolphin, not on the real bar or remotes; a bar's remote does not point (its camera is not turned on over hidraw) | partial | S024 | G001, G003 |
 | S064 | Interface themes (`docs/design/interface-themes.md`, `docs/plans/channels-theme.md`): a theme is a folder of data read strictly (palette, type, shape, spacing, tiles, Home options, sounds, music), shipped or the player's, chosen in Settings › Appearance › Interface theme; iiSU's look the default and Channels, Wii-inspired, the second, with its own bell cues and a menu music loop (Settings › Audio › Menu music, Interface sounds' Theme's). Shown in a hidden openSU: the iiSU look's frames match those before the change but for the new rows; Channels' frames show its palette, Nunito, its 4 x 3 pages of wide channel tiles filled by rows with wells, a page sliding on a turn and focus crossing its edge, the clock beside the dock (above it on a narrow screen) at 1280 x 800 and in portrait (`docs/issues/channels-layout.md`), its 12 cues loaded and its loop playing (SDL disk audio, about -30 dBFS). Not yet: seen on a phone or tablet, the pointer and touch walked by hand; the keyboard, mapping editor, chord list and volume display still in iiSU's colours | partial | S005, S019, S020 | G002 |
 | S065 | Online play and LAN pairing over the player's own ZeroTier or Tailscale (`docs/design/online.md#tailscale-and-zerotier`, `docs/design/lan.md#discovery`): a code keeps Tailscale's and ZeroTier's addresses first, then the gateway's, from Lucent's interface list (`lucent::net`), with interfaces without a carrier (idle Docker and libvirt bridges) and link-local addresses left out; LAN discovery and the listener were already on every interface. Shown in `tools.nat_lab`: `zerotier` (symmetric NATs both sides, a `zt0` that is not the default route, two idle bridges) failed with `Failure::Unreachable` before (code locals eth0 and the two bridges, nothing on `zt0`) and connects after (locals `10.147.17.1 10.0.1.2`, 662 frames of netplay over `zt0`, state checks matching); `zerotier-lan` pairs over `zt0` on its own Avahi. On mGBA (built-in) as openSU downloads it, `zerotier` and `tailscale` show both players' A on both screens. Not yet: a real ZeroTier network (the checklist in online.md) | partial | S059, S050 | G001 |
-| S066 | Wine games inside openSU's window on macOS, without Screen Recording (`docs/plans/mac-wine-embed.md`): winemac.drv's windows hosted as `CALayerHost`s under the interface, keyboard, mouse and the on-screen keyboard forwarded over `OPENSU_EMBED_SOCKET`, the raised window for any game that does not embed; Guide also opens the Games app (`docs/issues/mac-guide-opens-games-app.md`); abandoned: "[quote removed]" (the user, 2026-12-10, Fedora) | partial | S004 | G003, G005 |
+| S066 | Wine games inside openSU's window on macOS, without Screen Recording (`docs/plans/mac-wine-embed.md`): winemac.drv's windows hosted as `CALayerHost`s under the interface, keyboard, mouse and the on-screen keyboard forwarded over `OPENSU_EMBED_SOCKET`, the raised window for any game that does not embed; Guide also opens the Games app (`docs/issues/mac-guide-opens-games-app.md`); Mac work abandoned (the user, 2026-12-10, Fedora) | partial | S004 | G003, G005 |
 | S067 | The player's own folders in the library (`docs/plans/library-folders.md`): made by hand with an icon, nested, a game in several; Favourites (built in, Steam's favourites plus the player's) and any folder as a dock tab; automatic folders from Steam's store tags (New automatic folder lists the library's tags by count; Local Co-Op held 59 games on this PC, 2026-12-08); the manifest's tags to come | partial | S001 | G001, G002 |
 
 ## Capability details
@@ -490,7 +490,7 @@ release number prefix goes, a trailing `, The` (also A, An, Le, La, Les, Il, El,
 Los, `L'`) moves to the front, and a name without spaces reads its underscores as spaces. The
 artwork key stays the untouched name, so box art matching is unchanged. An arcade system's zip
 is a MAME short name, so its title is the description libretro-database lists for it
-(`sf2` is "[quote removed]"), cleaned the same way, and that
+(`sf2` is "Street Fighter II: The World Warrior (World 910522)"), cleaned the same way, and that
 description is its artwork key, the name libretro's MAME box art carries. The
 listings are `metadat/fbneo-split/FBNeo - Arcade Games.dat` (1,791,303 bytes, CRC-32 67cc252a)
 and `metadat/mame-split/MAME 2016.dat` (2,118,571 bytes, CRC-32 1ecf3c2e) of libretro-database
@@ -740,7 +740,7 @@ The game gets its own session so a shell exit or a hangup cannot reach it, and t
 shell's window goes down once the game shows a window and comes back when it
 leaves. Until then the shell shows a launch card over the grid (`ui::ProgressScreen`): the title, the
 stage (waiting for Steam, updating with a bar, Steam's launch task, starting, loading) and B to cancel.
-Inside Gamescope "[quote removed]" means a pid in the game's process trees owns an
+Inside Gamescope "shows a window" means a pid in the game's process trees owns an
 entry of `GAMESCOPE_FOCUSABLE_WINDOWS` on the root (window, app id, pid triples,
 the pid found by Gamescope); outside it there is no display to watch and a running
 process counts. A game that leaves before it shows a window is reported as such.
@@ -792,11 +792,11 @@ for 10 s, idles 2 s, then starts the game — so the game is only "gone" when St
 says it is not running, no process matches the hint and Steam's action is over.
 An error Steam reports on the action (`AppError_N`, localized) is the failure. A
 game Steam already runs is returned to without a second `-applaunch`, which would
-only raise Steam's "[quote removed]" dialog. Non-Steam games keep the
+only raise Steam's "Game already running" dialog. Non-Steam games keep the
 process-and-window check, bounded at three minutes.
 
 Verified: Cuphead at 3840x2160 in a headless Gamescope launches through setup to
-its window with no false "[quote removed]" (the reported bug),
+its window with no false "closed before it showed a window" (the reported bug),
 and the shell hides at the window. `handoff_test` covers a staged launch with a
 gap, a Steam-reported error and a returned-to running game.
 
@@ -977,7 +977,7 @@ red night mode nor `GAMESCOPE_DEBUG_HDR_HEATMAP` changed the capture, cause not 
 
 Install session mode (Power list outside the login session, `host::SessionMode`): "Install
 session mode" shows while no entry for this openSU is in a directory SDDM reads or the selector is
-missing; "[quote removed]" once both are there. Install asks through `confirm` (what it is, that
+missing; "Switch to session mode" once both are there. Install asks through `confirm` (what it is, that
 openSU becomes its own login session on Gamescope with no desktop, that Power then Switch to
 desktop comes back, what is installed where, that an administrator password is needed; Install and
 Cancel by pad, keyboard or mouse; Back cancels, a right click is never Back). Install stages the
@@ -993,7 +993,7 @@ mode's detection at a stand-in folder, so a test run on a machine with session m
 still shows Install (`docs/guide/environment.md`, Testing polkit's questions). A hidden run refuses
 both switches in `host::makeReadOnlySessionMode`, never reaching the selector or KDE's logout:
 seen 2026-11-04 with a stand-in root holding an entry for the build's openSU and a stand-in
-selector, Switch to session mode, Switch: "[quote removed]", the selector never
+selector, Switch to session mode, Switch: "changes are off in a hidden run", the selector never
 run, the desktop session still active. pkexec is openSU's own child
 (`host_services`' stand-in records its parent), and polkit asks the agent registered for pkexec's
 parent before the session's: openSU registers its own (`host/polkit_agent`, sd-bus) for its
@@ -1004,12 +1004,12 @@ session, which has no agent, gets one. openSU's own card (`polkit_prompt_control
 stack polkit's service runs, with nothing tied to one module (`docs/issues/polkit-card-non-password-pam.md`):
 the card opens when polkit calls BeginAuthentication, waiting with polkit's message, a sweeping bar
 and Cancel and no field; each `PAM_TEXT_INFO` or `PAM_ERROR_MSG` replaces its note in place, waiting
-or with a field (fprintd's "[quote removed]" between tries); a field is added only for
+or with a field (fprintd's "Failed to match" between tries); a field is added only for
 `PAM_PROMPT_ECHO_OFF` (masked) or `ECHO_ON` (shown as typed), labelled with PAM's question, typed on
 the pad's keyboard or a keyboard, and goes to polkit-agent-helper-1, after which the card waits
 again while the answer is checked; the helper's `SUCCESS` closes it whether or not anything was
-asked; a refused password is asked again with "[quote removed]"; B,
-waiting or asking, dismisses it (pkexec 126, "[quote removed]") and ends the helper
+asked; a refused password is asked again with "That password was not accepted. Try again."; B,
+waiting or asking, dismisses it (pkexec 126, "authentication was cancelled") and ends the helper
 as polkit's own agents do: its stdin and stdout closed, then, if it still runs 200 ms later (PAM
 holds it until a module returns: 2.3 s here under `pam_faildelay`), SIGTERM to its process group
 and SIGKILL after 2 s, each logged as `[launch] SIGTERM to process group N: sent` or the error; a
@@ -1023,7 +1023,7 @@ Cancel during a 20 s wait (the helper and its `sleep` gone); and with the real h
 `pkexec /bin/true`, a wrong password (field, waiting through `pam_faildelay`, asked again) and
 Cancel at the field (SIGTERM sent at 200 ms, the helper gone within 0.46 s of the press); a
 stand-in that ignores SIGTERM and exits on stdin's end is gone with no signal sent. Earlier, inside the fork's headless Gamescope, the same wrong password and dismissal
-under "[quote removed]". Unverified: the right
+under "Authentication is needed to run `/bin/true' as the super user". Unverified: the right
 password (left to the player, who knows it), a real non-password module (fprintd, howdy, pam_u2f,
 the remote-biometry module) end to end, a finger-typed answer (the control channel cannot inject
 touch), and the real installer through the agent. Quitting openSU (`POST /quit`, SIGTERM) while an
@@ -1072,7 +1072,7 @@ needs nothing from SDDM.
 Abnormal end (`host::LoginSessionEnd`, run by `session::LoginSession` after the top-level
 Gamescope ends): SDDM with `Relogin=true` and autologin on openSU logs in again at every end, so a
 failing Gamescope (lavapipe: `Failed to initialize Vulkan`; Venus: abort) was a relogin loop of
-about one login per second, and "[quote removed]" would have trapped a user in it. The end
+about one login per second, and "Switch to session mode" would have trapped a user in it. The end
 is abnormal when Gamescope exits non-zero or by a signal, or exits at all within 30 s of the start
 (`quickEndWindow`; the inner openSU dying at once is also such an end), and nobody asked for it.
 Not abnormal: SIGINT/SIGTERM taken by `CompositorSession` (logout, shutdown; `stopRequested()`),
@@ -1175,7 +1175,7 @@ code, `docs/design/frame-generation-spec.md`): it reads the LSFG 3 SPIR-V from t
 refuses (logged once, real frames only), and runs the per-real-frame and per-generated-frame passes
 on Gamescope's device, FP16 when the device has it. d155d8c9 measures the base rate from the
 commits' ready times over a full 15-interval history in both modes, without the outlier that
-restarts it (`docs/issues/adaptive-lsfg-vk.md`, "[quote removed]"). 3f14f6e3 makes the
+restarts it (`docs/issues/adaptive-lsfg-vk.md`, "Base rate after a change"). 3f14f6e3 makes the
 DRM backend composite while `GAMESCOPE_COLOR_NIGHT_MODE` is on when the planes have no colour
 properties, since scanout would skip the LUT that carries it (S010). 4d39f793 adds an optional fourth
 night mode value, the tint's HSV value, so a warm white can keep white's luminance and clip past
@@ -1259,13 +1259,13 @@ to the player's):
 - Game in front, nothing set: `GAMESCOPE_FRAMEGEN` 0; PipeWire 49.5 shown/s, at most 51 new
   images in a second.
 - Super Nintendo tab Fixed 1.25x: the atoms read `FRAMEGEN 1, MODE 0, RATIO 1250` and the DLL
-  path in `library2`; the Game tab shows Mode "[quote removed]".
+  path in `library2`; the Game tab shows Mode "Fixed, From Super Nintendo".
 - Game tab Mode override Adaptive, Target override 60 fps: `MODE 1, TARGET 60000`; Gamescope logs
-  "[quote removed]" and, every 2 s, 50.0 real/s,
+  "Pacing generating at real 16: base 50.26 fps, target 60.00 fps" and, every 2 s, 50.0 real/s,
   58.5 to 60.0 shown/s, about 50 generated/s, 0 or 1 dropped; PipeWire 60.0 shown/s, up to 62 new
   images in a second (`frames/adaptive60-*.png`: four consecutive shown frames of the attract demo).
-- Game tab Mode override off, live: `MODE 0, RATIO 1250` again, "[quote removed]".
-- Close game: `GAMESCOPE_FRAMEGEN` 0; openSU logs "[quote removed]".
+- Game tab Mode override off, live: `MODE 0, RATIO 1250` again, "From Super Nintendo".
+- Close game: `GAMESCOPE_FRAMEGEN` 0; openSU logs "frame generation off: no game in front".
 
 Verified nested (`scratch/framegen/`, `tools/fg.py`, `tools/measure`): the player's own data,
 config and `Lossless.dll`, the fork at `7bc32a74` in the nested (Wayland) backend on a private
@@ -1321,7 +1321,7 @@ change Close game ran `systemctl kill --signal=SIGKILL` and the runner logged no
 Ocarina of Time `ran 1699 frames` then `the core's Vulkan context is destroyed` (`after-mupen/`),
 a close 0.6 s after launch wrote Kirby's `.srm` at exit, its mtime the close (`after-mgba-quick/`),
 each toasted "… closed" with the scope `Stopped`, not killed, in the journal; a stand-in emulator
-that ignores SIGTERM got it at 18:40:18.588 UTC and systemd's "[quote removed]" at
+that ignores SIGTERM got it at 18:40:18.588 UTC and systemd's "Stopping timed out. Killing." at
 18:40:23.599 (`after-term-ignoring/`). Unproven: a Wine game closed this way. A game's program path and arguments reach it as given, `$` included
 (`--expand-environment=no`). Scope ownership, escape-proof stop, tree kill and force-close are
 tested with real processes and a fake `steam`; a real Steam launch is not yet exercised.
@@ -1426,11 +1426,11 @@ zeroed): while a launch runs each gamepad player's `id` is the Nth virtual pad's
 gets a Pro Controller in Ryujinx's default pad layout, the update prompt is off, and a version 71
 `Config.json` (SDL3 builds) is migrated down to the 70 that Ryubing 1.3.3 reads (`library/ryujinx_config`);
 verified with 1.3.3 on a copy of the player's config (`scratch/ryu-azahar/runs/ryujinx2`: presses
-take Chocobo's Mystery Dungeon from "[quote removed]" to Select Play Mode, the file keeps the rule's
+take Chocobo's Mystery Dungeon from "Press Any Button" to Select Play Mode, the file keeps the rule's
 settings). A player without `Config.json` gets Ryujinx's own first-start settings with
 player 1 on the virtual pad, kept as written; verified with 1.3.3 on a copy without the file
 (`scratch/switch-gaps/runs/ryujinx-fresh-after`: presses take Chocobo's Mystery Dungeon to Select
-Play Mode; before, `ryujinx-fresh-before`, it stayed on "[quote removed]"). Gap: a `Config.json`
+Play Mode; before, `ryujinx-fresh-before`, it stayed on "Press Any Button"). Gap: a `Config.json`
 newer than 71 stays the player's for the run.
 Azahar binds the 3DS by `engine:sdl,guid:<GUID>,port:<k>` in `qt-config.ini`'s active profile,
 SDL's full GUID: while a launch runs its SDL bindings play the first virtual pad, a keyboard-only
@@ -1453,7 +1453,7 @@ Nunchuk layout is seen reaching the game (title, shakes, stick) but not walking 
 Super Mario Galaxy and Xenoblade are unproven table rows; players 2-4 get a remote only when their
 slot already has one; an evdev-bound GameCube slot loses its mappings for the default.
 The standalone mGBA loads the input profile named for a pad's SDL joystick name, and none of its
-built-in ones matches the virtual pads' "[quote removed]": while a launch runs
+built-in ones matches the virtual pads' "Xbox 360 Controller": while a launch runs
 `[gba.input-profile.Xbox 360 Controller]` gets each button the player's lacks from mGBA's own xpad
 profile (`library/mgba_config`); verified with the downloaded 0.10.5 (`scratch/dolphin-launch/runs/mgba`:
 Start leaves Kirby & the Amazing Mirror's demo for the title, the face buttons open its language menu,
@@ -1720,7 +1720,7 @@ of FSR and Linear back to back: FSR's edges are visibly crisper. Closing the gam
 Gaps: not run in the login session or with the shell window shown, where the shell's own overlay
 window sees the smaller screen while a game runs; the Deck's two-Xwayland split would keep it at
 full size. A game that picks its own resolution from its settings can still ask for more (Absolute
-Drift asks for "[quote removed]"); Gamescope then fits whatever window it gets.
+Drift asks for "native desktop resolution"); Gamescope then fits whatever window it gets.
 
 ### S020 to S022 — Settings, install folders, volume, chords, scale
 
@@ -1732,7 +1732,7 @@ standard widget (switch flips on A, choice steps on Left/Right, A holds a slider
 A or B lets it go, A lists a choice's options); Emulators is headed sections with sub-pages
 (Downloads, BIOS, consoles, cores, a layer's page); Remove, Clear, Reset and Disconnect ask in a
 dialog; leaving with Integrations' changes not applied asks Apply, Discard or Keep editing, and
-Apply says how many changes it put in force; rows set from the command line or environment say "[quote removed]", never
+Apply says how many changes it put in force; rows set from the command line or environment say "Set by how openSU was started", never
 the variable or a raw path; About shows the version; "Choose artwork" offers Y to connect
 SteamGridDB when it is not connected. The mouse hovers, clicks and wheels through the same
 widgets. Verified in hidden runs at 1280x800 and 1920x1080 driven over the control channel
@@ -1873,8 +1873,8 @@ version and `gameinfo` agree for every game. Details in `docs/issues/game-update
 ### S037 — Uninstall
 
 An installed store game's details page and tile menu offer Uninstall; it asks first in a `confirm`
-dialog saying what goes ("[quote removed]", "[quote removed]",
-"[quote removed]", "[quote removed]"), its Uninstall
+dialog saying what goes ("legendary deletes the Epic copy", "deletes the GOG copy at <folder>",
+"forgets the GOG copy; <folder> is kept", "Steam uninstalls the Steam copy"), its Uninstall
 focused, so A, A starts it and B keeps the game. Steam's goes through `SteamClient.Installs.OpenUninstallWizard([app], true)`
 and waits for the manifest to go; Epic runs `legendary uninstall <app> -y`; GOG deletes the
 recorded folder only when it lies inside `<install folder>/<id>` once symlinks are resolved, then
@@ -1911,7 +1911,7 @@ openSU's own under `<data>/wine` (`WineRunners`): downloaded in the background w
 is signed in, checked daily and on Check now with their published SHA-512 / SHA-256, shown on the
 Downloads page; after a check the GE-Proton builds past the newest two are removed unless a
 running game, the pick or a pinned game keeps them. A hidden run starts no check, download,
-removal or runner test, and Check now and Test answer "[quote removed]" (checked:
+removal or runner test, and Check now and Test answer "changes are off in a hidden run" (checked:
 a hidden run on the player's setup, GOG signed in, logs no `checking for a newer GE-Proton` line,
 where main's logged it 4 s in). Settings › Wine shows what Automatic resolves
 to now and why, and lists every runner and runtime with where it lives, size and game count (a Steam game by
@@ -1965,7 +1965,7 @@ Remake (Lutris `GAMEID: '2050650'`): before, SteamGridDB's first title match gav
 cover; now the remake's Steam portrait (hidden run, the player's files, a copy of the cache).
 SteamGridDB art for own games seen in a hidden run. Match a different game (details, and X in
 Choose artwork) lists the Steam apps Steam's store finds for the title, dropping its last words
-while it finds none ("[quote removed]" finds nothing, "[quote removed]" eight apps), or a
+while it finds none ("Resident Evil 4 Remake" finds nothing, "Resident Evil 4" eight apps), or a
 typed name, each with its Steam cover and release year; A keeps the app as the game's `match`
 setting (`library/match_pick`), and the cover (`artwork/own/<n>-<app>.jpg`), the fitted
 SteamGridDB cover and the umu GAMEID follow it. Seen on the player's Resident Evil 4 Remake:
@@ -2118,8 +2118,8 @@ details page Download fetched MAME 2010 into the scratch data dir; avspu and arm
 (`/status` frame counts rising about 59.6 a second) and closed from the quick menu
 (`final-avspu-details.png`, `final-armwar-details.png`, `final-armwar-status.txt`,
 `avspu-runner-frame.png`, `armwar-runner-frame.png`). A copy of avspu named `avsp.zip` showed "No
-arcade core matches this romset" with "[quote removed]"
-and refused Play with that toast (`final-avsp-play-refused.png`). Overridden per game,
+arcade core matches this romset" with "MAME 2010 (built-in) lacks 2 of 15 files: avpe.03d,
+avpe.04d" and refused Play with that toast (`final-avsp-play-refused.png`). Overridden per game,
 FinalBurn Neo, MAME 2003-Plus and MAME (a 416 MB core) downloaded and loaded armwar in the runner:
 FinalBurn Neo loaded and showed its error screen for the missing `armwar.key`, frames counting
 (`scratch/fbneo-crash/after/armwar-f300.png`), MAME 2003-Plus refused `armwar.key` and MAME
@@ -2128,8 +2128,8 @@ FinalBurn Neo loaded and showed its error screen for the missing `armwar.key`, f
 
 Verified (FB Alpha 2012, 2026-11-06, `scratch/legacy-arcade/p/`, empty data dir,
 `OPENSU_ROM_ROOTS=/mnt/Boy/ROM`, hidden shell on `build/agent`): the listing fetched ("3159 romsets
-listed"[quote removed]"FB Alpha 2012 (built-in) · not installed · romset matches ·
-Automatic (romset)" and "[quote removed]"; Download fetched the
+listed"); armwar's details read "FB Alpha 2012 (built-in) · not installed · romset matches ·
+Automatic (romset)" and "Matches FB Alpha 2012 (built-in), MAME 2010 (built-in)"; Download fetched the
 core from the buildbot; Play logged `core FB Alpha 2012 v0.2.97.29 0ce3153`. Frames by eye: the
 intro (`g1`), MAIN-CONTROL SYSTEM OK (`g3`), attract art (`g4`), two coins and Start to SELECT PLAYER
 (`h2-start`), the cursor moved to GRAY, a state saved at TIME 08 and loaded at TIME 03 back to 08
@@ -2152,8 +2152,8 @@ a picked Android folder, a set leaning on a parent or BIOS zip on the tablet, a 
 Verified (BIOS zip, Emulator row, Guide hold, 2026-11-06, `scratch/legacy-arcade/t/`, same setup): the
 Arcade shelf listed armwar, avspu, mslug3, mslug5 and sfiii3n, no `neogeo`, and mslug3 still loaded
 through `neogeo.zip`. The Emulator row on mslug3's This game tab is the ninth, eight presses from the
-top (`g1`); one Right set FinalBurn Neo (`g2`), Play then toasted "[quote removed]"
-and the details page's Download row installed it and refreshed in place (`h3`). A details
+top (`g1`); one Right set FinalBurn Neo (`g2`), Play then toasted "FinalBurn Neo (built-in) is not
+installed" and the details page's Download row installed it and refreshed in place (`h3`). A details
 page held open through the listings went from "Checking romset…" to its verdict (`e0`, `e1`). The Guide
 holds the game: `/status` went 1307, then 1312 four times over four seconds, and 1405, 1469, 1532 after
 B (`[guide] the game is held`, `[retro] the game holds under the Guide`, `[retro] the game goes on`);
@@ -2174,7 +2174,7 @@ eight armwar/avspu verdicts `pending` while FinalBurn Neo's list downloaded; the
 Arcade folder while MAME 2010's list was at 37 % (`02-…`); armwar's details read "Checking romset…"
 and Play toasted the reason (`10-…`, `11-…`); the page showed MAME 2003-Plus at 55 % then 77 % of
 22.6 MB with the rest queued (`12-…`, `13-…`) and all four finished (17.1, 22.6, 43.4, 19.7 MB,
-`09-…`, `14-…`); armwar then read "[quote removed]" (`04-…`, `15-…`), played on MAME
+`09-…`, `14-…`); armwar then read "Matches MAME 2010 (built-in)" (`04-…`, `15-…`), played on MAME
 2010 (`armwar-runner-status.txt`, runner frames 1470, 1589, 1709 two seconds apart) and closed from
 the quick menu ("armwar closed"). Tests: `romset_match_test` (`RomsetLists` against a loopback
 host, pending verdicts), `downloads_board_test`, `downloads_controller_test`, `web_client_test`.
@@ -2185,7 +2185,7 @@ the Nintendo DS shelf listed the four Castlevania ROMs (`shell-02-nds-shelf.png`
 downloaded melonDS DS into the scratch data dir (`melondsds_libretro 2026-10-20 installed … (CRC-32
 78c08a1d)`, `shell-05-core-installed.png`); Dawn of Sorrow ran on `opensu-retro --hidden` (`/status`
 frame 155, 276, 397 two seconds apart, `shell-06-runner-status.txt`) and closed from the quick menu
-("[quote removed]", an 8 KB `.srm`). The core needs no BIOS or firmware files
+("Castlevania - Dawn of Sorrow closed", an 8 KB `.srm`). The core needs no BIOS or firmware files
 (FreeBIOS and its built-in firmware) and never asks for a hardware renderer. Touch on a pad: the
 right stick and R2 opened Delete Data from the save menu, the same run without R2 did not
 (`touch-1-…`, `touch-2-…`, `touch-3-…`). Details in `docs/issues/more-libretro-cores.md`.
@@ -2194,11 +2194,11 @@ mouse).
 
 BIOS (`docs/issues/bios-provisioning.md`): verified 2026-10-21 in a hidden shell on a scratch data
 dir (`scratch/bios/proof/`). PCSX ReARMed downloaded through Settings came with its core info. The
-PlayStation BIOS row read "[quote removed]" with four files Missing, and "[quote removed]"
-once a file was there. Tekken 3 started from the shell logged `found US BIOS file`
+PlayStation BIOS row read "HLE built in" with four files Missing, and "Your BIOS file
+scph5501.bin" once a file was there. Tekken 3 started from the shell logged `found US BIOS file`
 with the file and `HLE BIOS initialized.` without it. HLE brought all 19 of the player's PS1 games
 to a title, menu, intro or demo. A file PCSX ReARMed takes by scanning the folder is named too:
-`openbios.bin` read "[quote removed]", "In use · US", and the core logged loading it.
+`openbios.bin` read "Your BIOS file openbios.bin", "In use · US", and the core logged loading it.
 The PS3 system software extraction is not built and waits for a game HLE fails.
 
 ### S032 — The libretro runner
@@ -2219,14 +2219,14 @@ scratch system folder, Beetle warning its SHA-1 is not Sony's). Integer scale on
 and with crt-lottes over Mupen64Plus-Next's frame: its frame drawn 960 × 720 at (160, 40), a
 whole multiple of its height where integer off fills the 800 rows, with scanlines and with
 crt-lottes over it (`sheet-integer-filters.png`). Mupen64Plus-Next by default asks for OpenGL core 3.3 and fails to load
-with "[quote removed]" (`mupen-default-gl-refused.log`). Save
+with "it asks for OpenGL core 3.3, and openSU draws with Vulkan only" (`mupen-default-gl-refused.log`). Save
 state at frame 706, a second run loading it at 1413 shows the frame-706 picture, a third run
 without the load shows the title; each closed by SIGTERM with exit 0 after `context_destroy`
 (`state/`, lost with the `gpu-cores` worktree and not regenerated). From a hidden shell (also lost): Majora's Mask's details page downloaded Mupen64Plus-Next
 (`shell/06-core-installed.png`), Play started `opensu-retro --hidden … --option
 mupen64plus-rdp-plugin=parallel --option mupen64plus-rsp-plugin=parallel` (`08-runner-args.txt`),
 `/status` frames 1673, 1794, 1914 two seconds apart, the quick menu's Save state and Load state
-toasted "State saved" and "State loaded"[quote removed]"… closed").
+toasted "State saved" and "State loaded" (`11-…`, `12-…`) and Close game ended it ("… closed").
 Shader presets over a GPU core's image (`sheet-royale.png`, validation on, 0 errors and
 warnings): Mupen64Plus-Next Ocarina of Time at 1500 plain (`mupen-oot-f1500.png`) and with
 crt-royale (`mupen-royale-f1500.png`, mask and bloom over the title), Beetle PSX HW with crt-royale
@@ -2502,8 +2502,8 @@ The layered settings editor (`app/layered_editor` over `app/layered_settings`,
 `docs/design/ui-toolkit.md` step 2): Settings › Game settings' Global row, Settings › Emulators' console and core rows, the
 details page's Game settings button and the quick menu's Game settings row (a panel over the game)
 open one editor with Global, console, core and game tabs. Each row shows the value in effect and a
-chip naming its layer; choosing sets it at the tab's scope; every list starts with "[quote removed]"
-, which removes the scope's value (Y does the same; Y again restores it in the session); X
+chip naming its layer; choosing sets it at the tab's scope; every list starts with "Use <value> from
+<layer>", which removes the scope's value (Y does the same; Y again restores it in the session); X
 goes to the tab the value comes from. Each change is saved at once and sent to the running game
 (`POST /video`, `POST /option`). The core's options are schema settings at the core's and the
 game's layers, passed at launch as `--option` and remembered per core (`core_option_store`) for
@@ -2554,7 +2554,7 @@ callers have no `#ifdef`. Linux backends are the previous code moved:
 
 | Owner | Linux | Elsewhere |
 | --- | --- | --- |
-| `launch::ProcessLauncher` (was `Instance`) | `process_launcher_systemd_scope.cpp` | `process_launcher_unavailable.cpp`: `start` fails with "[quote removed]" |
+| `launch::ProcessLauncher` (was `Instance`) | `process_launcher_systemd_scope.cpp` | `process_launcher_unavailable.cpp`: `start` fails with "<program> cannot be started: launching is not available on <OS>" |
 | `gamepad::PadSource`, `openPadSource` | `EvdevPads` (was `Pads`): grabs, virtual pads | `SdlPads`: SDL gamepad events, no grab, no virtual pads; `PadOwner`'s claims collapse to Free and Away |
 | `app::GameOverlay`, `openGameOverlay` | Gamescope overlay atoms and XInput2 game keys | Windows, macOS: the raised window (macOS see-through, Windows a `GameBackdrop`); Android: the translucent `ShellActivity` over the runner's |
 | `steam::clientModes` | Normal, Managed, Isolated | Normal; the Steam mode row is hidden |
@@ -2654,7 +2654,7 @@ Live runs on 2026-11-04 (`scratch/saves/proof.py`, hidden, one scratch home per 
 AppImage and keys linked in; a stand-in `ryujinx` script on `PATH`, as Ryujinx is not installed
 here; log in `scratch/saves/proof.txt`, frames in `scratch/saves/frames/`):
 
-- Kingdom Battle (010067300059A000): Copy from is Eden alone, Copy to "[quote removed]"
+- Kingdom Battle (010067300059A000): Copy from is Eden alone, Copy to "Ryujinx · No save yet"
   (`a2-kb-card.png`).
 - Donkey Kong Country: Tropical Freeze (0100C1F0051B6000), which Ryujinx has no save of: Copy made
   `0100C1F0051B6000/00000000000000010000000000000000` with Eden's `save.bin` in `0` and `1` and an
@@ -2664,14 +2664,14 @@ here; log in `scratch/saves/proof.txt`, frames in `scratch/saves/frames/`):
   (`a5`, `a6`, `a7`). Without `save-layout.lock` (Ryubing's layout) the same copy made save
   `0000000000000007` and inserted its entry in program order in both `imkvdb.arc`s,
   `lastPublishedId` 7; Undo put the whole `bis` back byte for byte.
-- Mario Kart 8 Deluxe (0100152000022000) with the stand-in Ryujinx running: "[quote removed]"
-, nothing written (`a8-mk8-refused-running.png`); then Ryujinx's save copied over
+- Mario Kart 8 Deluxe (0100152000022000) with the stand-in Ryujinx running: "Close Ryujinx first:
+  it is running", nothing written (`a8-mk8-refused-running.png`); then Ryujinx's save copied over
   Eden's (both real) and undone byte for byte (`a9`, `a10`).
 - Kingdom Battle with its scratch Eden save grown to 40,000 files: the row read "Copying saves
   56%" mid-copy (`b-progress-024.png`) while `/state` answered 50 times in the 5.8 s copy; undone
   byte for byte.
 - A Flatpak Eden (`~/.var/app/dev.eden_emu.eden`) with Kingdom Battle's save moved to Eden's newer
-  `user/save/account/<UUID>/<title id>/0`: refused with "[quote removed]" while a
+  `user/save/account/<UUID>/<title id>/0`: refused with "Close Eden first: it is running" while a
   stand-in sandbox ran (`bwrap` with a `/.flatpak-info` naming `dev.eden_emu.eden`, its command
   lines `bwrap ... -- /usr/bin/sleep 600` as a real `flatpak run` tree's are `bwrap --args 75 --
   <command>`, `scratch/saves/flatpak/probe.txt`), then read, copied to Ryujinx and undone

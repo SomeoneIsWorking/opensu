@@ -8,7 +8,7 @@ updated: 2026-12-02
 
 # One dependency's change rebuilds every dependency
 
-Asked by the player (2026-12-01, Fedora): "[quote removed]"
+Asked by the player (2026-12-01, Fedora): why the dependencies are rebuilt every time.
 
 Seen the same day: adding libei-devel to the build image, then bumping the Gamescope fork's pin,
 each rebuilt the whole prefix (PyroWave with Granite, librashader, SDL, libzt, Gamescope, the

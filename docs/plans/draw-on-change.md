@@ -39,13 +39,13 @@ stop turning after a while without input; keeping it turning leaves the cheaper 
 still layers are drawn once into the scene texture and each frame draws only the ring over them.
 Which one is the player's call.
 
-The player, 2026-12-09 (Fedora), asked "[quote removed]" or "[quote removed]": neither, "[quote removed]"
-. So the ring keeps turning and the cost goes: the still layers are drawn once
+The player, 2026-12-09 (Fedora), asked whether the ring should stop when idle or always turn: neither,
+fix the performance. So the ring keeps turning and the cost goes: the still layers are drawn once
 and kept, and a frame where only the ring moved draws only the ring over them; a screen with
 nothing moving draws nothing.
 
-The player, 2026-12-10 (Fedora), relayed by the fedora agent: "[quote removed]"
-, then "[quote removed]".
+The player, 2026-12-10 (Fedora), relayed by the fedora agent: openSU kept being reported as having no
+performance issue; then asked for this to start.
 
 ## Step 1 as built (2026-12-10)
 

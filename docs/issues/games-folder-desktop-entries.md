@@ -8,10 +8,9 @@ updated: 2026-11-27
 
 # A games folder's `.desktop` lists as its file name, not the game it starts
 
-Reported by the player (2026-11-27, Fedora): "[quote removed]"
-
-
-.
+Reported by the player (2026-11-27, Fedora): openSU lists the player's PSX revamped games on Fedora
+as their .desktop files; it should read what a .desktop file says instead, and the games should be
+named properly (Tomba Revamped Collection, not tomba_port).
 
 Expected: a `.desktop` in a games folder lists under the `Name` it gives, with its `Icon`, and
 starts its `Exec`, so the PSX revamped ports read as their titles ("Tomba Revamped Collection"), not
@@ -31,5 +30,5 @@ assignments (`game_folder.cpp:programOf`, `desktopEntry`); the `.desktop` itself
 no file. A found game that one of the player's entries in `~/.local/share/applications` runs (its
 program, or another in its folder) takes that entry's program, name, icon, box art and command
 (`own_games.cpp:Provider::list`). On the Ally, searching "_port" finds nothing; "revamped" lists
-"[quote removed]", "[quote removed]" and the rest with their box art, and
-"[quote removed]" is there.
+"C-12: Final Resistance Revamped", "Crash Bash Revamped" and the rest with their box art, and
+"Tomba! Classic Collection" is there.

@@ -10,11 +10,11 @@ updated: 2026-11-27
 
 Status: fixed (see the commit after 7e80a105): a store that cannot list its games has no tile and is offered on the Add page as "Sign in to <store>"; shown on the Ally 2026-11-27.
 
-Reported by the player (2026-11-27, Ally, b949272a): "[quote removed]"
+Reported by the player (2026-11-27, Ally, b949272a): Steam cannot be used there.
 
 On the Ally, Steam is added through fumarole (`steamKind: fumarole`), and fumarole has never
-signed in (`fumarole list --json`: "[quote removed]"). The Steam tile
-reads "0 games"[quote removed]"no games in Steam", so nothing tells the player that Steam
+signed in (`fumarole list --json`: "not signed in; run `fumarole auth` first"). The Steam tile
+reads "0 games" and A on it toasts "no games in Steam", so nothing tells the player that Steam
 needs a sign-in or offers one. The Steam client's own installs there are not listed, as fumarole's
 choice means.
 

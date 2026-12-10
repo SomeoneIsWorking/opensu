@@ -7,8 +7,8 @@ created: 2026-11-26
 
 # Achievements
 
-Not started. Asked by the player (2026-11-24): "[quote removed]"
-.
+Not started. Asked by the player (2026-11-24): achievements wherever possible, such as Steam's and
+RetroAchievements.
 
 ## Scope
 

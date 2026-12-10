@@ -8,8 +8,8 @@ updated: 2026-12-09
 
 # Play during the Wine runner's download says no runner is installed
 
-The player, 2026-12-09 (MacBook Air), relayed by mac-rc: "[quote removed]"
-.
+The player, 2026-12-09 (MacBook Air), relayed by mac-rc: Play in that case should show the
+download's progress.
 
 What happened: openSU 8fab8ecf's start-up check was downloading GE-Proton11-12-macos-9 (79 of
 179 MB in `runners/.partial`) with no other runner installed. Play on Zuma's Revenge showed the

@@ -8,8 +8,7 @@ updated: 2026-12-06
 
 # Eden asks to update before a game can be played
 
-The player, 2026-12-06 (Fedora desktop): "[quote removed]"
-.
+The player, 2026-12-06 (Fedora desktop): Eden on Fedora still asks to update, so it cannot be played.
 
 ## Observed
 
@@ -24,8 +23,8 @@ The game starts; Eden's updates come through openSU, never as a question at laun
 ## Cause
 
 Not Eden's own check: the nightly AppImage (pkgforge's packaging) runs `bin/10-self-updater.hook`
-from its `AppRun.sh`, which asks through kdialog ("[quote removed]"
-) before Eden starts. openSU's launch environment
+from its `AppRun.sh`, which asks through kdialog ("A new version of eden_nightly.appimage is
+available. Do you wish to update?") before Eden starts. openSU's launch environment
 (`launch::ChildEnvironment`) did not set the hook's documented opt-out, `DISABLE_AUTO_UPDATES=1`.
 
 ## Fix

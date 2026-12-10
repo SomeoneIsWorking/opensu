@@ -8,8 +8,8 @@ updated: 2026-12-03
 
 # A window switch shows when a game exits
 
-Reported 2026-12-02 (ROG Ally): "[quote removed]"
-.
+Reported 2026-12-02 (ROG Ally): a window switch shows when a game exits, though games should run
+embedded inside openSU's Gamescope.
 
 ## Findings (2026-12-02, Ally, 5e39c9cf + local changes)
 

@@ -100,8 +100,8 @@ folders for the player's own games, and the console's settings for a console.
 
 ## Added means working
 
-The player (2026-11-27, Ally, after Steam through fumarole showed "0 games" unsigned): "[quote removed]"
-added"[quote removed]".
+The player (2026-11-27, Ally, after Steam through fumarole showed "0 games" unsigned): an integration
+should not count as added when it cannot work.
 
 - A store that cannot list its games until the player acts (fumarole not signed in, Epic or GOG
   with no sign-in: `Availability::Attention`) has no Library tile, Giveaways do not count it, and
@@ -110,23 +110,22 @@ added"[quote removed]".
 
 ## Store settings live on the store's tile
 
-The player (2026-11-27, Ally): "[quote removed]"
-
-
-.
+The player (2026-11-27, Ally): Steam does not belong in the Settings window, its settings only in
+Steam's context menu; Epic's context-menu settings lead to Wine instead, and should hide the option
+or open an Epic page, which could hold its install paths (inheriting openSU's by default).
 
 - Settings has no Steam page; Configure on Steam's tile is the only way to it.
 - Configure on Epic's tile (and GOG's) opens that store's own page, not Wine. It holds the store's
   install folder, which follows openSU's own until the player picks one.
-- The player (2026-11-27, Ally): "[quote removed]"
-. Epic's
+- The player (2026-11-27, Ally): the same for anything else of Epic's, such as its Wine version and
+  prefix, which each game's settings can override too. Epic's
   and GOG's pages also hold their Wine runner and prefix, following openSU's Wine choice until the
   player picks one; each game's settings can override them again.
-- The player (2026-11-27, Ally): "[quote removed]". Each of these
+- The player (2026-11-27, Ally): everything goes through the layered config. Each of these
   (install folder, Wine runner, prefix) resolves through one layered lookup: the game's own choice,
   else its store's, else openSU's.
 - The player (2026-11-27, Ally, on The Smurfs – Dreams – Cosmic Skin's settings, a Windows game from
-  a games folder): "[quote removed]" and
-  "[quote removed]". A Windows game's settings show
+  a games folder): a Windows game should show Wine settings there, and its breadcrumbs should say it
+  is a Windows game. A Windows game's settings show
   its Wine runner and prefix (the game's layer over its library's and openSU's), and its trail
   names the Windows library it is in (Home › Windows › The Smurfs …).

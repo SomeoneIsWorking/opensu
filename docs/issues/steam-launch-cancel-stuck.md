@@ -10,8 +10,7 @@ updated: 2026-12-04
 
 Reported 2026-12-03 (Fedora desktop, the user's own openSU, pid 694304), a photo of the
 launch card for Guacamelee! Super Turbo Championship Edition reading "Cancelling" with a moving
-bar: "[quote removed]", "[quote removed]", "[quote removed]"
-.
+bar: it is stuck, nothing closes it, and the game had also failed to launch earlier.
 
 ## Observed
 
@@ -35,7 +34,7 @@ The game starts. A launch that does not start can be cancelled at once, and the 
   Fixed: `SteamAppActivity::unread` says the record cannot be read, and a cancel then ends once
   no process of the game is left. Shown 2026-12-04 on fedora: Guacamelee launched, closed 4 s in,
   over 0.8 s later.
-- The launch that does not start: Steam's log shows the launch "[quote removed]"
-, a dialog in Steam's own window, which openSU hides in its Gamescope
+- The launch that does not start: Steam's log shows the launch "waiting for user response to
+  ShowInterstitials", a dialog in Steam's own window, which openSU hides in its Gamescope
   and does not handle; without DevTools it cannot even see the task. Before that, "Standalone
   evaluator returned error code for app 275390" (its install script). Not fixed yet.

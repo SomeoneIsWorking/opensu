@@ -8,8 +8,8 @@ updated: 2026-12-04
 
 # Dust: An Elysian Tail does not run on the Mac
 
-Status: parked by the player (2026-12-04, Mac, relayed by `mac-rc`): "[quote removed]"
-. Steam and .NET work through fumarole 82e5edc; Direct3D 9 is the only gap.
+Status: parked by the player (2026-12-04, Mac, relayed by `mac-rc`): Dust can stay broken as long as
+needed. Steam and .NET work through fumarole 82e5edc; Direct3D 9 is the only gap.
 
 Reported by the player (2026-12-01, Mac):
 
@@ -24,8 +24,8 @@ fumarole, run with GE-Proton11-12-macos-x86_64 on 2026-11-28. Two faults, both f
 - The exit's cloud upload was refused (EResult 29) and every later launch stops on the same upload
   before Wine starts (fumarole `docs/issues/refused-cloud-upload-blocks-launch.md`).
 
-Reported again by the player (2026-12-03, Mac), the toast "[quote removed]":
-"[quote removed]".
+Reported again by the player (2026-12-03, Mac), the toast "[quote removed]",
+expecting it to have been fixed.
 
 ## Where it stands (2026-12-04, read on the Mac through `mac-rc`)
 

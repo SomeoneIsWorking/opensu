@@ -7,13 +7,12 @@ created: 2026-11-17
 
 # One game, many versions
 
-Requested 2026-11-17, relayed from the user by the macOS session: "[quote removed]"
-(one tile per game across this openSU and paired ones, remote marks on tiles, the
-paired openSUs' Home on this Home), then "[quote removed]"
-. The example on the user's PC: X-Men Legends II shows as four tiles, a PS2 ROM
+Requested 2026-11-17, relayed from the user by the macOS session: LAN games first-class beside local
+ones (one tile per game across this openSU and paired ones, remote marks on tiles, the paired
+openSUs' Home on this Home), then versions of one game grouped across platforms and sources. The example on the user's PC: X-Men Legends II shows as four tiles, a PS2 ROM
 (`X-Men Legends II - Rise of Apocalypse (USA).chd`), an Xbox ROM (`… (USA, Europe).iso`), a native
-port (`xmen2-port.desktop`, "[quote removed]") and a Lutris Wine install ("[quote removed]"
-). They are to be one tile.
+port (`xmen2-port.desktop`, "X-Men Legends II") and a Lutris Wine install ("X-Men Legends II: Rise of
+Apocalypse"). They are to be one tile.
 
 ## What it does
 
@@ -27,7 +26,7 @@ port (`xmen2-port.desktop`, "[quote removed]") and a Lutris Wine install ("[quot
   Otherwise two versions are one game when their titles compare equal: case, punctuation,
   trademark signs do not count, "&" reads "and", and a ROM's region, disc and revision tags never
   reach its title (`roms::cleanTitle` at the scan). A title and the same title with a subtitle
-  ("[quote removed]" and "[quote removed]" or "[quote removed]") are
+  ("X-Men Legends II" and "X-Men Legends II - Rise of Apocalypse" or "…: Rise of Apocalypse") are
   one game when only one subtitled game shares that base title. A store holds one version of a game,
   so two same-titled games of one store stay two. A store or LAN game also matches by its store and
   store id; a ROM on a paired openSU by the key shared saves use (Switch by title id, others by ROM
@@ -42,23 +41,23 @@ port (`xmen2-port.desktop`, "[quote removed]") and a Lutris Wine install ("[quot
   where it comes from: "PlayStation 2 · LRPS2", "Windows · Wine", "Linux · AppImage",
   "Linux", "Steam", "On Desk"; a Lutris game by what it runs as, since openSU runs it from Lutris's
   settings itself. Each version's Uninstall is at the bottom. A version on a
-  paired openSU reads "[quote removed]", or says why it cannot be played there (that openSU cannot
+  paired openSU reads "Play on Desk", or says why it cannot be played there (that openSU cannot
   stream: it is not Linux in Gamescope).
 - **What a paired openSU tells about its games.** Each game's platform and source (Steam, GOG,
   Epic, Lutris or Wine, a native port, a ROM and its emulator), shown on its tile and page, and the
-  ways it can launch it. Each launch option is a version of its own here: "[quote removed]",
-  "[quote removed]", "[quote removed]". `/lan/play` names the option
+  ways it can launch it. Each launch option is a version of its own here: "Play on Desk: Steam",
+  "Play on Desk: DuckStation", "Play on Desk: libretro (SwanStation)". `/lan/play` names the option
   chosen, and that openSU refuses one it does not offer.
 - **Remote marks.** A tile whose game is only on paired openSUs carries a remote badge over its
   store's icon (Steam, GOG, Epic) or its console's art. A tile with a version here and one on
-  another openSU says "[quote removed]" quietly.
+  another openSU says "Also on Desk" quietly.
 - **Paired openSUs' Home.** Each paired openSU's Home follows this Home as a section of its own,
   "From Desk", in that openSU's order, Online or Offline as its launcher tile says now. A game that
   is also here shows as its group's tile, not twice.
 
 ## Owners
 
-- `library/titles`: the one owner of "[quote removed]". Its `Title` becomes the group of versions
+- `library/titles`: the one owner of "the same game". Its `Title` becomes the group of versions
   across every source; matching and the default are applied there and nowhere else.
   `TitleCopies` is the details page's and launch's view of it.
 - `library/version_defaults`: the version the player made each game's default, by version id,
@@ -95,7 +94,7 @@ Step 2 built: the listing carries each game's platform, source and emulators and
 refuses one it does not list, then launches with it (`library::runOn`).
 
 Step 3 built: another openSU's default version carries its runner there, ringed
-(`ui::runnerMark`), and the focused title says "On Desk" or "[quote removed]" (`ui::whereElse`,
+(`ui::runnerMark`), and the focused title says "On Desk" or "Also on Desk" (`ui::whereElse`,
 from `TitleCopies::hostsOf`). Shown in `tools.nat_lab lan-versions`.
 
 Step 4 built: the listing carries the host's Home order (`library::homeGameIds`), kept on each

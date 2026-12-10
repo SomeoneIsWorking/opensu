@@ -8,8 +8,8 @@ updated: 2026-12-03
 
 # Home shows no scrollbars and no search button
 
-Reported 2026-12-02 (ROG Ally, Home with a pad, photo of the shelf): "[quote removed]"
-
+Reported 2026-12-02 (ROG Ally, Home with a pad, photo of the shelf): no scroll bars and no search
+button show.
 
 Status: fixed. Search 2026-12-02: with a pad the corner shows "Y Search" on Home and Library,
 and Y opens it. Scrollbars 2026-12-03 ([plan](../plans/library-scrollbar.md)).

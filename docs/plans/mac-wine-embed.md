@@ -178,5 +178,5 @@ in DXMT, MoltenVK and wined3d each, where a layer host needs none).
 
 ## Abandoned
 
-The user, 2026-12-10, on Fedora (relayed by the fedora session): "[quote removed]".
+The user, 2026-12-10, on Fedora (relayed by the fedora session): Mac work is abandoned.
 Nothing further is done here.

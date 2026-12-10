@@ -8,13 +8,13 @@ updated: 2026-12-10
 
 # Maximizing openSU on the Mac puts an embedded game's cursor apart from the Mac's
 
-The player, 2026-12-09 (MacBook Air, Zuma's Revenge embedded in openSU on runner -7): "[quote removed]"
-.
+The player, 2026-12-09 (MacBook Air, Zuma's Revenge embedded in openSU on runner -7): with openSU
+maximised, the game's cursor and the system's cursor drift apart.
 
 Owner: `src/app/game_overlay_layer_host.mm`, which fits the game's main window into openSU's window
 (letterboxed) and sends it the mouse over it. Not yet reproduced or traced.
 
-The player, 2026-12-09 (MacBook Air): "[quote removed]".
+The player, 2026-12-09 (MacBook Air): the game's cursor also judders.
 
 Read on HEAD, not yet proven: while the game hides its cursor, the layer host sends each move twice,
 an absolute position (`embed_.mouse`, in the window's pixels) and a relative motion
@@ -47,5 +47,5 @@ in openSU with 8fab8ecf and -8.
 
 ## Abandoned
 
-The user, 2026-12-10, on Fedora (relayed by the fedora session): "[quote removed]".
+The user, 2026-12-10, on Fedora (relayed by the fedora session): Mac work is abandoned.
 Nothing further is done here.

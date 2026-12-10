@@ -10,11 +10,10 @@ updated: 2026-11-26
 
 Status: open, unverified since the seat fix.
 
-Reported by the player (2026-11-25, streaming from fedora to the Ally): "[quote removed]"
-
-; after the first fix: "[quote removed]"
-; and
-"[quote removed]".
+Reported by the player (2026-11-25, streaming from fedora to the Ally): in Spider-Man the pad worked
+but seemed mapped as a keyboard; only some buttons worked, and A did not jump or swing. After the
+first fix jumping worked, but RT did not swing, though openSU's Devices showed RT pressed; and the
+right stick turned the camera harder to the right than to the left.
 
 ## Known
 

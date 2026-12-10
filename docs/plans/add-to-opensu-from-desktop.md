@@ -7,8 +7,7 @@ created: 2026-12-06
 
 # Add to openSU from the desktop
 
-The player, 2026-12-06 (Fedora desktop): "[quote removed]"
-.
+The player, 2026-12-06 (Fedora desktop): an Add to openSU option on the desktop's right-click menu.
 
 ## Design
 
