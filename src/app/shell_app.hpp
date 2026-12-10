@@ -835,8 +835,13 @@ class ShellApp final {
                                      return emulatorSettings_.found();
                                  },
                                  layered_};
+    /// This machine's pads' back buttons by their maker's names.
+    std::span<const gamepad::BackButton> backButtons_ =
+        device::rogAlly() ? std::span<const gamepad::BackButton>{gamepad::allyBackButtons}
+                          : std::span<const gamepad::BackButton>{gamepad::namedBackButtons};
     /// Changes the shell's keys and Guide chords; the pads keep the chords from the game.
-    ShortcutEditor shortcutEditor_{shell_.shortcuts(), preferences_,
+    ShortcutEditor shortcutEditor_{shell_.shortcuts(),
+                                   preferences_,
                                    [this](const std::string& text, bool isError) {
                                        shell_.setToast(text, isError);
                                    },
@@ -845,11 +850,8 @@ class ShellApp final {
                                    },
                                    [this] {
                                        padOwner_.syncChords();
-                                   }};
-    /// This machine's pads' back buttons by their maker's names.
-    std::span<const gamepad::BackButton> backButtons_ =
-        device::rogAlly() ? std::span<const gamepad::BackButton>{gamepad::allyBackButtons}
-                          : std::span<const gamepad::BackButton>{gamepad::namedBackButtons};
+                                   },
+                                   backButtons_};
     /// The button mappings and the Guide chords, and their page over the details page and Settings
     /// › Controls.
     MappingEditor mappings_{

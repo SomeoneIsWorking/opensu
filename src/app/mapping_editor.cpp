@@ -222,7 +222,7 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
         const input::ButtonOutput output = map.output(button);
         const auto* buttons = std::get_if<input::PadOutput>(&output);
         const bool itself = output == input::ButtonOutput{input::PadOutput{button}};
-        const std::string label = named.empty() ? input::buttonLabel(button) : std::string{named};
+        const std::string label = input::buttonLabel(button, back_);
         const std::string value =
             itself && !named.empty() ? std::string{named} : input::describe(output);
         const std::optional<settings::Layer> from = scopes_.sourceOf(inEffect(), button);
@@ -230,7 +230,7 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
             std::string{buttonRow} + std::string{gamepad::name(button)},
             button,
             false,
-            {named.empty() ? std::string{input::glyphOf(button)} : std::string{named}},
+            {std::string{input::glyphOf(button, back_)}},
             label,
             value,
             buttons != nullptr && !(itself && !named.empty()) ? glyphsOf(*buttons)
@@ -245,21 +245,22 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
         const auto* buttons = std::get_if<input::PadOutput>(&mapping.output);
         const bool off = input::removes(mapping.output);
         const std::string value = off ? std::string{"Off"} : input::describe(mapping.output);
-        items.push_back(ui::MappingItem{
-            chordId(mapping.chord),
-            Button::None,
-            false,
-            {std::string{input::glyphOf(mapping.chord.modifier)},
-             std::string{input::glyphOf(mapping.chord.trigger)}},
-            input::describe(mapping.chord),
-            value,
-            buttons != nullptr ? glyphsOf(*buttons) : std::vector<std::string>{},
-            true,
-            own != nullptr && own->chord(mapping.chord) != nullptr,
-            mapped ? sourceLine(input::describe(mapping.chord), off ? "is off" : "does " + value,
-                                scopes_.sourceOf(inEffect(), mapping.chord),
-                                scopes_.sourceOf(over(), mapping.chord))
-                   : std::string{}});
+        items.push_back(
+            ui::MappingItem{chordId(mapping.chord),
+                            Button::None,
+                            false,
+                            {std::string{input::glyphOf(mapping.chord.modifier, back_)},
+                             std::string{input::glyphOf(mapping.chord.trigger, back_)}},
+                            input::describe(mapping.chord, back_),
+                            value,
+                            buttons != nullptr ? glyphsOf(*buttons) : std::vector<std::string>{},
+                            true,
+                            own != nullptr && own->chord(mapping.chord) != nullptr,
+                            mapped ? sourceLine(input::describe(mapping.chord, back_),
+                                                off ? "is off" : "does " + value,
+                                                scopes_.sourceOf(inEffect(), mapping.chord),
+                                                scopes_.sourceOf(over(), mapping.chord))
+                                   : std::string{}});
     }
     ui::MappingItem add;
     add.id = addRow;
@@ -280,28 +281,26 @@ std::vector<ui::MappingItem> MappingEditor::guideChordItems() const {
     ui::MappingItem held;
     held.id = heldRow;
     held.label = "Hold";
-    held.value = input::buttonLabel(held_);
+    held.value = input::buttonLabel(held_, back_);
     items.push_back(std::move(held));
-    std::vector<gamepad::BackButton> sources;
-    for (const Button button : gamepad::padButtons) {
-        sources.push_back(gamepad::BackButton{button, {}});
+    std::vector<Button> buttons{gamepad::padButtons.begin(), gamepad::padButtons.end()};
+    for (const gamepad::BackButton& back : back_) {
+        buttons.push_back(back.button);
     }
-    sources.insert(sources.end(), back_.begin(), back_.end());
-    for (const auto& [button, named] : sources) {
+    for (const Button button : buttons) {
         const std::optional<input::Action> does = shell_.actionFor(input::PadChord{held_, button});
         std::string value = does ? std::string{input::label(*does)} : "Nothing";
         if (button == held_) {
             value = "Held";
         }
-        items.push_back(ui::MappingItem{
-            std::string{buttonRow} + std::string{gamepad::name(button)},
-            button,
-            false,
-            {named.empty() ? std::string{input::glyphOf(button)} : std::string{named}},
-            named.empty() ? input::buttonLabel(button) : std::string{named},
-            std::move(value),
-            {},
-            does.has_value() && button != held_});
+        items.push_back(ui::MappingItem{std::string{buttonRow} + std::string{gamepad::name(button)},
+                                        button,
+                                        false,
+                                        {std::string{input::glyphOf(button, back_)}},
+                                        input::buttonLabel(button, back_),
+                                        std::move(value),
+                                        {},
+                                        does.has_value() && button != held_});
     }
     for (const input::ChordBinding& binding : shell_.chords()) {
         if (binding.chord.modifier == held_) {
@@ -310,9 +309,9 @@ std::vector<ui::MappingItem> MappingEditor::guideChordItems() const {
         items.push_back(ui::MappingItem{chordId(binding.chord),
                                         Button::None,
                                         false,
-                                        {std::string{input::glyphOf(binding.chord.modifier)},
-                                         std::string{input::glyphOf(binding.chord.trigger)}},
-                                        input::describe(binding.chord),
+                                        {std::string{input::glyphOf(binding.chord.modifier, back_)},
+                                         std::string{input::glyphOf(binding.chord.trigger, back_)}},
+                                        input::describe(binding.chord, back_),
                                         std::string{input::label(binding.action)},
                                         {},
                                         true});
@@ -460,12 +459,8 @@ void MappingEditor::runItem(const ui::MappingItem& item) {
 
 void MappingEditor::runGuideChordItem(const ui::MappingItem& item) {
     if (item.id == heldRow) {
-        std::vector<Button> buttons{gamepad::padButtons.begin(), gamepad::padButtons.end()};
-        for (const gamepad::BackButton& back : back_) {
-            buttons.push_back(back.button);
-        }
         picking_ = Held{};
-        MappingOffer offer = MappingOffer::forHeld(buttons);
+        MappingOffer offer = MappingOffer::forHeld(back_);
         ui::MappingPick offered = offer.pick({}, "Hold", input::PadOutput{held_});
         pick(std::move(offer), std::move(offered));
     } else if (item.id == resetRow) {
@@ -479,7 +474,8 @@ void MappingEditor::runGuideChordItem(const ui::MappingItem& item) {
         const Button button =
             gamepad::buttonNamed(std::string_view{item.id}.substr(buttonRow.size()));
         if (button == held_) {
-            hooks_.say(input::buttonLabel(button) + " is the button held; pick another", true);
+            hooks_.say(input::buttonLabel(button, back_) + " is the button held; pick another",
+                       true);
             return;
         }
         pickShellChord(input::PadChord{held_, button});
@@ -492,13 +488,13 @@ void MappingEditor::pickButton(Button button) {
     picking_ = button;
     const input::ButtonMap* own = scopes_.at(edited());
     MappingOffer offer = MappingOffer::forButton(own != nullptr && own->buttons().contains(button));
-    ui::MappingPick offered =
-        offer.pick({std::string{input::glyphOf(button)}}, std::string{gamepad::spokenName(button)},
-                   std::visit(
-                       [](const auto& value) {
-                           return MappingChoiceValue{value};
-                       },
-                       shown().output(button)));
+    ui::MappingPick offered = offer.pick({std::string{input::glyphOf(button, back_)}},
+                                         std::string{gamepad::spokenName(button)},
+                                         std::visit(
+                                             [](const auto& value) {
+                                                 return MappingChoiceValue{value};
+                                             },
+                                             shown().output(button)));
     pick(std::move(offer), std::move(offered));
 }
 
@@ -516,9 +512,9 @@ void MappingEditor::pickChord(const input::PadChord& chord) {
     picking_ = chord;
     MappingOffer offer = MappingOffer::forChord(does != nullptr);
     // A new chord opens on what a chord is most often for: openSU's actions.
-    ui::MappingPick offered = offer.pick(
-        {std::string{input::glyphOf(chord.modifier)}, std::string{input::glyphOf(chord.trigger)}},
-        {}, current, systemTab);
+    ui::MappingPick offered = offer.pick({std::string{input::glyphOf(chord.modifier, back_)},
+                                          std::string{input::glyphOf(chord.trigger, back_)}},
+                                         {}, current, systemTab);
     pick(std::move(offer), std::move(offered));
 }
 
@@ -526,9 +522,10 @@ void MappingEditor::pickShellChord(const input::PadChord& chord) {
     const std::optional<input::Action> does = shell_.actionFor(chord);
     picking_ = chord;
     MappingOffer offer = MappingOffer::forShellChord(does.has_value());
-    ui::MappingPick offered = offer.pick(
-        {std::string{input::glyphOf(chord.modifier)}, std::string{input::glyphOf(chord.trigger)}},
-        {}, does ? std::optional<MappingChoiceValue>{*does} : std::nullopt, systemTab);
+    ui::MappingPick offered =
+        offer.pick({std::string{input::glyphOf(chord.modifier, back_)},
+                    std::string{input::glyphOf(chord.trigger, back_)}},
+                   {}, does ? std::optional<MappingChoiceValue>{*does} : std::nullopt, systemTab);
     pick(std::move(offer), std::move(offered));
 }
 
@@ -628,7 +625,8 @@ void MappingEditor::capturePad(const std::vector<gamepad::Event>& events) {
             continue;
         }
         if (const std::optional<input::Action> shell = shell_.actionFor(chord)) {
-            hooks_.say(input::describe(chord) + " is already " + std::string{input::label(*shell)},
+            hooks_.say(input::describe(chord, back_) + " is already " +
+                           std::string{input::label(*shell)},
                        true);
             continue;
         }

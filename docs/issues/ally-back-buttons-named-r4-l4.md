@@ -22,7 +22,10 @@ them to both the mapping editor and Devices (`DevicesController::Services::backB
 held-button line uses them; `devices_controller_test` presses R4 with the Ally's names and reads
 M1. Not yet seen on the Ally: it needs M1 pressed there.
 
-Still named L4/R4 on the Ally: the mapping editor's chord rows, its Hold row and the pick dialog for a
-back button, which name buttons through `input::buttonLabel` and `input::glyphOf` (device-neutral).
-The proper fix gives `input`'s naming the machine's back-button names, so every surface uses one
-owner.
+The naming owner takes the names too (2026-12-10): `input::buttonLabel`, `input::glyphOf`,
+`input::describe` (a chord, a pad output) and `app::glyphsOf` take the machine's `input::BackNames`.
+The mapping editor's board, chord rows, Hold row and Hold picker, the picker's heading, the
+`ShortcutEditor`'s toasts and the long-hold chord hint over a game pass `ShellApp::backButtons_`.
+`mapping_editor_test` (`anAllyNamesItsTwoBackButtons`) maps M1 + A and holds Guide chords on M1
+with the Ally's names. Not yet seen on the Ally (offline when this landed): Settings › Controls ›
+Guide chords, Hold on M1, should read M1 everywhere.

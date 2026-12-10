@@ -62,9 +62,10 @@ input::Combo alt(int key) {
     return input::Combo{key, false, false, true};
 }
 
-ui::MappingChoice tileOf(const MappingChoiceValue& value, std::size_t tab, std::size_t group) {
+ui::MappingChoice tileOf(const MappingChoiceValue& value, std::size_t tab, std::size_t group,
+                         input::BackNames back) {
     return std::visit(
-        [tab, group](const auto& choice) {
+        [tab, group, back](const auto& choice) {
             using Value = std::decay_t<decltype(choice)>;
             ui::MappingChoice tile;
             tile.group = group;
@@ -77,8 +78,8 @@ ui::MappingChoice tileOf(const MappingChoiceValue& value, std::size_t tab, std::
             } else if constexpr (std::is_same_v<Value, input::Combo>) {
                 tile.label = input::describe(choice);
             } else {
-                tile.glyphs = glyphsOf(choice);
-                tile.label = input::describe(choice);
+                tile.glyphs = glyphsOf(choice, back);
+                tile.label = input::describe(choice, back);
             }
             return tile;
         },
@@ -104,7 +105,7 @@ std::vector<input::Combo> frequentShortcuts() {
             ctrl(keys::S)};
 }
 
-std::vector<std::string> glyphsOf(const input::PadOutput& output) {
+std::vector<std::string> glyphsOf(const input::PadOutput& output, input::BackNames back) {
     std::vector<Button> buttons{output.begin(), output.end()};
     std::ranges::stable_partition(buttons, [](Button button) {
         return button == Button::Select || button == Button::Start;
@@ -112,7 +113,7 @@ std::vector<std::string> glyphsOf(const input::PadOutput& output) {
     std::vector<std::string> glyphs;
     glyphs.reserve(buttons.size());
     for (const Button button : buttons) {
-        glyphs.emplace_back(input::glyphOf(button));
+        glyphs.emplace_back(input::glyphOf(button, back));
     }
     return glyphs;
 }
@@ -198,10 +199,15 @@ MappingOffer MappingOffer::forShellChord(bool removable) {
     return offer;
 }
 
-MappingOffer MappingOffer::forHeld(std::span<const Button> buttons) {
+MappingOffer MappingOffer::forHeld(input::BackNames back) {
     MappingOffer offer;
+    offer.back_ = back;
     const std::size_t pad = offer.addTab(controllerTab);
     offer.add(input::PadOutput{Button::Guide}, pad, 0);
+    std::vector<Button> buttons{gamepad::padButtons.begin(), gamepad::padButtons.end()};
+    for (const gamepad::BackButton& named : back) {
+        buttons.push_back(named.button);
+    }
     for (const Button button : buttons) {
         const auto placed =
             std::ranges::find(buttonTiles, button, &std::pair<Button, std::size_t>::first);
@@ -228,7 +234,7 @@ ui::MappingPick MappingOffer::pick(std::vector<std::string> source, std::string 
             tile.tab == static_cast<std::size_t>(opened - tabs_.begin())) {
             first = i;
         }
-        offered.choices.push_back(tileOf(tile.value, tile.tab, tile.group));
+        offered.choices.push_back(tileOf(tile.value, tile.tab, tile.group, back_));
     }
     if (!found && first) {
         offered.current = *first;

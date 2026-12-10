@@ -105,6 +105,12 @@ constexpr std::array<DefaultPad, 6> defaultPads{{
     {Action::GuideToGame, {Button::Guide, Button::Y}},
 }};
 
+/// `button`'s name in `back`, or empty when it is not a back button there.
+std::string_view backName(Button button, BackNames back) {
+    const auto named = std::ranges::find(back, button, &gamepad::BackButton::button);
+    return named == back.end() ? std::string_view{} : named->name;
+}
+
 std::string capitalised(std::string_view word) {
     std::string out{word};
     if (!out.empty()) {
@@ -145,12 +151,13 @@ bool takesPadChord(Action action) noexcept {
     return infoOf(action).padChord;
 }
 
-std::string buttonLabel(Button button) {
-    return capitalised(gamepad::name(button));
+std::string buttonLabel(Button button, BackNames back) {
+    const std::string_view named = backName(button, back);
+    return named.empty() ? capitalised(gamepad::name(button)) : std::string{named};
 }
 
-std::string describe(const PadChord& chord) {
-    return buttonLabel(chord.modifier) + " + " + buttonLabel(chord.trigger);
+std::string describe(const PadChord& chord, BackNames back) {
+    return buttonLabel(chord.modifier, back) + " + " + buttonLabel(chord.trigger, back);
 }
 
 Shortcuts::Shortcuts(ShortcutOverrides overrides) : overrides_{std::move(overrides)} {
@@ -378,7 +385,10 @@ void Shortcuts::resetChords() {
     build();
 }
 
-std::string_view glyphOf(Button button) {
+std::string_view glyphOf(Button button, BackNames back) {
+    if (const std::string_view named = backName(button, back); !named.empty()) {
+        return named;
+    }
     switch (button) {
     case Button::Select:
         return "-";
