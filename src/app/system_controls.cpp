@@ -125,7 +125,7 @@ std::vector<ui::SettingsRow> SystemControls::readingRows() const {
     if (powerProfile_ && !powerProfile_->limits.empty()) {
         rows.push_back(ui::makeHeading("Limits"));
         for (const host::PowerLimit& limit : powerProfile_->limits) {
-            const auto* text = std::ranges::find(limitTexts, limit.name, &LimitText::name);
+            const auto text = std::ranges::find(limitTexts, limit.name, &LimitText::name);
             if (text != limitTexts.end()) {
                 info(limit.name, text->label, text->note, std::to_string(limit.watts) + " W");
             }

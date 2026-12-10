@@ -36,7 +36,7 @@ DeskInput deskInput(std::span<const gamepad::Button> held) {
             desk.mouseButtons |= leftMouse;
         } else if (button == Button::L2) {
             desk.mouseButtons |= rightMouse;
-        } else if (const auto* found =
+        } else if (const auto found =
                        std::ranges::find(keyOf, button, &std::pair<Button, std::uint8_t>::first);
                    found != keyOf.end()) {
             desk.keys.push_back(found->second);
