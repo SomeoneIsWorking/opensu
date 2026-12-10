@@ -1,8 +1,9 @@
 ---
 id: 85
 title: Wine games inside openSU's window on macOS
-status: in-progress
+status: dropped
 created: 2026-11-20
+updated: 2026-12-10
 ---
 
 # Wine games inside openSU's window on macOS
@@ -174,3 +175,8 @@ is the player's eye, not a number.
 Not taken: ScreenCaptureKit or any capture (needs Screen Recording; a covered game window may
 be throttled); IOSurface frames passed over the socket (a copy per frame and a swapchain change
 in DXMT, MoltenVK and wined3d each, where a layer host needs none).
+
+## Abandoned
+
+The user, 2026-12-10, on Fedora (relayed by the fedora session): "[quote removed]".
+Nothing further is done here.

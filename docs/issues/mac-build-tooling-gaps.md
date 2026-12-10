@@ -1,9 +1,9 @@
 ---
 id: 128
 title: Gaps in building openSU on a Mac
-status: open
+status: wontfix
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-10
 ---
 
 # Gaps in building openSU on a Mac
@@ -26,3 +26,8 @@ Fixed 2026-12-01: `tools/check/cmake.py` `configure` compares the tree's cached 
 `VCPKG_TARGET_TRIPLET` with the ones it passes and starts the cache afresh (`--fresh`) when either
 moved. Shown on fedora with `build/agent`'s cache pointed at an old `opensu-thirdparty` prefix: the
 step printed the move and configured against the current prefix.
+
+## Abandoned
+
+The user, 2026-12-10, on Fedora (relayed by the fedora session): "[quote removed]".
+Nothing further is done here.

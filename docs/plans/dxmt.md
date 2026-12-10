@@ -1,8 +1,9 @@
 ---
 id: 126
 title: Direct3D on the Mac through DXMT
-status: in-progress
+status: dropped
 created: 2026-12-01
+updated: 2026-12-10
 ---
 
 # Direct3D on the Mac through DXMT
@@ -166,3 +167,8 @@ and before it: "[quote removed]".
   which is Metal on macOS. It is the FNA route's build for the other target. Keeping both OS builds
   of a game installed ("[quote removed]", the
   player, 2026-12-05, Mac) is fumarole's to build and went to its owner.
+
+## Abandoned
+
+The user, 2026-12-10, on Fedora (relayed by the fedora session): "[quote removed]".
+Nothing further is done here.

@@ -1,9 +1,9 @@
 ---
 id: 273
 title: Zuma's Revenge calls the Mac too weak for Hi-Res mode
-status: open
+status: wontfix
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 
 # Zuma's Revenge calls the Mac too weak for Hi-Res mode
@@ -40,3 +40,8 @@ reporting winemetal.dll as its driver (4d2243b); the 32-bit DLLs build with SSE 
 Hi-Res loading under Rosetta drops from 285 s to 63 s. runner-mac saw Test3D's warning empty, the
 Hi-Res title in 3D at 1280x720 and HiRes still 1 after a restart. Wine is as in -8, so the cursor
 fix is in it. Open until the player sees Hi-Res stay on in openSU.
+
+## Abandoned
+
+The user, 2026-12-10, on Fedora (relayed by the fedora session): "[quote removed]".
+Nothing further is done here.

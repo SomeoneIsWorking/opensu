@@ -1,9 +1,9 @@
 ---
 id: 122
 title: Two-finger horizontal scrolling of the game list on a Mac's trackpad
-status: open
+status: wontfix
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-10
 ---
 
 # Two-finger horizontal scrolling of the game list on a Mac's trackpad
@@ -26,3 +26,8 @@ fractions of a notch. Now the sideways wheel counts like the vertical one (right
 Navigator holds a screen's fractions (`ViewState::wheelCarry`) and hands the grid whole notches
 (gpu2d 9347d0e). Shown in a hidden run with `/pointer "wheel 640 300 -0.1"` ten times: one column,
 not ten; `wheel 640 300 0 0.25` eight times: two columns.
+
+## Abandoned
+
+The user, 2026-12-10, on Fedora (relayed by the fedora session): "[quote removed]".
+Nothing further is done here.

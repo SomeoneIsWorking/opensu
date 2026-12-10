@@ -1,9 +1,9 @@
 ---
 id: 83
 title: A Mac guest's Wi-Fi stalls cost latency
-status: open
+status: wontfix
 created: 2026-11-19
-updated: 2026-11-19
+updated: 2026-12-10
 ---
 
 # A Mac guest's Wi-Fi stalls cost latency
@@ -41,3 +41,8 @@ hopping channels: with AirDrop off the late arrivals went from 7.3 a second to n
   parameter sets, VideoToolbox will not take them into its session and builds a new one, about
   20 ms of decode once. Changing the rate in place needs the encoder's VA rate-control parameters
   set per sequence, which FFmpeg does not expose.
+
+## Abandoned
+
+The user, 2026-12-10, on Fedora (relayed by the fedora session): "[quote removed]".
+Nothing further is done here.

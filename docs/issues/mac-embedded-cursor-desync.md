@@ -1,9 +1,9 @@
 ---
 id: 274
 title: Maximizing openSU on the Mac puts an embedded game's cursor apart from the Mac's
-status: open
+status: wontfix
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 
 # Maximizing openSU on the Mac puts an embedded game's cursor apart from the Mac's
@@ -44,3 +44,8 @@ relative moves `embed_cursor`, clamped to the clip, and keeps the fraction. Zuma
 gets `mouse` only. Its test client (tests/embed/client.py --cursor, tests/embed_input.c) lands all
 7 clicks on -8, where -7 missed the 3 captured ones. Open until the player sees the cursor follow
 in openSU with 8fab8ecf and -8.
+
+## Abandoned
+
+The user, 2026-12-10, on Fedora (relayed by the fedora session): "[quote removed]".
+Nothing further is done here.

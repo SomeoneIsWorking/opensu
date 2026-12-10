@@ -1,9 +1,9 @@
 ---
 id: 86
 title: Guide opens the macOS Games app
-status: open
+status: wontfix
 created: 2026-11-20
-updated: 2026-12-01
+updated: 2026-12-10
 ---
 
 # Guide opens the macOS Games app
@@ -54,3 +54,8 @@ opt-out doesn't stop it for this pad. SDL making the same request (below) can't 
 Look for a setting that turns the Home button's overlay off, in System Settings › Game Controllers
 and in the overlay's controller profile. If there's one, that's the answer for players and goes
 in openSU's Mac notes. openSU's pad code can't stop it from inside the app.
+
+## Abandoned
+
+The user, 2026-12-10, on Fedora (relayed by the fedora session): "[quote removed]".
+Nothing further is done here.

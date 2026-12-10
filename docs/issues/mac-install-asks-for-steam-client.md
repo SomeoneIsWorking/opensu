@@ -1,9 +1,9 @@
 ---
 id: 247
 title: Install on the Mac says Steam is not running
-status: open
+status: wontfix
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-10
 ---
 
 # Install on the Mac says Steam is not running
@@ -28,3 +28,8 @@ Zuma's Revenge still said "[quote removed]": fumarole listed it with no system, 
 did not take it as a fumarole game (fumarole `docs/issues/app-without-oslist.md`, fixed in fumarole
 70a6365). A failed install now logs its reason (`[install] <title> (<id>) failed: <why>`).
 Status: fixed; Zuma's Revenge's Install through fumarole to be shown on the Mac.
+
+## Abandoned
+
+The user, 2026-12-10, on Fedora (relayed by the fedora session): "[quote removed]".
+Nothing further is done here.
