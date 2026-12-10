@@ -393,8 +393,8 @@ void foldersFromTheMenu(const fs::path& root) {
                                                {.tag = 1662, .name = "Survival", .games = 3}};
                                        }}};
     library::PlayerFolders& made = rig.preferences.values().folders;
-    const std::string coop = *made.create("Co-op");
-    const std::string couch = *made.create("Couch", coop);
+    const std::string coop = made.create("Co-op").value();
+    const std::string couch = made.create("Couch", coop).value();
     const library::Game game = hades();
     const library::GameSlot steam1{.key = "id:steam:1"};
 

@@ -15,13 +15,13 @@ void aGameOverridesGlobal() {
     SettingLayers layers;
     const LayerKeys game{.game = "steam:1", .system = {}, .emulator = {}, .libretro = false};
     expect(resolveRumble(layers, game) == 100, "full strength until set");
-    layers.set(Layer{}, std::string{rumbleKey}, "60");
+    layers.set(Layer{}, rumbleKey, "60");
     expect(resolveRumble(layers, game) == 60 && resolveRumble(layers, LayerKeys{}) == 60,
            "Global's strength is every game's");
-    layers.set(Layer{Layer::Kind::Game, "steam:1"}, std::string{rumbleKey}, "0");
+    layers.set(Layer{Layer::Kind::Game, "steam:1"}, rumbleKey, "0");
     expect(resolveRumble(layers, game) == 0 && resolveRumble(layers, LayerKeys{}) == 60,
            "a game's own is its alone");
-    layers.set(Layer{Layer::Kind::Game, "steam:1"}, std::string{rumbleKey}, "150");
+    layers.set(Layer{Layer::Kind::Game, "steam:1"}, rumbleKey, "150");
     expect(resolveRumble(layers, game) == 100, "a value out of the range is the default");
     Schema schema;
     declareRumble(schema);

@@ -208,9 +208,10 @@ void ContextMenuController::remove(const library::Launcher& launcher) {
             ? "This device forgets " + name + " and its games; pair again to see them."
             : name + "'s games leave the library. Add it again from Library's "
                      "Add tile.";
-    navigator_.push(gpu2d::ui::confirm("Remove " + name + "?", what, "Remove", [this, launcher] {
-        hooks_.remove(launcher);
-    }));
+    navigator_.push(
+        gpu2d::ui::confirm("Remove " + name + "?", what, "Remove", [this, launcher = launcher] {
+            hooks_.remove(launcher);
+        }));
 }
 
 void ContextMenuController::uninstall(const library::Game& game) {

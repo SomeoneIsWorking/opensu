@@ -269,6 +269,10 @@ class Decoder final : public VideoDecoder {
         CVPixelBufferRef image = image_.get();
         CVPixelBufferLockBaseAddress(image, kCVPixelBufferLock_ReadOnly);
         const auto* base = static_cast<const std::uint8_t*>(CVPixelBufferGetBaseAddress(image));
+        if (base == nullptr) {
+            CVPixelBufferUnlockBaseAddress(image, kCVPixelBufferLock_ReadOnly);
+            throw std::runtime_error{"VideoToolbox: no pixels for a frame"};
+        }
         const std::size_t stride = CVPixelBufferGetBytesPerRow(image);
         const auto width = codedSide(static_cast<int>(CVPixelBufferGetWidth(image)));
         const auto height = codedSide(static_cast<int>(CVPixelBufferGetHeight(image)));

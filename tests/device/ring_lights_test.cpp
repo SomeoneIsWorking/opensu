@@ -52,12 +52,13 @@ void allyZonesArePacked() {
     const fs::path dir = led(root, "ally:rgb:joystick_rings", "rgb rgb rgb rgb", "255");
     const std::optional<RingLights> lights = RingLights::find(root);
     expect(lights && lights->zones() == 4, "the Ally's rings are four packed zones");
-    expect(lights->colours(), "without a cap on a zone, the files carry a colour");
-    expect(lights->set(RingColour{255, 96, 0}, 50).empty(), "the colour is written");
+    expect(lights.value().colours(), "without a cap on a zone, the files carry a colour");
+    expect(lights.value().set(RingColour{255, 96, 0}, 50).empty(), "the colour is written");
     expect(contents(dir / "multi_intensity") == "16736256 16736256 16736256 16736256",
            "each zone holds 0xRRGGBB");
     expect(contents(dir / "brightness") == "127", "50 percent of 255");
-    expect(lights->set({}, 0).empty() && contents(dir / "brightness") == "0", "0 turns them off");
+    expect(lights.value().set({}, 0).empty() && contents(dir / "brightness") == "0",
+           "0 turns them off");
 }
 
 void aCappedZoneCarriesNoColour() {
@@ -73,8 +74,8 @@ void separateChannels() {
     const fs::path dir = led(root, "go:rgb:joystick_rings", "red green blue", "100");
     const std::optional<RingLights> lights = RingLights::find(root);
     expect(lights && lights->zones() == 1, "red green blue is one zone");
-    expect(lights->colours(), "one channel per colour always carries a colour");
-    expect(lights->set(RingColour{0, 255, 160}, 100).empty(), "the colour is written");
+    expect(lights.value().colours(), "one channel per colour always carries a colour");
+    expect(lights.value().set(RingColour{0, 255, 160}, 100).empty(), "the colour is written");
     expect(contents(dir / "multi_intensity") == "0 255 160", "one value per channel");
     expect(contents(dir / "brightness") == "100", "full brightness is the LED's maximum");
 }

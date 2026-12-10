@@ -489,8 +489,8 @@ void testPlayerFolders() {
     using opensu::library::gameSlot;
     const std::vector<Game> games = library();
     PlayerFolders folders;
-    const std::string coop = *folders.create("Co-op");
-    const std::string couch = *folders.create("Couch", coop);
+    const std::string coop = folders.create("Co-op").value();
+    const std::string couch = folders.create("Couch", coop).value();
     const GameSlot hades = gameSlot(games, games.front());
     folders.add(coop, hades);
     folders.add(couch, hades);
@@ -560,7 +560,7 @@ void testPlayerFolders() {
            "a tab that goes while it shows leaves Library showing");
 
     HomeChoices home;
-    const std::string inner = *folders.create("Inner", couch);
+    const std::string inner = folders.create("Inner", couch).value();
     const ShelfItem tile = FolderTile{.id = inner, .name = "Inner"};
     expect(opensu::library::onHome(games, tile, home) == false,
            "a folder is not on Home until the player puts it there");
@@ -695,7 +695,7 @@ void testTagFolders() {
     expect(std::ranges::find(gogHades.rules, tagRule(3841)) != gogHades.rules.end(),
            "a copy meets the rules of the tags its Steam copy carries");
     PlayerFolders folders;
-    const std::string indie = *folders.create("Indie", {}, tagRule(492));
+    const std::string indie = folders.create("Indie", {}, tagRule(492)).value();
     const std::vector<ShelfItem> top = libraryShelf(games, allReady(), oneAdd(), folders);
     const auto* tile = std::get_if<FolderTile>(&top.at(1));
     expect(tile != nullptr && tile->id == indie && tile->games == 2,

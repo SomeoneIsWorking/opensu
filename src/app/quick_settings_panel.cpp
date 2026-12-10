@@ -448,19 +448,20 @@ void QuickSettingsScreen::press(Grab::Kind kind, ItemPlace place) {
 
 void QuickSettingsScreen::move(int step, tk::ActContext& context) {
     QuickLayoutEditor& layout = panel_.layout();
-    switch (grab_->kind) {
+    Grab& grab = grab_.value();
+    switch (grab.kind) {
     case Grab::Kind::Item:
-        grab_->place = layout.moveItem(grab_->place, step);
-        context.focus(itemId(grab_->place.category, grab_->place.item));
+        grab.place = layout.moveItem(grab.place, step);
+        context.focus(itemId(grab.place.category, grab.place.item));
         break;
     case Grab::Kind::Category:
-        grab_->place.category = layout.moveCategory(grab_->place.tab, grab_->place.category, step);
-        context.focus(categoryId(grab_->place.category));
+        grab.place.category = layout.moveCategory(grab.place.tab, grab.place.category, step);
+        context.focus(categoryId(grab.place.category));
         break;
     case Grab::Kind::Tab:
-        grab_->place.tab = layout.moveTab(grab_->place.tab, step);
-        tab_ = grab_->place.tab;
-        context.focus(tabId(grab_->place.tab));
+        grab.place.tab = layout.moveTab(grab.place.tab, step);
+        tab_ = grab.place.tab;
+        context.focus(tabId(grab.place.tab));
         break;
     }
 }

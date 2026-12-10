@@ -170,9 +170,6 @@ struct Game {
     /// A remote game running there: the profiles playing a seat in it, which one of them here can
     /// continue.
     std::vector<std::string> playingAs;
-    /// A remote game: its host lets this openSU start its games and continue or close the one
-    /// running there.
-    bool hostControl{false};
     /// A remote game: what its host says it can be matched to (`matchTargetOf`).
     std::string matchAs;
     /// A remote game: how it runs there.
@@ -181,6 +178,9 @@ struct Game {
     /// (`TitleCopies::hostsOf`).
     std::vector<std::string> alsoOn;
 
+    /// A remote game: its host lets this openSU start its games and continue or close the one
+    /// running there.
+    bool hostControl{false};
     /// Whether that openSU answers now; a game listed earlier stays, offline, until it is
     /// back.
     bool hostOnline{true};
@@ -243,10 +243,10 @@ struct Game {
 
     int playtimeMinutes{0};
     std::optional<std::chrono::system_clock::time_point> lastPlayed;
-    bool favourite{false};
     /// Steam's store tags' ids, most voted first (`SteamTags::apply`); the automatic folders'
     /// rules.
     std::vector<std::uint32_t> tags{};
+    bool favourite{false};
     /// A store copy of a title two stores own, so what names it says which (`markCopies`).
     bool severalStores{false};
     /// A tile of the title with an update on any copy. Set by `visibleShelf`.

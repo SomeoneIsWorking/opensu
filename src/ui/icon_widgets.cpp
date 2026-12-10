@@ -89,8 +89,9 @@ void want(ScreenImages& images, const std::vector<RunnerMark>& marks) {
 
 std::function<void(tk::Painter&, const gpu2d::Rect&, gpu2d::Colour)> iconMark(ScreenImages& images,
                                                                               Icon icon) {
-    return [&images, icon](tk::Painter& painter, const gpu2d::Rect& box, gpu2d::Colour ink) {
-        drawIcon(painter, images, icon,
+    return [shown = &images, icon](tk::Painter& painter, const gpu2d::Rect& box,
+                                   gpu2d::Colour ink) {
+        drawIcon(painter, *shown, icon,
                  gpu2d::Point{box.x + box.width * 0.5f, box.y + box.height * 0.5f}, box.width, ink);
     };
 }

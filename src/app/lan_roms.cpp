@@ -280,8 +280,8 @@ void LanRoms::copyListed(const Wanted& wanted) {
     const std::string& remoteId = wanted.remoteId;
     const bool asked = lan_.askInstallFiles(
         wanted.peerId, install->id,
-        [arrived = arrived_, remoteId](std::optional<std::vector<lan::wire::RomFile>> files,
-                                       std::string error) {
+        [arrived = arrived_, remoteId = remoteId](
+            std::optional<std::vector<lan::wire::RomFile>> files, std::string error) {
             const std::lock_guard lock{arrived->mutex};
             arrived->files.emplace_back(remoteId, std::move(files), std::move(error));
         });
@@ -745,6 +745,8 @@ ui::SettingsCategory LanRoms::consolePage(const std::string& peerId,
     }
     for (const lan::wire::RomGame* game : games) {
         const std::string key = gameKey(game->root, game->entry);
+        std::string rowId{gamePrefix};
+        rowId.append(peerId).append(":").append(key);
         std::string note =
             ui::sizeText(game->bytes()) +
             (game->files.size() > 1 ? " · " + lucent::text::counted(game->files.size(), "file")
@@ -753,16 +755,15 @@ ui::SettingsCategory LanRoms::consolePage(const std::string& peerId,
             std::ranges::find(imports, itemId(peerId, key), &RomImport::Progress::id);
         if (progress != imports.end() && progress->state != RomImport::State::Failed) {
             // On its way: how far, in place of its switch.
-            page.rows.push_back(ui::makeRow(std::string{gamePrefix} + peerId + ":" + key,
-                                            RowKind::Info, game->title, std::move(note),
-                                            valueOf(*progress)));
+            page.rows.push_back(ui::makeRow(std::move(rowId), RowKind::Info, game->title,
+                                            std::move(note), valueOf(*progress)));
             continue;
         }
         if (progress != imports.end()) {
             note = "Failed: " + progress->note + " · switch it on and Import to try again";
         }
-        page.rows.push_back(ui::makeToggle(std::string{gamePrefix} + peerId + ":" + key,
-                                           game->title, std::move(note), isPicked(*game)));
+        page.rows.push_back(
+            ui::makeToggle(std::move(rowId), game->title, std::move(note), isPicked(*game)));
     }
     if (!already.empty()) {
         page.rows.push_back(ui::makeHeading("Already here"));

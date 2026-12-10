@@ -220,7 +220,7 @@ void refreshOneStore() {
 
 } // namespace
 
-Game remoteSteamGame(std::string app, std::string title) {
+Game remoteSteamGame(const std::string& app, std::string title) {
     Game game;
     game.id = "lan:peer:steam:" + app;
     game.source = Source::Remote;

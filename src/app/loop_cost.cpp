@@ -6,7 +6,9 @@
 
 namespace opensu::app {
 
-LoopCost::LoopCost(std::string stretch) : stretch_{std::move(stretch)}, last_{counter_.read()} {
+LoopCost::LoopCost(std::string stretch)
+    : loopName_{"shell loop " + stretch}, presentName_{"shell present " + stretch},
+      stretch_{std::move(stretch)}, last_{counter_.read()} {
 }
 
 LoopCost::~LoopCost() {
@@ -16,8 +18,8 @@ LoopCost::~LoopCost() {
                  stretch_,
                  instructions ? "user instructions retired"
                               : "thread CPU time ns (fallback: no instruction counter opens here)");
-    lucent::perf::log_line("shell loop " + stretch_, work_, unit, "pass");
-    lucent::perf::log_line("shell present " + stretch_, presents_, unit, "pass");
+    lucent::perf::log_line(loopName_, work_, unit, "pass");
+    lucent::perf::log_line(presentName_, presents_, unit, "pass");
 }
 
 void LoopCost::presentBegins() {

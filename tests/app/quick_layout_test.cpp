@@ -133,7 +133,7 @@ void theLayoutIsKept() {
     const settings::Settings kept = rig.onDisk();
     expect(kept.quickSettings == rig.editor.layout(),
            "tabs, icons, names, items and the Game tab read back as written");
-    expect(kept.quickSettings->tabs[4].categories[0].items[0].label == "Name on the network",
+    expect(kept.quickSettings.value().tabs[4].categories[0].items[0].label == "Name on the network",
            "with the label an item shows where this machine lacks its row");
 }
 

@@ -25,7 +25,7 @@ std::optional<Options> parseOptions(std::span<const std::string_view> args) {
             }
             continue;
         }
-        if (arg.starts_with("-") || !options.url.empty()) {
+        if (arg.starts_with('-') || !options.url.empty()) {
             return std::nullopt;
         }
         options.url = std::string{arg};

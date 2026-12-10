@@ -63,7 +63,7 @@ void PassedAsks::answer(const std::string& askerId, bool allow) {
     const std::string& name = taken->asker.name;
     const bool sent = hooks_.answer(
         taken->host.id, lan::wire::JoinAnswer{.asker = taken->asker.id, .allow = allow},
-        [mutex = newsMutex_, news = news_, name](const std::string& why) {
+        [mutex = newsMutex_, news = news_, name = name](const std::string& why) {
             const std::lock_guard lock{*mutex};
             news->push_back("Your answer to " + name + " did not arrive: " + why);
         });

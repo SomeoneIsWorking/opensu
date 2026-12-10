@@ -71,9 +71,9 @@ struct Event {
     /// A direction from the left stick rather than the d-pad.
     bool stick{false};
     /// The controller's name, for Connected and Disconnected.
-    std::string device;
+    std::string device{};
     /// Which pad the event came from (`PadInfo::id`); empty for keys and the control channel.
-    std::string source;
+    std::string source{};
     /// For Pointer: whether the pad points at the screen, and where, from 0 to 1 across and down.
     bool onScreen{false};
     float x{};

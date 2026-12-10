@@ -75,3 +75,23 @@ CI on the same tag (run 48634207406) failed on Linux in two tests and on macOS i
   the last tagged run (2026-11-17), mostly `bugprone-unchecked-optional-access` and
   `bugprone-exception-escape`. The release job lints before it packs, so no macOS app was built;
   the run was cancelled before it published anything.
+
+### Lint debt (2026-12-10)
+
+The full lint here (clang-tidy 23) and the macOS run (22) together reported 128 findings, now
+fixed in the code:
+
+- An optional the code relies on being set is read with `value()`, the checked access, which
+  `.clang-tidy` now names as such (`IgnoreValueCalls`); a test reads its results the same way.
+- Lambdas captured `const` copies (a `Game`, a name, a path), so moving the lambda copied them;
+  they take init-captures and move. `~LoopCost` builds its two names up front; `Hud` is no longer
+  `noexcept`; `GuestFit`'s steps index their arrays, which their stepping keeps in range.
+- The padding of `ShellApp`, `ShellSnapshot`, `Game` and `Settings` closes by grouping their flags.
+- The rest one each: string building with `append`, a `reserve` before a loop, constant
+  references, single-character overloads, a dead store, float loop counters in tests as counts,
+  `EmulatorSetup::cacheDir` and `gamepad::Event`'s strings with default initializers, a null pixel
+  buffer from VideoToolbox thrown as an error, and the 16.16 colour sums divided rather than shifted
+  (the same result once clamped).
+
+The lambda findings only show against libc++, so the macOS run is their check; clang-tidy 22 here,
+against libstdc++, reports nothing for them before or after.

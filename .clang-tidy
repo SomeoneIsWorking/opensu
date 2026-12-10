@@ -16,3 +16,6 @@ CheckOptions:
   # A positive literal mask or shift count carries no sign; signed variables still count.
   - key: bugprone-signed-bitwise.IgnorePositiveIntegerLiterals
     value: 'true'
+  # `value()` is the checked access: it throws on an empty optional, which fails fast.
+  - key: bugprone-unchecked-optional-access.IgnoreValueCalls
+    value: 'true'

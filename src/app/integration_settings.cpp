@@ -127,13 +127,14 @@ void IntegrationSettings::run(const std::string& id, int step) {
         if (switchOf(choices, entry) == nullptr) {
             return;
         }
-        navigator_.push(gpu2d::ui::confirm(
-            "Remove " + labelOf(entry) + "?",
-            removalOf(entry) + " Add it again from Library's Add tile.", "Remove", [this, entry] {
-                settings::IntegrationChoices off = integrations_.choices();
-                *switchOf(off, entry) = false;
-                keep(off);
-            }));
+        navigator_.push(
+            gpu2d::ui::confirm("Remove " + labelOf(entry) + "?",
+                               removalOf(entry) + " Add it again from Library's Add tile.",
+                               "Remove", [this, entry = entry] {
+                                   settings::IntegrationChoices off = integrations_.choices();
+                                   *switchOf(off, entry) = false;
+                                   keep(off);
+                               }));
     }
 }
 

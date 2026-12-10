@@ -92,7 +92,7 @@ SystemControls::SystemControls(Services services, Hooks hooks)
 
 std::vector<ui::SettingsRow> SystemControls::readingRows() const {
     std::vector<SettingsRow> rows;
-    const auto info = [&rows](std::string id, std::string label, std::string note,
+    const auto info = [&rows](const std::string& id, std::string label, std::string note,
                               std::string value) {
         if (!value.empty()) {
             rows.push_back(ui::makeRow(std::string{readingPrefix} + id, RowKind::Info,

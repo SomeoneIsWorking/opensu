@@ -162,7 +162,7 @@ void FolderController::showAsTab(const std::string& id, bool on) {
 
 void FolderController::newFolder(const std::string& parent) {
     game_.reset();
-    askName("New folder", {}, [this, parent](const std::string& name) {
+    askName("New folder", {}, [this, parent = parent](const std::string& name) {
         if (const std::optional<std::string> made = folders().create(name, parent)) {
             commit();
             hooks_.say(name + " made", false);
@@ -197,7 +197,7 @@ void FolderController::rename(const std::string& id) {
     if (folder == nullptr) {
         return;
     }
-    askName("Rename " + folder->name, folder->name, [this, id](const std::string& name) {
+    askName("Rename " + folder->name, folder->name, [this, id = id](const std::string& name) {
         if (folders().rename(id, name)) {
             commit();
         }
@@ -267,7 +267,7 @@ void FolderController::remove(const std::string& id) {
         gpu2d::ui::confirm("Delete " + name + "?",
                            std::string{"Its games stay in your library."} +
                                (nested ? " The folders inside it move up a level." : ""),
-                           "Delete", [this, id, name] {
+                           "Delete", [this, id = id, name = name] {
                                if (folders().remove(id)) {
                                    commit();
                                    hooks_.say(name + " deleted", false);

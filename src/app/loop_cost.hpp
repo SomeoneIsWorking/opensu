@@ -31,6 +31,9 @@ class LoopCost {
     void pass();
 
   private:
+    /// The run-end lines' names, made up front so the destructor builds no string.
+    std::string loopName_;
+    std::string presentName_;
     std::string stretch_;
     lucent::perf::ThreadWorkCounter counter_;
     std::uint64_t last_;

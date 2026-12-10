@@ -584,7 +584,7 @@ void ShellApp::startSignIn(Store store) {
     const std::string name = store == Store::Gog ? "GOG" : "Epic";
     shell_.setToast("Opening " + name + "'s sign-in page in your browser");
     // The opener can take seconds to start a browser, so it runs off the loop.
-    signInOpener_ = std::jthread{[this, store, name] {
+    signInOpener_ = std::jthread{[this, store, name = name] {
         const SignInResult result = signIn_.open(store);
         mailbox_.postToast(result.ok ? "Sign in to " + name +
                                            " in your browser. " OPENSU_DISPLAY_NAME

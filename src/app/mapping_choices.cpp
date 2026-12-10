@@ -204,7 +204,9 @@ MappingOffer MappingOffer::forHeld(input::BackNames back) {
     offer.back_ = back;
     const std::size_t pad = offer.addTab(controllerTab);
     offer.add(input::PadOutput{Button::Guide}, pad, 0);
-    std::vector<Button> buttons{gamepad::padButtons.begin(), gamepad::padButtons.end()};
+    std::vector<Button> buttons;
+    buttons.reserve(gamepad::padButtons.size() + back.size());
+    buttons.insert(buttons.end(), gamepad::padButtons.begin(), gamepad::padButtons.end());
     for (const gamepad::BackButton& named : back) {
         buttons.push_back(named.button);
     }

@@ -17,7 +17,7 @@ void StageCapture::Subscription::fit(PictureSize size) {
 }
 
 StageCapture::StageCapture(const std::filesystem::path& gamescopeSocket)
-    : StageCapture{[gamescopeSocket](StageLink::Hand hand) {
+    : StageCapture{[gamescopeSocket = gamescopeSocket](StageLink::Hand hand) {
           return StageLink::open(gamescopeSocket, std::move(hand));
       }} {
 }

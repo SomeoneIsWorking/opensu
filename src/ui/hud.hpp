@@ -58,7 +58,7 @@ class Hud {
     static constexpr std::chrono::milliseconds toastLifetime{4000};
 
     /// `device` is which prompts the corner hints draw.
-    Hud(const input::Prompts& prompts, gpu2d::ui::Typesetter& text, IconAtlas& icons) noexcept
+    Hud(const input::Prompts& prompts, gpu2d::ui::Typesetter& text, IconAtlas& icons)
         : text_{text}, icons_{icons}, crumbs_{text}, glyphs_{prompts, text},
           statusPill_{text, icons} {
     }

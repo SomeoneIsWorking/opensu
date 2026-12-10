@@ -109,8 +109,8 @@ void libraryTools(const fs::path& root) {
     saved.hidden.set(hades(), true);
     saved.home.set("console:gc", true, false);
     saved.home.set("title:hades", true, false);
-    const std::string coop = *saved.folders.create("Co-op");
-    const std::string couch = *saved.folders.create("Couch", coop);
+    const std::string coop = saved.folders.create("Co-op").value();
+    const std::string couch = saved.folders.create("Couch", coop).value();
     saved.folders.setIcon(couch, "people");
     saved.folders.add(couch, {.key = "title:hades"});
     saved.folders.take(

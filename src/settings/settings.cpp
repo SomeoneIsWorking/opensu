@@ -411,7 +411,7 @@ class Reader {
                                                                          key.value("shift", false)})
                                     : "needs a key";
                 if (!refused.empty()) {
-                    refusals.push_back(spelling + ": " + refused);
+                    refusals.push_back(std::string{spelling}.append(": ").append(refused));
                 }
             }
         }
@@ -430,7 +430,7 @@ class Reader {
                                                gamepad::buttonNamed(chord[1].get<std::string>())})
                          : "needs [modifier, trigger]";
                 if (!refused.empty()) {
-                    refusals.push_back(spelling + ": " + refused);
+                    refusals.push_back(std::string{spelling}.append(": ").append(refused));
                 }
             }
         }

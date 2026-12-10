@@ -288,7 +288,7 @@ void EvdevPads::forwardRumble(VirtualPad& output) {
     }
     Pad& pad = **driver;
     if (!pad.motors) {
-        pad.motors.emplace(pad.device->node());
+        pad.motors.emplace(pad.device.value().node());
     }
     const std::string refused = pad.motors->play(atStrength(*rumble, applied_.rumble));
     if (!refused.empty() && !pad.motorsRefused) {
@@ -851,6 +851,7 @@ void EvdevPads::run(const std::stop_token& stop) {
         std::vector<Polled> polled;
         // Every virtual pad, driven or not: a game waits on its effect uploads until answered.
         std::vector<VirtualPad*> rumbling;
+        rumbling.reserve(kept_.size() + pads_.size());
         for (const auto& kept : kept_) {
             rumbling.push_back(kept.get());
         }
