@@ -58,8 +58,7 @@ void PadCalibrationFlow::applySaved(const gamepad::PadCalibration* measuring) {
 }
 
 std::vector<ui::SettingsRow> PadCalibrationFlow::rows(const ControllerStatus& pad) const {
-    const bool calibrated =
-        preferences_.values().padCalibrations.contains(gamepad::calibrationKey(pad.name, pad.uniq));
+    const bool calibrated = preferences_.values().padCalibrations.contains(pad.calibration);
     ui::SettingsRow row = ui::makeRow(
         std::string{rowPrefix} + pad.id, ui::RowKind::Action, "Calibrate " + pad.name,
         calibrated ? "Its sticks and triggers as games get them, as measured; calibrate again there"
@@ -89,7 +88,7 @@ void PadCalibrationFlow::run(const std::string& id, const std::vector<Controller
     if (pad == nullptr || shown_) {
         return;
     }
-    shown_ = Shown{.pad = {pad->id, pad->name, gamepad::calibrationKey(pad->name, pad->uniq)},
+    shown_ = Shown{.pad = {pad->id, pad->name, pad->calibration},
                    .step = Step::Checked,
                    .capture = {},
                    .given = {},

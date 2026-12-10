@@ -28,9 +28,12 @@ struct PadInfo {
     /// Which pad it is, as `Event::source` names it: the evdev node ("/dev/input/event12"), or
     /// SDL's joystick id ("sdl:3").
     std::string id;
+    /// As the player knows it: a handheld's own controls by the handheld's name.
     std::string name;
     /// The device's unique id (a Bluetooth pad's address), or empty.
     std::string uniq;
+    /// Its saved calibration's key (`calibrationKey`), from the device's own name.
+    std::string calibration;
 
     bool operator==(const PadInfo&) const = default;
 };

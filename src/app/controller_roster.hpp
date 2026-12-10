@@ -25,6 +25,8 @@ struct ControllerStatus {
     std::string name;
     /// The device's unique id (a Bluetooth pad's address), or empty.
     std::string uniq;
+    /// Its saved calibration's key (`gamepad::PadInfo::calibration`).
+    std::string calibration;
     /// 1 for the first pad connected.
     std::size_t player{1};
     std::optional<device::BatteryStatus> battery;

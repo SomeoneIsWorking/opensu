@@ -48,7 +48,7 @@ std::string EvdevPads::Pad::id() const {
 }
 
 const std::string& EvdevPads::Pad::name() const {
-    return device ? device->name() : slot->name();
+    return device ? device->shownName() : slot->name();
 }
 
 std::optional<WiiRemoteLayout> EvdevPads::Pad::layoutNow() const {
@@ -461,7 +461,12 @@ void EvdevPads::connect(std::unique_ptr<Pad> pad) {
     std::erase_if(loose_, [this, &pad](EvdevDevice& part) {
         return attach(*pad, part);
     });
-    const PadInfo info{pad->id(), pad->name(), pad->device ? pad->device->uniq() : ""};
+    const std::string uniq = pad->device ? pad->device->uniq() : "";
+    const PadInfo info{.id = pad->id(),
+                       .name = pad->name(),
+                       .uniq = uniq,
+                       .calibration =
+                           calibrationKey(pad->device ? pad->device->name() : pad->name(), uniq)};
     std::vector<Event> events{
         Event{.kind = Event::Kind::Connected, .device = info.name, .source = info.id}};
     {
