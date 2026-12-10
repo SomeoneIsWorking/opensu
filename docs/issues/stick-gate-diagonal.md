@@ -3,7 +3,7 @@ id: 267
 title: A calibrated stick stops short on a diagonal and overshoots the circle near an axis
 status: investigating
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-10
 ---
 
 # A calibrated stick stops short on a diagonal and overshoots the circle near an axis
@@ -69,3 +69,6 @@ The player, 2026-12-09 09:55 (Ally, Elite 2, after efd0eaa3): "[quote removed]"
 The player, 2026-12-09 10:00 (Ally): "[quote removed]"
 . The check screen now
 writes every reading to `<state dir>/calibration/<pad>-<time>.csv`.
+
+The player, 2026-12-10 (Ally, Elite 2), after recalibrating at 14:13: "[quote removed]".
+Its readings are `ally:~/.local/state/opensu/calibration/Microsoft-X-Box-One-Elite-2-pad-20261210-141313.csv`.
