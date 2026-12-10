@@ -57,7 +57,7 @@ struct Rig {
           controller{ui.navigator,
                      chrome,
                      {withBluetooth ? &bluetooth : nullptr, roster, outputs, lights, calibration,
-                      &screens},
+                      &screens, gamepad::allyBackButtons},
                      sounds,
                      {[this](const std::string& text, bool) {
                           said.push_back(text);
@@ -298,6 +298,12 @@ void controllersShowTheLiveButtonTest() {
     expect(rig.roster.note(event), "the press is noted");
     rig.controller.controllerChanged();
     expect(rig.row(id).value != "Press a button", "the held button shows");
+    event.button = gamepad::Button::R4;
+    expect(rig.roster.note(event), "the back button's press is noted");
+    rig.controller.controllerChanged();
+    expect(rig.row(id).value.find("M1") != std::string::npos &&
+               rig.row(id).value.find("R4") == std::string::npos,
+           "a back button shows by its maker's name");
     rig.on("pads.remap", Action::Accept);
     expect(rig.calls == std::vector<std::string>{"shortcuts"}, "the remapping link opens");
 }

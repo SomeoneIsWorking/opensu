@@ -846,6 +846,10 @@ class ShellApp final {
                                    [this] {
                                        padOwner_.syncChords();
                                    }};
+    /// This machine's pads' back buttons by their maker's names.
+    std::span<const gamepad::BackButton> backButtons_ =
+        device::rogAlly() ? std::span<const gamepad::BackButton>{gamepad::allyBackButtons}
+                          : std::span<const gamepad::BackButton>{gamepad::namedBackButtons};
     /// The button mappings and the Guide chords, and their page over the details page and Settings
     /// › Controls.
     MappingEditor mappings_{
@@ -872,8 +876,7 @@ class ShellApp final {
                                             ? std::string{"All games"}
                                             : layerName(level, emulatorSettings_.catalog());
                              }},
-        device::rogAlly() ? std::span<const gamepad::BackButton>{gamepad::allyBackButtons}
-                          : std::span<const gamepad::BackButton>{gamepad::namedBackButtons}};
+        backButtons_};
     /// Copy saves over the details page; its backups under the state dir.
     SaveCopyController saveCopy_{
         shell_.screens().navigator(),
@@ -1882,7 +1885,7 @@ class ShellApp final {
     DevicesController devicesScreen_{
         shell_.screens().navigator(), shell_.screens().chrome(),
         DevicesController::Services{bluetooth_.get(), roster_, outputs_, ringLights_,
-                                    padCalibration_, host_.screens.get()},
+                                    padCalibration_, host_.screens.get(), backButtons_},
         sounds_,
         DevicesController::Hooks{[this](const std::string& text, bool isError) {
                                      shell_.setToast(text, isError);

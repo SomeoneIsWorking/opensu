@@ -12,6 +12,7 @@
 #include <chrono>
 #include <functional>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -22,6 +23,7 @@
 #include "bluetooth_session.hpp"
 #include "controller_roster.hpp"
 #include "device/wii_remotes.hpp"
+#include "gamepad/forward_map.hpp"
 #include "host/screens.hpp"
 #include "pad_calibration_flow.hpp"
 #include "ring_light_settings.hpp"
@@ -62,6 +64,8 @@ class DevicesController final : public ui::RowActions {
         PadCalibrationFlow& calibration;
         /// The screens Display offers; null for none.
         host::Screens* screens;
+        /// The pads' back buttons by the names their maker gives them.
+        std::span<const gamepad::BackButton> backButtons;
     };
 
     /// The screen goes on `navigator`'s stack, under `chrome`.
@@ -69,8 +73,8 @@ class DevicesController final : public ui::RowActions {
                       audio::SdlSoundPlayer& sounds, Hooks hooks)
         : navigator_{navigator}, chrome_{chrome}, bluetooth_{services.bluetooth},
           controllers_{services.controllers}, outputs_{services.outputs}, lights_{services.lights},
-          calibration_{services.calibration}, screens_{services.screens}, sounds_{sounds},
-          hooks_{std::move(hooks)} {
+          calibration_{services.calibration}, screens_{services.screens},
+          backButtons_{services.backButtons}, sounds_{sounds}, hooks_{std::move(hooks)} {
     }
 
     /// Opens the screen on its first tab.
@@ -134,6 +138,7 @@ class DevicesController final : public ui::RowActions {
     RingLightSettings& lights_;
     PadCalibrationFlow& calibration_;
     host::Screens* screens_;
+    std::span<const gamepad::BackButton> backButtons_;
     /// The screens as last read: on opening, on reaching Display and after a switch.
     std::optional<std::vector<host::Screen>> shownScreens_;
     audio::SdlSoundPlayer& sounds_;
