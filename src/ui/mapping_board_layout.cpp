@@ -107,13 +107,6 @@ Rect moved(const Rect& box, float dx, float dy) noexcept {
     return Rect{box.x + dx, box.y + dy, box.width, box.height};
 }
 
-Rect united(const Rect& one, const Rect& two) noexcept {
-    const float left = std::min(one.x, two.x);
-    const float top = std::min(one.y, two.y);
-    return Rect{left, top, std::max(one.right(), two.right()) - left,
-                std::max(one.bottom(), two.bottom()) - top};
-}
-
 /// The callout on `side` of `chip`, `width` long.
 Rect calloutOf(const Rect& chip, CalloutSide side, float width) noexcept {
     const float y = chip.centreY() - calloutHeightDp * 0.5f;
@@ -430,7 +423,7 @@ MappingLayout layoutMapping(const std::vector<MappingItem>& items, std::size_t f
     layout.hints = at(hintsBox);
     if (pick != nullptr && focus < slots.size()) {
         MappingPopover popover =
-            placePopover(*pick, tab, choice, united(slots[focus].chip, slots[focus].callout), card);
+            placePopover(*pick, tab, choice, slots[focus].chip.united(slots[focus].callout), card);
         popover.box = at(popover.box);
         popover.header = at(popover.header);
         popover.body = at(popover.body);

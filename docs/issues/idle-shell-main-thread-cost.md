@@ -56,6 +56,12 @@ The ground and the focused tile's body stay in kept layers too, and the ring's b
 once per point: an idle home pass fell from 3.70 M to 1.90 M at p50 (same recipe, two runs, spread
 1.5%; "Step 2a as built").
 
+## Step 2b of plan 271 (2026-12-10)
+
+The top bar, the corner hints and the dock stay in kept layers over their own areas (gpu2d's area
+layer): an idle home pass fell from 1.90 M to 0.94 M at p50, and the 40 s run's total from 10.69 G
+to 6.71 G (same recipe, two runs, spread 0.5% and 2%; "Step 2b as built").
+
 ## Left
 
 What remains is drawing frames nobody needs: the shell must draw only when something it shows

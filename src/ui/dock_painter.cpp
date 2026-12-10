@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "dock_motion.hpp"
+#include "fingerprint.hpp"
 #include "round_shape.hpp"
 
 namespace opensu::ui {
@@ -11,6 +12,8 @@ namespace {
 
 // The badges' ink: the corner hints' (iiSU bell_icon.png).
 constexpr Colour badgeInk{0x4D, 0x46, 0x55, 255};
+// Round the bar in its layer, for the glass's shadow below it and the icons' pop, in dp.
+constexpr float layerMarginDp = 8.0f;
 
 Rect shifted(const Rect& rect, float dy) noexcept {
     return Rect{rect.x, rect.y + dy, rect.width, rect.height};
@@ -35,6 +38,51 @@ float DockPainter::top(const DockLayout& layout, const DockStyle& style) noexcep
 
 void DockPainter::paint(Canvas& canvas, const DockLayout& layout, const DockMetrics& metrics,
                         std::span<const DockIcon> icons, const DockStyle& style) {
+    Fingerprint print;
+    for (const Rect& box : {layout.bar, layout.leftBadge, layout.rightBadge}) {
+        print.add(box);
+    }
+    for (const auto* boxes : {&layout.items, &layout.icons}) {
+        for (const Rect& box : *boxes) {
+            print.add(box);
+        }
+    }
+    print.add(metrics.borderWidth);
+    print.add(style.dark);
+    print.add(style.dp);
+    print.add(style.progress);
+    for (const DockIcon& icon : icons) {
+        print.add(icon.section);
+        print.add(std::string_view{icon.folderIcon});
+        print.add(icon.selected);
+        print.add(icon.scale);
+        print.add(icon.hovered);
+    }
+    print.add(prompts_.device.pointing());
+    for (const std::string_view key : {std::string_view{"LB"}, std::string_view{"RB"}}) {
+        const std::optional<std::string> cap = glyphs_.capLabel(key);
+        print.add(std::string_view{cap.value_or(std::string{})});
+    }
+    const bool changed = print.value() != print_;
+    print_ = print.value();
+    const float dy = slideOffset(layout, style);
+    const float margin = layerMarginDp * style.dp;
+    const Rect bar = shifted(layout.bar, dy);
+    const float left = std::min(bar.x, shifted(layout.leftBadge, dy).x) - margin;
+    const float right = std::max(bar.right(), shifted(layout.rightBadge, dy).right()) + margin;
+    const float high = top(layout, style) - margin;
+    const Rect area{left, high, right - left, bar.bottom() + margin - high};
+    canvas.layer(layer_, onCanvas(area), changed, [&] {
+        paintBar(canvas, layout, metrics, icons, style);
+    });
+    // An icon still on its way is missing from the layer, so it is drawn again next frame.
+    if (icons_.pending()) {
+        print_.reset();
+    }
+}
+
+void DockPainter::paintBar(Canvas& canvas, const DockLayout& layout, const DockMetrics& metrics,
+                           std::span<const DockIcon> icons, const DockStyle& style) {
     const float alpha = std::clamp(style.progress, 0.0f, 1.0f);
     if (alpha <= 0.0f) {
         return;

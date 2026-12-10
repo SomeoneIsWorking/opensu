@@ -68,13 +68,6 @@ void paintArrow(Canvas& canvas, float x, float centreY, float length, float unit
 }
 
 /// The outline drawn round a focused box.
-Rect united(const Rect& one, const Rect& two) noexcept {
-    const float left = std::min(one.x, two.x);
-    const float top = std::min(one.y, two.y);
-    return Rect{left, top, std::max(one.right(), two.right()) - left,
-                std::max(one.bottom(), two.bottom()) - top};
-}
-
 void paintFocus(Canvas& canvas, const RoundRect& box, float unit, float alpha) {
     fillBand(canvas, box, box.grown(-outlineDp * unit), [alpha](Point, float) {
         return withAlpha(outlineInk, alpha);
@@ -176,8 +169,8 @@ void MappingPagePainter::paintBoard(Canvas& canvas, const MappingPage& page,
         if (focused && board) {
             // One ring round the chip and what it sends.
             const float pad = calloutPadDp * unit;
-            const Rect ring = united(RoundRect{slot.chip, 0.0f}.grown(pad).rect,
-                                     RoundRect{callout, 0.0f}.grown(pad).rect);
+            const Rect ring = RoundRect{slot.chip, 0.0f}.grown(pad).rect.united(
+                RoundRect{callout, 0.0f}.grown(pad).rect);
             paintFocus(canvas, RoundRect{ring, chip.radius + pad}, unit, alpha);
         } else if (focused) {
             paintFocus(canvas, chip, unit, alpha);

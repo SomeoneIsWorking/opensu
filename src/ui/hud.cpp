@@ -18,6 +18,8 @@
 namespace opensu::ui {
 namespace {
 
+// Below the top bar's row, kept in its layer for the edges' antialiasing, in dp.
+constexpr float topBarMarginDp = 2.0f;
 // The clock bar's time and date either side of the dock, and their gap from it, in dp.
 constexpr float clockTimeDp = 24.0f;
 constexpr float clockDateDp = 14.0f;
@@ -35,6 +37,28 @@ constexpr float clockRowGapDp = 8.0f;
 bool chromeDark(const theme::Palette& palette) noexcept {
     // iiSU gh3.q: the grid chrome is dark when the theme background's luminance is under half.
     return luminance(colourOf(palette.groundTop)) < 0.5f;
+}
+
+void Hud::setTheme(const theme::InterfaceTheme& tokens) {
+    if (tokens == tokens_) {
+        return;
+    }
+    tokens_ = tokens;
+    ++themeRevision_;
+}
+
+void Hud::addFrame(Fingerprint& print) const {
+    print.add(width_);
+    print.add(height_);
+    print.add(dp_);
+    print.add(displayDp_);
+    for (const float edge : {safe_.left, safe_.top, safe_.right, safe_.bottom}) {
+        print.add(edge);
+    }
+    print.add(themeRevision_);
+    for (const bool shown : {touchButtons_.back, touchButtons_.menu, touchButtons_.prompts}) {
+        print.add(shown);
+    }
 }
 
 void Hud::setSize(const Size& size) noexcept {
@@ -219,6 +243,49 @@ std::vector<Hud::BadgeCell> Hud::badgeCells() const {
 }
 
 void Hud::drawTopBar(Canvas& canvas, const TopBarHover& hover) {
+    Fingerprint print;
+    addFrame(print);
+    print.add(std::string_view{pillClock()});
+    if (battery_) {
+        print.add(battery_->percent);
+        print.add(battery_->charging);
+    }
+    bool spinning = false;
+    for (const LauncherBadge& badge : launchers_) {
+        print.add(badge.icon);
+        print.add(badge.source);
+        print.add(badge.state);
+        print.add(badge.progress);
+        spinning = spinning || (badge.state == ServiceState::Starting && !badge.progress);
+    }
+    if (spinning) {
+        print.add(now_);
+    }
+    for (const float item : dockItems_) {
+        print.add(item);
+    }
+    print.add(std::string_view{title_});
+    for (const Crumb& crumb : trail_) {
+        print.add(std::string_view{crumb.label});
+        print.add(crumb.kind);
+        print.add(crumb.depth);
+    }
+    print.add(hover.crumb);
+    print.add(hover.launcher);
+    print.add(hover.button);
+    const bool changed = print.value() != topBarPrint_;
+    topBarPrint_ = print.value();
+    const Rect row{0.0f, 0.0f, static_cast<float>(width_), topInset() + topBarMarginDp * dp_};
+    canvas.layer(topBar_, onCanvas(row), changed, [this, &canvas, &hover] {
+        paintTopBar(canvas, hover);
+    });
+    // An icon still on its way is missing from the layer, so it is drawn again next frame.
+    if (icons_.pending()) {
+        topBarPrint_.reset();
+    }
+}
+
+void Hud::paintTopBar(Canvas& canvas, const TopBarHover& hover) {
     // iiSU mw5.l single-screen Row: friends | title (weight 1) | status. opensu has no
     // friends; its launchers' badges stand in the status pill where iiSU has the bell.
     const TopBarLayout layout = topBarLayout();
@@ -325,10 +392,34 @@ void Hud::drawTitlePill(Canvas& canvas, const TopBarLayout& bar) const {
                       colourOf(tokens_.palette.chromeInk));
 }
 
-void Hud::drawHints(Canvas& canvas) const {
+void Hud::drawHints(Canvas& canvas) {
     // iiSU mw5.h (BottomStart) and mw5.k (BottomEnd): jj2.b glass panels of a32.b entries.
-    drawPromptPanel(canvas, startPrompts(hints_), false);
-    drawPromptPanel(canvas, endPrompts(hints_), true);
+    const std::vector<Prompt> start = startPrompts(hints_);
+    const std::vector<Prompt> end = endPrompts(hints_);
+    Fingerprint print;
+    addFrame(print);
+    std::optional<Rect> area;
+    for (const auto& [prompts, atEnd] : {std::pair{&start, false}, std::pair{&end, true}}) {
+        for (const Prompt& prompt : *prompts) {
+            print.add(std::string_view{prompt.key});
+            print.add(std::string_view{prompt.label});
+            const std::optional<std::string> cap = glyphs_.capLabel(prompt.key);
+            print.add(std::string_view{cap.value_or(std::string{})});
+        }
+        if (const std::optional<PromptPanel> panel = promptPanel(*prompts, atEnd)) {
+            area = area ? area->united(panel->body) : panel->body;
+        }
+    }
+    if (!area) {
+        return;
+    }
+    const bool changed = print.value() != hintsPrint_;
+    hintsPrint_ = print.value();
+    canvas.layer(hintsLayer_, onCanvas(RoundRect{*area, 0.0f}.grown(1.0f).rect), changed,
+                 [this, &canvas, &start, &end] {
+                     drawPromptPanel(canvas, start, false);
+                     drawPromptPanel(canvas, end, true);
+                 });
 }
 
 std::optional<Hud::PromptPanel> Hud::promptPanel(const std::vector<Prompt>& prompts,
