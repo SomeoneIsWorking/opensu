@@ -92,3 +92,13 @@ pushes them, which decides whether the gate should come from a softer reach than
 
 The player, 2026-12-10 (Fedora): "[quote removed]"
 .
+
+## Fix (2026-12-10)
+
+`CalibrationCapture::measuredGate` no longer takes a direction's farthest swept reading: its reach
+is the median of that direction's readings within 0.9 of the farthest (`rimShare`), where the stick
+rests when pushed, brought in to 0.88 (`stickReach`) as the triggers are to 0.9. Run over the
+14:13 log's sweeps, every direction the check pushed to then reaches full output (it was down to
+0.86 up-left and down-left with the old rule; a fitted model is not needed for this). `pad_translator_test`
+sweeps a stick that is forced past its rim up-left now and then; a push to the rim there reaches
+the circle. It takes effect at the next Calibrate; not yet calibrated with it on the Ally.

@@ -1,7 +1,7 @@
 ---
 id: 277
 title: "Citron: The release listing cannot be read"
-status: open
+status: resolved
 created: 2026-12-10
 updated: 2026-12-10
 ---
@@ -35,3 +35,12 @@ downloaded now that its own repository is taken down.
 
 The player, 2026-12-10 (Fedora): "[quote removed]"
 .
+
+Citron is Switch's emulator (yuzu's line), not the 3DS's; Azahar, the 3DS's, is a different
+emulator, so its core does not stand in for Citron.
+
+## Fix
+
+Citron's catalog entry (`assets/emulators.json`) has no release source any more, as sudachi's has
+none: a copy the player installed still launches, and nothing is listed or downloaded for it. A
+hidden run on Fedora, 2026-12-10, logs no Citron line and no unreadable listing.

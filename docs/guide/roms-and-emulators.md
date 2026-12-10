@@ -61,7 +61,7 @@ emulators; mGBA and the built-in runner for Game Boy, Game Boy Color and Game Bo
 DuckStation and the built-in runner for PlayStation), the game's Game settings page shows Copy saves,
 naming them. It opens a card: Copy from lists the
 emulators that hold a save of the game, Copy to every other one, each with its newest change and
-size, or "[quote removed]" (A lists them when there is more than one). Copy saves asks, then replaces
+size, or "No save yet" (A lists them when there is more than one). Copy saves asks, then replaces
 the target's saves of that game with the source's: for Switch the save of the emulator user you
 play as ([profiles.md](profiles.md#switch-emulators)) and the device save, for other consoles the
 game's save file or memory card. A target without one gets it made where that emulator makes it,
@@ -111,5 +111,7 @@ own host is accepted and the checksum seen is recorded. Settings › Emulators a
 updates (nothing updates by itself) and removes openSU's AppImages. openSU links no BIOS, keys or
 firmware. An AppImage needs FUSE (`/dev/fuse`, `fusermount`); one built on the older runtime also
 needs libfuse2, and openSU names the package to install when it is missing.
+Citron and sudachi start only from a copy you installed yourself: Citron's release repository was
+taken down on GitHub (2026-11-16, a DMCA notice), and sudachi publishes no AppImage.
 
 Every download, with its progress, is on the Downloads page ([stores.md](stores.md#downloads)).
