@@ -160,6 +160,7 @@ bool SystemdScope::start(const std::string& unit, const std::string& program,
         return false;
     }
 
+    const std::string ownCgroup = procfs::read(getpid(), "cgroup");
     const pid_t pid = fork();
     if (pid < 0) {
         failure = std::string{"fork failed: "} + std::strerror(errno);
@@ -181,10 +182,14 @@ bool SystemdScope::start(const std::string& unit, const std::string& program,
     exitStatus = -1;
     unit_ = unit;
 
-    // systemd-run joins the scope before it execs, so the scope is up once the
-    // child's cgroup names it.
+    // systemd-run joins the scope before it execs, so the scope is up once the child has left this
+    // process's cgroup: a program that moves itself on (Flatpak's bwrap) may already be past it.
     const Clock::time_point until = Clock::now() + scopeWait;
-    while (!procfs::inUnit(pid, unit)) {
+    const auto joined = [pid, &ownCgroup] {
+        const std::string cgroup = procfs::read(pid, "cgroup");
+        return !cgroup.empty() && cgroup != ownCgroup;
+    };
+    while (!joined()) {
         int status = 0;
         if (waitpid(pid, &status, WNOHANG) == pid) {
             child_ = -1;

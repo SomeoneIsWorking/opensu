@@ -61,3 +61,17 @@ The AppImage and the signed Android APK built. Windows stopped once more on code
 accepts and MSVC's does not: `std::ranges::find` over a `std::array` held as `const auto*`
 (`src/touch/shooter_keys.cpp`, `src/app/system_controls.cpp`); an array's iterator is a pointer
 only in libstdc++. Both take `const auto`.
+
+CI on the same tag (run 48634207406) failed on Linux in two tests and on macOS in lint:
+
+- `session_scripts_test`: Install session mode removed what it placed (issue 282).
+- `process_launcher_test`, "a command that moves to its own scope starts": `SystemdScope::start`
+  waited for the child's cgroup to name the launcher's scope, but a program that moves itself on
+  at once (a nested `systemd-run --scope`, Flatpak's bwrap) can be past it before the first look,
+  and the start was refused after 5 s. The scope is up once the child has left the launcher's own
+  cgroup, which is what it now waits for. A race, so it passed here before and after; the next CI
+  run is its check.
+- macOS lint: LLVM 22's clang-tidy over the whole tree reports 127 findings that accumulated since
+  the last tagged run (2026-11-17), mostly `bugprone-unchecked-optional-access` and
+  `bugprone-exception-escape`. The release job lints before it packs, so no macOS app was built;
+  the run was cancelled before it published anything.
