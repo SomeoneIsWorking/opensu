@@ -73,6 +73,10 @@ std::string_view name(ui::Icon icon) {
     case ui::Icon::Pcsx2:
     case ui::Icon::Windows:
     case ui::Icon::MacOs:
+    case ui::Icon::Exit:
+    case ui::Icon::Monitor:
+    case ui::Icon::MonitorDown:
+    case ui::Icon::Minimise:
     case ui::Icon::Stream:
     case ui::Icon::QuickSliders:
     case ui::Icon::QuickSound:

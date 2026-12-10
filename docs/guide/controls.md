@@ -28,8 +28,9 @@ mouse there too; on Android that strip is kept from the Back gesture).
 | Guide + Up / Down / Left | Ctrl+Up / Ctrl+Down / Ctrl+M | Volume up / down / mute |
 | Hold Guide (or any chord's held button) | | After half a second, a list of that button's chords, also over a game in session mode; it goes when you let go or play a chord |
 
-Guide › Power › Quit openSU closes openSU, asking first; as the login session Power has Switch to
-desktop instead. openSU also closes the way your system closes an app (Alt+F4, ⌘Q on a Mac, the
+Guide › Power › Minimise openSU puts openSU's window away so the desktop shows, a running game
+kept running; Quit openSU closes openSU, asking first. As the login session Power has Switch to
+desktop instead of both. openSU also closes the way your system closes an app (Alt+F4, ⌘Q on a Mac, the
 window's close button). Either way a game that is running closes first, as Close game closes it,
 and openSU closes once it is gone; closing again while it goes closes openSU at once. Inside
 openSU's Gamescope, Alt+F4 closes whichever window is in front, so over a game it closes the game

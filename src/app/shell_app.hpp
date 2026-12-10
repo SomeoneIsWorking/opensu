@@ -2077,6 +2077,10 @@ class ShellApp final {
                         sessionInstall_->begin();
                     }
                 },
+            .minimise =
+                [this] {
+                    window_->lower();
+                },
             .quit =
                 [this] {
                     quitAsked_ = true;

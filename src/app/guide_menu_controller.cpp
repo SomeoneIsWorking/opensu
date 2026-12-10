@@ -44,6 +44,7 @@ constexpr const char* shutDownId = "power.shutDown";
 constexpr const char* toDesktopId = "power.toDesktop";
 constexpr const char* toSessionId = "power.toSession";
 constexpr const char* installSessionId = "power.installSession";
+constexpr const char* minimiseId = "power.minimise";
 constexpr const char* quitId = "power.quit";
 
 SettingsRow action(std::string id, std::string label, std::string note = {}) {
@@ -233,20 +234,24 @@ std::vector<SettingsRow> GuideMenuController::power() const {
     }
     // As the login session, quitting only ends it and the display manager starts it again.
     if (session_ != nullptr && context_.loginSession) {
-        rows.push_back(action(toDesktopId, "Switch to desktop"));
+        rows.push_back(ui::withIcon(action(toDesktopId, "Switch to desktop"), ui::Icon::Monitor));
         return rows;
     }
     if (session_ != nullptr && context_.sessionInstalled) {
-        rows.push_back(asking(toSessionId, "Switch to session mode",
-                              "Your desktop session ends and " OPENSU_DISPLAY_NAME
-                              "'s starts; a running game "
-                              "ends."));
+        rows.push_back(ui::withIcon(asking(toSessionId, "Switch to session mode",
+                                           "Your desktop session ends and " OPENSU_DISPLAY_NAME
+                                           "'s starts; a running game ends."),
+                                    ui::Icon::Monitor));
     } else if (session_ != nullptr) {
-        rows.push_back(action(installSessionId, "Install session mode"));
+        rows.push_back(
+            ui::withIcon(action(installSessionId, "Install session mode"), ui::Icon::MonitorDown));
     }
-    // A pad alone cannot reach the OS's close.
-    rows.push_back(asking(quitId, "Quit " OPENSU_DISPLAY_NAME,
-                          OPENSU_DISPLAY_NAME " closes; a running game ends.", "Quit"));
+    // A pad alone cannot reach the OS's minimise or close.
+    rows.push_back(
+        ui::withIcon(action(minimiseId, "Minimise " OPENSU_DISPLAY_NAME), ui::Icon::Minimise));
+    rows.push_back(ui::withIcon(asking(quitId, "Quit " OPENSU_DISPLAY_NAME,
+                                       OPENSU_DISPLAY_NAME " closes; a running game ends.", "Quit"),
+                                ui::Icon::Exit));
     return rows;
 }
 
@@ -399,6 +404,8 @@ void GuideMenuController::runPower(const std::string& id) {
         refuse(session_->switchToSession(), "Switch to session mode");
     } else if (id == installSessionId) {
         leave(hooks_.installSession);
+    } else if (id == minimiseId) {
+        leave(hooks_.minimise);
     } else if (id == quitId) {
         leave(hooks_.quit);
     }

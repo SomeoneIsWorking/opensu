@@ -73,6 +73,10 @@ enum class Icon : std::uint8_t {
     Sync,
     Trash,
     PowerButton,
+    Exit,
+    Monitor,
+    MonitorDown,
+    Minimise,
     /// The folders' own icons.
     FolderFolder,
     FolderHeart,
