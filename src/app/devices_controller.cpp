@@ -92,24 +92,26 @@ void addWiiRemoteRows(std::vector<SettingsRow>& rows, const device::WiiRemotes& 
     }
 }
 
-std::string heldText(const std::vector<gamepad::Button>& held) {
+std::string heldText(const std::vector<gamepad::Button>& held,
+                     std::span<const gamepad::BackButton> back) {
     std::vector<std::string> names;
     names.reserve(held.size());
     for (const gamepad::Button button : held) {
-        names.emplace_back(gamepad::prompt(button));
+        const auto named = std::ranges::find(back, button, &gamepad::BackButton::button);
+        names.emplace_back(named != back.end() ? named->name : gamepad::prompt(button));
     }
     return names.empty() ? "Press a button" : joined(names, "  ");
 }
 
 /// A pad's row: its name, its player and battery, and the buttons it holds now.
-SettingsRow padRow(const ControllerStatus& pad) {
+SettingsRow padRow(const ControllerStatus& pad, std::span<const gamepad::BackButton> back) {
     std::vector<std::string> parts{"Player " + std::to_string(pad.player)};
     if (pad.battery) {
         parts.push_back("Battery " + percentOf(pad.battery->percent) +
                         (pad.battery->charging ? ", charging" : ""));
     }
     return ui::makeRow(padPrefix + pad.id, RowKind::Info, pad.name, joined(parts, " · "),
-                       heldText(pad.held));
+                       heldText(pad.held, back));
 }
 
 } // namespace
@@ -224,7 +226,7 @@ std::vector<SettingsRow> DevicesController::padRows() const {
                                    "Plug one in, or pair it on the Bluetooth tab", ""));
     }
     for (const ControllerStatus& pad : pads) {
-        rows.push_back(padRow(pad));
+        rows.push_back(padRow(pad, backButtons_));
     }
     return rows;
 }
@@ -236,7 +238,7 @@ ui::SettingsCategory DevicesController::controllersTab() const {
         tab.rows = padRows();
     }
     for (const ControllerStatus& pad : pads) {
-        tab.rows.push_back(padRow(pad));
+        tab.rows.push_back(padRow(pad, backButtons_));
         std::ranges::move(calibration_.rows(pad), std::back_inserter(tab.rows));
     }
     std::ranges::move(lights_.rows(), std::back_inserter(tab.rows));

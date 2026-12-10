@@ -7,7 +7,7 @@ created: 2026-12-10
 
 # Minimise openSU
 
-The player, 2026-12-10 (Fedora): "[quote removed]".
+Asked 2026-12-10 (Fedora): an option to minimise openSU.
 
 ## Scope
 

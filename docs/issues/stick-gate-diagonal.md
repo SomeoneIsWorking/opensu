@@ -103,8 +103,8 @@ rests when pushed, brought in to 0.88 (`stickReach`) as the triggers are to 0.9.
 sweeps a stick that is forced past its rim up-left now and then; a push to the rim there reaches
 the circle. It takes effect at the next Calibrate; not yet calibrated with it on the Ally.
 
-The player, 2026-12-10 (Fedora): "[quote removed]"
-.
+Asked 2026-12-10 (Fedora): the calibration screen should update live, to show whether the stick
+is being calibrated correctly.
 
 The check screen now shows it live: each stick's circle draws a line at the farthest the stick has
 played in each of the gate's 32 directions (`gamepad::StickReach`), and the card names each stick's
