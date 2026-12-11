@@ -3,6 +3,7 @@
 #include "guide_stand_in.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdio>
 
 #include "check.hpp"
@@ -26,7 +27,7 @@ Event edge(Button button, bool pressed, const char* source = "pad1") {
                  .source = source};
 }
 
-long guides(const std::vector<Event>& events, bool pressed) {
+std::ptrdiff_t guides(const std::vector<Event>& events, bool pressed) {
     return std::ranges::count_if(events, [pressed](const Event& event) {
         return event.button == Button::Guide && event.pressed == pressed;
     });

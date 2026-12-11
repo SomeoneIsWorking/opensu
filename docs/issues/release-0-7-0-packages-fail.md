@@ -118,3 +118,6 @@ another openSU's game folder wrote each file's part under the host's path, which
 game id (`own:cave/…`), and Windows refuses `:` in a name, so no game folder could be copied to a
 Windows openSU. `lan/rom_import.cpp:RomImport::partOf` now names a part by the file's local place,
 under `install/` for a game folder.
+On 72429018 (run 48698476047) Windows passed all 170 tests; its clang-tidy found two more:
+`DetailsListScreen::build` read the game's title on a path the analyzer could reach without one,
+and `guide_stand_in_test` narrowed a count to `long` (32 bits on Windows).

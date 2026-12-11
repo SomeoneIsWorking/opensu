@@ -117,7 +117,7 @@ std::unique_ptr<tk::Widget> DetailsListScreen::build(const tk::Theme& theme) {
     const ui::GameDetails* details = controller_.details();
     const std::vector<ui::SettingsRow> rows =
         details == nullptr ? std::vector<ui::SettingsRow>{} : rows_();
-    if (rows.empty()) {
+    if (details == nullptr || rows.empty()) {
         close();
         return std::move(frame.root);
     }
