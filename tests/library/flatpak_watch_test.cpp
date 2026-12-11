@@ -9,8 +9,7 @@
 #include <fstream>
 #include <string>
 
-#include <unistd.h>
-
+#include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
 
 namespace {
@@ -64,11 +63,8 @@ void anInstallIsNoticed(const fs::path& root) {
 } // namespace
 
 int main() try {
-    const fs::path root =
-        fs::path{OPENSU_TEST_SCRATCH} / ("flatpak-watch-" + std::to_string(getpid()));
-    fs::remove_all(root);
-    anInstallIsNoticed(root);
-    fs::remove_all(root);
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "flatpak-watch"};
+    anInstallIsNoticed(scratch.path());
     std::printf("flatpak_watch: all checks passed\n");
     return 0;
 } catch (...) {
