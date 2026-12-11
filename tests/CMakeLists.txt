@@ -52,7 +52,7 @@ if(WIN32)
         downloads_controller_test update_job_test pad_translator_test pads_test secret_store_test
         retro_save_memory_test retro_runner_test wine_test steam_compat_test own_games_test
         battery_test sign_in_test uninstall_job_test wii_remote_layout_test wii_slot_test
-        rumble_gain_test pad_rumble_test
+        rumble_gain_test pad_rumble_test virtual_dualshock4_test
         PROPERTIES EXCLUDE_FROM_ALL TRUE)
     get_property(opensu_config_tests DIRECTORY config PROPERTY TESTS)
     set_property(TEST handoff process_launcher process_tree command DIRECTORY launch

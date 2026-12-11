@@ -101,3 +101,7 @@ CI dispatched for macOS and Windows on fff811ea: macOS's lint was down to two (a
 read as holding stack memory, now an `IconMark` callable converted where it is used). Windows
 stopped on `steam_tags_test` including `unistd.h` for `getpid`; it takes the tests' `ScratchDir`
 like the rest.
+The next Windows run stopped on `flatpak_watch_test`, the same `getpid` for its scratch folder; it
+takes `ScratchDir` too, and `virtual_dualshock4_test` (uinput, Linux headers), whose test Windows
+already disabled, is left unbuilt there as on macOS. No other test Windows builds includes a POSIX
+header.
