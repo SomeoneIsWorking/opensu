@@ -139,18 +139,10 @@ void ownedInTwoStores() {
                                             "Make default (Epic)", "Match a different game",
                                             "Choose artwork", "Rename"},
            "with nothing installed More offers each version's Install and nothing to remove");
-    expect(valueOf(details, "Last played (Epic)") == "Never played" &&
-               valueOf(details, "Last played (Steam)") == "3 hours ago" &&
-               factOf(details, "Last played") == nullptr,
-           "a fact the copies differ on says whose it is");
-    Game both = epic;
-    both.installed = true;
-    both.lastPlayed = hades().lastPlayed;
-    both.playtimeMinutes = hades().playtimeMinutes;
-    const std::vector<CopyPart> alike{{hades(), false, {}}, {both, false, {}}};
-    expect(valueOf(detailsOf(hades(), GameMarks{.hidden = false}, now, {}, false, {}, alike),
-                   "Last played") == "3 hours ago",
-           "one they read alike shows once");
+    expect(valueOf(details, "Last played") == "3 hours ago" &&
+               factOf(details, "Last played (Epic)") == nullptr &&
+               valueOf(details, "Other versions") == "Epic",
+           "the facts are the version Play starts, the others named");
 }
 
 void storeGame() {

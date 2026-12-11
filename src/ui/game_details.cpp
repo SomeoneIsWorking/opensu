@@ -235,43 +235,19 @@ std::vector<SettingsRow> factsOf(const library::Game& game, const GameMarks& mar
     return facts;
 }
 
-/// The facts: one each where the copies read alike, else one per copy, "Last played (Epic)".
-std::vector<SettingsRow> factsOf(const std::vector<PageCopy>& copies, const GameMarks& marks,
+/// The facts of the version Play starts, then the other versions by name; theirs are on More.
+std::vector<SettingsRow> factsOf(const PageCopy& top, std::span<const PageCopy> others,
+                                 const GameMarks& marks,
                                  std::chrono::system_clock::time_point now) {
-    std::vector<std::vector<SettingsRow>> each;
-    each.reserve(copies.size());
-    for (const PageCopy& copy : copies) {
-        each.push_back(factsOf(copy.game, marks, now, copy.settings));
+    std::vector<SettingsRow> facts = factsOf(top.game, marks, now, top.settings);
+    if (others.empty()) {
+        return facts;
     }
-    std::vector<std::string> labels;
-    for (const std::vector<SettingsRow>& own : each) {
-        for (const SettingsRow& fact : own) {
-            if (std::ranges::find(labels, fact.label) == labels.end()) {
-                labels.push_back(fact.label);
-            }
-        }
+    std::string names;
+    for (const PageCopy& copy : others) {
+        names += (names.empty() ? "" : ", ") + copy.store();
     }
-    std::vector<SettingsRow> facts;
-    for (const std::string& label : labels) {
-        const auto of = [&label](const std::vector<SettingsRow>& own) {
-            return std::ranges::find(own, label, &SettingsRow::label);
-        };
-        const auto first = of(each.front());
-        const bool alike = first != each.front().end() &&
-                           std::ranges::all_of(each, [&](const std::vector<SettingsRow>& own) {
-                               const auto fact = of(own);
-                               return fact != own.end() && fact->value == first->value;
-                           });
-        if (alike) {
-            facts.push_back(*first);
-            continue;
-        }
-        for (std::size_t at = 0; at < each.size(); ++at) {
-            if (const auto fact = of(each[at]); fact != each[at].end()) {
-                facts.push_back(detailsFact(label + " (" + copies[at].store() + ")", fact->value));
-            }
-        }
-    }
+    facts.push_back(detailsFact("Other versions", names));
     return facts;
 }
 
@@ -493,7 +469,7 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     const PageCopy& top = page.front();
     const std::span<const PageCopy> others = std::span{page}.subspan(1);
     details.launch = launchOf(top);
-    details.facts = factsOf(page, marks, now);
+    details.facts = factsOf(top, others, marks, now);
     if (!elsewhere.empty()) {
         std::string hosts;
         for (const PageCopy& copy : elsewhere) {
