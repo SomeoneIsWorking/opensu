@@ -113,3 +113,8 @@ Windows then built and failed 8 of 175 tests, all on Linux fixtures: `steam`, `i
 `:`) and `own_games_command` (a runnable Linux binary) join the tests Windows leaves unbuilt;
 `game_identify`'s extensionless binary and `lan_node`'s execute bits are checked off Windows only,
 where files carry that bit; `pcsx2_config` writes an absolute folder from the scratch folder's root.
+On 0b967c24 (run 48693498300) Windows failed only `lan_node`, on a product bug: a guest copying
+another openSU's game folder wrote each file's part under the host's path, which starts with the
+game id (`own:cave/…`), and Windows refuses `:` in a name, so no game folder could be copied to a
+Windows openSU. `lan/rom_import.cpp:RomImport::partOf` now names a part by the file's local place,
+under `install/` for a game folder.
