@@ -179,7 +179,10 @@ void gamesAreIdentified(const fs::path& games) {
         {file(games / "Need For Speed Most Wanted Remaster Edition/speed.exe"),
          "Need For Speed Most Wanted Remaster Edition", "", Kind::Windows},
         {nebula, "Nebula Reset", "", Kind::AppImage},
+#if !defined(_WIN32)
+        // A program without an extension runs only where files carry an execute bit.
         {devoid, "Devoid", "", Kind::Native},
+#endif
     };
     for (const Case& each : cases) {
         const identify::Guess guess = identify::identify(each.file, &store);

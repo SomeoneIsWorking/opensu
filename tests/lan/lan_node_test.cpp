@@ -1332,9 +1332,13 @@ void installsComeOver(const fs::path& root) {
         return std::ranges::find(files, path, &lan::wire::RomFile::path);
     };
     expect(files.size() == 3 && named("data/Stage.pbm") != files.end() &&
-               named("run.sh") != files.end() && named("run.sh")->executable &&
-               !named("Doukutsu.exe")->executable,
-           "every file of the folder is listed with whether it runs");
+               named("run.sh") != files.end() && named("Doukutsu.exe") != files.end(),
+           "every file of the folder is listed");
+#if !defined(_WIN32)
+    // Windows' files carry no execute bit to tell.
+    expect(named("run.sh")->executable && !named("Doukutsu.exe")->executable,
+           "each with whether it runs");
+#endif
     expect(named("leak.txt") == files.end(), "a link out of the folder is not listed");
     expect(!guest.node.installFilesOf(std::stop_token{}, host.node.id(), "own:picked", error),
            "a game without a folder of its own lists no files");
