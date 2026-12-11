@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -107,11 +108,7 @@ void testFetchAndKeep(const fs::path& dir) {
     std::this_thread::sleep_for(std::chrono::milliseconds{50});
     expect(namesAsked == 1, "names kept are not asked again");
     std::filesystem::path older = dir / "older.json";
-    {
-        std::FILE* out = std::fopen(older.c_str(), "w");
-        std::fputs(R"({"730":[1663]})", out);
-        std::fclose(out);
-    }
+    std::ofstream{older} << R"({"730":[1663]})";
     SteamTags oldKind{older, steam.base() + "/items", steam.base() + "/taglist"};
     expect(!oldKind.of(730), "a file of the older kind is asked again");
 }

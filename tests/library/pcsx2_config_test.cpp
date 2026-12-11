@@ -4,6 +4,7 @@
 
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -104,9 +105,7 @@ void testBiosFolder() {
     expect(pcsx2BiosFolder(config) == config / "bios", "with no settings the BIOS is in bios/");
     std::filesystem::create_directories(config / "inis");
     const auto settle = [&config](std::string_view text) {
-        std::FILE* file = std::fopen((config / pcsx2SettingsFile).c_str(), "wb");
-        std::fwrite(text.data(), 1, text.size(), file);
-        std::fclose(file);
+        std::ofstream{config / pcsx2SettingsFile, std::ios::binary} << text;
     };
     settle("[Folders]\nBios = firmware\n");
     expect(pcsx2BiosFolder(config) == config / "firmware",
