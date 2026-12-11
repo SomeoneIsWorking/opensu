@@ -1,9 +1,9 @@
 ---
 id: 281
 title: The v0.7.0 release built no packages
-status: open
+status: fixed
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-11
 ---
 
 # The v0.7.0 release built no packages
@@ -121,3 +121,7 @@ under `install/` for a game folder.
 On 72429018 (run 48698476047) Windows passed all 170 tests; its clang-tidy found two more:
 `DetailsListScreen::build` read the game's title on a path the analyzer could reach without one,
 and `guide_stand_in_test` narrowed a count to `long` (32 bits on Windows).
+
+v0.7.2 (6c864e84, release run 48703233790) published every package: the signed AppImage with
+its `.zsync`, the signed APK, the Windows installer and the macOS app, each with a `.sha256` that
+matches the download.
