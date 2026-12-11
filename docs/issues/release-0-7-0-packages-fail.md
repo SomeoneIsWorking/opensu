@@ -105,3 +105,6 @@ The next Windows run stopped on `flatpak_watch_test`, the same `getpid` for its 
 takes `ScratchDir` too, and `virtual_dualshock4_test` (uinput, Linux headers), whose test Windows
 already disabled, is left unbuilt there as on macOS. No other test Windows builds includes a POSIX
 header.
+Then `pcsx2_config_test` passed a path's `c_str()` to `fopen`, which on Windows is a wide string;
+it and `steam_tags_test` write their files with `std::ofstream`. macOS passed whole on 67c971bf
+(run 48674858819).
