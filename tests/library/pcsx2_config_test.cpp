@@ -110,8 +110,9 @@ void testBiosFolder() {
     settle("[Folders]\nBios = firmware\n");
     expect(pcsx2BiosFolder(config) == config / "firmware",
            "a relative folder is under the settings");
-    settle("[Folders]\nBios = /srv/ps2\n");
-    expect(pcsx2BiosFolder(config) == "/srv/ps2", "an absolute folder is taken as it is");
+    const std::filesystem::path absolute = config.root_path() / "srv" / "ps2";
+    settle("[Folders]\nBios = " + absolute.generic_string() + "\n");
+    expect(pcsx2BiosFolder(config) == absolute, "an absolute folder is taken as it is");
 }
 
 } // namespace

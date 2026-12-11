@@ -108,3 +108,8 @@ header.
 Then `pcsx2_config_test` passed a path's `c_str()` to `fopen`, which on Windows is a wide string;
 it and `steam_tags_test` write their files with `std::ofstream`. macOS passed whole on 67c971bf
 (run 48674858819).
+Windows then built and failed 8 of 175 tests, all on Linux fixtures: `steam`, `integration_flow`
+(shell scripts standing in for fumarole), `ring_lights`, `ring_light_settings` (sysfs names with
+`:`) and `own_games_command` (a runnable Linux binary) join the tests Windows leaves unbuilt;
+`game_identify`'s extensionless binary and `lan_node`'s execute bits are checked off Windows only,
+where files carry that bit; `pcsx2_config` writes an absolute folder from the scratch folder's root.
