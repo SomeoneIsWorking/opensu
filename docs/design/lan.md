@@ -626,7 +626,8 @@ there are several, nothing more when none is paired (`SettingsController::openLa
   larger one is queued for the hashing thread, which works while the guest takes the chunks.
 - **Guest.** `lan::RomImport` (its own thread) fetches each picked game file by file in 2 MiB
   chunks (`wire::romChunkBytes`), each a signed, sealed request, appending to
-  `<state>/lan-roms/<host id>/{rom-<root>|bios}/<path>.part`. A part already there is hashed and
+  `<state>/lan-roms/<host id>/{rom-<root>|bios|install}/<place>.part`, named by where the file goes here, since
+  the host's path can hold names this system cannot (a game id such as `own:cave`). A part already there is hashed and
   the transfer goes on from its end ("goes on from byte N"). When the part reaches the host's size
   compares it with the host's SHA-256 (a large file the host is still hashing makes it wait,
   Checking, and ask again every 500 ms); a mismatch deletes the part and fails the game

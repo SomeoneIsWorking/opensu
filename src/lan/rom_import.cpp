@@ -153,9 +153,14 @@ std::vector<RomImport::Progress> RomImport::progress() const {
 }
 
 fs::path RomImport::partOf(const std::string& host, const File& file) const {
-    const std::string folder =
-        file.kind == wire::RomKind::Bios ? "bios" : "rom-" + std::to_string(file.root);
-    return setup_.staging / host / folder / (file.path + ".part");
+    // Named by the local place: the host's path can hold names this system cannot (own:cave).
+    std::string folder = "rom-" + std::to_string(file.root);
+    if (file.kind == wire::RomKind::Bios) {
+        folder = "bios";
+    } else if (file.kind == wire::RomKind::Install) {
+        folder = "install";
+    }
+    return setup_.staging / host / folder / (file.place + ".part");
 }
 
 void RomImport::update(const std::string& id, State state, std::string note) {
