@@ -38,6 +38,8 @@ namespace {
 constexpr std::uint32_t exactSizeKey = 0x70002;
 /// DRM_FORMAT_MOD_LINEAR: Gamescope exports its NV12 frames linear, as one plane.
 constexpr std::int64_t linearModifier = 0;
+/// The capture buffers asked of Gamescope: the most its stream offers.
+constexpr int captureBuffers = 8;
 
 /// A buffer handed out, and which of the stream's buffers it was: a renegotiation frees the
 /// stream's buffers and may make new ones at the same addresses.
@@ -319,20 +321,24 @@ class PipeWireStageLink final : public StageLink {
         std::array<std::uint8_t, 256> buffer{};
         spa_pod_builder builder{};
         spa_pod_builder_init(&builder, buffer.data(), buffer.size());
-        spa_pod_frame object{};
-        spa_pod_builder_push_object(&builder, &object, SPA_TYPE_OBJECT_ParamBuffers,
-                                    SPA_PARAM_Buffers);
-        spa_pod_builder_prop(&builder, SPA_PARAM_BUFFERS_dataType, 0);
-        spa_pod_builder_int(&builder, static_cast<int>(1U << SPA_DATA_DmaBuf));
-        std::array<const spa_pod*, 1> params{
-            static_cast<const spa_pod*>(spa_pod_builder_pop(&builder, &object))};
+        // Every frame a subscriber holds (the window's queued and shown ones, remote play's held
+        // and last sent) keeps one of Gamescope's buffers, and Gamescope captures only into a free
+        // one: as many as it allows, so a window drawn slowly never slows the capture.
+        std::array<const spa_pod*, 1> params{static_cast<const spa_pod*>(spa_pod_builder_add_object(
+            &builder, SPA_TYPE_OBJECT_ParamBuffers, SPA_PARAM_Buffers, SPA_PARAM_BUFFERS_buffers,
+            SPA_POD_Int(captureBuffers), SPA_PARAM_BUFFERS_dataType,
+            SPA_POD_Int(static_cast<int>(1U << SPA_DATA_DmaBuf))))};
         pw_stream_update_params(self.stream_, params.data(), params.size());
     }
 
-    static void onStateChanged(void* /*data*/, pw_stream_state /*old*/, pw_stream_state state,
+    static void onStateChanged(void* data, pw_stream_state /*old*/, pw_stream_state state,
                                const char* error) {
+        const auto& self = *static_cast<PipeWireStageLink*>(data);
         lucent::info("capture", "Gamescope's stream is {}{}{}", pw_stream_state_as_string(state),
                      error != nullptr ? ": " : "", error != nullptr ? error : "");
+        if (state == PW_STREAM_STATE_STREAMING) {
+            lucent::info("capture", "Gamescope gives {} capture buffers", self.live_.size());
+        }
     }
 
     static void onAddBuffer(void* data, pw_buffer* buffer) {
