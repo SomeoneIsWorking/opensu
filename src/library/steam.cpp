@@ -361,7 +361,9 @@ std::vector<Game> readLibrary(const fs::path& root, const fs::path& libraryPath,
         if (!entry.is_regular_file()) {
             continue;
         }
-        if (entry.path().filename().string().starts_with("appmanifest_")) {
+        // Steam reads only `appmanifest_<appid>.acf`; a `.tmp` it left from a write is no install.
+        const std::string name = entry.path().filename().string();
+        if (name.starts_with("appmanifest_") && name.ends_with(".acf")) {
             manifests.push_back(entry.path());
         }
     }

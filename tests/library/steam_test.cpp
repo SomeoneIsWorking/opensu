@@ -357,8 +357,13 @@ int main() try {
     }
     expect(rootCount == 1, "the install root appears once");
 
+    // A temporary manifest Steam left from a write is no install, as Steam itself reads it.
+    write(fixture.root / "steamapps" / "appmanifest_555.acf.1699579635.tmp",
+          "\"AppState\"\n{\n\t\"appid\"\t\t\"555\"\n\t\"name\"\t\t\"Left Behind\"\n"
+          "\t\"installdir\"\t\t\"Left Behind\"\n\t\"StateFlags\"\t\t\"4\"\n}\n");
     opensu::library::steam::Provider provider{library, {}, true};
     const std::vector<Game> games = provider.list(std::stop_token{});
+    expect(find(games, "steam:555") == nullptr, "a manifest's .tmp from Steam is no install");
 
     // Four games: the three manifests in the root that are games, plus the extra
     // library's. The Steam component is not a game.
