@@ -181,10 +181,11 @@ std::vector<Game> parseInstalled(std::string_view text, const fs::path& program)
         const std::string name = build.value("name", "");
         const fs::path path = build.value("path", "");
         const bool windows = os == "windows";
+        // A build fumarole cannot run here (this OS's own on Linux) it can still have updated in
+        // place, a Steam install's included: listed as installed, not as fumarole's to launch.
+        const bool runs = windows || (!fumaroleOwnOs.empty() && os == fumaroleOwnOs);
         std::error_code error;
-        if (appId == redistributablesAppId || name.empty() ||
-            (!windows && (fumaroleOwnOs.empty() || os != fumaroleOwnOs)) ||
-            !fs::is_directory(path, error)) {
+        if (appId == redistributablesAppId || name.empty() || !fs::is_directory(path, error)) {
             continue;
         }
         Game game;
@@ -194,13 +195,15 @@ std::vector<Game> parseInstalled(std::string_view text, const fs::path& program)
         game.title = name;
         game.installed = true;
         game.installFolder = path;
-        launchThrough(game, program, windows);
-        // The build this is, where fumarole keeps more than one.
-        game.launch.args.insert(game.launch.args.end(), {"--os", os});
+        if (runs) {
+            launchThrough(game, program, windows);
+            // The build this is, where fumarole keeps more than one.
+            game.launch.args.insert(game.launch.args.end(), {"--os", os});
+        }
         const auto kept = std::ranges::find(games, game.id, &Game::id);
         if (kept == games.end()) {
             games.push_back(std::move(game));
-        } else if (!windows) {
+        } else if (runs && (!windows || !kept->fromFumarole)) {
             *kept = std::move(game);
         }
     }

@@ -70,10 +70,11 @@ void launchThrough(Game& game, const std::filesystem::path& program, bool window
 /// Steam's shared redistributables, which fumarole installs as an app but is no game.
 inline constexpr std::uint64_t redistributablesAppId = 228980;
 
-/// The games in `fumarole installed --json`'s array, each a Steam game `program` launches with the
-/// build's `--os`: complete installs of a Windows build or this OS's own (`fumaroleOwnOs`), whose
-/// folder is there, this OS's own where both are kept. Throws std::runtime_error when `text` is not
-/// that array.
+/// The games in `fumarole installed --json`'s array whose folder is there. A complete install of a
+/// Windows build or this OS's own where fumarole runs it (`fumaroleOwnOs`) is a Steam game
+/// `program` launches with the build's `--os` (`fromFumarole`), this OS's own where both are kept;
+/// any other build, which fumarole cannot run here, is only installed, for a Steam install it
+/// updated in place. Throws std::runtime_error when `text` is not that array.
 [[nodiscard]] std::vector<Game> parseInstalled(std::string_view text,
                                                const std::filesystem::path& program);
 

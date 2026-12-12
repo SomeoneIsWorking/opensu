@@ -186,7 +186,9 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
                             installedBuild("357302", "windows", apps / "Gone"),
                             installedBuild("357303", "macos", apps / "Mac"),
                             installedBuild("357304", "macos", apps / "macos" / "Both"),
-                            installedBuild("357304", "windows", apps / "windows" / "Both")});
+                            installedBuild("357304", "windows", apps / "windows" / "Both"),
+                            installedBuild("999", std::string{opensu::library::fumaroleHostOs},
+                                           fixture.extra / "steamapps" / "common" / "Deep Game")});
     opensu::library::steam::Provider provider{
         library, opensu::library::fumarole::Installs{.program = program, .dataDir = data}, true};
     const std::vector<Game> games = provider.list(std::stop_token{});
@@ -222,6 +224,10 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
                    native->launch.program == "steam",
                "a native install, which fumarole cannot run, stays Steam's");
     }
+    const Game* deep = find(games, "steam:999");
+    expect(deep != nullptr && deep->installed && !deep->updateAvailable &&
+               deep->launch.program == "steam" && !deep->fromFumarole,
+           "a Steam install fumarole updated in its folder has no update left, and stays Steam's");
     expect(find(games, "steam:357301") == nullptr && find(games, "steam:357302") == nullptr,
            "a Linux install, or one whose folder is gone, is not listed");
     const Game* mac = find(games, "steam:357303");
