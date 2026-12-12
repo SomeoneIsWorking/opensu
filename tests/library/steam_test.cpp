@@ -61,11 +61,13 @@ struct Fixture {
         root = base / "Steam";
         extra = base / "Games";
 
-        fs::create_directories(root / "steamapps" / "common" / "Portal 2");
+        write(root / "steamapps" / "common" / "Portal 2" / "bin" / "portal2.exe", "MZ");
         fs::create_directories(root / "config" / "grid");
         fs::create_directories(root / "appcache" / "librarycache" / "440");
         fs::create_directories(root / "userdata" / "1234567" / "config");
-        fs::create_directories(extra / "steamapps" / "common" / "Deep Game");
+        write(extra / "steamapps" / "common" / "Deep Game" / "Game" / "Binaries" / "Win64" /
+                  "DeepGame.exe",
+              "MZ");
 
         // The install root is also listed as library "0", which is how Steam
         // records it; it must not be read twice.
@@ -364,16 +366,25 @@ int main() try {
     write(fixture.root / "steamapps" / "appmanifest_556.acf",
           "\"AppState\"\n{\n\t\"appid\"\t\t\"556\"\n\t\"name\"\t\t\"Deleted By Hand\"\n"
           "\t\"installdir\"\t\t\"Deleted By Hand\"\n\t\"StateFlags\"\t\t\"4\"\n}\n");
+    // Steam's uninstall can leave the folder behind with only saves and caches in it.
+    write(fixture.root / "steamapps" / "appmanifest_557.acf",
+          "\"AppState\"\n{\n\t\"appid\"\t\t\"557\"\n\t\"name\"\t\t\"Left Folder\"\n"
+          "\t\"installdir\"\t\t\"Left Folder\"\n\t\"StateFlags\"\t\t\"4\"\n}\n");
+    write(fixture.root / "steamapps" / "common" / "Left Folder" / "saves" / "slot1.sav", "save");
+    write(fixture.root / "steamapps" / "common" / "Left Folder" / "shadercache.bin", "cache");
     opensu::library::steam::Provider provider{library, {}, true};
     const std::vector<Game> games = provider.list(std::stop_token{});
+    const Game* leftFolder = find(games, "steam:557");
+    expect(leftFolder != nullptr && !leftFolder->installed,
+           "a folder Steam's uninstall left with no program in it is not installed");
     expect(find(games, "steam:555") == nullptr, "a manifest's .tmp from Steam is no install");
     const Game* deleted = find(games, "steam:556");
     expect(deleted != nullptr && !deleted->installed && deleted->installFolder.empty(),
            "a game whose folder was deleted by hand is not installed, whatever its manifest says");
 
-    // Five games: the four manifests in the root that are games, plus the extra
+    // Six games: the five manifests in the root that are games, plus the extra
     // library's. The Steam component is not a game.
-    expect(games.size() == 5, "five games listed");
+    expect(games.size() == 6, "six games listed");
 
     // 620 is mid-update (StateFlags 1026 has UpdateRequired), 440 is up to date.
     expect(library.installed("440") && !library.installed("620") && !library.installed("31337"),

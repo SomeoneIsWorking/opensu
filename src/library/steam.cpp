@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <charconv>
 #include <cstdint>
 #include <cstdlib>
@@ -30,6 +31,50 @@ namespace {
 
 namespace fs = std::filesystem;
 using vdf::Node;
+
+/// Whether `folder` holds a program the game could start from: an .exe, a script or a file
+/// marked executable, or a macOS .app, within the depth game builds put them (an Unreal game's
+/// is four folders down). Steam's own uninstall can leave a folder of saves and caches behind,
+/// which is no install. A folder too big to look through in full counts as holding one.
+bool holdsProgram(const fs::path& folder) {
+    constexpr int maxDepth = 4;
+    constexpr int maxEntries = 20000;
+    std::error_code ec;
+    fs::recursive_directory_iterator it{folder, fs::directory_options::skip_permission_denied, ec};
+    int seen = 0;
+    for (; !ec && it != fs::recursive_directory_iterator{}; it.increment(ec)) {
+        if (++seen > maxEntries) {
+            return true;
+        }
+        const fs::directory_entry& entry = *it;
+        std::string extension = entry.path().extension().string();
+        std::ranges::transform(extension, extension.begin(), [](unsigned char c) {
+            return static_cast<char>(std::tolower(c));
+        });
+        std::error_code typeError;
+        if (entry.is_directory(typeError)) {
+            if (extension == ".app") {
+                return true;
+            }
+            if (it.depth() + 1 >= maxDepth) {
+                it.disable_recursion_pending();
+            }
+            continue;
+        }
+        if (!entry.is_regular_file(typeError)) {
+            continue;
+        }
+        if (extension == ".exe" || extension == ".sh" || extension == ".x86_64" ||
+            extension == ".x86") {
+            return true;
+        }
+        const fs::perms perms = entry.status(typeError).permissions();
+        if (!typeError && (perms & fs::perms::owner_exec) != fs::perms::none) {
+            return true;
+        }
+    }
+    return false;
+}
 
 /// Artwork candidates, tried in order. Steam stores portrait art under one name
 /// and, since 2023, landscape hero art under another; older caches hold only the
@@ -315,13 +360,15 @@ std::optional<Game> readManifest(const LibraryLocation& library, const fs::path&
         return std::nullopt;
     }
 
-    // Installed is the game's folder being there, as Steam finds it: a folder deleted by hand is
-    // a game to install again whatever the manifest says, and one there is installed even while
-    // Steam's flags are mid-update.
+    // Installed is the game's program being in its folder: a folder deleted by hand, or one
+    // Steam's uninstall left holding only saves and caches, is a game to install again whatever
+    // the manifest says, and one with its program is installed even while Steam's flags are
+    // mid-update.
     bool installed = stateFlagsInstalled(*state);
     if (!installDir.empty()) {
+        const fs::path folder = library.path / "steamapps" / "common" / installDir;
         std::error_code ec;
-        installed = fs::is_directory(library.path / "steamapps" / "common" / installDir, ec);
+        installed = fs::is_directory(folder, ec) && holdsProgram(folder);
     }
 
     Game game;
