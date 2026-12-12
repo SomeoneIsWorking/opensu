@@ -139,6 +139,16 @@ std::string Installs::update(const library::Game& game) {
     InstallJob* job = nullptr;
     switch (game.source) {
     case library::Source::Steam:
+        if (game.fromFumarole) {
+            // fumarole runs it, a Steam install included when no Steam client does here: it
+            // updates it in its folder too.
+            fumarole_.setBuilds(game.builds, game.windowsInstall);
+            fumarole_.setUpdate(game.windowsInstall);
+            fumarole_.setFolder(game.installFolder.empty() ? std::nullopt
+                                                           : std::optional{game.installFolder});
+            job = &fumarole_;
+            break;
+        }
         if (!steamReady_()) {
             return "Steam is not running";
         }

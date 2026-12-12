@@ -32,6 +32,14 @@ class FumaroleInstallJob final : public CliInstallJob {
     void setBuilds(const library::Game::Builds& builds, bool windowsPicked) {
         builds_ = builds;
         windowsPicked_ = windowsPicked;
+        installedWindows_.reset();
+    }
+
+    /// The next run updates an install of the Windows build (`windows`) or this OS's own, in
+    /// place: fumarole brings it to the current build, keeping what is already on disk. Call
+    /// with `setFolder` before start(), while idle.
+    void setUpdate(bool windows) {
+        installedWindows_ = windows;
     }
 
   private:
@@ -43,6 +51,8 @@ class FumaroleInstallJob final : public CliInstallJob {
     std::optional<std::filesystem::path> folder_;
     library::Game::Builds builds_;
     bool windowsPicked_{false};
+    /// For an update, the build installed: Windows or this OS's own.
+    std::optional<bool> installedWindows_;
 };
 
 } // namespace opensu::app
