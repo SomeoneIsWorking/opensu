@@ -1,5 +1,6 @@
 #include "stage_capture.hpp"
 
+#include <fcntl.h>
 #include <linux/dma-buf.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
@@ -80,53 +81,6 @@ class Returns {
     pw_loop* loop_;
     spa_source* wake_;
     std::vector<Handed> given_;
-};
-
-/// One of Gamescope's buffers mapped for the CPU, for as long as the link has it. Gamescope's
-/// buffers are host-visible, cached memory it does not mark mappable, so PipeWire leaves them
-/// unmapped. It is synced for reading only while a subscriber reads planes
-/// (`StageLink::readsPlanes`): the shell's own picture samples the DMA-BUF on the GPU.
-class Mapping {
-  public:
-    explicit Mapping(const spa_data& plane)
-        : fd_{static_cast<int>(plane.fd)}, size_{plane.maxsize} {
-        void* at = ::mmap(nullptr, size_, PROT_READ, MAP_SHARED, fd_, 0);
-        if (at == MAP_FAILED) {
-            throw std::system_error{errno, std::generic_category(),
-                                    "cannot map Gamescope's buffer for the CPU"};
-        }
-        bytes_ = static_cast<const std::uint8_t*>(at);
-    }
-    ~Mapping() {
-        ::munmap(const_cast<std::uint8_t*>(bytes_), size_);
-    }
-    Mapping(const Mapping&) = delete;
-    Mapping& operator=(const Mapping&) = delete;
-    Mapping(Mapping&&) = delete;
-    Mapping& operator=(Mapping&&) = delete;
-
-    [[nodiscard]] std::span<const std::uint8_t> bytes() const noexcept {
-        return {bytes_, size_};
-    }
-
-    /// Brackets the CPU's reads, so it sees what the GPU wrote.
-    void beginRead() const noexcept {
-        sync(DMA_BUF_SYNC_START | DMA_BUF_SYNC_READ);
-    }
-    void endRead() const noexcept {
-        sync(DMA_BUF_SYNC_END | DMA_BUF_SYNC_READ);
-    }
-
-  private:
-    void sync(std::uint64_t flags) const noexcept {
-        dma_buf_sync sync{.flags = flags};
-        while (::ioctl(fd_, DMA_BUF_IOCTL_SYNC, &sync) < 0 && (errno == EINTR || errno == EAGAIN)) {
-        }
-    }
-
-    int fd_;
-    std::size_t size_;
-    const std::uint8_t* bytes_{};
 };
 
 /// The process at the other end of the Unix socket `path`.
@@ -381,28 +335,14 @@ class PipeWireStageLink final : public StageLink {
                      error != nullptr ? ": " : "", error != nullptr ? error : "");
     }
 
-    /// Maps each new buffer for the CPU once, for as long as the link has it.
     static void onAddBuffer(void* data, pw_buffer* buffer) {
         auto& self = *static_cast<PipeWireStageLink*>(data);
         self.live_[buffer] = ++self.added_;
-        const spa_buffer& frame = *buffer->buffer;
-        if (frame.n_datas < 1 || frame.datas[0].type != SPA_DATA_DmaBuf) {
-            return;
-        }
-        try {
-            buffer->user_data = new Mapping{frame.datas[0]};
-        } catch (const std::system_error& failure) {
-            if (!self.mappingRefused_) {
-                lucent::warn("capture", "{}: remote play gets no frames", failure.what());
-                self.mappingRefused_ = true;
-            }
-        }
     }
 
     static void onRemoveBuffer(void* data, pw_buffer* buffer) {
         auto& self = *static_cast<PipeWireStageLink*>(data);
         self.live_.erase(buffer);
-        delete static_cast<Mapping*>(std::exchange(buffer->user_data, nullptr));
     }
 
     static void onProcess(void* data) {
@@ -443,18 +383,16 @@ class PipeWireStageLink final : public StageLink {
         const std::size_t offset = plane->chunk->offset;
         const auto width = static_cast<int>(format_.size.width);
         const auto height = static_cast<int>(format_.size.height);
-        const std::size_t lumaBytes = stride * static_cast<std::size_t>(height);
-        const std::size_t chromaBytes = stride * static_cast<std::size_t>((height + 1) / 2);
         const gpu2d::DmabufPlane luma{.fd = static_cast<int>(plane->fd),
                                       .offset = offset,
                                       .pitch = stride,
                                       .modifier = static_cast<std::uint64_t>(linearModifier)};
         gpu2d::DmabufPlane chroma = luma;
         // One linear plane: the chroma rows follow the luma rows at the same pitch.
-        chroma.offset = offset + lumaBytes;
+        chroma.offset = offset + stride * static_cast<std::size_t>(height);
         std::shared_ptr<Returns> returns = returns_;
         const Handed handedOut{.buffer = buffer, .serial = live_.at(buffer)};
-        StageFrame handed{
+        hand_(StageFrame{
             .picture =
                 gpu2d::DmabufYcbcr{
                     .luma = luma,
@@ -465,26 +403,7 @@ class PipeWireStageLink final : public StageLink {
                                                         [returns, handedOut](pw_buffer* /*held*/) {
                                                             returns->give(handedOut);
                                                         }}},
-            .planes = CapturedFrame{.width = width,
-                                    .height = height,
-                                    .stride = stride,
-                                    .luma = {},
-                                    .chroma = {},
-                                    .capturedUs = capturedUs}};
-        const auto* mapping = static_cast<const Mapping*>(buffer->user_data);
-        const bool readable = readsPlanes() && mapping != nullptr &&
-                              stride >= static_cast<std::size_t>(width) &&
-                              offset + lumaBytes + chromaBytes <= mapping->bytes().size();
-        if (readable) {
-            const std::span<const std::uint8_t> bytes = mapping->bytes().subspan(offset);
-            handed.planes.luma = bytes.first(lumaBytes);
-            handed.planes.chroma = bytes.subspan(lumaBytes, chromaBytes);
-            mapping->beginRead();
-        }
-        hand_(handed);
-        if (readable) {
-            mapping->endRead();
-        }
+            .capturedUs = capturedUs});
     }
 
     /// On the loop's thread: the buffers the subscribers let go of go back to Gamescope, those
@@ -532,8 +451,6 @@ class PipeWireStageLink final : public StageLink {
     spa_video_info_raw format_{};
     /// The size asked of Gamescope; 0 by 0 for its screen's.
     PictureSize requested_;
-    /// A buffer could not be mapped for the CPU, which was said once.
-    bool mappingRefused_{false};
     /// Wakes the loop when a frame is let go of, and what was.
     spa_source* wake_{};
     std::shared_ptr<Returns> returns_;
@@ -546,6 +463,94 @@ class PipeWireStageLink final : public StageLink {
 };
 
 } // namespace
+
+std::optional<gpu2d::DmabufYcbcr> keepStagePicture(const gpu2d::DmabufYcbcr& picture,
+                                                   bool holdBuffer) {
+    /// The duplicated descriptors, closed with the last copy, and Gamescope's buffer when held.
+    struct Kept {
+        Kept() = default;
+        Kept(const Kept&) = delete;
+        Kept& operator=(const Kept&) = delete;
+        Kept(Kept&&) = delete;
+        Kept& operator=(Kept&&) = delete;
+        ~Kept() {
+            for (const int fd : fds) {
+                ::close(fd);
+            }
+        }
+        std::vector<int> fds;
+        std::shared_ptr<const void> buffer;
+    };
+    auto kept = std::make_shared<Kept>();
+    const auto own = [&kept](int fd) {
+        const int copy = ::fcntl(fd, F_DUPFD_CLOEXEC, 0);
+        if (copy >= 0) {
+            kept->fds.push_back(copy);
+        }
+        return copy;
+    };
+    gpu2d::DmabufYcbcr out = picture;
+    out.luma.fd = own(picture.luma.fd);
+    out.chroma.fd = picture.chroma.fd == picture.luma.fd ? out.luma.fd : own(picture.chroma.fd);
+    if (out.luma.fd < 0 || out.chroma.fd < 0) {
+        return std::nullopt;
+    }
+    if (holdBuffer) {
+        kept->buffer = picture.owner;
+    }
+    out.owner = std::move(kept);
+    return out;
+}
+
+bool readStagePicture(const gpu2d::DmabufYcbcr& picture,
+                      const std::function<void(const CapturedFrame&)>& read) {
+    const int fd = picture.luma.fd;
+    const std::uint64_t stride = picture.luma.pitch;
+    const auto height = static_cast<std::uint64_t>(picture.height);
+    if (fd < 0 || picture.chroma.fd != fd || picture.chroma.pitch != stride ||
+        picture.luma.modifier != static_cast<std::uint64_t>(linearModifier) ||
+        picture.chroma.modifier != picture.luma.modifier ||
+        stride < static_cast<std::uint64_t>(picture.width)) {
+        return false;
+    }
+    const off_t end = ::lseek(fd, 0, SEEK_END);
+    const std::uint64_t lumaBytes = stride * height;
+    const std::uint64_t chromaBytes = stride * ((height + 1) / 2);
+    if (end <= 0 || picture.luma.offset + lumaBytes > static_cast<std::uint64_t>(end) ||
+        picture.chroma.offset + chromaBytes > static_cast<std::uint64_t>(end)) {
+        return false;
+    }
+    const auto size = static_cast<std::size_t>(end);
+    void* at = ::mmap(nullptr, size, PROT_READ, MAP_SHARED, fd, 0);
+    if (at == MAP_FAILED) {
+        return false;
+    }
+    const auto sync = [fd](std::uint64_t flags) {
+        dma_buf_sync bracket{.flags = flags};
+        while (::ioctl(fd, DMA_BUF_IOCTL_SYNC, &bracket) < 0 &&
+               (errno == EINTR || errno == EAGAIN)) {
+        }
+    };
+    const auto release = [&sync, at, size] {
+        sync(DMA_BUF_SYNC_END | DMA_BUF_SYNC_READ);
+        ::munmap(at, size);
+    };
+    sync(DMA_BUF_SYNC_START | DMA_BUF_SYNC_READ);
+    const std::span<const std::uint8_t> bytes{static_cast<const std::uint8_t*>(at), size};
+    try {
+        read(CapturedFrame{.width = picture.width,
+                           .height = picture.height,
+                           .stride = static_cast<std::size_t>(stride),
+                           .luma = bytes.subspan(picture.luma.offset, lumaBytes),
+                           .chroma = bytes.subspan(picture.chroma.offset, chromaBytes),
+                           .capturedUs = 0});
+    } catch (...) {
+        release();
+        throw;
+    }
+    release();
+    return true;
+}
 
 std::string StageLink::missing() {
     return {};

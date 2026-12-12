@@ -1392,11 +1392,9 @@ class FakeStageLink final : public stream::StageLink {
         int closed{0};
         std::vector<stream::PictureSize> asks;
         stream::StageLink::Hand hand;
-        const stream::StageLink* link{nullptr};
     };
 
     explicit FakeStageLink(Record& record) : record_{record} {
-        record_.link = this;
     }
     ~FakeStageLink() override {
         ++record_.closed;
@@ -1414,8 +1412,8 @@ class FakeStageLink final : public stream::StageLink {
     Record& record_;
 };
 
-/// A 4x2 frame whose buffer sets `returned` once let go, its planes `bytes` or none.
-stream::StageFrame stageFrame(bool& returned, std::span<const std::uint8_t> bytes) {
+/// A 4x2 frame whose buffer sets `returned` once let go.
+stream::StageFrame stageFrame(bool& returned) {
     return stream::StageFrame{
         .picture = gpu2d::DmabufYcbcr{.luma = {},
                                       .chroma = {},
@@ -1425,30 +1423,7 @@ stream::StageFrame stageFrame(bool& returned, std::span<const std::uint8_t> byte
                                                                      [](bool* flag) {
                                                                          *flag = true;
                                                                      }}},
-        .planes = stream::CapturedFrame{.width = 4,
-                                        .height = 2,
-                                        .stride = 4,
-                                        .luma = bytes.empty() ? bytes : bytes.first(8),
-                                        .chroma = bytes.empty() ? bytes : bytes.subspan(8),
-                                        .capturedUs = 7}};
-}
-
-void theStageReadsPlanesOnlyForAReader() {
-    FakeStageLink::Record record;
-    stream::StageCapture stage{[&record](stream::StageLink::Hand hand) {
-        record.hand = std::move(hand);
-        return std::make_unique<FakeStageLink>(record);
-    }};
-    const stream::StageCapture::Subscription picture = stage.subscribe(
-        {.frame = {}, .picture = [](gpu2d::DmabufYcbcr /*frame*/, std::uint64_t /*capturedUs*/) {}});
-    expect(record.link != nullptr && !record.link->readsPlanes(),
-           "the shell's picture alone leaves the frames unread by the CPU");
-    {
-        const stream::StageCapture::Subscription planes =
-            stage.subscribe({.frame = [](const stream::CapturedFrame& /*frame*/) {}, .picture = {}});
-        expect(record.link->readsPlanes(), "a planes subscriber has the frames read for the CPU");
-    }
-    expect(!record.link->readsPlanes(), "the CPU reads stop when the planes subscriber leaves");
+        .capturedUs = 7};
 }
 
 void theStageHasOneLinkForEveryone() {
@@ -1460,40 +1435,31 @@ void theStageHasOneLinkForEveryone() {
     }};
     std::vector<std::string> order;
     std::vector<std::shared_ptr<const void>> held;
-    std::uint8_t firstLuma = 0;
     {
         const stream::StageCapture::Subscription picture = stage.subscribe(
-            {.frame = {}, .picture = [&](gpu2d::DmabufYcbcr frame, std::uint64_t capturedUs) {
+            {.coded = {}, .picture = [&](gpu2d::DmabufYcbcr frame, std::uint64_t capturedUs) {
                  order.emplace_back(capturedUs == 7 ? "picture" : "picture late");
                  held.push_back(std::move(frame.owner));
              }});
         {
-            stream::StageCapture::Subscription planes =
-                stage.subscribe({.frame =
-                                     [&](const stream::CapturedFrame& frame) {
-                                         order.emplace_back("planes");
-                                         firstLuma = frame.luma.front();
-                                     },
-                                 .picture = {}});
+            stream::StageCapture::Subscription coded = stage.subscribe(
+                {.coded =
+                     [&](gpu2d::DmabufYcbcr /*frame*/, std::uint64_t capturedUs) {
+                         order.emplace_back(capturedUs == 7 ? "coded" : "coded late");
+                     },
+                 .picture = {}});
             expect(record.opened == 1, "two subscribers share one link to the stage");
 
-            const std::array<std::uint8_t, 12> bytes{9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
             bool returned = false;
-            record.hand(stageFrame(returned, bytes));
-            expect(order == std::vector<std::string>{"picture", "planes"} && firstLuma == 9,
+            record.hand(stageFrame(returned));
+            expect(order == std::vector<std::string>{"picture", "coded"},
                    "each frame reaches every subscriber, the picture first");
             expect(!returned, "a frame the picture keeps stays Gamescope's to give back");
             held.clear();
             expect(returned, "a frame goes back once every subscriber let go");
 
-            bool unmappedReturned = false;
-            record.hand(stageFrame(unmappedReturned, {}));
-            expect(order.size() == 3 && order.back() == "picture",
-                   "a frame not mapped for the CPU reaches only the picture");
-            held.clear();
-
-            planes.fit({.width = 1920, .height = 1164});
-            planes.fit({.width = 1920, .height = 1164});
+            coded.fit({.width = 1920, .height = 1164});
+            coded.fit({.width = 1920, .height = 1164});
             expect(record.opened == 1 && record.asks.size() == 1 &&
                        record.asks.back() == stream::PictureSize{.width = 1920, .height = 1164},
                    "a size ask renegotiates the one link in place, once");
@@ -1505,8 +1471,8 @@ void theStageHasOneLinkForEveryone() {
     expect(record.closed == 1, "the last subscriber leaving closes the link");
     {
         const stream::StageCapture::Subscription again =
-            stage.subscribe({.frame =
-                                 [](const stream::CapturedFrame&) {
+            stage.subscribe({.coded =
+                                 [](gpu2d::DmabufYcbcr /*frame*/, std::uint64_t /*capturedUs*/) {
                                  },
                              .picture = {}});
         expect(record.opened == 2, "a subscriber after that opens it again");
@@ -1557,7 +1523,6 @@ int main(int argc, char** argv) try {
     soundSurvivesTheCodec();
     theMeterReadsEachSecond();
     theStageHasOneLinkForEveryone();
-    theStageReadsPlanesOnlyForAReader();
     std::printf("stream: all checks passed\n");
     return 0;
 } catch (...) {

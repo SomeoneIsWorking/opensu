@@ -14,6 +14,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -60,6 +61,10 @@ using VideoCodecs = std::uint8_t;
 /// The codecs this machine codes: PyroWave where it is built, and each hardware codec its driver
 /// encodes.
 [[nodiscard]] VideoCodecs encodableHere();
+/// The codecs remote play's host codes here: those that take the stage's pictures where they lie
+/// (`VideoEncoder::takesPictures`), the hardware codecs where there is a stage. Not PyroWave, which
+/// reads planes.
+[[nodiscard]] VideoCodecs hostableHere();
 /// The codecs this machine decodes: PyroWave where its GPU can make a decoder, which this tries,
 /// and each hardware codec.
 [[nodiscard]] VideoCodecs decodableHere();
@@ -84,6 +89,19 @@ class VideoEncoder {
     /// width and height are cut to even ones. Throws `std::runtime_error` when the codec fails.
     [[nodiscard]] virtual CodedFrame encode(const CapturedFrame& frame, std::uint64_t bitsPerSecond,
                                             bool key) = 0;
+
+    /// Whether it codes a picture where it lies (`encodePicture`), which remote play's host needs:
+    /// the stage's frames never leave the GPU.
+    [[nodiscard]] virtual bool takesPictures() const noexcept {
+        return false;
+    }
+    /// `picture`, Gamescope's NV12 in its DMA-BUFs, coded as `encode` codes planes but read where
+    /// it lies; its `owner` is held until the codec is done with it. Throws `std::runtime_error`
+    /// when the codec fails or takes no pictures.
+    [[nodiscard]] virtual CodedFrame encodePicture(const gpu2d::DmabufYcbcr& /*picture*/,
+                                                   std::uint64_t /*bitsPerSecond*/, bool /*key*/) {
+        throw std::runtime_error{"this codec takes no pictures"};
+    }
 };
 /// A picture side as a 4:2:0 codec takes it: even, its odd pixel dropped.
 [[nodiscard]] constexpr int codedSide(int pixels) noexcept {

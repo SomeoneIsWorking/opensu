@@ -91,7 +91,7 @@ std::uint16_t RemotePlay::openStream(Hosted& hosted, Guest& guest, const lan::St
                                       [&player](const stream::wire::PadMapping& mapping) {
                                           player.mapping(mapping);
                                       },
-                                  .encoders = stream::encodableHere()});
+                                  .encoders = stream::hostableHere()});
     hosted.audience.add(*guest.stream);
     return guest.stream->port();
 }

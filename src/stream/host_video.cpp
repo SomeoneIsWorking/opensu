@@ -74,10 +74,10 @@ constexpr double pyroWaveMostBitsPerPixel = 1.5;
 
 /// The rate an encoder codes `frame` at: the plan's, less the parity sent beside a hardware
 /// codec's, and no more than its pixels can use.
-std::uint64_t codedBits(const CapturedFrame& frame, VideoCodec codec, std::uint64_t bitsPerSecond) {
+std::uint64_t codedBits(const StageFrame& frame, VideoCodec codec, std::uint64_t bitsPerSecond) {
     const bool pyroWave = codec == VideoCodec::PyroWave;
     const double pixelsPerSecond =
-        static_cast<double>(frame.width) * frame.height * videoFramesPerSecond;
+        static_cast<double>(frame.picture.width) * frame.picture.height * videoFramesPerSecond;
     const double most = pixelsPerSecond * (pyroWave ? pyroWaveMostBitsPerPixel : mostBitsPerPixel);
     const double planned = pyroWave ? static_cast<double>(bitsPerSecond)
                                     : static_cast<double>(bitsPerSecond) / (1 + parityShare);
@@ -88,11 +88,12 @@ std::uint64_t codedBits(const CapturedFrame& frame, VideoCodec codec, std::uint6
 
 HostVideo::HostVideo(Audience& audience, StageCapture& stage)
     : audience_{audience},
-      capture_{stage.subscribe(StageCapture::Subscriber{.frame =
-                                                            [this](const CapturedFrame& frame) {
-                                                                take(frame);
-                                                            },
-                                                        .picture = {}})} {
+      capture_{stage.subscribe(StageCapture::Subscriber{
+          .coded =
+              [this](gpu2d::DmabufYcbcr picture, std::uint64_t capturedUs) {
+                  take(StageFrame{.picture = std::move(picture), .capturedUs = capturedUs});
+              },
+          .picture = {}})} {
 }
 
 void HostVideo::hold(bool held) {
@@ -103,28 +104,23 @@ void HostVideo::hold(bool held) {
     if (!heldBack_) {
         return;
     }
-    CapturedFrame frame = *heldBack_;
+    StageFrame frame = std::move(*heldBack_);
     heldBack_.reset();
     frame.capturedUs = wire::nowMicros();
     send(frame);
 }
 
-void HostVideo::take(const CapturedFrame& frame) {
+void HostVideo::take(const StageFrame& frame) {
     const std::lock_guard lock{sendMutex_};
     if (!held_) {
         heldBack_.reset();
         send(frame);
         return;
     }
-    heldPlanes_.assign(frame.luma.begin(), frame.luma.end());
-    heldPlanes_.insert(heldPlanes_.end(), frame.chroma.begin(), frame.chroma.end());
-    const std::span<const std::uint8_t> planes{heldPlanes_};
-    heldBack_ = CapturedFrame{.width = frame.width,
-                              .height = frame.height,
-                              .stride = frame.stride,
-                              .luma = planes.first(frame.luma.size()),
-                              .chroma = planes.subspan(frame.luma.size()),
-                              .capturedUs = frame.capturedUs};
+    // On descriptors of its own too: a renegotiation while held frees Gamescope's buffer.
+    if (std::optional<gpu2d::DmabufYcbcr> kept = keepStagePicture(frame.picture, true)) {
+        heldBack_ = StageFrame{.picture = std::move(*kept), .capturedUs = frame.capturedUs};
+    }
 }
 
 void HostVideo::fit() {
@@ -163,7 +159,7 @@ void HostVideo::fit() {
     }
 }
 
-void HostVideo::send(const CapturedFrame& frame) {
+void HostVideo::send(const StageFrame& frame) {
     audience_.visit([this, &frame](std::span<HostStream* const> streams) {
         std::map<VideoCodec, Group> groups;
         for (HostStream* stream : streams) {
@@ -199,23 +195,20 @@ void HostVideo::send(const CapturedFrame& frame) {
             return;
         }
         frames_ = number;
+        std::optional<gpu2d::DmabufYcbcr> kept = keepStagePicture(frame.picture, false);
         const std::lock_guard lock{lastMutex_};
         lastNumber_ = number;
-        lastWidth_ = codedSide(frame.width);
-        lastHeight_ = codedSide(frame.height);
-        lastStride_ = frame.stride;
-        last_.assign(frame.luma.begin(), frame.luma.end());
-        last_.insert(last_.end(), frame.chroma.begin(), frame.chroma.end());
+        last_ = std::move(kept);
     });
 }
 
-bool HostVideo::due(const CapturedFrame& frame, VideoCodec codec, const Group& group) const {
+bool HostVideo::due(const StageFrame& frame, VideoCodec codec, const Group& group) const {
     const auto found = encodings_.find(codec);
     return found == encodings_.end() ||
            found->second.pace.due(frame.capturedUs, group.framesPerSecond, videoFramesPerSecond);
 }
 
-bool HostVideo::code(const CapturedFrame& frame, VideoCodec codec, const Group& group,
+bool HostVideo::code(const StageFrame& frame, VideoCodec codec, const Group& group,
                      std::uint32_t number) {
     bool key = false;
     for (HostStream* stream : group.guests) {
@@ -225,6 +218,9 @@ bool HostVideo::code(const CapturedFrame& frame, VideoCodec codec, const Group& 
     if (!encoding.encoder) {
         try {
             encoding.encoder = openEncoder(codec);
+            if (!encoding.encoder->takesPictures()) {
+                throw std::runtime_error{"it reads planes, and the stage's frames stay on the GPU"};
+            }
         } catch (const std::runtime_error& failure) {
             lucent::warn("video", "cannot code with {}: {}", nameOf(codec), failure.what());
             encodings_.erase(codec);
@@ -251,7 +247,8 @@ bool HostVideo::code(const CapturedFrame& frame, VideoCodec codec, const Group& 
     }
     CodedFrame coded;
     try {
-        coded = encoding.encoder->encode(frame, codedBits(frame, codec, group.bitsPerSecond), key);
+        coded = encoding.encoder->encodePicture(frame.picture,
+                                                codedBits(frame, codec, group.bitsPerSecond), key);
     } catch (const std::runtime_error& failure) {
         encodings_.erase(codec);
         for (HostStream* stream : group.guests) {
@@ -268,8 +265,8 @@ bool HostVideo::code(const CapturedFrame& frame, VideoCodec codec, const Group& 
         parity = parityOf(coded.packets);
     }
     wire::VideoPacket packet{.frame = number,
-                             .width = static_cast<std::uint16_t>(codedSide(frame.width)),
-                             .height = static_cast<std::uint16_t>(codedSide(frame.height)),
+                             .width = static_cast<std::uint16_t>(codedSide(frame.picture.width)),
+                             .height = static_cast<std::uint16_t>(codedSide(frame.picture.height)),
                              .codec = static_cast<std::uint8_t>(codec),
                              .key = coded.key,
                              .part = 0,
@@ -299,26 +296,29 @@ bool HostVideo::code(const CapturedFrame& frame, VideoCodec codec, const Group& 
 
 std::optional<std::pair<std::uint32_t, Picture>> HostVideo::lastSent() const {
     const std::lock_guard lock{lastMutex_};
-    if (lastNumber_ == 0) {
+    if (lastNumber_ == 0 || !last_) {
         return std::nullopt;
     }
-    const std::span<const std::uint8_t> planes{last_};
-    const std::size_t chromaAt = lastStride_ * static_cast<std::size_t>(lastHeight_);
-    Picture picture{.width = lastWidth_,
-                    .height = lastHeight_,
+    Picture picture{.width = codedSide(last_->width),
+                    .height = codedSide(last_->height),
                     .rgba = {},
                     .dmabuf = std::nullopt,
                     .generated = std::nullopt,
                     .frame = std::nullopt};
-    rgbaFromYcbcr(YcbcrPlanes{.luma = planes.subspan(0, chromaAt),
-                              .blue = planes.subspan(chromaAt),
-                              .red = planes.subspan(chromaAt + 1),
-                              .width = lastWidth_,
-                              .height = lastHeight_,
-                              .lumaStride = lastStride_,
-                              .chromaStride = lastStride_,
-                              .chromaStep = 2},
-                  picture.rgba);
+    const bool read = readStagePicture(*last_, [&picture](const CapturedFrame& frame) {
+        rgbaFromYcbcr(YcbcrPlanes{.luma = frame.luma,
+                                  .blue = frame.chroma,
+                                  .red = frame.chroma.subspan(1),
+                                  .width = picture.width,
+                                  .height = picture.height,
+                                  .lumaStride = frame.stride,
+                                  .chromaStride = frame.stride,
+                                  .chromaStep = 2},
+                      picture.rgba);
+    });
+    if (!read) {
+        return std::nullopt;
+    }
     return std::pair{lastNumber_, std::move(picture)};
 }
 

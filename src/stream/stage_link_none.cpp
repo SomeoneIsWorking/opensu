@@ -4,6 +4,16 @@
 
 namespace opensu::stream {
 
+std::optional<gpu2d::DmabufYcbcr> keepStagePicture(const gpu2d::DmabufYcbcr& /*picture*/,
+                                                   bool /*holdBuffer*/) {
+    return std::nullopt;
+}
+
+bool readStagePicture(const gpu2d::DmabufYcbcr& /*picture*/,
+                      const std::function<void(const CapturedFrame&)>& /*read*/) {
+    return false;
+}
+
 std::string StageLink::missing() {
     return "this system has no Gamescope stream to capture";
 }

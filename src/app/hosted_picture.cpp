@@ -10,7 +10,7 @@ namespace opensu::app {
 
 HostedPicture::HostedPicture(SDL_GPUDevice& device, stream::StageCapture& stage)
     : picture_{device}, capture_{stage.subscribe(stream::StageCapture::Subscriber{
-                            .frame = {},
+                            .coded = {},
                             .picture =
                                 [this](gpu2d::DmabufYcbcr frame, std::uint64_t capturedUs) {
                                     const std::scoped_lock lock{mutex_};
