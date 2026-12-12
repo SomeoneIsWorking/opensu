@@ -324,10 +324,15 @@ class PipeWireStageLink final : public StageLink {
         // Every frame a subscriber holds (the window's queued and shown ones, remote play's held
         // and last sent) keeps one of Gamescope's buffers, and Gamescope captures only into a free
         // one: as many as it allows, so a window drawn slowly never slows the capture.
-        std::array<const spa_pod*, 1> params{static_cast<const spa_pod*>(spa_pod_builder_add_object(
-            &builder, SPA_TYPE_OBJECT_ParamBuffers, SPA_PARAM_Buffers, SPA_PARAM_BUFFERS_buffers,
-            SPA_POD_Int(captureBuffers), SPA_PARAM_BUFFERS_dataType,
-            SPA_POD_Int(static_cast<int>(1U << SPA_DATA_DmaBuf))))};
+        // Built with the builder's functions: its object macro is a GNU statement expression.
+        spa_pod_frame object{};
+        spa_pod_builder_push_object(&builder, &object, SPA_TYPE_OBJECT_ParamBuffers,
+                                    SPA_PARAM_Buffers);
+        spa_pod_builder_add(&builder, SPA_PARAM_BUFFERS_buffers, SPA_POD_Int(captureBuffers),
+                            SPA_PARAM_BUFFERS_dataType,
+                            SPA_POD_Int(static_cast<int>(1U << SPA_DATA_DmaBuf)), 0);
+        std::array<const spa_pod*, 1> params{
+            static_cast<const spa_pod*>(spa_pod_builder_pop(&builder, &object))};
         pw_stream_update_params(self.stream_, params.data(), params.size());
     }
 
