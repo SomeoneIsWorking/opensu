@@ -139,17 +139,31 @@ void declareFrameGen(Schema& schema) {
 }
 
 void declareRemoteStream(Schema& schema) {
+    schema.add(settings::choiceSetting(remotePriorityKey,
+                                       "When the link cannot carry it all: quality drops frames "
+                                       "to keep the picture sharp, fluidity keeps every frame",
+                                       std::string{streamingSection}, SettingType::Choice));
     schema.add(settings::choiceSetting(remoteStreamRateKey,
                                        "Fewer frames a second lighten the link and the host's "
                                        "encoding; frame generation fills them in here",
-                                       std::string{frameGenSection}, SettingType::Choice));
+                                       std::string{streamingSection}, SettingType::Choice));
     schema.add(settings::choiceSetting(remoteSlowedKey,
-                                       "When this device asks for fewer frames to keep up, "
-                                       "generate the missing ones",
-                                       std::string{frameGenSection}, SettingType::Choice));
+                                       "When the stream drops frames, generate them here; not "
+                                       "with Prefer fluidity, which drops none",
+                                       std::string{streamingSection}, SettingType::Choice));
+}
+
+std::string_view resolveRemotePriority(const SettingLayers& layers, const LayerKeys& keys) {
+    const std::string kept =
+        layers.resolve(keys, remotePriorityKey.key, std::string{remotePriorityKey.defaultKey()})
+            .value;
+    return remotePriorityChoices[choiceIndexOrDefault(remotePriorityKey, kept, keys.game)].key;
 }
 
 bool resolveRemoteFillsSlowed(const SettingLayers& layers, const LayerKeys& keys) {
+    if (resolveRemotePriority(layers, keys) == "fluidity") {
+        return false;
+    }
     const std::string kept =
         layers.resolve(keys, remoteSlowedKey.key, std::string{remoteSlowedKey.defaultKey()}).value;
     return remoteSlowedChoices[choiceIndexOrDefault(remoteSlowedKey, kept, keys.game)].key ==

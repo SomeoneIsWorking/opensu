@@ -11,6 +11,7 @@
 #include "library/text_fold.hpp"
 #include "lucent/text.h"
 #include "settings/install_folders.hpp"
+#include "settings/setting_schema.hpp"
 #include "settings_screen.hpp"
 #include "ui/interface_input.hpp"
 
@@ -219,6 +220,7 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
     if (in.lan) {
         pages.push_back(ui::withIcon(lan_.page(), ui::Icon::QuickNetwork));
         headWith(pages.back(), IntegrationSettings::removeRow("lan"));
+        pages.push_back(layers_.streamingPage());
     }
     pages.push_back(ui::withIcon(online_.page(), ui::Icon::Globe));
     pages.push_back(ui::withIcon(profiles_.page(), ui::Icon::Person));
@@ -589,10 +591,13 @@ void SettingsController::openAlone(const std::string& id) {
 
 void SettingsController::openPage(const std::string& id) {
     if (std::optional<EditorContext> context = layers_.contextOf(id)) {
-        std::string title = layered_.scopeName(context->scopes.back());
-        navigator_.push(std::make_unique<LayeredEditor>(layered_, navigator_, chrome_,
-                                                        std::move(*context), EditorLook::Page,
-                                                        std::move(title)));
+        const bool streaming = context->streaming;
+        std::string title =
+            streaming ? std::string{"Streaming"} : layered_.scopeName(context->scopes.back());
+        // The streaming rows are one section: open on them, not on a list of one.
+        navigator_.push(std::make_unique<LayeredEditor>(
+            layered_, navigator_, chrome_, std::move(*context), EditorLook::Page, std::move(title),
+            EditorRows{}, streaming ? std::string{settings::streamingSection} : std::string{}));
         return;
     }
     lanRoms_.opening(id);

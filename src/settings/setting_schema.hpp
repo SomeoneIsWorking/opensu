@@ -65,6 +65,7 @@ inline constexpr std::string_view controlsSection = "Controls";
 /// A game's own category for how each copy runs (build, Wine prefix); no setting stands in it.
 inline constexpr std::string_view compatibilitySection = "Compatibility";
 inline constexpr std::string_view frameGenSection = "Frame generation";
+inline constexpr std::string_view streamingSection = "Streaming";
 inline constexpr std::string_view scalingSection = "Resolution and upscaling";
 inline constexpr std::string_view coreOptionSection = "Core options";
 inline constexpr std::array<std::string_view, 6> sectionOrder{emulatorSection, videoSection,

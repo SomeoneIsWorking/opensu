@@ -63,6 +63,7 @@
 #include "stream/rumble_relay.hpp"
 #include "stream/stage_capture.hpp"
 #include "stream/stream_meter.hpp"
+#include "stream/stream_priority.hpp"
 
 namespace opensu::app {
 
@@ -139,8 +140,10 @@ class RemotePlay {
         /// The frame generation and the stream rate (0 for the game's own) set for a remote game.
         std::function<settings::FrameGenSettings(const library::Game&)> frameGen;
         std::function<std::uint8_t(const library::Game&)> streamRate;
-        /// Whether frames are generated when this guest asks for fewer to keep up.
+        /// Whether frames are generated when the stream comes at fewer than this guest shows.
         std::function<bool(const library::Game&)> fillsSlowed;
+        /// What the game's stream gives up first when the link cannot carry it all.
+        std::function<stream::StreamPriority(const library::Game&)> priority;
         /// Asks host `hostId` for its frame generation shaders, `answer` called off the loop with
         /// them or why not; false when it cannot be asked now.
         std::function<bool(const std::string& hostId,
@@ -550,6 +553,8 @@ class RemotePlay {
     /// The generator running is the one started for a slowed stream (`slowFill`), which stops
     /// once the guest asks for all frames again.
     bool filling_{false};
+    /// What this session's stream gives up first.
+    stream::StreamPriority priority_{stream::StreamPriority::Balanced};
     /// Adaptive generation is set: it runs while `shortfall_` judges the stream short.
     bool gated_{false};
     stream::RateShortfall shortfall_;

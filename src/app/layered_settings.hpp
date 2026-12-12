@@ -38,6 +38,8 @@ struct EditorContext {
     std::string gameId;
     /// That game's title.
     std::string gameTitle;
+    /// Global's streaming rows alone, as Settings' Streaming page opens them.
+    bool streaming{false};
 };
 
 class LayeredSettings {
@@ -71,6 +73,8 @@ class LayeredSettings {
 
     [[nodiscard]] EditorContext forGame(const library::Game& game) const;
     [[nodiscard]] EditorContext forGlobal() const;
+    /// Global, its streaming rows alone: how every game played from another openSU streams.
+    [[nodiscard]] EditorContext forStreaming() const;
     /// Every game the built-in runner plays.
     [[nodiscard]] EditorContext forLibretro() const;
     [[nodiscard]] EditorContext forSystem(const std::string& system) const;

@@ -28,6 +28,7 @@
 #include "frame_pace.hpp"
 #include "host_stream.hpp"
 #include "stage_capture.hpp"
+#include "stream_priority.hpp"
 #include "video_codec.hpp"
 
 namespace opensu::stream {
@@ -82,6 +83,7 @@ class HostVideo {
         std::vector<HostStream*> guests;
         std::uint64_t bitsPerSecond{0};
         std::uint8_t framesPerSecond{0};
+        StreamPriority priority{StreamPriority::Balanced};
     };
 
     /// A frame as it arrives: kept while held, else sent.
@@ -100,6 +102,9 @@ class HostVideo {
     PictureSize game_;
     /// The step of `pictureScaleSteps` a hardware codec's picture is coded at for its rate.
     std::size_t rateStep_{0};
+    /// The frames a second a Quality guest's hardware codec is sent at its rate (`qualityRate`),
+    /// 0 for every one; set by `fit`, read by the capture thread.
+    std::atomic<std::uint8_t> qualityRate_{0};
     /// Sending, from the capture thread or from the hold's end.
     std::mutex sendMutex_;
     /// The newest frame captured while held, Gamescope's buffer kept for it; under `sendMutex_`.

@@ -51,6 +51,10 @@ EditorContext LayeredSettings::forGlobal() const {
     return EditorContext{{}, {Layer{}}, {}, {}};
 }
 
+EditorContext LayeredSettings::forStreaming() const {
+    return EditorContext{{}, {Layer{}}, {}, {}, true};
+}
+
 EditorContext LayeredSettings::forLibretro() const {
     return EditorContext{
         settings::LayerKeys{.libretro = true}, {Layer{}, Layer{Layer::Kind::Libretro, {}}}, {}, {}};
@@ -145,6 +149,10 @@ LayeredSettings::emulatorPickOf(const EditorContext& context) const {
 
 settings::Schema LayeredSettings::schemaOf(const EditorContext& context) const {
     settings::Schema schema;
+    if (context.streaming) {
+        settings::declareRemoteStream(schema);
+        return schema;
+    }
     const library::roms::EmulatorCatalog& catalog = found_().catalog();
     const std::optional<library::Game> game = gameOf(context);
     const bool video =
@@ -160,8 +168,9 @@ settings::Schema LayeredSettings::schemaOf(const EditorContext& context) const {
     if (game && !game->hostId.empty()) {
         if (RemoteFrameGen::built()) {
             settings::declareFrameGen(schema);
-            settings::declareRemoteStream(schema);
         }
+        // What the stream gives up first holds with no generator too.
+        settings::declareRemoteStream(schema);
     } else if (GamePresentation::supported()) {
         settings::declareFrameGen(schema);
         settings::declareScaling(schema, presentation_.screen());

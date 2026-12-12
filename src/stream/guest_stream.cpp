@@ -229,6 +229,11 @@ void GuestStream::keepsUpWith(std::uint8_t framesPerSecond) {
     keptUpRate_ = framesPerSecond;
 }
 
+void GuestStream::prefer(StreamPriority priority) {
+    const std::lock_guard lock{mutex_};
+    priority_ = priority;
+}
+
 bool GuestStream::withdraw(VideoCodec codec) {
     const std::lock_guard lock{mutex_};
     const VideoCodecs left = without(received_.decoders, codec);
@@ -254,6 +259,7 @@ void GuestStream::sendReport() {
         reportedUs_ = wire::nowMicros();
         report = received_;
         report.framesPerSecond = slowerRate(wantedRate_, keptUpRate_);
+        report.priority = priority_;
     }
     send(PacketKind::Report, wire::write(report));
 }

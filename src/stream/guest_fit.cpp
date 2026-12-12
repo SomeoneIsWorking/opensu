@@ -82,6 +82,12 @@ bool GuestFit::take(Counts totals, bool pyroWave, std::uint64_t nowUs) {
             return true;
         }
     }
+    if (priority_ == StreamPriority::Fluidity) {
+        // Every frame is kept: the host's rate and picture give way instead.
+        steppedDown_.reset();
+        calm_ = 0;
+        return std::exchange(step_, 0) != 0;
+    }
     if (const std::optional<StepDown> before = std::exchange(steppedDown_, std::nullopt);
         before && missed_ > before->missed / 2) {
         step_ = before->from;

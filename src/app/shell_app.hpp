@@ -1257,6 +1257,14 @@ class ShellApp final {
                     return settings::resolveRemoteFillsSlowed(gameSettings_.layers(),
                                                               library::layerKeysOf(game));
                 },
+            .priority =
+                [this](const library::Game& game) {
+                    const std::string_view kept = settings::resolveRemotePriority(
+                        gameSettings_.layers(), library::layerKeysOf(game));
+                    return kept == "quality"    ? stream::StreamPriority::Quality
+                           : kept == "fluidity" ? stream::StreamPriority::Fluidity
+                                                : stream::StreamPriority::Balanced;
+                },
             .frameGenModules =
                 [this](const std::string& hostId,
                        std::function<void(std::optional<std::string>, std::string)> answer) {

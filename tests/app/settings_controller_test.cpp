@@ -762,6 +762,25 @@ void pagesFollowTheIntegrations(const fs::path& root) {
            "confirmed, that integration alone is off and kept");
 }
 
+/// With LAN play on, Settings has a Streaming page that opens every game's streaming rows.
+void streamingHasItsOwnPage(const fs::path& root) {
+    Rig rig{root / "streaming"};
+    rig.inForce.choose(settings::IntegrationChoices{.lan = true});
+    rig.controller.open();
+    expect(std::ranges::any_of(rig.controller.categories(),
+                               [](const ui::SettingsCategory& category) {
+                                   return category.label == "Streaming";
+                               }),
+           "LAN play brings a Streaming page");
+    rig.enter("Streaming");
+    rig.focus("layers.open.streaming");
+    rig.act(Button::A);
+    const gpu2d::ui::Screen* editor = rig.screens.navigator.top();
+    expect(editor != nullptr && editor->title() == "Streaming" &&
+               rig.focused().find("remote.priority") != std::string::npos,
+           "it opens on Stream priority, under its own title");
+}
+
 /// Back on the tabs closes Settings: there is nothing staged to ask about.
 void leavingJustCloses(const fs::path& root) {
     Rig rig{root / "leave"};
@@ -2040,6 +2059,7 @@ int main() try {
     categoriesFollowTheSavedSettings(root);
     findNamesCategoriesAndRows(root);
     pagesFollowTheIntegrations(root);
+    streamingHasItsOwnPage(root);
     leavingJustCloses(root);
     togglesChoicesAndSliderPersist(root);
     viewPinsARowToQuickSettings(root);

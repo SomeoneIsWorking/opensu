@@ -43,6 +43,7 @@
 #include "stream/rumble_relay.hpp"
 #include "stream/stage_capture.hpp"
 #include "stream/stream_meter.hpp"
+#include "stream/stream_priority.hpp"
 #include "stream/stream_wire.hpp"
 #include "stream/token_bucket.hpp"
 #include "stream/udp_socket.hpp"
@@ -160,8 +161,15 @@ void payloadsReadAsWritten() {
                               .probeQueueUs = 4100,
                               .pictureWidth = 1920,
                               .pictureHeight = 1262,
-                              .framesPerSecond = 30};
+                              .framesPerSecond = 30,
+                              .priority = stream::StreamPriority::Quality};
     expect(wire::readReport(wire::write(report)) == report, "a report reads as written");
+    std::string older = wire::write(report);
+    older.pop_back();
+    const std::optional<wire::Report> fromOlder = wire::readReport(older);
+    expect(fromOlder && fromOlder->framesPerSecond == 30 &&
+               fromOlder->priority == stream::StreamPriority::Balanced,
+           "an older guest's report, with no priority, reads as Balanced");
 
     using gamepad::Button;
     const wire::PadMapping mapping{
@@ -1122,6 +1130,38 @@ void aBehindDecoderSkipsToThePresent() {
            "one queued longer is skipped, whatever its frame");
 }
 
+void fluidityKeepsEveryFrame() {
+    constexpr std::uint64_t second = 1'000'000;
+    stream::GuestFit fit;
+    stream::GuestFit::Counts counts;
+    std::uint64_t now = 0;
+    const auto window = [&](std::size_t lost) {
+        counts.decoded += 300 - lost;
+        counts.dropped += lost;
+        now += 5 * second;
+        return fit.take(counts, false, now);
+    };
+    static_cast<void>(fit.take(counts, false, now));
+    expect(window(60) && fit.framesPerSecond() == 45, "balanced, 20% lost steps down to 45");
+    fit.prefer(stream::StreamPriority::Fluidity);
+    expect(window(60) && fit.framesPerSecond() == 0,
+           "switched to fluidity, the next window asks for every frame again");
+    expect(!window(90) && fit.framesPerSecond() == 0,
+           "under fluidity, losing frames never asks for fewer");
+}
+
+void qualityGivesUpFramesBeforeThePicture() {
+    constexpr double fullHd = 1920.0 * 1080.0;
+    constexpr double least = 0.04;
+    expect(stream::qualityRate(20e6, fullHd, least, 60) == 0,
+           "20 Mbit/s carries 1080p at every frame with room to spare");
+    expect(stream::qualityRate(8e6, fullHd, least, 60) == 45,
+           "8 Mbit/s is thin for 60 frames of 1080p, so 45 get it all");
+    expect(stream::qualityRate(5.5e6, fullHd, least, 60) == 30, "5.5 Mbit/s goes to 30");
+    expect(stream::qualityRate(1e6, fullHd, least, 60) == 30,
+           "under that 30 is the fewest; the picture shrinks next");
+}
+
 void aGuestThatLosesFramesAsksForFewer() {
     constexpr std::uint64_t second = 1'000'000;
     stream::GuestFit fit;
@@ -1559,6 +1599,8 @@ int main(int argc, char** argv) try {
     aShortfallCountsOnlyOnceItHolds();
     aBehindDecoderSkipsToThePresent();
     aGuestThatLosesFramesAsksForFewer();
+    fluidityKeepsEveryFrame();
+    qualityGivesUpFramesBeforeThePicture();
     aHostSendsTheRateAGuestAskedFor();
     thePlayoutDelayRidesOutStalls();
     theLinkPicksTheCodec();

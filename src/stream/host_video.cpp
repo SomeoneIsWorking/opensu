@@ -45,14 +45,21 @@ constexpr double leastBitsPerPixel = 0.04;
 constexpr double h264LeastBitsPerPixel = 0.06;
 constexpr double raiseMargin = 1.25;
 
+/// A codec's least bits a pixel.
+double leastFor(VideoCodec codec) {
+    return codec == VideoCodec::H264 ? h264LeastBitsPerPixel : leastBitsPerPixel;
+}
+
 /// The step of `pictureScaleSteps` a hardware codec's `size` is coded at, from `current`: down
-/// while it gets less than its least bits a pixel at `bitsPerSecond`, up while the larger one gets
-/// that with `raiseMargin` to spare. Counted at every frame, so an asked frame rate moves it not.
+/// while it gets less than its least bits a pixel (`margin` times it) at `bitsPerSecond`, up while
+/// the larger one gets that with `raiseMargin` to spare. Counted at `framesPerSecond`: every frame
+/// but under Quality, so a frame rate the guest asked for to keep up moves it not.
 std::size_t rateStep(PictureSize size, VideoCodec codec, std::uint64_t bitsPerSecond,
-                     std::size_t current) {
-    const double least = codec == VideoCodec::H264 ? h264LeastBitsPerPixel : leastBitsPerPixel;
+                     std::size_t current, double framesPerSecond = videoFramesPerSecond,
+                     double margin = 1.0) {
+    const double least = leastFor(codec) * margin;
     const double coded = static_cast<double>(bitsPerSecond) / (1 + parityShare);
-    const double pixels = static_cast<double>(size.width) * size.height * videoFramesPerSecond;
+    const double pixels = static_cast<double>(size.width) * size.height * framesPerSecond;
     const auto bits = [coded, pixels](std::size_t step) {
         const double scale = pictureScaleSteps.at(step);
         return coded / (pixels * scale * scale);
@@ -73,15 +80,22 @@ constexpr double mostBitsPerPixel = 2;
 constexpr double pyroWaveMostBitsPerPixel = 1.5;
 
 /// The rate an encoder codes `frame` at: the plan's, less the parity sent beside a hardware
-/// codec's, and no more than its pixels can use.
-std::uint64_t codedBits(const StageFrame& frame, VideoCodec codec, std::uint64_t bitsPerSecond) {
+/// codec's, and no more than its pixels can use. The encoder spreads it over every frame
+/// captured, so a frame sent at fewer a second keeps its share and the link carries less; under
+/// Quality each of `framesPerSecond` (0 for every one) gets the whole rate instead.
+std::uint64_t codedBits(const StageFrame& frame, VideoCodec codec, std::uint64_t bitsPerSecond,
+                        StreamPriority priority, std::uint8_t framesPerSecond) {
     const bool pyroWave = codec == VideoCodec::PyroWave;
     const double pixelsPerSecond =
         static_cast<double>(frame.picture.width) * frame.picture.height * videoFramesPerSecond;
     const double most = pixelsPerSecond * (pyroWave ? pyroWaveMostBitsPerPixel : mostBitsPerPixel);
     const double planned = pyroWave ? static_cast<double>(bitsPerSecond)
                                     : static_cast<double>(bitsPerSecond) / (1 + parityShare);
-    return static_cast<std::uint64_t>(std::min(planned, most));
+    const double spread = priority == StreamPriority::Quality && !pyroWave &&
+                                  framesPerSecond != 0 && framesPerSecond < videoFramesPerSecond
+                              ? static_cast<double>(videoFramesPerSecond) / framesPerSecond
+                              : 1.0;
+    return static_cast<std::uint64_t>(std::min(planned, most) * spread);
 }
 
 } // namespace
@@ -143,7 +157,21 @@ void HostVideo::fit() {
             if (game_.width > 0 && game_.height > 0) {
                 wanted = inside(wanted, game_);
             }
-            if (plan->codec != VideoCodec::PyroWave) {
+            if (plan->codec != VideoCodec::PyroWave &&
+                stream->priority() == StreamPriority::Quality) {
+                // Frames go before the picture: the fewest that give it all its bits, and only at
+                // the fewest does it shrink.
+                const std::uint8_t rate =
+                    qualityRate(static_cast<double>(plan->bitsPerSecond) / (1 + parityShare),
+                                static_cast<double>(wanted.width) * wanted.height,
+                                leastFor(plan->codec), videoFramesPerSecond);
+                qualityRate_ = rate;
+                rateStep_ = rateStep(wanted, plan->codec, plan->bitsPerSecond, rateStep_,
+                                     rate == 0 ? videoFramesPerSecond : rate, qualityBitsMargin);
+                const double scale = pictureScaleSteps.at(rateStep_);
+                wanted = PictureSize{.width = static_cast<int>(wanted.width * scale),
+                                     .height = static_cast<int>(wanted.height * scale)};
+            } else if (plan->codec != VideoCodec::PyroWave) {
                 rateStep_ = rateStep(wanted, plan->codec, plan->bitsPerSecond, rateStep_);
                 const double scale = pictureScaleSteps.at(rateStep_);
                 wanted = PictureSize{.width = static_cast<int>(wanted.width * scale),
@@ -165,15 +193,24 @@ void HostVideo::send(const StageFrame& frame) {
         for (HostStream* stream : streams) {
             if (const std::optional<LinkPlan> plan = stream->plan()) {
                 Group& group = groups[plan->codec];
-                const std::uint8_t wanted = stream->wantedRate();
+                const StreamPriority priority = stream->priority();
+                std::uint8_t wanted = stream->wantedRate();
+                if (priority == StreamPriority::Quality && plan->codec != VideoCodec::PyroWave) {
+                    wanted = slowerRate(wanted, qualityRate_.load());
+                }
                 if (group.guests.empty()) {
                     group.bitsPerSecond = plan->bitsPerSecond;
                     group.framesPerSecond = wanted;
+                    group.priority = priority;
                 } else {
                     group.bitsPerSecond = std::min(group.bitsPerSecond, plan->bitsPerSecond);
                     group.framesPerSecond = group.framesPerSecond == 0 || wanted == 0
                                                 ? 0
                                                 : std::max(group.framesPerSecond, wanted);
+                    // One encode for guests of different minds codes as Balanced.
+                    if (group.priority != priority) {
+                        group.priority = StreamPriority::Balanced;
+                    }
                 }
                 group.guests.push_back(stream);
             }
@@ -247,8 +284,10 @@ bool HostVideo::code(const StageFrame& frame, VideoCodec codec, const Group& gro
     }
     CodedFrame coded;
     try {
-        coded = encoding.encoder->encodePicture(frame.picture,
-                                                codedBits(frame, codec, group.bitsPerSecond), key);
+        coded = encoding.encoder->encodePicture(
+            frame.picture,
+            codedBits(frame, codec, group.bitsPerSecond, group.priority, group.framesPerSecond),
+            key);
     } catch (const std::runtime_error& failure) {
         encodings_.erase(codec);
         for (HostStream* stream : group.guests) {

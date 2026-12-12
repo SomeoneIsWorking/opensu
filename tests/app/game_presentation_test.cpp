@@ -191,6 +191,15 @@ void streamRateResolves(const fs::path& root) {
     layers.set(settings::Layer{settings::Layer::Kind::Game, "lan:host:game"},
                settings::remoteSlowedKey.key, "as-is");
     expect(!settings::resolveRemoteFillsSlowed(layers, keys), "the player can show it as it comes");
+    expect(settings::resolveRemotePriority(layers, keys) == "balanced",
+           "a remote game's stream is balanced by default");
+    layers.set(settings::Layer{settings::Layer::Kind::Game, "lan:host:game"},
+               settings::remoteSlowedKey.key, "generate");
+    layers.set(settings::Layer{settings::Layer::Kind::Global, {}}, settings::remotePriorityKey.key,
+               "fluidity");
+    expect(settings::resolveRemotePriority(layers, keys) == "fluidity" &&
+               !settings::resolveRemoteFillsSlowed(layers, keys),
+           "Prefer fluidity drops no frames, so none are generated");
 }
 
 } // namespace

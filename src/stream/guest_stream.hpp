@@ -24,6 +24,7 @@
 #include "lan/pairing_keys.hpp"
 #include "packet_seal.hpp"
 #include "rumble_relay.hpp"
+#include "stream_priority.hpp"
 #include "stream_wire.hpp"
 #include "udp_socket.hpp"
 #include "video_codec.hpp"
@@ -85,6 +86,8 @@ class GuestStream {
     /// The frames a second this guest keeps up with (`GuestFit`), 0 for all; the host is asked
     /// for the slower of this and `wantRate`'s. Any thread.
     void keepsUpWith(std::uint8_t framesPerSecond);
+    /// What the host gives up first when the link cannot carry it all; sent with each report.
+    void prefer(StreamPriority priority);
     /// Stops offering `codec` to the host, which codes another from then on; false, and `codec`
     /// still offered, when it is the only one this guest decodes. Any thread.
     bool withdraw(VideoCodec codec);
@@ -140,6 +143,7 @@ class GuestStream {
     wire::Report received_;
     std::uint8_t wantedRate_{0};
     std::uint8_t keptUpRate_{0};
+    StreamPriority priority_{StreamPriority::Balanced};
     /// Whether a withdrawal was refused, as it left no codec; said once.
     bool keptLast_{false};
     std::string stage_;

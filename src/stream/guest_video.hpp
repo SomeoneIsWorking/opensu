@@ -106,6 +106,10 @@ class GuestVideo {
     [[nodiscard]] std::uint8_t framesPerSecondFit() const noexcept {
         return framesPerSecondFit_.load();
     }
+    /// What the stream gives up first, which the fit follows from its next window. Any thread.
+    void prefer(StreamPriority priority) noexcept {
+        priority_ = priority;
+    }
 
   private:
     /// A frame's times on this clock, from the host's capture to the screen.
@@ -175,6 +179,7 @@ class GuestVideo {
     GuestFit fit_;
     std::atomic<bool> pyroWaveGivenUp_{false};
     std::atomic<std::uint8_t> framesPerSecondFit_{0};
+    std::atomic<StreamPriority> priority_{StreamPriority::Balanced};
     std::atomic<double> scaleFit_{1.0};
     /// The decoded frames' rate, on the decoding thread.
     CaptureRate captureRate_;

@@ -103,6 +103,7 @@ void GuestVideo::noteFit() {
                   .arrivalUs = playout_.delayUs()};
         pyroWave = codec_ == nameOf(VideoCodec::PyroWave);
     }
+    fit_.prefer(priority_.load());
     if (!fit_.take(counts, pyroWave, wire::nowMicros())) {
         return;
     }

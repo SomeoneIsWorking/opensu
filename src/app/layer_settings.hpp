@@ -29,6 +29,8 @@ class LayerSettings {
 
     /// The Game settings page: Global's row.
     [[nodiscard]] ui::SettingsCategory gamesPage() const;
+    /// Settings' Streaming page: how games played from another openSU stream.
+    [[nodiscard]] ui::SettingsCategory streamingPage() const;
     /// The Emulators page's rows: Libretro's, and the lists of consoles and of cores.
     [[nodiscard]] std::vector<ui::SettingsRow> pageRows() const;
     /// The list of consoles or of cores `id` opens, or nothing for another id.
@@ -37,6 +39,7 @@ class LayerSettings {
     [[nodiscard]] std::optional<EditorContext> contextOf(std::string_view id) const;
     [[nodiscard]] static bool owns(const std::string& id);
     static constexpr std::string_view gamesId = "games";
+    static constexpr std::string_view streamingId = "streaming";
     /// The row that opens the editor on console `system`'s settings.
     [[nodiscard]] static std::string systemRowId(std::string_view system);
 

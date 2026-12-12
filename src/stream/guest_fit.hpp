@@ -21,6 +21,7 @@
 #include <optional>
 
 #include "playout_delay.hpp"
+#include "stream_priority.hpp"
 
 namespace opensu::stream {
 
@@ -71,6 +72,11 @@ class GuestFit {
         std::uint64_t arrivalUs{0};
     };
 
+    /// What the stream gives up first: under Fluidity no fewer frames are ever asked for, and a
+    /// rate already lowered goes back to all of them at the next window.
+    void prefer(StreamPriority priority) noexcept {
+        priority_ = priority;
+    }
     /// The counts at `nowUs`, PyroWave's when `pyroWave`; true when the verdict changed.
     [[nodiscard]] bool take(Counts totals, bool pyroWave, std::uint64_t nowUs);
 
@@ -125,6 +131,7 @@ class GuestFit {
     int holdFor_{heldOffWindows};
     double missed_{0};
     std::uint64_t arrivalUs_{0};
+    StreamPriority priority_{StreamPriority::Balanced};
 };
 
 } // namespace opensu::stream

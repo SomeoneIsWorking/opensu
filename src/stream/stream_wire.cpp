@@ -194,6 +194,7 @@ std::string write(const Report& report) {
     appendLittleEndian(out, report.pictureWidth, 2);
     appendLittleEndian(out, report.pictureHeight, 2);
     out.push_back(static_cast<char>(report.framesPerSecond));
+    out.push_back(static_cast<char>(report.priority));
     return out;
 }
 
@@ -210,7 +211,13 @@ std::optional<Report> readReport(std::string_view payload) {
     report.pictureWidth = static_cast<std::uint16_t>(in.take(2));
     report.pictureHeight = static_cast<std::uint16_t>(in.take(2));
     report.framesPerSecond = static_cast<std::uint8_t>(in.take(1));
-    return in.whole() ? std::optional{report} : std::nullopt;
+    // An older guest's report ends here.
+    if (const std::string_view rest = in.rest(); rest.size() == 1) {
+        report.priority = priorityOf(static_cast<std::uint8_t>(rest.front()));
+    } else if (!rest.empty()) {
+        return std::nullopt;
+    }
+    return in.ok() ? std::optional{report} : std::nullopt;
 }
 
 std::string write(const PadMapping& mapping) {

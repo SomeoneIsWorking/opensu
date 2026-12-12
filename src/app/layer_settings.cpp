@@ -13,6 +13,7 @@ using settings::Layer;
 
 constexpr std::string_view prefix = "layers.";
 constexpr std::string_view openGlobalId = "layers.open.global";
+constexpr std::string_view openStreamingId = "layers.open.streaming";
 constexpr std::string_view openLibretroId = "layers.open.libretro";
 constexpr std::string_view openSystemId = "layers.open.system.";
 constexpr std::string_view openEmulatorId = "layers.open.emulator.";
@@ -46,6 +47,16 @@ std::vector<ui::SettingsRow> LayerSettings::pageRows() const {
         ui::makePage(std::string{coresId}, "Built-in cores",
                      "Video and core options for every game a core runs", std::to_string(cores)),
     };
+}
+
+ui::SettingsCategory LayerSettings::streamingPage() const {
+    return {std::string{streamingId},
+            "Streaming",
+            {ui::makePage(std::string{openStreamingId}, "Every game",
+                          "Priority, rate and frame filling for games played from another "
+                          "device; a game's own Game settings can differ",
+                          keptText(layered_.forStreaming()))},
+            ui::Icon::Stream};
 }
 
 ui::SettingsCategory LayerSettings::gamesPage() const {
@@ -91,6 +102,9 @@ std::string LayerSettings::systemRowId(std::string_view system) {
 std::optional<EditorContext> LayerSettings::contextOf(std::string_view id) const {
     if (id == openGlobalId) {
         return layered_.forGlobal();
+    }
+    if (id == openStreamingId) {
+        return layered_.forStreaming();
     }
     if (id == openLibretroId) {
         return layered_.forLibretro();

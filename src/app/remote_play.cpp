@@ -941,6 +941,15 @@ void RemotePlay::serviceGuest() {
         generation_ =
             generates && hooks_.frameGen ? hooks_.frameGen(game_) : settings::FrameGenSettings{};
         fillsSlowed_ = generates && hooks_.fillsSlowed && hooks_.fillsSlowed(game_);
+        priority_ = hooks_.priority ? hooks_.priority(game_) : stream::StreamPriority::Balanced;
+        if (priority_ == stream::StreamPriority::Quality && fillsSlowed_ &&
+            generation_.mode == settings::FrameGenMode::Off) {
+            // The host sends fewer frames to keep the picture whole; openSU's generator fills them
+            // while they come short of the display's rate.
+            generation_ =
+                settings::FrameGenSettings{.mode = settings::FrameGenMode::Adaptive,
+                                           .generator = settings::FrameGenGenerator::OpenSU};
+        }
         // Adaptive generation waits for the stream to fall short of its target.
         gated_ = generation_.mode == settings::FrameGenMode::Adaptive;
         shortfall_ = {};
@@ -974,6 +983,12 @@ void RemotePlay::serviceGuest() {
                 guest_->capLink(linkCap_);
             }
             guest_->wantRate(hooks_.streamRate ? hooks_.streamRate(game_) : 0);
+            guest_->prefer(priority_);
+            video_->prefer(priority_);
+            lucent::info("remote", "the stream prefers {}",
+                         priority_ == stream::StreamPriority::Quality    ? "quality"
+                         : priority_ == stream::StreamPriority::Fluidity ? "fluidity"
+                                                                         : "a balance");
         } catch (const std::runtime_error& failure) {
             drop();
             lucent::warn("remote", "remote play cannot start: {}", failure.what());

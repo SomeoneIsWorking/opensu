@@ -133,13 +133,23 @@ inline constexpr std::array<ChoiceText, 3> remoteStreamRateChoices{{
 /// and frame generation here fills them in.
 inline constexpr ChoiceKey remoteStreamRateKey{"remote.stream-rate", "Stream rate",
                                                remoteStreamRateChoices, 0};
+/// What a remote game's stream gives up first when the link cannot carry it all
+/// (`stream::StreamPriority`).
+inline constexpr std::array<ChoiceText, 3> remotePriorityChoices{{
+    {"balanced", "Balanced"},
+    {"quality", "Prefer quality"},
+    {"fluidity", "Prefer fluidity"},
+}};
+inline constexpr ChoiceKey remotePriorityKey{"remote.priority", "Stream priority",
+                                             remotePriorityChoices, 0};
 inline constexpr std::array<ChoiceText, 2> remoteSlowedChoices{{
     {"generate", "Generate frames"},
     {"as-is", "Show as it comes"},
 }};
-/// What a remote game's guest shows when it asks the host for fewer frames to keep up: openSU's
-/// generator fills them back up to the display's rate, unless frame generation already runs.
-inline constexpr ChoiceKey remoteSlowedKey{"remote.when-slowed", "When the stream slows",
+/// What a remote game's guest shows when its stream comes at fewer frames than it asked for, to
+/// keep up or to keep the picture: openSU's generator fills them back up to the display's rate,
+/// unless frame generation already runs. Prefer fluidity never sends fewer, so it has none.
+inline constexpr ChoiceKey remoteSlowedKey{"remote.when-slowed", "Fill dropped frames",
                                            remoteSlowedChoices, 0};
 /// Lossless Scaling's flow scale slider: 25 to 100 percent in steps of 5.
 inline constexpr std::string_view frameGenFlowScaleKey = "framegen.flow-scale";
@@ -149,14 +159,18 @@ inline constexpr int frameGenFlowScaleDefault = 100;
 /// Declares frame generation's settings in `schema`: the preset, then the detail rows Custom shows.
 void declareFrameGen(Schema& schema);
 
-/// Declares the stream rate of a game played from another openSU, and what its guest shows
-/// when it lowers that rate itself, under frame generation.
+/// Declares, under Streaming, how a game played from another openSU streams: what it gives up
+/// first, its rate, and whether frames it drops are generated here.
 void declareRemoteStream(Schema& schema);
 /// The frames a second `keys`' remote game asks its host for, 0 for the game's own.
 [[nodiscard]] std::uint8_t resolveRemoteStreamRate(const SettingLayers& layers,
                                                    const LayerKeys& keys);
-/// Whether a remote game's guest generates frames when it asks for fewer to keep up.
+/// Whether a remote game's guest generates frames when its stream comes at fewer: never under
+/// Prefer fluidity.
 [[nodiscard]] bool resolveRemoteFillsSlowed(const SettingLayers& layers, const LayerKeys& keys);
+/// What `keys`' remote game's stream gives up first, as `remotePriorityChoices` keys it.
+[[nodiscard]] std::string_view resolveRemotePriority(const SettingLayers& layers,
+                                                     const LayerKeys& keys);
 
 /// `keys`' frame generation, each value from its winning layer; a kept value that is no choice is
 /// reported and the default used.
