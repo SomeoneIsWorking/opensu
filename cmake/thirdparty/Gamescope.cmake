@@ -29,7 +29,9 @@ set(compilers "${CMAKE_COMMAND}" -E env "CC=${CMAKE_C_COMPILER}" "CXX=${CMAKE_CX
 opensu_pinned_source("${root}/source"
     REPOSITORY "${OPENSU_GAMESCOPE_REPOSITORY}"
     COMMIT "${OPENSU_GAMESCOPE_COMMIT}"
-    RECURSE MESON "${OPENSU_GAMESCOPE_meson}")
+    RECURSE MESON "${OPENSU_GAMESCOPE_meson}"
+    # libdisplay-info's tests' optional edid-decode, from git.linuxtv.org.
+    SKIP_WRAPS v4l-utils)
 ExternalProject_Add(opensu_gamescope
     SOURCE_DIR "${root}/source"
     BINARY_DIR "${root}/build"

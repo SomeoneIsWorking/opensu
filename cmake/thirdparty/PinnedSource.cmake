@@ -22,12 +22,14 @@ function(opensu_meson meson dir)
 endfunction()
 
 # opensu_pinned_source(<dir> REPOSITORY <url> COMMIT <sha> [SUBMODULES <path>... | RECURSE]
-#                           [MESON <meson>])
+#                           [MESON <meson> [SKIP_WRAPS <name>...]])
 # leaves the pinned tree at <dir>: RECURSE takes every submodule, recursively; SUBMODULES the named
 # ones; neither, none. MESON downloads every wrapped subproject the tree reaches, nested ones
-# included, with that meson.
+# included, with that meson, except the nested ones SKIP_WRAPS names: those only a subproject's own
+# tests ask for, as optional, so a host that is down never stops the build.
 function(opensu_pinned_source dir)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "RECURSE" "REPOSITORY;COMMIT;MESON" "SUBMODULES")
+    cmake_parse_arguments(PARSE_ARGV 1 arg "RECURSE" "REPOSITORY;COMMIT;MESON"
+                          "SUBMODULES;SKIP_WRAPS")
     get_filename_component(name "${arg_REPOSITORY}" NAME_WE)
     set(entry "${OPENSU_SOURCE_CACHE}/${name}-${arg_COMMIT}")
     file(MAKE_DIRECTORY "${OPENSU_SOURCE_CACHE}")
@@ -51,6 +53,10 @@ function(opensu_pinned_source dir)
         file(GLOB nested RELATIVE "${entry}" "${entry}/subprojects/*/subprojects/*.wrap")
         foreach(wrap IN LISTS nested)
             get_filename_component(wrapped "${wrap}" NAME_WE)
+            if(wrapped IN_LIST arg_SKIP_WRAPS)
+                file(REMOVE "${entry}/${wrap}")
+                continue()
+            endif()
             if(NOT EXISTS "${entry}/subprojects/${wrapped}"
                AND NOT EXISTS "${entry}/subprojects/${wrapped}.wrap")
                 opensu_meson("${arg_MESON}" "${entry}" wrap promote "${wrap}")
