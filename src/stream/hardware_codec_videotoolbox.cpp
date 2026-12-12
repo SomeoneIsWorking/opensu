@@ -328,4 +328,8 @@ std::unique_ptr<VideoDecoder> openHardwareDecoder(VideoCodec codec) {
     return std::make_unique<Decoder>(codec);
 }
 
+gpu2d::DmabufYcbcr uploadPicture(const CapturedFrame& /*frame*/) {
+    throw std::runtime_error{"this system has no hardware encoder to hand a picture to"};
+}
+
 } // namespace opensu::stream::backend
