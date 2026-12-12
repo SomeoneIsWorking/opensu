@@ -361,13 +361,19 @@ int main() try {
     write(fixture.root / "steamapps" / "appmanifest_555.acf.1699579635.tmp",
           "\"AppState\"\n{\n\t\"appid\"\t\t\"555\"\n\t\"name\"\t\t\"Left Behind\"\n"
           "\t\"installdir\"\t\t\"Left Behind\"\n\t\"StateFlags\"\t\t\"4\"\n}\n");
+    write(fixture.root / "steamapps" / "appmanifest_556.acf",
+          "\"AppState\"\n{\n\t\"appid\"\t\t\"556\"\n\t\"name\"\t\t\"Deleted By Hand\"\n"
+          "\t\"installdir\"\t\t\"Deleted By Hand\"\n\t\"StateFlags\"\t\t\"4\"\n}\n");
     opensu::library::steam::Provider provider{library, {}, true};
     const std::vector<Game> games = provider.list(std::stop_token{});
     expect(find(games, "steam:555") == nullptr, "a manifest's .tmp from Steam is no install");
+    const Game* deleted = find(games, "steam:556");
+    expect(deleted != nullptr && !deleted->installed && deleted->installFolder.empty(),
+           "a game whose folder was deleted by hand is not installed, whatever its manifest says");
 
-    // Four games: the three manifests in the root that are games, plus the extra
+    // Five games: the four manifests in the root that are games, plus the extra
     // library's. The Steam component is not a game.
-    expect(games.size() == 4, "four games listed");
+    expect(games.size() == 5, "five games listed");
 
     // 620 is mid-update (StateFlags 1026 has UpdateRequired), 440 is up to date.
     expect(library.installed("440") && !library.installed("620") && !library.installed("31337"),

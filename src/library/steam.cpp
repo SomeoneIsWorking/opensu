@@ -315,12 +315,13 @@ std::optional<Game> readManifest(const LibraryLocation& library, const fs::path&
         return std::nullopt;
     }
 
+    // Installed is the game's folder being there, as Steam finds it: a folder deleted by hand is
+    // a game to install again whatever the manifest says, and one there is installed even while
+    // Steam's flags are mid-update.
     bool installed = stateFlagsInstalled(*state);
     if (!installDir.empty()) {
         std::error_code ec;
-        if (fs::is_directory(library.path / "steamapps" / "common" / installDir, ec)) {
-            installed = true;
-        }
+        installed = fs::is_directory(library.path / "steamapps" / "common" / installDir, ec);
     }
 
     Game game;
