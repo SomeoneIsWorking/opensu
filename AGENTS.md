@@ -6,3 +6,8 @@
   screens with `/input`. A probe that is missing gets added to `src/app/shell_probes.cpp`.
   `/input`, `/key`, `/text` and `/pointer` are for testing input itself.
 - [docs/codemap.md](docs/codemap.md) says where everything lives.
+- The openSU on Fedora and on the Ally is the family's, in use. After installing a build there,
+  restart it only through `tools/deploy/restart_if_idle.sh`
+  (`ssh <host> 'bash -s' < tools/deploy/restart_if_idle.sh`), never with `systemctl` directly: a
+  restart closes the game it runs. When the script refuses, leave the new build installed and say
+  it takes effect at openSU's next start.
