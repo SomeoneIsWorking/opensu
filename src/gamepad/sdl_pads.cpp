@@ -307,6 +307,17 @@ void SdlPads::setCalibrations(PadCalibrations /*calibrations*/) {
 void SdlPads::setRumbleStrength(int /*percent*/) {
 }
 
+void SdlPads::rumble(const Rumble& rumble) {
+    // SDL's 0 ms stops the motors: until the next is as long as SDL plays one.
+    const Uint32 length = rumble.length == 0 ? SDL_MAX_UINT32 : rumble.length;
+    const std::lock_guard lock{mutex_};
+    for (const auto& [id, pad] : pads_) {
+        if (pad.gamepad != nullptr) {
+            SDL_RumbleGamepad(pad.gamepad, rumble.strong, rumble.weak, rumble.stops() ? 0 : length);
+        }
+    }
+}
+
 void SdlPads::setChords(ChordTriggers /*chords*/) {
 }
 

@@ -194,6 +194,8 @@ class RecordingPads final : public opensu::gamepad::PadSource {
     }
     void setRumbleStrength(int /*percent*/) override {
     }
+    void rumble(const opensu::gamepad::Rumble& /*rumble*/) override {
+    }
     std::shared_ptr<opensu::gamepad::VirtualPad> lendPad() override {
         return nullptr;
     }

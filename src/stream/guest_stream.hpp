@@ -19,9 +19,11 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <vector>
 
 #include "lan/pairing_keys.hpp"
 #include "packet_seal.hpp"
+#include "rumble_relay.hpp"
 #include "stream_wire.hpp"
 #include "udp_socket.hpp"
 #include "video_codec.hpp"
@@ -68,6 +70,8 @@ class GuestStream {
     [[nodiscard]] std::optional<bool> nearest() const;
     /// Whether the host's game hides its cursor, as it does to lock the mouse. Any thread.
     [[nodiscard]] bool pointerHidden() const;
+    /// The host's game's rumble for the pads here since the last call, oldest first. Any thread.
+    [[nodiscard]] std::vector<gamepad::Rumble> takeRumble();
     /// The game's arcade panel as the host sent it (`touch::panelText`); empty for none. Any
     /// thread.
     [[nodiscard]] std::string panel() const;
@@ -143,6 +147,9 @@ class GuestStream {
     float shape_{0.0F};
     std::optional<bool> nearest_;
     bool pointerHidden_{false};
+    /// The host's rumble as heard, and what of it the pads here are yet to play; under `mutex_`.
+    RumbleReplay rumbleHeard_;
+    std::vector<gamepad::Rumble> rumble_;
     Timing timing_;
     /// The quickest probe datagram of the burst and since the last report, how long each took on
     /// the clocks as they are (one offset in both), and when the last report went; under `mutex_`.

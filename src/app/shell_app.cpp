@@ -1914,6 +1914,9 @@ void ShellApp::sendRemoteInput() {
     if (!remotePlay_.streaming()) {
         return;
     }
+    for (const gamepad::Rumble& rumble : remotePlay_.takeRumble()) {
+        pads_->rumble(rumble);
+    }
     if (!remoteHasControls()) {
         remoteInput_.release();
         const RemoteInput::State released = remoteInput_.take();

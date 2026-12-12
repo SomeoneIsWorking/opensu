@@ -40,6 +40,7 @@
 #include "stream/playout_delay.hpp"
 #include "stream/predicted_frames.hpp"
 #include "stream/remote_reach.hpp"
+#include "stream/rumble_relay.hpp"
 #include "stream/stage_capture.hpp"
 #include "stream/stream_meter.hpp"
 #include "stream/stream_wire.hpp"
@@ -184,6 +185,10 @@ void payloadsReadAsWritten() {
                              .rightTrigger = 3};
     expect(wire::readPadState(wire::write(pad)) == pad, "a pad reads as written");
     expect(!wire::readPadState(wire::write(pad) + "x"), "a longer pad does not");
+    const wire::Rumble rumble{
+        .sequence = 7, .strong = 0xffff, .weak = 3, .length = 250, .count = 2};
+    expect(wire::readRumble(wire::write(rumble)) == rumble, "a rumble reads as written");
+    expect(!wire::readRumble(wire::write(rumble).substr(1)), "a short rumble does not");
 
     const wire::KeyState keys{{4, 5, 225}};
     expect(wire::readKeyState(wire::write(keys)) == keys, "held keys read as written");
@@ -197,6 +202,44 @@ void payloadsReadAsWritten() {
 
     const std::optional<wire::End> end = wire::readEnd("over\nand out");
     expect(end && end->reason == "over and out", "an end's reason keeps no control characters");
+}
+
+void rumbleSurvivesLostDatagrams() {
+    using opensu::gamepad::Rumble;
+    using opensu::stream::RumbleReplay;
+    using opensu::stream::RumbleSend;
+    namespace wire = opensu::stream::wire;
+    using namespace std::chrono_literals;
+    RumbleSend send;
+    RumbleReplay replay;
+    const RumbleSend::Clock::time_point start{};
+    expect(!send.due(start), "nothing is sent before the game rumbles");
+
+    send.take(Rumble{.strong = 100, .weak = 50, .length = 0});
+    const std::optional<wire::Rumble> first = send.due(start);
+    expect(first && first->strong == 100 && !send.due(start + 100ms),
+           "a new rumble goes at once, and not again within the resend time");
+    const std::optional<Rumble> played = replay.heard(*first);
+    expect(played && played->strong == 100 && played->length == RumbleReplay::heldFor,
+           "one that goes on plays for a while at a time");
+    const std::optional<wire::Rumble> again = send.due(start + 300ms);
+    expect(again && again->sequence == first->sequence,
+           "while it goes on it is sent again, as the same rumble");
+    expect(replay.heard(*again).has_value(), "and each repeat keeps the pads going");
+
+    send.take(Rumble{.strong = 10, .weak = 0, .length = 200});
+    const std::optional<wire::Rumble> timed = send.due(start + 310ms);
+    expect(timed && timed->sequence != first->sequence && replay.heard(*timed),
+           "a timed rumble is a new one and plays");
+    expect(!send.due(start + 900ms) && !replay.heard(*timed),
+           "a timed rumble is sent once and a repeat of it is not played twice");
+
+    send.take(Rumble{});
+    const std::optional<wire::Rumble> stop = send.due(start + 1s);
+    expect(stop && replay.heard(*stop) && replay.heard(*stop) == std::nullopt,
+           "a stop is played once");
+    expect(send.due(start + 1300ms).has_value() && !send.due(start + 3s),
+           "a stop is repeated for a while in case it was lost, then no more");
 }
 
 void aSessionCarriesInputAndEnds() {
@@ -1489,6 +1532,7 @@ int main(int argc, char** argv) try {
     }
     datagramsOpenOnce();
     payloadsReadAsWritten();
+    rumbleSurvivesLostDatagrams();
     aSessionCarriesInputAndEnds();
     withdrawingKeepsTheLastCodec();
     noCommonCodecEndsTheSession();

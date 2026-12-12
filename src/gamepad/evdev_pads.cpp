@@ -275,6 +275,31 @@ void EvdevPads::setRumble(const Pad& pad, int percent) {
     }
 }
 
+void EvdevPads::rumble(const Rumble& rumble) {
+    {
+        const std::lock_guard lock{mutex_};
+        remoteRumble_.push_back(rumble);
+    }
+    wake();
+}
+
+void EvdevPads::playRemoteRumble(const Rumble& rumble) {
+    // A pad driving no virtual pad already has the player's strength as its gain (`setRumble`).
+    for (const auto& pad : pads_) {
+        if (!pad->device) {
+            continue;
+        }
+        if (!pad->motors) {
+            pad->motors.emplace(pad->device.value().node());
+        }
+        const std::string refused = pad->motors->play(rumble);
+        if (!refused.empty() && !pad->motorsRefused) {
+            lucent::info("gamepad", "{} plays no game's rumble: {}", pad->name(), refused);
+            pad->motorsRefused = true;
+        }
+    }
+}
+
 void EvdevPads::forwardRumble(VirtualPad& output) {
     const std::optional<Rumble> rumble = output.takeRumble();
     if (!rumble) {
@@ -915,9 +940,14 @@ void EvdevPads::run(const std::stop_token& stop) {
         }
 
         Wanted wanted;
+        std::vector<Rumble> remoteRumble;
         {
             const std::lock_guard lock{mutex_};
             wanted = wanted_;
+            remoteRumble.swap(remoteRumble_);
+        }
+        for (const Rumble& played : remoteRumble) {
+            playRemoteRumble(played);
         }
         const bool remotesChanged = wanted.remotes != applied_.remotes;
         if (remotesChanged && wanted.remotes == WiiRemoteHold::ToGame) {

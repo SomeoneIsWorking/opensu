@@ -29,6 +29,10 @@ void HostInput::rest() {
 void HostInput::mapping(const wire::PadMapping& /*mapping*/) {
 }
 
+std::vector<gamepad::Rumble> HostInput::takeRumble() {
+    return {};
+}
+
 std::string HostInput::padNode() const {
     return {};
 }

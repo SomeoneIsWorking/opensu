@@ -60,6 +60,7 @@
 #include "stream/host_stream.hpp"
 #include "stream/host_video.hpp"
 #include "stream/link_hold.hpp"
+#include "stream/rumble_relay.hpp"
 #include "stream/stage_capture.hpp"
 #include "stream/stream_meter.hpp"
 
@@ -283,6 +284,8 @@ class RemotePlay {
     [[nodiscard]] float shape() const;
     /// Whether the host's game hides its cursor, as it does to lock the mouse. Main loop only.
     [[nodiscard]] bool pointerHidden() const;
+    /// The host's game's rumble for the pads here since the last call. Main loop only.
+    [[nodiscard]] std::vector<gamepad::Rumble> takeRumble();
     /// Whether a built-in runner's game scales by nearest neighbour; nothing for another game.
     /// Main loop only.
     [[nodiscard]] std::optional<bool> nearest() const;
@@ -359,6 +362,8 @@ class RemotePlay {
         std::unique_ptr<stream::HostInput> input;
         /// Null while the seat is held.
         std::unique_ptr<stream::HostStream> stream;
+        /// The game's rumble on the guest's pad, as sent to the guest.
+        stream::RumbleSend rumble;
         /// The player here removed it, and was told so.
         bool kicked{false};
         /// When the guest went quiet, while the seat is held.
@@ -465,6 +470,8 @@ class RemotePlay {
     /// Tells the guests who point whether the game hides its cursor: when that changed, or always
     /// with `again`.
     void tellCursor(Hosted& hosted, bool again);
+    /// Sends each guest what the game asks of its pad's motors.
+    static void tellRumble(Hosted& hosted);
     void serviceHost(const library::Game* running, const std::string& profile);
     void serviceGuest();
     /// Opens frame generation once the host's shaders came.

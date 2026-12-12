@@ -301,6 +301,27 @@ std::optional<PadState> readPadState(std::string_view payload) {
     return in.whole() ? std::optional{pad} : std::nullopt;
 }
 
+std::string write(const Rumble& rumble) {
+    std::string out;
+    appendLittleEndian(out, rumble.sequence, 4);
+    appendLittleEndian(out, rumble.strong, 2);
+    appendLittleEndian(out, rumble.weak, 2);
+    appendLittleEndian(out, rumble.length, 2);
+    appendLittleEndian(out, rumble.count, 2);
+    return out;
+}
+
+std::optional<Rumble> readRumble(std::string_view payload) {
+    Reader in{payload};
+    Rumble rumble;
+    rumble.sequence = static_cast<std::uint32_t>(in.take(4));
+    rumble.strong = static_cast<std::uint16_t>(in.take(2));
+    rumble.weak = static_cast<std::uint16_t>(in.take(2));
+    rumble.length = static_cast<std::uint16_t>(in.take(2));
+    rumble.count = static_cast<std::uint16_t>(in.take(2));
+    return in.whole() ? std::optional{rumble} : std::nullopt;
+}
+
 std::string write(const KeyState& keys) {
     const std::size_t count = std::min(keys.held.size(), heldKeys);
     std::string out;

@@ -1,6 +1,7 @@
 #include "remote_pad.hpp"
 
 #include <array>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -16,14 +17,23 @@ RemotePad::RemotePad(std::shared_ptr<VirtualPad> seat)
     if (seat) {
         return;
     }
-    answering_ = std::jthread{[pad = pad_](const std::stop_token& stop) {
+    answering_ = std::jthread{[this, pad = pad_](const std::stop_token& stop) {
         pollfd asked{.fd = pad->rumbleFd(), .events = POLLIN, .revents = 0};
         while (!stop.stop_requested()) {
-            if (::poll(&asked, 1, 100) > 0) {
-                (void)pad->takeRumble();
+            if (::poll(&asked, 1, 100) <= 0) {
+                continue;
+            }
+            if (const std::optional<Rumble> rumble = pad->takeRumble()) {
+                const std::lock_guard lock{rumbleMutex_};
+                rumble_.push_back(*rumble);
             }
         }
     }};
+}
+
+std::vector<Rumble> RemotePad::takeRumble() {
+    const std::lock_guard lock{rumbleMutex_};
+    return std::exchange(rumble_, {});
 }
 
 void RemotePad::setMapping(ForwardMap map, std::chrono::milliseconds holdDelay) {

@@ -346,6 +346,7 @@ void HostStream::handle(const Opened& opened) {
     case PacketKind::Panel:
     case PacketKind::Shape:
     case PacketKind::Pointer:
+    case PacketKind::Rumble:
         break;
     }
 }

@@ -156,6 +156,21 @@ struct MouseState {
 [[nodiscard]] std::string write(const MouseState& mouse);
 [[nodiscard]] std::optional<MouseState> readMouseState(std::string_view payload);
 
+/// The host's game's rumble on the guest's pad, `sequence` counting each new one: a resend of one
+/// that plays until the next keeps the same number.
+struct Rumble {
+    std::uint32_t sequence{0};
+    std::uint16_t strong{0};
+    std::uint16_t weak{0};
+    /// Milliseconds; 0 plays until the next.
+    std::uint16_t length{0};
+    std::uint16_t count{1};
+
+    bool operator==(const Rumble&) const = default;
+};
+[[nodiscard]] std::string write(const Rumble& rumble);
+[[nodiscard]] std::optional<Rumble> readRumble(std::string_view payload);
+
 /// Why the session ended, said to the other side.
 struct End {
     std::string reason;

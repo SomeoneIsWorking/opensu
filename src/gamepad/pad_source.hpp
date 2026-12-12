@@ -21,6 +21,8 @@
 #include "pad_translator.hpp"
 #include "wii_pointer_range.hpp"
 
+#include "rumble.hpp"
+
 namespace opensu::gamepad {
 
 /// A connected controller.
@@ -125,6 +127,9 @@ class PadSource {
     /// How strongly every pad rumbles, in percent of its full strength, now and as each connects.
     /// Any thread.
     virtual void setRumbleStrength(int percent) = 0;
+    /// Plays a game's rumble from another openSU on every connected pad, at the strength set.
+    /// Main loop only.
+    virtual void rumble(const Rumble& rumble) = 0;
     /// Takes the first pad's virtual pad from it, for a player on another openSU to play the
     /// seat: it rests for the pad until `returnPad`. Null when no virtual pad serves a game.
     /// Returns once applied.

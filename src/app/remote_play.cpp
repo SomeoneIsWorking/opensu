@@ -813,6 +813,7 @@ void RemotePlay::serviceHost(const library::Game* running, const std::string& pr
         tellGuests(hosted, hooks_.facts());
     }
     tellCursor(hosted, factsDue);
+    tellRumble(hosted);
     const bool held = hosted.forGuest && !shown_;
     if (held && !hosted.stage.empty() && Clock::now() - hosted.stageSent >= stageEvery) {
         hosted.stageSent = Clock::now();
@@ -1181,6 +1182,28 @@ void RemotePlay::tellCursor(Hosted& hosted, bool again) {
             guest->stream->send(stream::PacketKind::Pointer, hidden ? "1" : "0");
         }
     }
+}
+
+void RemotePlay::tellRumble(Hosted& hosted) {
+    const auto now = std::chrono::steady_clock::now();
+    for (const std::unique_ptr<Guest>& guest : hosted.guests) {
+        if (!guest->stream || !guest->input) {
+            continue;
+        }
+        for (const gamepad::Rumble& rumble : guest->input->takeRumble()) {
+            guest->rumble.take(rumble);
+            if (const std::optional<stream::wire::Rumble> due = guest->rumble.due(now)) {
+                guest->stream->send(stream::PacketKind::Rumble, stream::wire::write(*due));
+            }
+        }
+        if (const std::optional<stream::wire::Rumble> due = guest->rumble.due(now)) {
+            guest->stream->send(stream::PacketKind::Rumble, stream::wire::write(*due));
+        }
+    }
+}
+
+std::vector<gamepad::Rumble> RemotePlay::takeRumble() {
+    return guest_ ? guest_->takeRumble() : std::vector<gamepad::Rumble>{};
 }
 
 std::optional<bool> RemotePlay::nearest() const {

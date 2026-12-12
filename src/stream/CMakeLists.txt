@@ -30,7 +30,7 @@ target_include_directories(opensu_stream_meter PUBLIC "${CMAKE_CURRENT_SOURCE_DI
 target_compile_features(opensu_stream_meter PUBLIC cxx_std_20)
 opensu_warnings(opensu_stream_meter)
 
-add_library(opensu_stream STATIC stream_wire.cpp link_rate.cpp link_cap.cpp token_bucket.cpp
+add_library(opensu_stream STATIC stream_wire.cpp rumble_relay.cpp link_rate.cpp link_cap.cpp token_bucket.cpp
     host_stream.cpp audience.cpp guest_stream.cpp remote_reach.cpp video_codec.cpp picture_colour.cpp
     frame_parity.cpp predicted_frames.cpp guest_fit.cpp frame_pace.cpp playout_delay.cpp host_video.cpp stage_capture.cpp guest_video.cpp host_audio.cpp guest_audio.cpp)
 add_library(opensu::stream ALIAS opensu_stream)

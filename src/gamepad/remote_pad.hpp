@@ -10,8 +10,10 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include "pad_translator.hpp"
 #include "virtual_pad.hpp"
@@ -44,6 +46,9 @@ class RemotePad {
     void follow(const PadSnapshot& pad);
     /// Takes it back to rest.
     void rest();
+    /// What the game asked of the pad's motors since the last call, oldest first; always empty
+    /// on a lent pad, whose own pads play it. Any thread.
+    [[nodiscard]] std::vector<Rumble> takeRumble();
     /// The virtual pad's evdev node.
     [[nodiscard]] const std::filesystem::path& node() const noexcept {
         return pad_->node();
@@ -57,7 +62,9 @@ class RemotePad {
     std::map<std::pair<std::uint16_t, std::uint16_t>, std::int32_t> state_;
     /// On a pad of its own, answers each effect the game uploads or erases: the kernel holds the
     /// game's thread until it is answered, up to 30 s, and a game reads its pad on that thread.
-    /// Remote play carries no rumble back, so the effects are not played.
+    /// What they asked of the motors goes to `rumble_` for remote play to carry to the player.
+    std::mutex rumbleMutex_;
+    std::vector<Rumble> rumble_;
     std::jthread answering_;
 };
 

@@ -57,6 +57,10 @@ void HostInput::pad(const wire::PadState& state) {
                                               .rightTrigger = state.rightTrigger});
 }
 
+std::vector<gamepad::Rumble> HostInput::takeRumble() {
+    return devices_->pad.takeRumble();
+}
+
 void HostInput::mapping(const wire::PadMapping& mapping) {
     if (devices_->mapping == mapping) {
         return;

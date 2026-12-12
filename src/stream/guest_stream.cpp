@@ -193,6 +193,11 @@ float GuestStream::shape() const {
     return shape_;
 }
 
+std::vector<gamepad::Rumble> GuestStream::takeRumble() {
+    const std::lock_guard lock{mutex_};
+    return std::exchange(rumble_, {});
+}
+
 bool GuestStream::pointerHidden() const {
     const std::lock_guard lock{mutex_};
     return pointerHidden_;
@@ -407,6 +412,14 @@ void GuestStream::handle(const Opened& opened, std::uint64_t receivedUs) {
         pointerHidden_ = opened.payload == "1";
         break;
     }
+    case PacketKind::Rumble:
+        if (const std::optional<wire::Rumble> rumble = wire::readRumble(opened.payload)) {
+            const std::lock_guard lock{mutex_};
+            if (const std::optional<gamepad::Rumble> played = rumbleHeard_.heard(*rumble)) {
+                rumble_.push_back(*played);
+            }
+        }
+        break;
     case PacketKind::LinkCap:
     case PacketKind::Ping:
     case PacketKind::Pong:

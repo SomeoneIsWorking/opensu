@@ -12,22 +12,9 @@
 
 #include <linux/input.h>
 
+#include "rumble.hpp"
+
 namespace opensu::gamepad {
-
-/// What the motors are asked to do: both at 0 stops them.
-struct Rumble {
-    std::uint16_t strong{};
-    std::uint16_t weak{};
-    /// Milliseconds; 0 plays until the next.
-    std::uint16_t length{};
-    /// How many times it plays.
-    std::int32_t count{1};
-
-    [[nodiscard]] bool stops() const noexcept {
-        return strong == 0 && weak == 0;
-    }
-    bool operator==(const Rumble&) const = default;
-};
 
 /// `rumble` at `percent` of its strength, as `rumbleGain` scales it.
 [[nodiscard]] Rumble atStrength(const Rumble& rumble, int percent) noexcept;

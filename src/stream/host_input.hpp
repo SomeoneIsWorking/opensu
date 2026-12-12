@@ -9,7 +9,9 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
+#include "gamepad/rumble.hpp"
 #include "screen_input.hpp"
 #include "stream_wire.hpp"
 
@@ -40,6 +42,8 @@ class HostInput {
     void mapping(const wire::PadMapping& mapping);
     /// Lets go of everything held, as the stream that played it ended.
     void rest();
+    /// What the game asked of the guest's pad's motors since the last call, oldest first.
+    [[nodiscard]] std::vector<gamepad::Rumble> takeRumble();
     /// The evdev node of the guest's pad here.
     [[nodiscard]] std::string padNode() const;
 

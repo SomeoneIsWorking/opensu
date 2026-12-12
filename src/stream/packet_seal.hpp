@@ -54,6 +54,8 @@ enum class PacketKind : std::uint8_t {
     Pointer = 17,
     /// A test run's cap on what the host sends the guest, in decimal bits a second; 0 lifts it.
     LinkCap = 18,
+    /// The host's game's rumble for the guest's pad (`wire::Rumble`).
+    Rumble = 19,
 };
 
 /// Bytes a sealed datagram adds to its payload: the header and the tag.

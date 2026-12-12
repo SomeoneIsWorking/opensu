@@ -105,6 +105,7 @@ class EvdevPads final : public PadSource {
     std::shared_ptr<VirtualPad> seatPad() override;
     void setCalibrations(PadCalibrations calibrations) override;
     void setRumbleStrength(int percent) override;
+    void rumble(const Rumble& rumble) override;
     std::vector<std::filesystem::path> keepVirtualPads(std::size_t count) override;
 
   private:
@@ -162,6 +163,10 @@ class EvdevPads final : public PadSource {
         bool motorsRefused{false};
     };
 
+    /// Rumble from a game on another openSU, oldest first, for the reading thread to play; under
+    /// `mutex_`.
+    std::vector<Rumble> remoteRumble_;
+
     /// What the main thread asked for; applied by the reading thread.
     struct Wanted {
         Claim claim{Claim::Free};
@@ -198,6 +203,8 @@ class EvdevPads final : public PadSource {
     bool attach(Pad& pad, EvdevDevice& part);
     /// Sets `pad`'s gain: `percent`, or full while it drives a virtual pad.
     static void setRumble(const Pad& pad, int percent);
+    /// Plays another openSU's game's rumble on every pad here.
+    void playRemoteRumble(const Rumble& rumble);
     /// Answers what the game asked of `output`'s motors and plays it on the pad that drives it.
     void forwardRumble(VirtualPad& output);
     /// Gives `pad` the motion sensors beside it in the input directory, if it has any.
