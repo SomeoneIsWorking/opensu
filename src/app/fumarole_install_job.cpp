@@ -15,9 +15,12 @@ FumaroleInstallJob::~FumaroleInstallJob() {
 
 std::vector<std::string> FumaroleInstallJob::arguments(const std::stop_token& /*stop*/,
                                                        const std::string& appId) {
-    std::vector<std::string> arguments{
-        "install", appId, "--os", std::string{library::fumaroleInstallOs(builds_, windowsPicked_)},
-        "--json"};
+    const std::string_view os =
+        installedWindows_
+            ? (*installedWindows_ || library::fumaroleOwnOs.empty() ? "windows"
+                                                                    : library::fumaroleOwnOs)
+            : library::fumaroleInstallOs(builds_, windowsPicked_);
+    std::vector<std::string> arguments{"install", appId, "--os", std::string{os}, "--json"};
     if (folder_) {
         arguments.insert(arguments.end(), {"--path", folder_->string()});
     }

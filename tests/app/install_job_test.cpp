@@ -495,6 +495,45 @@ exit 0
     expect(drain(job).back().failure.empty(), "it finishes installed");
     expect(firstLine(args) == "install 357300 --os windows --json",
            "a game with only a Windows build installs that");
+
+    // A Steam install fumarole runs, with no Steam client here, updates through fumarole in its
+    // own folder and build.
+    opensu::steam::Client steam{
+        opensu::steam::Client::Options{.home = dir / "home",
+                                       .executablePath = {},
+                                       .session = "fumarole-update",
+                                       .steamRoots = {},
+                                       .containment = opensu::launch::chooseContainment()}};
+    Installs installs{steam,
+                      std::string{},
+                      GogInstallJob::Options{.dataDir = dir / "data"},
+                      stub.string(),
+                      [](Source) {
+                          return std::optional<fs::path>{};
+                      },
+                      [](const opensu::library::Game&) {
+                          return false;
+                      },
+                      [](const opensu::library::Game&) {
+                          return false;
+                      }};
+    opensu::library::Game behind;
+    behind.source = Source::Steam;
+    behind.sourceId = "357300";
+    behind.title = "Snakebird";
+    behind.installed = true;
+    behind.updateAvailable = true;
+    behind.fromFumarole = true;
+    behind.windowsInstall = true;
+    behind.builds = {.windows = true, .mac = true};
+    behind.installFolder = dir / "steamapps" / "common" / "Snakebird";
+    expect(installs.update(behind).empty(), "no Steam client is needed to update it");
+    for (int waited = 0; installs.running() && waited < 2500; ++waited) {
+        std::this_thread::sleep_for(std::chrono::milliseconds{2});
+    }
+    expect(firstLine(args) ==
+               "install 357300 --os windows --json --path " + behind.installFolder.string(),
+           "fumarole brings its installed Windows build up to date where it lies");
 }
 
 void testInstalls(const fs::path& dir) {
