@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <thread>
 #include <utility>
 
 #include "pad_translator.hpp"
@@ -32,8 +33,9 @@ struct PadSnapshot {
 
 class RemotePad {
   public:
-    /// Plays `seat`, a pad lent by this openSU's own pads, or else creates a virtual pad;
-    /// throws `std::system_error` when uinput is unavailable.
+    /// Plays `seat`, a pad lent by this openSU's own pads, which answer its rumble, or else creates
+    /// a virtual pad and answers the game's rumble on it itself; throws `std::system_error` when
+    /// uinput is unavailable.
     explicit RemotePad(std::shared_ptr<VirtualPad> seat);
 
     /// Plays the pad with `map` from now on, a modifier alone a tap for `holdDelay`.
@@ -53,6 +55,10 @@ class RemotePad {
     PadTranslator translator_;
     /// The state given to the translator last, by (type, code).
     std::map<std::pair<std::uint16_t, std::uint16_t>, std::int32_t> state_;
+    /// On a pad of its own, answers each effect the game uploads or erases: the kernel holds the
+    /// game's thread until it is answered, up to 30 s, and a game reads its pad on that thread.
+    /// Remote play carries no rumble back, so the effects are not played.
+    std::jthread answering_;
 };
 
 } // namespace opensu::gamepad

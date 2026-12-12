@@ -52,7 +52,7 @@ if(WIN32)
         downloads_controller_test update_job_test pad_translator_test pads_test secret_store_test
         retro_save_memory_test retro_runner_test wine_test steam_compat_test own_games_test
         battery_test sign_in_test uninstall_job_test wii_remote_layout_test wii_slot_test
-        rumble_gain_test pad_rumble_test virtual_dualshock4_test steam_test own_games_command_test
+        rumble_gain_test pad_rumble_test remote_pad_test virtual_dualshock4_test steam_test own_games_command_test
         integration_flow_test ring_lights_test ring_light_settings_test
         PROPERTIES EXCLUDE_FROM_ALL TRUE)
     get_property(opensu_config_tests DIRECTORY config PROPERTY TESTS)

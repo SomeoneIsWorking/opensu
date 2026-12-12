@@ -5,14 +5,25 @@
 #include <vector>
 
 #include <linux/input-event-codes.h>
+#include <poll.h>
 
 #include "forward_map.hpp"
 
 namespace opensu::gamepad {
 
 RemotePad::RemotePad(std::shared_ptr<VirtualPad> seat)
-    : pad_{seat ? std::move(seat) : std::make_shared<VirtualPad>()},
-      translator_{VirtualPad::capabilities()} {
+    : pad_{seat ? seat : std::make_shared<VirtualPad>()}, translator_{VirtualPad::capabilities()} {
+    if (seat) {
+        return;
+    }
+    answering_ = std::jthread{[pad = pad_](const std::stop_token& stop) {
+        pollfd asked{.fd = pad->rumbleFd(), .events = POLLIN, .revents = 0};
+        while (!stop.stop_requested()) {
+            if (::poll(&asked, 1, 100) > 0) {
+                (void)pad->takeRumble();
+            }
+        }
+    }};
 }
 
 void RemotePad::setMapping(ForwardMap map, std::chrono::milliseconds holdDelay) {

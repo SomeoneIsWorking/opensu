@@ -55,6 +55,13 @@ opensu_warnings(virtual_dualshock4_test)
 add_test(NAME virtual_dualshock4 COMMAND virtual_dualshock4_test)
 set_tests_properties(virtual_dualshock4 PROPERTIES TIMEOUT 30)
 
+add_executable(remote_pad_test remote_pad_test.cpp)
+target_link_libraries(remote_pad_test PRIVATE opensu::pad)
+target_include_directories(remote_pad_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
+opensu_warnings(remote_pad_test)
+add_test(NAME remote_pad COMMAND remote_pad_test)
+set_tests_properties(remote_pad PROPERTIES TIMEOUT 30)
+
 add_executable(rumble_gain_test rumble_gain_test.cpp)
 target_link_libraries(rumble_gain_test PRIVATE opensu::pad)
 target_include_directories(rumble_gain_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
