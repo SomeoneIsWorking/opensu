@@ -65,6 +65,13 @@ void SteamLibrarySettings::reload() {
     submit({});
 }
 
+void SteamLibrarySettings::reloadRecorded() {
+    const std::lock_guard lock{mutex_};
+    recorded_ = sources_.recorded();
+    live_.reset();
+    liveError_.clear();
+}
+
 void SteamLibrarySettings::submit(Action action) {
     {
         const std::lock_guard lock{mutex_};
@@ -149,18 +156,7 @@ ui::SettingsCategory SteamLibrarySettings::page() const {
                    : "Read-only until " OPENSU_DISPLAY_NAME " has started Steam" +
                          (liveError_.empty() ? std::string{} : ": " + liveError_),
             ""));
-        for (const library::steam::LibraryFolder& folder : recorded_) {
-            std::uint64_t bytes = 0;
-            for (const auto& [app, size] : folder.apps) {
-                bytes += size;
-            }
-            std::error_code ec;
-            const std::filesystem::space_info space = std::filesystem::space(folder.path, ec);
-            page.rows.push_back(
-                ui::makeRow("steamLibraries.recorded", RowKind::Info, folder.path.string(),
-                            gamesText(folder.apps.size(), bytes),
-                            ec ? "Not mounted" : spaceText(space.available, space.capacity)));
-        }
+        addRecorded(page);
         return page;
     }
     page.rows.push_back(ui::makeRow(std::string{addId}, RowKind::Folder, "Add a Steam library",
@@ -186,6 +182,28 @@ ui::SettingsCategory SteamLibrarySettings::page() const {
         }
     }
     return page;
+}
+
+ui::SettingsCategory SteamLibrarySettings::recordedPage() const {
+    ui::SettingsCategory page{std::string{categoryId}, "Steam libraries", {}};
+    const std::lock_guard lock{mutex_};
+    addRecorded(page);
+    return page;
+}
+
+void SteamLibrarySettings::addRecorded(ui::SettingsCategory& page) const {
+    for (const library::steam::LibraryFolder& folder : recorded_) {
+        std::uint64_t bytes = 0;
+        for (const auto& [app, size] : folder.apps) {
+            bytes += size;
+        }
+        std::error_code ec;
+        const std::filesystem::space_info space = std::filesystem::space(folder.path, ec);
+        page.rows.push_back(
+            ui::makeRow("steamLibraries.recorded", RowKind::Info, folder.path.string(),
+                        gamesText(folder.apps.size(), bytes),
+                        ec ? "Not mounted" : spaceText(space.available, space.capacity)));
+    }
 }
 
 void SteamLibrarySettings::run(const std::string& id, int step) {

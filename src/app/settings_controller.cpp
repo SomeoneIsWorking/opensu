@@ -304,8 +304,10 @@ ui::SettingsCategory SettingsController::libraryPage() const {
 }
 
 ui::SettingsCategory SettingsController::steamPage() const {
-    // Through fumarole there is no client, so no mode and no libraries of its own.
-    ui::SettingsCategory page = clientSteam() ? steamLibraries_.page() : ui::SettingsCategory{};
+    // Through fumarole there is no client to ask: the libraries Steam recorded are listed as they
+    // are, where fumarole finds and updates the games Steam installed.
+    ui::SettingsCategory page =
+        clientSteam() ? steamLibraries_.page() : steamLibraries_.recordedPage();
     page.id = std::string{SteamLibrarySettings::categoryId};
     page.label = "Steam";
     std::vector<ui::SettingsRow> rows = integrations_.steamRows();
@@ -396,11 +398,18 @@ ui::SettingsRow SettingsController::storeFolderRow(library::Source store) const 
         note = std::string{library::label(store)} + "'s own default";
         break;
     }
-    if (store == library::Source::Steam) {
+    const bool fumarole =
+        store == library::Source::Steam && inForce_.current().steam == settings::SteamUse::Fumarole;
+    if (fumarole && destination.origin == settings::FolderOrigin::StoreOwn) {
+        note = "fumarole's own default";
+    } else if (store == library::Source::Steam && !fumarole) {
         note += "; added to Steam as a library";
     }
     std::string value = destination.folder.string();
-    if (value.empty()) {
+    if (value.empty() && fumarole) {
+        // fumarole installs into its own folder when it is given none.
+        value = config::shownPath(defaults_.fumaroleDataDir / "apps", defaults_.home);
+    } else if (value.empty()) {
         value = "Steam's default library (shown while Steam runs)";
     }
     return ui::makeRow(storeKeyOf(store), RowKind::Folder,
@@ -440,6 +449,8 @@ void SettingsController::reread() {
     emulators_.rescan();
     if (clientSteam()) {
         steamLibraries_.reload();
+    } else {
+        steamLibraries_.reloadRecorded();
     }
     if (inForce_.current().epic || inForce_.current().gog) {
         wine_.rescan();

@@ -47,7 +47,11 @@ class SteamLibrarySettings {
 
     /// Reads the libraries again: from Steam in the background when it runs, else from disk.
     void reload();
+    /// Reads them from disk only, as with no Steam client to ask.
+    void reloadRecorded();
     [[nodiscard]] ui::SettingsCategory page() const;
+    /// The libraries Steam recorded on disk, read-only, for when no Steam client is used.
+    [[nodiscard]] ui::SettingsCategory recordedPage() const;
     [[nodiscard]] static bool owns(const std::string& id);
     /// Acts on row `id`: `step` is 0 for A and -1 or 1 for Left and Right. A Remove row's
     /// confirmation is asked before it runs.
@@ -65,6 +69,8 @@ class SteamLibrarySettings {
     void submit(Action action);
     [[nodiscard]] const steam::SteamLibrary* find(int index) const;
     void addLibrary();
+    /// A row for each library Steam recorded on disk; under `mutex_`.
+    void addRecorded(ui::SettingsCategory& page) const;
 
     Sources sources_;
     PathEditor& paths_;
