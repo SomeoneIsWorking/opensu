@@ -1,13 +1,15 @@
 // The hardware codecs through libavcodec's VA-API encoders and hwaccel decoders, on the GPU's
 // first DRM render node VA-API opens. Low latency: no B-frames, one frame in flight, a constant
-// rate with a two-frame buffer, a key frame every five seconds or when asked. A decoded picture is
-// read back, or exported as DMA-BUFs for the guest's GPU to sample where it lies.
+// rate with a two-frame buffer, a key frame every five seconds or when asked. Remote play's host
+// hands the stage's DMA-BUFs in, imported as VA surfaces and coded where they lie. A decoded
+// picture is read back, or exported as DMA-BUFs for the guest's GPU to sample where it lies.
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstring>
 #include <memory>
+#include <new>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -22,6 +24,7 @@ extern "C" {
 #include <libavutil/hwcontext_vaapi.h>
 #include <libavutil/opt.h>
 }
+#include <unistd.h>
 #include <va/va.h>
 
 #include "codec_backends.hpp"
@@ -75,6 +78,57 @@ struct PacketFree {
     }
 };
 using Packet = std::unique_ptr<AVPacket, PacketFree>;
+
+/// DRM_FORMAT_NV12: the luma plane, then Cb and Cr interleaved.
+constexpr std::uint32_t drmNv12 = 0x3231564E;
+
+/// `picture`'s planes described in `frame`, a DRM PRIME frame, whose description holds
+/// `picture.owner` until libavcodec lets go of it.
+void describe(AVFrame& frame, const gpu2d::DmabufYcbcr& picture) {
+    auto* description =
+        static_cast<AVDRMFrameDescriptor*>(av_mallocz(sizeof(AVDRMFrameDescriptor)));
+    if (description == nullptr) {
+        throw std::bad_alloc{};
+    }
+    auto* owner = new std::shared_ptr<const void>{picture.owner};
+    AVBufferRef* held = av_buffer_create(
+        reinterpret_cast<std::uint8_t*>(description), sizeof(AVDRMFrameDescriptor),
+        [](void* opaque, std::uint8_t* data) {
+            delete static_cast<std::shared_ptr<const void>*>(opaque);
+            av_free(data);
+        },
+        owner, 0);
+    if (held == nullptr) {
+        delete owner;
+        av_free(description);
+        throw std::bad_alloc{};
+    }
+    frame.buf[0] = held;
+    frame.data[0] = reinterpret_cast<std::uint8_t*>(description);
+    const auto object = [description](const gpu2d::DmabufPlane& plane) {
+        for (int at = 0; at < description->nb_objects; ++at) {
+            if (description->objects[at].fd == plane.fd) {
+                return at;
+            }
+        }
+        AVDRMObjectDescriptor& added = description->objects[description->nb_objects];
+        added.fd = plane.fd;
+        const off_t end = ::lseek(plane.fd, 0, SEEK_END);
+        added.size = end > 0 ? static_cast<std::size_t>(end) : 0;
+        added.format_modifier = plane.modifier;
+        return description->nb_objects++;
+    };
+    description->nb_layers = 1;
+    AVDRMLayerDescriptor& layer = description->layers[0];
+    layer.format = drmNv12;
+    layer.nb_planes = 2;
+    const std::array<const gpu2d::DmabufPlane*, 2> planes{&picture.luma, &picture.chroma};
+    for (std::size_t at = 0; at < planes.size(); ++at) {
+        layer.planes[at].object_index = object(*planes.at(at));
+        layer.planes[at].offset = static_cast<std::ptrdiff_t>(planes.at(at)->offset);
+        layer.planes[at].pitch = static_cast<std::ptrdiff_t>(planes.at(at)->pitch);
+    }
+}
 
 /// libavcodec's VA-API device: the first DRM render node a VA-API driver opens.
 Buffer openDevice() {
@@ -172,13 +226,7 @@ class Encoder final : public VideoEncoder {
     CodedFrame encode(const CapturedFrame& frame, std::uint64_t bitsPerSecond, bool key) override {
         const int width = codedSide(frame.width);
         const int height = codedSide(frame.height);
-        const double change =
-            std::abs(static_cast<double>(bitsPerSecond) - static_cast<double>(bitsPerSecond_)) /
-            static_cast<double>(std::max<std::uint64_t>(bitsPerSecond_, 1));
-        if (!context_ || width != width_ || height != height_ || change > reopenShare) {
-            open(width, height, bitsPerSecond);
-            key = true;
-        }
+        key = fit(width, height, bitsPerSecond) || key;
         Frame software{av_frame_alloc()};
         software->format = AV_PIX_FMT_NV12;
         software->width = width;
@@ -190,11 +238,52 @@ class Encoder final : public VideoEncoder {
         Frame surface{av_frame_alloc()};
         check(av_hwframe_get_buffer(context_->hw_frames_ctx, surface.get(), 0), "take a surface");
         check(av_hwframe_transfer_data(surface.get(), software.get(), 0), "upload a picture");
-        surface->pts = pts_++;
-        if (key) {
-            surface->pict_type = AV_PICTURE_TYPE_I;
+        return code(*surface, key);
+    }
+
+    [[nodiscard]] bool takesPictures() const noexcept override {
+        return true;
+    }
+
+    CodedFrame encodePicture(const gpu2d::DmabufYcbcr& picture, std::uint64_t bitsPerSecond,
+                             bool key) override {
+        const int width = codedSide(picture.width);
+        const int height = codedSide(picture.height);
+        key = fit(width, height, bitsPerSecond) || key;
+        Frame prime{av_frame_alloc()};
+        prime->format = AV_PIX_FMT_DRM_PRIME;
+        prime->width = width;
+        prime->height = height;
+        describe(*prime, picture);
+        Frame surface{av_frame_alloc()};
+        surface->format = AV_PIX_FMT_VAAPI;
+        surface->hw_frames_ctx = av_buffer_ref(context_->hw_frames_ctx);
+        check(av_hwframe_map(surface.get(), prime.get(), AV_HWFRAME_MAP_READ),
+              "take the stage's picture");
+        return code(*surface, key);
+    }
+
+  private:
+    /// Reopens the encoder for a new size, or a rate that moved by more than `reopenShare`; true
+    /// when it did, the next frame then a key frame.
+    bool fit(int width, int height, std::uint64_t bitsPerSecond) {
+        const double change =
+            std::abs(static_cast<double>(bitsPerSecond) - static_cast<double>(bitsPerSecond_)) /
+            static_cast<double>(std::max<std::uint64_t>(bitsPerSecond_, 1));
+        if (context_ && width == width_ && height == height_ && change <= reopenShare) {
+            return false;
         }
-        check(avcodec_send_frame(context_.get(), surface.get()), "code a picture");
+        open(width, height, bitsPerSecond);
+        return true;
+    }
+
+    /// Codes `surface`, a VA-API surface of the open encoder's size.
+    CodedFrame code(AVFrame& surface, bool key) {
+        surface.pts = pts_++;
+        if (key) {
+            surface.pict_type = AV_PICTURE_TYPE_I;
+        }
+        check(avcodec_send_frame(context_.get(), &surface), "code a picture");
 
         CodedFrame out;
         std::string data;
@@ -217,7 +306,6 @@ class Encoder final : public VideoEncoder {
         return out;
     }
 
-  private:
     void open(int width, int height, std::uint64_t bitsPerSecond) {
         context_.reset();
         Buffer frames{av_hwframe_ctx_alloc(device_.get())};

@@ -47,18 +47,7 @@ StageCapture::Subscription StageCapture::subscribe(Subscriber subscriber) {
         asked_ = PictureSize{};
         lucent::info("capture", "the stage's link opens");
     }
-    syncReaders();
     return Subscription{*this, id};
-}
-
-void StageCapture::syncReaders() {
-    if (!link_) {
-        return;
-    }
-    const std::scoped_lock subscribers{subscribersMutex_};
-    link_->readPlanes(std::ranges::any_of(subscribers_, [](const Entry& entry) {
-        return static_cast<bool>(entry.subscriber.frame);
-    }));
 }
 
 void StageCapture::leave(std::uint64_t id) noexcept {
@@ -76,16 +65,12 @@ void StageCapture::leave(std::uint64_t id) noexcept {
         asks_.erase(id);
         if (empty) {
             closed = std::move(link_);
-        } else {
-            syncReaders();
-            if (const PictureSize size = wanted(); size != asked_) {
-                try {
-                    link_->ask(size);
-                    asked_ = size;
-                } catch (const std::runtime_error& failure) {
-                    lucent::warn("capture", "cannot give the stage's size back: {}",
-                                 failure.what());
-                }
+        } else if (const PictureSize size = wanted(); size != asked_) {
+            try {
+                link_->ask(size);
+                asked_ = size;
+            } catch (const std::runtime_error& failure) {
+                lucent::warn("capture", "cannot give the stage's size back: {}", failure.what());
             }
         }
     }
@@ -120,15 +105,12 @@ void StageCapture::hand(const StageFrame& frame) {
     const std::scoped_lock lock{subscribersMutex_};
     for (const Entry& entry : subscribers_) {
         if (entry.subscriber.picture) {
-            entry.subscriber.picture(frame.picture, frame.planes.capturedUs);
+            entry.subscriber.picture(frame.picture, frame.capturedUs);
         }
     }
-    if (frame.planes.luma.empty()) {
-        return;
-    }
     for (const Entry& entry : subscribers_) {
-        if (entry.subscriber.frame) {
-            entry.subscriber.frame(frame.planes);
+        if (entry.subscriber.coded) {
+            entry.subscriber.coded(frame.picture, frame.capturedUs);
         }
     }
 }

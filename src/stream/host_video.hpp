@@ -10,7 +10,8 @@
 // frame for one that asks for all, and each frame keeps its byte budget, so 30 halves the bit rate
 // and the encode work. The newest frame is kept,
 // so the control channel can show what went out; the newest frame captured while held is sent when
-// the hold ends.
+// the hold ends. A frame never leaves the GPU: a hardware codec codes Gamescope's buffer where it
+// lies (`VideoEncoder::encodePicture`), so PyroWave, which reads planes, is not hosted.
 #pragma once
 
 #include <atomic>
@@ -84,15 +85,14 @@ class HostVideo {
     };
 
     /// A frame as it arrives: kept while held, else sent.
-    void take(const CapturedFrame& frame);
+    void take(const StageFrame& frame);
     /// Under `sendMutex_`.
-    void send(const CapturedFrame& frame);
+    void send(const StageFrame& frame);
     /// Whether `frame` is due for `codec`'s `group` at the rate it wants.
-    [[nodiscard]] bool due(const CapturedFrame& frame, VideoCodec codec, const Group& group) const;
+    [[nodiscard]] bool due(const StageFrame& frame, VideoCodec codec, const Group& group) const;
     /// Codes `frame` as `number` for `group` with `codec` and sends it to each of them; false when
     /// nothing went.
-    bool code(const CapturedFrame& frame, VideoCodec codec, const Group& group,
-              std::uint32_t number);
+    bool code(const StageFrame& frame, VideoCodec codec, const Group& group, std::uint32_t number);
 
     Audience& audience_;
     std::atomic<bool> held_{false};
@@ -102,19 +102,16 @@ class HostVideo {
     std::size_t rateStep_{0};
     /// Sending, from the capture thread or from the hold's end.
     std::mutex sendMutex_;
-    /// The newest frame captured while held, its planes copied; under `sendMutex_`.
-    std::optional<CapturedFrame> heldBack_;
-    std::vector<std::uint8_t> heldPlanes_;
+    /// The newest frame captured while held, Gamescope's buffer kept for it; under `sendMutex_`.
+    std::optional<StageFrame> heldBack_;
     /// Under `sendMutex_`.
     std::map<VideoCodec, Encoding> encodings_;
     std::uint32_t frames_{0};
-    /// The newest frame sent, its planes as captured.
+    /// The newest frame sent, on descriptors of its own (`keepStagePicture`): Gamescope may have
+    /// drawn a later frame into it by the time it is looked at.
     mutable std::mutex lastMutex_;
     std::uint32_t lastNumber_{0};
-    int lastWidth_{0};
-    int lastHeight_{0};
-    std::size_t lastStride_{0};
-    std::vector<std::uint8_t> last_;
+    std::optional<gpu2d::DmabufYcbcr> last_;
     /// Last, so it stops before what it uses goes.
     StageCapture::Subscription capture_;
 };

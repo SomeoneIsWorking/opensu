@@ -2,12 +2,11 @@
 // shell's own picture of the stage and remote play's host. Gamescope publishes one PipeWire node
 // with one output port, whose format and buffers every link to it shares, so the process holds one
 // link (`StageLink`) and hands each frame to every subscription. The frames are Gamescope's linear
-// NV12 DMA-BUFs, BT.709 full range; a subscriber reads them as planes mapped for the CPU or takes
-// the buffer itself. The link asks Gamescope for the size the newest subscription that asks one
-// wants, in place, and for the screen's own size when none does.
+// NV12 DMA-BUFs, BT.709 full range, which every subscriber takes where they lie, on the GPU: no
+// frame is copied or read by the CPU on its way. The link asks Gamescope for the size the newest
+// subscription that asks one wants, in place, and for the screen's own size when none does.
 #pragma once
 
-#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -15,6 +14,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -31,8 +31,9 @@ struct PictureSize {
     bool operator==(const PictureSize&) const = default;
 };
 
-/// One frame as Gamescope composed it: the luma plane, then the interleaved chroma plane at half
-/// the size each way, both rows `stride` bytes apart.
+/// A frame's planes in memory: the luma plane, then the interleaved chroma plane at half the size
+/// each way, both rows `stride` bytes apart. What an encoder that reads planes takes (the codecs'
+/// own tests); the stage hands none out, and `readStagePicture` reads one only for a look.
 struct CapturedFrame {
     int width{0};
     int height{0};
@@ -44,12 +45,22 @@ struct CapturedFrame {
 };
 
 /// One frame as the link hands it over: Gamescope's buffer, which goes back to it once every
-/// holder of `picture.owner` let go, and the same buffer's planes mapped for the CPU, readable
-/// only during the hand-over (empty when the buffer could not be mapped).
+/// holder of `picture.owner` let go, and when it arrived, on `wire::nowMicros`'s clock.
 struct StageFrame {
     gpu2d::DmabufYcbcr picture;
-    CapturedFrame planes;
+    std::uint64_t capturedUs{0};
 };
+
+/// `picture` on descriptors of its own, which a renegotiation freeing Gamescope's buffer leaves
+/// open. Gamescope's buffer stays held, so not drawn into again, only when `holdBuffer`. Nothing
+/// when the descriptors cannot be duplicated.
+[[nodiscard]] std::optional<gpu2d::DmabufYcbcr> keepStagePicture(const gpu2d::DmabufYcbcr& picture,
+                                                                 bool holdBuffer);
+
+/// `picture`'s planes read by the CPU, handed to `read` during the call: for a look at a frame
+/// (the control channel's), never on a frame's way. False when it cannot be mapped.
+bool readStagePicture(const gpu2d::DmabufYcbcr& picture,
+                      const std::function<void(const CapturedFrame&)>& read);
 
 /// The process's one link to a Gamescope's PipeWire node.
 class StageLink {
@@ -69,16 +80,6 @@ class StageLink {
     /// in place; throws `std::runtime_error` when PipeWire refuses.
     virtual void ask(PictureSize size) = 0;
 
-    /// Whether a subscriber reads the frames' planes on the CPU (remote play's encoder). Without
-    /// one the link hands over the DMA-BUF alone: making a 4K frame readable for the CPU syncs the
-    /// buffer every frame (`DMA_BUF_IOCTL_SYNC`, a wait for Gamescope's write) for nothing.
-    void readPlanes(bool read) noexcept {
-        readPlanes_.store(read, std::memory_order_relaxed);
-    }
-    [[nodiscard]] bool readsPlanes() const noexcept {
-        return readPlanes_.load(std::memory_order_relaxed);
-    }
-
     /// Why this system has no stage to capture; empty where it has.
     [[nodiscard]] static std::string missing();
 
@@ -86,9 +87,6 @@ class StageLink {
     /// frames to `hand`; throws `std::runtime_error` saying why it cannot.
     [[nodiscard]] static std::unique_ptr<StageLink>
     open(const std::filesystem::path& gamescopeSocket, Hand hand);
-
-  private:
-    std::atomic<bool> readPlanes_{false};
 };
 
 class StageCapture {
@@ -96,15 +94,14 @@ class StageCapture {
     /// Opens the link when the first subscription comes.
     using Opener = std::function<std::unique_ptr<StageLink>(StageLink::Hand)>;
 
-    /// What a subscriber takes each frame in, on the link's thread; one of the two is set. Picture
-    /// subscribers are handed each frame first, so one that codes does not hold up the shell's
-    /// picture.
+    /// Takes each frame, on the link's thread: the frame left in Gamescope's DMA-BUF, given back
+    /// once its `owner` is let go, from any thread.
+    using Take = std::function<void(gpu2d::DmabufYcbcr picture, std::uint64_t capturedUs)>;
+    /// A subscriber; one of the two is set. `picture` subscribers (the shell's picture) are handed
+    /// each frame first, so one that codes it (remote play) does not hold up the shell's picture.
     struct Subscriber {
-        /// The frame's planes, readable only during the call.
-        std::function<void(const CapturedFrame&)> frame;
-        /// The frame left in Gamescope's DMA-BUF, given back once its `owner` is let go, from any
-        /// thread.
-        std::function<void(gpu2d::DmabufYcbcr picture, std::uint64_t capturedUs)> picture;
+        Take coded;
+        Take picture;
     };
 
     /// A subscriber's frames, until it is let go; no call reaches the subscriber after that, and
@@ -151,8 +148,6 @@ class StageCapture {
     };
 
     void leave(std::uint64_t id) noexcept;
-    /// Tells the link whether any subscriber takes planes (`StageLink::readPlanes`).
-    void syncReaders();
     void fit(std::uint64_t id, PictureSize size);
     /// The size the newest subscription that asks one asks; 0 by 0 for none. Under `mutex_`.
     [[nodiscard]] PictureSize wanted() const;

@@ -23,6 +23,13 @@ VideoCodecs encodableHere() {
     return static_cast<VideoCodecs>(pyroWave | backend::hardwareEncoders());
 }
 
+VideoCodecs hostableHere() {
+    if (!StageLink::missing().empty()) {
+        return 0;
+    }
+    return without(backend::hardwareEncoders(), VideoCodec::PyroWave);
+}
+
 VideoCodecs decodableHere() {
     const VideoCodecs pyroWave = backend::pyroWaveDecodes() ? codecBit(VideoCodec::PyroWave) : 0;
     return static_cast<VideoCodecs>(pyroWave | backend::hardwareDecoders());
