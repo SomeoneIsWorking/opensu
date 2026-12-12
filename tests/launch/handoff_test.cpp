@@ -933,6 +933,7 @@ struct FakeSteamProgram {
         write(gate, "");
         const fs::path program = bin / "steam";
         // The waiting shell's command line has no AppId, so nothing matches before the gate opens.
+        // It gives up once the test's folder is gone, for a test that never opens the gate.
         write(program, "#!/bin/sh\n"
                        "[ \"$1\" = \"-applaunch\" ] || exit 2\n"
                        "echo \"$2\" >> \"" +
@@ -940,7 +941,8 @@ struct FakeSteamProgram {
                            "\"\n"
                            "setsid sh -c '" +
                            setup(setupSeconds, gapSeconds) + "while [ ! -e \"" + gate.string() +
-                           "\" ]; do sleep 0.1; done; exec sh -c \"echo \\$\\$ > " +
+                           "\" ]; do [ -d \"" + bin.string() +
+                           "\" ] || exit 0; sleep 0.1; done; exec sh -c \"echo \\$\\$ > " +
                            gamePid.string() + "; sleep " + std::to_string(gameSeconds) +
                            "; true\" \"AppId=$0\"' \"$2\" > /dev/null 2>&1 &\n"
                            "exit 0\n");
