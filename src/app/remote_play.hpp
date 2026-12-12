@@ -487,7 +487,7 @@ class RemotePlay {
     /// off with `why` when it cannot start.
     void startFrameGen(std::optional<std::string> packed, std::string why, const std::string& by);
     /// Starts openSU's generator once this guest asks for fewer frames to keep up, when
-    /// `fillsSlowed_` and none runs or was refused.
+    /// `fillsSlowed_` and none runs or was refused, and stops it once it asks for all again.
     void fillSlowed();
     /// Ends the guest's session here, the stream first.
     void drop();
@@ -547,6 +547,9 @@ class RemotePlay {
     settings::FrameGenSettings generation_;
     /// openSU's generator starts when this guest asks for fewer frames to keep up.
     bool fillsSlowed_{false};
+    /// The generator running is the one started for a slowed stream (`slowFill`), which stops
+    /// once the guest asks for all frames again.
+    bool filling_{false};
     /// Adaptive generation is set: it runs while `shortfall_` judges the stream short.
     bool gated_{false};
     stream::RateShortfall shortfall_;

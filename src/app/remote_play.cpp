@@ -1,4 +1,5 @@
 #include "remote_play.hpp"
+#include "slow_fill.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -1060,6 +1061,7 @@ void RemotePlay::gateFrameGen() {
     case stream::RateShortfall::Verdict::MetAgain:
         lucent::info("framegen", "the stream comes at {:.1f} fps again: generation stops", real);
         frameGen_.reset();
+        filling_ = false;
         modulesAsked_ = false;
         frameGenOff_.clear();
         video_->setMemory(pictures_);
@@ -1085,13 +1087,26 @@ void RemotePlay::serviceFrameGen() {
 }
 
 void RemotePlay::fillSlowed() {
-    if (!fillsSlowed_ || frameGen_ || modulesAsked_ || gated_ || !frameGenOff_.empty() ||
-        video_->framesPerSecondFit() == 0) {
+    const SlowFill step =
+        slowFill({.allowed = fillsSlowed_,
+                  .running = frameGen_ != nullptr,
+                  .filling = filling_,
+                  .otherwiseBusy = modulesAsked_ || gated_ || !frameGenOff_.empty(),
+                  .framesPerSecond = video_->framesPerSecondFit()});
+    if (step == SlowFill::Stop) {
+        lucent::info("framegen", "the stream comes at its full rate again: generation stops");
+        frameGen_.reset();
+        filling_ = false;
+        video_->setMemory(pictures_);
+        return;
+    }
+    if (step != SlowFill::Start) {
         return;
     }
     generation_ = settings::FrameGenSettings{.mode = settings::FrameGenMode::Adaptive,
                                              .generator = settings::FrameGenGenerator::OpenSU};
     startFrameGen(std::string{}, {}, OPENSU_DISPLAY_NAME ", since the stream slowed");
+    filling_ = frameGen_ != nullptr;
 }
 
 void RemotePlay::startFrameGen(std::optional<std::string> packed, std::string why,
@@ -1118,6 +1133,7 @@ void RemotePlay::startFrameGen(std::optional<std::string> packed, std::string wh
 
 void RemotePlay::drop() {
     gated_ = false;
+    filling_ = false;
     frameGen_.reset();
     frameGenOff_.clear();
     modulesAsked_ = false;
@@ -1265,6 +1281,7 @@ std::optional<stream::GuestVideo::Frame> RemotePlay::takePicture(std::uint64_t n
     refreshNs_ = refreshNs;
     if (frameGen_ && frameGen_->failed()) {
         frameGen_.reset();
+        filling_ = false;
         frameGenOff_ = "it failed; see the log";
         hooks_.say("Frame generation stopped", true);
     }

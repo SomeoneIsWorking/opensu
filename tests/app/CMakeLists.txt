@@ -232,6 +232,11 @@ target_link_libraries(remote_input_test PRIVATE opensu::app)
 opensu_warnings(remote_input_test)
 add_test(NAME remote_input COMMAND remote_input_test)
 
+add_executable(slow_fill_test slow_fill_test.cpp)
+target_link_libraries(slow_fill_test PRIVATE opensu::app)
+opensu_warnings(slow_fill_test)
+add_test(NAME slow_fill COMMAND slow_fill_test)
+
 # The macOS embed socket's protocol; it needs Unix sockets.
 if(NOT WIN32)
     add_executable(embed_socket_test embed_socket_test.cpp)
