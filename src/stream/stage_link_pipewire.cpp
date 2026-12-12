@@ -84,7 +84,8 @@ class Returns {
 
 /// One of Gamescope's buffers mapped for the CPU, for as long as the link has it. Gamescope's
 /// buffers are host-visible, cached memory it does not mark mappable, so PipeWire leaves them
-/// unmapped.
+/// unmapped. It is synced for reading only while a subscriber reads planes
+/// (`StageLink::readsPlanes`): the shell's own picture samples the DMA-BUF on the GPU.
 class Mapping {
   public:
     explicit Mapping(const spa_data& plane)
@@ -471,7 +472,8 @@ class PipeWireStageLink final : public StageLink {
                                     .chroma = {},
                                     .capturedUs = capturedUs}};
         const auto* mapping = static_cast<const Mapping*>(buffer->user_data);
-        const bool readable = mapping != nullptr && stride >= static_cast<std::size_t>(width) &&
+        const bool readable = readsPlanes() && mapping != nullptr &&
+                              stride >= static_cast<std::size_t>(width) &&
                               offset + lumaBytes + chromaBytes <= mapping->bytes().size();
         if (readable) {
             const std::span<const std::uint8_t> bytes = mapping->bytes().subspan(offset);
