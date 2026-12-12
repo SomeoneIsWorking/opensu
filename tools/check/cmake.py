@@ -260,10 +260,10 @@ def configure(plan: Plan, env: Mapping[str, str]) -> None:
             )
 
 
-def require_configured(plan: Plan, env: Mapping[str, str]) -> None:
+def require_configured(plan: Plan, env: Mapping[str, str], prefixes: bool = True) -> None:
     """Refuse a step that needs a configured tree before `deps` and `configure` have made it,
-    while it is configured against a prefix other than the one the pins name now, or while a
-    pinned source is checked out at another commit."""
+    while it is configured against a prefix other than the one the pins name now (unless
+    `prefixes` is false), or while a pinned source is checked out at another commit."""
     cache = plan.cmake_dir / "CMakeCache.txt"
     if not cache.is_file():
         raise RuntimeError(
@@ -272,7 +272,11 @@ def require_configured(plan: Plan, env: Mapping[str, str]) -> None:
         )
     match = re.search(r"^CMAKE_PREFIX_PATH:[A-Z]+=(.*)$", cache.read_text(), re.MULTILINE)
     configured = match.group(1) if match else None
-    wanted = thirdparty.search_path(thirdparty.prefixes(plan.toolchain(env), env))
+    wanted = (
+        thirdparty.search_path(thirdparty.prefixes(plan.toolchain(env), env))
+        if prefixes
+        else configured
+    )
     if configured != wanted:
         raise RuntimeError(
             f"{plan.cmake_dir} is configured against third-party prefixes {configured or 'none'}, "
@@ -292,7 +296,9 @@ def build(plan: Plan, env: Mapping[str, str]) -> None:
 
 
 def test(plan: Plan, env: Mapping[str, str]) -> None:
-    require_configured(plan, env)
+    # On Linux the tests run on the host, outside the build image whose compilers name the
+    # prefixes: the build step, in the image, has just checked them.
+    require_configured(plan, env, prefixes=plan.platform != "linux")
     if plan.platform == "windows":
         env = windows.lavapipe(plan.build_dir / "lavapipe", env)
     if plan.platform == "macos":
