@@ -18,6 +18,17 @@
 
 namespace opensu::library::fumarole {
 
+/// Whether one install, fumarole's or the Steam client's, is behind Steam's public branch.
+struct InstallUpdate {
+    std::string appId;
+    std::filesystem::path folder;
+    bool behind = false;
+};
+
+/// The installs in `fumarole updates --json`'s array; throws std::runtime_error when `text` is not
+/// that array.
+[[nodiscard]] std::vector<InstallUpdate> parseUpdates(std::string_view text);
+
 /// Where fumarole is on this machine.
 struct Installs {
     /// The `fumarole` program; empty when there is none, and then nothing is read.
@@ -30,8 +41,13 @@ struct Installs {
                                        const std::filesystem::path& dataDir);
 
     /// Each game with a complete install of a build that runs here (`parseInstalled`); nothing,
-    /// logged, when fumarole cannot list them.
-    [[nodiscard]] std::vector<Game> games() const;
+    /// logged, when fumarole cannot list them. `listing`, when given, gets fumarole's list as it
+    /// printed it, which changes whenever an install or update finishes.
+    [[nodiscard]] std::vector<Game> games(std::string* listing = nullptr) const;
+
+    /// Each install fumarole and the Steam client made here, checked against Steam's servers
+    /// (`fumarole updates --json`, `parseUpdates`); nothing, logged, when fumarole cannot check.
+    [[nodiscard]] std::optional<std::vector<InstallUpdate>> updates() const;
 
     /// The account's owned games fumarole can install here (`parseOwned`), as Steam games not
     /// installed here that `fumarole install` installs. Throws when fumarole is not signed in,

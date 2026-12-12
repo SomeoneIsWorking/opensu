@@ -154,9 +154,11 @@ std::string installedBuild(const std::string& appId, const std::string& os, cons
            "\",\"state\":\"installed\",\"build_id\":\"1\"}";
 }
 
-/// A fumarole that lists `installed` builds and `owned` games, noting each `list` in `asked`.
+/// A fumarole that lists `installed` builds and `owned` games, noting each `list` in `asked`, and
+/// answers an update check with `updates`.
 void writeFumarole(const fs::path& program, const std::vector<std::string>& installed,
-                   const std::string& owned = "[]", const fs::path& asked = {}) {
+                   const std::string& owned = "[]", const fs::path& asked = {},
+                   const std::string& updates = "[]") {
     std::string builds = "[";
     for (const std::string& build : installed) {
         if (builds.size() > 1) {
@@ -167,7 +169,7 @@ void writeFumarole(const fs::path& program, const std::vector<std::string>& inst
     builds += ']';
     const std::string note = asked.empty() ? "" : "echo x >> '" + asked.string() + "'; ";
     write(program, "#!/bin/sh\ncase \"$1\" in\ninstalled) echo '" + builds + "' ;;\nlist) " + note +
-                       "echo '" + owned + "' ;;\nesac\n");
+                       "echo '" + owned + "' ;;\nupdates) echo '" + updates + "' ;;\nesac\n");
     fs::permissions(program, fs::perms::owner_exec, fs::perm_options::add);
 }
 
@@ -310,7 +312,13 @@ void fumaroleOwnedBesideSteam(const Fixture& fixture, const Library& library) {
     writeFumarole(program, {},
                   "[{\"app_id\":440,\"name\":\"Team Fortress 2\",\"os\":["
                   "\"windows\"]},{\"app_id\":858710,\"name\":\"Gravity Circuit\",\"os\":["
-                  "\"windows\"]}]");
+                  "\"windows\"]}]",
+                  {},
+                  "[{\"app_id\":440,\"path\":\"" +
+                      (fixture.root / "steamapps" / "common" / "Portal 2").string() +
+                      "\",\"update\":true},{\"app_id\":999,\"path\":\"" +
+                      (fixture.extra / "steamapps" / "common" / "Deep Game").string() +
+                      "\",\"update\":false}]");
     opensu::library::steam::Provider provider{
         library, opensu::library::fumarole::Installs{.program = program, .dataDir = data}, false,
         true};
@@ -322,6 +330,14 @@ void fumaroleOwnedBesideSteam(const Fixture& fixture, const Library& library) {
     const Game* gravity = find(games, "steam:858710");
     expect(gravity != nullptr && !gravity->installed && gravity->fromFumarole,
            "an owned game only fumarole can install is listed beside it");
+    const Game* deep = find(games, "steam:999");
+    expect(portal != nullptr && portal->updateAvailable && deep != nullptr &&
+               !deep->updateAvailable,
+           "fumarole's update check, not the Steam client's records, says what needs an update");
+    expect(opensu::library::fumarole::parseUpdates(
+               R"([{"app_id":7,"path":"/g","update":true},{"app_id":8},"x"])")
+                   .size() == 1,
+           "an update check entry without its app, folder and verdict is skipped");
 }
 
 int main() try {

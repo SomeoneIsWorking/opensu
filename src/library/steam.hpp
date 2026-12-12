@@ -4,6 +4,7 @@
 // It never talks to the Steam client and never writes.
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -86,6 +87,14 @@ class Provider final : public library::Provider {
     bool throughFumarole_;
     /// fumarole's owned games, asked on the first listing that lists them.
     std::optional<std::vector<Game>> owned_;
+    /// fumarole's last update check, the install list it was asked for and when.
+    std::optional<std::vector<fumarole::InstallUpdate>> updates_;
+    std::string updatesListing_;
+    std::chrono::steady_clock::time_point updatesAsked_;
+
+    /// Marks each installed game behind as fumarole's update check says, asking it again when
+    /// fumarole's install list (`listing`) changed or the last check is old.
+    void markUpdates(std::vector<Game>& games, const std::string& listing);
 };
 
 } // namespace opensu::library::steam

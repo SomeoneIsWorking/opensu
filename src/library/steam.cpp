@@ -571,8 +571,42 @@ Provider::Provider(Library library, fumarole::Installs fumarole, bool steamClien
       throughFumarole_{throughFumarole} {
 }
 
+namespace {
+
+/// Whether two folders are the same however each is spelt (`/home` is `/var/home` on Bazzite).
+bool sameFolder(const fs::path& a, const fs::path& b) {
+    std::error_code error;
+    return fs::weakly_canonical(a, error) == fs::weakly_canonical(b, error);
+}
+
+/// fumarole's update check is asked again after this long, so updates released since show up.
+constexpr auto updateCheckAge = std::chrono::minutes{30};
+
+} // namespace
+
+void Provider::markUpdates(std::vector<Game>& games, const std::string& listing) {
+    const auto now = std::chrono::steady_clock::now();
+    if (!updates_ || listing != updatesListing_ || now - updatesAsked_ >= updateCheckAge) {
+        if (std::optional<std::vector<fumarole::InstallUpdate>> checked = fumarole_.updates()) {
+            updates_ = std::move(*checked);
+        }
+        // A failed check keeps the last one and is not asked again until the next is due.
+        updatesListing_ = listing;
+        updatesAsked_ = now;
+    }
+    for (Game& game : games) {
+        game.updateAvailable =
+            updates_ && game.installed &&
+            std::ranges::any_of(*updates_, [&game](const fumarole::InstallUpdate& update) {
+                return update.behind && update.appId == game.sourceId &&
+                       sameFolder(update.folder, game.installFolder);
+            });
+    }
+}
+
 std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
-    std::vector<Game> fumarole = fumarole_.games();
+    std::string listing;
+    std::vector<Game> fumarole = fumarole_.games(&listing);
     std::vector<Game> games;
     bool steamHere = true;
     try {
@@ -637,6 +671,11 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
                 fumarole::launchThrough(game, fumarole_.program, fumaroleOwnOs.empty());
             }
         }
+    }
+    // Where fumarole is the store, its update check says what needs an update, not the Steam
+    // client's records, which only that client keeps current.
+    if (ownedListed) {
+        markUpdates(games, listing);
     }
     return games;
 }

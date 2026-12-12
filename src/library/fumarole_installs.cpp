@@ -1,6 +1,7 @@
 #include "fumarole_installs.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <stdexcept>
 #include <system_error>
 #include <utility>
@@ -21,7 +22,7 @@ Installs Installs::find(const std::vector<fs::path>& executablePath, const fs::p
                     .dataDir = dataDir};
 }
 
-std::vector<Game> Installs::games() const {
+std::vector<Game> Installs::games(std::string* listing) const {
     if (program.empty()) {
         return {};
     }
@@ -31,12 +32,55 @@ std::vector<Game> Installs::games() const {
         lucent::error("library", "fumarole could not list its installs");
         return {};
     }
+    if (listing != nullptr) {
+        *listing = result->output;
+    }
     try {
         return parseInstalled(result->output, program);
     } catch (const std::runtime_error& error) {
         lucent::error("library", "fumarole's installs list is unreadable: {}", error.what());
         return {};
     }
+}
+
+std::optional<std::vector<InstallUpdate>> Installs::updates() const {
+    if (program.empty()) {
+        return std::nullopt;
+    }
+    const std::optional<launch::Captured> result =
+        launch::runCaptured(program.string(), {"updates", "--json"});
+    if (!result || result->status != 0) {
+        lucent::warn("library", "fumarole could not check for updates; is it signed in?");
+        return std::nullopt;
+    }
+    try {
+        return parseUpdates(result->output);
+    } catch (const std::runtime_error& error) {
+        lucent::error("library", "fumarole's update check is unreadable: {}", error.what());
+        return std::nullopt;
+    }
+}
+
+std::vector<InstallUpdate> parseUpdates(std::string_view text) {
+    const nlohmann::json list = nlohmann::json::parse(text, nullptr, false);
+    if (!list.is_array()) {
+        throw std::runtime_error{"not a JSON array"};
+    }
+    std::vector<InstallUpdate> updates;
+    for (const nlohmann::json& install : list) {
+        const auto app = install.find("app_id");
+        const auto path = install.find("path");
+        const auto behind = install.find("update");
+        if (!install.is_object() || app == install.end() || !app->is_number_unsigned() ||
+            path == install.end() || !path->is_string() || behind == install.end() ||
+            !behind->is_boolean()) {
+            continue;
+        }
+        updates.push_back({.appId = std::to_string(app->get<std::uint64_t>()),
+                           .folder = path->get<std::string>(),
+                           .behind = behind->get<bool>()});
+    }
+    return updates;
 }
 
 std::vector<Game> Installs::owned() const {
