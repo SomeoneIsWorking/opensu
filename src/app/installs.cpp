@@ -16,7 +16,8 @@ Installs::Installs(steam::Client& steam, const std::string& legendary,
           return steam.state() == launch::SteamState::Ready;
       }},
       steam_{steam}, steamUpdate_{steamReady_, steam.downloadControl()}, epic_{legendary},
-      gog_{gog}, fumarole_{fumarole}, uninstall_{steam, legendary, fumarole, gog.dataDir},
+      gog_{gog}, fumarole_{fumarole}, hasFumarole_{!fumarole.empty()},
+      uninstall_{steam, legendary, fumarole, gog.dataDir},
       gogRecords_{library::gog::Paths::under(gog.dataDir).records}, folders_{std::move(folders)},
       windowsBuild_{std::move(windowsBuild)}, playing_{std::move(playing)} {
 }
@@ -139,9 +140,9 @@ std::string Installs::update(const library::Game& game) {
     InstallJob* job = nullptr;
     switch (game.source) {
     case library::Source::Steam:
-        if (game.fromFumarole) {
-            // fumarole runs it, a Steam install included when no Steam client does here: it
-            // updates it in its folder too.
+        if (game.fromFumarole || (!steamReady_() && hasFumarole_)) {
+            // fumarole runs it, or no Steam client does here: fumarole updates the build installed,
+            // a Steam install's included, in its folder.
             fumarole_.setBuilds(game.builds, game.windowsInstall);
             fumarole_.setUpdate(game.windowsInstall);
             fumarole_.setFolder(game.installFolder.empty() ? std::nullopt

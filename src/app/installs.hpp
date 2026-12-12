@@ -127,6 +127,8 @@ class Installs {
     GogInstallJob gog_;
     /// A Steam game only fumarole lists, with no Steam here.
     FumaroleInstallJob fumarole_;
+    /// Whether fumarole is here, to update a Steam install while no Steam client runs.
+    bool hasFumarole_;
     UninstallJob uninstall_;
     library::gog::InstallRecords gogRecords_;
     Folders folders_;

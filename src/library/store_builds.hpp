@@ -22,6 +22,10 @@ inline constexpr std::string_view ownSystemName = gogOwnPlatform == "linux" ? "L
                                                                             : "Windows";
 /// fumarole's name for this OS's own builds where it installs them (macOS); empty elsewhere.
 inline constexpr std::string_view fumaroleOwnOs = gogOwnPlatform == "osx" ? "macos" : "";
+/// fumarole's name for this OS's own builds, which it updates wherever they are installed.
+inline constexpr std::string_view fumaroleHostOs = gogOwnPlatform == "linux" ? "linux"
+                                                   : gogOwnPlatform == "osx" ? "macos"
+                                                                             : "windows";
 /// The builds a GOG install can take here, as a refusal names them.
 inline constexpr std::string_view gogPlatformsText = OPENSU_GOG_PLATFORMS_TEXT;
 

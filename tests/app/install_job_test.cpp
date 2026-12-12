@@ -529,11 +529,30 @@ exit 0
     behind.installFolder = dir / "steamapps" / "common" / "Snakebird";
     expect(installs.update(behind).empty(), "no Steam client is needed to update it");
     for (int waited = 0; installs.running() && waited < 2500; ++waited) {
+        // The app takes each report as it comes; a job stays current until it is taken.
+        (void)installs.take();
         std::this_thread::sleep_for(std::chrono::milliseconds{2});
     }
     expect(firstLine(args) ==
                "install 357300 --os windows --json --path " + behind.installFolder.string(),
            "fumarole brings its installed Windows build up to date where it lies");
+
+    // A Steam client's install of this OS's own build, with no Steam client running: fumarole
+    // updates that build in Steam's folder.
+    opensu::library::Game native = behind;
+    native.fromFumarole = false;
+    native.windowsInstall = false;
+    native.installFolder = dir / "steamapps" / "common" / "Native";
+    expect(installs.update(native).empty(), "no Steam client is needed to update a Steam install");
+    for (int waited = 0; installs.running() && waited < 2500; ++waited) {
+        // The app takes each report as it comes; a job stays current until it is taken.
+        (void)installs.take();
+        std::this_thread::sleep_for(std::chrono::milliseconds{2});
+    }
+    expect(firstLine(args) == "install 357300 --os " +
+                                  std::string{opensu::library::fumaroleHostOs} + " --json --path " +
+                                  native.installFolder.string(),
+           "fumarole brings the Steam install's own build up to date where it lies");
 }
 
 void testInstalls(const fs::path& dir) {
