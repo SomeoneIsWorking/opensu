@@ -1392,9 +1392,11 @@ class FakeStageLink final : public stream::StageLink {
         int closed{0};
         std::vector<stream::PictureSize> asks;
         stream::StageLink::Hand hand;
+        const stream::StageLink* link{nullptr};
     };
 
     explicit FakeStageLink(Record& record) : record_{record} {
+        record_.link = this;
     }
     ~FakeStageLink() override {
         ++record_.closed;
@@ -1429,6 +1431,24 @@ stream::StageFrame stageFrame(bool& returned, std::span<const std::uint8_t> byte
                                         .luma = bytes.empty() ? bytes : bytes.first(8),
                                         .chroma = bytes.empty() ? bytes : bytes.subspan(8),
                                         .capturedUs = 7}};
+}
+
+void theStageReadsPlanesOnlyForAReader() {
+    FakeStageLink::Record record;
+    stream::StageCapture stage{[&record](stream::StageLink::Hand hand) {
+        record.hand = std::move(hand);
+        return std::make_unique<FakeStageLink>(record);
+    }};
+    const stream::StageCapture::Subscription picture = stage.subscribe(
+        {.frame = {}, .picture = [](gpu2d::DmabufYcbcr /*frame*/, std::uint64_t /*capturedUs*/) {}});
+    expect(record.link != nullptr && !record.link->readsPlanes(),
+           "the shell's picture alone leaves the frames unread by the CPU");
+    {
+        const stream::StageCapture::Subscription planes =
+            stage.subscribe({.frame = [](const stream::CapturedFrame& /*frame*/) {}, .picture = {}});
+        expect(record.link->readsPlanes(), "a planes subscriber has the frames read for the CPU");
+    }
+    expect(!record.link->readsPlanes(), "the CPU reads stop when the planes subscriber leaves");
 }
 
 void theStageHasOneLinkForEveryone() {
@@ -1537,6 +1557,7 @@ int main(int argc, char** argv) try {
     soundSurvivesTheCodec();
     theMeterReadsEachSecond();
     theStageHasOneLinkForEveryone();
+    theStageReadsPlanesOnlyForAReader();
     std::printf("stream: all checks passed\n");
     return 0;
 } catch (...) {

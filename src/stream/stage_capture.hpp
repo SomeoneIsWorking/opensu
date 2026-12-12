@@ -7,6 +7,7 @@
 // wants, in place, and for the screen's own size when none does.
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -68,6 +69,16 @@ class StageLink {
     /// in place; throws `std::runtime_error` when PipeWire refuses.
     virtual void ask(PictureSize size) = 0;
 
+    /// Whether a subscriber reads the frames' planes on the CPU (remote play's encoder). Without
+    /// one the link hands over the DMA-BUF alone: making a 4K frame readable for the CPU syncs the
+    /// buffer every frame (`DMA_BUF_IOCTL_SYNC`, a wait for Gamescope's write) for nothing.
+    void readPlanes(bool read) noexcept {
+        readPlanes_.store(read, std::memory_order_relaxed);
+    }
+    [[nodiscard]] bool readsPlanes() const noexcept {
+        return readPlanes_.load(std::memory_order_relaxed);
+    }
+
     /// Why this system has no stage to capture; empty where it has.
     [[nodiscard]] static std::string missing();
 
@@ -75,6 +86,9 @@ class StageLink {
     /// frames to `hand`; throws `std::runtime_error` saying why it cannot.
     [[nodiscard]] static std::unique_ptr<StageLink>
     open(const std::filesystem::path& gamescopeSocket, Hand hand);
+
+  private:
+    std::atomic<bool> readPlanes_{false};
 };
 
 class StageCapture {
@@ -137,6 +151,8 @@ class StageCapture {
     };
 
     void leave(std::uint64_t id) noexcept;
+    /// Tells the link whether any subscriber takes planes (`StageLink::readPlanes`).
+    void syncReaders();
     void fit(std::uint64_t id, PictureSize size);
     /// The size the newest subscription that asks one asks; 0 by 0 for none. Under `mutex_`.
     [[nodiscard]] PictureSize wanted() const;
