@@ -80,6 +80,7 @@ ui::GameSettingsView DetailsController::settingsOf(const library::Game& game) co
     view.continues = hooks_.continues(game);
     view.installing = hooks_.installing(game);
     view.updating = hooks_.updating(game);
+    view.verifying = hooks_.verifying(game);
     view.windowsBuild = preferences_.values().windowsBuilds.contains(game.id);
     const settings::SettingLayers& layers = gameSettings_.layers();
     if (!game.emulatorOptions.empty()) {
@@ -310,6 +311,13 @@ void DetailsController::run(const std::string& rowId, int /*step*/) {
         hooks_.setHidden(*game, !preferences_.values().hidden.contains(*game));
         // The game leaves or joins the shelf the page was opened over.
         close();
+    } else if (id == ui::detailsVerifyId) {
+        // A check under way is shown where it runs.
+        if (hooks_.verifying(*game)) {
+            hooks_.openDownloads(game->id);
+        } else {
+            update_.verify(*game);
+        }
     } else if (id == ui::detailsUninstallId) {
         uninstall(*game);
     } else if (id == ui::detailsRenameId) {

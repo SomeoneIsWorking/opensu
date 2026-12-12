@@ -418,6 +418,22 @@ std::vector<SettingsRow> settingsRows(const std::vector<PageCopy>& page) {
                      Icon::QuickSliders)};
 }
 
+/// Verify files for an installed Steam game: its files checked against Steam's, any missing or
+/// wrong fetched again. While it runs it reads Verifying, and pressed shows it in Downloads.
+std::vector<SettingsRow> verifyRows(const PageCopy& copy) {
+    if (!copy.game.installed || copy.game.source != library::Source::Steam) {
+        return {};
+    }
+    const std::optional<std::string>& verifying = copy.settings.verifying;
+    if (verifying) {
+        return {withIcon(action(detailsVerifyId, verifying->empty() ? std::string{"Verifying"}
+                                                                    : "Verifying · " + *verifying),
+                         Icon::Downloads)};
+    }
+    return {withIcon(action(detailsVerifyId, "Verify files", "Fetches any missing or damaged"),
+                     Icon::Downloads)};
+}
+
 /// What takes the game off this machine or out of the library.
 std::vector<SettingsRow> uninstallRows(const library::Game& game) {
     if (ownedOutright(game)) {
@@ -562,10 +578,12 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
         }
         std::ranges::move(libraryRows(page), std::back_inserter(more));
         for (const PageCopy& copy : page) {
+            add(more, copy, verifyRows(copy));
             add(more, copy, uninstallRows(copy.game));
         }
     } else {
         std::ranges::move(libraryRows(page), std::back_inserter(more));
+        add(more, top, verifyRows(top));
         add(more, top, uninstallRows(top.game));
     }
     details.moreTitle = "More";

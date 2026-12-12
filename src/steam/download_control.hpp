@@ -31,6 +31,9 @@ class DownloadControl {
     /// Takes `download` off the queue; removing the paused head of the queue resumes the rest, as
     /// Steam's own page does.
     [[nodiscard]] std::string remove(const Download& download);
+    /// Has Steam verify `appId`'s files and fetch what is wrong, as its Properties' Verify
+    /// integrity does; Steam's queue then carries it.
+    [[nodiscard]] std::string validate(const std::string& appId);
 
   private:
     [[nodiscard]] std::string call(const std::string& expression, const std::string& what);

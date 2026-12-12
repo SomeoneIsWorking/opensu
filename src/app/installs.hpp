@@ -73,6 +73,10 @@ class Installs {
     /// it started, else why not: the refusals an uninstall has, no update known, Steam not
     /// running, a GOG game with no record.
     [[nodiscard]] std::string update(const library::Game& game);
+    /// Starts checking an installed Steam game's files against Steam's and fetching any missing or
+    /// wrong, bringing it to the current build: by Steam where it runs, else by fumarole in place.
+    /// Empty when it started, else why not.
+    [[nodiscard]] std::string verify(const library::Game& game);
 
     /// What uninstalling `game` would remove, or why it cannot be now: a ROM, a game that is not
     /// installed, runs, installs, or waits for another job to end, or the store's own refusal.
@@ -97,7 +101,7 @@ class Installs {
     /// The player's answer to the licence agreement the install asked about.
     void decide(bool accepted);
 
-    enum class Work : std::uint8_t { Install, Update, Uninstall };
+    enum class Work : std::uint8_t { Install, Update, Verify, Uninstall };
 
     /// The job started last and where it stands, kept after it ends; nothing before the first.
     struct Status {

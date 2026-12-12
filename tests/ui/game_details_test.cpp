@@ -121,8 +121,9 @@ void ownedInTwoStores() {
     expect(labelsOf(details.more) ==
                std::vector<std::string>{"Play (Steam)", "Install (Epic)", "Make default (Epic)",
                                         "Match a different game", "Choose artwork", "Rename",
-                                        "Uninstall (Steam)"},
-           "More has the plays, the installs, Make default, the library rows, then the uninstalls");
+                                        "Verify files (Steam)", "Uninstall (Steam)"},
+           "More has the plays, the installs, Make default, the library rows, then each copy's "
+           "Verify files and Uninstall");
     const CopyRow install = copyRowOf(details.more[1].id);
     expect(install.gameId == "epic:hades" && install.id == detailsInstallId,
            "a row names its copy");
@@ -164,8 +165,15 @@ void storeGame() {
            "Remove from Home, Hide, Game settings, More, Back");
     expect(labelsOf(details.more) == std::vector<std::string>{"Match a different game",
                                                               "Choose artwork", "Rename",
-                                                              "Uninstall"},
-           "a one-store game's library rows, Rename among them, and Uninstall are on More");
+                                                              "Verify files", "Uninstall"},
+           "a one-store game's library rows, Rename among them, Verify files and Uninstall are "
+           "on More");
+    GameSettingsView verifying;
+    verifying.verifying = "30%";
+    const std::vector<std::string> verifyingMore =
+        labelsOf(detailsOf(hades(), GameMarks{.hidden = false}, now, {}, false, verifying).more);
+    expect(std::ranges::find(verifyingMore, "Verifying · 30%") != verifyingMore.end(),
+           "while its files are checked, Verify files says so and how far");
     expect(actionOf(details, detailsHomeId)->label == "Remove from Home",
            "a game on Home offers to be taken off it");
     const std::vector<SettingsRow> more = settingsPageRows(hades(), false);
@@ -230,7 +238,9 @@ void romEmulator() {
                                                            {},
                                                            false,
                                                            {},
-                                                           false});
+                                                           false,
+                                                           {},
+                                                           {}});
     expect(valueOf(sourced, "Emulator") == "Eden · installed · Set for this game" &&
                actionOf(sourced, detailsSettingsId)->value == "Same as every game",
            "where the pick comes from shows, and the Game settings row reads what changed");

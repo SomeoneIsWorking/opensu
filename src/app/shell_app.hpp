@@ -701,6 +701,9 @@ class ShellApp final {
                              },
                              [this](const std::string& text, bool isError) {
                                  shell_.setToast(text, isError);
+                             },
+                             [this](const library::Game& game) {
+                                 return panels_.installs().verify(game);
                              }}};
     /// The pages that change the player's folders.
     FolderController folders_{
@@ -1016,6 +1019,14 @@ class ShellApp final {
             [this](const library::Game& game) -> std::optional<std::string> {
                 const DownloadsBoard& board = downloadsScreen_.board();
                 if (!board.updating(game.id)) {
+                    return std::nullopt;
+                }
+                const std::optional<int> percent = percentOf(*board.find(game.id));
+                return percent ? std::to_string(*percent) + "%" : std::string{};
+            },
+            [this](const library::Game& game) -> std::optional<std::string> {
+                const DownloadsBoard& board = downloadsScreen_.board();
+                if (!board.verifying(game.id)) {
                     return std::nullopt;
                 }
                 const std::optional<int> percent = percentOf(*board.find(game.id));

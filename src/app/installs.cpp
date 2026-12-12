@@ -153,6 +153,7 @@ std::string Installs::update(const library::Game& game) {
         if (!steamReady_()) {
             return "Steam is not running";
         }
+        steamUpdate_.setVerify(false);
         job = &steamUpdate_;
         break;
     case library::Source::Epic:
@@ -184,6 +185,33 @@ std::string Installs::update(const library::Game& game) {
     return {};
 }
 
+std::string Installs::verify(const library::Game& game) {
+    if (std::string refused = refusal(game, Work::Verify); !refused.empty()) {
+        return refused;
+    }
+    if (game.source != library::Source::Steam) {
+        return "only Steam games are verified here";
+    }
+    InstallJob* job = nullptr;
+    if (game.fromFumarole || (!steamReady_() && hasFumarole_)) {
+        // fumarole checks every chunk of the build in its folder, keeping what is right.
+        fumarole_.setBuilds(game.builds, game.windowsInstall);
+        fumarole_.setUpdate(game.windowsInstall);
+        fumarole_.setFolder(game.installFolder.empty() ? std::nullopt
+                                                       : std::optional{game.installFolder});
+        job = &fumarole_;
+    } else if (steamReady_()) {
+        steamUpdate_.setVerify(true);
+        job = &steamUpdate_;
+    } else {
+        return "Steam is not running";
+    }
+    if (!begin(*job, game, Work::Verify)) {
+        return busy();
+    }
+    return {};
+}
+
 std::string Installs::busy() {
     if (!running()) {
         return {};
@@ -193,6 +221,8 @@ std::string Installs::busy() {
         break;
     case Work::Update:
         return title_ + " is still updating";
+    case Work::Verify:
+        return title_ + " is still being verified";
     case Work::Uninstall:
         return title_ + " is still uninstalling";
     }

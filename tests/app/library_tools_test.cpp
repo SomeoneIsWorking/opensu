@@ -166,6 +166,11 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
                                .say =
                                    [&](const std::string& text, bool error) {
                                        log.push_back((error ? "refused " : "said ") + text);
+                                   },
+                               .verify =
+                                   [&](const library::Game& game) {
+                                       log.push_back("verify " + game.id);
+                                       return std::string{};
                                    }}};
     const ui::Chrome chrome{.width = 1280.0f};
     ui::OnScreenKeyboard keyboard;

@@ -74,6 +74,8 @@ struct Rig {
     std::string installed;
     /// The game being updated, and how far.
     std::string updatingId;
+    std::string verifyingId;
+    std::string verified;
     std::string updated;
     /// Whether a paired host's game can be copied here and how that stands.
     std::optional<std::string> copyState{std::string{}};
@@ -125,6 +127,10 @@ struct Rig {
                                            },
                                            [this](const std::string& text, bool) {
                                                calls.push_back("say " + text);
+                                           },
+                                           [this](const library::Game& checked) {
+                                               calls.push_back("verify " + checked.id);
+                                               return std::string{};
                                            }}},
           controller{app::DetailsController::Place{ui.navigator, chrome, images}, sounds,
                      app::DetailsController::Services{preferences, gameSettings, downloads,
@@ -222,6 +228,10 @@ struct Rig {
                          [this](const library::Game& asked) {
                              return asked.id == updatingId ? std::optional{updated}
                                                            : std::optional<std::string>{};
+                         },
+                         [this](const library::Game& asked) {
+                             return asked.id == verifyingId ? std::optional{verified}
+                                                            : std::optional<std::string>{};
                          },
                          [this](const library::Game& wanted) {
                              calls.push_back("copy " + wanted.id);
@@ -590,6 +600,30 @@ void updateStartsWithOnePress(const fs::path& dir) {
            "a refused update says why");
 }
 
+void verifyFilesStartsWithOnePress(const fs::path& dir) {
+    Rig rig{dir};
+    rig.game = library::Game{};
+    rig.game.id = "steam:268910";
+    rig.game.title = "Cuphead";
+    rig.game.source = library::Source::Steam;
+    rig.game.sourceId = "268910";
+    rig.game.installed = true;
+    rig.open();
+    rig.controller.openPage(std::string{ui::detailsMoreId});
+    rig.ui.frame(1.0);
+    const std::string row = ui::copyRowId(rig.game.id, ui::detailsVerifyId);
+    rig.controller.run(row, 0);
+    expect((rig.calls ==
+            std::vector<std::string>{"verify steam:268910", "say verifying Cuphead's files"}) &&
+               rig.top() == "details.more",
+           "Verify files starts at once and the page stays");
+    rig.calls.clear();
+    rig.verifyingId = "steam:268910";
+    rig.controller.run(row, 0);
+    expect(rig.calls == std::vector<std::string>{"downloads steam:268910"},
+           "pressed while it runs, it shows the check in Downloads rather than starting another");
+}
+
 void winePrefixIsChosenPerGame(const fs::path& dir) {
     Rig rig{dir};
     rig.game = fortnite();
@@ -729,6 +763,7 @@ int main() try {
     sharedSavesShow(dir);
     uninstallAsksFirst(dir);
     updateStartsWithOnePress(dir);
+    verifyFilesStartsWithOnePress(dir);
     winePrefixIsChosenPerGame(dir / "wine");
     trail();
     filters();

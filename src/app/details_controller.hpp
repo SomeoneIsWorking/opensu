@@ -100,6 +100,8 @@ class DetailsController final : public ui::RowActions {
         std::function<std::optional<std::string>(const library::Game& game)> installing;
         /// How far `game`'s update is, as `installing`; nothing when none runs.
         std::function<std::optional<std::string>(const library::Game& game)> updating;
+        /// How far the check of `game`'s files is, as `installing`; nothing when none runs.
+        std::function<std::optional<std::string>(const library::Game& game)> verifying;
         /// Copies `game`, a paired host's game, to this device.
         std::function<void(const library::Game& game)> copyHere;
         /// Whether `game` can be copied here and how that stands: nothing when it cannot, empty

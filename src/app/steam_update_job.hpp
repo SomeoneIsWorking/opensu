@@ -21,11 +21,18 @@ class SteamUpdateJob final : public InstallJob {
     }
     ~SteamUpdateJob();
 
+    /// The next run verifies the game's files rather than starting its update. Call before
+    /// start(), while idle.
+    void setVerify(bool verify) {
+        verify_ = verify;
+    }
+
   private:
     void run(const std::stop_token& stop, const std::string& appId) override;
 
     std::function<bool()> ready_;
     steam::DownloadControl& control_;
+    bool verify_{false};
 };
 
 } // namespace opensu::app

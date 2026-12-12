@@ -42,6 +42,20 @@ std::string DownloadControl::moveToTop(const std::string& appId) {
                 "start " + app + " now");
 }
 
+std::string DownloadControl::validate(const std::string& appId) {
+    const std::string app = appNumber(appId);
+    if (app.empty()) {
+        return "not a Steam app id: " + appId;
+    }
+    std::string error;
+    if (!devTools_.evaluate(
+            "SteamClient.URL.ExecuteSteamURL(\"steam://validate/" + app + "\"), true", error)) {
+        return "Steam would not verify " + app + ": " + error;
+    }
+    lucent::info("steam", "downloads: verify {}", app);
+    return {};
+}
+
 std::string DownloadControl::setQueueIndex(const std::string& appId, int index) {
     const std::string app = appNumber(appId);
     if (app.empty()) {

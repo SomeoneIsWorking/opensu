@@ -32,6 +32,7 @@ inline constexpr std::string_view detailsBuildId = "details.build";
 inline constexpr std::string_view detailsHomeId = "details.home";
 inline constexpr std::string_view detailsHiddenId = "details.hidden";
 inline constexpr std::string_view detailsUninstallId = "details.uninstall";
+inline constexpr std::string_view detailsVerifyId = "details.verify";
 inline constexpr std::string_view detailsRenameId = "details.rename";
 inline constexpr std::string_view detailsChangeFileId = "details.changeFile";
 inline constexpr std::string_view detailsRemoveId = "details.remove";
@@ -148,6 +149,8 @@ struct GameSettingsView {
     bool windowsBuild{false};
     /// It is being updated, so Update reads Updating; with how far it is, as `installing`.
     std::optional<std::string> updating;
+    /// Its files are being verified, so Verify files reads Verifying; as `installing`.
+    std::optional<std::string> verifying;
 };
 
 /// One store copy of a title two stores own, with what its rows show.

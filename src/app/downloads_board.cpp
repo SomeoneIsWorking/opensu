@@ -260,12 +260,17 @@ bool underWay(const DownloadRow& row) {
 
 bool DownloadsBoard::installing(std::string_view id) const {
     const DownloadRow* row = find(id);
-    return row != nullptr && !row->update && underWay(*row);
+    return row != nullptr && !row->update && !row->verify && underWay(*row);
 }
 
 bool DownloadsBoard::updating(std::string_view id) const {
     const DownloadRow* row = find(id);
     return row != nullptr && row->update && underWay(*row);
+}
+
+bool DownloadsBoard::verifying(std::string_view id) const {
+    const DownloadRow* row = find(id);
+    return row != nullptr && row->verify && underWay(*row);
 }
 
 void DownloadsBoard::removed(const std::string& key) {
@@ -338,6 +343,7 @@ void DownloadsBoard::applyInstall(const Installs::Status& install, std::set<std:
     row.title = job.title;
     row.fraction = job.fraction;
     row.update = install.work == Installs::Work::Update;
+    row.verify = install.work == Installs::Work::Verify;
     row.detail = job.phase == Phase::Failed ? job.failure : job.line;
     row.inSteamQueue = false;
     row.queueIndex = -1;

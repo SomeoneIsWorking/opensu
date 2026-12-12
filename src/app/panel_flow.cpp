@@ -213,9 +213,19 @@ void PanelFlow::workEnded(const InstallJob::Report& report, Installs::Work work)
         return;
     }
     const std::string title = install_.title();
-    const std::string verb = work == Installs::Work::Update ? "update" : "uninstall";
+    const std::string verb = work == Installs::Work::Update   ? "update"
+                             : work == Installs::Work::Verify ? "verify"
+                                                              : "uninstall";
     if (report.cancelled) {
         hooks_.say(title + " " + verb + " stopped", true);
+    } else if (report.failure.empty() && work == Installs::Work::Verify) {
+        hooks_.reloadCatalog();
+        // Steam's line says it took it over; fumarole has checked every file and fetched any wrong.
+        hooks_.say(title + " " +
+                       (report.line == "verifying in Steam"
+                            ? report.line
+                            : std::string{"verified: its files are whole"}),
+                   false);
     } else if (report.failure.empty()) {
         hooks_.reloadCatalog();
         // An uninstall's and Steam's line says how it ended; a store's update says nothing.

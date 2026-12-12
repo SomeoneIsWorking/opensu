@@ -14,7 +14,7 @@ void SteamUpdateJob::run(const std::stop_token& stop, const std::string& appId) 
         return;
     }
     post(Report{.line = "Asking Steam"});
-    std::string refused = control_.moveToTop(appId);
+    std::string refused = verify_ ? control_.validate(appId) : control_.moveToTop(appId);
     if (stop.stop_requested()) {
         return;
     }
@@ -22,8 +22,9 @@ void SteamUpdateJob::run(const std::stop_token& stop, const std::string& appId) 
         post(Report{.finished = true, .failure = std::move(refused)});
         return;
     }
-    lucent::info("steam", "{}: update queued", title());
-    post(Report{.line = "update queued in Steam", .finished = true});
+    lucent::info("steam", "{}: {} queued", title(), verify_ ? "verify" : "update");
+    post(Report{.line = verify_ ? "verifying in Steam" : "update queued in Steam",
+                .finished = true});
 }
 
 } // namespace opensu::app

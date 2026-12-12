@@ -144,6 +144,9 @@ struct Rig {
                                                             return std::string{};
                                                         },
                                                         [](const std::string&, bool) {
+                                                        },
+                                                        [](const library::Game&) {
+                                                            return std::string{};
                                                         }}};
     library::Game shown = game();
     app::DetailsController details{
@@ -220,6 +223,9 @@ struct Rig {
             },
             [](const library::Game&) {
                 return std::vector<library::Game>{};
+            },
+            [](const library::Game&) {
+                return std::optional<std::string>{};
             },
             [](const library::Game&) {
                 return std::optional<std::string>{};

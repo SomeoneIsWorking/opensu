@@ -89,6 +89,8 @@ struct DownloadRow {
     /// An update rather than a first install: Steam says so of its active download, and an update
     /// openSU runs is one.
     bool update{false};
+    /// A check of an install's files, which fetches what is wrong.
+    bool verify{false};
     /// 0 to 1, when the owner measures it.
     std::optional<double> fraction{};
     /// Bytes moved and to move; 0 when the owner does not say.
@@ -221,6 +223,8 @@ class DownloadsBoard {
     [[nodiscard]] bool installing(std::string_view id) const;
     /// Whether game `id`'s update is queued, downloading or installing.
     [[nodiscard]] bool updating(std::string_view id) const;
+    /// Whether `id`'s files are being verified now.
+    [[nodiscard]] bool verifying(std::string_view id) const;
 
     /// The player took the Steam download `key` off the queue: it leaves the list now and is not
     /// listed again while Steam still reports it.

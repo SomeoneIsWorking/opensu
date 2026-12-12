@@ -95,7 +95,10 @@ DownloadsEntry entryOf(const DownloadRow& row) {
     DownloadsEntry entry{.key = row.key,
                          .title = row.title,
                          .source = sourceText(row),
-                         .state = row.update && row.state == DownloadState::Downloading
+                         .state = row.verify && (row.state == DownloadState::Downloading ||
+                                                 row.state == DownloadState::Queued)
+                                      ? std::string{"Verifying"}
+                                  : row.update && row.state == DownloadState::Downloading
                                       ? std::string{"Updating"}
                                       : std::string{label(row.state)},
                          .fraction = row.fraction,
