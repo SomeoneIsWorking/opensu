@@ -30,7 +30,46 @@ bool isRomOf(const Game& game, std::string_view system) {
     return game.source == Source::Rom && game.sourceId == system;
 }
 
+/// The launcher another openSU keeps a game it lists in there, inside that openSU's launcher
+/// here: a store's or its own games'; nothing for a ROM, which is its console's.
+std::optional<Launcher> hostLauncherOf(const Game& game) {
+    if (game.source != Source::Remote) {
+        return std::nullopt;
+    }
+    for (const Source source : launcherOrder) {
+        if (game.remote.source != key(source)) {
+            continue;
+        }
+        Launcher out{.source = source,
+                     .hostId = game.hostId,
+                     .hostName = game.hostName,
+                     .online = game.hostOnline};
+        if (source == Source::Own) {
+            out.wine = game.remote.platform.starts_with("Windows");
+            if (!out.wine) {
+                // "Linux · AppImage" is a Linux program too.
+                const std::string_view platform = game.remote.platform;
+                out.label = std::string{platform.substr(0, platform.find(" \xC2\xB7 "))};
+            }
+        }
+        return out;
+    }
+    return std::nullopt;
+}
+
+/// The key of the console another openSU names `label`: its system's here when this openSU knows
+/// it, else the name itself.
+std::string consoleKeyOf(std::string_view label) {
+    const auto known = std::ranges::find(roms::romSystems(), label, &roms::RomSystem::label);
+    return known == roms::romSystems().end() ? std::string{label} : std::string{known->key};
+}
+
 bool holds(const Launcher& launcher, const Game& game) {
+    if (launcher.source != Source::Remote && !launcher.hostId.empty()) {
+        const std::optional<Launcher> there = hostLauncherOf(game);
+        return there && there->hostId == launcher.hostId && there->source == launcher.source &&
+               there->wine == launcher.wine;
+    }
     const Launcher of = launcherOf(game);
     return of.source == launcher.source && of.wine == launcher.wine &&
            (launcher.source != Source::Remote || game.hostId == launcher.hostId);
@@ -101,7 +140,16 @@ std::pair<std::string, bool> homeSlot(std::span<const Game* const> versions) {
     return {choiceKey(**(named == versions.end() ? versions.begin() : named)), byDefault};
 }
 
-/// What `item` is kept under in `HomeChoices`, and whether it is on Home by default.
+/// Whether another openSU has a game of `versions` on its Home, which this Home then shows after
+/// that openSU's launcher (`appendPairedHomes`) until the player takes it off here.
+bool onPairedHome(std::span<const Game* const> versions) {
+    return std::ranges::any_of(versions, [](const Game* version) {
+        return version->source == Source::Remote && version->remote.home.has_value();
+    });
+}
+
+/// What `item` is kept under in `HomeChoices`, and whether it is on Home by default: a game also
+/// when another openSU's Home shows it here.
 std::optional<std::pair<std::string, bool>> homeSlotOf(const std::vector<Game>& games,
                                                        const ShelfItem& item) {
     if (const auto* game = std::get_if<Game>(&item)) {
@@ -111,7 +159,8 @@ std::optional<std::pair<std::string, bool>> homeSlotOf(const std::vector<Game>& 
         for (const Game& copy : copies) {
             versions.push_back(&copy);
         }
-        return homeSlot(versions);
+        auto [key, byDefault] = homeSlot(versions);
+        return std::pair{std::move(key), byDefault || onPairedHome(versions)};
     }
     if (const auto* console = std::get_if<Console>(&item)) {
         return std::pair{HomeChoices::consoleKey(console->system), consoleOnHomeByDefault};
@@ -197,12 +246,12 @@ std::optional<Folder> folderOf(const ShelfItem& item) {
 std::string key(const Folder& folder) {
     struct Visitor {
         std::string operator()(const Console& console) const {
-            return console.system;
+            return console.hostId.empty() ? console.system : console.system + ":" + console.hostId;
         }
         std::string operator()(const Launcher& launcher) const {
-            const std::string store = "launcher:" + library::key(launcher.source);
+            std::string store = "launcher:" + library::key(launcher.source);
             if (launcher.source == Source::Own) {
-                return store + (launcher.wine ? ":windows" : ":native");
+                store += launcher.wine ? ":windows" : ":native";
             }
             return launcher.hostId.empty() ? store : store + ":" + launcher.hostId;
         }
@@ -219,11 +268,14 @@ std::string name(const Folder& folder) {
             return console.label;
         }
         std::string operator()(const Launcher& launcher) const {
+            if (!launcher.label.empty()) {
+                return launcher.label;
+            }
             if (launcher.source == Source::Own) {
                 return std::string{launcher.wine ? "Windows" : ownSystemName};
             }
-            return launcher.hostName.empty() ? std::string{label(launcher.source)}
-                                             : launcher.hostName;
+            return launcher.source == Source::Remote ? launcher.hostName
+                                                     : std::string{label(launcher.source)};
         }
         std::string operator()(const FolderTile& folder) const {
             return folder.name;
@@ -340,10 +392,10 @@ std::vector<const Title*> homeTitles(const std::vector<Game>& games,
 
 /// Each paired openSU's Home after this one's: its launcher, unless the player put it on Home
 /// already, then the games on its Home in its order, as their titles, leaving out the titles in
-/// `shown`.
+/// `shown` and those the player took off this Home in `choices`.
 void appendPairedHomes(std::vector<ShelfItem>& shelf, const std::vector<Game>& games,
                        const std::vector<Title>& titles, const std::vector<SourceStatus>& sources,
-                       std::unordered_set<const Title*> shown) {
+                       const HomeChoices& choices, std::unordered_set<const Title*> shown) {
     const auto onHome = [&shelf](const Launcher& host) {
         return std::ranges::any_of(shelf, [&host](const ShelfItem& item) {
             const auto* launcher = std::get_if<Launcher>(&item);
@@ -374,7 +426,11 @@ void appendPairedHomes(std::vector<ShelfItem>& shelf, const std::vector<Game>& g
         std::vector<ShelfItem> section;
         for (const Game* game : listed) {
             const auto title = titleOf.find(game);
-            if (title != titleOf.end() && shown.insert(title->second).second) {
+            if (title == titleOf.end() ||
+                !choices.holds(homeSlot(title->second->copies).first, true)) {
+                continue;
+            }
+            if (shown.insert(title->second).second) {
                 section.emplace_back(entry(*title->second, *title->second->copies.front()));
             }
         }
@@ -441,7 +497,7 @@ std::vector<ShelfItem> homeShelf(const std::vector<Game>& games,
     if (shelf.empty() && !anyLoading(sources)) {
         shelf.assign(adds.begin(), adds.end());
     }
-    appendPairedHomes(shelf, games, titles, sources, {home.begin(), home.end()});
+    appendPairedHomes(shelf, games, titles, sources, choices, {home.begin(), home.end()});
     return shelf;
 }
 
@@ -511,17 +567,95 @@ std::vector<ShelfItem> libraryShelf(const std::vector<Game>& games,
     return shelf;
 }
 
-std::vector<ShelfItem> consoleShelf(const std::vector<Game>& games, std::string_view system) {
+std::vector<ShelfItem> consoleShelf(const std::vector<Game>& games, const Console& console) {
     std::vector<ShelfItem> shelf;
     for (const Game& game : games) {
-        if (isRomOf(game, system)) {
+        const bool held = console.hostId.empty()
+                              ? isRomOf(game, console.system)
+                              : game.source == Source::Remote && game.hostId == console.hostId &&
+                                    game.remote.source == key(Source::Rom) &&
+                                    consoleKeyOf(game.remote.platform) == console.system;
+        if (held) {
             shelf.emplace_back(game);
         }
     }
     return shelf;
 }
 
+bool withinHost(const ShelfItem& item) {
+    if (const auto* launcher = std::get_if<Launcher>(&item)) {
+        return launcher->source != Source::Remote && !launcher->hostId.empty();
+    }
+    const auto* console = std::get_if<Console>(&item);
+    return console != nullptr && !console->hostId.empty();
+}
+
+namespace {
+
+/// Another openSU's library inside its launcher, laid out as this Library is: its stores and own
+/// games in the launchers' order, then its consoles by name, then any game of neither. Each counts
+/// its games once, however many ways there are to launch one.
+std::vector<ShelfItem> hostShelf(const std::vector<Game>& games, const Launcher& host) {
+    std::vector<std::pair<Launcher, std::set<std::string>>> launchers;
+    std::vector<std::pair<Console, std::set<std::string>>> consoles;
+    std::vector<ShelfItem> loose;
+    for (const Game& game : games) {
+        if (game.source != Source::Remote || game.hostId != host.hostId) {
+            continue;
+        }
+        if (std::optional<Launcher> there = hostLauncherOf(game)) {
+            auto known = std::ranges::find_if(launchers, [&there](const auto& each) {
+                return each.first.source == there->source && each.first.wine == there->wine;
+            });
+            if (known == launchers.end()) {
+                there->ready = host.ready;
+                launchers.emplace_back(std::move(*there), std::set<std::string>{});
+                known = std::prev(launchers.end());
+            }
+            known->second.insert(game.sourceId);
+        } else if (game.remote.source == key(Source::Rom)) {
+            const std::string system = consoleKeyOf(game.remote.platform);
+            auto known = std::ranges::find(consoles, system, [](const auto& each) {
+                return each.first.system;
+            });
+            if (known == consoles.end()) {
+                consoles.emplace_back(
+                    Console{.system = system, .label = game.remote.platform, .hostId = host.hostId},
+                    std::set<std::string>{});
+                known = std::prev(consoles.end());
+            }
+            known->second.insert(game.sourceId);
+        } else {
+            loose.emplace_back(game);
+        }
+    }
+    std::ranges::stable_sort(launchers, {}, [](const auto& each) {
+        return std::pair{std::ranges::find(launcherOrder, each.first.source) -
+                             launcherOrder.begin(),
+                         each.first.wine};
+    });
+    std::ranges::sort(consoles, {}, [](const auto& each) {
+        return each.first.label;
+    });
+    std::vector<ShelfItem> shelf;
+    for (auto& [launcher, titles] : launchers) {
+        launcher.games = titles.size();
+        shelf.emplace_back(std::move(launcher));
+    }
+    for (auto& [console, titles] : consoles) {
+        console.games = titles.size();
+        shelf.emplace_back(std::move(console));
+    }
+    std::ranges::move(loose, std::back_inserter(shelf));
+    return shelf;
+}
+
+} // namespace
+
 std::vector<ShelfItem> launcherShelf(const std::vector<Game>& games, const Launcher& launcher) {
+    if (launcher.source == Source::Remote) {
+        return hostShelf(games, launcher);
+    }
     std::vector<ShelfItem> shelf;
     for (const Game& game : games) {
         if (holds(launcher, game)) {
@@ -565,7 +699,7 @@ std::vector<ShelfItem> folderShelf(const std::vector<Game>& games, const PlayerF
         const std::vector<Game>& games;
         const PlayerFolders& folders;
         std::vector<ShelfItem> operator()(const Console& console) const {
-            return consoleShelf(games, console.system);
+            return consoleShelf(games, console);
         }
         std::vector<ShelfItem> operator()(const Launcher& launcher) const {
             return launcherShelf(games, launcher);

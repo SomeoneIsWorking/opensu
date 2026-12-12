@@ -324,6 +324,11 @@ void testRemoteVersions() {
            "the " OPENSU_DISPLAY_NAME "s"
            " that hold it too, each once");
     expect(copies.hostsOf(games[1]).empty(), "a version there leaves its own host out");
+    const std::vector<Game> led = copies.offeredLeading(games[1]);
+    expect(led.size() == 3 && led[0].id == games[1].id && led[1].id == "rom:crash",
+           "a tile standing for its own copy plays it by default and offers the others");
+    expect(copies.offeredLeading(games[0]).front().id == "rom:crash",
+           "the version here leads where it stands for itself too");
 
     const std::vector<Game> stores{onDesk("lan:desk:steam:1", "Doom", "steam", ""),
                                    onDesk("lan:desk:steam:2", "DOOM", "steam", "")};

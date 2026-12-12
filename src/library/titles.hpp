@@ -93,6 +93,11 @@ class TitleCopies {
     /// The versions the details page lists, top first; empty for a game of one version.
     [[nodiscard]] std::vector<Game> offered(const Game& game) const;
 
+    /// The versions the details page lists where a tile stands for `game` itself (a console's
+    /// ROMs, the player's own games, another openSU's): every version as `offered` lists them,
+    /// with `game` moved first as the one that plays by default; empty for a game of one version.
+    [[nodiscard]] std::vector<Game> offeredLeading(const Game& game) const;
+
     /// Whether any copy of `game`'s title has an update.
     [[nodiscard]] bool updatePending(const Game& game) const;
 

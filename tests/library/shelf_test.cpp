@@ -172,6 +172,19 @@ void testPairedHomes() {
     expect(opensu::library::homeGameIds(games, HomeChoices{}) ==
                std::vector<std::string>{"steam:hades"},
            "another " OPENSU_DISPLAY_NAME " is told this Home's own versions");
+
+    const ShelfItem tunic = *gameAt(home, 2);
+    expect(opensu::library::onHome(games, tunic, HomeChoices{}) == true,
+           "a game a paired Home shows here is on Home, not offered Add to Home");
+    expect(opensu::library::onHome(games, games.at(4), HomeChoices{}) == false,
+           "a paired game on no Home is off it");
+    HomeChoices choices;
+    opensu::library::setOnHome(games, tunic, false, choices);
+    const std::vector<ShelfItem> without =
+        opensu::library::homeShelf(games, lan, {}, choices, PlayerFolders{});
+    expect(without.size() == 3 && gameAt(without, 2)->title == "Celeste" &&
+               opensu::library::onHome(games, tunic, choices) == false,
+           "taken off this Home, a paired Home's game leaves it");
 }
 
 void testPlayingOnHost() {
@@ -378,12 +391,14 @@ void testOwnKinds() {
 }
 
 void testConsoleShelf() {
-    const std::vector<ShelfItem> ps2 = opensu::library::consoleShelf(library(), "ps2");
+    const std::vector<ShelfItem> ps2 =
+        opensu::library::consoleShelf(library(), Console{.system = "ps2"});
     expect(ps2.size() == 2 && gameAt(ps2, 0)->id == "rom:ps2-a" &&
                gameAt(ps2, 1)->id == "rom:ps2-b",
            "a console holds its own ROMs in catalog order");
     expect(gameAt(ps2, 0)->ownedIn.empty(), "a ROM shows no stores");
-    expect(opensu::library::consoleShelf(library(), "n64").empty(), "no ROMs, empty shelf");
+    expect(opensu::library::consoleShelf(library(), Console{.system = "n64"}).empty(),
+           "no ROMs, empty shelf");
 }
 
 void testLauncherShelf() {
@@ -668,6 +683,45 @@ void testRemoteHosts() {
     expect(gone != nullptr && gone->hostName == "Desk" && !gone->online && gone->games == 1 &&
                opensu::library::launcherShelf(away, *gone).size() == 1,
            "an offline " OPENSU_DISPLAY_NAME " keeps its launcher, which still lists its games");
+
+    // Fedora's library inside its launcher, laid out as this one's.
+    const auto on = [&remote](const std::string& id, std::string source, std::string platform) {
+        Game out = remote("ff", "Fedora", id);
+        out.remote.source = std::move(source);
+        out.remote.platform = std::move(platform);
+        return out;
+    };
+    std::vector<Game> fedora{on("steam:1", "steam", "Steam"), on("own:2", "own", "Linux"),
+                             on("rom:3", "emulator", "PlayStation 2"),
+                             on("steam:4", "steam", "Steam"),
+                             on("own:5", "own", "Windows \xC2\xB7 Wine")};
+    Game twoWays = on("rom:6", "emulator", "PlayStation 2");
+    twoWays.id += "#PCSX2";
+    fedora.push_back(twoWays);
+    twoWays.id = "lan:ff:rom:6#AetherSX2";
+    fedora.push_back(twoWays);
+    const Launcher host{.source = Source::Remote, .hostId = "ff", .hostName = "Fedora"};
+    const std::vector<ShelfItem> inside = opensu::library::launcherShelf(fedora, host);
+    const Launcher* steam = launcherAt(inside, 0);
+    const Launcher* native = launcherAt(inside, 1);
+    const Launcher* wine = launcherAt(inside, 2);
+    const Console* ps2 = inside.size() > 3 ? std::get_if<Console>(&inside.at(3)) : nullptr;
+    expect(inside.size() == 4 && steam != nullptr && steam->source == Source::Steam &&
+               steam->games == 2 && native != nullptr && native->source == Source::Own &&
+               !native->wine && wine != nullptr && wine->wine && ps2 != nullptr &&
+               ps2->system == "ps2" && ps2->games == 2,
+           "another " OPENSU_DISPLAY_NAME
+           "'s launcher opens on its stores, own games and consoles, "
+           "each game counted once");
+    expect(opensu::library::name(opensu::library::Folder{*steam}) == "Steam" &&
+               opensu::library::name(opensu::library::Folder{*native}) == "Linux" &&
+               keyOf(opensu::library::Folder{*steam}) == "launcher:steam:ff" &&
+               keyOf(opensu::library::Folder{*ps2}) == "ps2:ff",
+           "named as its source there, kept apart from this one's");
+    expect(opensu::library::launcherShelf(fedora, *steam).size() == 2 &&
+               opensu::library::consoleShelf(fedora, *ps2).size() == 3 &&
+               opensu::library::withinHost(inside.at(0)) && !opensu::library::withinHost(host),
+           "each holds that " OPENSU_DISPLAY_NAME "'s games of it");
     const std::vector<ShelfItem> every = opensu::library::everyGameShelf(away);
     expect(std::ranges::none_of(every,
                                 [](const ShelfItem& item) {

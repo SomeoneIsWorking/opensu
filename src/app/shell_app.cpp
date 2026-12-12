@@ -226,6 +226,10 @@ void ShellApp::applyIntegrations() {
 }
 
 void ShellApp::removeLibrary(const library::Launcher& launcher) {
+    // Another openSU's store, inside its launcher, is not this one's to switch off.
+    if (library::withinHost(library::ShelfItem{launcher})) {
+        return;
+    }
     if (launcher.source == library::Source::Remote) {
         lan_.forget(launcher.hostId);
         return;
@@ -1181,11 +1185,12 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
 }
 
 std::vector<library::Game> ShellApp::copiesOffered(const library::Game& game) const {
-    if (library::keepsOwnCopy(browser_, preferences_.values().view)) {
-        return {};
-    }
+    const library::TitleCopies titles{games_};
+    // A tile that stands for its own copy plays it by default and still offers the other copies.
     std::vector<library::ShelfItem> shelf;
-    for (library::Game& copy : library::TitleCopies{games_}.offered(game)) {
+    for (library::Game& copy : library::keepsOwnCopy(browser_, preferences_.values().view)
+                                   ? titles.offeredLeading(game)
+                                   : titles.offered(game)) {
         shelf.emplace_back(std::move(copy));
     }
     covers_.apply(shelf);
