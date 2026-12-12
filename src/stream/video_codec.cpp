@@ -40,6 +40,10 @@ std::unique_ptr<VideoEncoder> openEncoder(VideoCodec codec) {
                                          : backend::openHardwareEncoder(codec);
 }
 
+gpu2d::DmabufYcbcr gpuPicture(const CapturedFrame& frame) {
+    return backend::uploadPicture(frame);
+}
+
 std::string decoderMissing() {
     if (backend::pyroWaveBuilt() || backend::hardwareDecoders() != 0) {
         return {};

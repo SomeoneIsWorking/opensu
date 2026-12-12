@@ -85,19 +85,22 @@ class VideoEncoder {
     VideoEncoder(VideoEncoder&&) = delete;
     VideoEncoder& operator=(VideoEncoder&&) = delete;
 
-    /// `frame` coded for about `bitsPerSecond` at 60 frames a second, a key frame when `key`. Its
-    /// width and height are cut to even ones. Throws `std::runtime_error` when the codec fails.
-    [[nodiscard]] virtual CodedFrame encode(const CapturedFrame& frame, std::uint64_t bitsPerSecond,
-                                            bool key) = 0;
+    /// `frame`'s planes coded for about `bitsPerSecond` at 60 frames a second, a key frame when
+    /// `key`; PyroWave's way in. Its width and height are cut to even ones. Throws
+    /// `std::runtime_error` when the codec fails or reads no planes.
+    [[nodiscard]] virtual CodedFrame encode(const CapturedFrame& /*frame*/,
+                                            std::uint64_t /*bitsPerSecond*/, bool /*key*/) {
+        throw std::runtime_error{"this codec reads no planes"};
+    }
 
     /// Whether it codes a picture where it lies (`encodePicture`), which remote play's host needs:
     /// the stage's frames never leave the GPU.
     [[nodiscard]] virtual bool takesPictures() const noexcept {
         return false;
     }
-    /// `picture`, Gamescope's NV12 in its DMA-BUFs, coded as `encode` codes planes but read where
-    /// it lies; its `owner` is held until the codec is done with it. Throws `std::runtime_error`
-    /// when the codec fails or takes no pictures.
+    /// `picture`, NV12 in DMA-BUFs (Gamescope's), coded as `encode` codes planes but read where it
+    /// lies: the hardware codecs' only way in. Its `owner` is held until the codec is done with
+    /// it. Throws `std::runtime_error` when the codec fails or takes no pictures.
     [[nodiscard]] virtual CodedFrame encodePicture(const gpu2d::DmabufYcbcr& /*picture*/,
                                                    std::uint64_t /*bitsPerSecond*/, bool /*key*/) {
         throw std::runtime_error{"this codec takes no pictures"};
@@ -110,6 +113,11 @@ class VideoEncoder {
 
 /// An encoder for `codec`; throws `std::runtime_error` saying why there is none.
 [[nodiscard]] std::unique_ptr<VideoEncoder> openEncoder(VideoCodec codec);
+
+/// `frame` put in GPU memory and handed out as a DMA-BUF picture, as the stage hands out
+/// Gamescope's: what the hardware codecs' tests code. Throws `std::runtime_error` where no
+/// hardware codec encodes.
+[[nodiscard]] gpu2d::DmabufYcbcr gpuPicture(const CapturedFrame& frame);
 
 /// A decoded picture: straight RGBA, rows top first; or, left where a hardware decoder wrote it,
 /// its planes in DMA-BUFs (`rgba` empty).

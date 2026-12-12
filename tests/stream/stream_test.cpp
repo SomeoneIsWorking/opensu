@@ -575,7 +575,8 @@ void picturesSurviveTheHardwareCodecs() {
             // The picture scrolls, so each frame differs from the last.
             std::rotate(source.luma.begin(), source.luma.begin() + 3, source.luma.end());
             const bool key = number == 1 || number == 30;
-            const stream::CodedFrame coded = encoder->encode(captured(source), rate, key);
+            const stream::CodedFrame coded =
+                encoder->encodePicture(stream::gpuPicture(captured(source)), rate, key);
             expect(coded.key == key, "a key frame comes when asked for, and only then");
             std::vector<stream::wire::VideoPacket> packets =
                 packetsOf(coded, number, source, codec);

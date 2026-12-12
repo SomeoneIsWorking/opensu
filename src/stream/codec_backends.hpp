@@ -26,5 +26,8 @@ namespace opensu::stream::backend {
 /// Each throws `std::runtime_error` saying why it cannot open.
 [[nodiscard]] std::unique_ptr<VideoEncoder> openHardwareEncoder(VideoCodec codec);
 [[nodiscard]] std::unique_ptr<VideoDecoder> openHardwareDecoder(VideoCodec codec);
+/// `frame` in a surface of the hardware encoder's GPU, as a DMA-BUF (`gpuPicture`); throws
+/// `std::runtime_error` where none encodes.
+[[nodiscard]] gpu2d::DmabufYcbcr uploadPicture(const CapturedFrame& frame);
 
 } // namespace opensu::stream::backend
