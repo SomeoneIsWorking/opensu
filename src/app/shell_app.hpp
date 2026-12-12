@@ -260,7 +260,8 @@ class ShellApp final {
     /// A click on a launcher's badge in the top bar: the store's tile in Library.
     void selectLauncher(library::Source source);
     /// Opens the Downloads page in place of any other page.
-    void openDownloads();
+    /// Opens Downloads, on game or download `key`'s row when it has one.
+    void openDownloads(const std::string& key = {});
     /// Opens the on-screen keyboard over the game running here, typing into it; refused with a
     /// toast saying why where it cannot.
     void openGameKeyboard();
@@ -1012,6 +1013,14 @@ class ShellApp final {
                 const std::optional<int> percent = percentOf(*board.find(game.id));
                 return percent ? std::to_string(*percent) + "%" : std::string{};
             },
+            [this](const library::Game& game) -> std::optional<std::string> {
+                const DownloadsBoard& board = downloadsScreen_.board();
+                if (!board.updating(game.id)) {
+                    return std::nullopt;
+                }
+                const std::optional<int> percent = percentOf(*board.find(game.id));
+                return percent ? std::to_string(*percent) + "%" : std::string{};
+            },
             [this](const library::Game& game) {
                 // A copy under way is shown where it runs.
                 if (!lanRoms_.copyHere(game)) {
@@ -1024,8 +1033,8 @@ class ShellApp final {
             [this](const library::Game& version) {
                 versions_.makeDefault(version);
             },
-            [this] {
-                openDownloads();
+            [this](const std::string& id) {
+                openDownloads(id);
             }}};
     /// The volume shortcuts and the display that follows every change of the volume; a Volume row
     /// is the display while the Guide menu or Quick settings is open.

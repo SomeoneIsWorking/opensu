@@ -146,6 +146,8 @@ struct GameSettingsView {
     std::optional<std::string> installing;
     /// The player picked its Windows build over this OS's own (`library::offersBuildChoice`).
     bool windowsBuild{false};
+    /// It is being updated, so Update reads Updating; with how far it is, as `installing`.
+    std::optional<std::string> updating;
 };
 
 /// One store copy of a title two stores own, with what its rows show.

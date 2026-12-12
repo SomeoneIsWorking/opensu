@@ -265,7 +265,14 @@ std::vector<SettingsRow> copyHereRows(const library::Game& game, std::span<const
         withIcon(action(detailsCopyHereId, "Copy to this device", state->second), Icon::Downloads)};
 }
 
-std::vector<SettingsRow> updateRows(const library::Game& game) {
+std::vector<SettingsRow> updateRows(const library::Game& game,
+                                    const std::optional<std::string>& updating) {
+    if (game.installed && updating) {
+        // Pressed, it shows the update in Downloads.
+        return {withIcon(action(detailsUpdateId, updating->empty() ? std::string{"Updating"}
+                                                                   : "Updating · " + *updating),
+                         Icon::Downloads)};
+    }
     if (game.installed && game.updateAvailable && game.source != library::Source::Rom) {
         return {withIcon(action(detailsUpdateId, "Update"), Icon::Downloads)};
     }
@@ -487,7 +494,7 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     };
     std::vector<SettingsRow>& actions = details.actions;
     add(actions, top, playRows(top));
-    add(actions, top, updateRows(top.game));
+    add(actions, top, updateRows(top.game, top.settings.updating));
     if (page.size() == 1) {
         add(actions, top, copyHereRows(top.game, page, marks));
     }
@@ -528,7 +535,7 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
             }
             more.push_back(std::move(play));
             if (&copy != &top) {
-                add(more, copy, updateRows(copy.game));
+                add(more, copy, updateRows(copy.game, copy.settings.updating));
             }
         };
         const auto installed = [](const PageCopy& copy) {

@@ -90,7 +90,8 @@ class DownloadsController {
     DownloadsController& operator=(const DownloadsController&) = delete;
 
     /// Opens the screen.
-    void open();
+    /// Opens the page, on row `key`'s first button when it shows one.
+    void open(const std::string& key = {});
     /// Closes the screen with iiSU's Close sound.
     void close();
     [[nodiscard]] bool isOpen() const;

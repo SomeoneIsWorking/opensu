@@ -1328,9 +1328,9 @@ void ShellApp::closePages() {
     shell_.screens().navigator().clear();
 }
 
-void ShellApp::openDownloads() {
+void ShellApp::openDownloads(const std::string& key) {
     closePages();
-    downloadsScreen_.open();
+    downloadsScreen_.open(key);
 }
 
 void ShellApp::openGameOf(library::Source store, const std::string& id) {

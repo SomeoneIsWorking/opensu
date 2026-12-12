@@ -79,6 +79,7 @@ ui::GameSettingsView DetailsController::settingsOf(const library::Game& game) co
     ui::GameSettingsView view;
     view.continues = hooks_.continues(game);
     view.installing = hooks_.installing(game);
+    view.updating = hooks_.updating(game);
     view.windowsBuild = preferences_.values().windowsBuilds.contains(game.id);
     const settings::SettingLayers& layers = gameSettings_.layers();
     if (!game.emulatorOptions.empty()) {
@@ -257,7 +258,7 @@ void DetailsController::launch(const std::string& id) {
 void DetailsController::start(const library::Game& game) {
     // An install under way is shown where it runs.
     if (!game.installed && hooks_.installing(game)) {
-        hooks_.openDownloads();
+        hooks_.openDownloads(game.id);
         return;
     }
     hooks_.launch(game);
@@ -277,7 +278,12 @@ void DetailsController::run(const std::string& rowId, int /*step*/) {
     if (id == ui::detailsLaunchId || id == ui::detailsInstallId) {
         start(*game);
     } else if (id == ui::detailsUpdateId) {
-        update_.request(*game);
+        // An update under way is shown where it runs.
+        if (hooks_.updating(*game)) {
+            hooks_.openDownloads(game->id);
+        } else {
+            update_.request(*game);
+        }
     } else if (id == ui::detailsDefaultId) {
         hooks_.makeDefault(*game);
         // The player's own choice re-orders the page at once.

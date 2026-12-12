@@ -72,6 +72,9 @@ struct Rig {
     std::string installingId;
     /// How far `installingId`'s install is.
     std::string installed;
+    /// The game being updated, and how far.
+    std::string updatingId;
+    std::string updated;
     /// Whether a paired host's game can be copied here and how that stands.
     std::optional<std::string> copyState{std::string{}};
     /// The store copies with rows of their own.
@@ -216,6 +219,10 @@ struct Rig {
                              return asked.id == installingId ? std::optional{installed}
                                                              : std::optional<std::string>{};
                          },
+                         [this](const library::Game& asked) {
+                             return asked.id == updatingId ? std::optional{updated}
+                                                           : std::optional<std::string>{};
+                         },
                          [this](const library::Game& wanted) {
                              calls.push_back("copy " + wanted.id);
                          },
@@ -230,8 +237,8 @@ struct Rig {
                                  return copy.id == version.id;
                              });
                          },
-                         [this] {
-                             calls.emplace_back("downloads");
+                         [this](const std::string& id) {
+                             calls.push_back("downloads " + id);
                          }}} {
     }
 
@@ -395,8 +402,8 @@ void installShowsItsInstall(const fs::path& dir) {
     expect(rig.controller.details()->launch.label == "Installing · 42%",
            "Install says the game is installing, and how far");
     rig.press({Action::Accept});
-    expect(rig.calls == std::vector<std::string>{"downloads"},
-           "pressing it opens Downloads rather than asking to install again");
+    expect(rig.calls == std::vector<std::string>{"downloads epic:h"},
+           "pressing it opens Downloads on the install rather than asking to install again");
     rig.installingId.clear();
     rig.controller.refresh();
     expect(rig.controller.details()->launch.label == "Install", "Install again once it is not");
@@ -563,6 +570,18 @@ void updateStartsWithOnePress(const fs::path& dir) {
     expect((rig.calls == std::vector<std::string>{"update gog:2", "say updating Beta"}) &&
                rig.controller.isOpen(),
            "one press starts the update and the page stays");
+    rig.calls.clear();
+    rig.updatingId = "gog:2";
+    rig.updated = "42%";
+    rig.controller.refresh();
+    const ui::SettingsRow* updating = ui::actionOf(*rig.controller.details(), ui::detailsUpdateId);
+    expect(updating != nullptr && updating->label == "Updating · 42%",
+           "while it updates, Update says so and how far");
+    rig.press({Action::Accept});
+    expect(rig.calls == std::vector<std::string>{"downloads gog:2"},
+           "pressing it then shows the update in Downloads rather than starting another");
+    rig.updatingId.clear();
+    rig.controller.refresh();
     rig.calls.clear();
     rig.updateRefusal = "Beta is running";
     rig.press({Action::Accept});

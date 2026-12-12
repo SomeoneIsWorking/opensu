@@ -151,14 +151,18 @@ bool DownloadsController::isOpen() const {
     });
 }
 
-void DownloadsController::open() {
-    if (isOpen()) {
-        return;
+void DownloadsController::open(const std::string& key) {
+    if (!isOpen()) {
+        // input-sound.md 3.4 Open: a panel appears.
+        sounds_.play(audio::Effect::Open);
+        service();
+        navigator_.push(std::make_unique<DownloadsScreen>(*this, chrome_));
     }
-    // input-sound.md 3.4 Open: a panel appears.
-    sounds_.play(audio::Effect::Open);
-    service();
-    navigator_.push(std::make_unique<DownloadsScreen>(*this, chrome_));
+    const std::vector<DownloadsEntry>& shown = entries();
+    const auto found = std::ranges::find(shown, key, &DownloadsEntry::key);
+    if (!key.empty() && found != shown.end() && !found->actions.empty()) {
+        navigator_.focus(downloadButtonId(key, 0));
+    }
 }
 
 void DownloadsController::close() {
