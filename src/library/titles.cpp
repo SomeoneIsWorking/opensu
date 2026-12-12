@@ -472,6 +472,15 @@ std::vector<std::string> TitleCopies::hostsOf(const Game& game) const {
     return hosts;
 }
 
+std::vector<Game> TitleCopies::offeredLeading(const Game& game) const {
+    std::vector<Game> out = offered(game);
+    const auto lead = std::ranges::find(out, game.id, &Game::id);
+    if (lead != out.end()) {
+        std::rotate(out.begin(), lead, lead + 1);
+    }
+    return out;
+}
+
 std::vector<Game> TitleCopies::offered(const Game& game) const {
     const std::vector<const Game*> copies = ordered(game);
     if (copies.size() < 2) {

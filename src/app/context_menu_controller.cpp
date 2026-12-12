@@ -76,7 +76,10 @@ std::vector<ui::SettingsRow> contextEntriesFor(const library::ShelfItem& item, b
         return entries;
     }
     const auto* launcher = std::get_if<library::Launcher>(&item);
-    const bool folder = library::folderOf(item).has_value();
+    // Another openSU's store or console is that openSU's to set up: nothing here configures or
+    // removes it.
+    const bool there = library::withinHost(item);
+    const bool folder = library::folderOf(item).has_value() && !there;
     entries.push_back(entry(menuOpenId, "Open"));
     if (folder) {
         entries.push_back(entry(menuConfigureId, "Configure"));
@@ -85,7 +88,7 @@ std::vector<ui::SettingsRow> contextEntriesFor(const library::ShelfItem& item, b
         entries.push_back(homeEntry());
     }
     entries.push_back(entry(menuRefreshId, "Refresh library"));
-    if (launcher != nullptr && removable) {
+    if (launcher != nullptr && removable && !there) {
         entries.push_back(entry(menuRemoveId, "Remove"));
     }
     return entries;

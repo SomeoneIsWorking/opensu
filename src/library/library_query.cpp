@@ -237,7 +237,9 @@ bool keepsOwnCopy(const ShelfBrowser& browser, const ViewOptions& options) {
         return true;
     }
     if (const std::optional<Source> open = browser.launcher(); open && options.search.empty()) {
-        return *open == Source::Own || *open == Source::Remote;
+        // Another openSU's store, inside its launcher, holds that openSU's copies.
+        return *open == Source::Own || *open == Source::Remote ||
+               opensu::library::withinHost(ShelfItem{std::get<Launcher>(*browser.folder())});
     }
     return std::ranges::any_of(std::array{Source::Own, Source::Remote}, [&options](Source source) {
         return keyedAs(source, options.source);
@@ -254,10 +256,17 @@ std::vector<ShelfItem> visibleShelf(ShelfBrowser& browser, const std::vector<Gam
     std::vector<ShelfItem> shelf =
         options.search.empty() ? browser.shelf(view.games, view.sources, view.adds, home, folders)
                                : searchShelf(view, folders, options.search);
+    const TitleCopies titles{games};
     if (keepsOwnCopy(browser, options)) {
+        // Each tile stays its own copy, marked with the other openSUs that have its game.
+        for (ShelfItem& item : shelf) {
+            if (auto* game = std::get_if<Game>(&item);
+                game != nullptr && titles.top(*game) != nullptr) {
+                game->alsoOn = titles.hostsOf(*game);
+            }
+        }
         return shelf;
     }
-    const TitleCopies titles{games};
     for (ShelfItem& item : shelf) {
         auto* game = std::get_if<Game>(&item);
         const Game* copy = game != nullptr ? titles.top(*game) : nullptr;

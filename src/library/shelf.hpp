@@ -31,6 +31,9 @@ struct Console {
     /// The name the player reads ("GameCube").
     std::string label;
     std::size_t games{0};
+    /// For one of another openSU's consoles: that openSU's peer id; its ROMs are those it lists
+    /// as running on `label` (`RemoteVersion::platform`). Empty for a console here.
+    std::string hostId{};
 
     bool operator==(const Console&) const = default;
 };
@@ -54,6 +57,9 @@ struct Launcher {
     /// For `Source::Own`, whether it holds the Windows games run under Wine (`own::nativeOwn`
     /// false) rather than this OS's own programs.
     bool wine{false};
+    /// The name it shows when its source's does not fit: another openSU's own programs, named
+    /// as that openSU's system ("Linux"). Empty for the source's name.
+    std::string label{};
 
     bool operator==(const Launcher&) const = default;
 };
@@ -187,12 +193,18 @@ void setOnHome(const std::vector<Game>& games, const ShelfItem& item, bool on,
                                                   const std::vector<AddTile>& adds,
                                                   const PlayerFolders& folders);
 
-/// One console's ROMs, in catalog order.
+/// One console's ROMs, in catalog order: `console` here, or another openSU's (`Console::hostId`).
 [[nodiscard]] std::vector<ShelfItem> consoleShelf(const std::vector<Game>& games,
-                                                  std::string_view system);
+                                                  const Console& console);
 
-/// One launcher's whole library, installed or not, in catalog order: a store's, or one openSU's
-/// on the LAN. A tile here stands for that launcher's game, so `ownedIn` stays empty.
+/// Whether `item` is one of another openSU's stores, own games or consoles, opened inside that
+/// openSU's launcher: a folder of its games there, not of anything set up here.
+[[nodiscard]] bool withinHost(const ShelfItem& item);
+
+/// One launcher's whole library, installed or not, in catalog order: a store's, or one of another
+/// openSU's stores, own games or consoles. Another openSU's own launcher holds those, laid out as
+/// this Library is: its stores, its own games, then its consoles. A tile here stands for that
+/// launcher's game, so `ownedIn` stays empty.
 [[nodiscard]] std::vector<ShelfItem> launcherShelf(const std::vector<Game>& games,
                                                    const Launcher& launcher);
 
