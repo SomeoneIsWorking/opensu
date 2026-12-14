@@ -181,6 +181,12 @@ S004 — a game actually reaching its own window. The interactive shell now runs
 and is driven, and the launch handoff has been exercised against Steam, but no
 game has been observed running yet.
 
+## User decisions
+
+- 2026-12-14, on the Mac: no PyroWave in the build, then and the same for
+  Fedora. The Mac's openSU is packaged with `tools.package macos --pyrowave off`, Fedora's built
+  and installed with `tools.check ... --pyrowave off` (`docs/guide/building.md`).
+
 ## Capability inventory
 
 | ID | Capability or outcome | State | Factual dependency | Goals |

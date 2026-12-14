@@ -175,6 +175,11 @@ VK_DRIVER_FILES=$icd VK_ICD_FILENAMES=$icd ./build/macos/cmake/src/opensu
 
 `uv run --frozen python -m tools.package macos --build-dir build/macos` makes the staged app first.
 
+The user's own openSUs are built without PyroWave (the user, 2026-12-14, on the Mac: no PyroWave in
+the build, then and the same for Fedora): the Mac's with
+`tools.package macos --pyrowave off`, Fedora's with `--pyrowave off` on every `tools.check` step
+(`configure`, `build`, `lint`, `install`). Remote play between them codes HEVC or H.264.
+
 ## The Gamescope fork
 
 The nested session (openSU started on a desktop) runs openSU's own pinned

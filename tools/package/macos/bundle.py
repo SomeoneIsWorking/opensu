@@ -115,11 +115,10 @@ def stage(plan: cmake.Plan, layout: config.Layout, version: str, env: Mapping[st
     for name in config.EXECUTABLES:
         if not (layout.contents / "MacOS" / name).is_file():
             raise RuntimeError(f"the stage has no Contents/MacOS/{name}")
-    for required in (
-        "Resources/opensu",
-        "Frameworks/librashader.dylib",
-        "Frameworks/libpyrowave-shared.1.dylib",
-    ):
+    required_files = ["Resources/opensu", "Frameworks/librashader.dylib"]
+    if plan.pyrowave == "on":
+        required_files.append("Frameworks/libpyrowave-shared.1.dylib")
+    for required in required_files:
         if not (layout.contents / required).exists():
             raise RuntimeError(f"the stage has no Contents/{required}")
     write_info(layout.contents, version)

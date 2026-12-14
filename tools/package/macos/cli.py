@@ -1,7 +1,9 @@
-"""Command line: `uv run --frozen python -m tools.package macos [--version V] [--build-dir D]`.
+"""Command line: `uv run --frozen python -m tools.package macos [--version V] [--build-dir D]
+[--pyrowave M]`.
 
 Builds the macOS tree in D (the `tools.check --platform macos` tree, default build/macos-ci) with
-the release's version, installs it into openSU.app, draws its icon, carries its dylibs and
+the release's version, with or without PyroWave (`--pyrowave off`: remote play decodes the hardware
+codecs alone), installs it into openSU.app, draws its icon, carries its dylibs and
 MoltenVK, signs it ad hoc and zips it with its .sha256 into D/package/out, then unpacks that and has
 the app print its help, draw a frame (D/package/smoke/frame.png), log to ~/Library/Logs/openSU
 when it has no stderr, and its runner draw a fake core's frame (D/package/smoke/runner.png) on the
@@ -32,6 +34,10 @@ def main(argv: list[str] | None = None) -> int:
     )  # fmt: skip
     parser.add_argument("--version", default="", help="version in the file name (git describe)")
     parser.add_argument("--build-dir", default=str(REPO / "build" / "macos-ci"))
+    parser.add_argument(
+        "--pyrowave", choices=cmake.PYROWAVE_MODES, default="on",
+        help="on builds and carries PyroWave (default); off leaves it out",
+    )  # fmt: skip
     args = parser.parse_args(argv)
     macos.require_host()
     version = args.version or default_version()
@@ -40,6 +46,7 @@ def main(argv: list[str] | None = None) -> int:
         build_dir=build_dir,
         deps=deps.Deps(build_dir / "deps"),
         platform="macos",
+        pyrowave=args.pyrowave,
         build_type="RelWithDebInfo",
         defines=(f"-DOPENSU_VERSION={version}",),
     )
