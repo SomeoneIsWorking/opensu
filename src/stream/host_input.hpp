@@ -29,7 +29,8 @@ class HostInput {
     /// Opens a virtual pad, or plays `seat`, one lent by the pads here, and `screen` when there is
     /// one for the keys and pointer (without, they are dropped); throws `std::runtime_error` (or
     /// `std::system_error` for uinput) saying why it cannot.
-    HostInput(const std::optional<Screen>& screen, std::shared_ptr<gamepad::VirtualPad> seat);
+    HostInput(const std::optional<Screen>& screen,
+              const std::shared_ptr<gamepad::VirtualPad>& seat);
     ~HostInput();
     HostInput(const HostInput&) = delete;
     HostInput& operator=(const HostInput&) = delete;

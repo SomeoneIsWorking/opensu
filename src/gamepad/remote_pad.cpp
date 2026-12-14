@@ -12,7 +12,7 @@
 
 namespace opensu::gamepad {
 
-RemotePad::RemotePad(std::shared_ptr<VirtualPad> seat)
+RemotePad::RemotePad(const std::shared_ptr<VirtualPad>& seat)
     : pad_{seat ? seat : std::make_shared<VirtualPad>()}, translator_{VirtualPad::capabilities()} {
     if (seat) {
         return;

@@ -238,8 +238,9 @@ bool keepsOwnCopy(const ShelfBrowser& browser, const ViewOptions& options) {
     }
     if (const std::optional<Source> open = browser.launcher(); open && options.search.empty()) {
         // Another openSU's store, inside its launcher, holds that openSU's copies.
+        const std::optional<Folder> folder = browser.folder();
         return *open == Source::Own || *open == Source::Remote ||
-               opensu::library::withinHost(ShelfItem{std::get<Launcher>(*browser.folder())});
+               (folder && opensu::library::withinHost(ShelfItem{std::get<Launcher>(*folder)}));
     }
     return std::ranges::any_of(std::array{Source::Own, Source::Remote}, [&options](Source source) {
         return keyedAs(source, options.source);

@@ -50,16 +50,22 @@ double leastFor(VideoCodec codec) {
     return codec == VideoCodec::H264 ? h264LeastBitsPerPixel : leastBitsPerPixel;
 }
 
+/// What a hardware codec's picture is sized for: the plan's bits a second, counted at
+/// `framesPerSecond` (every frame but under Quality, so a frame rate the guest asked for to keep up
+/// moves it not), each pixel owed `margin` times its least bits.
+struct RateBudget {
+    std::uint64_t bitsPerSecond{0};
+    double framesPerSecond{videoFramesPerSecond};
+    double margin{1.0};
+};
+
 /// The step of `pictureScaleSteps` a hardware codec's `size` is coded at, from `current`: down
-/// while it gets less than its least bits a pixel (`margin` times it) at `bitsPerSecond`, up while
-/// the larger one gets that with `raiseMargin` to spare. Counted at `framesPerSecond`: every frame
-/// but under Quality, so a frame rate the guest asked for to keep up moves it not.
-std::size_t rateStep(PictureSize size, VideoCodec codec, std::uint64_t bitsPerSecond,
-                     std::size_t current, double framesPerSecond = videoFramesPerSecond,
-                     double margin = 1.0) {
-    const double least = leastFor(codec) * margin;
-    const double coded = static_cast<double>(bitsPerSecond) / (1 + parityShare);
-    const double pixels = static_cast<double>(size.width) * size.height * framesPerSecond;
+/// while it gets less than its least bits a pixel under `budget`, up while the larger one gets
+/// that with `raiseMargin` to spare.
+std::size_t rateStep(PictureSize size, VideoCodec codec, RateBudget budget, std::size_t current) {
+    const double least = leastFor(codec) * budget.margin;
+    const double coded = static_cast<double>(budget.bitsPerSecond) / (1 + parityShare);
+    const double pixels = static_cast<double>(size.width) * size.height * budget.framesPerSecond;
     const auto bits = [coded, pixels](std::size_t step) {
         const double scale = pictureScaleSteps.at(step);
         return coded / (pixels * scale * scale);
@@ -166,13 +172,18 @@ void HostVideo::fit() {
                                 static_cast<double>(wanted.width) * wanted.height,
                                 leastFor(plan->codec), videoFramesPerSecond);
                 qualityRate_ = rate;
-                rateStep_ = rateStep(wanted, plan->codec, plan->bitsPerSecond, rateStep_,
-                                     rate == 0 ? videoFramesPerSecond : rate, qualityBitsMargin);
+                rateStep_ = rateStep(wanted, plan->codec,
+                                     RateBudget{.bitsPerSecond = plan->bitsPerSecond,
+                                                .framesPerSecond = static_cast<double>(
+                                                    rate == 0 ? videoFramesPerSecond : rate),
+                                                .margin = qualityBitsMargin},
+                                     rateStep_);
                 const double scale = pictureScaleSteps.at(rateStep_);
                 wanted = PictureSize{.width = static_cast<int>(wanted.width * scale),
                                      .height = static_cast<int>(wanted.height * scale)};
             } else if (plan->codec != VideoCodec::PyroWave) {
-                rateStep_ = rateStep(wanted, plan->codec, plan->bitsPerSecond, rateStep_);
+                rateStep_ = rateStep(wanted, plan->codec,
+                                     RateBudget{.bitsPerSecond = plan->bitsPerSecond}, rateStep_);
                 const double scale = pictureScaleSteps.at(rateStep_);
                 wanted = PictureSize{.width = static_cast<int>(wanted.width * scale),
                                      .height = static_cast<int>(wanted.height * scale)};

@@ -1,7 +1,6 @@
 #include "host_input.hpp"
 
 #include <optional>
-#include <utility>
 
 #include "gamepad/remote_pad.hpp"
 #include "lucent/log.h"
@@ -11,8 +10,8 @@ namespace opensu::stream {
 
 class HostInput::Devices {
   public:
-    Devices(const std::optional<Screen>& screen, std::shared_ptr<gamepad::VirtualPad> seat)
-        : pad{std::move(seat)} {
+    Devices(const std::optional<Screen>& screen, const std::shared_ptr<gamepad::VirtualPad>& seat)
+        : pad{seat} {
         if (screen) {
             this->screen.emplace(*screen);
         }
@@ -32,8 +31,9 @@ class HostInput::Devices {
     }
 };
 
-HostInput::HostInput(const std::optional<Screen>& screen, std::shared_ptr<gamepad::VirtualPad> seat)
-    : devices_{std::make_unique<Devices>(screen, std::move(seat))} {
+HostInput::HostInput(const std::optional<Screen>& screen,
+                     const std::shared_ptr<gamepad::VirtualPad>& seat)
+    : devices_{std::make_unique<Devices>(screen, seat)} {
     if (screen) {
         lucent::info("remote", "the guest's keys and pointer go to {}", screen->eiSocket);
     }

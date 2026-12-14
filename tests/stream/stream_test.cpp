@@ -225,19 +225,28 @@ void rumbleSurvivesLostDatagrams() {
 
     send.take(Rumble{.strong = 100, .weak = 50, .length = 0});
     const std::optional<wire::Rumble> first = send.due(start);
-    expect(first && first->strong == 100 && !send.due(start + 100ms),
+    if (!first) {
+        fail("a new rumble goes at once");
+    }
+    expect(first->strong == 100 && !send.due(start + 100ms),
            "a new rumble goes at once, and not again within the resend time");
     const std::optional<Rumble> played = replay.heard(*first);
     expect(played && played->strong == 100 && played->length == RumbleReplay::heldFor,
            "one that goes on plays for a while at a time");
     const std::optional<wire::Rumble> again = send.due(start + 300ms);
-    expect(again && again->sequence == first->sequence,
+    if (!again) {
+        fail("while it goes on it is sent again");
+    }
+    expect(again->sequence == first->sequence,
            "while it goes on it is sent again, as the same rumble");
     expect(replay.heard(*again).has_value(), "and each repeat keeps the pads going");
 
     send.take(Rumble{.strong = 10, .weak = 0, .length = 200});
     const std::optional<wire::Rumble> timed = send.due(start + 310ms);
-    expect(timed && timed->sequence != first->sequence && replay.heard(*timed),
+    if (!timed) {
+        fail("a timed rumble is sent");
+    }
+    expect(timed->sequence != first->sequence && replay.heard(*timed),
            "a timed rumble is a new one and plays");
     expect(!send.due(start + 900ms) && !replay.heard(*timed),
            "a timed rumble is sent once and a repeat of it is not played twice");
@@ -1528,7 +1537,7 @@ void theStageHasOneLinkForEveryone() {
         {
             stream::StageCapture::Subscription coded = stage.subscribe(
                 {.coded =
-                     [&](gpu2d::DmabufYcbcr /*frame*/, std::uint64_t capturedUs) {
+                     [&](const gpu2d::DmabufYcbcr& /*frame*/, std::uint64_t capturedUs) {
                          order.emplace_back(capturedUs == 7 ? "coded" : "coded late");
                      },
                  .picture = {}});
@@ -1554,11 +1563,11 @@ void theStageHasOneLinkForEveryone() {
     }
     expect(record.closed == 1, "the last subscriber leaving closes the link");
     {
-        const stream::StageCapture::Subscription again =
-            stage.subscribe({.coded =
-                                 [](gpu2d::DmabufYcbcr /*frame*/, std::uint64_t /*capturedUs*/) {
-                                 },
-                             .picture = {}});
+        const stream::StageCapture::Subscription again = stage.subscribe(
+            {.coded =
+                 [](const gpu2d::DmabufYcbcr& /*frame*/, std::uint64_t /*capturedUs*/) {
+                 },
+             .picture = {}});
         expect(record.opened == 2, "a subscriber after that opens it again");
     }
 }

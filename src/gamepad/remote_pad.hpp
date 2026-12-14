@@ -38,7 +38,7 @@ class RemotePad {
     /// Plays `seat`, a pad lent by this openSU's own pads, which answer its rumble, or else creates
     /// a virtual pad and answers the game's rumble on it itself; throws `std::system_error` when
     /// uinput is unavailable.
-    explicit RemotePad(std::shared_ptr<VirtualPad> seat);
+    explicit RemotePad(const std::shared_ptr<VirtualPad>& seat);
 
     /// Plays the pad with `map` from now on, a modifier alone a tap for `holdDelay`.
     void setMapping(ForwardMap map, std::chrono::milliseconds holdDelay);
