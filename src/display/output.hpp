@@ -18,7 +18,7 @@ struct Output {
 };
 
 /// The size, refresh rate and density of SDL display `display`, with SDL's video already up.
-/// Nothing when SDL cannot read its mode.
+/// Nothing when SDL cannot read its mode, which is logged once until it can again.
 [[nodiscard]] std::optional<Output> displayOutput(std::uint32_t display);
 
 } // namespace opensu::display
