@@ -750,12 +750,15 @@ Inside Gamescope "shows a window" means a pid in the game's process trees owns a
 entry of `GAMESCOPE_FOCUSABLE_WINDOWS` on the root (window, app id, pid triples,
 the pid found by Gamescope); outside it there is no display to watch and a running
 process counts. A game that leaves before it shows a window is reported as such.
-The fork reads a window's skip-taskbar, skip-pager and fullscreen states afresh at every map
-(3724cd5e). Wine maps ELDEN RING's window with skip-taskbar and skip-pager, unmaps it, drops them
-and maps it again; with the first map's states kept the window was focused but never listed, so its
-launch stayed on Loading and a remote guest got sound and no picture, as remote play holds the
-picture until the game shows a window. Shown in a headless fork with an X client that maps,
-unmaps, drops the states and maps again: missing from the list before, listed after.
+The fork takes a window's override-redirect flag from its MapNotify (c95a82db). Wine creates
+ELDEN RING's window override-redirect and clears the flag before mapping it; that change sends no
+ConfigureNotify, so the fork kept the flag from its CreateNotify and the window was focused but
+never listed. Its launch stayed on Loading and a remote guest got sound and no picture, as remote
+play holds the picture until the game shows a window. Shown in a headless fork with an X client that
+creates a window override-redirect, clears it 300 ms later and maps it: missing from the list
+before, listed after; the X events of ELDEN RING's launch on the stage showed that sequence.
+With it, ELDEN RING launched on Fedora from the Mac shows a window 5.5 s after it starts and the
+Mac decodes the HEVC stream: the title screen at 1920x1080 (2026-12-14).
 Verified in a headless Gamescope with an emulator that sleeps 6 s before opening
 glxgears: the panel showed Loading and the shell hid at 7 s.
 Hiding is a request to the main loop, not a call from the handoff thread: the
