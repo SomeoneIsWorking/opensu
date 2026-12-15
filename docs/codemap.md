@@ -471,6 +471,7 @@ on the same rule.
 | Path | Owns |
 | --- | --- |
 | `src/browser/browser_options.*` | The browser's command line (`parseOptions`: page, `--profile`, `--watch`) and what its address field opens (`addressOf`: an address, a host given https, else a web search) |
+| `src/input_method/*` | `opensu-input-method`, openSU's on-screen keyboard as a Wayland compositor's input method (input-method-unstable-v1, KWin's) for opensu-os: `InputMethodLink` (the private connection, the focused field's context, the input panel role), `KeyboardPanel` (an SDL window on that connection drawn by the keyboard's painter, as wide as the output and a fifth as tall; SDL's pads through `ui::pressButton`, a tap on a key; text committed, Delete, Done and the caret as keysyms) |
 | `src/browser/browser_window.*`, `main.cpp` | The browser's full-screen GTK window over WebKitGTK 4.1: Back, Forward, Reload, the address field, Close; cookies and cache in the profile; the first watched address printed and the run ended |
 
 ## Built-in libretro runner (`opensu-retro`)

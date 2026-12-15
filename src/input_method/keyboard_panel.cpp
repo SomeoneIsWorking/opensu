@@ -1,0 +1,188 @@
+#include "keyboard_panel.hpp"
+
+#include <SDL3/SDL.h>
+#include <xkbcommon/xkbcommon-keysyms.h>
+
+#include "lucent/log.h"
+
+namespace opensu::input_method {
+namespace {
+
+/// The panel's share of the output's height, as the shell docks it.
+constexpr int heightShare = 5;
+/// How long a quiet loop waits for an event, about a frame.
+constexpr int frameMs = 16;
+
+/// The window, on the input method's connection, which SDL shares rather than opening its own.
+gpu2d::WindowOptions sharing(InputMethodLink& link) {
+    SDL_SetPointerProperty(SDL_GetGlobalProperties(),
+                           SDL_PROP_GLOBAL_VIDEO_WAYLAND_WL_DISPLAY_POINTER, link.display());
+    return gpu2d::WindowOptions{.title = OPENSU_DISPLAY_NAME " keyboard",
+                                .width = 1280,
+                                .height = 160,
+                                .videoDrivers = "wayland",
+                                .customRole = true};
+}
+
+} // namespace
+
+KeyboardPanel::KeyboardPanel(InputMethodLink& link, input::KeyboardStyle style,
+                             const std::filesystem::path& assets)
+    : link_{link}, window_{sharing(link)}, canvas_{window_.device()}, text_{assets},
+      painter_{prompts_, text_} {
+    text_.load(window_.device());
+    auto* surface = static_cast<wl_surface*>(
+        SDL_GetPointerProperty(SDL_GetWindowProperties(window_.window()),
+                               SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr));
+    link_.dock(surface);
+    keyboard_.setStyle(style);
+    keyboard_.open(false);
+    fit();
+    SDL_ShowWindow(window_.window());
+}
+
+void KeyboardPanel::fit() {
+    SDL_Rect bounds{};
+    if (!SDL_GetDisplayBounds(SDL_GetDisplayForWindow(window_.window()), &bounds)) {
+        lucent::warn("input-method", "the output's size is unknown: {}", SDL_GetError());
+        return;
+    }
+    SDL_SetWindowSize(window_.window(), bounds.w, bounds.h / heightShare);
+    lucent::info("input-method", "the panel is {}x{} on a {}x{} output", bounds.w,
+                 bounds.h / heightShare, bounds.w, bounds.h);
+}
+
+gpu2d::Point KeyboardPanel::outputPixels() const {
+    SDL_Rect bounds{};
+    SDL_GetDisplayBounds(SDL_GetDisplayForWindow(window_.window()), &bounds);
+    const float density = SDL_GetWindowPixelDensity(window_.window());
+    return gpu2d::Point{static_cast<float>(bounds.w) * density,
+                        static_cast<float>(bounds.h) * density};
+}
+
+void KeyboardPanel::run() {
+    for (;;) {
+        SDL_Event event;
+        if (SDL_WaitEventTimeout(&event, frameMs)) {
+            do {
+                switch (event.type) {
+                case SDL_EVENT_QUIT:
+                    return;
+                case SDL_EVENT_DISPLAY_ADDED:
+                case SDL_EVENT_DISPLAY_REMOVED:
+                case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
+                case SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED:
+                    fit();
+                    break;
+                case SDL_EVENT_MOUSE_BUTTON_DOWN:
+                    tap(event.button.x * SDL_GetWindowPixelDensity(window_.window()),
+                        event.button.y * SDL_GetWindowPixelDensity(window_.window()));
+                    break;
+                case SDL_EVENT_FINGER_DOWN: {
+                    const gpu2d::PixelSize size = window_.pixelSize();
+                    tap(event.tfinger.x * static_cast<float>(size.width),
+                        event.tfinger.y * static_cast<float>(size.height));
+                    break;
+                }
+                default:
+                    break;
+                }
+            } while (SDL_PollEvent(&event));
+        }
+        for (const gamepad::Event& pad : pads_.takeEvents()) {
+            hear(pad);
+        }
+        paint();
+    }
+}
+
+void KeyboardPanel::hear(const gamepad::Event& event) {
+    prompts_.device.notePad(event);
+    if (event.kind != gamepad::Event::Kind::Button) {
+        return;
+    }
+    if (event.stick) {
+        switch (event.button) {
+        case gamepad::Button::Up:
+            keyboard_.stick(ui::Direction::Up, event.pressed);
+            return;
+        case gamepad::Button::Down:
+            keyboard_.stick(ui::Direction::Down, event.pressed);
+            return;
+        case gamepad::Button::Left:
+            keyboard_.stick(ui::Direction::Left, event.pressed);
+            return;
+        case gamepad::Button::Right:
+            keyboard_.stick(ui::Direction::Right, event.pressed);
+            return;
+        default:
+            break;
+        }
+    }
+    if (!event.pressed) {
+        return;
+    }
+    // The field holds the text, which the keyboard never sees: B deletes on the grid.
+    const ui::ButtonPress press = ui::pressButton(keyboard_, event.button, false);
+    if (press.caret) {
+        link_.key(*press.caret ? XKB_KEY_Left : XKB_KEY_Right);
+        return;
+    }
+    apply(press.key);
+}
+
+void KeyboardPanel::tap(float x, float y) {
+    const gpu2d::Point output = outputPixels();
+    const float top = output.y - static_cast<float>(window_.pixelSize().height);
+    const float dp = scale_.of(window_.window(), {.width = static_cast<int>(output.x),
+                                                  .height = static_cast<int>(output.y)});
+    const ui::KeyboardLayout layout =
+        ui::layoutKeyboard(ui::Rect{0.0f, 0.0f, output.x, output.y}, dp, keyboard_.style(), false);
+    for (std::size_t i = 0; i < layout.keys.size(); ++i) {
+        if (layout.keys[i].contains(x, y + top)) {
+            keyboard_.focusKey(i);
+            apply(keyboard_.press());
+            return;
+        }
+    }
+}
+
+void KeyboardPanel::apply(const ui::KeyPress& press) {
+    if (press.paste) {
+        char* clipboard = SDL_GetClipboardText();
+        link_.commit(clipboard == nullptr ? "" : clipboard);
+        SDL_free(clipboard);
+    }
+    if (press.erase) {
+        link_.key(XKB_KEY_BackSpace);
+    }
+    link_.commit(press.typed);
+    if (press.done) {
+        link_.key(XKB_KEY_Return);
+    }
+}
+
+void KeyboardPanel::paint() {
+    SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(&window_.device());
+    if (commands == nullptr) {
+        lucent::error("input-method", "cannot draw: {}", SDL_GetError());
+        return;
+    }
+    if (const std::optional<gpu2d::Surface> surface = window_.acquire(commands)) {
+        const gpu2d::Point output = outputPixels();
+        const float top = output.y - static_cast<float>(window_.pixelSize().height);
+        const float dp = scale_.of(window_.window(), {.width = static_cast<int>(output.x),
+                                                      .height = static_cast<int>(output.y)});
+        canvas_.begin(*surface, gpu2d::Colour{0, 0, 0, 0});
+        canvas_.pushTransform(gpu2d::Transform{.scale = 1.0f, .offset = {0.0f, -top}});
+        painter_.paint(canvas_, keyboard_, output, dp, ui::PanelLook{});
+        canvas_.popTransform();
+    }
+    canvas_.submit(commands);
+    if (!SDL_SubmitGPUCommandBuffer(commands)) {
+        lucent::error("input-method", "cannot present: {}", SDL_GetError());
+    }
+    text_.retire();
+}
+
+} // namespace opensu::input_method

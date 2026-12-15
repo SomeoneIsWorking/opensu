@@ -1,0 +1,57 @@
+// keyboard_panel — openSU's on-screen keyboard as the input method's panel: one SDL window on the
+// input method's own Wayland connection, its surface the input panel (`InputMethodLink::dock`),
+// as wide as the output it is on and a fifth of its height, drawn by the shell's painter. The
+// pads (SDL's) press what `ui::pressButton` says and a tap presses the key under it; what they
+// type goes to the focused field: characters committed, Delete as BackSpace, Done as Return and
+// the caret as the arrows. The paste is the clipboard's text.
+#pragma once
+
+#include <filesystem>
+#include <optional>
+
+#include "display/scale.hpp"
+#include "gamepad/sdl_pads.hpp"
+#include "gpu2d/canvas.hpp"
+#include "gpu2d/gpu_window.hpp"
+#include "input/keyboard_style.hpp"
+#include "input/prompts.hpp"
+#include "input_method_link.hpp"
+#include "interface_text.hpp"
+#include "keyboard_buttons.hpp"
+#include "on_screen_keyboard.hpp"
+#include "on_screen_keyboard_painter.hpp"
+
+namespace opensu::input_method {
+
+class KeyboardPanel {
+  public:
+    /// The panel on `link`'s connection in `style`, its face from `assets`.
+    KeyboardPanel(InputMethodLink& link, input::KeyboardStyle style,
+                  const std::filesystem::path& assets);
+
+    /// Draws and reads the pads until the compositor ends the program.
+    void run();
+
+  private:
+    /// Fits the window to the output it is on: as wide, a fifth as tall.
+    void fit();
+    void hear(const gamepad::Event& event);
+    /// The pointer pressed at `x`, `y` in the window's pixels.
+    void tap(float x, float y);
+    void apply(const ui::KeyPress& press);
+    void paint();
+    /// The output's size in pixels, which the keyboard lays out in, its bottom on the window's.
+    [[nodiscard]] gpu2d::Point outputPixels() const;
+
+    InputMethodLink& link_;
+    gpu2d::GpuWindow window_;
+    gpu2d::Canvas canvas_;
+    ui::InterfaceText text_;
+    input::Prompts prompts_;
+    ui::OnScreenKeyboard keyboard_;
+    ui::OnScreenKeyboardPainter painter_;
+    gamepad::SdlPads pads_{true};
+    display::DisplayScale scale_{{}};
+};
+
+} // namespace opensu::input_method

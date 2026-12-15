@@ -1,7 +1,7 @@
 ---
 id: 299
 title: openSU's keyboard as the OS's input method
-status: in-progress
+status: done
 created: 2026-12-15
 ---
 
@@ -37,3 +37,9 @@ builds the program from it.
 
 - 2026-12-15: the `opensu::keyboard` and `opensu::glyphs` libraries split out of `opensu_ui`; the
   shell's keyboard unchanged (search's wheel shown typing and sharing its screen in a hidden run).
+- 2026-12-15: `opensu-input-method` built (`src/input_method`): in a nested KWin
+  (`kwin_wayland --virtual --inputmethod`, its private D-Bus, the virtual keyboard force-activated)
+  the panel docks at the bottom of the output and a uinput pad types "bi" with the stick and Y and X
+  into a kdialog field, at scale 1 (panel 1280x160 on 1280x800) and at a true 1.5 (1280x160 logical
+  on 1280x800, 1.5 pixels per dp). It needed gpu2d's window to take a custom Wayland role
+  (gpu2d 2c747d3, pinned). The desktop file KWin's `InputMethod` names is the image's.

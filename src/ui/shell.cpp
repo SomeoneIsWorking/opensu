@@ -217,7 +217,7 @@ void Shell::drawPicture(Canvas& canvas, const gpu2d::TextureView& picture,
                                  static_cast<float>(picture.height)},
                      where, white);
     } else {
-        canvas.upscaled(picture, where);
+        canvas.upscaled(picture, where, std::nullopt);
     }
 }
 
