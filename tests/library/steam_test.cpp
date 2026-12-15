@@ -306,6 +306,70 @@ void fumaroleOwnedWithoutSteam(const Fixture& fixture) {
            "fumarole's error line is the failure");
 }
 
+/// A failed listing of the owned games keeps the last good list, from this run or kept on disk, and
+/// asks again; only a sign-out forgets it.
+void fumaroleFailedListKeepsGames(const Fixture& fixture) {
+    const fs::path data = fixture.base / "fumarole-failing";
+    const fs::path program = fixture.base / "bin" / "fumarole-failing";
+    const fs::path kept = fixture.base / "cache" / "fumarole-owned.json";
+    const auto stub = [&program](const std::string& list, const std::string& auth) {
+        write(program, "#!/bin/sh\ncase \"$1\" in\ninstalled) echo '[]' ;;\nlist) " + list +
+                           " ;;\nauth) " + auth + " ;;\nupdates) echo '[]' ;;\nesac\n");
+        fs::permissions(program, fs::perms::owner_exec, fs::perm_options::add);
+    };
+    const std::string good =
+        "echo '[{\"app_id\":858710,\"name\":\"Gravity Circuit\",\"os\":[\"windows\"]}]'";
+    const std::string failing = "echo '[x] [fumarole:error] logon failed: LoggedInElsewhere' >&2; "
+                                "exit 1";
+    const Library none = Library::discover(fixture.base / "no-steam-home", {});
+    const opensu::library::fumarole::Installs installs{.program = program, .dataDir = data};
+
+    stub(good, "echo player");
+    opensu::library::steam::Provider first{none, installs, true, false, kept};
+    expect(find(first.list(std::stop_token{}), "steam:858710") != nullptr && fs::exists(kept) &&
+               !first.listAgainIn(),
+           "a good owned list is listed and kept on disk");
+
+    stub(failing, "echo player");
+    expect(find(first.list(std::stop_token{}), "steam:858710") != nullptr,
+           "the owned list from this run stays");
+    opensu::library::steam::Provider later{none, installs, true, false, kept};
+    const std::vector<Game> games = later.list(std::stop_token{});
+    expect(find(games, "steam:858710") != nullptr &&
+               later.listAgainIn() == opensu::library::steam::ownedRetryAfter,
+           "a failed listing at start keeps the list kept on disk and asks again");
+    stub(good, "echo player");
+    expect(find(later.list(std::stop_token{}), "steam:858710") != nullptr && !later.listAgainIn(),
+           "the next good listing stops asking again");
+
+    stub(failing, "echo player");
+    opensu::library::steam::Provider keepsNothing{none, installs, true};
+    expect(find(keepsNothing.list(std::stop_token{}), "steam:858710") == nullptr &&
+               keepsNothing.listAgainIn().has_value(),
+           "a failed first listing with nothing kept lists no owned game and asks again");
+
+    stub(failing, "exit 1");
+    opensu::library::steam::Provider signedOut{none, installs, true, false, kept};
+    bool refused = false;
+    try {
+        static_cast<void>(signedOut.list(std::stop_token{}));
+    } catch (const opensu::library::fumarole::SignedOut&) {
+        refused = true;
+    }
+    expect(refused && !fs::exists(kept), "a sign-out forgets the kept list");
+
+    stub(failing, "echo player");
+    try {
+        static_cast<void>(installs.owned());
+        expect(false, "a failed listing throws");
+    } catch (const opensu::library::fumarole::SignedOut&) {
+        expect(false, "a failed listing while signed in is no sign-out");
+    } catch (const std::runtime_error& error) {
+        expect(std::string{error.what()}.ends_with("logon failed: LoggedInElsewhere"),
+               "a failed listing says fumarole's own error");
+    }
+}
+
 /// With Steam added through fumarole, the Steam client's installs are listed installed beside the
 /// owned games fumarole can install, each once.
 void fumaroleOwnedBesideSteam(const Fixture& fixture, const Library& library) {
@@ -345,6 +409,7 @@ void fumaroleOwnedBesideSteam(const Fixture& fixture, const Library& library) {
 int main() try {
     Fixture fixture;
     fumaroleOwnedWithoutSteam(fixture);
+    fumaroleFailedListKeepsGames(fixture);
 
     const Library library = Library::discover(fixture.base / "", {fixture.root});
     expect(library.roots().size() == 1, "one install root discovered");

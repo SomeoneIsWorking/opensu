@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <functional>
+#include <string>
+#include <string_view>
 #include <thread>
 
 #include "lucent/log.h"
@@ -44,6 +47,48 @@ bool makePipe(Handle& reader, Handle& writer, ChildEnd childEnd = ChildEnd::Writ
     const Handle& kept = childEnd == ChildEnd::Write ? reader : writer;
     return SetHandleInformation(kept.get(), HANDLE_FLAG_INHERIT, 0) != 0;
 }
+
+/// One of a child's outputs, cut into lines for its callback; closed once every writer is gone.
+struct LineSplit {
+    Handle* reader{nullptr};
+    const std::function<void(std::string_view)>* onLine{nullptr};
+    std::string pending{};
+    bool open{false};
+
+    /// Reads what is waiting; false when nothing was.
+    bool read(std::array<char, 4096>& chunk) {
+        DWORD available = 0;
+        if (PeekNamedPipe(reader->get(), nullptr, 0, nullptr, &available, nullptr) == 0) {
+            open = false;
+            return false;
+        }
+        if (available == 0) {
+            return false;
+        }
+        DWORD got = 0;
+        const DWORD want = std::min<DWORD>(available, static_cast<DWORD>(chunk.size()));
+        if (ReadFile(reader->get(), chunk.data(), want, &got, nullptr) == 0 || got == 0) {
+            open = false;
+            return false;
+        }
+        pending.append(chunk.data(), got);
+        for (std::size_t end = pending.find('\n'); end != std::string::npos;
+             end = pending.find('\n')) {
+            std::string_view text = std::string_view{pending}.substr(0, end);
+            if (text.ends_with('\r')) {
+                text.remove_suffix(1);
+            }
+            (*onLine)(text);
+            pending.erase(0, end + 1);
+        }
+        return true;
+    }
+    void finish() {
+        if (!pending.empty()) {
+            (*onLine)(pending);
+        }
+    }
+};
 
 /// A started child: its process, and the Job Object that owns what it starts.
 struct Started {
@@ -153,13 +198,18 @@ std::optional<int> child::run(const std::string& program, const std::vector<std:
 std::optional<int> child::stream(const std::string& program, const std::vector<std::string>& args,
                                  const std::function<void(std::string_view)>& onLine,
                                  const std::stop_token& stop, CaptureErrors errors,
-                                 std::string_view input) {
+                                 std::string_view input,
+                                 const std::function<void(std::string_view)>& onErrorLine) {
     Handle reader;
     Handle writer;
     Handle inReader;
     Handle inWriter;
+    Handle errorReader;
+    Handle errorWriter;
+    const bool apart = errors == CaptureErrors::Apart;
     if (!makePipe(reader, writer) ||
-        (!input.empty() && !makePipe(inReader, inWriter, ChildEnd::Read))) {
+        (!input.empty() && !makePipe(inReader, inWriter, ChildEnd::Read)) ||
+        (apart && !makePipe(errorReader, errorWriter))) {
         lucent::warn("launch", "cannot make a pipe for {}: error {}", program, lastError());
         return std::nullopt;
     }
@@ -171,12 +221,15 @@ std::optional<int> child::stream(const std::string& program, const std::vector<s
         discarded.reset(openNull(GENERIC_WRITE));
     }
     Started started;
-    const HANDLE errorsTo = errors == CaptureErrors::Merged ? writer.get() : discarded.get();
+    const HANDLE errorsTo = errors == CaptureErrors::Merged ? writer.get()
+                            : apart                         ? errorWriter.get()
+                                                            : discarded.get();
     if (!start(program, args, {.input = inReader.get(), .output = writer.get(), .errors = errorsTo},
                started)) {
         return std::nullopt;
     }
     writer.close();
+    errorWriter.close();
     inReader.close();
     // Fed apart from the reads, so a child that writes before it reads cannot stall both.
     std::jthread feeder;
@@ -195,41 +248,27 @@ std::optional<int> child::stream(const std::string& program, const std::vector<s
         }};
     }
 
-    std::string pending;
+    // stdout, then stderr when it is kept apart; both read as they come, so neither fills up.
+    std::array<LineSplit, 2> splits{
+        LineSplit{.reader = &reader, .onLine = &onLine, .open = true},
+        LineSplit{.reader = &errorReader, .onLine = &onErrorLine, .open = apart}};
     std::array<char, 4096> chunk{};
-    for (;;) {
+    while (std::ranges::any_of(splits, &LineSplit::open)) {
         if (stop.stop_requested()) {
             TerminateJobObject(started.job.get(), 1);
             WaitForSingleObject(started.process.get(), INFINITE);
             return std::nullopt;
         }
-        DWORD available = 0;
-        // Fails once every writer is gone: the child and whatever inherited its output.
-        if (PeekNamedPipe(reader.get(), nullptr, 0, nullptr, &available, nullptr) == 0) {
-            break;
+        bool read = false;
+        for (LineSplit& split : splits) {
+            read = (split.open && split.read(chunk)) || read;
         }
-        if (available == 0) {
+        if (!read) {
             std::this_thread::sleep_for(step);
-            continue;
-        }
-        DWORD got = 0;
-        const DWORD want = std::min<DWORD>(available, static_cast<DWORD>(chunk.size()));
-        if (ReadFile(reader.get(), chunk.data(), want, &got, nullptr) == 0 || got == 0) {
-            break;
-        }
-        pending.append(chunk.data(), got);
-        for (std::size_t end = pending.find('\n'); end != std::string::npos;
-             end = pending.find('\n')) {
-            std::string_view text = std::string_view{pending}.substr(0, end);
-            if (text.ends_with('\r')) {
-                text.remove_suffix(1);
-            }
-            onLine(text);
-            pending.erase(0, end + 1);
         }
     }
-    if (!pending.empty()) {
-        onLine(pending);
+    for (LineSplit& split : splits) {
+        split.finish();
     }
     WaitForSingleObject(started.process.get(), INFINITE);
     return exitCodeOf(started.process.get());

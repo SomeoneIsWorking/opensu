@@ -18,6 +18,9 @@
 
 namespace opensu::library::steam {
 
+/// How long after a failed listing of fumarole's owned games it is asked again.
+inline constexpr std::chrono::seconds ownedRetryAfter{std::chrono::minutes{2}};
+
 /// One place Steam keeps games.
 struct LibraryFolder {
     std::filesystem::path path;
@@ -71,22 +74,28 @@ class Provider final : public library::Provider {
   public:
     /// Without `steamClient` (a run that starts and attaches to no Steam), the games Steam
     /// installed launch through fumarole when it is here. `throughFumarole`: Steam is added
-    /// through fumarole, so its owned games are listed beside Steam's.
+    /// through fumarole, so its owned games are listed beside Steam's. `ownedKept`: where the
+    /// last good list of the owned games is kept, for a listing that fails; empty keeps none.
     Provider(Library library, fumarole::Installs fumarole, bool steamClient,
-             bool throughFumarole = false);
+             bool throughFumarole = false, std::filesystem::path ownedKept = {});
 
     [[nodiscard]] Source source() const override {
         return Source::Steam;
     }
     [[nodiscard]] std::vector<Game> list(const std::stop_token& stop) override;
+    /// `ownedRetryAfter` while the owned games are the last good list kept for a failed listing.
+    [[nodiscard]] std::optional<std::chrono::seconds> listAgainIn() const override;
 
   private:
     Library library_;
     fumarole::Installs fumarole_;
     bool steamClient_;
     bool throughFumarole_;
-    /// fumarole's owned games, asked on the first listing that lists them.
+    std::filesystem::path ownedKept_;
+    /// fumarole's owned games, asked on the first listing that lists them and again while the
+    /// last ask failed (`ownedStale_`).
     std::optional<std::vector<Game>> owned_;
+    bool ownedStale_{false};
     /// fumarole's last update check, the install list it was asked for and when.
     std::optional<std::vector<fumarole::InstallUpdate>> updates_;
     std::string updatesListing_;
@@ -95,6 +104,9 @@ class Provider final : public library::Provider {
     /// Marks each installed game behind as fumarole's update check says, asking it again when
     /// fumarole's install list (`listing`) changed or the last check is old.
     void markUpdates(std::vector<Game>& games, const std::string& listing);
+    /// Asks fumarole for the owned games; a failed ask keeps the last good list (this run's, else
+    /// the one kept on disk) and is asked again, a sign-out forgets it.
+    void listOwned();
 };
 
 } // namespace opensu::library::steam

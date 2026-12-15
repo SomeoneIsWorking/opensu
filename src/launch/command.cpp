@@ -45,7 +45,11 @@ std::optional<Captured> runCaptured(const std::string& program,
             captured.output.append(line);
             captured.output.push_back('\n');
         },
-        std::stop_token{}, errors);
+        std::stop_token{}, errors, {},
+        [&captured](std::string_view line) {
+            captured.errors.append(line);
+            captured.errors.push_back('\n');
+        });
     if (!status) {
         return std::nullopt;
     }

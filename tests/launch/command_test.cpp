@@ -80,6 +80,14 @@ int main() try {
                                     opensu::launch::CaptureErrors::Merged);
     expect(merged && merged->status == 2 && merged->output == "out\nerr\n",
            "merged capture keeps stderr in the output");
+    // More stderr than a pipe holds before stdout, so reading one alone would stall.
+    const auto apart = runCaptured("/bin/sh",
+                                   {"-c", "head -c 200000 /dev/zero | tr '\\0' e >&2; echo >&2; "
+                                          "echo why >&2; echo out; exit 5"},
+                                   opensu::launch::CaptureErrors::Apart);
+    expect(apart && apart->status == 5 && apart->output == "out\n" &&
+               apart->errors.ends_with("\nwhy\n") && apart->errors.size() == 200005,
+           "capture apart keeps stderr in errors, read beside stdout");
     expect(!runCaptured("/no/such/program", {}).has_value(), "a captured missing program fails");
     lines.clear();
     expect(runStreaming("/bin/sh", {"-c", "read x; echo got:$x"}, collect, never) == 0 &&

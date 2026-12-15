@@ -1,4 +1,6 @@
 #include "steam.hpp"
+#include "fileio/atomic_write.hpp"
+#include "fileio/read_whole.hpp"
 #include "steam_compat.hpp"
 #include "steam_host.hpp"
 #include "store_builds.hpp"
@@ -616,9 +618,55 @@ std::vector<Game> Library::list() const {
 }
 
 Provider::Provider(Library library, fumarole::Installs fumarole, bool steamClient,
-                   bool throughFumarole)
+                   bool throughFumarole, std::filesystem::path ownedKept)
     : library_{std::move(library)}, fumarole_{std::move(fumarole)}, steamClient_{steamClient},
-      throughFumarole_{throughFumarole} {
+      throughFumarole_{throughFumarole}, ownedKept_{std::move(ownedKept)} {
+}
+
+std::optional<std::chrono::seconds> Provider::listAgainIn() const {
+    if (ownedStale_) {
+        return ownedRetryAfter;
+    }
+    return std::nullopt;
+}
+
+void Provider::listOwned() {
+    std::string printed;
+    try {
+        owned_ = fumarole_.owned(&printed);
+        ownedStale_ = false;
+        std::string error;
+        if (!ownedKept_.empty() && !fileio::writeWhole(ownedKept_, printed, error)) {
+            lucent::warn("library", "cannot keep fumarole's list of owned games: {}", error);
+        }
+        return;
+    } catch (const fumarole::SignedOut&) {
+        owned_.reset();
+        ownedStale_ = false;
+        std::error_code removed;
+        fs::remove(ownedKept_, removed);
+        throw;
+    } catch (const std::runtime_error& error) {
+        ownedStale_ = true;
+        lucent::warn("library", "{}; the last list is kept and asked for again in {} s",
+                     error.what(), ownedRetryAfter.count());
+    }
+    if (owned_) {
+        return;
+    }
+    owned_.emplace();
+    if (ownedKept_.empty()) {
+        return;
+    }
+    std::string error;
+    if (const std::optional<std::string> kept = fileio::readWhole(ownedKept_, error)) {
+        try {
+            owned_ = fumarole::parseOwned(*kept);
+        } catch (const std::runtime_error& unreadable) {
+            lucent::warn("library", "the kept list of owned games is unreadable: {}",
+                         unreadable.what());
+        }
+    }
 }
 
 namespace {
@@ -670,10 +718,10 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     // fumarole is the store with no Steam here, or when Steam is added through it: every owned
     // game it can install is listed.
     const bool ownedListed = !fumarole_.program.empty() && (!steamHere || throughFumarole_);
-    if (ownedListed && !owned_) {
-        owned_ = fumarole_.owned();
+    if (ownedListed && (!owned_ || ownedStale_)) {
+        listOwned();
     }
-    if (ownedListed) {
+    if (ownedListed && owned_) {
         for (const Game& game : *owned_) {
             if (std::ranges::find(fumarole, game.id, &Game::id) == fumarole.end() &&
                 std::ranges::find(games, game.id, &Game::id) == games.end()) {

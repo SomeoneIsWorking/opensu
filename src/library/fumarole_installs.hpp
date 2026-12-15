@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -28,6 +29,17 @@ struct InstallUpdate {
 /// The installs in `fumarole updates --json`'s array; throws std::runtime_error when `text` is not
 /// that array.
 [[nodiscard]] std::vector<InstallUpdate> parseUpdates(std::string_view text);
+
+/// fumarole has no Steam account kept: the player signed out, or never signed in.
+class SignedOut : public std::runtime_error {
+  public:
+    SignedOut() : std::runtime_error{"fumarole is not signed in to Steam"} {
+    }
+};
+
+/// The lock in fumarole's data directory that keeps two of this machine's openSUs from logging
+/// fumarole on to Steam at once: a second logon of an account ends the first.
+inline constexpr std::string_view logonLockFile = "opensu-logon.lock";
 
 /// Where fumarole is on this machine.
 struct Installs {
@@ -50,9 +62,11 @@ struct Installs {
     [[nodiscard]] std::optional<std::vector<InstallUpdate>> updates() const;
 
     /// The account's owned games fumarole can install here (`parseOwned`), as Steam games not
-    /// installed here that `fumarole install` installs. Throws when fumarole is not signed in,
-    /// cannot be reached or prints an unreadable list.
-    [[nodiscard]] std::vector<Game> owned() const;
+    /// installed here that `fumarole install` installs; `listing`, when given, gets the list as
+    /// fumarole printed it. Throws `SignedOut` when fumarole keeps no account, else
+    /// std::runtime_error with fumarole's own error when it cannot list or prints an unreadable
+    /// list.
+    [[nodiscard]] std::vector<Game> owned(std::string* listing = nullptr) const;
 
     /// The Steam account fumarole keeps (`fumarole auth --status`, offline): its name, else
     /// nothing, also when fumarole is not installed.

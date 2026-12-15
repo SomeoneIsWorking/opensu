@@ -1,7 +1,7 @@
 ---
 id: 311
 title: One failed fumarole listing drops every Steam game from the library and the LAN share
-status: open
+status: resolved
 symptom: Fedora shared 128 games instead of 169; the log said "fumarole could not list the account's games; is it signed in?" though fumarole was signed in
 state_items: []
 tags: [steam, fumarole, library]
@@ -29,3 +29,26 @@ Wrong twice:
 Expected: a failed listing keeps the last known Steam games, says what failed (fumarole's own
 error), and retries; only a real sign-out empties the list. Concurrent fumarole logons from one
 machine are serialised or share one session.
+
+## Cause and fix
+
+- Cause: `steam::Provider::list` let `Installs::owned`'s throw end the whole Steam listing, so the
+  catalog showed Steam as needing attention with no games, installed ones too
+  (`library::readProvider`). `Installs::owned` ran `fumarole list` with stderr discarded and blamed
+  sign-in for every failure, and nothing kept two openSUs from logging fumarole on at once.
+- Fix:
+  - `Installs::owned` reads fumarole's stderr apart (`launch::CaptureErrors::Apart`) and throws
+    fumarole's own error. It throws `SignedOut` only when `fumarole auth --status` says no account
+    is kept.
+  - `steam::Provider` keeps the last good owned list, this run's or the one kept at
+    `<cache>/fumarole-owned.json`, across a failed listing, and asks the loader to list again
+    after `ownedRetryAfter` (`Provider::listAgainIn`). A sign-out forgets the list and its file.
+  - `list`, `updates` and `web-session` run one at a time on the machine, under a waiting lock in
+    fumarole's data dir (`fumarole::logonLockFile`, `fileio::LockWait::Yes`).
+- Shown 2026-12-15 (Fedora, a throwaway profile with LAN off, Steam through a stand-in fumarole
+  on PATH): one run listed the stand-in's two owned games and kept the list. The next run's `list`
+  failed with "[fumarole:error] logon failed: LoggedInElsewhere". The log said "fumarole could not
+  list the account's games: logon failed: LoggedInElsewhere; the last list is kept and asked for
+  again in 120 s". The library kept its 3 games, and a search for Gravity found the Steam game, with
+  Steam shown ready. Two minutes later the stand-in was asked again (`installed`, `list`) and
+  answered.

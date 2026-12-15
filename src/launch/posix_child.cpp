@@ -6,6 +6,7 @@
 #include <cerrno>
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -41,6 +42,27 @@ int exitCode(int status) {
 }
 
 constexpr auto readSlice = std::chrono::milliseconds{100};
+
+/// One of a child's outputs, cut into lines for its callback; `fd` is -1 once it ends.
+struct LineSplit {
+    int fd{-1};
+    const std::function<void(std::string_view)>* onLine{nullptr};
+    std::string pending{};
+
+    void take(std::string_view bytes) {
+        pending.append(bytes);
+        for (std::size_t end = pending.find('\n'); end != std::string::npos;
+             end = pending.find('\n')) {
+            (*onLine)(std::string_view{pending}.substr(0, end));
+            pending.erase(0, end + 1);
+        }
+    }
+    void finish() {
+        if (!pending.empty()) {
+            (*onLine)(pending);
+        }
+    }
+};
 /// How long a stopped child has to end on SIGTERM before it is killed.
 constexpr auto termGrace = std::chrono::seconds{2};
 /// How long a dropped conversation's child has to end on its closed pipes before it is signalled.
@@ -176,15 +198,21 @@ std::optional<int> child::run(const std::string& program, const std::vector<std:
 std::optional<int> child::stream(const std::string& program, const std::vector<std::string>& args,
                                  const std::function<void(std::string_view)>& onLine,
                                  const std::stop_token& stop, CaptureErrors errors,
-                                 std::string_view input) {
+                                 std::string_view input,
+                                 const std::function<void(std::string_view)>& onErrorLine) {
     std::array<int, 2> ends{};
     std::array<int, 2> inEnds{-1, -1};
-    if (!openChildPipe(ends) || (!input.empty() && !openChildPipe(inEnds))) {
+    std::array<int, 2> errorEnds{-1, -1};
+    const bool apart = errors == CaptureErrors::Apart;
+    if (!openChildPipe(ends) || (!input.empty() && !openChildPipe(inEnds)) ||
+        (apart && !openChildPipe(errorEnds))) {
         lucent::warn("launch", "cannot make a pipe for {}: {}", program, std::strerror(errno));
         return std::nullopt;
     }
     Descriptor reader{ends[0]};
     Descriptor writer{ends[1]};
+    Descriptor errorReader{errorEnds[0]};
+    Descriptor errorWriter{errorEnds[1]};
     Descriptor inReader{inEnds[0]};
     Descriptor inWriter{inEnds[1]};
 
@@ -200,6 +228,8 @@ std::optional<int> child::stream(const std::string& program, const std::vector<s
     posix_spawn_file_actions_adddup2(&actions, writer.get(), STDOUT_FILENO);
     if (errors == CaptureErrors::Merged) {
         posix_spawn_file_actions_adddup2(&actions, writer.get(), STDERR_FILENO);
+    } else if (apart) {
+        posix_spawn_file_actions_adddup2(&actions, errorWriter.get(), STDERR_FILENO);
     } else {
         posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
     }
@@ -218,6 +248,7 @@ std::optional<int> child::stream(const std::string& program, const std::vector<s
         return std::nullopt;
     }
     writer.close();
+    errorWriter.close();
     inReader.close();
     // Fed apart from the reads, so a child that writes before it reads cannot stall both.
     std::jthread feeder;
@@ -228,36 +259,47 @@ std::optional<int> child::stream(const std::string& program, const std::vector<s
         }};
     }
 
-    std::string pending;
+    // stdout, then stderr when it is kept apart; both read as they come, so neither fills up.
+    std::array<LineSplit, 2> splits{LineSplit{.fd = reader.get(), .onLine = &onLine},
+                                    LineSplit{.fd = errorReader.get(), .onLine = &onErrorLine}};
     std::array<char, 4096> chunk{};
-    bool open = true;
-    while (open) {
+    for (;;) {
         if (stop.stop_requested()) {
             endGroup(pid);
             return std::nullopt;
         }
-        pollfd watch{.fd = reader.get(), .events = POLLIN, .revents = 0};
-        const int ready = poll(&watch, 1, static_cast<int>(readSlice.count()));
+        std::array<pollfd, 2> watch{};
+        nfds_t watched = 0;
+        for (const LineSplit& split : splits) {
+            if (split.fd >= 0) {
+                watch.at(watched++) = pollfd{.fd = split.fd, .events = POLLIN, .revents = 0};
+            }
+        }
+        if (watched == 0) {
+            break;
+        }
+        const int ready = poll(watch.data(), watched, static_cast<int>(readSlice.count()));
         if (ready < 0 && errno != EINTR) {
             break;
         }
         if (ready <= 0) {
             continue;
         }
-        const ssize_t got = read(reader.get(), chunk.data(), chunk.size());
-        if (got <= 0) {
-            open = got < 0 && errno == EINTR;
-            continue;
-        }
-        pending.append(chunk.data(), static_cast<std::size_t>(got));
-        for (std::size_t end = pending.find('\n'); end != std::string::npos;
-             end = pending.find('\n')) {
-            onLine(std::string_view{pending}.substr(0, end));
-            pending.erase(0, end + 1);
+        for (nfds_t at = 0; at < watched; ++at) {
+            if (watch.at(at).revents == 0) {
+                continue;
+            }
+            LineSplit& split = *std::ranges::find(splits, watch.at(at).fd, &LineSplit::fd);
+            const ssize_t got = read(split.fd, chunk.data(), chunk.size());
+            if (got > 0) {
+                split.take(std::string_view{chunk.data(), static_cast<std::size_t>(got)});
+            } else if (got == 0 || errno != EINTR) {
+                split.fd = -1;
+            }
         }
     }
-    if (!pending.empty()) {
-        onLine(pending);
+    for (LineSplit& split : splits) {
+        split.finish();
     }
     int status = 0;
     while (waitpid(pid, &status, 0) < 0) {

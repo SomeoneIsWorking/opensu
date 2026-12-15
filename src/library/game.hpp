@@ -346,6 +346,11 @@ class Provider {
     [[nodiscard]] virtual Source source() const = 0;
     /// The store's games; a listing that waits on the network ends once `stop` is requested.
     [[nodiscard]] virtual std::vector<Game> list(const std::stop_token& stop) = 0;
+    /// How long after its last listing it wants to list again, when that listing kept an old
+    /// part for one that failed; nothing when it has no reason to.
+    [[nodiscard]] virtual std::optional<std::chrono::seconds> listAgainIn() const {
+        return std::nullopt;
+    }
 };
 
 /// Reads one provider. A provider that fails is reported in the status, with no games, so one

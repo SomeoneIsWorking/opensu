@@ -38,17 +38,19 @@ resolveExecutable(const std::string& program, const std::vector<std::filesystem:
                                               const std::stop_token& stop,
                                               std::string_view input = {});
 
-/// The status and stdout of a finished command.
+/// The status and stdout of a finished command, and its stderr when kept apart.
 struct Captured {
     int status{};
     std::string output;
+    std::string errors{};
 };
 
-/// Where a captured child's stderr goes.
-enum class CaptureErrors : std::uint8_t { Discarded, Merged };
+/// Where a captured child's stderr goes: nowhere, into the output, or into `Captured::errors`.
+enum class CaptureErrors : std::uint8_t { Discarded, Merged, Apart };
 
-/// Runs `program` with stdin closed, collecting stdout until it exits; stderr is discarded, or
-/// merged into the output with `Merged`. Returns nothing when it could not be run.
+/// Runs `program` with stdin closed, collecting stdout until it exits; stderr is discarded, merged
+/// into the output with `Merged`, or kept in `errors` with `Apart`. Returns nothing when it could
+/// not be run.
 [[nodiscard]] std::optional<Captured> runCaptured(const std::string& program,
                                                   const std::vector<std::string>& args,
                                                   CaptureErrors errors = CaptureErrors::Discarded);

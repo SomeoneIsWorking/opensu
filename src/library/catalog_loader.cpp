@@ -1,6 +1,7 @@
 #include "catalog_loader.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <utility>
 
 namespace opensu::library {
@@ -122,18 +123,29 @@ void CatalogLoader::waitIdle() {
 }
 
 void CatalogLoader::run(Job& job, const std::stop_token& stop) {
+    // When the provider asked to list again, after a listing that kept an old part.
+    std::optional<std::chrono::steady_clock::time_point> again;
     while (!stop.stop_requested()) {
         {
             std::unique_lock lock{mutex_};
-            if (!wake_.wait(lock, stop, [&job] {
-                    return job.wanted;
-                })) {
+            const auto wanted = [&job] {
+                return job.wanted;
+            };
+            // Woken, or the provider's time to list again came.
+            if (again) {
+                static_cast<void>(wake_.wait_until(lock, stop, *again, wanted));
+            } else {
+                static_cast<void>(wake_.wait(lock, stop, wanted));
+            }
+            if (stop.stop_requested()) {
                 return;
             }
             job.wanted = false;
             job.busy = true;
         }
         std::optional<SourceListing> listing = readProvider(*job.provider, stop);
+        const std::optional<std::chrono::seconds> wait = job.provider->listAgainIn();
+        again = wait ? std::optional{std::chrono::steady_clock::now() + *wait} : std::nullopt;
         {
             const std::lock_guard lock{mutex_};
             if (!job.retired && listing) {

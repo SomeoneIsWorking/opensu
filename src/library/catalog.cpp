@@ -29,7 +29,8 @@ Catalog makeCatalog(const config::Config& config, bool hidden, bool steamClient,
     if (stores.steam) {
         catalog.add(std::make_unique<steam::Provider>(
             steam::Library::discover(config.home, config.steamRoots), std::move(fumaroleInstalls),
-            steamClient && !stores.fumarole, stores.fumarole));
+            steamClient && !stores.fumarole, stores.fumarole,
+            config.cacheDir / "fumarole-owned.json"));
     }
     if (stores.epic) {
         catalog.add(std::make_unique<epic::Provider>());

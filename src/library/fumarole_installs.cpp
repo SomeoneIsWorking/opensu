@@ -10,12 +10,53 @@
 #include <nlohmann/json.hpp>
 
 #include "fileio/host_path.hpp"
+#include "fileio/instance_lock.hpp"
 #include "launch/command.hpp"
 #include "library/store_builds.hpp"
 
 namespace opensu::library::fumarole {
 
 namespace fs = std::filesystem;
+
+namespace {
+
+/// `args` run with fumarole logged on to Steam: one such run on this machine at a time, its stderr
+/// kept apart from what it prints.
+std::optional<launch::Captured> loggedOn(const Installs& installs,
+                                         const std::vector<std::string>& args) {
+    const fileio::InstanceLock logon{installs.dataDir / logonLockFile, fileio::LockWait::Yes};
+    if (!logon.held()) {
+        lucent::warn("fumarole", "logging on without the logon lock; another openSU may end it");
+    }
+    return launch::runCaptured(installs.program.string(), args, launch::CaptureErrors::Apart);
+}
+
+/// What went wrong in a failed fumarole run, in its own words: its last error line, else its
+/// last line, else its exit status.
+std::string failureOf(const std::optional<launch::Captured>& result) {
+    if (!result) {
+        return "fumarole could not be run";
+    }
+    std::string_view errors = result->errors;
+    std::string_view last;
+    while (!errors.empty()) {
+        const std::size_t end = errors.find('\n');
+        const std::string_view line = errors.substr(0, end);
+        if (const std::optional<std::string> error = installFailure(line)) {
+            return *error;
+        }
+        if (!line.empty()) {
+            last = line;
+        }
+        errors.remove_prefix(end == std::string_view::npos ? errors.size() : end + 1);
+    }
+    if (!last.empty()) {
+        return std::string{last};
+    }
+    return "fumarole exited with status " + std::to_string(result->status);
+}
+
+} // namespace
 
 Installs Installs::find(const std::vector<fs::path>& executablePath, const fs::path& dataDir) {
     return Installs{.program = launch::resolveExecutable("fumarole", executablePath),
@@ -47,10 +88,9 @@ std::optional<std::vector<InstallUpdate>> Installs::updates() const {
     if (program.empty()) {
         return std::nullopt;
     }
-    const std::optional<launch::Captured> result =
-        launch::runCaptured(program.string(), {"updates", "--json"});
+    const std::optional<launch::Captured> result = loggedOn(*this, {"updates", "--json"});
     if (!result || result->status != 0) {
-        lucent::warn("library", "fumarole could not check for updates; is it signed in?");
+        lucent::warn("library", "fumarole could not check for updates: {}", failureOf(result));
         return std::nullopt;
     }
     try {
@@ -83,17 +123,24 @@ std::vector<InstallUpdate> parseUpdates(std::string_view text) {
     return updates;
 }
 
-std::vector<Game> Installs::owned() const {
+std::vector<Game> Installs::owned(std::string* listing) const {
     if (program.empty()) {
         return {};
     }
-    const std::optional<launch::Captured> result =
-        launch::runCaptured(program.string(), {"list", "--json"});
+    const std::optional<launch::Captured> result = loggedOn(*this, {"list", "--json"});
     if (!result || result->status != 0) {
-        throw std::runtime_error{"fumarole could not list the account's games; is it signed in?"};
+        if (!account()) {
+            throw SignedOut{};
+        }
+        throw std::runtime_error{"fumarole could not list the account's games: " +
+                                 failureOf(result)};
     }
     try {
-        return parseOwned(result->output);
+        std::vector<Game> games = parseOwned(result->output);
+        if (listing != nullptr) {
+            *listing = result->output;
+        }
+        return games;
     } catch (const std::runtime_error& error) {
         throw std::runtime_error{std::string{"fumarole's owned games list is unreadable: "} +
                                  error.what()};
@@ -119,10 +166,9 @@ std::optional<std::string> Installs::webLogin() const {
     if (program.empty()) {
         return std::nullopt;
     }
-    const std::optional<launch::Captured> result =
-        launch::runCaptured(program.string(), {"web-session"});
+    const std::optional<launch::Captured> result = loggedOn(*this, {"web-session"});
     if (!result || result->status != 0) {
-        lucent::info("fumarole", "no Steam web login; is fumarole signed in?");
+        lucent::info("fumarole", "no Steam web login: {}", failureOf(result));
         return std::nullopt;
     }
     const nlohmann::json session = nlohmann::json::parse(result->output, nullptr, false);
