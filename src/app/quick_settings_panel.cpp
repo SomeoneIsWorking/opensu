@@ -116,6 +116,7 @@ void QuickSettingsPanel::open(std::size_t tab, bool customize) {
     sounds_.play(audio::Effect::OpenContextMenu);
     system_.read();
     settings_.refresh();
+    statusStale_ = true;
     navigator_.push(std::make_unique<QuickSettingsScreen>(*this, tab, customize));
 }
 
@@ -233,6 +234,27 @@ void QuickSettingsPanel::say(const std::string& text) const {
     hooks_.say(text, false);
 }
 
+std::string QuickSettingsPanel::status() {
+    std::string line = hooks_.clock();
+    if (statusStale_ || line != statusClock_) {
+        statusStale_ = false;
+        statusClock_ = line;
+        batteryNow_ = battery_.read();
+        wifiNow_ = wifi_.read();
+    }
+    if (batteryNow_) {
+        line += "  ·  Battery " + std::to_string(batteryNow_->percent) + "%";
+        if (batteryNow_->charging) {
+            line += ", charging";
+        }
+    }
+    if (wifiNow_) {
+        line += wifiNow_->connected ? "  ·  Wi-Fi " + std::to_string(wifiNow_->percent) + "%"
+                                    : std::string{"  ·  No Wi-Fi"};
+    }
+    return line;
+}
+
 void QuickSettingsPanel::run(const std::string& id, int step) {
     settings_.run(id, step);
     settings_.refresh();
@@ -256,6 +278,7 @@ std::unique_ptr<tk::Widget> QuickSettingsScreen::build(const tk::Theme& theme) {
     auto root = std::make_unique<tk::Backdrop>();
     root->pad(tk::Insets::all(spacing.pad * 1.5f)).space(spacing.pad);
     root->add<tk::Label>(editing_ ? std::string{"Customize"} : title(), tk::TextRole::Title);
+    root->add<tk::Label>(panel_.status(), tk::TextRole::Body);
     buildTabs(*root, theme, layout);
     tk::ScrollView& scroll = root->add<tk::ScrollView>("quickSettings/rows");
     scroll.grow();

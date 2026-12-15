@@ -159,6 +159,10 @@ class Hud {
     [[nodiscard]] const std::string& toast() const noexcept {
         return toast_;
     }
+    /// The time as the top bar spells it.
+    [[nodiscard]] const std::string& clock() const noexcept {
+        return clock_;
+    }
     [[nodiscard]] bool toastIsError() const noexcept {
         return toastError_;
     }

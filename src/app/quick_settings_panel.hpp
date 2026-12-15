@@ -22,6 +22,8 @@
 #include "gpu2d/ui/screen.hpp"
 
 #include "audio/sdl_sound_player.hpp"
+#include "device/battery.hpp"
+#include "device/wifi.hpp"
 #include "devices_controller.hpp"
 #include "keyboard_pad.hpp"
 #include "layered_editor.hpp"
@@ -49,6 +51,8 @@ class QuickSettingsPanel final : public ui::RowActions {
         /// Devices' rows the panel holds (each pad, the Bluetooth switch), and what they do.
         DevicesController& devices;
         const ui::Chrome& chrome;
+        /// The machine's own battery, shown at the panel's top with the clock and Wi-Fi.
+        device::BatteryReader battery;
     };
 
     struct Hooks {
@@ -56,6 +60,8 @@ class QuickSettingsPanel final : public ui::RowActions {
         std::function<void(const std::string& text, bool error)> say;
         /// The game running here in front, or null.
         std::function<const library::Game*()> game;
+        /// The time as the top bar shows it.
+        std::function<std::string()> clock;
     };
 
     QuickSettingsPanel(gpu2d::ui::Navigator& navigator, Services services,
@@ -63,7 +69,7 @@ class QuickSettingsPanel final : public ui::RowActions {
         : navigator_{navigator}, layout_{services.layout}, settings_{services.settings},
           system_{services.system}, images_{services.images}, keyboard_{services.keyboard},
           layered_{services.layered}, devices_{services.devices}, chrome_{services.chrome},
-          sounds_{sounds}, hooks_{std::move(hooks)} {
+          battery_{services.battery}, sounds_{sounds}, hooks_{std::move(hooks)} {
     }
 
     /// Opens the panel, or closes it when open.
@@ -105,6 +111,9 @@ class QuickSettingsPanel final : public ui::RowActions {
     void addSetting(std::size_t tab, std::size_t category);
     /// Tells the player something.
     void say(const std::string& text) const;
+    /// The clock, the battery and Wi-Fi as one line; the battery and Wi-Fi are read again as the
+    /// panel opens and when the minute turns.
+    [[nodiscard]] std::string status();
 
     void run(const std::string& id, int step) override;
     void setLevel(const std::string& id, int level) override;
@@ -141,9 +150,16 @@ class QuickSettingsPanel final : public ui::RowActions {
     LayeredSettings& layered_;
     DevicesController& devices_;
     const ui::Chrome& chrome_;
+    device::BatteryReader battery_;
+    device::WifiReader wifi_;
     audio::SdlSoundPlayer& sounds_;
     Hooks hooks_;
     std::unique_ptr<GamePages> game_;
+    /// The clock the battery and Wi-Fi were last read at, and what they read.
+    std::string statusClock_;
+    bool statusStale_{true};
+    std::optional<device::BatteryStatus> batteryNow_;
+    std::optional<device::WifiStatus> wifiNow_;
     /// The category the entry card renames, and its name as the card edits it.
     std::size_t namingTab_{};
     std::size_t namingCategory_{};

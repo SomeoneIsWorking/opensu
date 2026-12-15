@@ -2006,7 +2006,8 @@ class ShellApp final {
                                      .keyboard = keyboardPad_,
                                      .layered = layered_,
                                      .devices = devicesScreen_,
-                                     .chrome = shell_.screens().chrome()},
+                                     .chrome = shell_.screens().chrome(),
+                                     .battery = device::BatteryReader{environment_.batteryStandIn}},
         sounds_,
         QuickSettingsPanel::Hooks{.say =
                                       [this](const std::string& text, bool error) {
@@ -2016,7 +2017,11 @@ class ShellApp final {
                                       return shell_.inGame() && !remotePlay_.streaming()
                                                  ? &launches_.game()
                                                  : nullptr;
-                                  }}};
+                                  },
+                                  .clock =
+                                      [this] {
+                                          return shell_.clock();
+                                      }}};
     /// The menu Guide opens, over the home screen or a running game.
     GuideMenuController guideMenu_{
         shell_.screens().navigator(),

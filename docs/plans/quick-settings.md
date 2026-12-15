@@ -63,6 +63,9 @@ also be pinned from Settings itself; the Guide menu has no quick rows.
   tall; at the end, Customize. Back, Start or a tap beside it closes it; the Quick settings shortcut
   (Guide + A, Ctrl+Tab) opens and closes it. The game is not held, so a change is heard and seen as
   it is made.
+- **Status**: under the title, one line with the clock, the machine's battery and Wi-Fi
+  (`QuickSettingsPanel::status`, `device::WifiReader`), so they can be seen over a running game,
+  where the top bar is not drawn (#293).
 - **Customize (edit mode)**, from the Customize row or View/Options on the panel:
   - every tab, category and item is a plain row; A grabs it and A again drops it; while grabbed,
     Up/Down move an item (across categories at their edges) or a category, and LB/RB move a tab;

@@ -10,6 +10,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     opensu_warnings(wii_remotes_test)
     target_compile_definitions(wii_remotes_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
     add_test(NAME wii_remotes COMMAND wii_remotes_test)
+
+    add_executable(wifi_test wifi_test.cpp)
+    target_link_libraries(wifi_test PRIVATE opensu::device)
+    opensu_warnings(wifi_test)
+    target_compile_definitions(wifi_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+    add_test(NAME wifi COMMAND wifi_test)
 endif()
 
 add_executable(ring_lights_test ring_lights_test.cpp)
