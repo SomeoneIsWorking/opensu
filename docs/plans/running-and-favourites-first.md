@@ -20,3 +20,7 @@ favourites, then the others.
   on the game it was on.
 - Asked the same day: a running game appears on Home whatever else would keep it off (filters,
   hidden games, the page's console or folder, a remote copy), first in its band, until it stops.
+- Asked the same day: the library can be opened during a game. Today the Guide in a game offers no
+  Home, Library or Search (`GuideMenuController::places` shows them only outside a game); in a game
+  it offers them too, the game keeps running behind, and the running game leads Home and is one
+  press from Resume.
