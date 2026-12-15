@@ -6,7 +6,7 @@ symptom: the Ally docked to the TV, a remote game's picture went to the TV (off,
 state_items: []
 tags: [audio, display, dock]
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 # Docked, the picture goes to the TV but the sound to the handheld's speakers
@@ -57,3 +57,28 @@ rather than letting the default fall to another device.
 - **The player's choice, per screen.** Devices › Audio (plan 92) offers "Follow the screen" (the
   default) or a sink, kept per screen under its EDID identity (make, model, serial), so a monitor
   that reports audio without speakers is set once to another output and stays set.
+
+## Read on the Ally, docked, TV off (2026-12-16, new opensu-os image)
+
+- DRM: `card1-DP-2` connected and enabled, DPMS On; `eDP-1` connected, disabled. DP-2's EDID reads
+  (256 bytes) with the TV off: monitor name descriptor `58UHD_LCD_TV`, maker `VES`, product
+  `0x3700`.
+- ALSA: `card0/eld#0.0` `monitor_present 1`, `eld_valid 1`, `monitor_name 58UHD_LCD_TV`,
+  DisplayPort.
+- PipeWire (`pactl -f json list cards`): `alsa_card.pci-0000_09_00.1` (the GPU `0000:09:00.0`'s
+  audio function) on `output:hdmi-stereo`, port `hdmi-output-0` available, its
+  `device.product.name` `58UHD_LCD_TV`; sink `alsa_output.pci-0000_09_00.1.hdmi-stereo` with that
+  active port, and it is the default.
+
+So in standby this TV keeps its ELD and the sink exists: sound and picture both go to the TV.
+2026-12-15's case (port unavailable, card profile `off`, default on the speakers) is the TV fully
+off or its ELD dropped; both states have to be handled.
+
+Matching, from this data: the screen openSU shows on is a connector; its EDID's monitor name equals
+the HDMI/DP port's `device.product.name` on the audio function of the connector's own GPU (the
+same PCI device, function 1); the screen's sink is the sink whose `active_port` is that port.
+Maker and product from the EDID break a tie between two screens of the same name. When no port
+names the screen, or the port is not available (no sink for it), the screen has no sound now:
+openSU plays on the system default and Devices › Audio says so; when the port turns available and
+its sink appears, openSU's own streams move to it.
+
