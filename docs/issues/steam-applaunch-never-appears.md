@@ -13,3 +13,8 @@ Seen 2026-12-15 on Fedora, with this build hosting and the Ally as guest. The gu
 `steam -applaunch` for Baba Is You exited with 0. The game never showed a window: "Baba Is You did
 not appear within 180s", then "Baba Is You did not start". Steam kept running afterwards. Not yet
 traced.
+
+Did not reproduce later the same day (17:49Z, ca96003b, Fedora hosting, the Ally as guest of
+`lan:<fedora>:steam:736260`): Steam started in Managed mode and logged on, `steam -applaunch` exited
+with 0, "Baba Is You is running" 5 s later and "shows a window" 25 s after that; the guest got
+pictures. The failed run is still unexplained; it stays open until it is seen again or traced.
