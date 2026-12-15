@@ -82,7 +82,7 @@ std::vector<Launcher> hostLaunchers(const std::vector<Game>& games, bool ready) 
         if (game.source != Source::Remote) {
             continue;
         }
-        const std::string playing = game.playingAs.empty() ? std::string{} : game.title;
+        const std::string playing = runsOnItsHost(game) ? game.title : std::string{};
         const auto known = std::ranges::find(hosts, game.hostId, &Launcher::hostId);
         if (known != hosts.end()) {
             ++known->games;
@@ -466,7 +466,7 @@ std::vector<std::string> homeGameIds(const std::vector<Game>& games, const HomeC
 
 const Game* playingOn(const std::vector<Game>& games, std::string_view hostId) {
     const auto found = std::ranges::find_if(games, [hostId](const Game& game) {
-        return game.source == Source::Remote && game.hostId == hostId && !game.playingAs.empty();
+        return game.hostId == hostId && runsOnItsHost(game);
     });
     return found == games.end() ? nullptr : &*found;
 }

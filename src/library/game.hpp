@@ -408,4 +408,9 @@ void order(std::vector<Game>& games);
     return game.source == Source::Remote;
 }
 
+/// Whether `game` is another openSU's and runs there now: its listing names who plays it.
+[[nodiscard]] inline bool runsOnItsHost(const Game& game) noexcept {
+    return game.source == Source::Remote && !game.playingAs.empty();
+}
+
 } // namespace opensu::library

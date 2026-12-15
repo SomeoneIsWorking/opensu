@@ -53,4 +53,5 @@ favourites, then the others.
 - Cost, same walk (`[perf] shell loop`, instructions per pass, p50): Home 0.94 M, the game in view
   0.35 M, the library over the game 0.94 M, so covering a game costs what Home does; the stage's
   frames arriving meanwhile are counted as never drawn, none imported.
-- Left: the paired device's running games (plan 308 fills `RunningGames::paired`).
+- 2026-12-16: `RunningGames::paired` holds every paired openSU's game its listing names players for
+  (`library::runsOnItsHost`), so a game running on a paired device leads every list here too.

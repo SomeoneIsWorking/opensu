@@ -24,3 +24,11 @@ play), so every running game and where it runs is visible, with taking it over o
   too.
 - Feeds from what already exists: the host's listing (`Listing::control`, `Game::hostControl`)
   and the local Handoff state; no second source of running state.
+
+## Progress
+
+- 2026-12-16: a paired device's running game is the one its listing names players for
+  (`library::runsOnItsHost`); `ShellApp::runningGames` puts those in `RunningGames::paired`, so the
+  game leads every list (plan 309's running band). Shown 2026-12-16: Kirby & the Amazing Mirror
+  started on Fedora put the Ally's Kirby tile first on its Home, and closing it there put Home back
+  as it was. Not built yet: the Now playing page, its entries' actions and the tile's mark.

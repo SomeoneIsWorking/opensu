@@ -403,6 +403,23 @@ void runningThenFavouritesLead() {
            "and leaves once it stops");
 }
 
+/// A paired openSU's copy of a game this one also has, running there, leads Home here.
+void aGameRunningOnAPairedOpenSULeadsHome() {
+    std::vector<Game> games = catalog();
+    Game there = game(Source::Remote, "lan:fedora:rom:gc:1", "Super Mario Sunshine", true, "gc");
+    there.hostId = "fedora";
+    there.hostName = "fedora";
+    there.playingAs = {""};
+    games.push_back(there);
+    const RunningGames running{.here = {}, .paired = {there.id}};
+    ShelfBrowser onHome;
+    const auto shelf = visibleShelf(onHome, games, sources(), {}, ViewOptions{}, HiddenGames{},
+                                    HomeChoices{}, PlayerFolders{}, running);
+    expect(!shelf.empty() && std::holds_alternative<Game>(shelf.front()) &&
+               std::get<Game>(shelf.front()).title == "Super Mario Sunshine",
+           "the title running on the paired openSU comes first on Home");
+}
+
 void playHistoryKeepsTheLaterTime() {
     using namespace std::chrono;
     PlayHistory history;
@@ -439,6 +456,7 @@ int main() try {
     pagesOfTheirOwnCopyKeepIt();
     filtersLeaveTheTopCopy();
     runningThenFavouritesLead();
+    aGameRunningOnAPairedOpenSULeadsHome();
     playHistoryKeepsTheLaterTime();
     std::printf("library_query: all checks passed\n");
     return 0;

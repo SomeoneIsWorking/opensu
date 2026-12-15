@@ -441,6 +441,11 @@ library::RunningGames ShellApp::runningGames() const {
     if (launches_.running()) {
         running.here.push_back(launches_.game().id);
     }
+    for (const library::Game& game : games_) {
+        if (library::runsOnItsHost(game)) {
+            running.paired.push_back(game.id);
+        }
+    }
     return running;
 }
 
