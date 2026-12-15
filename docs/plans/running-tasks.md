@@ -17,5 +17,6 @@ what openSU itself runs: games, the browser when open, a plugin's background ser
   downloads, hosting for other devices).
 - Each entry shows what it is, since when, and its cost in plain terms (CPU and memory share); each
   offers Open where it has a window and Stop, Stop asking first when work would be lost.
-- Only processes openSU started or owns, found through the scopes it already starts them in; no
-  system-wide process list.
+- By default only processes openSU started or owns, found through the scopes it already starts them in.
+- Asked the same day: an advanced view, a switch on the same screen, lists every process on the
+  machine (name, user, CPU and memory), with Stop for the player's own processes.
