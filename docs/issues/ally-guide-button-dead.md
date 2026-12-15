@@ -53,7 +53,7 @@ Read on the Ally over ssh, 2026-12-16 (opensu-os, kernel 7.3.8-ogc4):
 
 The whole OS should see Guide, so the fix is not openSU's shell reading the keys: an openSU pad
 service owns the pads for the whole OS and merges the Config device's keys into the Ally's pad
-([plan 315](../plans/os-pad-service.md)). The left button is Guide and the right button the quick
+([plan 317](../plans/os-pad-service.md)). The left button is Guide and the right button the quick
 menu, as Steam has them on Bazzite.
 
 A daemon of openSU's own reading the kernel driver takes HHD out of the chain, but the Bazzite-era
@@ -80,7 +80,7 @@ Ally lists exactly one pad per physical controller.
   Xbox id (045e:028e, 045e:02ea, 045e:0b12) no connected pad carries
   (`VirtualPad::xboxBeside`), and the game keeps only that one. `tests/gamepad/pads_test` checks a
   fake 045e:028e pad gets a game told to keep 045e:02ea.
-- The buttons: `opensu-pads` ([plan 315](../plans/os-pad-service.md)) grabs the Config device and
+- The buttons: `opensu-pads` ([plan 317](../plans/os-pad-service.md)) grabs the Config device and
   plays `KEY_F16` as a Guide tap and `KEY_PROG1` as Guide + A on the Ally's service pad.
 - opensu-pads runs as a system service: the Config device stays root's, and a udev rule takes
   `uaccess` from the pads it serves, so a program outside openSU sees one pad per controller.

@@ -1,5 +1,5 @@
 ---
-id: 315
+id: 317
 title: One pad service gives the whole OS openSU's calibrated pads
 status: in-progress
 created: 2026-12-16
