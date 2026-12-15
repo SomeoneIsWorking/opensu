@@ -61,6 +61,7 @@ PlayerFiles::PlayerFiles(const Dirs& dirs, fs::path copiesDir) : copiesDir_{std:
     ownGames_ = library::own::recordsFile(keptData);
     chosenCovers_ = chosenCoversUnder(keptData);
     lanBook_ = keptConfig / lan::peerBookFile;
+    lanLock_ = configDir / lan::peerLockFile;
     profiles_ = keptConfig / profiles::profilesFile;
     state_ = copiesDir_.empty() ? dirs.state : copiesDir_ / "state";
     saveVersions_ = state_ / save_sync::saveVersionsFile;

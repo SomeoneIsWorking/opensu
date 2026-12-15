@@ -41,6 +41,8 @@ class LanService {
   public:
     struct Places {
         std::filesystem::path bookFile;
+        /// Held while the node runs, so one openSU per LAN identity joins (`LanNode::Setup`).
+        std::filesystem::path lockFile;
         secrets::SecretStore secrets;
         /// Where the paired peers' covers are kept.
         std::filesystem::path coverCache;

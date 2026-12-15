@@ -26,6 +26,7 @@
 
 #include "cover_desk.hpp"
 #include "dns_sd.hpp"
+#include "fileio/instance_lock.hpp"
 #include "guest_pairing.hpp"
 #include "host_pairing.hpp"
 #include "lan_listener.hpp"
@@ -47,6 +48,8 @@ class LanNode {
   public:
     struct Setup {
         std::filesystem::path bookFile;
+        /// Held while the node runs; another node holding it keeps this one off the LAN.
+        std::filesystem::path lockFile;
         secrets::SecretStore secrets;
         std::filesystem::path coverCache;
         std::string name;
@@ -340,6 +343,8 @@ class LanNode {
             std::string_view route, const std::string& body, std::size_t largest,
             std::string& error) const;
 
+    /// One openSU per profile on the LAN: one without it neither announces, listens nor syncs.
+    fileio::InstanceLock homeLock_;
     net::WebClient web_;
     std::filesystem::path coverCache_;
     std::shared_ptr<RemoteLibrary> remote_;

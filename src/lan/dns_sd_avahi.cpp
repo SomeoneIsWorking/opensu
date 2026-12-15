@@ -150,8 +150,13 @@ class AvahiDiscovery final : public ServiceDiscovery {
             return 0;
         }
         if (member == "ItemRemove") {
-            const std::lock_guard lock{mutex_};
-            seen_.erase(keyOf(interface, name));
+            {
+                const std::lock_guard lock{mutex_};
+                seen_.erase(keyOf(interface, name));
+            }
+            if (self_.name == name && announcedName() != self_.name) {
+                takeBackName();
+            }
             return 0;
         }
         lucent::info("lan", "Avahi lists {} on interface {}", name, interface);
@@ -427,6 +432,26 @@ class AvahiDiscovery final : public ServiceDiscovery {
                          error.text(code));
             return;
         }
+        if (const std::string failed = announce(); !failed.empty()) {
+            lucent::warn("lan", "{}", failed);
+        }
+    }
+
+    /// The service that took this one's own name left: announced under it again.
+    void takeBackName() {
+        BusError error;
+        const int code = sd_bus_call_method(bus_.get(), avahiName, group_.c_str(), groupInterface,
+                                            "Reset", error.get(), nullptr, "");
+        if (code < 0) {
+            lucent::warn("lan", "Avahi cannot rename this " OPENSU_DISPLAY_NAME ": {}",
+                         error.text(code));
+            return;
+        }
+        {
+            const std::lock_guard lock{mutex_};
+            name_ = self_.name;
+        }
+        lucent::info("lan", "{} is free on the LAN again; announcing as it", self_.name);
         if (const std::string failed = announce(); !failed.empty()) {
             lucent::warn("lan", "{}", failed);
         }

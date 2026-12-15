@@ -498,6 +498,7 @@ struct Rig {
         }};
     app::LanService lan{app::LanService::Places{
                             .bookFile = config.configDir / "lan.json",
+                            .lockFile = config.configDir / "lan.lock",
                             .secrets = secrets::SecretStore{config.configDir / "secrets", false},
                             .coverCache = config.cacheDir / "lan",
                             .port = 0,

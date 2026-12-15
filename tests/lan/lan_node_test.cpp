@@ -189,6 +189,7 @@ struct Node {
           profiles{root / name / "profiles.json"},
           node{lan::LanNode::Setup{
               .bookFile = root / name / "lan.json",
+              .lockFile = root / name / "lan.lock",
               .secrets = secrets::SecretStore{root / name / "secrets", false},
               .coverCache = root / name / "covers",
               .name = name,
@@ -1378,6 +1379,22 @@ void installsComeOver(const fs::path& root) {
            "a link out of the install is refused when asked for by name");
 }
 
+void oneNodePerProfileJoinsTheLan(const fs::path& root) {
+    Directory directory;
+    const Node first{root / "one-home", "Home", directory};
+    {
+        const Node second{root / "one-home", "Home", directory};
+        expect(first.node.status().problem.empty() && first.node.status().port != 0,
+               "the first openSU on a profile joins the LAN");
+        expect(!second.node.status().problem.empty() && second.node.status().port == 0 &&
+                   second.node.sightings().empty(),
+               "a second openSU on the same profile neither listens nor announces");
+    }
+    const Node later{root / "one-home", "Home", directory};
+    expect(!later.node.status().problem.empty(),
+           "the profile stays taken while the first openSU runs");
+}
+
 void aStuckSecretDoesNotKeepAPeer(const fs::path& root) {
     const fs::path kept = root / "stuck" / "secrets";
     lan::PeerBook book{root / "stuck" / "lan.json", secrets::SecretStore{kept, false}};
@@ -1769,6 +1786,7 @@ int main(int argc, char** argv) try {
     loginAsksAreAnsweredOnce();
     signedRequestsAreCheckedOnce(scratch.path());
     aStuckSecretDoesNotKeepAPeer(scratch.path());
+    oneNodePerProfileJoinsTheLan(scratch.path());
     pairedNodesListEachOthersGames(scratch.path());
     anOfflineHostStaysListed(scratch.path());
     aMovedCacheKeepsItsCovers(scratch.path());

@@ -69,7 +69,14 @@ On Linux, `dns_sd_avahi.cpp` uses Avahi's D-Bus API (`EntryGroupNew`/`AddService
 `ServiceBrowserNew`, `ResolveService`) over sd-bus on the node's own thread. A name clash takes
 Avahi's alternative name (`GetAlternativeServiceName`, "name #2"), for both ways Avahi reports one:
 `AddService` refused with `CollisionError` when this machine's daemon holds the name, and the group
-going to `AVAHI_ENTRY_GROUP_COLLISION` when another machine does.
+going to `AVAHI_ENTRY_GROUP_COLLISION` when another machine does. When the service that held the
+name leaves (the browser's `ItemRemove` for it), this one announces under its own name again.
+
+One openSU per profile joins the LAN: `lan::LanNode` holds `lan.lock` beside the player's own
+`lan.json` (`fileio::InstanceLock`) while it runs; a hidden run, which announces a copy of that
+id, takes the same lock. A second openSU on the same profile, a hidden or nested run that the
+shell's own instance lock lets through, neither listens, announces nor syncs saves, and says so in
+Settings › LAN and its log ("not joining the LAN").
 
 On Android, `dns_sd_android.cpp` calls the Activity over JNI, and `LanDiscovery.java` registers
 and browses through `NsdManager`, resolving one service at a time (NSD allows one resolve at a

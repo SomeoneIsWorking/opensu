@@ -20,6 +20,8 @@ namespace opensu::lan {
 
 /// The file the book is kept in, under the config dir.
 inline constexpr std::string_view peerBookFile = "lan.json";
+/// Held by the one openSU on the LAN under the book's identity (`LanNode`).
+inline constexpr std::string_view peerLockFile = "lan.lock";
 
 /// A peer id is this many random bytes, written as hex.
 inline constexpr std::size_t peerIdBytes = 16;

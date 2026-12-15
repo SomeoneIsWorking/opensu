@@ -82,6 +82,7 @@ void LanService::start() {
     try {
         node_ = std::make_unique<lan::LanNode>(
             lan::LanNode::Setup{.bookFile = places_.bookFile,
+                                .lockFile = places_.lockFile,
                                 .secrets = places_.secrets,
                                 .coverCache = places_.coverCache,
                                 .name = name(),

@@ -642,6 +642,7 @@ void theSwitchAppliesAChange(const fs::path& root) {
                              }};
     app::LanService lan{
         app::LanService::Places{.bookFile = dir / "lan.json",
+                                .lockFile = dir / "lan.lock",
                                 .secrets = secrets::SecretStore{dir / "secrets", false},
                                 .coverCache = dir / "lan-covers",
                                 .port = 0,

@@ -62,6 +62,11 @@ class PlayerFiles {
     [[nodiscard]] const std::filesystem::path& lanBookFile() const noexcept {
         return lanBook_;
     }
+    /// The lock one openSU on the player's LAN identity holds: beside the player's own book, also
+    /// for a hidden run, which announces the copied id.
+    [[nodiscard]] const std::filesystem::path& lanLockFile() const noexcept {
+        return lanLock_;
+    }
     /// Where this run keeps what it makes of the player's saves: their backups before a copy over
     /// them, and the shared saves' staging; a hidden run's own folder.
     [[nodiscard]] const std::filesystem::path& stateDir() const noexcept {
@@ -90,6 +95,7 @@ class PlayerFiles {
     std::filesystem::path chosenCovers_;
     std::filesystem::path state_;
     std::filesystem::path lanBook_;
+    std::filesystem::path lanLock_;
     std::filesystem::path profiles_;
     std::filesystem::path saveVersions_;
     std::filesystem::path secrets_;

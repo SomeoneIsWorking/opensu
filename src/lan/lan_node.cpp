@@ -54,7 +54,8 @@ std::string_view extensionOf(std::string_view contentType) {
 } // namespace
 
 LanNode::LanNode(Setup setup)
-    : coverCache_{std::move(setup.coverCache)}, remote_{std::move(setup.remote)},
+    : homeLock_{setup.lockFile},
+      coverCache_{std::move(setup.coverCache)}, remote_{std::move(setup.remote)},
       changed_{std::move(setup.changed)},
       book_{std::move(setup.bookFile), std::move(setup.secrets)}, name_{std::move(setup.name)},
       saves_{setup.saves}, profiles_{setup.profiles}, logins_{std::move(setup.steamLogin)},
@@ -93,7 +94,10 @@ LanNode::LanNode(Setup setup)
                                      .frameGenModules = std::move(setup.frameGenModules),
                                      .heard = std::move(setup.heard)},
                 setup.port} {
-    if (!listener_.start()) {
+    if (!homeLock_.held()) {
+        problem_ = "another " OPENSU_DISPLAY_NAME " with this profile is on the LAN";
+        lucent::warn("lan", "not joining the LAN: {}", problem_);
+    } else if (!listener_.start()) {
         problem_ = setup.port == 0 ? std::string{"no port can be had to listen on"}
                                    : "port " + std::to_string(setup.port) + " is taken";
         lucent::warn("lan", "the LAN listener cannot start: {}", problem_);
@@ -116,6 +120,9 @@ LanNode::LanNode(Setup setup)
         return linkTo(host, why);
     };
     imports_ = std::make_unique<RomImport>(std::move(roms), web_);
+    if (!homeLock_.held()) {
+        return;
+    }
     saves_.setTargets(savesGroup, [this] {
         std::vector<std::shared_ptr<save_sync::SaveTarget>> targets;
         for (Peer& peer : book_.paired()) {
