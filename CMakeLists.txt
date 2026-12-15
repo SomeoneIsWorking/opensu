@@ -17,6 +17,21 @@ find_package(Threads REQUIRED)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 include(MissingPackage)
 
+# What this tree builds: the shell (openSU, its runner, browser and input method, and the tests), or
+# opensu-input-method alone, without the shell's dependencies (opensu-os builds it on its own).
+set(opensu_products shell input-method)
+set(OPENSU_PRODUCT shell CACHE STRING "What to build: ${opensu_products}")
+set_property(CACHE OPENSU_PRODUCT PROPERTY STRINGS ${opensu_products})
+if(NOT OPENSU_PRODUCT IN_LIST opensu_products)
+    message(FATAL_ERROR "OPENSU_PRODUCT is ${OPENSU_PRODUCT}; it is one of ${opensu_products}")
+endif()
+# The rest of the CMake file it stands in is the shell's alone: another product stops reading there.
+macro(opensu_shell_part)
+    if(NOT OPENSU_PRODUCT STREQUAL "shell")
+        return()
+    endif()
+endmacro()
+
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif()
@@ -31,60 +46,14 @@ if(APPLE)
     set(CMAKE_INSTALL_RPATH "@executable_path/../Frameworks")
 endif()
 
-# nanosvg rasterises the shipped icons: the distribution's package or a checkout.
-set(NANOSVG_ROOT "$ENV{HOME}/dev/nanosvg" CACHE PATH "nanosvg checkout")
-find_path(NANOSVG_INCLUDE_DIR nanosvg.h
-    PATH_SUFFIXES nanosvg PATHS "${NANOSVG_ROOT}/src")
-if(NOT NANOSVG_INCLUDE_DIR)
-    opensu_missing_package("openSU needs nanosvg to draw its icons"
-        FEDORA nanosvg-devel DEBIAN libnanosvg-dev
-        OTHERWISE "clone https://github.com/memononen/nanosvg to ${NANOSVG_ROOT}")
-endif()
-# Its implementation is compiled from a file in the build tree, so openSU's lint, which covers src/
-# and tests/, does not analyse nanosvg's code.
-file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/nanosvg/nanosvg_implementation.c" CONTENT
-    "#define NANOSVG_IMPLEMENTATION\n#include <nanosvg.h>\n#define NANOSVGRAST_IMPLEMENTATION\n#include <nanosvgrast.h>\n")
-add_library(opensu_nanosvg STATIC "${CMAKE_BINARY_DIR}/nanosvg/nanosvg_implementation.c")
-add_library(opensu::nanosvg ALIAS opensu_nanosvg)
-target_include_directories(opensu_nanosvg SYSTEM PUBLIC "${NANOSVG_INCLUDE_DIR}")
-if(NOT WIN32 AND NOT APPLE)
-    target_link_libraries(opensu_nanosvg PRIVATE m)
-endif()
-
-# zlib inflates the zips opensu reads.
-find_package(ZLIB REQUIRED)
 find_package(PkgConfig REQUIRED)
-
-# SDL3 gives the shell its window, input and sound and, with Vulkan, draws opensu-retro;
-# libvorbisfile decodes the UI sounds.
+# SDL3 gives both products their window and input; gpu2d draws on it.
 include(SDL)
 pkg_check_modules(SDL3 IMPORTED_TARGET GLOBAL sdl3>=3.2)
-pkg_check_modules(VORBISFILE IMPORTED_TARGET GLOBAL vorbisfile)
-# The Vulkan loader: pkg-config's on the desktop, the NDK sysroot's on Android.
-add_library(opensu_vulkan INTERFACE)
-add_library(opensu::vulkan ALIAS opensu_vulkan)
-if(ANDROID)
-    find_package(Vulkan REQUIRED)
-    target_link_libraries(opensu_vulkan INTERFACE Vulkan::Vulkan)
-    set(VULKAN_FOUND TRUE)
-else()
-    pkg_check_modules(VULKAN IMPORTED_TARGET GLOBAL vulkan)
-    if(VULKAN_FOUND)
-        target_link_libraries(opensu_vulkan INTERFACE PkgConfig::VULKAN)
-    endif()
-endif()
-if(NOT SDL3_FOUND OR NOT VULKAN_FOUND OR NOT VORBISFILE_FOUND)
-    opensu_missing_package("openSU needs SDL3, the Vulkan loader and libvorbisfile"
+if(NOT SDL3_FOUND)
+    opensu_missing_package("openSU needs SDL3"
         OTHERWISE "on Ubuntu 24.04, which packages no SDL3, build it as packaging/appimage/Containerfile does"
-        FEDORA "SDL3-devel vulkan-loader-devel libvorbis-devel"
-        DEBIAN "libvulkan-dev libvorbis-dev")
-endif()
-
-# libcrypto decrypts the Switch game files whose own title and icon a Switch tile shows.
-find_package(OpenSSL 3.0 COMPONENTS Crypto)
-if(NOT OPENSSL_FOUND)
-    opensu_missing_package("openSU needs libcrypto (OpenSSL 3)"
-        FEDORA openssl-devel DEBIAN libssl-dev)
+        FEDORA SDL3-devel)
 endif()
 
 # nlohmann/json parses and writes every JSON file and reply openSU handles.
@@ -94,18 +63,15 @@ if(NOT nlohmann_json_FOUND)
         FEDORA json-devel DEBIAN nlohmann-json3-dev)
 endif()
 
-# SQLite reads Lutris's game list (`library/lutris_games`) for Add a game's import.
-pkg_check_modules(SQLITE3 IMPORTED_TARGET GLOBAL sqlite3)
-if(NOT SQLITE3_FOUND)
-    opensu_missing_package("openSU needs SQLite 3"
-        FEDORA sqlite-devel DEBIAN libsqlite3-dev)
-endif()
+include(GNUInstallDirs)
+include(Warnings)
+include(Wayland)
+include(ShellDependencies)
 
-# Lucent is the project logger and owns the online transport (`lucent::online`). Shared, not
-# vendored.
+set(LUCENT_BUILD_ONLINE OFF CACHE BOOL "openSU plays online over Lucent's transport")
+# Lucent is the project logger and, in the shell, owns the online transport (`lucent::online`).
+# Shared, not vendored.
 set(LUCENT_ROOT "$ENV{HOME}/repo/lucent" CACHE PATH "Shared Lucent checkout")
-set(LUCENT_BUILD_ONLINE ON CACHE BOOL "openSU plays online over Lucent's transport" FORCE)
-include(ZeroTier)
 
 add_subdirectory("${LUCENT_ROOT}" "${CMAKE_BINARY_DIR}/lucent" EXCLUDE_FROM_ALL)
 
@@ -115,29 +81,8 @@ set(GPU2D_ROOT "$ENV{HOME}/repo/gpu2d" CACHE PATH "Shared gpu2d checkout")
 
 add_subdirectory("${GPU2D_ROOT}" "${CMAKE_BINARY_DIR}/gpu2d" EXCLUDE_FROM_ALL)
 
-# The Gamescope fork the nested session runs; the running binary looks for it by the
-# relative path below, in the build tree and installed alike. Gamescope, the session and X11 are
-# Linux's alone.
-include(GNUInstallDirs)
-include(Gamescope)
-include(GamescopeProtocols)
-include(DBusProxy)
-include(Lua)
-include(Libretro)
-include(Librashader)
-include(PyroWave)
-include(Opus)
-include(FrameGen)
-include(Warnings)
-include(Windowed)
-if(OPENSU_BUILD_GAMESCOPE AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    opensu_add_gamescope()
-endif()
-if(OPENSU_BUILD_DBUS_PROXY AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    opensu_add_dbus_proxy()
-endif()
-
 add_subdirectory(src)
+opensu_shell_part()
 add_subdirectory(extension)
 if(TARGET opensu_gamescope)
     add_dependencies(opensu opensu_gamescope)

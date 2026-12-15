@@ -17,6 +17,7 @@
 #include "input/shortcuts.hpp"
 #include "install_folders.hpp"
 #include "integrations.hpp"
+#include "keyboard_setting.hpp"
 #include "library/home_choices.hpp"
 #include "library/library_query.hpp"
 #include "library/play_history.hpp"
@@ -29,9 +30,6 @@
 #include "sound_set.hpp"
 
 namespace opensu::settings {
-
-/// The file's name in the config directory.
-inline constexpr std::string_view settingsFile = "settings.json";
 
 /// iiSU's icon size level bounds and default (`xmbIconSizeLevel`, navigation.md §2.2).
 inline constexpr int minIconSize = 1;

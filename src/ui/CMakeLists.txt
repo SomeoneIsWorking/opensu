@@ -25,6 +25,7 @@ target_include_directories(opensu_keyboard PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(opensu_keyboard PUBLIC opensu::glyphs opensu::grid)
 target_compile_features(opensu_keyboard PUBLIC cxx_std_20)
 opensu_warnings(opensu_keyboard)
+opensu_shell_part()
 
 # The chrome's models: top bar sizing, clock text, battery icon choice, the chord list and the mapping editor. Pure, so tests link it alone.
 add_library(opensu_hud_model STATIC top_bar_metrics.cpp top_bar_layout.cpp corner_hints.cpp clock_text.cpp battery_icon.cpp

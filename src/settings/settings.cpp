@@ -12,6 +12,7 @@
 #include <nlohmann/json.hpp>
 
 #include "fileio/atomic_write.hpp"
+#include "keyboard_setting.hpp"
 #include "lucent/log.h"
 
 namespace opensu::settings {
@@ -40,7 +41,6 @@ constexpr const char* gameFoldersKey = "gameFolders";
 constexpr const char* steamRootsKey = "steamRoots";
 constexpr const char* uiScaleKey = "uiScale";
 constexpr const char* portraitKey = "portrait";
-constexpr const char* keyboardStyleKey = "keyboard";
 constexpr const char* realWiiRemotesKey = "realWiiRemotes";
 constexpr const char* ringLightColourKey = "ringLightColour";
 constexpr const char* ringLightBrightnessKey = "ringLightBrightness";
@@ -706,17 +706,7 @@ Settings readDocument(const json& document, const std::string& file) {
             lucent::warn("settings", "{}: {} is not a sort; using the default", file, spelling);
         }
     }
-    std::string keyboardSpelling;
-    read.text(keyboardStyleKey, keyboardSpelling, "using the daisy wheel");
-    if (!keyboardSpelling.empty()) {
-        if (const std::optional<input::KeyboardStyle> style =
-                input::keyboardStyleOf(keyboardSpelling)) {
-            settings.keyboardStyle = *style;
-        } else {
-            lucent::warn("settings", "{}: {} is not a keyboard; using the daisy wheel", file,
-                         keyboardSpelling);
-        }
-    }
+    settings.keyboardStyle = keyboardStyleIn(document, file);
     std::string nightLightSpelling;
     read.text(nightLightKey, nightLightSpelling, "following the desktop");
     if (!nightLightSpelling.empty()) {
@@ -864,7 +854,7 @@ json documentOf(const Settings& settings) {
         {installFoldersKey, folders},
         {uiScaleKey, settings.uiScale},
         {portraitKey, settings.portrait},
-        {keyboardStyleKey, std::string{input::key(settings.keyboardStyle)}},
+        {std::string{keyboardStyleKey}, std::string{input::key(settings.keyboardStyle)}},
         {realWiiRemotesKey, settings.realWiiRemotes},
         {ringLightColourKey, settings.ringLightColour},
         {ringLightBrightnessKey, settings.ringLightBrightness},

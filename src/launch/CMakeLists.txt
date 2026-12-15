@@ -15,6 +15,7 @@ endif()
 target_include_directories(opensu_command PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(opensu_command PUBLIC lucent::lucent)
 target_compile_features(opensu_command PUBLIC cxx_std_20)
+opensu_shell_part()
 
 add_library(opensu_launch STATIC handoff.cpp launch_progress.cpp process_tree.cpp emulator_running.cpp
     orphaned_scopes.cpp)

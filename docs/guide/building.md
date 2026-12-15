@@ -163,6 +163,20 @@ The build stages the assets beside the binary, so it runs from any directory:
 `opensu --help` lists every flag; [environment.md](environment.md) has the environment and the
 control channel.
 
+`OPENSU_PRODUCT` says what a tree builds: `shell` (the default: openSU, `opensu-retro`, the browser,
+`opensu-input-method` and the tests) or `input-method`, `opensu-input-method` alone, which needs
+only SDL3 (the fork's prefix, or the system's with `-DOPENSU_BUILD_SDL_FORK=OFF`), nlohmann/json,
+xkbcommon, Wayland's client library, scanner and protocols, Lucent and gpu2d, none of the shell's
+dependencies or third-party prefixes:
+
+```sh
+cmake -S . -B build/input-method -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DOPENSU_PRODUCT=input-method
+cmake --build build/input-method --target opensu-input-method
+```
+
+A CMake file holding both products' parts puts the input method's first and stops for it at
+`opensu_shell_part()`.
+
 On macOS the build tree has the Vulkan loader on its rpath but not MoltenVK's driver file, which
 only the packaged app carries. Run from the tree, a libretro game's window fails with "Installed
 Vulkan Portability library doesn't implement the VK_KHR_surface extension". Point the loader at

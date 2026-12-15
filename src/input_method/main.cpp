@@ -7,7 +7,7 @@
 #include "config/config.hpp"
 #include "keyboard_panel.hpp"
 #include "lucent/log.h"
-#include "settings/settings.hpp"
+#include "settings/keyboard_setting.hpp"
 
 namespace {
 
@@ -32,10 +32,10 @@ int main(int argc, char** argv) try {
         return help ? 0 : 1;
     }
     const opensu::config::Config config = opensu::config::read();
-    const opensu::settings::Settings settings =
-        opensu::settings::Store{config.configDir / opensu::settings::settingsFile}.load();
+    const opensu::input::KeyboardStyle style =
+        opensu::settings::readKeyboardStyle(config.configDir / opensu::settings::settingsFile);
     opensu::input_method::InputMethodLink link;
-    opensu::input_method::KeyboardPanel panel{link, settings.keyboardStyle, config.assetsDir};
+    opensu::input_method::KeyboardPanel panel{link, style, config.assetsDir};
     panel.run();
     return 0;
 } catch (const std::exception& error) {

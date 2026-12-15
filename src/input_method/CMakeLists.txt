@@ -7,7 +7,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID)
     add_executable(opensu-input-method main.cpp input_method_link.cpp keyboard_panel.cpp)
     target_include_directories(opensu-input-method PRIVATE "${CMAKE_SOURCE_DIR}/src")
     target_link_libraries(opensu-input-method PRIVATE opensu::keyboard opensu::pad opensu::display
-        opensu::config opensu::settings opensu_input_method_protocols PkgConfig::XKBCOMMON
+        opensu::config opensu::keyboard_setting opensu_input_method_protocols PkgConfig::XKBCOMMON
         PkgConfig::SDL3 lucent::lucent)
     opensu_warnings(opensu-input-method)
     set_target_properties(opensu-input-method PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/src")
