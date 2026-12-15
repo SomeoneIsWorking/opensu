@@ -37,6 +37,46 @@ Decided 2026-12-16 (through the coordinator, after the first build):
   outside openSU sees only "openSU pad", and the two buttons give Guide and the quick menu as evdev
   events.
 
+Decided 2026-12-16 (through the coordinator, after the Ally pass was planned): one pad per
+controller holds for openSU's games too. While the service runs, the shell makes no virtual pad of
+its own for a controller (the resting "opensu virtual pad" an outside program lists today goes);
+the service's pad is the game's pad. What the shell does with its virtual pads today (Guide and
+chord gating, resting them while a menu is up, the game's forward map, rumble gain, lending a pad
+to a remote player) becomes instructions to the service over a local control channel. Proof:
+`pads_proof sdl` lists exactly one pad with openSU running and a game open.
+
+## Design: the shell drives the service (to build)
+
+- Channel: the service listens with `lucent::http::Server` on loopback and writes its port to
+  `/run/opensu-pads/control.port`. Every request carries the seat user's token, which the service
+  writes to `/run/opensu-pads/token-<uid>` (owned by that user, 0600) for the seat's active user and
+  replaces when the seat's user changes; another user's request is refused. The shell opens one
+  session as a WebSocket (`/session`, Lucent's `websocket.h`): the service sends it every pad's
+  events, connections, axes and batteries as `EvdevPads` produces them; the shell sends it the
+  claim and its instructions. One session at a time; a session that closes is a shell that
+  ended, and the service's pads go back to serving every program.
+- The shell's `PadSource` while the service's lock is held is `gamepad::ServicePads`, the
+  channel's client: `takeEvents`, `connected`, `axes` and `battery` from the session's feed;
+  `hold`, `release`, `claim`, `setBlocked`, `setChords`, `setWiiPointerRange`,
+  `setRumbleStrength` and `rumble` sent as instructions; `setCalibrations` sent too, so the
+  service applies the shell's calibrations at once rather than waiting for the file. `hold`
+  returns the environment that keeps the game to the service pads' Xbox id. The shell no longer
+  reads the service pads' nodes or the published axes file.
+- The service applies a session's instructions to the same `EvdevPads` it serves with: its pads
+  are the game's virtual pads. Free: each service pad plays its controller with Guide and the
+  back buttons (as now). Shell: the service pads rest, so no program sees openSU's menu input.
+  Game: the game's forward map and the bound chords apply, Guide reaches the shell alone, and the
+  pads rest while blocked. Away: they play their controllers, as Free, for the window that has
+  the focus. A game's rumble on a service pad plays at the game's strength, set by the shell.
+- Remote players: `lendPad` and `takeSeat` move the first controller's service pad to a guest's
+  input, sent over the session as pad events the service writes to that pad; `seatPad` and
+  `keepVirtualPads` (Isolated Steam's fixed pads) stay pads of the shell's own for players with no
+  controller here, which are not controllers' duplicates.
+- DolphinBar slots and Wii Remotes are read by the service (as root it opens the bars' hidraw
+  nodes), so the shell needs no hidraw access to them.
+- Without the service, or while its lock is not held, `EvdevPads` stays the shell's source as
+  today.
+
 ## Design
 
 - `opensu-pads` (`src/pad_service/`) is the service: a systemd system unit,
@@ -125,6 +165,9 @@ Decided 2026-12-16 (through the coordinator, after the first build):
 - To prove: the Ally once opensu-os installs the unit and the rule.
 
 ## Open
+
+- The control channel and `ServicePads` are to build; until then openSU's games see the service
+  pad and the shell's virtual pad (two pads per controller outside openSU's filter).
 
 - Which of M1 and M2 is the left one is not confirmed on the device.
 - The second press of the same Ally button may not reach evdev (issue 314); if seen, the fix is
