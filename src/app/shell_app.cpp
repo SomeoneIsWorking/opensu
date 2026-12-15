@@ -2245,6 +2245,10 @@ int ShellApp::run() {
         handleKeyboard();
         handlePointer();
         handleGameKeys();
+        if (host_.activity) {
+            host_.activity->follow(shell_.inputDevice().padInputs(),
+                                   std::chrono::steady_clock::now());
+        }
         const bool resting =
             rest_.follow(host_.idle && host_.idle->away(),
                          shell_.inGame() || remotePlay_.streaming() || launches_.running(),

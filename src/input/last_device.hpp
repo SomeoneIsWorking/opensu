@@ -40,6 +40,10 @@ class LastDevice {
     [[nodiscard]] std::uint64_t inputs() const noexcept {
         return inputs_;
     }
+    /// How many of them were pad buttons, which the desktop does not see.
+    [[nodiscard]] std::uint64_t padInputs() const noexcept {
+        return padInputs_;
+    }
 
     /// A pad's event. Only a button change counts; a pad connecting or leaving is not input, and a
     /// stick below the pad translator's threshold never becomes a button event.
@@ -60,6 +64,7 @@ class LastDevice {
     Device current_{Device::Pad};
     bool pointing_{false};
     std::uint64_t inputs_{0};
+    std::uint64_t padInputs_{0};
 };
 
 /// The device as the control channel's `/state` spells it: "pad", "keyboard" or "touch".

@@ -670,7 +670,8 @@ void theSwitchAppliesAChange(const fs::path& root) {
                                .joinAsked = {},
                                .joinAnswered = {},
                                .frameGenModules = {},
-                               .steamLogin = {}}};
+                               .steamLogin = {},
+                               .heard = {}}};
     int emulatorChanges = 0;
     app::IntegrationSwitch integrationSwitch{
         inForce,

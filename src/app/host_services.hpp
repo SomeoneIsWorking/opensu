@@ -1,11 +1,11 @@
 // host_services — the machine's own services the shell reaches: power (logind), session mode
 // (SDDM), Bluetooth (BlueZ), the backlight, the power profile, the stick lights' helper and
-// openSU's own polkit agent, the screens, the sleep block and the desktop's idle state. One place
-// decides what a hidden run may touch: it may read the Bluetooth state, the brightness, whether
-// session mode or the lights' helper is installed, the power profile and the screens, and it never
-// sleeps, restarts, shuts down, installs or switches session mode, installs or runs the lights'
-// helper, keeps the machine awake, scans, pairs, connects, forgets, writes a brightness or a power
-// profile, or switches the screen.
+// openSU's own polkit agent, the screens, the sleep block, the desktop's idle state and telling it
+// of pad input. One place decides what a hidden run may touch: it may read the Bluetooth state,
+// the brightness, whether session mode or the lights' helper is installed, the power profile and
+// the screens, and it never sleeps, restarts, shuts down, installs or switches session mode,
+// installs or runs the lights' helper, keeps the machine awake, tells the desktop of pads, scans,
+// pairs, connects, forgets, writes a brightness or a power profile, or switches the screen.
 #pragma once
 
 #include <filesystem>
@@ -15,6 +15,7 @@
 #include "config/config.hpp"
 #include "host/backlight.hpp"
 #include "host/bluetooth.hpp"
+#include "host/desktop_activity.hpp"
 #include "host/desktop_idle.hpp"
 #include "host/performance_sensors.hpp"
 #include "host/polkit_agent.hpp"
@@ -56,6 +57,9 @@ struct HostServices {
     /// Whether the player is away by the desktop's reckoning; null off a Wayland desktop that
     /// tells it, and in services made `over` fakes.
     std::unique_ptr<host::DesktopIdle> idle;
+    /// Tells the desktop the player is there while they use a pad; null off Linux, without a
+    /// session bus, in a hidden run and in services made `over` fakes.
+    std::unique_ptr<host::DesktopActivity> activity;
 
     /// The real services for this machine; with `hidden` they can be read but not changed.
     [[nodiscard]] static HostServices detect(const config::Config& config, bool hidden);

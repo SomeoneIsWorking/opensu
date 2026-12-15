@@ -46,6 +46,8 @@ void switchesOnRealInput() {
            "a tap switches to touch and shows the touch controls");
     device.noteKey();
     expect(!device.pointing() && !device.touching(), "a key hides them");
+    expect(device.inputs() == 7 && device.padInputs() == 2,
+           "two of its seven inputs were the pad's");
 }
 
 void ignoresNoise() {

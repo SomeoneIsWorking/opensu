@@ -7,6 +7,7 @@ void LastDevice::notePad(const gamepad::Event& event) noexcept {
         current_ = Device::Pad;
         pointing_ = false;
         ++inputs_;
+        ++padInputs_;
     }
 }
 

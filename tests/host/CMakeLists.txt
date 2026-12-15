@@ -86,3 +86,8 @@ opensu_warnings(performance_sensors_test)
 target_compile_definitions(performance_sensors_test PRIVATE
     OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME performance_sensors COMMAND performance_sensors_test)
+
+add_executable(desktop_activity_test desktop_activity_test.cpp)
+target_link_libraries(desktop_activity_test PRIVATE opensu::host)
+opensu_warnings(desktop_activity_test)
+add_test(NAME desktop_activity COMMAND desktop_activity_test)

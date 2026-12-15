@@ -298,7 +298,8 @@ struct Node {
                                             .changed =
                                                 [] {
                                                 }},
-              .discovery = std::move(discover)}} {
+              .discovery = std::move(discover),
+              .heard = {}}} {
     }
 
     /// Why this side's saves cannot be replaced now; empty when they can.
@@ -1445,7 +1446,8 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
                                                         .joinAsked = {},
                                                         .joinAnswered = {},
                                                         .libraryNews = {},
-                                                        .frameGenModules = {}},
+                                                        .frameGenModules = {},
+                                                        .heard = {}},
                               0};
     const secrets::crypto::Bytes secret = secrets::crypto::randomBytes(secrets::crypto::keyBytes);
     const std::string peer = secrets::hexText(secrets::crypto::randomBytes(lan::peerIdBytes));

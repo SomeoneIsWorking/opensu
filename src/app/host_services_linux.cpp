@@ -45,6 +45,11 @@ HostServices HostServices::detect(const config::Config& config, bool hidden) {
             host::makeReadOnlyScreens(std::move(services.screens), std::string{hiddenRunRefusal});
     } else {
         services.sleep = std::make_unique<host::LogindSleepBlock>();
+        try {
+            services.activity = host::makeScreenSaverActivity();
+        } catch (const std::runtime_error& refused) {
+            lucent::info("idle", "openSU cannot tell the desktop of pad input: {}", refused.what());
+        }
     }
     if (!config.desktopWaylandDisplay.empty()) {
         try {

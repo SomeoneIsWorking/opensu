@@ -57,6 +57,12 @@ whole library (2.2 M instructions a pass once the drawing stopped).
 - The offer list is built again only when the board, the library or the stores turned on changed,
   or an offer started or ended (`giveaways::nextChange`), and the library's games are indexed once
   per build.
+- Pad presses reach the desktop's idle timer (`host::DesktopActivity`, called from the loop with
+  `input::LastDevice::padInputs`): KWin does not watch pads (its game controller plugin is off by
+  default), so a pad player on Home had the screen dimmed and turned off under them. openSU sends
+  `org.freedesktop.ScreenSaver.SimulateUserActivity` on the session bus, at most every 20 s while
+  pads are pressed, without waiting for an answer; in Plasma KWin serves it and starts every idle
+  timer over. Hidden runs never send it.
 
 ## Shown (2026-12-15, Fedora, the TV off)
 
@@ -70,9 +76,27 @@ busy 0 ms/s; the SDL audio thread gone. From 53 M a second and 37 ms/s of GPU wi
 `POST /input right` woke it (`[loop] awake`, the audio device open again) and the next frame showed
 the focus moved one tile.
 
+## Shown: pads keep the screen on (2026-12-15, the Ally, Plasma desktop, docked to a TV)
+
+PowerDevil set to turn the screen off after 60 s idle (restored after), screen state read from
+KWin (`kscreen-doctor --dpms show`) every 5 s, pad presses through openSU's `/input` every 10 s:
+
+- openSU with this change, pads pressed for 400 s: the screen stayed on throughout.
+- The same openSU, nothing pressed: the screen went off at 60 s.
+- A hidden openSU (which never tells the desktop), pads pressed: the screen went off at 61 s with
+  presses still coming, as before the change.
+
+The TV takes no brightness over DDC/CI, so PowerDevil has no dimming to show there; dimming and
+turning off run on the same KWin idle timer.
+
+After the runs the TV went to standby and dropped off the Ally's outputs; it comes back when the TV
+is turned on.
+
 ## Left
 
 - The Ally (session mode under Gamescope, which offers no idle notifier) does not rest; its own
   session needs the same signal. Not yet shown on the Ally.
-- Pads do not reach the desktop's idle timer, so the desktop dims a screen a pad player is using on
-  Home; openSU stays awake through it, but the dimming is the desktop's.
+- The resting loop still looks for events every 100 ms (about 8 M user instructions a second on
+  Fedora). Blocking instead is not cheap: SDL's own wait polls every millisecond while a pad is
+  open, and SDL does not hand out the descriptors (the pads' evdev and hidraw nodes, udev's
+  monitor) a `poll` would need, so a block would mean reading the pads outside SDL.
