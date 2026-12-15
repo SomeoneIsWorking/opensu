@@ -37,3 +37,23 @@ while the TV is in standby (`dpms mode for screen DP-2: off`).
 So "the TV's sink" does not exist while the TV is off; following the screen needs openSU to name
 the sink of the output it shows on when that output has one, and to say plainly when it has none
 rather than letting the default fall to another device.
+
+## Design (2026-12-15, not built)
+
+- **Which sink a screen has.** The output openSU shows on is a DRM connector (`DP-2`). Its GPU's
+  PCI device has an HD-audio function beside it (`0000:09:00.0` the GPU, `.1` its audio), which is
+  PipeWire's `alsa_card.pci-0000_09_00.1`; of that card's HDMI/DP ports, the one whose ELD names the
+  same monitor as the connector's EDID (`/proc/asound/cardN/eld#*`, `monitor_name`) is the screen's.
+  A screen without such a port, or whose port reports no audio now (the TV off, as here), has no
+  sink at this moment. Owner: a new `audio::ScreenSink` lookup beside `audio::VolumeBackend`, pure
+  over the sysfs, procfs and `wpctl`/`pactl` text it is given, so it is tested on captured files.
+- **What follows it.** openSU's own sound (`SdlSoundPlayer`, the remote guest's `LiveSound`) opens
+  the screen's sink by name instead of the system default, and a game openSU launches gets it as
+  `PIPEWIRE_NODE`/`PULSE_SINK`, as remote play's sink is given now. The system default is not
+  changed, so the desktop's own choice stays its own.
+- **When the screen has no sink now** the system default plays, and Devices › Audio says so
+  ("<screen> has no sound now; playing on <sink>"). When it gains one (the TV turned on), openSU's
+  streams move to it.
+- **The player's choice, per screen.** Devices › Audio (plan 92) offers "Follow the screen" (the
+  default) or a sink, kept per screen under its EDID identity (make, model, serial), so a monitor
+  that reports audio without speakers is set once to another output and stays set.
