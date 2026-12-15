@@ -16,7 +16,11 @@ options such as Audio should not be shown only to say they are in the Guide; dup
    (Devices › Display's brightness and interface size, the volume) become the same controls the
    Guide has, each built by one owner that both use (as `interface_size_setting` does).
 2. **Devices › Audio** lists outputs and inputs (PipeWire sinks and sources through
-   `audio::VolumeBackend`): pick the default of each, and each one's own volume and mute.
+   `audio::VolumeBackend`): pick the default of each, and each one's own volume and mute. While a
+   screen is shown, picking an output sets where openSU and the games it starts play on that screen,
+   kept per screen, and leaves the system default alone (issue 307,
+   `docs/issues/audio-and-picture-on-different-devices.md`); the system default is picked only
+   where no screen is known.
 3. **Per-game audio**: a game setting for its output device (and volume), applied to the game's
    streams when it starts.
 4. **One volume display**: outside openSU's own session, where the desktop shows its own volume
