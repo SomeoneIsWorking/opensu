@@ -35,6 +35,10 @@ class SdlSoundPlayer {
     /// A hidden shell and the tests never call it.
     void open();
 
+    /// Closes the device while `resting` and nothing but the UI sounds uses it (no live sound or
+    /// loop lives), so its thread stops; opens it again once not.
+    void rest(bool resting);
+
     /// Whether the audio device is open.
     [[nodiscard]] bool ready() const noexcept {
         return device_ != 0;
@@ -85,6 +89,10 @@ class SdlSoundPlayer {
 
     SDL_AudioDeviceID device_{0};
     bool audioUp_{false};
+    /// The device is closed by `rest`.
+    bool resting_{false};
+    /// Held by each live sound and loop, which need the device open.
+    std::shared_ptr<const bool> holds_{std::make_shared<const bool>(true)};
     bool muted_{false};
     /// Empty PCM for an effect with no file.
     std::array<SoundClip, allEffects.size()> clips_{};

@@ -4,6 +4,7 @@
 #pragma once
 
 #include <chrono>
+#include <memory>
 #include <span>
 #include <vector>
 
@@ -18,9 +19,10 @@ class LiveSound {
     /// The most sound queued before the queue is dropped.
     static constexpr std::chrono::milliseconds deepest{150};
 
-    /// Interleaved float samples at `rate` with `channels` played on `device`; throws
-    /// `std::runtime_error` when SDL cannot route them.
-    LiveSound(SDL_AudioDeviceID device, int rate, int channels);
+    /// Interleaved float samples at `rate` with `channels` played on `device`, kept open while
+    /// `hold` lives; throws `std::runtime_error` when SDL cannot route them.
+    LiveSound(SDL_AudioDeviceID device, int rate, int channels,
+              std::shared_ptr<const void> hold = {});
     /// Logs how often it ran dry or dropped sound.
     ~LiveSound();
     LiveSound(const LiveSound&) = delete;
@@ -32,6 +34,7 @@ class LiveSound {
     void feed(std::span<const float> samples);
 
   private:
+    std::shared_ptr<const void> hold_;
     SDL_AudioStream* stream_{nullptr};
     int cushionBytes_{0};
     int deepestBytes_{0};

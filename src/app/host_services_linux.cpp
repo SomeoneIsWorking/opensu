@@ -1,9 +1,12 @@
 #include "host_services.hpp"
 
 #include <filesystem>
+#include <stdexcept>
 #include <string>
 
 #include "launch/command.hpp"
+#include "lucent/log.h"
+#include "wayland_desktop_idle.hpp"
 
 namespace opensu::app {
 
@@ -42,6 +45,14 @@ HostServices HostServices::detect(const config::Config& config, bool hidden) {
             host::makeReadOnlyScreens(std::move(services.screens), std::string{hiddenRunRefusal});
     } else {
         services.sleep = std::make_unique<host::LogindSleepBlock>();
+    }
+    if (!config.desktopWaylandDisplay.empty()) {
+        try {
+            services.idle =
+                std::make_unique<session::WaylandDesktopIdle>(config.desktopWaylandDisplay);
+        } catch (const std::runtime_error& refused) {
+            lucent::info("idle", "openSU cannot tell when the desktop is idle: {}", refused.what());
+        }
     }
     return services;
 }

@@ -78,6 +78,8 @@ class LanService {
         /// This openSU's Steam sign-in, for a paired peer its player lets copy it; on the
         /// listener's thread.
         decltype(lan::LanNode::Setup::steamLogin) steamLogin;
+        /// A request came from the LAN; on the listener's thread.
+        decltype(lan::LanNode::Setup::heard) heard;
     };
 
     /// On from the start when `active`. The question and the card go on `navigator`.

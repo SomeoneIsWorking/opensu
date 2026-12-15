@@ -86,6 +86,8 @@ class LanNode {
         /// Announces this openSU and finds the others.
         std::function<std::unique_ptr<ServiceDiscovery>(const Announcement&, std::string&)>
             discovery{startDiscovery};
+        /// A request came to the listener (`LanListener::Sources::heard`).
+        decltype(LanListener::Sources::heard) heard;
     };
 
     /// Starts listening, announcing and browsing; throws `std::runtime_error` when the book

@@ -365,6 +365,7 @@ void ShellApp::loadCatalogNow() {
 
 void ShellApp::applyCatalog(library::CatalogSnapshot snapshot) {
     games_ = std::move(snapshot.games);
+    ++catalogRevision_;
     tagsApplied_ = steamTags_.arrivals();
     steamTags_.apply(games_);
     preferences_.values().versionDefaults.apply(games_);
@@ -2195,12 +2196,14 @@ int ShellApp::run() {
 
     while (stillOpen(window_->pollEvents())) {
         frameTiming_.start(std::chrono::steady_clock::now());
-        if (!loopCost_ || shell_.inGame() != loopInGame_) {
-            loopInGame_ = shell_.inGame();
+        const std::string_view stretch = rest_.resting()    ? "at rest"
+                                         : !shell_.inGame() ? "out of game"
+                                         : hostsGames_      ? "in game, on the stage"
+                                                            : "in game, beside the shell";
+        if (!loopCost_ || stretch != loopStretch_) {
+            loopStretch_ = stretch;
             loopCost_.reset();
-            loopCost_.emplace(!loopInGame_  ? "out of game"
-                              : hostsGames_ ? "in game, on the stage"
-                                            : "in game, beside the shell");
+            loopCost_.emplace(std::string{stretch});
         }
         // A resize changes the framebuffer, so the layout is recomputed before anything is drawn.
         if (const std::optional<gpu2d::PixelSize> size = window_->takeResize()) {
@@ -2231,6 +2234,11 @@ int ShellApp::run() {
         handleKeyboard();
         handlePointer();
         handleGameKeys();
+        const bool resting =
+            rest_.follow(host_.idle && host_.idle->away(),
+                         shell_.inGame() || remotePlay_.streaming() || launches_.running(),
+                         shell_.inputDevice().inputs(), std::chrono::steady_clock::now());
+        sounds_.rest(resting);
         if (GameOverlay* overlay = gameScreen_.overlay()) {
             overlay->service();
         }
@@ -2308,18 +2316,26 @@ int ShellApp::run() {
         publishSnapshot();
         // An unmapped window draws nothing, and its artwork still streams in.
         shell_.loadArtwork();
+        const bool draws = rest_.draws(std::chrono::duration_cast<std::chrono::minutes>(
+                                           std::chrono::system_clock::now().time_since_epoch())
+                                           .count()) ||
+                           bridge_.frameWanted() || bridge_.recordWanted();
         // Taken once the swapchain gave a picture to draw into, so a remote frame does not sit
         // out the wait for the next vsync before it is drawn.
         bool pictured = false;
         if (loopCost_) {
             loopCost_->presentBegins();
         }
+        const auto undrawn = std::chrono::steady_clock::now();
         const ShellWindow::Presented presented =
-            window_->present([this, &pictured](ui::Canvas& canvas, const gpu2d::Surface& target) {
-                showGamePicture();
-                pictured = true;
-                shell_.draw(canvas, target);
-            });
+            draws ? window_->present(
+                        [this, &pictured](ui::Canvas& canvas, const gpu2d::Surface& target) {
+                            showGamePicture();
+                            pictured = true;
+                            shell_.draw(canvas, target);
+                        })
+                  : ShellWindow::Presented{
+                        .began = undrawn, .acquired = undrawn, .submitted = undrawn};
         if (loopCost_) {
             loopCost_->presentEnds(presented.drawn);
         }
@@ -2340,6 +2356,9 @@ int ShellApp::run() {
         clock_.service(std::chrono::steady_clock::now());
         if (loopCost_) {
             loopCost_->pass();
+        }
+        if (resting) {
+            rest_.sleep(&ShellWindow::pending);
         }
     }
 

@@ -47,6 +47,29 @@ void SdlSoundPlayer::open() {
     bindStreams();
 }
 
+void SdlSoundPlayer::rest(bool resting) {
+    if (resting == resting_) {
+        return;
+    }
+    if (!resting) {
+        resting_ = false;
+        open();
+        lucent::info("audio", "the audio device is open again");
+        return;
+    }
+    if (device_ == 0 || holds_.use_count() > 1) {
+        return;
+    }
+    for (SDL_AudioStream*& stream : streams_) {
+        SDL_DestroyAudioStream(stream);
+        stream = nullptr;
+    }
+    SDL_CloseAudioDevice(device_);
+    device_ = 0;
+    resting_ = true;
+    lucent::info("audio", "the audio device is closed while openSU rests");
+}
+
 bool SdlSoundPlayer::load(Effect effect, const std::filesystem::path& file) {
     return keep(effect, decodeSound(file));
 }
@@ -133,7 +156,7 @@ std::unique_ptr<LiveSound> SdlSoundPlayer::live(int rate, int channels) {
         return nullptr;
     }
     try {
-        return std::make_unique<LiveSound>(device_, rate, channels);
+        return std::make_unique<LiveSound>(device_, rate, channels, holds_);
     } catch (const std::runtime_error& failure) {
         lucent::warn("audio", "{}", failure.what());
         return nullptr;
@@ -145,7 +168,7 @@ std::unique_ptr<SoundLoop> SdlSoundPlayer::loop(SoundClip clip) {
         return nullptr;
     }
     try {
-        return std::make_unique<SoundLoop>(device_, std::move(clip));
+        return std::make_unique<SoundLoop>(device_, std::move(clip), holds_);
     } catch (const std::runtime_error& failure) {
         lucent::warn("audio", "{}", failure.what());
         return nullptr;

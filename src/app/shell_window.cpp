@@ -611,6 +611,11 @@ void ShellWindow::submit(SDL_GPUCommandBuffer* commands) {
     }
 }
 
+bool ShellWindow::pending() {
+    SDL_PumpEvents();
+    return SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+}
+
 ShellWindow::Presented ShellWindow::present(const Draw& draw) {
     const auto began = std::chrono::steady_clock::now();
     SDL_GPUCommandBuffer* commands = acquireCommands(device());

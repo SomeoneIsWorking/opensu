@@ -6,6 +6,7 @@ void LastDevice::notePad(const gamepad::Event& event) noexcept {
     if (event.kind == gamepad::Event::Kind::Button && event.button != gamepad::Button::None) {
         current_ = Device::Pad;
         pointing_ = false;
+        ++inputs_;
     }
 }
 
@@ -13,6 +14,7 @@ void LastDevice::notePointer(float dx, float dy, bool button, bool touch) noexce
     if (dx != 0.0f || dy != 0.0f || button) {
         current_ = touch ? Device::Touch : Device::KeyboardMouse;
         pointing_ = true;
+        ++inputs_;
     }
 }
 

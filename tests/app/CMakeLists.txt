@@ -261,3 +261,8 @@ add_executable(edge_touch_test edge_touch_test.cpp)
 target_link_libraries(edge_touch_test PRIVATE opensu::app)
 opensu_warnings(edge_touch_test)
 add_test(NAME edge_touch COMMAND edge_touch_test)
+
+add_executable(loop_rest_test loop_rest_test.cpp)
+target_link_libraries(loop_rest_test PRIVATE opensu::app)
+opensu_warnings(loop_rest_test)
+add_test(NAME loop_rest COMMAND loop_rest_test)

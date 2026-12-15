@@ -17,6 +17,12 @@ void ControlBridge::publish(ShellSnapshot snapshot) {
     published_ = std::move(snapshot);
 }
 
+void ControlBridge::wake() const {
+    if (wake_) {
+        wake_();
+    }
+}
+
 void ControlBridge::inject(const std::vector<gamepad::Button>& buttons, input::Device device,
                            std::chrono::milliseconds hold, bool stick) {
     const auto edge = [stick](gamepad::Button button, bool pressed) {
@@ -33,16 +39,19 @@ void ControlBridge::inject(const std::vector<gamepad::Button>& buttons, input::D
     for (auto button = buttons.rbegin(); button != buttons.rend(); ++button) {
         edges_.push_back(Edge{now + hold, edge(*button, false), device});
     }
+    wake();
 }
 
 void ControlBridge::injectKey(input::Combo combo) {
     const std::lock_guard lock{inputMutex_};
     input_.keystrokes.emplace_back(combo);
+    wake();
 }
 
 void ControlBridge::injectPointer(PointerInjection pointer) {
     const std::lock_guard lock{inputMutex_};
     input_.pointer.push_back(pointer);
+    wake();
 }
 
 bool ControlBridge::capRemoteLink(std::uint64_t bitsPerSecond) {
@@ -51,22 +60,26 @@ bool ControlBridge::capRemoteLink(std::uint64_t bitsPerSecond) {
     }
     const std::lock_guard lock{inputMutex_};
     input_.linkCap = bitsPerSecond;
+    wake();
     return true;
 }
 
 void ControlBridge::endRemotePlay() {
     const std::lock_guard lock{inputMutex_};
     input_.endRemote = true;
+    wake();
 }
 
 void ControlBridge::typeText(std::string text) {
     const std::lock_guard lock{inputMutex_};
     input_.keystrokes.emplace_back(std::move(text));
+    wake();
 }
 
 void ControlBridge::setClipboard(std::string text) {
     const std::lock_guard lock{inputMutex_};
     input_.clipboard = std::move(text);
+    wake();
 }
 
 ControlBridge::Input ControlBridge::takeInput(Clock::time_point now) {
@@ -94,11 +107,13 @@ ControlBridge::Input ControlBridge::takeInput(Clock::time_point now) {
 
 void ControlBridge::requestClose() {
     closeRequested_.store(true);
+    wake();
 }
 
 void ControlBridge::requestCatalogReload(std::string toast) {
     const std::lock_guard lock{reloadMutex_};
     reload_ = std::move(toast);
+    wake();
 }
 
 std::optional<std::string> ControlBridge::takeReload() {
@@ -115,6 +130,7 @@ bool ControlBridge::captureFrame(FrameKind kind, FramePixels& frame) {
     }
     framePending_ = kind;
     frame_ = {};
+    wake();
     // The loop answers within a frame or two. The bound stops a caller hanging
     // forever if the loop has already exited.
     frameAnswered_.wait_for(lock, std::chrono::seconds{5}, [this] {
@@ -158,6 +174,7 @@ ControlAnswer ControlBridge::run(ControlCommand command) {
     }
     commandPending_ = std::move(command);
     commandAnswer_.reset();
+    wake();
     // A launch only starts within the frame; nothing a probe does waits for a game.
     commandAnswered_.wait_for(lock, std::chrono::seconds{5}, [this] {
         return !commandPending_;
@@ -184,6 +201,7 @@ void ControlBridge::answerCommand(ControlAnswer answer) {
 bool ControlBridge::awaitRecord(std::unique_lock<std::mutex>& lock) {
     recordStarted_.reset();
     recordTotals_.reset();
+    wake();
     // Ending a record waits for its writer to empty its queue into the reader.
     recordAnswered_.wait_for(lock, std::chrono::seconds{20}, [this] {
         return !recordPending_;

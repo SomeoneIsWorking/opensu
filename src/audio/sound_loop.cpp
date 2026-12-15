@@ -9,7 +9,8 @@
 
 namespace opensu::audio {
 
-SoundLoop::SoundLoop(SDL_AudioDeviceID device, SoundClip clip) : clip_{std::move(clip)} {
+SoundLoop::SoundLoop(SDL_AudioDeviceID device, SoundClip clip, std::shared_ptr<const void> hold)
+    : hold_{std::move(hold)}, clip_{std::move(clip)} {
     if (clip_.pcm.empty()) {
         throw std::runtime_error{"cannot loop a sound that holds none"};
     }

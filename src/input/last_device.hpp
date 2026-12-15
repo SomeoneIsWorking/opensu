@@ -1,6 +1,7 @@
 // last_device — which device produced the shell's most recent real input, so prompts can name the
 // controller's buttons or the keyboard's keys, the shell follows a pointer while one leads, and
-// touch controls show while a finger does.
+// touch controls show while a finger does; and how many inputs came, so the loop knows the player
+// is there.
 #pragma once
 
 #include <cstdint>
@@ -35,6 +36,10 @@ class LastDevice {
     [[nodiscard]] bool touching() const noexcept {
         return current_ == Device::Touch;
     }
+    /// How many inputs came so far.
+    [[nodiscard]] std::uint64_t inputs() const noexcept {
+        return inputs_;
+    }
 
     /// A pad's event. Only a button change counts; a pad connecting or leaving is not input, and a
     /// stick below the pad translator's threshold never becomes a button event.
@@ -44,6 +49,7 @@ class LastDevice {
     void noteKey() noexcept {
         current_ = Device::KeyboardMouse;
         pointing_ = false;
+        ++inputs_;
     }
 
     /// The pointer this frame: how far it moved, whether a button went down or came up, and
@@ -53,6 +59,7 @@ class LastDevice {
   private:
     Device current_{Device::Pad};
     bool pointing_{false};
+    std::uint64_t inputs_{0};
 };
 
 /// The device as the control channel's `/state` spells it: "pad", "keyboard" or "touch".

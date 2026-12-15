@@ -3,7 +3,10 @@
 #include <algorithm>
 #include <array>
 #include <limits>
+#include <set>
+#include <string>
 #include <tuple>
+#include <utility>
 
 #include "library/titles.hpp"
 #include "lucent/text.h"
@@ -45,24 +48,46 @@ std::size_t rank(library::Source store, const std::vector<library::Source>& turn
 
 } // namespace
 
-bool owned(const Offer& offer, const std::vector<library::Game>& games) {
-    const std::string title = library::titleKey(offer.title);
-    return std::ranges::any_of(games, [&offer, &title](const library::Game& game) {
-        return game.source == offer.store &&
-               (game.sourceId == offer.id ||
-                (!title.empty() && library::titleKey(game.title) == title));
-    });
-}
+namespace {
+
+/// The library's games in the stores that give offers, by the store's id and by title, each title
+/// keyed once however many offers are asked about.
+class OwnedGames {
+  public:
+    explicit OwnedGames(const std::vector<library::Game>& games) {
+        for (const library::Game& game : games) {
+            if (std::ranges::find(storeOrder, game.source) == storeOrder.end()) {
+                continue;
+            }
+            ids_.emplace(game.source, game.sourceId);
+            titles_.emplace(game.source, library::titleKey(game.title));
+        }
+    }
+
+    /// Whether the offer's game is here in the offer's store: by the store's id, else by title.
+    [[nodiscard]] bool contains(const Offer& offer) const {
+        const std::string title = library::titleKey(offer.title);
+        return ids_.contains({offer.store, offer.id}) ||
+               (!title.empty() && titles_.contains({offer.store, title}));
+    }
+
+  private:
+    std::set<std::pair<library::Source, std::string>> ids_;
+    std::set<std::pair<library::Source, std::string>> titles_;
+};
+
+} // namespace
 
 std::vector<ShownOffer> shownOffers(const Board& board, const std::vector<library::Game>& games,
                                     const ListRules& rules) {
+    const OwnedGames owned{games};
     std::vector<ShownOffer> shown;
     for (const Offer& offer : board.offers) {
         if (ended(offer, rules.now)) {
             continue;
         }
         const auto art = board.art.find(key(offer));
-        shown.push_back(ShownOffer{offer, owned(offer, games),
+        shown.push_back(ShownOffer{offer, owned.contains(offer),
                                    art == board.art.end() ? std::filesystem::path{} : art->second});
     }
     std::ranges::stable_sort(shown, [&rules](const ShownOffer& a, const ShownOffer& b) {
@@ -74,6 +99,18 @@ std::vector<ShownOffer> shownOffers(const Board& board, const std::vector<librar
         return order(a.offer) < order(b.offer);
     });
     return shown;
+}
+
+Seconds nextChange(const Board& board, Seconds now) {
+    Seconds next = std::numeric_limits<Seconds>::max();
+    for (const Offer& offer : board.offers) {
+        for (const Seconds at : {offer.starts, offer.ends}) {
+            if (at > now) {
+                next = std::min(next, at);
+            }
+        }
+    }
+    return next;
 }
 
 std::string whenText(const Offer& offer, Seconds now) {

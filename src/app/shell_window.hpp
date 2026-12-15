@@ -223,6 +223,8 @@ class ShellWindow {
     static constexpr SDL_MouseID postedMouse = 0x506f7374;
     /// Draws one frame into the window and presents it, at most one each `presentEvery`.
     Presented present(const Draw& draw);
+    /// Takes in what the system has for SDL's queue; whether an event waits there.
+    [[nodiscard]] static bool pending();
     /// Presents at most one frame each `interval` from now on.
     void presentEvery(std::chrono::nanoseconds interval) noexcept {
         interval_ = interval;

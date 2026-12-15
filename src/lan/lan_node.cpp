@@ -90,7 +90,8 @@ LanNode::LanNode(Setup setup)
                                          [this] {
                                              wake();
                                          },
-                                     .frameGenModules = std::move(setup.frameGenModules)},
+                                     .frameGenModules = std::move(setup.frameGenModules),
+                                     .heard = std::move(setup.heard)},
                 setup.port} {
     if (!listener_.start()) {
         problem_ = setup.port == 0 ? std::string{"no port can be had to listen on"}

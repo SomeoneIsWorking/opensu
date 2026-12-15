@@ -27,11 +27,12 @@ struct ListRules {
     Seconds now{0};
 };
 
-/// Whether `games` holds the offer's game in the offer's store: by the store's id, else by title.
-[[nodiscard]] bool owned(const Offer& offer, const std::vector<library::Game>& games);
-
 [[nodiscard]] std::vector<ShownOffer>
 shownOffers(const Board& board, const std::vector<library::Game>& games, const ListRules& rules);
+
+/// The first second after `now` at which an offer of `board` starts or ends, which changes the
+/// list; the largest `Seconds` when none does.
+[[nodiscard]] Seconds nextChange(const Board& board, Seconds now);
 
 /// A length of time in its largest whole unit, at least a minute: "3 days", "5 hours", "1 minute".
 [[nodiscard]] std::string spanText(Seconds seconds);

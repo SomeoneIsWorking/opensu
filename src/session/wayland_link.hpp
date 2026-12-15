@@ -1,7 +1,7 @@
 // wayland_link — a Wayland connection to a compositor's socket that binds the globals its owner
-// asks for (a Gamescope fork's gamescope_windows and gamescope_root_properties, the seat) and
-// takes in their events without waiting. One per owner and thread; an owner reconnects it
-// through `Reconnecting`.
+// asks for (a Gamescope fork's gamescope_windows and gamescope_root_properties, the seat, the
+// desktop's idle notifier) and takes in their events without waiting. One per owner and thread;
+// an owner reconnects it through `Reconnecting`.
 #pragma once
 
 #include <cstdint>
@@ -14,16 +14,18 @@ struct wl_registry_listener;
 struct wl_seat;
 struct gamescope_windows;
 struct gamescope_root_properties;
+struct ext_idle_notifier_v1;
 
 namespace opensu::session {
 
 class WaylandLink {
   public:
-    /// The fork's globals an owner binds.
+    /// The globals an owner binds.
     enum Global : std::uint8_t {
         Windows = 1U << 0U,
         RootProperties = 1U << 1U,
         Seat = 1U << 2U,
+        IdleNotifier = 1U << 3U,
     };
 
     /// Connects to the Wayland display `display` (a socket name under XDG_RUNTIME_DIR) and binds
@@ -52,6 +54,9 @@ class WaylandLink {
     [[nodiscard]] wl_seat* seat() const noexcept {
         return seat_;
     }
+    [[nodiscard]] ext_idle_notifier_v1* idleNotifier() const noexcept {
+        return idleNotifier_;
+    }
 
   private:
     static void global(void* data, wl_registry* registry, std::uint32_t name, const char* interface,
@@ -67,6 +72,7 @@ class WaylandLink {
     gamescope_windows* windows_{nullptr};
     gamescope_root_properties* rootProperties_{nullptr};
     wl_seat* seat_{nullptr};
+    ext_idle_notifier_v1* idleNotifier_{nullptr};
 };
 
 } // namespace opensu::session

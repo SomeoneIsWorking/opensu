@@ -1,7 +1,7 @@
 ---
 id: 296
 title: openSU should cost nothing while idle with the screen off or dimmed
-status: open
+status: resolved
 created: 2026-12-15
 updated: 2026-12-15
 ---
@@ -15,6 +15,64 @@ until input, a game or a LAN request wakes it.
 
 Related: [shell-loop-costs-at-rest](shell-loop-costs-at-rest.md),
 [idle-shell-main-thread-cost](idle-shell-main-thread-cost.md),
-[draw-on-change](../plans/draw-on-change.md). Not yet measured: what an idle openSU costs with the
-screen off (DPMS) and dimmed, on Fedora and the Ally, in `perf-units`' terms (instructions retired
-per thread, GPU work per second).
+[draw-on-change](../plans/draw-on-change.md).
+
+## Measured before (2026-12-15, Fedora)
+
+The installed openSU on Home, nothing touched, the TV (3840x2160) already off by KDE's own
+timeout; `perf stat -e instructions:u --per-thread` over 10 s and the GPU's busy time from the DRM
+fdinfo, after 30 s:
+
+| | main thread | SDL audio thread | GPU gfx busy | passes |
+| --- | --- | --- | --- | --- |
+| screen off | 45.3 M insn/s | 7.6 M insn/s | 37 ms/s | about 17 a second, all drawn |
+| screen on (hidden run at 3840x2160, the cost a shown shell has) | 112 M insn/s | | 401 ms/s | about 55 a second, all drawn |
+
+openSU did not know the screen was off or dimmed: SDL gives no sign of it (no occlusion event under
+KWin with the output off; a test window kept presenting at about 1700 frames a second with vsync
+on), so a dimmed screen cost the same as a bright one.
+
+## Cause
+
+`app/shell_app.cpp`'s loop drew and presented every pass whatever the desktop's state, and no
+owner learned that the player was away. Two owners also spent while nothing happened: the UI
+sounds' audio device kept SDL's thread mixing silence (`audio/sdl_sound_player`), and
+`GiveawaysController::service` rebuilt the offer list each second, matching each offer against the
+whole library (2.2 M instructions a pass once the drawing stopped).
+
+## Fixed
+
+- The desktop's idle state reaches openSU (`host::DesktopIdle`, `session::WaylandDesktopIdle`):
+  KWin's ext-idle-notify-v1 idle notification after five minutes without input
+  (`host::dimsAfter`, the default dim delay of Plasma and GNOME), inhibitors counted. KWin tells a
+  client neither the dim nor the DPMS state (DPMS is only in KDE's own `org_kde_kwin_dpms`
+  protocol), so the desktop's idle, which drives both, stands for them.
+- `app/loop_rest` rests the loop when the desktop holds the player away, openSU had no input of its
+  own for as long (pads, which the desktop does not see), and no game, remote play or launch runs.
+  A resting pass draws nothing unless the clock's minute turned (so a dimmed screen keeps the right
+  time) or a probe waits for a frame, then sleeps up to a second, looking for events every 100 ms
+  (SDL's own wait polls every millisecond while a pad is open). The control bridge and the LAN
+  listener wake it at once.
+- The UI sounds' device is closed while resting with nothing else on it and opened again on wake.
+- The offer list is built again only when the board, the library or the stores turned on changed,
+  or an offer started or ended (`giveaways::nextChange`), and the library's games are indexed once
+  per build.
+
+## Shown (2026-12-15, Fedora, the TV off)
+
+The installed build, Home untouched: `[idle] the desktop is idle` and `[loop] resting` 5 minutes
+after start, then `[audio] the audio device is closed while openSU rests`. Over the resting stretch
+(`[perf] shell loop at rest`): 70 passes in 67 s, 2 drawn (the two frames probes asked for),
+p50 0.37 M user instructions a pass. Over 10 s at rest: the main thread 8.4 M user instructions a
+second (`perf stat -t`; one 10 ms tick of CPU), most of it SDL's event pump each 100 ms; GPU gfx
+busy 0 ms/s; the SDL audio thread gone. From 53 M a second and 37 ms/s of GPU with the screen off. A resting
+`POST /tab` answered in 32 ms and `GET /frame.png` drew Home with the clock at the right minute;
+`POST /input right` woke it (`[loop] awake`, the audio device open again) and the next frame showed
+the focus moved one tile.
+
+## Left
+
+- The Ally (session mode under Gamescope, which offers no idle notifier) does not rest; its own
+  session needs the same signal. Not yet shown on the Ally.
+- Pads do not reach the desktop's idle timer, so the desktop dims a screen a pad player is using on
+  Home; openSU stays awake through it, but the dimming is the desktop's.

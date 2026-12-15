@@ -6,6 +6,7 @@
 
 #include <atomic>
 #include <cstddef>
+#include <memory>
 
 #include <SDL3/SDL_audio.h>
 
@@ -15,9 +16,9 @@ namespace opensu::audio {
 
 class SoundLoop {
   public:
-    /// `clip`, which holds sound, looped on `device`; throws `std::runtime_error` when SDL cannot
-    /// route it. Starts stopped.
-    SoundLoop(SDL_AudioDeviceID device, SoundClip clip);
+    /// `clip`, which holds sound, looped on `device`, kept open while `hold` lives; throws
+    /// `std::runtime_error` when SDL cannot route it. Starts stopped.
+    SoundLoop(SDL_AudioDeviceID device, SoundClip clip, std::shared_ptr<const void> hold = {});
     ~SoundLoop();
     SoundLoop(const SoundLoop&) = delete;
     SoundLoop& operator=(const SoundLoop&) = delete;
@@ -35,6 +36,7 @@ class SoundLoop {
     static void SDLCALL more(void* loop, SDL_AudioStream* stream, int wanted, int total);
     void feed(SDL_AudioStream* stream, int wanted);
 
+    std::shared_ptr<const void> hold_;
     SoundClip clip_;
     SDL_AudioStream* stream_{nullptr};
     std::atomic<bool> playing_{false};

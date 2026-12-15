@@ -30,6 +30,8 @@ class GiveawaysController {
         giveaways::GiveawayBoard& board;
         OfferClaim& claim;
         std::function<const std::vector<library::Game>&()> games;
+        /// Counts the library's changes, so the list is built again only after one.
+        std::function<std::uint64_t()> libraryRevision;
         /// The stores the player has turned on.
         std::function<std::vector<library::Source>()> turnedOn;
         /// A toast.
@@ -42,7 +44,8 @@ class GiveawaysController {
     /// Closes its screens.
     void close();
     [[nodiscard]] bool isOpen() const;
-    /// Each frame: the list again from the board, the library and the settings; the news.
+    /// Each frame: the list again when the board, the library or the stores turned on changed or an
+    /// offer started or ended; the news.
     void service();
     /// Asks the stores again.
     void refresh();
@@ -70,10 +73,12 @@ class GiveawaysController {
 
     Parts parts_;
     std::uint64_t generation_{UINT64_MAX};
+    std::uint64_t libraryRevision_{UINT64_MAX};
+    std::vector<library::Source> turnedOn_;
     giveaways::Board board_;
     std::vector<giveaways::ShownOffer> shown_;
-    /// The second the list was last built in.
-    giveaways::Seconds rebuiltAt_{0};
+    /// When an offer next starts or ends, which builds the list again.
+    giveaways::Seconds changesAt_{0};
     /// The offers free now as last seen; nothing until the stores were first read.
     std::optional<std::set<std::string>> known_;
 };

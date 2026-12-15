@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -209,6 +210,10 @@ void list() {
     expect(whenText(board.offers[1], now) == "Free in 3 days", "when: upcoming");
     expect(whenText(board.offers[2], now) == "Ends in 5 hours", "when: hours");
     expect(whenText(board.offers[4], now) == "No end date", "when: none given");
+    expect(nextChange(board, now) == now + 5 * hour, "next change: the soonest end to come");
+    expect(nextChange(board, now + 2 * day) == now + 3 * day, "next change: a start to come");
+    expect(nextChange(board, now + 9 * day) == std::numeric_limits<Seconds>::max(),
+           "next change: none once every offer ended");
 }
 
 } // namespace

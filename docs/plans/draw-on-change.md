@@ -135,3 +135,10 @@ Library the dock matches step 2a's pixel for pixel.
 
 Left: the loop presenting nothing when nothing changed and waiting instead of spinning, for
 screens with nothing moving (Settings, a game with the Guide shut).
+
+## At rest (2026-12-15)
+
+While the desktop holds the player away and openSU had no input for five minutes, the loop draws
+nothing but a frame when the clock's minute turns, and sleeps between passes
+([renders-while-screen-off](../issues/renders-while-screen-off.md)). The frames nobody needs while
+the player is at the screen are still drawn.

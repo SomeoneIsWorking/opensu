@@ -12,6 +12,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <variant>
@@ -101,6 +102,7 @@
 #include "library/steam_tags.hpp"
 #include "library_additions.hpp"
 #include "loop_cost.hpp"
+#include "loop_rest.hpp"
 #include "lucent/log.h"
 #include "mapping_editor.hpp"
 #include "menu_music.hpp"
@@ -559,7 +561,11 @@ class ShellApp final {
     /// Opened by `run` or `renderToFile`; before the shell, whose textures live on its device.
     std::unique_ptr<ShellWindow> window_;
     /// What the control channel's threads and the loop hand each other.
-    ControlBridge bridge_{settings_.hidden};
+    /// Whether the loop rests while the player is away.
+    LoopRest rest_;
+    ControlBridge bridge_{settings_.hidden, [this] {
+                              rest_.wake();
+                          }};
     /// The control channel's record of every frame, while one runs.
     std::unique_ptr<fileio::FrameRecord> record_;
     ui::Shell shell_;
@@ -567,14 +573,14 @@ class ShellApp final {
     std::unique_ptr<RemotePicture> remotePicture_;
     /// The stage's picture while a game runs there.
     std::unique_ptr<HostedPicture> hostedPicture_;
-    /// The loop's cost while a game runs.
+    /// The loop's cost over the stretch it is in.
     std::optional<LoopCost> loopCost_;
     /// The keyboard and mouse into the stage while its picture shows.
     std::unique_ptr<HostedInput> hostedInput_;
     /// The stage's picture could not be shown in this game.
     bool stagePictureRefused_{false};
-    /// Whether `loopCost_` counts a game's stretch.
-    bool loopInGame_{false};
+    /// The stretch `loopCost_` counts.
+    std::string_view loopStretch_;
     /// They could not reach the stage in this game.
     bool stageInputRefused_{false};
     std::unique_ptr<GameBackdrop> gameBackdrop_;
@@ -1398,7 +1404,11 @@ class ShellApp final {
                 return library::fumarole::Installs::find(environment_.executablePath,
                                                          environment_.fumaroleDataDir)
                     .exportedLogin(why);
-            }}};
+            },
+            .heard =
+                [this] {
+                    rest_.wake();
+                }}};
     /// What play together asks the player here.
     TogetherQuestions togetherQuestions_{shell_.screens().navigator(), sounds_, remotePlay_,
                                          passedAsks_};
@@ -2160,6 +2170,8 @@ class ShellApp final {
     std::unique_ptr<ControlChannel> control_;
 
     std::vector<library::Game> games_;
+    /// Counts the catalogs applied to `games_`.
+    std::uint64_t catalogRevision_{0};
     /// How many of `games_` are installed, counted when the catalog arrives.
     std::size_t installedCount_{0};
     /// Each store's state from the last catalog read.
@@ -2196,6 +2208,10 @@ class ShellApp final {
         .games = [this]() -> const std::vector<library::Game>& {
             return games_;
         },
+        .libraryRevision =
+            [this] {
+                return catalogRevision_;
+            },
         .turnedOn =
             [this] {
                 std::vector<library::Source> on;

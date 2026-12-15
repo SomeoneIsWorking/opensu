@@ -17,8 +17,9 @@ int bytesOf(std::chrono::milliseconds length, int rate, int channels) {
 
 } // namespace
 
-LiveSound::LiveSound(SDL_AudioDeviceID device, int rate, int channels)
-    : cushionBytes_{bytesOf(cushion, rate, channels)},
+LiveSound::LiveSound(SDL_AudioDeviceID device, int rate, int channels,
+                     std::shared_ptr<const void> hold)
+    : hold_{std::move(hold)}, cushionBytes_{bytesOf(cushion, rate, channels)},
       deepestBytes_{bytesOf(deepest, rate, channels)} {
     const SDL_AudioSpec spec{.format = SDL_AUDIO_F32, .channels = channels, .freq = rate};
     stream_ = SDL_CreateAudioStream(&spec, nullptr);

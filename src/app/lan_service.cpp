@@ -101,7 +101,8 @@ void LanService::start() {
                                 .joinAnswered = hooks_.joinAnswered,
                                 .frameGenModules = hooks_.frameGenModules,
                                 .steamLogin = hooks_.steamLogin,
-                                .roms = std::move(roms)});
+                                .roms = std::move(roms),
+                                .heard = hooks_.heard});
     } catch (const std::runtime_error& error) {
         lucent::error("lan", "LAN cannot start: {}", error.what());
         hooks_.say("LAN cannot start: " + std::string{error.what()}, true);

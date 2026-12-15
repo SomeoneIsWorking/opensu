@@ -110,6 +110,9 @@ class LanListener {
         /// The frame generation shaders for a peer, or nothing with why; called on the listener's
         /// thread. Empty answers that this openSU has none.
         std::function<std::optional<std::string>(std::string& why)> frameGenModules;
+        /// A request came, before it is routed; called on the listener's thread. Empty does
+        /// nothing.
+        std::function<void()> heard;
     };
 
     /// Listens on `port`, or a free one when it is 0, once started.

@@ -65,6 +65,9 @@ LanListener::LanListener(Sources sources, std::uint16_t port)
                                           .listen_scope = lucent::http::ListenScope::LocalNetwork,
                                           .max_body_bytes = largestBody},
               [this](const Request& request) {
+                  if (sources_.heard) {
+                      sources_.heard();
+                  }
                   return handle(request);
               }} {
 }

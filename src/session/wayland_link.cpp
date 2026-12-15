@@ -6,6 +6,7 @@
 #include <poll.h>
 #include <wayland-client.h>
 
+#include "ext-idle-notify-v1-client-protocol.h"
 #include "gamescope-windows-client-protocol.h"
 
 namespace opensu::session {
@@ -23,7 +24,8 @@ WaylandLink::WaylandLink(const std::string& display, std::string_view purpose, s
     const bool connected = wl_display_roundtrip(display_) >= 0;
     const bool offered = ((wanted_ & Windows) == 0 || windows_ != nullptr) &&
                          ((wanted_ & RootProperties) == 0 || rootProperties_ != nullptr) &&
-                         ((wanted_ & Seat) == 0 || seat_ != nullptr);
+                         ((wanted_ & Seat) == 0 || seat_ != nullptr) &&
+                         ((wanted_ & IdleNotifier) == 0 || idleNotifier_ != nullptr);
     if (!connected || !offered) {
         close();
         throw std::runtime_error{
@@ -42,6 +44,9 @@ void WaylandLink::close() noexcept {
     }
     if (rootProperties_ != nullptr) {
         gamescope_root_properties_destroy(rootProperties_);
+    }
+    if (idleNotifier_ != nullptr) {
+        ext_idle_notifier_v1_destroy(idleNotifier_);
     }
     if (seat_ != nullptr) {
         wl_seat_destroy(seat_);
@@ -95,6 +100,10 @@ void WaylandLink::global(void* data, wl_registry* registry, std::uint32_t name,
                std::strcmp(interface, wl_seat_interface.name) == 0) {
         self->seat_ =
             static_cast<wl_seat*>(wl_registry_bind(registry, name, &wl_seat_interface, 1));
+    } else if ((self->wanted_ & IdleNotifier) != 0 && self->idleNotifier_ == nullptr &&
+               std::strcmp(interface, ext_idle_notifier_v1_interface.name) == 0) {
+        self->idleNotifier_ = static_cast<ext_idle_notifier_v1*>(
+            wl_registry_bind(registry, name, &ext_idle_notifier_v1_interface, 1));
     }
 }
 

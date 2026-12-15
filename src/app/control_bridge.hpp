@@ -7,6 +7,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <functional>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -38,8 +39,10 @@ class ControlBridge final : public ControlTarget {
         std::optional<std::string> clipboard;
     };
 
-    /// `hidden`: this is a hidden run, which alone takes a remote link cap.
-    explicit ControlBridge(bool hidden) : hidden_{hidden} {
+    /// `hidden`: this is a hidden run, which alone takes a remote link cap. `wake` ends the loop's
+    /// rest when something is handed over; called on the channel's threads.
+    explicit ControlBridge(bool hidden, std::function<void()> wake = {})
+        : hidden_{hidden}, wake_{std::move(wake)} {
     }
 
     // ControlTarget. Each is callable from any thread.
@@ -93,7 +96,10 @@ class ControlBridge final : public ControlTarget {
     void answerRecord(std::optional<RecordStarted> started, std::optional<RecordTotals> totals);
 
   private:
+    void wake() const;
+
     const bool hidden_;
+    const std::function<void()> wake_;
     std::atomic<bool> closeRequested_{false};
 
     std::mutex reloadMutex_;

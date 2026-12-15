@@ -57,22 +57,26 @@ void GiveawaysController::service() {
         parts_.say(news.text, news.error);
     }
     const std::uint64_t generation = parts_.board.generation();
-    // The list follows the board, the library and the clock, read once a second.
-    if (generation == generation_ && now() == rebuiltAt_) {
+    const std::uint64_t libraryRevision = parts_.libraryRevision();
+    std::vector<library::Source> turnedOn = parts_.turnedOn();
+    if (generation == generation_ && libraryRevision == libraryRevision_ && turnedOn == turnedOn_ &&
+        now() < changesAt_) {
         return;
     }
     if (generation != generation_) {
         generation_ = generation;
         board_ = parts_.board.board();
     }
+    libraryRevision_ = libraryRevision;
+    turnedOn_ = std::move(turnedOn);
     rebuild();
     announce();
 }
 
 void GiveawaysController::rebuild() {
-    rebuiltAt_ = now();
-    shown_ = giveaways::shownOffers(board_, parts_.games(),
-                                    giveaways::ListRules{parts_.turnedOn(), rebuiltAt_});
+    const giveaways::Seconds at = now();
+    changesAt_ = giveaways::nextChange(board_, at);
+    shown_ = giveaways::shownOffers(board_, parts_.games(), giveaways::ListRules{turnedOn_, at});
 }
 
 void GiveawaysController::announce() {

@@ -1,0 +1,55 @@
+// loop_rest — whether the shell's loop rests: the player is away by the desktop's reckoning
+// (`host::DesktopIdle`) and by openSU's own, whose pads the desktop does not see (no input for
+// `host::dimsAfter`), and openSU has nothing of its own going on (no game, no remote play, no
+// launch). A resting loop draws a frame only when the clock's minute turns, so a dimmed screen
+// keeps the right time, and sleeps between passes until an event, a wake from another thread or
+// `restingPass`. It looks for events itself each `eventPoll`: SDL's own wait polls every
+// millisecond while a pad is open.
+#pragma once
+
+#include <chrono>
+#include <condition_variable>
+#include <cstdint>
+#include <functional>
+#include <mutex>
+#include <optional>
+
+#include "host/desktop_idle.hpp"
+
+namespace opensu::app {
+
+class LoopRest {
+  public:
+    /// The longest a resting loop sleeps between passes, so services that poll still run.
+    static constexpr std::chrono::seconds restingPass{1};
+    /// How often a resting loop looks for an event.
+    static constexpr std::chrono::milliseconds eventPoll{100};
+
+    using Clock = std::chrono::steady_clock;
+
+    /// Whether this pass rests at `now`, `away` saying the desktop holds the player away, `busy`
+    /// that openSU has something of its own going on and `inputs` how many inputs openSU had so
+    /// far (`input::LastDevice::inputs`); each change is logged.
+    bool follow(bool away, bool busy, std::uint64_t inputs, Clock::time_point now);
+    [[nodiscard]] bool resting() const noexcept {
+        return resting_;
+    }
+    /// Whether this pass draws: always while awake; at rest when `minute` (minutes since the
+    /// epoch) is not the one drawn last.
+    bool draws(std::int64_t minute);
+    /// Sleeps until `pending` says an event waits, `wake` is called or `restingPass` passed.
+    void sleep(const std::function<bool()>& pending);
+    /// Ends a `sleep` under way, or the next one at once; callable from any thread.
+    void wake();
+
+  private:
+    bool resting_{false};
+    std::uint64_t inputs_{0};
+    std::optional<Clock::time_point> lastInput_;
+    std::optional<std::int64_t> drawnMinute_;
+    std::mutex wakeMutex_;
+    std::condition_variable woke_;
+    bool woken_{false};
+};
+
+} // namespace opensu::app
