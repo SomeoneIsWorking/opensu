@@ -41,6 +41,9 @@ class LiveSound {
     /// Sound waiting for the cushion to fill; it plays once it has.
     std::vector<float> held_;
     bool started_{false};
+    /// For `LUCENT_DEBUG=soundtrace`: a byte's length in milliseconds, and the last feed's time.
+    double msPerByte_{0.0};
+    std::chrono::steady_clock::time_point fedAt_;
     int dry_{0};
     int dropped_{0};
 };

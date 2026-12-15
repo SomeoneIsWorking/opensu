@@ -1,5 +1,6 @@
 #include "live_sound.hpp"
 
+#include <chrono>
 #include <stdexcept>
 #include <string>
 
@@ -28,6 +29,13 @@ LiveSound::LiveSound(SDL_AudioDeviceID device, int rate, int channels,
         SDL_DestroyAudioStream(stream_);
         throw std::runtime_error{"cannot play live sound: " + reason};
     }
+    SDL_AudioSpec played{};
+    int periodFrames = 0;
+    if (SDL_GetAudioDeviceFormat(device, &played, &periodFrames)) {
+        lucent::info("sound", "live sound at {} Hz plays on a device taking {} frames at {} Hz",
+                     rate, periodFrames, played.freq);
+    }
+    msPerByte_ = 1000.0 / (static_cast<double>(rate) * channels * sizeof(float));
 }
 
 LiveSound::~LiveSound() {
@@ -37,6 +45,11 @@ LiveSound::~LiveSound() {
 
 void LiveSound::feed(std::span<const float> samples) {
     const int queued = SDL_GetAudioStreamQueued(stream_);
+    const auto now = std::chrono::steady_clock::now();
+    lucent::debug("soundtrace", "fed {:.1f} ms after the last, {:.1f} ms queued{}",
+                  std::chrono::duration<double, std::milli>(now - fedAt_).count(),
+                  queued * msPerByte_, started_ ? "" : " (filling)");
+    fedAt_ = now;
     if (queued > deepestBytes_) {
         SDL_ClearAudioStream(stream_);
         ++dropped_;
