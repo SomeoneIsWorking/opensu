@@ -82,8 +82,10 @@ std::optional<DrmScreen> shownScreen() {
     }
     const std::string& name = names.front();
     const fs::path card = fs::path{connectors} / name.substr(0, name.find('-'));
+    const std::vector<std::uint8_t> edid = edidOf(fs::path{connectors} / name);
     return DrmScreen{.connector = name.substr(name.find('-') + 1),
-                     .monitorName = monitorNameOf(edidOf(fs::path{connectors} / name)),
+                     .monitorName = monitorNameOf(edid),
+                     .identity = screenIdentityOf(edid),
                      .gpu = fs::canonical(card / "device", failure).filename().string()};
 }
 

@@ -1,7 +1,7 @@
 // The Devices screen on the interface toolkit, driven as the shell drives it: a tab per area,
 // Bluetooth actions through the session with forgetting asked first, the controllers' live button
-// test, a DolphinBar's mode and Bluetooth Wii Remotes, the audio output choice, and Back from the
-// rows to the tabs, then out.
+// test, a DolphinBar's mode and Bluetooth Wii Remotes, the audio output choice (the default
+// output, or a sink for the shown screen), and Back from the rows to the tabs, then out.
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -57,8 +57,8 @@ struct Rig {
                       }},
           controller{ui.navigator,
                      chrome,
-                     {withBluetooth ? &bluetooth : nullptr, roster, outputs, lights, calibration,
-                      &screens, gamepad::allyBackButtons},
+                     {withBluetooth ? &bluetooth : nullptr, roster, outputs, screenSound, lights,
+                      calibration, &screens, gamepad::allyBackButtons},
                      sounds,
                      {[this](const std::string& text, bool) {
                           said.push_back(text);
@@ -174,6 +174,21 @@ struct Rig {
                                             said.push_back(text);
                                         }};
     FakeScreens screens;
+    /// The screen openSU shows on; none until a check sets one.
+    std::optional<display::DrmScreen> shownScreen;
+    app::ScreenSound screenSound{
+        [](const std::string&,
+           const std::vector<std::string>& args) -> std::optional<audio::CommandOutput> {
+            if (args.back() == "cards") {
+                return audio::CommandOutput{0, "[]"};
+            }
+            return audio::CommandOutput{0, R"([{"name":"speakers","description":"Speakers"},
+                       {"name":"headphones","description":"Headphones"}])"};
+        },
+        preferences,
+        [this] {
+            return shownScreen;
+        }};
     app::DevicesController controller;
 };
 
@@ -512,6 +527,29 @@ void audioChoosesTheOutput() {
            "choosing makes the output the one in use");
 }
 
+void audioChoosesTheShownScreensSink() {
+    Rig rig;
+    rig.shownScreen = display::DrmScreen{
+        .connector = "DP-2", .monitorName = "Monitor", .identity = "DEL:A0F1:1", .gpu = ""};
+    static_cast<void>(rig.screenSound.poll(std::chrono::steady_clock::now()));
+    while (!rig.screenSound.poll(std::chrono::steady_clock::now())) {
+    }
+    rig.openOn("audio");
+    expect(rig.row("audio.screen").note ==
+               "Monitor (DP-2) has no sound output; the system default plays",
+           "the tab says what the shown screen plays on");
+    expect(rig.row("audio.follow").value == "On" && rig.row("screenSink:speakers").value == "Use",
+           "it follows the screen at first");
+    rig.on("screenSink:speakers", Action::Accept);
+    expect(rig.row("screenSink:speakers").value == "In use" &&
+               rig.row("audio.follow").value == "Use" &&
+               rig.row("audio.screen").note == "Monitor (DP-2) plays on Speakers",
+           "a sink picked for the screen plays there");
+    rig.on("audio.follow", Action::Accept);
+    expect(rig.row("audio.follow").value == "On" && rig.row("screenSink:speakers").value == "Use",
+           "Follow the screen gives the choice up");
+}
+
 void displayShowsTheOutput() {
     Rig rig;
     rig.openOn("display");
@@ -586,6 +624,7 @@ int main() try {
     xboxAdapterPairsAndDisconnects();
     aDeadXboxAdapterSaysItIsNotWorking();
     audioChoosesTheOutput();
+    audioChoosesTheShownScreensSink();
     displayShowsTheOutput();
     backGoesToTheTabsThenCloses();
     std::printf("devices_controller: all checks passed\n");

@@ -94,10 +94,21 @@ default plays). openSU's own sound (`SdlSoundPlayer::follow`, so remote play's l
 that sink's device, moving when nothing but the UI sounds holds it, and a game the player starts
 gets `PIPEWIRE_NODE`/`PULSE_SINK` naming it. The system default is left alone.
 
-Not yet built: Devices › Audio's "Follow the screen" or a sink kept per screen (by EDID identity),
-and its "no sound now" line.
-
 Shown on the Ally, undocked with its panel blanked (2026-12-16, 7d0946bb): eDP-1 reads `connected
 disabled`, and openSU logs `the screen eDP-1 (TL070FVXS01-0) has no sound output; sound plays on
 the system default` (`ally-speakers`). Before the fix it logged that no screen was shown. The TV
+case waits for the TV to be on.
+
+## Built: the player's choice per screen (2026-12-16)
+
+Devices › Audio, while a screen is shown, heads with that screen and what plays (`plays on its own
+sound, <sink>`, `has no sound now; the system default plays`, `plays on <sink>`), then Follow the
+screen (on by default) and every sink. Picking a sink keeps it for that screen in settings'
+`screenSinks` under the screen's EDID identity (`VES:3700:16843009`: maker, product code, serial).
+While that sink is missing, the screen's own plays, and the choice stays. Follow the screen forgets
+it. With no screen known (off Linux, no DRM), the tab is the default output list as before.
+`screen_sound_test` drives it over a fake screen and `pactl` text. Shown on the Ally, undocked, in
+a hidden run (2026-12-16): the tab read `TL070FVXS01-0 (eDP-1) has no sound output; the system
+default plays` with Follow the screen On. Picking ROG Ally logged `plays on its chosen
+ally-speakers` and the tab showed it In use. Follow the screen put the first line back. The TV
 case waits for the TV to be on.

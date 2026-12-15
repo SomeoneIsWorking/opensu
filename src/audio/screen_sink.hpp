@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace opensu::audio {
 
@@ -35,6 +36,17 @@ struct ScreenSink {
     }
     bool operator==(const ScreenSink&) const = default;
 };
+
+/// A sink as `pactl` lists it: its name and its description, which is SDL's device name.
+struct NamedSink {
+    std::string sink;
+    std::string description;
+
+    bool operator==(const NamedSink&) const = default;
+};
+
+/// The sinks in `sinks` (`pactl -f json list sinks`); none when the text is not such a list.
+[[nodiscard]] std::vector<NamedSink> sinksOf(std::string_view sinks);
 
 /// The sound of `screen` in `cards` and `sinks` (`pactl -f json list cards`, `list sinks`); none
 /// when no port of its GPU's audio names it, or the text is not such a list.

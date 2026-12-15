@@ -2360,7 +2360,9 @@ int ShellApp::run() {
             overlay->service();
         }
         volume_.poll(std::chrono::steady_clock::now());
-        screenSound_.poll(std::chrono::steady_clock::now());
+        if (screenSound_.poll(std::chrono::steady_clock::now()) && devicesScreen_.isOpen()) {
+            devicesScreen_.refresh();
+        }
         sounds_.follow(screenSound_.deviceName());
         paths_.poll();
         if (const auto direction = repeat_.poll(std::chrono::steady_clock::now())) {

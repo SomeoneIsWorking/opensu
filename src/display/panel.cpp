@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <format>
 
 namespace opensu::display {
 namespace {
@@ -15,6 +16,9 @@ constexpr std::size_t timings = 4;
 constexpr float shapeTolerance = 0.1F;
 constexpr std::uint8_t productNameTag = 0xFC;
 constexpr std::size_t descriptorTextAt = 5;
+constexpr std::size_t makerAt = 8;
+constexpr std::size_t productAt = 10;
+constexpr std::size_t serialAt = 12;
 
 int twelveBits(std::uint8_t low, unsigned high) noexcept {
     return static_cast<int>(unsigned{low} | (high << 8U));
@@ -73,6 +77,28 @@ std::string monitorNameOf(std::span<const std::uint8_t> edid) {
         return name;
     }
     return {};
+}
+
+std::string screenIdentityOf(std::span<const std::uint8_t> edid) {
+    if (edid.size() < baseBlockBytes) {
+        return {};
+    }
+    // Three letters of five bits each, 1 for A, big-endian.
+    const unsigned maker = (unsigned{edid[makerAt]} << 8U) | unsigned{edid[makerAt + 1]};
+    std::string letters;
+    for (const unsigned shift : {10U, 5U, 0U}) {
+        const unsigned letter = (maker >> shift) & 0x1FU;
+        if (letter < 1 || letter > 26) {
+            return {};
+        }
+        letters += static_cast<char>('A' + letter - 1);
+    }
+    const unsigned product = unsigned{edid[productAt]} | (unsigned{edid[productAt + 1]} << 8U);
+    std::uint32_t serial = 0;
+    for (std::size_t index = 0; index < 4; ++index) {
+        serial |= std::uint32_t{edid[serialAt + index]} << (8U * index);
+    }
+    return std::format("{}:{:04X}:{}", letters, product, serial);
 }
 
 } // namespace opensu::display

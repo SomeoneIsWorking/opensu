@@ -39,6 +39,21 @@ std::string textOf(const nlohmann::json& object, const char* key) {
 
 } // namespace
 
+std::vector<NamedSink> sinksOf(std::string_view sinks) {
+    const nlohmann::json sinkList = nlohmann::json::parse(sinks, nullptr, false);
+    std::vector<NamedSink> named;
+    if (!sinkList.is_array()) {
+        return named;
+    }
+    for (const nlohmann::json& sink : sinkList) {
+        NamedSink entry{.sink = textOf(sink, "name"), .description = textOf(sink, "description")};
+        if (!entry.sink.empty()) {
+            named.push_back(std::move(entry));
+        }
+    }
+    return named;
+}
+
 std::optional<ScreenSink> screenSinkOf(const ScreenIdentity& screen, std::string_view cards,
                                        std::string_view sinks) {
     if (screen.monitorName.empty()) {

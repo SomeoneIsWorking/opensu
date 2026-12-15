@@ -1107,7 +1107,7 @@ class ShellApp final {
         host_.bluetooth ? std::make_unique<BluetoothSession>(*host_.bluetooth) : nullptr};
     AudioOutputs outputs_{volume_.system()};
     /// Where the shown screen's sound plays, which openSU's sound and the games it starts follow.
-    ScreenSound screenSound_{VolumeControl::mixerRunner()};
+    ScreenSound screenSound_{VolumeControl::mixerRunner(), preferences_};
     BrightnessControl brightness_{host_.backlight.get()};
     /// The night light the player chose, shown by openSU's Gamescope when openSU is the
     /// login session; on a desktop the desktop's own warms the shell's window.
@@ -1967,8 +1967,9 @@ class ShellApp final {
     /// The Devices page, reached from the Guide menu.
     DevicesController devicesScreen_{
         shell_.screens().navigator(), shell_.screens().chrome(),
-        DevicesController::Services{bluetooth_.get(), roster_, outputs_, ringLights_,
-                                    padCalibration_, host_.screens.get(), backButtons_},
+        DevicesController::Services{bluetooth_.get(), roster_, outputs_, screenSound_,
+                                    ringLights_, padCalibration_, host_.screens.get(),
+                                    backButtons_},
         sounds_,
         DevicesController::Hooks{[this](const std::string& text, bool isError) {
                                      shell_.setToast(text, isError);

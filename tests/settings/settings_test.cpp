@@ -272,6 +272,18 @@ void wineChoices(const fs::path& root) {
            "damaged Wine choices take the defaults");
 }
 
+void screenSinks(const fs::path& root) {
+    const Store store{root / "screens" / "settings.json"};
+    expect(store.load().screenSinks.empty(), "every screen follows its own sound by default");
+    Settings saved;
+    saved.screenSinks["VES:3700:16843009"] = "alsa_output.pci-0000_09_00.6.analog-stereo";
+    std::string error;
+    expect(store.save(saved, error), "a screen's sink is saved");
+    expect(store.load() == saved, "and reads back by the screen's identity");
+    write(store.file(), R"({"screenSinks": {"VES:3700:16843009": 3}})");
+    expect(store.load().screenSinks.empty(), "a damaged choice follows the screen");
+}
+
 void nightLight(const fs::path& root) {
     using opensu::settings::NightLightChoice;
     const Store store{root / "night" / "settings.json"};
@@ -472,6 +484,7 @@ int main() try {
     scaleAndShortcuts(root);
     interfaceSizeMultiplies(root);
     wineChoices(root);
+    screenSinks(root);
     nightLight(root);
     padCalibrations(root);
     interfaceSounds(root);

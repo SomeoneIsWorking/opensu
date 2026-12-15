@@ -4,9 +4,10 @@
 // connected pads with player order, battery and a live button test, the stick lights where the
 // handheld has them, a DolphinBar's mode and Bluetooth Wii Remotes, each Xbox wireless adapter with
 // Start pairing and its controllers' Disconnect, and the way to the shortcut remapping), Audio
-// output (the outputs to choose between) and Display (the output's size). Volume, brightness and
+// output (where the shown screen's sound plays: following the screen or a sink chosen for it, or,
+// with no screen known, the default output) and Display (the output's size). Volume, brightness and
 // the interface size are `SystemControls`'. Everything it changes goes through the owner of that
-// thing: `BluetoothSession` and `AudioOutputs`.
+// thing: `BluetoothSession`, `ScreenSound` and `AudioOutputs`.
 #pragma once
 
 #include <chrono>
@@ -28,6 +29,7 @@
 #include "host/screens.hpp"
 #include "pad_calibration_flow.hpp"
 #include "ring_light_settings.hpp"
+#include "screen_sound.hpp"
 #include "ui/row_widgets.hpp"
 #include "ui/screen_stack.hpp"
 #include "ui/setting_row.hpp"
@@ -61,6 +63,8 @@ class DevicesController final : public ui::RowActions {
         BluetoothSession* bluetooth;
         ControllerRoster& controllers;
         AudioOutputs& outputs;
+        /// The shown screen's sound and the sink chosen for it.
+        ScreenSound& screenSound;
         /// The stick lights' rows on the Controllers tab.
         RingLightSettings& lights;
         /// Each pad's Calibrate row.
@@ -75,7 +79,8 @@ class DevicesController final : public ui::RowActions {
     DevicesController(gpu2d::ui::Navigator& navigator, const ui::Chrome& chrome, Services services,
                       audio::SdlSoundPlayer& sounds, Hooks hooks)
         : navigator_{navigator}, chrome_{chrome}, bluetooth_{services.bluetooth},
-          controllers_{services.controllers}, outputs_{services.outputs}, lights_{services.lights},
+          controllers_{services.controllers}, outputs_{services.outputs},
+          screenSound_{services.screenSound}, lights_{services.lights},
           calibration_{services.calibration}, screens_{services.screens},
           backButtons_{services.backButtons}, sounds_{sounds}, hooks_{std::move(hooks)} {
     }
@@ -141,6 +146,7 @@ class DevicesController final : public ui::RowActions {
     BluetoothSession* bluetooth_;
     ControllerRoster& controllers_;
     AudioOutputs& outputs_;
+    ScreenSound& screenSound_;
     RingLightSettings& lights_;
     PadCalibrationFlow& calibration_;
     host::Screens* screens_;

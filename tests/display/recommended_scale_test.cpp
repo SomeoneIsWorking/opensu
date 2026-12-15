@@ -104,10 +104,23 @@ void edidMonitorName() {
            "a short block has no name");
 }
 
+void edidScreenIdentity() {
+    std::array<std::uint8_t, 128> block = edid(121, 68);
+    expect(display::screenIdentityOf(block).empty(), "a block with no maker has no identity");
+    // VES, product 0x3700, serial 0x01010101, as the docked Ally's TV gives them.
+    const std::array<std::uint8_t, 8> ids{0x58, 0xb3, 0x00, 0x37, 0x01, 0x01, 0x01, 0x01};
+    std::copy(ids.begin(), ids.end(), block.begin() + 8);
+    expect(display::screenIdentityOf(block) == "VES:3700:16843009",
+           "maker, product code and serial number");
+    expect(display::screenIdentityOf(std::array<std::uint8_t, 64>{}).empty(),
+           "a short block has no identity");
+}
+
 } // namespace
 
 int main() try {
     television();
+    edidScreenIdentity();
     deskMonitor();
     builtInPanel();
     edidGlass();

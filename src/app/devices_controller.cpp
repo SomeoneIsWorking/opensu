@@ -22,6 +22,8 @@ constexpr const char* displayTabId = "display";
 constexpr const char* devicePrefix = "bt:";
 constexpr const char* padPrefix = "pad:";
 constexpr const char* sinkPrefix = "sink:";
+constexpr const char* screenSinkPrefix = "screenSink:";
+constexpr const char* followId = "audio.follow";
 constexpr const char* screenPrefix = "screen:";
 constexpr const char* remapId = "pads.remap";
 constexpr const char* noPadId = "pads.none";
@@ -299,6 +301,27 @@ ui::SettingsCategory DevicesController::controllersTab() const {
 
 ui::SettingsCategory DevicesController::audioTab() const {
     ui::SettingsCategory tab{audioTabId, "Audio output", {}};
+    if (const std::optional<ScreenSound::Reading>& reading = screenSound_.reading();
+        reading && !reading->sinks.empty()) {
+        const bool following = screenSound_.chosen().empty();
+        const std::optional<audio::NamedSink> playing = screenSound_.target();
+        tab.rows.push_back(
+            ui::makeRow("audio.screen", RowKind::Info, "Shown screen", screenSound_.summary(), ""));
+        tab.rows.push_back(ui::makeRow(followId, following ? RowKind::Info : RowKind::Action,
+                                       "Follow the screen",
+                                       "Sound plays where the picture is, or the system default "
+                                       "while the screen has none",
+                                       following ? "On" : "Use"));
+        for (const audio::NamedSink& sink : reading->sinks) {
+            const bool chosen = !following && playing && playing->sink == sink.sink;
+            tab.rows.push_back(ui::makeRow(screenSinkPrefix + sink.sink,
+                                           chosen ? RowKind::Info : RowKind::Action,
+                                           sink.description, {}, chosen ? "In use" : "Use"));
+        }
+        tab.rows.push_back(
+            ui::makeRow("audio.volume", RowKind::Info, "Volume", {}, "In the Guide menu"));
+        return tab;
+    }
     if (const std::string why = outputs_.unavailable(); !why.empty()) {
         tab.rows.push_back(
             ui::makeRow("audio.missing", RowKind::Info, "Audio output", why, "Not available"));
@@ -437,6 +460,10 @@ void DevicesController::run(const std::string& id, int step) {
         runBluetooth(id);
     } else if (id.starts_with(pairPrefix) || id.starts_with(poweroffPrefix)) {
         runXbox(id);
+    } else if (id == followId) {
+        refuse(screenSound_.choose({}));
+    } else if (id.starts_with(screenSinkPrefix)) {
+        refuse(screenSound_.choose(id.substr(std::string_view{screenSinkPrefix}.size())));
     } else if (id.starts_with(sinkPrefix)) {
         refuse(outputs_.choose(id.substr(std::string_view{sinkPrefix}.size())));
     } else if (id.starts_with(screenPrefix) && screens_ != nullptr) {

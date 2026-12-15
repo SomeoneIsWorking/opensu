@@ -19,12 +19,19 @@ namespace opensu::display {
 /// HDMI and DP audio carry in their ELD); empty when it gives none.
 [[nodiscard]] std::string monitorNameOf(std::span<const std::uint8_t> edid);
 
+/// Who made the screen, which model and which one, from an EDID base block (`VES:3700:16843009`:
+/// the maker's three letters, the product code in hex and the serial number), so a choice kept for
+/// a screen finds it again; empty for a short block or one with no maker.
+[[nodiscard]] std::string screenIdentityOf(std::span<const std::uint8_t> edid);
+
 /// A screen as DRM drives it.
 struct DrmScreen {
     /// The connector (`DP-2`).
     std::string connector;
     /// `monitorNameOf` its EDID; empty without one.
     std::string monitorName;
+    /// `screenIdentityOf` its EDID; empty without one.
+    std::string identity;
     /// The PCI address of the GPU driving it (`0000:09:00.0`).
     std::string gpu;
 

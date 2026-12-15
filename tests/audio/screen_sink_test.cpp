@@ -1,9 +1,10 @@
 // Which sink plays on a screen, from `pactl -f json` text cut down from the docked Ally's: the TV
 // in standby (port available, sink present), fully off (port not available, no sink), another GPU's
-// card, and a screen no port names.
+// card, and a screen no port names; and the sinks listed to choose from.
 #include <cstdio>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "screen_sink.hpp"
 #include "support/test_main.hpp"
@@ -75,6 +76,15 @@ void unnamedScreenHasNone() {
     expect(!screenSinkOf(tv(), "not json", sinksBoth), "unreadable text gives none");
 }
 
+void sinksAreListedByName() {
+    const std::vector<opensu::audio::NamedSink> sinks = opensu::audio::sinksOf(sinksBoth);
+    expect(sinks.size() == 2 && sinks[0].sink == "alsa_output.pci-0000_09_00.6.analog-stereo" &&
+               sinks[1].description ==
+                   "Radeon High Definition Audio Controller Digital Stereo (HDMI)",
+           "each sink by name, with its description");
+    expect(opensu::audio::sinksOf("not json").empty(), "unreadable text lists none");
+}
+
 } // namespace
 
 int main() try {
@@ -82,6 +92,7 @@ int main() try {
     tvOffHasNoSoundNow();
     otherGpuIsNotTheScreens();
     unnamedScreenHasNone();
+    sinksAreListedByName();
     std::printf("screen_sink: all checks passed\n");
     return 0;
 } catch (...) {

@@ -77,6 +77,7 @@ constexpr const char* wineRunnerKey = "wineRunner";
 constexpr const char* ownWinePrefixKey = "ownWinePrefix";
 constexpr const char* windowsBuildKey = "windowsBuild";
 constexpr const char* wineRunnerPinsKey = "wineRunnerPins";
+constexpr const char* screenSinksKey = "screenSinks";
 constexpr const char* keepGeProtonKey = "keepGeProtonCurrent";
 constexpr const char* integrationsKey = "integrations";
 constexpr const char* steamKey = "steam";
@@ -267,6 +268,13 @@ class Reader {
     }
 
     void pathsByName(const char* name, std::map<std::string, std::filesystem::path>& out,
+                     const char* fallback) const {
+        std::map<std::string, std::string> texts;
+        textsByName(name, texts, fallback);
+        out.insert(texts.begin(), texts.end());
+    }
+
+    void textsByName(const char* name, std::map<std::string, std::string>& out,
                      const char* fallback) const {
         const auto found = document_.find(name);
         if (found == document_.end()) {
@@ -622,6 +630,7 @@ Settings readDocument(const json& document, const std::string& file) {
     read.text(wineRunnerKey, runner, "using the newest GE-Proton");
     settings.wineRunner = runner;
     read.pathsByName(wineRunnerPinsKey, settings.wineRunnerPins, "no game is pinned to a runner");
+    read.textsByName(screenSinksKey, settings.screenSinks, "every screen's sound follows it");
     read.boolean(keepGeProtonKey, settings.keepGeProtonCurrent, "keeping GE-Proton up to date");
     std::vector<std::string> ownPrefixes;
     read.texts(ownWinePrefixKey, ownPrefixes, "every game shares the Wine prefix");
@@ -826,6 +835,7 @@ json documentOf(const Settings& settings) {
         {ownWinePrefixKey, settings.ownWinePrefixes.ids()},
         {windowsBuildKey, settings.windowsBuilds},
         {wineRunnerPinsKey, pins},
+        {screenSinksKey, settings.screenSinks},
         {keepGeProtonKey, settings.keepGeProtonCurrent},
         {shortcutsKey, {{shortcutKeysKey, shortcutKeys}, {shortcutPadsKey, shortcutPads}}}};
     json plugins = json::object();

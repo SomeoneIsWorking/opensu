@@ -173,6 +173,9 @@ struct Settings {
     gamepad::PadCalibrations padCalibrations;
     /// The games pinned to a runner of their own, by game id: its Wine binary.
     std::map<std::string, std::filesystem::path> wineRunnerPins;
+    /// The sink chosen for a screen, by `display::DrmScreen::identity`; a screen without one plays
+    /// on its own sound output (`app::ScreenSound`).
+    std::map<std::string, std::string> screenSinks;
 
     /// The games that run in a Wine prefix of their own instead of the shared one.
     library::wine::OwnPrefixes ownWinePrefixes;
