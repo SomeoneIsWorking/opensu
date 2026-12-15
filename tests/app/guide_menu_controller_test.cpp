@@ -86,6 +86,10 @@ struct Rig {
                          .kick =
                              [this](const std::string& peerId) {
                                  calls.push_back("kick " + peerId);
+                             },
+                         .continueHere =
+                             [this] {
+                                 calls.emplace_back("continue here");
                              }}},
           current{context} {
     }
@@ -282,6 +286,22 @@ void togetherPagesInviteAndKick() {
            "confirmed, the guest goes and the menu closes");
 }
 
+void playersContinueHereTakesTheSeatBack() {
+    Rig rig{app::GuideContext{.inGame = true,
+                              .title = "Tetris",
+                              .guests = {lan::Peer{"ally", "Ally"}},
+                              .seatThere = lan::Peer{"ally", "Ally"}}};
+    rig.open();
+    rig.choose("guide.players");
+    expect(rig.ui.navigator.focused() == "guide.continueHere",
+           "with a guest in the player's seat, Players leads with Continue here");
+    rig.choose("guide.continueHere");
+    expect(rig.calls.empty(), "Continue here asks first");
+    rig.confirm();
+    expect(rig.calls == std::vector<std::string>{"continue here"} && !rig.controller.isOpen(),
+           "confirmed, the seat comes back here and the menu closes");
+}
+
 void theGuideHoldsPlacesAndActionsOnly() {
     Rig rig;
     rig.open();
@@ -383,6 +403,7 @@ int main() try {
     gameStepsAskFirst();
     keyboardTypesIntoTheGame();
     togetherPagesInviteAndKick();
+    playersContinueHereTakesTheSeatBack();
     theGuideHoldsPlacesAndActionsOnly();
     powerAsksAndSaysRefusals();
     sessionInstalledOffersTheSwitch();

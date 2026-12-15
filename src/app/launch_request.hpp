@@ -20,6 +20,17 @@ enum class LaunchAudience : std::uint8_t {
     RemoteGuest,
 };
 
+/// What Play on a game its openSU is playing asks that openSU for.
+enum class RemoteSeat : std::uint8_t {
+    /// The player is asked first, unless the profile has a seat there or that openSU lets this
+    /// one control its games (`BusyHost`).
+    Choose,
+    /// A seat of its own beside the others, or the seat the profile has.
+    Join,
+    /// The seat of the game's player there (`PlayChoice::takeOver`).
+    TakeOver,
+};
+
 struct LaunchRequest {
     /// Added to the game's own environment.
     std::vector<std::string> environment{};
@@ -28,6 +39,8 @@ struct LaunchRequest {
     LaunchAudience audience{LaunchAudience::Player};
     /// The screen of the remote guest it is started for, which the game sees as its own.
     std::optional<settings::ScreenSize> screen{};
+    /// For a game another openSU plays now.
+    RemoteSeat seat{RemoteSeat::Choose};
 };
 
 } // namespace opensu::app

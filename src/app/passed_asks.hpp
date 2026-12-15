@@ -36,6 +36,8 @@ class PassedAsks {
         lan::Peer asker;
         std::string title;
         std::chrono::steady_clock::time_point at;
+        /// It asks to take over the player's seat rather than join.
+        bool takeOver{false};
         bool operator==(const Passed&) const = default;
     };
 

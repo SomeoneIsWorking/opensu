@@ -211,6 +211,8 @@ struct PlayChoice {
     /// The pixels the guest shows the game in, which the game sees as its screen; 0 unknown.
     int screenWidth{0};
     int screenHeight{0};
+    /// The guest asks to take over the seat of the game's player there, not to join beside it.
+    bool takeOver{false};
 };
 
 struct PlayRequest {
@@ -224,6 +226,8 @@ struct PlayRequest {
     /// `PlayChoice::screenWidth` and `screenHeight`.
     int screenWidth{0};
     int screenHeight{0};
+    /// `PlayChoice::takeOver`.
+    bool takeOver{false};
 };
 [[nodiscard]] std::string write(const PlayRequest& request);
 [[nodiscard]] std::optional<PlayRequest> readPlayRequest(std::string_view body);
@@ -351,6 +355,8 @@ struct JoinAsk {
     std::string asker;
     std::string name;
     std::string title;
+    /// It asks to take over the player's seat rather than join.
+    bool takeOver{false};
 };
 [[nodiscard]] std::string write(const JoinAsk& ask);
 [[nodiscard]] std::optional<JoinAsk> readJoinAsk(std::string_view body);

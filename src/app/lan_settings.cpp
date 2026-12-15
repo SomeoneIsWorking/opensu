@@ -94,7 +94,7 @@ ui::SettingsCategory LanSettings::page() const {
         page.rows.push_back(ui::makeToggle(rowOf(controlPrefix, peer.id),
                                            "Lets " + peer.name + " control games here",
                                            "Start games here, and continue or close the one "
-                                           "running; off, it can only ask to join",
+                                           "running; off, it can only ask to join or to take over",
                                            peer.control));
         page.rows.push_back(ui::makeToggle(rowOf(copyPrefix, peer.id),
                                            "Lets " + peer.name + " copy from here",

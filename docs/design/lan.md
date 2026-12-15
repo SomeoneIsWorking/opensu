@@ -373,6 +373,22 @@ that profile's; the host's own active profile does not change.
   the stream (`PadSource::lendPad`, `returnPad`) and the real pad rests until the guest leaves;
   with no pad held the guest's own takes the lowest free port. An unlinked profile, or a linked
   one with no seat, asks as above.
+- Taking a seat back here (`RemotePlay::continueHere`, Guide › Players › Continue here, which asks
+  first): the guest in the player's seat (the one a game was started for, or a device that took
+  the host's own seat) is ended with "Continued on <host>". The host's own seat gets its pad back
+  (`returnPad`). A game started for a guest becomes the player's own: the first pad here plays
+  the seat's virtual pad in place of its own until the game ends (`PadSource::takeSeat`), so the
+  port stays; the session's sink goes and the game's sound with it to this output, captured from
+  its monitor while other guests stay; the game gets this screen again; it no longer closes when
+  the last guest leaves. The profile and its saves stay the ones it started as.
+- Asking for a seat: a device that may not take a seat unasked (no linked profile in it, control
+  off) gets, on Play of a game its host plays, Ask to join it beside Ask to continue it here
+  (`BusyHost`, `RemoteSeat`). The latter posts `/lan/play` with `takeOver`; the host asks its player
+  "Let <device> take over?" as a join is asked (passed on with `JoinAsk::takeOver`), and once
+  allowed gives it the player's seat at its next poll (`takeAskedSeat`): the lead guest's, whose
+  stream ends "Continued on <device>", or the host's own on the lent pad. A game started for an
+  unlinked guest lists no profile in its seats, so another device sees nothing running there and
+  can only ask to join.
 - A dropped seat: a stream gone quiet (`HostStream::dropped`, 5 s) leaves its pad at rest and its
   seat held for `seatHold` (120 s), and a game started for it stays open. The profile takes it
   back from any device; Kick frees it; a held seat counts toward the four. When the hold runs
@@ -760,6 +776,12 @@ made-up line for `auth --export`, the guest's keeps what `auth --import` reads),
 `wizard.login.copy:<host id>`. The host's `/frame.png` shows the question with Decline focused; on
 Allow the guest's toast says Steam was added and its stand-in holds the host's line. Neither log
 holds the line.
+
+Taking a seat over: pair a hidden host in the headless Gamescope fork with a hidden guest and link
+a uinput pad into the host's `<data>/hidden-pads`. A hidden host runs the
+runner `--silent`, which reads no pads, so which seat a pad plays is read at the `opensu virtual
+pad` evdev nodes (each guest's node is in the host's `remote` log). `POST /guide/pick` `Continue
+here` takes the seat back; the guest's toast ends "Continued on <host>".
 
 Remote play on a tablet: start a hidden host with its own data directories and a test ROM, pair
 through Settings › LAN, and take the game from Library by touch. `adb forward` to the tablet's

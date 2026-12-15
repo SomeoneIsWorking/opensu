@@ -436,6 +436,9 @@ std::string write(const PlayRequest& request) {
     if (request.screenWidth > 0 && request.screenHeight > 0) {
         document["screen"] = json::array({request.screenWidth, request.screenHeight});
     }
+    if (request.takeOver) {
+        document["takeOver"] = true;
+    }
     return document.dump();
 }
 
@@ -462,6 +465,9 @@ std::optional<PlayRequest> readPlayRequest(std::string_view body) {
             request.screenHeight = height;
         }
     }
+    const auto takeOver = document->find("takeOver");
+    request.takeOver =
+        takeOver != document->end() && takeOver->is_boolean() && takeOver->get<bool>();
     return request;
 }
 
@@ -644,7 +650,11 @@ std::optional<Invitation> readInvitation(std::string_view body) {
 }
 
 std::string write(const JoinAsk& ask) {
-    return json{{"asker", ask.asker}, {"name", ask.name}, {"title", ask.title}}.dump();
+    json document{{"asker", ask.asker}, {"name", ask.name}, {"title", ask.title}};
+    if (ask.takeOver) {
+        document["takeOver"] = true;
+    }
+    return document.dump();
 }
 
 std::optional<JoinAsk> readJoinAsk(std::string_view body) {
@@ -657,6 +667,8 @@ std::optional<JoinAsk> readJoinAsk(std::string_view body) {
     if (ask.asker.empty() || ask.name.empty() || ask.title.empty()) {
         return std::nullopt;
     }
+    const auto takeOver = document->find("takeOver");
+    ask.takeOver = takeOver != document->end() && takeOver->is_boolean() && takeOver->get<bool>();
     return ask;
 }
 

@@ -55,6 +55,8 @@ struct GuideContext {
     std::vector<lan::Peer> guests{};
     /// The game was started for the one guest there is, and closes as it goes.
     bool closesWithGuest{false};
+    /// The guest in the player's seat of the game here: Players leads with Continue here.
+    std::optional<lan::Peer> seatThere{};
 };
 
 class GuideMenuController final : public ui::RowActions {
@@ -96,6 +98,8 @@ class GuideMenuController final : public ui::RowActions {
         std::function<void(const lan::Peer& peer)> invite;
         /// Removes the guest `peerId` from the game here (`RemotePlay::kick`).
         std::function<void(const std::string& peerId)> kick;
+        /// The player here takes its seat back from the guest in it (`RemotePlay::continueHere`).
+        std::function<void()> continueHere;
     };
 
     struct Services {

@@ -27,6 +27,7 @@ constexpr std::string_view inviteId = "guide.invite";
 constexpr std::string_view playersId = "guide.players";
 constexpr std::string_view invitePrefix = "guide.invite/";
 constexpr std::string_view kickPrefix = "guide.kick/";
+constexpr const char* continueHereId = "guide.continueHere";
 constexpr const char* saveStateId = "guide.saveState";
 constexpr const char* loadStateId = "guide.loadState";
 constexpr const char* resetGameId = "guide.resetGame";
@@ -272,7 +273,15 @@ std::vector<SettingsRow> GuideMenuController::invitable() const {
 
 std::vector<SettingsRow> GuideMenuController::players() const {
     std::vector<SettingsRow> rows;
-    rows.reserve(context_.guests.size() + 1);
+    rows.reserve(context_.guests.size() + 2);
+    if (context_.seatThere) {
+        const std::string& name = context_.seatThere->name;
+        rows.push_back(asking(continueHereId, "Continue here",
+                              name + "'s stream ends and " + context_.title +
+                                  " goes on here, as the same player.",
+                              "Continue"));
+        rows.back().note = name + " is playing it";
+    }
     for (const lan::Peer& peer : context_.guests) {
         rows.push_back(asking(std::string{kickPrefix} + peer.id, "Kick " + peer.name,
                               context_.closesWithGuest
@@ -344,7 +353,7 @@ void GuideMenuController::run(const std::string& id, int step) {
         show(hooks_.downloads);
     } else if (id == settingsId) {
         show(hooks_.settings);
-    } else if (id.starts_with(invitePrefix) || id.starts_with(kickPrefix)) {
+    } else if (id.starts_with(invitePrefix) || id.starts_with(kickPrefix) || id == continueHereId) {
         runTogether(id);
     } else {
         runPower(id);
@@ -376,6 +385,10 @@ void GuideMenuController::runGame(const std::string& id) {
 }
 
 void GuideMenuController::runTogether(const std::string& id) {
+    if (id == continueHereId) {
+        leave(hooks_.continueHere);
+        return;
+    }
     if (id.starts_with(kickPrefix)) {
         hooks_.kick(id.substr(kickPrefix.size()));
         close();

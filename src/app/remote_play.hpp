@@ -27,7 +27,9 @@
 // stream moves
 // (`takeOver`). That goes for the seat of the player here as well, whose pad is lent. A guest that
 // goes quiet leaves its seat held for `seatHold`, the game and pad waiting, for its profile to
-// come back from any device.
+// come back from any device. Another device asks for the seat (`PlayChoice::takeOver`) as a join
+// is asked; the player here takes the seat back from a guest that holds it (`continueHere`), the
+// pad of a seat a game was started for handed to the first pad here.
 #pragma once
 
 #include <atomic>
@@ -135,6 +137,9 @@ class RemotePlay {
         std::function<void()> returnPad;
         /// A free kept pad for a guest (`gamepad::PadSource::seatPad`).
         std::function<std::shared_ptr<gamepad::VirtualPad>()> seatPad;
+        /// The first pad here plays a guest's seat from now on (`gamepad::PadSource::takeSeat`);
+        /// false when no pad here does.
+        std::function<bool(std::shared_ptr<gamepad::VirtualPad>)> takeSeat;
         /// The game `id` runs here with `profiles` in its seats; an empty id, none runs.
         std::function<void(std::string id, std::vector<std::string> profiles)> seats;
         /// The frame generation and the stream rate (0 for the game's own) set for a remote game.
@@ -187,6 +192,8 @@ class RemotePlay {
     struct JoinQuestion {
         lan::Peer peer;
         std::string title;
+        /// It asks to take over the player's seat rather than join.
+        bool takeOver{false};
 
         bool operator==(const JoinQuestion&) const = default;
     };
@@ -213,6 +220,14 @@ class RemotePlay {
     void invite(const lan::Peer& peer);
     /// Ends `peerId`'s stream; it is told this openSU's player removed it. Main loop only.
     void kick(const std::string& peerId);
+    /// The guest in the player's seat of the game here (`playerScreen`'s), held or playing;
+    /// nothing while the player here has it. Main loop only.
+    [[nodiscard]] std::optional<lan::Peer> seatThere() const;
+    /// The player here takes the seat back: the guest's stream ends with "Continued on <this>",
+    /// and the game goes on here with its pad, port and profile. A game started for the guest
+    /// becomes the player's own: the first pad here plays its seat, its sound comes back to this
+    /// output and Gamescope gives it this screen. Main loop only.
+    void continueHere();
 
     /// `peer` invites this one to its game: why that will not be put to the player, or nothing.
     /// On the LAN listener's thread.
@@ -234,9 +249,10 @@ class RemotePlay {
 
     /// Plays `game`, another openSU's, from here, the pad with `mapping` (this openSU's
     /// for the game), its pictures decoded into `pictures` and shown in `shownIn`, which the host's
-    /// game takes as its screen. Main loop only.
+    /// game takes as its screen; `takeOver` asks for the seat of the game's player there. Main
+    /// loop only.
     void start(const library::Game& game, stream::wire::PadMapping mapping,
-               stream::PictureMemory pictures, stream::PictureSize shownIn);
+               stream::PictureMemory pictures, stream::PictureSize shownIn, bool takeOver);
     /// The screen could not sample a DMA-BUF picture: the rest of the session's are read back.
     void readPicturesBack();
     /// Ends the session this one plays. Main loop only.
@@ -422,6 +438,8 @@ class RemotePlay {
         std::string askedOn;
         /// Passing it failed, so it is asked here.
         bool askedHere{false};
+        /// It asks to take over the player's seat rather than join.
+        bool takeOver{false};
     };
     /// The player here invited a peer: its ask to join this game is let in without a question.
     struct Sent {
@@ -449,9 +467,17 @@ class RemotePlay {
     /// The player's own game, streamed: its picture and this computer's output. Throws
     /// `std::runtime_error` when it cannot be captured. Holding `hostMutex_`.
     void hostOwnGame(const std::string& gameId);
-    /// `peer` waits for the player; its ask is kept with `keys`. Holding `hostMutex_`.
+    /// `peer` waits for the player to let it join, or take over the player's seat with
+    /// `takeOver`; its ask is kept with `keys`. Holding `hostMutex_`.
     lan::PlayOutcome waitFor(const lan::Peer& peer, const std::string& gameId,
-                             const std::string& profile, bool linked, const lan::StreamKeys& keys);
+                             const std::string& profile, bool linked, bool takeOver,
+                             const lan::StreamKeys& keys);
+    /// `ask`, allowed, takes over the player's seat of the game here: the new stream's UDP port.
+    /// Holding `hostMutex_`.
+    std::uint16_t takeAskedSeat(const Ask& ask);
+    /// The guest in the player's seat of `hosted`, held or playing; end when none. Holding
+    /// `hostMutex_`.
+    [[nodiscard]] static GuestList::const_iterator playerSeat(const Hosted& hosted);
     /// Asks that waited too long are declined, and answers no guest came for are dropped. Holding
     /// `hostMutex_`.
     void lapseAsks();
@@ -463,7 +489,7 @@ class RemotePlay {
     void passAsks(const Hosted& hosted);
     /// Lets go of the guest at `at`, giving back the pad of the seat of the player here; the guest
     /// after it. Holding `hostMutex_`.
-    GuestList::iterator free(Hosted& hosted, GuestList::iterator at);
+    GuestList::iterator free(Hosted& hosted, GuestList::const_iterator at);
     /// Keeps the seat of the guest that went quiet at `guest`. Holding `hostMutex_`.
     void hold(Hosted& hosted, Guest& guest);
     /// Tells the paired openSUs when who may continue what changed. Holding `hostMutex_`.
@@ -538,6 +564,8 @@ class RemotePlay {
     bool shown_{false};
     bool asking_{false};
     bool joined_{false};
+    /// The session asked for the seat of the game's player there.
+    bool takingOver_{false};
     /// Whether `waiting_` was said.
     /// The first picture came.
     bool pictured_{false};

@@ -78,6 +78,7 @@ class SdlPads final : public PadSource {
     std::shared_ptr<VirtualPad> lendPad() override;
     void returnPad() override;
     std::shared_ptr<VirtualPad> seatPad() override;
+    bool takeSeat(std::shared_ptr<VirtualPad> seat) override;
     std::vector<std::filesystem::path> keepVirtualPads(std::size_t count) override;
 
   private:

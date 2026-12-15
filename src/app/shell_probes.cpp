@@ -448,6 +448,8 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         }
         std::vector<ui::SettingsRow> rows = guideMenu_.places();
         std::ranges::move(guideMenu_.power(), std::back_inserter(rows));
+        // Players' rows, Continue here and Kick, as that page shows them.
+        std::ranges::move(guideMenu_.players(), std::back_inserter(rows));
         std::string listed;
         for (const ui::SettingsRow& row : rows) {
             if (row.kind == ui::RowKind::Heading) {

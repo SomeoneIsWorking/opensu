@@ -37,4 +37,8 @@ std::string HostInput::padNode() const {
     return {};
 }
 
+std::shared_ptr<gamepad::VirtualPad> HostInput::seat() {
+    return nullptr;
+}
+
 } // namespace opensu::stream

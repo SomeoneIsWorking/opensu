@@ -47,6 +47,9 @@ class HostInput {
     [[nodiscard]] std::vector<gamepad::Rumble> takeRumble();
     /// The evdev node of the guest's pad here.
     [[nodiscard]] std::string padNode() const;
+    /// The virtual pad the guest's seat plays, at rest, for the player here to take over; null
+    /// where there is none.
+    [[nodiscard]] std::shared_ptr<gamepad::VirtualPad> seat();
 
   private:
     /// The virtual pad, the X display and the pointer, and what each was last given.

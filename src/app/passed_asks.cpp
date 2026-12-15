@@ -21,8 +21,10 @@ std::optional<std::string> PassedAsks::passed(const lan::Peer& host,
     asks_.push_back(Passed{.host = host,
                            .asker = lan::Peer{.id = ask.asker, .name = ask.name},
                            .title = ask.title,
-                           .at = std::chrono::steady_clock::now()});
-    lucent::info("remote", "{} passes {}'s ask to join {}", host.name, ask.name, ask.title);
+                           .at = std::chrono::steady_clock::now(),
+                           .takeOver = ask.takeOver});
+    lucent::info("remote", "{} passes {}'s ask to {} {}", host.name, ask.name,
+                 ask.takeOver ? "continue" : "join", ask.title);
     return std::nullopt;
 }
 

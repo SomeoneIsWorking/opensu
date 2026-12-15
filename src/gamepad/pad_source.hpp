@@ -140,6 +140,10 @@ class PadSource {
     /// started with the kept pads see no other. Null when none is free. It is free again once let
     /// go.
     virtual std::shared_ptr<VirtualPad> seatPad() = 0;
+    /// The first pad plays `seat`, a guest's seat, in place of its own virtual pad until the game
+    /// is released, so the player here takes that player's port. False where no pad can.
+    /// Returns once applied.
+    virtual bool takeSeat(std::shared_ptr<VirtualPad> seat) = 0;
     /// Keeps `count` virtual pads, making or ending them, and returns their nodes once applied;
     /// fewer when they cannot be made. 0 lets every kept pad go. Any thread.
     virtual std::vector<std::filesystem::path> keepVirtualPads(std::size_t count) = 0;

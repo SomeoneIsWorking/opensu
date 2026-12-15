@@ -213,7 +213,8 @@ struct Node {
                   }
                   played = peer.name + " " + choice.game + " " + profile;
                   playedScreen = std::to_string(choice.screenWidth) + "x" +
-                                 std::to_string(choice.screenHeight);
+                                 std::to_string(choice.screenHeight) +
+                                 (choice.takeOver ? " take over" : "");
                   playKeys = keys;
                   if (!joinVerdicts.empty()) {
                       return {.port = std::nullopt,
@@ -261,7 +262,8 @@ struct Node {
               .joinAsked = [this](const lan::Peer& peer,
                                   const lan::wire::JoinAsk& ask) -> std::optional<std::string> {
                   const std::lock_guard lock{mutex};
-                  passedAsk = peer.name + " " + ask.asker + " " + ask.name + " " + ask.title;
+                  passedAsk = peer.name + " " + ask.asker + " " + ask.name + " " + ask.title +
+                              (ask.takeOver ? " take over" : "");
                   return std::nullopt;
               },
               .joinAnswered = [this](const lan::Peer& peer, const lan::wire::JoinAnswer& answer)
@@ -504,7 +506,8 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
     };
     const std::optional<lan::LanNode::PlayOffer> offer = guest.node.askToPlay(
         std::stop_token{}, host.node.id(),
-        lan::wire::PlayChoice{.game = listed.sourceId, .screenWidth = 1280, .screenHeight = 800},
+        lan::wire::PlayChoice{
+            .game = listed.sourceId, .screenWidth = 1280, .screenHeight = 800, .takeOver = true},
         guestPlayer, noWait, playError);
     expect(offer && offer->stream.port == Node::streamPort && offer->stream.address == "127.0.0.1",
            "the host agrees to stream its game and says where");
@@ -513,7 +516,8 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
         expect(host.played == "Desk own:1 " + host.profiles.first().id,
                "the host is asked by the guest for that game, played as the host's first profile: "
                "the guest's is not linked with it");
-        expect(host.playedScreen == "1280x800", "the host learns the screen the guest plays on");
+        expect(host.playedScreen == "1280x800 take over",
+               "the host learns the screen the guest plays on, and that it asks for the seat");
         expect(offer && offer->keys.host == host.playKeys.host &&
                    offer->keys.guest == host.playKeys.guest && offer->keys.host.size() == 32 &&
                    offer->keys.host != offer->keys.guest,
@@ -630,13 +634,14 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
     std::string passError;
     expect(host.node.passJoinAsk(
                std::stop_token{}, guest.node.id(),
-               lan::wire::JoinAsk{.asker = "friend-id", .name = "Tablet", .title = "Host game"},
+               lan::wire::JoinAsk{
+                   .asker = "friend-id", .name = "Tablet", .title = "Host game", .takeOver = true},
                passError),
            "a host passes an ask to join to the " OPENSU_DISPLAY_NAME " its player plays from");
     {
         const std::lock_guard lock{guest.mutex};
-        expect(guest.passedAsk.ends_with(" friend-id Tablet Host game"),
-               "with who asks, its name and the game");
+        expect(guest.passedAsk.ends_with(" friend-id Tablet Host game take over"),
+               "with who asks, its name, the game and that it asks for the seat");
     }
     expect(guest.node.answerJoinAsk(std::stop_token{}, host.node.id(),
                                     lan::wire::JoinAnswer{.asker = "friend-id", .allow = true},

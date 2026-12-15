@@ -71,6 +71,11 @@ void HostInput::mapping(const wire::PadMapping& mapping) {
                  mapping.map.buttons.size(), mapping.map.chords.size());
 }
 
+std::shared_ptr<gamepad::VirtualPad> HostInput::seat() {
+    devices_->pad.rest();
+    return devices_->pad.pad();
+}
+
 std::string HostInput::padNode() const {
     return devices_->pad.node().string();
 }

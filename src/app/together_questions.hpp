@@ -34,6 +34,8 @@ class TogetherQuestions {
         bool passed{false};
         lan::Peer peer;
         std::string title;
+        /// The guest asks to take over the player's seat rather than join.
+        bool takeOver{false};
 
         bool operator==(const Question&) const = default;
     };

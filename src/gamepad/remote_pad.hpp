@@ -53,6 +53,10 @@ class RemotePad {
     [[nodiscard]] const std::filesystem::path& node() const noexcept {
         return pad_->node();
     }
+    /// The virtual pad it plays, for the player here to take over.
+    [[nodiscard]] const std::shared_ptr<VirtualPad>& pad() const noexcept {
+        return pad_;
+    }
 
   private:
     std::shared_ptr<VirtualPad> pad_;

@@ -204,6 +204,9 @@ class RecordingPads final : public opensu::gamepad::PadSource {
     std::shared_ptr<opensu::gamepad::VirtualPad> seatPad() override {
         return nullptr;
     }
+    bool takeSeat(std::shared_ptr<opensu::gamepad::VirtualPad> /*seat*/) override {
+        return false;
+    }
     std::vector<std::filesystem::path> keepVirtualPads(std::size_t /*count*/) override {
         return {};
     }

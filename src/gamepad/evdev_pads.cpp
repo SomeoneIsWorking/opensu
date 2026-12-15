@@ -218,6 +218,7 @@ void EvdevPads::release(Claim after) {
     wanted_.map = {};
     wanted_.remotes = WiiRemoteHold::AsPads;
     wanted_.blocked = false;
+    wanted_.seat.reset();
     request(lock, after);
 }
 
@@ -341,6 +342,13 @@ void EvdevPads::returnPad() {
     wanted_.lent = false;
     awaitApplied(lock, ++wanted_.serial);
     lentPad_.reset();
+}
+
+bool EvdevPads::takeSeat(std::shared_ptr<VirtualPad> seat) {
+    std::unique_lock lock{mutex_};
+    wanted_.seat = std::move(seat);
+    awaitApplied(lock, ++wanted_.serial);
+    return wanted_.seat && std::ranges::find(driven_, wanted_.seat.get()) != driven_.end();
 }
 
 std::vector<std::filesystem::path> EvdevPads::keepVirtualPads(std::size_t count) {
@@ -791,6 +799,20 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
             pad.output = pad.made.get();
         }
     }
+    const bool first = !pads_.empty() && &pad == pads_.front().get();
+    if (virtualPad && first && wanted.seat && pad.output != wanted.seat.get()) {
+        if (pad.live) {
+            write(pad, pad.translator.rest());
+            pad.live = false;
+        }
+        undrive(pad.output);
+        pad.made.reset();
+        pad.motors.reset();
+        pad.output = wanted.seat.get();
+        const std::lock_guard lock{mutex_};
+        driven_.push_back(pad.output);
+        lucent::info("gamepad", "{} plays a guest's seat", pad.name());
+    }
     if ((pad.output != nullptr) != drove) {
         setRumble(pad, wanted.rumble);
     }
@@ -996,7 +1018,7 @@ void EvdevPads::run(const std::stop_token& stop) {
             keep(wanted.keep);
         }
         if (keepChanged || wanted.claim != applied_.claim || wanted.blocked != applied_.blocked ||
-            wanted.lent != applied_.lent) {
+            wanted.lent != applied_.lent || wanted.seat != applied_.seat) {
             missed_ = false;
             for (const auto& pad : pads_) {
                 if (!apply(*pad, wanted)) {

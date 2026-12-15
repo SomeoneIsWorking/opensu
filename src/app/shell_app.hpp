@@ -1237,6 +1237,10 @@ class ShellApp final {
                 [this] {
                     return pads_->seatPad();
                 },
+            .takeSeat =
+                [this](std::shared_ptr<gamepad::VirtualPad> seat) {
+                    return pads_->takeSeat(std::move(seat));
+                },
             .seats =
                 [this](std::string id, std::vector<std::string> profiles) {
                     closeAsks_.playing(id, launches_.running() ? launches_.game().title : "");
@@ -2029,7 +2033,8 @@ class ShellApp final {
                         .invitable = here ? remotePlay_.notGuests(lan_.announced())
                                           : std::vector<lan::Peer>{},
                         .guests = here ? remotePlay_.guests() : std::vector<lan::Peer>{},
-                        .closesWithGuest = here && remotePlay_.closesWithGuest()};
+                        .closesWithGuest = here && remotePlay_.closesWithGuest(),
+                        .seatThere = here ? remotePlay_.seatThere() : std::nullopt};
                 },
             .showSection =
                 [this](library::Section section) {
@@ -2130,6 +2135,10 @@ class ShellApp final {
             .kick =
                 [this](const std::string& peerId) {
                     remotePlay_.kick(peerId);
+                },
+            .continueHere =
+                [this] {
+                    remotePlay_.continueHere();
                 }}};
     /// Whether the pointer drove the shell last frame, so leaving is said once.
     bool pointerIn_{false};

@@ -995,7 +995,12 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
             return false;
         }
         const library::Game* busy = library::playingOn(games_, game.hostId);
-        if (busy != nullptr && busy->id != game.id) {
+        const bool seated =
+            busy != nullptr &&
+            (busy->hostControl ||
+             std::ranges::find(busy->playingAs, request.profile) != busy->playingAs.end());
+        if (busy != nullptr &&
+            (busy->id != game.id || (request.seat == RemoteSeat::Choose && !seated))) {
             busyHost_.ask(*busy, game, request);
             return false;
         }
@@ -1004,7 +1009,8 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
             stream::wire::PadMapping{.map = padOwner_.forwarding(mappings_.forGame(game)),
                                      .holdDelay = input::holdDelay},
             window_->importsDmabuf() ? stream::PictureMemory::Dmabuf : stream::PictureMemory::Cpu,
-            stream::PictureSize{.width = window_->size().width, .height = window_->size().height});
+            stream::PictureSize{.width = window_->size().width, .height = window_->size().height},
+            request.seat == RemoteSeat::TakeOver);
         return true;
     }
     if (game.launch.empty()) {

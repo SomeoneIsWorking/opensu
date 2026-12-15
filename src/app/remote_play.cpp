@@ -185,7 +185,7 @@ void RemotePlay::hostOwnGame(const std::string& gameId) {
 }
 
 lan::PlayOutcome RemotePlay::waitFor(const lan::Peer& peer, const std::string& gameId,
-                                     const std::string& profile, bool linked,
+                                     const std::string& profile, bool linked, bool takeOver,
                                      const lan::StreamKeys& keys) {
     const auto found = std::ranges::find(asks_, peer.id, [](const Ask& ask) {
         return ask.peer.id;
@@ -210,9 +210,12 @@ lan::PlayOutcome RemotePlay::waitFor(const lan::Peer& peer, const std::string& g
                         .verdict = invited ? Ask::Verdict::Allowed : Ask::Verdict::Waiting,
                         .why = {},
                         .askedOn = {},
-                        .askedHere = false});
+                        .askedHere = false,
+                        .takeOver = takeOver});
     lucent::info("remote", "{} {} the game here", peer.name,
-                 invited ? "takes its invitation to" : "asks to join");
+                 invited    ? "takes its invitation to"
+                 : takeOver ? "asks to continue"
+                            : "asks to join");
     return lan::PlayOutcome{
         .port = std::nullopt, .waiting = true, .joined = true, .continued = false, .refusal = {}};
 }
@@ -281,7 +284,7 @@ lan::PlayOutcome RemotePlay::offer(const lan::Peer& peer, const lan::wire::PlayC
             })) {
             return refuse(hosted.title + " has four guests there");
         }
-        return waitFor(peer, gameId, profile, linked, keys);
+        return waitFor(peer, gameId, profile, linked, choice.takeOver, keys);
     }
     if (std::string why = hosting(); !why.empty()) {
         return refuse(std::move(why));
@@ -291,7 +294,7 @@ lan::PlayOutcome RemotePlay::offer(const lan::Peer& peer, const lan::wire::PlayC
             return refuse(runningTitle_.empty() ? "a game is already running there"
                                                 : "it is playing " + runningTitle_ + " now");
         }
-        return waitFor(peer, gameId, profile, linked, keys);
+        return waitFor(peer, gameId, profile, linked, choice.takeOver, keys);
     }
     if (!peer.control) {
         return refuse("it lets this device only join its games");
@@ -330,19 +333,23 @@ std::optional<settings::ScreenSize> RemotePlay::playerScreen() const {
     return playerScreenOf(*hosted_);
 }
 
-std::optional<settings::ScreenSize> RemotePlay::playerScreenOf(const Hosted& hosted) {
+RemotePlay::GuestList::const_iterator RemotePlay::playerSeat(const Hosted& hosted) {
     const auto lead = std::ranges::find_if(hosted.guests, [](const std::unique_ptr<Guest>& guest) {
-        return guest->own;
+        return guest->own && !guest->kicked;
     });
-    const Guest* seated = nullptr;
-    if (lead != hosted.guests.end()) {
-        seated = lead->get();
-    } else if (hosted.forGuest && !hosted.guests.empty()) {
-        seated = hosted.guests.front().get();
+    if (lead != hosted.guests.end() || !hosted.forGuest || hosted.guests.empty() ||
+        hosted.guests.front()->kicked) {
+        return lead;
     }
-    if (seated == nullptr) {
+    return hosted.guests.begin();
+}
+
+std::optional<settings::ScreenSize> RemotePlay::playerScreenOf(const Hosted& hosted) {
+    const auto seat = playerSeat(hosted);
+    if (seat == hosted.guests.end()) {
         return std::nullopt;
     }
+    const Guest* seated = seat->get();
     stream::PictureSize screen = seated->stream ? seated->stream->shownIn() : stream::PictureSize{};
     if (screen.width <= 0 || screen.height <= 0) {
         screen = hosted.leadScreen;
@@ -380,6 +387,9 @@ std::optional<lan::wire::PlayVerdict> RemotePlay::playStatus(const lan::Peer& pe
             });
             if (hosted_->gameId != ask.gameId) {
                 verdict.why = "it is streaming " + hosted_->title + " now";
+            } else if (ask.takeOver) {
+                verdict.port = takeAskedSeat(ask);
+                verdict.verdict = "accepted";
             } else if (held != hosted_->guests.end()) {
                 verdict.port = takeOver(*hosted_, **held, ask.peer, ask.keys);
                 verdict.verdict = "accepted";
@@ -438,7 +448,8 @@ std::optional<RemotePlay::JoinQuestion> RemotePlay::joinQuestion() const {
     for (const Ask& ask : asks_) {
         if (ask.verdict == Ask::Verdict::Waiting && ask.askedOn.empty()) {
             return JoinQuestion{.peer = ask.peer,
-                                .title = hosted_ ? hosted_->title : runningTitle_};
+                                .title = hosted_ ? hosted_->title : runningTitle_,
+                                .takeOver = ask.takeOver};
         }
     }
     return std::nullopt;
@@ -494,7 +505,10 @@ void RemotePlay::passAsks(const Hosted& hosted) {
         }
         const bool passed = hooks_.passAsk(
             there->peer.id,
-            lan::wire::JoinAsk{.asker = ask.peer.id, .name = ask.peer.name, .title = hosted.title},
+            lan::wire::JoinAsk{.asker = ask.peer.id,
+                               .name = ask.peer.name,
+                               .title = hosted.title,
+                               .takeOver = ask.takeOver},
             [mutex = answerMutex_, unpassed = unpassed_,
              asker = ask.peer.id](const std::string& why) {
                 lucent::warn("remote", "an ask to join could not be passed on: {}", why);
@@ -521,9 +535,11 @@ void RemotePlay::answerJoin(const std::string& peerId, bool allow) {
     }
     found->verdict = allow ? Ask::Verdict::Allowed : Ask::Verdict::Declined;
     found->at = Clock::now();
-    lucent::info("remote", "the player {} {} to join", allow ? "allows" : "declines",
-                 found->peer.name);
-    hooks_.say(allow ? found->peer.name + " joins" : "Declined " + found->peer.name, false);
+    lucent::info("remote", "the player {} {} to {}", allow ? "allows" : "declines",
+                 found->peer.name, found->takeOver ? "continue" : "join");
+    hooks_.say(allow ? found->peer.name + (found->takeOver ? " continues" : " joins")
+                     : "Declined " + found->peer.name,
+               false);
 }
 
 bool RemotePlay::takesGuests() const {
@@ -599,6 +615,76 @@ void RemotePlay::kick(const std::string& peerId) {
     hooks_.say("Removed " + (*found)->peer.name, false);
 }
 
+std::optional<lan::Peer> RemotePlay::seatThere() const {
+    const std::lock_guard lock{hostMutex_};
+    if (!hosted_) {
+        return std::nullopt;
+    }
+    const auto seat = playerSeat(*hosted_);
+    return seat == hosted_->guests.end() ? std::nullopt : std::optional{(*seat)->peer};
+}
+
+void RemotePlay::continueHere() {
+    const std::lock_guard lock{hostMutex_};
+    if (!hosted_) {
+        return;
+    }
+    Hosted& hosted = *hosted_;
+    const auto seat = playerSeat(hosted);
+    if (seat == hosted.guests.end()) {
+        return;
+    }
+    Guest& guest = **seat;
+    const std::string name = guest.peer.name;
+    if (guest.stream) {
+        hosted.audience.remove(*guest.stream);
+        guest.stream->end("Continued on " + hooks_.name());
+        guest.stream.reset();
+    }
+    if (!guest.own) {
+        // The seat's pad keeps its port in the game; the first pad here plays it from now on.
+        const bool taken = hooks_.takeSeat(guest.input->seat());
+        lucent::info("remote", "the player here continues {} from {} on its pad {}{}", hosted.title,
+                     name, guest.input->padNode(), taken ? "" : ": no pad here plays it yet");
+        hosted.forGuest = false;
+        // The session's sink goes, and the game's sound with it to this computer's output.
+        hosted.audio.reset();
+        if (hosted.guests.size() > 1) {
+            try {
+                hosted.audio = std::make_unique<stream::HostAudio>(hosted.audience, std::string{});
+            } catch (const std::runtime_error& failure) {
+                lucent::warn("remote", "the other guests hear nothing: {}", failure.what());
+            }
+        }
+    } else {
+        lucent::info("remote", "the player here takes its seat in {} back from {}", hosted.title,
+                     name);
+    }
+    hooks_.say("Continued " + hosted.title + " here; " + name + "'s stream ended", false);
+    static_cast<void>(free(hosted, seat));
+}
+
+std::uint16_t RemotePlay::takeAskedSeat(const Ask& ask) {
+    Hosted& hosted = *hosted_;
+    const auto seat = playerSeat(hosted);
+    if (seat != hosted.guests.end()) {
+        Guest& guest = **seat;
+        guest.linked = false;
+        return takeOver(hosted, guest, ask.peer, ask.keys);
+    }
+    if (hosted.forGuest) {
+        throw std::runtime_error{"no one plays " + hosted.title + " there to take over from"};
+    }
+    // The player here plays it: its seat is lent, as to a device that controls games here.
+    return admit(hosted,
+                 Seat{.peer = ask.peer,
+                      .profile = runningProfile_,
+                      .linked = false,
+                      .withKeys = true,
+                      .own = true},
+                 ask.keys);
+}
+
 std::optional<std::string> RemotePlay::invited(const lan::Peer& peer,
                                                const lan::wire::Invitation& game) {
     if (occupied_) {
@@ -638,7 +724,7 @@ void RemotePlay::answerInvitation(const std::string& hostId, bool join) {
 }
 
 void RemotePlay::start(const library::Game& game, stream::wire::PadMapping mapping,
-                       stream::PictureMemory pictures, stream::PictureSize shownIn) {
+                       stream::PictureMemory pictures, stream::PictureSize shownIn, bool takeOver) {
     if (playing()) {
         hooks_.say("remote play is already on", true);
         return;
@@ -646,6 +732,7 @@ void RemotePlay::start(const library::Game& game, stream::wire::PadMapping mappi
     game_ = game;
     mapping_ = std::move(mapping);
     pictures_ = pictures;
+    takingOver_ = takeOver;
     waiting_->store(false);
     saidWaiting_ = false;
     asking_ = hooks_.ask(
@@ -653,7 +740,8 @@ void RemotePlay::start(const library::Game& game, stream::wire::PadMapping mappi
         lan::wire::PlayChoice{.game = game.sourceId,
                               .option = game.remote.option,
                               .screenWidth = shownIn.width,
-                              .screenHeight = shownIn.height},
+                              .screenHeight = shownIn.height,
+                              .takeOver = takeOver},
         [waiting = waiting_] {
             waiting->store(true);
         },
@@ -728,7 +816,7 @@ void RemotePlay::service(bool busy, const library::Game* running, const std::str
     serviceGuest();
 }
 
-RemotePlay::GuestList::iterator RemotePlay::free(Hosted& hosted, GuestList::iterator at) {
+RemotePlay::GuestList::iterator RemotePlay::free(Hosted& hosted, GuestList::const_iterator at) {
     const bool own = (*at)->own;
     if ((*at)->stream) {
         hosted.audience.remove(*(*at)->stream);
@@ -996,7 +1084,8 @@ void RemotePlay::serviceGuest() {
             return;
         }
         joined_ = answer->offer->joined;
-        const bool continued = answer->offer->continued;
+        // A seat taken over after the host's player allowed it comes as a join.
+        const bool continued = answer->offer->continued || takingOver_;
         lucent::info("remote", "{} {} on {} at {}:{}", joined_ ? "joined" : "playing", game_.title,
                      game_.hostName, answer->offer->stream.address, answer->offer->stream.port);
         if (continued) {

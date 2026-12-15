@@ -103,6 +103,7 @@ class EvdevPads final : public PadSource {
     std::shared_ptr<VirtualPad> lendPad() override;
     void returnPad() override;
     std::shared_ptr<VirtualPad> seatPad() override;
+    bool takeSeat(std::shared_ptr<VirtualPad> seat) override;
     void setCalibrations(PadCalibrations calibrations) override;
     void setRumbleStrength(int percent) override;
     void rumble(const Rumble& rumble) override;
@@ -182,6 +183,8 @@ class EvdevPads final : public PadSource {
         std::size_t keep{0};
         /// The first pad's virtual pad is lent to a remote player.
         bool lent{false};
+        /// The guest's seat the first pad plays in place of its own virtual pad.
+        std::shared_ptr<VirtualPad> seat;
         /// Bumped per request, so a caller can wait for its own to be applied.
         std::uint64_t serial{0};
     };
