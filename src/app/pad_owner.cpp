@@ -2,22 +2,17 @@
 
 #include <algorithm>
 
-#include "gamepad/pad_service_lock.hpp"
-
 namespace opensu::app {
 
 using display::FocusHolder;
 using gamepad::Claim;
 
-gamepad::PadSourceOptions PadOwner::padsFor(const std::filesystem::path& dataDir,
-                                            const std::filesystem::path& runtimeDir, bool hidden) {
-    const std::filesystem::path lock = runtimeDir / gamepad::padServiceLockFile;
+gamepad::PadSourceOptions PadOwner::padsFor(const std::filesystem::path& dataDir, bool hidden) {
     if (!hidden) {
-        return {.barSlots = device::HidPlaces{}, .padServiceLock = lock};
+        return {.barSlots = device::HidPlaces{}};
     }
     return {.hiddenInputs = dataDir / "hidden-pads",
-            .barSlots = device::HidPlaces::of(dataDir, hidden),
-            .padServiceLock = lock};
+            .barSlots = device::HidPlaces::of(dataDir, hidden)};
 }
 
 FocusHolder PadOwner::inFront(const Situation& situation) {

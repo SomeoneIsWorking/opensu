@@ -656,8 +656,8 @@ struct Rig {
                                                         }}};
     app::ShelfOptions shelf;
     /// A hidden run's pads: none linked, no bar.
-    std::unique_ptr<gamepad::PadSource> pads{gamepad::openPadSource(
-        app::PadOwner::padsFor(OPENSU_TEST_SCRATCH, OPENSU_TEST_SCRATCH, true))};
+    std::unique_ptr<gamepad::PadSource> pads{
+        gamepad::openPadSource(app::PadOwner::padsFor(OPENSU_TEST_SCRATCH, true))};
     app::WiiRemoteSettings wiiRemotes{preferences, *pads, [this] {
                                           controller.refresh();
                                       }};

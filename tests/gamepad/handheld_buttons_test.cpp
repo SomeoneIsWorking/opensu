@@ -1,5 +1,5 @@
 // A handheld's buttons beside the screen as taps on its pad: the left one Guide, the right one
-// Guide + A, each step 80 ms after the last.
+// Guide + A, each step 80 ms after the last; the back buttons held as long as their keys.
 #include "handheld_buttons.hpp"
 
 #include <cstdio>
@@ -64,6 +64,26 @@ void otherKeysAreNotTheButtons() {
            "the right button's long press plays nothing");
 }
 
+void theBackButtonsAreHeld() {
+    HandheldButtons buttons;
+    expect(HandheldButtons::carries(KEY_F14) && HandheldButtons::carries(KEY_F15),
+           "M1 and M2 are the handheld's");
+    buttons.feed(KEY_F14, 1, start);
+    buttons.feed(KEY_F15, 1, start);
+    buttons.feed(KEY_F14, 2, start + handheldStep);
+    expect(buttons.next() == Clock::time_point::min(), "due at once");
+    expect(buttons.due(start) == Events{{EV_KEY, BTN_TRIGGER_HAPPY7, 1},
+                                        report,
+                                        {EV_KEY, BTN_TRIGGER_HAPPY5, 1},
+                                        report},
+           "M1 is L4 and M2 is R4, down while held, a key's repeat ignored");
+    buttons.feed(KEY_F14, 0, start + 10 * handheldStep);
+    expect(buttons.due(start + 10 * handheldStep) ==
+               Events{{EV_KEY, BTN_TRIGGER_HAPPY7, 0}, report},
+           "up when let go, however long it was held");
+    expect(!buttons.next(), "nothing is left");
+}
+
 } // namespace
 
 int main() try {
@@ -71,6 +91,7 @@ int main() try {
     theRightButtonIsGuideAndA();
     aPressDuringATapFollowsIt();
     otherKeysAreNotTheButtons();
+    theBackButtonsAreHeld();
     std::printf("handheld_buttons: all checks passed\n");
     return 0;
 } catch (...) {

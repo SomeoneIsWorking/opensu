@@ -3,6 +3,7 @@
 #include <fstream>
 #include <string>
 #include <system_error>
+#include <utility>
 
 namespace opensu::device {
 namespace {
@@ -27,7 +28,34 @@ std::string family(const std::filesystem::path& dmi) {
 bool companionKeys(std::string_view name, std::uint16_t vendor, std::uint16_t product) {
     constexpr std::uint16_t asus = 0x0b05;
     constexpr std::uint16_t allyNkey = 0x1abe;
-    return name == "ASUS ROG Ally Config" && vendor == asus && product == allyNkey;
+    return (name == "ASUS ROG Ally Config" || name == "ASUSTeK Computer Inc. N-KEY Device") &&
+           vendor == asus && product == allyNkey;
+}
+
+std::string mapBackButtons(const std::filesystem::path& node) {
+    std::error_code failed;
+    const std::filesystem::path real = std::filesystem::canonical(node, failed);
+    if (failed) {
+        return "cannot find " + node.string() + ": " + failed.message();
+    }
+    const std::filesystem::path hid = std::filesystem::canonical(
+        std::filesystem::path{"/sys/class/input"} / real.filename() / "device" / "device", failed);
+    if (failed || !std::filesystem::exists(hid / "btn_m1", failed)) {
+        // A virtual device, or another of the MCU's, whose driver maps no buttons.
+        return {};
+    }
+    // hid_asus_ally's button names; `apply_all` sends the mapping to the MCU.
+    for (const auto& [file, value] :
+         {std::pair{"btn_m1/remap", "KB_F14"}, std::pair{"btn_m2/remap", "KB_F15"},
+          std::pair{"apply_all", "1"}}) {
+        std::ofstream out{hid / file};
+        out << value;
+        out.flush();
+        if (!out) {
+            return "cannot write " + (hid / file).string();
+        }
+    }
+    return {};
 }
 
 bool fixedPort(const std::filesystem::path& node) {

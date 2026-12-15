@@ -1,12 +1,19 @@
-# openSU's pad service for opensu-os, installed as /usr/lib/systemd/user/opensu-pads.service.
+# openSU's pad service for opensu-os, installed as /usr/lib/systemd/system/opensu-pads.service.
 [Unit]
 Description=openSU pad service: calibrated virtual pads for every program
 Documentation=https://github.com/SomeoneIsWorking/opensu/blob/main/docs/plans/os-pad-service.md
+After=systemd-udevd.service systemd-logind.service
 
 [Service]
 ExecStart=/usr/bin/opensu-pads
-Restart=on-failure
+Restart=always
 RestartSec=1
+# The lock and the published axes, readable by the user's openSU.
+RuntimeDirectory=opensu-pads
+RuntimeDirectoryMode=0755
+NoNewPrivileges=yes
+ProtectHome=read-only
+ProtectSystem=strict
 
 [Install]
-WantedBy=default.target
+WantedBy=multi-user.target

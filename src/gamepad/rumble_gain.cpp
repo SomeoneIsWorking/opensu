@@ -14,6 +14,10 @@ int rumbleGain(int percent) noexcept {
     return std::clamp(percent, 0, 100) * 0xffff / 100;
 }
 
+int rumblePercent(int value) noexcept {
+    return ((std::clamp(value, 0, 0xffff) * 100) + (0xffff / 2)) / 0xffff;
+}
+
 std::string writeRumbleGain(const std::filesystem::path& node, int percent) {
     const int fd = ::open(node.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) {

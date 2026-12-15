@@ -613,8 +613,8 @@ void theSwitchAppliesAChange(const fs::path& root) {
                                                                    }}};
     const input::Shortcuts shortcuts;
     input::ChordSet chords{shortcuts};
-    const std::unique_ptr<gamepad::PadSource> pads = gamepad::openPadSource(
-        app::PadOwner::padsFor(OPENSU_TEST_SCRATCH, OPENSU_TEST_SCRATCH, true));
+    const std::unique_ptr<gamepad::PadSource> pads =
+        gamepad::openPadSource(app::PadOwner::padsFor(OPENSU_TEST_SCRATCH, true));
     app::PadOwner padOwner{*pads, chords};
     app::FocusFollow focus{
         app::FocusFollow::Hooks{.gamePids =

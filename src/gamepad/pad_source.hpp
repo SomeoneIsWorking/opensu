@@ -18,6 +18,7 @@
 #include "device/wii_remotes.hpp"
 #include "event.hpp"
 #include "forward_map.hpp"
+#include "pad_service_lock.hpp"
 #include "pad_translator.hpp"
 #include "wii_pointer_range.hpp"
 
@@ -157,9 +158,9 @@ struct PadSourceOptions {
     /// none, as a process that is not the shell, which reads them for every other.
     std::optional<device::HidPlaces> barSlots{};
     OwnVirtualPads own{OwnVirtualPads::Skip};
-    /// opensu-pads' lock (`PadServiceLock`): while it is held, the pads it serves are read through
-    /// it (evdev); empty never leaves them to it.
-    std::filesystem::path padServiceLock{};
+    /// opensu-pads' directory: while its lock (`PadServiceLock`) is held, the pads it serves are
+    /// read through it (evdev); empty never leaves them to it.
+    std::filesystem::path padServiceDir{std::string{gamepad::padServiceDir}};
 };
 
 /// This OS's pads. Throws std::system_error when they cannot be watched.

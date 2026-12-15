@@ -30,6 +30,7 @@
 #include "fake_bar_remote.hpp"
 #include "pad_service_lock.hpp"
 #include "support/test_main.hpp"
+#include "virtual_keyboard.hpp"
 
 namespace {
 
@@ -50,6 +51,7 @@ using opensu::gamepad::PadEvent;
 using opensu::gamepad::PadInfo;
 using opensu::gamepad::PadReader;
 using opensu::gamepad::PadServiceLock;
+using opensu::gamepad::VirtualKeyboard;
 using opensu::gamepad::VirtualPad;
 using opensu::gamepad::WiiRemoteHold;
 using opensu::test::expect;
@@ -482,7 +484,9 @@ class FakeAllyConfig {
         fd_ = ::open("/dev/uinput", O_WRONLY | O_CLOEXEC);
         expect(fd_ >= 0, "/dev/uinput opens");
         ioctl(fd_, UI_SET_EVBIT, EV_KEY);
-        for (const int key : {KEY_PROG1, KEY_F16, KEY_F17, KEY_F18}) {
+        // The Config device's buttons, the N-KEY keyboard's back buttons, and a key that is none.
+        for (const int key :
+             {KEY_PROG1, KEY_F16, KEY_F17, KEY_F18, KEY_F14, KEY_F15, KEY_UNKNOWN}) {
             ioctl(fd_, UI_SET_KEYBIT, key);
         }
         uinput_setup setup{};
@@ -589,12 +593,13 @@ void theServiceServesEveryProgram() {
     const InputDir serviceInputs{"service"};
     serviceInputs.add(allyPad.node());
     serviceInputs.add(config.node());
-    const fs::path lockFile = serviceInputs.path() / "pads.lock";
-    std::optional<PadServiceLock> lock{std::in_place, lockFile};
-    expect(PadServiceLock::held(lockFile), "the service's lock is seen held");
+    // Not an inputs directory: one inotify watch per directory.
+    const InputDir run{"service-run"};
+    std::optional<PadServiceLock> lock{std::in_place, run.path()};
+    expect(PadServiceLock::held(run.path()), "the service's lock is seen held");
     const std::vector<fs::path> fakes = ownUinputNodes({});
-    std::optional<EvdevPads> service{std::in_place, serviceInputs.path(), std::nullopt,
-                                     OwnVirtualPads::Read, PadReader::Service};
+    std::optional<EvdevPads> service{std::in_place,        serviceInputs.path(), std::nullopt,
+                                     OwnVirtualPads::Read, PadReader::Service,   run.path()};
     PadCalibration calibration;
     calibration.axes[ABS_X] = {0, 100, 255};
     service->setCalibrations(
@@ -609,6 +614,8 @@ void theServiceServesEveryProgram() {
            "named as the service's, linked to the pad it stands for");
     expect(servicePad.vendor() == 0x045e && servicePad.product() == 0x02ea,
            "with an Xbox id the real pad does not carry");
+    expect(!EvdevDevice::servedAt(made.front()) && !EvdevDevice::servedAt(config.node()),
+           "the udev classifier keeps neither the service pad nor a companion from the seat");
 
     allyPad.send({{EV_KEY, BTN_MODE, 1}});
     expect(readInOrder(servicePad, {{EV_KEY, BTN_MODE, 1}}), "Guide reaches every program");
@@ -628,19 +635,46 @@ void theServiceServesEveryProgram() {
                                     {EV_KEY, BTN_SOUTH, 0},
                                     {EV_KEY, BTN_MODE, 0}}),
            "its right button is Guide + A, the quick menu");
+    config.press(KEY_PROG1, 0);
+    config.press(KEY_F14, 1);
+    expect(readInOrder(servicePad, {{EV_KEY, BTN_TRIGGER_HAPPY7, 1}}), "M1 is L4 on its pad");
+    config.press(KEY_F14, 0);
+    expect(readInOrder(servicePad, {{EV_KEY, BTN_TRIGGER_HAPPY7, 0}}), "and lets it go");
+    config.press(KEY_F15, 1);
+    config.press(KEY_F15, 0);
+    expect(
+        readInOrder(servicePad, {{EV_KEY, BTN_TRIGGER_HAPPY5, 1}, {EV_KEY, BTN_TRIGGER_HAPPY5, 0}}),
+        "M2 is R4");
     std::optional<EvdevDevice> desktop{std::in_place, config.node()};
     std::vector<PadEvent> leaked;
-    config.press(KEY_PROG1, 0);
+    config.press(KEY_UNKNOWN, 1);
+    config.press(KEY_UNKNOWN, 0);
     std::this_thread::sleep_for(50ms);
     desktop->read(leaked);
     expect(leaked.empty(), "the companion's keys reach no other reader");
+    std::vector<fs::path> keyboards;
+    const std::vector<fs::path> served = ownUinputNodes(fakes);
+    for (const fs::path& node : served) {
+        if (node != made.front()) {
+            keyboards.push_back(node);
+        }
+    }
+    expect(keyboards.size() == 1 && EvdevDevice{keyboards.front()}.name() == VirtualKeyboard::name,
+           "a key that is no button comes back on the service's keyboard");
+    if (keyboards.size() == 1) {
+        EvdevDevice keyboard{keyboards.front()};
+        config.press(KEY_UNKNOWN, 1);
+        config.press(KEY_UNKNOWN, 0);
+        expect(readInOrder(keyboard, {{EV_KEY, KEY_UNKNOWN, 1}, {EV_KEY, KEY_UNKNOWN, 0}}),
+               "for the desktop to read");
+    }
 
     // The shell, with the service's lock held, reads the service pad in the real pad's place.
     const InputDir shellInputs{"shell-served"};
     shellInputs.add(allyPad.node());
     shellInputs.add(made.front());
     EvdevPads shell{shellInputs.path(), std::nullopt, OwnVirtualPads::Read, PadReader::Shell,
-                    lockFile};
+                    run.path()};
     std::vector<Event> heard;
     expect(collect(shell, heard,
                    [&] {
@@ -661,7 +695,8 @@ void theServiceServesEveryProgram() {
                    }),
            "the real pad's presses reach the shell through the service");
     const PadAxes axes = shell.axes().at(listed.front().id);
-    expect(axes.raw.value[0] == 100, "its raw axes are the real pad's, for the calibration screen");
+    expect(axes.raw.value[0] == 100,
+           "its raw axes are the real pad's, published by the service for the calibration screen");
     expect(axes.sticks.leftX == 0, "and its stick is not calibrated a second time");
     const HeldPads held = shell.hold({}, WiiRemoteHold::AsPads);
     expect(std::ranges::any_of(held.environment,
@@ -685,34 +720,23 @@ void theServiceServesEveryProgram() {
            "with the service gone, the shell reads the real pad again");
 }
 
-/// A service that starts while the shell holds the pad (a restart after a crash): the shell lets
-/// it go, and the service takes it once it is free.
-void theShellHandsOverToALateService() {
-    const FakePad pad{"opensu late service pad", 0x045e, 0x028e};
-    const InputDir inputs{"late"};
+/// A pad another reader holds when the service starts (a game's own grab): the service takes it
+/// once it is let go.
+void theServiceTakesAPadOnceFree() {
+    const FakePad pad{"opensu held pad", 0x045e, 0x028e};
+    const InputDir inputs{"held"};
     inputs.add(pad.node());
-    // Not the inputs' directory: one inotify watch per directory.
-    const InputDir runtime{"late-runtime"};
-    const fs::path lockFile = runtime.path() / "pads.lock";
-    EvdevPads shell{inputs.path(), std::nullopt, OwnVirtualPads::Read, PadReader::Shell, lockFile};
-    std::vector<Event> heard;
-    expect(collect(shell, heard,
-                   [&] {
-                       return has(heard, Event::Kind::Connected, "opensu late service pad");
-                   }),
-           "the shell reads the pad while no service runs");
-    shell.claim(Claim::Shell);
+    std::optional<EvdevDevice> holder{std::in_place, pad.node()};
+    expect(holder->grab() == EvdevDevice::Grab::Held, "another reader holds the pad");
 
     const std::vector<fs::path> fakes = ownUinputNodes({});
-    EvdevPads service{inputs.path(), std::nullopt, OwnVirtualPads::Read, PadReader::Service};
+    const InputDir run{"held-run"};
+    const PadServiceLock lock{run.path()};
+    EvdevPads service{inputs.path(), std::nullopt, OwnVirtualPads::Read, PadReader::Service,
+                      run.path()};
     static_cast<void>(service.hold({}, WiiRemoteHold::AsPads));
-    expect(ownUinputNodes(fakes).empty(), "the service gets no pad the shell holds");
-    const PadServiceLock lock{lockFile};
-    expect(collect(shell, heard,
-                   [&] {
-                       return has(heard, Event::Kind::Disconnected, "opensu late service pad");
-                   }),
-           "the shell lets the pad go once the service holds its lock");
+    expect(ownUinputNodes(fakes).empty(), "the service gets no pad another reader holds");
+    holder.reset();
     std::vector<fs::path> made;
     const auto deadline = std::chrono::steady_clock::now() + 3s;
     while (made.empty() && std::chrono::steady_clock::now() < deadline) {
@@ -720,14 +744,6 @@ void theShellHandsOverToALateService() {
         std::this_thread::sleep_for(20ms);
     }
     expect(made.size() == 1, "the service takes the pad once it is free");
-    inputs.add(made.front());
-    const std::string served = (inputs.path() / made.front().filename()).string();
-    expect(collect(shell, heard,
-                   [&] {
-                       const std::vector<PadInfo> listed = shell.connected();
-                       return listed.size() == 1 && listed.front().id == served;
-                   }),
-           "the shell reads the service pad in its place");
 }
 
 } // namespace
@@ -1323,7 +1339,7 @@ int main() try {
     }
 
     theServiceServesEveryProgram();
-    theShellHandsOverToALateService();
+    theServiceTakesAPadOnceFree();
 
     std::printf("pads: all checks passed\n");
     return 0;

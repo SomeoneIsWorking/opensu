@@ -1,5 +1,6 @@
 #include "evdev_device.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cerrno>
 #include <charconv>
@@ -15,6 +16,7 @@
 #include <unistd.h>
 
 #include "device/handheld.hpp"
+#include "handheld_buttons.hpp"
 #include "lucent/log.h"
 #include "virtual_pad.hpp"
 
@@ -82,6 +84,17 @@ std::uint16_t hexOf(const std::string& text) {
     return value;
 }
 
+/// What the player is shown for the device `name` at `node`: InputPlumber's pad by the handheld's
+/// family, any other by its name.
+std::string shownNameOf(const std::string& name, const std::filesystem::path& node) {
+    if (name.starts_with(inputPlumberPad) && virtualNode(node)) {
+        if (std::string family = device::family(); !family.empty()) {
+            return family;
+        }
+    }
+    return name;
+}
+
 /// Warns of a failed open, but not of a node that is not ours to read (keyboards and the like) or
 /// one already gone (udev touches a node as it removes it).
 void warnUnlessExpected(const std::system_error& failure) {
@@ -93,6 +106,34 @@ void warnUnlessExpected(const std::system_error& failure) {
 }
 
 } // namespace
+
+bool EvdevDevice::servedAt(const std::filesystem::path& node) {
+    std::error_code failed;
+    const std::filesystem::path real = std::filesystem::canonical(node, failed);
+    if (failed) {
+        return false;
+    }
+    std::filesystem::path event = real;
+    if (real.filename().string().starts_with("js")) {
+        // A joystick node is its pad's: the event node beside it says.
+        event.clear();
+        const std::filesystem::path device =
+            std::filesystem::path{"/sys/class/input"} / real.filename() / "device";
+        for (const auto& entry : std::filesystem::directory_iterator{device, failed}) {
+            if (entry.path().filename().string().starts_with("event")) {
+                event = real.parent_path() / entry.path().filename();
+            }
+        }
+    }
+    if (event.empty()) {
+        return false;
+    }
+    try {
+        return EvdevDevice{event}.servable(OwnVirtualPads::Skip);
+    } catch (const std::system_error&) {
+        return false;
+    }
+}
 
 std::optional<WiiRemotePart> EvdevDevice::wiiRemotePartAt(const std::filesystem::path& node) {
     std::error_code failed;
@@ -106,18 +147,34 @@ std::optional<WiiRemotePart> EvdevDevice::wiiRemotePartAt(const std::filesystem:
                            hexOf(firstLine(device / "id" / "product")), firstLine(device / "name"));
 }
 
+std::optional<PadIdentity> EvdevDevice::identityAt(const std::filesystem::path& node) {
+    std::error_code failed;
+    const std::filesystem::path real = std::filesystem::canonical(node, failed);
+    if (failed) {
+        return std::nullopt;
+    }
+    const std::filesystem::path device =
+        std::filesystem::path{"/sys/class/input"} / real.filename() / "device";
+    std::string name = firstLine(device / "name");
+    if (name.empty()) {
+        return std::nullopt;
+    }
+    std::string shown = shownNameOf(name, node);
+    return PadIdentity{.node = node,
+                       .name = std::move(name),
+                       .shownName = std::move(shown),
+                       .uniq = firstLine(device / "uniq"),
+                       .vendor = hexOf(firstLine(device / "id" / "vendor")),
+                       .product = hexOf(firstLine(device / "id" / "product"))};
+}
+
 EvdevDevice::EvdevDevice(const std::filesystem::path& node) : node_{node} {
     fd_ = ::open(node.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
     if (fd_ < 0) {
         throw std::system_error{errno, std::generic_category(), "open " + node.string()};
     }
     name_ = readString(fd_, EVIOCGNAME(256));
-    shownName_ = name_;
-    if (name_.starts_with(inputPlumberPad) && virtualNode(node)) {
-        if (std::string family = device::family(); !family.empty()) {
-            shownName_ = std::move(family);
-        }
-    }
+    shownName_ = shownNameOf(name_, node);
     phys_ = readString(fd_, EVIOCGPHYS(256));
     uniq_ = readString(fd_, EVIOCGUNIQ(256));
     input_id id{};
@@ -240,7 +297,8 @@ std::optional<EvdevDevice> EvdevDevice::openPad(const std::filesystem::path& nod
 std::optional<EvdevDevice> EvdevDevice::openCompanion(const std::filesystem::path& node) {
     try {
         EvdevDevice device{node};
-        if (device::companionKeys(device.name_, device.vendor_, device.product_)) {
+        if (device::companionKeys(device.name_, device.vendor_, device.product_) &&
+            std::ranges::any_of(device.capabilities_.keys, &HandheldButtons::carries)) {
             return device;
         }
     } catch (const std::system_error& failure) {

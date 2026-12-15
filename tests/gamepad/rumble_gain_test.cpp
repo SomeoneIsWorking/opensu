@@ -25,6 +25,14 @@ void percentIsTheGain() {
     expect(rumbleGain(150) == 0xffff && rumbleGain(-5) == 0, "kept within 0 to 100");
 }
 
+void gainIsThePercent() {
+    expect(rumblePercent(0xffff) == 100 && rumblePercent(0) == 0 && rumblePercent(0x7fff) == 50,
+           "FF_GAIN back to a percent");
+    for (const int percent : {0, 1, 33, 50, 99, 100}) {
+        expect(rumblePercent(rumbleGain(percent)) == percent, "a percent survives the round trip");
+    }
+}
+
 void oneEventIsWritten() {
     const fs::path node = fs::path{OPENSU_TEST_SCRATCH} / "rumble-gain" / "event9";
     fs::create_directories(node.parent_path());
@@ -45,6 +53,7 @@ void oneEventIsWritten() {
 
 int main() try {
     percentIsTheGain();
+    gainIsThePercent();
     oneEventIsWritten();
     std::puts("rumble_gain: all checks passed");
     return 0;

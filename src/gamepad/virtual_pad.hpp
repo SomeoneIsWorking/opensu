@@ -102,6 +102,11 @@ class VirtualPad {
     /// Answers what the game asked of the motors since the last call; the motors' newest state when
     /// it changed. The thread that polls `rumbleFd` only.
     [[nodiscard]] std::optional<Rumble> takeRumble();
+    /// The strength a program last set with `FF_GAIN`, in percent: a service Xbox pad's, which
+    /// the service plays at; 100 for any other.
+    [[nodiscard]] int strength() const noexcept {
+        return strength_;
+    }
 
     /// Its evdev node, `/dev/input/event21`; empty when uinput did not say.
     [[nodiscard]] const std::filesystem::path& node() const noexcept {
@@ -125,6 +130,7 @@ class VirtualPad {
     std::string serves_;
     int fd_{-1};
     RumbleEffects effects_;
+    int strength_{100};
     /// The DualShock 4's motors as its driver last set them, and what wakes `rumbleFd`.
     std::mutex reportedMutex_;
     std::optional<Rumble> reported_;

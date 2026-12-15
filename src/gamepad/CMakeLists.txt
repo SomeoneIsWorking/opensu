@@ -7,7 +7,7 @@ add_library(opensu_pad STATIC
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_sources(opensu_pad PRIVATE pad_translator.cpp evdev_device.cpp uinput_write.cpp virtual_pad.cpp dualshock4_report.cpp uhid_device.cpp virtual_keyboard.cpp evdev_pads.cpp rumble_gain.cpp pad_rumble.cpp
         pad_source_evdev.cpp remote_pad.cpp wii_remote_layout.cpp wii_slot.cpp handheld_buttons.cpp
-        pad_service_lock.cpp)
+        pad_service_lock.cpp served_axes.cpp)
 else()
     target_sources(opensu_pad PRIVATE pad_source_sdl.cpp)
 endif()

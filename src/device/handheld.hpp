@@ -20,12 +20,19 @@ inline constexpr std::string_view dmiDir{"/sys/class/dmi/id"};
 /// read.
 [[nodiscard]] std::string family(const std::filesystem::path& dmi = std::filesystem::path{dmiDir});
 
-/// Whether the input device named `name` with these ids is a handheld's companion keys: a keyboard
-/// device of its driver's that carries buttons of the built-in pad. The ROG Ally's is
-/// hid_asus_ally's "ASUS ROG Ally Config" on the MCU's N-KEY device (0b05:1abe), with the two
-/// buttons beside the screen.
+/// Whether the input device named `name` with these ids may be a handheld's companion keys: a
+/// keyboard device of its drivers' that carries buttons of the built-in pad. The ROG Ally's MCU
+/// (N-KEY, 0b05:1abe) has two: hid_asus_ally's "ASUS ROG Ally Config", with the two buttons beside
+/// the screen, and hid-asus's "ASUSTeK Computer Inc. N-KEY Device" keyboard, with the back buttons
+/// once `mapBackButtons` has run.
 [[nodiscard]] bool companionKeys(std::string_view name, std::uint16_t vendor,
                                  std::uint16_t product);
+
+/// Has the ROG Ally's MCU send its back buttons, M1 and M2, as `KEY_F14` and `KEY_F15` on its N-KEY
+/// keyboard, through hid_asus_ally's attributes beside the Config device at input node `node`; by
+/// default they send keys no driver maps. Needs root. Empty when done, or when `node` is another
+/// device, a virtual one included; else why not.
+[[nodiscard]] std::string mapBackButtons(const std::filesystem::path& node);
 
 /// Whether the device behind input node `node` sits on a port the firmware calls fixed
 /// (`removable`), as a handheld's built-in controller does; false for a removable or virtual one.

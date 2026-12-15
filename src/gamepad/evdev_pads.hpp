@@ -26,10 +26,15 @@
 // opensu-pads reads the pads as the service (`PadReader::Service`): every servable pad is held for
 // every program with a service pad of its own (Guide and the back buttons forwarded, no stand-in),
 // and a handheld's companion keys are played on its built-in pad (`HandheldButtons`): the pad on a
-// fixed port, else the first. The shell, while the service's lock is held, leaves it the pads it
-// serves and reads its service pads instead, each linked to its physical node for the name, unique
-// id, ids, calibration key and raw axes; it gives them no calibration, since the service applied
-// it. A service pad that leaves gives its physical pad back to the shell when the service is gone.
+// fixed port, else the first; its other keys go on through a virtual keyboard. A pad another
+// reader holds is tried again every second. A service pad's rumble plays at the gain a program
+// set on it (FF_GAIN), which the service sets to its own strength. The service publishes each
+// pad's raw axes in its directory (`ServedAxesWriter`). The shell, while the service's lock is held
+// there, leaves it the pads it serves and reads its service pads instead, each linked to its
+// physical node, read from sysfs, for the name, unique id, ids and calibration key, and to the
+// published raw axes; it gives them no calibration, since the service applied it, and sets their
+// gain to its strength. A service pad that leaves gives its physical pad back to the shell when
+// the service is gone.
 #pragma once
 
 #include <chrono>
@@ -52,6 +57,7 @@
 #include "pad_rumble.hpp"
 #include "pad_source.hpp"
 #include "pad_translator.hpp"
+#include "served_axes.hpp"
 #include "virtual_keyboard.hpp"
 #include "virtual_pad.hpp"
 #include "wii_slot.hpp"
@@ -69,12 +75,13 @@ enum class PadReader : std::uint8_t {
 class EvdevPads final : public PadSource {
   public:
     /// Reads every pad node in `inputDir`, and the slots of the DolphinBars `barSlots` shows, now
-    /// and as they appear, unclaimed (Free), for `reader`; the shell leaves the pads opensu-pads
-    /// serves to it while `serviceLock` is held (none: never). Throws std::system_error when the
+    /// and as they appear, unclaimed (Free), for `reader`. `serviceDir` is opensu-pads' directory:
+    /// the shell leaves the pads it serves to it while its lock is held there and reads their axes
+    /// from it; the service publishes them there (none: never). Throws std::system_error when the
     /// directory cannot be watched.
     EvdevPads(std::filesystem::path inputDir, std::optional<device::HidPlaces> barSlots,
               OwnVirtualPads own, PadReader reader = PadReader::Shell,
-              std::filesystem::path serviceLock = {});
+              std::filesystem::path serviceDir = {});
     EvdevPads(const EvdevPads&) = delete;
     EvdevPads& operator=(const EvdevPads&) = delete;
     EvdevPads(EvdevPads&&) = delete;
@@ -156,10 +163,12 @@ class EvdevPads final : public PadSource {
         Forwarding forwarding{Forwarding::Game};
         /// The evdev device, or nothing for a bar's slot.
         std::optional<EvdevDevice> device;
-        /// For a service pad, the physical pad it stands for, never grabbed or read for events;
-        /// and its raw axes, read as a translator reads them.
-        std::optional<EvdevDevice> physical;
-        std::optional<PadTranslator> physicalRaw;
+        /// For a service pad, the physical pad it stands for, never opened; and its raw axes as
+        /// the service publishes them.
+        std::optional<PadIdentity> physical;
+        std::unique_ptr<ServedAxesReader> physicalAxes;
+        /// Under the service, where its raw axes are published for the shell.
+        std::unique_ptr<ServedAxesWriter> published;
         /// The bar's slot, owned by `slots_`; null for an evdev pad.
         WiiSlot* slot{nullptr};
         /// A Wii Remote's Nunchuk or Classic Controller, read as part of this pad.
@@ -231,17 +240,21 @@ class EvdevPads final : public PadSource {
     void addPart(EvdevDevice part);
     /// Gives `pad` the part when it is its remote's and that place is free; false otherwise.
     bool attach(Pad& pad, EvdevDevice& part);
-    /// Sets `pad`'s gain: `percent`, or full while it drives a virtual pad.
-    static void setRumble(const Pad& pad, int percent);
+    /// Sets `pad`'s gain: `percent`, or full while it drives a virtual pad; a service pad's gain
+    /// is always `percent`, which the service applies. Under the service, the gain of the pad's
+    /// service pad.
+    void setRumble(const Pad& pad, int percent) const;
     /// Plays another openSU's game's rumble on every pad here.
     void playRemoteRumble(const Rumble& rumble);
     /// Answers what the game asked of `output`'s motors and plays it on the pad that drives it.
     void forwardRumble(VirtualPad& output);
     /// Where `pad`'s sticks and triggers stand; a service pad's raw axes are its physical pad's.
     [[nodiscard]] static PadAxes axesOf(Pad& pad);
+    /// Under the service, publishes `pad`'s raw axes for the shell from now on.
+    void publishAxes(Pad& pad) const;
     /// Whether the shell leaves the servable pad at `node` to opensu-pads.
     [[nodiscard]] bool served(const std::filesystem::path& node) const;
-    /// Links a service pad to the physical pad it stands for, if it can be opened.
+    /// Links a service pad to the physical pad it stands for: who it is, and its raw axes.
     void link(Pad& pad) const;
     /// The pad the companion keys play on: the one on a fixed port, else the first; null for none.
     [[nodiscard]] Pad* builtInPad() const;
@@ -296,8 +309,8 @@ class EvdevPads final : public PadSource {
     /// its virtual pad.
     void write(Pad& pad, const std::vector<PadEvent>& events);
     void publish(std::vector<Event>& events);
-    /// The shell lets go of the pads a service that has just started serves, so it can take them.
-    void handOver(std::vector<Event>& events);
+    /// Under the service, a companion's keys that are no pad button, sent on as the desktop's.
+    void forwardKeys(const std::vector<PadEvent>& keys);
     /// The service tries again for the pads another reader held, once `regrabAt_` is due.
     void regrab();
 
@@ -305,15 +318,12 @@ class EvdevPads final : public PadSource {
     std::optional<device::HidPlaces> barSlots_;
     OwnVirtualPads own_;
     PadReader reader_;
-    std::filesystem::path serviceLock_;
+    std::filesystem::path serviceDir_;
     int wake_{-1};
     int watch_{-1};
     /// The watch of `inputDir_`, and of the bars' hidraw nodes (-1 when there is none).
     int inputWatch_{-1};
     int hidWatch_{-1};
-    /// The watch of the service lock's directory, for a service that starts after the shell (the
-    /// shell's alone; -1 when there is none).
-    int lockWatch_{-1};
 
     // Reading thread only.
     std::vector<std::unique_ptr<Pad>> pads_;
@@ -330,7 +340,7 @@ class EvdevPads final : public PadSource {
     std::set<std::filesystem::path> refusedSlots_;
     std::chrono::steady_clock::time_point asked_{};
     std::vector<std::shared_ptr<VirtualPad>> kept_;
-    /// Made once a game's mapping presses keyboard keys.
+    /// Made once a game's mapping presses keyboard keys, or a companion's other keys are forwarded.
     std::unique_ptr<VirtualKeyboard> keyboard_;
     /// `kept_` for `seatPad`, under the mutex.
     std::vector<std::shared_ptr<VirtualPad>> seats_;

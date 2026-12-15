@@ -138,6 +138,7 @@
 #include "runner_relay.hpp"
 #include "save_copy_controller.hpp"
 #include "save_sharing.hpp"
+#include "screen_sound.hpp"
 #include "search_controller.hpp"
 #include "session_mode_words.hpp"
 #include "settings_controller.hpp"
@@ -157,7 +158,6 @@
 #include "ui/shell.hpp"
 #include "uninstall_prompt.hpp"
 #include "update_request.hpp"
-#include "screen_sound.hpp"
 #include "volume_control.hpp"
 #include "web_browser.hpp"
 
@@ -1902,8 +1902,8 @@ class ShellApp final {
                                     [this](library::Source source) {
                                         signInTo(source);
                                     }}};
-    std::unique_ptr<gamepad::PadSource> pads_{gamepad::openPadSource(
-        PadOwner::padsFor(environment_.dataDir, environment_.runtimeDir, settings_.hidden))};
+    std::unique_ptr<gamepad::PadSource> pads_{
+        gamepad::openPadSource(PadOwner::padsFor(environment_.dataDir, settings_.hidden))};
     /// Who has the pads: the shell, the running launch with its mapping, or another window.
     /// Main loop only.
     PadOwner padOwner_{*pads_, shell_.chords()};

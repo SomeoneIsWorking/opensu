@@ -82,5 +82,6 @@ Ally lists exactly one pad per physical controller.
   fake 045e:028e pad gets a game told to keep 045e:02ea.
 - The buttons: `opensu-pads` ([plan 315](../plans/os-pad-service.md)) grabs the Config device and
   plays `KEY_F16` as a Guide tap and `KEY_PROG1` as Guide + A on the Ally's service pad.
-- Still to show on the Ally; it needs opensu-os to install the unit and give the session's user the
-  Config device (udev `uaccess`).
+- opensu-pads runs as a system service: the Config device stays root's, and a udev rule takes
+  `uaccess` from the pads it serves, so a program outside openSU sees one pad per controller.
+- Still to show on the Ally once opensu-os installs the unit and the rule.

@@ -22,6 +22,7 @@
 #include <unistd.h>
 
 #include "lucent/log.h"
+#include "rumble_gain.hpp"
 #include "sdl_guid.hpp"
 #include "uhid_device.hpp"
 #include "uinput_write.hpp"
@@ -233,6 +234,10 @@ void VirtualPad::makeXbox() {
         check(ioctl(fd_, UI_SET_EVBIT, EV_ABS), "UI_SET_EVBIT EV_ABS");
         check(ioctl(fd_, UI_SET_EVBIT, EV_FF), "UI_SET_EVBIT EV_FF");
         check(ioctl(fd_, UI_SET_FFBIT, FF_RUMBLE), "UI_SET_FFBIT FF_RUMBLE");
+        if (!serves_.empty()) {
+            // Programs, the shell among them, set the strength the service plays at.
+            check(ioctl(fd_, UI_SET_FFBIT, FF_GAIN), "UI_SET_FFBIT FF_GAIN");
+        }
         for (const int key : keys) {
             check(ioctl(fd_, UI_SET_KEYBIT, key), "UI_SET_KEYBIT");
         }
@@ -355,6 +360,11 @@ std::optional<Rumble> VirtualPad::takeRumble() {
             changed = effects_.erase(static_cast<std::int16_t>(erase.effect_id));
             erase.retval = 0;
             ioctl(fd_, UI_END_FF_ERASE, &erase);
+        } else if (event.type == EV_FF && event.code == FF_GAIN) {
+            // uinput passes on every pad's FF_GAIN; only a service pad declares one.
+            if (!serves_.empty()) {
+                strength_ = rumblePercent(event.value);
+            }
         } else if (event.type == EV_FF) {
             changed = effects_.play(static_cast<std::int16_t>(event.code), event.value);
         }

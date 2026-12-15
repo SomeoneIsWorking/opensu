@@ -2,7 +2,6 @@
 
 #include <cerrno>
 #include <stdexcept>
-#include <string>
 #include <system_error>
 
 #include <fcntl.h>
@@ -11,9 +10,11 @@
 
 namespace opensu::gamepad {
 
-PadServiceLock::PadServiceLock(const std::filesystem::path& file) {
-    std::filesystem::create_directories(file.parent_path());
-    fd_ = ::open(file.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+PadServiceLock::PadServiceLock(const std::filesystem::path& directory) {
+    const std::filesystem::path file = directory / padServiceLockFile;
+    std::filesystem::create_directories(directory);
+    // Readable by everyone: the session's shell tests it.
+    fd_ = ::open(file.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0644);
     if (fd_ < 0) {
         throw std::system_error{errno, std::generic_category(), "open " + file.string()};
     }
@@ -25,24 +26,17 @@ PadServiceLock::PadServiceLock(const std::filesystem::path& file) {
         }
         throw std::system_error{error, std::generic_category(), "flock " + file.string()};
     }
-    // Written, so a shell watching the directory sees the service start.
-    const std::string pid = std::to_string(::getpid()) + "\n";
-    if (::ftruncate(fd_, 0) != 0 ||
-        ::write(fd_, pid.data(), pid.size()) != static_cast<ssize_t>(pid.size())) {
-        const int error = errno;
-        ::close(fd_);
-        throw std::system_error{error, std::generic_category(), "write " + file.string()};
-    }
 }
 
 PadServiceLock::~PadServiceLock() {
     ::close(fd_);
 }
 
-bool PadServiceLock::held(const std::filesystem::path& file) {
-    if (file.empty()) {
+bool PadServiceLock::held(const std::filesystem::path& directory) {
+    if (directory.empty()) {
         return false;
     }
+    const std::filesystem::path file = directory / padServiceLockFile;
     const int fd = ::open(file.c_str(), O_RDONLY | O_CLOEXEC);
     if (fd < 0) {
         return false;

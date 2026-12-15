@@ -7,10 +7,10 @@ std::unique_ptr<PadSource> openPadSource(const PadSourceOptions& options) {
     if (options.hiddenInputs) {
         std::filesystem::create_directories(*options.hiddenInputs);
         return std::make_unique<EvdevPads>(*options.hiddenInputs, options.barSlots, options.own,
-                                           PadReader::Shell, options.padServiceLock);
+                                           PadReader::Shell, options.padServiceDir);
     }
     return std::make_unique<EvdevPads>("/dev/input", options.barSlots, options.own,
-                                       PadReader::Shell, options.padServiceLock);
+                                       PadReader::Shell, options.padServiceDir);
 }
 
 } // namespace opensu::gamepad

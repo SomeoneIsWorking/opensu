@@ -16,6 +16,18 @@
 
 namespace opensu::gamepad {
 
+/// Who a pad is, read from sysfs without opening it: what the shell knows of a pad opensu-pads
+/// serves and the session cannot open.
+struct PadIdentity {
+    std::filesystem::path node;
+    std::string name;
+    /// The name a player is shown (`EvdevDevice::shownName`).
+    std::string shownName;
+    std::string uniq;
+    std::uint16_t vendor{};
+    std::uint16_t product{};
+};
+
 class EvdevDevice {
   public:
     /// Opens the node non-blocking; throws std::system_error when it cannot.
@@ -33,10 +45,13 @@ class EvdevDevice {
     [[nodiscard]] static std::optional<EvdevDevice> openMotion(const std::filesystem::path& node);
     [[nodiscard]] static std::optional<EvdevDevice> openPad(const std::filesystem::path& node,
                                                             OwnVirtualPads own);
-    /// A handheld's companion keys at `node` (`device::companionKeys`); nothing for another
-    /// device or one this user cannot open.
+    /// A handheld's companion keys at `node` (`device::companionKeys`) that carry one of its
+    /// buttons (`HandheldButtons::carries`); nothing for another device or one this user cannot
+    /// open.
     [[nodiscard]] static std::optional<EvdevDevice>
     openCompanion(const std::filesystem::path& node);
+    /// Who the device at `node` is, from sysfs; nothing when it is gone.
+    [[nodiscard]] static std::optional<PadIdentity> identityAt(const std::filesystem::path& node);
 
     /// What a device's phys starts with to be left alone: never grabbed or read, such as another
     /// program's test pad.
@@ -49,6 +64,9 @@ class EvdevDevice {
     /// A pad opensu-pads serves: a gamepad `isPad(own)` takes, not a Wii Remote's part nor one of
     /// the service's own pads.
     [[nodiscard]] bool servable(OwnVirtualPads own) const;
+    /// Whether the event or joystick node `node` belongs to a pad opensu-pads serves
+    /// (`servable`), which udev keeps the session's programs from (`opensu-pads --udev`).
+    [[nodiscard]] static bool servedAt(const std::filesystem::path& node);
 
     [[nodiscard]] int fd() const {
         return fd_;

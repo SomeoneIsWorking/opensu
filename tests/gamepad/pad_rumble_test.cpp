@@ -160,6 +160,23 @@ void anXbox360PadTakesTheGamesRumble() {
     expect(realAnswers.played() == rumble, "the pad's motors get the same rumble");
 }
 
+/// A program's FF_GAIN on a pad: what the service plays its rumble at; a shell's pad has none.
+void aServicePadTakesItsStrength() {
+    VirtualPad served{VirtualPad::Kind::Xbox360, "event-rumble-test"};
+    VirtualPad shell;
+    for (VirtualPad* pad : {&served, &shell}) {
+        const int program = ::open(pad->node().c_str(), O_RDWR | O_CLOEXEC);
+        expect(program >= 0, "a program opens the pad");
+        const input_event gain{.time = {}, .type = EV_FF, .code = FF_GAIN, .value = 0x8000};
+        expect(::write(program, &gain, sizeof(gain)) == static_cast<ssize_t>(sizeof(gain)),
+               "it sets the pad's gain");
+        ::close(program);
+        static_cast<void>(pad->takeRumble());
+    }
+    expect(served.strength() == 50, "the service pad's gain is its strength");
+    expect(shell.strength() == 100, "a shell's pad carries no gain and stays at full");
+}
+
 void aDualShock4TakesTheGamesRumble() {
     VirtualPad pad{VirtualPad::Kind::DualShock4};
     const int game = ::open(pad.node().c_str(), O_RDWR | O_CLOEXEC);
@@ -186,6 +203,7 @@ int main() try {
         return 0;
     }
     anXbox360PadTakesTheGamesRumble();
+    aServicePadTakesItsStrength();
     if (::access("/dev/uhid", W_OK) == 0) {
         aDualShock4TakesTheGamesRumble();
     }
