@@ -290,6 +290,7 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
     flag("libraryLoading", snapshot.libraryLoading);
     flag("launching", snapshot.launching);
     flag("inGame", snapshot.inGame);
+    flag("libraryOverGame", snapshot.libraryOverGame);
     text("gameId", snapshot.gameId);
     flag("guideMenuOpen", snapshot.guideMenuOpen);
     flag("edgeGuide", snapshot.edgeGuide);

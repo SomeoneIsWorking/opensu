@@ -118,6 +118,8 @@ struct ShellSnapshot {
     bool launching{false};
     /// Whether the shell has given the screen to a running game, as the loop applied it.
     bool inGame{false};
+    /// Whether the home screen covers the running game, which keeps running behind it.
+    bool libraryOverGame{false};
     /// The id of the game launched or running (`steam:504230`), empty for none.
     std::string gameId;
     /// Whether the Guide menu is open, over the home screen or a running game.

@@ -1,13 +1,14 @@
 // guide_menu_controller — what the Guide menu holds and does: one menu over the home screen or a
 // running game, with places and actions only (the running game's actions, Keyboard among them
-// where it can type into the game, then off a game Home, Library and Search; Devices, Downloads,
-// Settings and Power). What is changed in place is Quick settings'. A game's state commands go
-// through `RetroSession`, power through `host::Power` and the session switch through
-// `host::SessionMode`. Every step that throws something away (Close game, Load state, Reset game,
-// Restart, Shut down, the session switch) asks first, one rule. Save and close keeps the game where
-// it is for its next start, and the menu says when a game resumed. Over a game here, Invite to play
-// and Players hold who may join and who has, with Kick. Devices, Downloads and Settings open over
-// the menu, so Back from them returns to it as it was left.
+// where it can type into the game, then Home, Library and Search (over a game they cover it while
+// it keeps running, and Resume brings it back); Devices, Downloads, Settings and Power). What is
+// changed in place is Quick settings'. A game's state commands go through `RetroSession`, power
+// through `host::Power` and the session switch through `host::SessionMode`. Every step that throws
+// something away (Close game, Load state, Reset game, Restart, Shut down, the session switch) asks
+// first, one rule. Save and close keeps the game where it is for its next start, and the menu says
+// when a game resumed. Over a game here, Invite to play and Players hold who may join and who has,
+// with Kick. Devices, Downloads and Settings open over the menu, so Back from them returns to it as
+// it was left.
 #pragma once
 
 #include <functional>
@@ -72,7 +73,10 @@ class GuideMenuController final : public ui::RowActions {
     struct Hooks {
         /// What the menu opens over: a running game, or the home screen.
         std::function<GuideContext()> context;
+        /// Shows Home or Library; over a running game, which keeps running behind it.
         std::function<void(library::Section)> showSection;
+        /// Brings the running game back into view and gives it the input.
+        std::function<void()> resume;
         Page devices;
         Page downloads;
         Page settings;

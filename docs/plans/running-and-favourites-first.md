@@ -1,8 +1,9 @@
 ---
 id: 309
 title: Every game list puts running games first, then favourites, then the rest
-status: planned
+status: in-progress
 created: 2026-12-15
+updated: 2026-12-15
 ---
 
 # Every game list puts running games first, then favourites, then the rest
@@ -24,3 +25,32 @@ favourites, then the others.
   Home, Library or Search (`GuideMenuController::places` shows them only outside a game); in a game
   it offers them too, the game keeps running behind, and the running game leads Home and is one
   press from Resume.
+
+## How it is built
+
+- `library::visibleShelf` takes the running games (`RunningGames`: `here`, filled by `ShellApp`
+  from the launch, and `paired`, which plan 308 fills) and orders every list's game tiles in three
+  bands (`Band`): running, favourite (the Favourites folder holds the title), the rest; a stable
+  sort, so the list's own sort and search ranking stay inside each band, and folder, console and
+  Add tiles keep their places.
+- On Home (no search, no folder open) each running game's tile is put first, taken from the
+  catalogue when a filter, a hidden mark or Home's choices left it out.
+- A launch and a game's end refresh the shelf in place (`HomeGrid::updateShelf`), which keeps the
+  focus on the tile it was on.
+- In a game the Guide offers Home, Library and Search after the game's rows. Picking one covers the
+  game with the home screen (`ui::Shell::setLibraryOverGame`): the game keeps running, its frames
+  are not imported while covered, openSU's overlay takes the input (`OverlayMode::Interactive`),
+  and Resume in the Guide, or Play on the running game, takes the library down and gives the game
+  the input back. `/state` says `libraryOverGame`.
+
+## Progress
+
+- 2026-12-15 (Fedora, nested Gamescope, throwaway profile with six desktop-entry games, one of them
+  `vkcube`): Add to Favourites put Zephyr Run before A to E on Home sorted by name; launching Cube
+  Runner, then Guide › Library and Home showed the library over the running cube with Cube Runner
+  first; Hide game on it kept it first ("Cube Runner hidden"); Guide › Resume showed the cube
+  turning on; after Close it was gone from Home and Zephyr Run led the games again.
+- Cost, same walk (`[perf] shell loop`, instructions per pass, p50): Home 0.94 M, the game in view
+  0.35 M, the library over the game 0.94 M, so covering a game costs what Home does; the stage's
+  frames arriving meanwhile are counted as never drawn, none imported.
+- Left: the paired device's running games (plan 308 fills `RunningGames::paired`).

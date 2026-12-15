@@ -207,17 +207,30 @@ class Shell {
     /// Advances past every one-shot motion, for a still frame.
     void settle();
 
-    /// Records one frame into `target` on `canvas`: the home screen, or while a game runs, only the
-    /// Guide menus and the pages they open, over a transparent frame or, while the shell is what
-    /// the compositor shows instead of the game, over the ground. The caller submits it.
+    /// Records one frame into `target` on `canvas`: the home screen, or while a game is in view,
+    /// only the Guide menus and the pages they open, over a transparent frame or, while the shell
+    /// is what the compositor shows instead of the game, over the ground. The caller submits it.
     void draw(Canvas& canvas, const gpu2d::Surface& target);
 
-    /// Whether a game is running, which turns the home screen into the in-game overlay.
+    /// Whether a game is running, which turns the home screen into the in-game overlay. A game
+    /// starts with its picture in view.
     void setInGame(bool inGame) noexcept {
         inGame_ = inGame;
+        libraryOverGame_ = false;
     }
     [[nodiscard]] bool inGame() const noexcept {
         return inGame_;
+    }
+    /// Whether the home screen covers the running game, which keeps running behind it.
+    void setLibraryOverGame(bool over) noexcept {
+        libraryOverGame_ = inGame_ && over;
+    }
+    [[nodiscard]] bool libraryOverGame() const noexcept {
+        return libraryOverGame_;
+    }
+    /// Whether the running game is what shows: in a game, with the library not over it.
+    [[nodiscard]] bool gameInView() const noexcept {
+        return inGame_ && !libraryOverGame_;
     }
     /// Whether the running game has no window and the compositor shows the shell in its place.
     void setStandsIn(bool standsIn) noexcept {
@@ -367,6 +380,7 @@ class Shell {
     int width_{};
     int height_{};
     bool inGame_{false};
+    bool libraryOverGame_{false};
     bool standsIn_{false};
     bool pictureInFront_{false};
     std::optional<gpu2d::TextureView> picture_;

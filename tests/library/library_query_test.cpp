@@ -2,6 +2,7 @@
 // play history that feeds the recent sort.
 #include "library/library_query.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <string>
@@ -248,10 +249,10 @@ void visibleShelfSearchesOrBrowses() {
     ViewOptions options;
     const HiddenGames none;
     const auto browse =
-        visibleShelf(browser, catalog(), sources(), {}, options, none, {}, PlayerFolders{});
+        visibleShelf(browser, catalog(), sources(), {}, options, none, {}, PlayerFolders{}, {});
     options.search = "tunic";
     const auto search =
-        visibleShelf(browser, catalog(), sources(), {}, options, none, {}, PlayerFolders{});
+        visibleShelf(browser, catalog(), sources(), {}, options, none, {}, PlayerFolders{}, {});
     expect(gameTitles(search) == std::vector<std::string>{"Tunic"}, "a search lists its results");
     expect(browse.size() != search.size(), "and the browser's shelf otherwise");
 }
@@ -273,17 +274,17 @@ void shelvesShowTheTopCopy() {
     const ViewOptions options;
     ShelfBrowser browser;
     browser.open(Launcher{Source::Epic, 1, true, false}, 0);
-    expect(
-        gameIdAt(visibleShelf(browser, games, sources(), {}, options, none, home, PlayerFolders{}),
-                 0) == "steam:twin",
-        "a never played title shows its top copy on Epic's page too");
+    expect(gameIdAt(visibleShelf(browser, games, sources(), {}, options, none, home,
+                                 PlayerFolders{}, {}),
+                    0) == "steam:twin",
+           "a never played title shows its top copy on Epic's page too");
     expect(!keepsOwnCopy(browser, options), "a store's page keeps no copy of its own");
 
     games[1].installed = true;
     games[1].lastPlayed = std::chrono::system_clock::now();
     ShelfBrowser onHomeBrowser;
     const auto onHome =
-        visibleShelf(onHomeBrowser, games, sources(), {}, options, none, home, PlayerFolders{});
+        visibleShelf(onHomeBrowser, games, sources(), {}, options, none, home, PlayerFolders{}, {});
     expect(onHome.size() == 1 && gameIdAt(onHome, 0) == "epic:twin",
            "Home keeps the title and shows the copy last played");
     expect(std::get<Game>(onHome.at(0)).ownedIn == std::vector{Source::Steam, Source::Epic},
@@ -292,14 +293,14 @@ void shelvesShowTheTopCopy() {
     ShelfBrowser steamPage;
     steamPage.open(Launcher{Source::Steam, 1, true, false}, 0);
     const auto steam =
-        visibleShelf(steamPage, games, sources(), {}, options, none, home, PlayerFolders{});
+        visibleShelf(steamPage, games, sources(), {}, options, none, home, PlayerFolders{}, {});
     expect(steam.size() == 1 && gameIdAt(steam, 0) == "epic:twin" &&
                std::get<Game>(steam.at(0)).ownedIn.empty(),
            "the title still lists on Steam's page, as the copy last played, without icons");
 
     games[0].updateAvailable = true;
     const auto badged =
-        visibleShelf(steamPage, games, sources(), {}, options, none, home, PlayerFolders{});
+        visibleShelf(steamPage, games, sources(), {}, options, none, home, PlayerFolders{}, {});
     expect(std::get<Game>(badged.at(0)).updateOnCopy &&
                !std::get<Game>(badged.at(0)).updateAvailable,
            "the tile carries an update of a copy under it, and the top copy has none of its own");
@@ -318,10 +319,10 @@ void pagesOfTheirOwnCopyKeepIt() {
     ShelfBrowser browser;
     browser.open(Launcher{Source::Own, 1, true, false}, 0);
     expect(keepsOwnCopy(browser, options), "the player's own games keep their own copy");
-    expect(
-        gameIdAt(visibleShelf(browser, games, sources(), {}, options, none, home, PlayerFolders{}),
-                 0) == "own:twin",
-        "and shows it past the copy last played");
+    expect(gameIdAt(visibleShelf(browser, games, sources(), {}, options, none, home,
+                                 PlayerFolders{}, {}),
+                    0) == "own:twin",
+           "and shows it past the copy last played");
     ViewOptions ownOnly;
     ownOnly.source = "launcher:own:windows";
     expect(keepsOwnCopy(ShelfBrowser{}, ownOnly), "so does a filter to it");
@@ -337,9 +338,9 @@ void filtersLeaveTheTopCopy() {
 
     ViewOptions steamOnly;
     steamOnly.source = "launcher:steam";
-    expect(gameIdAt(
-               visibleShelf(browser, games, sources(), {}, steamOnly, none, home, PlayerFolders{}),
-               0) == "epic:twin",
+    expect(gameIdAt(visibleShelf(browser, games, sources(), {}, steamOnly, none, home,
+                                 PlayerFolders{}, {}),
+                    0) == "epic:twin",
            "a source filter leaving the top copy out does not change it");
 
     games[1].installed = false;
@@ -347,10 +348,59 @@ void filtersLeaveTheTopCopy() {
     installed.installedOnly = true;
     expect(applyOptions(games, sources(), installed, none).games.size() == 1,
            "a title with an installed copy can be launched now");
-    expect(gameIdAt(
-               visibleShelf(browser, games, sources(), {}, installed, none, home, PlayerFolders{}),
-               0) == "steam:twin",
+    expect(gameIdAt(visibleShelf(browser, games, sources(), {}, installed, none, home,
+                                 PlayerFolders{}, {}),
+                    0) == "steam:twin",
            "and shows it, past a copy played and since uninstalled");
+}
+
+/// Running games first, then favourites, then the rest, in every list; on Home a running game
+/// leads whatever would keep it off.
+void runningThenFavouritesLead() {
+    std::vector<Game> games = catalog();
+    games.at(3).favourite = true;
+    const HiddenGames none;
+    const HomeChoices home;
+    ViewOptions byName;
+    byName.sort = SortKey::Name;
+    ShelfBrowser library;
+    library.open(Launcher{Source::Steam, 2, true, false}, 0);
+    const auto all = gameTitles(
+        visibleShelf(library, games, sources(), {}, byName, none, home, PlayerFolders{}, {}));
+    expect(all == std::vector<std::string>{"Pok\xC3\xA9mon Legends", "Hades"},
+           "a favourite comes before the rest");
+
+    const RunningGames hades{.here = {"steam:1"}};
+    expect(gameTitles(visibleShelf(library, games, sources(), {}, byName, none, home,
+                                   PlayerFolders{}, hades)) ==
+               std::vector<std::string>{"Hades", "Pok\xC3\xA9mon Legends"},
+           "a running game comes before the favourites");
+
+    const RunningGames tunic{.here = {"gog:tunic"}};
+    ViewOptions search = byName;
+    search.search = "u";
+    const auto found = gameTitles(
+        visibleShelf(library, games, sources(), {}, search, none, home, PlayerFolders{}, tunic));
+    expect(!found.empty() && found.front() == "Tunic", "and leads a search's results");
+
+    HiddenGames hidden;
+    hidden.set(games.at(2), true);
+    ViewOptions installedOnly;
+    installedOnly.installedOnly = true;
+    ShelfBrowser onHome;
+    const auto homeShelf = visibleShelf(onHome, games, sources(), {}, installedOnly, hidden, home,
+                                        PlayerFolders{}, tunic);
+    expect(!homeShelf.empty() && std::holds_alternative<Game>(homeShelf.front()) &&
+               std::get<Game>(homeShelf.front()).id == "gog:tunic",
+           "on Home a running game comes first, though hidden and not installed");
+    const auto stopped = visibleShelf(onHome, games, sources(), {}, installedOnly, hidden, home,
+                                      PlayerFolders{}, {});
+    expect(std::ranges::none_of(stopped,
+                                [](const ShelfItem& item) {
+                                    const auto* g = std::get_if<Game>(&item);
+                                    return g != nullptr && g->id == "gog:tunic";
+                                }),
+           "and leaves once it stops");
 }
 
 void playHistoryKeepsTheLaterTime() {
@@ -388,6 +438,7 @@ int main() try {
     shelvesShowTheTopCopy();
     pagesOfTheirOwnCopyKeepIt();
     filtersLeaveTheTopCopy();
+    runningThenFavouritesLead();
     playHistoryKeepsTheLaterTime();
     std::printf("library_query: all checks passed\n");
     return 0;

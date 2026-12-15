@@ -41,6 +41,10 @@ struct Rig {
                                  calls.emplace_back(section == library::Section::Home ? "home"
                                                                                       : "library");
                              },
+                         .resume =
+                             [this] {
+                                 calls.emplace_back("resume");
+                             },
                          .devices = page("devices"),
                          .downloads = page("downloads"),
                          .settings = page("settings"),
@@ -235,10 +239,11 @@ void gameStepsAskFirst() {
     rig.open();
     expect(rig.controller.title() == "Roboquest", "the game's title heads the menu");
     expect(rig.places() == std::vector<std::string>{"guide.resume", "guide.closeGame",
-                                                    "guide.gameSettings", "guide.devices",
-                                                    "guide.downloads", "guide.settings",
-                                                    "guide.power"},
-           "over a game: Resume, Close game, its settings, then the pages");
+                                                    "guide.gameSettings", "guide.home",
+                                                    "guide.library", "guide.search",
+                                                    "guide.devices", "guide.downloads",
+                                                    "guide.settings", "guide.power"},
+           "over a game: Resume, Close game, its settings, then the places and pages");
     rig.choose("guide.closeGame");
     rig.press(Action::Back);
     expect(rig.calls.empty() && rig.controller.isOpen(), "Back keeps the game");
@@ -250,6 +255,19 @@ void gameStepsAskFirst() {
     rig.choose("guide.gameSettings");
     expect(rig.calls.back() == "gameSettings" && !rig.controller.isOpen(),
            "Game settings closes the menu and opens the game's Game settings");
+}
+
+void theLibraryOpensOverAGameAndResumeLeavesIt() {
+    Rig rig{app::GuideContext{.inGame = true, .title = "Roboquest"}};
+    rig.open();
+    rig.choose("guide.library");
+    expect(rig.calls == std::vector<std::string>{"library"} && !rig.controller.isOpen(),
+           "in a game, Library closes the menu and shows the library");
+    rig.open();
+    expect(rig.ui.navigator.focused() == "guide.resume", "Resume is the menu's first row");
+    rig.choose("guide.resume");
+    expect(rig.calls.back() == "resume" && !rig.controller.isOpen(),
+           "Resume closes the menu and brings the game back");
 }
 
 void keyboardTypesIntoTheGame() {
@@ -270,7 +288,8 @@ void togetherPagesInviteAndKick() {
                               .guests = {lan::Peer{"loft", "Loft"}}}};
     rig.open();
     expect(rig.places() == std::vector<std::string>{"guide.resume", "guide.closeGame",
-                                                    "guide.invite", "guide.players",
+                                                    "guide.invite", "guide.players", "guide.home",
+                                                    "guide.library", "guide.search",
                                                     "guide.devices", "guide.downloads",
                                                     "guide.settings", "guide.power"},
            "over a game that takes guests: Invite to play, and Players with guests in it");
@@ -401,6 +420,7 @@ int main() try {
     homePlacesReachTheirHooks();
     rowsAreReadAgainWhenAPageLeaves();
     gameStepsAskFirst();
+    theLibraryOpensOverAGameAndResumeLeavesIt();
     keyboardTypesIntoTheGame();
     togetherPagesInviteAndKick();
     playersContinueHereTakesTheSeatBack();

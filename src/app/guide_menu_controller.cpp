@@ -207,11 +207,10 @@ std::vector<SettingsRow> GuideMenuController::places() const {
             }
         }
         rows.push_back(ui::makeHeading(OPENSU_DISPLAY_NAME));
-    } else {
-        rows.push_back(ui::withIcon(action(homeId, "Home"), ui::Icon::House));
-        rows.push_back(ui::withIcon(action(libraryId, "Library"), ui::Icon::Books));
-        rows.push_back(ui::withIcon(action(searchId, "Search"), ui::Icon::Search));
     }
+    rows.push_back(ui::withIcon(action(homeId, "Home"), ui::Icon::House));
+    rows.push_back(ui::withIcon(action(libraryId, "Library"), ui::Icon::Books));
+    rows.push_back(ui::withIcon(action(searchId, "Search"), ui::Icon::Search));
     rows.push_back(ui::withIcon(action(devicesId, "Devices"), ui::Icon::QuickGamepad));
     rows.push_back(ui::withIcon(action(downloadsId, "Downloads"), ui::Icon::Downloads));
     rows.push_back(ui::withIcon(action(settingsId, "Settings"), ui::Icon::Gear));
@@ -331,7 +330,7 @@ void GuideMenuController::run(const std::string& id, int step) {
         return;
     }
     if (id == resumeId) {
-        close();
+        leave(hooks_.resume);
     } else if (id == keyboardId) {
         leave(hooks_.openKeyboard);
     } else if (id == closeGameId || id == saveAndCloseId || id == saveStateId ||

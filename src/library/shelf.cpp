@@ -299,6 +299,10 @@ GameSlot gameSlot(const std::vector<Game>& games, const Game& game) {
     return slotOf(versions);
 }
 
+GameSlot gameSlot(std::span<const Game* const> versions) {
+    return slotOf(versions);
+}
+
 std::vector<TagCount> tagCounts(const std::vector<Game>& games,
                                 const std::map<std::uint32_t, std::string>& names) {
     std::map<std::uint32_t, std::size_t> carried;

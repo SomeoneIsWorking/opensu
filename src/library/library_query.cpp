@@ -4,10 +4,13 @@
 #include <array>
 #include <numeric>
 #include <optional>
+#include <span>
 #include <utility>
 #include <variant>
 
+#include "player_folders.hpp"
 #include "rom_systems.hpp"
+#include "sections.hpp"
 #include "text_fold.hpp"
 #include "titles.hpp"
 
@@ -65,6 +68,71 @@ void sortGames(std::vector<Game>& games, SortKey sort) {
     games = std::move(sorted);
 }
 
+/// The versions of `game`'s title, top first; `game` alone for one of no title.
+std::vector<const Game*> versionsOf(const TitleCopies& titles, const Game& game) {
+    std::vector<const Game*> versions = titles.ordered(game);
+    if (versions.empty()) {
+        versions.push_back(&game);
+    }
+    return versions;
+}
+
+Band bandOf(const TitleCopies& titles, const Game& game, const PlayerFolders& folders,
+            const RunningGames& running) {
+    const std::vector<const Game*> versions = versionsOf(titles, game);
+    if (running.any(versions)) {
+        return Band::Running;
+    }
+    if (folders.holds(favouritesId, gameSlot(versions))) {
+        return Band::Favourite;
+    }
+    return Band::Rest;
+}
+
+/// Orders the game tiles of `shelf` by band, each band as it was; the other tiles keep their
+/// places.
+void bandGames(std::vector<ShelfItem>& shelf, const TitleCopies& titles,
+               const PlayerFolders& folders, const RunningGames& running) {
+    std::vector<std::size_t> slots;
+    std::vector<std::pair<Band, ShelfItem>> banded;
+    for (std::size_t at = 0; at < shelf.size(); ++at) {
+        if (const auto* game = std::get_if<Game>(&shelf[at])) {
+            slots.push_back(at);
+            banded.emplace_back(bandOf(titles, *game, folders, running), std::move(shelf[at]));
+        }
+    }
+    std::ranges::stable_sort(banded, {}, &std::pair<Band, ShelfItem>::first);
+    for (std::size_t i = 0; i < slots.size(); ++i) {
+        shelf[slots[i]] = std::move(banded[i].second);
+    }
+}
+
+/// Puts each running game's tile first on Home, adding it where a filter, a hidden mark or Home's
+/// choices kept it off.
+void leadHome(std::vector<ShelfItem>& shelf, const std::vector<Game>& games,
+              const TitleCopies& titles, const RunningGames& running) {
+    std::vector<std::string> ids = running.here;
+    ids.insert(ids.end(), running.paired.begin(), running.paired.end());
+    for (auto id = ids.rbegin(); id != ids.rend(); ++id) {
+        const auto game = std::ranges::find(games, *id, &Game::id);
+        if (game == games.end()) {
+            continue;
+        }
+        const Game* top = titles.top(*game);
+        const auto same = [&](const ShelfItem& item) {
+            const auto* tile = std::get_if<Game>(&item);
+            return tile != nullptr &&
+                   (tile->id == game->id || (top != nullptr && titles.top(*tile) == top));
+        };
+        ShelfItem lead{*game};
+        if (const auto at = std::ranges::find_if(shelf, same); at != shelf.end()) {
+            lead = std::move(*at);
+            shelf.erase(at);
+        }
+        shelf.insert(shelf.begin(), std::move(lead));
+    }
+}
+
 /// A result and how it ranks.
 struct Hit {
     ShelfItem item;
@@ -73,6 +141,13 @@ struct Hit {
 };
 
 } // namespace
+
+bool RunningGames::any(std::span<const Game* const> versions) const {
+    return std::ranges::any_of(versions, [this](const Game* version) {
+        return std::ranges::find(here, version->id) != here.end() ||
+               std::ranges::find(paired, version->id) != paired.end();
+    });
+}
 
 std::string_view key(SortKey sort) noexcept {
     switch (sort) {
@@ -251,13 +326,17 @@ std::vector<ShelfItem> visibleShelf(ShelfBrowser& browser, const std::vector<Gam
                                     const std::vector<SourceStatus>& sources,
                                     const std::vector<AddTile>& adds, const ViewOptions& options,
                                     const HiddenGames& hidden, const HomeChoices& home,
-                                    const PlayerFolders& folders) {
+                                    const PlayerFolders& folders, const RunningGames& running) {
     LibraryView view = applyOptions(games, sources, options, hidden);
     view.adds = adds;
     std::vector<ShelfItem> shelf =
         options.search.empty() ? browser.shelf(view.games, view.sources, view.adds, home, folders)
                                : searchShelf(view, folders, options.search);
     const TitleCopies titles{games};
+    if (options.search.empty() && browser.section() == Section::Home && !browser.folder()) {
+        leadHome(shelf, games, titles, running);
+    }
+    bandGames(shelf, titles, folders, running);
     if (keepsOwnCopy(browser, options)) {
         // Each tile stays its own copy, marked with the other openSUs that have its game.
         for (ShelfItem& item : shelf) {

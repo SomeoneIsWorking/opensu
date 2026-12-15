@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -124,6 +125,8 @@ using ShelfItem = std::variant<Game, Console, Launcher, Giveaways, AddTile, Fold
 /// that is no ROM, else its preferred copy, so a change of preferred copy keeps it), and the rules
 /// any copy meets (a store's favourite, its store tags).
 [[nodiscard]] GameSlot gameSlot(const std::vector<Game>& games, const Game& game);
+/// A title as the folders see it, from its versions, preferred first (`TitleCopies::ordered`).
+[[nodiscard]] GameSlot gameSlot(std::span<const Game* const> versions);
 
 /// A store tag the library's games carry, for making an automatic folder of it.
 struct TagCount {

@@ -168,9 +168,9 @@ void Shell::tick(Clock::time_point now) {
                                    .height = height,
                                    .dp = dp(),
                                    .now = now_,
-                                   .shown = !inGame_ && !pages && !keyboard_.isOpen(),
-                                   .live = !inGame_ && navigator.atRoot() && !keyboard_.isOpen() &&
-                                           !mapping_.isOpen(),
+                                   .shown = !gameInView() && !pages && !keyboard_.isOpen(),
+                                   .live = !gameInView() && navigator.atRoot() &&
+                                           !keyboard_.isOpen() && !mapping_.isOpen(),
                                    .dark = chromeDark(theme_->palette)});
     // Overlays stand above the docked keyboard, so the field it types into shows.
     screens_.layout(now_, gpu2d::Rect{0.0f, 0.0f, width, height}, height - keyboardChrome_.top(),
@@ -259,7 +259,7 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
         hud_.drawToast(canvas, keyboardChrome_.top());
         return;
     }
-    if (inGame_) {
+    if (gameInView()) {
         // Only the Guide menu and what it opens are drawn; the game shows through everywhere else.
         canvas.begin(target, clear);
         if (picture_) {

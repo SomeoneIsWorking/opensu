@@ -289,7 +289,8 @@ class ShellApp final {
     void cycleSection(int delta);
     /// Launches `game` as `request` asks, or offers to install it; the request's profile's saves
     /// are synced with the openSUs sharing them first, and another openSU's game is
-    /// asked of it. False when it was refused.
+    /// asked of it; the game already running behind the library comes back instead. False when it
+    /// was refused.
     bool launch(const library::Game& game, LaunchRequest request);
     /// The installed game here with this id.
     [[nodiscard]] std::optional<library::Game> localGame(const std::string& id) const;
@@ -317,6 +318,11 @@ class ShellApp final {
     [[nodiscard]] std::optional<retro::ResumeHeader> resumeOf(const library::Game& game) const;
     /// Throws that state away for Start fresh: empty when it is gone, else why not.
     [[nodiscard]] std::string startFresh(const library::Game& game) const;
+    /// Takes the library down from over the running game, which has the input again.
+    void resumeGame();
+    /// The games running now, which lead every list: the launch here; a paired openSU's come with
+    /// plan 308.
+    [[nodiscard]] library::RunningGames runningGames() const;
     /// Shows the shelf the browser is on, focusing `focus`.
     void showShelf(std::size_t focus);
     /// Updates the shelf in place as the catalogue fills in, without replaying the entrance.
@@ -2084,6 +2090,11 @@ class ShellApp final {
             .showSection =
                 [this](library::Section section) {
                     goToSection(library::Tab{section});
+                    shell_.setLibraryOverGame(true);
+                },
+            .resume =
+                [this] {
+                    resumeGame();
                 },
             .devices = {.isOpen =
                             [this] {
@@ -2126,6 +2137,7 @@ class ShellApp final {
                     // The results are Home's or Library's tiles, so the page over them goes.
                     closePages();
                     search_.open();
+                    shell_.setLibraryOverGame(true);
                 },
             .closeGame =
                 [this] {

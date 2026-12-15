@@ -164,7 +164,7 @@ void ShellApp::buildHome() {
     shell_.screens().navigator().setRoot(std::make_unique<HomeScreen>(
         shell_.grid(), HomeScreen::Hooks{.inGame =
                                              [this] {
-                                                 return shell_.inGame();
+                                                 return shell_.gameInView();
                                              },
                                          .press =
                                              [this] {
@@ -431,11 +431,24 @@ void ShellApp::pushCatalogToShell() {
     showShelf(shell_.grid().focusIndex());
 }
 
+void ShellApp::resumeGame() {
+    closePages();
+    shell_.setLibraryOverGame(false);
+}
+
+library::RunningGames ShellApp::runningGames() const {
+    library::RunningGames running;
+    if (launches_.running()) {
+        running.here.push_back(launches_.game().id);
+    }
+    return running;
+}
+
 void ShellApp::showShelf(std::size_t focus) {
     const settings::Settings& chosen = preferences_.values();
     std::vector<library::ShelfItem> shelf =
         library::visibleShelf(browser_, games_, sources_, libraryAdditions_.tiles(), chosen.view,
-                              chosen.hidden, chosen.home, chosen.folders);
+                              chosen.hidden, chosen.home, chosen.folders, runningGames());
     artworkStore_.apply(shelf);
     covers_.apply(shelf);
     shell_.grid().setShelf(std::move(shelf), browser_.takeReturn().value_or(focus));
@@ -446,7 +459,7 @@ void ShellApp::refreshShelf() {
     const settings::Settings& chosen = preferences_.values();
     std::vector<library::ShelfItem> shelf =
         library::visibleShelf(browser_, games_, sources_, libraryAdditions_.tiles(), chosen.view,
-                              chosen.hidden, chosen.home, chosen.folders);
+                              chosen.hidden, chosen.home, chosen.folders, runningGames());
     artworkStore_.apply(shelf);
     covers_.apply(shelf);
     if (const std::optional<std::size_t> slot = browser_.takeReturn()) {
@@ -855,7 +868,7 @@ void ShellApp::pointer(const PointerFrame& frame) {
 }
 
 void ShellApp::selectLauncher(library::Source source) {
-    if (shell_.inGame() || !shell_.screens().navigator().atRoot()) {
+    if (shell_.gameInView() || !shell_.screens().navigator().atRoot()) {
         return;
     }
     // Selecting the store's tile in Library: from its top, whatever is open now.
@@ -882,7 +895,7 @@ void ShellApp::selectLauncher(library::Source source) {
 }
 
 void ShellApp::clickSection(const library::Tab& tab) {
-    if (shell_.inGame() || !shell_.screens().navigator().atRoot()) {
+    if (shell_.gameInView() || !shell_.screens().navigator().atRoot()) {
         return;
     }
     moveToSection(tab);
@@ -996,6 +1009,11 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
     if (remotePlay_.waiting()) {
         shell_.setToast("Still waiting for " + remotePlay_.game().hostName + " to let you in");
         return false;
+    }
+    // Play on the game running behind the library goes back to it.
+    if (shell_.libraryOverGame() && launches_.running() && launches_.game().id == game.id) {
+        resumeGame();
+        return true;
     }
     if (launches_.running() || remotePlay_.playing()) {
         shell_.setToast("a game is already running", true);
@@ -1412,7 +1430,7 @@ void ShellApp::syncOverlay() {
     // A screen over Home, the keyboard or the mapping editor takes the buttons; the keyboard over a
     // game leaves it the keys it types.
     const bool typing = keyboardPad_.overGame();
-    const bool interactive = shell_.screens().navigator().active() ||
+    const bool interactive = shell_.libraryOverGame() || shell_.screens().navigator().active() ||
                              (shell_.keyboard().isOpen() && !typing) ||
                              shell_.mappingPage().isOpen();
     const bool passive = shell_.chordHintVisible() || shell_.edgeGuide().visible();
@@ -1600,7 +1618,7 @@ ui::Trail ShellApp::currentTrail() const {
 
 void ShellApp::activateCrumb(std::size_t index) {
     const ui::Trail trail = currentTrail();
-    if (index >= trail.size() || !ui::isPlace(trail[index]) || shell_.inGame() ||
+    if (index >= trail.size() || !ui::isPlace(trail[index]) || shell_.gameInView() ||
         panels_.active()) {
         return;
     }
@@ -1652,8 +1670,8 @@ ui::HintContext ShellApp::hints() const {
                                      grid.focusedAdd() != nullptr,
                            .details = game,
                            .menu = game || folder,
-                           .search = !shell_.inGame(),
-                           .layout = !shell_.inGame(),
+                           .search = !shell_.gameInView(),
+                           .layout = !shell_.gameInView(),
                            .pad = shell_.inputDevice().current() == input::Device::Pad};
 }
 
@@ -1680,8 +1698,8 @@ void ShellApp::syncChrome() {
         .back = touch && (!navigator.atRoot() || corner.back || corner.clearSearch),
         .menu = touch && (guideMenu_.inFront() || !menusBlocked()),
         .prompts = touch});
-    shell_.topBar().setLive(ui::TopBarChrome::Live{.crumbs = !shell_.inGame() && free,
-                                                   .launchers = !shell_.inGame() && free,
+    shell_.topBar().setLive(ui::TopBarChrome::Live{.crumbs = !shell_.gameInView() && free,
+                                                   .launchers = !shell_.gameInView() && free,
                                                    .buttons = touch});
     shell_.cornerHints().setLive(free);
 }
@@ -1755,6 +1773,7 @@ void ShellApp::publishSnapshot() {
     // What the loop has applied, not what was asked for, so a request that never reached the
     // loop cannot read as in game.
     next.inGame = shell_.inGame();
+    next.libraryOverGame = shell_.libraryOverGame();
     next.gameId = launches_.running() ? launches_.game().id : std::string{};
     next.guideMenuOpen = guideMenu_.isOpen();
     next.edgeGuide = shell_.edgeGuide().visible();
@@ -1996,6 +2015,9 @@ bool ShellApp::stageHasControls() {
     if (browserInFront()) {
         return !guideMenu_.isOpen();
     }
+    if (shell_.libraryOverGame()) {
+        return false;
+    }
     // Steam's page has them until the player leaves it.
     if (!shell_.inGame()) {
         return true;
@@ -2124,6 +2146,10 @@ void ShellApp::showGamePicture() {
     if (!remotePlay_.streaming()) {
         remotePicture_->clear();
         remoteScaled_ = false;
+        // The library covers the game, so its frames are not imported while it is up.
+        if (shell_.libraryOverGame()) {
+            return;
+        }
         if (const std::optional<gpu2d::TextureView> stage = stagePicture()) {
             shell_.setPicture(stage);
             shell_.setPictureBand(0);
@@ -2172,6 +2198,8 @@ void ShellApp::serviceRequests() {
     const bool launching = launches_.running();
     saveSharing_.playing(launching ? &launches_.game() : nullptr);
     if (const std::optional<library::Game> ended = launches_.takeEnded()) {
+        // The game leaves the lists' running band.
+        refreshShelf();
         embed_.close();
         layered_.keepScreenTurn(*ended);
         lanNetplay_.ended(*ended);
@@ -2276,10 +2304,11 @@ int ShellApp::run() {
 
     while (stillOpen(window_->pollEvents())) {
         frameTiming_.start(std::chrono::steady_clock::now());
-        const std::string_view stretch = rest_.resting()    ? "at rest"
-                                         : !shell_.inGame() ? "out of game"
-                                         : hostsGames_      ? "in game, on the stage"
-                                                            : "in game, beside the shell";
+        const std::string_view stretch = rest_.resting()            ? "at rest"
+                                         : !shell_.inGame()         ? "out of game"
+                                         : shell_.libraryOverGame() ? "library over a game"
+                                         : hostsGames_              ? "in game, on the stage"
+                                                                    : "in game, beside the shell";
         if (!loopCost_ || stretch != loopStretch_) {
             loopStretch_ = stretch;
             loopCost_.reset();

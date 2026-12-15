@@ -7,6 +7,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -108,6 +109,23 @@ searchShelf(const LibraryView& view, const PlayerFolders& folders, std::string_v
 /// system, or "Console", "Store", "Folder" or "Library" for a folder.
 [[nodiscard]] std::string describeResult(const ShelfItem& item);
 
+/// The games running now, by game id: this openSU's own, and those a paired openSU runs (plan
+/// 308's listing fills `paired`). They lead every list, and Home shows them first whatever would
+/// keep them off it.
+struct RunningGames {
+    std::vector<std::string> here{};
+    std::vector<std::string> paired{};
+
+    /// Whether any of a title's `versions` runs.
+    [[nodiscard]] bool any(std::span<const Game* const> versions) const;
+
+    bool operator==(const RunningGames&) const = default;
+};
+
+/// Where a game stands in every list: running games first, then the favourites (the built-in
+/// Favourites folder), then the rest; the list's own order holds within each band.
+enum class Band : std::uint8_t { Running, Favourite, Rest };
+
 /// Whether the shelf's tiles stand for themselves and not their game's preferred version: a
 /// console's ROMs, the player's own games or another openSU's, as the open folder, or the
 /// source filter while a search or Home is shown.
@@ -116,11 +134,13 @@ searchShelf(const LibraryView& view, const PlayerFolders& folders, std::string_v
 /// The shelf the grid shows: the search's results when there is a search, else the browser's
 /// shelf of the narrowed library, Home's as `home` makes it, with the player's `folders`, each game
 /// as its title's top copy
-/// (`TitleCopies` over all of `games`, so a filter never changes which copy that is).
+/// (`TitleCopies` over all of `games`, so a filter never changes which copy that is). Its game
+/// tiles are in bands (`Band`), the other tiles where they were; on Home each `running` game's tile
+/// comes first.
 [[nodiscard]] std::vector<ShelfItem>
 visibleShelf(ShelfBrowser& browser, const std::vector<Game>& games,
              const std::vector<SourceStatus>& sources, const std::vector<AddTile>& adds,
              const ViewOptions& options, const HiddenGames& hidden, const HomeChoices& home,
-             const PlayerFolders& folders);
+             const PlayerFolders& folders, const RunningGames& running);
 
 } // namespace opensu::library
