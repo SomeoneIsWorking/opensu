@@ -153,14 +153,17 @@ ScalingSettings resolveScaling(const SettingLayers& layers, const LayerKeys& key
 ScalingSettings resolveScaling(const SettingLookup& applies, std::string_view where,
                                Upscaler upscaler) {
     ScalingSettings settings;
-    const std::string resolution = applies(scalingResolutionKey);
-    const auto share = std::ranges::find(shares, resolution, &Share::key);
-    if (share != shares.end()) {
-        settings.numerator = share->numerator;
-        settings.denominator = share->denominator;
-    } else {
-        lucent::warn("settings", "{}: {} is not a resolution; using the full size", where,
-                     resolution);
+    // A guest shows the host's picture as it came; only the host's game sees a share.
+    if (upscaler == Upscaler::Gamescope) {
+        const std::string resolution = applies(scalingResolutionKey);
+        const auto share = std::ranges::find(shares, resolution, &Share::key);
+        if (share != shares.end()) {
+            settings.numerator = share->numerator;
+            settings.denominator = share->denominator;
+        } else {
+            lucent::warn("settings", "{}: {} is not a resolution; using the full size", where,
+                         resolution);
+        }
     }
     const ChoiceKey& filterKey = upscaler == Upscaler::Guest ? guestFilterKey : scalingFilterKey;
     settings.filter = static_cast<ScalingFilter>(

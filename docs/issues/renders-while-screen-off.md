@@ -92,6 +92,13 @@ turning off run on the same KWin idle timer.
 After the runs the TV went to standby and dropped off the Ally's outputs; it comes back when the TV
 is turned on.
 
+A first press long after start was refused: the bus connection's handshake was left to the first
+call, and sd-bus closes a handshake left unfinished past its timeout. On the Ally a press 11 minutes
+after start logged `cannot tell the desktop the player is there: Transport endpoint is not
+connected`. `host::makeScreenSaverActivity` now finishes the handshake when it opens the bus. Shown
+on the Ally (18:22Z): a pad press 4 minutes after start, no warning, and `dbus-monitor` saw the
+`SimulateUserActivity` call to `org.freedesktop.ScreenSaver`.
+
 ## Left
 
 - The Ally (session mode under Gamescope, which offers no idle notifier) does not rest; its own

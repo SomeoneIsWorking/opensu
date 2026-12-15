@@ -25,7 +25,13 @@ sdbus::Bus openSessionBus() {
     if (const int code = sd_bus_open_user(&opened); code < 0) {
         throw std::runtime_error{"no session bus: " + sdbus::BusError{}.text(code)};
     }
-    return sdbus::Bus{opened};
+    sdbus::Bus bus{opened};
+    // The handshake is finished now: sd-bus closes one left unfinished past its timeout.
+    const char* name = nullptr;
+    if (const int code = sd_bus_get_unique_name(bus.get(), &name); code < 0) {
+        throw std::runtime_error{"no session bus: " + sdbus::BusError{}.text(code)};
+    }
+    return bus;
 }
 
 class ScreenSaverActivity final : public DesktopActivity {
@@ -50,11 +56,11 @@ class ScreenSaverActivity final : public DesktopActivity {
         if (code >= 0) {
             code = sd_bus_send(bus_.get(), call.get(), nullptr);
         }
-        // The local bus takes it at once, its first time after the connection's handshake.
+        // The local bus takes it at once.
         if (code >= 0) {
             code = sd_bus_flush(bus_.get());
         }
-        // Nothing else reads this bus; its greeting is taken in without waiting.
+        // Nothing else reads this bus; what it sent us is taken in without waiting.
         while (code >= 0 && sd_bus_process(bus_.get(), nullptr) > 0) {
         }
         if (code < 0 && !refusedSaid_) {

@@ -80,5 +80,25 @@ TV's 1920x1080. Its frames with Linear (soft edges on the pixel art), Integer, A
 100% (hard, haloed edges), and Quick settings' Game tab over the game reading
 `Resolution and upscaling — AMD FSR · sharpness 100%` first.
 
+### The 20 frames a second on those frames
+
+The stream meter on the Ally's frames read 20 fps at 27.5 Mbit/s on Baba Is You's splash. That is
+neither the game nor a cap of the stream: the meter counts the pictures the guest presented, and the
+Ally's desktop was behind its lock screen, where KWin gives openSU's window about 20 frames a second.
+
+- Fedora's capture took 25197 frames in 468 s of the session (54 a second, splash and menus
+  included); the guest asked for every frame (`asking for 0 frames a second`) and lost none.
+- The Ally's shell loop made 9111 passes in 464 s of that session (19.6 a second). Its passes the
+  same day: 60 a second while the desktop was unlocked and the TV on (16:41Z to 16:50Z), about 20
+  while locked or with the output off (also seen on Fedora in
+  [renders-while-screen-off](renders-while-screen-off.md)).
+- Super Metroid on the Ally's own stage under the same lock (18:05Z): Gamescope's capture took 2034
+  frames in 34.4 s (59 a second) while the shell's window presented 677 (19.7 a second). An Ally
+  host under the lock still captures and sends at the game's rate.
+
+The settings page over the remote game also logged `This game:  is not a resolution` on every
+pass: the guest's summary read `scaling.resolution`, which a remote game's settings do not have.
+`settings::resolveScaling` reads it only for Gamescope's scaling now.
+
 Not yet shown: an Android guest (the tablet), and a local game's settings page with the new row
 line.
