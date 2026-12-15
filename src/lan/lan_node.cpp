@@ -54,9 +54,8 @@ std::string_view extensionOf(std::string_view contentType) {
 } // namespace
 
 LanNode::LanNode(Setup setup)
-    : homeLock_{setup.lockFile},
-      coverCache_{std::move(setup.coverCache)}, remote_{std::move(setup.remote)},
-      changed_{std::move(setup.changed)},
+    : homeLock_{setup.lockFile}, coverCache_{std::move(setup.coverCache)},
+      remote_{std::move(setup.remote)}, changed_{std::move(setup.changed)},
       book_{std::move(setup.bookFile), std::move(setup.secrets)}, name_{std::move(setup.name)},
       saves_{setup.saves}, profiles_{setup.profiles}, logins_{std::move(setup.steamLogin)},
       listener_{LanListener::Sources{.book = book_,

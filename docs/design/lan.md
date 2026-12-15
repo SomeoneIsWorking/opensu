@@ -331,7 +331,10 @@ that profile's; the host's own active profile does not change.
   (a subscription to `stream::StageCapture`, below; each frame coded on the capture thread with the
   link's codec and rate, cut into 1400-byte packets, each carrying its codec, key flag and part of
   parts) and `stream::HostAudio` (a PipeWire null sink of the
-  session's own, `opensu.remote.<port>`, its monitor coded with Opus in 10 ms frames at 192 kbit/s).
+  session's own, `opensu.remote.<port>`, its monitor coded with Opus in 10 ms frames at 192 kbit/s;
+  the monitor is taken on PipeWire's real-time thread, since a cycle missed there is sound lost, and
+  handed through a lock-free ring of about 1.4 s to the `opensu-sound` loop, which codes and sends
+  it, so a stalled loop delays the sound instead of losing it).
   The loop then starts the game through the normal launch path with `PIPEWIRE_NODE` and
   `PULSE_SINK` naming that sink. The game ending ends the session; the last guest leaving closes
   a game started for a guest.

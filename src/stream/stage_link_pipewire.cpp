@@ -217,7 +217,8 @@ class PipeWireStageLink final : public StageLink {
         pw_stream_add_listener(stream_, &streamListener_, &streamEvents, this);
         std::array<std::uint8_t, 1024> buffer{};
         std::array<const spa_pod*, 1> params{enumFormat(buffer)};
-        PipeWireSession::connectInput(stream_, params, "cannot connect to Gamescope's stream");
+        PipeWireSession::connectInput(stream_, params, "cannot connect to Gamescope's stream",
+                                      PipeWireSession::Processing::Loop);
     }
 
     /// The formats taken: Gamescope's NV12 left in its DMA-BUFs, of `requested_`'s shape when

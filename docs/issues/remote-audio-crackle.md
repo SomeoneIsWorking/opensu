@@ -1,7 +1,7 @@
 ---
 id: 226
 title: Remote play audio crackles
-status: open
+status: investigating
 created: 2026-12-05
 updated: 2026-12-15
 ---
@@ -56,3 +56,35 @@ openSU's node with thousands of errors, but on another agent's openSU, not this 
 Next: count the host's captured frames against its clock to confirm where the samples go, then fix
 the owner (the host's capture or, as `remote-audio-pacing` proposes, a guest that resamples to its
 queue).
+
+## Where the host's samples went (2026-12-15, Fedora hosting Kirby & the Amazing Mirror in mGBA)
+
+Cause: `src/stream/game_sound_pipewire.cpp` `GameSound::Sink` took the monitor in an ordinary
+`pw_stream`, which PipeWire 1.6 runs as an async node on the session's own loop
+(`node.loop.class=main`, `node.async=true`): a graph cycle that loop is not scheduled for is not
+queued but skipped, so on a loaded host the sound was lost, not late. The host's own count shows it:
+47729 frames a second over 150 s with 2 waits over 50 ms at load 20 to 24 (Baba Is You), and 33388
+a second, 131 waits over 50 ms, with the `opensu-sound` thread held at nice 19 on a CPU two busy
+loops shared for 60 s. More buffers on the link do not help (16 asked and given, same loss under
+the same stall): a skipped cycle never reaches a buffer.
+
+Fixed: the capture runs on PipeWire's real-time thread (`PW_STREAM_FLAG_RT_PROCESS`; the thread
+is `data-loop.0`, `SCHED_RR`) and only copies each chunk, with its capture time, into a lock-free
+ring of about 1.4 s; the session's loop is woken to code and send it. A stalled loop now delays
+the sound and loses none until the ring is full, which the end-of-session line counts.
+
+Shown, the Ally as guest over 5 GHz Wi-Fi, 120 s sessions, the host's line and the Ally's counts:
+
+- every CPU busy with a loop at nice 0 for 60 s: before, the Ally's sound ran dry 20 times and
+  dropped 17; after, 48002 frames a second, 0 waits over 50 ms, 0 chunks lost, and the Ally's
+  sound ran dry 0 times and dropped 0.
+- the `opensu-sound` thread starved as above for 60 s: 48003 frames a second, 0 chunks lost (33388
+  before), 100 packets a second at the Ally with none lost. The starved sender still delays packets
+  (gaps up to 323 ms), and the Ally then runs dry and drops what arrives late (29 and 29): delay,
+  no longer loss.
+
+Left: one Wi-Fi gap of about 130 ms still empties the Ally's 50 ms cushion, then the burst after it
+overfills the 150 ms ceiling (dry and dropped in pairs, about 0.1 to 0.2 a second in sessions
+with such gaps). That is the guest's queue, which the unmerged `remote-audio-pacing` branch addresses; not yet heard on the
+Ally by the player.
+

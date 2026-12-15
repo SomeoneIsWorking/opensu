@@ -105,11 +105,14 @@ void PipeWireSession::onError(void* data, std::uint32_t id, int /*seq*/, int res
 }
 
 void PipeWireSession::connectInput(pw_stream* stream, std::span<const spa_pod*> params,
-                                   const std::string& what) {
+                                   const std::string& what, Processing processing) {
     // PipeWire's flags are a C bitmask enum: its API takes their OR through the enum type.
     // NOLINTBEGIN(clang-analyzer-optin.core.EnumCastOutOfRange)
-    const auto flags =
+    const auto loop =
         static_cast<pw_stream_flags>(PW_STREAM_FLAG_AUTOCONNECT | PW_STREAM_FLAG_MAP_BUFFERS);
+    const auto flags = processing == Processing::RealTime
+                           ? static_cast<pw_stream_flags>(loop | PW_STREAM_FLAG_RT_PROCESS)
+                           : loop;
     // NOLINTEND(clang-analyzer-optin.core.EnumCastOutOfRange)
     if (const int failed =
             pw_stream_connect(stream, PW_DIRECTION_INPUT, PW_ID_ANY, flags, params.data(),

@@ -1,13 +1,18 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
+#include <span>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 #include <pipewire/extensions/metadata.h>
 #include <spa/param/audio/raw-utils.h>
+#include <spa/utils/ringbuffer.h>
 
 #include "game_sound.hpp"
 #include "lucent/log.h"
@@ -15,6 +20,68 @@
 #include "stream_wire.hpp"
 
 namespace opensu::stream {
+
+namespace {
+
+/// Lock-free handoff of captured chunks, with their capture times, from one writer to one reader.
+class SoundHandoff {
+  public:
+    /// On the real-time thread; false when the reader is so far behind the chunk does not fit.
+    bool put(std::span<const float> samples, std::uint64_t capturedUs) {
+        std::uint32_t at = 0;
+        std::uint32_t chunkAt = 0;
+        const std::int32_t filled = spa_ringbuffer_get_write_index(&sampleIndex_, &at);
+        const std::int32_t chunksFilled = spa_ringbuffer_get_write_index(&chunkIndex_, &chunkAt);
+        if (static_cast<std::size_t>(filled) + samples.size() > sampleCapacity ||
+            static_cast<std::size_t>(chunksFilled) >= chunkCapacity) {
+            return false;
+        }
+        const auto count = static_cast<std::uint32_t>(samples.size());
+        spa_ringbuffer_write_data(&sampleIndex_, samples_.data(), sampleCapacity * sizeof(float),
+                                  (at & (sampleCapacity - 1)) * sizeof(float), samples.data(),
+                                  count * sizeof(float));
+        spa_ringbuffer_write_update(&sampleIndex_, static_cast<std::int32_t>(at + count));
+        chunks_.at(chunkAt & (chunkCapacity - 1)) =
+            Chunk{.samples = count, .capturedUs = capturedUs};
+        spa_ringbuffer_write_update(&chunkIndex_, static_cast<std::int32_t>(chunkAt + 1));
+        return true;
+    }
+
+    /// On the reader's thread: hands each chunk put since the last call to `take`, in order.
+    void drain(const std::function<void(std::span<const float>, std::uint64_t)>& take) {
+        std::uint32_t chunkAt = 0;
+        for (std::int32_t left = spa_ringbuffer_get_read_index(&chunkIndex_, &chunkAt); left > 0;
+             --left, ++chunkAt) {
+            const Chunk chunk = chunks_.at(chunkAt & (chunkCapacity - 1));
+            std::uint32_t at = 0;
+            spa_ringbuffer_get_read_index(&sampleIndex_, &at);
+            taken_.resize(chunk.samples);
+            spa_ringbuffer_read_data(&sampleIndex_, samples_.data(), sampleCapacity * sizeof(float),
+                                     (at & (sampleCapacity - 1)) * sizeof(float), taken_.data(),
+                                     chunk.samples * sizeof(float));
+            spa_ringbuffer_read_update(&sampleIndex_,
+                                       static_cast<std::int32_t>(at + chunk.samples));
+            spa_ringbuffer_read_update(&chunkIndex_, static_cast<std::int32_t>(chunkAt + 1));
+            take(taken_, chunk.capturedUs);
+        }
+    }
+
+  private:
+    /// About 1.4 s of 48 kHz stereo: the reader may stall that long before sound is lost.
+    static constexpr std::uint32_t sampleCapacity = 1U << 17U;
+    static constexpr std::uint32_t chunkCapacity = 1U << 10U;
+    struct Chunk {
+        std::uint32_t samples{0};
+        std::uint64_t capturedUs{0};
+    };
+    std::vector<float> samples_ = std::vector<float>(sampleCapacity);
+    std::array<Chunk, chunkCapacity> chunks_{};
+    spa_ringbuffer sampleIndex_{};
+    spa_ringbuffer chunkIndex_{};
+    std::vector<float> taken_;
+};
+
+} // namespace
 
 class GameSound::Sink {
   public:
@@ -36,8 +103,9 @@ class GameSound::Sink {
             const double seconds = static_cast<double>(lastUs_ - firstUs_) / 1e6;
             lucent::info("sound",
                          "took {} frames of the game's sound in {:.1f} s ({:.0f} a second), {} "
-                         "waits over 50 ms",
-                         frames_, seconds, static_cast<double>(frames_) / seconds, longWaits_);
+                         "waits over 50 ms, {} chunks lost waiting to be sent",
+                         frames_, seconds, static_cast<double>(frames_) / seconds, longWaits_,
+                         overruns_);
         }
     }
     Sink(const Sink&) = delete;
@@ -109,7 +177,12 @@ class GameSound::Sink {
         info.position[1] = SPA_AUDIO_CHANNEL_FR;
         std::array<const spa_pod*, 1> params{
             spa_format_audio_raw_build(&builder, SPA_PARAM_EnumFormat, &info)};
-        PipeWireSession::connectInput(stream_, params, "cannot listen to the game's sound");
+        drain_ = pw_loop_add_event(pw_thread_loop_get_loop(session_.loop()), &Sink::onDrain, this);
+        if (drain_ == nullptr) {
+            throw std::runtime_error{"cannot hand the game's sound to its sender"};
+        }
+        PipeWireSession::connectInput(stream_, params, "cannot listen to the game's sound",
+                                      PipeWireSession::Processing::RealTime);
         if (name.empty()) {
             lucent::info("sound", "the game's sound is what this computer's output plays");
         } else {
@@ -133,6 +206,10 @@ class GameSound::Sink {
         if (stream_ != nullptr) {
             pw_stream_destroy(stream_);
             stream_ = nullptr;
+        }
+        if (drain_ != nullptr) {
+            pw_loop_destroy_source(pw_thread_loop_get_loop(session_.loop()), drain_);
+            drain_ = nullptr;
         }
         if (sink_ != nullptr) {
             pw_proxy_destroy(sink_);
@@ -217,6 +294,7 @@ class GameSound::Sink {
                      error != nullptr ? ": " : "", error != nullptr ? error : "");
     }
 
+    /// On PipeWire's real-time thread, which load does not starve: a missed cycle is sound lost.
     static void onProcess(void* data) {
         auto& self = *static_cast<Sink*>(data);
         pw_buffer* buffer = pw_stream_dequeue_buffer(self.stream_);
@@ -235,12 +313,20 @@ class GameSound::Sink {
             }
             self.lastUs_ = now;
             self.frames_ += size / (sizeof(float) * 2);
-            self.samples_({reinterpret_cast<const float*>(
-                               static_cast<const std::uint8_t*>(plane.data) + offset),
-                           size / sizeof(float)},
-                          now);
+            if (!self.handoff_.put({reinterpret_cast<const float*>(
+                                        static_cast<const std::uint8_t*>(plane.data) + offset),
+                                    size / sizeof(float)},
+                                   now)) {
+                ++self.overruns_;
+            }
         }
         pw_stream_queue_buffer(self.stream_, buffer);
+        pw_loop_signal_event(pw_thread_loop_get_loop(self.session_.loop()), self.drain_);
+    }
+
+    static void onDrain(void* data, std::uint64_t /*count*/) {
+        auto& self = *static_cast<Sink*>(data);
+        self.handoff_.drain(self.samples_);
     }
 
     /// How much sound came and how evenly, for the log line at the end.
@@ -249,6 +335,8 @@ class GameSound::Sink {
     std::uint64_t firstUs_{0};
     std::uint64_t lastUs_{0};
     std::uint64_t longWaits_{0};
+    std::uint64_t overruns_{0};
+    SoundHandoff handoff_;
     std::function<void(std::span<const float>, std::uint64_t)> samples_;
     PipeWireSession session_;
     struct Output {
@@ -281,6 +369,7 @@ class GameSound::Sink {
     pw_proxy* sink_{};
     pw_stream* stream_{};
     spa_hook listener_{};
+    spa_source* drain_{};
 };
 
 GameSound::GameSound(Setup setup)

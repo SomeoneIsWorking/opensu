@@ -49,10 +49,18 @@ class PipeWireSession {
     /// `std::runtime_error` when it does not answer or reports an error.
     void settle(const Lock& lock);
 
+    /// Which thread a stream's `process` runs on.
+    enum class Processing : std::uint8_t {
+        /// The session's loop, holding its lock; a cycle it misses is skipped.
+        Loop,
+        /// PipeWire's real-time thread: no locks, allocation or blocking calls.
+        RealTime,
+    };
+
     /// Connects `stream` to take buffers in, mapped, from the node its properties target, offering
     /// `params`; throws `std::runtime_error` saying why it cannot, as `what`.
     static void connectInput(pw_stream* stream, std::span<const spa_pod*> params,
-                             const std::string& what);
+                             const std::string& what, Processing processing);
 
   private:
     void close() noexcept;
