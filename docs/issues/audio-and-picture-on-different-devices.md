@@ -95,4 +95,9 @@ that sink's device, moving when nothing but the UI sounds holds it, and a game t
 gets `PIPEWIRE_NODE`/`PULSE_SINK` naming it. The system default is left alone.
 
 Not yet built: Devices › Audio's "Follow the screen" or a sink kept per screen (by EDID identity),
-and its "no sound now" line. Not yet shown on the Ally.
+and its "no sound now" line.
+
+Shown on the Ally, undocked with its panel blanked (2026-12-16, 7d0946bb): eDP-1 reads `connected
+disabled`, and openSU logs `the screen eDP-1 (TL070FVXS01-0) has no sound output; sound plays on
+the system default` (`ally-speakers`). Before the fix it logged that no screen was shown. The TV
+case waits for the TV to be on.
