@@ -2,11 +2,11 @@
 // scanning while the tab shows with a way to restart it, shown only where the machine has a
 // Bluetooth service; and each device to pair, connect, disconnect or forget), Controllers (the
 // connected pads with player order, battery and a live button test, the stick lights where the
-// handheld has them, a DolphinBar's mode and Bluetooth Wii Remotes, and the way to the shortcut
-// remapping), Audio output (the outputs to choose between)
-// and Display (the output's size). Volume, brightness and the interface size are `SystemControls`'.
-// Everything it changes goes through the owner of that thing: `BluetoothSession` and
-// `AudioOutputs`.
+// handheld has them, a DolphinBar's mode and Bluetooth Wii Remotes, each Xbox wireless adapter with
+// Start pairing and its controllers' Disconnect, and the way to the shortcut remapping), Audio
+// output (the outputs to choose between) and Display (the output's size). Volume, brightness and
+// the interface size are `SystemControls`'. Everything it changes goes through the owner of that
+// thing: `BluetoothSession` and `AudioOutputs`.
 #pragma once
 
 #include <chrono>
@@ -23,6 +23,7 @@
 #include "bluetooth_session.hpp"
 #include "controller_roster.hpp"
 #include "device/wii_remotes.hpp"
+#include "device/xbox_dongles.hpp"
 #include "gamepad/forward_map.hpp"
 #include "host/screens.hpp"
 #include "pad_calibration_flow.hpp"
@@ -50,6 +51,8 @@ class DevicesController final : public ui::RowActions {
         std::function<std::string()> output;
         /// The real Wii Remotes there are now (`device::findWiiRemotes`).
         std::function<device::WiiRemotes()> wiiRemotes;
+        /// The Xbox wireless adapters there are now (`device::findXboxDongles`).
+        std::function<std::vector<device::XboxDongle>()> xboxDongles;
     };
 
     /// What the rows act on.
@@ -125,6 +128,9 @@ class DevicesController final : public ui::RowActions {
     /// The device whose row is `id`, or null.
     [[nodiscard]] const host::BluetoothDevice* deviceOf(const std::string& id) const;
     void runBluetooth(const std::string& id);
+    void runXbox(const std::string& id);
+    /// Reads the Xbox adapters again and says how a pairing that ended went.
+    void readDongles();
     /// Reads the screens again.
     void readScreens();
     /// Tells the player why a change was refused.
@@ -149,6 +155,8 @@ class DevicesController final : public ui::RowActions {
     /// The tabs are rebuilt at the next `tabs()`; until then the old ones name the open tab.
     bool stale_{false};
     Clock::time_point refreshedAt_{};
+    /// The Xbox adapters as last read, when the tabs were built.
+    std::vector<device::XboxDongle> dongles_;
 };
 
 } // namespace opensu::app

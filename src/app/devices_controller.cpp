@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <iterator>
 #include <memory>
+#include <string>
+#include <utility>
 
 #include "devices_screen.hpp"
 #include "gpu2d/ui/screen.hpp"
@@ -23,6 +25,8 @@ constexpr const char* sinkPrefix = "sink:";
 constexpr const char* screenPrefix = "screen:";
 constexpr const char* remapId = "pads.remap";
 constexpr const char* noPadId = "pads.none";
+constexpr const char* pairPrefix = "xbox.pair:";
+constexpr const char* poweroffPrefix = "xbox.off:";
 
 std::string joined(const std::vector<std::string>& parts, const char* between) {
     std::string text;
@@ -92,6 +96,49 @@ void addWiiRemoteRows(std::vector<SettingsRow>& rows, const device::WiiRemotes& 
     }
 }
 
+/// A controller's row id: its dongle's and its `gip` adapter's names.
+std::string poweroffId(const device::XboxDongle& dongle, const device::XboxController& pad) {
+    return poweroffPrefix + dongle.id + "/" + pad.adapter.filename().string();
+}
+
+/// What a dongle's row says under its name and on its right.
+std::pair<std::string, std::string> dongleWords(const device::XboxDongle& dongle) {
+    if (dongle.health == device::DongleHealth::NoDriver) {
+        return {"The xone driver is not loaded for it", "Not working"};
+    }
+    if (dongle.health == device::DongleHealth::Asleep) {
+        return {"It stopped answering: unplug it and plug it in again", "Not working"};
+    }
+    if (!dongle.controllable) {
+        return {"Pairing needs xone's udev rule (setup.sh install)", ""};
+    }
+    if (dongle.pairing) {
+        return {"Pairing: hold the pair button on the controller", "Stop pairing"};
+    }
+    const std::size_t count = dongle.controllers.size();
+    return {count == 0   ? std::string{"No controller connected"}
+            : count == 1 ? std::string{"1 controller connected"}
+                         : std::to_string(count) + " controllers connected",
+            "Start pairing"};
+}
+
+/// Each Xbox wireless adapter's row, then its controllers' rows.
+void addXboxRows(std::vector<SettingsRow>& rows, const std::vector<device::XboxDongle>& dongles) {
+    for (const device::XboxDongle& dongle : dongles) {
+        const auto [note, verb] = dongleWords(dongle);
+        const bool acts = dongle.health == device::DongleHealth::Working && dongle.controllable;
+        rows.push_back(ui::makeRow(pairPrefix + dongle.id, acts ? RowKind::Action : RowKind::Info,
+                                   "Xbox wireless adapter", note, verb));
+        if (dongle.health != device::DongleHealth::Working) {
+            continue;
+        }
+        for (const device::XboxController& pad : dongle.controllers) {
+            rows.push_back(ui::makeRow(poweroffId(dongle, pad), RowKind::Action, pad.name,
+                                       "On the Xbox wireless adapter", "Disconnect"));
+        }
+    }
+}
+
 std::string heldText(const std::vector<gamepad::Button>& held,
                      std::span<const gamepad::BackButton> back) {
     std::vector<std::string> names;
@@ -149,6 +196,7 @@ const std::vector<ui::SettingsCategory>& DevicesController::tabs() {
     if (!tabs_ || stale_) {
         refreshedAt_ = Clock::now();
         stale_ = false;
+        readDongles();
         tabs_.emplace();
         if (bluetooth_ != nullptr) {
             tabs_->push_back(bluetoothTab());
@@ -243,6 +291,7 @@ ui::SettingsCategory DevicesController::controllersTab() const {
     }
     std::ranges::move(lights_.rows(), std::back_inserter(tab.rows));
     addWiiRemoteRows(tab.rows, hooks_.wiiRemotes());
+    addXboxRows(tab.rows, dongles_);
     tab.rows.push_back(ui::makeRow(remapId, RowKind::Action, "Shortcut remapping",
                                    "Buttons and chords, the Guide menu's included", "Open"));
     return tab;
@@ -386,6 +435,8 @@ void DevicesController::run(const std::string& id, int step) {
         hooks_.openShortcuts();
     } else if (id.starts_with("bluetooth") || id.starts_with(devicePrefix)) {
         runBluetooth(id);
+    } else if (id.starts_with(pairPrefix) || id.starts_with(poweroffPrefix)) {
+        runXbox(id);
     } else if (id.starts_with(sinkPrefix)) {
         refuse(outputs_.choose(id.substr(std::string_view{sinkPrefix}.size())));
     } else if (id.starts_with(screenPrefix) && screens_ != nullptr) {
@@ -417,6 +468,45 @@ void DevicesController::runBluetooth(const std::string& id) {
             refuse(bluetooth_->disconnect(*device));
         } else {
             refuse(bluetooth_->connect(*device));
+        }
+    }
+}
+
+void DevicesController::readDongles() {
+    std::vector<device::XboxDongle> now = hooks_.xboxDongles();
+    for (const device::XboxDongle& before : dongles_) {
+        const auto after = std::ranges::find(now, before.id, &device::XboxDongle::id);
+        if (!before.pairing || after == now.end() || after->pairing) {
+            continue;
+        }
+        if (after->controllers.size() > before.controllers.size()) {
+            hooks_.say("Paired " + after->controllers.back().name, false);
+        } else {
+            hooks_.say("Pairing ended: no controller joined", false);
+        }
+    }
+    dongles_ = std::move(now);
+}
+
+void DevicesController::runXbox(const std::string& id) {
+    for (const device::XboxDongle& dongle : hooks_.xboxDongles()) {
+        if (id == pairPrefix + dongle.id) {
+            if (const std::string why = device::setPairing(dongle, !dongle.pairing); !why.empty()) {
+                refuse(why);
+                return;
+            }
+            if (!dongle.pairing) {
+                hooks_.say("Pairing: hold the pair button on the controller", false);
+            }
+            // Pairing the player stopped is not a pairing that ended by itself.
+            dongles_ = hooks_.xboxDongles();
+            return;
+        }
+        for (const device::XboxController& pad : dongle.controllers) {
+            if (id == poweroffId(dongle, pad)) {
+                refuse(device::disconnect(pad));
+                return;
+            }
         }
     }
 }

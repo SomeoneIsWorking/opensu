@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <string>
 #include <thread>
 
 #include "devices_controller.hpp"
@@ -70,7 +71,12 @@ struct Rig {
                       },
                       [this] {
                           return wiiRemotes;
+                      },
+                      [this] {
+                          return device::findXboxDongles(usb);
                       }}} {
+        std::filesystem::remove_all(usb.devices);
+        std::filesystem::create_directories(usb.devices);
         radio.state = test::pairedPadAndHeadset();
         pads = {{"/dev/input/event5", "Pro Pad", "aa", "Pro Pad aa"}};
     }
@@ -138,6 +144,9 @@ struct Rig {
     app::BluetoothSession bluetooth;
     std::vector<gamepad::PadInfo> pads;
     device::WiiRemotes wiiRemotes;
+    /// A fake sysfs for the Xbox adapters, empty until a check puts one there.
+    device::UsbPlaces usb{.devices = std::filesystem::path{OPENSU_TEST_SCRATCH} /
+                                     "devices_controller" / "usb"};
     app::ControllerRoster roster;
     audio::SdlSoundPlayer sounds;
     std::vector<std::string> calls;
@@ -404,6 +413,97 @@ void wiiRemotesSayWhatWiiGamesPlay() {
     expect(rig.row("wii.bluetooth").label == "2 Wii Remotes", "Bluetooth remotes are counted");
 }
 
+/// Writes one line to a fake sysfs file.
+void put(const std::filesystem::path& file, const std::string& text) {
+    std::filesystem::create_directories(file.parent_path());
+    std::ofstream{file} << text << "\n";
+}
+
+std::string lineOf(const std::filesystem::path& file) {
+    std::ifstream in{file};
+    std::string line;
+    std::getline(in, line);
+    return line;
+}
+
+/// An Xbox wireless adapter `id` bound to xone, or to no driver; its interface folder.
+std::filesystem::path xboxDongle(const device::UsbPlaces& usb, const std::string& id, bool driver) {
+    put(usb.devices / id / "idVendor", "045e");
+    put(usb.devices / id / "idProduct", "02fe");
+    put(usb.devices / id / "power" / "runtime_status", "active");
+    const std::filesystem::path interface = usb.devices / (id + ":1.0");
+    std::filesystem::create_directories(interface);
+    if (driver) {
+        std::filesystem::create_symlink("../../../bus/usb/drivers/xone-dongle",
+                                        interface / "driver");
+        put(interface / "pairing", "0");
+    }
+    return interface;
+}
+
+void xboxAdapterPairsAndDisconnects() {
+    Rig rig;
+    rig.openOn("controllers");
+    expect(std::ranges::none_of(rig.controller.tabs()[1].rows,
+                                [](const ui::SettingsRow& row) {
+                                    return row.id.starts_with("xbox.");
+                                }),
+           "no Xbox adapter, no line for one");
+    const std::filesystem::path interface = xboxDongle(rig.usb, "1-4", true);
+    rig.controller.refresh();
+    expect(rig.row("xbox.pair:1-4").label == "Xbox wireless adapter" &&
+               rig.row("xbox.pair:1-4").note == "No controller connected" &&
+               rig.row("xbox.pair:1-4").value == "Start pairing",
+           "the adapter is listed with Start pairing");
+    rig.press(Action::Right);
+    rig.on("xbox.pair:1-4", Action::Accept);
+    expect(lineOf(interface / "pairing") == "1", "Start pairing tells the driver to pair");
+    expect(rig.row("xbox.pair:1-4").value == "Stop pairing" &&
+               rig.row("xbox.pair:1-4").note.starts_with("Pairing"),
+           "and the row shows it pairing");
+    put(interface / "gip0" / "gip0.0" / "input" / "input30" / "name", "Microsoft Xbox Controller");
+    put(interface / "pairing", "0");
+    rig.controller.refresh();
+    expect(rig.row("xbox.pair:1-4").note == "1 controller connected" && !rig.said.empty() &&
+               rig.said.back() == "Paired Microsoft Xbox Controller",
+           "a controller joining ends pairing, and is said");
+    expect(rig.row("xbox.off:1-4/gip0").label == "Microsoft Xbox Controller" &&
+               rig.row("xbox.off:1-4/gip0").value == "Disconnect",
+           "the controller is listed under its adapter");
+    rig.on("xbox.off:1-4/gip0", Action::Accept);
+    expect(lineOf(interface / "gip0" / "power_off") == "1", "Disconnect turns it off");
+    rig.on("xbox.pair:1-4", Action::Accept);
+    rig.on("xbox.pair:1-4", Action::Accept);
+    expect(rig.row("xbox.pair:1-4").value == "Start pairing" &&
+               lineOf(interface / "pairing") == "0" &&
+               rig.said.back() == "Pairing: hold the pair button on the controller",
+           "Stop pairing stops it without saying it ended");
+    rig.on("xbox.pair:1-4", Action::Accept);
+    expect(rig.row("xbox.pair:1-4").value == "Stop pairing" &&
+               rig.said.back() == "Pairing: hold the pair button on the controller",
+           "starting it says what to do on the controller");
+    put(interface / "pairing", "0");
+    rig.controller.refresh();
+    expect(rig.row("xbox.pair:1-4").value == "Start pairing" &&
+               rig.said.back() == "Pairing ended: no controller joined",
+           "pairing that times out says no controller joined");
+}
+
+void aDeadXboxAdapterSaysItIsNotWorking() {
+    Rig rig;
+    rig.openOn("controllers");
+    xboxDongle(rig.usb, "1-5", false);
+    xboxDongle(rig.usb, "1-6", true);
+    put(rig.usb.devices / "1-6" / "power" / "runtime_status", "suspended");
+    rig.controller.refresh();
+    expect(rig.row("xbox.pair:1-5").value == "Not working" &&
+               rig.row("xbox.pair:1-5").note.find("xone") != std::string::npos,
+           "an adapter with no driver is not working");
+    expect(rig.row("xbox.pair:1-6").value == "Not working" &&
+               rig.row("xbox.pair:1-6").note.find("unplug") != std::string::npos,
+           "one that stopped answering is not working, and says to replug it");
+}
+
 void audioChoosesTheOutput() {
     Rig rig;
     rig.openOn("audio");
@@ -483,6 +583,8 @@ int main() try {
     theBluetoothSwitchStandsAlone();
     aPadIsCalibratedFromItsRow();
     wiiRemotesSayWhatWiiGamesPlay();
+    xboxAdapterPairsAndDisconnects();
+    aDeadXboxAdapterSaysItIsNotWorking();
     audioChoosesTheOutput();
     displayShowsTheOutput();
     backGoesToTheTabsThenCloses();

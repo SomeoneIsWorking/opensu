@@ -1,7 +1,7 @@
 ---
 id: 297
 title: Xbox wireless dongle from openSU (pairing and disconnecting controllers)
-status: planned
+status: in-progress
 created: 2026-12-15
 ---
 
@@ -29,3 +29,15 @@ writable), `pairing` (read 0/1; write 1 to start, 0 to stop; pairing ends after 
 controller's adapter `gip<N>/power_off` (write 1). A controller's input device leads up to its `gip<N>`; the slot
 index is not the `gip` number. Documented in the fork's README ("For programs"). Not yet installed on the PC (needs
 root).
+
+## Progress
+
+- 2026-12-15: built against the interface above. `device::findXboxDongles` reads the dongles from
+  `/sys/bus/usb/devices` (a hidden run only `<data>/hidden-usb`); Devices › Controllers lists each as
+  "Xbox wireless adapter" with Start or Stop pairing and its controllers' Disconnect, says
+  "Paired <name>" or "Pairing ended: no controller joined" when pairing ends by itself, and shows a
+  dongle with no xone driver bound, or suspended (xone keeps it awake, so suspended is the dead state
+  of [298](../issues/xbox-dongle-dead-after-sleep.md)), as Not working with what to do. Shown in a
+  hidden openSU on a fake sysfs tree: pairing started by pad A, by Enter and by a tap, stopped by
+  each, a joining controller announced and listed, Disconnect by a tap and by `/screen/pick` wrote
+  `power_off`. Left: the real dongle, once the fork's module is installed on the PC.

@@ -1882,6 +1882,7 @@ class ShellApp final {
     EdgeTouch edgeTouch_;
     /// Where the real Wii Remotes are looked for, for the Devices page and a Wii game's launch.
     device::HidPlaces hidPlaces_{device::HidPlaces::of(environment_.dataDir, settings_.hidden)};
+    device::UsbPlaces usbPlaces_{device::UsbPlaces::of(environment_.dataDir, settings_.hidden)};
     /// Settings › Controls › Wii Remotes, which sets the remotes' pointer range on the pads.
     WiiRemoteSettings wiiRemoteSettings_{preferences_, *pads_, [this] {
                                              settingsScreen_.refresh();
@@ -1952,6 +1953,9 @@ class ShellApp final {
                                  },
                                  [this] {
                                      return device::findWiiRemotes(hidPlaces_);
+                                 },
+                                 [this] {
+                                     return device::findXboxDongles(usbPlaces_);
                                  }}};
     /// Installing session mode: its question and the root step through polkit. Null where there
     /// is no session mode.

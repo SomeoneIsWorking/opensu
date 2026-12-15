@@ -16,6 +16,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     opensu_warnings(wifi_test)
     target_compile_definitions(wifi_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
     add_test(NAME wifi COMMAND wifi_test)
+
+    add_executable(xbox_dongles_test xbox_dongles_test.cpp)
+    target_link_libraries(xbox_dongles_test PRIVATE opensu::device)
+    opensu_warnings(xbox_dongles_test)
+    target_compile_definitions(xbox_dongles_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+    add_test(NAME xbox_dongles COMMAND xbox_dongles_test)
 endif()
 
 add_executable(ring_lights_test ring_lights_test.cpp)

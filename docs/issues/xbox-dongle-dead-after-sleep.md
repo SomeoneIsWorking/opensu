@@ -29,3 +29,6 @@ on the same dongle (#185 traffic routing after wake-on-wireless, #184 `reset_res
 (branch `maintained-rebase` of SomeoneIsWorking/xone); an uncommitted 2026-12-10 change that reset the device on a
 failed resume was dropped, no resume having failed. Not yet shown on the PC: installing the module needs root; the
 install and proof steps are in the fork's `docs/issues/dongle-dead-after-idle.md`.
+
+openSU's side (2026-12-15): Devices › Controllers shows a suspended dongle as Not working and says to
+replug it (plan 297).
