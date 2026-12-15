@@ -1,7 +1,8 @@
 // web_browser — openSU's browser (`opensu-browser`) started on the game stage, over the game
 // while one runs: Gamescope is told to show its window in front (`GAMESCOPECTRL_BASELAYER_WINDOW`)
 // while it is open, and the game is in front again when it closes. A sign-in opens it with a
-// watched address and gets the address it reached. Inside Gamescope on Linux
+// watched address and gets the address it reached; Choose artwork opens it picking a picture and
+// gets the picture's address. Inside Gamescope on Linux
 // (`web_browser_gamescope.cpp`); elsewhere there is none yet (`web_browser_none.cpp`).
 #pragma once
 
@@ -15,6 +16,14 @@
 
 namespace opensu::app {
 
+/// What a run of the browser is for, beside showing its page.
+struct BrowserRun {
+    /// The run ends at the first address that starts with it; empty for none.
+    std::string watch;
+    /// A picture's menu and the bar offer it, and picking one ends the run (`--pick-image`).
+    bool pickImage{false};
+};
+
 class WebBrowser {
   public:
     virtual ~WebBrowser() = default;
@@ -24,13 +33,13 @@ class WebBrowser {
     WebBrowser(WebBrowser&&) = delete;
     WebBrowser& operator=(WebBrowser&&) = delete;
 
-    /// Opens `url`, closing a page already open; with `watch`, the run ends at the first address
-    /// that starts with it. False with `failure` when it cannot start.
-    [[nodiscard]] virtual bool open(const std::string& url, const std::string& watch,
+    /// Opens `url` for `run`, closing a page already open. False with `failure` when it cannot
+    /// start.
+    [[nodiscard]] virtual bool open(const std::string& url, const BrowserRun& run,
                                     std::string& failure) = 0;
-    [[nodiscard]] virtual bool isOpen() = 0;
+    [[nodiscard]] virtual bool isOpen() const = 0;
     /// Keeps the browser in front while it is open; once it has ended, the watched address it
-    /// reached, if any, once.
+    /// reached or the picture picked, if any, once.
     [[nodiscard]] virtual std::optional<std::string> poll() = 0;
     virtual void close() = 0;
 };

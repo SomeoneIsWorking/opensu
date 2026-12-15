@@ -222,6 +222,18 @@ void Shell::drawPicture(Canvas& canvas, const gpu2d::TextureView& picture,
     } else {
         canvas.upscaled(picture, where, pictureScaling_.sharpenStops);
     }
+    if (picturePointer_) {
+        constexpr Colour outline{0, 0, 0, 255};
+        const Point tip{where.x + (picturePointer_->x * where.width),
+                        where.y + (picturePointer_->y * where.height)};
+        const float size = 22.0F * dp();
+        const float edge = 2.0F * dp();
+        canvas.triangle(tip, {tip.x, tip.y + size}, {tip.x + (size * 0.7F), tip.y + (size * 0.7F)},
+                        outline);
+        canvas.triangle(
+            {tip.x + edge, tip.y + (edge * 2.4F)}, {tip.x + edge, tip.y + size - (edge * 2.4F)},
+            {tip.x + (size * 0.7F) - (edge * 2.4F), tip.y + (size * 0.7F) - edge}, white);
+    }
 }
 
 void Shell::setStreamMeter(const std::optional<stream::StreamReading>& reading) {

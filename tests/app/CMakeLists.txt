@@ -266,3 +266,8 @@ add_executable(loop_rest_test loop_rest_test.cpp)
 target_link_libraries(loop_rest_test PRIVATE opensu::app)
 opensu_warnings(loop_rest_test)
 add_test(NAME loop_rest COMMAND loop_rest_test)
+
+add_executable(browser_pad_test browser_pad_test.cpp)
+target_link_libraries(browser_pad_test PRIVATE opensu::app)
+opensu_warnings(browser_pad_test)
+add_test(NAME browser_pad COMMAND browser_pad_test)

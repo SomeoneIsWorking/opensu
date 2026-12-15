@@ -60,18 +60,23 @@ SteamGridDbCovers::SteamGridDbCovers(ui::Shell& shell, audio::SdlSoundPlayer& so
               shell.screens().images(),
               sounds,
               CoverPickerController::Sources{offers_, hosted_, overrides_},
-              CoverPickerController::Hooks{[this](const std::string& id) {
-                                               show(id);
-                                           },
-                                           [this](const std::string& text, bool error) {
-                                               hooks_.say(text, error);
-                                           },
-                                           [this] {
-                                               hooks_.connect();
-                                           },
-                                           [this](const std::string& id) {
-                                               hooks_.match(id);
-                                           }}} {
+              CoverPickerController::Hooks{
+                  [this](const std::string& id) {
+                      show(id);
+                  },
+                  [this](const std::string& text, bool error) {
+                      hooks_.say(text, error);
+                  },
+                  [this] {
+                      hooks_.connect();
+                  },
+                  [this](const std::string& id) {
+                      hooks_.match(id);
+                  },
+                  [this](const std::string& url, std::function<void(const std::string&)> picked,
+                         std::string& failure) {
+                      return hooks_.pickOnWeb(url, std::move(picked), failure);
+                  }}} {
 }
 
 void SteamGridDbCovers::catalogChanged(const std::vector<library::Game>& games) {
@@ -183,6 +188,8 @@ void SteamGridDbCovers::serve(lan::CoverDesk& desk) {
         guestPicks_[kept] = pick.game;
         if (pick.cover) {
             guestOffers_.choose(kept, offer->cover);
+        } else if (!pick.url.empty()) {
+            guestOffers_.chooseImage(kept, pick.url);
         } else {
             guestOffers_.chooseOwn(kept);
         }

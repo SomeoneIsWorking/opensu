@@ -27,6 +27,7 @@
 #include "bluetooth_session.hpp"
 #include "breadcrumb_trail.hpp"
 #include "brightness_control.hpp"
+#include "browser_pad.hpp"
 #include "busy_host.hpp"
 #include "close_asks.hpp"
 #include "config/config.hpp"
@@ -391,10 +392,17 @@ class ShellApp final {
     [[nodiscard]] bool stageHasControls();
     /// Sends the keys and pointer to the game on the stage, or lets go of them while a menu is up.
     void sendStageInput();
-    /// Opens `url` in openSU's browser; false with `failure` when it cannot.
-    [[nodiscard]] bool openWebPage(const std::string& url, const std::string& watch,
+    /// Opens `url` in openSU's browser for `run`; false with `failure` when it cannot.
+    [[nodiscard]] bool openWebPage(const std::string& url, const BrowserRun& run,
                                    std::string& failure);
-    /// Keeps the browser in front while it is open.
+    /// Opens `url` in the browser to pick a picture, whose address goes to `picked` when the
+    /// player picks one; false with `failure` when it cannot open.
+    [[nodiscard]] bool pickPictureOnWeb(const std::string& url,
+                                        std::function<void(const std::string&)> picked,
+                                        std::string& failure);
+    /// Whether the browser is open in front, which the pad then drives.
+    [[nodiscard]] bool browserInFront() const;
+    /// Keeps the browser in front while it is open, and hands a picked picture on.
     void serviceWebBrowser();
     /// How often the window presents: the display's refresh, else `ShellWindow::shellHz`.
     [[nodiscard]] std::chrono::nanoseconds presentInterval() const;
@@ -601,6 +609,10 @@ class ShellApp final {
     std::unique_ptr<GameTyping> gameTyping_;
     /// openSU's browser on the stage; opened the first time a page is.
     std::unique_ptr<WebBrowser> webBrowser_;
+    /// The pad as the browser's keys while it is open; null when the stage's keyboard is not had.
+    std::unique_ptr<BrowserPad> browserPad_;
+    /// Where the picture the browser's run picks goes; empty when the run picks none.
+    std::function<void(const std::string&)> webPicked_;
     /// The on-screen keyboard the pad types into text fields with.
     KeyboardPad keyboardPad_{shell_.keyboard(), shell_.screens().navigator(), shell_.inputDevice(),
                              sounds_};
@@ -628,31 +640,35 @@ class ShellApp final {
         SteamGridDbCovers::Places{files_.chosenCoversDir(),
                                   environment_.cacheDir / "artwork" / "fitted",
                                   environment_.cacheDir / "artwork" / "steamgriddb-thumbs"},
-        SteamGridDbCovers::Hooks{[this](const std::string& id) {
-                                     return ownGame(id);
-                                 },
-                                 [this](const std::string& text, bool isError) {
-                                     shell_.setToast(text, isError);
-                                 },
-                                 [this] {
-                                     settingsScreen_.openCategory(
-                                         std::string{ArtworkSettings::categoryId});
-                                     artworkSettings_.connect();
-                                 },
-                                 [this](const std::string& /*id*/) {
-                                     details_.refresh();
-                                 },
-                                 [this](const std::string& id) {
-                                     if (const library::Game* game = ownGame(id)) {
-                                         gameMatch_.open(*game);
-                                     }
-                                 },
-                                 [this] {
-                                     shareLibrary();
-                                 },
-                                 [this](RemoteCoverOffers::Work work) {
-                                     return lan_.askCovers(std::move(work));
-                                 }}};
+        SteamGridDbCovers::Hooks{
+            [this](const std::string& id) {
+                return ownGame(id);
+            },
+            [this](const std::string& text, bool isError) {
+                shell_.setToast(text, isError);
+            },
+            [this] {
+                settingsScreen_.openCategory(std::string{ArtworkSettings::categoryId});
+                artworkSettings_.connect();
+            },
+            [this](const std::string& /*id*/) {
+                details_.refresh();
+            },
+            [this](const std::string& id) {
+                if (const library::Game* game = ownGame(id)) {
+                    gameMatch_.open(*game);
+                }
+            },
+            [this](const std::string& url, std::function<void(const std::string&)> picked,
+                   std::string& failure) {
+                return pickPictureOnWeb(url, std::move(picked), failure);
+            },
+            [this] {
+                shareLibrary();
+            },
+            [this](RemoteCoverOffers::Work work) {
+                return lan_.askCovers(std::move(work));
+            }}};
     ArtworkDelivery delivery_{
         shell_, artworkFetcher_,
         ArtworkDelivery::Hooks{[this] {

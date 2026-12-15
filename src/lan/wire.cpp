@@ -594,6 +594,9 @@ std::string write(const CoverPick& pick) {
     if (pick.cover) {
         document["cover"] = *pick.cover;
     }
+    if (!pick.url.empty()) {
+        document["url"] = pick.url;
+    }
     return document.dump();
 }
 
@@ -602,12 +605,16 @@ std::optional<CoverPick> readCoverPick(std::string_view body) {
     if (!document) {
         return std::nullopt;
     }
-    CoverPick pick{textField(*document, "game"), std::nullopt};
-    if (pick.game.empty()) {
+    CoverPick pick{textField(*document, "game"), std::nullopt, textField(*document, "url")};
+    const bool web = pick.url.starts_with("https://") || pick.url.starts_with("http://");
+    if (pick.game.empty() || (!pick.url.empty() && !web)) {
         return std::nullopt;
     }
     if (const auto cover = document->find("cover"); cover != document->end()) {
         if (!cover->is_number_integer()) {
+            return std::nullopt;
+        }
+        if (!pick.url.empty()) {
             return std::nullopt;
         }
         pick.cover = cover->get<std::int64_t>();

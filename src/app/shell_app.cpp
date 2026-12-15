@@ -620,6 +620,18 @@ void ShellApp::handleEvents(const std::vector<gamepad::Event>& incoming) {
             event.button != gamepad::Button::Guide) {
             continue;
         }
+        // Start closes the browser; the other buttons are its mouse and keys.
+        if (browserInFront() && event.kind == gamepad::Event::Kind::Button &&
+            event.button != gamepad::Button::Guide) {
+            if (event.button == gamepad::Button::Start) {
+                if (event.pressed) {
+                    webBrowser_->close();
+                }
+            } else if (browserPad_) {
+                browserPad_->button(event, std::chrono::steady_clock::now());
+            }
+            continue;
+        }
         // A remote pointing over a game in front points at the game, not the shell behind it.
         if (!gameInFront() && (wiiRemoteSettings_.take(event) || pointingPads_.take(event))) {
             continue;
@@ -804,6 +816,9 @@ void ShellApp::pointer(const PointerFrame& frame) {
         shell_.inputDevice().notePointer(frame.delta.x, frame.delta.y, !frame.primary.empty(),
                                          frame.touch);
         hostedInput_->pointer(frame, window_->size(), hostedInput_->hidesCursor() && !frame.touch);
+        if (browserPad_ && (frame.delta.x != 0.0F || frame.delta.y != 0.0F)) {
+            browserPad_->yield();
+        }
         return;
     }
     const bool moved = frame.delta.x != 0.0f || frame.delta.y != 0.0f;
@@ -1962,12 +1977,19 @@ void ShellApp::sendRemoteInput() {
 }
 
 bool ShellApp::stageInFront() const {
-    return hostsGames_ && (shell_.inGame() || padOwner_.lent());
+    return hostsGames_ && (shell_.inGame() || padOwner_.lent() || browserInFront());
+}
+
+bool ShellApp::browserInFront() const {
+    return webBrowser_ && webBrowser_->isOpen();
 }
 
 bool ShellApp::stageHasControls() {
     if (hostedInput_ == nullptr || hostedPicture_ == nullptr) {
         return false;
+    }
+    if (browserInFront()) {
+        return !guideMenu_.isOpen();
     }
     // Steam's page has them until the player leaves it.
     if (!shell_.inGame()) {
@@ -1977,7 +1999,8 @@ bool ShellApp::stageHasControls() {
            !shell_.screens().navigator().active();
 }
 
-bool ShellApp::openWebPage(const std::string& url, const std::string& watch, std::string& failure) {
+bool ShellApp::openWebPage(const std::string& url, const BrowserRun& run, std::string& failure) {
+    webPicked_ = nullptr;
     if (!webBrowser_) {
         try {
             webBrowser_ =
@@ -1992,15 +2015,47 @@ bool ShellApp::openWebPage(const std::string& url, const std::string& watch, std
             return false;
         }
     }
-    return webBrowser_->open(url, watch, failure);
+    if (!webBrowser_->open(url, run, failure)) {
+        return false;
+    }
+    if (!browserPad_) {
+        try {
+            browserPad_ = std::make_unique<BrowserPad>(gameDisplay_);
+        } catch (const std::runtime_error& refused) {
+            lucent::error("browser", "the pad cannot reach the browser: {}", refused.what());
+        }
+    }
+    return true;
+}
+
+bool ShellApp::pickPictureOnWeb(const std::string& url,
+                                std::function<void(const std::string&)> picked,
+                                std::string& failure) {
+    if (!openWebPage(url, BrowserRun{.watch = {}, .pickImage = true}, failure)) {
+        return false;
+    }
+    webPicked_ = std::move(picked);
+    return true;
 }
 
 void ShellApp::serviceWebBrowser() {
-    if (webBrowser_) {
-        if (const std::optional<std::string> reached = webBrowser_->poll()) {
-            lucent::info("browser", "reached the watched address");
+    if (!webBrowser_) {
+        return;
+    }
+    if (const std::optional<std::string> reached = webBrowser_->poll()) {
+        if (webPicked_) {
+            webPicked_(*reached);
         }
     }
+    if (!webBrowser_->isOpen()) {
+        webPicked_ = nullptr;
+        browserPad_.reset();
+    } else if (browserPad_) {
+        browserPad_->follow(std::chrono::steady_clock::now());
+    }
+    const auto pointer = browserPad_ ? browserPad_->pointer() : std::nullopt;
+    shell_.setPicturePointer(pointer ? std::optional{ui::Point{pointer->first, pointer->second}}
+                                     : std::nullopt);
 }
 
 void ShellApp::sendStageInput() {

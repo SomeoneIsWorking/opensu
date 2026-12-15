@@ -30,6 +30,7 @@ class RemoteCoverOffers final : public artwork::CoverSource {
     void list(const library::Game& game) override;
     void choose(const std::string& gameId, const artwork::SteamGridDbCover& cover) override;
     void chooseOwn(const std::string& gameId) override;
+    void chooseImage(const std::string& gameId, const std::string& url) override;
     [[nodiscard]] std::optional<artwork::CoverListing> takeListing() override;
     [[nodiscard]] std::vector<artwork::CoverChoice> takeChoices() override;
 
@@ -48,6 +49,8 @@ class RemoteCoverOffers final : public artwork::CoverSource {
         Hosted hosted;
         std::string gameId;
         std::optional<std::int64_t> cover;
+        /// A picture picked on the web, which the host downloads; empty for none.
+        std::string url;
     };
     using Job = std::variant<List, Choose>;
 

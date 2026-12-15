@@ -49,6 +49,8 @@ class SteamGridDbCovers {
         std::function<void(const std::string& id)> shown;
         /// Opens Match a different game for game `id`.
         std::function<void(const std::string& id)> match;
+        /// Opens a page in the browser to pick a picture (`CoverPickerController::Hooks`).
+        decltype(CoverPickerController::Hooks::pickOnWeb) pickOnWeb;
         /// What a host's guests are shown changed: a cover was kept or fitted.
         std::function<void()> shared;
         /// Runs work on the LAN node off the loop, for a game on a paired openSU.

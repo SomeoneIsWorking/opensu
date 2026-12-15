@@ -789,10 +789,20 @@ void aGuestChoosesAHostsCover(const lan::LanNode& guest, lan::LanNode& host, con
            "a thumbnail comes over by its token");
     expect(guest.offeredCover(never, host.id(), std::string(token.size(), 'a')).empty(),
            "a token not offered gets nothing");
-    expect(guest.pickCover(never, host.id(), lan::wire::CoverPick{"game-1", 7}, error),
+    expect(guest.pickCover(never, host.id(), lan::wire::CoverPick{"game-1", 7, {}}, error),
            "the host takes a pick");
     const std::vector<lan::wire::CoverPick> picks = desk.takePicks();
     expect(picks.size() == 1 && picks[0].cover == 7, "and its loop reads it");
+    expect(guest.pickCover(never, host.id(),
+                           lan::wire::CoverPick{"game-1", std::nullopt, "https://a.org/c.png"},
+                           error),
+           "the host takes a picture picked on the web");
+    const std::vector<lan::wire::CoverPick> webPicks = desk.takePicks();
+    expect(webPicks.size() == 1 && !webPicks[0].cover && webPicks[0].url == "https://a.org/c.png",
+           "and reads its address");
+    expect(!lan::wire::readCoverPick(R"({"game":"game-1","url":"file:///etc/passwd"})") &&
+               !lan::wire::readCoverPick(R"({"game":"game-1","cover":7,"url":"https://a.org/c"})"),
+           "a pick of a local file, or of an offer and an address at once, is refused");
     const auto choice = [&guest, &host, &never, &error] {
         return guest.coverOffers(never, host.id(), lan::wire::CoverAsk{"game-1", false}, error)
             ->choice;

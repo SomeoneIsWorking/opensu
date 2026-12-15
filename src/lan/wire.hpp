@@ -323,8 +323,10 @@ struct CoverOffersAnswer {
 
 struct CoverPick {
     std::string game;
-    /// The offer's id; nothing keeps the game's own cover.
+    /// The offer's id; nothing keeps the game's own cover, or the picture at `url`.
     std::optional<std::int64_t> cover;
+    /// A picture's http or https address, picked on the web; empty for none.
+    std::string url;
 };
 [[nodiscard]] std::string write(const CoverPick& pick);
 [[nodiscard]] std::optional<CoverPick> readCoverPick(std::string_view body);

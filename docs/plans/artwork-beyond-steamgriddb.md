@@ -1,7 +1,7 @@
 ---
 id: 285
 title: Artwork from sources other than SteamGridDB
-status: planned
+status: in-progress
 created: 2026-12-15
 ---
 
@@ -31,8 +31,23 @@ artwork lists only SteamGridDB's results, so a title SteamGridDB has removed has
   decode as a picture, and keeps it as the game's chosen cover (`CoverOverrides`). For a game on a
   paired openSU, the address goes to the host (`CoverPick.url`), which downloads and keeps it the
   same way. The picker closes, and the cover changes on the shelf, as with any pick.
-- The browser can be driven by pad, touch and keyboard. Touch and keyboard reach its window
-  directly. While it is open, the pad goes to it as keys (`app::BrowserPad`): the d-pad and the
-  left stick are the arrow keys, A is Enter, X is the context menu key, B goes back a page, and
-  Start closes the browser. Spatial navigation is on, so the arrows move between links and
-  pictures, and the context menu key opens Use as cover on the focused picture.
+- The browser can be driven by pad, touch and keyboard. The window's mouse, touch and keys reach
+  it through the stage as they reach a game there. While it is open, the pad is its mouse and a
+  few keys (`app::BrowserPad`): the d-pad and the left stick move the pointer, faster the longer
+  they are held, A clicks, X right-clicks (a picture's menu, with Use as cover), B goes back a page
+  (Alt+Left), L1 and R1 are Page Up and Page Down, and Start closes the browser. The stage's
+  picture does not show its pointer, so openSU draws an arrow where the pad points, from the first
+  move or click until the window's own pointer moves.
+- Arrow keys and spatial navigation were tried first and dropped: Google Images has no focusable
+  pictures, so the arrows moved nothing and the context menu key opened the page's menu.
+
+## Progress
+
+- 2026-12-15 (Fedora, a nested stage): by pad, A on Search the web opened Google Images for
+  "Super Metroid cover" over the picker; the d-pad moved the drawn arrow onto a picture, X opened
+  its menu with Use as cover, and A on it kept the picture, which the details page then showed.
+  A mouse right-click on a picture shows the same menu.
+- Not yet shown: picking by touch (a finger's long press reaches the stage as a held left button,
+  which selects text instead of opening the menu) and by keyboard alone. Google answered this
+  machine's later searches with its "unusual traffic" check, which a player solves by hand and a
+  test run cannot.

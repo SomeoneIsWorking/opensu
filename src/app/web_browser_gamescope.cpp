@@ -32,14 +32,17 @@ class StageWebBrowser final : public WebBrowser {
     StageWebBrowser(StageWebBrowser&&) = delete;
     StageWebBrowser& operator=(StageWebBrowser&&) = delete;
 
-    bool open(const std::string& url, const std::string& watch, std::string& failure) override {
+    bool open(const std::string& url, const BrowserRun& run, std::string& failure) override {
         close();
         std::error_code error;
         std::filesystem::create_directories(places_.profile, error);
         std::filesystem::remove(places_.output, error);
         std::vector<std::string> args{"--profile", places_.profile.string()};
-        if (!watch.empty()) {
-            args.insert(args.end(), {"--watch", watch});
+        if (!run.watch.empty()) {
+            args.insert(args.end(), {"--watch", run.watch});
+        }
+        if (run.pickImage) {
+            args.emplace_back("--pick-image");
         }
         args.push_back(url);
         std::vector<std::string> environment = places_.stage.environment();
@@ -50,12 +53,12 @@ class StageWebBrowser final : public WebBrowser {
             return false;
         }
         open_ = true;
-        watching_ = !watch.empty();
+        watching_ = !run.watch.empty() || run.pickImage;
         lucent::info("browser", "opened {}", url);
         return true;
     }
 
-    bool isOpen() override {
+    bool isOpen() const override {
         return open_;
     }
 

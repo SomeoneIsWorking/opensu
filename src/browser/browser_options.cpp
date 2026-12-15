@@ -9,6 +9,10 @@ std::optional<Options> parseOptions(std::span<const std::string_view> args) {
     Options options;
     for (std::size_t i = 0; i < args.size(); ++i) {
         const std::string_view arg = args[i];
+        if (arg == "--pick-image") {
+            options.pickImage = true;
+            continue;
+        }
         if (arg == "--help" || arg == "-h") {
             options.help = true;
             return options;
@@ -34,6 +38,10 @@ std::optional<Options> parseOptions(std::span<const std::string_view> args) {
         return std::nullopt;
     }
     return options;
+}
+
+bool pickable(std::string_view uri) {
+    return uri.starts_with("https://") || uri.starts_with("http://");
 }
 
 std::string addressOf(std::string_view typed) {

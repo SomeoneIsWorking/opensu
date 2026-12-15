@@ -255,6 +255,7 @@ void testChooseArtwork() {
     rig.api.putSteam("620", {"portal2-tall.png", chosen, 600, 900});
     rig.api.putSteam("620", {"portal2-square.png", png(64, 64), 512, 512});
     rig.api.putSteam("620", {"portal2-wide.png", png(92, 43), 920, 430});
+    rig.api.putSteam("999", {"page.html", "<html>not a picture</html>", 1, 1});
     const fs::path own = rig.scratch.path() / "own" / "620.png";
     writeFile(own, png(40, 60));
     CoverOffers offers{rig.overrides, rig.steamGridDb, rig.scratch.path() / "cache" / "thumbs"};
@@ -319,6 +320,29 @@ void testChooseArtwork() {
     expect(rig.overrides.choose("title:cove", "chosen", error) &&
                readFile(rig.overrides.shown("epic:cove", "title:cove")) == "chosen",
            "a copy shows what its title keeps");
+
+    const std::string tallUrl = listing->offers[0].cover.url;
+    const std::string page = tallUrl.substr(0, tallUrl.rfind('/') + 1) + "page.html";
+    const auto chooseImage = [&](const std::string& url) {
+        offers.chooseImage("steam:620", url);
+        std::vector<opensu::artwork::CoverChoice> made;
+        waitUntil(
+            [&] {
+                for (opensu::artwork::CoverChoice& choice : offers.takeChoices()) {
+                    made.push_back(std::move(choice));
+                }
+                return !made.empty();
+            },
+            "the web pick ends");
+        return made[0];
+    };
+    const opensu::artwork::CoverChoice refused = chooseImage(page);
+    expect(!refused.kept && refused.error.find("not a picture") != std::string::npos &&
+               rig.overrides.keptOwn("steam:620"),
+           "a web pick that is not a picture is refused and the choice stays");
+    const opensu::artwork::CoverChoice picked = chooseImage(listing->offers[1].cover.url);
+    expect(picked.kept && readFile(rig.overrides.shown("steam:620")) == png(64, 64),
+           "a picture picked on the web is kept and shown");
 }
 
 } // namespace

@@ -1,6 +1,7 @@
 #include "browser_window.hpp"
 
 #include <cstdio>
+#include <string_view>
 
 #include "lucent/log.h"
 
@@ -29,7 +30,7 @@ GtkWidget* iconButton(const char* icon, const char* tip, GCallback clicked, gpoi
 } // namespace
 
 BrowserWindow::BrowserWindow(const Options& options)
-    : watch_{options.watch}, data_{dataManagerFor(options.profile)},
+    : watch_{options.watch}, pickImage_{options.pickImage}, data_{dataManagerFor(options.profile)},
       context_{webkit_web_context_new_with_website_data_manager(data_)},
       loop_{g_main_loop_new(nullptr, FALSE)} {
     if (!options.profile.empty()) {
@@ -52,6 +53,17 @@ BrowserWindow::BrowserWindow(const Options& options)
                        iconButton("view-refresh", "Reload", G_CALLBACK(onReload), this), FALSE,
                        FALSE, 0);
     gtk_box_pack_start(GTK_BOX(bar), address_, TRUE, TRUE, 0);
+    if (pickImage_) {
+        useImage_ = gtk_button_new_with_label("Use this image");
+        gtk_widget_set_tooltip_text(useImage_, "Use the picture this page shows as the cover");
+        gtk_widget_set_sensitive(useImage_, FALSE);
+        g_signal_connect(useImage_, "clicked", G_CALLBACK(onUseImage), this);
+        gtk_box_pack_start(GTK_BOX(bar), useImage_, FALSE, FALSE, 0);
+        useAsCover_ = g_simple_action_new("use-as-cover", G_VARIANT_TYPE_STRING);
+        g_signal_connect(useAsCover_, "activate", G_CALLBACK(onUseAsCover), this);
+        g_signal_connect(view_, "context-menu", G_CALLBACK(onContextMenu), this);
+        g_signal_connect(view_, "load-changed", G_CALLBACK(onLoad), this);
+    }
     gtk_box_pack_start(GTK_BOX(bar), iconButton("window-close", "Close", G_CALLBACK(onClose), this),
                        FALSE, FALSE, 0);
 
@@ -76,6 +88,9 @@ BrowserWindow::~BrowserWindow() {
     if (window_ != nullptr) {
         gtk_widget_destroy(window_);
     }
+    if (useAsCover_ != nullptr) {
+        g_object_unref(useAsCover_);
+    }
     g_object_unref(context_);
     g_object_unref(data_);
     g_main_loop_unref(loop_);
@@ -87,6 +102,13 @@ void BrowserWindow::run() {
 
 void BrowserWindow::finish() {
     g_main_loop_quit(loop_);
+}
+
+void BrowserWindow::pick(const char* uri) {
+    std::printf("%s\n", uri);
+    std::fflush(stdout);
+    lucent::info("browser", "picked a picture");
+    finish();
 }
 
 void BrowserWindow::onUri(WebKitWebView* view, GParamSpec* /*spec*/, gpointer self) {
@@ -131,6 +153,50 @@ void BrowserWindow::onClose(GtkButton* /*button*/, gpointer self) {
 gboolean BrowserWindow::onDelete(GtkWidget* /*widget*/, GdkEvent* /*event*/, gpointer self) {
     static_cast<BrowserWindow*>(self)->finish();
     return TRUE;
+}
+
+gboolean BrowserWindow::onContextMenu(WebKitWebView* /*view*/, WebKitContextMenu* menu,
+                                      GdkEvent* /*event*/, WebKitHitTestResult* hit,
+                                      gpointer self) {
+    if (webkit_hit_test_result_context_is_image(hit) == FALSE) {
+        return FALSE;
+    }
+    const gchar* uri = webkit_hit_test_result_get_image_uri(hit);
+    if (uri == nullptr || !pickable(uri)) {
+        return FALSE;
+    }
+    auto* window = static_cast<BrowserWindow*>(self);
+    webkit_context_menu_prepend(menu, webkit_context_menu_item_new_separator());
+    webkit_context_menu_prepend(
+        menu, webkit_context_menu_item_new_from_gaction(G_ACTION(window->useAsCover_),
+                                                        "Use as cover", g_variant_new_string(uri)));
+    return FALSE;
+}
+
+void BrowserWindow::onLoad(WebKitWebView* view, WebKitLoadEvent event, gpointer self) {
+    if (event != WEBKIT_LOAD_FINISHED) {
+        return;
+    }
+    auto* window = static_cast<BrowserWindow*>(self);
+    WebKitWebResource* page = webkit_web_view_get_main_resource(view);
+    WebKitURIResponse* response =
+        page == nullptr ? nullptr : webkit_web_resource_get_response(page);
+    const gchar* type = response == nullptr ? nullptr : webkit_uri_response_get_mime_type(response);
+    const gchar* uri = webkit_web_view_get_uri(view);
+    const bool picture = type != nullptr && std::string_view{type}.starts_with("image/") &&
+                         uri != nullptr && pickable(uri);
+    gtk_widget_set_sensitive(window->useImage_, picture ? TRUE : FALSE);
+}
+
+void BrowserWindow::onUseImage(GtkButton* /*button*/, gpointer self) {
+    auto* window = static_cast<BrowserWindow*>(self);
+    if (const gchar* uri = webkit_web_view_get_uri(window->view_); uri != nullptr) {
+        window->pick(uri);
+    }
+}
+
+void BrowserWindow::onUseAsCover(GSimpleAction* /*action*/, GVariant* uri, gpointer self) {
+    static_cast<BrowserWindow*>(self)->pick(g_variant_get_string(uri, nullptr));
 }
 
 } // namespace opensu::browser

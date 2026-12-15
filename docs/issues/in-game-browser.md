@@ -3,7 +3,7 @@ id: 29
 title: A browser while playing, with shortcuts
 status: open
 created: 2026-10-22
-updated: 2026-12-05
+updated: 2026-12-15
 ---
 
 # A browser while playing, with shortcuts
@@ -39,3 +39,8 @@ the stage through `/browser/open`, in front of it, and the game is in front agai
 sign-ins through it, the shortcuts list and its quick menu rows, cookies from another browser, a
 browser opened from Home with no game running, and its bar's size on a 4K stage (the toolbar is
 drawn at GTK's own scale, small there).
+
+Progress (2026-12-15, Fedora): the pad drives it as a mouse with a few keys (`app::BrowserPad`,
+plan 285), with openSU drawing an arrow where it points; Start closes it. It opens from Home with
+no game running (Choose artwork's Search the web), the stage's picture then in front of the shell.
+Shown by pad on a nested stage. A finger's long press does not open a page's menu yet.

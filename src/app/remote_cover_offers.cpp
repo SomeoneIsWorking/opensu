@@ -41,11 +41,15 @@ void RemoteCoverOffers::list(const library::Game& game) {
 }
 
 void RemoteCoverOffers::choose(const std::string& gameId, const artwork::SteamGridDbCover& cover) {
-    enqueue(Choose{hosted_, gameId, cover.id});
+    enqueue(Choose{hosted_, gameId, cover.id, {}});
 }
 
 void RemoteCoverOffers::chooseOwn(const std::string& gameId) {
-    enqueue(Choose{hosted_, gameId, std::nullopt});
+    enqueue(Choose{hosted_, gameId, std::nullopt, {}});
+}
+
+void RemoteCoverOffers::chooseImage(const std::string& gameId, const std::string& url) {
+    enqueue(Choose{hosted_, gameId, std::nullopt, url});
 }
 
 std::optional<artwork::CoverListing> RemoteCoverOffers::takeListing() {
@@ -187,7 +191,8 @@ void RemoteCoverOffers::perform(const lan::LanNode& node, const std::stop_token&
                                 const Choose& choose) {
     std::string error;
     if (!node.pickCover(stop, choose.hosted.hostId,
-                        lan::wire::CoverPick{choose.hosted.game, choose.cover}, error)) {
+                        lan::wire::CoverPick{choose.hosted.game, choose.cover, choose.url},
+                        error)) {
         finish({choose.gameId, false, error});
         return;
     }

@@ -1,6 +1,7 @@
 // cover_offers — what "Choose artwork" offers for a game, on a worker: SteamGridDB's covers of
 // every shape, each with its thumbnail downloaded under the cache as it arrives, and the player's
-// pick downloaded whole and kept as the game's chosen cover (`CoverOverrides`).
+// pick, one of them or a picture picked on the web, downloaded whole and kept as the game's chosen
+// cover (`CoverOverrides`) once it decodes as a picture.
 #pragma once
 
 #include <condition_variable>
@@ -54,6 +55,8 @@ class CoverSource {
     virtual void list(const library::Game& game) = 0;
     /// Keeps `cover` as game `gameId`'s chosen cover.
     virtual void choose(const std::string& gameId, const SteamGridDbCover& cover) = 0;
+    /// Keeps the picture at `url`, one the player picked on the web, as game `gameId`'s cover.
+    virtual void chooseImage(const std::string& gameId, const std::string& url) = 0;
     /// Keeps game `gameId`'s own cover as its choice.
     virtual void chooseOwn(const std::string& gameId) = 0;
     /// The listing as it stands, when it changed since the last call.
@@ -75,6 +78,7 @@ class CoverOffers final : public CoverSource {
 
     void list(const library::Game& game) override;
     void choose(const std::string& gameId, const SteamGridDbCover& cover) override;
+    void chooseImage(const std::string& gameId, const std::string& url) override;
     void chooseOwn(const std::string& gameId) override;
     [[nodiscard]] std::optional<CoverListing> takeListing() override;
     [[nodiscard]] std::vector<CoverChoice> takeChoices() override;
@@ -86,7 +90,10 @@ class CoverOffers final : public CoverSource {
     };
     struct Choose {
         std::string gameId;
-        std::optional<SteamGridDbCover> cover;
+        /// The picture's address; empty keeps the game's own cover.
+        std::string url;
+        /// Where it came from, for the log.
+        std::string from;
     };
     using Work = std::variant<List, Choose>;
 

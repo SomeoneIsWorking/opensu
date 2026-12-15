@@ -2,7 +2,8 @@
 // now, its own when another replaces it, and SteamGridDB's covers as `artwork::CoverOffers` finds
 // them, or its host finds them for a game on a paired openSU; A keeps the chosen one as the
 // game's choice, Y opens Settings › Artwork while SteamGridDB is not connected here, X opens Match
-// a different game for a game that can be matched, B closes.
+// a different game for a game that can be matched, B closes. Search the web opens openSU's browser
+// on an image search for the game, and the picture picked there is kept the same way.
 #pragma once
 
 #include <cstddef>
@@ -11,6 +12,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "gpu2d/ui/navigator.hpp"
@@ -35,7 +37,15 @@ class CoverPickerController {
         std::function<void()> connect;
         /// Opens Match a different game for game `id`, one the player added.
         std::function<void(const std::string& id)> match;
+        /// Opens `url` in the browser to pick a picture, whose address goes to `picked`; false with
+        /// `failure` when it cannot open.
+        std::function<bool(const std::string& url, std::function<void(const std::string&)> picked,
+                           std::string& failure)>
+            pickOnWeb;
     };
+
+    /// The image search Search the web opens, the words to search appended.
+    static constexpr std::string_view imageSearch = "https://www.google.com/search?tbm=isch&q=";
 
     /// What the picker offers and keeps.
     struct Sources {
@@ -93,6 +103,8 @@ class CoverPickerController {
     }
     /// Closes the picker and opens Match a different game.
     void match();
+    /// Opens the browser on an image search for the game's cover.
+    void searchWeb();
 
   private:
     /// What a pick stands for: the cover shown now, the game's own, or offer `index`.
@@ -105,6 +117,8 @@ class CoverPickerController {
     [[nodiscard]] const gpu2d::ui::Screen* picker() const;
     /// Reads the picks again from what is shown and listed.
     void show();
+    /// Keeps the picture at `url`, picked on the web for the game kept under `keptId`.
+    void webPicked(const std::string& keptId, const std::string& url);
 
     gpu2d::ui::Navigator& navigator_;
     const ui::Chrome& chrome_;
@@ -120,6 +134,8 @@ class CoverPickerController {
     /// What the game's choice is kept under.
     std::string keptId_;
     std::string title_;
+    /// The game's name, which Search the web searches for.
+    std::string name_;
     std::filesystem::path ownCover_;
     /// The host of the game open now; empty for one here.
     std::string host_;

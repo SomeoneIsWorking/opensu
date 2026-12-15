@@ -251,6 +251,12 @@ class Shell {
         pictureControls_ = controls;
     }
 
+    /// Where the pad points over the picture, across and down it from 0 to 1, drawn as an arrow
+    /// (the browser's pointer, which the picture does not show); nothing for none.
+    void setPicturePointer(std::optional<Point> share) noexcept {
+        picturePointer_ = share;
+    }
+
     /// The remote stream's meter over its picture: the last reading, the line written again only
     /// when it changed; nothing hides it.
     void setStreamMeter(const std::optional<stream::StreamReading>& reading);
@@ -312,7 +318,7 @@ class Shell {
     void frameGrid();
     /// The held modifier's chords, while shown or fading out.
     void drawChordHint(Canvas& canvas, Point size);
-    /// A remote game's picture over black, whole and centred.
+    /// A remote game's picture over black, whole and centred, and the pad's pointer over it.
     void drawPicture(Canvas& canvas, const gpu2d::TextureView& picture,
                      const gpu2d::Surface& target);
     /// The scene's target, as big as the window.
@@ -368,6 +374,7 @@ class Shell {
     float pictureShape_{0.0F};
     PictureScaling pictureScaling_;
     std::optional<gpu2d::TextureView> pictureControls_;
+    std::optional<Point> picturePointer_;
 };
 
 } // namespace opensu::ui

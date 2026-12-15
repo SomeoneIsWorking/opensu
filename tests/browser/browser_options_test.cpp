@@ -26,6 +26,14 @@ int main() {
     expect(options && options->profile == "/p" && options->watch == "https://a/b" &&
                options->url == "x.org" && !options->help,
            "profile, watch and the page are read");
+    const std::vector<std::string_view> picking{"--pick-image", "x.org"};
+    const auto picks = parseOptions(picking);
+    expect(picks && picks->pickImage && options && !options->pickImage, "--pick-image is read");
+    expect(opensu::browser::pickable("https://a.org/c.png") &&
+               opensu::browser::pickable("http://a.org/c.jpg") &&
+               !opensu::browser::pickable("data:image/png;base64,AAAA") &&
+               !opensu::browser::pickable("file:///etc/passwd"),
+           "only an http or https picture can be picked");
     const std::vector<std::string_view> help{"--help"};
     const auto asked = parseOptions(help);
     expect(asked && asked->help, "--help is asked for");

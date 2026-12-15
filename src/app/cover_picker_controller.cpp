@@ -7,6 +7,7 @@
 #include "cover_picker_screen.hpp"
 #include "library/match_pick.hpp"
 #include "library/titles.hpp"
+#include "net/web_client.hpp"
 
 namespace opensu::app {
 
@@ -29,6 +30,7 @@ void CoverPickerController::open(const library::Game& game) {
     gameId_ = game.id;
     keptId_ = library::dataId(game);
     title_ = "Choose artwork: " + game.title;
+    name_ = game.title;
     ownCover_ = game.artwork;
     const bool hosted = game.source == library::Source::Remote;
     host_ = hosted ? game.hostName : std::string{};
@@ -65,6 +67,31 @@ void CoverPickerController::match() {
     }
     close();
     hooks_.match(gameId_);
+}
+
+void CoverPickerController::searchWeb() {
+    if (saving_ || !isOpen()) {
+        return;
+    }
+    std::string failure;
+    const std::string url = std::string{imageSearch} + net::percentEncode(name_ + " cover");
+    if (!hooks_.pickOnWeb(
+            url,
+            [this, kept = keptId_](const std::string& picked) {
+                webPicked(kept, picked);
+            },
+            failure)) {
+        hooks_.say("cannot open the browser: " + failure, true);
+    }
+}
+
+void CoverPickerController::webPicked(const std::string& keptId, const std::string& url) {
+    if (saving_ || !isOpen() || keptId != keptId_) {
+        return;
+    }
+    offers_->chooseImage(keptId_, url);
+    saving_ = true;
+    show();
 }
 
 void CoverPickerController::choose(std::size_t index) {

@@ -1,10 +1,12 @@
 #include "cover_offers.hpp"
 
 #include <algorithm>
+#include <span>
 #include <system_error>
 #include <utility>
 
 #include "fileio/atomic_write.hpp"
+#include "gpu2d/image/decode.hpp"
 #include "lucent/log.h"
 
 namespace opensu::artwork {
@@ -16,6 +18,15 @@ using Status = SteamGridDb::Covers::Status;
 bool isFile(const fs::path& file) {
     std::error_code ec;
     return fs::is_regular_file(file, ec);
+}
+
+/// Whether `bytes` decode as a picture; a page or a format the shelf cannot show says so.
+bool isPicture(const std::string& bytes, std::string& error) {
+    if (gpu2d::image::decode(std::as_bytes(std::span{bytes}), error)) {
+        return true;
+    }
+    error = "that is not a picture " OPENSU_DISPLAY_NAME " can show (" + error + ")";
+    return false;
 }
 
 } // namespace
@@ -49,7 +60,15 @@ void CoverOffers::list(const library::Game& game) {
 void CoverOffers::choose(const std::string& gameId, const SteamGridDbCover& cover) {
     {
         const std::lock_guard lock{mutex_};
-        queue_.emplace_back(Choose{gameId, cover});
+        queue_.emplace_back(Choose{gameId, cover.url, "SteamGridDB " + std::to_string(cover.id)});
+    }
+    wake_.notify_all();
+}
+
+void CoverOffers::chooseImage(const std::string& gameId, const std::string& url) {
+    {
+        const std::lock_guard lock{mutex_};
+        queue_.emplace_back(Choose{gameId, url, "the web"});
     }
     wake_.notify_all();
 }
@@ -57,7 +76,7 @@ void CoverOffers::choose(const std::string& gameId, const SteamGridDbCover& cove
 void CoverOffers::chooseOwn(const std::string& gameId) {
     {
         const std::lock_guard lock{mutex_};
-        queue_.emplace_back(Choose{gameId, std::nullopt});
+        queue_.emplace_back(Choose{gameId, {}, "its own"});
     }
     wake_.notify_all();
 }
@@ -145,19 +164,19 @@ void CoverOffers::perform(const std::stop_token& stop, const List& list) {
 
 void CoverOffers::perform(const std::stop_token& stop, const Choose& choose) {
     CoverChoice choice{choose.gameId, false, {}};
-    if (!choose.cover) {
+    if (choose.url.empty()) {
         choice.kept = overrides_.chooseOwn(choose.gameId, choice.error);
     } else {
-        const net::Result<std::string> bytes = web_.get(stop, choose.cover->url);
+        const net::Result<std::string> bytes = web_.get(stop, choose.url);
         if (bytes.stopped()) {
             return;
         }
         choice.error = bytes.error();
-        choice.kept = bytes && overrides_.choose(choose.gameId, *bytes, choice.error);
+        choice.kept = bytes && isPicture(*bytes, choice.error) &&
+                      overrides_.choose(choose.gameId, *bytes, choice.error);
     }
     if (choice.kept) {
-        lucent::info("artwork", "{}: cover chosen ({})", choose.gameId,
-                     choose.cover ? "SteamGridDB " + std::to_string(choose.cover->id) : "its own");
+        lucent::info("artwork", "{}: cover chosen ({})", choose.gameId, choose.from);
     } else {
         lucent::warn("artwork", "{}: choosing a cover: {}", choose.gameId, choice.error);
     }
