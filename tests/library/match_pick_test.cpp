@@ -98,6 +98,29 @@ void aPickThatIsNoAppIdIsNone() {
            "a store game's pick is only ever a Steam app id");
 }
 
+void theMatchNowReadsAsWords() {
+    Game steam = gameOf(Source::Steam, "steam:1145360", "1145360");
+    steam.title = "Hades";
+    expect(matchedText(steam) == "Hades · Steam app 1145360", "a Steam game is its own app");
+    std::vector<Game> games{gameOf(Source::Own, "own:2", "2"), gameOf(Source::Epic, "epic:a", "a"),
+                            gameOf(Source::Own, "own:3", "3"),
+                            gameOf(Source::Rom, "rom:/r/Mario.sfc", "snes")};
+    games[1].artworkKey = "620";
+    expect(matchedText(games[0]) == "None", "an added game with no Steam app has none");
+    expect(matchedText(games[1]) == "Steam app 620", "a found app whose name is not known");
+    expect(matchedText(games[3]) == "Box art found by its file's name", "an unpicked ROM");
+    SettingLayers layers;
+    layers.set(Layer{Layer::Kind::Game, "own:2"}, matchKey, "1145360");
+    layers.set(Layer{Layer::Kind::Game, "own:2"}, matchTitleKey, "Hades");
+    layers.set(Layer{Layer::Kind::Game, "own:3"}, matchKey, "box:psx/Dino Crisis 2 (USA)");
+    layers.set(Layer{Layer::Kind::Game, games[3].id}, matchKey, "Super Mario World (USA)");
+    applyMatchPicks(layers, games);
+    expect(matchedText(games[0]) == "Hades · Steam app 1145360", "the title picked with its app");
+    expect(matchedText(games[2]) == "Dino Crisis 2 (USA) · psx box art", "an added game's box art");
+    expect(matchedText(games[3]) == "Super Mario World (USA) · box art",
+           "a ROM's box art title is its own name");
+}
+
 } // namespace
 
 int main() try {
@@ -106,6 +129,7 @@ int main() try {
     aRomTakesABoxArtTitle();
     aHostSaysWhatItsGameCanBeMatchedTo();
     aPickThatIsNoAppIdIsNone();
+    theMatchNowReadsAsWords();
     std::printf("match_pick: all checks passed\n");
     return 0;
 } catch (...) {

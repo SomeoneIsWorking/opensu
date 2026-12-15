@@ -285,6 +285,14 @@ void releaseYearsAreRead() {
                matches::parseReleaseYear(R"({"9":{"success":false}})", "9").empty() &&
                matches::parseReleaseYear("<html>", "9").empty(),
            "no year, a refused app or a page that is not an answer is none");
+    expect(matches::basicDetailsUrl("1145360") ==
+               "https://store.steampowered.com/api/appdetails?appids=1145360&filters=basic",
+           "the name comes with the basic facts");
+    expect(matches::parseAppName(R"({"1145360":{"success":true,"data":{"name":"Hades"}}})",
+                                 "1145360") == "Hades",
+           "the app's name");
+    expect(matches::parseAppName(R"({"9":{"success":false}})", "9").empty(),
+           "a refused app has no name");
 }
 
 } // namespace

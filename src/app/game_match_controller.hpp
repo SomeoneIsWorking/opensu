@@ -112,6 +112,10 @@ class GameMatchController {
     [[nodiscard]] const std::string& current() const noexcept {
         return current_;
     }
+    /// The same as the player reads it (`library::matchedText`).
+    [[nodiscard]] std::string currentText() const {
+        return library::matchedText(game_);
+    }
     [[nodiscard]] library::MatchKind kind() const noexcept {
         return kind_;
     }
@@ -139,6 +143,8 @@ class GameMatchController {
     void findBoxArt(const std::stop_token& stop, const std::string& term, Found& found);
     /// The box art titles every system of `boxArtSystems` has for `term`.
     void findOwnBoxArt(const std::stop_token& stop, const std::string& term, Found& found);
+    /// Puts the match kept now first among the candidates, adding it when the search missed it.
+    void putCurrentFirst(Found& found) const;
     /// Each candidate's cover, and a Steam app's year, published as they arrive.
     void complete(const std::stop_token& stop, Found& found);
     /// The cover of Steam app `app`: the plain CDN's portrait or header, else its hashed art.

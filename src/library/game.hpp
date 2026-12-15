@@ -200,6 +200,9 @@ struct Game {
     /// extension, dump tags and all, or the box art title picked for it; for any other game, the
     /// Steam app id it is matched to. Empty for a game looked up by `sourceId`.
     std::string artworkKey;
+    /// The title of the Steam app or box art the player matched the game to (Match a different
+    /// game); empty when they picked none or it is not known.
+    std::string matchTitle;
     /// A store's image for the game, as `https://host/stem` with no size suffix. GOG's takes
     /// `_<size>.jpg`; Epic's is a complete image URL. Empty for a source whose art is looked up
     /// another way.

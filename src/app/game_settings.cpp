@@ -25,6 +25,7 @@ settings::Schema keptSchema() {
     settings::declareCoreOptionFamily(schema);
     schema.addOpen(std::string{library::emulatorKey});
     schema.addOpen(std::string{library::matchKey});
+    schema.addOpen(std::string{library::matchTitleKey});
     schema.addOpen(std::string{library::nameKey});
     return schema;
 }

@@ -29,6 +29,7 @@ std::unique_ptr<tk::Widget> GameMatchScreen::build(const tk::Theme& theme) {
     tk::Card& card = *frame.card;
     card.space(spacing.gap);
     card.add<tk::Label>(title(), tk::TextRole::Title);
+    card.add<tk::Label>("Matched now: " + controller_.currentText(), tk::TextRole::Body);
     card.add<tk::Label>(controller_.status(), tk::TextRole::Caption).colour(theme.colours.inkMuted);
     tk::ScrollView& scroll = card.add<tk::ScrollView>("match/scroll");
     scroll.grow();
@@ -45,14 +46,20 @@ std::unique_ptr<tk::Widget> GameMatchScreen::build(const tk::Theme& theme) {
                 controller_.choose(i);
             },
             "Match");
-        cell.mark(candidate.key == controller_.current());
+        const bool now = candidate.key == controller_.current();
+        cell.mark(now);
         cell.pad(tk::Insets::all(spacing.gap * 1.5f)).space(spacing.gap);
         cell.add<ui::ImageView>(images_, candidate.cover, boxArt ? boxArtAspect : portraitAspect)
             .whole(tk::Align::Centre)
             .loading([complete = candidate.complete] {
                 return !complete;
             });
-        cell.add<tk::Label>(candidate.title, tk::TextRole::Body, true);
+        cell.add<tk::Label>(candidate.title.empty() ? std::string{"Looking up its name"}
+                                                    : candidate.title,
+                            tk::TextRole::Body, true);
+        if (now) {
+            cell.add<tk::Label>("Matched now", tk::TextRole::Caption).colour(theme.colours.accent);
+        }
         if (boxArt) {
             if (!candidate.system.empty()) {
                 cell.add<tk::Label>(candidate.system + " box art", tk::TextRole::Caption)

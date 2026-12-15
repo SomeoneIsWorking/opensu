@@ -1501,8 +1501,9 @@ void ShellApp::keepMatch(const library::Game& game, const std::string& key,
                         !asked);
         return;
     }
-    gameSettings_.layers().set(settings::Layer{settings::Layer::Kind::Game, library::dataId(game)},
-                               library::matchKey, key);
+    const settings::Layer layer{settings::Layer::Kind::Game, library::dataId(game)};
+    gameSettings_.layers().set(layer, library::matchKey, key);
+    gameSettings_.layers().set(layer, library::matchTitleKey, title);
     gameSettings_.save();
     shell_.setToast(game.title + " is now matched to " + title, false);
     // The source's own art comes back with a fresh read, for the match to replace.

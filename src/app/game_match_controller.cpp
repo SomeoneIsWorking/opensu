@@ -1,6 +1,7 @@
 #include "game_match_controller.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <memory>
 #include <string_view>
 #include <system_error>
@@ -58,6 +59,10 @@ void GameMatchController::open(const library::Game& game) {
     game_ = game;
     current_ =
         game.boxArt.empty() ? game.artworkKey : std::string{library::boxArtPick} + game.boxArt;
+    // A Steam game with no pick is its own app.
+    if (current_.empty() && game.source == library::Source::Steam) {
+        current_ = game.sourceId;
+    }
     kind_ = library::matchKindOf(game);
     title_ = "Match a different game: " + game.title;
     sounds_.play(audio::Effect::OpenContextMenu);
@@ -147,7 +152,25 @@ void GameMatchController::find(const std::stop_token& stop, const std::string& t
             findOwnBoxArt(stop, term, found);
         }
     }
+    putCurrentFirst(found);
     complete(stop, found);
+}
+
+void GameMatchController::putCurrentFirst(Found& found) const {
+    std::vector<Candidate>& candidates = found.candidates;
+    const auto at = std::ranges::find(candidates, current_, &Candidate::key);
+    if (at != candidates.end()) {
+        std::rotate(candidates.begin(), at, std::next(at));
+        return;
+    }
+    if (kind_ != library::MatchKind::SteamApp || !library::isSteamAppId(current_)) {
+        return;
+    }
+    std::string title = game_.matchTitle;
+    if (title.empty() && game_.source == library::Source::Steam && current_ == game_.sourceId) {
+        title = game_.title;
+    }
+    candidates.insert(candidates.begin(), Candidate{.key = current_, .title = std::move(title)});
 }
 
 void GameMatchController::findSteamApps(const std::stop_token& stop, const std::string& term,
@@ -290,6 +313,14 @@ void GameMatchController::complete(const std::stop_token& stop, Found& found) {
             return;
         }
         if (candidate.boxArtSystem.empty()) {
+            // The app matched now, found by its id alone, is named by the store.
+            if (candidate.title.empty()) {
+                if (const net::Result<std::string> basic =
+                        web.get(stop, library::matches::basicDetailsUrl(
+                                          candidate.key, places_.sources.steamStore))) {
+                    candidate.title = library::matches::parseAppName(*basic, candidate.key);
+                }
+            }
             if (const net::Result<std::string> details =
                     web.get(stop, library::matches::releaseDateUrl(candidate.key,
                                                                    places_.sources.steamStore))) {

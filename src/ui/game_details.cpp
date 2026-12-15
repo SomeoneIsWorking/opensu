@@ -372,9 +372,10 @@ std::vector<SettingsRow> libraryRows(const std::vector<PageCopy>& page) {
         return library::matchKindOf(copy.game) != library::MatchKind::None;
     });
     if (matchable != page.end()) {
-        rows.push_back(withIcon(makePage(copyRowId(matchable->game.id, detailsMatchId),
-                                         "Match a different game", {}, {}),
-                                Icon::Search));
+        rows.push_back(withIcon(
+            makePage(copyRowId(matchable->game.id, detailsMatchId), "Match a different game",
+                     "Matched now: " + library::matchedText(matchable->game), {}),
+            Icon::Search));
     }
     rows.push_back(withIcon(
         makePage(copyRowId(game.id, detailsArtworkId), "Choose artwork", {}, {}), Icon::Picture));
