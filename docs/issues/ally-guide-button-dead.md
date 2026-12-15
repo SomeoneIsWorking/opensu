@@ -60,3 +60,16 @@ A daemon of openSU's own reading the kernel driver takes HHD out of the chain, b
 dead Guide was never traced to HHD. One known cause stays: a boot that finds the MCU off has no
 N-KEY device, so no Config device and no Guide (opensu-os `docs/issues/ally-mcu-nkey-missing.md`).
 The service must pick the Config device up when it appears after a wake.
+
+## A game sees two pads (2026-12-16)
+
+Reported 2026-12-16 (ROG Ally, opensu-os): a game started from openSU finds two controllers, the
+Ally's own "Microsoft X-Box 360 pad" and openSU's "opensu virtual pad".
+
+Cause: `gamepad/evdev_pads.cpp` `EvdevPads::hold` tells the game's SDL to keep only 045e:028e, the
+Xbox 360 id openSU's virtual pads carry, and the Ally's pad (xpad, 045e:028e) carries it too. The
+grab keeps the real pad's input from the game, not its node from SDL's list. The pad service does
+not change this alone: the real pad's node stays open to the user's programs. The fix is the shell's
+virtual Xbox pads taking an Xbox id no connected pad (nor a service pad) carries, as its DualShock 4
+already does, and the game told to keep only that id. Acceptance: a game started from openSU on the
+Ally lists exactly one pad per physical controller.
