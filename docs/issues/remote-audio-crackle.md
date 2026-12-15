@@ -27,3 +27,6 @@ against the guest's "live sound ran dry N times and dropped M times" line:
 A fix, `audio::LivePacing` (a hold that grows when the queue runs dry and a rate that tracks it),
 waits unproven on the `remote-audio-pacing` branch (`1be8b71a`, 2026-12-06). With Mac work
 abandoned, the guest to reproduce on is the ROG Ally.
+
+Reported again 2026-12-15 (Fedora): remote play's sound crackled even while the picture was mostly
+fine.
