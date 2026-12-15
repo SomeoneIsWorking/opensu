@@ -39,6 +39,8 @@ KeyboardPanel::KeyboardPanel(InputMethodLink& link, input::KeyboardStyle style,
     link_.dock(surface);
     keyboard_.setStyle(style);
     keyboard_.open(false);
+    lucent::info("input-method", "the panel's window is {}",
+                 window_.translucent() ? "translucent" : "opaque");
     fit();
     SDL_ShowWindow(window_.window());
 }
