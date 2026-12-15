@@ -71,5 +71,14 @@ guest's frame:
 Over the running remote game, Quick settings' Game tab and the Guide's Game settings both showed
 "Resolution and upscaling — AMD FSR · sharpness 100%" first.
 
-Not yet shown: an Android guest (the tablet), the Ally as guest, and a local game's settings page
-with the new row line.
+## Shown (2026-12-15, the Ally as guest of Fedora, docked to the TV at 1920x1080)
+
+Baba Is You from Fedora's Steam library, played on the Ally over remote play, Fedora's own layer
+for the game set to Resolution 50% for the run (restored after): Fedora rendered and sent hevc
+960x540 (`games see a 960 x 540 screen`, `coding 960x540 pictures`), the Ally enlarged it to the
+TV's 1920x1080. Its frames with Linear (soft edges on the pixel art), Integer, AMD FSR at 0% and at
+100% (hard, haloed edges), and Quick settings' Game tab over the game reading
+`Resolution and upscaling — AMD FSR · sharpness 100%` first.
+
+Not yet shown: an Android guest (the tablet), and a local game's settings page with the new row
+line.
