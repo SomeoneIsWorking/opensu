@@ -18,3 +18,5 @@ is made.
 The player again, 2026-12-15 (Fedora), asking whether it exists yet: one updater with several jobs.
 openSU updates itself as an app; running on the openSU OS image (`opensu-os`, now booted on the
 Ally) it also updates the OS (bootc); and it may update the player's Flatpak apps as well.
+The same day: the player's phone runs a very old openSU build; with the updater it updates from
+openSU itself instead of an install over wireless adb, so the Android APK's self-update comes first.
