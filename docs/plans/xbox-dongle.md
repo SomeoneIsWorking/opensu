@@ -20,3 +20,12 @@ disconnects a controller, without the desktop shortcut or a terminal.
   pairing state until a controller joins or it times out) and Disconnect per controller.
 - Access to the attributes goes through the fork's udev rule, not root at run time.
 - The dongle going dead after sleep is [298](../issues/xbox-dongle-dead-after-sleep.md).
+
+## Driver interface (2026-12-15)
+
+The fork's branch `maintained-rebase` gives openSU, as the signed-in user (its udev rule makes the attributes
+writable), `pairing` (read 0/1; write 1 to start, 0 to stop; pairing ends after 60 s or when a controller pairs),
+`active_clients` (slots in use) and `poweroff` (a slot, or -1 for all) on the dongle's interface, and on each
+controller's adapter `gip<N>/power_off` (write 1). A controller's input device leads up to its `gip<N>`; the slot
+index is not the `gip` number. Documented in the fork's README ("For programs"). Not yet installed on the PC (needs
+root).
