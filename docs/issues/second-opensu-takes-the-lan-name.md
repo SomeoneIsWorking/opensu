@@ -13,7 +13,7 @@ updated: 2026-12-15
 
 Seen 2026-12-15 21:45 (Fedora host, the Ally as guest): a nested proof openSU on the real home with
 `OPENSU_LAN_PORT=7392` announced itself as "fedora"; the family's openSU, already running, was
-renamed "fedora #2" by Avahi's conflict handling. The Ally's openSU asked "fedora" to stream Baba Is
+renamed "fedora #2" by Avahi's conflict handling. The Ally's openSU, driven by another agent's remote-play test (not a person), asked "fedora" to stream Baba Is
 You (21:45:53), the proof run started it and closed it 11 s later.
 
 After the proof run ended, the family's openSU still announced "fedora #2" (checked 21:47), so the
