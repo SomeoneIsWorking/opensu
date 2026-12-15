@@ -3,7 +3,7 @@ id: 284
 title: FSR sharpness cannot be found or applied, locally and in remote play
 status: open
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 # FSR sharpness cannot be found or applied, locally and in remote play
@@ -100,5 +100,13 @@ The settings page over the remote game also logged `This game:  is not a resolut
 pass: the guest's summary read `scaling.resolution`, which a remote game's settings do not have.
 `settings::resolveScaling` reads it only for Gamescope's scaling now.
 
-Not yet shown: an Android guest (the tablet), and a local game's settings page with the new row
-line.
+## Shown (2026-12-16, the tablet, BKY-W09, as guest of Fedora, clean main `cbebb4eb`)
+
+Little Kitty, Big City from Fedora streamed to the tablet, Fedora's own layer for the game at
+Resolution 50% for the run (restored after): Fedora coded 1400x920 hevc and the tablet enlarged it
+to its 2800x1840 screen. Its frames (`adb exec-out screencap`) with Linear, Integer (exactly twice,
+filling the screen, blocky edges), AMD FSR at 0% and at 100% (the hardest edges, with halos), the
+same crop of each side by side, and Quick settings' Game tab over the remote game reading
+`Resolution and upscaling — AMD FSR · sharpness 100%` first.
+
+Not yet shown: a local game's settings page with the new row line.
