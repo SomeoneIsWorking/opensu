@@ -31,8 +31,9 @@ struct DrmScreen {
     bool operator==(const DrmScreen&) const = default;
 };
 
-/// The screen openSU shows on: of the connected, enabled DRM connectors, an external one before a
-/// built-in one (a docked handheld shows on its TV). None without one, and off Linux.
+/// The screen openSU shows on: of the connected DRM connectors, an external one before a built-in
+/// one (a docked handheld shows on its TV), an enabled one first among those. None without one,
+/// and off Linux.
 [[nodiscard]] std::optional<DrmScreen> shownScreen();
 
 /// The panel of the connected DRM connector, a built-in one before any other, which is the one

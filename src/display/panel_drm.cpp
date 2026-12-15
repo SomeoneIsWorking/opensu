@@ -65,11 +65,15 @@ std::optional<DrmScreen> shownScreen() {
     for (const fs::directory_entry& entry : fs::directory_iterator{connectors, failure}) {
         const std::string name = entry.path().filename().string();
         if (name.starts_with("card") && name.find('-') != std::string::npos &&
-            connected(entry.path()) && enabled(entry.path())) {
+            connected(entry.path())) {
             names.push_back(name);
         }
     }
     std::sort(names.begin(), names.end());
+    // A blanked screen reads disabled, so enabled only orders: external first, then enabled.
+    std::stable_partition(names.begin(), names.end(), [](const std::string& name) {
+        return enabled(fs::path{connectors} / name);
+    });
     std::stable_partition(names.begin(), names.end(), [](const std::string& name) {
         return !builtIn(name);
     });
