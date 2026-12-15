@@ -50,6 +50,7 @@ artwork lists only SteamGridDB's results, so a title SteamGridDB has removed has
 - 2026-12-15 (Fedora, a nested stage, a local page of pictures): by touch, a long press on a
   picture opened its Use as cover menu and a tap on it kept the picture; by keyboard, Tab reached
   a picture's link, Enter opened the picture and Enter again kept it. Both showed on the details
-  page. The finger's lift after the long press also follows the picture's link under the menu.
+  page. The lift that ends a long press is eaten in the page, so it no longer follows the link
+  under the finger; a later tap still does.
 - Not yet shown: Google itself by touch and keyboard. Google answered this machine's repeated test
   searches with its "unusual traffic" check; one hand-sized pass runs once it has cleared.

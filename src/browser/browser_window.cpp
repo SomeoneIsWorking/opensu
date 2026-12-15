@@ -224,8 +224,15 @@ void BrowserWindow::onLongPress(GtkGestureLongPress* /*gesture*/, gdouble x, gdo
     window->pressedImage_.clear();
     window->held_ = true;
     window->pressedAt_ = GdkRectangle{static_cast<int>(x), static_cast<int>(y), 1, 1};
-    // The picture under the press, which the page knows; WebKitGTK has no hit test on demand.
-    const std::string script = "(() => { const at = document.elementFromPoint(" +
+    // The lift's click is eaten in the page, so it does not also follow the link under the
+    // finger; the next press disarms it. Then the picture under the press, which the page knows:
+    // WebKitGTK has no hit test on demand.
+    const std::string script = "(() => { const eat = (e) => { e.preventDefault(); "
+                               "e.stopImmediatePropagation(); }; "
+                               "addEventListener('click', eat, {capture: true, once: true}); "
+                               "addEventListener('mousedown', () => removeEventListener('click', "
+                               "eat, true), {capture: true, once: true}); "
+                               "const at = document.elementFromPoint(" +
                                std::to_string(x) + ", " + std::to_string(y) +
                                "); const img = at && at.closest('img'); "
                                "return img ? (img.currentSrc || img.src) : ''; })()";
