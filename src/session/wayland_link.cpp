@@ -1,4 +1,4 @@
-#include "stage_wayland.hpp"
+#include "wayland_link.hpp"
 
 #include <cstring>
 #include <stdexcept>
@@ -9,11 +9,10 @@
 #include "gamescope-windows-client-protocol.h"
 
 namespace opensu::session {
-const wl_registry_listener StageWayland::registryListener{.global = global,
-                                                          .global_remove = globalRemove};
+const wl_registry_listener WaylandLink::registryListener{.global = global,
+                                                         .global_remove = globalRemove};
 
-StageWayland::StageWayland(const std::string& display, std::string_view purpose,
-                           std::uint8_t globals)
+WaylandLink::WaylandLink(const std::string& display, std::string_view purpose, std::uint8_t globals)
     : display_{wl_display_connect(display.c_str())}, wanted_{globals} {
     if (display_ == nullptr) {
         throw std::runtime_error{"cannot open the Wayland display " + display + " " +
@@ -33,11 +32,11 @@ StageWayland::StageWayland(const std::string& display, std::string_view purpose,
     }
 }
 
-StageWayland::~StageWayland() {
+WaylandLink::~WaylandLink() {
     close();
 }
 
-void StageWayland::close() noexcept {
+void WaylandLink::close() noexcept {
     if (windows_ != nullptr) {
         gamescope_windows_destroy(windows_);
     }
@@ -53,11 +52,11 @@ void StageWayland::close() noexcept {
     wl_display_disconnect(display_);
 }
 
-bool StageWayland::lost() const noexcept {
+bool WaylandLink::lost() const noexcept {
     return wl_display_get_error(display_) != 0;
 }
 
-void StageWayland::dispatch() {
+void WaylandLink::dispatch() {
     if (lost()) {
         return;
     }
@@ -74,15 +73,15 @@ void StageWayland::dispatch() {
     wl_display_dispatch_pending(display_);
 }
 
-void StageWayland::roundtrip() {
+void WaylandLink::roundtrip() {
     if (!lost()) {
         wl_display_roundtrip(display_);
     }
 }
 
-void StageWayland::global(void* data, wl_registry* registry, std::uint32_t name,
-                          const char* interface, std::uint32_t version) {
-    auto* self = static_cast<StageWayland*>(data);
+void WaylandLink::global(void* data, wl_registry* registry, std::uint32_t name,
+                         const char* interface, std::uint32_t version) {
+    auto* self = static_cast<WaylandLink*>(data);
     // Version 2 brings the focused window's size and the cursor's emptiness.
     if ((self->wanted_ & Windows) != 0 && self->windows_ == nullptr && version >= 2 &&
         std::strcmp(interface, gamescope_windows_interface.name) == 0) {
@@ -99,7 +98,7 @@ void StageWayland::global(void* data, wl_registry* registry, std::uint32_t name,
     }
 }
 
-void StageWayland::globalRemove(void* /*data*/, wl_registry* /*registry*/, std::uint32_t /*name*/) {
+void WaylandLink::globalRemove(void* /*data*/, wl_registry* /*registry*/, std::uint32_t /*name*/) {
 }
 
 } // namespace opensu::session

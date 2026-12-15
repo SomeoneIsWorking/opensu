@@ -1,7 +1,7 @@
-// stage_wayland — a Wayland connection to a Gamescope fork's socket that binds the globals its
-// owner asks for (the fork's gamescope_windows and gamescope_root_properties, the seat) and takes
-// in their events without waiting. One per owner and thread; an owner reconnects it through
-// `Reconnecting`.
+// wayland_link — a Wayland connection to a compositor's socket that binds the globals its owner
+// asks for (a Gamescope fork's gamescope_windows and gamescope_root_properties, the seat) and
+// takes in their events without waiting. One per owner and thread; an owner reconnects it
+// through `Reconnecting`.
 #pragma once
 
 #include <cstdint>
@@ -17,7 +17,7 @@ struct gamescope_root_properties;
 
 namespace opensu::session {
 
-class StageWayland {
+class WaylandLink {
   public:
     /// The fork's globals an owner binds.
     enum Global : std::uint8_t {
@@ -28,13 +28,13 @@ class StageWayland {
 
     /// Connects to the Wayland display `display` (a socket name under XDG_RUNTIME_DIR) and binds
     /// `globals`. Throws std::runtime_error when it cannot connect or a global is not offered.
-    StageWayland(const std::string& display, std::string_view purpose, std::uint8_t globals);
-    ~StageWayland();
+    WaylandLink(const std::string& display, std::string_view purpose, std::uint8_t globals);
+    ~WaylandLink();
 
-    StageWayland(const StageWayland&) = delete;
-    StageWayland& operator=(const StageWayland&) = delete;
-    StageWayland(StageWayland&&) = delete;
-    StageWayland& operator=(StageWayland&&) = delete;
+    WaylandLink(const WaylandLink&) = delete;
+    WaylandLink& operator=(const WaylandLink&) = delete;
+    WaylandLink(WaylandLink&&) = delete;
+    WaylandLink& operator=(WaylandLink&&) = delete;
 
     /// Whether the connection failed, as when the stage's Gamescope ended.
     [[nodiscard]] bool lost() const noexcept;

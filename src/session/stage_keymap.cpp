@@ -8,7 +8,7 @@
 #include <wayland-client.h>
 #include <xkbcommon/xkbcommon.h>
 
-#include "stage_wayland.hpp"
+#include "wayland_link.hpp"
 
 namespace opensu::session {
 namespace {
@@ -20,7 +20,7 @@ constexpr std::uint32_t xkbKeycodeOffset = 8;
 
 struct StageKeymap::Connection {
     Connection(const std::string& name, std::string_view purpose)
-        : stage{name, purpose, StageWayland::Seat}, context{xkb_context_new(XKB_CONTEXT_NO_FLAGS)} {
+        : stage{name, purpose, WaylandLink::Seat}, context{xkb_context_new(XKB_CONTEXT_NO_FLAGS)} {
         if (context == nullptr) {
             throw std::runtime_error{"cannot make an XKB context"};
         }
@@ -47,7 +47,7 @@ struct StageKeymap::Connection {
         return stage.lost();
     }
 
-    StageWayland stage;
+    WaylandLink stage;
     xkb_context* context;
     wl_keyboard* keyboard{nullptr};
     xkb_keymap* keymap{nullptr};

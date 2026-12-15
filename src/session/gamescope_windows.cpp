@@ -6,13 +6,13 @@
 #include <wayland-client.h>
 
 #include "gamescope-windows-client-protocol.h"
-#include "stage_wayland.hpp"
+#include "wayland_link.hpp"
 
 namespace opensu::session {
 
 struct GamescopeWindows::Connection {
     Connection(const std::string& name, std::string_view purpose)
-        : stage{name, purpose, StageWayland::Windows} {
+        : stage{name, purpose, WaylandLink::Windows} {
         gamescope_windows_add_listener(stage.windows(), &listener, this);
         // The bind's own events: the list and the focus as they are.
         stage.roundtrip();
@@ -22,7 +22,7 @@ struct GamescopeWindows::Connection {
         return stage.lost();
     }
 
-    StageWayland stage;
+    WaylandLink stage;
     std::vector<FocusableWindow> focusable;
     std::uint64_t focused{0};
     std::pair<std::uint32_t, std::uint32_t> size;

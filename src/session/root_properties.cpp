@@ -6,20 +6,20 @@
 #include <wayland-client.h>
 
 #include "gamescope-windows-client-protocol.h"
-#include "stage_wayland.hpp"
+#include "wayland_link.hpp"
 
 namespace opensu::session {
 
 struct RootProperties::Connection {
     Connection(const std::string& name, std::string_view purpose)
-        : stage{name, purpose, StageWayland::RootProperties} {
+        : stage{name, purpose, WaylandLink::RootProperties} {
     }
 
     [[nodiscard]] bool lost() const noexcept {
         return stage.lost();
     }
 
-    StageWayland stage;
+    WaylandLink stage;
 };
 
 RootProperties::RootProperties(const std::string& display, std::string_view purpose)
