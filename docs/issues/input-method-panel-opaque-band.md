@@ -1,0 +1,23 @@
+---
+id: 315
+title: The input method's panel paints an opaque black band over the desktop above the keyboard
+status: open
+symptom: with openSU's keyboard shown on the Plasma desktop, a black band about 215 px tall covers the full width of the screen above the keyboard card
+state_items: []
+tags: [keyboard, input-method, wayland]
+created: 2026-12-16
+updated: 2026-12-16
+---
+
+# The input method's panel paints an opaque black band over the desktop above the keyboard
+
+Found 2026-12-16 by the opensu-os agent on the ROG Ally (1920x1080, Plasma desktop, image
+`7a06e8e1`, `opensu-input-method` from openSU's install in `~/.local/bin`). KWin's
+`forceActivate` showed openSU's keyboard. The keyboard card is drawn at the bottom centre, about
+800x140 px. Above and beside it, the whole panel surface is opaque black from about y 790 down to
+the taskbar, the full 1920 px width, hiding the desktop.
+
+Expected: only the keyboard card covers the desktop. The rest of the panel is transparent, or the
+panel is no larger than the card.
+
+Screenshot: opensu-os `scratch/ally-checks/osk3.png` on the Fedora PC (not committed).
