@@ -3,7 +3,7 @@ id: 226
 title: Remote play audio crackles
 status: open
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-15
 ---
 
 # Remote play audio crackles
@@ -23,3 +23,7 @@ against the guest's "live sound ran dry N times and dropped M times" line:
 - Past 150 ms queued, the whole queue is cleared, a jump in the waveform, then the cushion again.
 - The host's capture clock and the guest's output clock drift apart and nothing resamples, so the
   queue creeps until it runs dry or is cleared, over and over.
+
+A fix, `audio::LivePacing` (a hold that grows when the queue runs dry and a rate that tracks it),
+waits unproven on the `remote-audio-pacing` branch (`1be8b71a`, 2026-12-06). With Mac work
+abandoned, the guest to reproduce on is the ROG Ally.
