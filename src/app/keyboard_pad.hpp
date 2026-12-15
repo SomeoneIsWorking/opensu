@@ -4,22 +4,17 @@
 // navigator's typed text, Erase, Left, Right and Submit. It closes when the field stops being
 // edited (the focus leaves it, Back), and Done submits the field.
 //
-// Regular grid: the D-pad walks the keys, A presses the focused key, B deletes and closes when the
-// field is empty, X toggles capitals, Y types a space, Start is Done.
-// Daisy wheel: the left stick picks a petal (`stick`, fed from stick-origin directions) and A, B, X
-// and Y type its characters; with no petal picked A pastes, X deletes, Y types a space and B
-// closes. LB deletes and RB types a space either way, LT and RT step the set, D-pad Left and Right
-// move the caret, Start is Done. The wheel shares its screen (plan keyboard-and-screen-together):
-// with no petal picked, D-pad Up and Down move the focus off the field onto the screen, where the
-// D-pad and the face buttons are the screen's own while the wheel stays up; pushing the stick
-// brings the focus back to the field, which everything typed goes to. It closes once the field
-// is no longer on the screen on top. With a keyboard in use the field takes its keys and no
-// on-screen keyboard shows; one that is up goes away once keys are used. While touch controls show,
-// a field types on the system's on-screen keyboard where there is one (Android's), the way iiSU
-// does; the grid is the pad's. Over a game, opened from the Guide menu or its chord, the same
-// buttons type into the game in front through `GameTyping`, which keeps the text; the keyboard
-// echoes it on its preview line, Start is Return and closes it, and it closes when a screen opens
-// over it or the game ends.
+// The buttons press what `ui::pressButton` says (keyboard_buttons.hpp). The wheel shares its screen
+// (plan keyboard-and-screen-together): with no petal picked, D-pad Up and Down move the focus off
+// the field onto the screen, where the D-pad and the face buttons are the screen's own while the
+// wheel stays up; pushing the stick brings the focus back to the field, which everything typed goes
+// to. It closes once the field is no longer on the screen on top. With a keyboard in use the field
+// takes its keys and no on-screen keyboard shows; one that is up goes away once keys are used.
+// While touch controls show, a field types on the system's on-screen keyboard where there is one
+// (Android's), the way iiSU does; the grid is the pad's. Over a game, opened from the Guide menu or
+// its chord, the same buttons type into the game in front through `GameTyping`, which keeps the
+// text; the keyboard echoes it on its preview line, Start is Return and closes it, and it closes
+// when a screen opens over it or the game ends.
 #pragma once
 
 #include <functional>
@@ -88,8 +83,6 @@ class KeyboardPad {
     void stick(ui::Direction direction, bool held);
 
   private:
-    void onGrid(gamepad::Button button);
-    void onWheel(gamepad::Button button);
     /// Sends what a key press asked for to the field.
     void apply(const ui::KeyPress& press);
     void erase();

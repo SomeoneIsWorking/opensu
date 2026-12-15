@@ -33,20 +33,6 @@
 
 namespace opensu::ui {
 
-/// The HUD palette.
-namespace palette {
-inline constexpr Colour ground{0xf4, 0xf3, 0xf7, 255};
-inline constexpr Colour panel{0xff, 0xff, 0xff, 255};
-inline constexpr Colour ink{0x2b, 0x27, 0x33, 255};
-inline constexpr Colour inkSoft{0x6f, 0x68, 0x80, 255};
-/// The focus outline, a switch's "on" and a slider's fill.
-inline constexpr Colour control{0x4D, 0x46, 0x55, 255};
-/// A chosen entry, the lit part of a focused row.
-inline constexpr Colour chosen{0xE6, 0xE4, 0xEE, 255};
-/// A switch's "off" and a slider's track.
-inline constexpr Colour off{0xB7, 0xB2, 0xC0, 255};
-} // namespace palette
-
 /// Whether the home screen's chrome is dark for the theme's ground (iiSU ya0.e).
 [[nodiscard]] bool chromeDark(const theme::Palette& palette) noexcept;
 

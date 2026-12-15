@@ -10,6 +10,7 @@
 #include "interface_theme.hpp"
 
 #include "button_glyph.hpp"
+#include "interface_prompts.hpp"
 #include "interface_text.hpp"
 #include "paint.hpp"
 #include "screen_images.hpp"

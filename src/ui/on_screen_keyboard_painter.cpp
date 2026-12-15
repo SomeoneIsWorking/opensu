@@ -7,7 +7,6 @@
 #include <string>
 #include <string_view>
 
-#include "hud.hpp"
 #include "paint.hpp"
 #include "round_shape.hpp"
 

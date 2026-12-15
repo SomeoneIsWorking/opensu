@@ -7,28 +7,9 @@
 #include "gpu2d/ui/widgets.hpp"
 #include "lucent/log.h"
 #include "ui/interface_input.hpp"
+#include "ui/keyboard_buttons.hpp"
 
 namespace opensu::app {
-namespace {
-
-/// The face a face button types on a petal.
-std::optional<ui::DaisyFace> faceOf(gamepad::Button button) noexcept {
-    switch (button) {
-    case gamepad::Button::A:
-        return ui::DaisyFace::A;
-    case gamepad::Button::B:
-        return ui::DaisyFace::B;
-    case gamepad::Button::X:
-        return ui::DaisyFace::X;
-    case gamepad::Button::Y:
-        return ui::DaisyFace::Y;
-    default:
-        return std::nullopt;
-    }
-}
-
-} // namespace
-
 ui::Direction directionOf(gamepad::Button button) noexcept {
     switch (button) {
     case gamepad::Button::Up:
@@ -208,57 +189,50 @@ void KeyboardPad::apply(const ui::KeyPress& press) {
 }
 
 void KeyboardPad::act(gamepad::Button button) {
-    if (button == gamepad::Button::Start) {
-        done();
+    if (button == gamepad::Button::Select && game_ != nullptr) {
         return;
     }
-    if (button == gamepad::Button::Select) {
-        if (game_ != nullptr) {
-            return;
-        }
+    const bool face = button == gamepad::Button::A || button == gamepad::Button::B ||
+                      button == gamepad::Button::X || button == gamepad::Button::Y;
+    const bool pad = button == gamepad::Button::Up || button == gamepad::Button::Down ||
+                     button == gamepad::Button::Left || button == gamepad::Button::Right;
+    if (keyboard_.style() == input::KeyboardStyle::DaisyWheel && game_ == nullptr && !onField() &&
+        !keyboard_.petal() && !keyboard_.pointed() && (face || pad)) {
+        onScreen(button);
+        return;
+    }
+    const ui::ButtonPress press = ui::pressButton(keyboard_, button, fieldEmpty());
+    if (press.moved) {
+        // input-sound.md 3.4 Navigation: a focus move in a list, or the next set.
+        sounds_.play(audio::Effect::Navigation);
+    }
+    if (press.clear) {
         // Y types on the keyboard, so Select stands for the field's Clear.
         toField();
         navigator_.act(gpu2d::ui::Action::Tertiary);
         return;
     }
-    if (keyboard_.style() == input::KeyboardStyle::DaisyWheel) {
-        onWheel(button);
-    } else {
-        onGrid(button);
+    if (press.close) {
+        dismiss();
+        return;
     }
-}
-
-void KeyboardPad::onGrid(gamepad::Button button) {
-    switch (button) {
-    case gamepad::Button::Up:
-    case gamepad::Button::Down:
-    case gamepad::Button::Left:
-    case gamepad::Button::Right:
-        // input-sound.md 3.4 Navigation: a focus move in a list.
-        if (keyboard_.move(directionOf(button))) {
+    if (press.caret) {
+        // input-sound.md 3.4 Navigation: a caret move.
+        if (caret(*press.caret)) {
             sounds_.play(audio::Effect::Navigation);
         }
-        break;
-    case gamepad::Button::A:
-        apply(keyboard_.press());
-        break;
-    case gamepad::Button::B:
-        // A character at a time; with none left B closes the keyboard.
-        if (fieldEmpty()) {
-            dismiss();
-        } else {
-            erase();
-        }
-        break;
-    case gamepad::Button::X:
-        keyboard_.toggleShift();
-        break;
-    case gamepad::Button::Y:
-        type(" ");
-        break;
-    default:
-        break;
+        return;
     }
+    if (press.leave) {
+        // Off the field onto the screen beside it, the wheel staying up.
+        if (game_ == nullptr &&
+            navigator_.act(*press.leave ? gpu2d::ui::Action::Up : gpu2d::ui::Action::Down)) {
+            sounds_.play(audio::Effect::Navigation);
+            keyboard_.lend(!onField());
+        }
+        return;
+    }
+    apply(press.key);
 }
 
 void KeyboardPad::onScreen(gamepad::Button button) {
@@ -276,70 +250,6 @@ void KeyboardPad::onScreen(gamepad::Button button) {
         navigator_.edit(true);
     }
     keyboard_.lend(!onField());
-}
-
-void KeyboardPad::onWheel(gamepad::Button button) {
-    const bool face = faceOf(button).has_value();
-    const bool pad = button == gamepad::Button::Up || button == gamepad::Button::Down ||
-                     button == gamepad::Button::Left || button == gamepad::Button::Right;
-    if (game_ == nullptr && !onField() && !keyboard_.petal() && !keyboard_.pointed() &&
-        (face || pad)) {
-        onScreen(button);
-        return;
-    }
-    if (const std::optional<ui::DaisyFace> face = faceOf(button)) {
-        // A clicked character is typed by the A the pointer presses.
-        if (*face == ui::DaisyFace::A && keyboard_.pointed()) {
-            apply(keyboard_.press());
-            return;
-        }
-        if (keyboard_.petal()) {
-            type(keyboard_.typeFace(*face));
-            return;
-        }
-    }
-    switch (button) {
-    case gamepad::Button::Up:
-    case gamepad::Button::Down:
-        // Off the field onto the screen beside it, the wheel staying up.
-        if (game_ == nullptr &&
-            navigator_.act(button == gamepad::Button::Up ? gpu2d::ui::Action::Up
-                                                         : gpu2d::ui::Action::Down)) {
-            sounds_.play(audio::Effect::Navigation);
-            keyboard_.lend(!onField());
-        }
-        break;
-    case gamepad::Button::Left:
-    case gamepad::Button::Right:
-        // input-sound.md 3.4 Navigation: a caret move.
-        if (caret(button == gamepad::Button::Left)) {
-            sounds_.play(audio::Effect::Navigation);
-        }
-        break;
-    case gamepad::Button::A:
-        if (game_ == nullptr) {
-            navigator_.paste();
-        }
-        break;
-    case gamepad::Button::B:
-        dismiss();
-        break;
-    case gamepad::Button::X:
-    case gamepad::Button::L1:
-        erase();
-        break;
-    case gamepad::Button::Y:
-    case gamepad::Button::R1:
-        type(" ");
-        break;
-    case gamepad::Button::L2:
-    case gamepad::Button::R2:
-        keyboard_.cycleSet(button == gamepad::Button::L2 ? -1 : 1);
-        sounds_.play(audio::Effect::Navigation);
-        break;
-    default:
-        break;
-    }
 }
 
 } // namespace opensu::app
