@@ -32,6 +32,13 @@ class GameSound::Sink {
     ~Sink() {
         const PipeWireSession::Lock lock{session_};
         drop();
+        if (frames_ > 0 && lastUs_ > firstUs_) {
+            const double seconds = static_cast<double>(lastUs_ - firstUs_) / 1e6;
+            lucent::info("sound",
+                         "took {} frames of the game's sound in {:.1f} s ({:.0f} a second), {} "
+                         "waits over 50 ms",
+                         frames_, seconds, static_cast<double>(frames_) / seconds, longWaits_);
+        }
     }
     Sink(const Sink&) = delete;
     Sink& operator=(const Sink&) = delete;
@@ -220,14 +227,28 @@ class GameSound::Sink {
         if (plane.data != nullptr && plane.chunk != nullptr && self.samples_) {
             const std::uint32_t offset = std::min(plane.chunk->offset, plane.maxsize);
             const std::uint32_t size = std::min(plane.chunk->size, plane.maxsize - offset);
+            const std::uint64_t now = wire::nowMicros();
+            if (self.frames_ == 0) {
+                self.firstUs_ = now;
+            } else if (now - self.lastUs_ > longWaitUs) {
+                ++self.longWaits_;
+            }
+            self.lastUs_ = now;
+            self.frames_ += size / (sizeof(float) * 2);
             self.samples_({reinterpret_cast<const float*>(
                                static_cast<const std::uint8_t*>(plane.data) + offset),
                            size / sizeof(float)},
-                          wire::nowMicros());
+                          now);
         }
         pw_stream_queue_buffer(self.stream_, buffer);
     }
 
+    /// How much sound came and how evenly, for the log line at the end.
+    static constexpr std::uint64_t longWaitUs = 50'000;
+    std::uint64_t frames_{0};
+    std::uint64_t firstUs_{0};
+    std::uint64_t lastUs_{0};
+    std::uint64_t longWaits_{0};
     std::function<void(std::span<const float>, std::uint64_t)> samples_;
     PipeWireSession session_;
     struct Output {
