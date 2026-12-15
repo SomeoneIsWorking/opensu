@@ -18,3 +18,5 @@ favourites, then the others.
   sort orders each band.
 - A game that starts or stops moves band without the list losing the player's place: the focus stays
   on the game it was on.
+- Asked the same day: a running game appears on Home whatever else would keep it off (filters,
+  hidden games, the page's console or folder, a remote copy), first in its band, until it stops.
