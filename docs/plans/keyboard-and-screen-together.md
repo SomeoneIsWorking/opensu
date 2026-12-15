@@ -17,6 +17,13 @@ Asked 2026-12-03 (ROG Ally): screens that need the keyboard could have the keybo
 - The regular (grid) keyboard gets its own way to share the screen; its design is still open and
   is proposed to the user before it is built.
 
+## Asked again
+
+The player, 2026-12-15 (Fedora): search and the keyboard should be one screen, and every other
+screen that needs a keyboard likewise, with picking items on the screen still working while the
+keyboard is up; today it does not (the keyboard takes the buttons and the results cannot be
+picked).
+
 ## Status
 
 Not started.
