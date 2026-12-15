@@ -595,7 +595,7 @@ class ShellApp final {
     std::optional<LoopCost> loopCost_;
     /// The keyboard and mouse into the stage while its picture shows.
     std::unique_ptr<HostedInput> hostedInput_;
-    /// The stage's picture could not be shown in this game.
+    /// The stage's picture could not be set up in this game.
     bool stagePictureRefused_{false};
     /// The stretch `loopCost_` counts.
     std::string_view loopStretch_;

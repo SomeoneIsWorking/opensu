@@ -2,6 +2,7 @@
 
 #include <utility>
 
+#include "gpu2d/gpu_error.hpp"
 #include "lucent/log.h"
 #include "stream/stream_wire.hpp"
 #include "stream/video_codec.hpp"
@@ -46,9 +47,20 @@ std::optional<gpu2d::TextureView> HostedPicture::view() {
         skipped = std::exchange(skipped_, 0);
     }
     if (next) {
-        picture_.show(std::move(next->frame), stream::rgbFromBt709());
-        ageUs_.add(stream::wire::nowMicros() - next->capturedUs);
-        drawn_ = true;
+        try {
+            picture_.show(std::move(next->frame), stream::rgbFromBt709());
+            ageUs_.add(stream::wire::nowMicros() - next->capturedUs);
+            drawn_ = true;
+            if (failed_ > 0) {
+                lucent::info("stage", "the stage's frames show again after {} that could not",
+                             std::exchange(failed_, 0));
+            }
+        } catch (const gpu2d::GpuError& refused) {
+            if (failed_++ == 0) {
+                lucent::error("stage", "cannot show a frame of the stage's picture: {}",
+                              refused.what());
+            }
+        }
     }
     if (drawn_) {
         arrivals_.add(arrived);

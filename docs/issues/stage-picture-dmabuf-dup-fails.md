@@ -1,7 +1,7 @@
 ---
 id: 312
 title: The stage's picture stays blank after one failed DMA-BUF import
-status: open
+status: resolved
 symptom: "[stage:error] cannot show the stage's picture: cannot wrap a DMA-BUF plane: Could not duplicate the DMA-BUF's file descriptor", then no picture of the stage
 state_items: []
 tags: [stage, gamescope, dmabuf]
@@ -31,3 +31,18 @@ What is known:
 To do: log errno beside the error where the plane is wrapped (`HostedPicture`), and tell a failure
 of one frame's import apart from the GPU or session refusing DMA-BUFs. Only the second should stop
 the stage's picture for good.
+
+## Fix
+
+- The SDL fork's DMA-BUF import puts errno in its error (fork ea3af09f7a, pinned by this change;
+  the pin also takes the fork's earlier daa4eb883c, a Vulkan surface lost while its swapchain is
+  made being made again on the next acquire).
+- `HostedPicture::view` treats a frame the device cannot sample as that frame's failure: the last
+  picture stays, the next frame is tried. A run of failed frames is logged once as it starts, with
+  the error, and once as frames show again. `ShellApp::stagePicture` still stops for good only when
+  the picture cannot be set up (no DMA-BUF sampling, no stage capture).
+- Shown 2026-12-15 (Fedora, a nested stage, the browser on a local page). A proof shim in scratch
+  made SDL's `fcntl(F_DUPFD_CLOEXEC)` fail with EBADF for four frames. The log said "cannot show a
+  frame of the stage's picture: cannot wrap a DMA-BUF plane: Could not duplicate the DMA-BUF's
+  file descriptor: Bad file descriptor", then 0.5 s later "the stage's frames show again after 4
+  that could not". A tap afterwards opened cover3.jpg on the stage, as it does without the shim.

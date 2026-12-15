@@ -36,7 +36,8 @@ class HostedPicture {
     ~HostedPicture();
 
     /// Draws the newest frame when one came since, on the render thread; the picture to show,
-    /// nothing before the first. Throws gpu2d::GpuError when the device cannot sample the frame.
+    /// nothing before the first. A frame the device cannot sample is that frame's failure: the
+    /// last picture stays and the next frame is tried, said once a run of them starts and ends.
     [[nodiscard]] std::optional<gpu2d::TextureView> view();
 
     /// Frames held for the next presents beyond the one drawn: one covers two arriving between
@@ -58,6 +59,8 @@ class HostedPicture {
     std::uint64_t arrived_{0};
     std::uint64_t skipped_{0};
     bool drawn_{false};
+    /// Frames in a row the device could not sample, the run under way.
+    std::uint64_t failed_{0};
     lucent::perf::CountHistogram arrivals_;
     lucent::perf::CountHistogram dropped_;
     lucent::perf::CountHistogram ageUs_;
