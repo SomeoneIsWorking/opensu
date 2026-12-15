@@ -1,16 +1,62 @@
 ---
 id: 314
-title: The Ally's own buttons beside the screen do nothing in openSU
+title: The Ally's two buttons beside the screen do nothing on opensu-os
 status: investigating
 created: 2026-12-16
 updated: 2026-12-16
 ---
 
-# The Ally's own buttons beside the screen do nothing in openSU
+# The Ally's two buttons beside the screen do nothing on opensu-os
 
 Reported 2026-12-16 (ROG Ally, opensu-os): the Ally's guide button does not work.
 
-On the Ally (read over ssh, 2026-12-16): opensu-os runs no HHD or InputPlumber, which on Bazzite
-turned the Armoury Crate and Command Center buttons into Guide and the quick menu. The kernel's
-`hid_asus_ally` driver sends them on its own keyboard device, "ASUS ROG Ally Config" (`KEY_PROG1`,
-`KEY_F16`..`KEY_F18`), and openSU opens only the Xbox 360 pad, which never sends `BTN_MODE`.
+Related: on Bazzite the Ally's Guide also went dead at times until a restart, for which holding
+Start and Select stands in for Guide ([plan 152](../plans/pad-guide-chord.md),
+[issue 155](guide-stand-in-misses-games.md)).
+
+## Device
+
+Read on the Ally over ssh, 2026-12-16 (opensu-os, kernel 7.3.8-ogc4):
+
+- No HHD or InputPlumber runs. On Bazzite HHD read the two buttons and gave Steam Guide and its
+  quick menu.
+- The pad is xpad's "Microsoft X-Box 360 pad" (045e:028e). It advertises `BTN_MODE` but the Ally
+  never sends it: the two buttons are not on the pad.
+- `hid_asus_ally` (OGC's `drivers/hid/hid-asus-ally.c` at v7.3.8-ogc4) gives them a keyboard
+  device of their own, "ASUS ROG Ally Config" (0b05:1abe, the N-KEY device's configuration
+  interface), keys `KEY_PROG1` and `KEY_F16`..`KEY_F18`. Its node is `root:input 0660` with no
+  `uaccess`, so the seat's user cannot open it.
+- openSU opens only the pad and has no handling for those keys.
+
+## The driver's keys (RC71L, the Config device)
+
+`ally_raw_event` sets all four keys from byte 1 of each 0x5A report on the configuration interface:
+
+| Byte 1 | Key | Button (HHD's name) |
+| --- | --- | --- |
+| 0xA6 | `KEY_F16` | the left button, Command Center ("left", which HHD makes Guide) |
+| 0x38 | `KEY_PROG1` | the right button, Armoury Crate, short press ("right", HHD's quick menu) |
+| 0xA7 | `KEY_F17` | the right button held |
+| 0xA8 | `KEY_F18` | the right button let go after a hold |
+
+- Holding the left button makes the MCU send Ctrl+Alt+Del on its keyboard interface; the driver
+  does not catch it.
+- The MCU sends one report per press, none on release (HHD presses its own release a moment later).
+  The driver's key therefore stays down until the next report of any other code, and a second press
+  of the same button may reach evdev as nothing. To be seen with `evtest` on the Ally.
+- The Ally X (RC72LA) carries the same codes on its own pad device, or `BTN_MODE` and a Guide+A
+  tap with its `qam_mode` set; the Xbox Ally (RC74XA) uses 0xA0 for the quick menu and adds
+  `KEY_F21`/`KEY_F22`.
+- Which name belongs to which side is from HHD and Bazzite's docs, not yet seen on this Ally.
+
+## Decision (2026-12-16)
+
+The whole OS should see Guide, so the fix is not openSU's shell reading the keys: an openSU pad
+service owns the pads for the whole OS and merges the Config device's keys into the Ally's pad
+([plan 315](../plans/os-pad-service.md)). The left button is Guide and the right button the quick
+menu, as Steam has them on Bazzite.
+
+A daemon of openSU's own reading the kernel driver takes HHD out of the chain, but the Bazzite-era
+dead Guide was never traced to HHD. One known cause stays: a boot that finds the MCU off has no
+N-KEY device, so no Config device and no Guide (opensu-os `docs/issues/ally-mcu-nkey-missing.md`).
+The service must pick the Config device up when it appears after a wake.
