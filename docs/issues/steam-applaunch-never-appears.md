@@ -1,0 +1,15 @@
+---
+id: 290
+title: Baba Is You from Steam never appears when a guest plays it from Fedora
+status: open
+created: 2026-12-15
+updated: 2026-12-15
+---
+
+# Baba Is You from Steam never appears when a guest plays it from Fedora
+
+Seen 2026-12-15 on Fedora, with this build hosting and the Ally as guest. The guest started
+`lan:<fedora>:steam:736260`. Fedora's openSU started Steam in Managed mode ("logged on"), and
+`steam -applaunch` for Baba Is You exited with 0. The game never showed a window: "Baba Is You did
+not appear within 180s", then "Baba Is You did not start". Steam kept running afterwards. Not yet
+traced.

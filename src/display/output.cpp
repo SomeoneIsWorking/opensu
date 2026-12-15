@@ -53,10 +53,11 @@ std::optional<Output> displayOutput(std::uint32_t display) {
         return std::nullopt;
     }
     unanswered.answered(display);
-    return Output{.width = mode->w,
-                  .height = mode->h,
-                  .refreshHz = static_cast<int>(std::lround(mode->refresh_rate)),
-                  .density = mode->pixel_density > 0.0F ? mode->pixel_density : 1.0F};
+    // A scaled Wayland desktop gives its modes in its own units: 3840x2160 at 250% is 1536x864.
+    const float density = mode->pixel_density > 0.0F ? mode->pixel_density : 1.0F;
+    return Output{.width = static_cast<int>(std::lround(static_cast<float>(mode->w) * density)),
+                  .height = static_cast<int>(std::lround(static_cast<float>(mode->h) * density)),
+                  .refreshHz = static_cast<int>(std::lround(mode->refresh_rate))};
 }
 
 } // namespace opensu::display
