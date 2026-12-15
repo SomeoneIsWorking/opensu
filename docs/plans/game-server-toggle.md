@@ -19,6 +19,12 @@ Game Server switch that does the same and also decides things such as the tray i
 - Relation to Share games here ([client-only-device](client-only-device.md)): to decide whether it
   joins this switch or stays apart, and report.
 
+## Where it lives
+
+The player, 2026-12-15 (Fedora): the switch already exists in effect as Settings › LAN › Share
+games here (`lanShareGames`), but in the wrong place. The settings about streaming from this device
+move into Settings › Streaming.
+
 ## Status
 
 Not started.

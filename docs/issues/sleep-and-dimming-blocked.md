@@ -18,5 +18,6 @@ Expected:
 Not yet traced. openSU's own code has no screensaver or sleep inhibitor, so the suspects are
 SDL's default (SDL turns the screensaver off while a window is open unless
 `SDL_HINT_VIDEO_ALLOW_SCREENSAVER` is set), Gamescope, and a running game's own inhibitor.
-Server mode as one switch is still the plan above; which state counts as serving today is to be
-settled when this is traced.
+Serving today is Settings › LAN › Share games here (`lanShareGames`, `src/app/lan_settings.cpp`),
+the player said 2026-12-15; it sits in the wrong place and moves to Settings › Streaming
+([game-server-toggle](../plans/game-server-toggle.md)).
