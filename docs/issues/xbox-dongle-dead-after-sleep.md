@@ -32,3 +32,10 @@ install and proof steps are in the fork's `docs/issues/dongle-dead-after-idle.md
 
 openSU's side (2026-12-15): Devices › Controllers shows a suspended dongle as Not working and says to
 replug it (plan 297).
+
+Shown on the PC 2026-12-15 with the fork's `maintained-rebase` installed (`setup.sh install`, 0.5.8-45-gdc21c34):
+after a replug the dongle is on `xone-dongle`, a controller connects, and the user turns it off through `power_off`
+without root. The dongle's `power/control` is `on` and `runtime_status` `active`: the maintained driver sets
+`.supports_autosuspend = false`, so the runtime suspend behind this issue never runs. That avoids the failure; it
+does not make a resume work. A failed install left the dongle unbound first (the fork's
+`docs/issues/dongle-left-unbound-on-install.md`, fixed in its `setup.sh`).
