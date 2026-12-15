@@ -120,8 +120,8 @@ void behindAnotherWindowOnlyGuideIsHeard() {
     const opensu::input::Shortcuts shortcuts;
     opensu::input::ChordSet chords{shortcuts};
     // The directory a hidden run reads: no pads, so nothing on the machine is touched.
-    const std::unique_ptr<opensu::gamepad::PadSource> pads =
-        opensu::gamepad::openPadSource(PadOwner::padsFor(OPENSU_TEST_SCRATCH, true));
+    const std::unique_ptr<opensu::gamepad::PadSource> pads = opensu::gamepad::openPadSource(
+        PadOwner::padsFor(OPENSU_TEST_SCRATCH, OPENSU_TEST_SCRATCH, true));
     PadOwner owner{*pads, chords};
     const auto press = [](Button button) {
         Event event;

@@ -32,10 +32,17 @@ constexpr KeyButton backKeys[] = {
     {BTN_TRIGGER_HAPPY8, Button::L5},
 };
 
-/// Every button a mapping can take: the virtual pad's and the back buttons.
-constexpr std::array<Button, padButtons.size() + backButtons.size()> sources = [] {
+/// Every button a mapping can take for a game: the virtual pad's and the back buttons.
+constexpr std::array<Button, padButtons.size() + backButtons.size()> gameSources = [] {
     std::array<Button, padButtons.size() + backButtons.size()> all{};
     std::ranges::copy(backButtons, std::ranges::copy(padButtons, all.begin()).out);
+    return all;
+}();
+
+/// Every button every program gets: the game's and Guide.
+constexpr std::array<Button, gameSources.size() + 1> everythingSources = [] {
+    std::array<Button, gameSources.size() + 1> all{};
+    *std::ranges::copy(gameSources, all.begin()).out = Button::Guide;
     return all;
 }();
 
@@ -93,7 +100,8 @@ bool PadCapabilities::isGamepad() const {
     return keys.contains(BTN_SOUTH) && axes.contains(ABS_X) && axes.contains(ABS_Y);
 }
 
-PadTranslator::PadTranslator(PadCapabilities physical) : physical_{std::move(physical)} {
+PadTranslator::PadTranslator(PadCapabilities physical, Forwarding forwarding)
+    : physical_{std::move(physical)}, forwarding_{forwarding} {
     for (const auto& [code, range] : physical_.axes) {
         const std::uint16_t measured = triggerAxis(code);
         if (measured < raw_.range.size()) {
@@ -153,6 +161,7 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
         }
         const bool pressed = in.value != 0;
         if (in.code == BTN_MODE) {
+            keys_[Button::Guide] = pressed;
             control(Button::Guide, pressed, edges);
         } else if (in.code >= BTN_DPAD_UP && in.code <= BTN_DPAD_RIGHT) {
             // A d-pad reported as buttons becomes the hat the virtual pad has.
@@ -225,7 +234,7 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
             hatControls({EV_ABS, in.code, std::clamp(in.value, -1, 1)}, edges);
         }
     }
-    gate(standIn_.feed(edges, at), forward, controls, at);
+    gate(forwarding_ == Forwarding::Game ? standIn_.feed(edges, at) : edges, forward, controls, at);
 }
 
 void PadTranslator::gate(const std::vector<Event>& edges, std::vector<PadEvent>& forward,
@@ -281,7 +290,7 @@ bool PadTranslator::keyDown(std::uint16_t code) const {
         })) {
         return true;
     }
-    return std::ranges::any_of(sources, [this, &has](Button source) {
+    return std::ranges::any_of(sources(), [this, &has](Button source) {
         return gate_.passes(source) && held(source) && has(map_.keysOf(source));
     });
 }
@@ -319,8 +328,18 @@ void PadTranslator::syncOutputs(const std::set<Button>& outputs, std::vector<Pad
             } else {
                 forwardAxis(event->code, event->value, forward);
             }
+        } else if (const auto back = std::ranges::find(backKeys, out, &KeyButton::second);
+                   forwarding_ == Forwarding::Everything && back != std::end(backKeys)) {
+            forwardKey(back->first, level(out) > 0 ? 1 : 0, forward);
         }
     }
+}
+
+std::span<const Button> PadTranslator::sources() const noexcept {
+    if (forwarding_ == Forwarding::Everything) {
+        return everythingSources;
+    }
+    return gameSources;
 }
 
 void PadTranslator::tap(Button button, std::vector<PadEvent>& forward) {
@@ -375,7 +394,7 @@ std::int32_t PadTranslator::level(Button out) const {
         return full;
     }
     std::int32_t value = 0;
-    for (const Button source : sources) {
+    for (const Button source : sources()) {
         if (!map_.sends(source, out) || !gate_.passes(source)) {
             continue;
         }

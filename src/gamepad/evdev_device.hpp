@@ -33,6 +33,10 @@ class EvdevDevice {
     [[nodiscard]] static std::optional<EvdevDevice> openMotion(const std::filesystem::path& node);
     [[nodiscard]] static std::optional<EvdevDevice> openPad(const std::filesystem::path& node,
                                                             OwnVirtualPads own);
+    /// A handheld's companion keys at `node` (`device::companionKeys`); nothing for another
+    /// device or one this user cannot open.
+    [[nodiscard]] static std::optional<EvdevDevice>
+    openCompanion(const std::filesystem::path& node);
 
     /// What a device's phys starts with to be left alone: never grabbed or read, such as another
     /// program's test pad.
@@ -42,6 +46,9 @@ class EvdevDevice {
     /// Steam made from one nor a device marked `leftAlonePhys`; openSU's own virtual pads
     /// count only when `own` reads them.
     [[nodiscard]] bool isPad(OwnVirtualPads own) const;
+    /// A pad opensu-pads serves: a gamepad `isPad(own)` takes, not a Wii Remote's part nor one of
+    /// the service's own pads.
+    [[nodiscard]] bool servable(OwnVirtualPads own) const;
 
     [[nodiscard]] int fd() const {
         return fd_;

@@ -17,9 +17,10 @@ find_package(Threads REQUIRED)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 include(MissingPackage)
 
-# What this tree builds: the shell (openSU, its runner, browser and input method, and the tests), or
-# opensu-input-method alone, without the shell's dependencies (opensu-os builds it on its own).
-set(opensu_products shell input-method)
+# What this tree builds: the shell (openSU, its runner, browser, input method and pad service, and
+# the tests), or `os`, opensu-os's programs alone (opensu-input-method and opensu-pads), without the
+# shell's dependencies (opensu-os builds them on its own).
+set(opensu_products shell os)
 set(OPENSU_PRODUCT shell CACHE STRING "What to build: ${opensu_products}")
 set_property(CACHE OPENSU_PRODUCT PROPERTY STRINGS ${opensu_products})
 if(NOT OPENSU_PRODUCT IN_LIST opensu_products)

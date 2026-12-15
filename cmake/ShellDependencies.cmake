@@ -1,5 +1,5 @@
 # The shell's dependencies: everything openSU's shell, runner, browser and their tests need that
-# opensu-input-method does not. An input-method build (OPENSU_PRODUCT) reads none of it.
+# opensu-os's programs do not. An `os` build (OPENSU_PRODUCT) reads none of it.
 opensu_shell_part()
 
 # nanosvg rasterises the shipped icons: the distribution's package or a checkout.

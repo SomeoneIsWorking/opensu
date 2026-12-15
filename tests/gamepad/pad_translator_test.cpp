@@ -24,6 +24,7 @@ using opensu::gamepad::Chord;
 using opensu::gamepad::ChordGate;
 using opensu::gamepad::ChordTriggers;
 using opensu::gamepad::Event;
+using opensu::gamepad::Forwarding;
 using opensu::gamepad::ForwardMap;
 using opensu::gamepad::PadCapabilities;
 using opensu::gamepad::PadEvent;
@@ -408,6 +409,26 @@ void startAndSelectHeldAreGuide() {
            "Y while they stand in for Guide presses Guide on the virtual pad, as Guide + Y does");
 }
 
+void everyProgramGetsGuideAndTheBackButtons() {
+    PadCapabilities elite = dualSense();
+    elite.keys.insert({BTN_TRIGGER_HAPPY5, BTN_TRIGGER_HAPPY7});
+    PadTranslator pad{elite, Forwarding::Everything};
+    Run run = feed(pad, {{EV_KEY, BTN_MODE, 1}, {EV_SYN, SYN_REPORT, 0}});
+    expect(run.forward == Events{{EV_KEY, BTN_MODE, 1}, {EV_SYN, SYN_REPORT, 0}},
+           "Guide reaches every program's virtual pad");
+    expect(reports(run, Button::Guide, true), "and is still heard");
+    run = feed(pad, {{EV_KEY, BTN_MODE, 0}});
+    expect(run.forward == Events{{EV_KEY, BTN_MODE, 0}}, "as is its release");
+    run = feed(pad, {{EV_KEY, BTN_TRIGGER_HAPPY7, 1}});
+    expect(run.forward == Events{{EV_KEY, BTN_TRIGGER_HAPPY7, 1}},
+           "a back button reaches it as the paddle it is");
+    feed(pad, {{EV_KEY, BTN_TRIGGER_HAPPY7, 0}});
+    feed(pad, {{EV_KEY, BTN_START, 1}, {EV_KEY, BTN_SELECT, 1}}, start);
+    run = feed(pad, {{EV_KEY, BTN_SELECT, 0}}, start + 1500ms);
+    expect(!reports(run, Button::Guide, true) && !moved(run, EV_KEY, BTN_MODE),
+           "Start and Select held stand in for nothing: they are the program's");
+}
+
 void aGameChordHoldsItsButtons() {
     PadTranslator pad{switchPro()};
     pad.setChords(shippedChords());
@@ -778,6 +799,7 @@ int main() try {
     guideIsNeverMapped();
     aChordSendsGuideToTheGame();
     startAndSelectHeldAreGuide();
+    everyProgramGetsGuideAndTheBackButtons();
     aGameChordHoldsItsButtons();
     aMappedStartTapSendsItsOutput();
     hallCorrectionTakesOutTheTriggerPull();

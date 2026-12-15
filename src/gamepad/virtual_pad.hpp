@@ -1,6 +1,8 @@
 // virtual_pad — the gamepad a game reads in place of the grabbed physical pad: a uinput pad with
-// the Xbox 360 pad's identity and layout, or, for a pad with motion sensors, a DualShock 4 made
-// through uhid that carries the pad's motion as well. Each takes the game's rumble: the Xbox 360
+// an Xbox pad's identity and the Xbox 360 pad's layout, or, for a pad with motion sensors, a
+// DualShock 4 made through uhid that carries the pad's motion as well. Each kind comes in more than
+// one id, so the virtual pads can take one no real pad carries and a game told to keep only theirs
+// sees no real one. Each takes the game's rumble: the Xbox 360
 // pad answers uinput's effect uploads itself, the DualShock 4 reads its driver's output reports.
 #pragma once
 
@@ -25,7 +27,8 @@ class VirtualPad {
   public:
     /// What a game sees: hid-playstation binds a DualShock 4 and makes its pad and motion nodes,
     /// which SDL pairs by their shared address.
-    enum class Kind : std::uint8_t { Xbox360, DualShock4, DualShock4V2 };
+    /// The Xbox kinds are one uinput pad under three ids.
+    enum class Kind : std::uint8_t { Xbox360, XboxOne, XboxSeries, DualShock4, DualShock4V2 };
     /// A vendor and product id.
     struct UsbId {
         std::uint16_t vendor{};
@@ -45,27 +48,42 @@ class VirtualPad {
 
     /// Whether the input device named `deviceName` with `devicePhys` is one of openSU's own.
     [[nodiscard]] static bool isOwn(std::string_view deviceName, std::string_view devicePhys);
-    /// Xbox 360 wired: the identity every game and SDL's mapping database knows.
-    static constexpr std::uint16_t vendor{0x045e};
-    static constexpr std::uint16_t product{0x028e};
+
+    /// opensu-pads' pads, which every program reads: the phys is this followed by the file name
+    /// of the physical node each stands for ("opensu/pads/event10"), which their DualShock 4's
+    /// nodes carry too.
+    static constexpr std::string_view servicePhys{"opensu/pads/"};
+    static constexpr std::string_view serviceName{"openSU pad"};
+    static constexpr std::string_view serviceDualShock4Name{"openSU pad DualShock 4"};
+    /// The file name of the physical node the service pad with `devicePhys` stands for; empty for
+    /// any other device.
+    [[nodiscard]] static std::string_view servedNode(std::string_view devicePhys);
     static constexpr std::uint16_t version{0x0110};
     /// BUS_USB.
     static constexpr std::uint16_t bus{0x03};
 
-    /// The GUID SDL gives every Xbox 360 virtual pad, which a game's controller binding names.
-    [[nodiscard]] static std::string sdlGuid();
+    /// The GUID SDL gives a virtual pad of Xbox kind `kind`, which a game's controller binding
+    /// names.
+    [[nodiscard]] static std::string sdlGuid(Kind kind);
 
+    /// Wired Xbox 360, Xbox One S and Xbox Series pads, ids every game and SDL's mapping database
+    /// know, and the DualShock 4's two.
     [[nodiscard]] static UsbId idOf(Kind kind);
-    /// The DualShock 4 kind no pad in `connected` shares an id with, so a game told to see only
-    /// the virtual pads sees no real one; nothing when both are taken.
+    [[nodiscard]] static bool isXbox(Kind kind) noexcept;
+    /// The Xbox kind no pad in `connected` shares an id with, so a game told to see only the
+    /// virtual pads sees no real one; nothing when all three are taken.
+    [[nodiscard]] static std::optional<Kind> xboxBeside(const std::vector<UsbId>& connected);
+    /// The DualShock 4 kind no pad in `connected` shares an id with; nothing when both are taken.
     [[nodiscard]] static std::optional<Kind> dualShock4Beside(const std::vector<UsbId>& connected);
 
     /// Its keys and axes, as a pad that reads like it.
     [[nodiscard]] static PadCapabilities capabilities();
 
     /// Creates the device and returns once its node is open to this user, as it is to a game;
-    /// throws std::system_error when uinput or uhid is unavailable.
-    explicit VirtualPad(Kind kind = Kind::Xbox360);
+    /// throws std::system_error when uinput or uhid is unavailable. `serves` names the physical
+    /// node of a service pad (`servicePhys`), whose Xbox pad has the back buttons too; empty makes
+    /// the shell's own.
+    explicit VirtualPad(Kind kind = Kind::Xbox360, std::string_view serves = {});
     VirtualPad(const VirtualPad&) = delete;
     VirtualPad& operator=(const VirtualPad&) = delete;
     ~VirtualPad();
@@ -94,7 +112,7 @@ class VirtualPad {
     /// Finds the new node and waits for udev to grant access to it; a game that enumerates
     /// before then cannot open it.
     void awaitAccess();
-    void makeXbox360();
+    void makeXbox();
     void makeDualShock4();
     /// Waits for hid-playstation's pad node for the address `uniq`, open to this user.
     void awaitDualShock4(const std::string& uniq);
@@ -103,6 +121,8 @@ class VirtualPad {
     void reported(std::span<const std::uint8_t> output);
 
     Kind kind_;
+    /// The physical node a service pad stands for; empty for the shell's own.
+    std::string serves_;
     int fd_{-1};
     RumbleEffects effects_;
     /// The DualShock 4's motors as its driver last set them, and what wakes `rumbleFd`.

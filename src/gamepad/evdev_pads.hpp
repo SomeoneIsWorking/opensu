@@ -2,7 +2,7 @@
 // `PadSource`. A pad connected later is picked up when its node appears, and takes the claim in
 // force. The claim says who else sees the pads: Free leaves them to everyone; Shell grabs them so
 // nothing else (Steam above all, which opens Big Picture on Guide) sees them; Game grabs them and
-// gives the game one virtual Xbox 360 pad per pad, Guide reaching opensu alone; Away lets them
+// gives the game one virtual Xbox pad per pad, Guide reaching opensu alone; Away lets them
 // go while a game runs and another window has the focus, its virtual pads resting. opensu
 // reads every pad in every claim. The buttons of a bound chord never reach the game (`ChordGate`,
 // through each pad's `PadTranslator`), and the game's mapping (`ForwardMap`) applies to its virtual
@@ -22,6 +22,14 @@
 // a virtual pad plays on the pad that drives it, scaled to the strength here (`setRumbleStrength`),
 // which every pad driving none takes as its gain; one driving a virtual pad keeps full gain, so the
 // strength applies once, and on pads that ignore the gain (InputPlumber's) too.
+//
+// opensu-pads reads the pads as the service (`PadReader::Service`): every servable pad is held for
+// every program with a service pad of its own (Guide and the back buttons forwarded, no stand-in),
+// and a handheld's companion keys are played on its built-in pad (`HandheldButtons`): the pad on a
+// fixed port, else the first. The shell, while the service's lock is held, leaves it the pads it
+// serves and reads its service pads instead, each linked to its physical node for the name, unique
+// id, ids, calibration key and raw axes; it gives them no calibration, since the service applied
+// it. A service pad that leaves gives its physical pad back to the shell when the service is gone.
 #pragma once
 
 #include <chrono>
@@ -40,6 +48,7 @@
 #include "evdev_device.hpp"
 #include "event.hpp"
 #include "forward_map.hpp"
+#include "handheld_buttons.hpp"
 #include "pad_rumble.hpp"
 #include "pad_source.hpp"
 #include "pad_translator.hpp"
@@ -49,13 +58,23 @@
 
 namespace opensu::gamepad {
 
+/// Whom an `EvdevPads` reads the pads for.
+enum class PadReader : std::uint8_t {
+    /// openSU's shell.
+    Shell,
+    /// opensu-pads, which serves every program.
+    Service,
+};
+
 class EvdevPads final : public PadSource {
   public:
     /// Reads every pad node in `inputDir`, and the slots of the DolphinBars `barSlots` shows, now
-    /// and as they appear, unclaimed (Free). Throws std::system_error when the directory cannot
-    /// be watched.
+    /// and as they appear, unclaimed (Free), for `reader`; the shell leaves the pads opensu-pads
+    /// serves to it while `serviceLock` is held (none: never). Throws std::system_error when the
+    /// directory cannot be watched.
     EvdevPads(std::filesystem::path inputDir, std::optional<device::HidPlaces> barSlots,
-              OwnVirtualPads own);
+              OwnVirtualPads own, PadReader reader = PadReader::Shell,
+              std::filesystem::path serviceLock = {});
     EvdevPads(const EvdevPads&) = delete;
     EvdevPads& operator=(const EvdevPads&) = delete;
     EvdevPads(EvdevPads&&) = delete;
@@ -111,8 +130,8 @@ class EvdevPads final : public PadSource {
 
   private:
     struct Pad {
-        /// An evdev pad, or a Bluetooth Wii Remote's buttons.
-        explicit Pad(EvdevDevice opened);
+        /// An evdev pad, or a Bluetooth Wii Remote's buttons, its virtual pad read by `forwarding`.
+        Pad(EvdevDevice opened, Forwarding forwarding);
         /// The remote in a DolphinBar's slot.
         explicit Pad(WiiSlot& slot);
 
@@ -133,8 +152,14 @@ class EvdevPads final : public PadSource {
         translatable(const std::vector<WiiPartEvent>& read) const;
         [[nodiscard]] PadCapabilities capabilities() const;
 
+        /// Who reads its virtual pad.
+        Forwarding forwarding{Forwarding::Game};
         /// The evdev device, or nothing for a bar's slot.
         std::optional<EvdevDevice> device;
+        /// For a service pad, the physical pad it stands for, never grabbed or read for events;
+        /// and its raw axes, read as a translator reads them.
+        std::optional<EvdevDevice> physical;
+        std::optional<PadTranslator> physicalRaw;
         /// The bar's slot, owned by `slots_`; null for an evdev pad.
         WiiSlot* slot{nullptr};
         /// A Wii Remote's Nunchuk or Classic Controller, read as part of this pad.
@@ -177,6 +202,8 @@ class EvdevPads final : public PadSource {
         PadCalibrations calibrations;
         WiiRemoteHold remotes{WiiRemoteHold::AsPads};
         WiiPointerRange pointer;
+        /// The kind of the virtual Xbox pads made for the game held.
+        VirtualPad::Kind xbox{VirtualPad::Kind::Xbox360};
         /// How strongly the pads rumble, in percent.
         int rumble{100};
         /// How many virtual pads are kept.
@@ -210,15 +237,34 @@ class EvdevPads final : public PadSource {
     void playRemoteRumble(const Rumble& rumble);
     /// Answers what the game asked of `output`'s motors and plays it on the pad that drives it.
     void forwardRumble(VirtualPad& output);
+    /// Where `pad`'s sticks and triggers stand; a service pad's raw axes are its physical pad's.
+    [[nodiscard]] static PadAxes axesOf(Pad& pad);
+    /// Whether the shell leaves the servable pad at `node` to opensu-pads.
+    [[nodiscard]] bool served(const std::filesystem::path& node) const;
+    /// Links a service pad to the physical pad it stands for, if it can be opened.
+    void link(Pad& pad) const;
+    /// The pad the companion keys play on: the one on a fixed port, else the first; null for none.
+    [[nodiscard]] Pad* builtInPad() const;
+    /// Plays the companion keys' steps due by `now` on the built-in pad.
+    void playHandheld(ChordGate::Clock::time_point now, std::vector<Event>& events);
     /// Gives `pad` the motion sensors beside it in the input directory, if it has any.
     void findMotion(Pad& pad) const;
     /// Takes a motion sample's events into `pad`, its virtual pad moved at each report.
     void readMotion(Pad& pad, const std::vector<PadEvent>& read);
-    /// The virtual pad a pad is given: a DualShock 4 when it has motion sensors.
-    [[nodiscard]] VirtualPad::Kind kindFor(const Pad& pad) const;
-    /// Makes `pad`'s virtual pad: its kind, or an Xbox 360 pad when a DualShock 4 cannot be made
-    /// (no access to /dev/uhid); throws std::system_error when neither can.
-    [[nodiscard]] std::shared_ptr<VirtualPad> makeVirtualPad(const Pad& pad) const;
+    /// The virtual pad a pad is given: a DualShock 4 when it has motion sensors, else `xbox`.
+    [[nodiscard]] VirtualPad::Kind kindFor(const Pad& pad, VirtualPad::Kind xbox) const;
+    /// Makes `pad`'s virtual pad: its kind, or an Xbox pad of kind `xbox` when a DualShock 4
+    /// cannot be made (no access to /dev/uhid); throws std::system_error when neither can.
+    [[nodiscard]] std::shared_ptr<VirtualPad> makeVirtualPad(const Pad& pad,
+                                                             VirtualPad::Kind xbox) const;
+    /// The file name of the physical node a pad's virtual pad stands for, under the service;
+    /// empty for the shell's.
+    [[nodiscard]] std::string servesOf(const Pad& pad) const;
+    /// The ids of the pads connected; the mutex held.
+    [[nodiscard]] std::vector<VirtualPad::UsbId>
+    connectedUsbIds(const std::unique_lock<std::mutex>& held) const;
+    /// The Xbox kind no connected pad shares an id with; the mutex held.
+    [[nodiscard]] VirtualPad::Kind xboxKind(const std::unique_lock<std::mutex>& held) const;
     /// The DualShock 4 kind no connected pad shares an id with; the mutex held.
     [[nodiscard]] std::optional<VirtualPad::Kind>
     dualShock4Kind(const std::unique_lock<std::mutex>& held) const;
@@ -250,20 +296,34 @@ class EvdevPads final : public PadSource {
     /// its virtual pad.
     void write(Pad& pad, const std::vector<PadEvent>& events);
     void publish(std::vector<Event>& events);
+    /// The shell lets go of the pads a service that has just started serves, so it can take them.
+    void handOver(std::vector<Event>& events);
+    /// The service tries again for the pads another reader held, once `regrabAt_` is due.
+    void regrab();
 
     std::filesystem::path inputDir_;
     std::optional<device::HidPlaces> barSlots_;
     OwnVirtualPads own_;
+    PadReader reader_;
+    std::filesystem::path serviceLock_;
     int wake_{-1};
     int watch_{-1};
     /// The watch of `inputDir_`, and of the bars' hidraw nodes (-1 when there is none).
     int inputWatch_{-1};
     int hidWatch_{-1};
+    /// The watch of the service lock's directory, for a service that starts after the shell (the
+    /// shell's alone; -1 when there is none).
+    int lockWatch_{-1};
 
     // Reading thread only.
     std::vector<std::unique_ptr<Pad>> pads_;
     /// Extensions and cameras whose remote is not here yet.
     std::vector<EvdevDevice> loose_;
+    /// A handheld's companion keys (the service's alone), and the taps they play.
+    std::vector<EvdevDevice> companions_;
+    HandheldButtons handheld_;
+    /// When the service next tries again for the pads another reader holds.
+    std::chrono::steady_clock::time_point regrabAt_{};
     /// The bars' slots open, with a remote or not.
     std::vector<std::unique_ptr<WiiSlot>> slots_;
     /// Slots that could not be opened, said once each.
@@ -276,8 +336,9 @@ class EvdevPads final : public PadSource {
     std::vector<std::shared_ptr<VirtualPad>> seats_;
     /// The kept pads a controller drives, under the mutex.
     std::vector<const VirtualPad*> driven_;
-    /// Each connected pad's ids by its id, under the mutex.
-    std::map<std::string, VirtualPad::UsbId> connectedIds_;
+    /// The ids each connected pad shows a game by its id, a service pad's physical pad's too,
+    /// under the mutex.
+    std::map<std::string, std::vector<VirtualPad::UsbId>> connectedIds_;
     Wanted applied_;
     bool missed_{false};
 
@@ -293,6 +354,8 @@ class EvdevPads final : public PadSource {
     std::vector<PadInfo> connected_;
     std::map<std::string, PadAxes> axes_;
     std::vector<std::filesystem::path> keptNodes_;
+    /// The kind of the kept virtual pads, while any are kept.
+    std::optional<VirtualPad::Kind> keptKind_;
 
     std::jthread thread_;
 };

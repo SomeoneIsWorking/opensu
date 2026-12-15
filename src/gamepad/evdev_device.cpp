@@ -198,6 +198,11 @@ bool EvdevDevice::isPad(OwnVirtualPads own) const {
            !phys_.starts_with(leftAlonePhys);
 }
 
+bool EvdevDevice::servable(OwnVirtualPads own) const {
+    return isPad(own) && !wiiRemotePart() && VirtualPad::servedNode(phys_).empty() &&
+           !name_.starts_with(VirtualPad::serviceDualShock4Name);
+}
+
 std::optional<WiiRemotePart> EvdevDevice::wiiRemotePart() const {
     return wiiRemotePartOf(vendor_, product_, name_);
 }
@@ -232,6 +237,18 @@ std::optional<EvdevDevice> EvdevDevice::openPad(const std::filesystem::path& nod
     return std::nullopt;
 }
 
+std::optional<EvdevDevice> EvdevDevice::openCompanion(const std::filesystem::path& node) {
+    try {
+        EvdevDevice device{node};
+        if (device::companionKeys(device.name_, device.vendor_, device.product_)) {
+            return device;
+        }
+    } catch (const std::system_error& failure) {
+        warnUnlessExpected(failure);
+    }
+    return std::nullopt;
+}
+
 void EvdevDevice::ungrab() {
     ioctl(fd_, EVIOCGRAB, 0);
 }
@@ -241,7 +258,6 @@ EvdevDevice::Grab EvdevDevice::grab() {
         return Grab::Held;
     }
     if (errno == EBUSY) {
-        lucent::info("gamepad", "{} ({}) is held by another reader", name_, node_.string());
         return Grab::Elsewhere;
     }
     lucent::warn("gamepad", "cannot grab {} ({}): {}", name_, node_.string(),

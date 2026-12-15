@@ -1902,8 +1902,8 @@ class ShellApp final {
                                     [this](library::Source source) {
                                         signInTo(source);
                                     }}};
-    std::unique_ptr<gamepad::PadSource> pads_{
-        gamepad::openPadSource(PadOwner::padsFor(environment_.dataDir, settings_.hidden))};
+    std::unique_ptr<gamepad::PadSource> pads_{gamepad::openPadSource(
+        PadOwner::padsFor(environment_.dataDir, environment_.runtimeDir, settings_.hidden))};
     /// Who has the pads: the shell, the running launch with its mapping, or another window.
     /// Main loop only.
     PadOwner padOwner_{*pads_, shell_.chords()};

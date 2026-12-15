@@ -69,8 +69,10 @@ class PadOwner {
 
     /// Which pads a run reads: the system's and its DolphinBars' slots, or in a hidden run only
     /// what is linked into `<dataDir>/hidden-pads` and the bars `<dataDir>/hidden-hid` shows,
-    /// which nothing is unless a maintainer tool puts a test pad or bar there.
+    /// which nothing is unless a maintainer tool puts a test pad or bar there; either way the pads
+    /// opensu-pads serves are read through it while it holds its lock in `runtimeDir`.
     [[nodiscard]] static gamepad::PadSourceOptions padsFor(const std::filesystem::path& dataDir,
+                                                           const std::filesystem::path& runtimeDir,
                                                            bool hidden);
     /// The claim for `situation`.
     [[nodiscard]] static gamepad::Claim claimFor(const Situation& situation);

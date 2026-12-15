@@ -4,8 +4,10 @@
 // Codes follow the kernel's gamepad API (BTN_SOUTH, ABS_X, ABS_HAT0X, ...), which xpad,
 // hid-playstation and hid-nintendo share; only ranges and d-pad style differ, so a pad's axes are
 // rescaled to the virtual pad's and a d-pad reported as buttons becomes the hat. Analogue triggers
-// are also L2 and R2 controls, with hysteresis. Start and Select held together stand in for Guide
-// (`GuideStandIn`). Guide is never forwarded: it belongs to opensu. What the virtual pad gets
+// are also L2 and R2 controls, with hysteresis. For a game openSU holds (`Forwarding::Game`),
+// Start and Select held together stand in for Guide (`GuideStandIn`) and Guide is never forwarded:
+// it belongs to opensu. For every program (`Forwarding::Everything`, opensu-pads) Guide and the
+// back buttons are forwarded as pressed and nothing stands in. What the virtual pad gets
 // passes a `ChordGate`, so a bound chord's buttons stay with opensu, while the controls carry
 // every edge. The game's mapping (`ForwardMap`) applies to the virtual pad only: a button presses
 // its mapped buttons, a tap of a modifier taps them, and a game chord holds its buttons while its
@@ -19,6 +21,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <span>
 #include <vector>
 
 #include "chord_gate.hpp"
@@ -53,6 +56,9 @@ struct PadCapabilities {
 
 /// The virtual pad's ranges (xpad's): sticks signed 16-bit, triggers 8-bit.
 inline constexpr AxisRange virtualStick{-32768, 32767};
+
+/// Who reads the virtual pad: a game openSU holds, or every program.
+enum class Forwarding : std::uint8_t { Game, Everything };
 
 /// Where a pad's two sticks stand, on `virtualStick`'s scale; y grows downwards.
 struct Sticks {
@@ -91,7 +97,7 @@ virtualPadEvent(Button out, const std::function<std::int32_t(Button)>& level);
 
 class PadTranslator {
   public:
-    explicit PadTranslator(PadCapabilities physical);
+    explicit PadTranslator(PadCapabilities physical, Forwarding forwarding = Forwarding::Game);
 
     /// The chords whose buttons are kept from the virtual pad.
     void setChords(ChordTriggers chords);
@@ -145,6 +151,9 @@ class PadTranslator {
     void tap(Button button, std::vector<PadEvent>& forward);
     /// Holds the buttons of game chord `chord` until its partner is released.
     void holdChord(const Chord& chord, std::vector<PadEvent>& forward);
+    /// The buttons a mapping takes from: the virtual pad's and the back buttons, and Guide for
+    /// every program.
+    [[nodiscard]] std::span<const Button> sources() const noexcept;
     /// Whether the physical pad holds `button`; an analogue trigger past its press point.
     [[nodiscard]] bool held(Button button) const;
     /// Virtual button `out`'s value from every source of it: 0 or 1, or a trigger's travel.
@@ -156,6 +165,7 @@ class PadTranslator {
     void stickControls(const PadEvent& axis, std::vector<Event>& controls);
 
     PadCapabilities physical_;
+    Forwarding forwarding_;
     GuideStandIn standIn_;
     ChordGate gate_;
     ChordTriggers chords_;

@@ -90,6 +90,12 @@ void idsStayClearOfRealPads() {
     expect(!VirtualPad::dualShock4Beside(
                {VirtualPad::idOf(Kind::DualShock4), VirtualPad::idOf(Kind::DualShock4V2)}),
            "none when both are taken");
+    expect(VirtualPad::xboxBeside({}) == Kind::Xbox360, "the Xbox 360 id first");
+    expect(VirtualPad::xboxBeside({VirtualPad::idOf(Kind::Xbox360)}) == Kind::XboxOne,
+           "beside a real Xbox 360 pad (the ROG Ally's), the Xbox One id");
+    expect(VirtualPad::xboxBeside({VirtualPad::idOf(Kind::Xbox360),
+                                   VirtualPad::idOf(Kind::XboxOne)}) == Kind::XboxSeries,
+           "beside both, the Xbox Series id");
 }
 
 std::string firstLine(const fs::path& file) {

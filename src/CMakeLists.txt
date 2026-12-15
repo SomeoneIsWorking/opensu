@@ -5,7 +5,8 @@
 # session, host device state, and the drawn shell. Entry points compose; nothing here reaches into
 # another's internals.
 
-# What opensu-input-method is made of comes first; in a mixed folder, before its opensu_shell_part().
+# What opensu-os's programs (opensu-input-method, opensu-pads) are made of comes first; in a mixed
+# folder, before its opensu_shell_part().
 add_subdirectory(clock)
 add_subdirectory(config)
 add_subdirectory(launch)
@@ -16,6 +17,7 @@ add_subdirectory(device)
 add_subdirectory(display)
 add_subdirectory(ui)
 add_subdirectory(input_method)
+add_subdirectory(pad_service)
 opensu_shell_part()
 
 if(ANDROID)

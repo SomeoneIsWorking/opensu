@@ -33,10 +33,15 @@ games, should see the Ally's Guide button and should get the calibrated virtual 
 - It is `gamepad::EvdevPads` in its service role: every gamepad but a Wii Remote's parts and
   openSU's own pads is grabbed and given a live virtual pad with no mapping, as a held game's pads
   are. The service's translator forwards Guide and the back buttons and has no Start and Select
-  stand-in or chords; those stay the shell's. A service pad is an Xbox One S pad (045e:02ea), or a
-  DualShock 4 for a pad with motion sensors, named "openSU pad", with the phys
-  `opensu/pads/<node>` naming the physical node it stands for. Its id is not the shell's virtual
-  pads' 045e:028e, so a game openSU holds, told to see only those, never sees it.
+  stand-in or chords; those stay the shell's. A service pad is an Xbox pad, or a DualShock 4 for a
+  pad with motion sensors, named "openSU pad", with the phys `opensu/pads/<node>` naming the
+  physical node it stands for.
+- Ids: every virtual pad, the service's and the shell's, takes the first of the Xbox 360
+  (045e:028e), Xbox One S (045e:02ea) and Xbox Series (045e:0b12) ids that no connected pad
+  carries, the service's pads and the physical pads they stand for included. A game openSU holds
+  is told to see only the shell's id, so it never also sees a physical pad or a service pad (the
+  Ally's own pad is 045e:028e, issue 314). The shell keeps the id it picked while its pads are
+  kept.
 - Calibration and Hall correction: the service reads `padCalibrations` from `settings.json` at
   start and again whenever the file is replaced (inotify on the config directory), through the
   same parser the shell's settings use (`settings/pad_calibration_setting`).
@@ -61,10 +66,38 @@ games, should see the Ally's Guide button and should get the calibrated virtual 
 - Rumble: a game's rumble on the shell's virtual pad goes to the service pad and on to the
   physical one; the shell scales it to Vibration strength once and the service plays it as it
   comes.
+- A service that starts after the shell (a restart after a crash): it writes its pid into the lock
+  file once it holds the lock; the shell watches the runtime directory, and on that write lets go
+  of the pads the service serves. The service tries again once a second for a pad another reader
+  holds, so it takes each pad once the shell has let go.
 - Without the service (another distro, or the unit stopped) no lock is held and openSU reads the
   physical pads as before.
+- opensu-os gives the session's user the Config device with a udev rule, as logind does for pads:
+  `SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="ASUS ROG Ally Config", TAG+="uaccess"`.
+
+## Acceptance
+
+- A game started from openSU on the Ally lists exactly one pad per physical controller in SDL's
+  pad list, with and without the service.
+- The Ally's left button opens openSU's Guide menu, its right button the Quick menu, in openSU and
+  in a game; a program outside openSU sees Guide.
+- A calibrated stick rests at centre in a program outside openSU and in openSU's games, without
+  being calibrated twice.
+
+## Progress
+
+- Built: the service, the shell's service-pad reading, the companion keys, the id choice, the
+  unit (`tests/gamepad/pads_test` `theServiceServesEveryProgram`, `handheld_buttons_test`).
+- To prove: Fedora with uinput stand-ins for the Ally's devices, then the Ally once opensu-os
+  installs the unit and the udev rule.
 
 ## Open
+
+- A program started outside openSU still lists each physical pad beside its service pad: a grab
+  hides a pad's events, not its node, and SDL lists a grabbed node. Games openSU starts keep only
+  the shell's id and are unaffected. Hiding the physical nodes needs the service to read them while
+  the session's user cannot: a system service with its own access and udev rules that leave the
+  physical pads out of `uaccess`, which is opensu-os's to decide.
 
 - Vibration strength reaches a program outside openSU only while openSU runs and holds the pads.
 - The Ally's M1 and M2 arrive on the N-KEY keyboard device, which the service does not read.

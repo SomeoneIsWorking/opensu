@@ -39,6 +39,10 @@ void check(int result, const char* what) {
 constexpr int keys[] = {BTN_SOUTH,  BTN_EAST,  BTN_NORTH, BTN_WEST,   BTN_TL,    BTN_TR,
                         BTN_SELECT, BTN_START, BTN_MODE,  BTN_THUMBL, BTN_THUMBR};
 
+/// xpad's Elite paddles, which a service pad carries for the pads with back buttons.
+constexpr int paddles[] = {BTN_TRIGGER_HAPPY5, BTN_TRIGGER_HAPPY6, BTN_TRIGGER_HAPPY7,
+                           BTN_TRIGGER_HAPPY8};
+
 /// How many effects a game may upload at once.
 constexpr std::uint32_t effectsMax = 16;
 
@@ -57,6 +61,10 @@ constexpr Axis axes[] = {
     {ABS_HAT0X, {-1, 1}, 0, 0},      {ABS_HAT0Y, {-1, 1}, 0, 0},
 };
 
+constexpr std::uint16_t microsoft = 0x045e;
+constexpr VirtualPad::UsbId xbox360{microsoft, 0x028e};
+constexpr VirtualPad::UsbId xboxOne{microsoft, 0x02ea};
+constexpr VirtualPad::UsbId xboxSeries{microsoft, 0x0b12};
 constexpr std::uint16_t sony = 0x054c;
 constexpr VirtualPad::UsbId dualShock4V1{sony, 0x05c4};
 constexpr VirtualPad::UsbId dualShock4V2{sony, 0x09cc};
@@ -95,16 +103,40 @@ bool VirtualPad::isOwn(std::string_view deviceName, std::string_view devicePhys)
     return devicePhys == phys || deviceName.starts_with(dualShock4Name);
 }
 
+std::string_view VirtualPad::servedNode(std::string_view devicePhys) {
+    if (!devicePhys.starts_with(servicePhys)) {
+        return {};
+    }
+    return devicePhys.substr(servicePhys.size());
+}
+
 VirtualPad::UsbId VirtualPad::idOf(Kind kind) {
     switch (kind) {
     case Kind::DualShock4:
         return dualShock4V1;
     case Kind::DualShock4V2:
         return dualShock4V2;
+    case Kind::XboxOne:
+        return xboxOne;
+    case Kind::XboxSeries:
+        return xboxSeries;
     case Kind::Xbox360:
         break;
     }
-    return {vendor, product};
+    return xbox360;
+}
+
+bool VirtualPad::isXbox(Kind kind) noexcept {
+    return kind == Kind::Xbox360 || kind == Kind::XboxOne || kind == Kind::XboxSeries;
+}
+
+std::optional<VirtualPad::Kind> VirtualPad::xboxBeside(const std::vector<UsbId>& connected) {
+    for (const Kind kind : {Kind::Xbox360, Kind::XboxOne, Kind::XboxSeries}) {
+        if (std::ranges::find(connected, idOf(kind)) == connected.end()) {
+            return kind;
+        }
+    }
+    return std::nullopt;
 }
 
 std::optional<VirtualPad::Kind> VirtualPad::dualShock4Beside(const std::vector<UsbId>& connected) {
@@ -129,14 +161,15 @@ PadCapabilities VirtualPad::capabilities() {
 
 static_assert(VirtualPad::bus == BUS_USB);
 
-std::string VirtualPad::sdlGuid() {
+std::string VirtualPad::sdlGuid(Kind kind) {
+    const UsbId id = idOf(kind);
     return gamepad::sdlGuid(
-        {.bus = bus, .vendor = vendor, .product = product, .version = version, .name = name});
+        {.bus = bus, .vendor = id.vendor, .product = id.product, .version = version, .name = name});
 }
 
-VirtualPad::VirtualPad(Kind kind) : kind_{kind} {
-    if (kind == Kind::Xbox360) {
-        makeXbox360();
+VirtualPad::VirtualPad(Kind kind, std::string_view serves) : kind_{kind}, serves_{serves} {
+    if (isXbox(kind)) {
+        makeXbox();
     } else {
         makeDualShock4();
     }
@@ -151,16 +184,19 @@ void VirtualPad::makeDualShock4() {
     const UsbId id = idOf(kind_);
     reportedWake_ = ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
     check(reportedWake_, "eventfd");
-    uhid_ = std::make_unique<UhidDevice>(UhidDevice::Identity{.name = std::string{dualShock4Name},
-                                                              .phys = std::string{phys},
-                                                              .bus = bus,
-                                                              .vendor = id.vendor,
-                                                              .product = id.product,
-                                                              .version = dualShock4Version},
-                                         DualShock4Report::descriptor(), std::move(features),
-                                         [this](std::span<const std::uint8_t> output) {
-                                             reported(output);
-                                         });
+    const bool service = !serves_.empty();
+    uhid_ = std::make_unique<UhidDevice>(
+        UhidDevice::Identity{.name = std::string{service ? serviceDualShock4Name : dualShock4Name},
+                             .phys =
+                                 service ? std::string{servicePhys} + serves_ : std::string{phys},
+                             .bus = bus,
+                             .vendor = id.vendor,
+                             .product = id.product,
+                             .version = dualShock4Version},
+        DualShock4Report::descriptor(), std::move(features),
+        [this](std::span<const std::uint8_t> output) {
+            reported(output);
+        });
     // hid-playstation reads the first report as where everything stands.
     uhid_->input(report_.input());
     awaitDualShock4(uniqOf(mac));
@@ -189,7 +225,7 @@ void VirtualPad::awaitDualShock4(const std::string& uniq) {
                  dualShock4Name, uniq);
 }
 
-void VirtualPad::makeXbox360() {
+void VirtualPad::makeXbox() {
     fd_ = ::open("/dev/uinput", O_RDWR | O_NONBLOCK | O_CLOEXEC);
     check(fd_, "open /dev/uinput");
     try {
@@ -199,6 +235,11 @@ void VirtualPad::makeXbox360() {
         check(ioctl(fd_, UI_SET_FFBIT, FF_RUMBLE), "UI_SET_FFBIT FF_RUMBLE");
         for (const int key : keys) {
             check(ioctl(fd_, UI_SET_KEYBIT, key), "UI_SET_KEYBIT");
+        }
+        if (!serves_.empty()) {
+            for (const int key : paddles) {
+                check(ioctl(fd_, UI_SET_KEYBIT, key), "UI_SET_KEYBIT");
+            }
         }
         for (const Axis& axis : axes) {
             check(ioctl(fd_, UI_SET_ABSBIT, axis.code), "UI_SET_ABSBIT");
@@ -210,14 +251,18 @@ void VirtualPad::makeXbox360() {
             setup.absinfo.flat = axis.flat;
             check(ioctl(fd_, UI_ABS_SETUP, &setup), "UI_ABS_SETUP");
         }
-        check(ioctl(fd_, UI_SET_PHYS, std::string{phys}.c_str()), "UI_SET_PHYS");
+        const std::string identity =
+            serves_.empty() ? std::string{phys} : std::string{servicePhys} + serves_;
+        check(ioctl(fd_, UI_SET_PHYS, identity.c_str()), "UI_SET_PHYS");
+        const UsbId id = idOf(kind_);
         uinput_setup setup{};
         setup.id.bustype = bus;
-        setup.id.vendor = vendor;
-        setup.id.product = product;
+        setup.id.vendor = id.vendor;
+        setup.id.product = id.product;
         setup.id.version = version;
         setup.ff_effects_max = effectsMax;
-        std::copy_n(name.begin(), std::min(name.size(), sizeof(setup.name) - 1), setup.name);
+        const std::string_view shown = serves_.empty() ? name : serviceName;
+        std::copy_n(shown.begin(), std::min(shown.size(), sizeof(setup.name) - 1), setup.name);
         check(ioctl(fd_, UI_DEV_SETUP, &setup), "UI_DEV_SETUP");
         check(ioctl(fd_, UI_DEV_CREATE), "UI_DEV_CREATE");
     } catch (...) {

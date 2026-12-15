@@ -73,3 +73,14 @@ not change this alone: the real pad's node stays open to the user's programs. Th
 virtual Xbox pads taking an Xbox id no connected pad (nor a service pad) carries, as its DualShock 4
 already does, and the game told to keep only that id. Acceptance: a game started from openSU on the
 Ally lists exactly one pad per physical controller.
+
+## Fix, built (2026-12-16)
+
+- Two pads: `EvdevPads::hold` and `EvdevPads::keep` give the shell's virtual Xbox pads the first
+  Xbox id (045e:028e, 045e:02ea, 045e:0b12) no connected pad carries
+  (`VirtualPad::xboxBeside`), and the game keeps only that one. `tests/gamepad/pads_test` checks a
+  fake 045e:028e pad gets a game told to keep 045e:02ea.
+- The buttons: `opensu-pads` ([plan 315](../plans/os-pad-service.md)) grabs the Config device and
+  plays `KEY_F16` as a Guide tap and `KEY_PROG1` as Guide + A on the Ally's service pad.
+- Still to show on the Ally; it needs opensu-os to install the unit and give the session's user the
+  Config device (udev `uaccess`).
