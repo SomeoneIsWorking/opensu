@@ -68,6 +68,32 @@ class FieldPage final : public gpu2d::ui::Screen {
     }
 };
 
+/// Search's shape: a field over a result.
+class SearchPage final : public gpu2d::ui::Screen {
+  public:
+    explicit SearchPage(int& picked) : Screen{"search", "Search"}, picked_{picked} {
+    }
+    [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget>
+    build(const gpu2d::ui::Theme& /*theme*/) override {
+        auto column = std::make_unique<gpu2d::ui::Column>();
+        column->add<gpu2d::ui::TextField>("field", "Search", text, [this](const std::string& now) {
+            text = now;
+        });
+        column->add<gpu2d::ui::Button>("result", "Result", [this] {
+            ++picked_;
+        });
+        return column;
+    }
+    [[nodiscard]] std::string initialFocus() const override {
+        return "field";
+    }
+
+    std::string text;
+
+  private:
+    int& picked_;
+};
+
 struct Rig {
     test::InterfaceRig ui;
     ui::OnScreenKeyboard keyboard;
@@ -175,9 +201,51 @@ void aKeyboardTypesWithoutOne() {
            "a key put to use takes the wheel away and the field stays edited");
 }
 
+void theWheelSharesItsScreen() {
+    Rig rig;
+    int picked = 0;
+    rig.ui.navigator.push(std::make_unique<SearchPage>(picked));
+    rig.ui.frame();
+    rig.pad.open();
+    rig.pad.act(Button::Down);
+    rig.ui.frame();
+    rig.pad.follow(false);
+    expect(rig.ui.navigator.focused() == "result" && rig.pad.isOpen() && rig.keyboard.lent(),
+           "Down moves the focus onto the result and the wheel stays up");
+    rig.pad.act(Button::A);
+    expect(picked == 1 && rig.pad.isOpen(), "A picks the result while the wheel is up");
+    rig.pad.stick(ui::Direction::Up, true);
+    expect(rig.ui.navigator.focused() == "field", "the stick puts the focus on the field");
+    rig.ui.frame();
+    expect(rig.ui.navigator.editing(), "and edits it");
+    rig.pad.act(Button::A);
+    rig.pad.stick(ui::Direction::Up, false);
+    rig.ui.frame();
+    rig.pad.follow(false);
+    const auto* page = dynamic_cast<const SearchPage*>(rig.ui.navigator.screens().back());
+    const std::string typed(1, ui::daisyCharacter(ui::DaisySet::Letters, 0, ui::DaisyFace::A));
+    expect(rig.ui.navigator.focused() == "field" && rig.ui.navigator.editing() && page != nullptr &&
+               page->text == typed && !rig.keyboard.lent(),
+           "pushing the stick brings the focus back to the field, which the petal types into");
+    rig.pad.act(Button::Down);
+    rig.ui.frame();
+    rig.pad.act(Button::Up);
+    rig.ui.frame();
+    rig.pad.follow(false);
+    expect(rig.ui.navigator.focused() == "field" && rig.ui.navigator.editing() && rig.pad.isOpen(),
+           "Up from the result is the field again, edited");
+    rig.pad.act(Button::Down);
+    rig.ui.frame();
+    rig.ui.navigator.push(std::make_unique<CoverPage>());
+    rig.ui.frame();
+    rig.pad.follow(false);
+    expect(!rig.pad.isOpen(), "a screen over the field takes the wheel down");
+}
+
 } // namespace
 
 int main() try {
+    theWheelSharesItsScreen();
     theWheelTypesIntoTheGame();
     theGridClosesOnAnEmptyLine();
     itClosesWhenAScreenOpensOrTheGameEnds();

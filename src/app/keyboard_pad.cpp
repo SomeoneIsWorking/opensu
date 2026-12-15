@@ -6,6 +6,7 @@
 
 #include "gpu2d/ui/widgets.hpp"
 #include "lucent/log.h"
+#include "ui/interface_input.hpp"
 
 namespace opensu::app {
 namespace {
@@ -45,6 +46,7 @@ void KeyboardPad::open() {
     if (keyboard_.isOpen() || systemTyping_) {
         return;
     }
+    field_ = navigator_.focused();
     if (device_.current() == input::Device::KeyboardMouse) {
         navigator_.edit(true);
         return;
@@ -91,10 +93,28 @@ void KeyboardPad::follow(bool inGame) {
         }
         return;
     }
-    if (!navigator_.editing() || device_.current() == input::Device::KeyboardMouse) {
+    // The wheel stays up while the focus is on the screen beside its field.
+    const bool sharing = keyboard_.isOpen() &&
+                         keyboard_.style() == input::KeyboardStyle::DaisyWheel && !onField() &&
+                         navigator_.find(field_) != nullptr;
+    if ((!navigator_.editing() && !sharing) || device_.current() == input::Device::KeyboardMouse) {
         keyboard_.close();
         systemTyping_ = false;
     }
+    keyboard_.lend(keyboard_.isOpen() && !onField());
+}
+
+bool KeyboardPad::onField() const {
+    return game_ != nullptr || navigator_.focused() == field_;
+}
+
+void KeyboardPad::toField() {
+    if (onField()) {
+        return;
+    }
+    navigator_.focus(field_);
+    navigator_.edit(true);
+    keyboard_.lend(false);
 }
 
 bool KeyboardPad::takesStick() const noexcept {
@@ -102,6 +122,9 @@ bool KeyboardPad::takesStick() const noexcept {
 }
 
 void KeyboardPad::stick(ui::Direction direction, bool held) {
+    if (held) {
+        toField();
+    }
     // input-sound.md 3.4 Navigation: a focus move.
     if (keyboard_.stick(direction, held)) {
         sounds_.play(audio::Effect::Navigation);
@@ -122,6 +145,7 @@ void KeyboardPad::type(const std::string& typed) {
         return;
     }
     if (game_ == nullptr) {
+        toField();
         navigator_.text(typed);
         return;
     }
@@ -134,6 +158,7 @@ void KeyboardPad::type(const std::string& typed) {
 
 void KeyboardPad::erase() {
     if (game_ == nullptr) {
+        toField();
         navigator_.act(gpu2d::ui::Action::Erase);
         return;
     }
@@ -163,6 +188,7 @@ void KeyboardPad::done() {
         close();
         return;
     }
+    toField();
     close();
     navigator_.act(gpu2d::ui::Action::Submit);
 }
@@ -191,6 +217,7 @@ void KeyboardPad::act(gamepad::Button button) {
             return;
         }
         // Y types on the keyboard, so Select stands for the field's Clear.
+        toField();
         navigator_.act(gpu2d::ui::Action::Tertiary);
         return;
     }
@@ -234,7 +261,32 @@ void KeyboardPad::onGrid(gamepad::Button button) {
     }
 }
 
+void KeyboardPad::onScreen(gamepad::Button button) {
+    const std::optional<gpu2d::ui::Action> action = ui::interfaceActionOf(button, false);
+    if (!action || !navigator_.act(*action)) {
+        return;
+    }
+    if (button == gamepad::Button::Up || button == gamepad::Button::Down ||
+        button == gamepad::Button::Left || button == gamepad::Button::Right) {
+        // input-sound.md 3.4 Navigation: a focus move.
+        sounds_.play(audio::Effect::Navigation);
+    }
+    // Back on the field: it is typed into again.
+    if (onField()) {
+        navigator_.edit(true);
+    }
+    keyboard_.lend(!onField());
+}
+
 void KeyboardPad::onWheel(gamepad::Button button) {
+    const bool face = faceOf(button).has_value();
+    const bool pad = button == gamepad::Button::Up || button == gamepad::Button::Down ||
+                     button == gamepad::Button::Left || button == gamepad::Button::Right;
+    if (game_ == nullptr && !onField() && !keyboard_.petal() && !keyboard_.pointed() &&
+        (face || pad)) {
+        onScreen(button);
+        return;
+    }
     if (const std::optional<ui::DaisyFace> face = faceOf(button)) {
         // A clicked character is typed by the A the pointer presses.
         if (*face == ui::DaisyFace::A && keyboard_.pointed()) {
@@ -247,6 +299,16 @@ void KeyboardPad::onWheel(gamepad::Button button) {
         }
     }
     switch (button) {
+    case gamepad::Button::Up:
+    case gamepad::Button::Down:
+        // Off the field onto the screen beside it, the wheel staying up.
+        if (game_ == nullptr &&
+            navigator_.act(button == gamepad::Button::Up ? gpu2d::ui::Action::Up
+                                                         : gpu2d::ui::Action::Down)) {
+            sounds_.play(audio::Effect::Navigation);
+            keyboard_.lend(!onField());
+        }
+        break;
     case gamepad::Button::Left:
     case gamepad::Button::Right:
         // input-sound.md 3.4 Navigation: a caret move.

@@ -235,6 +235,7 @@ void OnScreenKeyboard::open(bool grid) {
 
 void OnScreenKeyboard::close() noexcept {
     open_ = false;
+    lent_ = false;
     preview_.reset();
     stick_ = {};
     pointed_ = false;

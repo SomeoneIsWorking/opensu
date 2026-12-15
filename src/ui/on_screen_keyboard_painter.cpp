@@ -58,6 +58,9 @@ std::vector<HintPrompt> OnScreenKeyboardPainter::hints(const OnScreenKeyboard& k
     // A game keeps its own text, so there is nothing to paste into or clear, and Start is Return.
     const bool game = keyboard.preview().has_value();
     if (keyboard.style() == input::KeyboardStyle::DaisyWheel) {
+        if (keyboard.lent() && !keyboard.petal()) {
+            return {{"A", "Select"}, {"B", "Back"}, {"-", "Clear"}, {"+", "Done"}};
+        }
         std::vector<HintPrompt> wheel{{"LEFT", "Cursor"}};
         if (!keyboard.petal()) {
             if (!game) {

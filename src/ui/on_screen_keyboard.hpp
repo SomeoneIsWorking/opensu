@@ -182,6 +182,14 @@ class OnScreenKeyboard {
     [[nodiscard]] bool pointed() const noexcept {
         return pointed_;
     }
+    /// Whether the screen has the buttons while no petal is picked: the wheel is up and the focus
+    /// is on the screen, off the field it types into.
+    [[nodiscard]] bool lent() const noexcept {
+        return lent_;
+    }
+    void lend(bool lent) noexcept {
+        lent_ = lent;
+    }
     /// `face`'s character on the picked petal; empty with no petal picked.
     [[nodiscard]] std::string typeFace(DaisyFace face);
 
@@ -199,6 +207,7 @@ class OnScreenKeyboard {
     /// The petal the pointer last rested on, kept until the stick picks one.
     std::optional<std::size_t> pointerPetal_;
     bool open_{false};
+    bool lent_{false};
     std::optional<std::string> preview_;
 };
 

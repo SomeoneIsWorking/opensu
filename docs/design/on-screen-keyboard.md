@@ -81,14 +81,19 @@ RB Space) over the hints, and the picked petal's four characters large in the A/
 With no petal picked the diamond shows the face buttons themselves. The ring sits under the left
 thumb's stick and the diamond under the right thumb's buttons.
 
-| Button | With a petal picked | With the stick centred |
-| --- | --- | --- |
-| Left stick | picks the petal it points at (diagonals are the petals between) | |
-| A, B, X, Y | types that face's character | A: nothing, B: closes the keyboard, X: delete, Y: space |
-| LB / RB | delete / space | delete / space |
-| LT / RT | previous / next set | previous / next set |
-| D-pad Left / Right | moves the field's caret a character | moves the field's caret a character |
-| Start | done | done |
+| Button | With a petal picked | Stick centred, focus on the field | Stick centred, focus on the screen |
+| --- | --- | --- | --- |
+| Left stick | picks the petal it points at (diagonals are the petals between) | | brings the focus back to the field |
+| A, B, X, Y | types that face's character | A: paste, B: closes the keyboard, X: delete, Y: space | the screen's own (A picks, B is its Back) |
+| LB / RB | delete / space | delete / space | delete / space, in the field |
+| LT / RT | previous / next set | previous / next set | previous / next set |
+| D-pad Up / Down | | moves the focus onto the screen | moves the screen's focus (Up from the top is the field again) |
+| D-pad Left / Right | moves the field's caret a character | moves the field's caret a character | moves the screen's focus |
+| Start | done | done | done, on the field |
+
+The wheel shares its screen (plan `keyboard-and-screen-together`): with the focus on the screen it
+stays up, its hints read Select, Back, Clear and Done, and it closes once its field is no longer on
+the screen on top.
 
 The right stick is not read for the cursor; the shell has no right stick events.
 

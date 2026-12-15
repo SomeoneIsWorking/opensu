@@ -9,7 +9,11 @@
 // Daisy wheel: the left stick picks a petal (`stick`, fed from stick-origin directions) and A, B, X
 // and Y type its characters; with no petal picked A pastes, X deletes, Y types a space and B
 // closes. LB deletes and RB types a space either way, LT and RT step the set, D-pad Left and Right
-// move the caret, Start is Done. With a keyboard in use the field takes its keys and no
+// move the caret, Start is Done. The wheel shares its screen (plan keyboard-and-screen-together):
+// with no petal picked, D-pad Up and Down move the focus off the field onto the screen, where the
+// D-pad and the face buttons are the screen's own while the wheel stays up; pushing the stick
+// brings the focus back to the field, which everything typed goes to. It closes once the field
+// is no longer on the screen on top. With a keyboard in use the field takes its keys and no
 // on-screen keyboard shows; one that is up goes away once keys are used. While touch controls show,
 // a field types on the system's on-screen keyboard where there is one (Android's), the way iiSU
 // does; the grid is the pad's. Over a game, opened from the Guide menu or its chord, the same
@@ -19,6 +23,7 @@
 #pragma once
 
 #include <functional>
+#include <string>
 
 #include "gpu2d/ui/navigator.hpp"
 
@@ -63,6 +68,8 @@ class KeyboardPad {
     [[nodiscard]] bool isOpen() const noexcept {
         return keyboard_.isOpen();
     }
+    /// Whether the focus is on what it types into: the field it opened on, or a game.
+    [[nodiscard]] bool onField() const;
     /// Whether the field is typed into on the system's keyboard now.
     [[nodiscard]] bool systemTyping() const noexcept {
         return systemTyping_;
@@ -92,6 +99,10 @@ class KeyboardPad {
     void done();
     /// The caret a character left or right; reports whether it moved.
     bool caret(bool left);
+    /// The wheel's buttons with no petal picked while the screen has the focus.
+    void onScreen(gamepad::Button button);
+    /// Puts the focus back on the field, editing it, when it is on the screen.
+    void toField();
     /// Whether the focused field, or over a game the preview line, holds nothing.
     [[nodiscard]] bool fieldEmpty() const;
 
@@ -103,6 +114,8 @@ class KeyboardPad {
     bool systemTyping_{false};
     /// What it types into while it is up over a game.
     GameTyping* game_{};
+    /// The field it opened on, which it types into.
+    std::string field_;
     std::function<void()> dismissed_;
 };
 
