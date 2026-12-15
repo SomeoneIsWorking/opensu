@@ -1,6 +1,7 @@
 # The Gamescope fork the nested session runs (BSD-2-Clause), from its pinned commit: meson and
 # ninja run in the build environment that holds its dependencies (tools.check's build image, the
-# AppImage's container), and only `src/gamescope` is built, installed at `libexec/opensu/gamescope`.
+# AppImage's container), and only `src/gamescope` and the `src/gamescopereaper` it starts games through are built,
+# installed side by side in `libexec/opensu`, where the fork finds its reaper.
 #
 # OPENSU_GAMESCOPE_MESON_OPTIONS adds meson options for a distribution that lacks some of its
 # dependencies (-Dforce_fallback_for=...); OPENSU_GAMESCOPE_JOBS caps the fork's ninja, which the
@@ -19,6 +20,7 @@ endforeach()
 
 set(root "${CMAKE_BINARY_DIR}/gamescope")
 set(built "${root}/build/src/gamescope")
+set(reaper "${root}/build/src/gamescopereaper")
 separate_arguments(extra_meson_options UNIX_COMMAND "${OPENSU_GAMESCOPE_MESON_OPTIONS}")
 set(jobs "")
 if(OPENSU_GAMESCOPE_JOBS GREATER 0)
@@ -40,7 +42,8 @@ ExternalProject_Add(opensu_gamescope
         -Dinput_emulation=enabled -Denable_tests=false -Denable_openvr_support=false
         ${extra_meson_options}
     BUILD_COMMAND ${compilers} "${OPENSU_GAMESCOPE_ninja}" -C "${root}/build" ${jobs} src/gamescope
-    BUILD_BYPRODUCTS "${built}"
+        src/gamescopereaper
+    BUILD_BYPRODUCTS "${built}" "${reaper}"
     INSTALL_COMMAND ""
     USES_TERMINAL_CONFIGURE ON
     USES_TERMINAL_BUILD ON
@@ -51,7 +54,8 @@ file(CONFIGURE OUTPUT "${root}/OpenSUGamescopeConfig.cmake" @ONLY CONTENT [=[
 get_filename_component(_opensu_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
 set(OpenSUGamescope_COMMIT "@OPENSU_GAMESCOPE_COMMIT@")
 set(OpenSUGamescope_EXECUTABLE "${_opensu_prefix}/libexec/opensu/gamescope")
+set(OpenSUGamescope_REAPER "${_opensu_prefix}/libexec/opensu/gamescopereaper")
 unset(_opensu_prefix)
 ]=])
-install(PROGRAMS "${built}" DESTINATION libexec/opensu)
+install(PROGRAMS "${built}" "${reaper}" DESTINATION libexec/opensu)
 install(FILES "${root}/OpenSUGamescopeConfig.cmake" DESTINATION lib/cmake/OpenSUGamescope)

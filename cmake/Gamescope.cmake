@@ -23,14 +23,19 @@ set(OPENSU_GAMESCOPE_RELATIVE "${CMAKE_INSTALL_LIBEXECDIR}/opensu/gamescope")
 function(opensu_add_gamescope)
     opensu_require_thirdparty(OpenSUGamescope "${OPENSU_GAMESCOPE_COMMIT}" OPENSU_BUILD_GAMESCOPE)
     set(staged "${CMAKE_BINARY_DIR}/${OPENSU_GAMESCOPE_RELATIVE}")
-    add_custom_command(OUTPUT "${staged}"
+    # The reaper Gamescope starts each child through, found beside it.
+    get_filename_component(stagedDir "${staged}" DIRECTORY)
+    set(reaper "${stagedDir}/gamescopereaper")
+    add_custom_command(OUTPUT "${staged}" "${reaper}"
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${OpenSUGamescope_EXECUTABLE}" "${staged}"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${OpenSUGamescope_REAPER}" "${reaper}"
         COMMAND "${CMAKE_COMMAND}" "-DBINARY=${staged}"
             -P "${CMAKE_SOURCE_DIR}/cmake/GamescopeLddCheck.cmake"
-        DEPENDS "${OpenSUGamescope_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/cmake/GamescopeLddCheck.cmake"
+        DEPENDS "${OpenSUGamescope_EXECUTABLE}" "${OpenSUGamescope_REAPER}"
+            "${CMAKE_SOURCE_DIR}/cmake/GamescopeLddCheck.cmake"
         COMMENT "Staging Gamescope"
         VERBATIM)
-    add_custom_target(opensu_gamescope DEPENDS "${staged}")
+    add_custom_target(opensu_gamescope DEPENDS "${staged}" "${reaper}")
 
-    install(PROGRAMS "${staged}" DESTINATION "${CMAKE_INSTALL_LIBEXECDIR}/opensu")
+    install(PROGRAMS "${staged}" "${reaper}" DESTINATION "${CMAKE_INSTALL_LIBEXECDIR}/opensu")
 endfunction()
