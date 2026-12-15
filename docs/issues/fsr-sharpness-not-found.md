@@ -16,3 +16,6 @@ The setting exists: `scaling.filter` and `scaling.sharpness` (`src/settings/scal
 written to Gamescope's `GAMESCOPE_FSR_SHARPNESS` by `src/app/game_presentation_gamescope.cpp`.
 Not yet reproduced: where the row is offered, whether a change reaches the picture, and what
 upscaling a remote guest's picture gets.
+
+The player, 2026-12-15 (Fedora): Fedora's screen is 4K, yet openSU's stage there came up at
+1536x864 (the player saw it as about 800p); it should be the screen's own resolution.
