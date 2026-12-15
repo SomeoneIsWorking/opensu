@@ -20,3 +20,5 @@ openSU updates itself as an app; running on the openSU OS image (`opensu-os`, no
 Ally) it also updates the OS (bootc); and it may update the player's Flatpak apps as well.
 The same day: the player's phone runs a very old openSU build; with the updater it updates from
 openSU itself instead of an install over wireless adb, so the Android APK's self-update comes first.
+Also that day: one Updates screen lists every available update, games' and the system's, split
+into tabs so each kind stays apart (games, openSU, the OS, Flatpaks).
