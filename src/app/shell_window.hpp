@@ -141,6 +141,9 @@ class ShellWindow {
     [[nodiscard]] const PointerFrame& pointer() const noexcept {
         return pointer_;
     }
+    /// Keeps the screen from dimming and the machine from idling to sleep while a game is played,
+    /// or leaves both to the system; a pad's presses are not activity the desktop sees.
+    void keepScreenOn(bool on);
     /// Holds the pointer in the window, hidden, so it reports only motion (`PointerFrame::counts`),
     /// or lets it go.
     void holdPointer(bool held);

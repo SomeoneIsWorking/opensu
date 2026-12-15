@@ -114,6 +114,8 @@ ShellWindow::ShellWindow(const Options& options)
     SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "0");
     // The window's close is told apart from a quit: with a tray it only hides the window.
     SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
+    // SDL inhibits the screensaver with its first window; openSU asks only while a game plays.
+    keepScreenOn(false);
     // No text until a field takes it: SDL may start text input with the window.
     SDL_StopTextInput(window_.window());
     lucent::info("shell", "drawing on {} through {}, {} window, {}", window_.deviceName(),
@@ -223,6 +225,17 @@ void ShellWindow::takeText(bool typing, bool screenKeyboard) {
     if (typing) {
         SDL_StartTextInput(window_.window());
     }
+}
+
+void ShellWindow::keepScreenOn(bool on) {
+    if (on) {
+        SDL_DisableScreenSaver();
+    } else {
+        SDL_EnableScreenSaver();
+    }
+    lucent::info("shell", "the screen {}",
+                 on ? "stays on while the game plays"
+                    : "dims and the machine sleeps as the system says");
 }
 
 void ShellWindow::holdPointer(bool held) {

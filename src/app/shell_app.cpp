@@ -2140,6 +2140,7 @@ void ShellApp::serviceRequests() {
                   window_->touchSurface());
     if (const bool inGame = running || remotePlay_.showing(); inGame != shell_.inGame()) {
         shell_.setInGame(inGame);
+        window_->keepScreenOn(inGame);
         closePages();
         panels_.endLaunch();
         if (!running) {
@@ -2248,6 +2249,10 @@ int ShellApp::run() {
         integrationWizard_.service();
         plugins_.service();
         lan_.service();
+        if (host_.sleep) {
+            host_.sleep->hold(lan_.node() != nullptr && preferences_.values().lanShareGames,
+                              "hosting games for other devices");
+        }
         lanRoms_.service();
         lanProfiles_.service();
         lanLoginAsks_.service();

@@ -40,6 +40,8 @@ HostServices HostServices::detect(const config::Config& config, bool hidden) {
     if (hidden) {
         services.screens =
             host::makeReadOnlyScreens(std::move(services.screens), std::string{hiddenRunRefusal});
+    } else {
+        services.sleep = std::make_unique<host::LogindSleepBlock>();
     }
     return services;
 }

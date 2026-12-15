@@ -44,12 +44,6 @@ ui::SettingsCategory LanSettings::page() const {
         std::string{streamMeterId}, "Stream meter",
         "Latency, bitrate and frames over a game streamed from another " OPENSU_DISPLAY_NAME,
         preferences_.values().streamMeter));
-    page.rows.push_back(
-        ui::makeToggle(std::string{shareGamesId}, "Share games here",
-                       "Paired " OPENSU_DISPLAY_NAME "s"
-                       " list and play the games installed here; off, this one only plays "
-                       "theirs",
-                       preferences_.values().lanShareGames));
     if (node == nullptr) {
         page.rows.push_back(ui::makeRow("lan.status", RowKind::Info, "Not running",
                                         "LAN could not start; see the log", "Off"));
@@ -113,6 +107,14 @@ ui::SettingsCategory LanSettings::page() const {
                         "Pair with any " OPENSU_DISPLAY_NAME " found here to list its games", ""));
     }
     return page;
+}
+
+ui::SettingsRow LanSettings::hostingRow() const {
+    return ui::makeToggle(std::string{shareGamesId}, "Host games for other devices",
+                          "Paired " OPENSU_DISPLAY_NAME "s"
+                          " list and play the games installed here, and this device stays awake "
+                          "for them, its screen still dimming; it plays theirs either way",
+                          preferences_.values().lanShareGames);
 }
 
 bool LanSettings::owns(const std::string& id) {

@@ -29,9 +29,11 @@ whether that openSU is Online or Offline. While it is off the network its games 
 its tile, where Play says so; Home, All games, search and other games' versions leave them out
 until it is back. They are checked again every minute.
 
-Settings › LAN › **Share games here** decides whether the paired openSUs list and play this
-one's games. Turned off, it only plays theirs: they drop its games from their Library and it refuses
-to start one for them. A handheld that only ever plays games from your PC keeps it off.
+Settings › Streaming › **Host games for other devices** decides whether the paired openSUs list
+and play this one's games. Turned off, it only plays theirs: they drop its games from their Library
+and it refuses to start one for them. A handheld that only ever plays games from your PC keeps it
+off. While it is on, this device does not go to sleep, so the others can reach it; its screen
+still dims and turns off as the system says.
 
 ## Settings › LAN
 

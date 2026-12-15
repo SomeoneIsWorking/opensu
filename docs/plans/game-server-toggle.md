@@ -29,4 +29,8 @@ devices' games.
 
 ## Status
 
-Not started.
+In progress. Built 2026-12-15: the switch is Settings › Streaming › Host games for other devices
+(`lanShareGames`, `LanSettings::hostingRow`), moved from Settings › LAN with its saved value. While
+it is on, logind's sleep inhibitor keeps the machine awake for the other devices, and the screen
+still dims ([sleep-and-dimming-blocked](../issues/sleep-and-dimming-blocked.md)). Still to
+build: the per-device "control games here" permission folded into it, and the tray behaviour.

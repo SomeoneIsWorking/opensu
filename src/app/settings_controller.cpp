@@ -221,6 +221,7 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
         pages.push_back(ui::withIcon(lan_.page(), ui::Icon::QuickNetwork));
         headWith(pages.back(), IntegrationSettings::removeRow("lan"));
         pages.push_back(layers_.streamingPage());
+        headWith(pages.back(), lan_.hostingRow());
     }
     pages.push_back(ui::withIcon(online_.page(), ui::Icon::Globe));
     pages.push_back(ui::withIcon(profiles_.page(), ui::Icon::Person));

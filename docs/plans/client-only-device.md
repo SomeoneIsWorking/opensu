@@ -19,7 +19,8 @@ Asked 2026-12-03 (ROG Ally): streaming itself should be a permission: the Ally s
 
 ## Status
 
-Built 2026-12-03: Settings › LAN › Share games here (`lanShareGames`). Off, `LanService::offerGames`
+Built 2026-12-03: Settings › LAN › Share games here (`lanShareGames`); since 2026-12-15 it is
+Settings › Streaming › Host games for other devices. Off, `LanService::offerGames`
 gives the node an empty listing, so peers' shelves empty on the next library news and
 `/lan/play` finds no game to start. Shown on the Ally: off, fedora logged "bazzite lists 0 games"
 (130 before). The Ally is left with it off.

@@ -34,6 +34,8 @@ class LanSettings {
     static constexpr std::string_view categoryId = "lan";
 
     [[nodiscard]] ui::SettingsCategory page() const;
+    /// Host games for other devices (`lanShareGames`), which Settings › Streaming shows.
+    [[nodiscard]] ui::SettingsRow hostingRow() const;
     [[nodiscard]] static bool owns(const std::string& id);
     /// Acts on row `id`: the name opens its card, Pair pairs, Remove asks first, Share saves
     /// turns over.
