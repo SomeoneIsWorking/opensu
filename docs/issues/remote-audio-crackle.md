@@ -102,5 +102,18 @@ up the two clocks' drift; the queue is dropped only past four holds. `live_pacin
 sound ran dry N times and dropped M times, holding T ms at the end; ... packets came p50 ...,
 longest ... apart, K over 50 ms`, and each pause over 30 ms is logged.
 
-Not yet shown on the Ally.
+Shown on the Ally (guest, its own openSU on fce8485c+, 5 GHz Wi-Fi) of Fedora hosting Kirby & the
+Amazing Mirror in mGBA, 2026-12-16:
+
+- 180 s on a calm link: `live sound ran dry 1 times and dropped 0 times, holding 49 ms at the end;
+  17971 packets came p50 10 ms, p99 14 ms, p99.9 20 ms, longest 220 ms apart, 1 over 50 ms`. The
+  one dry was the 220 ms pause 3.4 s in, as the stream opened; its burst was played, not dropped,
+  and the hold came back down to 49 ms once that gap was two minutes old. The host took 48001
+  frames a second.
+- The host's openSU frozen for 130 ms (SIGSTOP) 34 s in: the guest logged a 133 ms pause at 3 s
+  (the opening, dry once) and a 141 ms pause at 34.5 s that played through, holding 166 ms,
+  neither dry nor dropped. mGBA crashed (SIGSEGV) 6 s after that freeze, which ended the session;
+  freezing the host's whole process is not a real-world gap, and the crash is not followed up here.
+
+Status stays investigating until the player hears a session on the Ally.
 
