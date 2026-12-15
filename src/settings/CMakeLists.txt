@@ -19,6 +19,15 @@ target_link_libraries(opensu_keyboard_setting PUBLIC opensu::input nlohmann_json
     PRIVATE lucent::lucent)
 target_compile_features(opensu_keyboard_setting PUBLIC cxx_std_20)
 opensu_warnings(opensu_keyboard_setting)
+
+# The pads' calibrations alone, which opensu-pads reads.
+add_library(opensu_pad_calibration_setting STATIC pad_calibration_setting.cpp)
+add_library(opensu::pad_calibration_setting ALIAS opensu_pad_calibration_setting)
+target_include_directories(opensu_pad_calibration_setting PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_link_libraries(opensu_pad_calibration_setting PUBLIC opensu::pad nlohmann_json::nlohmann_json
+    PRIVATE lucent::lucent)
+target_compile_features(opensu_pad_calibration_setting PUBLIC cxx_std_20)
+opensu_warnings(opensu_pad_calibration_setting)
 opensu_shell_part()
 
 add_library(opensu_settings STATIC settings.cpp install_folders.cpp integrations.cpp mapping_store.cpp
@@ -28,7 +37,7 @@ add_library(opensu::settings ALIAS opensu_settings)
 target_link_libraries(opensu_settings PRIVATE nlohmann_json::nlohmann_json)
 target_include_directories(opensu_settings PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/..")
 target_link_libraries(opensu_settings PUBLIC opensu::library opensu::input opensu::setting_layers
-    opensu::keyboard_setting
+    opensu::keyboard_setting opensu::pad_calibration_setting
     PRIVATE opensu::fileio lucent::lucent)
 target_compile_features(opensu_settings PUBLIC cxx_std_20)
 opensu_warnings(opensu_settings)

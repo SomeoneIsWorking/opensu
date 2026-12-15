@@ -14,6 +14,7 @@
 #include "fileio/atomic_write.hpp"
 #include "keyboard_setting.hpp"
 #include "lucent/log.h"
+#include "pad_calibration_setting.hpp"
 
 namespace opensu::settings {
 namespace {
@@ -45,10 +46,6 @@ constexpr const char* realWiiRemotesKey = "realWiiRemotes";
 constexpr const char* ringLightColourKey = "ringLightColour";
 constexpr const char* ringLightBrightnessKey = "ringLightBrightness";
 constexpr const char* wiiPointerKey = "wiiPointer";
-constexpr const char* padCalibrationsKey = "padCalibrations";
-constexpr const char* triggerPullKey = "triggerPull";
-/// Each stick's reach, left then right (`gamepad::PadCalibration::gates`).
-constexpr std::array<const char*, 2> gateKeys{"leftGate", "rightGate"};
 constexpr std::array<const char*, 4> wiiPointerEdges{"left", "right", "top", "bottom"};
 constexpr const char* nightLightKey = "nightLight";
 constexpr const char* quickSettingsKey = "quickSettings";
@@ -131,64 +128,16 @@ class Reader {
                                        .bottom = found->at("bottom").get<float>()};
     }
 
-    /// The calibrated pads: each pad's axes by evdev code, each `[low, rest, high]`, and its
-    /// left trigger's pull on the left stick as `triggerPull`.
-    void padCalibrations(const char* name, gamepad::PadCalibrations& out,
-                         const char* fallback) const {
+    /// The calibrated pads (`padCalibrationsIn`).
+    void padCalibrations(gamepad::PadCalibrations& out, const char* fallback) const {
+        const char* name = padCalibrationsKey.data();
         const auto found = document_.find(name);
         if (found == document_.end()) {
             return;
         }
-        if (!found->is_object()) {
-            reject(name, *found, fallback);
-            return;
-        }
-        for (const auto& [key, axes] : found->items()) {
-            if (!axes.is_object()) {
-                reject(name, axes, fallback);
-                continue;
-            }
-            gamepad::PadCalibration calibration;
-            for (const auto& [code, ends] : axes.items()) {
-                if (const auto gate = std::ranges::find(gateKeys, code); gate != gateKeys.end()) {
-                    const bool valid = ends.is_array() && ends.size() == gamepad::gateDirections &&
-                                       std::ranges::all_of(ends, [](const json& reach) {
-                                           return reach.is_number() && reach.get<double>() > 0.0 &&
-                                                  reach.get<double>() < 2.0;
-                                       });
-                    if (valid) {
-                        calibration.gates[static_cast<std::size_t>(gate - gateKeys.begin())] =
-                            ends.get<gamepad::StickGate>();
-                    } else {
-                        reject(name, ends, fallback);
-                    }
-                    continue;
-                }
-                if (code == triggerPullKey) {
-                    if (ends.is_number() && std::abs(ends.get<double>()) <= 1.0) {
-                        calibration.triggerPullX = ends.get<float>();
-                    } else {
-                        reject(name, ends, fallback);
-                    }
-                    continue;
-                }
-                const bool valid = ends.is_array() && ends.size() == 3 &&
-                                   std::ranges::all_of(ends,
-                                                       [](const json& end) {
-                                                           return end.is_number_integer();
-                                                       }) &&
-                                   code.size() == 1 && code[0] >= '0' && code[0] <= '5';
-                if (!valid) {
-                    reject(name, ends, fallback);
-                    continue;
-                }
-                calibration.axes[static_cast<std::uint16_t>(code[0] - '0')] =
-                    gamepad::AxisCalibration{ends[0].get<std::int32_t>(),
-                                             ends[1].get<std::int32_t>(),
-                                             ends[2].get<std::int32_t>()};
-            }
-            out[key] = std::move(calibration);
-        }
+        out = padCalibrationsIn(*found, [&](const json& value) {
+            reject(name, value, fallback);
+        });
     }
 
     void integer(const char* name, int low, int high, int& out, const char* fallback) const {
@@ -665,8 +614,7 @@ Settings readDocument(const json& document, const std::string& file) {
     read.boolean(portraitKey, settings.portrait, "standing in landscape");
     read.boolean(realWiiRemotesKey, settings.realWiiRemotes, "Wii games play real remotes");
     read.pointerRange(wiiPointerKey, settings.wiiPointer, "the camera's whole view is the screen");
-    read.padCalibrations(padCalibrationsKey, settings.padCalibrations,
-                         "that pad reads as it reports");
+    read.padCalibrations(settings.padCalibrations, "that pad reads as it reports");
     read.text(ringLightColourKey, settings.ringLightColour, "the ring lights are left alone");
     read.integer(ringLightBrightnessKey, 0, 100, settings.ringLightBrightness,
                  "at full brightness");
@@ -931,23 +879,7 @@ json documentOf(const Settings& settings) {
                                    {"bottom", range->bottom}};
     }
     if (!settings.padCalibrations.empty()) {
-        json pads = json::object();
-        for (const auto& [key, calibration] : settings.padCalibrations) {
-            json axes = json::object();
-            for (const auto& [code, axis] : calibration.axes) {
-                axes[std::to_string(code)] = {axis.low, axis.rest, axis.high};
-            }
-            if (calibration.triggerPullX) {
-                axes[triggerPullKey] = *calibration.triggerPullX;
-            }
-            for (std::size_t stick = 0; stick < gateKeys.size(); ++stick) {
-                if (!calibration.gates[stick].empty()) {
-                    axes[gateKeys[stick]] = calibration.gates[stick];
-                }
-            }
-            pads[key] = std::move(axes);
-        }
-        document[padCalibrationsKey] = std::move(pads);
+        document[std::string{padCalibrationsKey}] = padCalibrationsJson(settings.padCalibrations);
     }
     if (settings.interfaceSounds) {
         document[interfaceSoundsKey] = std::string{key(*settings.interfaceSounds)};
