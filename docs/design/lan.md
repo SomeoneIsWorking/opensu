@@ -563,7 +563,8 @@ that profile's; the host's own active profile does not change.
   (`ui::StreamMeterPainter`), its line written again only when the reading changed. Good up to
   50 ms latency, 20 ms round trip and 1% lost; Poor past 100 ms, 60 ms or 5%; Fair between. `stream::GuestAudio`
   decodes each Opus packet, conceals up to ten lost ones, and plays on the shell's device
-  (`audio::LiveSound`, at most 60 ms queued) when the shell plays sounds.
+  (`audio::LiveSound`, holding what `audio::LivePacing` asks: the last two minutes' longest gap
+  between packets plus 25 ms) when the shell plays sounds.
 - Input: while the remote game has the controls (streaming, no Guide menu or other menu open), the
   shell's pad buttons other than Guide, the first pad's sticks and triggers' travel (0–255), the
   held keys (at most 16) and the pointer over the picture with its buttons held, the wheel's

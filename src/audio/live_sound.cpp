@@ -9,19 +9,10 @@
 #include "lucent/log.h"
 
 namespace opensu::audio {
-namespace {
-
-int bytesOf(std::chrono::milliseconds length, int rate, int channels) {
-    return static_cast<int>(static_cast<long long>(rate) * channels *
-                            static_cast<long long>(sizeof(float)) * length.count() / 1000);
-}
-
-} // namespace
 
 LiveSound::LiveSound(SDL_AudioDeviceID device, int rate, int channels,
                      std::shared_ptr<const void> hold)
-    : hold_{std::move(hold)}, cushionBytes_{bytesOf(cushion, rate, channels)},
-      deepestBytes_{bytesOf(deepest, rate, channels)} {
+    : hold_{std::move(hold)}, rate_{rate}, channels_{channels} {
     const SDL_AudioSpec spec{.format = SDL_AUDIO_F32, .channels = channels, .freq = rate};
     stream_ = SDL_CreateAudioStream(&spec, nullptr);
     if (stream_ == nullptr || !SDL_BindAudioStream(device, stream_)) {
@@ -35,39 +26,48 @@ LiveSound::LiveSound(SDL_AudioDeviceID device, int rate, int channels,
         lucent::info("sound", "live sound at {} Hz plays on a device taking {} frames at {} Hz",
                      rate, periodFrames, played.freq);
     }
-    msPerByte_ = 1000.0 / (static_cast<double>(rate) * channels * sizeof(float));
 }
 
 LiveSound::~LiveSound() {
-    lucent::info("sound", "live sound ran dry {} times and dropped {} times", dry_, dropped_);
+    lucent::info("sound", "live sound {}", pacing_.summary());
     SDL_DestroyAudioStream(stream_);
 }
 
+LivePacing::Ms LiveSound::lengthOf(std::size_t samples) const {
+    return LivePacing::Ms{1000.0 * static_cast<double>(samples) /
+                          (static_cast<double>(rate_) * channels_)};
+}
+
 void LiveSound::feed(std::span<const float> samples) {
-    const int queued = SDL_GetAudioStreamQueued(stream_);
-    const auto now = std::chrono::steady_clock::now();
-    lucent::debug("soundtrace", "fed {:.1f} ms after the last, {:.1f} ms queued{}",
-                  std::chrono::duration<double, std::milli>(now - fedAt_).count(),
-                  queued * msPerByte_, started_ ? "" : " (filling)");
-    fedAt_ = now;
-    if (queued > deepestBytes_) {
-        SDL_ClearAudioStream(stream_);
-        ++dropped_;
-        started_ = false;
-    } else if (started_ && queued == 0) {
-        ++dry_;
-        started_ = false;
+    const LivePacing::Clock::time_point now = LivePacing::Clock::now();
+    if (lastPacket_ && now - *lastPacket_ >= pauseLogged) {
+        lucent::info(
+            "sound", "live sound paused {} ms at {} ms",
+            std::chrono::duration_cast<std::chrono::milliseconds>(now - *lastPacket_).count(),
+            std::chrono::duration_cast<std::chrono::milliseconds>(*lastPacket_ - opened_).count());
     }
-    if (started_) {
+    const int queuedBytes = SDL_GetAudioStreamQueued(stream_);
+    const LivePacing::Ms queued = lengthOf(static_cast<std::size_t>(queuedBytes) / sizeof(float));
+    lucent::debug("soundtrace", "fed {:.1f} ms after the last, {:.1f} ms queued, rate {:.4f}{}",
+                  lastPacket_ ? LivePacing::Ms{now - *lastPacket_}.count() : 0.0, queued.count(),
+                  pacing_.rate(), pacing_.playing() ? "" : " (filling)");
+    lastPacket_ = now;
+    const LivePacing::Arrival arrival = pacing_.arrive(now, queued);
+    if (arrival.drop) {
+        SDL_ClearAudioStream(stream_);
+    }
+    if (pacing_.playing()) {
+        SDL_SetAudioStreamFrequencyRatio(stream_, static_cast<float>(pacing_.rate()));
         SDL_PutAudioStreamData(stream_, samples.data(), static_cast<int>(samples.size_bytes()));
         return;
     }
     held_.insert(held_.end(), samples.begin(), samples.end());
-    if (std::span<const float>{held_}.size_bytes() >= static_cast<std::size_t>(cushionBytes_)) {
+    if (pacing_.releases(lengthOf(held_.size()))) {
+        SDL_SetAudioStreamFrequencyRatio(stream_, 1.0F);
         SDL_PutAudioStreamData(stream_, held_.data(),
                                static_cast<int>(std::span<const float>{held_}.size_bytes()));
         held_.clear();
-        started_ = true;
+        pacing_.started();
     }
 }
 

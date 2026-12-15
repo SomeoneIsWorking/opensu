@@ -85,6 +85,22 @@ Shown, the Ally as guest over 5 GHz Wi-Fi, 120 s sessions, the host's line and t
 
 Left: one Wi-Fi gap of about 130 ms still empties the Ally's 50 ms cushion, then the burst after it
 overfills the 150 ms ceiling (dry and dropped in pairs, about 0.1 to 0.2 a second in sessions
-with such gaps). That is the guest's queue, which the unmerged `remote-audio-pacing` branch addresses; not yet heard on the
-Ally by the player.
+with such gaps).
+
+## The guest's queue (2026-12-16)
+
+Cause: `src/audio/live_sound.cpp` `LiveSound::feed` held a fixed 50 ms and dropped everything past
+150 ms, so each Wi-Fi gap longer than 50 ms ran it dry and the burst after it was dropped.
+
+Fixed: `audio::LivePacing`, ported from the `remote-audio-pacing` branch (`1be8b71a`) with its
+target rule replaced. The branch grew the hold by half at each dry and shortened it 10 ms each
+steady 10 s, which forgot a gap that came every 20 s and ran dry again every few gaps. The hold now
+is the longest gap between packets of the last two minutes plus 25 ms (a device pull), between 40
+and 300 ms; while playing the rate stays within 1% of 1 to keep the queue there, which also takes
+up the two clocks' drift; the queue is dropped only past four holds. `live_pacing_test` plays a
+130 ms gap every 20 s for 5 minutes: dry once, dropped never. The session's line now reads `live
+sound ran dry N times and dropped M times, holding T ms at the end; ... packets came p50 ...,
+longest ... apart, K over 50 ms`, and each pause over 30 ms is logged.
+
+Not yet shown on the Ally.
 

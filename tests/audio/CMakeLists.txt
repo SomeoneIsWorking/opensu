@@ -22,3 +22,8 @@ target_link_libraries(shipped_sounds_test PRIVATE opensu::audio opensu::settings
 target_compile_definitions(shipped_sounds_test PRIVATE OPENSU_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets")
 opensu_warnings(shipped_sounds_test)
 add_test(NAME shipped_sounds COMMAND shipped_sounds_test)
+
+add_executable(live_pacing_test live_pacing_test.cpp)
+target_link_libraries(live_pacing_test PRIVATE opensu::audio_model)
+opensu_warnings(live_pacing_test)
+add_test(NAME live_pacing COMMAND live_pacing_test)
