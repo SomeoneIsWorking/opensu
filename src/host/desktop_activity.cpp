@@ -9,15 +9,6 @@
 
 namespace opensu::host {
 
-void DesktopActivity::follow(std::uint64_t padInputs, Clock::time_point now) {
-    if (padInputs == toldInputs_ || (toldAt_ && now - *toldAt_ < tellEvery)) {
-        return;
-    }
-    toldInputs_ = padInputs;
-    toldAt_ = now;
-    tell();
-}
-
 namespace {
 
 sdbus::Bus openSessionBus() {

@@ -25,8 +25,16 @@ class DesktopActivity {
     DesktopActivity& operator=(DesktopActivity&&) = delete;
 
     /// Tells the desktop when `padInputs` (`input::LastDevice::padInputs`) moved since it was last
-    /// told and `tellEvery` has passed by `now`.
-    void follow(std::uint64_t padInputs, Clock::time_point now);
+    /// told and `tellEvery` has passed by `now`. Inline: the shell calls it on every platform, and
+    /// only Linux builds this module's library.
+    void follow(std::uint64_t padInputs, Clock::time_point now) {
+        if (padInputs == toldInputs_ || (toldAt_ && now - *toldAt_ < tellEvery)) {
+            return;
+        }
+        toldInputs_ = padInputs;
+        toldAt_ = now;
+        tell();
+    }
 
   private:
     /// Says the player is there, without waiting for an answer.
