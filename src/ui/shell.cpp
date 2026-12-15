@@ -204,20 +204,23 @@ void Shell::drawPicture(Canvas& canvas, const gpu2d::TextureView& picture,
     canvas.fillRect(gpu2d::Rect{0.0F, 0.0F, static_cast<float>(width), static_cast<float>(height)},
                     black);
     const float own = static_cast<float>(picture.width) / static_cast<float>(picture.height);
-    const display::Placed placed =
+    display::Placed placed =
         display::letterboxBetween({.width = width, .height = height}, static_cast<int>(safe_.top),
                                   pictureBand_, pictureShape_ > 0.0F ? pictureShape_ : own);
+    if (pictureScaling_.wholeSteps) {
+        placed = display::wholeSteps(placed, {.width = picture.width, .height = picture.height});
+    }
     const gpu2d::Rect where{static_cast<float>(placed.x), static_cast<float>(placed.y),
                             static_cast<float>(placed.width), static_cast<float>(placed.height)};
-    if (pictureFilter_ || placed.width <= picture.width) {
+    if (pictureScaling_.filter || placed.width <= picture.width) {
         gpu2d::TextureView sampled = picture;
-        sampled.filter = pictureFilter_.value_or(gpu2d::Filter::Linear);
+        sampled.filter = pictureScaling_.filter.value_or(gpu2d::Filter::Linear);
         canvas.image(sampled,
                      gpu2d::Rect{0.0F, 0.0F, static_cast<float>(picture.width),
                                  static_cast<float>(picture.height)},
                      where, white);
     } else {
-        canvas.upscaled(picture, where, std::nullopt);
+        canvas.upscaled(picture, where, pictureScaling_.sharpenStops);
     }
 }
 

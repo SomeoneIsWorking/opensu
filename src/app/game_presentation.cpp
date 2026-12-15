@@ -153,8 +153,8 @@ void GamePresentation::applyScaling(bool resize) {
     settings::ScreenSize size = screen_.value();
     Upscale upscale{.sharpness = gamescopeDefaultSharpness};
     if (game != nullptr) {
-        const settings::ScalingSettings resolved =
-            settings::resolveScaling(gameSettings_.layers(), library::layerKeysOf(*game));
+        const settings::ScalingSettings resolved = settings::resolveScaling(
+            gameSettings_.layers(), library::layerKeysOf(*game), settings::Upscaler::Gamescope);
         size = resolved.renderSize(shownOn().value());
         upscale = Upscale{.filter = resolved.filter, .sharpness = resolved.gamescopeSharpness()};
     }
@@ -204,7 +204,9 @@ PresentationSummary GamePresentation::scalingSummary(const settings::SettingLook
                                                      const std::string& where) const {
     return PresentationSummary{
         .id = "scaling.summary",
-        .line = settings::scalingSummary(settings::resolveScaling(applies, where), screen_),
+        .line = settings::scalingSummary(
+            settings::resolveScaling(applies, where, settings::Upscaler::Gamescope), screen_,
+            settings::Upscaler::Gamescope),
         .note = noted("Gamescope draws the game at this size and upscales it to the screen")};
 }
 

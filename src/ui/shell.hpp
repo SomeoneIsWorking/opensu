@@ -51,6 +51,16 @@
 
 namespace opensu::ui {
 
+/// How a picture smaller than its place is enlarged to it.
+struct PictureScaling {
+    /// The filter; without one, AMD FSR.
+    std::optional<gpu2d::Filter> filter;
+    /// FSR's sharpening in stops below its strongest, 0 to 2.
+    float sharpenStops{0.0F};
+    /// Only in whole steps, centred in its place.
+    bool wholeSteps{false};
+};
+
 class Shell {
   public:
     using Clock = std::chrono::steady_clock;
@@ -225,11 +235,10 @@ class Shell {
         picture_ = picture;
     }
 
-    /// The picture's shape, width over height, 0 for its own, and the filter that scales it;
-    /// without one, FSR.
-    void setPictureShape(float shape, std::optional<gpu2d::Filter> filter) noexcept {
+    /// The picture's shape, width over height, 0 for its own, and how it is enlarged.
+    void setPictureShape(float shape, PictureScaling scaling) noexcept {
         pictureShape_ = shape;
-        pictureFilter_ = filter;
+        pictureScaling_ = scaling;
     }
     /// How much of the target's bottom the picture stays out of, for controls under it.
     void setPictureBand(int band) noexcept {
@@ -357,7 +366,7 @@ class Shell {
     std::optional<gpu2d::TextureView> picture_;
     int pictureBand_{0};
     float pictureShape_{0.0F};
-    std::optional<gpu2d::Filter> pictureFilter_;
+    PictureScaling pictureScaling_;
     std::optional<gpu2d::TextureView> pictureControls_;
 };
 

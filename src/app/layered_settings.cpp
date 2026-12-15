@@ -151,6 +151,7 @@ settings::Schema LayeredSettings::schemaOf(const EditorContext& context) const {
     settings::Schema schema;
     if (context.streaming) {
         settings::declareRemoteStream(schema);
+        settings::declareScaling(schema, std::nullopt, settings::Upscaler::Guest);
         return schema;
     }
     const library::roms::EmulatorCatalog& catalog = found_().catalog();
@@ -171,9 +172,10 @@ settings::Schema LayeredSettings::schemaOf(const EditorContext& context) const {
         }
         // What the stream gives up first holds with no generator too.
         settings::declareRemoteStream(schema);
+        settings::declareScaling(schema, std::nullopt, settings::Upscaler::Guest);
     } else if (GamePresentation::supported()) {
         settings::declareFrameGen(schema);
-        settings::declareScaling(schema, presentation_.screen());
+        settings::declareScaling(schema, presentation_.screen(), settings::Upscaler::Gamescope);
     } else if (video && RemoteFrameGen::built()) {
         // Outside Gamescope only the runner's own generator runs.
         settings::declareFrameGen(schema);
@@ -251,6 +253,15 @@ LayeredSettings::summaryOf(std::string_view section, const EditorContext& contex
         return presentation_.frameGenSummary(applies, where);
     }
     if (section == settings::scalingSection) {
+        if (const std::optional<library::Game> game = gameOf(context);
+            context.streaming || (game && !game->hostId.empty())) {
+            return PresentationSummary{
+                .id = "scaling.summary",
+                .line = settings::scalingSummary(
+                    settings::resolveScaling(applies, where, settings::Upscaler::Guest),
+                    std::nullopt, settings::Upscaler::Guest),
+                .note = "This screen enlarges the host's picture"};
+        }
         return presentation_.scalingSummary(applies, where);
     }
     return std::nullopt;

@@ -39,12 +39,26 @@ void clearsCutout() {
     expect(placed.x == 0 && placed.width == 720, "it keeps the width");
 }
 
+void wholeSteps() {
+    const display::Placed placed = display::wholeSteps(
+        {.x = 0, .y = 0, .width = 1920, .height = 1080}, {.width = 640, .height = 360});
+    expect(placed.width == 1920 && placed.height == 1080, "three whole steps fill 1080p");
+    const display::Placed boxed = display::wholeSteps(
+        {.x = 0, .y = 40, .width = 1920, .height = 1000}, {.width = 640, .height = 360});
+    expect(boxed.width == 1280 && boxed.height == 720, "two steps where three do not fit");
+    expect(boxed.x == 320 && boxed.y == 180, "centred in what it stands in");
+    const display::Placed large = display::wholeSteps(
+        {.x = 0, .y = 0, .width = 1280, .height = 720}, {.width = 1920, .height = 1080});
+    expect(large.width == 1280 && large.height == 720, "a picture larger than the area fits it");
+}
+
 } // namespace
 
 int main() try {
     wideScreen();
     tallScreen();
     clearsCutout();
+    wholeSteps();
     std::printf("letterbox: all checks passed\n");
     return 0;
 } catch (...) {

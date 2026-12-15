@@ -73,12 +73,39 @@ std::optional<gpu2d::TextureView> RemotePicture::view() const {
     return std::nullopt;
 }
 
+void RemotePicture::scaleAs(const settings::ScalingSettings& settings,
+                            std::optional<bool> runnerNearest) {
+    if (runnerNearest) {
+        scaling_ = ui::PictureScaling{.filter = *runnerNearest ? gpu2d::Filter::Nearest
+                                                               : gpu2d::Filter::Linear};
+        return;
+    }
+    switch (settings.filter) {
+    case settings::ScalingFilter::Linear:
+        scaling_ = ui::PictureScaling{.filter = gpu2d::Filter::Linear};
+        return;
+    case settings::ScalingFilter::Nearest:
+        scaling_ = ui::PictureScaling{.filter = gpu2d::Filter::Nearest};
+        return;
+    case settings::ScalingFilter::Integer:
+        scaling_ = ui::PictureScaling{.filter = gpu2d::Filter::Nearest, .wholeSteps = true};
+        return;
+    case settings::ScalingFilter::Fsr:
+    case settings::ScalingFilter::Nis:
+        scaling_ = ui::PictureScaling{.sharpenStops = settings.sharpenStops()};
+        return;
+    }
+}
+
 display::Placed RemotePicture::placement(display::Size window, int top, int bottom) const {
     if (!texture_ && !showsImported_) {
         return display::Placed{.x = 0, .y = 0, .width = window.width, .height = window.height};
     }
     const float own = static_cast<float>(width_) / static_cast<float>(height_);
-    return display::letterboxBetween(window, top, bottom, shape_ > 0.0F ? shape_ : own);
+    const display::Placed placed =
+        display::letterboxBetween(window, top, bottom, shape_ > 0.0F ? shape_ : own);
+    return scaling_.wholeSteps ? display::wholeSteps(placed, {.width = width_, .height = height_})
+                               : placed;
 }
 
 std::optional<std::uint32_t> RemotePicture::takeFresh() {

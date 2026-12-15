@@ -59,4 +59,22 @@ struct Placed {
     return placed;
 }
 
+/// `picture` grown by the largest whole step that fits `within`, centred there, as integer scaling
+/// shows it; `within` itself when the picture is larger.
+[[nodiscard]] inline Placed wholeSteps(Placed within, Size picture) noexcept {
+    if (picture.width <= 0 || picture.height <= 0) {
+        return within;
+    }
+    const int step = std::min(within.width / picture.width, within.height / picture.height);
+    if (step < 1) {
+        return within;
+    }
+    const int width = picture.width * step;
+    const int height = picture.height * step;
+    return Placed{.x = within.x + ((within.width - width) / 2),
+                  .y = within.y + ((within.height - height) / 2),
+                  .width = width,
+                  .height = height};
+}
+
 } // namespace opensu::display

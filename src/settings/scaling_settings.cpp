@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <utility>
 
 #include "lucent/log.h"
 
@@ -56,6 +57,19 @@ std::uint32_t sharpnessOf(const std::string& kept, std::string_view where) {
     return percent;
 }
 
+Setting sharpnessSetting(std::string help, std::string_view section) {
+    Setting sharpness;
+    sharpness.key = std::string{scalingSharpnessKey};
+    sharpness.label = "Sharpness";
+    sharpness.help = std::move(help);
+    sharpness.section = std::string{section};
+    sharpness.type = SettingType::Slider;
+    sharpness.range = scalingSharpnessRange;
+    sharpness.unit = "%";
+    sharpness.fallback = std::to_string(scalingSharpnessDefault);
+    return sharpness;
+}
+
 bool sharpens(const SettingLookup& applies) {
     const std::string filter = applies(scalingFilterKey.key);
     return filter == scalingFilterChoices[1].key || filter == scalingFilterChoices[2].key;
@@ -73,7 +87,27 @@ ScreenSize ScalingSettings::renderSize(ScreenSize screen) const noexcept {
     };
 }
 
-void declareScaling(Schema& schema, std::optional<ScreenSize> screen) {
+void declareScaling(Schema& schema, std::optional<ScreenSize> screen, Upscaler upscaler) {
+    if (upscaler == Upscaler::Guest) {
+        Setting filter =
+            choiceSetting(guestFilterKey,
+                          "How the host's picture is enlarged to fill this screen; the "
+                          "host sends it at the game's resolution. AMD FSR also "
+                          "sharpens it, by the Sharpness below. A game the built-in "
+                          "runner plays keeps its own filter",
+                          std::string{scalingSection});
+        std::erase_if(filter.choices, [](const SettingChoice& choice) {
+            return choice.key == scalingFilterChoices[2].key;
+        });
+        schema.add(std::move(filter));
+        Setting sharpness =
+            sharpnessSetting("How much AMD FSR sharpens the enlarged picture", scalingSection);
+        sharpness.shownWhen = [](const SettingLookup& applies) {
+            return applies(scalingFilterKey.key) == scalingFilterChoices[1].key;
+        };
+        schema.add(std::move(sharpness));
+        return;
+    }
     Setting resolution;
     resolution.key = std::string{scalingResolutionKey};
     resolution.label = "Resolution";
@@ -89,37 +123,35 @@ void declareScaling(Schema& schema, std::optional<ScreenSize> screen) {
     schema.add(std::move(resolution));
 
     schema.add(choiceSetting(scalingFilterKey,
-                             "How the smaller picture is enlarged to fill the screen",
+                             "How a Resolution below Full is enlarged to fill the screen; AMD FSR "
+                             "and NVIDIA Image Scaling also sharpen it, by the Sharpness below",
                              std::string{scalingSection}));
 
-    Setting sharpness;
-    sharpness.key = std::string{scalingSharpnessKey};
-    sharpness.label = "Sharpness";
-    sharpness.help = "How much FSR or NIS sharpens the upscaled picture";
-    sharpness.section = std::string{scalingSection};
-    sharpness.type = SettingType::Slider;
-    sharpness.range = scalingSharpnessRange;
-    sharpness.unit = "%";
-    sharpness.fallback = std::to_string(scalingSharpnessDefault);
+    Setting sharpness = sharpnessSetting(
+        "How much FSR or NIS sharpens the upscaled picture; nothing is upscaled at Full",
+        scalingSection);
     sharpness.shownWhen = sharpens;
     schema.add(std::move(sharpness));
 }
 
-ScalingSettings resolveScaling(const SettingLayers& layers, const LayerKeys& keys) {
+ScalingSettings resolveScaling(const SettingLayers& layers, const LayerKeys& keys,
+                               Upscaler upscaler) {
     return resolveScaling(
-        [&layers, &keys](std::string_view key) {
+        [&layers, &keys, upscaler](std::string_view key) {
             std::string fallback = std::to_string(scalingSharpnessDefault);
             if (key == scalingResolutionKey) {
                 fallback = std::string{scalingFullSize};
             } else if (key == scalingFilterKey.key) {
-                fallback = std::string{scalingFilterKey.defaultKey()};
+                fallback = std::string{upscaler == Upscaler::Guest ? guestFilterKey.defaultKey()
+                                                                   : scalingFilterKey.defaultKey()};
             }
             return layers.resolve(keys, key, fallback).value;
         },
-        keys.game);
+        keys.game, upscaler);
 }
 
-ScalingSettings resolveScaling(const SettingLookup& applies, std::string_view where) {
+ScalingSettings resolveScaling(const SettingLookup& applies, std::string_view where,
+                               Upscaler upscaler) {
     ScalingSettings settings;
     const std::string resolution = applies(scalingResolutionKey);
     const auto share = std::ranges::find(shares, resolution, &Share::key);
@@ -130,14 +162,26 @@ ScalingSettings resolveScaling(const SettingLookup& applies, std::string_view wh
         lucent::warn("settings", "{}: {} is not a resolution; using the full size", where,
                      resolution);
     }
+    const ChoiceKey& filterKey = upscaler == Upscaler::Guest ? guestFilterKey : scalingFilterKey;
     settings.filter = static_cast<ScalingFilter>(
-        choiceIndexOrDefault(scalingFilterKey, applies(scalingFilterKey.key), where));
+        choiceIndexOrDefault(filterKey, applies(scalingFilterKey.key), where));
+    if (upscaler == Upscaler::Guest && settings.filter == ScalingFilter::Nis) {
+        settings.filter = ScalingFilter::Fsr;
+    }
     settings.sharpnessPercent = sharpnessOf(applies(scalingSharpnessKey), where);
     return settings;
 }
 
-std::string scalingSummary(const ScalingSettings& settings, std::optional<ScreenSize> screen) {
+std::string scalingSummary(const ScalingSettings& settings, std::optional<ScreenSize> screen,
+                           Upscaler upscaler) {
     std::string text;
+    if (upscaler == Upscaler::Guest) {
+        text = scalingFilterChoices[static_cast<std::size_t>(settings.filter)].label;
+        if (settings.filter == ScalingFilter::Fsr) {
+            text += " · sharpness " + std::to_string(settings.sharpnessPercent) + "%";
+        }
+        return text;
+    }
     if (!settings.reduced()) {
         text = "Full size";
     } else if (screen) {

@@ -199,6 +199,16 @@ void EditorPages::addPage(tk::Column& rows, const std::vector<settings::ScopedVa
             }
         }
     }
+    // A section with a summary (Resolution and upscaling, Frame generation) shows what it does now.
+    if (group.empty()) {
+        if (std::optional<PresentationSummary> summary =
+                settings_.summaryOf(section, context_,
+                                    settings::scopeLookup(schema_, settings_.layersOf(),
+                                                          context_.keys, context_.scopes.back()),
+                                    settings_.scopeName(context_.scopes.back()))) {
+            line = std::move(summary->line);
+        }
+    }
     const std::string& name = group.empty() ? section : group;
     rows.add<tk::Item>(pageRowId(section, group), tk::Item::Text{name, line})
         .onPress(

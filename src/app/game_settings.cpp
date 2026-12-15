@@ -21,7 +21,7 @@ settings::Schema keptSchema() {
     settings::declareRumble(schema);
     settings::declareFrameGen(schema);
     settings::declareRemoteStream(schema);
-    settings::declareScaling(schema, std::nullopt);
+    settings::declareScaling(schema, std::nullopt, settings::Upscaler::Gamescope);
     settings::declareCoreOptionFamily(schema);
     schema.addOpen(std::string{library::emulatorKey});
     schema.addOpen(std::string{library::matchKey});

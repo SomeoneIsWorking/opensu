@@ -58,7 +58,7 @@ class QuickSettingsPanel final : public ui::RowActions {
     struct Hooks {
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
-        /// The game running here in front, or null.
+        /// The game played now, here or over remote play, or null.
         std::function<const library::Game*()> game;
         /// The time as the top bar shows it.
         std::function<std::string()> clock;

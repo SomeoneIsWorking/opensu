@@ -69,8 +69,8 @@ inline constexpr std::string_view streamingSection = "Streaming";
 inline constexpr std::string_view scalingSection = "Resolution and upscaling";
 inline constexpr std::string_view coreOptionSection = "Core options";
 inline constexpr std::array<std::string_view, 6> sectionOrder{emulatorSection, videoSection,
-                                                              controlsSection, frameGenSection,
-                                                              scalingSection,  coreOptionSection};
+                                                              scalingSection,  controlsSection,
+                                                              frameGenSection, coreOptionSection};
 
 /// A choice as it is kept and as the player reads it.
 struct SettingChoice {

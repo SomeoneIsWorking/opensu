@@ -35,6 +35,7 @@
 #include "retro_launch.hpp"
 #include "screen_orientation.hpp"
 #include "settings/rumble_settings.hpp"
+#include "settings/scaling_settings.hpp"
 #include "shelf_panel_screen.hpp"
 #include "shell_frame.hpp"
 #include "stream/remote_reach.hpp"
@@ -1261,6 +1262,10 @@ const library::Game* ShellApp::gameInFront() const {
     return &launches_.game();
 }
 
+const library::Game& ShellApp::gamePlaying() const {
+    return remotePlay_.streaming() ? remotePlay_.game() : launches_.game();
+}
+
 bool ShellApp::menusBlocked() {
     return panels_.active() || paths_.active() || artworkSettings_.typing() || mappings_.active() ||
            (sessionInstall_ && sessionInstall_->active()) ||
@@ -2058,6 +2063,7 @@ void ShellApp::showGamePicture() {
     window_->presentEvery(refresh);
     if (!remotePlay_.streaming()) {
         remotePicture_->clear();
+        remoteScaled_ = false;
         if (const std::optional<gpu2d::TextureView> stage = stagePicture()) {
             shell_.setPicture(stage);
             shell_.setPictureBand(0);
@@ -2085,11 +2091,14 @@ void ShellApp::showGamePicture() {
     }
     remotePicture_->shapeAs(remotePlay_.shape());
     shell_.setPicture(remotePicture_->view());
-    const std::optional<bool> nearest = remotePlay_.nearest();
-    shell_.setPictureShape(
-        remotePlay_.shape(),
-        nearest ? std::optional{*nearest ? gpu2d::Filter::Nearest : gpu2d::Filter::Linear}
-                : std::nullopt);
+    if (!remoteScaled_) {
+        remotePicture_->scaleAs(settings::resolveScaling(gameSettings_.layers(),
+                                                         library::layerKeysOf(remotePlay_.game()),
+                                                         settings::Upscaler::Guest),
+                                remotePlay_.nearest());
+        remoteScaled_ = true;
+    }
+    shell_.setPictureShape(remotePlay_.shape(), remotePicture_->scaling());
     shell_.setPictureBand(remoteTouch_->band());
     shell_.setPictureControls(remoteTouch_->view());
     shell_.setStreamMeter(preferences_.values().streamMeter

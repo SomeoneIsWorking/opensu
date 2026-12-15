@@ -432,6 +432,9 @@ class ShellApp final {
     /// The game whose window is in front: the running game, unless Gamescope's focus is on
     /// another window; null when none.
     [[nodiscard]] const library::Game* gameInFront() const;
+    /// The game the player plays while one runs: the remote one while streaming, else the one
+    /// launched here. Its settings are what Quick settings' Game tab and the Guide open.
+    [[nodiscard]] const library::Game& gamePlaying() const;
     /// Runs ROM `game` on emulator `name` from now on, and keeps the pick.
     /// The store copies with a launch button each on `game`'s page here.
     [[nodiscard]] std::vector<library::Game> copiesOffered(const library::Game& game) const;
@@ -573,6 +576,8 @@ class ShellApp final {
     ui::Shell shell_;
     /// The remote game's picture the shell draws, on the window's device once it is open.
     std::unique_ptr<RemotePicture> remotePicture_;
+    /// Whether the remote picture took the remote game's scaling, taken again after a change.
+    bool remoteScaled_{false};
     /// The stage's picture while a game runs there.
     std::unique_ptr<HostedPicture> hostedPicture_;
     /// The loop's cost over the stretch it is in.
@@ -834,6 +839,7 @@ class ShellApp final {
                                [this] {
                                    details_.refresh();
                                    settingsScreen_.refresh();
+                                   remoteScaled_ = false;
                                    applyRumble(shell_.inGame() ? &launches_.game() : nullptr);
                                },
                                [this](const std::string& text, bool isError) {
@@ -2016,9 +2022,7 @@ class ShellApp final {
                                           shell_.setToast(text, error);
                                       },
                                   .game = [this]() -> const library::Game* {
-                                      return shell_.inGame() && !remotePlay_.streaming()
-                                                 ? &launches_.game()
-                                                 : nullptr;
+                                      return shell_.inGame() ? &gamePlaying() : nullptr;
                                   },
                                   .clock =
                                       [this] {
@@ -2041,7 +2045,7 @@ class ShellApp final {
                         .remote = remote,
                         .joined = remote && remotePlay_.joined(),
                         .title = remote ? remotePlay_.game().title : launches_.game().title,
-                        .gameSettings = here,
+                        .gameSettings = inGame,
                         .typesIntoGame = here && typesIntoGames(hostsGames_, embed_),
                         .loginSession = settings_.loginSession,
                         .sessionInstalled =
@@ -2109,7 +2113,7 @@ class ShellApp final {
                 },
             .openGameSettings =
                 [this] {
-                    library::Game game = launches_.game();
+                    library::Game game = gamePlaying();
                     openGameSettings(game,
                                      EditorRows{[this, game] {
                                                     return details_.settingsRowsOf(game);

@@ -25,3 +25,51 @@ The player, the same day: they do not know whether openSU has game scaling optio
 finding them is part of this. For remote play they agree the host streams at the game's resolution
 (or lower) and the guest upscales; the guest gets scaling settings of its own: FSR, Sharpness, and
 other filters where they fit.
+
+## Remote play: the host sends the game's size, the guest upscales
+
+Chosen (a): the host streams at the game's own resolution or lower and the guest enlarges it. The
+host already worked that way: a hosted game renders at `ScalingSettings::renderSize` of the
+guest's screen (`GamePresentation::applyScaling`, `shownOn`), and `HostVideo::fit` caps the capture
+to the game's window (`inside(wanted, game_)`), so a 640x360 game is sent at 640x360 or less
+whatever the guest's screen. What was missing was the guest's side.
+
+- A remote game's and Streaming's layers declare Upscaling for the guest (`settings::Upscaler`,
+  `guestFilterKey`): Linear, AMD FSR (the default), Nearest and Integer; NIS, which only Gamescope
+  has, is not offered there and resolves to FSR. Sharpness shows under FSR.
+- The guest draws the host's picture as they say (`RemotePicture::scaleAs`, `ui::PictureScaling`):
+  Linear or Nearest sampling, Integer in the largest whole step that fits, centred
+  (`display::wholeSteps`), FSR's EASU then its RCAS at the game's Sharpness (gpu2d's sharpen pass,
+  pin 1125b50). The built-in runner's own filter still wins for runner games.
+
+## Finding the settings
+
+- A game's settings list Resolution and upscaling right after Video, and its row reads what it does
+  now (`AMD FSR · sharpness 100%`; the resolution and filter for a game here) rather than a count.
+- Quick settings' Game tab over a remote game showed "No game is running"; it and the Guide's Game
+  settings now open the game being played, here or over remote play (`ShellApp::gamePlaying`).
+
+Where they are: Guide › Game settings › Resolution and upscaling over a running game; Quick
+settings › Game tab (the play icon) › Resolution and upscaling; and a game's page › Settings ›
+Resolution and upscaling.
+
+## Shown (2026-12-15, Fedora, hidden host and guest)
+
+A hidden host in a 640x360 headless Gamescope playing an own game (a still, through ffplay), a
+hidden 1500x900 guest (`scratch/fsr/filters.py`). The host sent hevc 600x360 (the guest's 5:3 inside
+the game's 640x360). The still's lit area and the mean step between neighbouring pixels on the
+guest's frame:
+
+| Upscaling | picture on the 1500x900 guest | mean step |
+| --- | --- | --- |
+| Linear | 1352x848, filling the height | 0.149 |
+| Nearest | 1350x844 | 0.194 |
+| Integer | 1080x676 at 210,112: twice the host's pixels, centred, black around | 0.220 |
+| AMD FSR, Sharpness 0% | 1352x846 | 0.177 |
+| AMD FSR, Sharpness 100% | 1352x846 | 0.244 |
+
+Over the running remote game, Quick settings' Game tab and the Guide's Game settings both showed
+"Resolution and upscaling — AMD FSR · sharpness 100%" first.
+
+Not yet shown: an Android guest (the tablet), the Ally as guest, and a local game's settings page
+with the new row line.
