@@ -22,6 +22,8 @@ struct HintContext {
     bool menu{false};
     /// The search key, Y or a tap opens the search.
     bool search{false};
+    /// X (F on a keyboard) or a tap opens the page's layout, sort and filters.
+    bool layout{false};
     /// A pad was used last: Y names the search, since most pads have no Search button.
     bool pad{false};
 };
@@ -36,7 +38,7 @@ struct Prompt {
     bool operator==(const Prompt&) const = default;
 };
 
-/// The bottom-left panel: B Back or Clear search, - Options, Search.
+/// The bottom-left panel: B Back or Clear search, Search, Layout.
 [[nodiscard]] std::vector<Prompt> startPrompts(const HintContext& context);
 /// The bottom-right panel: A Select or Details, + Menu.
 [[nodiscard]] std::vector<Prompt> endPrompts(const HintContext& context);

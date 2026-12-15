@@ -31,6 +31,12 @@ void searchAndOptions() {
     expect((opensu::ui::startPrompts(HintContext{.search = true, .pad = true}) ==
             std::vector<Prompt>{{"Y", "Search", Button::Y}}),
            "with a pad Y names the search");
+    expect((opensu::ui::startPrompts(HintContext{.search = true, .layout = true, .pad = true}) ==
+            std::vector<Prompt>{{"Y", "Search", Button::Y}, {"X", "Layout", Button::X}}),
+           "Layout follows Search, X with a pad");
+    expect((opensu::ui::startPrompts(HintContext{.layout = true}) ==
+            std::vector<Prompt>{{"X", "Layout", Button::X}}),
+           "off a pad too the prompt is X's, which a keyboard's cap names by its key");
 }
 
 void endCorner() {

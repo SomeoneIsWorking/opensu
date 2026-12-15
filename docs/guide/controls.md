@@ -17,7 +17,7 @@ mouse there too; on Android that strip is kept from the Back gesture).
 | D-pad or left stick | arrows | Move focus; Up or Down past a list's end goes round to its other end; A opens a choice's list |
 | A | Enter, Space, click | Open a game's details page; Play, Install, change a ROM's emulator or Hide from there |
 | B | Escape | Back; on Home with nothing to go back to, the Guide menu |
-| X | F | Refresh the library |
+| X | F | The page's layout, sort and filters in a panel at the right edge (the Layout prompt in the bottom-left corner too); its last row refreshes the library |
 | Select or Start | Tab, E, Menu key, Shift+F10, right click | The focused tile's menu |
 | LB / RB | `[` / `]` (R for next) | Previous / next section: Home, Library |
 | Y | S, `/`, Ctrl+F, Y | Search across every store and Settings (a category or row it names opens Settings there), from Home and Library; the bottom-left corner shows it (Y with a pad, S or a magnifier to tap otherwise). The Guide menu has it too |

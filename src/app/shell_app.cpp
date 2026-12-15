@@ -35,6 +35,7 @@
 #include "retro_launch.hpp"
 #include "screen_orientation.hpp"
 #include "settings/rumble_settings.hpp"
+#include "shelf_panel_screen.hpp"
 #include "shell_frame.hpp"
 #include "stream/remote_reach.hpp"
 #include "ui/interface_input.hpp"
@@ -168,10 +169,9 @@ void ShellApp::buildHome() {
                                              [this] {
                                                  pressTile();
                                              },
-                                         .refresh =
+                                         .layout =
                                              [this] {
-                                                 reloadCatalog();
-                                                 shell_.setToast("library refreshed");
+                                                 openShelfPanel();
                                              },
                                          // iiSU `pb0.java:2086`: SELECT asks for the item's menu.
                                          .options =
@@ -1340,6 +1340,15 @@ void ShellApp::openDownloads(const std::string& key) {
     downloadsScreen_.open(key);
 }
 
+void ShellApp::openShelfPanel() {
+    sounds_.play(audio::Effect::OpenContextMenu);
+    shell_.screens().navigator().push(
+        std::make_unique<ShelfPanelScreen>(shelfOptions_, browser_.section(), [this] {
+            reloadCatalog();
+            shell_.setToast("library refreshed");
+        }));
+}
+
 void ShellApp::openGameOf(library::Source store, const std::string& id) {
     const library::Game* game = storeGame(store, id);
     if (game == nullptr) {
@@ -1623,6 +1632,7 @@ ui::HintContext ShellApp::hints() const {
                            .details = game,
                            .menu = game || folder,
                            .search = !shell_.inGame(),
+                           .layout = !shell_.inGame(),
                            .pad = shell_.inputDevice().current() == input::Device::Pad};
 }
 

@@ -108,7 +108,7 @@ struct Rig {
                                                      (grid.focusedFolder() ? "open " : "details ") +
                                                      grid.focusedTitle());
                                              },
-                                         .refresh = {},
+                                         .layout = {},
                                          .options =
                                              [this] {
                                                  calls.push_back("menu " + grid.focusedTitle());

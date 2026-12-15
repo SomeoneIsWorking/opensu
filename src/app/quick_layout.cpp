@@ -4,6 +4,8 @@
 #include <utility>
 #include <vector>
 
+#include "shelf_options.hpp"
+
 namespace opensu::app {
 namespace {
 
@@ -104,12 +106,12 @@ QuickLayout QuickLayoutEditor::defaults() {
         QuickTab{std::string{key(QuickIcon::Play)}, {}, true},
         tab(QuickIcon::Display,
             {QuickCategory{"Shelf",
-                           {{"library", "sort", "Sort by"},
-                            {"library", "source", "Show"},
-                            {"library", "installedOnly", "Installed games only"},
-                            {"library", "hiddenOnly", "Hidden games only"},
-                            {"appearance", "layout", "Library layout"},
-                            {"appearance", "iconSize", "Icon size"}}}}),
+                           {{"library", std::string{optionSortId}, "Sort by"},
+                            {"library", std::string{optionSourceId}, "Show"},
+                            {"library", std::string{optionInstalledId}, "Installed games only"},
+                            {"library", std::string{optionHiddenId}, "Hidden games only"},
+                            {"appearance", std::string{optionLayoutId}, "Library layout"},
+                            {"appearance", std::string{optionIconSizeId}, "Icon size"}}}}),
         tab(QuickIcon::Gamepad,
             {QuickCategory{"Controllers", {padsPin()}},
              QuickCategory{"Stick lights",
