@@ -41,6 +41,24 @@ Install session mode and then Switch to session mode would log out and come stra
    session mode is installed, changes what the family's Ally boots into. That choice is left to
    the user.
 
+## The user's decision (2026-12-16, Ally)
+
+- The Ally is to boot into openSU's session, with the way to the desktop in openSU's Power list.
+- A restart returns to whichever session was in use last, openSU or the desktop. The desktop needs
+  its own way back to openSU.
+- For now the Ally stays on the desktop. Session mode is installed and both switches are proven
+  across a reboot, but the remembered session is left on the desktop. The default is the desktop
+  until the user says otherwise.
+
+## Built: the selector under plasmalogin (2026-12-16)
+
+`opensu-session-select` reads `display-manager.service`. Under plasmalogin it reads plasmalogin's
+autologin from `/usr/lib/plasmalogin/plasmalogin.conf.d`, `/etc/plasmalogin.conf.d` and
+`/etc/plasmalogin.conf`, then writes `/etc/plasmalogin.conf.d/zz-opensu-session.conf`. Without
+autologin it refuses and writes nothing. `restore` removes the SDDM drop-in and the plasmalogin
+drop-in. `session_scripts_test` runs it against the Ally's files. The Ally's sign-in is unchanged:
+whether it boots into openSU's session is the user's choice.
+
 ## How to check
 
 On the Ally, after the choice: reboot, `loginctl` shows the session `opensu`, and openSU's log

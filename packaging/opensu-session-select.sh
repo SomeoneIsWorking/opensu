@@ -2,15 +2,18 @@
 # opensu-session-select opensu|restore
 #
 # Installed root-owned as /usr/local/libexec/opensu-session-select and run by the user through one
-# sudoers rule (see install-session.sh). Chooses which session SDDM starts at the next login.
+# sudoers rule (see install-session.sh). Chooses which session the display manager starts at the
+# next login: SDDM, or plasmalogin where display-manager.service is plasmalogin.service.
 # POSIX sh on purpose: it runs as root on a machine openSU does not control, so it needs no
 # interpreter beyond /bin/sh, no module path and no environment.
 #
 #   opensu   the next login is openSU. With SDDM autologin this writes the drop-in
 #            /etc/sddm.conf.d/zz-opensu-session.conf (it sorts after kde_settings.conf, so its
 #            Session= wins); without autologin it sets SDDM's remembered last session instead
-#            (/var/lib/sddm/state.conf, [Last] Session=).
-#   restore  undoes that: removes the drop-in and puts the remembered last session back.
+#            (/var/lib/sddm/state.conf, [Last] Session=). plasmalogin takes the same drop-in in
+#            /etc/plasmalogin.conf.d; without autologin it is refused there, since its greeter
+#            keeps the last session in its own state.
+#   restore  undoes that: removes the drop-ins and puts the remembered last session back.
 #
 # What was there before is kept in /var/lib/opensu/previous-session the first time.
 # OPENSU_SELECT_ROOT prefixes every path, but only for a non-root caller (tests): sudo drops it.
@@ -48,14 +51,28 @@ case $user in
 esac
 
 entry=/usr/local/share/wayland-sessions/opensu.desktop
-dropin=$root/etc/sddm.conf.d/zz-opensu-session.conf
-main_conf=$root/etc/sddm.conf
+sddm_dropin=$root/etc/sddm.conf.d/zz-opensu-session.conf
+plasmalogin_dropin=$root/etc/plasmalogin.conf.d/zz-opensu-session.conf
 state_conf=$root/var/lib/sddm/state.conf
 memory=$root/var/lib/opensu/previous-session
 
-# SDDM's config files in the order it reads them, the last assignment winning; without our own.
+manager=sddm
+dropin=$sddm_dropin
+display_manager=$root/etc/systemd/system/display-manager.service
+if [ -L "$display_manager" ]; then
+    case $(readlink "$display_manager") in
+    */plasmalogin.service)
+        manager=plasmalogin
+        dropin=$plasmalogin_dropin
+        ;;
+    esac
+fi
+main_conf=$root/etc/$manager.conf
+
+# The display manager's config files in the order it reads them, the last assignment winning;
+# without our own.
 config_stream() {
-    for dir in "$root/usr/lib/sddm/sddm.conf.d" "$root/etc/sddm.conf.d"; do
+    for dir in "$root/usr/lib/$manager/$manager.conf.d" "$root/etc/$manager.conf.d"; do
         for file in "$dir"/*.conf; do
             if [ -f "$file" ] && [ "$file" != "$dropin" ]; then
                 cat -- "$file"
@@ -134,12 +151,15 @@ remembered_last() {
 case $mode in
 opensu)
     [ -f "$root$entry" ] || fail "the openSU session entry is not installed ($entry)"
+    if [ -z "$autologin_user" ] && [ "$manager" = plasmalogin ]; then
+        fail "plasmalogin without autologin: choose openSU at the login screen"
+    fi
     remember
     if [ -n "$autologin_user" ]; then
-        [ "$autologin_user" = "$user" ] || fail "SDDM autologin belongs to another user"
-        # /etc/sddm.conf is read after the drop-ins, so a Session= there would beat ours.
+        [ "$autologin_user" = "$user" ] || fail "$manager autologin belongs to another user"
+        # The main file is read after the drop-ins, so a Session= there would beat ours.
         if [ -f "$main_conf" ] && [ -n "$(ini_value Autologin Session <"$main_conf")" ]; then
-            fail "/etc/sddm.conf sets the autologin session, which overrides the drop-in"
+            fail "${main_conf#"$root"} sets the autologin session, which overrides the drop-in"
         fi
         mkdir -p "$(dirname "$dropin")"
         printf '%s\n' '# Written by opensu-session-select; "restore" removes it.' \
@@ -152,7 +172,7 @@ opensu)
     fi
     ;;
 restore)
-    rm -f -- "$dropin"
+    rm -f -- "$sddm_dropin" "$plasmalogin_dropin"
     if [ -f "$memory" ]; then
         if [ "$(last_session)" = "$entry" ]; then
             set_last_session "$(remembered_last)"

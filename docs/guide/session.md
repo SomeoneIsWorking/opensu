@@ -60,7 +60,10 @@ login and logs the Plasma session out, and SDDM logs in to openSU. In the sessio
 **Switch to desktop** selects the previous session again and ends openSU. With SDDM autologin the
 selector writes `/etc/sddm.conf.d/zz-opensu-session.conf` (`[Autologin] Session=`, which wins over
 `kde_settings.conf`) and removes it on restore; without autologin it sets SDDM's last session in
-`/var/lib/sddm/state.conf`. What was there before is kept in `/var/lib/opensu/previous-session`.
+`/var/lib/sddm/state.conf`. Where `display-manager.service` is plasmalogin (opensu-os), the
+selector writes the same drop-in to `/etc/plasmalogin.conf.d/zz-opensu-session.conf`; without
+plasmalogin autologin it refuses, and openSU is picked at the login screen. What was there before is
+kept in `/var/lib/opensu/previous-session`.
 Switching to session mode ends the session with KDE's `org.kde.Shutdown.logout`, so it needs
 Plasma; on another desktop the selection is undone and the refusal shown.
 

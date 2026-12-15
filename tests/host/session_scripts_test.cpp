@@ -1,7 +1,7 @@
 // The root-run scripts, run for real against a temp root (OPENSU_SELECT_ROOT, honoured only
 // for a non-root caller): the selector's strict arguments and the files it writes, in the autologin
-// and the no-autologin setups, and the installer staged as openSU stages it, with its files
-// and sudoers rule checked by the real visudo.
+// and the no-autologin setups under SDDM and plasmalogin, and the installer staged as openSU
+// stages it, with its files and sudoers rule checked by the real visudo.
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -210,6 +210,49 @@ void restoreLeavesALastSessionThePlayerChoseAlone() {
            "a session chosen at the login screen since is not overwritten");
 }
 
+/// opensu-os: plasmalogin runs, with SDDM's autologin kept from the previous install beside it.
+void underPlasmaloginItsDropInSetsTheSessionAndRestoreRemovesIt() {
+    const Machine machine{"plasmalogin"};
+    machine.installEntry();
+    machine.autologin("somebody");
+    const fs::path link = machine.at("/etc/systemd/system/display-manager.service");
+    fs::create_directories(link.parent_path());
+    fs::create_symlink("/usr/lib/systemd/system/plasmalogin.service", link);
+    write(machine.at("/etc/plasmalogin.conf"), "[Autologin]\n#Relogin=false\n");
+    write(machine.at("/etc/plasmalogin.conf.d/opensu-os-autologin.conf"),
+          "[Autologin]\nUser=" + machine.user + "\nSession=plasma\n");
+    const fs::path dropIn = machine.at("/etc/plasmalogin.conf.d/zz-opensu-session.conf");
+
+    expect(machine.select({"opensu"}).status == 0,
+           "selecting " OPENSU_DISPLAY_NAME " succeeds; SDDM's other user is not read");
+    expect(slurp(dropIn) == "# Written by opensu-session-select; \"restore\" removes it.\n"
+                            "[Autologin]\nSession=opensu\n",
+           "plasmalogin's drop-in sets only the autologin session");
+    expect(!fs::exists(machine.at("/etc/sddm.conf.d/zz-opensu-session.conf")),
+           "SDDM's files are left alone");
+    expect(slurp(machine.at("/var/lib/opensu/previous-session")) == "autologin=plasma\nlast=\n",
+           "plasmalogin's autologin session is remembered");
+    expect(machine.select({"restore"}).status == 0, "restore succeeds");
+    expect(!fs::exists(dropIn), "restore removes plasmalogin's drop-in");
+
+    write(machine.at("/etc/plasmalogin.conf"), "[Autologin]\nSession=plasma\n");
+    const Run beaten = machine.select({"opensu"});
+    expect(beaten.status == 1 && beaten.output.find("/etc/plasmalogin.conf ") != std::string::npos,
+           "a Session= in /etc/plasmalogin.conf, which beats drop-ins, is refused");
+
+    const Machine greeted{"plasmalogin-greeted"};
+    greeted.installEntry();
+    const fs::path greetedLink = greeted.at("/etc/systemd/system/display-manager.service");
+    fs::create_directories(greetedLink.parent_path());
+    fs::create_symlink("/usr/lib/systemd/system/plasmalogin.service", greetedLink);
+    const Run refused = greeted.select({"opensu"});
+    expect(refused.status == 1 && refused.output.find("login screen") != std::string::npos,
+           "without plasmalogin autologin it refuses");
+    expect(!fs::exists(greeted.at("/var/lib/opensu/previous-session")) &&
+               !fs::exists(greeted.at("/var/lib/sddm/state.conf")),
+           "and writes nothing");
+}
+
 void theInstallerPlacesTheThreeFilesAndAValidSudoersRule() {
     const Machine machine{"installer"};
     host::SessionPaths paths;
@@ -288,6 +331,7 @@ int main() try {
     autologinForAnotherUserOrFromTheMainFileIsRefused();
     withoutAutologinTheRememberedLastSessionIsSetAndPutBack();
     restoreLeavesALastSessionThePlayerChoseAlone();
+    underPlasmaloginItsDropInSetsTheSessionAndRestoreRemovesIt();
     theInstallerPlacesTheThreeFilesAndAValidSudoersRule();
     return 0;
 } catch (...) {
