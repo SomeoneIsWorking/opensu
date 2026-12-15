@@ -157,6 +157,7 @@
 #include "ui/shell.hpp"
 #include "uninstall_prompt.hpp"
 #include "update_request.hpp"
+#include "screen_sound.hpp"
 #include "volume_control.hpp"
 #include "web_browser.hpp"
 
@@ -1105,6 +1106,8 @@ class ShellApp final {
     std::unique_ptr<BluetoothSession> bluetooth_{
         host_.bluetooth ? std::make_unique<BluetoothSession>(*host_.bluetooth) : nullptr};
     AudioOutputs outputs_{volume_.system()};
+    /// Where the shown screen's sound plays, which openSU's sound and the games it starts follow.
+    ScreenSound screenSound_{VolumeControl::mixerRunner()};
     BrightnessControl brightness_{host_.backlight.get()};
     /// The night light the player chose, shown by openSU's Gamescope when openSU is the
     /// login session; on a desktop the desktop's own warms the shell's window.

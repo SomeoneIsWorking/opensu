@@ -92,6 +92,18 @@ void edidGlass() {
            "a short or sizeless block is unknown");
 }
 
+void edidMonitorName() {
+    std::array<std::uint8_t, 128> block = edid(121, 68);
+    expect(display::monitorNameOf(block).empty(), "a block without a name descriptor has none");
+    // A display product name descriptor in the third slot, as the docked Ally's TV gives it.
+    const std::array<std::uint8_t, 18> name{0x00, 0x00, 0x00, 0xfc, 0x00, '5', '8', 'U', 'H',
+                                            'D',  '_',  'L',  'C',  'D',  '_', 'T', 'V', '\n'};
+    std::copy(name.begin(), name.end(), block.begin() + 90);
+    expect(display::monitorNameOf(block) == "58UHD_LCD_TV", "the name is read up to its newline");
+    expect(display::monitorNameOf(std::array<std::uint8_t, 64>{}).empty(),
+           "a short block has no name");
+}
+
 } // namespace
 
 int main() try {
@@ -99,6 +111,7 @@ int main() try {
     deskMonitor();
     builtInPanel();
     edidGlass();
+    edidMonitorName();
     std::printf("recommended_scale: all checks passed\n");
     return 0;
 } catch (...) {

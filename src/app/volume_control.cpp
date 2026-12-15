@@ -1,6 +1,19 @@
 #include "volume_control.hpp"
 
+#include "launch/command.hpp"
+
 namespace opensu::app {
+
+audio::Runner VolumeControl::mixerRunner() {
+    return [](const std::string& program,
+              const std::vector<std::string>& args) -> std::optional<audio::CommandOutput> {
+        const std::optional<launch::Captured> out = launch::runCaptured(program, args);
+        if (!out) {
+            return std::nullopt;
+        }
+        return audio::CommandOutput{out->status, out->output};
+    };
+}
 
 VolumeControl::VolumeControl(std::unique_ptr<audio::VolumeBackend> backend, Hooks hooks)
     : volume_{std::move(backend)}, hooks_{std::move(hooks)} {

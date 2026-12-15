@@ -27,3 +27,8 @@ add_executable(live_pacing_test live_pacing_test.cpp)
 target_link_libraries(live_pacing_test PRIVATE opensu::audio_model)
 opensu_warnings(live_pacing_test)
 add_test(NAME live_pacing COMMAND live_pacing_test)
+
+add_executable(screen_sink_test screen_sink_test.cpp)
+target_link_libraries(screen_sink_test PRIVATE opensu::audio_model)
+opensu_warnings(screen_sink_test)
+add_test(NAME screen_sink COMMAND screen_sink_test)

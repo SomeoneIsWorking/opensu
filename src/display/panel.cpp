@@ -1,5 +1,6 @@
 #include "panel.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 
@@ -12,6 +13,8 @@ constexpr std::size_t firstTiming = 54;
 constexpr std::size_t timingBytes = 18;
 constexpr std::size_t timings = 4;
 constexpr float shapeTolerance = 0.1F;
+constexpr std::uint8_t productNameTag = 0xFC;
+constexpr std::size_t descriptorTextAt = 5;
 
 int twelveBits(std::uint8_t low, unsigned high) noexcept {
     return static_cast<int>(unsigned{low} | (high << 8U));
@@ -49,6 +52,27 @@ Panel panelOf(std::span<const std::uint8_t> edid, bool builtIn) noexcept {
     panel.widthMm = static_cast<int>(edid[screenSizeCm]) * 10;
     panel.heightMm = static_cast<int>(edid[screenSizeCm + 1]) * 10;
     return panel;
+}
+
+std::string monitorNameOf(std::span<const std::uint8_t> edid) {
+    if (edid.size() < baseBlockBytes) {
+        return {};
+    }
+    for (std::size_t index = 0; index < timings; ++index) {
+        const std::span<const std::uint8_t> block =
+            edid.subspan(firstTiming + index * timingBytes, timingBytes);
+        if (block[0] != 0 || block[1] != 0 || block[3] != productNameTag) {
+            continue;
+        }
+        const std::span<const std::uint8_t> text = block.subspan(descriptorTextAt);
+        const auto end = std::ranges::find(text, std::uint8_t{'\n'});
+        std::string name{text.begin(), end};
+        while (!name.empty() && name.back() == ' ') {
+            name.pop_back();
+        }
+        return name;
+    }
+    return {};
 }
 
 } // namespace opensu::display

@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 
 #include <SDL3/SDL_audio.h>
@@ -34,6 +35,11 @@ class SdlSoundPlayer {
     /// Opens the default playback device once; without one it logs a warning and stays silent.
     /// A hidden shell and the tests never call it.
     void open();
+
+    /// Plays on the device SDL names `name` (`ScreenSink::description`), or the default device for
+    /// an empty name or one SDL does not list. Moves there at once when nothing but the UI sounds
+    /// uses the device, else when the last live sound or loop ends.
+    void follow(std::string name);
 
     /// Closes the device while `resting` and nothing but the UI sounds uses it (no live sound or
     /// loop lives), so its thread stops; opens it again once not.
@@ -86,8 +92,15 @@ class SdlSoundPlayer {
     bool keep(Effect effect, std::optional<SoundClip> clip);
     /// Binds a stream for each loaded effect that has none.
     void bindStreams();
+    /// Closes the device and its effects' streams.
+    void close();
+    /// The device `wanted_` names, or the default one.
+    [[nodiscard]] SDL_AudioDeviceID wantedDevice() const;
 
     SDL_AudioDeviceID device_{0};
+    /// The device asked for by `follow`, and the one open.
+    std::string wanted_;
+    std::string opened_;
     bool audioUp_{false};
     /// The device is closed by `rest`.
     bool resting_{false};

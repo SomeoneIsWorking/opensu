@@ -2,7 +2,9 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <span>
+#include <string>
 
 #include "recommended_scale.hpp"
 
@@ -12,6 +14,26 @@ namespace opensu::display {
 /// when its shape is its mode's within 0.1, else the screen size in cm. Unknown for a short or
 /// sizeless block.
 [[nodiscard]] Panel panelOf(std::span<const std::uint8_t> edid, bool builtIn) noexcept;
+
+/// The name an EDID base block gives the screen (its display product name descriptor, the name
+/// HDMI and DP audio carry in their ELD); empty when it gives none.
+[[nodiscard]] std::string monitorNameOf(std::span<const std::uint8_t> edid);
+
+/// A screen as DRM drives it.
+struct DrmScreen {
+    /// The connector (`DP-2`).
+    std::string connector;
+    /// `monitorNameOf` its EDID; empty without one.
+    std::string monitorName;
+    /// The PCI address of the GPU driving it (`0000:09:00.0`).
+    std::string gpu;
+
+    bool operator==(const DrmScreen&) const = default;
+};
+
+/// The screen openSU shows on: of the connected, enabled DRM connectors, an external one before a
+/// built-in one (a docked handheld shows on its TV). None without one, and off Linux.
+[[nodiscard]] std::optional<DrmScreen> shownScreen();
 
 /// The panel of the connected DRM connector, a built-in one before any other, which is the one
 /// Gamescope shows on. Unknown with none connected, without an EDID, and off Linux.

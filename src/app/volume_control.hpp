@@ -29,6 +29,9 @@ class VolumeControl {
     [[nodiscard]] static std::unique_ptr<audio::VolumeBackend> detect(const config::Config& config,
                                                                       bool readOnly);
 
+    /// Runs the mixer's programs (`wpctl`, `pactl`) and captures what they print.
+    [[nodiscard]] static audio::Runner mixerRunner();
+
     VolumeControl(std::unique_ptr<audio::VolumeBackend> backend, Hooks hooks);
 
     [[nodiscard]] audio::SystemVolume& system() noexcept {

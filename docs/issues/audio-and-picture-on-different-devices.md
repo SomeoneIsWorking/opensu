@@ -82,3 +82,16 @@ names the screen, or the port is not available (no sink for it), the screen has 
 openSU plays on the system default and Devices › Audio says so; when the port turns available and
 its sink appears, openSU's own streams move to it.
 
+
+## Built: sound follows the screen (2026-12-16)
+
+`display::shownScreen` names the screen openSU shows on (connected and enabled, an external one
+before a built-in one) with its EDID name and GPU; `audio::screenSinkOf` finds its sink as above;
+`app::ScreenSound` reads both every 10 s off the loop and logs each change (`sound follows the
+screen DP-2 (58UHD_LCD_TV) to alsa_output...`, or that the screen has no sound now and the system
+default plays). openSU's own sound (`SdlSoundPlayer::follow`, so remote play's live sound too) opens
+that sink's device, moving when nothing but the UI sounds holds it, and a game the player starts
+gets `PIPEWIRE_NODE`/`PULSE_SINK` naming it. The system default is left alone.
+
+Not yet built: Devices › Audio's "Follow the screen" or a sink kept per screen (by EDID identity),
+and its "no sound now" line. Not yet shown on the Ally.

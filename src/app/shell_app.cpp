@@ -1002,6 +1002,10 @@ std::string ShellApp::closeForPeer() {
 }
 
 bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
+    if (request.audience == LaunchAudience::Player) {
+        std::vector<std::string> sound = screenSound_.environment();
+        request.environment.insert(request.environment.end(), sound.begin(), sound.end());
+    }
     if (!game.installed) {
         panels_.offerInstall(game);
         return false;
@@ -2356,6 +2360,8 @@ int ShellApp::run() {
             overlay->service();
         }
         volume_.poll(std::chrono::steady_clock::now());
+        screenSound_.poll(std::chrono::steady_clock::now());
+        sounds_.follow(screenSound_.deviceName());
         paths_.poll();
         if (const auto direction = repeat_.poll(std::chrono::steady_clock::now())) {
             actOn(*direction);

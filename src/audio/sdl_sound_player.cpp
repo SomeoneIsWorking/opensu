@@ -1,5 +1,7 @@
 #include "sdl_sound_player.hpp"
 
+#include <algorithm>
+#include <span>
 #include <stdexcept>
 #include <utility>
 
@@ -38,13 +40,50 @@ void SdlSoundPlayer::open() {
         audioUp_ = SDL_InitSubSystem(SDL_INIT_AUDIO);
     }
     if (audioUp_) {
-        device_ = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, nullptr);
+        device_ = SDL_OpenAudioDevice(wantedDevice(), nullptr);
     }
     if (device_ == 0) {
         lucent::warn("audio", "no audio device ({}); UI sounds are silent", SDL_GetError());
         return;
     }
+    opened_ = wanted_;
+    lucent::info("audio", "sound plays on {}", opened_.empty() ? "the default device" : opened_);
     bindStreams();
+}
+
+SDL_AudioDeviceID SdlSoundPlayer::wantedDevice() const {
+    if (wanted_.empty()) {
+        return SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK;
+    }
+    int count = 0;
+    SDL_AudioDeviceID* devices = SDL_GetAudioPlaybackDevices(&count);
+    SDL_AudioDeviceID found = SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK;
+    for (const SDL_AudioDeviceID device : std::span{devices, devices + std::max(count, 0)}) {
+        const char* name = SDL_GetAudioDeviceName(device);
+        if (name != nullptr && wanted_ == name) {
+            found = device;
+        }
+    }
+    SDL_free(devices);
+    return found;
+}
+
+void SdlSoundPlayer::follow(std::string name) {
+    wanted_ = std::move(name);
+    if (device_ == 0 || wanted_ == opened_ || holds_.use_count() > 1) {
+        return;
+    }
+    close();
+    open();
+}
+
+void SdlSoundPlayer::close() {
+    for (SDL_AudioStream*& stream : streams_) {
+        SDL_DestroyAudioStream(stream);
+        stream = nullptr;
+    }
+    SDL_CloseAudioDevice(device_);
+    device_ = 0;
 }
 
 void SdlSoundPlayer::rest(bool resting) {
@@ -60,12 +99,7 @@ void SdlSoundPlayer::rest(bool resting) {
     if (device_ == 0 || holds_.use_count() > 1) {
         return;
     }
-    for (SDL_AudioStream*& stream : streams_) {
-        SDL_DestroyAudioStream(stream);
-        stream = nullptr;
-    }
-    SDL_CloseAudioDevice(device_);
-    device_ = 0;
+    close();
     resting_ = true;
     lucent::info("audio", "the audio device is closed while openSU rests");
 }
