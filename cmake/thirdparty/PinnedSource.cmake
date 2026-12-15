@@ -7,8 +7,9 @@
 set(OPENSU_SOURCE_CACHE "${CMAKE_BINARY_DIR}/sources" CACHE PATH
     "Where pinned dependency sources are fetched once and kept")
 
+# No auto gc: its detached repack would rewrite .git under the copy into the build tree.
 function(opensu_git)
-    execute_process(COMMAND "${GIT_EXECUTABLE}" ${ARGN} RESULT_VARIABLE failed)
+    execute_process(COMMAND "${GIT_EXECUTABLE}" -c gc.auto=0 ${ARGN} RESULT_VARIABLE failed)
     if(failed)
         message(FATAL_ERROR "git ${ARGN} failed")
     endif()
