@@ -13,6 +13,7 @@ namespace {
 namespace fs = std::filesystem;
 
 constexpr std::string_view sessionArgument = " --session";
+constexpr std::string_view switchArgument = " --switch-to-session";
 /// The characters a desktop entry's Exec value must quote, and those escaped inside the quotes.
 constexpr std::string_view execPlain =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_./+-:,@%";
@@ -64,9 +65,9 @@ std::string execProgram(std::string_view command, std::string_view& rest) {
     return {};
 }
 
-/// The program a session entry starts with `--session`; empty when the file has none or is not
-/// for a session.
-std::string sessionProgram(const fs::path& entry) {
+/// The program an entry starts with `argument` alone; empty when the file has none or starts
+/// something else.
+std::string entryProgram(const fs::path& entry, std::string_view argument) {
     std::ifstream in{entry};
     std::string line;
     constexpr std::string_view key = "Exec=";
@@ -76,7 +77,7 @@ std::string sessionProgram(const fs::path& entry) {
         }
         std::string_view rest;
         std::string program = execProgram(std::string_view{line}.substr(key.size()), rest);
-        return rest == sessionArgument ? program : std::string{};
+        return rest == argument ? program : std::string{};
     }
     return {};
 }
@@ -87,19 +88,20 @@ bool samePath(const fs::path& a, const fs::path& b) {
            fs::weakly_canonical(a, error) == fs::weakly_canonical(b, error);
 }
 
-class SddmSessionMode final : public SessionMode {
+class SelectorSessionMode final : public SessionMode {
   public:
-    SddmSessionMode(Runner run, SessionPaths paths)
+    SelectorSessionMode(Runner run, SessionPaths paths)
         : run_{std::move(run)}, paths_{std::move(paths)} {
     }
 
     bool installed() const override {
         std::error_code error;
-        if (!fs::is_regular_file(paths_.selector, error)) {
+        if (!fs::is_regular_file(paths_.selector, error) ||
+            !samePath(entryProgram(paths_.switchEntry, switchArgument), paths_.program)) {
             return false;
         }
         for (const fs::path& dir : paths_.entryDirs) {
-            if (samePath(sessionProgram(dir / sessionEntryName), paths_.program)) {
+            if (samePath(entryProgram(dir / sessionEntryName, sessionArgument), paths_.program)) {
                 return true;
             }
         }
@@ -229,6 +231,17 @@ std::string sessionEntry(const fs::path& program) {
            "DesktopNames=gamescope\n";
 }
 
+std::string switchEntry(const fs::path& program) {
+    return "[Desktop Entry]\n"
+           "Type=Application\n"
+           "Name=Switch to " OPENSU_DISPLAY_NAME "\n"
+           "Comment=Log out and sign in to " OPENSU_DISPLAY_NAME "'s session\n"
+           "Icon=opensu\n"
+           "Categories=Game;\n"
+           "Exec=" +
+           execWord(program.string()) + std::string{switchArgument} + "\n";
+}
+
 RootStepPlan installPlan(const SessionPaths& paths) {
     return RootStepPlan{.tag = "session",
                         .what = "session mode",
@@ -236,7 +249,8 @@ RootStepPlan installPlan(const SessionPaths& paths) {
                         .pkexec = paths.pkexec,
                         .files = {{installerName, std::string{installSessionScript}},
                                   {stagedSelectorName, std::string{sessionSelectScript}},
-                                  {sessionEntryName, sessionEntry(paths.program)}},
+                                  {sessionEntryName, sessionEntry(paths.program)},
+                                  {switchEntryName, switchEntry(paths.program)}},
                         .installer = installerName,
                         .standIn = paths.rootStepStandIn};
 }
@@ -246,8 +260,8 @@ std::string runSelector(const Runner& run, const fs::path& selector, const char*
                      std::string{"select "} + argument);
 }
 
-std::unique_ptr<SessionMode> makeSddmSessionMode(Runner run, SessionPaths paths) {
-    return std::make_unique<SddmSessionMode>(std::move(run), std::move(paths));
+std::unique_ptr<SessionMode> makeSessionMode(Runner run, SessionPaths paths) {
+    return std::make_unique<SelectorSessionMode>(std::move(run), std::move(paths));
 }
 
 std::unique_ptr<SessionMode> makeReadOnlySessionMode(std::unique_ptr<SessionMode> inner,

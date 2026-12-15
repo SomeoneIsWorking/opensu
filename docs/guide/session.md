@@ -47,16 +47,19 @@ files together in its runtime folder and runs one root step through polkit:
 pkexec /bin/sh $XDG_RUNTIME_DIR/opensu/session-install/install-session.sh
 ```
 
-which puts three things in place:
+which puts four things in place:
 
 | File | Why |
 | --- | --- |
-| `/usr/local/share/wayland-sessions/opensu.desktop` | the session entry SDDM lists |
+| `/usr/local/share/wayland-sessions/opensu.desktop` | the session entry the display manager (SDDM, plasmalogin) lists |
+| `/usr/local/share/applications/opensu-switch-to-session.desktop` | **Switch to openSU** in the desktop's menu: `opensu --switch-to-session`, the same switch as Power's |
 | `/usr/local/libexec/opensu-session-select` | a small root-owned script that sets which session the next login uses (`opensu` or `restore`) |
 | `/etc/sudoers.d/zz-opensu-session-select` | lets your user run exactly that script with exactly those two arguments, without a password |
 
 Afterwards Power shows **Switch to session mode** (press A twice): it selects openSU for the next
-login and logs the Plasma session out, and SDDM logs in to openSU. In the session, Power then
+login and logs the Plasma session out, and the display manager logs in to openSU. Switch to openSU
+in the desktop's menu does the same without openSU open. With autologin the choice stays: every
+boot signs in to the session switched to last, openSU or the desktop. In the session, Power then
 **Switch to desktop** selects the previous session again and ends openSU. With SDDM autologin the
 selector writes `/etc/sddm.conf.d/zz-opensu-session.conf` (`[Autologin] Session=`, which wins over
 `kde_settings.conf`) and removes it on restore; without autologin it sets SDDM's last session in

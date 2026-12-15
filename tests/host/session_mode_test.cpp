@@ -52,6 +52,8 @@ if [ ! -e "$BENCH_DIR/installer-does-nothing" ]; then
     mkdir -p "$BENCH_DIR/local-sessions"
     cp "$stage/opensu.desktop" "$BENCH_DIR/local-sessions/opensu.desktop"
     cp "$stage/opensu-session-select" "$BENCH_DIR/selector"
+    mkdir -p "$BENCH_DIR/applications"
+    cp "$stage/opensu-switch-to-session.desktop" "$BENCH_DIR/applications/"
 fi
 echo "opensu-install: done")");
         script("busctl", R"(echo "busctl $*" >> "$BENCH_LOG"
@@ -86,6 +88,7 @@ if [ -e "$BENCH_DIR/logout-fails" ]; then echo "Failed to call method: no KDE he
         host::SessionPaths paths;
         paths.entryDirs = {root / "local-sessions", root / "sessions"};
         paths.selector = root / "selector";
+        paths.switchEntry = root / "applications" / host::switchEntryName;
         paths.program = root / "prefix" / "bin" / "opensu";
         paths.stage = root / "run" / "session-install";
         paths.pkexec = root / "bin" / "pkexec";
@@ -100,8 +103,10 @@ if [ -e "$BENCH_DIR/logout-fails" ]; then echo "Failed to call method: no KDE he
                                                           bool selector) const {
         if (selector) {
             touch(root / "selector");
+            fs::create_directories(given.switchEntry.parent_path());
+            std::ofstream{given.switchEntry} << host::switchEntry(given.program);
         }
-        return host::makeSddmSessionMode(host::systemRunner(), std::move(given));
+        return host::makeSessionMode(host::systemRunner(), std::move(given));
     }
     void entry(const char* dir, const std::string& exec) const {
         fs::create_directories(root / dir);
@@ -120,7 +125,15 @@ void installedMeansAnEntryForThisOpenSUAndTheSelector() {
     bench.entry("sessions", exec);
     expect(!without->installed(), "an entry without the selector is not session mode");
     const auto with = bench.mode();
-    expect(with->installed(), "an entry in any directory SDDM reads, and the selector, is");
+    expect(with->installed(),
+           "an entry in any directory the display manager reads, the switch entry and the "
+           "selector, is");
+    fs::remove(bench.paths().switchEntry);
+    expect(!with->installed(), "without the desktop's switch entry it is not");
+    std::ofstream{bench.paths().switchEntry}
+        << host::switchEntry(bench.root / "other" / "bin" / "opensu");
+    expect(!with->installed(), "a switch entry for another " OPENSU_DISPLAY_NAME " is not it");
+    std::ofstream{bench.paths().switchEntry} << host::switchEntry(bench.paths().program);
     fs::remove(bench.root / "sessions" / "opensu.desktop");
     bench.entry("local-sessions", exec);
     expect(with->installed(), "the first directory counts as well");
@@ -145,6 +158,8 @@ void theEntryStartsThisOpenSUWhereverItIs() {
     static_cast<void>(mode->stage());
     fs::create_directories(bench.root / "local-sessions");
     fs::copy_file(paths.stage / "opensu.desktop", bench.root / "local-sessions" / "opensu.desktop");
+    fs::copy_file(paths.stage / host::switchEntryName, paths.switchEntry,
+                  fs::copy_options::overwrite_existing);
     expect(mode->installed(),
            "an entry for a path that needs quoting reads back as this " OPENSU_DISPLAY_NAME);
 }

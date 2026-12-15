@@ -18,6 +18,7 @@
 // Renames main to SDL_main where the OS enters through SDL (Android's Activity).
 #include <SDL3/SDL_main.h>
 
+#include "app/host_services.hpp"
 #include "app/sdl_log.hpp"
 #include "app/shell_app.hpp"
 #include "app/shell_session.hpp"
@@ -113,6 +114,14 @@ int main(int argc, char** argv) try {
                      stateError.message());
     }
     const opensu::app::SdlLog sdlLog;
+
+    if (arguments.switchToSession) {
+        const std::string refused = opensu::app::HostServices::switchToSession(config);
+        if (!refused.empty()) {
+            lucent::error(OPENSU_DISPLAY_NAME, "cannot switch to the session: {}", refused);
+        }
+        return refused.empty() ? 0 : 1;
+    }
 
     if (gamesCommand) {
         return own::runGamesCommand(std::span{args}.subspan(1),

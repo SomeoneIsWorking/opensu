@@ -19,6 +19,8 @@ Arguments Arguments::parse(std::span<const std::string> args) {
             parsed.sound = true;
         } else if (args[i] == "--session") {
             parsed.loginSession = true;
+        } else if (args[i] == "--switch-to-session") {
+            parsed.switchToSession = true;
         } else if (args[i] == "--help" || args[i] == "-h") {
             parsed.help = true;
         }

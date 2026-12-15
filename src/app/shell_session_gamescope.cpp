@@ -125,7 +125,11 @@ SessionHelp sessionHelp() noexcept {
             "  opensu --session      " OPENSU_DISPLAY_NAME " is the login session, started by the "
             "display manager\n"
             "                        on a top-level Gamescope; the power list offers Switch to\n"
-            "                        desktop\n",
+            "                        desktop\n"
+            "  opensu --switch-to-session  from the desktop, sign in to " OPENSU_DISPLAY_NAME
+            "'s session\n"
+            "                        once session mode is installed (Power, Install session "
+            "mode)\n",
         .environment =
             "  OPENSU_SESSION      name of the session's scopes (default opensu-<pid>)\n",
     };

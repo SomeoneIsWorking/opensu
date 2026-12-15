@@ -4,12 +4,14 @@
 // runtime dir, the installer and the selector it has built in (`session_scripts`) and a session
 // entry that starts this openSU, and runs the installer there through polkit (`pkexec`),
 // which asks openSU's own agent (`polkit_agent`) for the password. The installer puts the
-// entry where SDDM reads it, a root-owned selector at /usr/local/libexec/opensu-session-select
-// and a sudoers rule that lets the user run the selector with `opensu` or `restore` and
-// nothing else. Switching runs the selector through `sudo -n`, then ends the session: the desktop
-// through KDE's logout call, openSU by stopping its Gamescope. SDDM then logs in to whatever
-// the selector chose. Without the selector, leaving openSU falls back to a note and a desktop
-// started in the session's place.
+// entry where the display manager reads it, a desktop menu entry that switches to openSU's
+// session (`opensu --switch-to-session`), a root-owned selector at
+// /usr/local/libexec/opensu-session-select and a sudoers rule that lets the user run the selector
+// with `opensu` or `restore` and nothing else. Switching runs the selector through `sudo -n`, then
+// ends the session: the desktop through KDE's logout call, openSU by stopping its Gamescope. The
+// display manager then logs in to whatever the selector chose, and keeps doing so at every boot.
+// Without the selector, leaving openSU falls back to a note and a desktop started in the
+// session's place.
 #pragma once
 
 #include <array>
@@ -26,8 +28,8 @@
 
 namespace opensu::host {
 
-/// The directories SDDM reads sessions from, in its order.
-inline constexpr std::array<std::string_view, 2> sddmSessionDirs{
+/// The directories the display manager (SDDM, plasmalogin) reads sessions from, in its order.
+inline constexpr std::array<std::string_view, 2> sessionDirs{
     "/usr/local/share/wayland-sessions", "/usr/share/wayland-sessions"};
 /// The selector the installer puts in place, and what the sudoers rule names.
 inline constexpr const char* selectorPath = "/usr/local/libexec/opensu-session-select";
@@ -35,13 +37,18 @@ inline constexpr const char* selectorPath = "/usr/local/libexec/opensu-session-s
 inline constexpr const char* sudoersRulePath = "/etc/sudoers.d/zz-opensu-session-select";
 /// The session entry's file name.
 inline constexpr const char* sessionEntryName = "opensu.desktop";
+/// The desktop menu entry that switches to openSU's session, and where the installer puts it.
+inline constexpr const char* switchEntryName = "opensu-switch-to-session.desktop";
+inline constexpr const char* switchEntryPath =
+    "/usr/local/share/applications/opensu-switch-to-session.desktop";
 /// The staged installer's and selector's file names.
 inline constexpr const char* installerName = "install-session.sh";
 inline constexpr const char* stagedSelectorName = "opensu-session-select";
 
 struct SessionPaths {
     /// Where an entry starting `program` makes the session installed.
-    std::vector<std::filesystem::path> entryDirs{sddmSessionDirs.begin(), sddmSessionDirs.end()};
+    std::vector<std::filesystem::path> entryDirs{sessionDirs.begin(), sessionDirs.end()};
+    std::filesystem::path switchEntry{switchEntryPath};
     std::filesystem::path selector{selectorPath};
     /// What the session entry starts: the AppImage openSU runs from, else its executable.
     std::filesystem::path program;
@@ -60,12 +67,15 @@ struct SessionPaths {
 /// The session entry for `program`: a Wayland session that starts it with `--session`.
 [[nodiscard]] std::string sessionEntry(const std::filesystem::path& program);
 
+/// The desktop menu entry that starts `program` with `--switch-to-session`.
+[[nodiscard]] std::string switchEntry(const std::filesystem::path& program);
+
 /// The root step that installs the installer, the selector and the session entry for
 /// `paths.program`, staged in `paths.stage`.
 [[nodiscard]] RootStepPlan installPlan(const SessionPaths& paths);
 
-/// Installed when a session entry for this openSU is where SDDM reads and the selector is in
-/// place.
+/// Installed when a session entry for this openSU is where the display manager reads, the
+/// switch entry starts this openSU and the selector is in place.
 class SessionMode : public RootInstall {
   public:
     /// Makes openSU the next login and ends the desktop session. Empty when done, else why
@@ -80,8 +90,8 @@ class SessionMode : public RootInstall {
 [[nodiscard]] std::string runSelector(const Runner& run, const std::filesystem::path& selector,
                                       const char* argument);
 
-/// SDDM, polkit and sudo over `run`.
-[[nodiscard]] std::unique_ptr<SessionMode> makeSddmSessionMode(Runner run, SessionPaths paths);
+/// The display manager's selector, polkit and sudo over `run`.
+[[nodiscard]] std::unique_ptr<SessionMode> makeSessionMode(Runner run, SessionPaths paths);
 
 /// `inner` for reading what is installed and staging the root step; every change refuses with
 /// `reason`, the install after logging the command it would have run, unless its root step is a

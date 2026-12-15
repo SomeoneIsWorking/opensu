@@ -10,6 +10,7 @@
 
 #include <filesystem>
 #include <memory>
+#include <string>
 #include <string_view>
 
 #include "config/config.hpp"
@@ -67,6 +68,9 @@ struct HostServices {
     /// the root step staged under the runtime dir, pkexec from PATH, a test run's stand-ins for
     /// the root step and for the root session mode is looked for under.
     [[nodiscard]] static host::SessionPaths sessionPaths(const config::Config& config);
+    /// `opensu --switch-to-session`: selects openSU's session for the next login and ends the
+    /// desktop's. Empty when done, else why not.
+    [[nodiscard]] static std::string switchToSession(const config::Config& config);
 
     /// Where the stick lights' helper is: its root step staged under the runtime dir, pkexec from
     /// PATH and a test run's stand-in for the root step.

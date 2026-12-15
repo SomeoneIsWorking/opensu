@@ -19,6 +19,8 @@ struct Arguments {
     /// manager, rather than an app on a desktop: Gamescope runs top level. The power list then
     /// offers Switch to desktop.
     bool loginSession{false};
+    /// `--switch-to-session`: from the desktop, select openSU's login session and log out.
+    bool switchToSession{false};
     /// `--steam`: a hidden run starts the Steam client in its mode as an ordinary run does; the
     /// maintainer ends the run with POST /quit so Steam is shut down with it.
     bool steam{false};

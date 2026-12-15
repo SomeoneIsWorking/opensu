@@ -283,6 +283,13 @@ void theInstallerPlacesTheThreeFilesAndAValidSudoersRule() {
            "it opens with the marker and ends done");
     expect(slurp(machine.at("/usr/local/share/wayland-sessions/opensu.desktop")) == entry,
            "the session entry is installed where SDDM reads it");
+    expect(slurp(machine.at("/usr/local/share/applications/opensu-switch-to-session.desktop")) ==
+               slurp(paths.stage / "opensu-switch-to-session.desktop"),
+           "the desktop's Switch to " OPENSU_DISPLAY_NAME " entry is installed");
+    expect(slurp(paths.stage / "opensu-switch-to-session.desktop")
+                   .find("\nExec=\"" + paths.program.string() + "\" --switch-to-session\n") !=
+               std::string::npos,
+           "and it switches this " OPENSU_DISPLAY_NAME);
     expect(slurp(machine.at("/usr/local/libexec/opensu-session-select")) ==
                slurp(fs::path{OPENSU_PACKAGING_DIR} / "opensu-session-select.sh"),
            "the selector built into " OPENSU_DISPLAY_NAME " is installed");

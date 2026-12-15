@@ -34,6 +34,10 @@ int main() try {
     const std::vector<std::string> session{"--session"};
     expect(Arguments::parse(session).loginSession && !none.loginSession,
            "--session asks for the login session");
+    const std::vector<std::string> switchTo{"--switch-to-session"};
+    expect(Arguments::parse(switchTo).switchToSession && !Arguments::parse(switchTo).loginSession &&
+               !none.switchToSession,
+           "--switch-to-session asks for the switch, not the session itself");
     const std::vector<std::string> keeper{"--stage-keeper", "/run/stage"};
     expect(Arguments::parse(keeper).stageReport == "/run/stage" && !none.stageReport,
            "--stage-keeper takes its report");

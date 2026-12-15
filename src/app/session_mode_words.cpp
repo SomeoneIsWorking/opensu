@@ -14,9 +14,11 @@ RootInstallWords sessionModeWords() {
             "Session mode starts " OPENSU_DISPLAY_NAME
             " as its own login session: full screen on Gamescope, "
             "with "
-            "no desktop under it. You come back with Power, then Switch to desktop.\n\n" +
+            "no desktop under it. You come back with Power, then Switch to desktop, and go again "
+            "from the desktop's menu with Switch to " OPENSU_DISPLAY_NAME ".\n\n" +
             std::string{"This installs the session entry in "} +
-            std::string{host::sddmSessionDirs.front()} + ", a small session selector at " +
+            std::string{host::sessionDirs.front()} + ", its menu entry " + host::switchEntryPath +
+            ", a small session selector at " +
             host::selectorPath + " and a sudo rule in " + host::sudoersRulePath +
             " that lets you run only that selector without a password.\n\n"
             "polkit then asks for the administrator password.",

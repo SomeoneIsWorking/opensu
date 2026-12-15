@@ -21,10 +21,15 @@ host::SessionPaths HostServices::sessionPaths(const config::Config& config) {
             dir = config.sessionRootStandIn / dir.relative_path();
         }
         paths.selector = config.sessionRootStandIn / paths.selector.relative_path();
+        paths.switchEntry = config.sessionRootStandIn / paths.switchEntry.relative_path();
     }
     paths.request = host::DesktopRequest{config.desktopRequest};
     paths.compositorScope = config.session + "-compositor.scope";
     return paths;
+}
+
+std::string HostServices::switchToSession(const config::Config& config) {
+    return host::makeSessionMode(host::systemRunner(), sessionPaths(config))->switchToSession();
 }
 
 host::RootHelperPaths HostServices::rootHelperPaths(const config::Config& config) {
@@ -69,7 +74,7 @@ HostServices HostServices::over(const host::Runner& run, const host::Spawner& sp
     const bool standInStep = !paths.rootStepStandIn.empty();
     services.power = hidden ? host::makeRefusingPower(std::string{hiddenRunRefusal})
                             : host::makeLogindPower(run);
-    services.session = host::makeSddmSessionMode(run, std::move(paths));
+    services.session = host::makeSessionMode(run, std::move(paths));
     if (hidden) {
         services.session = host::makeReadOnlySessionMode(
             std::move(services.session), std::string{hiddenRunRefusal}, standInStep);
