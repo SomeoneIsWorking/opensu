@@ -30,7 +30,10 @@ Image side (opensu-os, 2026-12-15):
   kernel 7.3.6-ogc4.1. Both use the same GPU firmware (20261124; VCN ENC 1.24, DEC 9).
 - The hang came about 7 minutes after an s2idle suspend and resume that was run for another
   test. It is not yet known whether it happens from a fresh boot.
-- Next: on a fresh boot, encode 30 s of 1080p60 at 33 Mbit/s with av1, hevc and h264 vaapi, once
-  with the image's driver and once with Bazzite's libgallium through `LIBVA_DRIVERS_PATH`, and count
-  the VCN ring timeouts. The script is opensu-os `scratch/vcn-encode-test.sh`; it waits until the
-  Ally is awake.
+- Encode test from a fresh boot (2026-12-15 18:49, image 6810715f, kernel 7.3.8-ogc4.1): ffmpeg
+  `testsrc2` 1080p60 at 33 Mbit/s for 30 s each with av1, hevc and h264 vaapi, once with the image's
+  mesa 26.2.8 and once with Bazzite's 26.3.1 (its libgallium from the kept deployment, through
+  `LIBVA_DRIVERS_PATH`; `vainfo` showed each). All six exited 0 with no VCN ring timeout. So
+  neither the driver nor the codec hangs the encoder alone on a fresh boot. What is left to tell
+  apart: the s2idle cycle before the hang, and openSU's own encode (its settings, frames from the
+  stage, decode running alongside). The script is opensu-os `scratch/vcn-encode-test.sh`.
