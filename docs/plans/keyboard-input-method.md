@@ -43,3 +43,6 @@ builds the program from it.
   into a kdialog field, at scale 1 (panel 1280x160 on 1280x800) and at a true 1.5 (1280x160 logical
   on 1280x800, 1.5 pixels per dp). It needed gpu2d's window to take a custom Wayland role
   (gpu2d 2c747d3, pinned). The desktop file KWin's `InputMethod` names is the image's.
+- 2026-12-15: the panel follows its output across a swap
+  ([302](../issues/input-method-panel-lost-on-output-swap.md)), and `OPENSU_PRODUCT=input-method`
+  builds it without the shell's dependencies ([304](../issues/input-method-build-needs-the-shell.md)).

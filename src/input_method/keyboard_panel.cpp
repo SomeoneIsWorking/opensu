@@ -1,5 +1,7 @@
 #include "keyboard_panel.hpp"
 
+#include <optional>
+
 #include <SDL3/SDL.h>
 #include <xkbcommon/xkbcommon-keysyms.h>
 
@@ -42,22 +44,24 @@ KeyboardPanel::KeyboardPanel(InputMethodLink& link, input::KeyboardStyle style,
 }
 
 void KeyboardPanel::fit() {
-    SDL_Rect bounds{};
-    if (!SDL_GetDisplayBounds(SDL_GetDisplayForWindow(window_.window()), &bounds)) {
-        lucent::warn("input-method", "the output's size is unknown: {}", SDL_GetError());
+    const std::optional<LogicalSize> output = link_.outputSize();
+    if (!output) {
+        lucent::warn("input-method", "the docked output's size is not known yet");
         return;
     }
-    SDL_SetWindowSize(window_.window(), bounds.w, bounds.h / heightShare);
-    lucent::info("input-method", "the panel is {}x{} on a {}x{} output", bounds.w,
-                 bounds.h / heightShare, bounds.w, bounds.h);
+    SDL_SetWindowSize(window_.window(), output->width, output->height / heightShare);
+    lucent::info("input-method", "the panel is {}x{} on a {}x{} output", output->width,
+                 output->height / heightShare, output->width, output->height);
 }
 
-gpu2d::Point KeyboardPanel::outputPixels() const {
-    SDL_Rect bounds{};
-    SDL_GetDisplayBounds(SDL_GetDisplayForWindow(window_.window()), &bounds);
+std::optional<gpu2d::Point> KeyboardPanel::outputPixels() const {
+    const std::optional<LogicalSize> output = link_.outputSize();
+    if (!output) {
+        return std::nullopt;
+    }
     const float density = SDL_GetWindowPixelDensity(window_.window());
-    return gpu2d::Point{static_cast<float>(bounds.w) * density,
-                        static_cast<float>(bounds.h) * density};
+    return gpu2d::Point{static_cast<float>(output->width) * density,
+                        static_cast<float>(output->height) * density};
 }
 
 void KeyboardPanel::run() {
@@ -68,12 +72,6 @@ void KeyboardPanel::run() {
                 switch (event.type) {
                 case SDL_EVENT_QUIT:
                     return;
-                case SDL_EVENT_DISPLAY_ADDED:
-                case SDL_EVENT_DISPLAY_REMOVED:
-                case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
-                case SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED:
-                    fit();
-                    break;
                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
                     tap(event.button.x * SDL_GetWindowPixelDensity(window_.window()),
                         event.button.y * SDL_GetWindowPixelDensity(window_.window()));
@@ -88,6 +86,9 @@ void KeyboardPanel::run() {
                     break;
                 }
             } while (SDL_PollEvent(&event));
+        }
+        if (link_.takeOutputChange()) {
+            fit();
         }
         for (const gamepad::Event& pad : pads_.takeEvents()) {
             hear(pad);
@@ -132,7 +133,11 @@ void KeyboardPanel::hear(const gamepad::Event& event) {
 }
 
 void KeyboardPanel::tap(float x, float y) {
-    const gpu2d::Point output = outputPixels();
+    const std::optional<gpu2d::Point> shown = outputPixels();
+    if (!shown) {
+        return;
+    }
+    const gpu2d::Point output = *shown;
     const float top = output.y - static_cast<float>(window_.pixelSize().height);
     const float dp = scale_.of(window_.window(), {.width = static_cast<int>(output.x),
                                                   .height = static_cast<int>(output.y)});
@@ -168,8 +173,9 @@ void KeyboardPanel::paint() {
         lucent::error("input-method", "cannot draw: {}", SDL_GetError());
         return;
     }
-    if (const std::optional<gpu2d::Surface> surface = window_.acquire(commands)) {
-        const gpu2d::Point output = outputPixels();
+    const std::optional<gpu2d::Point> shown = outputPixels();
+    if (const std::optional<gpu2d::Surface> surface = window_.acquire(commands); surface && shown) {
+        const gpu2d::Point output = *shown;
         const float top = output.y - static_cast<float>(window_.pixelSize().height);
         const float dp = scale_.of(window_.window(), {.width = static_cast<int>(output.x),
                                                       .height = static_cast<int>(output.y)});

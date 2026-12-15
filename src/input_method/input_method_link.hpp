@@ -1,11 +1,15 @@
 // input_method_link — openSU's input method on the compositor's private connection (KWin hands
 // it over in WAYLAND_SOCKET), speaking input-method-unstable-v1: `activate` and `deactivate` give
 // and take the focused field's context, which takes committed text and keysyms; the keyboard's
-// window gets the input panel role, docked at the bottom centre of the output it is on.
+// window gets the input panel role, docked at the bottom centre of an output. The outputs are
+// followed as they come and go, each with its logical size (xdg-output): when the docked one goes,
+// the panel is docked on the first one left.
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string_view>
+#include <vector>
 
 struct wl_display;
 struct wl_registry;
@@ -14,8 +18,19 @@ struct wl_surface;
 struct zwp_input_method_v1;
 struct zwp_input_method_context_v1;
 struct zwp_input_panel_v1;
+struct zwp_input_panel_surface_v1;
+struct zxdg_output_manager_v1;
+struct zxdg_output_v1;
 
 namespace opensu::input_method {
+
+/// An output's size in logical units.
+struct LogicalSize {
+    int width{0};
+    int height{0};
+
+    bool operator==(const LogicalSize&) const = default;
+};
 
 class InputMethodLink {
   public:
@@ -34,6 +49,10 @@ class InputMethodLink {
     }
     /// Gives `surface` the input panel role, docked at the bottom centre of the first output.
     void dock(wl_surface* surface);
+    /// The logical size of the output the panel is docked on, once the compositor has said it.
+    [[nodiscard]] std::optional<LogicalSize> outputSize() const;
+    /// Whether the docked output or its size changed since the last call.
+    [[nodiscard]] bool takeOutputChange() noexcept;
     /// Whether a field is focused, which the keyboard types into.
     [[nodiscard]] bool active() const noexcept {
         return context_ != nullptr;
@@ -52,11 +71,30 @@ class InputMethodLink {
     static void deactivate(void* self, zwp_input_method_v1* method,
                            zwp_input_method_context_v1* context);
     static void commitState(void* self, zwp_input_method_context_v1* context, std::uint32_t serial);
+    static void logicalSize(void* self, zxdg_output_v1* output, std::int32_t width,
+                            std::int32_t height);
 
   private:
+    struct Output {
+        std::uint32_t name{0};
+        wl_output* output{};
+        zxdg_output_v1* logical{};
+        std::optional<LogicalSize> size;
+    };
+
+    /// Follows `output`'s logical size, once the xdg-output manager is bound.
+    void follow(Output& output);
+    /// Docks the panel on the first output, the one `outputSize` then reads.
+    void redock();
+
     wl_display* display_{};
     wl_registry* registry_{};
-    wl_output* output_{};
+    zxdg_output_manager_v1* outputManager_{};
+    std::vector<Output> outputs_;
+    /// The output the panel is docked on, by its global name; 0 for none.
+    std::uint32_t docked_{0};
+    zwp_input_panel_surface_v1* role_{};
+    bool outputChanged_{false};
     zwp_input_method_v1* method_{};
     zwp_input_panel_v1* panel_{};
     zwp_input_method_context_v1* context_{};

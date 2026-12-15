@@ -1,14 +1,17 @@
 #include "input_method_link.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include <wayland-client.h>
 #include <xkbcommon/xkbcommon-keysyms.h>
 
 #include "input-method-unstable-v1-client-protocol.h"
 #include "lucent/log.h"
+#include "xdg-output-unstable-v1-client-protocol.h"
 
 namespace opensu::input_method {
 namespace {
@@ -47,6 +50,25 @@ constexpr zwp_input_method_context_v1_listener contextListener{
     .preferred_language = ignoreLanguage,
 };
 
+void ignorePosition(void* /*self*/, zxdg_output_v1* /*output*/, std::int32_t /*x*/,
+                    std::int32_t /*y*/) {
+}
+void ignoreDone(void* /*self*/, zxdg_output_v1* /*output*/) {
+}
+void ignoreName(void* /*self*/, zxdg_output_v1* /*output*/, const char* /*name*/) {
+}
+
+constexpr zxdg_output_v1_listener logicalListener{
+    .logical_position = ignorePosition,
+    .logical_size = &InputMethodLink::logicalSize,
+    .done = ignoreDone,
+    .name = ignoreName,
+    .description = ignoreName,
+};
+
+// Version 2 adds the name and description, which go unread; 3 leaves `done` to wl_output's.
+constexpr std::uint32_t outputManagerVersion = 2;
+
 } // namespace
 
 InputMethodLink::InputMethodLink() : display_{wl_display_connect(nullptr)} {
@@ -68,11 +90,20 @@ InputMethodLink::~InputMethodLink() {
     if (context_ != nullptr) {
         zwp_input_method_context_v1_destroy(context_);
     }
+    if (role_ != nullptr) {
+        zwp_input_panel_surface_v1_destroy(role_);
+    }
     if (panel_ != nullptr) {
         zwp_input_panel_v1_destroy(panel_);
     }
-    if (output_ != nullptr) {
-        wl_output_destroy(output_);
+    for (const Output& output : outputs_) {
+        if (output.logical != nullptr) {
+            zxdg_output_v1_destroy(output.logical);
+        }
+        wl_output_destroy(output.output);
+    }
+    if (outputManager_ != nullptr) {
+        zxdg_output_manager_v1_destroy(outputManager_);
     }
     if (registry_ != nullptr) {
         wl_registry_destroy(registry_);
@@ -81,7 +112,7 @@ InputMethodLink::~InputMethodLink() {
 }
 
 void InputMethodLink::global(void* self, wl_registry* registry, std::uint32_t name,
-                             const char* interface, std::uint32_t /*version*/) {
+                             const char* interface, std::uint32_t version) {
     auto* link = static_cast<InputMethodLink*>(self);
     const std::string_view named{interface};
     if (named == zwp_input_method_v1_interface.name) {
@@ -90,14 +121,82 @@ void InputMethodLink::global(void* self, wl_registry* registry, std::uint32_t na
     } else if (named == zwp_input_panel_v1_interface.name) {
         link->panel_ = static_cast<zwp_input_panel_v1*>(
             wl_registry_bind(registry, name, &zwp_input_panel_v1_interface, 1));
-    } else if (named == wl_output_interface.name && link->output_ == nullptr) {
-        link->output_ =
-            static_cast<wl_output*>(wl_registry_bind(registry, name, &wl_output_interface, 1));
+    } else if (named == zxdg_output_manager_v1_interface.name) {
+        link->outputManager_ = static_cast<zxdg_output_manager_v1*>(
+            wl_registry_bind(registry, name, &zxdg_output_manager_v1_interface,
+                             std::min(version, outputManagerVersion)));
+        for (Output& output : link->outputs_) {
+            link->follow(output);
+        }
+    } else if (named == wl_output_interface.name) {
+        link->outputs_.push_back({.name = name,
+                                  .output = static_cast<wl_output*>(
+                                      wl_registry_bind(registry, name, &wl_output_interface, 1)),
+                                  .logical = nullptr,
+                                  .size = std::nullopt});
+        link->follow(link->outputs_.back());
+        if (link->docked_ == 0 && link->role_ != nullptr) {
+            link->redock();
+        }
     }
 }
 
-void InputMethodLink::globalRemove(void* /*self*/, wl_registry* /*registry*/,
-                                   std::uint32_t /*name*/) {
+void InputMethodLink::globalRemove(void* self, wl_registry* /*registry*/, std::uint32_t name) {
+    auto* link = static_cast<InputMethodLink*>(self);
+    const auto gone = std::ranges::find(link->outputs_, name, &Output::name);
+    if (gone == link->outputs_.end()) {
+        return;
+    }
+    if (gone->logical != nullptr) {
+        zxdg_output_v1_destroy(gone->logical);
+    }
+    wl_output_destroy(gone->output);
+    link->outputs_.erase(gone);
+    lucent::info("input-method", "an output went away; {} left", link->outputs_.size());
+    if (link->docked_ == name) {
+        link->docked_ = 0;
+        link->redock();
+    }
+}
+
+void InputMethodLink::logicalSize(void* self, zxdg_output_v1* output, std::int32_t width,
+                                  std::int32_t height) {
+    auto* link = static_cast<InputMethodLink*>(self);
+    const auto found = std::ranges::find(link->outputs_, output, &Output::logical);
+    if (found == link->outputs_.end()) {
+        return;
+    }
+    found->size = LogicalSize{.width = width, .height = height};
+    if (found->name == link->docked_) {
+        link->outputChanged_ = true;
+    }
+}
+
+void InputMethodLink::follow(Output& output) {
+    if (outputManager_ == nullptr || output.logical != nullptr) {
+        return;
+    }
+    output.logical = zxdg_output_manager_v1_get_xdg_output(outputManager_, output.output);
+    zxdg_output_v1_add_listener(output.logical, &logicalListener, this);
+}
+
+void InputMethodLink::redock() {
+    if (role_ == nullptr || outputs_.empty()) {
+        return;
+    }
+    docked_ = outputs_.front().name;
+    zwp_input_panel_surface_v1_set_toplevel(role_, outputs_.front().output,
+                                            ZWP_INPUT_PANEL_SURFACE_V1_POSITION_CENTER_BOTTOM);
+    outputChanged_ = true;
+}
+
+std::optional<LogicalSize> InputMethodLink::outputSize() const {
+    const auto found = std::ranges::find(outputs_, docked_, &Output::name);
+    return found == outputs_.end() ? std::nullopt : found->size;
+}
+
+bool InputMethodLink::takeOutputChange() noexcept {
+    return std::exchange(outputChanged_, false);
 }
 
 void InputMethodLink::activate(void* self, zwp_input_method_v1* /*method*/,
@@ -128,9 +227,8 @@ void InputMethodLink::commitState(void* self, zwp_input_method_context_v1* /*con
 }
 
 void InputMethodLink::dock(wl_surface* surface) {
-    zwp_input_panel_surface_v1* role = zwp_input_panel_v1_get_input_panel_surface(panel_, surface);
-    zwp_input_panel_surface_v1_set_toplevel(role, output_,
-                                            ZWP_INPUT_PANEL_SURFACE_V1_POSITION_CENTER_BOTTOM);
+    role_ = zwp_input_panel_v1_get_input_panel_surface(panel_, surface);
+    redock();
 }
 
 void InputMethodLink::commit(std::string_view text) {

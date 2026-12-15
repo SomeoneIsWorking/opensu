@@ -33,15 +33,16 @@ class KeyboardPanel {
     void run();
 
   private:
-    /// Fits the window to the output it is on: as wide, a fifth as tall.
+    /// Fits the window to the output it is docked on: as wide, a fifth as tall.
     void fit();
     void hear(const gamepad::Event& event);
     /// The pointer pressed at `x`, `y` in the window's pixels.
     void tap(float x, float y);
     void apply(const ui::KeyPress& press);
     void paint();
-    /// The output's size in pixels, which the keyboard lays out in, its bottom on the window's.
-    [[nodiscard]] gpu2d::Point outputPixels() const;
+    /// The docked output's size in pixels, which the keyboard lays out in, its bottom on the
+    /// window's; none before the compositor has said it.
+    [[nodiscard]] std::optional<gpu2d::Point> outputPixels() const;
 
     InputMethodLink& link_;
     gpu2d::GpuWindow window_;
