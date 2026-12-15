@@ -574,6 +574,13 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         }
         return done({{"opened", argument}});
     }
+    case Kind::CoversWeb: {
+        if (!covers_.picker().isOpen()) {
+            return refused(409, "Choose artwork is not open");
+        }
+        covers_.picker().searchWeb(argument);
+        return done({{"browser", browserInFront()}});
+    }
     case Kind::BrowserClose: {
         if (!webBrowser_ || !webBrowser_->isOpen()) {
             return refused(409, "the browser is not open");

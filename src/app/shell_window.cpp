@@ -285,19 +285,17 @@ bool ShellWindow::pollEvents() {
     postStroke();
     pointer_.held = pointerHeld_;
     pointer_.touch = pointerTouch_;
-    // An event's own position stands, as a posted one never moves SDL's mouse.
-    if (SDL_GetMouseFocus() == window_.window() && hasFocus()) {
-        posted_.reset();
-        if (!pointer_.point) {
-            float x = 0.0f;
-            float y = 0.0f;
-            SDL_GetMouseState(&x, &y);
-            const float density = densityOf(window_.window());
-            pointer_.point = ui::Point{x * density, y * density};
-        }
-    }
+    // A posted pointer stays where it was put, as it never moves SDL's mouse; the mouse's own
+    // place stands once the mouse moves.
     if (!pointer_.point) {
         pointer_.point = posted_;
+    }
+    if (!pointer_.point && SDL_GetMouseFocus() == window_.window() && hasFocus()) {
+        float x = 0.0f;
+        float y = 0.0f;
+        SDL_GetMouseState(&x, &y);
+        const float density = densityOf(window_.window());
+        pointer_.point = ui::Point{x * density, y * density};
     }
     return closeAsked_;
 }
@@ -354,6 +352,11 @@ void ShellWindow::handle(const SDL_Event& event) {
             break;
         }
         pointer_.point = ui::Point{event.motion.x * density, event.motion.y * density};
+        if (event.motion.which == SDL_TOUCH_MOUSEID) {
+            posted_ = pointer_.point;
+        } else if (event.motion.which != postedMouse) {
+            posted_.reset();
+        }
         pointer_.delta.x += event.motion.xrel * density;
         pointer_.delta.y += event.motion.yrel * density;
         pointer_.counts.x += event.motion.xrel;
@@ -362,6 +365,9 @@ void ShellWindow::handle(const SDL_Event& event) {
         break;
     case SDL_EVENT_MOUSE_BUTTON_UP:
         pointer_.point = ui::Point{event.button.x * density, event.button.y * density};
+        if (event.button.which == SDL_TOUCH_MOUSEID) {
+            posted_ = pointer_.point;
+        }
         if (event.button.button == SDL_BUTTON_LEFT) {
             pointer_.primary.push_back(false);
         }
@@ -370,6 +376,9 @@ void ShellWindow::handle(const SDL_Event& event) {
         break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
         pointer_.point = ui::Point{event.button.x * density, event.button.y * density};
+        if (event.button.which == SDL_TOUCH_MOUSEID) {
+            posted_ = pointer_.point;
+        }
         if (event.button.button == SDL_BUTTON_LEFT) {
             pointer_.primary.push_back(true);
         }

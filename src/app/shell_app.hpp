@@ -400,6 +400,9 @@ class ShellApp final {
     [[nodiscard]] bool pickPictureOnWeb(const std::string& url,
                                         std::function<void(const std::string&)> picked,
                                         std::string& failure);
+    /// Whether a game on the stage hides its cursor, so the window holds the pointer and sends its
+    /// motion; never while the browser is in front. Needs `hostedInput_`.
+    [[nodiscard]] bool stageLocksPointer();
     /// Whether the browser is open in front, which the pad then drives.
     [[nodiscard]] bool browserInFront() const;
     /// Keeps the browser in front while it is open, and hands a picked picture on.

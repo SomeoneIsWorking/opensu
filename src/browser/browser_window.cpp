@@ -63,6 +63,25 @@ BrowserWindow::BrowserWindow(const Options& options)
         g_signal_connect(useAsCover_, "activate", G_CALLBACK(onUseAsCover), this);
         g_signal_connect(view_, "context-menu", G_CALLBACK(onContextMenu), this);
         g_signal_connect(view_, "load-changed", G_CALLBACK(onLoad), this);
+        // A held finger would drag the picture away instead of opening its menu.
+        WebKitUserStyleSheet* undraggable = webkit_user_style_sheet_new(
+            "img { -webkit-user-drag: none; }", WEBKIT_USER_CONTENT_INJECT_ALL_FRAMES,
+            WEBKIT_USER_STYLE_LEVEL_USER, nullptr, nullptr);
+        webkit_user_content_manager_add_style_sheet(webkit_web_view_get_user_content_manager(view_),
+                                                    undraggable);
+        webkit_user_style_sheet_unref(undraggable);
+        longPress_ = gtk_gesture_long_press_new(GTK_WIDGET(view_));
+        gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(longPress_),
+                                                   GTK_PHASE_CAPTURE);
+        g_signal_connect(longPress_, "pressed", G_CALLBACK(onLongPress), this);
+        g_signal_connect(longPress_, "end", G_CALLBACK(onPressEnd), this);
+        g_signal_connect(view_, "key-press-event", G_CALLBACK(onKey), this);
+        pressMenu_ = gtk_menu_new();
+        GtkWidget* use = gtk_menu_item_new_with_label("Use as cover");
+        g_signal_connect(use, "activate", G_CALLBACK(onMenuUse), this);
+        gtk_menu_shell_append(GTK_MENU_SHELL(pressMenu_), use);
+        gtk_widget_show_all(pressMenu_);
+        gtk_menu_attach_to_widget(GTK_MENU(pressMenu_), GTK_WIDGET(view_), nullptr);
     }
     gtk_box_pack_start(GTK_BOX(bar), iconButton("window-close", "Close", G_CALLBACK(onClose), this),
                        FALSE, FALSE, 0);
@@ -91,6 +110,10 @@ BrowserWindow::~BrowserWindow() {
     if (useAsCover_ != nullptr) {
         g_object_unref(useAsCover_);
     }
+    if (longPress_ != nullptr) {
+        g_object_unref(longPress_);
+    }
+
     g_object_unref(context_);
     g_object_unref(data_);
     g_main_loop_unref(loop_);
@@ -193,6 +216,74 @@ void BrowserWindow::onUseImage(GtkButton* /*button*/, gpointer self) {
     if (const gchar* uri = webkit_web_view_get_uri(window->view_); uri != nullptr) {
         window->pick(uri);
     }
+}
+
+void BrowserWindow::onLongPress(GtkGestureLongPress* /*gesture*/, gdouble x, gdouble y,
+                                gpointer self) {
+    auto* window = static_cast<BrowserWindow*>(self);
+    window->pressedImage_.clear();
+    window->held_ = true;
+    window->pressedAt_ = GdkRectangle{static_cast<int>(x), static_cast<int>(y), 1, 1};
+    // The picture under the press, which the page knows; WebKitGTK has no hit test on demand.
+    const std::string script = "(() => { const at = document.elementFromPoint(" +
+                               std::to_string(x) + ", " + std::to_string(y) +
+                               "); const img = at && at.closest('img'); "
+                               "return img ? (img.currentSrc || img.src) : ''; })()";
+    webkit_web_view_evaluate_javascript(window->view_, script.c_str(), -1, nullptr, nullptr,
+                                        nullptr, onPressedImage, self);
+}
+
+void BrowserWindow::onPressedImage(GObject* view, GAsyncResult* result, gpointer self) {
+    auto* window = static_cast<BrowserWindow*>(self);
+    GError* error = nullptr;
+    JSCValue* value =
+        webkit_web_view_evaluate_javascript_finish(WEBKIT_WEB_VIEW(view), result, &error);
+    if (value == nullptr) {
+        lucent::warn("browser", "the picture under a long press: {}", error->message);
+        g_error_free(error);
+        return;
+    }
+    gchar* uri = jsc_value_to_string(value);
+    g_object_unref(value);
+    window->pressedImage_ = uri != nullptr && pickable(uri) ? uri : "";
+    g_free(uri);
+    if (!window->held_) {
+        window->showPressMenu();
+    }
+}
+
+gboolean BrowserWindow::onKey(GtkWidget* /*view*/, GdkEventKey* event, gpointer self) {
+    auto* window = static_cast<BrowserWindow*>(self);
+    // Enter on a page that is a picture uses it, as Use this image does.
+    const bool enter = event->keyval == GDK_KEY_Return || event->keyval == GDK_KEY_KP_Enter;
+    if (!enter || gtk_widget_get_sensitive(window->useImage_) == FALSE) {
+        return FALSE;
+    }
+    onUseImage(nullptr, self);
+    return TRUE;
+}
+
+void BrowserWindow::onPressEnd(GtkGesture* /*gesture*/, GdkEventSequence* /*sequence*/,
+                               gpointer self) {
+    auto* window = static_cast<BrowserWindow*>(self);
+    if (window->held_) {
+        window->held_ = false;
+        window->showPressMenu();
+    }
+}
+
+void BrowserWindow::showPressMenu() {
+    if (pressedImage_.empty()) {
+        return;
+    }
+    // Opened once the finger lifts, so the lift does not close it.
+    gtk_menu_popup_at_rect(GTK_MENU(pressMenu_), gtk_widget_get_window(GTK_WIDGET(view_)),
+                           &pressedAt_, GDK_GRAVITY_SOUTH_EAST, GDK_GRAVITY_NORTH_WEST, nullptr);
+}
+
+void BrowserWindow::onMenuUse(GtkMenuItem* /*item*/, gpointer self) {
+    auto* window = static_cast<BrowserWindow*>(self);
+    window->pick(window->pressedImage_.c_str());
 }
 
 void BrowserWindow::onUseAsCover(GSimpleAction* /*action*/, GVariant* uri, gpointer self) {

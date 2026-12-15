@@ -271,8 +271,8 @@ class ShellWindow {
     std::uint8_t pointerHeld_{0};
     /// The pointer's latest event came from a finger, as `PointerFrame::touch`; kept across frames.
     bool pointerTouch_{false};
-    /// Where a posted mouse last was put, until `leavePointer` or SDL's own mouse is over the
-    /// window: the pointer's place in frames that post nothing.
+    /// Where a posted mouse or a finger last put the pointer, which SDL's mouse does not follow,
+    /// until `leavePointer` or the mouse moves: the pointer's place in frames that post nothing.
     std::optional<ui::Point> posted_;
     std::optional<gpu2d::PixelSize> resized_;
     display::DisplayScale scale_;

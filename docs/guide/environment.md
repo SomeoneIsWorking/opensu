@@ -84,7 +84,7 @@ that service in front of the card. It cannot answer polkit, so polkit then refus
 openSU listens on loopback only (port 7311, or the free port a hidden run logs). It is how the
 sign-in extension hands over codes and how maintainer tools drive the shell:
 
-The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/search/close`, `/settings*`, `/devices/open`, `/library/add`, `/wizard/pick`, `/folder/pick`, `/quick/open`, `/quick/row`, `/guide/pick`, `/keyboard/type`, `/mapping/*`, `/browser/*`) do by name what the buttons do,
+The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/search/close`, `/settings*`, `/devices/open`, `/library/add`, `/wizard/pick`, `/folder/pick`, `/quick/open`, `/quick/row`, `/guide/pick`, `/keyboard/type`, `/mapping/*`, `/browser/*`, `/covers/web`) do by name what the buttons do,
 through the same code. A run that needs to get somewhere or change something uses them, and a
 missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/text` and
 `/pointer` are for testing input itself.
@@ -117,6 +117,7 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `POST /mapping/pick` | An item of the open mapping card by id (`button.r5`, `chord.start.l2`, `add`, `hold`) or a level to edit (`level.global`, `level.system`, `level.emulator`, `level.game`), then optionally ` > ` and a picker tab (`button.r5 > Keyboard keys`): A on the item (its picker, or Add chord's listening), then that tab. The answer has `mapping`, `tab` and `focus`. A 409 when the card is closed; a 404 lists its items, or the picker's tabs. |
 | `POST /keyboard/type` | Text typed on the open on-screen keyboard, as its keys type it: into the field it edits, or into the game in front when it is open over one (`/guide/pick Keyboard`). A 409 when it is not open. |
 | `POST /browser/open` | An address, or words to search: opens it in openSU's browser on the stage, in front of the game while one runs (`app::WebBrowser`). A 409 says why it cannot. |
+| `POST /covers/web` | On an open Choose artwork, Search the web: its image search, or the address in the body, opened in the browser picking a picture as the button does. A 409 when the picker is not open. |
 | `POST /browser/close` | Closes the browser; the game is in front again. A 409 when it is not open. |
 | `POST /devices/open` | `Tab` or `Tab/Row`, each by id or label (`Controllers/Stick lights`): opens Devices there. A 404 lists the tabs, or the tab's rows. |
 | `GET /settings`, `POST /settings` | The settings as `settings.json` holds them; a POST takes a JSON object of keys (`{"uiScale": 140}`, null for the default), saves and applies it as the Settings screen does, and answers with the result. A key or value the file would refuse is a 400 and nothing changes. |

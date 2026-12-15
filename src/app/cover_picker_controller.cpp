@@ -69,12 +69,13 @@ void CoverPickerController::match() {
     hooks_.match(gameId_);
 }
 
-void CoverPickerController::searchWeb() {
+void CoverPickerController::searchWeb(const std::string& page) {
     if (saving_ || !isOpen()) {
         return;
     }
     std::string failure;
-    const std::string url = std::string{imageSearch} + net::percentEncode(name_ + " cover");
+    const std::string url =
+        page.empty() ? std::string{imageSearch} + net::percentEncode(name_ + " cover") : page;
     if (!hooks_.pickOnWeb(
             url,
             [this, kept = keptId_](const std::string& picked) {

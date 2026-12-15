@@ -47,7 +47,9 @@ artwork lists only SteamGridDB's results, so a title SteamGridDB has removed has
   "Super Metroid cover" over the picker; the d-pad moved the drawn arrow onto a picture, X opened
   its menu with Use as cover, and A on it kept the picture, which the details page then showed.
   A mouse right-click on a picture shows the same menu.
-- Not yet shown: picking by touch (a finger's long press reaches the stage as a held left button,
-  which selects text instead of opening the menu) and by keyboard alone. Google answered this
-  machine's later searches with its "unusual traffic" check, which a player solves by hand and a
-  test run cannot.
+- 2026-12-15 (Fedora, a nested stage, a local page of pictures): by touch, a long press on a
+  picture opened its Use as cover menu and a tap on it kept the picture; by keyboard, Tab reached
+  a picture's link, Enter opened the picture and Enter again kept it. Both showed on the details
+  page. The finger's lift after the long press also follows the picture's link under the menu.
+- Not yet shown: Google itself by touch and keyboard. Google answered this machine's repeated test
+  searches with its "unusual traffic" check; one hand-sized pass runs once it has cleared.

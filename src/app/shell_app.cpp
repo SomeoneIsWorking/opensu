@@ -757,7 +757,7 @@ void ShellApp::handlePointer() {
     // A remote game, or one on the stage, that hides its cursor locks the mouse: the window holds
     // it while the game has the controls, so its motion is sent; any menu over the game lets it go.
     const bool locked = (remoteHasControls() && remotePlay_.pointerHidden()) ||
-                        (stageHasControls() && hostedInput_->hidesCursor());
+                        (stageHasControls() && stageLocksPointer());
     window_->holdPointer(locked && !window_->pointer().touch);
     if (!relay_.forwarding()) {
         pointer(window_->pointer());
@@ -815,7 +815,7 @@ void ShellApp::pointer(const PointerFrame& frame) {
     if (stageHasControls() && !shells) {
         shell_.inputDevice().notePointer(frame.delta.x, frame.delta.y, !frame.primary.empty(),
                                          frame.touch);
-        hostedInput_->pointer(frame, window_->size(), hostedInput_->hidesCursor() && !frame.touch);
+        hostedInput_->pointer(frame, window_->size(), stageLocksPointer() && !frame.touch);
         if (browserPad_ && (frame.delta.x != 0.0F || frame.delta.y != 0.0F)) {
             browserPad_->yield();
         }
@@ -1978,6 +1978,11 @@ void ShellApp::sendRemoteInput() {
 
 bool ShellApp::stageInFront() const {
     return hostsGames_ && (shell_.inGame() || padOwner_.lent() || browserInFront());
+}
+
+bool ShellApp::stageLocksPointer() {
+    // The browser points where the window's pointer is, whatever cursor the stage reports.
+    return !browserInFront() && hostedInput_->hidesCursor();
 }
 
 bool ShellApp::browserInFront() const {

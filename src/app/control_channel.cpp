@@ -73,6 +73,7 @@ constexpr ProbeRoute probeRoutes[] = {
     {"/mapping/pick", ControlCommand::Kind::MappingPick, true},
     {"/browser/open", ControlCommand::Kind::BrowserOpen, true},
     {"/browser/close", ControlCommand::Kind::BrowserClose, false},
+    {"/covers/web", ControlCommand::Kind::CoversWeb, false},
     {"/folder/open", ControlCommand::Kind::FolderOpen, true},
     {"/folder/pick", ControlCommand::Kind::FolderPick, true},
     {"/menu/pick", ControlCommand::Kind::MenuPick, true},

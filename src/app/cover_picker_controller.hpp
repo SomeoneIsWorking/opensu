@@ -103,8 +103,9 @@ class CoverPickerController {
     }
     /// Closes the picker and opens Match a different game.
     void match();
-    /// Opens the browser on an image search for the game's cover.
-    void searchWeb();
+    /// Opens the browser to pick a picture: on `page`, or on an image search for the game's cover
+    /// when it is empty.
+    void searchWeb(const std::string& page);
 
   private:
     /// What a pick stands for: the cover shown now, the game's own, or offer `index`.
