@@ -17,5 +17,6 @@ written to Gamescope's `GAMESCOPE_FSR_SHARPNESS` by `src/app/game_presentation_g
 Not yet reproduced: where the row is offered, whether a change reaches the picture, and what
 upscaling a remote guest's picture gets.
 
-The player, 2026-12-15 (Fedora): Fedora's screen is 4K, yet openSU's stage there came up at
-1536x864 (the player saw it as about 800p); it should be the screen's own resolution.
+The player, 2026-12-15 (Fedora): Fedora drives a 4K TV, yet a game's settings name its Resolution
+choices by a size of about 800p, and the stage came up at 1536x864; both should follow the TV's own
+3840x2160.
