@@ -1,7 +1,7 @@
 ---
 id: 302
 title: A Fedora host streams below full rate while its TV is off
-status: open
+status: investigating
 symptom: streaming from Fedora with its TV off, the guest's overlay never goes above 30 fps while the game itself runs at 60
 state_items: []
 tags: [remote, pacing, host]
@@ -13,7 +13,9 @@ updated: 2026-12-15
 
 Reported 2026-12-15 by the user through the psxport session: Tekken 3 (psxport) streamed from the
 Fedora PC with the PC's TV off reached at most 30 fps on the guest; psxport itself presents every
-field. The user remembers it as a known openSU bug; no fix for it is on record.
+field. The user says they already solved it for openSU by making the compositor independent of the
+TV during remote play; no commit, branch or record of that change was found on 2026-12-15 (openSU
+and Gamescope fork history searched), so where it lives is asked of the user.
 
 Lead, not traced: with the host's only output off (DPMS), KWin may throttle the frame callbacks or
 presents of the nested Gamescope, so the game, and the capture, run slower. The two openSU floors at
