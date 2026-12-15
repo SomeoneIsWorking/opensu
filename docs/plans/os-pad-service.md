@@ -23,6 +23,20 @@ games, should see the Ally's Guide button and should get the calibrated virtual 
   second time, and its own virtual pads for a game never loop back onto the service's pads.
 - Without the service (another distro) openSU works as it does today.
 
+Decided 2026-12-16 (through the coordinator, after the first build):
+
+- The real pads are hidden from the session's programs: outside openSU, a program listing a silent
+  real pad beside its service pad is not acceptable. opensu-pads becomes a system service, and
+  opensu-os's udev rules keep the session's user away from the real pads, the Ally Config device
+  and the N-KEY keyboard that carries M1 and M2; only the service pads get `uaccess`. Steam and SDL
+  see exactly one pad per controller, across wakes and hot-plugs.
+- The service reads the M1 and M2 keyboard device too.
+- Vibration strength applies in the service itself, not only while openSU runs.
+- The opensu-os side (the product rename, the binary, the unit and the udev rules) is built and
+  staged with this work, and proved on the Ally: a game openSU starts lists one pad, a program
+  outside openSU sees only "openSU pad", and the two buttons give Guide and the quick menu as evdev
+  events.
+
 ## Design
 
 - `opensu-pads` (`src/pad_service/`) is the service: a systemd user unit,
