@@ -1,5 +1,5 @@
 ---
-id: 291
+id: 294
 title: More Home layouts, with more room for games
 status: planned
 created: 2026-12-15

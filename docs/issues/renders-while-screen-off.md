@@ -1,5 +1,5 @@
 ---
-id: 290
+id: 293
 title: openSU should cost nothing while idle with the screen off or dimmed
 status: open
 created: 2026-12-15

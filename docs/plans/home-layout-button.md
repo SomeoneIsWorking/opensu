@@ -1,5 +1,5 @@
 ---
-id: 292
+id: 295
 title: Layout settings from a button on Home
 status: planned
 created: 2026-12-15
