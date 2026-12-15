@@ -1,5 +1,5 @@
 ---
-id: 302
+id: 305
 title: The input method's panel vanishes when its output is swapped for another
 status: resolved
 symptom: after the screen the keyboard is on goes away and another takes its place (a dock unplugged), KWin says the keyboard is up but nothing is drawn
