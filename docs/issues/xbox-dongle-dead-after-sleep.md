@@ -20,22 +20,25 @@ suspend/resume or USB autosuspend cycle. Possibly related to the driver fork's
 Owner: the driver fork's suspend/resume path. openSU should also show the dongle as not working
 rather than present (plan [297](../plans/xbox-dongle.md)).
 
-Cause, found 2026-12-15 in the PC's journal: not system sleep (the PC almost never suspends) but the dongle's own USB
-autosuspend. The fork, based on medusalix/xone, suspends the radio 60 s after the last controller leaves and relies
-on wake-on-wireless to resume it; in the failures (boots of 2026-12-06 and 2026-12-12) the next dongle event after
-the suspend is the replug, with no resume before it, so the driver's resume never ran. The maintained xone
-(dlundqvist/xone) turns the dongle's autosuspend off (b165dbc, 295a992) and fixes the same symptom after system sleep
-on the same dongle (#185 traffic routing after wake-on-wireless, #184 `reset_resume`, #244). The fork now sits on it
-(branch `maintained-rebase` of SomeoneIsWorking/xone); an uncommitted 2026-12-10 change that reset the device on a
-failed resume was dropped, no resume having failed. Not yet shown on the PC: installing the module needs root; the
-install and proof steps are in the fork's `docs/issues/dongle-dead-after-idle.md`.
+Causes, from the PC's journal (2026-12-15). The player's case was after system sleep, and they could not make
+it happen reliably. The journal shows two ways the dongle went dead:
+
+- Idle autosuspend (boot -4): the dongle's radio suspended at 20:09, and the next dongle event is the replug at 21:17,
+  with no resume before it. The fork, then based on medusalix/xone, suspended the radio 60 s after the last
+  controller left and relied on wake-on-wireless to resume it. The maintained xone (dlundqvist/xone) turns the
+  dongle's autosuspend off (b165dbc, 295a992). On the PC (2026-12-15) the dongle's `power/control` is `on` and its
+  `runtime_status` `active`, so this path no longer runs: avoided by design, not by a resume that now works.
+- System sleep (boot -2 to -1): PM suspend began on 2026-12-12 at 01:56:52, and the next dongle event is a replug at
+  11:38. The maintained driver's `reset_resume` path (#184), with its traffic routing restored after wake-on-wireless
+  (#185) and #244, is the fix named for this case. It is not proven yet: the player will sleep and wake the PC over
+  the coming days and report.
+
+The fork now sits on the maintained xone (`master` of SomeoneIsWorking/xone, fdba5e5). The player installed it on
+2026-12-15 (`setup.sh install`, 0.5.8-45-gdc21c34); after a replug the controller connects and turns off through
+`power_off` without root. An uncommitted 2026-12-10 change that reset the device on a failed resume was dropped,
+no resume having failed. The install first left the dongle unbound (the fork's
+`docs/issues/dongle-left-unbound-on-install.md`, fixed in its `setup.sh`). Still open: the sleep case above, and
+pairing from the shortcut.
 
 openSU's side (2026-12-15): Devices › Controllers shows a suspended dongle as Not working and says to
 replug it (plan 297).
-
-Shown on the PC 2026-12-15 with the fork's `maintained-rebase` installed (`setup.sh install`, 0.5.8-45-gdc21c34):
-after a replug the dongle is on `xone-dongle`, a controller connects, and the user turns it off through `power_off`
-without root. The dongle's `power/control` is `on` and `runtime_status` `active`: the maintained driver sets
-`.supports_autosuspend = false`, so the runtime suspend behind this issue never runs. That avoids the failure; it
-does not make a resume work. A failed install left the dongle unbound first (the fork's
-`docs/issues/dongle-left-unbound-on-install.md`, fixed in its `setup.sh`).
