@@ -10,7 +10,6 @@
 #include <nlohmann/json.hpp>
 
 #include "fileio/host_path.hpp"
-#include "fileio/instance_lock.hpp"
 #include "launch/command.hpp"
 #include "library/store_builds.hpp"
 
@@ -20,14 +19,9 @@ namespace fs = std::filesystem;
 
 namespace {
 
-/// `args` run with fumarole logged on to Steam: one such run on this machine at a time, its stderr
-/// kept apart from what it prints.
+/// `args` run with fumarole logged on to Steam, its stderr kept apart from what it prints.
 std::optional<launch::Captured> loggedOn(const Installs& installs,
                                          const std::vector<std::string>& args) {
-    const fileio::InstanceLock logon{installs.dataDir / logonLockFile, fileio::LockWait::Yes};
-    if (!logon.held()) {
-        lucent::warn("fumarole", "logging on without the logon lock; another openSU may end it");
-    }
     return launch::runCaptured(installs.program.string(), args, launch::CaptureErrors::Apart);
 }
 

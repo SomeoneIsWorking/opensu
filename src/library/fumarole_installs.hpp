@@ -37,10 +37,6 @@ class SignedOut : public std::runtime_error {
     }
 };
 
-/// The lock in fumarole's data directory that keeps two of this machine's openSUs from logging
-/// fumarole on to Steam at once: a second logon of an account ends the first.
-inline constexpr std::string_view logonLockFile = "opensu-logon.lock";
-
 /// Where fumarole is on this machine.
 struct Installs {
     /// The `fumarole` program; empty when there is none, and then nothing is read.

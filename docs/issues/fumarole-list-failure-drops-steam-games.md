@@ -43,8 +43,11 @@ machine are serialised or share one session.
   - `steam::Provider` keeps the last good owned list, this run's or the one kept at
     `<cache>/fumarole-owned.json`, across a failed listing, and asks the loader to list again
     after `ownedRetryAfter` (`Provider::listAgainIn`). A sign-out forgets the list and its file.
-  - `list`, `updates` and `web-session` run one at a time on the machine, under a waiting lock in
-    fumarole's data dir (`fumarole::logonLockFile`, `fileio::LockWait::Yes`).
+  - Why two logons clashed was fumarole's: every logon sent the same logon ID (its obfuscated
+    private IP), and Steam ends the session whose ID a new logon repeats (EResult 34). Steam
+    allows many sessions of one account. fumarole 94fe845 gives each logon its own ID
+    (fumarole `docs/issues/second-logon-ends-first.md`). The per-machine logon lock openSU took
+    first (1b3543db) came out again once that landed.
 - Shown 2026-12-15 (Fedora, a throwaway profile with LAN off, Steam through a stand-in fumarole
   on PATH): one run listed the stand-in's two owned games and kept the list. The next run's `list`
   failed with "[fumarole:error] logon failed: LoggedInElsewhere". The log said "fumarole could not
@@ -52,3 +55,7 @@ machine are serialised or share one session.
   again in 120 s". The library kept its 3 games, and a search for Gravity found the Steam game, with
   Steam shown ready. Two minutes later the stand-in was asked again (`installed`, `list`) and
   answered.
+- Shown 2026-12-15 with fumarole 94fe845: two `fumarole list --json` runs on Fedora 0.3 s apart
+  both listed the account's 406 games; the build before it lost the second with EResult 34. With
+  Fedora's sign-in copied to the ROG Ally through `auth --export` / `auth --import`, as openSU
+  shares it, `list` on both devices at once both listed 406 games.
