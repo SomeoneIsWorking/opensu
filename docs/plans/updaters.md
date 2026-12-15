@@ -22,3 +22,64 @@ The same day: the player's phone runs a very old openSU build; with the updater 
 openSU itself instead of an install over wireless adb, so the Android APK's self-update comes first.
 Also that day: one Updates screen lists every available update, games' and the system's, split
 into tabs so each kind stays apart (games, openSU, the OS, Flatpaks).
+
+## Design (2026-12-15)
+
+One updater, `update::Updater`, owned by `src/update/`, with one job per thing it updates. Every
+job answers the same three questions: what runs now, what is newer, and Update. One Updates screen
+lists every update there is, in tabs by kind: Games, openSU, the OS and Flatpaks. A tab shows
+only when its kind applies here. The Games tab reads the game updates the stores already report
+(S036, Downloads' update rows); it starts no check of its own, and its Update is the one Downloads
+runs.
+
+### Jobs
+
+- **openSU (every platform).** The source is GitHub Releases: `GET
+  /repos/SomeoneIsWorking/opensu/releases/latest`, its `tag_name` against the running version
+  (`OPENSU_VERSION`, compared as dotted numbers), and the asset this platform installs from: the
+  APK on Android, the AppImage on Linux, the setup `.exe` on Windows. The `.sha256` asset beside it
+  is checked once the download ends. A missing asset or checksum is an error shown on the row, and
+  nothing is installed.
+  - **Android first.** The APK downloads into the cache. `SelfUpdate.java` then reads the archive's
+    signing certificates (`getPackageArchiveInfo`, `GET_SIGNING_CERTIFICATES`) and refuses unless
+    they equal the installed app's and its `versionCode` is higher. Without
+    `canRequestPackageInstalls`, it opens the system's "Install unknown apps" page for openSU
+    (`ACTION_MANAGE_UNKNOWN_APP_SOURCES`) and the row says to allow it and press Update again.
+    The install is a `PackageInstaller` session: the APK is written in, then committed with a
+    `PendingIntent`. On `STATUS_PENDING_USER_ACTION` the system's own confirmation is started, and
+    the player confirms there. Android then replaces the app and restarts it. The manifest gains
+    `REQUEST_INSTALL_PACKAGES`.
+  - **Linux.** An install from `tools.package` or `tools.check install` gets a versioned folder
+    (`~/.local/lib/opensu/<version>`) and a `current` link, with the previous version kept
+    (opensu-os G004). The new folder is unpacked from the AppImage and the link moves at the next
+    start, so a running game is never pulled from under the player. An AppImage run updates its
+    own file through its zsync asset.
+  - **Windows** runs the downloaded setup at the next start; macOS is abandoned.
+- **The OS image (opensu-os only).** It applies when `bootc status --json` answers, which is the
+  opensu-os image. It shows the booted and staged image digests, and Update stages the next one
+  (`bootc upgrade`). The new image takes effect at the next boot; openSU never reboots by itself.
+  bootc needs root: the image ships a polkit rule or a oneshot unit that lets the seat's user run
+  exactly `bootc upgrade` and `bootc status` (asked of opensu-os in its own records).
+- **Flatpaks (optional).** `flatpak update --user --noninteractive` lists the updates first
+  (`--no-deploy`), then applies them. Only the player's user installation is touched.
+
+### When it runs
+
+A check runs once a day while openSU idles on Home, and also when the Updates page opens. It never
+runs during a game or while hosting a guest. Finding an update shows a toast and a badge on the
+About row. Nothing installs without the player pressing Update, except an OS image the player
+set to apply on its own.
+
+### Proof
+
+- **Android:** on the tablet, install an older release that has the updater, then update it to a
+  newer release from the Updates screen's openSU tab. Show the installed `versionName` before and after
+  (`dumpsys package`), and frames of the confirmation and of the new version's About page.
+- **Linux:** the Ally's install moves to a new versioned folder at the next start.
+- **OS:** on the opensu-os Ally, the staged digest before and after Update.
+
+Blocked 2026-12-15:
+- The tablet is not on adb.
+- The release signing key exists only in GitHub secrets, so a local build cannot install over a
+  release copy. The Android proof therefore needs two CI releases that carry the updater, or the
+  keystore on this machine.
