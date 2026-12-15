@@ -1,3 +1,4 @@
+| `POST /screen/pick` | A widget id on the toolkit screen on top (`/state`'s `screenFocus` names them, `section/Resolution and upscaling`, `row/scaling.resolution`): focuses it and presses it, as A does. 404 when the screen has no such widget. |
 # Command line, environment and the control channel
 
 ## Command line
@@ -100,6 +101,7 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `GET /frame.rgba` | The next frame as raw RGBA, its size in the `X-OpenSU-Width` and `X-OpenSU-Height` headers; for recordings, which grab frames faster than PNG compresses them. |
 | `POST /game/launch` | A game id (`steam:504230`): launches it as its details page's Play does; a paired openSU's copy (`lan:<host>:<id>`) plays from that host. 404 for an unknown id, 409 while a game runs or when the launch is refused (`/state`'s `toast` says why). `/state`'s `gameId` is the game launched or running. |
 | `POST /game/close` | Ends the running game, or remote play, as Guide › Close game does, without its question. 409 when none runs. |
+| `POST /game/setting` | `game > key > value`: sets one setting at the game's own level as its Game settings page does (`default` clears it there); 404 for a game or a key its settings do not offer. |
 | `POST /details/open` | A game id: opens its details page, searching for its title when it is not on the shelf shown. |
 | `POST /details/settings` | A game id: opens its details page, then its Game settings page, as that row does. |
 | `POST /search` | Text: opens the search card with it typed; the answer says how many results. |

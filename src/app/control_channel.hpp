@@ -258,6 +258,10 @@ struct ControlCommand {
         /// `argument` is a game, then the details rows to pick in turn, ` > ` between them
         /// (`Dust > more > uninstall`): open its details page and pick each row as A on it does.
         DetailsRow,
+        /// `argument` is a game, a setting key and a value, ` > ` between them
+        /// (`Super Metroid > scaling.sharpness > 40`): keep it as the game's own, as its Game
+        /// settings row does; `default` removes the game's own value.
+        GameSetting,
         /// `argument` is the text: open the search with it typed.
         Search,
         /// Close the search, as Back on it does.
@@ -265,6 +269,9 @@ struct ControlCommand {
         /// `argument` is "Category" or "Category/Row", by id or label: open Settings there.
         OpenSettings,
         OpenDevices,
+        /// `argument` is a widget id on the toolkit screen on top (`/state`'s `screenFocus` names
+        /// them): focus it and press it, as A on it does.
+        ScreenPick,
         /// The settings as their file holds them.
         GetSettings,
         /// `argument` is a JSON object of settings keys: set them as the Settings screen would.

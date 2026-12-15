@@ -262,6 +262,32 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         }
         return done({{"details", id}, {"rows", picked}});
     }
+    case Kind::GameSetting: {
+        const std::vector<std::string> parts = steps(argument);
+        if (parts.size() != 3 || parts[0].empty() || parts[1].empty() || parts[2].empty()) {
+            return refused(400, "body must be a game, a key and a value, ` > ` between them: "
+                                "Super Metroid > scaling.sharpness > 40");
+        }
+        std::variant<std::string, ControlAnswer> found = probeGame(parts[0]);
+        if (auto* refusal = std::get_if<ControlAnswer>(&found)) {
+            return *refusal;
+        }
+        const library::Game* game = ownGame(std::get<std::string>(found));
+        if (game == nullptr) {
+            return refused(404, "no such game");
+        }
+        const EditorContext context = layered_.forGame(*game);
+        if (layered_.schemaOf(context).find(parts[1]) == nullptr) {
+            return refused(404, parts[1] + " is no setting " + game->title + " offers");
+        }
+        const settings::Layer& own = context.scopes.back();
+        if (parts[2] == "default") {
+            layered_.remove(own, parts[1]);
+        } else {
+            layered_.set(context, own, parts[1], parts[2]);
+        }
+        return done({{"game", game->id}, {"key", parts[1]}, {"value", parts[2]}});
+    }
     case Kind::Search: {
         closePages();
         search_.open();
@@ -346,6 +372,14 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
             return done({{"devices", tabId}, {"row", rowId}});
         }
         return refused(404, "Devices has no tab " + std::string{wantedTab} + "; its tabs: " + tabs);
+    }
+    case Kind::ScreenPick: {
+        gpu2d::ui::Navigator& navigator = shell_.screens().navigator();
+        if (!navigator.focus(argument)) {
+            return refused(404, "the screen on top has no widget " + argument + " to focus");
+        }
+        static_cast<void>(navigator.act(gpu2d::ui::Action::Accept));
+        return done({{"picked", argument}});
     }
     case Kind::GetSettings:
         return {.status = 200, .body = settings::toText(preferences_.values())};
