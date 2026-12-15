@@ -23,7 +23,9 @@ Game Server switch that does the same and also decides things such as the tray i
 
 The player, 2026-12-15 (Fedora): the switch already exists in effect as Settings › LAN › Share
 games here (`lanShareGames`), but in the wrong place. The settings about streaming from this device
-move into Settings › Streaming.
+move into Settings › Streaming. Its wording may lean towards a server, but not the bare name
+"Server mode": that reads as hosting only, and a device with the switch on still plays other
+devices' games.
 
 ## Status
 
