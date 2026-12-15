@@ -20,3 +20,8 @@ upscaling a remote guest's picture gets.
 The player, 2026-12-15 (Fedora): Fedora drives a 4K TV, yet a game's settings name its Resolution
 choices by a size of about 800p, and the stage came up at 1536x864; both should follow the TV's own
 3840x2160.
+
+The player, the same day: they do not know whether openSU has game scaling options at all, so
+finding them is part of this. For remote play they agree the host streams at the game's resolution
+(or lower) and the guest upscales; the guest gets scaling settings of its own: FSR, Sharpness, and
+other filters where they fit.
