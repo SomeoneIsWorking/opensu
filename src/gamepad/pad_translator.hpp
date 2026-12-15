@@ -101,6 +101,13 @@ class PadTranslator {
 
     /// The chords whose buttons are kept from the virtual pad.
     void setChords(ChordTriggers chords);
+    /// Who reads the virtual pad from now on; the caller rests or resumes it around the change.
+    void setForwarding(Forwarding forwarding) noexcept {
+        forwarding_ = forwarding;
+    }
+    [[nodiscard]] Forwarding forwarding() const noexcept {
+        return forwarding_;
+    }
     /// What the virtual pad sends for each button and game chord from now on. The game chords are
     /// kept from the virtual pad as `setChords`'s are.
     void setForwardMap(ForwardMap map);

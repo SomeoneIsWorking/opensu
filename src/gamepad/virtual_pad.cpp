@@ -303,14 +303,41 @@ void VirtualPad::awaitAccess() {
                  sysname.data());
 }
 
+VirtualPad::VirtualPad(Kind kind, int lent, std::filesystem::path node)
+    : kind_{kind}, node_{std::move(node)}, borrowed_{true} {
+    if (isXbox(kind)) {
+        fd_ = lent;
+        return;
+    }
+    reportedWake_ = ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+    check(reportedWake_, "eventfd");
+    // The driver bound when the service made it, so no feature report is asked for again.
+    uhid_ = std::make_unique<UhidDevice>(lent, UhidDevice::Features{},
+                                         [this](std::span<const std::uint8_t> output) {
+                                             reported(output);
+                                         });
+}
+
 VirtualPad::~VirtualPad() {
     uhid_.reset();
     if (reportedWake_ >= 0) {
         ::close(reportedWake_);
     }
     if (fd_ >= 0) {
-        ioctl(fd_, UI_DEV_DESTROY);
+        if (!borrowed_) {
+            ioctl(fd_, UI_DEV_DESTROY);
+        }
         ::close(fd_);
+    }
+}
+
+int VirtualPad::lend() {
+    return uhid_ ? uhid_->lend() : ::fcntl(fd_, F_DUPFD_CLOEXEC, 0);
+}
+
+void VirtualPad::reclaim() {
+    if (uhid_) {
+        uhid_->reclaim();
     }
 }
 

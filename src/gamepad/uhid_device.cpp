@@ -71,11 +71,24 @@ UhidDevice::UhidDevice(const Identity& identity, std::span<const std::uint8_t> d
     }
 }
 
+UhidDevice::UhidDevice(int lent, Features features, Output output)
+    : fd_{lent}, features_{std::move(features)}, output_{std::move(output)}, borrowed_{true} {
+    stop_ = ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+    if (stop_ < 0) {
+        const int failed = errno;
+        ::close(fd_);
+        throw std::system_error{failed, std::generic_category(), "eventfd"};
+    }
+    reclaim();
+}
+
 UhidDevice::~UhidDevice() {
     stopServing();
-    uhid_event destroy{};
-    destroy.type = UHID_DESTROY;
-    [[maybe_unused]] const auto written = ::write(fd_, &destroy, sizeof(destroy));
+    if (!borrowed_) {
+        uhid_event destroy{};
+        destroy.type = UHID_DESTROY;
+        [[maybe_unused]] const auto written = ::write(fd_, &destroy, sizeof(destroy));
+    }
     ::close(stop_);
     ::close(fd_);
 }
@@ -85,6 +98,19 @@ void UhidDevice::stopServing() {
     const std::uint64_t one = 1;
     [[maybe_unused]] const auto woken = ::write(stop_, &one, sizeof(one));
     thread_ = {};
+}
+
+int UhidDevice::lend() {
+    stopServing();
+    std::uint64_t count = 0;
+    [[maybe_unused]] const auto drained = ::read(stop_, &count, sizeof(count));
+    return ::fcntl(fd_, F_DUPFD_CLOEXEC, 0);
+}
+
+void UhidDevice::reclaim() {
+    thread_ = std::jthread{[this](const std::stop_token& stop) {
+        serve(stop);
+    }};
 }
 
 void UhidDevice::input(std::span<const std::uint8_t> report) {

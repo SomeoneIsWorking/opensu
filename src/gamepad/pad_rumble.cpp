@@ -70,7 +70,17 @@ Rumble RumbleEffects::rumbleOf(std::int16_t id, std::int32_t count) const {
 PadMotors::PadMotors(std::filesystem::path node) : node_{std::move(node)} {
 }
 
+PadMotors::PadMotors(int lent) : fd_{lent}, lent_{true} {
+}
+
 PadMotors::~PadMotors() {
+    if (lent_) {
+        // The descriptor outlives these motors: what they play ends with its effect.
+        if (effect_ >= 0) {
+            ioctl(fd_, EVIOCRMFF, effect_);
+        }
+        return;
+    }
     if (fd_ >= 0) {
         ::close(fd_);
     }

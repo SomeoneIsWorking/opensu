@@ -16,22 +16,12 @@
 
 namespace opensu::gamepad {
 
-/// Who a pad is, read from sysfs without opening it: what the shell knows of a pad opensu-pads
-/// serves and the session cannot open.
-struct PadIdentity {
-    std::filesystem::path node;
-    std::string name;
-    /// The name a player is shown (`EvdevDevice::shownName`).
-    std::string shownName;
-    std::string uniq;
-    std::uint16_t vendor{};
-    std::uint16_t product{};
-};
-
 class EvdevDevice {
   public:
     /// Opens the node non-blocking; throws std::system_error when it cannot.
     explicit EvdevDevice(const std::filesystem::path& node);
+    /// The device open at `fd`, which it now owns, as the node `node` (one opensu-pads lent).
+    EvdevDevice(int fd, const std::filesystem::path& node);
     EvdevDevice(EvdevDevice&& other) noexcept;
     EvdevDevice& operator=(EvdevDevice&& other) noexcept;
     EvdevDevice(const EvdevDevice&) = delete;
@@ -50,8 +40,6 @@ class EvdevDevice {
     /// open.
     [[nodiscard]] static std::optional<EvdevDevice>
     openCompanion(const std::filesystem::path& node);
-    /// Who the device at `node` is, from sysfs; nothing when it is gone.
-    [[nodiscard]] static std::optional<PadIdentity> identityAt(const std::filesystem::path& node);
 
     /// What a device's phys starts with to be left alone: never grabbed or read, such as another
     /// program's test pad.

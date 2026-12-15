@@ -47,6 +47,8 @@ void PadService::watchSettings() {
         watched_ = -1;
     }
     configDir_ = SeatUser::configDir();
+    // Only the seat's user borrows the controllers.
+    pads_.setSessionUser(SeatUser::uid().value_or(static_cast<uid_t>(-1)));
     awaitingFolder_ = false;
     if (!configDir_) {
         lucent::info("pads", "no one at the seat: the pads keep the default settings");

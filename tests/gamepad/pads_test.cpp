@@ -94,7 +94,9 @@ std::vector<fs::path> ownUinputNodes(const std::vector<fs::path>& besides) {
             nodes.push_back(node);
         }
     }
+    // A descriptor lent within the process is the same node.
     std::ranges::sort(nodes);
+    nodes.erase(std::ranges::unique(nodes).begin(), nodes.end());
     return nodes;
 }
 
@@ -669,55 +671,92 @@ void theServiceServesEveryProgram() {
                "for the desktop to read");
     }
 
-    // The shell, with the service's lock held, reads the service pad in the real pad's place.
+    // The shell borrows the controller: the real pad and the companion, read there, and the
+    // service pad, which the shell drives. No node is made for it.
     const InputDir shellInputs{"shell-served"};
     shellInputs.add(allyPad.node());
     shellInputs.add(made.front());
-    EvdevPads shell{shellInputs.path(), std::nullopt, OwnVirtualPads::Read, PadReader::Shell,
-                    run.path()};
+    service->setSessionUser(::getuid());
+    std::optional<EvdevPads> shell{std::in_place,        shellInputs.path(), std::nullopt,
+                                   OwnVirtualPads::Read, PadReader::Shell,   run.path()};
     std::vector<Event> heard;
-    expect(collect(shell, heard,
+    const std::string id = (shellInputs.path() / allyPad.node().filename()).string();
+    expect(collect(*shell, heard,
                    [&] {
                        return has(heard, Event::Kind::Connected, "opensu service test pad");
                    }),
-           "the shell lists the pad by the real pad's name");
-    const std::vector<PadInfo> listed = shell.connected();
-    expect(listed.size() == 1 &&
-               listed.front().id == (shellInputs.path() / made.front().filename()).string(),
-           "once, as the service pad");
-    expect(listed.front().calibration ==
-               opensu::gamepad::calibrationKey("opensu service test pad", ""),
-           "calibrated under the real pad's key");
-    allyPad.send({{EV_ABS, ABS_X, 100}, {EV_KEY, BTN_SOUTH, 1}});
-    expect(collect(shell, heard,
+           "the shell borrows the pad by the real pad's name");
+    const std::vector<PadInfo> listed = shell->connected();
+    expect(listed.size() == 1 && listed.front().id == id &&
+               listed.front().calibration ==
+                   opensu::gamepad::calibrationKey("opensu service test pad", ""),
+           "once, as the real pad, under its calibration key");
+    expect(ownUinputNodes(fakes).size() == served.size(), "and the shell makes no pad of its own");
+    std::vector<PadEvent> drained;
+    servicePad.read(drained);
+
+    shell->claim(Claim::Shell);
+    allyPad.send({{EV_KEY, BTN_SOUTH, 1}});
+    expect(collect(*shell, heard,
                    [&] {
                        return pressed(heard, Button::A);
                    }),
-           "the real pad's presses reach the shell through the service");
-    const PadAxes axes = shell.axes().at(listed.front().id);
-    expect(axes.raw.value[0] == 100,
-           "its raw axes are the real pad's, published by the service for the calibration screen");
-    expect(axes.sticks.leftX == 0, "and its stick is not calibrated a second time");
-    const HeldPads held = shell.hold({}, WiiRemoteHold::AsPads);
+           "the shell reads the real pad");
+    allyPad.send({{EV_KEY, BTN_SOUTH, 0}});
+    std::this_thread::sleep_for(50ms);
+    drained.clear();
+    servicePad.read(drained);
+    expect(std::ranges::none_of(drained,
+                                [](const PadEvent& event) {
+                                    return event.type == EV_KEY && event.code == BTN_SOUTH &&
+                                           event.value == 1;
+                                }),
+           "while openSU's menus have it, no program reads the press");
+
+    const HeldPads held = shell->hold({}, WiiRemoteHold::AsPads);
     expect(std::ranges::any_of(held.environment,
                                [](const std::string& entry) {
-                                   return entry.ends_with("=0x045e/0x0b12") ||
-                                          entry.find("=0x045e/0x0b12,") != std::string::npos;
+                                   return entry.find("0x045e/0x02ea") != std::string::npos;
                                }),
-           "a game keeps an Xbox id neither the real pad nor the service pad carries");
-    shell.release(Claim::Free);
+           "a game is kept to the service pad");
+    allyPad.send({{EV_KEY, BTN_SOUTH, 1}});
+    expect(readInOrder(servicePad, {{EV_KEY, BTN_SOUTH, 1}}), "the game plays the service pad");
+    allyPad.send({{EV_KEY, BTN_SOUTH, 0}});
+    heard.clear();
+    config.press(KEY_F16, 1);
+    config.press(KEY_F16, 0);
+    expect(collect(*shell, heard,
+                   [&] {
+                       return pressed(heard, Button::Guide);
+                   }),
+           "the Ally's left button is Guide for the shell");
+    std::this_thread::sleep_for(200ms);
+    drained.clear();
+    servicePad.read(drained);
+    expect(std::ranges::none_of(drained,
+                                [](const PadEvent& event) {
+                                    return event.type == EV_KEY && event.code == BTN_MODE &&
+                                           event.value == 1;
+                                }),
+           "and never the game's");
 
-    // The service stops: its lock first, then its pads, and the real pad is the shell's again.
+    shell->release(Claim::Free);
+    allyPad.send({{EV_KEY, BTN_MODE, 1}});
+    expect(readInOrder(servicePad, {{EV_KEY, BTN_MODE, 1}}),
+           "with no game, every program reads the pad whole, Guide too");
+    allyPad.send({{EV_KEY, BTN_MODE, 0}});
+
+    // The shell ends without a word: the service takes its devices up again.
+    shell.reset();
+    std::this_thread::sleep_for(100ms);
+    allyPad.send({{EV_KEY, BTN_EAST, 1}});
+    expect(readInOrder(servicePad, {{EV_KEY, BTN_EAST, 1}}), "the service plays the pad again");
+    allyPad.send({{EV_KEY, BTN_EAST, 0}});
+    expect(ownUinputNodes(fakes).size() == served.size(), "with the same service pad");
+    expect(EvdevDevice{allyPad.node()}.grab() == EvdevDevice::Grab::Elsewhere,
+           "and the real pad still grabbed");
     lock.reset();
     service.reset();
-    expect(collect(shell, heard,
-                   [&] {
-                       return std::ranges::any_of(shell.connected(), [&](const PadInfo& info) {
-                           return info.id ==
-                                  (shellInputs.path() / allyPad.node().filename()).string();
-                       });
-                   }),
-           "with the service gone, the shell reads the real pad again");
 }
 
 /// A pad another reader holds when the service starts (a game's own grab): the service takes it

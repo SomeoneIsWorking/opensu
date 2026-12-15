@@ -31,6 +31,9 @@ class UhidDevice {
     /// Creates the device; throws std::system_error when /dev/uhid cannot be opened or written.
     UhidDevice(const Identity& identity, std::span<const std::uint8_t> descriptor,
                Features features, Output output);
+    /// The device another process made, open at `lent`, which it now owns; never destroyed here,
+    /// since its maker outlives this.
+    UhidDevice(int lent, Features features, Output output);
     UhidDevice(const UhidDevice&) = delete;
     UhidDevice& operator=(const UhidDevice&) = delete;
     UhidDevice(UhidDevice&&) = delete;
@@ -39,6 +42,12 @@ class UhidDevice {
 
     /// Writes one input report, its id first; throws std::system_error when the write fails.
     void input(std::span<const std::uint8_t> report);
+
+    /// A duplicate of its descriptor for another process to serve it with; this stops answering
+    /// the kernel until `reclaim`.
+    [[nodiscard]] int lend();
+    /// Answers the kernel again.
+    void reclaim();
 
   private:
     /// Answers the kernel's requests until `stop` is woken.
@@ -51,6 +60,8 @@ class UhidDevice {
     Features features_;
     Output output_;
     std::jthread thread_;
+    /// Made by another process (`lent`): never destroyed here.
+    bool borrowed_{false};
 };
 
 } // namespace opensu::gamepad

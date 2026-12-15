@@ -242,6 +242,11 @@ void PadTranslator::gate(const std::vector<Event>& edges, std::vector<PadEvent>&
     for (const Event& edge : edges) {
         // opensu hears every edge; it plays the chords from them with its own gate.
         controls.push_back(edge);
+        if (forwarding_ == Forwarding::Everything) {
+            // Every program reads the pad whole: no chord is kept from it.
+            sync(edge.button, forward);
+            continue;
+        }
         for (const ChordGate::Step& step : gate_.feed(edge.button, edge.pressed, at)) {
             if (step.kind == ChordGate::Step::Kind::Chord) {
                 holdChord(step.chord, forward);

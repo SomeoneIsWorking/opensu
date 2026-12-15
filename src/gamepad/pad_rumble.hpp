@@ -41,6 +41,8 @@ class RumbleEffects {
 class PadMotors {
   public:
     explicit PadMotors(std::filesystem::path node);
+    /// The motors of a pad open at `lent` (opensu-pads lent it), which outlives them.
+    explicit PadMotors(int lent);
     PadMotors(const PadMotors&) = delete;
     PadMotors& operator=(const PadMotors&) = delete;
     PadMotors(PadMotors&&) = delete;
@@ -55,6 +57,7 @@ class PadMotors {
     std::filesystem::path node_;
     int fd_{-1};
     std::int16_t effect_{-1};
+    bool lent_{false};
 };
 
 } // namespace opensu::gamepad

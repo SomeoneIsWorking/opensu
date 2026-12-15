@@ -8,7 +8,7 @@ After=systemd-udevd.service systemd-logind.service
 ExecStart=/usr/bin/opensu-pads
 Restart=always
 RestartSec=1
-# The lock and the published axes, readable by the user's openSU.
+# The lock and the session socket, which the seat user's openSU reaches.
 RuntimeDirectory=opensu-pads
 RuntimeDirectoryMode=0755
 NoNewPrivileges=yes

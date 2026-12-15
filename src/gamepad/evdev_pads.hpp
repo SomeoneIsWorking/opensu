@@ -28,15 +28,15 @@
 // and a handheld's companion keys are played on its built-in pad (`HandheldButtons`): the pad on a
 // fixed port, else the first; its other keys go on through a virtual keyboard. A pad another
 // reader holds is tried again every second. A service pad's rumble plays at the gain a program
-// set on it (FF_GAIN), which the service sets to its own strength. The service publishes each
-// pad's raw axes in its directory (`ServedAxesWriter`). The shell, while the service's lock is held
-// there, leaves it the pads it serves and reads its service pads instead, each linked to its
-// physical node, read from sysfs, for the name, unique id, ids and calibration key, and to the
-// published raw axes; it gives them no calibration, since the service applied it, and sets their
-// gain to its strength. A service pad that leaves gives its physical pad back to the shell when
-// the service is gone.
+// set on it (FF_GAIN), which the service sets to its own strength. The seat's openSU borrows the
+// controllers through a session (`PadLender`): the service lends each controller's grabbed
+// devices, its motors and its service pad, then neither reads nor plays them until the session
+// ends, when it takes them up again with their grabs held. The shell reads a borrowed controller
+// as its own and drives its service pad in every claim: the game's pad under Game, the controller
+// whole under Free and Away, at rest under Shell; it makes no pad of its own for it.
 #pragma once
 
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
@@ -50,14 +50,17 @@
 #include <thread>
 #include <vector>
 
+#include <poll.h>
+#include <sys/types.h>
+
 #include "evdev_device.hpp"
 #include "event.hpp"
 #include "forward_map.hpp"
 #include "handheld_buttons.hpp"
+#include "pad_handover.hpp"
 #include "pad_rumble.hpp"
 #include "pad_source.hpp"
 #include "pad_translator.hpp"
-#include "served_axes.hpp"
 #include "virtual_keyboard.hpp"
 #include "virtual_pad.hpp"
 #include "wii_slot.hpp"
@@ -132,6 +135,8 @@ class EvdevPads final : public PadSource {
     bool takeSeat(std::shared_ptr<VirtualPad> seat) override;
     void setCalibrations(PadCalibrations calibrations) override;
     void setRumbleStrength(int percent) override;
+    /// Under the service: only `user`, the seat's, may borrow the controllers. Any thread.
+    void setSessionUser(uid_t user) noexcept;
     void rumble(const Rumble& rumble) override;
     std::vector<std::filesystem::path> keepVirtualPads(std::size_t count) override;
 
@@ -163,12 +168,11 @@ class EvdevPads final : public PadSource {
         Forwarding forwarding{Forwarding::Game};
         /// The evdev device, or nothing for a bar's slot.
         std::optional<EvdevDevice> device;
-        /// For a service pad, the physical pad it stands for, never opened; and its raw axes as
-        /// the service publishes them.
-        std::optional<PadIdentity> physical;
-        std::unique_ptr<ServedAxesReader> physicalAxes;
-        /// Under the service, where its raw axes are published for the shell.
-        std::unique_ptr<ServedAxesWriter> published;
+        /// Under the service, lent to the shell, which reads and drives it; in the shell, borrowed
+        /// from the service, its virtual pad the service's pad (`made`).
+        bool lent{false};
+        /// A borrowed pad's motors, opened for the shell by the service.
+        OwnedFd motorsFd;
         /// The bar's slot, owned by `slots_`; null for an evdev pad.
         WiiSlot* slot{nullptr};
         /// A Wii Remote's Nunchuk or Classic Controller, read as part of this pad.
@@ -248,14 +252,27 @@ class EvdevPads final : public PadSource {
     void playRemoteRumble(const Rumble& rumble);
     /// Answers what the game asked of `output`'s motors and plays it on the pad that drives it.
     void forwardRumble(VirtualPad& output);
-    /// Where `pad`'s sticks and triggers stand; a service pad's raw axes are its physical pad's.
+    /// Where `pad`'s sticks and triggers stand.
     [[nodiscard]] static PadAxes axesOf(Pad& pad);
-    /// Under the service, publishes `pad`'s raw axes for the shell from now on.
-    void publishAxes(Pad& pad) const;
-    /// Whether the shell leaves the servable pad at `node` to opensu-pads.
-    [[nodiscard]] bool served(const std::filesystem::path& node) const;
-    /// Links a service pad to the physical pad it stands for: who it is, and its raw axes.
-    void link(Pad& pad) const;
+    /// Whether opensu-pads serves the controllers, so the shell borrows them rather than opening
+    /// them.
+    [[nodiscard]] bool served() const;
+    /// Opens `pad`'s motors: the borrowed descriptor, or its node.
+    static void openMotors(Pad& pad);
+    /// Starts a session the shell asked for, ends one the other side closed, and in the shell
+    /// takes what the service lent or asks again for a session.
+    void handOver(const pollfd& lender, const pollfd& session, std::vector<Event>& events);
+    /// Under the service: lends every pad and companion to the session.
+    void lendAll();
+    /// Under the service: lends `pad` to the session, if one is open.
+    void lend(Pad& pad);
+    /// Under the service: the session ended; every lent pad is read and played here again.
+    void reclaimAll();
+    /// In the shell: takes the devices the service lent, connecting each pad once its service pad
+    /// came; drops every borrowed pad when the session ends.
+    void takeLent(std::vector<Event>& events);
+    /// Brings a borrowed pad to `wanted`.
+    bool applyLent(Pad& pad, const Wanted& wanted);
     /// The pad the companion keys play on: the one on a fixed port, else the first; null for none.
     [[nodiscard]] Pad* builtInPad() const;
     /// Plays the companion keys' steps due by `now` on the built-in pad.
@@ -319,6 +336,17 @@ class EvdevPads final : public PadSource {
     OwnVirtualPads own_;
     PadReader reader_;
     std::filesystem::path serviceDir_;
+    /// Under the service, the seat's user, the only one who may hold a session.
+    std::atomic<uid_t> sessionUser_{static_cast<uid_t>(-1)};
+    std::unique_ptr<PadLender> lender_;
+    std::optional<PadHandoverSession> session_;
+    /// The companions are lent with the pads.
+    bool companionsLent_{false};
+    /// In the shell, the session the controllers are borrowed through, and when to ask again.
+    std::optional<PadHandoverSession> borrowed_;
+    std::chrono::steady_clock::time_point borrowAt_{};
+    /// Borrowed pads waiting for their service pad, by physical node name.
+    std::map<std::string, std::unique_ptr<Pad>> arriving_;
     int wake_{-1};
     int watch_{-1};
     /// The watch of `inputDir_`, and of the bars' hidraw nodes (-1 when there is none).
@@ -349,6 +377,8 @@ class EvdevPads final : public PadSource {
     /// The ids each connected pad shows a game by its id, a service pad's physical pad's too,
     /// under the mutex.
     std::map<std::string, std::vector<VirtualPad::UsbId>> connectedIds_;
+    /// The kinds of the service pads the shell drives, which a game is kept to.
+    std::vector<VirtualPad::Kind> lentKinds_;
     Wanted applied_;
     bool missed_{false};
 

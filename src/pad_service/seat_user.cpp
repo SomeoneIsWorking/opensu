@@ -30,11 +30,20 @@ void SeatUser::clear() {
     sd_login_monitor_flush(monitor_);
 }
 
-std::optional<std::filesystem::path> SeatUser::configDir() {
-    uid_t uid = 0;
-    if (sd_seat_get_active("seat0", nullptr, &uid) < 0) {
+std::optional<uid_t> SeatUser::uid() {
+    uid_t user = 0;
+    if (sd_seat_get_active("seat0", nullptr, &user) < 0) {
         return std::nullopt;
     }
+    return user;
+}
+
+std::optional<std::filesystem::path> SeatUser::configDir() {
+    const std::optional<uid_t> user = uid();
+    if (!user) {
+        return std::nullopt;
+    }
+    const uid_t uid = *user;
     std::vector<char> buffer(16384);
     passwd entry{};
     passwd* found = nullptr;

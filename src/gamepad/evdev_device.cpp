@@ -147,29 +147,11 @@ std::optional<WiiRemotePart> EvdevDevice::wiiRemotePartAt(const std::filesystem:
                            hexOf(firstLine(device / "id" / "product")), firstLine(device / "name"));
 }
 
-std::optional<PadIdentity> EvdevDevice::identityAt(const std::filesystem::path& node) {
-    std::error_code failed;
-    const std::filesystem::path real = std::filesystem::canonical(node, failed);
-    if (failed) {
-        return std::nullopt;
-    }
-    const std::filesystem::path device =
-        std::filesystem::path{"/sys/class/input"} / real.filename() / "device";
-    std::string name = firstLine(device / "name");
-    if (name.empty()) {
-        return std::nullopt;
-    }
-    std::string shown = shownNameOf(name, node);
-    return PadIdentity{.node = node,
-                       .name = std::move(name),
-                       .shownName = std::move(shown),
-                       .uniq = firstLine(device / "uniq"),
-                       .vendor = hexOf(firstLine(device / "id" / "vendor")),
-                       .product = hexOf(firstLine(device / "id" / "product"))};
+EvdevDevice::EvdevDevice(const std::filesystem::path& node)
+    : EvdevDevice{::open(node.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC), node} {
 }
 
-EvdevDevice::EvdevDevice(const std::filesystem::path& node) : node_{node} {
-    fd_ = ::open(node.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+EvdevDevice::EvdevDevice(int fd, const std::filesystem::path& node) : fd_{fd}, node_{node} {
     if (fd_ < 0) {
         throw std::system_error{errno, std::generic_category(), "open " + node.string()};
     }

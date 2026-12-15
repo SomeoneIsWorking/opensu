@@ -84,6 +84,9 @@ class VirtualPad {
     /// node of a service pad (`servicePhys`), whose Xbox pad has the back buttons too; empty makes
     /// the shell's own.
     explicit VirtualPad(Kind kind = Kind::Xbox360, std::string_view serves = {});
+    /// opensu-pads' service pad of kind `kind` at `node`, open at `lent` (its uinput descriptor, or
+    /// its uhid one for a DualShock 4), which it now owns; never destroyed here.
+    VirtualPad(Kind kind, int lent, std::filesystem::path node);
     VirtualPad(const VirtualPad&) = delete;
     VirtualPad& operator=(const VirtualPad&) = delete;
     ~VirtualPad();
@@ -107,6 +110,12 @@ class VirtualPad {
     [[nodiscard]] int strength() const noexcept {
         return strength_;
     }
+
+    /// A duplicate of its descriptor, for the shell to drive it with; until `reclaim` the shell
+    /// answers its motors and this must not.
+    [[nodiscard]] int lend();
+    /// Answers its motors again.
+    void reclaim();
 
     /// Its evdev node, `/dev/input/event21`; empty when uinput did not say.
     [[nodiscard]] const std::filesystem::path& node() const noexcept {
@@ -139,6 +148,8 @@ class VirtualPad {
     std::unique_ptr<UhidDevice> uhid_;
     DualShock4Report report_;
     std::filesystem::path node_;
+    /// Another process made it (`lent`): never destroyed here.
+    bool borrowed_{false};
 };
 
 } // namespace opensu::gamepad

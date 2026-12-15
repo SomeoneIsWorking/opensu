@@ -8,6 +8,7 @@
 #include <system_error>
 #include <utility>
 
+#include <fcntl.h>
 #include <poll.h>
 #include <sys/eventfd.h>
 #include <sys/inotify.h>
@@ -29,6 +30,8 @@ constexpr long unseated = 2;
 constexpr std::chrono::seconds askEvery{1};
 /// How often the service tries again for a pad another reader holds.
 constexpr std::chrono::seconds regrabEvery{1};
+/// How often the shell asks opensu-pads again for a session while its lock is held.
+constexpr std::chrono::seconds borrowEvery{1};
 
 std::system_error lastError(const char* what) {
     return std::system_error{errno, std::generic_category(), what};
@@ -105,8 +108,7 @@ std::vector<PadEvent> EvdevPads::Pad::translatable(const std::vector<WiiPartEven
 }
 
 PadCalibration EvdevPads::Pad::calibrationIn(const PadCalibrations& calibrations) const {
-    // A service pad comes calibrated.
-    if (!device || physical) {
+    if (!device) {
         return {};
     }
     const auto found = calibrations.find(calibrationKey(device->name(), device->uniq()));
@@ -167,6 +169,9 @@ EvdevPads::EvdevPads(std::filesystem::path inputDir, std::optional<device::HidPl
                          barSlots_->dev.string());
         }
     }
+    if (reader_ == PadReader::Service && !serviceDir_.empty()) {
+        lender_ = std::make_unique<PadLender>(serviceDir_);
+    }
     scan();
     openSlots();
     thread_ = std::jthread{[this](const std::stop_token& stop) {
@@ -216,6 +221,11 @@ HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes) {
     // Only the virtual pads: an Xbox one, and a DualShock 4 for a pad with motion sensors.
     const VirtualPad::UsbId xboxId = VirtualPad::idOf(xbox);
     std::string allowed = std::format("0x{:04x}/0x{:04x}", xboxId.vendor, xboxId.product);
+    for (const VirtualPad::Kind lent : lentKinds_) {
+        // The service pads the borrowed controllers drive.
+        const VirtualPad::UsbId id = VirtualPad::idOf(lent);
+        allowed += std::format(",0x{:04x}/0x{:04x}", id.vendor, id.product);
+    }
     if (const std::optional<VirtualPad::Kind> dualShock4 = dualShock4Kind(lock)) {
         const VirtualPad::UsbId id = VirtualPad::idOf(*dualShock4);
         allowed += std::format(",0x{:04x}/0x{:04x}", id.vendor, id.product);
@@ -292,8 +302,11 @@ void EvdevPads::setRumble(const Pad& pad, int percent) const {
         }
         return;
     }
-    // A service pad hands the strength to the service, which applies it.
-    const int gain = pad.physical || pad.output == nullptr ? percent : 100;
+    if (pad.lent) {
+        // Its gain stays full: a lent pad always drives its service pad, whose rumble is scaled.
+        return;
+    }
+    const int gain = pad.output == nullptr ? percent : 100;
     const std::string refused = writeRumbleGain(pad.device->node(), gain);
     if (!refused.empty()) {
         lucent::info("gamepad", "{} keeps its own rumble strength: {}", pad.name(), refused);
@@ -314,9 +327,7 @@ void EvdevPads::playRemoteRumble(const Rumble& rumble) {
         if (!pad->device) {
             continue;
         }
-        if (!pad->motors) {
-            pad->motors.emplace(pad->device.value().node());
-        }
+        openMotors(*pad);
         const std::string refused = pad->motors->play(rumble);
         if (!refused.empty() && !pad->motorsRefused) {
             lucent::info("gamepad", "{} plays no game's rumble: {}", pad->name(), refused);
@@ -337,17 +348,24 @@ void EvdevPads::forwardRumble(VirtualPad& output) {
         return;
     }
     Pad& pad = **driver;
-    if (!pad.motors) {
-        pad.motors.emplace(pad.device.value().node());
-    }
-    // The service applies a service pad's strength; under the service, it is the pad's own.
-    const int strength = reader_ == PadReader::Service ? output.strength()
-                         : pad.physical                ? 100
-                                                       : applied_.rumble;
+    openMotors(pad);
+    // The service plays a program's rumble at the gain it set on the service pad.
+    const int strength = reader_ == PadReader::Service ? output.strength() : applied_.rumble;
     const std::string refused = pad.motors->play(atStrength(*rumble, strength));
     if (!refused.empty() && !pad.motorsRefused) {
         lucent::info("gamepad", "{} plays no game's rumble: {}", pad.name(), refused);
         pad.motorsRefused = true;
+    }
+}
+
+void EvdevPads::openMotors(Pad& pad) {
+    if (pad.motors) {
+        return;
+    }
+    if (pad.motorsFd) {
+        pad.motors.emplace(pad.motorsFd.get());
+    } else {
+        pad.motors.emplace(pad.device.value().node());
     }
 }
 
@@ -523,12 +541,13 @@ void EvdevPads::add(const std::filesystem::path& node) {
     if (reader_ == PadReader::Service) {
         if (device->servable(own_)) {
             auto pad = std::make_unique<Pad>(std::move(*device), Forwarding::Everything);
-            publishAxes(*pad);
+            Pad& added = *pad;
             connect(std::move(pad));
+            lend(added);
         }
         return;
     }
-    if (device->servable(own_) && served(node)) {
+    if (device->servable(own_) && served()) {
         lucent::info("gamepad", "{} ({}) is read through opensu-pads", device->name(),
                      node.string());
         return;
@@ -538,60 +557,20 @@ void EvdevPads::add(const std::filesystem::path& node) {
         addPart(std::move(*device));
         return;
     }
+    if (!VirtualPad::servedNode(device->phys()).empty()) {
+        // A service pad: the shell drives it through the pad it stands for, which it borrows.
+        return;
+    }
     auto pad = std::make_unique<Pad>(std::move(*device), Forwarding::Game);
-    link(*pad);
     connect(std::move(pad));
 }
 
 PadAxes EvdevPads::axesOf(Pad& pad) {
-    PadAxes stand = pad.translator.axes();
-    if (pad.physicalAxes) {
-        if (const std::optional<RawAxes> raw = pad.physicalAxes->read()) {
-            stand.raw = *raw;
-        }
-    }
-    return stand;
+    return pad.translator.axes();
 }
 
-void EvdevPads::publishAxes(Pad& pad) const {
-    if (serviceDir_.empty() || !pad.device) {
-        return;
-    }
-    try {
-        pad.published = std::make_unique<ServedAxesWriter>(
-            servedAxesFile(serviceDir_, pad.device->node().filename().string()));
-        pad.published->publish(pad.translator.axes().raw);
-    } catch (const std::system_error& failure) {
-        lucent::warn("gamepad", "{}'s raw axes reach no calibration screen: {}", pad.name(),
-                     failure.what());
-    }
-}
-
-bool EvdevPads::served(const std::filesystem::path& node) const {
-    return PadServiceLock::held(serviceDir_) ||
-           std::ranges::any_of(pads_, [&node](const auto& pad) {
-               return pad->physical && pad->physical->node == node;
-           });
-}
-
-void EvdevPads::link(Pad& pad) const {
-    if (!pad.device) {
-        return;
-    }
-    const std::string_view served = VirtualPad::servedNode(pad.device->phys());
-    if (served.empty()) {
-        return;
-    }
-    pad.physical = EvdevDevice::identityAt(inputDir_ / served);
-    if (!pad.physical) {
-        lucent::warn("gamepad", "{} stands for a pad not here: {}", pad.name(), served);
-        return;
-    }
-    try {
-        pad.physicalAxes = std::make_unique<ServedAxesReader>(servedAxesFile(serviceDir_, served));
-    } catch (const std::system_error& failure) {
-        lucent::warn("gamepad", "{}'s raw axes cannot be read: {}", pad.name(), failure.what());
-    }
+bool EvdevPads::served() const {
+    return !serviceDir_.empty() && PadServiceLock::held(serviceDir_);
 }
 
 void EvdevPads::connect(std::unique_ptr<Pad> pad) {
@@ -603,22 +582,13 @@ void EvdevPads::connect(std::unique_ptr<Pad> pad) {
     lucent::info("gamepad", "controller connected: {} ({})", pad->name(), pad->id());
     findMotion(*pad);
     std::vector<Event> events;
-    if (pad->physical) {
-        // The service took a pad the shell was reading.
-        const auto read = std::ranges::find_if(pads_, [&pad](const auto& held) {
-            return held->device && held->device->node() == pad->physical->node;
-        });
-        if (read != pads_.end()) {
-            drop(static_cast<std::size_t>(read - pads_.begin()), events);
-        }
-    }
     if (pad->device) {
         std::vector<VirtualPad::UsbId> ids{{pad->device->vendor(), pad->device->product()}};
-        if (pad->physical) {
-            ids.push_back({pad->physical->vendor, pad->physical->product});
-        }
         const std::lock_guard lock{mutex_};
         connectedIds_[pad->id()] = std::move(ids);
+        if (pad->lent && pad->made) {
+            lentKinds_.push_back(pad->made->kind());
+        }
     }
     if (!apply(*pad, applied_)) {
         missed_ = true;
@@ -626,21 +596,12 @@ void EvdevPads::connect(std::unique_ptr<Pad> pad) {
     std::erase_if(loose_, [this, &pad](EvdevDevice& part) {
         return attach(*pad, part);
     });
-    // A service pad is known by the pad it stands for.
-    PadIdentity known;
-    known.name = pad->name();
-    known.shownName = pad->name();
-    if (pad->physical) {
-        known = *pad->physical;
-    } else if (pad->device) {
-        known.name = pad->device->name();
-        known.shownName = pad->device->shownName();
-        known.uniq = pad->device->uniq();
-    }
+    const std::string name = pad->device ? pad->device->name() : pad->name();
+    const std::string uniq = pad->device ? pad->device->uniq() : std::string{};
     const PadInfo info{.id = pad->id(),
-                       .name = known.shownName,
-                       .uniq = known.uniq,
-                       .calibration = calibrationKey(known.name, known.uniq)};
+                       .name = pad->device ? pad->device->shownName() : pad->name(),
+                       .uniq = uniq,
+                       .calibration = calibrationKey(name, uniq)};
     events.push_back(Event{.kind = Event::Kind::Connected, .device = info.name, .source = info.id});
     const PadAxes stand = axesOf(*pad);
     {
@@ -877,10 +838,11 @@ void EvdevPads::drop(std::size_t index, std::vector<Event>& events) {
         events.push_back(Event{
             .kind = Event::Kind::Pointer, .device = pad.name(), .source = id, .onScreen = false});
     }
-    const std::optional<std::filesystem::path> stoodFor =
-        pad.physical ? std::optional{pad.physical->node} : std::nullopt;
-    const std::string shown = pad.physical ? pad.physical->shownName : pad.name();
+    const std::string shown = pad.device ? pad.device->shownName() : pad.name();
     events.push_back(Event{.kind = Event::Kind::Disconnected, .device = shown, .source = id});
+    if (pad.lent && session_ && pad.device) {
+        static_cast<void>(session_->sendGone(pad.device->node().filename().string()));
+    }
     undrive(pad.output);
     {
         const std::lock_guard lock{mutex_};
@@ -889,11 +851,197 @@ void EvdevPads::drop(std::size_t index, std::vector<Event>& events) {
         });
         axes_.erase(id);
         connectedIds_.erase(id);
+        if (pad.lent && pad.made && reader_ == PadReader::Shell) {
+            if (const auto kind = std::ranges::find(lentKinds_, pad.made->kind());
+                kind != lentKinds_.end()) {
+                lentKinds_.erase(kind);
+            }
+        }
     }
     pads_.erase(pads_.begin() + static_cast<std::ptrdiff_t>(index));
-    if (stoodFor) {
-        // Readable again once the service is gone; skipped while it serves it.
-        add(*stoodFor);
+}
+
+void EvdevPads::setSessionUser(uid_t user) noexcept {
+    sessionUser_ = user;
+}
+
+void EvdevPads::handOver(const pollfd& lender, const pollfd& session, std::vector<Event>& events) {
+    if (lender.revents != 0 && lender_) {
+        if (std::optional<PadHandoverSession> asked = lender_->accept(sessionUser_.load())) {
+            if (session_) {
+                lucent::warn("gamepad", "a second pad session is refused: one is open");
+            } else {
+                session_ = std::move(asked);
+                lucent::info("gamepad", "the seat's openSU borrows the controllers");
+                lendAll();
+            }
+        }
+    }
+    if (session_ && session.revents != 0 && !session_->receive()) {
+        reclaimAll();
+    }
+    if (reader_ != PadReader::Shell || serviceDir_.empty()) {
+        return;
+    }
+    if (borrowed_ && session.revents != 0) {
+        takeLent(events);
+    }
+    if (!borrowed_ && std::chrono::steady_clock::now() >= borrowAt_) {
+        borrowAt_ = std::chrono::steady_clock::now() + borrowEvery;
+        if (served()) {
+            borrowed_ = borrowPads(serviceDir_);
+            if (borrowed_) {
+                lucent::info("gamepad", "the controllers are read through opensu-pads");
+            }
+        }
+    }
+}
+
+void EvdevPads::lendAll() {
+    for (const auto& pad : pads_) {
+        lend(*pad);
+    }
+    for (const EvdevDevice& companion : companions_) {
+        LentDevice device{.role = LentRole::Companion,
+                          .node = companion.node().filename().string(),
+                          .kind = 0,
+                          .outputNode = {},
+                          .fd = OwnedFd{::fcntl(companion.fd(), F_DUPFD_CLOEXEC, 0)}};
+        if (!session_ || !session_->send(device)) {
+            return;
+        }
+    }
+    companionsLent_ = true;
+    handheld_ = HandheldButtons{};
+}
+
+void EvdevPads::lend(Pad& pad) {
+    if (reader_ != PadReader::Service || !session_ || pad.lent || !pad.device || !pad.made) {
+        return;
+    }
+    // The shell resumes it from the pad's present state.
+    if (pad.live) {
+        write(pad, pad.translator.rest());
+        pad.live = false;
+    }
+    pad.motors.reset();
+    const std::string node = pad.device->node().filename().string();
+    const auto duplicate = [](int fd) {
+        return OwnedFd{::fcntl(fd, F_DUPFD_CLOEXEC, 0)};
+    };
+    bool sent = session_->send({.role = LentRole::Pad,
+                                .node = node,
+                                .kind = 0,
+                                .outputNode = {},
+                                .fd = duplicate(pad.device->fd())});
+    // Opened for the shell alone, so the motors stop when it closes them.
+    OwnedFd motors{::open(pad.device->node().c_str(), O_RDWR | O_NONBLOCK | O_CLOEXEC)};
+    if (sent && motors) {
+        sent = session_->send({.role = LentRole::Motors,
+                               .node = node,
+                               .kind = 0,
+                               .outputNode = {},
+                               .fd = std::move(motors)});
+    }
+    if (sent && pad.motion) {
+        sent = session_->send({.role = LentRole::Motion,
+                               .node = node,
+                               .kind = 0,
+                               .outputNode = pad.motion->node(),
+                               .fd = duplicate(pad.motion->fd())});
+    }
+    if (sent) {
+        sent = session_->send({.role = LentRole::Output,
+                               .node = node,
+                               .kind = static_cast<std::uint8_t>(pad.made->kind()),
+                               .outputNode = pad.made->node(),
+                               .fd = OwnedFd{pad.made->lend()}});
+        pad.lent = true;
+    }
+    if (!sent) {
+        reclaimAll();
+    }
+}
+
+void EvdevPads::reclaimAll() {
+    lucent::info("gamepad", "the controllers are opensu-pads' own again");
+    session_.reset();
+    companionsLent_ = false;
+    for (const auto& pad : pads_) {
+        if (!pad->lent) {
+            continue;
+        }
+        pad->lent = false;
+        pad->made->reclaim();
+        pad->restart(applied_.chords, applied_.map, applied_.calibrations);
+        if (pad->output != nullptr) {
+            write(*pad, pad->translator.resume());
+            pad->live = true;
+        }
+    }
+}
+
+void EvdevPads::takeLent(std::vector<Event>& events) {
+    std::optional<std::vector<LentDevice>> received = borrowed_->receive();
+    if (!received) {
+        lucent::info("gamepad", "opensu-pads ended the pad session");
+        borrowed_.reset();
+        arriving_.clear();
+        companions_.clear();
+        for (std::size_t i = pads_.size(); i-- > 0;) {
+            if (pads_[i]->lent) {
+                drop(i, events);
+            }
+        }
+        return;
+    }
+    for (LentDevice& device : *received) {
+        const std::filesystem::path node = inputDir_ / device.node;
+        if (!device.fd) {
+            arriving_.erase(device.node);
+            std::erase_if(companions_, [&node](const EvdevDevice& companion) {
+                return companion.node() == node;
+            });
+            const auto pad = std::ranges::find_if(pads_, [&node](const auto& held) {
+                return held->lent && held->device && held->device->node() == node;
+            });
+            if (pad != pads_.end()) {
+                drop(static_cast<std::size_t>(pad - pads_.begin()), events);
+            }
+            continue;
+        }
+        try {
+            if (device.role == LentRole::Companion) {
+                companions_.emplace_back(device.fd.release(), node);
+                continue;
+            }
+            if (device.role == LentRole::Pad) {
+                auto pad =
+                    std::make_unique<Pad>(EvdevDevice{device.fd.release(), node}, Forwarding::Game);
+                pad->lent = true;
+                arriving_[device.node] = std::move(pad);
+                continue;
+            }
+            const auto arriving = arriving_.find(device.node);
+            if (arriving == arriving_.end()) {
+                continue;
+            }
+            Pad& pad = *arriving->second;
+            if (device.role == LentRole::Motors) {
+                pad.motorsFd = std::move(device.fd);
+            } else if (device.role == LentRole::Motion) {
+                pad.motion.emplace(device.fd.release(), device.outputNode);
+            } else {
+                pad.made = std::make_shared<VirtualPad>(static_cast<VirtualPad::Kind>(device.kind),
+                                                        device.fd.release(), device.outputNode);
+                std::unique_ptr<Pad> lent = std::move(arriving->second);
+                arriving_.erase(arriving);
+                connect(std::move(lent));
+            }
+        } catch (const std::system_error& failure) {
+            lucent::warn("gamepad", "a controller opensu-pads lent cannot be read: {}",
+                         failure.what());
+        }
     }
 }
 
@@ -923,7 +1071,48 @@ void EvdevPads::letGoOfWiiRemotes() {
     publish(events);
 }
 
+bool EvdevPads::applyLent(Pad& pad, const Wanted& wanted) {
+    // The service's grab, on the descriptor it lent, holds it in every claim; the service pad is
+    // its pad in every claim, the guest's seat taking its place for the first pad.
+    pad.grabbed = true;
+    const bool first = !pads_.empty() && &pad == pads_.front().get();
+    const bool game = wanted.claim == Claim::Game || wanted.claim == Claim::Away;
+    VirtualPad* output = first && game && wanted.seat ? wanted.seat.get() : pad.made.get();
+    const Forwarding forwarding =
+        wanted.claim == Claim::Game ? Forwarding::Game : Forwarding::Everything;
+    if (output != pad.output || forwarding != pad.translator.forwarding()) {
+        if (pad.live) {
+            write(pad, pad.translator.rest());
+            pad.live = false;
+        }
+        if (output != pad.output) {
+            undrive(pad.output);
+            pad.motors.reset();
+            pad.output = output;
+            const std::lock_guard lock{mutex_};
+            driven_.push_back(pad.output);
+        }
+        pad.translator.setForwarding(forwarding);
+    }
+    const bool lent = wanted.lent && first;
+    if (lent) {
+        const std::lock_guard lock{mutex_};
+        lentPad_ = pad.made;
+    }
+    // Under Shell the menus have it; under Free and Away every program reads it whole.
+    const bool live =
+        wanted.claim != Claim::Shell && !(wanted.claim == Claim::Game && wanted.blocked) && !lent;
+    if (live != pad.live) {
+        write(pad, live ? pad.translator.resume() : pad.translator.rest());
+        pad.live = live;
+    }
+    return true;
+}
+
 bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
+    if (pad.lent && reader_ == PadReader::Shell) {
+        return applyLent(pad, wanted);
+    }
     const bool grab = wanted.claim == Claim::Shell || wanted.claim == Claim::Game;
     bool held = true;
     if (grab && !pad.grabbed) {
@@ -1129,7 +1318,8 @@ void EvdevPads::run(const std::stop_token& stop) {
             rumbling.push_back(kept.get());
         }
         for (const auto& pad : pads_) {
-            if (pad->made) {
+            // A pad lent to the shell has its motors answered there.
+            if (pad->made && !(pad->lent && reader_ == PadReader::Service)) {
                 rumbling.push_back(pad->made.get());
             }
         }
@@ -1138,6 +1328,9 @@ void EvdevPads::run(const std::stop_token& stop) {
             polled.push_back({i, Polled::Kind::Rumble});
         }
         for (std::size_t i = 0; i < pads_.size(); ++i) {
+            if (pads_[i]->lent && reader_ == PadReader::Service) {
+                continue;
+            }
             if (pads_[i]->device) {
                 fds.push_back(pollfd{pads_[i]->device->fd(), POLLIN, 0});
                 polled.push_back({i, Polled::Kind::Device});
@@ -1163,10 +1356,17 @@ void EvdevPads::run(const std::stop_token& stop) {
             fds.push_back(pollfd{slots_[i]->fd(), POLLIN, 0});
             polled.push_back({i, Polled::Kind::Slot});
         }
-        for (std::size_t i = 0; i < companions_.size(); ++i) {
+        for (std::size_t i = 0; i < companions_.size() && !companionsLent_; ++i) {
             fds.push_back(pollfd{companions_[i].fd(), POLLIN, 0});
             polled.push_back({i, Polled::Kind::Companion});
         }
+        // The session's descriptors, after every polled one.
+        const std::size_t handover = fds.size();
+        fds.push_back(pollfd{lender_ ? lender_->fd() : -1, POLLIN, 0});
+        fds.push_back(pollfd{session_    ? session_->fd()
+                             : borrowed_ ? borrowed_->fd()
+                                         : -1,
+                             POLLIN, 0});
         std::optional<std::chrono::steady_clock::time_point> wakeAt = handheld_.next();
         if (!slots_.empty()) {
             const auto asking = asked_ + askEvery;
@@ -1176,6 +1376,9 @@ void EvdevPads::run(const std::stop_token& stop) {
                 return pad->elsewhere;
             })) {
             wakeAt = wakeAt ? std::min(*wakeAt, regrabAt_) : regrabAt_;
+        }
+        if (reader_ == PadReader::Shell && !borrowed_ && !serviceDir_.empty()) {
+            wakeAt = wakeAt ? std::min(*wakeAt, borrowAt_) : borrowAt_;
         }
         int timeout = -1;
         if (wakeAt) {
@@ -1407,7 +1610,7 @@ void EvdevPads::run(const std::stop_token& stop) {
                 (fromExtension ? extensionGone : gone).push_back(source.index);
                 continue;
             }
-            if (reader_ == PadReader::Service) {
+            if (reader_ == PadReader::Service || pad.lent) {
                 // The Ally X sends the buttons beside its screen on its pad.
                 std::erase_if(read, [this, now](const PadEvent& event) {
                     if (event.type != EV_KEY || !HandheldButtons::carries(event.code)) {
@@ -1448,9 +1651,6 @@ void EvdevPads::run(const std::stop_token& stop) {
                 events[i].source = pad.id();
             }
             const PadAxes stand = axesOf(pad);
-            if (pad.published) {
-                pad.published->publish(stand.raw);
-            }
             {
                 const std::lock_guard lock{mutex_};
                 axes_[pad.id()] = stand;
@@ -1501,6 +1701,7 @@ void EvdevPads::run(const std::stop_token& stop) {
         if (!slots_.empty() && std::chrono::steady_clock::now() >= asked_ + askEvery) {
             askSlots(events);
         }
+        handOver(fds[handover], fds[handover + 1], events);
         // A batch is forwarded before its controls are reported.
         publish(events);
 

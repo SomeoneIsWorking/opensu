@@ -45,7 +45,7 @@ chord gating, resting them while a menu is up, the game's forward map, rumble ga
 to a remote player) stays the shell's, applied to the service's pad (the design below). Proof:
 `pads_proof sdl` lists exactly one pad with openSU running and a game open.
 
-## Design: the shell takes the service's devices (to build)
+## Design: the shell takes the service's devices
 
 Decided 2026-12-16 (through the coordinator), replacing the instruction channel first recorded:
 the service hands the shell its open devices, so the shell's one `EvdevPads` keeps doing what it
@@ -80,8 +80,8 @@ does and each controller keeps one node, "openSU pad", in every state.
   `packaging/systemd/opensu-pads.service`, which opensu-os installs as
   `/usr/lib/systemd/system/opensu-pads.service`, wanted by `multi-user.target`, restarted always.
   It runs as root, so it reads the pads the session's user cannot. Its directory
-  `/run/opensu-pads` (the unit's `RuntimeDirectory`, 0755) holds its lock `pads.lock` and each
-  pad's published raw axes. It is built by the shell's tree and by `OPENSU_PRODUCT=os`, which
+  `/run/opensu-pads` (the unit's `RuntimeDirectory`, 0755) holds its lock `pads.lock` and the
+  session socket `session`. It is built by the shell's tree and by `OPENSU_PRODUCT=os`, which
   builds opensu-os's programs alone (`opensu-input-method` and `opensu-pads`) and installs the unit
   and the udev rule with them.
 - Hiding the real pads: opensu-os's rule `packaging/udev/72-opensu-pads.rules` asks
@@ -127,19 +127,14 @@ does and each controller keeps one node, "openSU pad", in every state.
 - Hot-plug: `EvdevPads` watches the input directory; a pad that appears is grabbed and served, one
   that leaves takes its service pad with it, and a companion device that appears after a wake is
   opened then.
-- The shell: while `/run/opensu-pads/pads.lock` is held (flock), the shell does not open the
-  gamepads the service serves; it reads the service pads instead, each linked to its physical node
-  for the pad's name, unique id, ids and calibration key (read from sysfs, since the node is
-  root's) and raw axes, which the service publishes for each pad as `<node>.axes` in its directory
-  (shared memory under a sequence count, `gamepad::ServedAxesWriter`), so the calibration screen
-  measures what the service calibrates. The shell gives a service pad no calibration of its own,
-  and holds and maps it for a game as it does any pad; the shell's own virtual pads carry openSU's
-  mark, which the service skips, so nothing loops.
+- The shell: while `/run/opensu-pads/pads.lock` is held (flock), the shell opens neither the
+  gamepads the service serves nor the service pads; it borrows them through the session above.
+  The shell's own virtual pads (kept pads, a guest's seat) carry openSU's mark, which the service
+  skips, so nothing loops.
 - Rumble: a service Xbox pad takes FF_GAIN; a program's gain on it is the strength it plays at.
   The service sets its pads' gain to the global Vibration strength, so a program outside openSU
-  rumbles at it; the shell sets the gain of the pads its game drives to the game's own strength
-  and sends the game's rumble on unscaled, so it applies once. A DualShock 4 service pad's gain is
-  applied by the kernel.
+  rumbles at it. While the shell borrows a controller it answers the service pad's motors itself
+  and plays a game's rumble at the game's strength on the motors the service opened for it.
 - Without the service (another distro) no lock is held and openSU reads the physical pads as
   before.
 
@@ -155,16 +150,16 @@ does and each controller keeps one node, "openSU pad", in every state.
 
 ## Progress
 
-- Built: the system service, the udev classifier and rule, the published axes, the seat user's
-  settings with Vibration strength, M1 and M2, the companion's key forwarding, the shell's
-  service-pad reading, the id choice (`tests/gamepad/pads_test` `theServiceServesEveryProgram` and
+- Built: the system service, the udev classifier and rule, the seat user's settings with
+  Vibration strength, M1 and M2, the companion's key forwarding, the hand-over session (the shell
+  borrowing every controller, driving its service pad under each claim, the service taking them
+  up again when the shell ends), the id choice (`tests/gamepad/pads_test` `theServiceServesEveryProgram` and
   `theServiceTakesAPadOnceFree`, `handheld_buttons_test`, `pad_rumble_test`, `rumble_gain_test`).
 - To prove: the Ally once opensu-os installs the unit and the rule.
 
 ## Open
 
-- The hand-over is to build; until then a program outside openSU lists the shell's virtual pad
-  beside the service pad while openSU runs.
+- A session stays with the user who opened it when another user takes the seat, until it closes.
 
 - Which of M1 and M2 is the left one is not confirmed on the device.
 - The second press of the same Ally button may not reach evdev (issue 314); if seen, the fix is
