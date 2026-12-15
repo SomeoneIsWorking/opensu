@@ -1,0 +1,20 @@
+---
+id: 309
+title: Every game list puts running games first, then favourites, then the rest
+status: planned
+created: 2026-12-15
+---
+
+# Every game list puts running games first, then favourites, then the rest
+
+Asked 2026-12-15 (Fedora PC): all game lists should order games as running ones first, then
+favourites, then the others.
+
+## Design
+
+- One ordering rule, owned by the library query that every list (Home shelves, a console's or
+  folder's list, search results, the layouts of plan 294) already goes through: three bands, running
+  (here or on a paired device, the state plan 308 shows), favourites, the rest; the list's chosen
+  sort orders each band.
+- A game that starts or stops moves band without the list losing the player's place: the focus stays
+  on the game it was on.
