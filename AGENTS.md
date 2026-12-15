@@ -11,3 +11,6 @@
   (`ssh <host> 'bash -s' < tools/deploy/restart_if_idle.sh`), never with `systemctl` directly: a
   restart closes the game it runs. When the script refuses, leave the new build installed and say
   it takes effect at openSU's next start.
+- The Ally does not host remote play: its library sharing stays off (0 games shared), as the user
+  decided on 2026-12-16. Remote play proofs host from Fedora and use the Ally, the tablet or Fedora
+  as the guest.
