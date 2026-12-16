@@ -66,15 +66,16 @@ std::string updateLine(const update::SelfUpdate::Status& status,
     return "Download and install " + status.newest;
 }
 
+/// The start of a digest's hex.
+std::string shortDigest(const std::string& digest) {
+    const std::size_t colon = digest.find(':');
+    const std::string hex = colon == std::string::npos ? digest : digest.substr(colon + 1);
+    return hex.empty() ? "Unknown" : hex.substr(0, digestShown);
+}
+
 /// An image as a row names it: its version, else the start of its digest.
 std::string imageName(const update::OsImage::Image& image) {
-    if (!image.version.empty()) {
-        return image.version;
-    }
-    const std::size_t colon = image.digest.find(':');
-    const std::string hex =
-        colon == std::string::npos ? image.digest : image.digest.substr(colon + 1);
-    return hex.empty() ? "Unknown" : hex.substr(0, digestShown);
+    return image.version.empty() ? shortDigest(image.digest) : image.version;
 }
 
 /// The OS tab's Newest row value.
@@ -271,12 +272,16 @@ ui::SettingsCategory UpdatesController::osTab() const {
         ui::makeRow("os.running", RowKind::Info, "Running", status.booted.digest,
                     status.step == OsStep::Unchecked ? "Unknown" : imageName(status.booted)));
     tab.rows.push_back(ui::makeRow("os.newest", RowKind::Info, "Newest image",
-                                   status.step == OsStep::Failed ? status.error : "",
+                                   status.step == OsStep::Failed ? status.error
+                                   : status.available            ? status.available->digest
+                                                                 : std::string{},
                                    osNewestLine(status)));
     if (status.staged) {
-        tab.rows.push_back(ui::makeRow("os.staged", RowKind::Info, "Staged",
-                                       "Runs from the next restart; nothing restarts by itself",
-                                       imageName(*status.staged)));
+        tab.rows.push_back(
+            ui::makeRow("os.staged", RowKind::Info, "Staged",
+                        "Image " + shortDigest(status.staged->digest) +
+                            " runs from the next restart; nothing restarts by itself",
+                        imageName(*status.staged)));
     }
     if (status.step == OsStep::Available || status.step == OsStep::Staging) {
         tab.rows.push_back(ui::makeRow(

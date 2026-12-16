@@ -148,5 +148,7 @@ Blocked 2026-12-15:
       badge then read 4.
   - On the Ally (2026-12-16, booted on the `oci:/home/bazzite/opensu-os.oci` origin), the System
     kind read Running 45.20261215.0 with its digest and Newest image "The one running"; Check now
-    ran `opensu-os-update-check.service` as the player and the tab read the new file. Staging is
-    not yet shown: the origin holds no newer image.
+    ran `opensu-os-update-check.service` as the player and the tab read the new file. With a newer image (sha256:edb7fbae) written to the
+    origin, Check now showed it found and Update staged it: the file read `staged` edb7fbae, and the tab read Staged,
+    runs from the next restart. Both images carried the version 45.20261215.0, so the Newest and
+    Staged rows now show their digests too; that is not yet shown with an image waiting.
