@@ -22,6 +22,12 @@ The same day: the player's phone runs a very old openSU build; with the updater 
 openSU itself instead of an install over wireless adb, so the Android APK's self-update comes first.
 Also that day: one Updates screen lists every available update, games' and the system's, split
 into tabs so each kind stays apart (games, openSU, the OS, Flatpaks).
+The player, 2026-12-16 (PC): pending updates want a way in from the top right, either an icon of
+their own or the downloads icon reused, showing that updates wait and opening them when picked; a
+reused downloads icon makes its screen tabbed. Decided: the downloads icon is reused. Its badge
+counts pending updates together with active downloads, and it opens a tabbed screen, Downloads |
+Updates, whose Updates tab is the same Updates screen Settings › About › Updates opens (one
+implementation reached two ways).
 
 ## Design (2026-12-15)
 
