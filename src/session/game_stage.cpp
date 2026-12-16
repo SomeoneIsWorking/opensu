@@ -26,6 +26,8 @@ namespace {
 
 /// The stage's scope is `<session><stageSuffix>`.
 constexpr std::string_view stageSuffix = "-stage.scope";
+/// The keeper's report is `<runtime dir>/<session><reportSuffix>`.
+constexpr std::string_view reportSuffix = "-stage";
 namespace fs = std::filesystem;
 
 constexpr std::string_view x11Key = "DISPLAY";
@@ -109,12 +111,30 @@ int runStageKeeper(const fs::path& report, const GameDisplay& display, launch::P
     while (::poll(&watched, 1, -1) < 0 && errno == EINTR) {
     }
     ::close(ownerFd);
+    std::error_code ec;
+    fs::remove(report, ec);
     lucent::warn("stage", "openSU {} ended without stopping the stage; ending it", owner);
     return 0;
 }
 
+int removeLeftReports(const fs::path& runtimeDir) {
+    const launch::OrphanedScopes left{std::string{launch::sessionFamily}};
+    int removed = 0;
+    std::error_code ec;
+    for (const fs::directory_entry& entry : fs::directory_iterator{runtimeDir, ec}) {
+        const std::string name = entry.path().filename().string();
+        if (entry.is_regular_file(ec) && left.leftBehind(name, reportSuffix) &&
+            fs::remove(entry.path(), ec)) {
+            lucent::info("stage", "removed {}, left by an openSU that died", name);
+            ++removed;
+        }
+    }
+    return removed;
+}
+
 GameStage::GameStage(Options options)
-    : options_{std::move(options)}, report_{options_.runtimeDir / (options_.session + "-stage")},
+    : options_{std::move(options)},
+      report_{options_.runtimeDir / (options_.session + std::string{reportSuffix})},
       keeper_{[this](const std::stop_token& stop) {
           keep(stop);
       }} {
@@ -136,6 +156,7 @@ std::optional<GameDisplay> GameStage::waitForDisplay(std::chrono::milliseconds w
 void GameStage::keep(const std::stop_token& stop) {
     static_cast<void>(
         launch::OrphanedScopes{std::string{launch::sessionFamily}}.stopAll(stageSuffix));
+    static_cast<void>(removeLeftReports(options_.runtimeDir));
     RestartBudget budget{options_.restarts};
     while (runOnce(stop) && !stop.stop_requested()) {
         if (!budget.spend(RestartBudget::Clock::now())) {

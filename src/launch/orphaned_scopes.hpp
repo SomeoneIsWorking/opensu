@@ -14,6 +14,10 @@ class OrphanedScopes {
   public:
     explicit OrphanedScopes(std::string family);
 
+    /// Whether `name` is `<family><pid><suffix>` for a `<pid>` that is no longer a live openSU and
+    /// not this process: what an openSU that died left behind, a scope or a file.
+    [[nodiscard]] bool leftBehind(std::string_view name, std::string_view suffix) const;
+
     /// Active orphan scopes named `<family><pid><suffix>`.
     [[nodiscard]] std::vector<std::string> find(std::string_view suffix) const;
 

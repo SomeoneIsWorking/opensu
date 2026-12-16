@@ -26,3 +26,10 @@ and the scope empties.
 Shown 2026-12-16 on the Ally: `kill -9` of a windowed openSU (0.7.2-173) brought
 `opensu-21005-stage.scope` down within 4 s; the stage's log read "openSU 21005 ended without stopping the stage; ending it",
 then Gamescope's "Primary child shut down".
+
+The keeper's report (`<runtime dir>/opensu-<pid>-stage`) was left behind too: four from dead
+runs sat in Fedora's `/run/user/1000/opensu` on 2026-12-16. The keeper now removes its report when
+its openSU ends, and a starting stage removes the reports of openSUs that are gone
+(`session::removeLeftReports`, by `launch::OrphanedScopes::leftBehind`). Shown on Fedora the same
+day: a new stage logged "removed opensu-1938226-stage, left by an openSU that died" for all four,
+and after `kill -9` of that shell its own `opensu-2224195-stage` went with its scope.

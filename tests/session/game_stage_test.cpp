@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include <unistd.h>
+
 namespace {
 
 namespace fs = std::filesystem;
@@ -46,6 +48,17 @@ int main() try {
                                         "GAMESCOPE_WAYLAND_DISPLAY=gamescope-1",
                                         "LIBEI_SOCKET=gamescope-1-ei"},
            "a program on the stage is given its display, both Wayland names and libei");
+
+    // 999999999 is above any pid_max, so no openSU runs as it; this process does.
+    const fs::path left = dir / "opensu-999999999-stage";
+    const fs::path own = dir / ("opensu-" + std::to_string(::getpid()) + "-stage");
+    const fs::path other = dir / "steam-999999999-stage";
+    for (const fs::path& file : {left, own, other}) {
+        std::ofstream{file} << "DISPLAY=:3\n";
+    }
+    expect(opensu::session::removeLeftReports(dir) == 1, "one report was left by a dead openSU");
+    expect(!fs::exists(left), "a dead openSU's report goes");
+    expect(fs::exists(own) && fs::exists(other), "a live openSU's report and others stay");
 
     fs::remove_all(dir);
     std::printf("game_stage: all checks passed\n");

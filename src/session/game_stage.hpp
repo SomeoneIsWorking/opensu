@@ -34,6 +34,10 @@ using display::GameDisplay;
 [[nodiscard]] int runStageKeeper(const std::filesystem::path& report, const GameDisplay& display,
                                  launch::ProcessId owner);
 
+/// Removes the stage reports in `runtimeDir` an openSU that died left behind
+/// (`launch::OrphanedScopes::leftBehind`), as a new stage starts; how many it removed.
+int removeLeftReports(const std::filesystem::path& runtimeDir);
+
 class GameStage {
   public:
     struct Options {
