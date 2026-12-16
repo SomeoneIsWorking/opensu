@@ -327,8 +327,7 @@ void EvdevPads::playRemoteRumble(const Rumble& rumble) {
         if (!pad->device) {
             continue;
         }
-        openMotors(*pad);
-        const std::string refused = pad->motors->play(rumble);
+        const std::string refused = openMotors(*pad).play(rumble);
         if (!refused.empty() && !pad->motorsRefused) {
             lucent::info("gamepad", "{} plays no game's rumble: {}", pad->name(), refused);
             pad->motorsRefused = true;
@@ -348,25 +347,23 @@ void EvdevPads::forwardRumble(VirtualPad& output) {
         return;
     }
     Pad& pad = **driver;
-    openMotors(pad);
     // The service plays a program's rumble at the gain it set on the service pad.
     const int strength = reader_ == PadReader::Service ? output.strength() : applied_.rumble;
-    const std::string refused = pad.motors->play(atStrength(*rumble, strength));
+    const std::string refused = openMotors(pad).play(atStrength(*rumble, strength));
     if (!refused.empty() && !pad.motorsRefused) {
         lucent::info("gamepad", "{} plays no game's rumble: {}", pad.name(), refused);
         pad.motorsRefused = true;
     }
 }
 
-void EvdevPads::openMotors(Pad& pad) {
+PadMotors& EvdevPads::openMotors(Pad& pad) {
     if (pad.motors) {
-        return;
+        return *pad.motors;
     }
     if (pad.motorsFd) {
-        pad.motors.emplace(pad.motorsFd.get());
-    } else {
-        pad.motors.emplace(pad.device.value().node());
+        return pad.motors.emplace(pad.motorsFd.get());
     }
+    return pad.motors.emplace(pad.device.value().node());
 }
 
 void EvdevPads::setWiiPointerRange(const WiiPointerRange& range) {
@@ -557,7 +554,7 @@ void EvdevPads::add(const std::filesystem::path& node) {
         addPart(std::move(*device));
         return;
     }
-    if (!VirtualPad::servedNode(device->phys()).empty()) {
+    if (!serviceDir_.empty() && !VirtualPad::servedNode(device->phys()).empty()) {
         // A service pad: the shell drives it through the pad it stands for, which it borrows.
         return;
     }
@@ -919,43 +916,46 @@ void EvdevPads::lend(Pad& pad) {
     if (reader_ != PadReader::Service || !session_ || pad.lent || !pad.device || !pad.made) {
         return;
     }
+    PadHandoverSession& session = *session_;
+    const EvdevDevice& device = *pad.device;
+    VirtualPad& made = *pad.made;
     // The shell resumes it from the pad's present state.
     if (pad.live) {
         write(pad, pad.translator.rest());
         pad.live = false;
     }
     pad.motors.reset();
-    const std::string node = pad.device->node().filename().string();
+    const std::string node = device.node().filename().string();
     const auto duplicate = [](int fd) {
         return OwnedFd{::fcntl(fd, F_DUPFD_CLOEXEC, 0)};
     };
-    bool sent = session_->send({.role = LentRole::Pad,
-                                .node = node,
-                                .kind = 0,
-                                .outputNode = {},
-                                .fd = duplicate(pad.device->fd())});
+    bool sent = session.send({.role = LentRole::Pad,
+                              .node = node,
+                              .kind = 0,
+                              .outputNode = {},
+                              .fd = duplicate(device.fd())});
     // Opened for the shell alone, so the motors stop when it closes them.
-    OwnedFd motors{::open(pad.device->node().c_str(), O_RDWR | O_NONBLOCK | O_CLOEXEC)};
+    OwnedFd motors{::open(device.node().c_str(), O_RDWR | O_NONBLOCK | O_CLOEXEC)};
     if (sent && motors) {
-        sent = session_->send({.role = LentRole::Motors,
-                               .node = node,
-                               .kind = 0,
-                               .outputNode = {},
-                               .fd = std::move(motors)});
+        sent = session.send({.role = LentRole::Motors,
+                             .node = node,
+                             .kind = 0,
+                             .outputNode = {},
+                             .fd = std::move(motors)});
     }
     if (sent && pad.motion) {
-        sent = session_->send({.role = LentRole::Motion,
-                               .node = node,
-                               .kind = 0,
-                               .outputNode = pad.motion->node(),
-                               .fd = duplicate(pad.motion->fd())});
+        sent = session.send({.role = LentRole::Motion,
+                             .node = node,
+                             .kind = 0,
+                             .outputNode = pad.motion->node(),
+                             .fd = duplicate(pad.motion->fd())});
     }
     if (sent) {
-        sent = session_->send({.role = LentRole::Output,
-                               .node = node,
-                               .kind = static_cast<std::uint8_t>(pad.made->kind()),
-                               .outputNode = pad.made->node(),
-                               .fd = OwnedFd{pad.made->lend()}});
+        sent = session.send({.role = LentRole::Output,
+                             .node = node,
+                             .kind = static_cast<std::uint8_t>(made.kind()),
+                             .outputNode = made.node(),
+                             .fd = OwnedFd{made.lend()}});
         pad.lent = true;
     }
     if (!sent) {
@@ -972,7 +972,9 @@ void EvdevPads::reclaimAll() {
             continue;
         }
         pad->lent = false;
-        pad->made->reclaim();
+        if (pad->made) {
+            pad->made->reclaim();
+        }
         pad->restart(applied_.chords, applied_.map, applied_.calibrations);
         if (pad->output != nullptr) {
             write(*pad, pad->translator.resume());
@@ -982,6 +984,9 @@ void EvdevPads::reclaimAll() {
 }
 
 void EvdevPads::takeLent(std::vector<Event>& events) {
+    if (!borrowed_) {
+        return;
+    }
     std::optional<std::vector<LentDevice>> received = borrowed_->receive();
     if (!received) {
         lucent::info("gamepad", "opensu-pads ended the pad session");

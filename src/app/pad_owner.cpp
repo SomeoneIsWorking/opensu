@@ -1,6 +1,9 @@
 #include "pad_owner.hpp"
 
 #include <algorithm>
+#include <string>
+
+#include "gamepad/pad_service_lock.hpp"
 
 namespace opensu::app {
 
@@ -9,7 +12,8 @@ using gamepad::Claim;
 
 gamepad::PadSourceOptions PadOwner::padsFor(const std::filesystem::path& dataDir, bool hidden) {
     if (!hidden) {
-        return {.barSlots = device::HidPlaces{}};
+        return {.barSlots = device::HidPlaces{},
+                .padServiceDir = std::string{gamepad::padServiceDir}};
     }
     return {.hiddenInputs = dataDir / "hidden-pads",
             .barSlots = device::HidPlaces::of(dataDir, hidden)};

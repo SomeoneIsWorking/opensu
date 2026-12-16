@@ -258,7 +258,7 @@ class EvdevPads final : public PadSource {
     /// them.
     [[nodiscard]] bool served() const;
     /// Opens `pad`'s motors: the borrowed descriptor, or its node.
-    static void openMotors(Pad& pad);
+    static PadMotors& openMotors(Pad& pad);
     /// Starts a session the shell asked for, ends one the other side closed, and in the shell
     /// takes what the service lent or asks again for a session.
     void handOver(const pollfd& lender, const pollfd& session, std::vector<Event>& events);

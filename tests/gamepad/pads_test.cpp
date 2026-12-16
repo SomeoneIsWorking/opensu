@@ -722,6 +722,27 @@ void theServiceServesEveryProgram() {
     allyPad.send({{EV_KEY, BTN_SOUTH, 1}});
     expect(readInOrder(servicePad, {{EV_KEY, BTN_SOUTH, 1}}), "the game plays the service pad");
     allyPad.send({{EV_KEY, BTN_SOUTH, 0}});
+    {
+        // opensu-retro reads it as its pad and leaves the service's session to the shell.
+        const InputDir gameInputs{"game-served"};
+        gameInputs.add(made.front());
+        EvdevPads game{gameInputs.path(), std::nullopt, OwnVirtualPads::Read};
+        std::vector<Event> played;
+        expect(collect(game, played,
+                       [&] {
+                           return has(played, Event::Kind::Connected,
+                                      std::string{VirtualPad::serviceName});
+                       }),
+               "a reader that borrows nothing reads the service pad");
+        allyPad.send({{EV_KEY, BTN_SOUTH, 1}});
+        expect(collect(game, played,
+                       [&] {
+                           return pressed(played, Button::A);
+                       }),
+               "with the real pad's presses");
+        allyPad.send({{EV_KEY, BTN_SOUTH, 0}});
+        expect(game.connected().size() == 1, "as one pad");
+    }
     heard.clear();
     config.press(KEY_F16, 1);
     config.press(KEY_F16, 0);

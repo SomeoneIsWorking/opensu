@@ -155,7 +155,16 @@ does and each controller keeps one node, "openSU pad", in every state.
   borrowing every controller, driving its service pad under each claim, the service taking them
   up again when the shell ends), the id choice (`tests/gamepad/pads_test` `theServiceServesEveryProgram` and
   `theServiceTakesAPadOnceFree`, `handheld_buttons_test`, `pad_rumble_test`, `rumble_gain_test`).
-- To prove: the Ally once opensu-os installs the unit and the rule.
+- Shown on the Ally on 2026-12-16 (opensu-os ee56790, openSU 34fef307): the service runs at boot,
+  the X-Box 360 pad carries `OPENSU_PADS_SERVED=1` with no ACL for the seat's user, who cannot
+  open it, and SDL lists one pad, "openSU pad" 045e:02ea, without openSU, with openSU (which logs
+  borrowing the controllers) and with a built-in core's game running. With the shell killed by PID,
+  the service takes the controllers up again within 2 s, the real pad stays grabbed, the service
+  pad keeps its node and SDL still lists one pad.
+- That pass showed opensu-retro taking the shell's part: its pads defaulted to the service's
+  directory, so it asked for the session each second and skipped the service pad, leaving the
+  game no pad. Only the shell's pads (`PadOwner::padsFor`) name the directory now; any other
+  reader reads the service pad as a pad (`pads_test`).
 
 ## Open
 
