@@ -14,3 +14,6 @@
 - The Ally does not host remote play: its library sharing stays off (0 games shared), as the user
   decided on 2026-12-16. Remote play proofs host from Fedora and use the Ally, the tablet or Fedora
   as the guest.
+- fumarole (`~/repo/fumarole`) is openSU's Steam layer and belongs to openSU: its work is done from
+  this repo's coordinator session or a subagent of it, never a standalone fumarole session
+  (decided 2026-12-16). openSU features on Steam data (friends, plan 100) build on it.
