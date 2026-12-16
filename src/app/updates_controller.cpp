@@ -287,7 +287,7 @@ ui::SettingsCategory UpdatesController::osTab() const {
                 : "Stage " + (status.available ? imageName(*status.available) : std::string{})));
     }
     tab.rows.push_back(
-        ui::makeRow(osCheckRowId, RowKind::Action, "Check now", "The image's registry", ""));
+        ui::makeRow(osCheckRowId, RowKind::Action, "Check now", "The image's origin", ""));
     return tab;
 }
 

@@ -146,4 +146,7 @@ Blocked 2026-12-15:
       whose SHA-256 then matched the release's.
     - Update all updated LocalSend to 1.19.1 and the kind read "Every Flatpak is up to date". The
       badge then read 4.
-  - The System kind is not yet shown on the Ally.
+  - On the Ally (2026-12-16, booted on the `oci:/home/bazzite/opensu-os.oci` origin), the System
+    kind read Running 45.20261215.0 with its digest and Newest image "The one running"; Check now
+    ran `opensu-os-update-check.service` as the player and the tab read the new file. Staging is
+    not yet shown: the origin holds no newer image.
