@@ -5,6 +5,7 @@
 #include <optional>
 #include <string_view>
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -78,6 +79,13 @@ void addEntry(tk::Column& rows, const tk::Theme& theme, const NowPlayingEntry& e
 
 std::string nowPlayingButtonId(const std::string& key, std::size_t action) {
     return "nowPlaying/" + key + "/" + std::to_string(action);
+}
+
+std::optional<std::uint64_t> NowPlayingScreen::revision() const {
+    gpu2d::Fingerprint out;
+    out.add(seen_(controller_.entries(), controller_.everyProcess()));
+    chrome_.print(out);
+    return out.value();
 }
 
 std::unique_ptr<tk::Widget> NowPlayingScreen::build(const tk::Theme& theme) {

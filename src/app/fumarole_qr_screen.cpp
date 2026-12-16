@@ -1,5 +1,6 @@
 #include "fumarole_qr_screen.hpp"
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -16,6 +17,13 @@ constexpr const char* steps =
     "Steam changes the code every half minute; the new one shows here.";
 
 } // namespace
+
+std::optional<std::uint64_t> FumaroleQrScreen::revision() const {
+    gpu2d::Fingerprint out;
+    out.add(seen_(signIn_.qr()));
+    chrome_.print(out);
+    return out.value();
+}
 
 std::unique_ptr<tk::Widget> FumaroleQrScreen::build(const tk::Theme& theme) {
     ui::PageFrame<tk::Column> frame = ui::pageFrame<tk::Column>(theme, chrome_);

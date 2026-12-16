@@ -27,6 +27,7 @@ class SettingSheet final : public gpu2d::ui::Screen {
                  const ui::Chrome& chrome, EditorContext context, EditorLook look, std::string key,
                  std::string label);
 
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] bool overlay() const override {
         return true;
@@ -36,6 +37,7 @@ class SettingSheet final : public gpu2d::ui::Screen {
     [[nodiscard]] std::string initialFocus() const override;
 
   private:
+    gpu2d::ui::ModelRevision<settings::SettingLayers> seen_;
     /// The row setting the value `level` keeps, with its × `gap` dp beside it when it keeps one.
     void addLevel(gpu2d::ui::Column& rows, const settings::ScopedValue& value,
                   const settings::Layer& level, float gap);

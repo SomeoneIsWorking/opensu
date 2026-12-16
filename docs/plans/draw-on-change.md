@@ -222,15 +222,36 @@ change, which is its own step.
   (`SettingsController::revision`, counted by `refresh`, the one way its rows change), the top
   bar, the corner hints, the edge guide, the mapping card's chrome, the dock while not live and
   the keyboard while shut.
-- `app::LoopRest::pause` slows a still loop to 250 ms only while a shown screen cannot report
-  (the STOPGAP at its line); on reporting screens a still pass lays out nothing and runs at the
-  frame's rate.
+- `app::LoopRest::pause` slowed a still loop to 250 ms only while a shown screen could not
+  report; on reporting screens a still pass lays out nothing and runs at the frame's rate.
 
 Same recipe: idle Settings › Appearance drew no frame and took 0.05 CPU s and 92 M loop
 instructions in 10 s at the full pass rate with nothing laid out (the services, the window and the
 frame print; laid out every pass it was 160 M). Shown, Down onto Pin navigation bar and A turning
 it on showed at once.
 
-Left before the STOPGAP goes: `revision` for the other screens (details, library pages, the
-layered editor, Quick settings, the Guide menu, search, downloads, devices, lobby, online, now
-playing, giveaways, the pickers, sheets and dialogs), the live dock and the open keyboard.
+Left: `revision` for the other screens, then the slow pass goes.
+
+## Step 7: every screen says what it builds from; the slow pass is gone (2026-12-16)
+
+- gpu2d 6bc331b: `ModelRevision<Parts...>` gives a screen whose model does not count its changes a
+  revision, comparing the values its build reads with the ones last seen (each type's own `==`,
+  so a field added to a model is never left out); `Dialog` and `ChoiceList` are built only from
+  what they were made with; a screen's own prompts are part of what it builds from, since the bars
+  are filled as it builds; `Navigator::reports` is gone with its one caller.
+- Reporting now: the game's page and its lists (`DetailsController::revision`, counted when what
+  the page shows changes), the library and Settings row pages, the layered editor, the setting
+  sheet and the shader presets (the setting layers), Quick settings with its picker and icon list,
+  the Guide menu and lists, search, downloads with updates, devices, the lobby, playing online,
+  now playing, giveaways and an offer's page, the cover picker, game match, the folder chooser,
+  the Steam QR sign-in, import picks, save copies, the context menu, entries, progress cards and
+  sign-in cards. Only the pad check, the live dock and the open keyboard do not, and each of
+  those changes every frame anyway.
+- `app::LoopRest::pause` and the STOPGAP are gone: a pass that drew nothing waits a frame's time.
+
+Same recipe, hidden: idle, a game's page, its Resolution and upscaling page and Settings ›
+Appearance each drew no frame and took 0.09 CPU s and about 93 M loop instructions in 10 s, as
+Settings did at step 6. Shown in a nested Gamescope: with the Resolution page open, a
+`/game/setting` probe (no input) turned its row from 4K: 3456 x 2160 to Full: 1280 x 800 and back
+at once; Quick settings' clock turned 11:00 to 11:01 with nothing pressed, Down moved the ring and
+its prompt to Turn on; search showed its one result.

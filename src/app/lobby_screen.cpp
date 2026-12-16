@@ -23,6 +23,10 @@ std::string LobbyScreen::gameId(std::size_t index) {
     return std::string{screenId} + "/game/" + std::to_string(index);
 }
 
+std::optional<std::uint64_t> LobbyScreen::revision() const {
+    return seen_(online_.lobbies());
+}
+
 std::unique_ptr<tk::Widget> LobbyScreen::build(const tk::Theme& theme) {
     const OnlinePlay::Lobbies lobbies = online_.lobbies();
     // A host is being asked, or has answered: nothing else may be picked.

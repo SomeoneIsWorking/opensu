@@ -1,5 +1,6 @@
 #include "row_page_screen.hpp"
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -24,6 +25,13 @@ void addRows(tk::Container& body, const tk::Theme& theme, const ui::SettingsCate
 }
 
 } // namespace
+
+std::optional<std::uint64_t> RowPageScreen::revision() const {
+    gpu2d::Fingerprint out;
+    out.add(seen_(source_()));
+    chrome_.print(out);
+    return out.value();
+}
 
 std::unique_ptr<tk::Widget> RowPageScreen::build(const tk::Theme& theme) {
     const ui::SettingsCategory page = source_();

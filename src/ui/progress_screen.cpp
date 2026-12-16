@@ -1,5 +1,6 @@
 #include "progress_screen.hpp"
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -14,6 +15,22 @@ constexpr float coverAspect = 2.0f / 3.0f;
 constexpr float coverHeight = 220.0f;
 
 } // namespace
+
+std::optional<std::uint64_t> ProgressScreen::revision() const {
+    const ProgressCard now = card_();
+    gpu2d::Fingerprint out;
+    for (const std::string* text : {&now.title, &now.line, &now.leave}) {
+        out.add(std::string_view{*text});
+    }
+    out.add(now.fraction);
+    out.add(std::string_view{now.cover.string()});
+    out.add(now.choices.size());
+    for (const ProgressChoice& choice : now.choices) {
+        out.add(std::string_view{choice.id});
+        out.add(std::string_view{choice.label});
+    }
+    return out.value();
+}
 
 std::unique_ptr<tk::Widget> ProgressScreen::build(const tk::Theme& theme) {
     const tk::Spacing& spacing = theme.spacing;

@@ -44,45 +44,25 @@ void padsKeepTheLoopAwake() {
 
 void awakeDrawsWhatChanged() {
     LoopRest rest;
-    expect(rest.draws(100, 1, later), "an awake loop draws its first frame");
+    expect(rest.draws(100, 1), "an awake loop draws its first frame");
     rest.drew(1);
-    expect(!rest.draws(100, 1, later), "and not a frame that prints as the one it drew");
-    expect(rest.draws(100, 2, later), "but one that prints otherwise");
-    expect(rest.draws(100, 2, later), "again until it was drawn");
-}
-
-void aStillFrameSlowsTheLoop() {
-    constexpr std::chrono::milliseconds frame{16};
-    LoopRest rest;
-    rest.follow(false, false, 0, later);
-    static_cast<void>(rest.draws(100, 1, later));
-    expect(rest.pause(frame, later, true) == frame,
-           "a frame that just changed is followed a frame on");
-    const auto still = later + LoopRest::stillAfter;
-    expect(rest.pause(frame, still, true) == LoopRest::stillPass,
-           "a frame that stayed the same slows the loop");
-    static_cast<void>(rest.draws(100, 2, still));
-    expect(rest.pause(frame, still, true) == frame, "and one that changes brings it back at once");
-    rest.follow(false, true, 0, later);
-    expect(rest.pause(frame, still + LoopRest::stillAfter, true) == frame,
-           "a game or a stream keeps it at full rate");
-    rest.follow(false, false, 0, later);
-    expect(rest.pause(frame, still + LoopRest::stillAfter, false) == frame,
-           "and screens that say when they change need no slow pass to find it");
+    expect(!rest.draws(100, 1), "and not a frame that prints as the one it drew");
+    expect(rest.draws(100, 2), "but one that prints otherwise");
+    expect(rest.draws(100, 2), "again until it was drawn");
 }
 
 void restingDrawsOncePerMinute() {
     LoopRest rest;
     rest.follow(true, false, 0, start);
     rest.follow(true, false, 0, later);
-    expect(rest.draws(100, 1, later), "a resting loop draws when the minute turns");
+    expect(rest.draws(100, 1), "a resting loop draws when the minute turns");
     rest.drew(1);
-    expect(!rest.draws(100, 2, later), "and nothing else within that minute, whatever changed");
-    expect(rest.draws(101, 2, later), "then again when the minute turns");
+    expect(!rest.draws(100, 2), "and nothing else within that minute, whatever changed");
+    expect(rest.draws(101, 2), "then again when the minute turns");
     rest.drew(2);
-    expect(!rest.draws(101, 3, later), "and then nothing until the next one");
+    expect(!rest.draws(101, 3), "and then nothing until the next one");
     rest.follow(false, false, 0, later);
-    expect(rest.draws(101, 3, later), "a woken loop draws what changed at once");
+    expect(rest.draws(101, 3), "a woken loop draws what changed at once");
 }
 
 } // namespace
@@ -92,7 +72,6 @@ int main() try {
     padsKeepTheLoopAwake();
     awakeDrawsWhatChanged();
     restingDrawsOncePerMinute();
-    aStillFrameSlowsTheLoop();
     return failures == 0 ? 0 : 1;
 } catch (...) {
     return opensu::test::escaped();

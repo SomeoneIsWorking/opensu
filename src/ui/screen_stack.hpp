@@ -6,6 +6,7 @@
 
 #include <chrono>
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/navigator.hpp"
 #include "interface_theme.hpp"
 
@@ -23,6 +24,11 @@ struct Chrome {
     float top{};
     /// The safe area's width, in pixels.
     float width{};
+
+    void print(gpu2d::Fingerprint& out) const {
+        out.add(top);
+        out.add(width);
+    }
 };
 
 class ScreenStack {

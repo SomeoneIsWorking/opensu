@@ -11,7 +11,6 @@ bool LoopRest::follow(bool away, bool busy, std::uint64_t inputs, Clock::time_po
         inputs_ = inputs;
         lastInput_ = now;
     }
-    busy_ = busy;
     const bool resting = away && !busy && now - *lastInput_ >= host::dimsAfter;
     if (resting != resting_) {
         resting_ = resting;
@@ -22,26 +21,12 @@ bool LoopRest::follow(bool away, bool busy, std::uint64_t inputs, Clock::time_po
     return resting_;
 }
 
-bool LoopRest::draws(std::int64_t minute, std::uint64_t print, Clock::time_point now) {
-    if (lastPrint_ != print) {
-        lastPrint_ = print;
-        changedAt_ = now;
-    }
+bool LoopRest::draws(std::int64_t minute, std::uint64_t print) {
     if (resting_ && drawnMinute_ == minute) {
         return false;
     }
     drawnMinute_ = minute;
     return resting_ || drawnPrint_ != print;
-}
-
-LoopRest::Clock::duration LoopRest::pause(Clock::duration frame, Clock::time_point now,
-                                          bool unreported) const {
-    if (!unreported || busy_ || now - changedAt_ < stillAfter) {
-        return frame;
-    }
-    // STOPGAP: every screen says when what it shows changed (`gpu2d::ui::Screen::revision`), so
-    // none is laid out while still, because until then only laying such a screen out finds it.
-    return std::max<Clock::duration>(frame, stillPass);
 }
 
 void LoopRest::sleep(const std::function<bool()>& pending) {

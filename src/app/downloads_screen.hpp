@@ -24,6 +24,7 @@ class DownloadsScreen final : public gpu2d::ui::Screen {
           chrome_{chrome} {
     }
 
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] BackReply back(gpu2d::ui::ActContext& context) override;
     bool act(gpu2d::ui::Action action, gpu2d::ui::ActContext& context) override;
@@ -36,6 +37,9 @@ class DownloadsScreen final : public gpu2d::ui::Screen {
     [[nodiscard]] std::string tabId() const;
 
   private:
+    gpu2d::ui::ModelRevision<std::size_t, std::vector<ui::SettingsCategory>, std::string>
+        updatesSeen_;
+    gpu2d::ui::ModelRevision<std::size_t, std::vector<DownloadsEntry>> downloadsSeen_;
     DownloadsController& controller_;
     UpdatesController& updates_;
     const ui::Chrome& chrome_;

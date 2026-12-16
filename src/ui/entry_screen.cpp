@@ -1,5 +1,6 @@
 #include "entry_screen.hpp"
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -9,6 +10,12 @@ namespace {
 namespace tk = gpu2d::ui;
 
 } // namespace
+
+std::optional<std::uint64_t> EntryScreen::revision() const {
+    gpu2d::Fingerprint out;
+    out.add(std::string_view{entry_.text()});
+    return out.value();
+}
 
 std::unique_ptr<tk::Widget> EntryScreen::build(const tk::Theme& theme) {
     const tk::Spacing& spacing = theme.spacing;

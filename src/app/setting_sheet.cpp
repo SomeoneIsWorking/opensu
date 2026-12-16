@@ -4,6 +4,7 @@
 #include <charconv>
 #include <utility>
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -72,6 +73,13 @@ std::string SettingSheet::levelName(const Layer& level) const {
 
 std::string SettingSheet::levelTitle(const Layer& level) const {
     return level.kind == Layer::Kind::Global ? std::string{"All games"} : levelName(level);
+}
+
+std::optional<std::uint64_t> SettingSheet::revision() const {
+    gpu2d::Fingerprint out;
+    out.add(seen_(settings_.layersOf()));
+    chrome_.print(out);
+    return out.value();
 }
 
 std::unique_ptr<tk::Widget> SettingSheet::build(const tk::Theme& theme) {

@@ -2,6 +2,7 @@
 
 #include <utility>
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -50,6 +51,17 @@ GiveawaysScreen::GiveawaysScreen(GiveawaysController& controller, const ui::Chro
                                  ui::ScreenImages& images)
     : Screen{"giveaways", std::string{library::giveawaysName}}, controller_{controller},
       chrome_{chrome}, images_{images} {
+}
+
+std::optional<std::uint64_t> GiveawaysScreen::revision() const {
+    std::vector<std::string> lines;
+    for (const giveaways::ShownOffer& shown : controller_.offers()) {
+        lines.push_back(controller_.lineOf(shown.offer));
+    }
+    gpu2d::Fingerprint out;
+    out.add(seen_(controller_.status(), controller_.offers(), lines));
+    chrome_.print(out);
+    return out.value();
 }
 
 std::unique_ptr<tk::Widget> GiveawaysScreen::build(const tk::Theme& theme) {
@@ -112,6 +124,17 @@ GiveawayDetails::GiveawayDetails(GiveawaysController& controller, const ui::Chro
 
 std::string GiveawayDetails::initialFocus() const {
     return claimId;
+}
+
+std::optional<std::uint64_t> GiveawayDetails::revision() const {
+    const giveaways::ShownOffer* shown = controller_.find(offer_);
+    gpu2d::Fingerprint out;
+    out.add(shown != nullptr);
+    if (shown != nullptr) {
+        out.add(seen_(*shown, controller_.lineOf(shown->offer)));
+    }
+    chrome_.print(out);
+    return out.value();
 }
 
 std::unique_ptr<tk::Widget> GiveawayDetails::build(const tk::Theme& theme) {

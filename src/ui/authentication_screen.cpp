@@ -1,6 +1,7 @@
 #include "authentication_screen.hpp"
 
 #include "entry_screen.hpp"
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -10,6 +11,20 @@ namespace {
 namespace tk = gpu2d::ui;
 
 } // namespace
+
+std::optional<std::uint64_t> AuthenticationScreen::revision() const {
+    const AuthenticationCard now = authenticating_.card();
+    gpu2d::Fingerprint out;
+    out.add(std::string_view{now.title});
+    out.add(std::string_view{now.note});
+    out.add(now.field.has_value());
+    if (now.field) {
+        out.add(std::string_view{now.field->label});
+        out.add(now.field->secret);
+    }
+    out.add(std::string_view{authenticating_.text()});
+    return out.value();
+}
 
 std::unique_ptr<tk::Widget> AuthenticationScreen::build(const tk::Theme& theme) {
     const tk::Spacing& spacing = theme.spacing;

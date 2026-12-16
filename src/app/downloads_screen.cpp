@@ -2,6 +2,7 @@
 
 #include <cstddef>
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -64,6 +65,16 @@ std::string downloadButtonId(const std::string& key, std::size_t action) {
 std::string DownloadsScreen::tabId() const {
     return std::string{tabsId} + "/" +
            (controller_.pane() == DownloadsPane::Updates ? updatesTabKey : downloadsTabKey);
+}
+
+std::optional<std::uint64_t> DownloadsScreen::revision() const {
+    const bool updates = controller_.pane() == DownloadsPane::Updates;
+    gpu2d::Fingerprint out;
+    out.add(updates);
+    out.add(updates ? updatesSeen_(updates_.pending(), updates_.tabs(), updates_.chosen())
+                    : downloadsSeen_(updates_.pending(), controller_.entries()));
+    chrome_.print(out);
+    return out.value();
 }
 
 std::unique_ptr<tk::Widget> DownloadsScreen::build(const tk::Theme& theme) {

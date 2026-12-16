@@ -28,6 +28,7 @@ class ShelfPanelScreen final : public gpu2d::ui::Screen, public ui::RowActions {
           refresh_{std::move(refresh)} {
     }
 
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] gpu2d::Rect area(const gpu2d::Rect& viewport,
                                    const gpu2d::ui::Theme& theme) const override;
@@ -43,6 +44,7 @@ class ShelfPanelScreen final : public gpu2d::ui::Screen, public ui::RowActions {
     void setLevel(const std::string& id, int level) override;
 
   private:
+    gpu2d::ui::ModelRevision<std::vector<ui::SettingsRow>> seen_;
     ShelfOptions& options_;
     library::Section section_;
     std::function<void()> refresh_;

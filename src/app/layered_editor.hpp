@@ -86,6 +86,7 @@ class LayeredEditor final : public gpu2d::ui::Screen {
                   std::string title, EditorRows more = {}, std::string section = {},
                   std::string group = {});
 
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] gpu2d::Rect area(const gpu2d::Rect& viewport,
                                    const gpu2d::ui::Theme& theme) const override;
@@ -96,6 +97,7 @@ class LayeredEditor final : public gpu2d::ui::Screen {
     [[nodiscard]] std::string initialFocus() const override;
 
   private:
+    gpu2d::ui::ModelRevision<settings::SettingLayers, std::vector<ui::SettingsCategory>> seen_;
     /// The level the editor was opened for: the game, else the console or core.
     [[nodiscard]] const settings::Layer& scope() const {
         return context_.scopes.back();
@@ -133,6 +135,7 @@ class ShaderPresetScreen final : public gpu2d::ui::Screen {
                        EditorLook look);
 
     [[nodiscard]] std::string title() const override;
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] gpu2d::Rect area(const gpu2d::Rect& viewport,
                                    const gpu2d::ui::Theme& theme) const override;
@@ -143,6 +146,7 @@ class ShaderPresetScreen final : public gpu2d::ui::Screen {
     [[nodiscard]] std::string initialFocus() const override;
 
   private:
+    gpu2d::ui::ModelRevision<settings::SettingLayers> seen_;
     void pick(const std::string* value);
     /// Shows `folder`, its first row focused.
     void open(const std::string& folder);

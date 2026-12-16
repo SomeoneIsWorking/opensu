@@ -16,6 +16,10 @@ constexpr std::size_t mostReplyBytes = 256;
 
 } // namespace
 
+std::optional<std::uint64_t> OnlineScreen::revision() const {
+    return seen_(online_.shown(), online_.replyDraft());
+}
+
 std::unique_ptr<tk::Widget> OnlineScreen::build(const tk::Theme& theme) {
     const OnlinePlay::Page page = online_.shown();
     const tk::Spacing& spacing = theme.spacing;

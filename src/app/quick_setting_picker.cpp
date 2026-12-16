@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -25,6 +26,14 @@ gpu2d::Rect rightEdge(const gpu2d::Rect& viewport, const tk::Theme& theme) {
 
 std::string QuickSettingPicker::title() const {
     return pages_.empty() ? Screen::title() : panel_.pageTitle(pages_.back());
+}
+
+std::optional<std::uint64_t> QuickSettingPicker::revision() const {
+    gpu2d::Fingerprint out;
+    out.add(panel_.settings().revision());
+    out.add(
+        seen_(panel_.layout().layout(), panel_.rowsOf(QuickLayoutEditor::bluetoothPin()).empty()));
+    return out.value();
 }
 
 std::unique_ptr<tk::Widget> QuickSettingPicker::build(const tk::Theme& theme) {

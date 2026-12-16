@@ -24,12 +24,14 @@ class NowPlayingScreen final : public gpu2d::ui::Screen {
           images_{images} {
     }
 
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] BackReply back(gpu2d::ui::ActContext& context) override;
     bool act(gpu2d::ui::Action action, gpu2d::ui::ActContext& context) override;
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
 
   private:
+    gpu2d::ui::ModelRevision<std::vector<NowPlayingEntry>, bool> seen_;
     NowPlayingController& controller_;
     const ui::Chrome& chrome_;
     ui::ScreenImages& images_;

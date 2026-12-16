@@ -21,11 +21,15 @@ class GiveawaysScreen final : public gpu2d::ui::Screen {
     GiveawaysScreen(GiveawaysController& controller, const ui::Chrome& chrome,
                     ui::ScreenImages& images);
 
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     bool act(gpu2d::ui::Action action, gpu2d::ui::ActContext& context) override;
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
 
   private:
+    gpu2d::ui::ModelRevision<std::string, std::vector<giveaways::ShownOffer>,
+                             std::vector<std::string>>
+        seen_;
     GiveawaysController& controller_;
     const ui::Chrome& chrome_;
     ui::ScreenImages& images_;
@@ -43,10 +47,12 @@ class GiveawayDetails final : public gpu2d::ui::Screen {
     [[nodiscard]] const std::string& offer() const noexcept {
         return offer_;
     }
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] std::string initialFocus() const override;
 
   private:
+    gpu2d::ui::ModelRevision<giveaways::ShownOffer, std::string> seen_;
     GiveawaysController& controller_;
     const ui::Chrome& chrome_;
     ui::ScreenImages& images_;

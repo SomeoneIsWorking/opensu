@@ -6,6 +6,7 @@
 #include <tuple>
 #include <utility>
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -267,6 +268,26 @@ void QuickSettingsPanel::setLevel(const std::string& id, int level) {
 
 std::size_t QuickSettingsScreen::tabCount() const {
     return panel_.layout().layout().tabs.size();
+}
+
+std::optional<std::uint64_t> QuickSettingsScreen::revision() const {
+    const settings::QuickLayout layout = panel_.layout().layout();
+    std::vector<ui::SettingsRow> pinned;
+    if (!layout.tabs.empty()) {
+        for (const settings::QuickCategory& category :
+             layout.tabs[std::min(tab_, layout.tabs.size() - 1)].categories) {
+            for (const settings::QuickPin& pin : category.items) {
+                std::ranges::move(panel_.rowsOf(pin), std::back_inserter(pinned));
+            }
+        }
+    }
+    const bool game = panel_.gamePages() != nullptr;
+    gpu2d::Fingerprint out;
+    out.add(seen_(layout, panel_.status(), pinned, game ? panel_.gameTitle() : std::string{},
+                  panel_.layers()));
+    out.add(tab_);
+    out.add(editing_);
+    return out.value();
 }
 
 std::unique_ptr<tk::Widget> QuickSettingsScreen::build(const tk::Theme& theme) {

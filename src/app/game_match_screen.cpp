@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <string>
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -22,6 +23,14 @@ constexpr float portraitAspect = 2.0f / 3.0f;
 constexpr float boxArtAspect = 1.0f;
 
 } // namespace
+
+std::optional<std::uint64_t> GameMatchScreen::revision() const {
+    gpu2d::Fingerprint out;
+    out.add(seen_(controller_.currentText(), controller_.status(), controller_.current(),
+                  controller_.candidates()));
+    chrome_.print(out);
+    return out.value();
+}
 
 std::unique_ptr<tk::Widget> GameMatchScreen::build(const tk::Theme& theme) {
     const tk::Spacing& spacing = theme.spacing;

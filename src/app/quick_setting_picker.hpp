@@ -26,6 +26,7 @@ class QuickSettingPicker final : public gpu2d::ui::Screen {
     }
 
     [[nodiscard]] std::string title() const override;
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] gpu2d::Rect area(const gpu2d::Rect& viewport,
                                    const gpu2d::ui::Theme& theme) const override;
@@ -36,6 +37,7 @@ class QuickSettingPicker final : public gpu2d::ui::Screen {
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
 
   private:
+    gpu2d::ui::ModelRevision<settings::QuickLayout, bool> seen_;
     /// The row adding `pin` to the category, or saying it is in already.
     void addPin(gpu2d::ui::Column& rows, const settings::QuickPin& pin, const std::string& note);
 
@@ -52,6 +54,10 @@ class QuickIconScreen final : public gpu2d::ui::Screen {
         : Screen{"quickSettings/icon", "Tab icon"}, panel_{panel}, tab_{tab} {
     }
 
+    /// Built only from the icons there are.
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override {
+        return 0;
+    }
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] gpu2d::Rect area(const gpu2d::Rect& viewport,
                                    const gpu2d::ui::Theme& theme) const override;

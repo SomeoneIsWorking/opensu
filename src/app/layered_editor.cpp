@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -249,6 +250,14 @@ bool LayeredEditor::below(const settings::ScopedValue& value) const {
            (group_.empty() || value.setting->group == group_);
 }
 
+std::optional<std::uint64_t> LayeredEditor::revision() const {
+    gpu2d::Fingerprint out;
+    out.add(seen_(settings_.layersOf(),
+                  more_.rows ? more_.rows() : std::vector<ui::SettingsCategory>{}));
+    chrome_.print(out);
+    return out.value();
+}
+
 std::unique_ptr<tk::Widget> LayeredEditor::build(const tk::Theme& theme) {
     Frame frame = frameFor(look_, theme, chrome_);
     frame.head->add<tk::Label>(title(), tk::TextRole::Title, look_ == EditorLook::Page);
@@ -373,6 +382,13 @@ void ShaderPresetScreen::pick(const std::string* value) {
         settings_.set(context_, scope_, std::string{settings::shaderKey}, *value);
     }
     close();
+}
+
+std::optional<std::uint64_t> ShaderPresetScreen::revision() const {
+    gpu2d::Fingerprint out;
+    out.add(seen_(settings_.layersOf()));
+    chrome_.print(out);
+    return out.value();
 }
 
 std::unique_ptr<tk::Widget> ShaderPresetScreen::build(const tk::Theme& theme) {

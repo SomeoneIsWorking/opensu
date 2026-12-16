@@ -75,6 +75,8 @@ class LobbyFinder {
         std::string title;
         int players{0};
         int capacity{0};
+
+        bool operator==(const Game&) const = default;
     };
     struct View {
         Step step{Step::Listing};

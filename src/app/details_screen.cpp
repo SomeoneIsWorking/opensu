@@ -5,6 +5,7 @@
 #include <utility>
 #include <vector>
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -42,6 +43,14 @@ void addFact(tk::Column& facts, const tk::Theme& theme, const ui::SettingsRow& f
 std::string DetailsScreen::title() const {
     const ui::GameDetails* details = controller_.details();
     return details == nullptr ? std::string{} : details->title;
+}
+
+std::optional<std::uint64_t> DetailsScreen::revision() const {
+    gpu2d::Fingerprint out;
+    out.add(controller_.details() != nullptr);
+    out.add(controller_.revision());
+    chrome_.print(out);
+    return out.value();
 }
 
 std::unique_ptr<tk::Widget> DetailsScreen::build(const tk::Theme& theme) {
@@ -110,6 +119,15 @@ std::vector<tk::Hint> DetailsScreen::hints() const {
 
 std::string DetailsScreen::initialFocus() const {
     return std::string{ui::detailsLaunchId};
+}
+
+std::optional<std::uint64_t> DetailsListScreen::revision() const {
+    const bool open = controller_.details() != nullptr;
+    gpu2d::Fingerprint out;
+    out.add(seen_(open ? rows_() : std::vector<ui::SettingsRow>{}));
+    out.add(open);
+    chrome_.print(out);
+    return out.value();
 }
 
 std::unique_ptr<tk::Widget> DetailsListScreen::build(const tk::Theme& theme) {

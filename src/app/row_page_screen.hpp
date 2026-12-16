@@ -34,10 +34,12 @@ class RowPageScreen final : public gpu2d::ui::Screen {
     [[nodiscard]] std::string title() const override {
         return title_;
     }
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] BackReply back(gpu2d::ui::ActContext& context) override;
 
   private:
+    gpu2d::ui::ModelRevision<ui::SettingsCategory> seen_;
     Source source_;
     Left left_;
     ui::RowActions& actions_;

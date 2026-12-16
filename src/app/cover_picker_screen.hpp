@@ -23,6 +23,7 @@ class CoverPickerScreen final : public gpu2d::ui::Screen {
           images_{images} {
     }
 
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] bool overlay() const override {
         return true;
@@ -33,6 +34,7 @@ class CoverPickerScreen final : public gpu2d::ui::Screen {
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
 
   private:
+    gpu2d::ui::ModelRevision<std::string, std::vector<CoverPickerController::Pick>> seen_;
     CoverPickerController& controller_;
     const ui::Chrome& chrome_;
     ui::ScreenImages& images_;

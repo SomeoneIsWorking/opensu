@@ -175,7 +175,7 @@ void DetailsController::open() {
     if (openOrder_.empty()) {
         hooks_.readSaves(*game);
     }
-    details_ = detailsOf(*game);
+    show(detailsOf(*game));
     navigator_.push(std::make_unique<DetailsScreen>(*this, chrome_, images_));
 }
 
@@ -194,6 +194,14 @@ bool DetailsController::artDownloading() const {
     return shown != nullptr && hooks_.artDownloading(shown->gameId);
 }
 
+const ui::GameDetails& DetailsController::show(ui::GameDetails next) {
+    if (!details_ || *details_ != next) {
+        details_ = std::move(next);
+        ++revision_;
+    }
+    return *details_;
+}
+
 void DetailsController::refresh() {
     if (!isOpen() || !details_) {
         return;
@@ -204,9 +212,9 @@ void DetailsController::refresh() {
         return;
     }
     const bool downloading = ui::actionOf(*details_, ui::detailsDownloadId) != nullptr;
-    details_ = detailsOf(*game);
+    const ui::GameDetails& shown = show(detailsOf(*game));
     // The emulator arrived: Play is what the player came for.
-    if (downloading && ui::actionOf(*details_, ui::detailsDownloadId) == nullptr &&
+    if (downloading && ui::actionOf(shown, ui::detailsDownloadId) == nullptr &&
         navigator_.top() == page() && navigator_.focused() == ui::detailsDownloadId) {
         navigator_.focus(ui::detailsLaunchId);
     }

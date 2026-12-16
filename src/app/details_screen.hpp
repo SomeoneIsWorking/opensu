@@ -25,6 +25,7 @@ class DetailsScreen final : public gpu2d::ui::Screen {
     }
 
     [[nodiscard]] std::string title() const override;
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] BackReply back(gpu2d::ui::ActContext& context) override;
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
@@ -47,6 +48,7 @@ class DetailsListScreen final : public gpu2d::ui::Screen {
           images_{images}, rows_{std::move(rows)} {
     }
 
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] bool overlay() const override {
         return true;
@@ -55,6 +57,7 @@ class DetailsListScreen final : public gpu2d::ui::Screen {
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
 
   private:
+    gpu2d::ui::ModelRevision<std::vector<ui::SettingsRow>> seen_;
     DetailsController& controller_;
     const ui::Chrome& chrome_;
     ui::ScreenImages& images_;

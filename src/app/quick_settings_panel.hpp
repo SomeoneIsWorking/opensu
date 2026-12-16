@@ -95,6 +95,10 @@ class QuickSettingsPanel final : public ui::RowActions {
     /// The rows leading to the running game's setting pages, and its title; nothing without a
     /// game in front or with nothing to set for it.
     [[nodiscard]] const EditorPages* gamePages();
+    /// The settings the Game tab's pages read.
+    [[nodiscard]] const settings::SettingLayers& layers() const noexcept {
+        return layered_.layersOf();
+    }
     [[nodiscard]] std::string gameTitle() const;
     /// The rows `pin` shows now: the Settings row it names, or Devices' rows for a Devices pin;
     /// none when this machine does not show it or the panel cannot hold it.
@@ -172,6 +176,7 @@ class QuickSettingsScreen final : public gpu2d::ui::Screen {
         : Screen{"quickSettings", "Quick settings"}, panel_{panel}, tab_{tab}, editing_{customize} {
     }
 
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] gpu2d::Rect area(const gpu2d::Rect& viewport,
                                    const gpu2d::ui::Theme& theme) const override;
@@ -193,6 +198,9 @@ class QuickSettingsScreen final : public gpu2d::ui::Screen {
     }
 
   private:
+    gpu2d::ui::ModelRevision<settings::QuickLayout, std::string, std::vector<ui::SettingsRow>,
+                             std::string, settings::SettingLayers>
+        seen_;
     /// What is held while Customize moves it.
     struct Grab {
         enum class Kind : std::uint8_t { Tab, Category, Item };

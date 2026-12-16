@@ -9,6 +9,7 @@
 // focused game and keeps what it shows current while the library changes under it.
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
@@ -149,6 +150,10 @@ class DetailsController final : public ui::RowActions {
     void refresh();
     /// What the page shows; null while it is closed.
     [[nodiscard]] const ui::GameDetails* details() const;
+    /// Counts each change to what the page shows.
+    [[nodiscard]] std::uint64_t revision() const noexcept {
+        return revision_;
+    }
     /// Whether the page's cover is on its way, which its spinner shows.
     [[nodiscard]] bool artDownloading() const;
 
@@ -164,6 +169,8 @@ class DetailsController final : public ui::RowActions {
     /// The page on the stack, or null.
     [[nodiscard]] const gpu2d::ui::Screen* page() const;
     [[nodiscard]] ui::GameDetails detailsOf(const library::Game& game) const;
+    /// Keeps `next` as what the page shows, counting a change; returns what it keeps.
+    const ui::GameDetails& show(ui::GameDetails next);
     /// The game's emulator source, on a built-in core its video settings, and what the Game
     /// settings row reads when the game has anything to set.
     [[nodiscard]] ui::GameSettingsView settingsOf(const library::Game& game) const;
@@ -196,6 +203,7 @@ class DetailsController final : public ui::RowActions {
     Hooks hooks_;
     /// What the page shows, as last read.
     std::optional<ui::GameDetails> details_;
+    std::uint64_t revision_{0};
     /// The copies' ids as the page opened, or as Make default left them: buttons never swap
     /// under a pointer by themselves.
     std::vector<std::string> openOrder_;

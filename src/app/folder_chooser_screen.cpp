@@ -1,5 +1,6 @@
 #include "folder_chooser_screen.hpp"
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -30,6 +31,15 @@ std::string FolderChooserScreen::landing(const PathEditor& editor) {
         return fileIdOf(folders.files().front());
     }
     return folders.hasParent() ? std::string{"folders/up"} : std::string{fieldId};
+}
+
+std::optional<std::uint64_t> FolderChooserScreen::revision() const {
+    const ui::FolderChooser& folders = editor_.folders();
+    gpu2d::Fingerprint out;
+    out.add(seen_(editor_.typed(), editor_.refusal(), folders.problem(), folders.hasParent(),
+                  folders.folders(), folders.files()));
+    chrome_.print(out);
+    return out.value();
 }
 
 std::unique_ptr<tk::Widget> FolderChooserScreen::build(const tk::Theme& theme) {

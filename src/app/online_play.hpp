@@ -54,6 +54,8 @@ class OnlinePlay {
         bool listable{false};
         /// How the public listing stands; empty when the game is not listed.
         std::string listing;
+
+        bool operator==(const Page&) const = default;
     };
 
     /// What `LobbyScreen` shows.
@@ -63,6 +65,8 @@ class OnlinePlay {
         std::string note;
         /// Games may be picked and the list refreshed: no ask is under way.
         bool pickable{false};
+
+        bool operator==(const Lobbies&) const = default;
     };
 
     OnlinePlay(gpu2d::ui::Navigator& navigator, audio::SdlSoundPlayer& sounds, NetplayRun& run,

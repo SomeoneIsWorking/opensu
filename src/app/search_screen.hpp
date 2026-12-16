@@ -25,6 +25,7 @@ class SearchScreen final : public gpu2d::ui::Screen {
     /// The id of result `index`'s row.
     [[nodiscard]] static std::string resultId(std::size_t index);
 
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] bool overlay() const override {
         return true;
@@ -37,6 +38,7 @@ class SearchScreen final : public gpu2d::ui::Screen {
     }
 
   private:
+    gpu2d::ui::ModelRevision<std::string, std::vector<SearchResult>> seen_;
     SearchController& controller_;
     const ui::Chrome& chrome_;
 };

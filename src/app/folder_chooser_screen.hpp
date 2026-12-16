@@ -25,6 +25,7 @@ class FolderChooserScreen final : public gpu2d::ui::Screen {
         : Screen{"folders", editor.request().title}, editor_{editor}, chrome_{chrome} {
     }
 
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] bool overlay() const override {
         return true;
@@ -44,6 +45,9 @@ class FolderChooserScreen final : public gpu2d::ui::Screen {
     [[nodiscard]] static std::string landing(const PathEditor& editor);
 
   private:
+    gpu2d::ui::ModelRevision<std::string, std::string, std::string, bool,
+                             std::vector<ui::FolderEntry>, std::vector<ui::FolderEntry>>
+        seen_;
     PathEditor& editor_;
     const ui::Chrome& chrome_;
 };

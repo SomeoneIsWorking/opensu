@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -16,6 +17,10 @@ namespace tk = gpu2d::ui;
 constexpr float placesDp = 260.0f;
 
 } // namespace
+
+std::optional<std::uint64_t> GuideMenuScreen::revision() const {
+    return seen_(controller_.title(), controller_.places(), controller_.inGame());
+}
 
 std::unique_ptr<tk::Widget> GuideMenuScreen::build(const tk::Theme& theme) {
     const tk::Spacing& spacing = theme.spacing;
@@ -51,6 +56,10 @@ bool GuideMenuScreen::act(tk::Action action, tk::ActContext& /*context*/) {
 
 std::vector<tk::Hint> GuideMenuScreen::hints() const {
     return {tk::Hint{{tk::Action::Back}, controller_.inGame() ? "Resume" : "Close"}};
+}
+
+std::optional<std::uint64_t> GuideListScreen::revision() const {
+    return seen_(rows_());
 }
 
 std::unique_ptr<tk::Widget> GuideListScreen::build(const tk::Theme& theme) {

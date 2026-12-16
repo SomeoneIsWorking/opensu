@@ -19,6 +19,8 @@ struct ShownOffer {
     bool owned{false};
     /// Its art on disk; empty while it has none.
     std::filesystem::path art;
+
+    bool operator==(const ShownOffer&) const = default;
 };
 
 struct ListRules {

@@ -51,6 +51,7 @@ class ProgressScreen final : public gpu2d::ui::Screen {
     [[nodiscard]] std::string title() const override {
         return card_().title;
     }
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] bool overlay() const override {
         return true;

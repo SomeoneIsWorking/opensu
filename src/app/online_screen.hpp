@@ -24,6 +24,7 @@ class OnlineScreen final : public gpu2d::ui::Screen {
     explicit OnlineScreen(OnlinePlay& online) : Screen{screenId, "Play online"}, online_{online} {
     }
 
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] bool overlay() const override {
         return true;
@@ -33,6 +34,7 @@ class OnlineScreen final : public gpu2d::ui::Screen {
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
 
   private:
+    gpu2d::ui::ModelRevision<OnlinePlay::Page, std::string> seen_;
     OnlinePlay& online_;
     std::string codeSeen_;
 };

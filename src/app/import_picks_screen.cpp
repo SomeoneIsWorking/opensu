@@ -2,6 +2,7 @@
 
 #include <utility>
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -23,6 +24,14 @@ std::string countLine(std::size_t chosen, std::size_t found) {
 
 std::string importGameId(std::size_t index) {
     return std::string{importPicksId} + "/game/" + std::to_string(index);
+}
+
+std::optional<std::uint64_t> ImportPicksScreen::revision() const {
+    gpu2d::Fingerprint out;
+    for (std::size_t i = 0; i < picks_.found().size(); ++i) {
+        out.add(picks_.chosen(i));
+    }
+    return out.value();
 }
 
 std::unique_ptr<tk::Widget> ImportPicksScreen::build(const tk::Theme& theme) {

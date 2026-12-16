@@ -1,5 +1,6 @@
 #include "search_screen.hpp"
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -17,6 +18,13 @@ constexpr float cardDp = 560.0f;
 
 std::string SearchScreen::resultId(std::size_t index) {
     return "search/result/" + std::to_string(index);
+}
+
+std::optional<std::uint64_t> SearchScreen::revision() const {
+    gpu2d::Fingerprint out;
+    out.add(seen_(controller_.text(), controller_.results()));
+    chrome_.print(out);
+    return out.value();
 }
 
 std::unique_ptr<tk::Widget> SearchScreen::build(const tk::Theme& theme) {

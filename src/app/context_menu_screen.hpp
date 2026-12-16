@@ -17,6 +17,7 @@ class ContextMenuScreen final : public gpu2d::ui::Screen {
         : Screen{"menu", controller.title()}, controller_{controller} {
     }
 
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
     [[nodiscard]] bool overlay() const override {
         return true;
@@ -26,6 +27,7 @@ class ContextMenuScreen final : public gpu2d::ui::Screen {
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
 
   private:
+    gpu2d::ui::ModelRevision<std::vector<ui::SettingsRow>> seen_;
     ContextMenuController& controller_;
 };
 

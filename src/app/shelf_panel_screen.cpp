@@ -16,6 +16,10 @@ constexpr const char* refreshId = "shelfPanel/refresh";
 
 } // namespace
 
+std::optional<std::uint64_t> ShelfPanelScreen::revision() const {
+    return seen_(options_.rowsFor(section_));
+}
+
 std::unique_ptr<tk::Widget> ShelfPanelScreen::build(const tk::Theme& theme) {
     const tk::Spacing& spacing = theme.spacing;
     auto root = std::make_unique<tk::Backdrop>();

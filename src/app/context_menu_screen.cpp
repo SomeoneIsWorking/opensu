@@ -1,5 +1,6 @@
 #include "context_menu_screen.hpp"
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -14,6 +15,10 @@ namespace tk = gpu2d::ui;
 constexpr float cardDp = 380.0f;
 
 } // namespace
+
+std::optional<std::uint64_t> ContextMenuScreen::revision() const {
+    return seen_(controller_.entries());
+}
 
 std::unique_ptr<tk::Widget> ContextMenuScreen::build(const tk::Theme& theme) {
     const tk::Spacing& spacing = theme.spacing;

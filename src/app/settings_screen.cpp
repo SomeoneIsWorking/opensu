@@ -41,8 +41,7 @@ std::optional<std::uint64_t> SettingsScreen::revision() const {
     gpu2d::Fingerprint out;
     out.add(controller_.revision());
     out.add(std::string_view{category_});
-    out.add(chrome_.top);
-    out.add(chrome_.width);
+    chrome_.print(out);
     return out.value();
 }
 
@@ -108,8 +107,7 @@ std::vector<tk::Hint> SettingsScreen::hints() const {
 std::optional<std::uint64_t> SettingsSubPage::revision() const {
     gpu2d::Fingerprint out;
     out.add(controller_.revision());
-    out.add(chrome_.top);
-    out.add(chrome_.width);
+    chrome_.print(out);
     return out.value();
 }
 
