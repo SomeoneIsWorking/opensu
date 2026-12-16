@@ -34,3 +34,5 @@ can do (the mapping's targets plus the Guide and Quick Settings actions); neithe
 It works both ways (the player, 2026-12-16): button mapping also offers every chord action (Quick
 settings, volume, game actions, Devices, Home, Downloads, Keyboard, Guide to the game, disconnect
 controller, and the rest). Both pickers show the same complete list.
+They are the same menu, too (the player, 2026-12-16): chord mapping and button mapping open one
+picker screen, not two pickers with the same contents.
