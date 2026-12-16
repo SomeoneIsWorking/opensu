@@ -290,7 +290,7 @@ void theInstallerPlacesTheThreeFilesAndAValidSudoersRule() {
            "the session entry is installed where SDDM reads it");
     expect(slurp(machine.at("/usr/local/share/applications/opensu-switch-to-session.desktop")) ==
                slurp(paths.stage / "opensu-switch-to-session.desktop"),
-           "the desktop's Switch to " OPENSU_DISPLAY_NAME " entry is installed");
+           "the desktop's Switch to Gaming Mode entry is installed");
     expect(slurp(paths.stage / "opensu-switch-to-session.desktop")
                    .find("\nExec=\"" + paths.program.string() + "\" --switch-to-session\n") !=
                std::string::npos,

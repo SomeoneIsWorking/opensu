@@ -133,6 +133,16 @@ void installedMeansAnEntryForThisOpenSUAndTheSelector() {
     std::ofstream{bench.paths().switchEntry}
         << host::switchEntry(bench.root / "other" / "bin" / "opensu");
     expect(!with->installed(), "a switch entry for another " OPENSU_DISPLAY_NAME " is not it");
+    std::string older = host::switchEntry(bench.paths().program);
+    const std::string name = "Name=Switch to Gaming Mode";
+    expect(older.find(name + "\n") != std::string::npos &&
+               older.find("\nCategories=System;\n") != std::string::npos,
+           "the switch entry is Switch to Gaming Mode, among the system's entries");
+    expect(older.find("\nIcon=opensu-gaming-mode\n") != std::string::npos,
+           "with an icon of its own, not " OPENSU_DISPLAY_NAME "'s");
+    older.replace(older.find(name), name.size(), "Name=Switch to " OPENSU_DISPLAY_NAME);
+    std::ofstream{bench.paths().switchEntry} << older;
+    expect(!with->installed(), "a switch entry an older " OPENSU_DISPLAY_NAME " wrote is not it");
     std::ofstream{bench.paths().switchEntry} << host::switchEntry(bench.paths().program);
     fs::remove(bench.root / "sessions" / "opensu.desktop");
     bench.entry("local-sessions", exec);

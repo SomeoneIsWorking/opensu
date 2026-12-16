@@ -63,6 +63,10 @@ std::optional<VersionedInstall> VersionedInstall::of(const fs::path& executable)
     return VersionedInstall{root};
 }
 
+fs::path VersionedInstall::command() const {
+    return root_.parent_path().parent_path() / "bin" / "opensu";
+}
+
 std::string VersionedInstall::stage(const fs::path& appImage, const std::string& version) const {
     const std::string folder = versionFolder(version);
     if (folder.empty()) {

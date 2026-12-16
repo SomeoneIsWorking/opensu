@@ -1,9 +1,11 @@
 #include "session_mode.hpp"
 
 #include <fstream>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 
+#include "fileio/read_whole.hpp"
 #include "lucent/log.h"
 #include "session_scripts.hpp"
 
@@ -88,6 +90,14 @@ bool samePath(const fs::path& a, const fs::path& b) {
            fs::weakly_canonical(a, error) == fs::weakly_canonical(b, error);
 }
 
+/// Whether the switch entry is the one this openSU writes: its program, and every other line.
+bool currentSwitchEntry(const fs::path& entry, const fs::path& program) {
+    const std::string named = entryProgram(entry, switchArgument);
+    std::string error;
+    const std::optional<std::string> text = fileio::readWhole(entry, error);
+    return samePath(named, program) && text && *text == switchEntry(named);
+}
+
 class SelectorSessionMode final : public SessionMode {
   public:
     SelectorSessionMode(Runner run, SessionPaths paths)
@@ -97,7 +107,7 @@ class SelectorSessionMode final : public SessionMode {
     bool installed() const override {
         std::error_code error;
         if (!fs::is_regular_file(paths_.selector, error) ||
-            !samePath(entryProgram(paths_.switchEntry, switchArgument), paths_.program)) {
+            !currentSwitchEntry(paths_.switchEntry, paths_.program)) {
             return false;
         }
         for (const fs::path& dir : paths_.entryDirs) {
@@ -234,10 +244,11 @@ std::string sessionEntry(const fs::path& program) {
 std::string switchEntry(const fs::path& program) {
     return "[Desktop Entry]\n"
            "Type=Application\n"
-           "Name=Switch to " OPENSU_DISPLAY_NAME "\n"
+           "Name=Switch to Gaming Mode\n"
            "Comment=Log out and sign in to " OPENSU_DISPLAY_NAME "'s session\n"
-           "Icon=opensu\n"
-           "Categories=Game;\n"
+           "Keywords=" OPENSU_DISPLAY_NAME ";Gaming;Session;\n"
+           "Icon=opensu-gaming-mode\n"
+           "Categories=System;\n"
            "Exec=" +
            execWord(program.string()) + std::string{switchArgument} + "\n";
 }

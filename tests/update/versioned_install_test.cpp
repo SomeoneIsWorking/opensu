@@ -60,6 +60,8 @@ int main() try {
     }
     const update::VersionedInstall& install = *found;
     expect(install.root() == root, "its root holds the versions");
+    expect(install.command() == scratch.path() / "bin" / "opensu",
+           "its command is the prefix's, which starts the current version");
 
     const fs::path good = fakeAppImage(scratch.path(), "openSU-0.2-x86_64.AppImage", true);
     const fs::path bad = fakeAppImage(scratch.path(), "broken.AppImage", false);

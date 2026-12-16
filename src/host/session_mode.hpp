@@ -29,8 +29,8 @@
 namespace opensu::host {
 
 /// The directories the display manager (SDDM, plasmalogin) reads sessions from, in its order.
-inline constexpr std::array<std::string_view, 2> sessionDirs{
-    "/usr/local/share/wayland-sessions", "/usr/share/wayland-sessions"};
+inline constexpr std::array<std::string_view, 2> sessionDirs{"/usr/local/share/wayland-sessions",
+                                                             "/usr/share/wayland-sessions"};
 /// The selector the installer puts in place, and what the sudoers rule names.
 inline constexpr const char* selectorPath = "/usr/local/libexec/opensu-session-select";
 /// What the installer's sudoers rule is called.
@@ -67,7 +67,8 @@ struct SessionPaths {
 /// The session entry for `program`: a Wayland session that starts it with `--session`.
 [[nodiscard]] std::string sessionEntry(const std::filesystem::path& program);
 
-/// The desktop menu entry that starts `program` with `--switch-to-session`.
+/// The desktop menu entry, Switch to Gaming Mode, that starts `program` with
+/// `--switch-to-session`.
 [[nodiscard]] std::string switchEntry(const std::filesystem::path& program);
 
 /// The root step that installs the installer, the selector and the session entry for
@@ -75,7 +76,7 @@ struct SessionPaths {
 [[nodiscard]] RootStepPlan installPlan(const SessionPaths& paths);
 
 /// Installed when a session entry for this openSU is where the display manager reads, the
-/// switch entry starts this openSU and the selector is in place.
+/// switch entry is the one this openSU writes and the selector is in place.
 class SessionMode : public RootInstall {
   public:
     /// Makes openSU the next login and ends the desktop session. Empty when done, else why

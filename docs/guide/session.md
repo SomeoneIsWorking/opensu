@@ -52,13 +52,15 @@ which puts four things in place:
 | File | Why |
 | --- | --- |
 | `/usr/local/share/wayland-sessions/opensu.desktop` | the session entry the display manager (SDDM, plasmalogin) lists |
-| `/usr/local/share/applications/opensu-switch-to-session.desktop` | **Switch to openSU** in the desktop's menu: `opensu --switch-to-session`, the same switch as Power's |
+| `/usr/local/share/applications/opensu-switch-to-session.desktop` | **Switch to Gaming Mode** in the desktop's menu (System; searching "Gaming" finds it; icon `opensu-gaming-mode`, installed beside openSU's own): `opensu --switch-to-session`, the same switch as Power's |
 | `/usr/local/libexec/opensu-session-select` | a small root-owned script that sets which session the next login uses (`opensu` or `restore`) |
 | `/etc/sudoers.d/zz-opensu-session-select` | lets your user run exactly that script with exactly those two arguments, without a password |
 
 Afterwards Power shows **Switch to session mode** (press A twice): it selects openSU for the next
-login and logs the Plasma session out, and the display manager logs in to openSU. Switch to openSU
-in the desktop's menu does the same without openSU open. With autologin the choice stays: every
+login and logs the Plasma session out, and the display manager logs in to openSU. Switch to Gaming
+Mode in the desktop's menu does the same without openSU open. A switch entry an older openSU
+wrote under another name is not the installed one, so Power offers Install session mode again to
+replace it. With autologin the choice stays: every
 boot signs in to the session switched to last, openSU or the desktop. In the session, Power then
 **Switch to desktop** selects the previous session again and ends openSU. With SDDM autologin the
 selector writes `/etc/sddm.conf.d/zz-opensu-session.conf` (`[Autologin] Session=`, which wins over

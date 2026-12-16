@@ -2,8 +2,8 @@
 (src/update/versioned_install.hpp): the tree goes to <prefix>/lib/opensu/<version>; the first
 install points <prefix>/lib/opensu/current at it, a later one points `next` at it, and openSU moves
 `current` there at its next start, keeping the previous version. Reinstalling the version current
-installs over it. The commands in <prefix>/bin link through `current`, and the menu entry and icon
-are placed in <prefix>/share, the entry starting <prefix>/bin/opensu."""
+installs over it. The commands in <prefix>/bin link through `current`, and the menu entry and the
+icons are placed in <prefix>/share, the entry starting <prefix>/bin/opensu."""
 
 import os
 import re
@@ -14,7 +14,7 @@ ROOT = Path("lib") / "opensu"
 CURRENT = "current"
 NEXT = "next"
 ENTRY = Path("share") / "applications" / "opensu.desktop"
-ICON = Path("share") / "icons" / "hicolor" / "scalable" / "apps" / "opensu.svg"
+ICONS = Path("share") / "icons" / "hicolor" / "scalable" / "apps"
 VERSION_HEADER = Path("src") / "app" / "generated" / "build_version.hpp"
 
 
@@ -63,6 +63,7 @@ def place(prefix: Path, version: str) -> None:
         re.sub(r"^Exec=.*$", f"Exec={bin_dir / 'opensu'}", text, flags=re.MULTILINE),
         encoding="utf-8",
     )
-    icon = prefix / ICON
-    icon.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(tree / ICON, icon)
+    icons = prefix / ICONS
+    icons.mkdir(parents=True, exist_ok=True)
+    for icon in sorted((tree / ICONS).iterdir()):
+        shutil.copyfile(icon, icons / icon.name)

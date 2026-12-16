@@ -1,18 +1,23 @@
 #include "host_services.hpp"
 
 #include <filesystem>
+#include <optional>
 #include <stdexcept>
 #include <string>
 
 #include "launch/command.hpp"
 #include "lucent/log.h"
+#include "update/versioned_install.hpp"
 #include "wayland_desktop_idle.hpp"
 
 namespace opensu::app {
 
 host::SessionPaths HostServices::sessionPaths(const config::Config& config) {
     host::SessionPaths paths;
-    paths.program = config.program;
+    // A session entry naming a version's folder would outlive that folder.
+    const std::optional<update::VersionedInstall> versioned =
+        update::VersionedInstall::of(config.executable);
+    paths.program = versioned ? versioned->command() : config.program;
     paths.stage = config.runtimeDir / "session-install";
     paths.pkexec = launch::resolveExecutable("pkexec", config.executablePath);
     paths.rootStepStandIn = config.rootStepStandIn;

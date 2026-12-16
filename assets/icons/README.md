@@ -18,3 +18,12 @@ repository's MIT licence.
 drawings, under the repository's MIT licence. A folder's tab in the dock draws its icon as a sticker
 (`svg::rasteriseSticker`): the strokes marked `class="detail"` are the lines inside the shape (a
 clock's hands, a pad's buttons); the others make its outline.
+
+`opensu-gaming-mode.svg` (the icon of the desktop menu's Switch to Gaming Mode, apart from openSU's
+own) is the `devices` set's `gamepad.svg` from port-assets (https://github.com/SomeoneIsWorking/port-assets),
+MIT.
+
+`opensu-app.svg` is openSU's app icon (the installed hicolor `opensu`, the macOS and Android
+launchers' icon): the mark of `opensu.svg` on a dark filled tile. `opensu.svg`, the mark itself, stays
+the tray's icon and the one other projects take as openSU's mark. Both are openSU's own drawings,
+under the repository's MIT licence.

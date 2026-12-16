@@ -24,6 +24,9 @@ class VersionedInstall {
         return root_;
     }
 
+    /// `<prefix>/bin/opensu`, the command that starts whichever version is current.
+    [[nodiscard]] std::filesystem::path command() const;
+
     /// Unpacks the AppImage `appImage` (its `usr` tree) as the folder for release `version` and
     /// stages it for the next start; empty when done, else why not. Blocks while it unpacks.
     [[nodiscard]] std::string stage(const std::filesystem::path& appImage,
