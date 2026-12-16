@@ -14,8 +14,8 @@ Asked 2026-12-03 (ROG Ally): screens that need the keyboard could have the keybo
 - On a screen that depends on the keyboard (search first), the daisy wheel and the screen work at
   once: while the left stick is pushed, the buttons type as the daisy wheel; once it is released,
   the buttons go to the screen's menu (its results).
-- The regular (grid) keyboard gets its own way to share the screen; its design is still open and
-  is proposed to the user before it is built.
+- The regular (grid) keyboard does not share: while it is up it has the controller to itself, and
+  the screen behind takes input again once it closes.
 
 ## Asked again
 
@@ -46,10 +46,9 @@ SteamGridDB key, folder names and the rest alike):
 - The wheel closes when its field is no longer on the screen on top (a result opened another
   screen), on B on the field, or on Done.
 
-Regular grid (proposed, not built until the player agrees): the grid keeps the D-pad and the face
-buttons; the right stick moves the screen's focus among its items and R3 picks the focused one,
-the grid staying up, so typing and picking need no switch. The alternative is a switch (Select)
-that hands the D-pad and face buttons to the screen while the grid dims.
+Regular grid: no sharing. The player answered the proposal on 2026-12-16 (Fedora): the grid keeps
+every pad button while it is open and the screen behind gets nothing until it closes; only the
+daisy wheel shares. The right-stick and Select-switch proposals are dropped.
 
 ## Status
 
