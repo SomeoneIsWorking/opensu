@@ -47,3 +47,11 @@ The volume and mute keys are keys openSU knows (`keys::VolumeUp`, `VolumeDown`, 
 scancodes, X's `XF86AudioRaiseVolume`/`LowerVolume`/`Mute`, evdev's `KEY_VOLUMEUP`/`DOWN`/`MUTE`)
 and shipped bindings of Volume up, down and mute, beside the Ctrl keys, so the shell and the
 game-time watcher both act on them.
+
+## Power button
+
+2026-12-16 about 22:05 the player pressed the Ally's power button in openSU's session: the Ally went
+quiet (no ssh) and the player saw no sleep animation. To check once it is awake: whether logind
+suspended it (`HandlePowerKey`), as it should with no desktop to show an animation, or whether the
+key took another path. The power key comes from its own device (`Power Button`), not the Config or
+N-KEY devices, so it is likely a separate matter from the volume keys and the Guide hold.
