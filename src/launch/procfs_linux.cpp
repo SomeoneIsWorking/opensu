@@ -7,6 +7,7 @@
 #include <string_view>
 
 #include <fcntl.h>
+#include <pwd.h>
 #include <unistd.h>
 
 namespace opensu::launch::procfs {
@@ -63,27 +64,97 @@ std::string executableName(ProcessId pid) {
     return std::string{path.substr(path.rfind('/') + 1)};
 }
 
-std::optional<std::uint64_t> startTime(ProcessId pid) {
-    const std::string stat = read(pid, "stat");
+namespace {
+
+/// Field `field` (1-based, as proc(5) counts) of a `stat` line, from the state on; the name before
+/// it can hold spaces and either parenthesis, so the count starts after its last ')'.
+std::optional<std::uint64_t> statField(std::string_view stat, int field) {
+    constexpr int stateField = 3;
     std::size_t at = stat.rfind(')');
-    if (at == std::string::npos) {
+    if (at == std::string_view::npos || field < stateField) {
         return std::nullopt;
     }
-    // The state is field 3, right after the name; the start time is field 22.
-    constexpr int fieldsAfterName = 20;
-    for (int field = 0; field < fieldsAfterName; ++field) {
+    for (int skipped = stateField - 1; skipped < field; ++skipped) {
         at = stat.find(' ', at + 1);
-        if (at == std::string::npos) {
+        if (at == std::string_view::npos) {
             return std::nullopt;
         }
     }
-    std::uint64_t ticks = 0;
+    std::uint64_t value = 0;
     const char* first = stat.data() + at + 1;
-    const auto [end, error] = std::from_chars(first, stat.data() + stat.size(), ticks);
+    const auto [end, error] = std::from_chars(first, stat.data() + stat.size(), value);
     if (error != std::errc{} || end == first) {
         return std::nullopt;
     }
-    return ticks;
+    return value;
+}
+
+/// The first number after `key` in `/proc/<pid>/status`.
+std::optional<std::uint64_t> statusNumber(std::string_view status, std::string_view key) {
+    const std::size_t at = status.find(key);
+    if (at == std::string_view::npos) {
+        return std::nullopt;
+    }
+    std::size_t first = at + key.size();
+    while (first < status.size() && (status[first] == ' ' || status[first] == '\t')) {
+        ++first;
+    }
+    std::uint64_t value = 0;
+    const auto [end, error] =
+        std::from_chars(status.data() + first, status.data() + status.size(), value);
+    if (error != std::errc{} || end == status.data() + first) {
+        return std::nullopt;
+    }
+    return value;
+}
+
+} // namespace
+
+std::optional<std::uint64_t> startTime(ProcessId pid) {
+    constexpr int startField = 22;
+    return statField(read(pid, "stat"), startField);
+}
+
+std::optional<Usage> usage(ProcessId pid) {
+    constexpr int userField = 14;
+    constexpr int systemField = 15;
+    const std::string stat = read(pid, "stat");
+    const std::optional<std::uint64_t> user = statField(stat, userField);
+    const std::optional<std::uint64_t> system = statField(stat, systemField);
+    // statm's second number is the resident pages.
+    const std::string statm = read(pid, "statm");
+    const std::size_t space = statm.find(' ');
+    std::uint64_t pages = 0;
+    const std::optional<std::uint64_t> uid = statusNumber(read(pid, "status"), "\nUid:");
+    if (!user || !system || !uid || space == std::string::npos ||
+        std::from_chars(statm.data() + space + 1, statm.data() + statm.size(), pages).ec !=
+            std::errc{}) {
+        return std::nullopt;
+    }
+    const long pageSize = ::sysconf(_SC_PAGESIZE);
+    return Usage{.cpuTicks = *user + *system,
+                 .residentBytes = pages * static_cast<std::uint64_t>(pageSize > 0 ? pageSize : 0),
+                 .uid = static_cast<std::uint32_t>(*uid)};
+}
+
+std::uint64_t ticksPerSecond() {
+    const long ticks = ::sysconf(_SC_CLK_TCK);
+    return ticks > 0 ? static_cast<std::uint64_t>(ticks) : 0;
+}
+
+std::string userName(std::uint32_t uid) {
+    std::array<char, 1024> buffer{};
+    passwd entry{};
+    passwd* found = nullptr;
+    if (::getpwuid_r(uid, &entry, buffer.data(), buffer.size(), &found) == 0 && found != nullptr &&
+        found->pw_name != nullptr) {
+        return found->pw_name;
+    }
+    return std::to_string(uid);
+}
+
+std::uint32_t ownUid() {
+    return ::getuid();
 }
 
 bool inUnit(ProcessId pid, std::string_view unit) {

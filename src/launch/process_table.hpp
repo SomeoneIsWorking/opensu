@@ -20,5 +20,8 @@ namespace opensu::launch::table {
 [[nodiscard]] std::string commandLine(ProcessId pid);
 /// Ends `pid` at once (SIGKILL). False when it could not be signalled.
 bool kill(ProcessId pid);
+/// Asks `pid` to end (SIGTERM), letting it close itself; Windows has no such ask and ends it as
+/// `kill` does. False when it could not be signalled.
+bool terminate(ProcessId pid);
 
 } // namespace opensu::launch::table

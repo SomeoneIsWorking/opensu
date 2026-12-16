@@ -22,6 +22,22 @@ std::optional<std::uint64_t> startTime(ProcessId /*pid*/) {
     return std::nullopt;
 }
 
+std::optional<Usage> usage(ProcessId /*pid*/) {
+    return std::nullopt;
+}
+
+std::uint64_t ticksPerSecond() {
+    return 0;
+}
+
+std::string userName(std::uint32_t /*uid*/) {
+    return {};
+}
+
+std::uint32_t ownUid() {
+    return 0;
+}
+
 bool inUnit(ProcessId /*pid*/, std::string_view /*unit*/) {
     return false;
 }

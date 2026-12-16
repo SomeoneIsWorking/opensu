@@ -1,12 +1,14 @@
 #include "now_playing_controller.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <memory>
 #include <utility>
 
 #include "gpu2d/ui/screen.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
+#include "launch/process_table.hpp"
 #include "now_playing_screen.hpp"
 #include "ui/game_details.hpp"
 
@@ -56,6 +58,9 @@ std::string runningText(std::optional<std::chrono::system_clock::time_point> sin
     return "Running " + ui::minutesText(static_cast<int>(minutes));
 }
 
+constexpr std::string_view scopeKeyPrefix = "scope:";
+constexpr std::string_view processKeyPrefix = "pid:";
+
 std::filesystem::path coverOf(const library::Game& game) {
     return game.artwork.empty() ? game.artworkWide : game.artwork;
 }
@@ -69,9 +74,11 @@ std::string_view label(NowPlayingAction action) noexcept {
     case NowPlayingAction::PlayHere:
         return "Play here";
     case NowPlayingAction::Close:
+        return "Close";
+    case NowPlayingAction::Stop:
         break;
     }
-    return "Close";
+    return "Stop";
 }
 
 std::vector<NowPlayingEntry> nowPlayingEntries(const NowPlayingLook& look) {
@@ -82,14 +89,18 @@ std::vector<NowPlayingEntry> nowPlayingEntries(const NowPlayingLook& look) {
         if (players.empty() && !look.profile.empty()) {
             players.push_back(look.profile);
         }
-        entries.push_back(
-            NowPlayingEntry{.key = game.id,
-                            .title = game.title,
-                            .cover = coverOf(game),
-                            .where = "Here",
-                            .running = runningText(look.here->started, look.now),
-                            .players = playersText(players, look),
-                            .actions = {NowPlayingAction::Resume, NowPlayingAction::Close}});
+        const auto scope = std::ranges::find(look.scopes, ScopeKind::Game, &ScopeTask::kind);
+        entries.push_back(NowPlayingEntry{
+            .key = game.id,
+            .section = TaskSection::Games,
+            .title = game.title,
+            .cover = coverOf(game),
+            .where = "Here",
+            .running = runningText(look.here->started, look.now),
+            .players = playersText(players, look),
+            .cost = scope == look.scopes.end() ? std::string{}
+                                               : costText(scope->cpuPercent, scope->memoryBytes),
+            .actions = {NowPlayingAction::Resume, NowPlayingAction::Close}});
     }
     for (const library::Game& game : look.games) {
         if (!library::runsOnItsHost(game)) {
@@ -97,6 +108,7 @@ std::vector<NowPlayingEntry> nowPlayingEntries(const NowPlayingLook& look) {
         }
         const bool mine = std::ranges::find(game.playingAs, look.profile) != game.playingAs.end();
         NowPlayingEntry entry{.key = game.id,
+                              .section = TaskSection::Games,
                               .title = game.title,
                               .cover = coverOf(game),
                               .where = "On " + game.hostName,
@@ -105,6 +117,33 @@ std::vector<NowPlayingEntry> nowPlayingEntries(const NowPlayingLook& look) {
                               .actions = {NowPlayingAction::PlayHere}};
         if (mine || game.hostControl) {
             entry.actions.push_back(NowPlayingAction::Close);
+        }
+        entries.push_back(std::move(entry));
+    }
+    for (const TaskSection section : {TaskSection::Apps, TaskSection::Services}) {
+        for (const ScopeTask& task : look.scopes) {
+            if (task.section != section || task.kind == ScopeKind::Game) {
+                continue;
+            }
+            NowPlayingEntry entry{.key = std::string{scopeKeyPrefix} + task.unit,
+                                  .section = section,
+                                  .title = task.name,
+                                  .running = runningText(task.since, look.now),
+                                  .cost = costText(task.cpuPercent, task.memoryBytes)};
+            if (task.kind == ScopeKind::Browser || task.kind == ScopeKind::Other) {
+                entry.actions.push_back(NowPlayingAction::Stop);
+            }
+            entries.push_back(std::move(entry));
+        }
+    }
+    for (const ProcessTask& task : look.processes) {
+        NowPlayingEntry entry{.key = std::string{processKeyPrefix} + std::to_string(task.pid),
+                              .section = TaskSection::Processes,
+                              .title = task.name,
+                              .where = task.user,
+                              .cost = costText(task.cpuPercent, task.memoryBytes)};
+        if (task.own) {
+            entry.actions.push_back(NowPlayingAction::Stop);
         }
         entries.push_back(std::move(entry));
     }
@@ -124,8 +163,8 @@ void NowPlayingController::open() {
     }
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
-    service();
     navigator_.push(std::make_unique<NowPlayingScreen>(*this, chrome_, images_));
+    service();
 }
 
 void NowPlayingController::close() {
@@ -139,15 +178,29 @@ void NowPlayingController::close() {
     // input-sound.md 3.4 Close: the player dismisses a panel.
     sounds_.play(audio::Effect::Close);
     navigator_.closeFrom(**found);
+    tasks_.want(false, false);
+}
+
+void NowPlayingController::showEveryProcess(bool shown) {
+    everyProcess_ = shown;
+    tasks_.want(true, shown);
 }
 
 void NowPlayingController::service() {
+    if (!isOpen()) {
+        tasks_.want(false, false);
+        return;
+    }
+    tasks_.want(true, everyProcess_);
+    board_ = tasks_.board();
     here_ = sources_.here();
     entries_ = nowPlayingEntries(NowPlayingLook{.here = here_ ? &*here_ : nullptr,
                                                 .games = sources_.games(),
                                                 .profile = sources_.profile(),
                                                 .nameOf = sources_.nameOf,
-                                                .now = std::chrono::system_clock::now()});
+                                                .now = std::chrono::system_clock::now(),
+                                                .scopes = board_.scopes,
+                                                .processes = board_.processes});
 }
 
 void NowPlayingController::press(const std::string& key, std::size_t action) {
@@ -170,7 +223,52 @@ void NowPlayingController::press(const std::string& key, std::size_t action) {
     case NowPlayingAction::Close:
         confirmClose(*entry);
         return;
+    case NowPlayingAction::Stop:
+        stop(*entry);
+        return;
     }
+}
+
+void NowPlayingController::stop(const NowPlayingEntry& entry) {
+    std::function<void()> stopIt;
+    std::string body;
+    if (entry.key.starts_with(scopeKeyPrefix)) {
+        std::string unit = entry.key.substr(scopeKeyPrefix.size());
+        const auto task = std::ranges::find(board_.scopes, unit, &ScopeTask::unit);
+        if (task != board_.scopes.end() && task->kind == ScopeKind::Browser) {
+            hooks_.stopBrowser();
+            return;
+        }
+        body = "Everything it runs ends; what it has not saved is lost.";
+        stopIt = [this, unit = std::move(unit)] {
+            tasks_.stopScope(unit);
+        };
+    } else if (entry.key.starts_with(processKeyPrefix)) {
+        launch::ProcessId pid = 0;
+        const std::string_view digits = std::string_view{entry.key}.substr(processKeyPrefix.size());
+        if (std::from_chars(digits.data(), digits.data() + digits.size(), pid).ec != std::errc{}) {
+            return;
+        }
+        body = "It is asked to end; what it has not saved may be lost.";
+        stopIt = [pid] {
+            static_cast<void>(launch::table::terminate(pid));
+        };
+    } else {
+        return;
+    }
+    std::vector<gpu2d::ui::Dialog::Choice> choices;
+    choices.push_back(gpu2d::ui::Dialog::Choice{.label = "Cancel",
+                                                .chosen =
+                                                    [] {
+                                                    },
+                                                .kind = gpu2d::ui::ButtonKind::Normal,
+                                                .exits = true});
+    choices.push_back(gpu2d::ui::Dialog::Choice{.label = "Stop it",
+                                                .chosen = std::move(stopIt),
+                                                .kind = gpu2d::ui::ButtonKind::Danger,
+                                                .exits = false});
+    navigator_.push(std::make_unique<gpu2d::ui::Dialog>("Stop " + entry.title + "?",
+                                                        std::move(body), std::move(choices)));
 }
 
 void NowPlayingController::confirmClose(const NowPlayingEntry& entry) {

@@ -82,12 +82,58 @@ void entriesSayWhereHowLongAndWho() {
     expect(none.empty(), "nothing running, no entries");
 }
 
+void tasksFollowTheGames() {
+    const Clock::time_point now = Clock::now();
+    library::Game local;
+    local.id = "rom:kirby";
+    local.title = "Kirby";
+    const app::NowPlayingHere here{.game = local, .started = now, .players = {}};
+    std::vector<app::ScopeTask> scopes{
+        app::scopeKindOf("opensu-7-stage.scope", "opensu-7"),
+        app::scopeKindOf("opensu-7-game-1.scope", "opensu-7"),
+        app::scopeKindOf("opensu-7-browser.scope", "opensu-7"),
+        app::scopeKindOf("opensu-7-helper.scope", "opensu-7"),
+    };
+    scopes[1].cpuPercent = 40.0;
+    scopes[2].since = now - std::chrono::minutes{3};
+    const std::vector<app::ProcessTask> processes{
+        app::ProcessTask{.pid = 42, .name = "game", .user = "ana", .own = true},
+        app::ProcessTask{.pid = 1, .name = "init", .user = "root", .own = false}};
+    const std::vector<app::NowPlayingEntry> entries =
+        app::nowPlayingEntries(app::NowPlayingLook{.here = &here,
+                                                   .games = {},
+                                                   .profile = "ana",
+                                                   .nameOf = nameOf,
+                                                   .now = now,
+                                                   .scopes = scopes,
+                                                   .processes = processes});
+    expect(entries.size() == 6, "the game, an app, two services and two processes");
+    expect(entries[0].key == "rom:kirby" && entries[0].cost.starts_with("CPU 40% "),
+           "the game here carries its scope's cost");
+    expect(entries[1].section == app::TaskSection::Apps && entries[1].title == "Web browser" &&
+               entries[1].running == "Running 3 min" &&
+               entries[1].actions == std::vector<NowPlayingAction>{NowPlayingAction::Stop},
+           "the browser is an app that can be stopped");
+    expect(entries[2].section == app::TaskSection::Services && entries[2].title == "Game stage" &&
+               entries[2].actions.empty(),
+           "openSU's own stage is shown, never stopped from here");
+    expect(entries[3].title == "helper" &&
+               entries[3].actions == std::vector<NowPlayingAction>{NowPlayingAction::Stop},
+           "another scope can be stopped");
+    expect(entries[4].key == "pid:42" && entries[4].where == "ana" &&
+               entries[4].actions == std::vector<NowPlayingAction>{NowPlayingAction::Stop},
+           "the player's own process can be stopped");
+    expect(entries[5].key == "pid:1" && entries[5].actions.empty(),
+           "another user's process cannot");
+}
+
 struct Rig {
     Rig()
         : controller{ui.navigator,
                      chrome,
                      images,
                      sounds,
+                     tasks,
                      app::NowPlayingController::Sources{
                          .here = [this]() -> std::optional<app::NowPlayingHere> {
                              return here;
@@ -116,6 +162,10 @@ struct Rig {
                          .closeThere =
                              [this](const library::Game& game, const std::string& profile) {
                                  calls.push_back("close " + game.title + " as " + profile);
+                             },
+                         .stopBrowser =
+                             [this] {
+                                 calls.emplace_back("stop browser");
                              }}} {
     }
 
@@ -134,6 +184,7 @@ struct Rig {
     ui::ScreenImages images{loader, icons};
     const ui::Chrome chrome{.width = 1280.0f};
     audio::SdlSoundPlayer sounds;
+    app::TaskSampler tasks{"opensu-test-none"};
     std::optional<app::NowPlayingHere> here;
     std::vector<library::Game> games;
     std::vector<std::string> calls;
@@ -179,6 +230,10 @@ void buttonsReachTheirOwners() {
     rig.press(Action::Right);
     rig.press(Action::Accept);
     expect(rig.calls.back() == "close here", "confirmed, the game here ends");
+    rig.press(Action::Secondary);
+    expect(rig.controller.everyProcess(), "X shows every process");
+    rig.press(Action::Secondary);
+    expect(!rig.controller.everyProcess(), "and back to openSU's tasks");
     rig.press(Action::Back);
     expect(!rig.controller.isOpen(), "Back closes the page");
 }
@@ -187,6 +242,7 @@ void buttonsReachTheirOwners() {
 
 int main() try {
     entriesSayWhereHowLongAndWho();
+    tasksFollowTheGames();
     buttonsReachTheirOwners();
     std::printf("now playing controller: all checks passed\n");
     return 0;

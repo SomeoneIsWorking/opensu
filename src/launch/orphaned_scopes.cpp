@@ -1,7 +1,6 @@
 #include "orphaned_scopes.hpp"
 
 #include <cctype>
-#include <chrono>
 #include <limits>
 #include <sstream>
 #include <utility>
@@ -10,13 +9,13 @@
 #include "lucent/log.h"
 #include "process_id.hpp"
 #include "procfs.hpp"
+#include "session_scopes.hpp"
 
 namespace opensu::launch {
 namespace {
 
 /// The executable whose scopes these are.
 constexpr std::string_view program = "opensu";
-constexpr auto systemctlWait = std::chrono::seconds{30};
 
 /// The pid in `<prefix><pid><suffix>`, or 0 when the name has another shape.
 long ownerPid(const std::string& unit, std::string_view prefix, std::string_view suffix) {
@@ -65,21 +64,13 @@ std::vector<std::string> OrphanedScopes::find(std::string_view suffix) const {
     return orphans;
 }
 
-bool OrphanedScopes::stop(const std::string& unit) {
-    if (runCommand("systemctl", {"--user", "stop", unit}, systemctlWait) != 0) {
-        lucent::warn("launch", "systemctl stop {} failed", unit);
-        return false;
-    }
-    return true;
-}
-
 int OrphanedScopes::stopAll(std::string_view suffix) const {
     const std::vector<std::string> orphans = find(suffix);
     for (const std::string& unit : orphans) {
         lucent::warn("launch",
                      "ending {}, left behind by an earlier " OPENSU_DISPLAY_NAME " that died",
                      unit);
-        static_cast<void>(stop(unit));
+        static_cast<void>(stopScope(unit));
     }
     return static_cast<int>(orphans.size());
 }

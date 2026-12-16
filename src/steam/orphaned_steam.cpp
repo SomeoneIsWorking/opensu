@@ -6,6 +6,7 @@
 
 #include "launch/command.hpp"
 #include "launch/procfs.hpp"
+#include "launch/session_scopes.hpp"
 #include "lucent/log.h"
 
 namespace opensu::steam {
@@ -55,7 +56,7 @@ int OrphanedSteam::stop(const fs::path& steam, std::chrono::milliseconds wait) c
                 std::this_thread::sleep_for(scopePoll);
             }
         }
-        static_cast<void>(launch::OrphanedScopes::stop(unit));
+        static_cast<void>(launch::stopScope(unit));
     }
     return static_cast<int>(orphans.size());
 }

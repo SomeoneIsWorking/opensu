@@ -2429,9 +2429,7 @@ int ShellApp::run() {
         emulatorDownloads_.service();
         wineRunners_.service(std::chrono::steady_clock::now());
         downloadsScreen_.service();
-        if (nowPlaying_.isOpen()) {
-            nowPlaying_.service();
-        }
+        nowPlaying_.service();
         settingsScreen_.service();
         giveaways_.service();
         ownGames_.service();

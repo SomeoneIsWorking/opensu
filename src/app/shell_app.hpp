@@ -2104,18 +2104,6 @@ class ShellApp final {
                 [this] {
                     resumeGame();
                 },
-            .devices = {.isOpen =
-                            [this] {
-                                return devicesScreen_.isOpen();
-                            },
-                        .open =
-                            [this] {
-                                devicesScreen_.open();
-                            },
-                        .close =
-                            [this] {
-                                devicesScreen_.close();
-                            }},
             .nowPlaying = {.isOpen =
                                [this] {
                                    return nowPlaying_.isOpen();
@@ -2128,6 +2116,18 @@ class ShellApp final {
                                [this] {
                                    nowPlaying_.close();
                                }},
+            .devices = {.isOpen =
+                            [this] {
+                                return devicesScreen_.isOpen();
+                            },
+                        .open =
+                            [this] {
+                                devicesScreen_.open();
+                            },
+                        .close =
+                            [this] {
+                                devicesScreen_.close();
+                            }},
             .downloads = {.isOpen =
                               [this] {
                                   return downloadsScreen_.isOpen();
@@ -2438,12 +2438,16 @@ class ShellApp final {
                                        [this](library::Source store, const std::string& id) {
                                            openGameOf(store, id);
                                        }}};
-    /// The Now playing page: the game running here and those running on paired openSUs.
+    /// What openSU's session runs and costs, looked at while Now playing is open.
+    TaskSampler tasks_{environment_.session};
+    /// The Now playing page: the games running here and on paired openSUs, and openSU's apps and
+    /// services.
     NowPlayingController nowPlaying_{
         shell_.screens().navigator(),
         shell_.screens().chrome(),
         shell_.screens().images(),
         sounds_,
+        tasks_,
         NowPlayingController::Sources{.here = [this]() -> std::optional<NowPlayingHere> {
                                           if (!launches_.running()) {
                                               return std::nullopt;
@@ -2483,6 +2487,12 @@ class ShellApp final {
             .closeThere =
                 [this](const library::Game& game, const std::string& profile) {
                     busyHost_.closeThere(game, profile);
+                },
+            .stopBrowser =
+                [this] {
+                    if (webBrowser_) {
+                        webBrowser_->close();
+                    }
                 }}};
     /// The socket a Wine game on macOS shows its windows through, opened for each launch the
     /// overlay can embed; before the overlay, which keeps it.

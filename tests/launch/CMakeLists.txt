@@ -18,6 +18,13 @@ target_link_libraries(command_test PRIVATE opensu::launch lucent::lucent Threads
 add_test(NAME command COMMAND command_test)
 set_tests_properties(command PROPERTIES TIMEOUT 60)
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_executable(session_scopes_test session_scopes_test.cpp)
+    target_link_libraries(session_scopes_test PRIVATE opensu::launch lucent::lucent Threads::Threads)
+    opensu_warnings(session_scopes_test)
+    add_test(NAME session_scopes COMMAND session_scopes_test)
+endif()
+
 foreach(test handoff_test process_launcher_test process_tree_test command_test)
     target_compile_definitions(${test} PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 endforeach()

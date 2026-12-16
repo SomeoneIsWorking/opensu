@@ -22,6 +22,24 @@ namespace opensu::launch::procfs {
 [[nodiscard]] std::string executableName(ProcessId pid);
 /// When `pid` started, in clock ticks after boot (`stat`'s 22nd field), as polkit names a process.
 [[nodiscard]] std::optional<std::uint64_t> startTime(ProcessId pid);
+/// What a process costs, as /proc counts it.
+struct Usage {
+    /// CPU time used so far, user and system, in clock ticks (`sysconf(_SC_CLK_TCK)`).
+    std::uint64_t cpuTicks{0};
+    /// Memory resident now, in bytes.
+    std::uint64_t residentBytes{0};
+    /// The real user id it runs as.
+    std::uint32_t uid{0};
+};
+
+/// What `pid` costs now; nothing when it is gone or this OS has no /proc.
+[[nodiscard]] std::optional<Usage> usage(ProcessId pid);
+/// How many clock ticks `Usage::cpuTicks` counts a second; 0 without /proc.
+[[nodiscard]] std::uint64_t ticksPerSecond();
+/// The name of user `uid`; its number when it has none, empty without /proc.
+[[nodiscard]] std::string userName(std::uint32_t uid);
+/// This process's real user id; 0 without /proc.
+[[nodiscard]] std::uint32_t ownUid();
 /// Whether `pid`'s cgroup path names systemd `unit`.
 [[nodiscard]] bool inUnit(ProcessId pid, std::string_view unit);
 /// The Flatpak app id `pid` runs in, the `name=` of its sandbox's `/.flatpak-info`; empty outside

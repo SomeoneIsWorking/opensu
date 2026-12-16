@@ -22,4 +22,8 @@ bool kill(ProcessId /*pid*/) {
     return false;
 }
 
+bool terminate(ProcessId /*pid*/) {
+    return false;
+}
+
 } // namespace opensu::launch::table

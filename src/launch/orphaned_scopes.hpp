@@ -17,9 +17,6 @@ class OrphanedScopes {
     /// Active orphan scopes named `<family><pid><suffix>`.
     [[nodiscard]] std::vector<std::string> find(std::string_view suffix) const;
 
-    /// Stops `unit`; false when systemctl could not.
-    static bool stop(const std::string& unit);
-
     /// Stops every orphan `find(suffix)` names; how many there were.
     int stopAll(std::string_view suffix) const;
 

@@ -115,4 +115,8 @@ bool kill(ProcessId pid) {
     return process.valid() && TerminateProcess(process.get(), 1) != 0;
 }
 
+bool terminate(ProcessId pid) {
+    return kill(pid);
+}
+
 } // namespace opensu::launch::table

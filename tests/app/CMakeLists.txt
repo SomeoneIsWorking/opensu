@@ -167,6 +167,11 @@ target_link_libraries(keyboard_pad_test PRIVATE opensu::app gpu2d::ui)
 opensu_warnings(keyboard_pad_test)
 add_test(NAME keyboard_pad COMMAND keyboard_pad_test)
 
+add_executable(task_board_test task_board_test.cpp)
+target_link_libraries(task_board_test PRIVATE opensu::app)
+opensu_warnings(task_board_test)
+add_test(NAME task_board COMMAND task_board_test)
+
 add_executable(downloads_board_test downloads_board_test.cpp)
 target_link_libraries(downloads_board_test PRIVATE opensu::app)
 opensu_warnings(downloads_board_test)

@@ -74,4 +74,8 @@ bool kill(ProcessId pid) {
     return ::kill(pid, SIGKILL) == 0;
 }
 
+bool terminate(ProcessId pid) {
+    return ::kill(pid, SIGTERM) == 0;
+}
+
 } // namespace opensu::launch::table
