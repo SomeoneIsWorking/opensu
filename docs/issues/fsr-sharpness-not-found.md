@@ -115,4 +115,23 @@ Celeste's settings page (`/details/settings Celeste`) led with "Resolution and u
 · Linear"; with the game's Resolution at 50% the row read "1920 x 1080 · Linear", half of
 Fedora's 3840 x 2160.
 
-Not yet shown: a local game's picture changing with Sharpness under AMD FSR in Gamescope.
+## A local game's FSR sharpness does not reach openSU's window (2026-12-16, Fedora)
+
+Absolute Drift (GOG, native) on the stage in an ordinary run inside a 1920x1080 headless
+Gamescope, its Resolution at 50% (`games see a 960 x 540 screen`) and AMD FSR. It was launched
+once at Sharpness 0% and once at 100% (`upscaled with fsr, Gamescope sharpness 20`, then `0`).
+The title screen's static "PRESS ANY BUTTON" box in openSU's frame read the same both times:
+mean step between neighbouring pixels 2.626 and 2.621, largest step 38 in both, the crops alike
+by eye.
+
+Cause: openSU shows a stage game through Gamescope's PipeWire capture. In the Gamescope fork,
+`paint_pipewire` (src/steamcompmgr.cpp) paints the focused window with `vulkan_screenshot`, a
+plain blit, and never sets `useFSRLayer0` or `useNISLayer0`. Only `vulkan_composite`, the
+display path, runs FSR's EASU and RCAS passes, and a headless stage has no display. The only other
+way FSR reaches a commit, Gamescope's preemptive upscale, needs a FIFO commit. So FSR and its
+Sharpness, and NIS, change nothing in what the player sees of a local game. The same capture feeds
+remote play, where the guest's own upscaling (above) does the work.
+
+Proper fix: in the fork's `paint_pipewire`, set the FSR and NIS flags the way the display path
+does when the focused layer is scaled, composite through `vulkan_composite` into the capture's RGB
+texture, then convert to NV12 as now. Not built yet.
