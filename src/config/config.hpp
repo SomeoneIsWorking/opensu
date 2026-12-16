@@ -24,6 +24,9 @@ namespace opensu::config {
 inline constexpr char pathListSeparator =
     std::filesystem::path::preferred_separator == '\\' ? ';' : ':';
 
+/// The size `Config::logFile` reaches before it becomes `opensu.log.1` and starts again.
+inline constexpr std::uint64_t logFileBytes = std::uint64_t{32} * 1024 * 1024;
+
 /// How Home lays out its tiles: iiSU's two single-screen dashboard modes (iiSU fs7), then
 /// openSU's own.
 enum class HomeMode : std::uint8_t {
@@ -130,7 +133,7 @@ struct Config {
 
     /// openSU's log when it has no stderr (a Windows GUI program started without a console, a
     /// macOS app opened from Finder) and `LUCENT_LOG_FILE` names none:
-    /// `<stateDir>/opensu.log`.
+    /// `<stateDir>/opensu.log`, bounded by `logFileBytes`.
     std::filesystem::path logFile;
 
     /// openSU's cache, downloaded artwork among it (`Locations`):

@@ -109,7 +109,8 @@ int main(int argc, char** argv) try {
     }
     std::error_code stateError;
     std::filesystem::create_directories(config.logFile.parent_path(), stateError);
-    lucent::set_log_outputs({.file = config.logFile.string()});
+    lucent::set_log_outputs(
+        {.file = config.logFile.string(), .max_bytes = opensu::config::logFileBytes});
     if (stateError) {
         lucent::warn(OPENSU_DISPLAY_NAME, "cannot create {}: {}", config.stateDir.string(),
                      stateError.message());
