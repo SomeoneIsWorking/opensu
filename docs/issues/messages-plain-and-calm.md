@@ -19,6 +19,10 @@ disconnected" as a red error toast. Three things are wrong with it, and with mes
 - Some messages join clauses with semicolons. Player-facing text uses simple sentences with full
   stops and commas, and no semicolons.
 
+The player, 2026-12-16: "openSU closes; a running game ends." is one such message; it reads
+better as two clauses joined by a comma and "and". The name openSU is the one exception to the
+capital rule: it keeps its lowercase "o" even when it starts a sentence.
+
 ## Where
 
 - `src/app/shell_app.cpp` sends the `gamepad::Event::Kind::Disconnected` toast with `isError=true`
