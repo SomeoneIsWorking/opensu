@@ -10,11 +10,15 @@
 
 #include <filesystem>
 #include <string>
+#include <string_view>
 
 #include "config/config.hpp"
 #include "secrets/secret_store.hpp"
 
 namespace opensu::app {
+
+/// A hidden run of process `<pid>` keeps its copies in `<runtime dir>/hidden-<pid>`.
+inline constexpr std::string_view hiddenRunFamily = "hidden-";
 
 class PlayerFiles {
   public:
@@ -28,7 +32,12 @@ class PlayerFiles {
     };
 
     /// The files for this run: `config`'s own, or a hidden run's copies of them.
+    /// A hidden run first removes the folders hidden runs that died left (`removeLeftCopies`).
     [[nodiscard]] static PlayerFiles forRun(const config::Config& config, bool hidden);
+
+    /// Removes the hidden runs' folders in `runtimeDir` an openSU that died left behind
+    /// (`launch::OrphanedScopes::leftBehind`); how many it removed.
+    static int removeLeftCopies(const std::filesystem::path& runtimeDir);
 
     /// The files under `dirs`. With a `copiesDir`, each is copied there first and used from
     /// there, and the folder is removed with this; throws when they cannot be copied.

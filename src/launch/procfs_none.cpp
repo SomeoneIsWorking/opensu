@@ -2,6 +2,10 @@
 
 namespace opensu::launch::procfs {
 
+bool available() {
+    return false;
+}
+
 std::string read(ProcessId /*pid*/, std::string_view /*entry*/) {
     return {};
 }

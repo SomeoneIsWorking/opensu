@@ -1,6 +1,6 @@
 // The player's files as the shell keeps them: a hidden run's settings, game settings, mappings, own
 // games and chosen covers change for the run and leave the player's files as they were; an
-// ordinary run writes them in place.
+// ordinary run writes them in place; a hidden run that died has its folder removed by the next.
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
@@ -13,6 +13,8 @@
 #include "config/config.hpp"
 #include "fileio/atomic_write.hpp"
 #include "game_settings.hpp"
+#include "launch/process_id.hpp"
+#include "launch/procfs.hpp"
 #include "library/emulator_choice.hpp"
 #include "library/own_games.hpp"
 #include "player_files.hpp"
@@ -157,11 +159,28 @@ void ordinaryRunsWriteInPlace() {
            "an ordinary run keeps its change in the player's settings");
 }
 
+void deadHiddenRunsFoldersGo() {
+    const test::ScratchDir runtime{OPENSU_TEST_SCRATCH, "player-files-left"};
+    // 999999999 is above any pid_max, so no openSU runs as it; this process does.
+    const fs::path left = runtime.path() / "hidden-999999999";
+    const fs::path own = runtime.path() / ("hidden-" + std::to_string(launch::ownProcessId()));
+    const fs::path other = runtime.path() / "opensu-999999999";
+    for (const fs::path& folder : {left, own, other}) {
+        fs::create_directories(folder / "config");
+    }
+    const int expected = launch::procfs::available() ? 1 : 0;
+    expect(app::PlayerFiles::removeLeftCopies(runtime.path()) == expected,
+           "one folder was left by a dead hidden run, where processes can be told apart");
+    expect(fs::exists(left) != launch::procfs::available(), "a dead hidden run's folder goes");
+    expect(fs::exists(own) && fs::exists(other), "a live run's folder and others stay");
+}
+
 } // namespace
 
 int main() try {
     hiddenRunsKeepThePlayersFiles();
     ordinaryRunsWriteInPlace();
+    deadHiddenRunsFoldersGo();
     std::printf("player_files: all checks passed\n");
     return 0;
 } catch (...) {

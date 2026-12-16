@@ -34,6 +34,10 @@ std::string read(ProcessId pid, std::string_view entry) {
     return got < 0 ? std::string{} : text;
 }
 
+bool available() {
+    return true;
+}
+
 /// The state follows the command name's last ')', since the name can hold either parenthesis.
 bool running(ProcessId pid) {
     const std::string stat = read(pid, "stat");

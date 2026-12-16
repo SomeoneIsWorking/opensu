@@ -5,6 +5,7 @@
 #include <system_error>
 
 #include "lan/peer_book.hpp"
+#include "launch/orphaned_scopes.hpp"
 #include "launch/process_id.hpp"
 #include "library/own_games.hpp"
 #include "lucent/log.h"
@@ -41,13 +42,31 @@ void copyIfThere(const fs::path& from, const fs::path& to) {
 } // namespace
 
 PlayerFiles PlayerFiles::forRun(const config::Config& config, bool hidden) {
+    if (hidden) {
+        static_cast<void>(removeLeftCopies(config.runtimeDir));
+    }
     return PlayerFiles{Dirs{.config = config.configDir,
                             .data = config.dataDir,
                             .state = config.stateDir,
                             .saves = config.savesDir},
-                       hidden ? config.runtimeDir /
-                                    ("hidden-" + std::to_string(launch::ownProcessId()))
+                       hidden ? config.runtimeDir / (std::string{hiddenRunFamily} +
+                                                     std::to_string(launch::ownProcessId()))
                               : fs::path{}};
+}
+
+int PlayerFiles::removeLeftCopies(const fs::path& runtimeDir) {
+    const launch::OrphanedScopes left{std::string{hiddenRunFamily}};
+    int removed = 0;
+    std::error_code ec;
+    for (const fs::directory_entry& entry : fs::directory_iterator{runtimeDir, ec}) {
+        const std::string name = entry.path().filename().string();
+        if (entry.is_directory(ec) && left.leftBehind(name, "") &&
+            fs::remove_all(entry.path(), ec) > 0) {
+            lucent::info("settings", "removed {}, left by a hidden run that died", name);
+            ++removed;
+        }
+    }
+    return removed;
 }
 
 PlayerFiles::PlayerFiles(const Dirs& dirs, fs::path copiesDir) : copiesDir_{std::move(copiesDir)} {

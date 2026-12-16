@@ -46,7 +46,8 @@ OrphanedScopes::OrphanedScopes(std::string family) : family_{std::move(family)} 
 
 bool OrphanedScopes::leftBehind(std::string_view name, std::string_view suffix) const {
     const long pid = ownerPid(std::string{name}, family_, suffix);
-    return pid > 0 && pid != ownProcessId() && !liveOpenSU(static_cast<ProcessId>(pid));
+    return pid > 0 && pid != ownProcessId() && procfs::available() &&
+           !liveOpenSU(static_cast<ProcessId>(pid));
 }
 
 std::vector<std::string> OrphanedScopes::find(std::string_view suffix) const {

@@ -11,6 +11,8 @@
 
 namespace opensu::launch::procfs {
 
+/// Whether this OS has /proc, so the questions below can be answered.
+[[nodiscard]] bool available();
 /// `/proc/<pid>/<entry>` whole; empty when the process is gone, even mid-read.
 [[nodiscard]] std::string read(ProcessId pid, std::string_view entry);
 /// Whether `pid` exists and has not exited (a zombie has).
