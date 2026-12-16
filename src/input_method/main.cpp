@@ -20,7 +20,8 @@ constexpr std::string_view usage =
     "'s keyboard setting and types into the focused field with the pads,\n"
     "touch and the mouse.\n"
     "\n"
-    "Exit status: 0 when the compositor ends it, 1 when it is not started as an input method.\n";
+    "Exit status: 0 when the compositor ends it, 1 when it is not started as an input method.\n"
+    "SIGTERM ends it at once.\n";
 
 } // namespace
 

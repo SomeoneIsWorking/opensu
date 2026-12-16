@@ -17,6 +17,9 @@ constexpr int frameMs = 16;
 
 /// The window, on the input method's connection, which SDL shares rather than opening its own.
 gpu2d::WindowOptions sharing(InputMethodLink& link) {
+    // SIGTERM ends the process: a present waiting on a compositor that already exited never
+    // returns to read SDL's quit event.
+    SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
     SDL_SetPointerProperty(SDL_GetGlobalProperties(),
                            SDL_PROP_GLOBAL_VIDEO_WAYLAND_WL_DISPLAY_POINTER, link.display());
     return gpu2d::WindowOptions{.title = OPENSU_DISPLAY_NAME " keyboard",
