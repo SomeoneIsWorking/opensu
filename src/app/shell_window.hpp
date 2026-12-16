@@ -225,6 +225,10 @@ class ShellWindow {
     Presented present(const Draw& draw);
     /// Takes in what the system has for SDL's queue; whether an event waits there.
     [[nodiscard]] static bool pending();
+    /// The least time between two presents.
+    [[nodiscard]] std::chrono::nanoseconds frameInterval() const noexcept {
+        return interval_;
+    }
     /// Presents at most one frame each `interval` from now on.
     void presentEvery(std::chrono::nanoseconds interval) noexcept {
         interval_ = interval;

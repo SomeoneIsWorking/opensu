@@ -45,13 +45,19 @@ float EdgeGuideChrome::band() const noexcept {
 }
 
 std::unique_ptr<gpu2d::ui::Widget> EdgeGuideChrome::build(const gpu2d::ui::Theme& /*theme*/) {
-    auto root = std::make_unique<ChromePanel>([this](gpu2d::ui::Painter& painter) {
-        if (visible()) {
-            // Over a running game the button keeps the default theme's glass.
-            painter_.paint(painter.canvas, TouchButton::Menu, body(), frame_.dp,
-                           glassLook(theme::Palette{}), painter.hovered == buttonId);
-        }
-    });
+    auto root = std::make_unique<ChromePanel>(
+        [this](gpu2d::ui::Painter& painter) {
+            if (visible()) {
+                // Over a running game the button keeps the default theme's glass.
+                painter_.paint(painter.canvas, TouchButton::Menu, body(), frame_.dp,
+                               glassLook(theme::Palette{}), painter.hovered == buttonId);
+            }
+        },
+        [this](gpu2d::ui::PrintContext& context) {
+            context.out.add(visible());
+            context.out.add(body());
+            context.out.add(frame_.dp);
+        });
     if (!visible()) {
         return root;
     }

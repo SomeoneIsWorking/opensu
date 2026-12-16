@@ -115,4 +115,14 @@ void OfferCard::paint(tk::Painter& painter) const {
                   text_.strongBadge ? theme.colours.onAccent : theme.colours.inkMuted);
 }
 
+void OfferCard::print(gpu2d::ui::PrintContext& context) const {
+    context.out.add(std::string_view{art_.native()});
+    context.out.add(images_.find(art_));
+    context.out.add(std::string_view{titleShown_});
+    context.out.add(std::string_view{lineShown_});
+    context.out.add(std::string_view{text_.badge});
+    context.out.add(text_.strongBadge);
+    Widget::print(context);
+}
+
 } // namespace opensu::ui

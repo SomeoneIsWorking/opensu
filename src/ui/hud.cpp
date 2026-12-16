@@ -10,7 +10,7 @@
 #include "clock_text.hpp"
 #include "corner_hints.hpp"
 #include "dock_metrics.hpp"
-#include "fingerprint.hpp"
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/text_fit.hpp"
 #include "interface_theme.hpp"
 #include "round_shape.hpp"
@@ -51,7 +51,7 @@ void Hud::setTheme(const theme::InterfaceTheme& tokens) {
     ++themeRevision_;
 }
 
-void Hud::addFrame(Fingerprint& print) const {
+void Hud::addFrame(gpu2d::Fingerprint& print) const {
     print.add(width_);
     print.add(height_);
     print.add(dp_);
@@ -118,9 +118,8 @@ void Hud::tick(Clock::time_point now) {
     }
 }
 
-void Hud::drawGround(Canvas& canvas) {
+void Hud::printGround(gpu2d::Fingerprint& print) const {
     const theme::Palette& colours = tokens_.palette;
-    Fingerprint print;
     print.add(width_);
     print.add(height_);
     print.add(unit());
@@ -129,6 +128,11 @@ void Hud::drawGround(Canvas& canvas) {
         print.add(each);
     }
     print.add(colours.groundDots);
+}
+
+void Hud::drawGround(Canvas& canvas) {
+    gpu2d::Fingerprint print;
+    printGround(print);
     const bool changed = print.value() != groundPrint_;
     groundPrint_ = print.value();
     canvas.layer(ground_, changed, [this, &canvas] {
@@ -246,8 +250,7 @@ std::vector<Hud::BadgeCell> Hud::badgeCells() const {
     return cells;
 }
 
-void Hud::drawTopBar(Canvas& canvas, const TopBarHover& hover) {
-    Fingerprint print;
+void Hud::printTopBar(gpu2d::Fingerprint& print) const {
     addFrame(print);
     print.add(std::string_view{pillClock()});
     if (battery_) {
@@ -274,6 +277,11 @@ void Hud::drawTopBar(Canvas& canvas, const TopBarHover& hover) {
         print.add(crumb.kind);
         print.add(crumb.depth);
     }
+}
+
+void Hud::drawTopBar(Canvas& canvas, const TopBarHover& hover) {
+    gpu2d::Fingerprint print;
+    printTopBar(print);
     print.add(hover.crumb);
     print.add(hover.launcher);
     print.add(hover.button);
@@ -399,20 +407,44 @@ void Hud::drawTitlePill(Canvas& canvas, const TopBarLayout& bar) const {
                       colourOf(tokens_.palette.chromeInk));
 }
 
-void Hud::drawHints(Canvas& canvas) {
-    // iiSU mw5.h (BottomStart) and mw5.k (BottomEnd): jj2.b glass panels of a32.b entries.
-    const std::vector<Prompt> start = startPrompts(hints_);
-    const std::vector<Prompt> end = endPrompts(hints_);
-    Fingerprint print;
+void Hud::printHints(gpu2d::Fingerprint& print) const {
     addFrame(print);
-    std::optional<Rect> area;
-    for (const auto& [prompts, atEnd] : {std::pair{&start, false}, std::pair{&end, true}}) {
-        for (const Prompt& prompt : *prompts) {
+    glyphs_.print(print);
+    for (const std::vector<Prompt>& prompts : {startPrompts(hints_), endPrompts(hints_)}) {
+        for (const Prompt& prompt : prompts) {
             print.add(std::string_view{prompt.key});
             print.add(std::string_view{prompt.label});
             const std::optional<std::string> cap = glyphs_.capLabel(prompt.key);
             print.add(std::string_view{cap.value_or(std::string{})});
         }
+    }
+}
+
+void Hud::print(gpu2d::Fingerprint& out) const {
+    printGround(out);
+    out.add(tokens_.home.clockBar);
+    out.add(std::string_view{clock_});
+    out.add(std::string_view{date_});
+    for (const float item : dockItems_) {
+        out.add(item);
+    }
+    printHints(out);
+    out.add(std::string_view{toast_});
+    out.add(toastError_);
+    // Icons land one by one while any is on its way.
+    if (icons_.pending()) {
+        out.add(now_);
+    }
+}
+
+void Hud::drawHints(Canvas& canvas) {
+    // iiSU mw5.h (BottomStart) and mw5.k (BottomEnd): jj2.b glass panels of a32.b entries.
+    const std::vector<Prompt> start = startPrompts(hints_);
+    const std::vector<Prompt> end = endPrompts(hints_);
+    gpu2d::Fingerprint print;
+    printHints(print);
+    std::optional<Rect> area;
+    for (const auto& [prompts, atEnd] : {std::pair{&start, false}, std::pair{&end, true}}) {
         if (const std::optional<PromptPanel> panel = promptPanel(*prompts, atEnd)) {
             area = area ? area->united(panel->body) : panel->body;
         }

@@ -183,4 +183,24 @@ void IconTab::paint(tk::Painter& painter) const {
              ink);
 }
 
+void IconItem::print(gpu2d::ui::PrintContext& context) const {
+    for (const RunnerMark& mark : marks_) {
+        mark.print(context.out);
+    }
+    Item::print(context);
+}
+
+void IconButton::print(gpu2d::ui::PrintContext& context) const {
+    context.out.add(std::string_view{label_});
+    for (const RunnerMark& mark : marks_) {
+        mark.print(context.out);
+    }
+    Button::print(context);
+}
+
+void IconTab::print(gpu2d::ui::PrintContext& context) const {
+    context.out.add(icon_);
+    Button::print(context);
+}
+
 } // namespace opensu::ui

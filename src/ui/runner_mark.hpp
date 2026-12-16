@@ -9,6 +9,8 @@
 #include <string>
 #include <string_view>
 
+#include "gpu2d/fingerprint.hpp"
+
 #include "icon_catalogue.hpp"
 #include "library/game.hpp"
 
@@ -26,6 +28,7 @@ struct RunnerMark {
     bool remote{false};
 
     bool operator==(const RunnerMark&) const = default;
+    void print(gpu2d::Fingerprint& out) const;
 };
 
 /// The mark of what runs `game`; for a game on another openSU, what runs it there as its

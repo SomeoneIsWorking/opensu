@@ -19,8 +19,8 @@
 #include "corner_hints.hpp"
 #include "device/battery.hpp"
 #include "dock_metrics.hpp"
-#include "fingerprint.hpp"
 #include "glass.hpp"
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/typesetter.hpp"
 #include "interface_theme.hpp"
 #include "launcher_badges.hpp"
@@ -176,6 +176,10 @@ class Hud {
     /// The toast, centred low on the screen and kept above `floor`, the top of what the shell
     /// draws along the bottom edge (the dock).
     void drawToast(Canvas& canvas, float floor) const;
+    /// Adds what the ground, the clock bar, the corner prompts and the toast draw.
+    void print(gpu2d::Fingerprint& out) const;
+    /// Adds what the top bar draws, but for the pointer on it.
+    void printTopBar(gpu2d::Fingerprint& print) const;
 
   private:
     /// One hundredth of the window's shorter side, the unit of openSU's own chrome.
@@ -183,7 +187,9 @@ class Hud {
     void paintGround(Canvas& canvas) const;
     void paintTopBar(Canvas& canvas, const TopBarHover& hover);
     /// What every chrome layer is drawn from: the window and the theme.
-    void addFrame(Fingerprint& print) const;
+    void addFrame(gpu2d::Fingerprint& print) const;
+    void printGround(gpu2d::Fingerprint& print) const;
+    void printHints(gpu2d::Fingerprint& print) const;
     [[nodiscard]] TopBarMetrics metrics() const noexcept;
     /// Whether the clock bar's time and date stand either side of the dock: the screen is wide
     /// enough for them between it and the corner prompts.

@@ -125,9 +125,16 @@ void HomeDock::rest(bool tapped) {
 
 std::unique_ptr<gpu2d::ui::Widget> HomeDock::build(const gpu2d::ui::Theme& /*theme*/) {
     const Geometry dock = geometry();
-    auto root = std::make_unique<ChromePanel>([this](gpu2d::ui::Painter& painter) {
-        paint(painter, gpu2d::ui::TabDock::tabOf(tabsId, painter.hovered));
-    });
+    auto root = std::make_unique<ChromePanel>(
+        [this](gpu2d::ui::Painter& painter) {
+            paint(painter, gpu2d::ui::TabDock::tabOf(tabsId, painter.hovered));
+        },
+        [this](gpu2d::ui::PrintContext& context) {
+            // It draws the blurred scene behind it, which moves with the home screen.
+            if (frame_.shown) {
+                context.out.add(context.now);
+            }
+        });
     if (frame_.live) {
         const float slide = DockPainter::barRect(dock.layout, dock.style).y - dock.layout.bar.y;
         const auto chosen = static_cast<std::size_t>(

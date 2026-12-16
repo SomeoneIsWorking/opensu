@@ -9,6 +9,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -119,6 +120,9 @@ class Shell {
     void setKeyboardStyle(input::KeyboardStyle style) noexcept {
         keyboard_.setStyle(style);
     }
+    /// What the next `draw` would draw, as of the last `tick`: two frames that print alike draw
+    /// alike, so the frame loop leaves a frame that prints as the last one undrawn.
+    [[nodiscard]] std::uint64_t framePrint() const;
     /// Shows the volume display with `level`.
     void showVolume(const VolumeLevel& level) {
         volumeOsd_.show(level, now_);

@@ -4,7 +4,9 @@
 // launch). A resting loop draws a frame only when the clock's minute turns, so a dimmed screen
 // keeps the right time, and sleeps between passes until an event, a wake from another thread or
 // `restingPass`. It looks for events itself each `eventPoll`: SDL's own wait polls every
-// millisecond while a pad is open.
+// millisecond while a pad is open. An awake loop draws a frame only when it would differ from the
+// last one drawn (`ui::Shell::framePrint`), and waits out a frame's time after a pass that drew
+// none.
 #pragma once
 
 #include <chrono>
@@ -34,11 +36,18 @@ class LoopRest {
     [[nodiscard]] bool resting() const noexcept {
         return resting_;
     }
-    /// Whether this pass draws: always while awake; at rest when `minute` (minutes since the
-    /// epoch) is not the one drawn last.
-    bool draws(std::int64_t minute);
+    /// Whether this pass draws the frame that prints `print`: while awake when it differs from
+    /// the last one `drew` was told of; at rest when `minute` (minutes since the epoch) is not
+    /// the one drawn last.
+    bool draws(std::int64_t minute, std::uint64_t print);
+    /// The frame that printed `print` was presented.
+    void drew(std::uint64_t print) noexcept {
+        drawnPrint_ = print;
+    }
     /// Sleeps until `pending` says an event waits, `wake` is called or `restingPass` passed.
     void sleep(const std::function<bool()>& pending);
+    /// Sleeps as `sleep` does, but no longer than `longest`.
+    void sleep(const std::function<bool()>& pending, Clock::duration longest);
     /// Ends a `sleep` under way, or the next one at once; callable from any thread.
     void wake();
 
@@ -47,6 +56,7 @@ class LoopRest {
     std::uint64_t inputs_{0};
     std::optional<Clock::time_point> lastInput_;
     std::optional<std::int64_t> drawnMinute_;
+    std::optional<std::uint64_t> drawnPrint_;
     std::mutex wakeMutex_;
     std::condition_variable woke_;
     bool woken_{false};

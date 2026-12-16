@@ -246,6 +246,29 @@ void Shell::setStreamMeter(const std::optional<stream::StreamReading>& reading) 
     }
 }
 
+std::uint64_t Shell::framePrint() const {
+    gpu2d::Fingerprint out;
+    out.add(width_);
+    out.add(height_);
+    out.add(inGame_);
+    out.add(libraryOverGame_);
+    out.add(standsIn_);
+    out.add(pictureInFront_);
+    // A picture, its controls and its meter change under the same texture with every frame of
+    // the game it shows.
+    if (picture_) {
+        out.add(now_);
+    }
+    out.add(volumeOsd_.visible(now_));
+    out.add(chordHint_.visible(now_));
+    if (volumeOsd_.visible(now_) || chordHint_.visible(now_)) {
+        out.add(now_);
+    }
+    hud_.print(out);
+    screens_.print(out, now_);
+    return out.value();
+}
+
 void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
     // The previous frame was submitted, so the labels it did not draw can go.
     text_.retire();

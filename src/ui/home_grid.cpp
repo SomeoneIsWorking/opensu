@@ -1144,6 +1144,10 @@ void HomeGrid::drawRail(gpu2d::ui::Painter& painter) {
     railPainter_.paintColumn(canvas, column, source, columnStyle);
 }
 
+void HomeGrid::print(gpu2d::ui::PrintContext& context) const {
+    context.out.add(context.now);
+}
+
 void HomeGrid::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) {
     Canvas& canvas = painter.canvas;
     if (presentation() != Presentation::Grid) {

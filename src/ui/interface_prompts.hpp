@@ -21,6 +21,7 @@ class InterfacePrompts final : public gpu2d::ui::Prompts {
     void draw(gpu2d::Canvas& canvas, gpu2d::ui::Action action, const gpu2d::Rect& box,
               gpu2d::Colour ink) override;
     [[nodiscard]] bool bound(gpu2d::ui::Action action, bool typing) override;
+    void print(gpu2d::Fingerprint& out) const override;
 
   private:
     /// The glyph `action` shows: its button, or with the keyboard the key that does it.

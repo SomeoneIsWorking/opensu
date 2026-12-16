@@ -19,10 +19,17 @@ float KeyboardChrome::top() const {
 }
 
 std::unique_ptr<gpu2d::ui::Widget> KeyboardChrome::build(const gpu2d::ui::Theme& /*theme*/) {
-    auto root = std::make_unique<ChromePanel>([this](gpu2d::ui::Painter& painter) {
-        painter_.paint(painter.canvas, keyboard_, Point{frame_.width, frame_.height}, frame_.dp,
-                       fade_.look(frame_.now));
-    });
+    auto root = std::make_unique<ChromePanel>(
+        [this](gpu2d::ui::Painter& painter) {
+            painter_.paint(painter.canvas, keyboard_, Point{frame_.width, frame_.height}, frame_.dp,
+                           fade_.look(frame_.now));
+        },
+        [this](gpu2d::ui::PrintContext& context) {
+            // Open or fading, it may change any frame: its keys, its text, its caret.
+            if (fade_.visible(frame_.now)) {
+                context.out.add(context.now);
+            }
+        });
     if (!keyboard_.isOpen()) {
         return root;
     }

@@ -60,6 +60,24 @@ void ImageView::paint(gpu2d::ui::Painter& painter) const {
     }
 }
 
+void ImageView::print(gpu2d::ui::PrintContext& context) const {
+    const gpu2d::Texture* texture = images_.find(file_);
+    context.out.add(std::string_view{file_.native()});
+    context.out.add(texture);
+    context.out.add(aspect_);
+    context.out.add(whole_);
+    if (texture == nullptr && downloading_ && downloading_()) {
+        context.out.add(context.now);
+    }
+    Widget::print(context);
+}
+
+void PictureBackdrop::print(gpu2d::ui::PrintContext& context) const {
+    context.out.add(std::string_view{file_.native()});
+    context.out.add(images_.find(file_));
+    Backdrop::print(context);
+}
+
 void PictureBackdrop::paint(gpu2d::ui::Painter& painter) const {
     painter.canvas.fillRect(frame_, painter.fade(painter.theme.colours.ground));
     if (const gpu2d::Texture* texture = images_.find(file_)) {

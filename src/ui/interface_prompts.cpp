@@ -28,6 +28,11 @@ bool InterfacePrompts::bound(gpu2d::ui::Action action, bool typing) {
     });
 }
 
+void InterfacePrompts::print(gpu2d::Fingerprint& out) const {
+    glyphs_.print(out);
+    out.add(keyboard_.isOpen());
+}
+
 float InterfacePrompts::width(gpu2d::ui::Action action, float height) {
     return glyphs_.advance(glyph(action), height);
 }

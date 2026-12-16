@@ -23,6 +23,8 @@ class FakeInterfaceText final : public gpu2d::ui::Typesetter {
     void drawOutline(gpu2d::Canvas& /*canvas*/, std::string_view /*text*/, gpu2d::Point /*topLeft*/,
                      float /*size*/, float /*outline*/, gpu2d::Colour /*colour*/) override {
     }
+    void print(gpu2d::Fingerprint& /*out*/) const override {
+    }
 };
 
 class FakeInterfacePrompts final : public gpu2d::ui::Prompts {
@@ -32,6 +34,8 @@ class FakeInterfacePrompts final : public gpu2d::ui::Prompts {
     }
     void draw(gpu2d::Canvas& /*canvas*/, gpu2d::ui::Action /*action*/, const gpu2d::Rect& /*box*/,
               gpu2d::Colour /*ink*/) override {
+    }
+    void print(gpu2d::Fingerprint& /*out*/) const override {
     }
 };
 

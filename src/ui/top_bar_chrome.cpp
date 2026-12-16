@@ -20,9 +20,13 @@ std::string TopBarChrome::buttonId(TouchButton button) {
 }
 
 std::unique_ptr<gpu2d::ui::Widget> TopBarChrome::build(const gpu2d::ui::Theme& /*theme*/) {
-    auto root = std::make_unique<ChromePanel>([this](gpu2d::ui::Painter& painter) {
-        paint(painter);
-    });
+    auto root = std::make_unique<ChromePanel>(
+        [this](gpu2d::ui::Painter& painter) {
+            paint(painter);
+        },
+        [this](gpu2d::ui::PrintContext& context) {
+            hud_.printTopBar(context.out);
+        });
     if (live_.crumbs) {
         const std::vector<Rect> cells = hud_.crumbCells();
         for (std::size_t i = 0; i < cells.size(); ++i) {

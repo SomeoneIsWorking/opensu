@@ -15,4 +15,11 @@ void ChromePanel::paint(gpu2d::ui::Painter& painter) const {
     }
 }
 
+void ChromePanel::print(gpu2d::ui::PrintContext& context) const {
+    if (print_) {
+        print_(context);
+    }
+    Container::print(context);
+}
+
 } // namespace opensu::ui

@@ -2479,9 +2479,11 @@ int ShellApp::run() {
         publishSnapshot();
         // An unmapped window draws nothing, and its artwork still streams in.
         shell_.loadArtwork();
+        const std::uint64_t print = shell_.framePrint();
         const bool draws = rest_.draws(std::chrono::duration_cast<std::chrono::minutes>(
                                            std::chrono::system_clock::now().time_since_epoch())
-                                           .count()) ||
+                                           .count(),
+                                       print) ||
                            bridge_.frameWanted() || bridge_.recordWanted();
         // Taken once the swapchain gave a picture to draw into, so a remote frame does not sit
         // out the wait for the next vsync before it is drawn.
@@ -2504,6 +2506,7 @@ int ShellApp::run() {
         }
         if (presented.drawn) {
             frameTiming_.drew();
+            rest_.drew(print);
         }
         recordFrame();
         if (presented.drawn && remotePlay_.streaming()) {
@@ -2525,6 +2528,9 @@ int ShellApp::run() {
         }
         if (resting) {
             rest_.sleep(&ShellWindow::pending);
+        } else if (!presented.drawn) {
+            // No present waited for the display, so the pass waits a frame's time itself.
+            rest_.sleep(&ShellWindow::pending, window_->frameInterval());
         }
     }
 

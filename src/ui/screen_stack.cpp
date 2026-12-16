@@ -25,4 +25,11 @@ void ScreenStack::paintOverlays(Canvas& canvas) {
     navigator_.paintOverlays(canvas);
 }
 
+void ScreenStack::print(gpu2d::Fingerprint& out, Clock::time_point now) const {
+    navigator_.print(out);
+    if (images_.pending() > 0) {
+        out.add(now);
+    }
+}
+
 } // namespace opensu::ui

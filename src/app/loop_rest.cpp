@@ -21,16 +21,20 @@ bool LoopRest::follow(bool away, bool busy, std::uint64_t inputs, Clock::time_po
     return resting_;
 }
 
-bool LoopRest::draws(std::int64_t minute) {
+bool LoopRest::draws(std::int64_t minute, std::uint64_t print) {
     if (resting_ && drawnMinute_ == minute) {
         return false;
     }
     drawnMinute_ = minute;
-    return true;
+    return resting_ || drawnPrint_ != print;
 }
 
 void LoopRest::sleep(const std::function<bool()>& pending) {
-    const Clock::time_point until = Clock::now() + restingPass;
+    sleep(pending, restingPass);
+}
+
+void LoopRest::sleep(const std::function<bool()>& pending, Clock::duration longest) {
+    const Clock::time_point until = Clock::now() + longest;
     std::unique_lock lock{wakeMutex_};
     while (!woken_ && !pending()) {
         const Clock::time_point now = Clock::now();

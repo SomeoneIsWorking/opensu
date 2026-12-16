@@ -4,7 +4,7 @@
 #include <cmath>
 
 #include "dock_motion.hpp"
-#include "fingerprint.hpp"
+#include "gpu2d/fingerprint.hpp"
 #include "round_shape.hpp"
 
 namespace opensu::ui {
@@ -38,7 +38,7 @@ float DockPainter::top(const DockLayout& layout, const DockStyle& style) noexcep
 
 void DockPainter::paint(Canvas& canvas, const DockLayout& layout, const DockMetrics& metrics,
                         std::span<const DockIcon> icons, const DockStyle& style) {
-    Fingerprint print;
+    gpu2d::Fingerprint print;
     for (const Rect& box : {layout.bar, layout.leftBadge, layout.rightBadge}) {
         print.add(box);
     }

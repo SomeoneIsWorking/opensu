@@ -31,6 +31,7 @@ class InterfaceText final : public gpu2d::ui::Typesetter {
     void useFace(const std::filesystem::path& face);
     /// Releases the labels the last frame did not draw. Once per frame, after it was submitted.
     void retire();
+    void print(gpu2d::Fingerprint& out) const override;
 
     [[nodiscard]] float measure(std::string_view text, float size) override;
     [[nodiscard]] float lineHeight(float size) override;

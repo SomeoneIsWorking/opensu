@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-#include "fingerprint.hpp"
+#include "gpu2d/fingerprint.hpp"
 #include "interface_theme.hpp"
 #include "progress_spinner.hpp"
 
@@ -195,7 +195,7 @@ gpu2d::Rect coverSource(float width, float height, const Rect& target) noexcept 
 }
 
 std::uint64_t TileVisual::fingerprint() const noexcept {
-    Fingerprint fold;
+    gpu2d::Fingerprint fold;
     for (const float each :
          {rect.x, rect.y, rect.width, rect.height, cell, scale, alpha, ringDegrees}) {
         fold.add(each);

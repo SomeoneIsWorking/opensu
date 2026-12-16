@@ -58,6 +58,9 @@ class ScreenStack {
     void paintPages(Canvas& canvas);
     /// The overlays over them (the Guide menu, dialogs, lists), drawn over the chrome.
     void paintOverlays(Canvas& canvas);
+    /// Adds what the screens and their chrome draw as last laid out at `now`, the clock while
+    /// a picture is still loading.
+    void print(gpu2d::Fingerprint& out, Clock::time_point now) const;
 
   private:
     ButtonGlyphPainter glyphs_;

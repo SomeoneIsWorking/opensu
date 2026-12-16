@@ -138,4 +138,9 @@ void PadPreview::paint(tk::Painter& painter) const {
             travel(raw.value[rightTrigger], raw.range[rightTrigger]));
 }
 
+void PadPreview::print(gpu2d::ui::PrintContext& context) const {
+    context.out.add(context.now);
+    Widget::print(context);
+}
+
 } // namespace opensu::ui

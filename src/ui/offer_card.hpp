@@ -46,6 +46,7 @@ class OfferCard final : public gpu2d::ui::Widget {
     bool act(gpu2d::ui::Action action, gpu2d::ui::ActContext& context) override;
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
     void paint(gpu2d::ui::Painter& painter) const override;
+    void print(gpu2d::ui::PrintContext& context) const override;
 
   private:
     ScreenImages& images_;

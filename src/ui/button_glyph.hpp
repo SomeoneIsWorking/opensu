@@ -38,6 +38,8 @@ class ButtonGlyphPainter {
     void paint(Canvas& canvas, std::string_view key, Point centre, float box, Colour ink) const;
     /// Whether glyphs draw as keyboard keys: the keyboard and mouse were last used.
     [[nodiscard]] bool keys() const noexcept;
+    /// Adds the device whose glyphs it draws.
+    void print(gpu2d::Fingerprint& out) const;
     /// The key cap text to draw for `key`, or nothing to draw the controller's glyph.
     [[nodiscard]] std::optional<std::string> capLabel(std::string_view key) const;
 

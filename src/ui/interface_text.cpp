@@ -66,6 +66,11 @@ gpu2d::Text& InterfaceText::face() {
     return *face_;
 }
 
+void InterfaceText::print(gpu2d::Fingerprint& out) const {
+    out.add(std::string_view{themeFace_.native()});
+    out.add(face_ != nullptr);
+}
+
 void InterfaceText::retire() {
     if (face_ != nullptr) {
         face_->retire();

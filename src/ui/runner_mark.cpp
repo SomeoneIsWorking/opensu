@@ -59,6 +59,13 @@ std::optional<RunnerMark> remoteMark(const library::Game& game) {
 
 } // namespace
 
+void RunnerMark::print(gpu2d::Fingerprint& out) const {
+    out.add(icon);
+    out.add(std::string_view{picture.native()});
+    out.add(std::string_view{letters});
+    out.add(remote);
+}
+
 std::optional<RunnerMark> runnerMark(const library::Game& game) {
     switch (game.source) {
     case library::Source::Steam:

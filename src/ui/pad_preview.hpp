@@ -23,6 +23,8 @@ class PadPreview final : public gpu2d::ui::Widget {
     [[nodiscard]] gpu2d::ui::Size measure(gpu2d::ui::LayoutContext& context,
                                           float maxWidth) override;
     void paint(gpu2d::ui::Painter& painter) const override;
+    /// The clock: the pad it shows moves under it.
+    void print(gpu2d::ui::PrintContext& context) const override;
 
   private:
     gamepad::PadAxes axes_;

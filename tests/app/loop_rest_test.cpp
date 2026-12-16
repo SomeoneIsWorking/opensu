@@ -19,8 +19,8 @@ void expect(bool condition, std::string_view what) {
     }
 }
 
-const LoopRest::Clock::time_point start{};
-const LoopRest::Clock::time_point later = start + opensu::host::dimsAfter;
+constexpr LoopRest::Clock::time_point start{};
+constexpr LoopRest::Clock::time_point later = start + opensu::host::dimsAfter;
 
 void restsOnlyWhenAwayAndIdle() {
     LoopRest rest;
@@ -42,16 +42,27 @@ void padsKeepTheLoopAwake() {
            "and a press wakes it at once");
 }
 
+void awakeDrawsWhatChanged() {
+    LoopRest rest;
+    expect(rest.draws(100, 1), "an awake loop draws its first frame");
+    rest.drew(1);
+    expect(!rest.draws(100, 1), "and not a frame that prints as the one it drew");
+    expect(rest.draws(100, 2), "but one that prints otherwise");
+    expect(rest.draws(100, 2), "again until it was drawn");
+}
+
 void restingDrawsOncePerMinute() {
     LoopRest rest;
-    expect(rest.draws(100) && rest.draws(100), "an awake loop draws every pass");
     rest.follow(true, false, 0, start);
     rest.follow(true, false, 0, later);
-    expect(!rest.draws(100), "a resting loop draws nothing within the minute it drew");
-    expect(rest.draws(101), "a resting loop draws when the minute turns");
-    expect(!rest.draws(101), "and then nothing until the next one");
+    expect(rest.draws(100, 1), "a resting loop draws when the minute turns");
+    rest.drew(1);
+    expect(!rest.draws(100, 2), "and nothing else within that minute, whatever changed");
+    expect(rest.draws(101, 2), "then again when the minute turns");
+    rest.drew(2);
+    expect(!rest.draws(101, 3), "and then nothing until the next one");
     rest.follow(false, false, 0, later);
-    expect(rest.draws(101), "a woken loop draws at once");
+    expect(rest.draws(101, 3), "a woken loop draws what changed at once");
 }
 
 } // namespace
@@ -59,6 +70,7 @@ void restingDrawsOncePerMinute() {
 int main() try {
     restsOnlyWhenAwayAndIdle();
     padsKeepTheLoopAwake();
+    awakeDrawsWhatChanged();
     restingDrawsOncePerMinute();
     return failures == 0 ? 0 : 1;
 } catch (...) {

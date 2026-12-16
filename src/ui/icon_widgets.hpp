@@ -32,6 +32,9 @@ class IconItem final : public gpu2d::ui::Item {
     [[nodiscard]] float trailingWidth(gpu2d::ui::LayoutContext& context, float width) override;
     void paintTrailing(gpu2d::ui::Painter& painter, const gpu2d::Rect& area) const override;
 
+  public:
+    void print(gpu2d::ui::PrintContext& context) const override;
+
   private:
     ScreenImages& images_;
     std::vector<RunnerMark> marks_;
@@ -45,6 +48,7 @@ class IconButton final : public gpu2d::ui::Button {
     [[nodiscard]] gpu2d::ui::Size measure(gpu2d::ui::LayoutContext& context,
                                           float maxWidth) override;
     void paint(gpu2d::ui::Painter& painter) const override;
+    void print(gpu2d::ui::PrintContext& context) const override;
 
   private:
     std::string label_;
@@ -82,6 +86,7 @@ class IconTab final : public gpu2d::ui::Button {
     [[nodiscard]] gpu2d::ui::Size measure(gpu2d::ui::LayoutContext& context,
                                           float maxWidth) override;
     void paint(gpu2d::ui::Painter& painter) const override;
+    void print(gpu2d::ui::PrintContext& context) const override;
 
   private:
     ScreenImages& images_;

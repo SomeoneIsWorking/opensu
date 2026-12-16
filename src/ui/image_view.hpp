@@ -40,6 +40,7 @@ class ImageView final : public gpu2d::ui::Widget {
     [[nodiscard]] gpu2d::ui::Size measure(gpu2d::ui::LayoutContext& context,
                                           float maxWidth) override;
     void paint(gpu2d::ui::Painter& painter) const override;
+    void print(gpu2d::ui::PrintContext& context) const override;
 
   private:
     /// The box a picture `width` x `height` is drawn in.
@@ -62,6 +63,7 @@ class PictureBackdrop final : public gpu2d::ui::Backdrop {
     }
 
     void paint(gpu2d::ui::Painter& painter) const override;
+    void print(gpu2d::ui::PrintContext& context) const override;
 
   private:
     ScreenImages& images_;

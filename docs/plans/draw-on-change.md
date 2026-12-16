@@ -162,3 +162,35 @@ retired with the glyph runs after submit. Same recipe after:
 Settings' frame reads as before. Left: every pass still draws and presents at the display's rate
 on a screen where nothing changed (Settings above); drawing only when the frame can differ needs
 a fingerprint of what each screen shows, as the navigator rebuilds every screen each frame.
+
+## Step 4: a frame is drawn only when it would differ (2026-12-16)
+
+- gpu2d d73259d: after layout, `Navigator::print` folds what painting the drawn screens and the
+  chrome reads into a `gpu2d::Fingerprint` (which replaces openSU's `ui/fingerprint.hpp`): the
+  theme, the face, the glyphs' device, and per screen its presence, focus, hover, ring and each
+  widget's kind, id, frame and what it shows.
+- openSU's own widgets print what they draw from: a picture's texture, a mark, an offer's words;
+  the home grid, the pad preview, the dock, an open or fading keyboard or mapping card, the volume
+  card, the chord list, a remote picture and anything still loading print the clock, so they draw
+  every frame as before. `ui::Hud::print` covers the ground, the clock bar, the prompts and the
+  toast; the top bar's chrome prints `Hud::printTopBar`.
+- `ui::Shell::framePrint` is that print for the whole frame. `app::LoopRest::draws` draws an awake
+  pass only when it differs from the last frame presented (a `/frame` or recording still forces
+  one), and a pass that drew nothing waits a frame's time instead of spinning.
+
+Same recipe as step 3 (hidden, 1280x800, nested Gamescope, 10 s idle):
+
+| Screen | frames in 10 s | CPU s | loop insns |
+| --- | --- | --- | --- |
+| Home, step 3 | 606 | 0.49 | 0.49 G |
+| Home, step 4 | 602 | 0.46 | 0.50 G |
+| Settings › Appearance, step 3 | 603 | 0.53 | 0.92 G |
+| Settings › Appearance, step 4 | 1 | 0.17 | 0.16 G |
+
+Home still draws every frame: its focused tile's ring turns, by the player's call above. Shown in
+a nested Gamescope, idle Settings drew no frame in 10 s, and the window followed Right on Home,
+the move into the list, four Downs onto Pin navigation bar and A turning it off, frame for frame.
+
+Left: every pass still lays the screens out (about 16 M instructions a second on idle Settings),
+since the navigator rebuilds them each frame; and the wake for a game's picture is not yet shown
+on the stage.

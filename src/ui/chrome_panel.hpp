@@ -18,8 +18,10 @@ namespace opensu::ui {
 class ChromePanel final : public gpu2d::ui::Container {
   public:
     using Draw = std::function<void(gpu2d::ui::Painter&)>;
+    /// Adds what `Draw` reads, as `Widget::print`.
+    using Print = std::function<void(gpu2d::ui::PrintContext&)>;
 
-    explicit ChromePanel(Draw draw) : draw_{std::move(draw)} {
+    ChromePanel(Draw draw, Print print) : draw_{std::move(draw)}, print_{std::move(print)} {
     }
 
     /// Takes the pointer over `area`, where no part takes it first.
@@ -42,9 +44,11 @@ class ChromePanel final : public gpu2d::ui::Container {
         return false;
     }
     void paint(gpu2d::ui::Painter& painter) const override;
+    void print(gpu2d::ui::PrintContext& context) const override;
 
   private:
     Draw draw_;
+    Print print_;
     std::vector<gpu2d::Rect> frames_;
     bool solid_{false};
     gpu2d::Rect area_;

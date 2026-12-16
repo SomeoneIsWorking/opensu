@@ -174,6 +174,8 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     bool release(Point velocity) override;
     [[nodiscard]] std::optional<gpu2d::ui::CellGrid::Spot> at(Point at) const override;
     void paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& frame) override;
+    /// The clock: the focused tile's ring turns every frame it is shown.
+    void print(gpu2d::ui::PrintContext& context) const override;
 
     [[nodiscard]] const std::vector<Tile>& tiles() const noexcept {
         return tiles_;
