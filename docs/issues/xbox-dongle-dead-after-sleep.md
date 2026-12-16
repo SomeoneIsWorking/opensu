@@ -84,3 +84,10 @@ asleep, turned on earlier in the hope that the adapter would stop dying. It did 
 setting is what keeps the adapter's firmware alive (and its light on) across sleep, and so lets it
 hang. Turning it off would cut the adapter's power at each sleep, the same as a replug, at the
 cost of USB keyboards and mice no longer waking the PC. Kept as the fallback if the driver fix fails.
+
+2026-12-16 19:44, test setup: the fork 0.5.8-51-g5e63462 (wake-on-wireless armed only when USB remote
+wakeup is) is installed. A hand-made `/etc/udev/rules.d/99-xone-wakeup.rules` from 2026-04-22 forced
+the adapter's (and AMD USB devices') `power/wakeup` to enabled, which would have armed it anyway. The
+player removed it and replugged; the adapter now reads `wakeup=disabled`. Controller wake of the PC
+is given up for this test. Next: long sleeps, checked for `radio stopped, wake-on-wireless off` and
+no failed enumeration on port 3-2 after resume.
