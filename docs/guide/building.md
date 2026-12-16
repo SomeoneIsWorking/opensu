@@ -238,7 +238,9 @@ into `~/.local` (`--prefix` for another) from the build image: the binaries, the
 the icon and the application menu entry (`share/applications/opensu.desktop`), then copies that
 entry to the desktop (`xdg-user-dir DESKTOP`) as the desktop shortcut, so both run the installed
 `<prefix>/bin/opensu`. It writes the shortcut again on every install; `--destdir` stages an install
-under another root and writes none.
+under another root and writes none. On Linux it also removes the copies of the shipped assets an
+install of the old unversioned layout left in `<prefix>/share/opensu`, which is openSU's data
+folder; files the build does not ship, such as the player's own themes, stay.
 
 By hand, install the tree with `cmake --install build/cmake --prefix "$HOME/.local"`. The menu
 entry is written at install time, so its `Exec` names the prefix the install went to, whatever the
