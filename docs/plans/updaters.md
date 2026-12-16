@@ -95,5 +95,12 @@ Blocked 2026-12-15:
   the debuggable APK's private `files/environment`, points a test run at a stand-in release.
   Shown on Fedora (hidden run): About's row read "4 games have an update", and Updates opened as
   Settings › About › Updates on the Games tab with those four; Linux shows no openSU tab, since it
-  has no installer yet. The Android update is not yet shown on the tablet; the Linux, OS and
-  Flatpak jobs are not built.
+  has no installer yet. The Linux, OS and Flatpak jobs are not built.
+- Shown 2026-12-16 on the tablet (BKY-W09, Android 12): 0.7.2-153 installed, a stand-in release
+  v0.7.2-154 on Fedora reached over `adb reverse`, both APKs release-signed. The openSU tab showed
+  this build and the newer release; Update downloaded the APK, then asked to allow installs;
+  allowed, Update again said to confirm on the system's screen, the system's (Huawei's) install
+  page took it, and `dumpsys package` then read 0.7.2-154-g1a746a2f6, whose openSU tab says the
+  newest release is the one running. The tablet sat in its closed cover, so a loop kept waking it
+  and bringing openSU forward, and the system's page was found behind openSU; whether it opens in
+  front on an open tablet is not yet seen.
