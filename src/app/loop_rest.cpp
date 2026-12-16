@@ -38,6 +38,8 @@ LoopRest::Clock::duration LoopRest::pause(Clock::duration frame, Clock::time_poi
     if (busy_ || now - changedAt_ < stillAfter) {
         return frame;
     }
+    // STOPGAP: every model a screen reads reports its changes, so a still loop lays out nothing,
+    // because until then only laying out finds what a service changed.
     return std::max<Clock::duration>(frame, stillPass);
 }
 
