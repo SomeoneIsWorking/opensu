@@ -106,3 +106,14 @@ Profile of the spinning worker (perf, 5 s): 71% in `usb_kill_anchored_urbs` call
 disconnect never ends because its URB anchor never empties: something re-anchors an URB while the
 kill loop runs. The owner is xone's dongle teardown. The loop holds the hub worker, so an unplug
 cannot clear it; only a reboot does.
+
+Cause of the spin, fixed in the xone fork 0703307 (its issue 5). `xone_dongle_init_urbs_in` put each IN
+URB on `urbs_in_busy` before submitting it. When the submit failed (the adapter had already left the
+bus during firmware load), the URB stayed anchored but was never submitted. The USB core removes a
+URB from its anchor only at giveback, so `usb_kill_anchored_urbs` in `xone_dongle_destroy` looped
+forever. The resume path had the same pattern. A single helper now anchors and submits, and on
+failure moves the URB back to idle. Shown in a QEMU guest on this PC's 7.3.8 kernel with a
+`dummy_hcd` gadget posing as the adapter: HEAD hangs with the field stack, while the fix disconnects
+at once. Upstream xone master has the same bug, and its open PR #241 fixes it the same way.
+Install: reboot first (the stuck worker holds the module), then `sudo ./setup.sh install` in the
+xone checkout. The long-sleep test resumes on that driver.
