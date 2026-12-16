@@ -1,7 +1,7 @@
 ---
 id: 284
 title: FSR sharpness cannot be found or applied, locally and in remote play
-status: open
+status: resolved
 created: 2026-12-15
 updated: 2026-12-16
 ---
@@ -132,6 +132,14 @@ way FSR reaches a commit, Gamescope's preemptive upscale, needs a FIFO commit. S
 Sharpness, and NIS, change nothing in what the player sees of a local game. The same capture feeds
 remote play, where the guest's own upscaling (above) does the work.
 
-Proper fix: in the fork's `paint_pipewire`, set the FSR and NIS flags the way the display path
-does when the focused layer is scaled, composite through `vulkan_composite` into the capture's RGB
-texture, then convert to NV12 as now. Not built yet.
+Fixed in the fork (`10d5db2f`, pinned by `cmake/ThirdParty.cmake`): `paint_pipewire` picks layer
+0's upscaler with the display path's own `choose_layer0_upscaler` and, when FSR, NIS or SGSR
+applies, composites through `vulkan_composite` into the capture's RGB texture, then converts to
+NV12; anything else keeps the blit.
+
+## Shown fixed (2026-12-16, Fedora)
+
+The same run with the fixed build (`scratch/fsr284/run.py`): Absolute Drift at 960 x 540 and AMD
+FSR on the stage of a 1920x1080 headless Gamescope, launched at Sharpness 0% (`Gamescope sharpness
+20`) and 100% (`0`). The same crop of openSU's frame: mean step 2.282 and 2.488, largest step 80
+and 110; side by side the 100% letters have hard edges with a dark halo, the 0% ones are soft.

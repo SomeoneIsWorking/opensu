@@ -1730,8 +1730,14 @@ with AMD FSR 90%: the log has `games see a 1280 x 720 screen`, Gamescope `Updati
 xwayland server #0: 1280x720`, the game's window is 1280x720 and `GAMESCOPE_FSR_FEEDBACK` is 1.
 Switching Upscaling to Linear from the quick menu applies at once (feedback 0); KWin screenshots
 of FSR and Linear back to back: FSR's edges are visibly crisper. Closing the game puts back 1920 x
-1080 and linear. Gamescope's PipeWire stream does not show FSR (`paint_pipewire` blits with
-`vulkan_screenshot`, no FSR pass), so FSR is checked on the compositor's output, not the stream.
+1080 and linear.
+
+The stage shows a game through Gamescope's PipeWire capture; the fork's `paint_pipewire` picks
+layer 0's upscaler as the display path does and composites through `vulkan_composite` when FSR, NIS
+or SGSR applies (fork `10d5db2f`). Shown 2026-12-16 (`scratch/fsr284/`, Fedora, an ordinary run in
+a 1920x1080 headless Gamescope): Absolute Drift at 960 x 540 with AMD FSR, launched at Sharpness 0%
+and 100%; the title's "PRESS ANY BUTTON" box in openSU's frame had a mean neighbour step of 2.282
+and 2.488, largest step 80 and 110, the 100% letters visibly harder-edged.
 
 Gaps: not run in the login session or with the shell window shown, where the shell's own overlay
 window sees the smaller screen while a game runs; the Deck's two-Xwayland split would keep it at
