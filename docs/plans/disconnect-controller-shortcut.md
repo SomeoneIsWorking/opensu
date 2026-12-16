@@ -31,3 +31,6 @@ switching between running games, the stage's FSR and fit, brightness and perform
 The player, 2026-12-16: a Guide chord must offer every option that button mapping offers, as well
 as the menu actions. The chord picker and the button-mapping picker share one list of what a press
 can do (the mapping's targets plus the Guide and Quick Settings actions); neither keeps its own.
+It works both ways (the player, 2026-12-16): button mapping also offers every chord action (Quick
+settings, volume, game actions, Devices, Home, Downloads, Keyboard, Guide to the game, disconnect
+controller, and the rest). Both pickers show the same complete list.
