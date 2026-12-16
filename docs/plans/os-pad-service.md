@@ -164,7 +164,9 @@ does and each controller keeps one node, "openSU pad", in every state.
 - That pass showed opensu-retro taking the shell's part: its pads defaulted to the service's
   directory, so it asked for the session each second and skipped the service pad, leaving the
   game no pad. Only the shell's pads (`PadOwner::padsFor`) name the directory now; any other
-  reader reads the service pad as a pad (`pads_test`).
+  reader reads the service pad as a pad (`pads_test`). On the Ally (openSU 7fe77246) SFIII 3rd Strike
+  on FBNeo connects "openSU pad" while openSU holds the controllers, and the service refuses no
+  session.
 
 ## Open
 
