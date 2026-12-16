@@ -86,8 +86,8 @@ std::vector<ui::SettingsRow> PadCalibrationFlow::rows(const ControllerStatus& pa
     const bool calibrated = preferences_.values().padCalibrations.contains(pad.calibration);
     ui::SettingsRow row = ui::makeRow(
         std::string{rowPrefix} + pad.id, ui::RowKind::Action, "Calibrate " + pad.name,
-        calibrated ? "Its sticks and triggers as games get them, as measured; calibrate again there"
-                   : "Its sticks and triggers as games get them; calibrate them there",
+        calibrated ? "Its sticks and triggers as games get them, as measured. Calibrate again there"
+                   : "Its sticks and triggers as games get them. Calibrate them there",
         "Open");
     if (calibrated) {
         row.secondary = "Reset";
@@ -350,7 +350,8 @@ void PadCalibrationFlow::finish() {
     now.reach = {};
     now.line = missed.empty()
                    ? "Calibrated"
-                   : "Calibrated; not reached far enough, so left as it reports: " + joined(missed);
+                   : "Calibrated, but " + joined(missed) +
+                         " didn't reach far enough, so they stay as the pad reports them";
 }
 
 void PadCalibrationFlow::undo() {

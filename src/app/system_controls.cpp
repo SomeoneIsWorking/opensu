@@ -212,7 +212,7 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
         using Helper = host::PowerProfileState::Helper;
         if (powerProfile_->helper == Helper::Wanted) {
             rows.push_back(ui::makeRow(powerAllowId, ui::RowKind::Action, "Power limits",
-                                       "PowerStation sets them now; one administrator password "
+                                       "PowerStation sets them now. One administrator password "
                                        "lets " OPENSU_DISPLAY_NAME " set them itself",
                                        "Allow"));
         } else if (powerProfile_->helper == Helper::Installed) {
@@ -229,7 +229,7 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
         return {ui::makeChoice(nightLightId, "Night light",
                                loginSession_
                                    ? "Warms the screen's colours at night"
-                                   : "For session mode; here the desktop's own night light applies",
+                                   : "For session mode. Here the desktop's own night light applies",
                                ui::optionsOf(settings::allNightLightChoices, values.nightLight,
                                              [](settings::NightLightChoice choice) {
                                                  return std::string{settings::label(choice)};

@@ -10,6 +10,7 @@
 #include "lucent/log.h"
 #include "lucent/text.h"
 #include "settings/install_folders.hpp"
+#include "ui/message_text.hpp"
 #include "ui/size_text.hpp"
 
 namespace opensu::app {
@@ -250,7 +251,9 @@ void LanRoms::copyListed(const Wanted& wanted) {
     const std::string host = lan_.peerName(wanted.peerId);
     const Listing& listing = listings_[wanted.peerId];
     if (!listing.error.empty()) {
-        hooks_.say("Cannot copy " + wanted.title + " from " + host + ": " + listing.error, true);
+        hooks_.say("Couldn't copy " + wanted.title + " from " + host + ". " +
+                       ui::sentence(listing.error),
+                   true);
         return;
     }
     for (const lan::wire::RomConsole& console : listing.consoles) {
@@ -274,7 +277,7 @@ void LanRoms::copyListed(const Wanted& wanted) {
     std::string why;
     const std::optional<fs::path> folder = hooks_.copyFolder(*install, why);
     if (!folder) {
-        hooks_.say("Cannot copy " + wanted.title + " here: " + why, true);
+        hooks_.say("Couldn't copy " + wanted.title + " here. " + ui::sentence(why), true);
         return;
     }
     const std::string& remoteId = wanted.remoteId;
@@ -286,7 +289,9 @@ void LanRoms::copyListed(const Wanted& wanted) {
             arrived->files.emplace_back(remoteId, std::move(files), std::move(error));
         });
     if (!asked) {
-        hooks_.say("Another copy is being asked about; copy " + wanted.title + " again soon", true);
+        hooks_.say("Another copy is being set up. Try copying " + wanted.title +
+                       " again in a moment.",
+                   false);
         return;
     }
     listingFiles_[remoteId] = InstallCopy{wanted.peerId, *install, *folder};
@@ -357,7 +362,7 @@ void LanRoms::adoptCopies() {
             hooks_.say(install.title + " copied", false);
             hooks_.reloadCatalog();
         } else {
-            hooks_.say("Cannot take over " + install.title + ": " + *refused, true);
+            hooks_.say("Couldn't take over " + install.title + ". " + ui::sentence(*refused), true);
         }
         copy = adopting_.erase(copy);
     }
@@ -442,7 +447,8 @@ void LanRoms::service() {
         if (got) {
             copyFiles(remoteId, copy->second, *got);
         } else {
-            hooks_.say("Cannot copy " + copy->second.install.title + ": " + error, true);
+            hooks_.say("Couldn't copy " + copy->second.install.title + ". " + ui::sentence(error),
+                       true);
         }
         listingFiles_.erase(copy);
     }

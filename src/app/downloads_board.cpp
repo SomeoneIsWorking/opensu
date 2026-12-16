@@ -49,10 +49,6 @@ std::string copyKey(const std::string& id) {
     return "peer:" + id;
 }
 
-std::string updateKey(const std::string& id) {
-    return "update:" + id;
-}
-
 DownloadState steamState(const steam::Download& download) {
     if (download.active && !download.paused) {
         const bool moving =
@@ -80,8 +76,6 @@ int group(DownloadState state) {
         return 1;
     case DownloadState::Queued:
         return 2;
-    case DownloadState::Available:
-        return 3;
     case DownloadState::Finished:
     case DownloadState::Failed:
     case DownloadState::Cancelled:
@@ -110,8 +104,8 @@ std::vector<DownloadAction> ownerActions(const DownloadRow& row) {
         (row.kind == DownloadKind::LanCopy && row.state == DownloadState::Installing)) {
         return {};
     }
-    if (row.state == DownloadState::Available) {
-        return {DownloadAction::Update};
+    if (row.waiting) {
+        return {DownloadAction::Remove};
     }
     if (row.store != library::Source::Steam || !row.inSteamQueue) {
         // An install openSU runs (Steam's before its download is queued) or an emulator
@@ -144,7 +138,6 @@ std::vector<DownloadAction> ownerActions(const DownloadRow& row) {
     case DownloadState::Cancelled:
     case DownloadState::Uninstalling:
     case DownloadState::Uninstalled:
-    case DownloadState::Available:
         break;
     }
     return {};
@@ -184,8 +177,6 @@ std::string_view label(DownloadAction action) noexcept {
         return "Remove";
     case DownloadAction::Cancel:
         return "Cancel";
-    case DownloadAction::Update:
-        return "Update";
     case DownloadAction::OpenGame:
         return "Game page";
     }
@@ -212,8 +203,6 @@ std::string_view label(DownloadState state) noexcept {
         return "Uninstalling";
     case DownloadState::Uninstalled:
         return "Uninstalled";
-    case DownloadState::Available:
-        return "Update available";
     }
     return "";
 }
@@ -238,8 +227,6 @@ std::string_view spelling(DownloadState state) noexcept {
         return "uninstalling";
     case DownloadState::Uninstalled:
         return "uninstalled";
-    case DownloadState::Available:
-        return "available";
     }
     return "";
 }
@@ -268,6 +255,18 @@ bool DownloadsBoard::updating(std::string_view id) const {
     return row != nullptr && row->update && underWay(*row);
 }
 
+std::string DownloadsBoard::figure(std::string_view key) const {
+    const DownloadRow* row = find(key);
+    if (row == nullptr) {
+        return {};
+    }
+    if (row->waiting) {
+        return std::string{label(DownloadState::Queued)};
+    }
+    const std::optional<int> percent = percentOf(*row);
+    return percent ? std::to_string(*percent) + "%" : std::string{};
+}
+
 bool DownloadsBoard::verifying(std::string_view id) const {
     const DownloadRow* row = find(id);
     return row != nullptr && row->verify && underWay(*row);
@@ -290,6 +289,10 @@ DownloadsBoard::Entry& DownloadsBoard::entry(const std::string& key) {
 
 void DownloadsBoard::update(const Sources& sources) {
     ++tick_;
+    // The queues are read whole each update: a job taken off or started leaves its waiting row.
+    std::erase_if(entries_, [](const auto& item) {
+        return item.second.row.waiting;
+    });
     std::set<std::string> live;
     if (sources.install) {
         applyInstall(*sources.install, live);
@@ -301,7 +304,7 @@ void DownloadsBoard::update(const Sources& sources) {
     applyDownload(sources.runner, sources.runnerEnded, runnerKey, live);
     applyRomsetLists(sources.romsetLists, live);
     applyCopies(sources.copies, live);
-    applyUpdates(sources.updates, live);
+    applyWaiting(sources, live);
     settle(live, sources.steamReady);
     markLibraryGames();
     order();
@@ -534,27 +537,37 @@ void DownloadsBoard::applyCopies(const std::vector<CopyLook>& copies, std::set<s
     }
 }
 
-void DownloadsBoard::applyUpdates(const std::vector<UpdateLook>& updates,
-                                  const std::set<std::string>& live) {
-    std::set<std::string, std::less<>> offered;
-    for (const UpdateLook& update : updates) {
-        // A running download of it is its row while it runs.
-        if (live.contains(emulatorKey(update.id))) {
-            continue;
-        }
-        const std::string key = updateKey(update.id);
-        offered.insert(key);
-        DownloadRow& row = entry(key).row;
-        row.kind = update.kind;
-        row.id = update.id;
-        row.title = update.name;
-        row.state = DownloadState::Available;
-        row.update = true;
-        row.detail = update.have + " to " + update.newest;
+void DownloadsBoard::applyWaiting(const Sources& sources, std::set<std::string>& live) {
+    int place = 0;
+    const auto wait = [this, &live, &place](const std::string& key) -> DownloadRow& {
+        Entry& at = entry(key);
+        at.live = true;
+        live.insert(key);
+        DownloadRow& row = at.row;
+        row.state = DownloadState::Queued;
+        row.waiting = true;
+        row.fraction.reset();
+        row.detail.clear();
+        row.inSteamQueue = false;
+        // Its place in openSU's queue orders it among the queued rows.
+        row.queueIndex = place++;
+        return row;
+    };
+    for (const Installs::Waiting& job : sources.installsWaiting) {
+        DownloadRow& row = wait(keyOf(job.store, job.id));
+        row.store = job.store;
+        row.kind = DownloadKind::Game;
+        row.id = job.id;
+        row.title = job.title;
+        row.update = job.work == Installs::Work::Update;
+        row.verify = job.work == Installs::Work::Verify;
     }
-    std::erase_if(entries_, [&offered](const auto& item) {
-        return item.second.row.state == DownloadState::Available && !offered.contains(item.first);
-    });
+    for (const WaitingLook& download : sources.emulatorsWaiting) {
+        DownloadRow& row = wait(emulatorKey(download.id));
+        row.kind = download.kind;
+        row.id = download.id;
+        row.title = download.name;
+    }
 }
 
 void DownloadsBoard::settle(const std::set<std::string>& live, bool steamReady) {

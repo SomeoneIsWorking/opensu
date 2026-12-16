@@ -3,10 +3,11 @@
 // (Epic, GOG, Steam's installer; a Steam update joins Steam's queue row), the emulator, core or
 // shader pack download, the Wine runner download (GE-Proton, umu-launcher), the copies taken from
 // paired openSUs (`LanRoms`), the arcade cores' romset lists (`library::roms::RomsetLists`),
-// and the updates the emulator update check found for what openSU downloaded, each with its
-// Update button (`update:<id>`). Each frame the sources' state goes in and one row per download
-// comes out, with its state, progress and the actions its owner supports, and a game's a way to its
-// page. A download that ended stays listed until openSU quits. Pure; no UI and no threads.
+// and the installs, updates and uninstalls waiting in `Installs`' queue and the emulator and core
+// downloads waiting in `EmulatorDownloads`' queue, each with Remove. Each frame the sources' state
+// goes in and one row per download comes out, with its state, progress and the actions its owner
+// supports, and a game's a way to its page. A download that ended stays listed until openSU quits.
+// Pure; no UI and no threads.
 #pragma once
 
 #include <cstdint>
@@ -51,8 +52,6 @@ enum class DownloadState : std::uint8_t {
     /// A store game being removed; it has no buttons.
     Uninstalling,
     Uninstalled,
-    /// A newer version of what openSU downloaded, not yet asked for.
-    Available,
 };
 
 enum class DownloadAction : std::uint8_t {
@@ -63,12 +62,10 @@ enum class DownloadAction : std::uint8_t {
     MoveToTop,
     MoveUp,
     MoveDown,
-    /// Takes a Steam download off the queue.
+    /// Takes a Steam download, or a job waiting in openSU's own queue, off its queue.
     Remove,
     /// Stops an install or emulator download openSU runs.
     Cancel,
-    /// Starts the download of an available update.
-    Update,
     /// Opens the page of the game the row downloads.
     OpenGame,
 };
@@ -109,6 +106,8 @@ struct DownloadRow {
     bool lastInQueue{false};
     /// A game the library lists, so its page can be opened.
     bool inLibrary{false};
+    /// Waiting in openSU's own queue (`Installs` or `EmulatorDownloads`) for the jobs before it.
+    bool waiting{false};
 
     bool operator==(const DownloadRow&) const = default;
 };
@@ -163,14 +162,11 @@ struct CopyLook {
     std::string detail{};
 };
 
-/// A newer version of an emulator, core or the shader pack than the one openSU downloaded.
-struct UpdateLook {
+/// An emulator, core or pack download waiting for the one before it.
+struct WaitingLook {
     std::string id{};
     std::string name{};
     DownloadKind kind{DownloadKind::Emulator};
-    /// The version in use and the newest, as the player reads them.
-    std::string have{};
-    std::string newest{};
 };
 
 /// How the last emulator, core, shader pack or Wine runner download ended.
@@ -203,8 +199,10 @@ class DownloadsBoard {
         std::vector<RomsetListLook> romsetLists{};
         /// Every copy asked for this run; one gone while live was cancelled.
         std::vector<CopyLook> copies{};
-        /// Listed while no download of the same id runs.
-        std::vector<UpdateLook> updates{};
+        /// The jobs waiting in `Installs`' queue, in order.
+        std::vector<Installs::Waiting> installsWaiting{};
+        /// The downloads waiting in `EmulatorDownloads`' queue, in order.
+        std::vector<WaitingLook> emulatorsWaiting{};
     };
 
     explicit DownloadsBoard(TitleOf titles) : titles_{std::move(titles)} {
@@ -225,6 +223,9 @@ class DownloadsBoard {
     [[nodiscard]] bool updating(std::string_view id) const;
     /// Whether `id`'s files are being verified now.
     [[nodiscard]] bool verifying(std::string_view id) const;
+    /// What a game's own button shows of the job on row `key`: "Queued" while it waits, its
+    /// percent once measured, else nothing.
+    [[nodiscard]] std::string figure(std::string_view key) const;
 
     /// The player took the Steam download `key` off the queue: it leaves the list now and is not
     /// listed again while Steam still reports it.
@@ -254,8 +255,8 @@ class DownloadsBoard {
                        std::set<std::string>& live);
     void applyRomsetLists(const std::vector<RomsetListLook>& lists, std::set<std::string>& live);
     void applyCopies(const std::vector<CopyLook>& copies, std::set<std::string>& live);
-    /// Lists `updates` and drops the ones no longer offered.
-    void applyUpdates(const std::vector<UpdateLook>& updates, const std::set<std::string>& live);
+    /// Lists the jobs and downloads waiting in openSU's own queues.
+    void applyWaiting(const Sources& sources, std::set<std::string>& live);
     /// Marks the game rows whose game the library lists.
     void markLibraryGames();
     /// Settles what was live and is gone now.

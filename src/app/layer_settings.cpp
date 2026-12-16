@@ -59,7 +59,7 @@ ui::SettingsCategory LayerSettings::streamingPage() const {
             "Streaming",
             {ui::withIcon(ui::makePage(std::string{openStreamingId}, "Every game",
                                        "Priority, rate and frame filling for games played from "
-                                       "another device; a game's own Game settings can differ",
+                                       "another device, and a game's own Game settings can differ",
                                        keptText(layered_.forStreaming())),
                           ui::Icon::Stream)},
             ui::Icon::Stream};

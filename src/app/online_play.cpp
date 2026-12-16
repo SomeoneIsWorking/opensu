@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "gpu2d/ui/screen.hpp"
+#include "ui/message_text.hpp"
 
 #include "lan/netplay_asks.hpp"
 #include "library/linked_play.hpp"
@@ -37,7 +38,7 @@ constexpr std::string_view seesYou =
 constexpr std::string_view seenByAnyone =
     "Anyone who finds your game in the list and asks for a seat gets your code and sees your "
     "public IP address, which shows roughly where you are. The list shows only the name you type. "
-    "The first to ask gets the code; the game leaves the list then, or when you cancel.";
+    "The first person to ask gets the code, and the game leaves the list then or when you cancel.";
 std::string stepName(online::Meeting::Step step) {
     using Step = online::Meeting::Step;
     switch (step) {
@@ -128,8 +129,8 @@ std::string OnlinePlay::zeroTierNote() const {
         return "A second way through when two routers block a game";
     }
     if (zeroTier_.paths() != nullptr) {
-        return "Off from the next game online; the one started stays until " OPENSU_DISPLAY_NAME
-               " closes";
+        return "Off from the next game online. The one already started stays on "
+               "until " OPENSU_DISPLAY_NAME " closes";
     }
     return "Games online connect directly only";
 }
@@ -675,7 +676,7 @@ void OnlinePlay::begin(online::Agreement& agreement, const library::Game& game) 
                                         .delay = agreement.delay,
                                         .ahead = agreement.ahead});
     if (!why.empty()) {
-        hooks_.say("No game: " + why, true);
+        hooks_.say("The game didn't start. " + ui::sentence(why), true);
         return;
     }
     lease_ = std::move(agreement.lease);

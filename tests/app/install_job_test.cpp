@@ -585,12 +585,13 @@ void testInstalls(const fs::path& dir) {
     epic.title = "Fortnite";
     opensu::library::Game rom = epic;
     rom.source = Source::Rom;
-    expect(!installs.start(rom), "a ROM is not installed");
+    expect(!installs.start(rom).empty(), "a ROM is not installed");
     expect(!installs.running(), "and nothing runs for it");
-    expect(installs.start(epic) && installs.running(), "an Epic game starts its installer");
+    expect(installs.start(epic).empty() && installs.running(), "an Epic game starts its installer");
     expect(asked == std::vector<Source>{Source::Epic},
            "the store's folder is asked for once, when its install starts");
-    expect(!installs.start(epic), "one install at a time");
+    expect(installs.start(epic).empty() && installs.waiting().empty(),
+           "the game being installed takes no second install");
     expect(installs.title() == "Fortnite", "the running title");
     const Clock::time_point until = Clock::now() + std::chrono::seconds{20};
     bool finished = false;
@@ -607,7 +608,7 @@ void testInstalls(const fs::path& dir) {
            "the last install's store and state outlive it");
 
     // A cancel reaches the store's job that runs.
-    expect(installs.start(epic), "another Epic install starts");
+    expect(installs.start(epic).empty(), "another Epic install starts");
     installs.cancel();
     std::optional<InstallJob::Report> cancelledEnd;
     const Clock::time_point cancelUntil = Clock::now() + std::chrono::seconds{20};
@@ -632,7 +633,7 @@ void testInstalls(const fs::path& dir) {
     gog.sourceId = "1";
     for (const bool own : {false, true}) {
         gog.builds = {.windows = false, .linuxNative = own, .mac = own};
-        expect(installs.start(gog), "a GOG install starts");
+        expect(installs.start(gog).empty(), "a GOG install starts");
         std::optional<InstallJob::Report> last;
         const Clock::time_point wait = Clock::now() + std::chrono::seconds{20};
         while ((!last || !last->finished) && Clock::now() < wait) {

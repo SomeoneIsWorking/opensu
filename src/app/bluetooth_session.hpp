@@ -72,6 +72,8 @@ class BluetoothSession {
     [[nodiscard]] std::optional<BluetoothNotice> takeNotice();
     /// The battery BlueZ reports for the device with `address` (any case), if it does.
     [[nodiscard]] std::optional<int> batteryOf(const std::string& address) const;
+    /// The device with `address` (any case) as of the last read, or null.
+    [[nodiscard]] const host::BluetoothDevice* deviceOf(const std::string& address) const;
 
     // Changes. Each starts one on the worker; nothing starts while another is in progress, and
     // the refusal says so.

@@ -8,6 +8,7 @@
 
 #include "devices_screen.hpp"
 #include "gpu2d/ui/screen.hpp"
+#include "ui/message_text.hpp"
 
 namespace opensu::app {
 namespace {
@@ -26,6 +27,7 @@ constexpr const char* screenSinkPrefix = "screenSink:";
 constexpr const char* followId = "audio.follow";
 constexpr const char* screenPrefix = "screen:";
 constexpr const char* remapId = "pads.remap";
+constexpr const char* disconnectId = "pads.disconnect";
 constexpr const char* noPadId = "pads.none";
 constexpr const char* pairPrefix = "xbox.pair:";
 constexpr const char* poweroffPrefix = "xbox.off:";
@@ -213,6 +215,11 @@ const std::vector<ui::SettingsCategory>& DevicesController::tabs() {
         tabs_->push_back(displayTab());
     }
     return *tabs_;
+}
+
+SettingsRow DevicesController::disconnectRow() {
+    return ui::makeRow(disconnectId, ui::RowKind::Action, "Disconnect controller",
+                       "The controller you press it with", "");
 }
 
 std::vector<SettingsRow> DevicesController::bluetoothSwitch() const {
@@ -450,8 +457,55 @@ void DevicesController::readScreens() {
 
 void DevicesController::refuse(const std::string& reason) {
     if (!reason.empty()) {
-        hooks_.say(reason, true);
+        hooks_.say(ui::sentence(reason), true);
     }
+}
+
+std::string DevicesController::disconnect(const host::BluetoothDevice& device) {
+    std::string refused = bluetooth_->disconnect(device);
+    if (refused.empty()) {
+        disconnecting_.push_back(device.name);
+    }
+    return refused;
+}
+
+std::string DevicesController::disconnect(const device::XboxController& pad) {
+    std::string refused = device::disconnect(pad);
+    if (refused.empty()) {
+        disconnecting_.push_back(pad.name);
+        hooks_.say("Turning off " + pad.name + ".", false);
+    }
+    return refused;
+}
+
+std::string DevicesController::disconnectPad(const std::string& source) {
+    const std::vector<ControllerStatus> pads = controllers_.controllers(Clock::now());
+    const auto pad = std::ranges::find(pads, source, &ControllerStatus::id);
+    if (pad == pads.end()) {
+        return "That controller isn't connected.";
+    }
+    for (const device::XboxDongle& dongle : hooks_.xboxDongles()) {
+        for (const device::XboxController& linked : dongle.controllers) {
+            if (linked.name == pad->name) {
+                return disconnect(linked);
+            }
+        }
+    }
+    if (bluetooth_ != nullptr && !pad->uniq.empty()) {
+        if (const host::BluetoothDevice* device = bluetooth_->deviceOf(pad->uniq)) {
+            return disconnect(*device);
+        }
+    }
+    return pad->name + " is connected by cable, so it can't be disconnected from here.";
+}
+
+bool DevicesController::chosen(const std::string& name) {
+    const auto found = std::ranges::find(disconnecting_, name);
+    if (found == disconnecting_.end()) {
+        return false;
+    }
+    disconnecting_.erase(found);
+    return true;
 }
 
 void DevicesController::run(const std::string& id, int step) {
@@ -461,6 +515,8 @@ void DevicesController::run(const std::string& id, int step) {
         calibration_.run(id, controllers_.controllers(Clock::now()));
     } else if (id == remapId) {
         hooks_.openShortcuts();
+    } else if (id == disconnectId) {
+        refuse(disconnectPad(controllers_.lastPressed()));
     } else if (id.starts_with("bluetooth") || id.starts_with(devicePrefix)) {
         runBluetooth(id);
     } else if (id.starts_with(pairPrefix) || id.starts_with(poweroffPrefix)) {
@@ -497,7 +553,7 @@ void DevicesController::runBluetooth(const std::string& id) {
         if (!device->paired) {
             refuse(bluetooth_->pair(*device));
         } else if (device->connected) {
-            refuse(bluetooth_->disconnect(*device));
+            refuse(disconnect(*device));
         } else {
             refuse(bluetooth_->connect(*device));
         }
@@ -536,7 +592,7 @@ void DevicesController::runXbox(const std::string& id) {
         }
         for (const device::XboxController& pad : dongle.controllers) {
             if (id == poweroffId(dongle, pad)) {
-                refuse(device::disconnect(pad));
+                refuse(disconnect(pad));
                 return;
             }
         }

@@ -4,6 +4,8 @@
 #include <cmath>
 #include <string_view>
 
+#include "ui/message_text.hpp"
+
 namespace opensu::app {
 namespace {
 
@@ -16,7 +18,11 @@ constexpr std::string_view gamesTabId = "games";
 constexpr std::string_view openSuTabId = "opensu";
 constexpr std::string_view osTabId = "os";
 constexpr std::string_view flatpaksTabId = "flatpaks";
+constexpr std::string_view emulatorsTabId = "emulators";
 constexpr std::string_view gamePrefix = "game.";
+constexpr std::string_view emulatorPrefix = "emulator.";
+constexpr const char* gamesAllRowId = "games.all";
+constexpr const char* emulatorsAllRowId = "emulators.all";
 constexpr const char* updateRowId = "opensu.update";
 constexpr const char* checkRowId = "opensu.check";
 constexpr const char* osStageRowId = "os.update";
@@ -163,7 +169,7 @@ void UpdatesController::service() {
             if (before == OsStep::Staging && now.step == OsStep::Staged) {
                 hooks_.say("The system update is ready: it runs from the next restart", false);
             } else if (before == OsStep::Staging && now.step == OsStep::Failed) {
-                hooks_.say("The system update failed: " + now.error, true);
+                hooks_.say("The system update didn't finish. " + ui::sentence(now.error), true);
             }
         }
     }
@@ -173,7 +179,7 @@ void UpdatesController::service() {
 }
 
 std::size_t UpdatesController::pending() const {
-    std::size_t count = hooks_.games().size();
+    std::size_t count = hooks_.games().size() + hooks_.emulators().size();
     if (jobs_.self != nullptr && jobs_.self->status().updatable) {
         ++count;
     }
@@ -205,6 +211,7 @@ const std::vector<ui::SettingsCategory>& UpdatesController::tabs() {
         stale_ = false;
         tabs_.emplace();
         tabs_->push_back(gamesTab());
+        tabs_->push_back(emulatorsTab());
         if (jobs_.self != nullptr) {
             tabs_->push_back(openSuTab());
         }
@@ -233,10 +240,51 @@ ui::SettingsCategory UpdatesController::gamesTab() const {
                                        game.title, game.store, "Update"));
     }
     if (tab.rows.empty()) {
-        tab.rows.push_back(ui::makeRow("games.none", RowKind::Info, "No game has an update",
+        tab.rows.push_back(ui::makeRow("games.none", RowKind::Info, "Every game is up to date",
                                        "Steam, Epic and GOG say when they have a newer build", ""));
+    } else {
+        tab.rows.insert(tab.rows.begin(), ui::makeRow(gamesAllRowId, RowKind::Action, "Update all",
+                                                      "They update one after another",
+                                                      "Update " + std::to_string(tab.rows.size())));
     }
     return tab;
+}
+
+ui::SettingsCategory UpdatesController::emulatorsTab() const {
+    ui::SettingsCategory tab{std::string{emulatorsTabId}, "Emulators", {}};
+    for (const EmulatorUpdate& update : hooks_.emulators()) {
+        tab.rows.push_back(ui::makeRow(std::string{emulatorPrefix} + update.id, RowKind::Action,
+                                       update.name, update.have + " to " + update.newest,
+                                       "Update"));
+    }
+    if (tab.rows.empty()) {
+        tab.rows.push_back(
+            ui::makeRow("emulators.none", RowKind::Info, "Every emulator is up to date",
+                        "The ones " OPENSU_DISPLAY_NAME " downloaded are checked daily", ""));
+    } else {
+        tab.rows.insert(tab.rows.begin(),
+                        ui::makeRow(emulatorsAllRowId, RowKind::Action, "Update all",
+                                    "They download one after another",
+                                    "Update " + std::to_string(tab.rows.size())));
+    }
+    return tab;
+}
+
+void UpdatesController::updateEmulators() {
+    std::size_t queued = 0;
+    for (const EmulatorUpdate& update : hooks_.emulators()) {
+        if (const std::string refused = hooks_.updateEmulator(update.id); !refused.empty()) {
+            hooks_.say("Couldn't update " + update.name + ". " + ui::sentence(refused), true);
+        } else {
+            ++queued;
+        }
+    }
+    if (queued > 0) {
+        hooks_.say(queued == 1
+                       ? std::string{"Updating 1 emulator."}
+                       : "Updating " + std::to_string(queued) + " emulators, one after another.",
+                   false);
+    }
 }
 
 ui::SettingsCategory UpdatesController::openSuTab() const {
@@ -280,13 +328,13 @@ ui::SettingsCategory UpdatesController::osTab() const {
         tab.rows.push_back(
             ui::makeRow("os.staged", RowKind::Info, "Staged",
                         "Image " + shortDigest(status.staged->digest) +
-                            " runs from the next restart; nothing restarts by itself",
+                            " runs from the next restart, and nothing restarts by itself",
                         imageName(*status.staged)));
     }
     if (status.step == OsStep::Available || status.step == OsStep::Staging) {
         tab.rows.push_back(ui::makeRow(
             osStageRowId, RowKind::Action, "Update",
-            "Downloads the image now; it runs from the next restart",
+            "Downloads the image now, and it runs from the next restart",
             status.step == OsStep::Staging
                 ? std::string{"Downloading"}
                 : "Stage " + (status.available ? imageName(*status.available) : std::string{})));
@@ -326,7 +374,16 @@ void UpdatesController::run(const std::string& id, int step) {
     if (step != 0) {
         return;
     }
-    if (id.starts_with(gamePrefix)) {
+    if (id == gamesAllRowId) {
+        hooks_.updateGames();
+    } else if (id == emulatorsAllRowId) {
+        updateEmulators();
+    } else if (id.starts_with(emulatorPrefix)) {
+        const std::string emulator = id.substr(emulatorPrefix.size());
+        if (const std::string refused = hooks_.updateEmulator(emulator); !refused.empty()) {
+            hooks_.say(ui::sentence(refused), true);
+        }
+    } else if (id.starts_with(gamePrefix)) {
         hooks_.updateGame(id.substr(gamePrefix.size()));
     } else if (id == updateRowId && jobs_.self != nullptr) {
         jobs_.self->update();

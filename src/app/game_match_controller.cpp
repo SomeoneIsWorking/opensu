@@ -370,7 +370,7 @@ std::string GameMatchController::status() const {
         return error_;
     }
     if (candidates_.empty()) {
-        return searched() + " has no game called \"" + term_ + "\"; search another name";
+        return searched() + " has no game called \"" + term_ + "\". Try another name";
     }
     return lucent::text::counted(candidates_.size(), "game") + " on " + searched() + " for \"" +
            term_ + "\"";

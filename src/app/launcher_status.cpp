@@ -151,8 +151,7 @@ ui::LauncherBadge downloadsBadge(std::span<const DownloadRow> rows, std::size_t 
     double fractions = 0.0;
     int measured = 0;
     for (const DownloadRow& row : rows) {
-        // An update on offer is not under way until the player asks for it.
-        if (ended(row.state) || row.state == DownloadState::Available) {
+        if (ended(row.state)) {
             continue;
         }
         badge.state = ui::ServiceState::Ready;

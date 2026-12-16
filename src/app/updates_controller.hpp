@@ -1,6 +1,8 @@
 // updates_controller — what the Updates pane holds and does: a tab per kind of update that
 // applies here. Games lists the installed store games their store has a newer build of (S036)
-// and updates one the way its details page does; openSU shows this build, the newest release
+// and updates one the way its details page does, or all of them through `Installs`' queue;
+// Emulators lists the emulators, cores and packs openSU downloaded that have a newer version and
+// queues one or all of them in `EmulatorDownloads`; openSU shows this build, the newest release
 // and Update (`update::SelfUpdate`) where openSU can update itself; the OS shows the image
 // running, a newer one and the one staged (`update::OsImage`) on the openSU OS image; Flatpaks
 // lists the player's Flatpaks with newer builds (`update::FlatpakUpdates`). The pane is the
@@ -33,6 +35,15 @@ class UpdatesController final : public ui::RowActions {
         std::string store;
     };
 
+    /// An emulator, core or pack openSU downloaded with a newer version out.
+    struct EmulatorUpdate {
+        std::string id;
+        std::string name;
+        /// The version in use and the newest.
+        std::string have;
+        std::string newest;
+    };
+
     /// The jobs that apply here; a null one's tab is left out.
     struct Jobs {
         update::SelfUpdate* self{};
@@ -47,6 +58,12 @@ class UpdatesController final : public ui::RowActions {
         std::function<std::vector<GameUpdate>()> games;
         /// Starts game `id`'s update as its details page's Update does, which tells the player.
         std::function<void(const std::string& id)> updateGame;
+        /// Queues every game's update, which tells the player.
+        std::function<void()> updateGames;
+        /// The emulators, cores and packs with an update.
+        std::function<std::vector<EmulatorUpdate>()> emulators;
+        /// Starts or queues the download of `id`'s newest version; empty, else why not.
+        std::function<std::string(const std::string& id)> updateEmulator;
         /// Shows the Downloads screen on its Updates tab.
         std::function<void()> show;
         /// Whether the Downloads screen shows its Updates tab.
@@ -71,7 +88,7 @@ class UpdatesController final : public ui::RowActions {
     /// Takes the jobs' news; the rows follow it. Main loop only.
     void service();
 
-    /// How many updates wait for the player: games, openSU, the OS image and Flatpaks.
+    /// How many updates wait for the player: games, emulators, openSU, the OS image and Flatpaks.
     [[nodiscard]] std::size_t pending() const;
     /// The About row's value: the newer openSU there is, else how many updates wait.
     [[nodiscard]] std::string summary() const;
@@ -86,6 +103,9 @@ class UpdatesController final : public ui::RowActions {
 
   private:
     [[nodiscard]] ui::SettingsCategory gamesTab() const;
+    [[nodiscard]] ui::SettingsCategory emulatorsTab() const;
+    /// Queues every emulator update and says how many.
+    void updateEmulators();
     [[nodiscard]] ui::SettingsCategory openSuTab() const;
     [[nodiscard]] ui::SettingsCategory osTab() const;
     [[nodiscard]] ui::SettingsCategory flatpaksTab() const;

@@ -287,12 +287,7 @@ void DetailsController::run(const std::string& rowId, int /*step*/) {
     if (id == ui::detailsLaunchId || id == ui::detailsInstallId) {
         start(*game);
     } else if (id == ui::detailsUpdateId) {
-        // An update under way is shown where it runs.
-        if (hooks_.updating(*game)) {
-            hooks_.openDownloads(game->id);
-        } else {
-            update_.request(*game);
-        }
+        update_.request(*game);
     } else if (id == ui::detailsDefaultId) {
         hooks_.makeDefault(*game);
         // The player's own choice re-orders the page at once.
@@ -320,12 +315,7 @@ void DetailsController::run(const std::string& rowId, int /*step*/) {
         // The game leaves or joins the shelf the page was opened over.
         close();
     } else if (id == ui::detailsVerifyId) {
-        // A check under way is shown where it runs.
-        if (hooks_.verifying(*game)) {
-            hooks_.openDownloads(game->id);
-        } else {
-            update_.verify(*game);
-        }
+        update_.verify(*game);
     } else if (id == ui::detailsUninstallId) {
         uninstall(*game);
     } else if (id == ui::detailsRenameId) {
@@ -403,8 +393,8 @@ void DetailsController::toggleOwnPrefix(const library::Game& game) {
     const bool nowOwn = !own.contains(game.id);
     own.set(game.id, nowOwn);
     preferences_.save();
-    hooks_.say(game.title + (nowOwn ? " gets a Wine prefix of its own"
-                                    : " shares the Wine prefix again; its own is kept"),
+    hooks_.say(game.title + (nowOwn ? " gets a Wine prefix of its own."
+                                    : " shares the Wine prefix again, and its own is kept."),
                false);
     refresh();
 }
@@ -420,8 +410,8 @@ void DetailsController::toggleWindowsBuild(const library::Game& game) {
     preferences_.save();
     const std::string build = windows ? "Windows" : std::string{library::ownSystemName};
     hooks_.say(game.installed ? game.title + " installs its " + build +
-                                    " build next time; uninstall it to switch now"
-                              : game.title + " installs its " + build + " build",
+                                    " build next time. Uninstall it to switch now."
+                              : game.title + " installs its " + build + " build.",
                false);
     refresh();
 }

@@ -936,7 +936,7 @@ void togglesChoicesAndSliderPersist(const fs::path& root) {
         rig.focus("system.nightLight");
         const ui::SettingsRow night = rig.rowOf("system.nightLight");
         expect(night.choices.size() == 3 && night.choices[night.chosen] == "Same as desktop" &&
-                   night.note == "For session mode; here the desktop's own night light applies",
+                   night.note == "For session mode. Here the desktop's own night light applies",
                "the night light follows the desktop, and says where it applies");
         rig.act(Button::A);
         rig.act(Button::Down);
@@ -1914,7 +1914,7 @@ void steamGridDbKeyIsEnteredAndForgotten(const fs::path& root) {
     expect(!rig.artworkSettings.typing() && !rig.pad.isOpen(), "Submit closes the card");
     expect(serviceUntil(rig,
                         [&] {
-                            return saidSomething(rig, "not a SteamGridDB key", true);
+                            return saidSomething(rig, "isn't a SteamGridDB key", true);
                         }),
            "a line that is not a key is refused");
 

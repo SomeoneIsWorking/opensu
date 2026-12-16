@@ -109,7 +109,8 @@ void followsTheScreen() {
     rig.read(sound, "not available", true, false);
     expect(sound.deviceName().empty() && sound.environment().empty(),
            "a TV without sound now leaves the system default");
-    expect(sound.summary() == "58UHD_LCD_TV (DP-2) has no sound now; the system default plays",
+    expect(sound.summary() ==
+               "58UHD_LCD_TV (DP-2) has no sound right now, so sound plays on the system default",
            "which is said");
 }
 

@@ -21,7 +21,6 @@ constexpr auto pollInterval = std::chrono::seconds{1};
 constexpr auto steamLimit = std::chrono::minutes{2};
 
 /// The finished report's line, which the toast follows the title with.
-constexpr std::string_view uninstalled = "uninstalled";
 
 } // namespace
 
@@ -61,14 +60,14 @@ Removal UninstallJob::removal(const library::Game& game,
         if (library::gog::ownedFolder(*record, paths_.gameRoot(folder, game.sourceId))) {
             return Removal{.what = "deletes the GOG copy at " + record->path.string()};
         }
-        return Removal{.what = "forgets the GOG copy; " + record->path.string() + " is kept"};
+        return Removal{.what = "forgets the GOG copy and keeps " + record->path.string()};
     }
     case library::Source::Own:
         return Removal{.refusal =
-                           OPENSU_DISPLAY_NAME " never deletes your own games; Remove from library "
-                                               "forgets one"};
+                           OPENSU_DISPLAY_NAME " never deletes your own games. Remove from library "
+                                               "forgets one."};
     case library::Source::Remote:
-        return Removal{.refusal = "a game on another " OPENSU_DISPLAY_NAME " is removed there"};
+        return Removal{.refusal = "A game on another " OPENSU_DISPLAY_NAME " is removed there."};
     case library::Source::Rom:
         break;
     }
@@ -96,7 +95,7 @@ void UninstallJob::run(const std::stop_token& stop, const std::string& appId) {
         return;
     case library::Source::Remote:
         post(Report{.finished = true,
-                    .failure = "a game on another " OPENSU_DISPLAY_NAME " is removed there"});
+                    .failure = "A game on another " OPENSU_DISPLAY_NAME " is removed there."});
         return;
     case library::Source::Rom:
         break;
@@ -118,7 +117,7 @@ void UninstallJob::uninstallSteam(const std::stop_token& stop, const std::string
     while (!stop.stop_requested()) {
         if (!steam_.hasManifest(appId)) {
             lucent::info("steam", "{} is uninstalled", title());
-            post(Report{.line = std::string{uninstalled}, .finished = true});
+            post(Report{.line = title() + " is uninstalled.", .finished = true});
             return;
         }
         if (std::chrono::steady_clock::now() > deadline) {
@@ -152,7 +151,7 @@ void UninstallJob::uninstallFumarole(const std::stop_token& stop, const std::str
                                                 std::to_string(*status))});
     } else {
         lucent::info("fumarole", "{} is uninstalled", title());
-        post(Report{.line = std::string{uninstalled}, .finished = true});
+        post(Report{.line = title() + " is uninstalled.", .finished = true});
     }
 }
 
@@ -180,7 +179,7 @@ void UninstallJob::uninstallEpic(const std::stop_token& stop, const std::string&
                                                 std::to_string(*status))});
     } else {
         lucent::info("epic", "{} is uninstalled", title());
-        post(Report{.line = std::string{uninstalled}, .finished = true});
+        post(Report{.line = title() + " is uninstalled.", .finished = true});
     }
 }
 
@@ -194,7 +193,7 @@ void UninstallJob::uninstallGog(const std::string& gameId) {
         }
         post(Report{.line = "Removing its files"});
         const fs::path root = paths_.gameRoot(folder_, gameId);
-        std::string line{uninstalled};
+        std::string line = title() + " is uninstalled.";
         if (const std::optional<fs::path> owned = library::gog::ownedFolder(*record, root)) {
             std::error_code ec;
             fs::remove_all(*owned, ec);
@@ -206,10 +205,11 @@ void UninstallJob::uninstallGog(const std::string& gameId) {
             // The game's root, once gogdl's folder was all it held.
             fs::remove(owned->parent_path(), ec);
         } else {
-            line = "forgotten; " + record->path.string() + " is kept";
+            line =
+                title() + " is forgotten, and its files in " + record->path.string() + " are kept.";
         }
         records_.remove(gameId);
-        lucent::info("gog", "{} is {}", title(), line);
+        lucent::info("gog", "{}", line);
         post(Report{.line = std::move(line), .finished = true});
     } catch (const std::runtime_error& error) {
         post(Report{.finished = true, .failure = error.what()});

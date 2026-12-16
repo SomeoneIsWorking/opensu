@@ -22,7 +22,7 @@ std::string rowId(const PluginInfo& info) {
 std::string stateOf(const PluginInfo& info, bool consent) {
     switch (info.state) {
     case PluginInfo::State::Off:
-        return consent ? "Off; turning it on asks you to accept what it can use" : "Off";
+        return consent ? "Off. Turning it on asks you to accept what it can use" : "Off";
     case PluginInfo::State::Loading:
         return "Starting";
     case PluginInfo::State::Stopped:
@@ -54,7 +54,7 @@ ui::SettingsCategory PluginSettings::page() const {
         const std::string origin = info.bundled ? "Bundled" : "Added by you";
         if (info.state == PluginInfo::State::Refused) {
             page.rows.push_back(ui::makeRow(rowId(info), RowKind::Info, info.manifest.name,
-                                            origin + "; " + stateOf(info, false), "Cannot run"));
+                                            origin + ". " + stateOf(info, false), "Cannot run"));
             continue;
         }
         page.rows.push_back(ui::makeToggle(rowId(info), info.manifest.name,

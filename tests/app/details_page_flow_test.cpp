@@ -131,6 +131,13 @@ struct Rig {
                                            [this](const library::Game& checked) {
                                                calls.push_back("verify " + checked.id);
                                                return std::string{};
+                                           },
+                                           [this](const library::Game& asked) {
+                                               return asked.id == updatingId ||
+                                                      asked.id == verifyingId;
+                                           },
+                                           [this](const library::Game& shown) {
+                                               calls.push_back("downloads " + shown.id);
                                            }}},
           controller{app::DetailsController::Place{ui.navigator, chrome, images}, sounds,
                      app::DetailsController::Services{preferences, gameSettings, downloads,
@@ -546,17 +553,17 @@ void uninstallAsksFirst(const fs::path& dir) {
            "Back keeps the game and the page");
     rig.press({Action::Accept, Action::Accept});
     expect((rig.calls ==
-            std::vector<std::string>{"uninstall epic:Fortnite", "say uninstalling Fortnite"}) &&
+            std::vector<std::string>{"uninstall epic:Fortnite", "say Uninstalling Fortnite."}) &&
                rig.top() == "details.more",
            "A, A starts the uninstall and the page stays");
     rig.calls.clear();
     rig.refusal = "Fortnite is still installing";
     rig.press({Action::Accept});
-    expect(
-        (rig.calls ==
-         std::vector<std::string>{"say cannot uninstall Fortnite: Fortnite is still installing"}) &&
-            rig.top() == "details.more",
-        "a refused Uninstall says why and asks nothing");
+    expect((rig.calls ==
+            std::vector<std::string>{
+                "say Couldn't uninstall Fortnite. Fortnite is still installing."}) &&
+               rig.top() == "details.more",
+           "a refused Uninstall says why and asks nothing");
 }
 
 void updateStartsWithOnePress(const fs::path& dir) {
@@ -577,7 +584,7 @@ void updateStartsWithOnePress(const fs::path& dir) {
     rig.press({Action::Down});
     expect(rig.focused() == ui::detailsUpdateId, "Update follows Play");
     rig.press({Action::Accept});
-    expect((rig.calls == std::vector<std::string>{"update gog:2", "say updating Beta"}) &&
+    expect((rig.calls == std::vector<std::string>{"update gog:2", "say Updating Beta."}) &&
                rig.controller.isOpen(),
            "one press starts the update and the page stays");
     rig.calls.clear();
@@ -596,7 +603,7 @@ void updateStartsWithOnePress(const fs::path& dir) {
     rig.updateRefusal = "Beta is running";
     rig.press({Action::Accept});
     expect((rig.calls ==
-            std::vector<std::string>{"update gog:2", "say cannot update Beta: Beta is running"}),
+            std::vector<std::string>{"update gog:2", "say Couldn't update Beta. Beta is running."}),
            "a refused update says why");
 }
 
@@ -614,7 +621,7 @@ void verifyFilesStartsWithOnePress(const fs::path& dir) {
     const std::string row = ui::copyRowId(rig.game.id, ui::detailsVerifyId);
     rig.controller.run(row, 0);
     expect((rig.calls ==
-            std::vector<std::string>{"verify steam:268910", "say verifying Cuphead's files"}) &&
+            std::vector<std::string>{"verify steam:268910", "say Checking Cuphead's files."}) &&
                rig.top() == "details.more",
            "Verify files starts at once and the page stays");
     rig.calls.clear();
@@ -639,7 +646,7 @@ void winePrefixIsChosenPerGame(const fs::path& dir) {
         rig.row(ui::detailsWinePrefixId).value == ui::ownPrefix &&
             settings::Store{dir / "settings.json"}.load().ownWinePrefixes.contains("epic:Fortnite"),
         "stepping gives the game its own prefix and keeps that");
-    expect(rig.calls == std::vector<std::string>{"say Fortnite gets a Wine prefix of its own"},
+    expect(rig.calls == std::vector<std::string>{"say Fortnite gets a Wine prefix of its own."},
            "the player is told");
     rig.controller.run(row, 1);
     expect(rig.row(ui::detailsWinePrefixId).value == ui::sharedPrefix &&

@@ -23,7 +23,8 @@ void SteamUpdateJob::run(const std::stop_token& stop, const std::string& appId) 
         return;
     }
     lucent::info("steam", "{}: {} queued", title(), verify_ ? "verify" : "update");
-    post(Report{.line = verify_ ? "verifying in Steam" : "update queued in Steam",
+    post(Report{.line = verify_ ? "Steam is checking " + title() + "'s files."
+                                : "Steam has " + title() + "'s update in its download queue.",
                 .finished = true});
 }
 

@@ -12,6 +12,7 @@
 #include <optional>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include "library/gog_installs.hpp"
 #include "library/gog_token.hpp"
@@ -119,19 +120,19 @@ exit 0
 
     Game rom = fortnite;
     rom.source = Source::Rom;
-    expect(installs.update(rom) == OPENSU_DISPLAY_NAME " does not update ROMs",
+    expect(installs.update(rom) == OPENSU_DISPLAY_NAME " doesn't update ROMs.",
            "a ROM is never updated");
     Game absent = fortnite;
     absent.installed = false;
-    expect(installs.update(absent) == "Fortnite is not installed",
+    expect(installs.update(absent) == "Fortnite isn't installed.",
            "a game that is not installed is not updated");
     playing = fortnite.id;
-    expect(installs.update(fortnite) == "Fortnite is running" && !installs.running(),
+    expect(installs.update(fortnite) == "Fortnite is running." && !installs.running(),
            "a game that runs is not updated");
     playing.clear();
     Game current = fortnite;
     current.updateAvailable = false;
-    expect(installs.update(current) == "Fortnite is up to date",
+    expect(installs.update(current) == "Fortnite is up to date.",
            "a game with no update known is not updated");
 
     expect(installs.update(fortnite).empty(), "the update starts");
@@ -141,18 +142,27 @@ exit 0
            "its state says it is an Epic update");
     Game other = updatable(Source::Epic, "Other", "Other");
     other.installed = false;
-    expect(!installs.start(other) && installs.busy() == "Fortnite is still updating",
-           "no install starts while an update runs");
-    expect(installs.uninstall(fortnite) == "Fortnite is still updating" &&
-               installs.update(fortnite) == "Fortnite is still updating",
-           "nor an uninstall or a second update");
+    expect(installs.start(other).empty(), "an install asked for while an update runs waits");
+    Game third = updatable(Source::Epic, "Third", "Third");
+    third.installed = false;
+    expect(installs.start(third).empty() && installs.remove(Source::Epic, "Third"),
+           "a waiting install can be taken off the queue");
+    expect(installs.uninstall(fortnite).empty() && installs.update(fortnite).empty(),
+           "a game under way takes no second job");
+    expect(installs.waiting() == std::vector<Installs::Waiting>{{.store = Source::Epic,
+                                                                 .work = Installs::Work::Install,
+                                                                 .id = "Other",
+                                                                 .title = "Other"}},
+           "only the install waits, after the update");
+    expect(installs.underWay(other) && installs.underWay(fortnite) && !installs.underWay(third),
+           "the running and the waiting game are under way");
     const InstallJob::Report end = finish(installs);
     expect(end.failure.empty() && !end.cancelled, "the update ends done");
     expect(line(dir / "calls", 0) == "update Fortnite --update-only -y --skip-sdl",
            "it runs `legendary update <app> --update-only -y --skip-sdl`");
 
-    expect(installs.start(other), "an install starts after it");
-    expect(finish(installs).failure.empty(), "and ends");
+    expect(finish(installs).failure.empty() && installs.waiting().empty(),
+           "the waiting install runs after it and ends");
     expect(line(dir / "calls", 1) == "install Other -y --skip-sdl",
            "the next install is an install again");
 }
@@ -214,13 +224,13 @@ void testGog(const fs::path& dir) {
     Game eight = updatable(Source::Gog, "8", "Eight");
     eight.installed = false;
     eight.builds = {.windows = true, .linuxNative = true, .mac = true};
-    expect(installs.start(eight) && finish(installs).failure.empty(), "a GOG install ends");
+    expect(installs.start(eight).empty() && finish(installs).failure.empty(), "a GOG install ends");
     const std::optional<Installed> installed = records.find("8");
     expect(installed && installed->build == "B-8",
            "an install records the build gogdl left in the game's folder");
 
     expect(installs.update(updatable(Source::Gog, "7", "Seven")) == OPENSU_DISPLAY_NAME
-               " has no record of the GOG install",
+               " has no record of the GOG install.",
            "a GOG game with no record is not updated");
     const fs::path seven = data / "gog-games/7/Seven";
     fs::create_directories(seven);
@@ -252,7 +262,7 @@ void testSteam(const fs::path& dir) {
                           return false;
                       }};
     expect(installs.update(updatable(Source::Steam, "1628350", "Deep Game")) ==
-                   "Steam is not running" &&
+                   "Steam isn't running." &&
                !installs.running(),
            "a Steam update is refused while Steam is not running");
 
@@ -268,7 +278,7 @@ void testSteam(const fs::path& dir) {
                        control};
     expect(job.start("1628350", "Deep Game"), "a Steam update starts");
     const InstallJob::Report end = finish(job);
-    expect(end.failure.empty() && end.line == "update queued in Steam",
+    expect(end.failure.empty() && end.line == "Steam has Deep Game's update in its download queue.",
            "it ends once Steam has the update queued");
     expect(fake.calls().back() == "SteamClient.Downloads.ResumeAppUpdate(1628350, \"0\")",
            "it starts the update as Steam's own Update button does");

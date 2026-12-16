@@ -1,5 +1,6 @@
 #include "remote_play.hpp"
 #include "slow_fill.hpp"
+#include "ui/message_text.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -665,7 +666,9 @@ void RemotePlay::continueHere() {
         lucent::info("remote", "the player here takes its seat in {} back from {}", hosted.title,
                      name);
     }
-    hooks_.say("Continued " + hosted.title + " here; " + name + "'s stream ended", false);
+    hooks_.say("You're playing " + hosted.title + " here now, and the stream to " + name +
+                   " has stopped.",
+               false);
     static_cast<void>(free(hosted, seat));
 }
 
@@ -731,7 +734,7 @@ void RemotePlay::answerInvitation(const std::string& hostId, bool join) {
 void RemotePlay::start(const library::Game& game, stream::wire::PadMapping mapping,
                        stream::PictureMemory pictures, stream::PictureSize shownIn, bool takeOver) {
     if (playing()) {
-        hooks_.say("remote play is already on", true);
+        hooks_.say("Remote play is already on.", false);
         return;
     }
     game_ = game;
@@ -840,7 +843,7 @@ void RemotePlay::hold(Hosted& hosted, Guest& guest) {
     guest.heldSince = Clock::now();
     lucent::info("remote", "{} went quiet; its seat in {} is held for {} s", guest.peer.name,
                  hosted.title, seatHold.count());
-    hooks_.say(guest.peer.name + " dropped; their seat is held", false);
+    hooks_.say(guest.peer.name + " dropped out, and their seat is kept for them.", false);
 }
 
 void RemotePlay::publishSeats() {
@@ -1085,7 +1088,7 @@ void RemotePlay::serviceGuest() {
         } catch (const std::runtime_error& failure) {
             drop();
             lucent::warn("remote", "remote play cannot start: {}", failure.what());
-            hooks_.say("Remote play cannot start: " + std::string{failure.what()}, true);
+            hooks_.say("Remote play couldn't start. " + ui::sentence(failure.what()), true);
             return;
         }
         joined_ = answer->offer->joined;
@@ -1226,7 +1229,7 @@ void RemotePlay::startFrameGen(std::optional<std::string> packed, std::string wh
     if (!frameGen_) {
         frameGenOff_ = why;
         lucent::warn("framegen", "frame generation for {} is off: {}", game_.title, why);
-        hooks_.say("Frame generation is off: " + why, true);
+        hooks_.say("Frame generation is off. " + ui::sentence(why), true);
         return;
     }
     lucent::info("framegen", "frame generation for {} by {}", game_.title, by);
@@ -1391,7 +1394,7 @@ std::optional<stream::GuestVideo::Frame> RemotePlay::takePicture(std::uint64_t n
     if (frameGen_ && frameGen_->failed()) {
         frameGen_.reset();
         filling_ = false;
-        frameGenOff_ = "it failed; see the log";
+        frameGenOff_ = "it failed, and the log says why";
         hooks_.say("Frame generation stopped", true);
     }
     // The generator takes the frames itself as they are decoded.

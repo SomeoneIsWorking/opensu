@@ -30,12 +30,12 @@ std::string claimText(const giveaways::Offer& offer) {
         return "Claim opens its store page in Steam when " OPENSU_DISPLAY_NAME
                "'s Steam is running, else in "
                "your "
-               "browser; add it to your account there.";
+               "browser. Add it to your account there.";
     case library::Source::Epic:
-        return "Claim opens its page on the Epic Games Store in your browser; sign in there and "
+        return "Claim opens its page on the Epic Games Store in your browser. Sign in there and "
                "press Get.";
     case library::Source::Gog:
-        return "Claim opens GOG's page in your browser; add it to your library there with your GOG "
+        return "Claim opens GOG's page in your browser. Add it to your library there with your GOG "
                "account.";
     case library::Source::Rom:
     case library::Source::Own:
@@ -75,7 +75,7 @@ std::unique_ptr<tk::Widget> GiveawaysScreen::build(const tk::Theme& theme) {
     if (offers.empty()) {
         frame.body
             ->add<tk::Label>("No free-to-keep games right now. They are checked a few "
-                             "times a day; X checks again.",
+                             "times a day, and X checks again.",
                              tk::TextRole::Body, true)
             .colour(theme.colours.inkMuted);
         return std::move(frame.root);

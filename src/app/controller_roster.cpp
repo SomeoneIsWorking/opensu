@@ -8,6 +8,9 @@ bool ControllerRoster::note(const gamepad::Event& event) {
     if (event.kind != gamepad::Event::Kind::Button || event.source.empty()) {
         return false;
     }
+    if (event.pressed) {
+        lastPressed_ = event.source;
+    }
     std::vector<gamepad::Button>& held = held_[event.source];
     const auto at = std::ranges::find(held, event.button);
     if (event.pressed && at == held.end()) {

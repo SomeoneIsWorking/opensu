@@ -159,6 +159,7 @@
 #include "steamgriddb_covers.hpp"
 #include "together_questions.hpp"
 #include "top_bar_clock.hpp"
+#include "ui/message_text.hpp"
 #include "ui/shell.hpp"
 #include "uninstall_prompt.hpp"
 #include "update_request.hpp"
@@ -772,6 +773,12 @@ class ShellApp final {
                              },
                              [this](const library::Game& game) {
                                  return panels_.installs().verify(game);
+                             },
+                             [this](const library::Game& game) {
+                                 return panels_.installs().underWay(game);
+                             },
+                             [this](const library::Game& game) {
+                                 openDownloads(game.id);
                              }}};
     /// The pages that change the player's folders.
     FolderController folders_{
@@ -831,7 +838,7 @@ class ShellApp final {
             },
             [this] {
                 reloadCatalog();
-                shell_.setToast("library refreshed");
+                shell_.setToast("The library is up to date.");
             },
             [this](const library::Folder& folder) {
                 settingsScreen_.configure(folder);
@@ -1082,24 +1089,21 @@ class ShellApp final {
                 if (!board.installing(game.id)) {
                     return std::nullopt;
                 }
-                const std::optional<int> percent = percentOf(*board.find(game.id));
-                return percent ? std::to_string(*percent) + "%" : std::string{};
+                return board.figure(game.id);
             },
             [this](const library::Game& game) -> std::optional<std::string> {
                 const DownloadsBoard& board = downloadsScreen_.board();
                 if (!board.updating(game.id)) {
                     return std::nullopt;
                 }
-                const std::optional<int> percent = percentOf(*board.find(game.id));
-                return percent ? std::to_string(*percent) + "%" : std::string{};
+                return board.figure(game.id);
             },
             [this](const library::Game& game) -> std::optional<std::string> {
                 const DownloadsBoard& board = downloadsScreen_.board();
                 if (!board.verifying(game.id)) {
                     return std::nullopt;
                 }
-                const std::optional<int> percent = percentOf(*board.find(game.id));
-                return percent ? std::to_string(*percent) + "%" : std::string{};
+                return board.figure(game.id);
             },
             [this](const library::Game& game) {
                 // A copy under way is shown where it runs.
@@ -1181,6 +1185,11 @@ class ShellApp final {
                                                  .openKeyboard =
                                                      [this] {
                                                          openGameKeyboard();
+                                                     },
+                                                 .disconnectPad =
+                                                     [this](const std::string& source) {
+                                                         return devicesScreen_.disconnectPad(
+                                                             source);
                                                      },
                                                  .say =
                                                      [this](const std::string& text, bool isError) {
@@ -1983,16 +1992,17 @@ class ShellApp final {
         resolved_.ledsStandIn.empty() ? device::RingLights::find()
                                       : device::RingLights::find(resolved_.ledsStandIn),
         host_.rootHelper.get(),
-        RingLightSettings::Hooks{.refused =
-                                     [this](const std::string& why) {
-                                         shell_.setToast("Stick lights: " + why, true);
-                                     },
-                                 .allowColours =
-                                     [this] {
-                                         if (rootHelperInstall_) {
-                                             rootHelperInstall_->begin();
-                                         }
-                                     }}};
+        RingLightSettings::Hooks{
+            .refused =
+                [this](const std::string& why) {
+                    shell_.setToast("Couldn't change the stick lights. " + ui::sentence(why), true);
+                },
+            .allowColours =
+                [this] {
+                    if (rootHelperInstall_) {
+                        rootHelperInstall_->begin();
+                    }
+                }}};
     /// Each pad's calibration, handed to the pads at start.
     PadCalibrationFlow padCalibration_{shell_.screens().navigator(),
                                        preferences_,
@@ -2044,6 +2054,30 @@ class ShellApp final {
                     if (found != games_.end()) {
                         updateRequest_.request(*found);
                     }
+                },
+            .updateGames =
+                [this] {
+                    std::vector<library::Game> found;
+                    for (const library::Game& game : games_) {
+                        if (game.installed && game.updateAvailable &&
+                            game.source != library::Source::Rom) {
+                            found.push_back(game);
+                        }
+                    }
+                    updateRequest_.requestAll(found);
+                },
+            .emulators =
+                [this] {
+                    std::vector<UpdatesController::EmulatorUpdate> found;
+                    for (const EmulatorDownloads::Update& update : emulatorDownloads_.updates()) {
+                        found.push_back({update.id, emulatorDownloads_.nameOf(update.id),
+                                         update.have.version, update.newest.version});
+                    }
+                    return found;
+                },
+            .updateEmulator =
+                [this](const std::string& id) {
+                    return emulatorDownloads_.start(id);
                 },
             .show =
                 [this] {

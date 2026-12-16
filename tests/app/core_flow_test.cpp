@@ -147,6 +147,11 @@ struct Rig {
                                                         },
                                                         [](const library::Game&) {
                                                             return std::string{};
+                                                        },
+                                                        [](const library::Game&) {
+                                                            return false;
+                                                        },
+                                                        [](const library::Game&) {
                                                         }}};
     library::Game shown = game();
     app::DetailsController details{

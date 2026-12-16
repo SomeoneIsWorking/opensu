@@ -340,7 +340,7 @@ void FolderController::askName(std::string title, std::string start,
     navigator_.push(std::make_unique<ui::EntryScreen>(
         ui::Entry{.id = std::string{nameCardId},
                   .title = std::move(title),
-                  .note = "Folders hold games; a game can be in several.",
+                  .note = "Folders hold games, and a game can be in several.",
                   .label = "Name",
                   .placeholder = "Folder name",
                   .secret = false,

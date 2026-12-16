@@ -7,6 +7,7 @@
 #include "fumarole_qr_screen.hpp"
 #include "integration_options.hpp"
 #include "row_page_screen.hpp"
+#include "ui/message_text.hpp"
 
 namespace opensu::app {
 namespace {
@@ -122,7 +123,7 @@ ui::SettingsCategory IntegrationWizard::page(Step step) const {
         page.rows.push_back(ui::makeRow("wizard.copy.waiting", ui::RowKind::Info,
                                         signingIn_ ? "Signing in" : "Waiting for " + host,
                                         signingIn_ ? "fumarole signs in with the copy"
-                                                   : "Allow it on " + host + "; Back stops waiting",
+                                                   : "Allow it on " + host + ". Back stops waiting",
                                         {}));
         break;
     }
@@ -161,7 +162,7 @@ void IntegrationWizard::copyFrom(const std::string& peerId) {
                             arrival->answer.emplace(std::move(login), std::move(why));
                         });
     if (!asked) {
-        hooks_.toast("Cannot ask " + peer->name + " now; try again", true);
+        hooks_.toast("Couldn't reach " + peer->name + " just now. Try again in a moment.", true);
         return;
     }
     copying_ = *peer;
@@ -199,7 +200,9 @@ void IntegrationWizard::serviceCopy() {
         copying_.reset();
         arrival_.reset();
         closeFrom(copyPageId);
-        hooks_.toast("No Steam sign-in from " + host + ": " + answer->second, true);
+        hooks_.toast("Couldn't get the Steam sign-in from " + host + ". " +
+                         ui::sentence(answer->second),
+                     true);
         return;
     }
     signingIn_ = true;
@@ -217,13 +220,13 @@ void IntegrationWizard::run(const std::string& id, int step) {
         const std::vector<SteamMode> modes = integrations_.modesOffered();
         if (integrations_.loginSession() || modes.size() < 2) {
             staged_.steamMode = settings::Integrations::defaultMode(integrations_.loginSession());
-            finish("Steam added; it asks for your login when it starts");
+            finish("Steam is added, and it asks for your login when it starts.");
         } else {
             show(Step::Mode);
         }
     } else if (id.starts_with(modePrefix)) {
         staged_.steamMode = settings::steamModeOf(std::string_view{id}.substr(modePrefix.size()));
-        finish("Steam added; it asks for your login when it starts");
+        finish("Steam is added, and it asks for your login when it starts.");
     } else if (id == loginQrId) {
         signingIn_ = true;
         fumarole_.start(FumaroleSignIn::Way::Qr);

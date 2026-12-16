@@ -141,7 +141,8 @@ void everyActionHasAHandlerNameAndKey() {
                                 action == Action::LoadState || action == Action::ResetGame ||
                                 action == Action::Devices || action == Action::Home ||
                                 action == Action::Downloads;
-        const bool padOnly = action == Action::Keyboard || action == Action::GuideToGame;
+        const bool padOnly = action == Action::Keyboard || action == Action::GuideToGame ||
+                             action == Action::DisconnectController;
         expect(s.primary(action).has_value() != (gameAction || padOnly),
                "an action has a key, but the game actions, the keyboard and Guide to the game ship "
                "without one");

@@ -564,8 +564,9 @@ void steamInputRefusesTheMapping(const fs::path& dir) {
     expect(rig.row("steam").value == "On" && rig.onDisk().steamInputOf(game.id) == true,
            "Steam Input is turned on for the game and kept");
     expect(rig.editor.forGame(game).empty(), "and no mapping applies to it");
-    expect(rig.page.note() == "Steam Input has this game: no mapping applies; " OPENSU_DISPLAY_NAME
-                              "'s chords still work",
+    expect(rig.page.note() ==
+               "Steam Input has this game, so no mapping applies. " OPENSU_DISPLAY_NAME
+               "'s chords still work",
            "the page says why");
 
     const std::size_t before = rig.said.size();

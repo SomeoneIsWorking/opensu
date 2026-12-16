@@ -5,6 +5,8 @@
 #include <type_traits>
 #include <utility>
 
+#include "ui/message_text.hpp"
+
 namespace opensu::app {
 namespace {
 
@@ -82,9 +84,17 @@ std::optional<int> BluetoothSession::batteryOf(const std::string& address) const
     return std::nullopt;
 }
 
+const host::BluetoothDevice* BluetoothSession::deviceOf(const std::string& address) const {
+    const std::string wanted = lowered(address);
+    const auto found = std::ranges::find_if(state_.devices, [&wanted](const auto& device) {
+        return lowered(device.address) == wanted;
+    });
+    return found == state_.devices.end() ? nullptr : &*found;
+}
+
 template <class Work> std::string BluetoothSession::start(std::string busy, Work work) {
     if (changing_.valid()) {
-        return busyWith_ + " is not finished yet";
+        return busyWith_ + " isn't finished yet.";
     }
     if (reading_.valid()) {
         // A read in flight is about to be stale; wait for it, it takes milliseconds.
@@ -149,13 +159,14 @@ std::string BluetoothSession::pair(const host::BluetoothDevice& device) {
         // A trusted device reconnects on its own; either step failing leaves it paired.
         std::string trouble;
         if (const std::string refused = backend.setTrusted(device.path, true); !refused.empty()) {
-            trouble = "could not trust it: " + refused;
+            trouble = "It couldn't be trusted. " + ui::sentence(refused);
         }
         if (const std::string refused = backend.connect(device.path); !refused.empty()) {
-            trouble += (trouble.empty() ? "" : "; ") + std::string{"could not connect: "} + refused;
+            trouble += (trouble.empty() ? "" : " ") + std::string{"It couldn't connect. "} +
+                       ui::sentence(refused);
         }
-        return trouble.empty() ? BluetoothNotice{"Paired and connected " + device.name, false}
-                               : BluetoothNotice{"Paired " + device.name + "; " + trouble, true};
+        return trouble.empty() ? BluetoothNotice{"Paired and connected " + device.name + ".", false}
+                               : BluetoothNotice{"Paired " + device.name + ". " + trouble, true};
     });
 }
 

@@ -104,9 +104,16 @@ class EmulatorDownloads {
     void setStandalone(bool standalone);
 
     /// Downloads the latest release, core build, shader pack (`shaderPackId`) or the missing
-    /// overlay art (`overlayArtId`) of `id` and switches to it. Refused, with the reason, while
-    /// another download runs or for an emulator openSU cannot download.
+    /// overlay art (`overlayArtId`) of `id` and switches to it, now or, while another download
+    /// runs, after the ones queued before it. Refused, with the reason, for an emulator openSU
+    /// cannot download; one refused when its turn comes is told through `say`. Main loop only.
     [[nodiscard]] std::string start(std::string_view id);
+    /// The downloads waiting, in the order they run. Main loop only.
+    [[nodiscard]] const std::vector<std::string>& waiting() const noexcept {
+        return waiting_;
+    }
+    /// Takes `id` off the queue. Main loop only.
+    void dequeue(std::string_view id);
     /// Stops the running download of `id`; the version in use stays.
     void cancel(std::string_view id);
     /// The running download, or nothing; a download runs until service() reports its end.
@@ -236,6 +243,8 @@ class EmulatorDownloads {
     std::vector<Update> updates_;
     /// A check ended since the cores were last moved to their releases.
     bool movePending_{false};
+    /// The downloads asked for while another ran, in order.
+    std::vector<std::string> waiting_;
     /// The emulators whose core was moved, or tried, this run.
     std::set<std::string, std::less<>> moved_;
     /// Last, so they stop before what they use goes.

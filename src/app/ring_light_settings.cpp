@@ -130,18 +130,19 @@ std::vector<ui::SettingsRow> RingLightSettings::rows() const {
     if (helper_ != nullptr && !helper_->installed() && (throughHelper() || lights_->rogAlly())) {
         if (helper_->runs()) {
             rows.push_back(ui::makeRow(allowId, ui::RowKind::Action, "Stick light rainbow",
-                                       OPENSU_DISPLAY_NAME "'s root helper needs updating; one "
-                                                           "administrator password",
+                                       OPENSU_DISPLAY_NAME
+                                       "'s root helper needs updating, with one "
+                                       "administrator password",
                                        "Update"));
         } else if (throughHelper()) {
             rows.push_back(ui::makeRow(allowId, ui::RowKind::Action, "Stick light colours",
-                                       "This handheld's driver turns them off only; one "
+                                       "This handheld's driver can only turn them off. One "
                                        "administrator password lets " OPENSU_DISPLAY_NAME
                                        " set a colour",
                                        "Allow"));
         } else {
             rows.push_back(ui::makeRow(allowId, ui::RowKind::Action, "Stick light rainbow",
-                                       "The controller's own rainbow; one administrator password "
+                                       "The controller's own rainbow. One administrator password "
                                        "lets " OPENSU_DISPLAY_NAME " set it",
                                        "Allow"));
         }

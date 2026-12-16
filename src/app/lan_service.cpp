@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "gpu2d/ui/screen.hpp"
+#include "ui/message_text.hpp"
 
 #include "lan/dns_sd.hpp"
 #include "lucent/log.h"
@@ -106,7 +107,7 @@ void LanService::start() {
                                 .heard = hooks_.heard});
     } catch (const std::runtime_error& error) {
         lucent::error("lan", "LAN cannot start: {}", error.what());
-        hooks_.say("LAN cannot start: " + std::string{error.what()}, true);
+        hooks_.say("LAN couldn't start. " + ui::sentence(error.what()), true);
         return;
     }
     offerGames();
@@ -295,7 +296,7 @@ void LanService::pair(const std::string& peerId) {
     }
     std::string refusal;
     if (!node_->pair(peerId, refusal)) {
-        hooks_.say("Cannot pair: " + refusal, true);
+        hooks_.say("Couldn't pair. " + ui::sentence(refusal), true);
         return;
     }
     sounds_.play(audio::Effect::Open);
@@ -337,7 +338,7 @@ void LanService::forget(const std::string& peerId) {
         peer != peers.end() ? peer->name : std::string{"that " OPENSU_DISPLAY_NAME};
     std::string error;
     if (!node_->forget(peerId, error)) {
-        hooks_.say("Cannot remove " + shown + ": " + error, true);
+        hooks_.say("Couldn't remove " + shown + ". " + ui::sentence(error), true);
         return;
     }
     hooks_.say("Removed " + shown, false);
@@ -400,7 +401,7 @@ void LanService::answerQuestion(bool accept) {
     const lan::Peer guest = asked_->guest;
     std::string error;
     if (!node_->answer(guest.id, accept, error)) {
-        hooks_.say("Cannot pair with " + guest.name + ": " + error, true);
+        hooks_.say("Couldn't pair with " + guest.name + ". " + ui::sentence(error), true);
         return;
     }
     hooks_.say((accept ? "Accepted " : "Declined ") + guest.name, false);
@@ -428,7 +429,8 @@ void LanService::serviceCard() {
         hooks_.say(state->hostName + " declined to pair", true);
         break;
     case Phase::Failed:
-        hooks_.say("Cannot pair with " + state->hostName + ": " + state->problem, true);
+        hooks_.say("Couldn't pair with " + state->hostName + ". " + ui::sentence(state->problem),
+                   true);
         break;
     case Phase::Asking:
     case Phase::Waiting:

@@ -14,6 +14,7 @@
 #include "lucent/log.h"
 #include "retro/save_paths.hpp"
 #include "secrets/secret.hpp"
+#include "ui/message_text.hpp"
 
 namespace opensu::app {
 namespace {
@@ -143,7 +144,7 @@ void NetplayRun::ended(const library::Game& game) {
     std::string error;
     if (!fileio::writeWhole(session.profile, contentsOf(session.own), error)) {
         lucent::error("netplay", "the session's save stays at {}: {}", session.own.string(), error);
-        hooks_.say("The session's save could not be kept: " + error, true);
+        hooks_.say("Couldn't keep the session's save. " + ui::sentence(error), true);
         return;
     }
     lucent::info("netplay", "the session's save went back to {}", session.profile.string());

@@ -9,6 +9,7 @@
 #include "lucent/log.h"
 #include "screen_orientation.hpp"
 #include "settings/settings.hpp"
+#include "ui/message_text.hpp"
 #include "ui/moment_text.hpp"
 
 namespace opensu::app {
@@ -146,21 +147,22 @@ std::vector<SettingsRow> GuideMenuController::places() const {
         if (context_.remote && context_.joined) {
             rows.push_back(ui::withIcon(
                 asking(closeGameId, "Leave game",
-                       "You leave the game; it goes on on the " OPENSU_DISPLAY_NAME " it runs on.",
+                       "You leave the game, and it keeps going on the " OPENSU_DISPLAY_NAME
+                       " it runs on.",
                        "Leave"),
                 ui::Icon::Close));
         } else if (context_.remote) {
             rows.push_back(ui::withIcon(asking(closeGameId, "End remote play",
                                                "The game closes on the " OPENSU_DISPLAY_NAME
-                                               " it runs on; anything it has not "
+                                               " it runs on, and anything it hasn't "
                                                "saved is lost.",
                                                "End"),
                                         ui::Icon::Close));
         } else {
-            rows.push_back(
-                ui::withIcon(asking(closeGameId, "Close game",
-                                    "The game ends; anything it has not saved is lost.", "Close"),
-                             ui::Icon::Close));
+            rows.push_back(ui::withIcon(
+                asking(closeGameId, "Close game",
+                       "This closes the game, and anything it hasn't saved is lost.", "Close"),
+                ui::Icon::Close));
         }
         if (retroStatus_) {
             rows.push_back(
@@ -184,12 +186,12 @@ std::vector<SettingsRow> GuideMenuController::places() const {
             rows.push_back(ui::withIcon(action(rotateScreenId, "Rotate screen"), ui::Icon::Rotate));
             rows.push_back(ui::withIcon(action(saveStateId, "Save state"), ui::Icon::Bookmark));
             if (retroStatus_->hasState) {
-                rows.push_back(
-                    ui::withIcon(asking(loadStateId, "Load state",
-                                        "The game goes back to the state saved last; play since "
-                                        "then is lost.",
-                                        "Load"),
-                                 ui::Icon::StateLoad));
+                rows.push_back(ui::withIcon(
+                    asking(loadStateId, "Load state",
+                           "The game goes back to the last saved state, and anything you "
+                           "played since is lost.",
+                           "Load"),
+                    ui::Icon::StateLoad));
             } else {
                 rows.push_back(ui::withIcon(
                     ui::makeRow(loadStateId, RowKind::Info, "Load state", "No state saved", {}),
@@ -197,7 +199,7 @@ std::vector<SettingsRow> GuideMenuController::places() const {
             }
             rows.push_back(ui::withIcon(
                 asking(resetGameId, "Reset game",
-                       "The game starts over; play it has not saved is lost.", "Reset"),
+                       "The game starts over, and anything it hasn't saved is lost.", "Reset"),
                 ui::Icon::Reset));
             if (retroStatus_->resumedFrom) {
                 rows.push_back(ui::makeRow(resumedId, RowKind::Info, "Resumed session",
@@ -226,13 +228,14 @@ std::vector<SettingsRow> GuideMenuController::power() const {
     std::vector<SettingsRow> rows;
     if (power_ != nullptr) {
         rows.push_back(ui::withIcon(action(sleepId, "Sleep"), ui::Icon::QuickMoon));
-        rows.push_back(ui::withIcon(
-            asking(restartId, "Restart", "This computer restarts; a running game ends."),
-            ui::Icon::Reset));
         rows.push_back(
-            ui::withIcon(asking(shutDownId, "Shut down",
-                                "This computer turns off; a running game ends.", "Shut down"),
-                         ui::Icon::PowerButton));
+            ui::withIcon(asking(restartId, "Restart",
+                                "This restarts the computer and closes any game that's running."),
+                         ui::Icon::Reset));
+        rows.push_back(ui::withIcon(
+            asking(shutDownId, "Shut down",
+                   "This turns the computer off and closes any game that's running.", "Shut down"),
+            ui::Icon::PowerButton));
     }
     // As the login session, quitting only ends it and the display manager starts it again.
     if (session_ != nullptr && context_.loginSession) {
@@ -242,7 +245,7 @@ std::vector<SettingsRow> GuideMenuController::power() const {
     if (session_ != nullptr && context_.sessionInstalled) {
         rows.push_back(ui::withIcon(asking(toSessionId, "Switch to session mode",
                                            "Your desktop session ends and " OPENSU_DISPLAY_NAME
-                                           "'s starts; a running game ends."),
+                                           "'s starts. Any game that's running closes."),
                                     ui::Icon::Monitor));
     } else if (session_ != nullptr) {
         rows.push_back(
@@ -251,9 +254,10 @@ std::vector<SettingsRow> GuideMenuController::power() const {
     // A pad alone cannot reach the OS's minimise or close.
     rows.push_back(
         ui::withIcon(action(minimiseId, "Minimise " OPENSU_DISPLAY_NAME), ui::Icon::Minimise));
-    rows.push_back(ui::withIcon(asking(quitId, "Quit " OPENSU_DISPLAY_NAME,
-                                       OPENSU_DISPLAY_NAME " closes; a running game ends.", "Quit"),
-                                ui::Icon::Exit));
+    rows.push_back(ui::withIcon(
+        asking(quitId, "Quit " OPENSU_DISPLAY_NAME,
+               "This closes " OPENSU_DISPLAY_NAME " and any game that's running.", "Quit"),
+        ui::Icon::Exit));
     return rows;
 }
 
@@ -284,13 +288,13 @@ std::vector<SettingsRow> GuideMenuController::players() const {
         rows.back().note = name + " is playing it";
     }
     for (const lan::Peer& peer : context_.guests) {
-        rows.push_back(asking(std::string{kickPrefix} + peer.id, "Kick " + peer.name,
-                              context_.closesWithGuest
-                                  ? peer.name +
-                                        " leaves and the game closes, as it was started for them; "
-                                        "anything it has not saved is lost."
-                                  : peer.name + " leaves the game; it goes on here.",
-                              "Kick"));
+        rows.push_back(asking(
+            std::string{kickPrefix} + peer.id, "Kick " + peer.name,
+            context_.closesWithGuest
+                ? peer.name + " leaves, and the game closes because it was started for them. "
+                              "Anything it hasn't saved is lost."
+                : peer.name + " leaves the game, and it keeps going here.",
+            "Kick"));
     }
     if (rows.empty()) {
         rows.push_back(ui::makeRow("guide.playersNone", RowKind::Info, "No guests", {}, {}));
@@ -370,7 +374,7 @@ void GuideMenuController::runGame(const std::string& id) {
     }
     if (id == saveAndCloseId) {
         if (const std::string refused = retro_.suspend(); !refused.empty()) {
-            hooks_.say("Not saved: " + refused, true);
+            hooks_.say("Couldn't save. " + ui::sentence(refused), true);
             read();
             return;
         }

@@ -22,6 +22,7 @@ gamepad::Event pad(Button button, bool pressed) {
     event.kind = gamepad::Event::Kind::Button;
     event.button = button;
     event.pressed = pressed;
+    event.source = "/dev/input/event7";
     return event;
 }
 
@@ -57,12 +58,18 @@ struct Rig {
                                                 [this] {
                                                     ++keyboards;
                                                 },
+                                            .disconnectPad =
+                                                [this](const std::string& source) {
+                                                    disconnected.push_back(source);
+                                                    return std::string{};
+                                                },
                                             .say =
                                                 [this](const std::string& text, bool error) {
                                                     said.emplace_back(text, error);
                                                 }}} {
     }
 
+    std::vector<std::string> disconnected;
     input::Shortcuts shortcuts;
     input::ChordSet chords{shortcuts};
     app::VolumeControl volume;
@@ -139,11 +146,13 @@ void gameActionsTakeChords() {
     expect(rig.downloads == 1, "Guide + R1 opens Downloads");
     chord(rig, Button::Guide, Button::L1);
     expect(rig.closed == 0 &&
-               rig.said.back() == std::pair<std::string, bool>{"no game is running", true},
+               rig.said.back() ==
+                   std::pair<std::string, bool>{"No game is running right now.", false},
            "Close game with no game says so");
     chord(rig, Button::Guide, Button::X);
     expect(rig.keyboards == 0 &&
-               rig.said.back() == std::pair<std::string, bool>{"no game is running", true},
+               rig.said.back() ==
+                   std::pair<std::string, bool>{"No game is running right now.", false},
            "Guide + X, the keyboard, needs a game to type into");
     rig.gameRunning = true;
     chord(rig, Button::Guide, Button::L1);
@@ -153,6 +162,14 @@ void gameActionsTakeChords() {
     chord(rig, Button::Guide, Button::R3);
     expect(rig.said.back() == std::pair<std::string, bool>{"the game has no control channel", true},
            "Save state on a game not on opensu-retro is refused with a toast");
+    expect(rig.shortcuts
+               .addChord(input::Action::DisconnectController,
+                         input::PadChord{Button::Guide, Button::Select})
+               .empty(),
+           "Disconnect controller takes a chord");
+    chord(rig, Button::Guide, Button::Select);
+    expect(rig.disconnected == std::vector<std::string>{pad(Button::A, true).source},
+           "it disconnects the pad the chord was played on");
 }
 
 } // namespace

@@ -208,7 +208,7 @@ void ContextMenuController::remove(const library::Launcher& launcher) {
     const std::string name = library::name(library::Folder{launcher});
     const std::string what =
         launcher.source == library::Source::Remote
-            ? "This device forgets " + name + " and its games; pair again to see them."
+            ? "This device forgets " + name + " and its games. Pair again to see them."
             : name + "'s games leave the library. Add it again from Library's "
                      "Add tile.";
     navigator_.push(

@@ -381,7 +381,7 @@ std::optional<ui::SettingsCategory> WineSettings::subPage(const std::string& id)
     }
     for (const library::Game& game : fromSteam) {
         page.rows.push_back(ui::makeRow("wine.steamGame:" + game.id, RowKind::Info, game.title,
-                                        "Change it in Steam; it can't be pinned here",
+                                        "Change it in Steam, as it can't be pinned here",
                                         "Set in Steam"));
     }
     const std::vector<library::Game> using_ = gamesOn(wine);
@@ -394,7 +394,7 @@ std::optional<ui::SettingsCategory> WineSettings::subPage(const std::string& id)
             const bool pinned = v.wineRunnerPins.contains(game.id);
             page.rows.push_back(ui::makeRow(std::string{pinId} + game.id + "\t",
                                             pinned ? RowKind::Action : RowKind::Info, game.title,
-                                            pinned ? "Pinned to this runner; press A to unpin"
+                                            pinned ? "Pinned to this runner. Press A to unpin"
                                                    : "Uses it for every game",
                                             pinned ? "Pinned" : "Default"));
         }

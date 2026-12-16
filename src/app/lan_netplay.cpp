@@ -10,6 +10,7 @@
 #include "library/linked_play.hpp"
 #include "lucent/log.h"
 #include "secrets/crypto.hpp"
+#include "ui/message_text.hpp"
 
 namespace opensu::app {
 namespace {
@@ -123,7 +124,7 @@ void LanNetplay::play(const library::Game& game, const std::string& peerId) {
             }
         });
     if (!asking) {
-        hooks_.say("Cannot ask " + name + " now; try again", true);
+        hooks_.say("Couldn't reach " + name + " just now. Try again in a moment.", true);
         return;
     }
     lucent::info("lan", "asking {} to play {} together", name, game.title);
@@ -260,7 +261,7 @@ void LanNetplay::answer(bool allow) {
         });
     if (!pulling) {
         node->netplay().decline(asked.peer.id, "it could not take your save", now);
-        hooks_.say("Cannot reach " + asked.peer.name + " now; try again", true);
+        hooks_.say("Couldn't reach " + asked.peer.name + " just now. Try again in a moment.", true);
     }
 }
 
@@ -297,7 +298,8 @@ void LanNetplay::begin(Agreed agreed) {
                     .clock = agreed.clock,
                     .delay = 0});
     if (!why.empty()) {
-        hooks_.say("No game with " + agreed.peerName + ": " + why, true);
+        hooks_.say("The game with " + agreed.peerName + " didn't start. " + ui::sentence(why),
+                   true);
         tellAsker(agreed.askerId, why);
         return;
     }

@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "gpu2d/ui/screen.hpp"
+#include "ui/message_text.hpp"
 
 namespace opensu::app {
 namespace {
@@ -106,24 +107,17 @@ void PanelFlow::endLaunch() {
 }
 
 void PanelFlow::startInstall(const library::Game& game) {
-    if (const std::string refused = install_.folderRefusal(game.source); !refused.empty()) {
-        hooks_.say("cannot install " + game.title + ": " + refused, true);
-        return;
-    }
     // Its progress shows on the game's Play button and in Downloads, not over the screen.
-    if (!install_.start(game)) {
-        hooks_.say(install_.busy(), true);
+    if (const std::string refused = install_.start(game); !refused.empty()) {
+        hooks_.say("Couldn't install " + game.title + ". " + ui::sentence(refused), true);
     }
 }
 
 void PanelFlow::offerInstall(const library::Game& game) {
     if (!Installs::supports(game.source)) {
-        hooks_.say(std::string{library::label(game.source)} + " installs are not supported yet",
-                   true);
-        return;
-    }
-    if (const std::string busy = install_.busy(); !busy.empty()) {
-        hooks_.say(busy, true);
+        hooks_.say(OPENSU_DISPLAY_NAME " can't install " +
+                       std::string{library::label(game.source)} + " games yet.",
+                   false);
         return;
     }
     std::vector<gpu2d::ui::Dialog::Choice> choices{
@@ -199,12 +193,12 @@ void PanelFlow::service() {
     eulaWaiting_ = false;
     const std::string title = install_.title();
     if (report->cancelled) {
-        hooks_.say(title + " install cancelled", false);
+        hooks_.say("Stopped installing " + title + ".", false);
     } else if (report->failure.empty()) {
         hooks_.reloadCatalog();
-        hooks_.say(title + " installed", false);
+        hooks_.say(title + " is installed.", false);
     } else {
-        hooks_.say("cannot install " + title + ": " + report->failure, true);
+        hooks_.say("Couldn't install " + title + ". " + ui::sentence(report->failure), true);
     }
 }
 
@@ -214,24 +208,22 @@ void PanelFlow::workEnded(const InstallJob::Report& report, Installs::Work work)
     }
     const std::string title = install_.title();
     const std::string verb = work == Installs::Work::Update   ? "update"
-                             : work == Installs::Work::Verify ? "verify"
+                             : work == Installs::Work::Verify ? "check the files of"
                                                               : "uninstall";
     if (report.cancelled) {
-        hooks_.say(title + " " + verb + " stopped", true);
+        hooks_.say("Stopped. " + title + " was left as it was.", false);
     } else if (report.failure.empty() && work == Installs::Work::Verify) {
         hooks_.reloadCatalog();
         // Steam's line says it took it over; fumarole has checked every file and fetched any wrong.
-        hooks_.say(title + " " +
-                       (report.line == "verifying in Steam"
-                            ? report.line
-                            : std::string{"verified: its files are whole"}),
+        hooks_.say(report.line.empty() ? title + "'s files are all there and correct."
+                                       : report.line,
                    false);
     } else if (report.failure.empty()) {
         hooks_.reloadCatalog();
         // An uninstall's and Steam's line says how it ended; a store's update says nothing.
-        hooks_.say(title + " " + (report.line.empty() ? "updated" : report.line), false);
+        hooks_.say(report.line.empty() ? title + " is up to date now." : report.line, false);
     } else {
-        hooks_.say("cannot " + verb + " " + title + ": " + report.failure, true);
+        hooks_.say("Couldn't " + verb + " " + title + ". " + ui::sentence(report.failure), true);
     }
 }
 

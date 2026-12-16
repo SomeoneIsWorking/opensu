@@ -1,5 +1,6 @@
 #include "installs.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 #include <utility>
 
@@ -49,15 +50,17 @@ std::string Installs::folderRefusal(library::Source store) const {
     return folder ? settings::refusal(*folder) : std::string{};
 }
 
-bool Installs::start(const library::Game& game) {
-    if (running()) {
-        return false;
-    }
-    if (!supports(game.source)) {
-        return false;
-    }
+std::string Installs::start(const library::Game& game) {
+    return request(game, Work::Install);
+}
+
+std::string Installs::runInstall(const library::Game& game) {
     InstallJob* job = nullptr;
     const std::optional<std::filesystem::path> folder = folders_(game.source);
+    if (std::string refused = folder ? settings::refusal(*folder) : std::string{};
+        !refused.empty()) {
+        return refused;
+    }
     fumarole_.setFolder(std::nullopt);
     epic_.setImport(std::nullopt);
     if (game.source == library::Source::Steam && game.fromFumarole) {
@@ -76,13 +79,16 @@ bool Installs::start(const library::Game& game) {
         gog_.setUpdate(std::nullopt);
         job = &gog_;
     }
-    return job != nullptr && begin(*job, game, Work::Install);
+    if (job == nullptr || !begin(*job, game, Work::Install)) {
+        return OPENSU_DISPLAY_NAME " can't install " + game.title + " yet.";
+    }
+    return {};
 }
 
 std::optional<std::string> Installs::adopt(const library::Game& game,
                                            const std::filesystem::path& folder,
                                            std::string_view platform) {
-    if (running()) {
+    if (running() || !queue_.empty()) {
         return std::nullopt;
     }
     switch (game.source) {
@@ -106,7 +112,8 @@ std::optional<std::string> Installs::adopt(const library::Game& game,
         try {
             gogRecords_.add(game.sourceId, installed);
         } catch (const std::runtime_error& error) {
-            return "cannot record the GOG install: " + std::string{error.what()};
+            return OPENSU_DISPLAY_NAME " couldn't keep a record of the GOG install. " +
+                   std::string{error.what()};
         }
         return std::string{};
     }
@@ -116,7 +123,7 @@ std::optional<std::string> Installs::adopt(const library::Game& game,
     case library::Source::Remote:
         break;
     }
-    return OPENSU_DISPLAY_NAME " does not take over copies of that game";
+    return OPENSU_DISPLAY_NAME " can't take over copies of that game.";
 }
 
 bool Installs::begin(InstallJob& job, const library::Game& game, Work work) {
@@ -125,18 +132,18 @@ bool Installs::begin(InstallJob& job, const library::Game& game, Work work) {
     }
     title_ = game.title;
     last_ = &job;
+    refused_.reset();
+    refusedReport_.reset();
     lastStore_ = game.source;
     lastWork_ = work;
     return true;
 }
 
 std::string Installs::update(const library::Game& game) {
-    if (std::string refused = refusal(game, Work::Update); !refused.empty()) {
-        return refused;
-    }
-    if (!game.updateAvailable) {
-        return game.title + " is up to date";
-    }
+    return request(game, Work::Update);
+}
+
+std::string Installs::runUpdate(const library::Game& game) {
     InstallJob* job = nullptr;
     switch (game.source) {
     case library::Source::Steam:
@@ -151,7 +158,7 @@ std::string Installs::update(const library::Game& game) {
             break;
         }
         if (!steamReady_()) {
-            return "Steam is not running";
+            return "Steam isn't running.";
         }
         steamUpdate_.setVerify(false);
         job = &steamUpdate_;
@@ -168,7 +175,7 @@ std::string Installs::update(const library::Game& game) {
             return error.what();
         }
         if (!record) {
-            return OPENSU_DISPLAY_NAME " has no record of the GOG install";
+            return OPENSU_DISPLAY_NAME " has no record of the GOG install.";
         }
         gog_.setUpdate(std::move(record));
         job = &gog_;
@@ -180,18 +187,16 @@ std::string Installs::update(const library::Game& game) {
         break;
     }
     if (job == nullptr || !begin(*job, game, Work::Update)) {
-        return busy();
+        return OPENSU_DISPLAY_NAME " can't update " + game.title + " yet.";
     }
     return {};
 }
 
 std::string Installs::verify(const library::Game& game) {
-    if (std::string refused = refusal(game, Work::Verify); !refused.empty()) {
-        return refused;
-    }
-    if (game.source != library::Source::Steam) {
-        return "only Steam games are verified here";
-    }
+    return request(game, Work::Verify);
+}
+
+std::string Installs::runVerify(const library::Game& game) {
     InstallJob* job = nullptr;
     if (game.fromFumarole || (!steamReady_() && hasFumarole_)) {
         // fumarole checks every chunk of the build in its folder, keeping what is right.
@@ -204,43 +209,142 @@ std::string Installs::verify(const library::Game& game) {
         steamUpdate_.setVerify(true);
         job = &steamUpdate_;
     } else {
-        return "Steam is not running";
+        return "Steam isn't running.";
     }
     if (!begin(*job, game, Work::Verify)) {
-        return busy();
+        return OPENSU_DISPLAY_NAME " can't check " + game.title + "'s files yet.";
     }
     return {};
 }
 
-std::string Installs::busy() {
-    if (!running()) {
+std::string Installs::check(const library::Game& game, Work work) {
+    switch (work) {
+    case Work::Install:
+        if (!supports(game.source)) {
+            return OPENSU_DISPLAY_NAME " can't install " +
+                   std::string{library::label(game.source)} + " games yet.";
+        }
+        return {};
+    case Work::Update:
+        if (std::string refused = refusal(game, work); !refused.empty()) {
+            return refused;
+        }
+        return game.updateAvailable ? std::string{} : game.title + " is up to date.";
+    case Work::Verify:
+        if (std::string refused = refusal(game, work); !refused.empty()) {
+            return refused;
+        }
+        return game.source == library::Source::Steam
+                   ? std::string{}
+                   : std::string{"Only Steam games can have their files checked here."};
+    case Work::Uninstall:
+        return removal(game).refusal;
+    }
+    return {};
+}
+
+std::string Installs::request(const library::Game& game, Work work) {
+    if (std::string refused = check(game, work); !refused.empty()) {
+        return refused;
+    }
+    if (underWay(game)) {
         return {};
     }
-    switch (lastWork_) {
-    case Work::Install:
-        break;
-    case Work::Update:
-        return title_ + " is still updating";
-    case Work::Verify:
-        return title_ + " is still being verified";
-    case Work::Uninstall:
-        return title_ + " is still uninstalling";
+    if (running() || !queue_.empty()) {
+        queue_.push_back(Request{.game = game, .work = work});
+        return {};
     }
-    return title_ + " is still installing";
+    return run(game, work);
+}
+
+std::string Installs::run(const library::Game& game, Work work) {
+    if (std::string refused = check(game, work); !refused.empty()) {
+        return refused;
+    }
+    switch (work) {
+    case Work::Install:
+        return runInstall(game);
+    case Work::Update:
+        return runUpdate(game);
+    case Work::Verify:
+        return runVerify(game);
+    case Work::Uninstall:
+        uninstall_.setGame(game, folders_(game.source));
+        return begin(uninstall_, game, Work::Uninstall)
+                   ? std::string{}
+                   : OPENSU_DISPLAY_NAME " can't uninstall " + game.title + " yet.";
+    }
+    return {};
+}
+
+void Installs::advance() {
+    if (queue_.empty()) {
+        return;
+    }
+    const Request next = std::move(queue_.front());
+    queue_.pop_front();
+    std::string refused = run(next.game, next.work);
+    if (refused.empty()) {
+        return;
+    }
+    // Its turn came and it could not start: it ends failed, as a job that fails at once would.
+    title_ = next.game.title;
+    last_ = nullptr;
+    lastStore_ = next.game.source;
+    lastWork_ = next.work;
+    refused_ = InstallJob::Status{.serial = ++refusals_,
+                                  .appId = next.game.sourceId,
+                                  .title = next.game.title,
+                                  .phase = InstallJob::Phase::Failed,
+                                  .line = {},
+                                  .fraction = {},
+                                  .failure = refused};
+    refusedReport_ = InstallJob::Report{.finished = true, .failure = std::move(refused)};
+}
+
+std::vector<Installs::Waiting> Installs::waiting() const {
+    std::vector<Waiting> list;
+    list.reserve(queue_.size());
+    for (const Request& queued : queue_) {
+        list.push_back(Waiting{.store = queued.game.source,
+                               .work = queued.work,
+                               .id = queued.game.sourceId,
+                               .title = queued.game.title});
+    }
+    return list;
+}
+
+bool Installs::remove(library::Source store, std::string_view id) {
+    return std::erase_if(queue_, [store, id](const Request& queued) {
+               return queued.game.source == store && queued.game.sourceId == id;
+           }) > 0;
+}
+
+bool Installs::underWay(const library::Game& game) {
+    if (std::ranges::any_of(queue_, [&game](const Request& queued) {
+            return queued.game.source == game.source && queued.game.sourceId == game.sourceId;
+        })) {
+        return true;
+    }
+    if (!running() || last_ == nullptr) {
+        return false;
+    }
+    const std::optional<InstallJob::Status> job = last_->status();
+    return lastStore_ == game.source && job && job->appId == game.sourceId;
 }
 
 std::string Installs::refusal(const library::Game& game, Work work) {
     if (!supports(game.source)) {
-        return work == Work::Uninstall ? OPENSU_DISPLAY_NAME " never deletes ROMs"
-                                       : OPENSU_DISPLAY_NAME " does not update ROMs";
+        return work == Work::Uninstall ? OPENSU_DISPLAY_NAME " never deletes ROMs."
+                                       : OPENSU_DISPLAY_NAME " doesn't update ROMs.";
     }
     if (!game.installed) {
-        return game.title + " is not installed";
+        return game.title + " isn't installed.";
     }
     if (playing_(game)) {
-        return game.title + " is running";
+        return game.title + " is running.";
     }
-    return busy();
+    return {};
 }
 
 Removal Installs::removal(const library::Game& game) {
@@ -251,17 +355,13 @@ Removal Installs::removal(const library::Game& game) {
 }
 
 std::string Installs::uninstall(const library::Game& game) {
-    if (std::string refused = removal(game).refusal; !refused.empty()) {
-        return refused;
-    }
-    uninstall_.setGame(game, folders_(game.source));
-    if (!begin(uninstall_, game, Work::Uninstall)) {
-        return busy();
-    }
-    return {};
+    return request(game, Work::Uninstall);
 }
 
 std::optional<Installs::Status> Installs::status() const {
+    if (refused_) {
+        return Status{.store = lastStore_, .work = lastWork_, .job = *refused_};
+    }
     if (last_ == nullptr) {
         return std::nullopt;
     }
@@ -302,6 +402,15 @@ bool Installs::running() {
 }
 
 std::optional<InstallJob::Report> Installs::take() {
+    if (refusedReport_) {
+        return std::exchange(refusedReport_, std::nullopt);
+    }
+    if (!running()) {
+        advance();
+        if (refusedReport_) {
+            return std::exchange(refusedReport_, std::nullopt);
+        }
+    }
     InstallJob* job = current();
     return job != nullptr ? job->take() : std::nullopt;
 }

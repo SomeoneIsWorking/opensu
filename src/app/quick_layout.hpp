@@ -50,6 +50,8 @@ inline constexpr std::string_view devicesPage = "devices";
 inline constexpr std::string_view padsRow = "pads";
 /// The pin showing the Bluetooth switch (`DevicesController::bluetoothSwitch`).
 inline constexpr std::string_view bluetoothRow = "bluetooth";
+/// The pin showing Disconnect controller (`DevicesController::disconnectRow`).
+inline constexpr std::string_view disconnectRow = "disconnect";
 
 /// Where an item is: its tab, its category on the tab, and its place in the category.
 struct ItemPlace {
@@ -71,6 +73,8 @@ class QuickLayoutEditor {
     [[nodiscard]] static settings::QuickPin padsPin();
     /// The pin showing the Bluetooth switch.
     [[nodiscard]] static settings::QuickPin bluetoothPin();
+    /// The pin showing Disconnect controller.
+    [[nodiscard]] static settings::QuickPin disconnectPin();
     /// Whether the panel can hold `row`: a switch, a choice, a slider, or an action that asks
     /// nothing first.
     [[nodiscard]] static bool pinnable(const ui::SettingsRow& row);

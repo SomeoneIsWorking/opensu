@@ -151,6 +151,9 @@ std::vector<ui::SettingsRow> QuickSettingsPanel::rowsOf(const settings::QuickPin
         if (pin.row == padsRow) {
             return devices_.padRows();
         }
+        if (pin.row == disconnectRow) {
+            return {devices_.disconnectRow()};
+        }
         return pin.row == bluetoothRow ? devices_.bluetoothSwitch()
                                        : std::vector<ui::SettingsRow>{};
     }
@@ -395,7 +398,7 @@ void QuickSettingsScreen::buildEdit(tk::Column& rows, const tk::Theme& theme,
     if (tab.game) {
         rows.add<tk::Item>(gameNoneId,
                            tk::Item::Text{"The running game's settings",
-                                          "Shown here while a game runs; the tab moves but stays"});
+                                          "Shown here while a game runs. The tab moves but stays"});
         if (!grab_) {
             rows.add<tk::Item>(doneId, tk::Item::Text{"Done", {}}).onPress([this] {
                 editing_ = false;

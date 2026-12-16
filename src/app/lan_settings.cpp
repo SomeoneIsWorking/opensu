@@ -46,7 +46,7 @@ ui::SettingsCategory LanSettings::page() const {
         preferences_.values().streamMeter));
     if (node == nullptr) {
         page.rows.push_back(ui::makeRow("lan.status", RowKind::Info, "Not running",
-                                        "LAN could not start; see the log", "Off"));
+                                        "LAN couldn't start. The log says why", "Off"));
         return page;
     }
     const lan::LanNode::Status status = node->status();
@@ -84,12 +84,12 @@ ui::SettingsCategory LanSettings::page() const {
         const bool online = std::ranges::find(seen, peer.id, &lan::Sighting::id) != seen.end();
         page.rows.push_back(ui::makeRow(
             rowOf(forgetPrefix, peer.id), RowKind::Action, peer.name,
-            online ? "On the LAN; its games are in Library" : "Not on the LAN now", "Remove"));
-        page.rows.push_back(ui::makeToggle(rowOf(controlPrefix, peer.id),
-                                           "Lets " + peer.name + " control games here",
-                                           "Start games here, and continue or close the one "
-                                           "running; off, it can only ask to join or to take over",
-                                           peer.control));
+            online ? "On the LAN, and its games are in Library" : "Not on the LAN now", "Remove"));
+        page.rows.push_back(ui::makeToggle(
+            rowOf(controlPrefix, peer.id), "Lets " + peer.name + " control games here",
+            "Start games here, and continue or close the one "
+            "running. When off, it can only ask to join or take over",
+            peer.control));
         page.rows.push_back(ui::makeToggle(rowOf(copyPrefix, peer.id),
                                            "Lets " + peer.name + " copy from here",
                                            "Games, ROMs and BIOS files", peer.copy));
@@ -99,7 +99,7 @@ ui::SettingsCategory LanSettings::page() const {
             ui::Icon::Books));
         page.rows.push_back(
             ui::withIcon(ui::makePage(LanProfiles::pageOf(peer.id), "Profiles on " + peer.name,
-                                      online ? "Copy one here; its saves then stay the same on both"
+                                      online ? "Copy one here, and its saves stay the same on both"
                                              : "Not on the LAN now",
                                       ""),
                          ui::Icon::People));
@@ -116,7 +116,7 @@ ui::SettingsRow LanSettings::hostingRow() const {
     return ui::makeToggle(std::string{shareGamesId}, "Host games for other devices",
                           "Paired " OPENSU_DISPLAY_NAME "s"
                           " list and play the games installed here, and this device stays awake "
-                          "for them, its screen still dimming; it plays theirs either way",
+                          "for them, though its screen still dims. It plays theirs either way",
                           preferences_.values().lanShareGames);
 }
 

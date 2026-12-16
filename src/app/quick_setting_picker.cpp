@@ -63,6 +63,8 @@ std::unique_ptr<tk::Widget> QuickSettingPicker::build(const tk::Theme& theme) {
                 "Open", true);
     } else if (pages_.back() == devicesPage) {
         addPin(rows, QuickLayoutEditor::padsPin(), "Each connected pad and its battery");
+        addPin(rows, QuickLayoutEditor::disconnectPin(),
+               "Disconnects the controller you press it with");
         if (!panel_.rowsOf(QuickLayoutEditor::bluetoothPin()).empty()) {
             addPin(rows, QuickLayoutEditor::bluetoothPin(),
                    "The switch turning Bluetooth on and off");

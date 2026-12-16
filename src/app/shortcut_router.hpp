@@ -32,6 +32,8 @@ class ShortcutRouter {
         std::function<void()> openDownloads;
         /// Opens the on-screen keyboard over the running game.
         std::function<void()> openKeyboard;
+        /// Disconnects the pad `source` (`DevicesController::disconnectPad`); empty, else why not.
+        std::function<std::string(const std::string& source)> disconnectPad;
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
     };
@@ -67,10 +69,12 @@ class ShortcutRouter {
                                                        bool backOpensMenu);
 
   private:
-    /// The events of `action`'s edge if it is a button, else does it on a press.
-    void route(input::Action action, bool pressed, std::vector<gamepad::Event>& out);
-    /// Does an action that is not a button.
-    void perform(input::Action action);
+    /// The events of `action`'s edge if it is a button, else does it on a press; `source` is the
+    /// pad it was played on, empty for a key.
+    void route(input::Action action, bool pressed, std::vector<gamepad::Event>& out,
+               const std::string& source = {});
+    /// Does an action that is not a button, played on pad `source` (empty for a key).
+    void perform(input::Action action, const std::string& source);
     /// A game action: refused with a toast when no game runs.
     void onGame(const std::function<void()>& act);
 

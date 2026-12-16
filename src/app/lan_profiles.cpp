@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "lucent/log.h"
+#include "ui/message_text.hpp"
 
 namespace opensu::app {
 namespace {
@@ -69,7 +70,7 @@ void LanProfiles::ask(const std::string& peerId) {
     if (!asked) {
         listing.error = lan_.node() == nullptr ? "LAN is off"
                                                : "busy with another " OPENSU_DISPLAY_NAME
-                                                 "; try again";
+                                                 ", so try again in a moment";
     }
 }
 
@@ -104,7 +105,7 @@ std::optional<ui::SettingsCategory> LanProfiles::subPage(const std::string& id) 
         } else {
             page.rows.push_back(ui::makeRow(
                 row, RowKind::Action, "Copy " + profile.name,
-                "Asks " + host + " first; the copy's saves then stay the same on both", ""));
+                "Asks " + host + " first, and the copy's saves then stay the same on both", ""));
         }
     }
     if (listing.profiles.empty()) {
@@ -166,7 +167,8 @@ void LanProfiles::copy(const std::string& peerId, const lan::wire::ListedProfile
         arrived->copies.push_back(std::move(outcome));
     });
     if (!asked) {
-        hooks_.say("Cannot ask for " + profile.name + " now; try again", true);
+        hooks_.say("Couldn't reach " + profile.name + "'s device just now. Try again in a moment.",
+                   true);
         return;
     }
     waitingPeer_ = peerId;
@@ -181,7 +183,7 @@ void LanProfiles::keepCopy(const Arrived::Copy& copy) {
     const std::string host = lan_.peerName(copy.peerId);
     if (!copy.profile) {
         lucent::info("lan", "no copy of a profile from {}: {}", host, copy.refusal);
-        hooks_.say("No copy from " + host + ": " + copy.refusal, true);
+        hooks_.say("Couldn't copy from " + host + ". " + ui::sentence(copy.refusal), true);
         return;
     }
     const profiles::Profile kept{.id = copy.profile->id,
@@ -190,7 +192,7 @@ void LanProfiles::keepCopy(const Arrived::Copy& copy) {
                                  .links = {}};
     std::string error;
     if (!profiles_.adopt(kept, copy.peerId, error)) {
-        hooks_.say("Cannot keep " + kept.name + ": " + error, true);
+        hooks_.say("Couldn't keep " + kept.name + ". " + ui::sentence(error), true);
         return;
     }
     lucent::info("lan", "copied the profile {} from {}, linked with it", kept.id, host);
@@ -203,10 +205,10 @@ void LanProfiles::unlink(const std::string& profileId, const std::string& peerId
     std::string error;
     if (lan_.node() == nullptr) {
         if (!profiles_.link(profileId, peerId, false, error)) {
-            hooks_.say("Cannot unlink: " + error, true);
+            hooks_.say("Couldn't unlink. " + ui::sentence(error), true);
             return;
         }
-        hooks_.say("Unlinked here; " + host + " is not told while LAN is off", false);
+        hooks_.say("Unlinked here. " + host + " will find out once LAN is on again.", false);
         hooks_.refresh();
         return;
     }
@@ -219,7 +221,7 @@ void LanProfiles::unlink(const std::string& profileId, const std::string& peerId
         arrived->said.emplace_back(done ? "Unlinked from " + host : "Cannot unlink: " + why, !done);
     });
     if (!asked) {
-        hooks_.say("Cannot unlink now; try again", true);
+        hooks_.say("Couldn't unlink just now. Try again in a moment.", true);
     }
 }
 
@@ -283,7 +285,7 @@ void LanProfiles::answerQuestion(bool allow) {
     const lan::ProfileCopies::Question asked = *asked_;
     std::string error;
     if (!node->answerCopy(asked.peer.id, asked.profile.id, allow, error)) {
-        hooks_.say("Cannot copy " + asked.profile.name + ": " + error, true);
+        hooks_.say("Couldn't copy " + asked.profile.name + ". " + ui::sentence(error), true);
         return;
     }
     hooks_.say(allow ? asked.profile.name + " is linked with " + asked.peer.name

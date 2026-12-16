@@ -35,7 +35,7 @@ std::string labelOf(std::string_view entry) {
 std::string removalOf(std::string_view entry) {
     if (entry == "emulators") {
         return OPENSU_DISPLAY_NAME
-            " stops finding and downloading standalone emulators; ROMs keep playing "
+            " stops finding and downloading standalone emulators, and ROMs keep playing "
             "on "
             "libretro.";
     }
@@ -44,7 +44,7 @@ std::string removalOf(std::string_view entry) {
     }
     if (entry == "lan") {
         return OPENSU_DISPLAY_NAME " stops finding other " OPENSU_DISPLAY_NAME "s"
-                                   " here; their games leave the "
+                                   " here, and their games leave the "
                                    "library.";
     }
     return "Its games leave the library.";

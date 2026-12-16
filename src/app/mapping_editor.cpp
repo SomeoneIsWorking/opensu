@@ -28,7 +28,7 @@ constexpr std::string_view guideChordsSetting = "mapping.guideChords";
 constexpr std::string_view heldRow = "hold";
 constexpr std::string_view listeningPrompt = "Hold a button, then press another";
 constexpr std::string_view steamRefusal =
-    "Steam Input has this game's controls; turn it off here to map its buttons";
+    "Steam Input has this game's controls. Turn it off here to map its buttons";
 
 std::string chordId(const input::PadChord& chord) {
     return std::string{chordRow} + std::string{gamepad::name(chord.modifier)} + "." +
@@ -165,7 +165,7 @@ std::string MappingEditor::note() const {
         return OPENSU_DISPLAY_NAME "'s own chords, in its menus and over every game";
     }
     if (steamInputHasIt()) {
-        return "Steam Input has this game: no mapping applies; " OPENSU_DISPLAY_NAME
+        return "Steam Input has this game, so no mapping applies. " OPENSU_DISPLAY_NAME
                "'s chords still work";
     }
     const Kind kind = edited().kind;
@@ -477,7 +477,8 @@ void MappingEditor::runGuideChordItem(const ui::MappingItem& item) {
         const Button button =
             gamepad::buttonNamed(std::string_view{item.id}.substr(buttonRow.size()));
         if (button == held_) {
-            hooks_.say(input::buttonLabel(button, back_) + " is the button held; pick another",
+            hooks_.say(input::buttonLabel(button, back_) +
+                           " is the button you're holding, so pick another one.",
                        true);
             return;
         }
@@ -624,7 +625,9 @@ void MappingEditor::capturePad(const std::vector<gamepad::Event>& events) {
             return;
         }
         if (!input::mappable(chord.modifier) || !input::mappable(chord.trigger)) {
-            hooks_.say("Guide's chords are " OPENSU_DISPLAY_NAME "'s; hold another button", true);
+            hooks_.say("The Guide button's chords belong to " OPENSU_DISPLAY_NAME
+                       ", so hold another button.",
+                       true);
             continue;
         }
         if (const std::optional<input::Action> shell = shell_.actionFor(chord)) {
@@ -657,7 +660,7 @@ void MappingEditor::save() {
     std::string error;
     if (!store_.save(scopes_, error)) {
         lucent::error("settings", "cannot save {}: {}", store_.file().string(), error);
-        hooks_.say("the mappings could not be saved", true);
+        hooks_.say("Couldn't save the mappings.", true);
     }
     hooks_.changed();
 }

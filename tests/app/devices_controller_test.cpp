@@ -556,7 +556,7 @@ void audioChoosesTheShownScreensSink() {
     }
     rig.openOn("audio");
     expect(rig.row("audio.screen").note ==
-               "Monitor (DP-2) has no sound output; the system default plays",
+               "Monitor (DP-2) has no sound output, so sound plays on the system default",
            "the tab says what the shown screen plays on");
     expect(rig.row("audio.follow").value == "On" && rig.row("screenSink:speakers").value == "Use",
            "it follows the screen at first");

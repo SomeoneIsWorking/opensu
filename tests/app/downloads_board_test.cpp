@@ -20,7 +20,7 @@ using opensu::app::EmulatorEnd;
 using opensu::app::EmulatorLook;
 using opensu::app::InstallJob;
 using opensu::app::Installs;
-using opensu::app::UpdateLook;
+using opensu::app::WaitingLook;
 using opensu::library::Source;
 using opensu::steam::Download;
 using Phase = InstallJob::Phase;
@@ -510,38 +510,34 @@ void testRomsetLists() {
 
 } // namespace
 
-void testEmulatorUpdates() {
+void testWaitingRows() {
     DownloadsBoard shown = board();
-    const UpdateLook eden{.id = "eden",
-                          .name = "Eden",
-                          .kind = DownloadKind::Emulator,
-                          .have = "v0.2.0",
-                          .newest = "v0.2.1"};
-    shown.update({.emulatorEnded = EmulatorEnd{.serial = 1,
-                                               .id = "mgba",
-                                               .name = "mGBA",
-                                               .state = DownloadState::Finished},
-                  .updates = {eden}});
-    expect(keys(shown) == std::vector<std::string>{"update:eden", "emulator:mgba"},
-           "an update on offer lists before what ended");
-    const DownloadRow* row = shown.find("update:eden");
-    expect(row != nullptr && row->state == DownloadState::Available && row->update &&
-               row->detail == "v0.2.0 to v0.2.1",
-           "it says which version it replaces with which");
-    expect(actionsFor(*row) == std::vector<DownloadAction>{DownloadAction::Update},
-           "its one button is Update");
+    const Installs::Waiting next{.store = Source::Epic,
+                                 .work = Installs::Work::Update,
+                                 .id = "Fortnite",
+                                 .title = "Fortnite"};
+    const Installs::Waiting last{
+        .store = Source::Gog, .work = Installs::Work::Install, .id = "1207", .title = "Gog game"};
+    shown.update({.install = install(Source::Epic, "Running", Phase::Running),
+                  .installsWaiting = {next, last},
+                  .emulatorsWaiting = {WaitingLook{.id = "eden", .name = "Eden"}}});
+    expect(keys(shown) == std::vector<std::string>{"epic:Running", "epic:Fortnite", "gog:1207",
+                                                   "emulator:eden"},
+           "the waiting jobs list after the running one, in their queue's order");
+    const DownloadRow* row = shown.find("epic:Fortnite");
+    expect(row != nullptr && row->state == DownloadState::Queued && row->waiting && row->update,
+           "a waiting update shows as Queued");
+    expect(actionsFor(*row) ==
+                   std::vector<DownloadAction>{DownloadAction::Remove, DownloadAction::OpenGame} ||
+               actionsFor(*row) == std::vector<DownloadAction>{DownloadAction::Remove},
+           "its button is Remove");
+    expect(shown.updating("epic:Fortnite") && shown.figure("epic:Fortnite") == "Queued",
+           "its game's button shows Queued");
 
     shown.update(
-        {.emulator = EmulatorLook{.id = "eden", .name = "Eden", .total = 10}, .updates = {eden}});
-    expect(shown.find("update:eden") == nullptr && shown.find("emulator:eden") != nullptr,
-           "while it downloads, the download is its row");
-
-    shown.update(
-        {.emulatorEnded = EmulatorEnd{
-             .serial = 2, .id = "eden", .name = "Eden", .state = DownloadState::Finished}});
-    expect(shown.find("update:eden") == nullptr &&
-               shown.find("emulator:eden")->state == DownloadState::Finished,
-           "once installed, the offer is gone and the download stays listed as finished");
+        {.install = install(Source::Epic, "Running", Phase::Running), .installsWaiting = {last}});
+    expect(shown.find("epic:Fortnite") == nullptr && shown.find("emulator:eden") == nullptr,
+           "a job taken off its queue leaves the list");
 }
 
 int main() try {
@@ -562,7 +558,7 @@ int main() try {
     testLabels();
     testRomsetLists();
     testCopies();
-    testEmulatorUpdates();
+    testWaitingRows();
     std::printf("downloads_board: all checks passed\n");
     return 0;
 } catch (...) {

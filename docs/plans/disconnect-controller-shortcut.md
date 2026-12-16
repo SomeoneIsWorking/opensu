@@ -1,7 +1,7 @@
 ---
 id: 332
 title: Disconnect a controller from Quick Settings and a Guide chord
-status: planned
+status: in-progress
 created: 2026-12-16
 ---
 
@@ -36,3 +36,22 @@ settings, volume, game actions, Devices, Home, Downloads, Keyboard, Guide to the
 controller, and the rest). Both pickers show the same complete list.
 They are the same menu, too (the player, 2026-12-16): chord mapping and button mapping open one
 picker screen, not two pickers with the same contents.
+
+## Progress (2026-12-16)
+
+Done: the Disconnect controller action (`input::Action::DisconnectController`), which a Guide chord
+or key takes; a chord's pad is passed on (`PadChords::Result::sources`) and the Devices page
+disconnects it (`DevicesController::disconnectPad`: over Bluetooth by the pad's address, or
+through its Xbox adapter). Quick settings' Customize › Devices offers a Disconnect controller row,
+which disconnects the pad that pressed it (`ControllerRoster::lastPressed`). No error toast follows
+a disconnect the player chose (issue 330). Shown in a hidden run on Settings › Controls ›
+Shortcuts; the disconnect itself needs a real pad.
+
+Not done: one picker for chords and button mapping with one list of what a press can do. Today
+`input::Action` (chords, keys) and the mapping's targets (`input::ButtonMap`, the mapping editor's
+picker) are separate lists, and the Guide menu and Quick settings entries are rows of their own
+controllers. One source would need a press target type that names a pad button, an action or a
+menu entry, the Guide menu and Quick settings entries exposed by id from their owners, the mapping
+store and shortcut settings file to keep it, and the two pickers replaced by one screen: a change
+across `src/input`, the mapping editor, the shortcut settings and both menus, larger than this
+pass.

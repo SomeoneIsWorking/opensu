@@ -241,7 +241,7 @@ void NowPlayingController::stop(const NowPlayingEntry& entry) {
             hooks_.stopBrowser();
             return;
         }
-        body = "Everything it runs ends; what it has not saved is lost.";
+        body = "Everything it runs closes, and anything not saved is lost.";
         stopIt = [this, unit = std::move(unit)] {
             tasks_.stopScope(unit);
         };
@@ -251,7 +251,7 @@ void NowPlayingController::stop(const NowPlayingEntry& entry) {
         if (std::from_chars(digits.data(), digits.data() + digits.size(), pid).ec != std::errc{}) {
             return;
         }
-        body = "It is asked to end; what it has not saved may be lost.";
+        body = "It's asked to close, and anything it hasn't saved may be lost.";
         stopIt = [pid] {
             static_cast<void>(launch::table::terminate(pid));
         };
@@ -287,8 +287,9 @@ void NowPlayingController::confirmClose(const NowPlayingEntry& entry) {
         there = *game;
     }
     std::string body = entry.players + ". ";
-    body += there ? "The game closes on " + there->hostName + "; anything it has not saved is lost."
-                  : std::string{"The game ends; anything it has not saved is lost."};
+    body +=
+        there ? "The game closes on " + there->hostName + ", and anything it hasn't saved is lost."
+              : std::string{"This closes the game, and anything it hasn't saved is lost."};
     std::vector<gpu2d::ui::Dialog::Choice> choices;
     choices.push_back(gpu2d::ui::Dialog::Choice{.label = "Cancel",
                                                 .chosen =

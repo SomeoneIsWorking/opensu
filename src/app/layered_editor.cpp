@@ -484,7 +484,8 @@ std::unique_ptr<tk::Widget> ShaderPresetScreen::build(const tk::Theme& theme) {
             .onPress([this] {
                 pick(nullptr);
             });
-        rows.add<tk::Item>("none", tk::Item::Text{"None", "No preset; Sampling and Filter apply"})
+        rows.add<tk::Item>("none",
+                           tk::Item::Text{"None", "No preset, so Sampling and Filter apply"})
             .mark(own != nullptr && own->empty())
             .onPress([this] {
                 const std::string none;

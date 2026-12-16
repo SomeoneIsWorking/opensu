@@ -3,7 +3,7 @@ id: 6
 title: Downloads page: active downloads and their progress
 status: open
 created: 2026-10-14
-updated: 2026-12-01
+updated: 2026-12-16
 ---
 
 # Downloads page: active downloads and their progress
@@ -16,7 +16,10 @@ Requested: a downloads menu showing active downloads and their progress.
 
 ## Decisions
 
-- Epic and GOG installs stay one at a time; a second is refused while one runs, as before.
+- openSU runs one store job at a time; installs, updates, verifies and uninstalls asked for while
+  one runs wait in order, listed as Queued with Remove (issue 331, 2026-12-16). Emulator, core and
+  pack downloads queue the same way. Steam's own queue stays Steam's.
+- Emulator and core updates on offer are on Updates › Emulators, not on the Downloads tab.
 - Finished, failed and cancelled downloads stay listed, latest first, until openSU quits.
 
 ## Behaviour
@@ -37,6 +40,7 @@ Requested: a downloads menu showing active downloads and their progress.
     Remove.
   - Steam, queued: Download now, Move up (from place 2 on), Move down (not the last), Remove.
   - Epic, GOG, Steam's wizard before Steam queues the download, an emulator or core: Cancel.
+  - A job or download waiting in openSU's own queue: Remove.
   - Ended rows have none.
 - Up and Down move between rows, Left and Right between a row's buttons, A presses, B closes. A
   click focuses a row or presses a button.

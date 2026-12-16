@@ -53,6 +53,10 @@ class ControllerRoster {
 
     /// Notes a button going down or up on a pad. Returns whether a listed pad's held set changed.
     bool note(const gamepad::Event& event);
+    /// The pad that pressed a button last (`gamepad::PadInfo::id`); empty before any.
+    [[nodiscard]] const std::string& lastPressed() const noexcept {
+        return lastPressed_;
+    }
     /// The pads now, each with what it holds and its battery as of `now`.
     [[nodiscard]] std::vector<ControllerStatus> controllers(Clock::time_point now);
 
@@ -64,6 +68,7 @@ class ControllerRoster {
 
     Sources sources_;
     std::map<std::string, std::vector<gamepad::Button>> held_;
+    std::string lastPressed_;
     std::map<std::string, Reading> batteries_;
 };
 

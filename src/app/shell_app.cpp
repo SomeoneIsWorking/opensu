@@ -42,6 +42,7 @@
 #include "shell_frame.hpp"
 #include "stream/remote_reach.hpp"
 #include "ui/interface_input.hpp"
+#include "ui/message_text.hpp"
 #include "ui/section_view.hpp"
 
 namespace opensu::app {
@@ -112,7 +113,8 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     clock_.service(std::chrono::steady_clock::now());
     applyLayout();
     if (!profiles_.moveProblem().empty()) {
-        shell_.setToast("Some saves from before profiles stay where they were; see the log", true);
+        shell_.setToast(
+            "Some saves from before profiles are still where they were. The log says which.", true);
     }
     // A tool's hidden run plays as the active profile without asking.
     if (!settings_.hidden) {
@@ -131,7 +133,7 @@ void ShellApp::switchProfile(const std::string& id) {
     }
     std::string error;
     if (!profiles_.book().activate(id, error)) {
-        shell_.setToast("Cannot play as " + next->name + ": " + error, true);
+        shell_.setToast("Couldn't switch to " + next->name + ". " + ui::sentence(error), true);
         return;
     }
     lucent::info("profiles", "playing as {}", next->id);
@@ -520,10 +522,10 @@ void ShellApp::openFolder(const library::Folder& folder) {
         launcher != nullptr && launcher->games == 0) {
         const std::string store{library::label(launcher->source)};
         if (launcher->loading) {
-            shell_.setToast("still loading " + store);
+            shell_.setToast("Still loading " + store + ".");
             return;
         }
-        shell_.setToast("no games in " + store, true);
+        shell_.setToast("There are no games in " + store + ".", false);
         return;
     }
     // input-sound.md 3.4 EnterConsolesApps: A on a console, an app category or a collection.
@@ -668,7 +670,12 @@ void ShellApp::handleEvents(const std::vector<gamepad::Event>& incoming) {
             lucent::info("gamepad", "controller ready: {}", event.device);
             break;
         case gamepad::Event::Kind::Disconnected:
-            shell_.setToast("controller disconnected", true);
+            // One the player chose was told where they chose it; nothing failed either way.
+            if (!devicesScreen_.chosen(event.device)) {
+                shell_.setToast(event.device.empty() ? std::string{"A controller disconnected."}
+                                                     : event.device + " disconnected.",
+                                false);
+            }
             break;
         case gamepad::Event::Kind::Button:
             // The wheel's petals take the left stick, unless the Guide menu took the buttons.
@@ -895,7 +902,8 @@ void ShellApp::selectLauncher(library::Source source) {
         return launcher != nullptr && launcher->source == source;
     });
     if (tile == tiles.end()) {
-        shell_.setToast("no " + std::string{library::label(source)} + " library here", true);
+        shell_.setToast("There's no " + std::string{library::label(source)} + " library here.",
+                        false);
         return;
     }
     // input-sound.md 3.4 Navigation: a focus move.
@@ -1031,12 +1039,12 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
         return true;
     }
     if (remotePlay_.playing()) {
-        shell_.setToast("a game is already running", true);
+        shell_.setToast("A game is already running.", false);
         return false;
     }
     // Several games run here at once, but a guest's game is streamed alone.
     if (launches_.running() && request.audience != LaunchAudience::Player) {
-        shell_.setToast("a game is already running", true);
+        shell_.setToast("A game is already running.", false);
         return false;
     }
     if (launches_.running() && !remotePlay_.guests().empty()) {
@@ -1051,8 +1059,8 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
     }
     if (library::playsStreamed(game)) {
         if (!game.hostOnline) {
-            shell_.setToast(game.hostName + " is offline; start " OPENSU_DISPLAY_NAME " there",
-                            true);
+            shell_.setToast(
+                game.hostName + " is offline. Start " OPENSU_DISPLAY_NAME " there first.", false);
             return false;
         }
         if (!game.unavailable.empty()) {
@@ -1087,7 +1095,7 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
         return false;
     }
     if (saveSharing_.holding()) {
-        shell_.setToast("a game is waiting for its saves", true);
+        shell_.setToast("A game is waiting for its saves.", false);
         return false;
     }
     const auto held =
@@ -1112,7 +1120,7 @@ std::optional<library::Game> ShellApp::localGame(const std::string& id) const {
 
 bool ShellApp::launchSession(const library::Game& game, const std::filesystem::path& saves) {
     if (launches_.running() || remotePlay_.playing() || saveSharing_.holding()) {
-        shell_.setToast("a game is already running", true);
+        shell_.setToast("A game is already running.", false);
         return false;
     }
     return startLaunch(game, LaunchRequest{.profile = profiles_.book().active().id}, saves);
@@ -1151,10 +1159,11 @@ void ShellApp::fetchFrameArt() {
     }
     if (const std::string refused = emulatorDownloads_.start(library::roms::overlayArtId);
         !refused.empty()) {
-        shell_.setToast("The visual preset's frame is not downloaded: " + refused, true);
+        shell_.setToast("Couldn't download the visual preset's frame. " + ui::sentence(refused),
+                        true);
         return;
     }
-    shell_.setToast("Downloading the visual preset's frame; it shows from the next launch", false);
+    shell_.setToast("Downloading the visual preset's frame. It shows from the next launch.", false);
 }
 
 bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
@@ -1164,7 +1173,7 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     if (const std::optional<WineRunners::Progress> downloading = wineRunners_.runnerDownload();
         wine.noRunner && downloading) {
         shell_.setToast(game.title + " needs " + downloading->name +
-                            ", which is downloading; it can start once that is in",
+                            ", which is still downloading. It can start once that's done.",
                         false);
         openDownloads();
         return false;
@@ -1190,7 +1199,8 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
         preferences_.values().embeddedRunner && embedsGames());
     if (!prepared.refused.empty()) {
         static_cast<void>(retro_.end());
-        shell_.setToast("cannot write " + game.title + "'s settings: " + prepared.refused, true);
+        shell_.setToast(
+            "Couldn't save " + game.title + "'s settings. " + ui::sentence(prepared.refused), true);
         return false;
     }
     if (prepared.artMissing) {
@@ -1460,14 +1470,14 @@ void ShellApp::openShelfPanel() {
     shell_.screens().navigator().push(
         std::make_unique<ShelfPanelScreen>(shelfOptions_, browser_.section(), [this] {
             reloadCatalog();
-            shell_.setToast("library refreshed");
+            shell_.setToast("The library is up to date.");
         }));
 }
 
 void ShellApp::openGameOf(library::Source store, const std::string& id) {
     const library::Game* game = storeGame(store, id);
     if (game == nullptr) {
-        shell_.setToast("the library no longer lists that game", true);
+        shell_.setToast("That game isn't in the library any more.", false);
         return;
     }
     // A copy: opening the page can search, which reads the library again.
@@ -1475,18 +1485,18 @@ void ShellApp::openGameOf(library::Source store, const std::string& id) {
     // Downloads may be open over the Guide; the game's page is the shell's own.
     guideMenu_.close();
     if (const std::optional<ControlAnswer> refusal = openDetailsOf(gameId)) {
-        shell_.setToast("can't open that game's page", true);
+        shell_.setToast("Couldn't open that game's page.", true);
         lucent::warn("downloads", "cannot open {}: {}", gameId, refusal->body);
     }
 }
 
 void ShellApp::openGameKeyboard() {
     if (remotePlay_.streaming() || !launches_.running()) {
-        shell_.setToast("the keyboard types only into a game running here", true);
+        shell_.setToast("The keyboard can only type into a game running on this device.", false);
         return;
     }
     if (!typesIntoGames(hostsGames_, embed_)) {
-        shell_.setToast("the keyboard can't type into this game here", true);
+        shell_.setToast("The keyboard can't type into this game.", false);
         return;
     }
     if (!gameTyping_) {

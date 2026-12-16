@@ -30,6 +30,8 @@ class PadChords {
         /// The actions the chords performed, in order; a game chord that sends pad buttons is
         /// played by the pads and performs none.
         std::vector<Action> actions;
+        /// The pad each of `actions` was played on (`gamepad::Event::source`), by index.
+        std::vector<std::string> sources;
     };
 
     /// `events`, all heard at `at`.

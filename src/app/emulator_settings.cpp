@@ -123,7 +123,7 @@ ui::SettingsCategory EmulatorSettings::page(std::vector<ui::SettingsRow> layerRo
     page.rows.push_back(ui::makeHeading("Updates"));
     page.rows.push_back(ui::makeRow(
         std::string{checkId}, RowKind::Action, "Check for updates",
-        "Reads each emulator's latest release; only a core moving to " OPENSU_DISPLAY_NAME
+        "Reads each emulator's latest release. Only a core moving to " OPENSU_DISPLAY_NAME
         "'s build updates by itself",
         checkValue(downloads_.check(), updates)));
     if (embedsGames()) {
@@ -176,9 +176,10 @@ void EmulatorSettings::addEmulatorRows(ui::SettingsCategory& page) const {
         if (install != nullptr && library::roms::downloadedByOpenSU(install->source)) {
             ui::SettingsRow remove = ui::makeRow(
                 std::string{removeId} + entry.id, RowKind::Action, "Remove " + entry.name,
-                entry.builtIn() ? "Deletes the core " OPENSU_DISPLAY_NAME " downloaded; saves stay"
+                entry.builtIn() ? "Deletes the core " OPENSU_DISPLAY_NAME
+                                  " downloaded, and saves stay"
                                 : "Deletes the AppImage " OPENSU_DISPLAY_NAME
-                                  " downloaded; its settings stay",
+                                  " downloaded, and its settings stay",
                 "");
             remove.confirm = remove.note + ".";
             page.rows.push_back(std::move(remove));
@@ -282,7 +283,7 @@ void EmulatorSettings::addBiosRows(ui::SettingsCategory& page) const {
         if (!found) {
             page.rows.push_back(ui::makeHeading(systems));
             page.rows.push_back(ui::makeRow(row, RowKind::Info, entry->name,
-                                            "No core info yet; Check for updates fetches it",
+                                            "No core info yet. Check for updates fetches it",
                                             "Not listed"));
             continue;
         }
@@ -306,7 +307,7 @@ void EmulatorSettings::addBiosRows(ui::SettingsCategory& page) const {
 void EmulatorSettings::addShaderPackRows(ui::SettingsCategory& page) const {
     const library::roms::ShaderPack& pack = downloads_.shaderPack();
     const std::optional<library::roms::ShaderPackBuild> installed = pack.installed();
-    std::string note = "libretro's slang shader pack from the buildbot, about 54 MB; each shader "
+    std::string note = "libretro's slang shader pack from the buildbot, about 54 MB. Each shader "
                        "keeps its own licence";
     if (installed) {
         note = std::to_string(pack.presets().size()) + " presets · " + installed->version();
@@ -319,7 +320,8 @@ void EmulatorSettings::addShaderPackRows(ui::SettingsCategory& page) const {
         ui::SettingsRow remove = ui::makeRow(
             std::string{removeId} + std::string{shaderPackId}, RowKind::Action,
             "Remove " + std::string{shaderPackName},
-            "Deletes the pack; a preset set for a game is kept and refused until it is back", "");
+            "Deletes the pack. A preset set for a game is kept and waits until the pack is back",
+            "");
         remove.confirm = remove.note + ".";
         page.rows.push_back(std::move(remove));
     }
@@ -348,7 +350,7 @@ void EmulatorSettings::addOverlayArtRows(ui::SettingsCategory& page) const {
         ui::SettingsRow remove = ui::makeRow(
             std::string{removeId} + std::string{overlayArtId}, RowKind::Action,
             "Remove " + std::string{overlayArtName},
-            "Deletes the frames; a preset runs without its frame until they are back", "");
+            "Deletes the frames. A preset runs without its frame until they're back", "");
         remove.confirm = remove.note + ".";
         page.rows.push_back(std::move(remove));
     }

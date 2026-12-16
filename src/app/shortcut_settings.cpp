@@ -103,7 +103,7 @@ ui::SettingsCategory ShortcutSettings::keysPage() const {
     }
     ui::SettingsRow reset =
         ui::makeRow(std::string{keysResetId}, RowKind::Action, "Restore default shortcuts",
-                    "Every key back to how it shipped; Guide chords stay", "");
+                    "Every key back to how it shipped, and Guide chords stay", "");
     reset.confirm = "Every key goes back to how it shipped.";
     page.rows.push_back(std::move(reset));
     return page;

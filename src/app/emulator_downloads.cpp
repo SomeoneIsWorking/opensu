@@ -7,6 +7,7 @@
 
 #include "library/core_bios.hpp"
 #include "lucent/log.h"
+#include "ui/message_text.hpp"
 
 namespace opensu::app {
 namespace {
@@ -48,6 +49,15 @@ EmulatorDownloads::~EmulatorDownloads() {
 
 std::string EmulatorDownloads::start(std::string_view id) {
     using library::roms::shaderPackId;
+    {
+        const std::lock_guard lock{mutex_};
+        if (progress_) {
+            if (progress_->id != id && std::ranges::find(waiting_, id) == waiting_.end()) {
+                waiting_.emplace_back(id);
+            }
+            return {};
+        }
+    }
     if (id == shaderPackId) {
         if (setup_.shaders.root().parent_path().empty()) {
             return OPENSU_DISPLAY_NAME " has no folder to keep the shader presets in";
@@ -70,7 +80,7 @@ std::string EmulatorDownloads::start(std::string_view id) {
                std::string{entry == nullptr ? id : entry->name};
     }
     if (!setup_.counts(*entry)) {
-        return "standalone emulators are not added; add them from Library's Add tile";
+        return "Standalone emulators aren't added. Add them from Library's Add tile.";
     }
     if (entry->builtIn() && cores_.root().empty()) {
         return OPENSU_DISPLAY_NAME " has no folder to keep " + entry->name + "'s core in";
@@ -81,12 +91,16 @@ std::string EmulatorDownloads::start(std::string_view id) {
     });
 }
 
+void EmulatorDownloads::dequeue(std::string_view id) {
+    std::erase(waiting_, id);
+}
+
 std::string EmulatorDownloads::launch(std::string_view id, Installer install,
                                       std::string installed) {
     {
         const std::lock_guard lock{mutex_};
         if (progress_) {
-            return nameOf(progress_->id) + " is downloading; one download runs at a time";
+            return nameOf(progress_->id) + " is downloading.";
         }
         progress_ = Progress{std::string{id}, 0, 0};
         shownPercent_.reset();
@@ -519,7 +533,7 @@ std::string EmulatorDownloads::remove(std::string_view id) {
     {
         const std::lock_guard lock{mutex_};
         if (progress_ && progress_->id == id) {
-            return "it is downloading; cancel the download first";
+            return "It's downloading. Cancel the download first.";
         }
     }
     if (!downloaded(id)) {
@@ -586,6 +600,13 @@ void EmulatorDownloads::service() {
             // What was just installed is the newest; the others wait for the day's check.
             nextCheck_ = nextCheck_.value_or(now + checkEvery);
             hooks_.installedChanged();
+        }
+    }
+    if (!ended.empty() && !waiting_.empty()) {
+        const std::string next = waiting_.front();
+        waiting_.erase(waiting_.begin());
+        if (const std::string refused = start(next); !refused.empty()) {
+            hooks_.say("Couldn't download " + nameOf(next) + ". " + ui::sentence(refused), true);
         }
     }
     checkWhenDue(now);

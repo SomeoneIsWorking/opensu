@@ -156,10 +156,10 @@ std::string ScreenSound::summary() const {
         return screen + " plays on " + playing->description;
     }
     if (!reading_->sink) {
-        return screen + " has no sound output; the system default plays";
+        return screen + " has no sound output, so sound plays on the system default";
     }
     if (!reading_->sink->playing()) {
-        return screen + " has no sound now; the system default plays";
+        return screen + " has no sound right now, so sound plays on the system default";
     }
     return screen + " plays on its own sound, " + reading_->sink->description;
 }

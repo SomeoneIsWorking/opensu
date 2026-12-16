@@ -285,7 +285,8 @@ std::vector<SettingsRow> playRows(const PageCopy& copy) {
     std::vector<SettingsRow> rows;
     if (!settings.resume.empty() && copy.game.installed) {
         SettingsRow fresh = withIcon(action(detailsStartFreshId, "Start fresh"), Icon::Reset);
-        fresh.confirm = "The game starts from the beginning; where Save and close left it is lost.";
+        fresh.confirm =
+            "The game starts from the beginning, and where Save and close left it is lost.";
         fresh.confirmVerb = "Start";
         rows.push_back(std::move(fresh));
     }

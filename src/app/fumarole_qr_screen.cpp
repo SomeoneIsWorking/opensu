@@ -14,7 +14,7 @@ namespace tk = gpu2d::ui;
 
 constexpr const char* steps =
     "Open the Steam app on your phone, tap the shield at the bottom and scan this code. "
-    "Steam changes the code every half minute; the new one shows here.";
+    "Steam changes the code every half minute, and the new one shows here.";
 
 } // namespace
 

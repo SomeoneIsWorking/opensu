@@ -21,6 +21,7 @@ PadChords::Result PadChords::feed(const std::vector<gamepad::Event>& events, Clo
             if (step.kind == gamepad::ChordGate::Step::Kind::Chord) {
                 if (const std::optional<Action> action = chords_->actionFor(step.chord)) {
                     result.actions.push_back(*action);
+                    result.sources.push_back(event.source);
                 }
                 continue;
             }

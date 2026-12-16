@@ -248,7 +248,7 @@ ui::SettingsCategory SettingsController::libraryPage() const {
     ui::SettingsCategory page{libraryCategoryId, "Library", {}};
     page.rows.push_back(ui::makeHeading("What shows"));
     page.rows.push_back(ui::makeRow("library.home", RowKind::Info, "Home",
-                                    "Your installed games and consoles, plus what you add; Add to "
+                                    "Your installed games and consoles, plus what you add. Add to "
                                     "Home and Remove from Home are in a game's "
                                     "or console's menu and on a game's details page",
                                     ""));
@@ -268,7 +268,7 @@ ui::SettingsCategory SettingsController::libraryPage() const {
                     layers_.gamePicks() == 0 ? "None chosen"
                                              : lucent::text::counted(layers_.gamePicks(), "game"));
     if (layers_.gamePicks() > 0) {
-        picks.confirm = "Every game's own emulator is forgotten; each console's stays.";
+        picks.confirm = "Every game's own emulator is forgotten, and each console's stays.";
     }
     page.rows.push_back(std::move(picks));
     std::ranges::move(romFolders_.rows(), std::back_inserter(page.rows));
@@ -281,7 +281,8 @@ ui::SettingsCategory SettingsController::libraryPage() const {
                                         "A folder of game shortcuts, or of games", ""));
         if (!v.gameFolders.empty()) {
             page.rows.push_back(ui::makeRow(gameForgetId, RowKind::Action, "Forget game folders",
-                                            "Their games leave the library; the files stay", ""));
+                                            "Their games leave the library, and the files stay",
+                                            ""));
         }
     }
     if (!inForce_.current().lists(library::Source::Steam)) {
@@ -403,7 +404,7 @@ ui::SettingsRow SettingsController::storeFolderRow(library::Source store) const 
     if (fumarole && destination.origin == settings::FolderOrigin::StoreOwn) {
         note = "fumarole's own default";
     } else if (store == library::Source::Steam && !fumarole) {
-        note += "; added to Steam as a library";
+        note += ", added to Steam as a library";
     }
     std::string value = destination.folder.string();
     if (value.empty() && fumarole) {
@@ -890,7 +891,7 @@ void SettingsController::addRoot(const std::string& id) {
         if (std::ranges::find(roots, *folder) == roots.end()) {
             roots.push_back(*folder);
         }
-        hooks_.say("Steam folder saved; it applies after a restart", false);
+        hooks_.say("The Steam folder is saved. It takes effect after a restart.", false);
         changed();
     };
     paths_.begin(std::move(request));

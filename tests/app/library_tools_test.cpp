@@ -171,6 +171,13 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
                                    [&](const library::Game& game) {
                                        log.push_back("verify " + game.id);
                                        return std::string{};
+                                   },
+                               .underWay =
+                                   [](const library::Game&) {
+                                       return false;
+                                   },
+                               .openDownloads =
+                                   [](const library::Game&) {
                                    }}};
     const ui::Chrome chrome{.width = 1280.0f};
     ui::OnScreenKeyboard keyboard;
@@ -312,14 +319,14 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
     open();
     press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Down, Action::Accept,
            Action::Accept});
-    expect(log == std::vector<std::string>{"uninstall steam:1", "said uninstalling Hades"} &&
+    expect(log == std::vector<std::string>{"uninstall steam:1", "said Uninstalling Hades."} &&
                ui.navigator.top() == nullptr,
            "A, A uninstalls the menu's game");
     log.clear();
     refusal = "Hades is running";
     open();
     press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Down, Action::Accept});
-    expect(log == std::vector<std::string>{"refused cannot uninstall Hades: Hades is running"} &&
+    expect(log == std::vector<std::string>{"refused Couldn't uninstall Hades. Hades is running."} &&
                ui.navigator.top() == nullptr,
            "a refused Uninstall says why and asks nothing");
 
@@ -332,7 +339,7 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
                controller.entries()[6].id == app::menuUninstallId,
            "a game with an update offers Update after Launch");
     press({Action::Down, Action::Accept});
-    expect(log == std::vector<std::string>{"update steam:1", "said updating Hades"} &&
+    expect(log == std::vector<std::string>{"update steam:1", "said Updating Hades."} &&
                !controller.isOpen(),
            "Update starts the menu's game's update at once and closes the menu");
 

@@ -188,6 +188,9 @@ sleep 60
     const ui::Chrome chrome{.width = 1280.0f};
     audio::SdlSoundPlayer sounds;
     std::vector<app::UpdatesController::GameUpdate> gameUpdates;
+    std::vector<app::UpdatesController::EmulatorUpdate> emulatorUpdates;
+    std::vector<std::string> emulatorsAsked;
+    int updateAlls{0};
     app::UpdatesController updates{
         ui.navigator,
         {},
@@ -200,6 +203,19 @@ sleep 60
                                           },
                                       .updateGame =
                                           [](const std::string& /*id*/) {
+                                          },
+                                      .updateGames =
+                                          [this] {
+                                              ++updateAlls;
+                                          },
+                                      .emulators =
+                                          [this] {
+                                              return emulatorUpdates;
+                                          },
+                                      .updateEmulator =
+                                          [this](const std::string& id) {
+                                              emulatorsAsked.push_back(id);
+                                              return std::string{};
                                           },
                                       .show =
                                           [this] {
@@ -273,7 +289,7 @@ library::Game epicGame() {
 
 void cancelReachesEachOwner(const fs::path& root) {
     Rig rig{root};
-    expect(rig.installs.start(epicGame()), "an Epic install starts");
+    expect(rig.installs.start(epicGame()).empty(), "an Epic install starts");
     rig.controller.open();
     rig.ui.frame(1.0);
     expect(rig.controller.isOpen(), "the screen opens");
@@ -288,6 +304,30 @@ void cancelReachesEachOwner(const fs::path& root) {
     expect(epic.title == "Fortnite" && epic.source == "Epic" && epic.state == "Downloading" &&
                epic.figures == "42%" && epic.actions == std::vector<std::string>{"Cancel"},
            "the Epic row shows its source, state, percent and a cancel");
+
+    library::Game second = epicGame();
+    second.id = "epic:Second";
+    second.sourceId = "Second";
+    second.title = "Second";
+    expect(rig.installs.start(second).empty(), "a second install waits instead of being refused");
+    rig.until(
+        [&rig] {
+            return rig.controller.entries().size() == 2;
+        },
+        "the waiting install is listed");
+    const app::DownloadsEntry& queued = rig.controller.entries()[1];
+    expect(queued.key == "epic:Second" && queued.state == "Queued" &&
+               queued.actions == std::vector<std::string>{"Remove"},
+           "it shows as Queued, after the running one, with Remove");
+    expect(rig.controller.board().figure("epic:Second") == "Queued" &&
+               rig.controller.board().figure("epic:Fortnite") == "42%",
+           "each game's own button shows Queued or the percent");
+    rig.press("epic:Second", "Remove");
+    rig.until(
+        [&rig] {
+            return rig.controller.entries().size() == 1 && rig.installs.waiting().empty();
+        },
+        "Remove takes it off the queue and the page");
 
     rig.press("epic:Fortnite", "Cancel");
     rig.until(
@@ -372,6 +412,18 @@ void updatesAreATab(const fs::path& root) {
     expect(rig.ui.navigator.find("kinds/games") != nullptr &&
                rig.ui.navigator.focused() == "game.g1",
            "the tab holds the kinds of update and the game's row");
+    rig.updates.run("games.all", 0);
+    expect(rig.updateAlls == 1, "Update all on Games asks for every game's update");
+
+    rig.emulatorUpdates = {{"emu", "Emu", "v1", "v2"}, {"core", "Core", "a", "b"}};
+    rig.updates.open("emulators", "emulators.all");
+    rig.ui.frame(1.0);
+    expect(rig.ui.navigator.find("kinds/emulators") != nullptr &&
+               rig.ui.navigator.focused() == "emulators.all" && rig.updates.pending() == 3,
+           "emulator updates have their own tab beside the games, headed by Update all");
+    rig.updates.run("emulators.all", 0);
+    expect(rig.emulatorsAsked == std::vector<std::string>{"emu", "core"},
+           "Update all queues every emulator update, in order");
     rig.controller.choose(app::DownloadsPane::Downloads);
     expect(!rig.updates.isOpen(), "the Downloads tab is not the Updates pane");
 }

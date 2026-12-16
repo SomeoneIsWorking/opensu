@@ -76,11 +76,6 @@ void testDownloadsBadge() {
         opensu::app::launcherBadges(SteamState::Ready, {}, stores(), 0, 0);
     expect(idle.size() == 5 && idle[3].state == ServiceState::Hidden && !idle[3].source,
            "nothing downloading, no Downloads badge");
-    const std::vector<DownloadRow> offered{
-        row("update:a", DownloadState::Available, std::nullopt, 0, 0)};
-    expect(opensu::app::launcherBadges(SteamState::Ready, offered, stores(), 0, 0)[3].state ==
-               ServiceState::Hidden,
-           "an update only on offer shows no badge");
     const std::vector<DownloadRow> rows{
         row("romsets:a", DownloadState::Downloading, 0.5, 30, 100),
         row("emulator:b", DownloadState::Queued, std::nullopt, 0, 300),
@@ -94,7 +89,7 @@ void testDownloadsBadge() {
     expect(opensu::app::describe(busy).ends_with("downloads=ready:7%#2"),
            "progress and the live rows' count are published");
     const LauncherBadge waiting =
-        opensu::app::launcherBadges(SteamState::Ready, offered, stores(), 0, 3)[3];
+        opensu::app::launcherBadges(SteamState::Ready, {}, stores(), 0, 3)[3];
     expect(waiting.state == ServiceState::Ready && !waiting.progress && waiting.count == 3,
            "updates waiting with nothing downloading show the badge still, counting them");
     expect(opensu::app::launcherBadges(SteamState::Ready, rows, stores(), 0, 3)[3].count == 5,

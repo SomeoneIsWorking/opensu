@@ -74,7 +74,7 @@ ui::SettingsCategory LibraryAdditions::page() const {
     }
     page.rows.push_back(ui::makeHeading("Folders"));
     page.rows.push_back(ui::makeRow(std::string{newFolderId}, ui::RowKind::Action, "New folder",
-                                    "Group games yourself; a game can be in several", {}));
+                                    "Group games yourself, and a game can be in several", {}));
     page.rows.push_back(ui::makeRow(std::string{newAutoFolderId}, ui::RowKind::Action,
                                     "New automatic folder",
                                     "Every game with a store tag, as Local Co-Op", {}));

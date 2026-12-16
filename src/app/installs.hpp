@@ -1,14 +1,16 @@
 // installs — the installers by store, the updaters and the uninstaller: which stores opensu
-// can install from, and the one install, update or uninstall that runs at a time. Updates and
-// uninstalls share their refusals.
+// can install from, and the queue of installs, updates, verifies and uninstalls, which run one at a
+// time in the order asked. Updates and uninstalls share their refusals.
 #pragma once
 
 #include <cstdint>
+#include <deque>
 #include <filesystem>
 #include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "config/config.hpp"
 #include "epic_install_job.hpp"
@@ -49,6 +51,8 @@ class Installs {
     ownFolders(const config::Config& config, std::optional<std::filesystem::path> steamDefault,
                const settings::Integrations& integrations);
 
+    enum class Work : std::uint8_t { Install, Update, Verify, Uninstall };
+
     /// Whether opensu installs from this store.
     [[nodiscard]] static bool supports(library::Source source) noexcept;
 
@@ -56,54 +60,69 @@ class Installs {
     /// when the store chooses.
     [[nodiscard]] std::string folderRefusal(library::Source store) const;
 
-    /// Starts installing `game` through its store. False while a job runs, or for a store
-    /// opensu cannot install from.
-    bool start(const library::Game& game);
+    /// Installs `game` through its store, now or after the jobs queued before it. Empty when it
+    /// started or waits, else why not: a store opensu cannot install from, or its folder's refusal.
+    [[nodiscard]] std::string start(const library::Game& game);
 
     /// Starts taking over a copy of `game` that another openSU's files filled `folder` with,
     /// built for `platform` ("windows", "linux", "mac"): a Steam game with `fumarole install
     /// --path`, which keeps every chunk on disk and fetches the rest; an Epic game with `legendary
     /// import`; a GOG game by recording the install; a games-folder game needs nothing. Empty when
-    /// it started or was taken, else why not; nothing while another job runs.
+    /// it started or was taken, else why not; nothing while another job runs or waits.
     [[nodiscard]] std::optional<std::string> adopt(const library::Game& game,
                                                    const std::filesystem::path& folder,
                                                    std::string_view platform);
-    /// Starts updating `game` through its store: Epic with `legendary update`, GOG with
-    /// `gogdl update` over its recorded install, Steam by queueing the update in Steam. Empty when
-    /// it started, else why not: the refusals an uninstall has, no update known, Steam not
-    /// running, a GOG game with no record.
+    /// Updates `game` through its store, now or after the jobs queued before it: Epic with
+    /// `legendary update`, GOG with `gogdl update` over its recorded install, Steam by queueing the
+    /// update in Steam. Empty when it started or waits, else why not: the refusals an uninstall
+    /// has, no update known, Steam not running, a GOG game with no record. A queued job refused
+    /// when its turn comes ends failed with the reason.
     [[nodiscard]] std::string update(const library::Game& game);
-    /// Starts checking an installed Steam game's files against Steam's and fetching any missing or
-    /// wrong, bringing it to the current build: by Steam where it runs, else by fumarole in place.
-    /// Empty when it started, else why not.
+    /// Checks an installed Steam game's files against Steam's and fetches any missing or wrong,
+    /// bringing it to the current build: by Steam where it runs, else by fumarole in place. Now or
+    /// after the jobs queued before it; empty when it started or waits, else why not.
     [[nodiscard]] std::string verify(const library::Game& game);
 
     /// What uninstalling `game` would remove, or why it cannot be now: a ROM, a game that is not
-    /// installed, runs, installs, or waits for another job to end, or the store's own refusal.
+    /// installed or runs, or the store's own refusal.
     [[nodiscard]] Removal removal(const library::Game& game);
-    /// Starts uninstalling `game` from its store; empty when it started, else why not.
+    /// Uninstalls `game` from its store, now or after the jobs queued before it; empty when it
+    /// started or waits, else why not.
     [[nodiscard]] std::string uninstall(const library::Game& game);
 
-    /// "<title> is still installing" (or updating, uninstalling) while a job runs; empty when none
-    /// does.
-    [[nodiscard]] std::string busy();
+    /// A job waiting for the ones before it.
+    struct Waiting {
+        library::Source store{library::Source::Steam};
+        Work work{Work::Install};
+        /// The store's id and the game's title.
+        std::string id{};
+        std::string title{};
+
+        bool operator==(const Waiting&) const = default;
+    };
+    /// The jobs waiting, in the order they run.
+    [[nodiscard]] std::vector<Waiting> waiting() const;
+    /// Takes `store`'s game `id` off the queue; false when it does not wait.
+    bool remove(library::Source store, std::string_view id);
 
     /// True from a start until the job's last report has been taken.
     [[nodiscard]] bool running();
+    /// Whether `game` has a job running or waiting.
+    [[nodiscard]] bool underWay(const library::Game& game);
     /// The title of the job started last, kept after it ends.
     [[nodiscard]] const std::string& title() const noexcept {
         return title_;
     }
 
-    /// The running job's latest report, once; nothing when there is no news.
+    /// The running job's latest report, once; nothing when there is no news. Once the last report
+    /// of a job has been taken, the next call starts the first job waiting.
     [[nodiscard]] std::optional<InstallJob::Report> take();
 
     /// The player's answer to the licence agreement the install asked about.
     void decide(bool accepted);
 
-    enum class Work : std::uint8_t { Install, Update, Verify, Uninstall };
-
-    /// The job started last and where it stands, kept after it ends; nothing before the first.
+    /// The job started last and where it stands, kept after it ends; nothing before the first. A
+    /// queued job refused when its turn came stands as failed.
     struct Status {
         library::Source store{library::Source::Steam};
         Work work{Work::Install};
@@ -115,11 +134,28 @@ class Installs {
     void cancel();
 
   private:
+    struct Request {
+        library::Game game;
+        Work work{Work::Install};
+    };
+
     /// The job running, or null.
     [[nodiscard]] InstallJob* current();
     /// Why `work` cannot be done to `game` now, by the rules updates and uninstalls share: not a
-    /// store game, not installed, running, or another job under way. Empty when none applies.
+    /// store game, not installed, or running. Empty when none applies.
     [[nodiscard]] std::string refusal(const library::Game& game, Work work);
+    /// Why `work` cannot be asked of `game` at all; empty when it can.
+    [[nodiscard]] std::string check(const library::Game& game, Work work);
+    /// Runs `work` on `game` now, or queues it behind the jobs before it; empty when it started or
+    /// waits, else why not.
+    [[nodiscard]] std::string request(const library::Game& game, Work work);
+    /// Starts `work` on `game` now; empty when it started, else why not.
+    [[nodiscard]] std::string run(const library::Game& game, Work work);
+    [[nodiscard]] std::string runInstall(const library::Game& game);
+    [[nodiscard]] std::string runUpdate(const library::Game& game);
+    [[nodiscard]] std::string runVerify(const library::Game& game);
+    /// Starts the first job waiting, if any; one refused then ends failed with the reason.
+    void advance();
     /// Starts `job` on `game` as `work`; false while it runs.
     bool begin(InstallJob& job, const library::Game& game, Work work);
 
@@ -143,6 +179,12 @@ class Installs {
     InstallJob* last_{nullptr};
     library::Source lastStore_{library::Source::Steam};
     Work lastWork_{Work::Install};
+    std::deque<Request> queue_;
+    /// A queued job refused when its turn came: where it stands, and its report until taken.
+    std::optional<InstallJob::Status> refused_;
+    std::optional<InstallJob::Report> refusedReport_;
+    /// Counts refused jobs, so the board tells each apart.
+    std::uint64_t refusals_{0};
 };
 
 } // namespace opensu::app

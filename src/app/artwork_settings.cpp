@@ -78,13 +78,13 @@ ui::SettingsCategory ArtworkSettings::page() const {
     if (status.state == State::Connected) {
         ui::SettingsRow disconnect = ui::makeRow(disconnectId, RowKind::Action,
                                                  "Disconnect SteamGridDB", "Forgets the key", "");
-        disconnect.confirm = OPENSU_DISPLAY_NAME " forgets the key; Connect signs in again.";
+        disconnect.confirm = OPENSU_DISPLAY_NAME " forgets the key. Connect signs you in again.";
         page.rows.push_back(std::move(disconnect));
         return page;
     }
     if (status.state == State::Disconnected) {
         page.rows.push_back(ui::makeRow(connectId, RowKind::Action, "Connect SteamGridDB",
-                                        "Signs in through Steam; you confirm Steam's page", ""));
+                                        "Signs in through Steam, on a page Steam shows you", ""));
         page.rows.push_back(ui::makeRow(enterId, RowKind::Action, "Enter a key",
                                         "Opens SteamGridDB's API page in your browser", ""));
     }

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "gpu2d/ui/screen.hpp"
+#include "ui/message_text.hpp"
 
 #include "lan/peer_book.hpp"
 #include "ui/entry_screen.hpp"
@@ -65,7 +66,8 @@ ui::SettingsCategory ProfileSettings::page() const {
             page.rows.push_back(ui::makeRow(
                 std::string{unlinkPrefix} + profile.id + ":" + peer, RowKind::Action,
                 "Linked with " + hooks_.peerName(peer),
-                "Its saves stay the same on both; Unlink keeps each as its own profile", "Unlink"));
+                "Its saves stay the same on both, and Unlink keeps each as its own profile",
+                "Unlink"));
         }
     }
     page.rows.push_back(ui::makeHeading("New"));
@@ -96,7 +98,7 @@ void ProfileSettings::run(const std::string& id, int step) {
             static_cast<std::uint8_t>(((profile->picture + step) % count + count) % count);
         std::string error;
         if (!profiles_.setPicture(profileId, next, error)) {
-            hooks_.say("Cannot change the picture: " + error, true);
+            hooks_.say("Couldn't change the picture. " + ui::sentence(error), true);
             return;
         }
         hooks_.changed();
@@ -146,8 +148,8 @@ void ProfileSettings::askUnlink(std::string_view link) {
     navigator_.push(
         gpu2d::ui::confirm("Unlink " + profile->name + " from " + host + "?",
                            "Both keep " + profile->name +
-                               " as a profile of their own, with the saves each has now; "
-                               "from then on its saves no longer sync.",
+                               " as a profile of their own, with the saves each has now. "
+                               "After that, its saves no longer sync.",
                            "Unlink", [this, id = profile->id, peer = peer] {
                                hooks_.unlink(id, peer);
                            }));
@@ -196,12 +198,12 @@ void ProfileSettings::submitName() {
     std::string error;
     if (naming_.empty()) {
         if (!profiles_.add(name, error)) {
-            hooks_.say("Cannot add " + name + ": " + error, true);
+            hooks_.say("Couldn't add " + name + ". " + ui::sentence(error), true);
             return;
         }
         hooks_.say("Added " + name, false);
     } else if (!profiles_.rename(naming_, name, error)) {
-        hooks_.say("Cannot rename the profile: " + error, true);
+        hooks_.say("Couldn't rename the profile. " + ui::sentence(error), true);
         return;
     }
     hooks_.changed();

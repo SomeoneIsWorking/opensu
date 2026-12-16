@@ -48,7 +48,7 @@ std::vector<ui::SettingsRow> WiiRemoteSettings::rows() const {
     std::string note = "Point a remote at two corners of the screen to fit the pointer to it";
     std::string value = "Not fitted";
     if (corner_ == Corner::TopLeft) {
-        note = "Point at the screen's top-left corner and press A; A here again stops";
+        note = "Point at the screen's top-left corner and press A. A here again stops";
         value = "Top-left corner";
     } else if (corner_ == Corner::BottomRight) {
         note = "Point at the screen's bottom-right corner and press A";

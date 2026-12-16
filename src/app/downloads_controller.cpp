@@ -275,12 +275,10 @@ void DownloadsController::service() {
 
     look.romsetLists = lookAtRomsetLists();
     look.copies = sources_.copies();
-    for (const EmulatorDownloads::Update& update : sources_.emulators.updates()) {
-        look.updates.push_back(UpdateLook{.id = update.id,
-                                          .name = sources_.emulators.nameOf(update.id),
-                                          .kind = kindOf(update.id),
-                                          .have = update.have.version,
-                                          .newest = update.newest.version});
+    look.installsWaiting = sources_.installs.waiting();
+    for (const std::string& id : sources_.emulators.waiting()) {
+        look.emulatorsWaiting.push_back(
+            WaitingLook{.id = id, .name = sources_.emulators.nameOf(id), .kind = kindOf(id)});
     }
     board_.update(look);
     shown_.clear();
@@ -343,9 +341,11 @@ void DownloadsController::perform(const DownloadRow& row, DownloadAction action)
         }
         return;
     }
-    if (action == DownloadAction::Update) {
-        if (const std::string refused = sources_.emulators.start(row.id); !refused.empty()) {
-            hooks_.say(refused, true);
+    if (action == DownloadAction::Remove && row.waiting) {
+        if (row.store) {
+            static_cast<void>(sources_.installs.remove(*row.store, row.id));
+        } else {
+            sources_.emulators.dequeue(row.id);
         }
         return;
     }
@@ -409,7 +409,6 @@ void DownloadsController::askSteam(const DownloadRow& row, DownloadAction action
             refusal = steam.remove(download);
             break;
         case DownloadAction::Cancel:
-        case DownloadAction::Update:
         case DownloadAction::OpenGame:
             break;
         }

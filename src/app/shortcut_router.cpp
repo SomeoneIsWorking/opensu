@@ -2,18 +2,19 @@
 
 namespace opensu::app {
 
-void ShortcutRouter::route(input::Action action, bool pressed, std::vector<gamepad::Event>& out) {
+void ShortcutRouter::route(input::Action action, bool pressed, std::vector<gamepad::Event>& out,
+                           const std::string& source) {
     if (const std::optional<gamepad::Button> button = input::buttonOf(action)) {
         gamepad::Event event;
         event.button = *button;
         event.pressed = pressed;
         out.push_back(event);
     } else if (pressed) {
-        perform(action);
+        perform(action, source);
     }
 }
 
-void ShortcutRouter::perform(input::Action action) {
+void ShortcutRouter::perform(input::Action action, const std::string& source) {
     using input::Action;
     const auto retro = [this](RetroSession::Command command) {
         onGame([this, command] {
@@ -54,6 +55,13 @@ void ShortcutRouter::perform(input::Action action) {
     case Action::Keyboard:
         onGame(hooks_.openKeyboard);
         break;
+    case Action::DisconnectController:
+        if (source.empty()) {
+            hooks_.say("Use this on the controller you want to disconnect.", false);
+        } else if (const std::string refused = hooks_.disconnectPad(source); !refused.empty()) {
+            hooks_.say(refused, true);
+        }
+        break;
     // The game's virtual pads send Guide to the game (`input::forwardMap`); the button actions come
     // out as pad events in route.
     case Action::GuideToGame:
@@ -79,7 +87,7 @@ void ShortcutRouter::onGame(const std::function<void()>& act) {
     if (hooks_.gameRunning()) {
         act();
     } else {
-        hooks_.say("no game is running", true);
+        hooks_.say("No game is running right now.", false);
     }
 }
 
@@ -95,9 +103,9 @@ ShortcutRouter::Keys ShortcutRouter::fromKeys(const input::KeySource& keys) {
 std::vector<gamepad::Event> ShortcutRouter::fromPad(const std::vector<gamepad::Event>& events,
                                                     input::PadChords::Clock::time_point at) {
     input::PadChords::Result result = chords_.feed(events, at);
-    for (const input::Action action : result.actions) {
+    for (std::size_t played = 0; played < result.actions.size(); ++played) {
         std::vector<gamepad::Event> none;
-        route(action, true, none);
+        route(result.actions[played], true, none, result.sources[played]);
     }
     return std::move(result.events);
 }

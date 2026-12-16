@@ -58,11 +58,11 @@ void BusyHost::ask(const library::Game& running, const library::Game& wanted,
                                                 .exits = true});
     navigator_.push(std::make_unique<gpu2d::ui::Dialog>(
         running.hostName + " is playing " + running.title,
-        mine ? "You are playing it there. Continue it here and it goes on where it is; "
-               "close it and a game on a built-in core is saved first."
+        mine ? "You're playing it there. Continue it here and it picks up where it is. If you "
+               "close it, a game on a built-in core is saved first."
         : controls
-            ? "Another profile is playing it. Continue it here and it goes on where it is; "
-              "close it and a game on a built-in core is saved first."
+            ? "Another profile is playing it. Continue it here and it picks up where it is. If you "
+              "close it, a game on a built-in core is saved first."
             : "Another profile is playing it. Ask to join it or to continue it here, and its "
               "player there is asked.",
         std::move(choices)));

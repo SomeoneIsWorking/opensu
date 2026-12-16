@@ -114,7 +114,7 @@ exit 0
            "the confirm names what legendary removes");
     expect(job.start("Fortnite", "Fortnite"), "an Epic uninstall starts");
     const InstallJob::Report end = finish(job);
-    expect(end.failure.empty() && end.line == "uninstalled", "it ends uninstalled");
+    expect(end.failure.empty() && end.line == "Fortnite is uninstalled.", "it ends uninstalled");
     expect(firstLine(dir / "args") == "uninstall Fortnite -y",
            "it runs `legendary uninstall <app> -y`");
     const std::optional<InstallJob::Status> status = job.status();
@@ -158,7 +158,8 @@ void testGog(const fs::path& dir) {
     job.setGame(one, folder);
     expect(job.start("1", "One"), "a GOG uninstall starts");
     const InstallJob::Report removed = finish(job);
-    expect(removed.failure.empty() && removed.line == "uninstalled", "it ends uninstalled");
+    expect(removed.failure.empty() && removed.line.ends_with(" is uninstalled."),
+           "it ends uninstalled");
     expect(!fs::exists(inside) && !fs::exists(paths.gameRoot(folder, "1")),
            "the game's folder and its emptied root are deleted");
     expect(!records.find("1"), "the record is forgotten");
@@ -170,13 +171,13 @@ void testGog(const fs::path& dir) {
     fs::create_directories(outside);
     records.add("2", Installed{.path = outside, .platform = "linux"});
     const Game two = game(Source::Gog, "2", "Two");
-    expect(job.removal(two, folder).what ==
-               "forgets the GOG copy; " + outside.string() + " is kept",
+    expect(job.removal(two, folder).what == "forgets the GOG copy and keeps " + outside.string(),
            "the confirm says a folder outside the root is kept");
     job.setGame(two, folder);
     expect(job.start("2", "Two"), "an uninstall of a game outside the root starts");
     const InstallJob::Report forgotten = finish(job);
-    expect(forgotten.failure.empty() && forgotten.line.starts_with("forgotten; "),
+    expect(forgotten.failure.empty() &&
+               forgotten.line.find(" is forgotten, and its files in ") != std::string::npos,
            "it ends forgotten");
     expect(fs::exists(outside) && !records.find("2"), "the folder stays and the record goes");
 
@@ -190,7 +191,8 @@ void testGog(const fs::path& dir) {
     records.add("3", Installed{.path = link, .platform = "linux"});
     job.setGame(game(Source::Gog, "3", "Three"), folder);
     expect(job.start("3", "Three"), "an uninstall of a symlinked game starts");
-    expect(finish(job).line.starts_with("forgotten; "), "a symlink out of the root is forgotten");
+    expect(finish(job).line.find(" is forgotten, and its files in ") != std::string::npos,
+           "a symlink out of the root is forgotten");
     expect(fs::exists(target / "save") && !records.find("3"),
            "the folder it pointed at is untouched and the record goes");
 
@@ -200,7 +202,7 @@ void testGog(const fs::path& dir) {
     records.add("4", Installed{.path = own, .platform = "linux"});
     job.setGame(game(Source::Gog, "4", "Four"), std::nullopt);
     expect(job.start("4", "Four"), "an uninstall from the data directory starts");
-    expect(finish(job).line == "uninstalled" && !fs::exists(own),
+    expect(finish(job).line == "Four is uninstalled." && !fs::exists(own),
            "a game under the data directory is deleted");
 
     expect(job.removal(game(Source::Gog, "5", "Five"), folder).refusal == OPENSU_DISPLAY_NAME
@@ -233,7 +235,7 @@ exit 0
     job.setGame(dust, std::nullopt);
     expect(job.start("236090", "Dust"), "a fumarole uninstall starts");
     const InstallJob::Report end = finish(job);
-    expect(end.failure.empty() && end.line == "uninstalled", "it ends uninstalled");
+    expect(end.failure.empty() && end.line == "Dust is uninstalled.", "it ends uninstalled");
     expect(firstLine(dir / "fumarole-args") == "uninstall 236090",
            "it runs `fumarole uninstall <appid>`");
 
@@ -278,10 +280,10 @@ exit 0
            "a ROM is never uninstalled");
     Game absent = epic;
     absent.installed = false;
-    expect(installs.uninstall(absent) == "Fortnite is not installed",
+    expect(installs.uninstall(absent) == "Fortnite isn't installed.",
            "a game that is not installed is not uninstalled");
     playing = epic.id;
-    expect(installs.uninstall(epic) == "Fortnite is running" && !installs.running(),
+    expect(installs.uninstall(epic) == "Fortnite is running." && !installs.running(),
            "a game that runs is not uninstalled");
     playing.clear();
 
@@ -289,12 +291,11 @@ exit 0
     other.sourceId = "Other";
     other.title = "Other";
     other.installed = false;
-    expect(installs.start(other), "an install starts");
-    expect(installs.uninstall(epic) == "Other is still installing",
-           "nothing is uninstalled while an install runs");
-    other.installed = true;
-    expect(installs.removal(other).refusal == "Other is still installing",
-           "the game being installed is not uninstalled either");
+    expect(installs.start(other).empty(), "an install starts");
+    expect(installs.uninstall(epic).empty() && installs.waiting().size() == 1,
+           "an uninstall asked for while an install runs waits");
+    expect(installs.remove(Source::Epic, "Fortnite") && installs.waiting().empty(),
+           "and can be taken off the queue");
     expect(finish(installs).failure.empty(), "the install ends");
 
     expect(installs.removal(epic).what == "legendary deletes the Epic copy",
@@ -304,12 +305,11 @@ exit 0
     expect(running && running->work == Installs::Work::Uninstall &&
                running->store == Source::Epic && running->job.appId == "Fortnite",
            "its state says it is an uninstall");
-    expect(!installs.start(other) && installs.busy() == "Fortnite is still uninstalling",
-           "no install starts while an uninstall runs");
-    expect(installs.uninstall(epic) == "Fortnite is still uninstalling",
-           "and no second uninstall either");
-    expect(finish(installs).line == "uninstalled", "the uninstall's end comes through Installs");
-    expect(installs.busy().empty(), "then nothing runs");
+    expect(installs.uninstall(epic).empty() && installs.waiting().empty(),
+           "a second uninstall of the same game is not queued");
+    expect(finish(installs).line == "Fortnite is uninstalled.",
+           "the uninstall's end comes through Installs");
+    expect(!installs.running(), "then nothing runs");
     std::ifstream calls{dir / "calls"};
     std::string install;
     std::string uninstall;

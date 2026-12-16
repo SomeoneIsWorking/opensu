@@ -79,7 +79,7 @@ void RomFolderSettings::add(const fs::path& folder) {
                                              "like gba/"));
         return;
     }
-    hooks_.say(leftOut > 0 ? "ROM folder added; " + waiting : "ROM folder added");
+    hooks_.say(leftOut > 0 ? "ROM folder added. " + waiting : "ROM folder added.");
 }
 
 void RomFolderSettings::ask(const fs::path& folder) {
@@ -87,9 +87,10 @@ void RomFolderSettings::ask(const fs::path& folder) {
     if (std::ranges::find(folders, folder) == folders.end()) {
         return;
     }
-    std::string detail = tree_->label(folder) +
-                         " is forgotten and no file changes. Its games leave Library; adding it "
-                         "again brings them back with their saves and settings.";
+    std::string detail =
+        tree_->label(folder) +
+        " is forgotten and no file changes. Its games leave Library, and adding it "
+        "again brings them back with their saves and settings.";
     if (folders.size() == 1 && defaults_.romRoots.empty()) {
         detail += " No ROM folder is left, until you add one or find them automatically.";
     }

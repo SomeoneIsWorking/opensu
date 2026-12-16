@@ -11,9 +11,9 @@ namespace {
 constexpr std::array entries{
     IntegrationEntry{"steam", "Steam", "Steam games, through fumarole or the Steam client",
                      "Set up Steam"},
-    IntegrationEntry{"epic", "Epic Games", "Epic games via legendary; needs a sign-in",
+    IntegrationEntry{"epic", "Epic Games", "Epic games through legendary, with a sign-in",
                      "Set up Epic"},
-    IntegrationEntry{"gog", "GOG", "GOG games via gogdl; needs a sign-in", "Set up GOG"},
+    IntegrationEntry{"gog", "GOG", "GOG games through gogdl, with a sign-in", "Set up GOG"},
     IntegrationEntry{"emulators", "Standalone emulators",
                      "Finds and downloads PCSX2, Dolphin, more", "Set up emulators"},
     IntegrationEntry{"plugins", "Lua plugins", "Play time and extras from Lua plugins",

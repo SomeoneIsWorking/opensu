@@ -397,7 +397,7 @@ void WineRunners::runTest(const std::stop_token& stop, const std::string& runner
     } else if (status) {
         result = "Failed under " + runner + " with exit code " + std::to_string(*status);
     } else {
-        result = "Failed under " + runner + "; it did not start";
+        result = "Failed under " + runner + ", so it didn't start";
     }
     lucent::info("wine", "test of {}: {}", runner, result);
     measure();

@@ -71,10 +71,11 @@ ui::SettingsCategory SaveSettings::page() const {
                                         "Kept in the keyring",
                                         hasSecret(webDavPasswordSecret) ? "Change" : "Set"));
     }
-    page.rows.push_back(ui::makeRow(std::string{passphraseId}, RowKind::Action, "Passphrase",
-                                    "Seals the saves there; the same on every " OPENSU_DISPLAY_NAME
-                                    " that shares them",
-                                    hasSecret(sharePassphraseSecret) ? "Change" : "Set"));
+    page.rows.push_back(
+        ui::makeRow(std::string{passphraseId}, RowKind::Action, "Passphrase",
+                    "Seals the saves there, and it's the same on every " OPENSU_DISPLAY_NAME
+                    " that shares them",
+                    hasSecret(sharePassphraseSecret) ? "Change" : "Set"));
     return page;
 }
 
@@ -140,7 +141,7 @@ void SaveSettings::run(const std::string& id, int step) {
     } else if (id == passphraseId) {
         ask(Field{.title = "Saves passphrase",
                   .note = "The saves are sealed with it where they are shared. Use the same one on "
-                          "every " OPENSU_DISPLAY_NAME "; a lost one cannot be recovered.",
+                          "every " OPENSU_DISPLAY_NAME ". A lost one can't be recovered.",
                   .label = "Passphrase",
                   .secret = true,
                   .secretName = std::string{sharePassphraseSecret},

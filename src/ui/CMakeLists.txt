@@ -39,7 +39,7 @@ opensu_shell_part()
 add_library(opensu_hud_model STATIC top_bar_metrics.cpp top_bar_layout.cpp corner_hints.cpp clock_text.cpp battery_icon.cpp
     section_view.cpp dock_metrics.cpp dock_motion.cpp
     breadcrumbs.cpp game_details.cpp
-    setting_row.cpp size_text.cpp moment_text.cpp folder_chooser.cpp volume_osd.cpp chord_hint.cpp
+    setting_row.cpp size_text.cpp moment_text.cpp message_text.cpp folder_chooser.cpp volume_osd.cpp chord_hint.cpp
     mapping_board_layout.cpp mapping_page.cpp icon_catalogue.cpp runner_mark.cpp)
 add_library(opensu::hud_model ALIAS opensu_hud_model)
 target_include_directories(opensu_hud_model PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")

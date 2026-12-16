@@ -115,6 +115,8 @@ class DevicesController final : public ui::RowActions {
     /// The Bluetooth switch as the Bluetooth tab heads with it, "Checking" until BlueZ answers;
     /// nothing without a Bluetooth service or adapter.
     [[nodiscard]] std::vector<ui::SettingsRow> bluetoothSwitch() const;
+    /// Disconnect controller, which disconnects the pad that pressed it; Quick settings' row.
+    [[nodiscard]] static ui::SettingsRow disconnectRow();
     /// The tab the screen shows; the screen's tabs set it.
     [[nodiscard]] const std::string& chosen() const noexcept {
         return chosen_;
@@ -124,6 +126,13 @@ class DevicesController final : public ui::RowActions {
     void setLevel(const std::string& id, int level) override;
     /// X on a paired device: forgets it, asking first.
     void secondary(const std::string& id) override;
+
+    /// Disconnects the pad `source` (`gamepad::PadInfo::id`) the way its row here does: over
+    /// Bluetooth, or through its Xbox wireless adapter. Empty when asked, else why not.
+    [[nodiscard]] std::string disconnectPad(const std::string& source);
+    /// Whether the player chose to disconnect the controller called `name` here; true once, for
+    /// the disconnect it brought.
+    [[nodiscard]] bool chosen(const std::string& name);
 
   private:
     [[nodiscard]] ui::SettingsCategory bluetoothTab() const;
@@ -140,6 +149,10 @@ class DevicesController final : public ui::RowActions {
     void readScreens();
     /// Tells the player why a change was refused.
     void refuse(const std::string& reason);
+    /// Disconnects `device` over Bluetooth, noting it as the player's choice; empty, else why not.
+    [[nodiscard]] std::string disconnect(const host::BluetoothDevice& device);
+    /// Turns `pad` off through its adapter, noting it as the player's choice.
+    [[nodiscard]] std::string disconnect(const device::XboxController& pad);
 
     gpu2d::ui::Navigator& navigator_;
     const ui::Chrome& chrome_;
@@ -156,6 +169,8 @@ class DevicesController final : public ui::RowActions {
     audio::SdlSoundPlayer& sounds_;
     Hooks hooks_;
     std::string chosen_;
+    /// The controllers the player disconnected here whose disconnect has not come yet.
+    std::vector<std::string> disconnecting_;
     /// The tabs as last built; emptied by `refresh`.
     std::optional<std::vector<ui::SettingsCategory>> tabs_;
     /// The tabs are rebuilt at the next `tabs()`; until then the old ones name the open tab.

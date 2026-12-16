@@ -412,7 +412,7 @@ void wizardCopiesASignIn(const fs::path& root) {
     wizard.service();
     screens.frame();
     expect(topId(screens) == "wizard/steam-login" &&
-               toasts.back() == "No Steam sign-in from Den: its player declined" &&
+               toasts.back() == "Couldn't get the Steam sign-in from Den. Its player declined." &&
                !inForce.choices().steam,
            "a refusal says why and stays on the Login page, adding nothing");
 

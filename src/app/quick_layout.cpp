@@ -124,6 +124,10 @@ settings::QuickPin QuickLayoutEditor::padsPin() {
     return {std::string{devicesPage}, std::string{padsRow}, "Controllers"};
 }
 
+settings::QuickPin QuickLayoutEditor::disconnectPin() {
+    return {std::string{devicesPage}, std::string{disconnectRow}, "Disconnect controller"};
+}
+
 settings::QuickPin QuickLayoutEditor::bluetoothPin() {
     return {std::string{devicesPage}, std::string{bluetoothRow}, "Bluetooth"};
 }

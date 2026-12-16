@@ -8,6 +8,7 @@
 #include "library/match_pick.hpp"
 #include "library/titles.hpp"
 #include "net/web_client.hpp"
+#include "ui/message_text.hpp"
 
 namespace opensu::app {
 
@@ -82,7 +83,7 @@ void CoverPickerController::searchWeb(const std::string& page) {
                 webPicked(kept, picked);
             },
             failure)) {
-        hooks_.say("cannot open the browser: " + failure, true);
+        hooks_.say("Couldn't open the browser. " + ui::sentence(failure), true);
     }
 }
 
@@ -127,7 +128,7 @@ void CoverPickerController::service() {
     for (artwork::CoverSource* source : {&own_, &hosted_}) {
         for (const artwork::CoverChoice& choice : source->takeChoices()) {
             if (!choice.kept) {
-                hooks_.say("cannot keep the cover: " + choice.error, true);
+                hooks_.say("Couldn't keep the cover. " + ui::sentence(choice.error), true);
             } else {
                 hooks_.changed(choice.gameId == keptId_ ? gameId_ : choice.gameId);
             }

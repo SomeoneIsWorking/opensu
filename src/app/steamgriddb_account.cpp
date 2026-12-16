@@ -276,7 +276,9 @@ void SteamGridDbAccount::perform(const OpenPage& /*page*/, const std::stop_token
     const std::optional<int> status = launch::runCommand(parts_.browser, {url}, browserTimeout);
     if (!status || *status != 0) {
         lucent::warn("steamgriddb", "the browser did not open");
-        tell({"cannot open a browser with " + parts_.browser + "; the key is on " + url, true});
+        tell({"Couldn't open a browser with " + parts_.browser + ". You can find the key at " +
+                  url + ".",
+              true});
     }
 }
 
@@ -292,7 +294,7 @@ void SteamGridDbAccount::perform(UseKey& use, const std::stop_token& /*stop*/) {
     use.key.erase(use.key.begin(), first);
     if (!steam::isSteamGridDbKey(use.key)) {
         secrets::wipe(use.key);
-        tell({"that is not a SteamGridDB key: it is 32 letters and digits", true});
+        tell({"That isn't a SteamGridDB key. A key is 32 letters and digits.", true});
         return;
     }
     keep(use.key);
