@@ -41,3 +41,8 @@ root).
   hidden openSU on a fake sysfs tree: pairing started by pad A, by Enter and by a tap, stopped by
   each, a joining controller announced and listed, Disconnect by a tap and by `/screen/pick` wrote
   `power_off`. Left: the real dongle, once the fork's module is installed on the PC.
+- 2026-12-16: the fork's module is installed on the PC (`xone_dongle` 0.5.8-45-gdc21c34, exposing
+  `pairing`, `active_clients`, `poweroff`, and `power_off` on the gip side), but no Microsoft
+  adapter is on the PC's USB bus or the Ally's, so the real dongle is still unproven. Left: the
+  adapter plugged into the PC; then Start pairing shown on Devices, a controller joining (its pair
+  button pressed during the 60 s), and Disconnect turning it off.
