@@ -78,3 +78,9 @@ Also from the player, 2026-12-16 (Fedora PC): with a controller connected the ad
 expected, but after the PC was turned off or put to sleep (they do not remember which) the light
 stayed the same rather than following the PC. To check during the overnight test: whether the light
 is on or off while the PC sleeps with the new driver (radio stopped, wake-on-wireless off).
+
+The player, 2026-12-16: the PC's firmware is set to keep USB powered while the PC is off or
+asleep, turned on earlier in the hope that the adapter would stop dying. It did not help. That
+setting is what keeps the adapter's firmware alive (and its light on) across sleep, and so lets it
+hang. Turning it off would cut the adapter's power at each sleep, the same as a replug, at the
+cost of USB keyboards and mice no longer waking the PC. Kept as the fallback if the driver fix fails.
