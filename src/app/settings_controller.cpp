@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <set>
 #include <variant>
 
 #include "build_version.hpp"
@@ -88,14 +89,12 @@ std::vector<SettingHit> SettingsController::find(std::string_view text) {
             ranked.emplace_back(*rank, std::move(hit));
         }
     };
+    std::set<std::string> seen;
     for (const ui::SettingsCategory& category : categories()) {
-        consider(SettingHit{category.id, {}, category.label, "Settings"});
-        for (const ui::SettingsRow& row : category.rows) {
-            if (row.kind != ui::RowKind::Heading && !row.id.empty()) {
-                consider(
-                    SettingHit{category.id, row.id, row.label, "Settings › " + category.label});
-            }
-        }
+        consider(SettingHit{category.id, {}, category.label, "Settings", {}});
+        seen.insert(category.id);
+        gather(category, SettingHit{category.id, {}, {}, "Settings › " + category.label, {}},
+               needle, ranked, seen);
     }
     std::ranges::stable_sort(ranked, {}, &std::pair<int, SettingHit>::first);
     std::vector<SettingHit> hits;
@@ -358,8 +357,10 @@ ui::SettingsCategory SettingsController::controlsPage() const {
                                      [](input::KeyboardStyle style) {
                                          return std::string{input::label(style)};
                                      })));
-    page.rows.push_back(ui::makePage(std::string{ShortcutSettings::keysPageId}, "Shortcuts",
-                                     "The keys that drive " OPENSU_DISPLAY_NAME "'s menus", {}));
+    page.rows.push_back(
+        ui::withIcon(ui::makePage(std::string{ShortcutSettings::keysPageId}, "Shortcuts",
+                                  "The keys that drive " OPENSU_DISPLAY_NAME "'s menus", {}),
+                     ui::Icon::Keyboard));
     page.rows.push_back(mappings_.guideChordsRow());
     std::ranges::move(system_.rows(SystemControl::StickLights), std::back_inserter(page.rows));
     std::ranges::move(wiiRemotes_.rows(), std::back_inserter(page.rows));
@@ -442,8 +443,38 @@ void SettingsController::openCategory(const std::string& id) {
     show(id);
 }
 
-void SettingsController::openAt(const std::string& id, const std::string& row) {
-    show(id, row);
+void SettingsController::gather(const ui::SettingsCategory& shown, const SettingHit& at,
+                                std::string_view needle,
+                                std::vector<std::pair<int, SettingHit>>& ranked,
+                                std::set<std::string>& seen) {
+    for (const ui::SettingsRow& row : shown.rows) {
+        if (row.kind == ui::RowKind::Heading || row.id.empty()) {
+            continue;
+        }
+        SettingHit hit{at.category, row.id, row.label, at.where, at.pages};
+        if (const std::optional<int> rank =
+                library::matchRank(library::foldText(row.label), needle)) {
+            ranked.emplace_back(*rank, hit);
+        }
+        // A page of game settings opens its own editor, not a page of rows.
+        if (row.kind != ui::RowKind::Page || layers_.contextOf(row.id) ||
+            !seen.insert(row.id).second) {
+            continue;
+        }
+        const ui::SettingsCategory& inner = page(row.id);
+        hit.where += " › " + (inner.label.empty() ? row.label : inner.label);
+        hit.pages.push_back(row.id);
+        gather(inner, hit, needle, ranked, seen);
+    }
+}
+
+void SettingsController::openAt(const std::string& id, const std::string& row,
+                                const std::vector<std::string>& pages) {
+    show(id, pages.empty() ? row : pages.front());
+    for (std::size_t i = 0; i < pages.size(); ++i) {
+        navigator_.push(std::make_unique<SettingsSubPage>(
+            *this, chrome_, pages[i], i + 1 < pages.size() ? pages[i + 1] : row));
+    }
 }
 
 void SettingsController::reread() {
@@ -597,8 +628,9 @@ void SettingsController::openPage(const std::string& id) {
             streaming ? std::string{"Streaming"} : layered_.scopeName(context->scopes.back());
         // The streaming rows are one section: open on them, not on a list of one.
         navigator_.push(std::make_unique<LayeredEditor>(
-            layered_, navigator_, chrome_, std::move(*context), EditorLook::Page, std::move(title),
-            EditorRows{}, streaming ? std::string{settings::streamingSection} : std::string{}));
+            layered_, navigator_, chrome_, hooks_.search, std::move(*context), EditorLook::Page,
+            std::move(title), EditorRows{},
+            streaming ? std::string{settings::streamingSection} : std::string{}));
         return;
     }
     lanRoms_.opening(id);
@@ -634,6 +666,34 @@ void SettingsController::setLevel(const std::string& id, int level) {
         system_.setLevel(id, level);
         refresh();
     }
+}
+
+std::vector<SearchResult> SettingsController::results(std::string_view text) {
+    std::vector<SearchResult> lines;
+    for (SettingHit& hit : find(text)) {
+        lines.push_back(SearchResult{.title = std::move(hit.label),
+                                     .detail = std::move(hit.where),
+                                     .setting = true,
+                                     .category = std::move(hit.category),
+                                     .row = std::move(hit.row),
+                                     .pages = std::move(hit.pages)});
+    }
+    return lines;
+}
+
+void SettingsController::search() {
+    if (!hooks_.search) {
+        return;
+    }
+    hooks_.search(SearchScope{.placeholder = "Search Settings",
+                              .find =
+                                  [this](const std::string& text) {
+                                      return results(text);
+                                  },
+                              .open =
+                                  [this](const SearchResult& picked) {
+                                      openAt(picked.category, picked.row, picked.pages);
+                                  }});
 }
 
 void SettingsController::run(const std::string& id, int step) {

@@ -20,6 +20,7 @@
 #include "gpu2d/ui/screen.hpp"
 
 #include "layered_settings.hpp"
+#include "search_scope.hpp"
 #include "ui/row_widgets.hpp"
 #include "ui/screen_stack.hpp"
 
@@ -46,10 +47,10 @@ struct EditorRows {
 class EditorPages {
   public:
     EditorPages(LayeredSettings& settings, gpu2d::ui::Navigator& navigator,
-                const ui::Chrome& chrome, const EditorContext& context, EditorLook look,
-                const settings::Schema& schema, const EditorRows& more)
-        : settings_{settings}, navigator_{navigator}, chrome_{chrome}, context_{context},
-          look_{look}, schema_{schema}, more_{more} {
+                const ui::Chrome& chrome, OpenSearch search, const EditorContext& context,
+                EditorLook look, const settings::Schema& schema, const EditorRows& more)
+        : settings_{settings}, navigator_{navigator}, chrome_{chrome}, search_{std::move(search)},
+          context_{context}, look_{look}, schema_{schema}, more_{more} {
     }
 
     /// The values `addCategories` lists: every setting the schema offers at the context's level.
@@ -64,6 +65,12 @@ class EditorPages {
                  const std::string& section, const std::string& group) const;
     /// The game's own rows in `section`.
     [[nodiscard]] std::vector<ui::SettingsRow> moreIn(std::string_view section) const;
+    /// Opens the page holding the setting `key`, over what is shown, on that setting: its
+    /// section's, then its group's in it.
+    void openOn(const std::string& key) const;
+    /// The search card over every setting `values` offers, named under `title`; a result opens
+    /// its page on it. False when nothing opens the card.
+    bool search(const std::string& title) const;
 
   private:
     void addClear(gpu2d::ui::Column& rows) const;
@@ -71,6 +78,7 @@ class EditorPages {
     LayeredSettings& settings_;
     gpu2d::ui::Navigator& navigator_;
     const ui::Chrome& chrome_;
+    OpenSearch search_;
     const EditorContext& context_;
     EditorLook look_;
     const settings::Schema& schema_;
@@ -82,9 +90,9 @@ class LayeredEditor final : public gpu2d::ui::Screen {
     /// `title` names what it edits. Without `section` it lists the categories; with it, that
     /// category's settings; with `group` too, only that group's (`Setting::group`).
     LayeredEditor(LayeredSettings& settings, gpu2d::ui::Navigator& navigator,
-                  const ui::Chrome& chrome, EditorContext context, EditorLook look,
-                  std::string title, EditorRows more = {}, std::string section = {},
-                  std::string group = {});
+                  const ui::Chrome& chrome, OpenSearch search, EditorContext context,
+                  EditorLook look, std::string title, EditorRows more = {},
+                  std::string section = {}, std::string group = {});
 
     [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
@@ -93,8 +101,13 @@ class LayeredEditor final : public gpu2d::ui::Screen {
     [[nodiscard]] bool overlay() const override {
         return look_ == EditorLook::Panel;
     }
+    bool act(gpu2d::ui::Action action, gpu2d::ui::ActContext& context) override;
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
     [[nodiscard]] std::string initialFocus() const override;
+    /// Opens on row `row` instead of the first.
+    void focusOn(std::string row) {
+        focus_ = std::move(row);
+    }
 
   private:
     gpu2d::ui::ModelRevision<settings::SettingLayers, std::vector<ui::SettingsCategory>> seen_;
@@ -118,6 +131,8 @@ class LayeredEditor final : public gpu2d::ui::Screen {
     settings::Schema schema_;
     /// The first row as last built.
     std::string firstRow_;
+    std::string focus_;
+    OpenSearch search_;
     EditorRows more_;
     EditorPages pages_;
     /// The category this page sets; empty for the list of categories.

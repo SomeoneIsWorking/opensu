@@ -227,6 +227,10 @@ struct Rig {
                       .updatesSummary =
                           [] {
                               return std::string{"Nothing to update"};
+                          },
+                      .search =
+                          [this](app::SearchScope opened) {
+                              scope = std::move(opened);
                           }}} {
         screens.navigator.setKeyboard([this] {
             pad.open();
@@ -368,6 +372,8 @@ struct Rig {
     /// How often the catalog was told the ROM folders changed.
     int romFolderChanges{0};
     int updatesOpened{0};
+    /// What the last search was opened on.
+    std::optional<app::SearchScope> scope;
     steam::DevTools devTools;
     std::vector<library::steam::LibraryFolder> recorded;
     app::Preferences preferences;
@@ -816,6 +822,48 @@ void findNamesCategoriesAndRows(const fs::path& root) {
            "a row is found by its label, in any case, naming its category");
     expect(rig.controller.find("").empty() && rig.controller.find("zzqq").empty(),
            "nothing typed or nothing named finds nothing");
+    // A row on a page a category's row opens, named nowhere else.
+    std::string pageId;
+    std::string label;
+    std::string category;
+    for (const ui::SettingsCategory& shown : rig.controller.categories()) {
+        for (const ui::SettingsRow& row : shown.rows) {
+            if (!label.empty() || row.kind != ui::RowKind::Page) {
+                continue;
+            }
+            for (const ui::SettingsRow& inner : rig.controller.page(row.id).rows) {
+                if (label.empty() && inner.kind != ui::RowKind::Heading && !inner.id.empty() &&
+                    rig.controller.find(inner.label).size() == 1) {
+                    pageId = row.id;
+                    label = inner.label;
+                    category = shown.id;
+                }
+            }
+        }
+    }
+    expect(!label.empty(), "some page holds a row of its own");
+    const std::vector<app::SettingHit> deep = rig.controller.find(label);
+    expect(deep.size() == 1 && deep.front().category == category &&
+               deep.front().pages == std::vector<std::string>{pageId},
+           "a row on a deeper page is found, with the pages leading to it");
+    rig.controller.openAt(deep.front().category, deep.front().row, deep.front().pages);
+    rig.frame();
+    expect(rig.top() == pageId && rig.focused() == deep.front().row,
+           "and opening it opens that page on the row");
+
+    rig.controller.showCategories();
+    rig.act(Button::Y);
+    expect(rig.scope.has_value(), "Y in Settings opens the search on Settings");
+    if (!rig.scope) {
+        return;
+    }
+    const std::vector<app::SearchResult> lines = rig.scope->find(label);
+    expect(lines.size() == 1 && lines.front().row == deep.front().row,
+           "which finds its rows, deeper pages' too");
+    rig.scope->open(lines.front());
+    rig.frame();
+    expect(rig.top() == pageId && rig.focused() == deep.front().row,
+           "and a result opens Settings there");
 }
 
 void categoriesFollowTheSavedSettings(const fs::path& root) {

@@ -6,6 +6,7 @@
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
+#include "library/text_fold.hpp"
 #include "lucent/text.h"
 #include "setting_sheet.hpp"
 #include "settings/framegen_settings.hpp"
@@ -114,13 +115,13 @@ gpu2d::Rect areaFor(EditorLook look, const gpu2d::Rect& viewport, const tk::Them
 } // namespace
 
 LayeredEditor::LayeredEditor(LayeredSettings& settings, tk::Navigator& navigator,
-                             const ui::Chrome& chrome, EditorContext context, EditorLook look,
-                             std::string title, EditorRows more, std::string section,
-                             std::string group)
+                             const ui::Chrome& chrome, OpenSearch search, EditorContext context,
+                             EditorLook look, std::string title, EditorRows more,
+                             std::string section, std::string group)
     : Screen{pageId(section, group), std::move(title)}, settings_{settings}, navigator_{navigator},
       chrome_{chrome}, context_{std::move(context)}, look_{look},
-      schema_{settings_.schemaOf(context_)}, more_{std::move(more)},
-      pages_{settings_, navigator_, chrome_, context_, look_, schema_, more_},
+      schema_{settings_.schemaOf(context_)}, search_{search}, more_{std::move(more)},
+      pages_{settings_, navigator_, chrome_, std::move(search), context_, look_, schema_, more_},
       section_{std::move(section)}, group_{std::move(group)} {
 }
 
@@ -215,11 +216,69 @@ void EditorPages::addPage(tk::Column& rows, const std::vector<settings::ScopedVa
         .onPress(
             [this, section = section, group = group] {
                 navigator_.push(std::make_unique<LayeredEditor>(
-                    settings_, navigator_, chrome_, context_, look_,
+                    settings_, navigator_, chrome_, search_, context_, look_,
                     group.empty() ? section : group, group.empty() ? more_ : EditorRows{}, section,
                     group));
             },
             "Open", true);
+}
+
+void EditorPages::openOn(const std::string& key) const {
+    const settings::Setting* setting = schema_.find(key);
+    if (setting == nullptr) {
+        return;
+    }
+    const std::string& section = setting->section;
+    const std::string& group = setting->group;
+    auto page = std::make_unique<LayeredEditor>(settings_, navigator_, chrome_, search_, context_,
+                                                look_, section, more_, section, std::string{});
+    page->focusOn(group.empty() ? rowId(key) : pageRowId(section, group));
+    navigator_.push(std::move(page));
+    if (group.empty()) {
+        return;
+    }
+    auto inner = std::make_unique<LayeredEditor>(settings_, navigator_, chrome_, search_, context_,
+                                                 look_, group, EditorRows{}, section, group);
+    inner->focusOn(rowId(key));
+    navigator_.push(std::move(inner));
+}
+
+bool EditorPages::search(const std::string& title) const {
+    if (!search_) {
+        return false;
+    }
+    search_(SearchScope{
+        .placeholder = "Search " + title,
+        .find =
+            [this, title](const std::string& text) {
+                const std::string needle = library::foldText(text);
+                std::vector<std::pair<int, SearchResult>> ranked;
+                for (const settings::ScopedValue& value : values()) {
+                    const settings::Setting& setting = *value.setting;
+                    if (const std::optional<int> rank =
+                            library::matchRank(library::foldText(setting.label), needle)) {
+                        std::string where = title + " › " + setting.section;
+                        if (!setting.group.empty()) {
+                            where += " › " + setting.group;
+                        }
+                        ranked.emplace_back(*rank, SearchResult{.title = setting.label,
+                                                                .detail = std::move(where),
+                                                                .row = setting.key});
+                    }
+                }
+                std::ranges::stable_sort(ranked, {}, &std::pair<int, SearchResult>::first);
+                std::vector<SearchResult> lines;
+                lines.reserve(ranked.size());
+                for (auto& [rank, line] : ranked) {
+                    lines.push_back(std::move(line));
+                }
+                return lines;
+            },
+        .open =
+            [this](const SearchResult& picked) {
+                openOn(picked.row);
+            }});
+    return true;
 }
 
 void EditorPages::addClear(tk::Column& rows) const {
@@ -345,11 +404,21 @@ gpu2d::Rect LayeredEditor::area(const gpu2d::Rect& viewport, const tk::Theme& th
 
 std::vector<tk::Hint> LayeredEditor::hints() const {
     std::vector<tk::Hint> hints{tk::Hint{{tk::Action::Back}, "Back"}};
+    if (search_) {
+        hints.push_back(tk::Hint{{tk::Action::Tertiary}, "Search"});
+    }
     return hints;
 }
 
 std::string LayeredEditor::initialFocus() const {
-    return firstRow_;
+    return focus_.empty() ? firstRow_ : focus_;
+}
+
+bool LayeredEditor::act(tk::Action action, tk::ActContext& /*context*/) {
+    if (action != tk::Action::Tertiary && action != tk::Action::Search) {
+        return false;
+    }
+    return pages_.search(title());
 }
 
 ShaderPresetScreen::ShaderPresetScreen(LayeredSettings& settings, tk::Navigator& navigator,

@@ -14,6 +14,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -46,6 +47,7 @@
 #include "quick_layout.hpp"
 #include "rom_folder_settings.hpp"
 #include "save_settings.hpp"
+#include "search_scope.hpp"
 #include "settings/install_folders.hpp"
 #include "shelf_options.hpp"
 #include "shortcut_editor.hpp"
@@ -70,8 +72,11 @@ struct SettingHit {
     /// Empty for the category itself.
     std::string row;
     std::string label;
-    /// Where it is: "Settings", or "Settings › <category>".
+    /// Where it is: "Settings", or "Settings › <category> › <page>…".
     std::string where;
+    /// The pages opened from the category down to the one holding the row; empty for a row on
+    /// the category itself.
+    std::vector<std::string> pages;
 };
 
 class SettingsController final : public ui::RowActions {
@@ -97,6 +102,8 @@ class SettingsController final : public ui::RowActions {
         std::function<void()> openUpdates;
         /// What About's Updates row reads: what is newer, if anything.
         std::function<std::string()> updatesSummary;
+        /// Opens the search card on a menu alone: Settings, or a game settings editor it opens.
+        OpenSearch search;
     };
 
     /// What the rows act on besides the preferences.
@@ -159,16 +166,24 @@ class SettingsController final : public ui::RowActions {
         return images_;
     }
 
-    /// The categories and their rows whose label matches `text`, best first: a name that starts
-    /// with it, then one with a word that does, then one that holds it.
+    /// The categories and their rows, and the rows of every page they open, whose label matches
+    /// `text`, best first: a name that starts with it, then one with a word that does, then one
+    /// that holds it.
     [[nodiscard]] std::vector<SettingHit> find(std::string_view text);
+    /// `find`'s hits as lines of the search card.
+    [[nodiscard]] std::vector<SearchResult> results(std::string_view text);
 
     /// Opens the screen on its first category.
     void open();
     /// Opens the screen on the category with id `id` (the first when there is none).
     void openCategory(const std::string& id);
-    /// Opens the screen on category `id` with its row `row` focused.
-    void openAt(const std::string& id, const std::string& row);
+    /// Opens the screen on category `id` with its row `row` focused; with `pages`, opens each of
+    /// them over it in turn, `row` focused on the last.
+    void openAt(const std::string& id, const std::string& row,
+                const std::vector<std::string>& pages = {});
+    /// Y or Search on a Settings screen: the search card over its rows alone (`results`), a
+    /// result opening Settings there.
+    void search();
     /// Reads again what the pages show from outside: the system, emulators, Steam and Wine.
     void reread();
     /// Closes every Settings screen at once, asking nothing.
@@ -237,6 +252,10 @@ class SettingsController final : public ui::RowActions {
     /// The store's install folder and where it comes from.
     [[nodiscard]] ui::SettingsRow storeFolderRow(library::Source store) const;
     [[nodiscard]] ui::SettingsCategory aboutPage() const;
+    /// Adds the rows of `shown`, and of the pages its rows open, whose label matches `needle`
+    /// to `ranked`; `seen` keeps a page from being walked twice.
+    void gather(const ui::SettingsCategory& shown, const SettingHit& at, std::string_view needle,
+                std::vector<std::pair<int, SettingHit>>& ranked, std::set<std::string>& seen);
     /// A page a row opens, built now.
     [[nodiscard]] std::optional<ui::SettingsCategory> subPage(const std::string& id) const;
     /// Pushes the root screen on `category` (its row `row` focused, if given), after reading what

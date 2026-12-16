@@ -353,7 +353,8 @@ class ShellApp final {
     /// The tiles the grid shows, as lines of the search results.
     [[nodiscard]] std::vector<SearchResult> searchResults() const;
     /// The Settings categories and rows `text` names, as lines of the search results.
-    [[nodiscard]] std::vector<SearchResult> settingResults(const std::string& text);
+    /// Opens the search card on a menu alone.
+    [[nodiscard]] OpenSearch openSearch();
     /// Focuses tile `index` and presses A on it.
     void openTile(std::size_t index);
     /// A on the focused tile: opens its folder, the giveaways or its details.
@@ -732,10 +733,11 @@ class ShellApp final {
                                     openTile(index);
                                 },
                                 [this](const std::string& text) {
-                                    return settingResults(text);
+                                    return settingsScreen_.results(text);
                                 },
-                                [this](const std::string& category, const std::string& row) {
-                                    settingsScreen_.openAt(category, row);
+                                [this](const std::string& category, const std::string& row,
+                                       const std::vector<std::string>& pages) {
+                                    settingsScreen_.openAt(category, row, pages);
                                 }}};
     /// Uninstall on the details page and the tile menu.
     UninstallPrompt uninstallPrompt_{
@@ -1831,7 +1833,8 @@ class ShellApp final {
                                   },
                                   [this] {
                                       return updatesScreen_.summary();
-                                  }}};
+                                  },
+                                  openSearch()}};
     /// fumarole's Steam sign-in, for the integration wizard.
     FumaroleSignIn fumaroleSignIn_{
         library::fumarole::Installs::find(environment_.executablePath, environment_.fumaroleDataDir)
@@ -2133,7 +2136,8 @@ class ShellApp final {
                                   .clock =
                                       [this] {
                                           return shell_.clock();
-                                      }}};
+                                      },
+                                  .search = openSearch()}};
     /// The menu Guide opens, over the home screen or a running game.
     GuideMenuController guideMenu_{
         shell_.screens().navigator(),

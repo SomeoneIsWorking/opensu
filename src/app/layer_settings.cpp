@@ -39,33 +39,40 @@ std::vector<ui::SettingsRow> LayerSettings::pageRows() const {
     const auto cores =
         std::ranges::count_if(catalog.entries(), &library::roms::EmulatorEntry::builtIn);
     return {
-        ui::makePage(std::string{openLibretroId}, "Libretro",
-                     "Video and frame generation for every game a built-in core plays",
-                     keptText(layered_.forLibretro())),
-        ui::makePage(std::string{consolesId}, "Consoles", "Emulator and video for each console",
-                     std::to_string(catalog.servedSystems().size())),
-        ui::makePage(std::string{coresId}, "Built-in cores",
-                     "Video and core options for every game a core runs", std::to_string(cores)),
+        ui::withIcon(ui::makePage(std::string{openLibretroId}, "Libretro",
+                                  "Video and frame generation for every game a built-in core plays",
+                                  keptText(layered_.forLibretro())),
+                     ui::Icon::Libretro),
+        ui::withIcon(ui::makePage(std::string{consolesId}, "Consoles",
+                                  "Emulator and video for each console",
+                                  std::to_string(catalog.servedSystems().size())),
+                     ui::Icon::QuickGamepad),
+        ui::withIcon(ui::makePage(std::string{coresId}, "Built-in cores",
+                                  "Video and core options for every game a core runs",
+                                  std::to_string(cores)),
+                     ui::Icon::Chip),
     };
 }
 
 ui::SettingsCategory LayerSettings::streamingPage() const {
     return {std::string{streamingId},
             "Streaming",
-            {ui::makePage(std::string{openStreamingId}, "Every game",
-                          "Priority, rate and frame filling for games played from another "
-                          "device; a game's own Game settings can differ",
-                          keptText(layered_.forStreaming()))},
+            {ui::withIcon(ui::makePage(std::string{openStreamingId}, "Every game",
+                                       "Priority, rate and frame filling for games played from "
+                                       "another device; a game's own Game settings can differ",
+                                       keptText(layered_.forStreaming())),
+                          ui::Icon::Stream)},
             ui::Icon::Stream};
 }
 
 ui::SettingsCategory LayerSettings::gamesPage() const {
-    return {
-        std::string{gamesId},
-        "Game settings",
-        {ui::makePage(std::string{openGlobalId}, "Global",
-                      "Video and frame generation for every game", keptText(layered_.forGlobal()))},
-        ui::Icon::QuickSliders};
+    return {std::string{gamesId},
+            "Game settings",
+            {ui::withIcon(ui::makePage(std::string{openGlobalId}, "Global",
+                                       "Video and frame generation for every game",
+                                       keptText(layered_.forGlobal())),
+                          ui::Icon::Globe)},
+            ui::Icon::QuickSliders};
 }
 
 std::optional<ui::SettingsCategory> LayerSettings::listPage(std::string_view id) const {

@@ -34,7 +34,7 @@ std::unique_ptr<tk::Widget> SearchScreen::build(const tk::Theme& theme) {
                             [this](std::string text) {
                                 controller_.edit(std::move(text));
                             })
-        .placeholder("Games, consoles, folders and settings")
+        .placeholder(controller_.placeholder())
         .limit(searchMostLength)
         .onSubmit(
             [this] {
@@ -43,7 +43,7 @@ std::unique_ptr<tk::Widget> SearchScreen::build(const tk::Theme& theme) {
             "Results");
     const std::vector<SearchResult>& results = controller_.results();
     if (results.empty()) {
-        card.add<tk::Label>(controller_.searching() ? "Nothing matches" : "Type to search",
+        card.add<tk::Label>(!controller_.text().empty() ? "Nothing matches" : "Type to search",
                             tk::TextRole::Caption);
     }
     tk::List& list = card.add<tk::List>("search/results", theme.spacing.gap);

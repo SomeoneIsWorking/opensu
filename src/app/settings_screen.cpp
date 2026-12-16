@@ -23,7 +23,7 @@ void addRows(tk::Container& body, const tk::Theme& theme, const ui::SettingsCate
              SettingsController& controller) {
     tk::List& list = ui::rowsPane(body, theme, "rows/" + category.id);
     for (const ui::SettingsRow& row : category.rows) {
-        ui::addRow(list.rows(), row, controller);
+        ui::addRow(list.rows(), row, controller, controller.images());
     }
 }
 
@@ -87,6 +87,10 @@ bool SettingsScreen::act(tk::Action action, tk::ActContext& /*context*/) {
         controller_.togglePin(category_, view().focused);
         return true;
     }
+    if (action == tk::Action::Tertiary || action == tk::Action::Search) {
+        controller_.search();
+        return true;
+    }
     if (action != tk::Action::Menu) {
         return false;
     }
@@ -97,7 +101,8 @@ bool SettingsScreen::act(tk::Action action, tk::ActContext& /*context*/) {
 std::vector<tk::Hint> SettingsScreen::hints() const {
     std::vector<tk::Hint> hints{
         tk::Hint{{tk::Action::Back}, "Back"},
-        tk::Hint{{tk::Action::PreviousTab, tk::Action::NextTab}, "Category"}};
+        tk::Hint{{tk::Action::PreviousTab, tk::Action::NextTab}, "Category"},
+        tk::Hint{{tk::Action::Tertiary}, "Search"}};
     if (std::string verb = controller_.pinVerb(category_, view().focused); !verb.empty()) {
         hints.push_back(tk::Hint{{tk::Action::Options}, std::move(verb)});
     }
@@ -134,6 +139,10 @@ bool SettingsSubPage::act(tk::Action action, tk::ActContext& /*context*/) {
         controller_.togglePin(id(), view().focused);
         return true;
     }
+    if (action == tk::Action::Tertiary || action == tk::Action::Search) {
+        controller_.search();
+        return true;
+    }
     if (action != tk::Action::Menu) {
         return false;
     }
@@ -143,6 +152,7 @@ bool SettingsSubPage::act(tk::Action action, tk::ActContext& /*context*/) {
 
 std::vector<tk::Hint> SettingsSubPage::hints() const {
     std::vector<tk::Hint> hints = Screen::hints();
+    hints.push_back(tk::Hint{{tk::Action::Tertiary}, "Search"});
     if (std::string verb = controller_.pinVerb(id(), view().focused); !verb.empty()) {
         hints.push_back(tk::Hint{{tk::Action::Options}, std::move(verb)});
     }

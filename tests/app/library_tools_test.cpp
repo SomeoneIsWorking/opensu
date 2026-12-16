@@ -549,7 +549,8 @@ void searchTypesAndCloses(const fs::path& root) {
                             : std::vector<app::SearchResult>{};
              },
          .openSetting =
-             [&](const std::string& category, const std::string& row) {
+             [&](const std::string& category, const std::string& row,
+                 const std::vector<std::string>& /*pages*/) {
                  settingOpened = category + "/" + row;
              }}};
     const auto frame = [&] {

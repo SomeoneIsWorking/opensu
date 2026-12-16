@@ -3,11 +3,13 @@
 // on-screen keyboard up; the text goes into the view's search as it is typed, so the grid behind
 // narrows, and closing the card leaves the results showing. Submit (Enter, or the keyboard's Done)
 // goes to the first result; A on a result closes the card and presses A on its tile. The Settings
-// categories and rows the text names follow the tiles, and A on one opens Settings there.
+// categories and rows the text names follow the tiles, and A on one opens Settings there. Opened
+// on a `SearchScope`, it searches one menu instead and leaves the shelf alone.
 #pragma once
 
 #include <cstddef>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -16,24 +18,13 @@
 #include "audio/sdl_sound_player.hpp"
 #include "keyboard_pad.hpp"
 #include "preferences.hpp"
+#include "search_scope.hpp"
 #include "ui/screen_stack.hpp"
 
 namespace opensu::app {
 
 /// The most bytes a search holds.
 inline constexpr std::size_t searchMostLength = 64;
-
-/// A line of the results: a title and what it is; a Settings category or row names where it is.
-struct SearchResult {
-    std::string title;
-    std::string detail;
-    /// Set for a Settings category or row: the category, and the row (empty for the category).
-    bool setting{false};
-    std::string category{};
-    std::string row{};
-
-    bool operator==(const SearchResult&) const = default;
-};
 
 class SearchController {
   public:
@@ -46,8 +37,10 @@ class SearchController {
         std::function<void(std::size_t index)> openTile;
         /// The Settings categories and rows `text` matches, best first.
         std::function<std::vector<SearchResult>(const std::string& text)> settings;
-        /// Opens Settings on `category` with its row `row` focused.
-        std::function<void(const std::string& category, const std::string& row)> openSetting;
+        /// Opens Settings on `category`, then each of `pages`, with `row` focused.
+        std::function<void(const std::string& category, const std::string& row,
+                           const std::vector<std::string>& pages)>
+            openSetting;
     };
 
     /// What the search acts on and through.
@@ -69,6 +62,8 @@ class SearchController {
 
     /// Opens the card on the search in use, with the keyboard up.
     void open();
+    /// Opens the card on `scope` alone, empty; the shelf and its search are left as they are.
+    void open(SearchScope scope);
     /// Closes the card, leaving the search applied.
     void close();
     [[nodiscard]] bool isOpen() const;
@@ -77,13 +72,15 @@ class SearchController {
     bool clear();
     /// Whether a search is applied, which is when its results are what the grid shows.
     [[nodiscard]] bool searching() const noexcept {
-        return !text().empty();
+        return !preferences_.values().view.search.empty();
     }
 
     // What the card asks.
     [[nodiscard]] const std::string& text() const noexcept {
-        return preferences_.values().view.search;
+        return scope_ ? scopeText_ : preferences_.values().view.search;
     }
+    /// What the field says while empty.
+    [[nodiscard]] std::string placeholder() const;
     /// The field changed to `text`; a leading or doubled space is refused.
     void edit(std::string text);
     [[nodiscard]] const std::vector<SearchResult>& results() const noexcept {
@@ -107,6 +104,9 @@ class SearchController {
     Preferences& preferences_;
     Hooks hooks_;
     std::vector<SearchResult> results_;
+    /// The menu the open card searches instead of the shelf, and what is typed for it.
+    std::optional<SearchScope> scope_;
+    std::string scopeText_;
 };
 
 } // namespace opensu::app

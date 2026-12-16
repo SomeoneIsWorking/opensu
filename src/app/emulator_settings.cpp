@@ -136,14 +136,17 @@ ui::SettingsCategory EmulatorSettings::page(std::vector<ui::SettingsRow> layerRo
     page.rows.push_back(ui::makeHeading("Settings by console and core"));
     std::ranges::move(layerRows, std::back_inserter(page.rows));
     page.rows.push_back(ui::makeHeading("Downloads"));
-    page.rows.push_back(ui::makePage(std::string{downloadsPageId}, "Emulators and cores",
-                                     "Download, update or remove each one",
-                                     std::to_string(installed) + " installed"));
+    page.rows.push_back(
+        ui::withIcon(ui::makePage(std::string{downloadsPageId}, "Emulators and cores",
+                                  "Download, update or remove each one",
+                                  std::to_string(installed) + " installed"),
+                     ui::Icon::Downloads));
     addShaderPackRows(page);
     addOverlayArtRows(page);
     page.rows.push_back(ui::makeHeading("BIOS"));
-    page.rows.push_back(
-        ui::makePage(std::string{biosPageId}, "BIOS files", "What each built-in core runs on", ""));
+    page.rows.push_back(ui::withIcon(
+        ui::makePage(std::string{biosPageId}, "BIOS files", "What each built-in core runs on", ""),
+        ui::Icon::Chip));
     return page;
 }
 

@@ -19,11 +19,30 @@ void SearchController::open() {
     if (isOpen()) {
         return;
     }
+    scope_.reset();
+    scopeText_.clear();
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
     navigator_.push(std::make_unique<SearchScreen>(*this, chrome_));
     refresh();
     keyboard_.open();
+}
+
+void SearchController::open(SearchScope scope) {
+    if (isOpen()) {
+        return;
+    }
+    scope_ = std::move(scope);
+    scopeText_.clear();
+    results_.clear();
+    // input-sound.md 3.4 Open: a panel appears.
+    sounds_.play(audio::Effect::Open);
+    navigator_.push(std::make_unique<SearchScreen>(*this, chrome_));
+    keyboard_.open();
+}
+
+std::string SearchController::placeholder() const {
+    return scope_ ? scope_->placeholder : std::string{"Games, consoles, folders and settings"};
 }
 
 void SearchController::close() {
@@ -44,6 +63,10 @@ void SearchController::dismissed() {
 }
 
 void SearchController::refresh() {
+    if (scope_) {
+        results_ = scopeText_.empty() ? std::vector<SearchResult>{} : scope_->find(scopeText_);
+        return;
+    }
     hooks_.reshow(0);
     results_.clear();
     if (!searching()) {
@@ -57,7 +80,7 @@ void SearchController::edit(std::string text) {
     if (text.starts_with(' ') || text.find("  ") != std::string::npos) {
         return;
     }
-    preferences_.values().view.search = std::move(text);
+    (scope_ ? scopeText_ : preferences_.values().view.search) = std::move(text);
     refresh();
 }
 
@@ -68,10 +91,20 @@ void SearchController::toResults() {
 }
 
 void SearchController::openResult(std::size_t index) {
+    if (scope_) {
+        const std::optional<SearchScope> scope = scope_;
+        const std::optional<SearchResult> picked =
+            index < results_.size() ? std::optional{results_[index]} : std::nullopt;
+        close();
+        if (picked) {
+            scope->open(*picked);
+        }
+        return;
+    }
     close();
     if (index < results_.size() && results_[index].setting) {
         const SearchResult picked = results_[index];
-        hooks_.openSetting(picked.category, picked.row);
+        hooks_.openSetting(picked.category, picked.row, picked.pages);
         return;
     }
     hooks_.openTile(index);

@@ -62,6 +62,8 @@ class QuickSettingsPanel final : public ui::RowActions {
         std::function<const library::Game*()> game;
         /// The time as the top bar shows it.
         std::function<std::string()> clock;
+        /// Opens the search card on the Game tab's settings editors.
+        OpenSearch search;
     };
 
     QuickSettingsPanel(gpu2d::ui::Navigator& navigator, Services services,
@@ -126,9 +128,10 @@ class QuickSettingsPanel final : public ui::RowActions {
     /// The running game's editor context, read once per game while the panel is open.
     struct GamePages {
         GamePages(LayeredSettings& settings, gpu2d::ui::Navigator& navigator,
-                  const ui::Chrome& chrome, EditorContext editorContext)
+                  const ui::Chrome& chrome, OpenSearch search, EditorContext editorContext)
             : context{std::move(editorContext)}, schema{settings.schemaOf(context)},
-              pages{settings, navigator, chrome, context, EditorLook::Panel, schema, more} {
+              pages{settings, navigator,         chrome, std::move(search),
+                    context,  EditorLook::Panel, schema, more} {
         }
         GamePages(const GamePages&) = delete;
         GamePages& operator=(const GamePages&) = delete;

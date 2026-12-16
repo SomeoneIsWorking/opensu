@@ -286,16 +286,10 @@ std::vector<SearchResult> ShellApp::searchResults() const {
     return results;
 }
 
-std::vector<SearchResult> ShellApp::settingResults(const std::string& text) {
-    std::vector<SearchResult> results;
-    for (SettingHit& hit : settingsScreen_.find(text)) {
-        results.push_back(SearchResult{.title = std::move(hit.label),
-                                       .detail = std::move(hit.where),
-                                       .setting = true,
-                                       .category = std::move(hit.category),
-                                       .row = std::move(hit.row)});
-    }
-    return results;
+OpenSearch ShellApp::openSearch() {
+    return [this](SearchScope scope) {
+        search_.open(std::move(scope));
+    };
 }
 
 void ShellApp::openTile(std::size_t index) {
@@ -1291,7 +1285,7 @@ void ShellApp::openGameSettings(const library::Game& game, EditorRows more, Edit
     sounds_.play(audio::Effect::Open);
     gpu2d::ui::Navigator& navigator = shell_.screens().navigator();
     navigator.push(std::make_unique<LayeredEditor>(
-        layered_, navigator, shell_.screens().chrome(), layered_.forGame(game), look,
+        layered_, navigator, shell_.screens().chrome(), openSearch(), layered_.forGame(game), look,
         look == EditorLook::Panel ? std::string{"Game settings"} : game.title, std::move(more)));
 }
 

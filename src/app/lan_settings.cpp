@@ -93,13 +93,16 @@ ui::SettingsCategory LanSettings::page() const {
         page.rows.push_back(ui::makeToggle(rowOf(copyPrefix, peer.id),
                                            "Lets " + peer.name + " copy from here",
                                            "Games, ROMs and BIOS files", peer.copy));
-        page.rows.push_back(ui::makePage(
-            LanRoms::pageOf(peer.id), "ROMs on " + peer.name,
-            online ? "Its ROMs by console, to import here" : "Not on the LAN now", ""));
-        page.rows.push_back(ui::makePage(
-            LanProfiles::pageOf(peer.id), "Profiles on " + peer.name,
-            online ? "Copy one here; its saves then stay the same on both" : "Not on the LAN now",
-            ""));
+        page.rows.push_back(ui::withIcon(
+            ui::makePage(LanRoms::pageOf(peer.id), "ROMs on " + peer.name,
+                         online ? "Its ROMs by console, to import here" : "Not on the LAN now", ""),
+            ui::Icon::Books));
+        page.rows.push_back(
+            ui::withIcon(ui::makePage(LanProfiles::pageOf(peer.id), "Profiles on " + peer.name,
+                                      online ? "Copy one here; its saves then stay the same on both"
+                                             : "Not on the LAN now",
+                                      ""),
+                         ui::Icon::People));
     }
     if (paired.empty()) {
         page.rows.push_back(

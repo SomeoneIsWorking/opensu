@@ -57,8 +57,11 @@ class SettingsScreen final : public gpu2d::ui::Screen {
 /// A page of rows a row opened: the list of consoles, the BIOS files.
 class SettingsSubPage final : public gpu2d::ui::Screen {
   public:
-    SettingsSubPage(SettingsController& controller, const ui::Chrome& chrome, std::string id)
-        : Screen{std::move(id), {}}, controller_{controller}, chrome_{chrome} {
+    /// Opens with its row `row` focused, else its first.
+    SettingsSubPage(SettingsController& controller, const ui::Chrome& chrome, std::string id,
+                    std::string row = {})
+        : Screen{std::move(id), {}}, controller_{controller}, chrome_{chrome},
+          row_{std::move(row)} {
     }
 
     [[nodiscard]] std::string title() const override {
@@ -68,10 +71,14 @@ class SettingsSubPage final : public gpu2d::ui::Screen {
     [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     bool act(gpu2d::ui::Action action, gpu2d::ui::ActContext& context) override;
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
+    [[nodiscard]] std::string initialFocus() const override {
+        return row_;
+    }
 
   private:
     SettingsController& controller_;
     const ui::Chrome& chrome_;
+    std::string row_;
     /// The page's title as last built.
     std::string title_;
 };
