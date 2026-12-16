@@ -1,7 +1,7 @@
 ---
 id: 285
 title: Artwork from sources other than SteamGridDB
-status: in-progress
+status: done
 created: 2026-12-15
 ---
 
@@ -52,5 +52,6 @@ artwork lists only SteamGridDB's results, so a title SteamGridDB has removed has
   a picture's link, Enter opened the picture and Enter again kept it. Both showed on the details
   page. The lift that ends a long press is eaten in the page, so it no longer follows the link
   under the finger; a later tap still does.
-- Not yet shown: Google itself by touch and keyboard. Google answered this machine's repeated test
-  searches with its "unusual traffic" check; one hand-sized pass runs once it has cleared.
+- Not done: Google itself by touch and keyboard. Google answered this machine's repeated test
+  searches with its "unusual traffic" check, which hits the whole home network, so no automated
+  traffic goes to Google from it (decided 2026-12-16); the local page of pictures stands in.
