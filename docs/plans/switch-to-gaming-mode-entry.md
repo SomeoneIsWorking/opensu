@@ -33,7 +33,7 @@ tile, drawn by the opensu-os agent; the bare mark stays opensu-os's start-menu b
 - `host::switchEntry`: Switch to Gaming Mode, `Categories=System;`, keywords openSU, Gaming,
   Session, `Icon=opensu-gaming-mode`. `installed()` wants the switch entry to be exactly what this
   openSU writes, so an older entry brings back Install session mode.
-- `assets/icons/opensu-gaming-mode.svg` (port-assets' gamepad, copied with attribution) and
+- `assets/icons/opensu-gaming-mode.svg` (a gamepad on the app icon's tile, its face buttons the mark; issue 334) and
   `opensu-app.svg` (installed as `opensu`; the macOS icon and the Android adaptive layers follow it);
   `tools/check/versioned.py` places every installed icon in `<prefix>/share`.
 - Found while proving it: on a versioned install the entries named the version's folder

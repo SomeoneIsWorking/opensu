@@ -25,3 +25,10 @@ autologin drop-in or openSU's session select).
 
 The player also finds the Switch to Gaming Mode gamepad icon ugly and wants a new icon in openSU's
 own style.
+
+## Icon
+
+`assets/icons/opensu-gaming-mode.svg` is now openSU's own drawing: a gamepad in the mark's light
+grey on the app icon's dark tile, its D-pad cut out and its face buttons the mark's four rounded
+squares, the top-left one the gradient ring. Same icon name, so the switch entry and Bazzite's kept
+shortcut pick it up on install.
