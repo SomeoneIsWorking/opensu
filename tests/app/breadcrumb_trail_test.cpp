@@ -56,6 +56,10 @@ void downloadsReplacesEveryTrail() {
     const ui::Trail trail = app::trailOf(state);
     expect(trail.size() == 1 && trail[0].label == "Downloads" && !ui::isPlace(trail[0]),
            "Downloads alone, a page, over whatever was open under it");
+    state.updates = true;
+    const ui::Trail updates = app::trailOf(state);
+    expect(updates.size() == 2 && updates[1].label == "Updates", "its Updates tab is a level");
+    state.updates = false;
     state.downloads = false;
     expect(app::trailOf(state)[0].label == "Devices", "closing it brings back the trail below");
     state.nowPlaying = true;

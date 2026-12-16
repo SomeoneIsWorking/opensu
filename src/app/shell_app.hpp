@@ -445,6 +445,8 @@ class ShellApp final {
     void serviceUpdates(std::chrono::steady_clock::time_point now);
     /// openSU's own update over `packageInstaller_`, or null without one.
     [[nodiscard]] std::unique_ptr<update::SelfUpdate> makeSelfUpdate();
+    /// The Flatpak updates over the `flatpak` on PATH, or null without one.
+    [[nodiscard]] std::unique_ptr<update::FlatpakUpdates> makeFlatpakUpdates() const;
     /// The output's size and refresh rate, for the Display tab.
     [[nodiscard]] std::string outputLine() const;
     /// Opens the window and attaches the shell to its device; false, logged, when it cannot.
@@ -1983,15 +1985,25 @@ class ShellApp final {
                                        [this](const std::string& text, bool isError) {
                                            shell_.setToast(text, isError);
                                        }};
-    /// The system's installer for openSU's own package; null where openSU cannot update itself.
-    std::unique_ptr<update::PackageInstaller> packageInstaller_{update::systemPackageInstaller()};
+    /// The installer for openSU's own package; null where openSU cannot update itself.
+    std::unique_ptr<update::PackageInstaller> packageInstaller_{
+        update::systemPackageInstaller(environment_.executable, environment_.program)};
     /// openSU's own update; null where openSU cannot update itself.
     std::unique_ptr<update::SelfUpdate> selfUpdate_{makeSelfUpdate()};
     /// When openSU next looks for a newer release of itself.
     std::chrono::steady_clock::time_point nextUpdateCheck_{};
-    /// The Updates page, reached from Settings › About.
+    /// How the openSU OS image's updater is reached; null off the image.
+    std::unique_ptr<update::OsImageTransport> osImageTransport_{update::systemOsImageTransport()};
+    /// The OS image's update; null off the image.
+    std::unique_ptr<update::OsImage> osImage_{
+        osImageTransport_ ? std::make_unique<update::OsImage>(*osImageTransport_) : nullptr};
+    /// The player's Flatpaks' updates; null where there is no Flatpak.
+    std::unique_ptr<update::FlatpakUpdates> flatpaks_{makeFlatpakUpdates()};
+    /// The Updates pane: the Downloads screen's Updates tab, also reached from Settings › About.
     UpdatesController updatesScreen_{
-        shell_.screens().navigator(), shell_.screens().chrome(), selfUpdate_.get(), sounds_,
+        shell_.screens().navigator(),
+        UpdatesController::Jobs{
+            .self = selfUpdate_.get(), .os = osImage_.get(), .flatpaks = flatpaks_.get()},
         UpdatesController::Hooks{
             .say =
                 [this](const std::string& text, bool isError) {
@@ -2015,6 +2027,15 @@ class ShellApp final {
                     if (found != games_.end()) {
                         updateRequest_.request(*found);
                     }
+                },
+            .show =
+                [this] {
+                    downloadsScreen_.show(DownloadsPane::Updates);
+                },
+            .shown =
+                [this] {
+                    return downloadsScreen_.isOpen() &&
+                           downloadsScreen_.pane() == DownloadsPane::Updates;
                 }}};
     /// The Devices page, reached from the Guide menu.
     DevicesController devicesScreen_{
@@ -2445,7 +2466,8 @@ class ShellApp final {
     /// The Downloads page: Steam's queue, the store install, the emulator download, the copies
     /// from paired openSUs and the romset lists. After the sources it reads.
     DownloadsController downloadsScreen_{
-        shell_.screens().navigator(), shell_.screens().chrome(),
+        shell_.screens().navigator(),
+        shell_.screens().chrome(),
         DownloadsController::Sources{.installs = panels_.installs(),
                                      .emulators = emulatorDownloads_,
                                      .runners = wineRunners_,
@@ -2472,6 +2494,7 @@ class ShellApp final {
                                          [this](const std::string& id) {
                                              lanRoms_.cancelCopy(id);
                                          }},
+        updatesScreen_,
         sounds_,
         DownloadsController::Hooks{.say =
                                        [this](const std::string& text, bool isError) {

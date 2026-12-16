@@ -29,7 +29,8 @@ SelfUpdate::~SelfUpdate() {
 
 bool SelfUpdate::busy() const {
     const std::scoped_lock lock{mutex_};
-    return status_.step == Step::Checking || status_.step == Step::Downloading;
+    return status_.step == Step::Checking || status_.step == Step::Downloading ||
+           status_.step == Step::Installing || status_.step == Step::Installed;
 }
 
 void SelfUpdate::set(Status status) {
@@ -182,10 +183,10 @@ bool SelfUpdate::service() {
         }
     }
     if (handed) {
-        const std::string refused = installer_.install(*handed);
+        const std::string refused = installer_.install(*handed, newest);
         if (refused.empty()) {
-            lucent::info("update", "the system installs {}", handed->filename().string());
-            set(Status{.step = Step::Confirming,
+            lucent::info("update", "the installer has {}", handed->filename().string());
+            set(Status{.step = Step::Installing,
                        .newest = newest,
                        .fraction = 1.0,
                        .error = {},
@@ -196,9 +197,19 @@ bool SelfUpdate::service() {
                 .step = Step::Failed, .newest = newest, .error = refused, .updatable = true});
         }
     }
-    if (status().step != Step::Confirming) {
+    if (status().step != Step::Installing) {
         const std::scoped_lock lock{mutex_};
         return std::exchange(changed_, false);
+    }
+    if (installer_.takeInstalled()) {
+        const std::scoped_lock lock{mutex_};
+        lucent::info("update", "{} is installed for the next start", status_.newest);
+        status_ = Status{.step = Step::Installed,
+                         .newest = status_.newest,
+                         .fraction = 1.0,
+                         .error = {},
+                         .updatable = false};
+        changed_ = true;
     }
     if (const std::optional<std::string> failed = installer_.takeFailure()) {
         lucent::warn("update", "the install did not happen: {}", *failed);

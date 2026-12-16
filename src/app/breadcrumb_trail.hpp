@@ -35,6 +35,8 @@ struct TrailState {
     std::string devices;
     /// The Downloads page is open.
     bool downloads{false};
+    /// The Downloads page shows its Updates tab.
+    bool updates{false};
     /// The Now playing page is open.
     bool nowPlaying{false};
     /// The Giveaways screen is open, and the title of the offer whose details are open over it

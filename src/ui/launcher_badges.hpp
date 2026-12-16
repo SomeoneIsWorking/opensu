@@ -1,6 +1,7 @@
 // launcher_badges — the launchers opensu depends on, as icons inline in the top bar's status
 // pill where iiSU has its bell: each launcher's logo with a presence dot for its state, then the
-// Downloads badge while anything downloads, ringed with its progress, and the Now playing badge
+// Downloads badge while anything downloads or an update waits, ringed with the downloads' progress
+// and counting both in a bubble, and the Now playing badge
 // while a game runs here or on a paired openSU. The status pill painter draws them with the
 // clock.
 #pragma once
@@ -10,6 +11,7 @@
 #include <optional>
 #include <span>
 
+#include "gpu2d/ui/typesetter.hpp"
 #include "paint.hpp"
 
 #include "home_layout.hpp"
@@ -41,6 +43,8 @@ struct LauncherBadge {
     ServiceState state{ServiceState::Hidden};
     /// How far what it downloads is, 0 to 1.
     std::optional<double> progress;
+    /// What its bubble counts (the downloads under way and the updates waiting); none at 0.
+    std::size_t count{};
 
     bool operator==(const LauncherBadge&) const = default;
 };
@@ -57,7 +61,8 @@ struct BadgeRow {
 
 class LauncherBadgePainter {
   public:
-    explicit LauncherBadgePainter(IconAtlas& icons) noexcept : icons_{icons} {
+    LauncherBadgePainter(gpu2d::ui::Typesetter& text, IconAtlas& icons) noexcept
+        : text_{text}, icons_{icons} {
     }
 
     /// Draws the visible badges, each in its cell of `row`.
@@ -67,6 +72,7 @@ class LauncherBadgePainter {
     void paintOne(Canvas& canvas, const LauncherBadge& badge, const BadgeRow& row,
                   std::size_t cell);
 
+    gpu2d::ui::Typesetter& text_;
     IconAtlas& icons_;
 };
 

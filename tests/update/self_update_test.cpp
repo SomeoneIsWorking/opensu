@@ -1,6 +1,7 @@
 // openSU's own update against a loopback release host: versions in release order, a newer release
 // found and its package downloaded, verified and handed to the installer only on Update, the same
-// package handed again after a refusal, a wrong digest refused, and the running release current.
+// package handed again after a refusal, a wrong digest refused, an install that ends kept for the
+// next start with no check after it, and the running release current.
 #include "self_update.hpp"
 
 #include <chrono>
@@ -9,6 +10,7 @@
 #include <iterator>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -29,18 +31,31 @@ class FakeInstaller final : public update::PackageInstaller {
     [[nodiscard]] std::string assetPattern() const override {
         return "openSU-[0-9][^/]*-android\\.apk";
     }
-    [[nodiscard]] std::string install(const std::filesystem::path& package) override {
+    [[nodiscard]] std::string_view note() const override {
+        return "The system asks first";
+    }
+    [[nodiscard]] std::string_view installing() const override {
+        return "Confirm";
+    }
+    [[nodiscard]] std::string install(const std::filesystem::path& package,
+                                      const std::string& version) override {
         std::ifstream in{package, std::ios::binary};
         handed.emplace_back(std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{});
+        versions.push_back(version);
         return refusal;
     }
     [[nodiscard]] std::optional<std::string> takeFailure() override {
         return std::exchange(failure, std::nullopt);
     }
+    [[nodiscard]] bool takeInstalled() override {
+        return std::exchange(installed, false);
+    }
 
     std::vector<std::string> handed;
+    std::vector<std::string> versions;
     std::string refusal;
     std::optional<std::string> failure;
+    bool installed{false};
 };
 
 /// Services `self` until neither a check nor a download runs.
@@ -106,16 +121,15 @@ int main() try {
     self.update();
     static_cast<void>(self.service());
     expect(installer.handed.size() == 2 && installer.handed.back() == apk &&
-               self.status().step == Step::Confirming,
-           "Update again hands the same package without downloading it again");
+               self.status().step == Step::Installing && installer.versions.back() == "v0.7.3",
+           "Update again hands the same package and its version without downloading it again");
 
     installer.failure = "the update was cancelled";
     static_cast<void>(self.service());
     expect(self.status().step == Step::Failed && self.status().error == "the update was cancelled",
            "the system's answer is shown");
 
-    server.publish("opensu", "v0.7.4", 42, "openSU-0.7.4-android.apk", apk,
-                   std::string(64, '0'));
+    server.publish("opensu", "v0.7.4", 42, "openSU-0.7.4-android.apk", apk, std::string(64, '0'));
     self.check();
     expect(settle(self).step == Step::Available, "the next release is found");
     self.update();
@@ -124,8 +138,24 @@ int main() try {
                installer.handed.size() == 2,
            "a package whose digest is not the release's is never handed over");
 
+    FakeInstaller finishing;
+    update::SelfUpdate staged{finishing, "0.7.2", scratch.path() / "cache-staged",
+                              server.base() + "/api/opensu"};
+    server.publish("opensu", "v0.7.5", 43, "openSU-0.7.5-android.apk", apk);
+    staged.check();
+    expect(settle(staged).step == Step::Available, "a newer release to install");
+    staged.update();
+    expect(settle(staged).step == Step::Installing, "the installer has it");
+    finishing.installed = true;
+    static_cast<void>(staged.service());
+    expect(staged.status().step == Step::Installed && staged.status().newest == "v0.7.5" &&
+               !staged.status().updatable,
+           "a finished install waits for the next start");
+    staged.check();
+    expect(staged.status().step == Step::Installed, "no check undoes an install");
+
     FakeInstaller unused;
-    update::SelfUpdate current{unused, "0.7.4", scratch.path() / "cache-current",
+    update::SelfUpdate current{unused, "0.7.5", scratch.path() / "cache-current",
                                server.base() + "/api/opensu"};
     current.check();
     const update::SelfUpdate::Status same = settle(current);

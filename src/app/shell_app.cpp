@@ -25,6 +25,7 @@
 #include "input/key_names.hpp"
 #include "input/keyboard_bindings.hpp"
 #include "keyboard_pad.hpp"
+#include "launch/command.hpp"
 #include "launcher_status.hpp"
 #include "library/emulator_choice.hpp"
 #include "library/linked_play.hpp"
@@ -1391,7 +1392,6 @@ void ShellApp::closePages() {
     devicesScreen_.close();
     downloadsScreen_.close();
     nowPlaying_.close();
-    updatesScreen_.close();
     // A game's settings, opened over its details or the running game.
     shell_.screens().navigator().clear();
 }
@@ -1484,14 +1484,23 @@ std::unique_ptr<update::SelfUpdate> ShellApp::makeSelfUpdate() {
                                                 environment_.cacheDir, environment_.releaseApi);
 }
 
+std::unique_ptr<update::FlatpakUpdates> ShellApp::makeFlatpakUpdates() const {
+    const std::filesystem::path flatpak =
+        launch::resolveExecutable("flatpak", environment_.executablePath);
+    if (flatpak.empty()) {
+        return nullptr;
+    }
+    return std::make_unique<update::FlatpakUpdates>(flatpak.string());
+}
+
 void ShellApp::serviceUpdates(std::chrono::steady_clock::time_point now) {
     updatesScreen_.service();
-    if (!selfUpdate_ || now < nextUpdateCheck_ || shell_.inGame() || remotePlay_.streaming() ||
+    if (now < nextUpdateCheck_ || shell_.inGame() || remotePlay_.streaming() ||
         remotePlay_.glance().guests > 0 || shell_.screens().navigator().active()) {
         return;
     }
     nextUpdateCheck_ = now + updateCheckEvery;
-    selfUpdate_->check();
+    updatesScreen_.checkAll();
 }
 
 void ShellApp::serviceDevices(std::chrono::steady_clock::time_point now) {
@@ -1654,6 +1663,7 @@ ui::Trail ShellApp::currentTrail() const {
     state.offer = giveaways_.openOffer();
     state.devices = devicesScreen_.tab();
     state.downloads = downloadsScreen_.isOpen();
+    state.updates = updatesScreen_.isOpen();
     state.nowPlaying = nowPlaying_.isOpen();
     return trailOf(state);
 }
@@ -1728,7 +1738,8 @@ void ShellApp::syncChrome() {
     const ui::HintContext corner = hints();
     shell_.setHints(corner);
     shell_.setLaunchers(launcherBadges(steamClientState(), downloadsScreen_.board().rows(),
-                                       sources_, pairedRunning_ + (launches_.running() ? 1 : 0)));
+                                       sources_, pairedRunning_ + (launches_.running() ? 1 : 0),
+                                       updatesScreen_.pending()));
     const gpu2d::ui::Navigator& navigator = shell_.screens().navigator();
     // iiSU's Home has no title (pl3.q); openSU's names the focused tile, except over a
     // screen, whose trail names where it is.
@@ -1827,9 +1838,9 @@ void ShellApp::publishSnapshot() {
     next.steam = std::string{launch::name(steam_.state())};
     next.inputDevice = std::string{input::name(shell_.inputDevice().current())};
     next.pointing = shell_.inputDevice().pointing();
-    next.launchers =
-        describe(launcherBadges(steamClientState(), downloadsScreen_.board().rows(), sources_,
-                                pairedRunning_ + (launches_.running() ? 1 : 0)));
+    next.launchers = describe(
+        launcherBadges(steamClientState(), downloadsScreen_.board().rows(), sources_,
+                       pairedRunning_ + (launches_.running() ? 1 : 0), updatesScreen_.pending()));
     const LanService::Glance lan = lan_.glance();
     next.lanOn = lan.on;
     next.lanSeen = lan.seen;

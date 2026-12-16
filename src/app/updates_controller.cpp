@@ -2,22 +2,29 @@
 
 #include <algorithm>
 #include <cmath>
-#include <memory>
 #include <string_view>
-
-#include "updates_screen.hpp"
 
 namespace opensu::app {
 namespace {
 
 using ui::RowKind;
 using Step = update::SelfUpdate::Step;
+using OsStep = update::OsImage::Step;
+using FlatpakStep = update::FlatpakUpdates::Step;
 
 constexpr std::string_view gamesTabId = "games";
 constexpr std::string_view openSuTabId = "opensu";
+constexpr std::string_view osTabId = "os";
+constexpr std::string_view flatpaksTabId = "flatpaks";
 constexpr std::string_view gamePrefix = "game.";
 constexpr const char* updateRowId = "opensu.update";
 constexpr const char* checkRowId = "opensu.check";
+constexpr const char* osStageRowId = "os.update";
+constexpr const char* osCheckRowId = "os.check";
+constexpr const char* flatpaksUpdateRowId = "flatpaks.update";
+constexpr const char* flatpaksCheckRowId = "flatpaks.check";
+/// How much of an image digest a row shows.
+constexpr std::size_t digestShown = 12;
 
 /// The Newest release row's value.
 std::string newestLine(const update::SelfUpdate::Status& status) {
@@ -32,43 +39,68 @@ std::string newestLine(const update::SelfUpdate::Status& status) {
         return status.newest.empty() ? "Unknown" : status.newest;
     case Step::Available:
     case Step::Downloading:
-    case Step::Confirming:
+    case Step::Installing:
+    case Step::Installed:
         break;
     }
     return status.newest;
 }
 
 /// The Update row's value.
-std::string updateLine(const update::SelfUpdate::Status& status) {
+std::string updateLine(const update::SelfUpdate::Status& status,
+                       const update::PackageInstaller& installer) {
     switch (status.step) {
     case Step::Downloading:
         return "Downloading " + std::to_string(std::lround(status.fraction * 100.0)) + "%";
-    case Step::Confirming:
-        return "Confirm on the system's screen";
+    case Step::Installing:
+        return std::string{installer.installing()};
     case Step::Failed:
         return "Try again";
     case Step::Unchecked:
     case Step::Checking:
     case Step::Current:
     case Step::Available:
+    case Step::Installed:
         break;
     }
     return "Download and install " + status.newest;
 }
 
+/// An image as a row names it: its version, else the start of its digest.
+std::string imageName(const update::OsImage::Image& image) {
+    if (!image.version.empty()) {
+        return image.version;
+    }
+    const std::size_t colon = image.digest.find(':');
+    const std::string hex =
+        colon == std::string::npos ? image.digest : image.digest.substr(colon + 1);
+    return hex.empty() ? "Unknown" : hex.substr(0, digestShown);
+}
+
+/// The OS tab's Newest row value.
+std::string osNewestLine(const update::OsImage::Status& status) {
+    switch (status.step) {
+    case OsStep::Unchecked:
+        return "Not checked yet";
+    case OsStep::Checking:
+        return "Checking";
+    case OsStep::Current:
+        return "The one running";
+    case OsStep::Failed:
+        return status.available ? imageName(*status.available) : "Unknown";
+    case OsStep::Available:
+    case OsStep::Staging:
+    case OsStep::Staged:
+        break;
+    }
+    return status.available ? imageName(*status.available) : "The one running";
+}
+
 } // namespace
 
 void UpdatesController::open(const std::string& tab, const std::string& row) {
-    if (!isOpen()) {
-        // input-sound.md 3.4 Open: a panel appears.
-        sounds_.play(audio::Effect::Open);
-        chosen_ = std::string{gamesTabId};
-        navigator_.push(std::make_unique<UpdatesScreen>(*this, chrome_));
-    }
-    if (self_ != nullptr && !self_->status().updatable) {
-        self_->check();
-    }
-    refresh();
+    hooks_.show();
+    checkAll();
     if (!tab.empty()) {
         choose(tab);
     }
@@ -78,24 +110,21 @@ void UpdatesController::open(const std::string& tab, const std::string& row) {
     }
 }
 
-void UpdatesController::close() {
-    const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
-    const auto found = std::ranges::find_if(open, [](const gpu2d::ui::Screen* screen) {
-        return dynamic_cast<const UpdatesScreen*>(screen) != nullptr;
-    });
-    if (found == open.end()) {
-        return;
-    }
-    // input-sound.md 3.4 Close: the player dismisses a panel.
-    sounds_.play(audio::Effect::Close);
-    navigator_.closeFrom(**found);
+bool UpdatesController::isOpen() const {
+    return hooks_.shown();
 }
 
-bool UpdatesController::isOpen() const {
-    const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
-    return std::ranges::any_of(open, [](const gpu2d::ui::Screen* screen) {
-        return dynamic_cast<const UpdatesScreen*>(screen) != nullptr;
-    });
+void UpdatesController::checkAll() {
+    if (jobs_.self != nullptr && !jobs_.self->status().updatable) {
+        jobs_.self->check();
+    }
+    if (jobs_.os != nullptr) {
+        jobs_.os->read();
+    }
+    if (jobs_.flatpaks != nullptr) {
+        jobs_.flatpaks->check();
+    }
+    refresh();
 }
 
 void UpdatesController::refresh() {
@@ -111,33 +140,63 @@ std::string UpdatesController::tab() const {
 }
 
 void UpdatesController::service() {
-    if (self_ == nullptr) {
-        return;
+    if (jobs_.self != nullptr) {
+        const Step before = jobs_.self->status().step;
+        if (jobs_.self->service()) {
+            refresh();
+            const update::SelfUpdate::Status now = jobs_.self->status();
+            if (before == Step::Checking && now.step == Step::Available) {
+                hooks_.say(OPENSU_DISPLAY_NAME " " + now.newest + " is out: Downloads › Updates",
+                           false);
+            } else if (before != Step::Installed && now.step == Step::Installed) {
+                hooks_.say(OPENSU_DISPLAY_NAME " " + now.newest + " runs from the next start",
+                           false);
+            }
+        }
     }
-    const Step before = self_->status().step;
-    if (!self_->service()) {
-        return;
+    if (jobs_.os != nullptr) {
+        const OsStep before = jobs_.os->status().step;
+        if (jobs_.os->service()) {
+            refresh();
+            const update::OsImage::Status now = jobs_.os->status();
+            if (before == OsStep::Staging && now.step == OsStep::Staged) {
+                hooks_.say("The system update is ready: it runs from the next restart", false);
+            } else if (before == OsStep::Staging && now.step == OsStep::Failed) {
+                hooks_.say("The system update failed: " + now.error, true);
+            }
+        }
     }
-    refresh();
-    const update::SelfUpdate::Status now = self_->status();
-    if (before == Step::Checking && now.step == Step::Available) {
-        hooks_.say(OPENSU_DISPLAY_NAME " " + now.newest + " is out: Settings › About › Updates",
-                   false);
+    if (jobs_.flatpaks != nullptr && jobs_.flatpaks->service()) {
+        refresh();
     }
 }
 
+std::size_t UpdatesController::pending() const {
+    std::size_t count = hooks_.games().size();
+    if (jobs_.self != nullptr && jobs_.self->status().updatable) {
+        ++count;
+    }
+    if (jobs_.os != nullptr && jobs_.os->status().step == OsStep::Available) {
+        ++count;
+    }
+    if (jobs_.flatpaks != nullptr) {
+        count += jobs_.flatpaks->status().apps.size();
+    }
+    return count;
+}
+
 std::string UpdatesController::summary() const {
-    if (self_ != nullptr) {
-        const update::SelfUpdate::Status status = self_->status();
+    if (jobs_.self != nullptr) {
+        const update::SelfUpdate::Status status = jobs_.self->status();
         if (status.updatable) {
             return OPENSU_DISPLAY_NAME " " + status.newest + " is out";
         }
     }
-    const std::size_t games = hooks_.games().size();
-    if (games == 0) {
+    const std::size_t count = pending();
+    if (count == 0) {
         return "Nothing to update";
     }
-    return std::to_string(games) + (games == 1 ? " game has" : " games have") + " an update";
+    return std::to_string(count) + (count == 1 ? " update waits" : " updates wait");
 }
 
 const std::vector<ui::SettingsCategory>& UpdatesController::tabs() {
@@ -145,8 +204,14 @@ const std::vector<ui::SettingsCategory>& UpdatesController::tabs() {
         stale_ = false;
         tabs_.emplace();
         tabs_->push_back(gamesTab());
-        if (self_ != nullptr) {
+        if (jobs_.self != nullptr) {
             tabs_->push_back(openSuTab());
+        }
+        if (jobs_.os != nullptr) {
+            tabs_->push_back(osTab());
+        }
+        if (jobs_.flatpaks != nullptr) {
+            tabs_->push_back(flatpaksTab());
         }
     }
     return *tabs_;
@@ -174,21 +239,81 @@ ui::SettingsCategory UpdatesController::gamesTab() const {
 }
 
 ui::SettingsCategory UpdatesController::openSuTab() const {
-    const update::SelfUpdate::Status status = self_->status();
+    const update::SelfUpdate::Status status = jobs_.self->status();
     ui::SettingsCategory tab{std::string{openSuTabId}, OPENSU_DISPLAY_NAME, {}};
-    tab.rows.push_back(ui::makeRow("opensu.running", RowKind::Info, "This build", "",
-                                   self_->running().empty() ? "Unknown" : self_->running()));
-    tab.rows.push_back(ui::makeRow("opensu.newest", RowKind::Info, "Newest release",
-                                   status.updatable ? "" : status.error, newestLine(status)));
+    tab.rows.push_back(
+        ui::makeRow("opensu.running", RowKind::Info, "This build", "",
+                    jobs_.self->running().empty() ? "Unknown" : jobs_.self->running()));
+    if (status.step == Step::Installed) {
+        tab.rows.push_back(ui::makeRow("opensu.installed", RowKind::Info, "Installed",
+                                       "Runs from " OPENSU_DISPLAY_NAME "'s next start",
+                                       status.newest));
+    } else {
+        tab.rows.push_back(ui::makeRow("opensu.newest", RowKind::Info, "Newest release",
+                                       status.updatable ? "" : status.error, newestLine(status)));
+    }
     if (status.updatable) {
         tab.rows.push_back(ui::makeRow(updateRowId, RowKind::Action, "Update",
                                        status.step == Step::Failed
                                            ? status.error
-                                           : "The system asks before it replaces this build",
-                                       updateLine(status)));
+                                           : std::string{jobs_.self->installer().note()},
+                                       updateLine(status, jobs_.self->installer())));
     }
-    tab.rows.push_back(ui::makeRow(checkRowId, RowKind::Action, "Check now",
-                                   "Releases on GitHub", ""));
+    tab.rows.push_back(
+        ui::makeRow(checkRowId, RowKind::Action, "Check now", "Releases on GitHub", ""));
+    return tab;
+}
+
+ui::SettingsCategory UpdatesController::osTab() const {
+    const update::OsImage::Status status = jobs_.os->status();
+    ui::SettingsCategory tab{std::string{osTabId}, "System", {}};
+    tab.rows.push_back(
+        ui::makeRow("os.running", RowKind::Info, "Running", status.booted.digest,
+                    status.step == OsStep::Unchecked ? "Unknown" : imageName(status.booted)));
+    tab.rows.push_back(ui::makeRow("os.newest", RowKind::Info, "Newest image",
+                                   status.step == OsStep::Failed ? status.error : "",
+                                   osNewestLine(status)));
+    if (status.staged) {
+        tab.rows.push_back(ui::makeRow("os.staged", RowKind::Info, "Staged",
+                                       "Runs from the next restart; nothing restarts by itself",
+                                       imageName(*status.staged)));
+    }
+    if (status.step == OsStep::Available || status.step == OsStep::Staging) {
+        tab.rows.push_back(ui::makeRow(
+            osStageRowId, RowKind::Action, "Update",
+            "Downloads the image now; it runs from the next restart",
+            status.step == OsStep::Staging
+                ? std::string{"Downloading"}
+                : "Stage " + (status.available ? imageName(*status.available) : std::string{})));
+    }
+    tab.rows.push_back(
+        ui::makeRow(osCheckRowId, RowKind::Action, "Check now", "The image's registry", ""));
+    return tab;
+}
+
+ui::SettingsCategory UpdatesController::flatpaksTab() const {
+    const update::FlatpakUpdates::Status status = jobs_.flatpaks->status();
+    ui::SettingsCategory tab{std::string{flatpaksTabId}, "Flatpaks", {}};
+    for (const update::FlatpakUpdates::App& app : status.apps) {
+        tab.rows.push_back(
+            ui::makeRow("flatpak." + app.id, RowKind::Info, app.name, app.id, app.version));
+    }
+    if (!status.apps.empty()) {
+        tab.rows.push_back(ui::makeRow(
+            flatpaksUpdateRowId, RowKind::Action, "Update all",
+            status.step == FlatpakStep::Failed ? status.error : "Your own Flatpaks only",
+            status.step == FlatpakStep::Updating ? std::string{"Updating"}
+                                                 : "Update " + std::to_string(status.apps.size())));
+    } else {
+        const bool listed = status.step == FlatpakStep::Current;
+        tab.rows.push_back(ui::makeRow(
+            "flatpaks.none", RowKind::Info,
+            listed ? "Every Flatpak is up to date"
+                   : (status.step == FlatpakStep::Failed ? "Flatpak cannot be asked" : "Checking"),
+            status.error, ""));
+    }
+    tab.rows.push_back(ui::makeRow(flatpaksCheckRowId, RowKind::Action, "Check now",
+                                   "Your Flatpaks' remotes", ""));
     return tab;
 }
 
@@ -198,10 +323,18 @@ void UpdatesController::run(const std::string& id, int step) {
     }
     if (id.starts_with(gamePrefix)) {
         hooks_.updateGame(id.substr(gamePrefix.size()));
-    } else if (id == updateRowId && self_ != nullptr) {
-        self_->update();
-    } else if (id == checkRowId && self_ != nullptr) {
-        self_->check();
+    } else if (id == updateRowId && jobs_.self != nullptr) {
+        jobs_.self->update();
+    } else if (id == checkRowId && jobs_.self != nullptr) {
+        jobs_.self->check();
+    } else if (id == osStageRowId && jobs_.os != nullptr) {
+        jobs_.os->update();
+    } else if (id == osCheckRowId && jobs_.os != nullptr) {
+        jobs_.os->check();
+    } else if (id == flatpaksUpdateRowId && jobs_.flatpaks != nullptr) {
+        jobs_.flatpaks->update();
+    } else if (id == flatpaksCheckRowId && jobs_.flatpaks != nullptr) {
+        jobs_.flatpaks->check();
     }
     refresh();
 }

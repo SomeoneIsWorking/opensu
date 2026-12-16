@@ -1,9 +1,13 @@
-// updates_controller — what the Updates screen holds and does: a tab per kind of update that
+// updates_controller — what the Updates pane holds and does: a tab per kind of update that
 // applies here. Games lists the installed store games their store has a newer build of (S036)
 // and updates one the way its details page does; openSU shows this build, the newest release
-// and Update (`update::SelfUpdate`), where openSU can update itself.
+// and Update (`update::SelfUpdate`) where openSU can update itself; the OS shows the image
+// running, a newer one and the one staged (`update::OsImage`) on the openSU OS image; Flatpaks
+// lists the player's Flatpaks with newer builds (`update::FlatpakUpdates`). The pane is the
+// Downloads screen's Updates tab, which the downloads badge and Settings › About › Updates open.
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <optional>
 #include <string>
@@ -11,10 +15,10 @@
 
 #include "gpu2d/ui/navigator.hpp"
 
-#include "audio/sdl_sound_player.hpp"
+#include "flatpak_updates.hpp"
+#include "os_image.hpp"
 #include "self_update.hpp"
 #include "ui/row_widgets.hpp"
-#include "ui/screen_stack.hpp"
 #include "ui/setting_row.hpp"
 
 namespace opensu::app {
@@ -29,6 +33,13 @@ class UpdatesController final : public ui::RowActions {
         std::string store;
     };
 
+    /// The jobs that apply here; a null one's tab is left out.
+    struct Jobs {
+        update::SelfUpdate* self{};
+        update::OsImage* os{};
+        update::FlatpakUpdates* flatpaks{};
+    };
+
     struct Hooks {
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
@@ -36,31 +47,36 @@ class UpdatesController final : public ui::RowActions {
         std::function<std::vector<GameUpdate>()> games;
         /// Starts game `id`'s update as its details page's Update does, which tells the player.
         std::function<void(const std::string& id)> updateGame;
+        /// Shows the Downloads screen on its Updates tab.
+        std::function<void()> show;
+        /// Whether the Downloads screen shows its Updates tab.
+        std::function<bool()> shown;
     };
 
-    /// `self` is null where openSU cannot update itself; its tab is then left out.
-    UpdatesController(gpu2d::ui::Navigator& navigator, const ui::Chrome& chrome,
-                      update::SelfUpdate* self, audio::SdlSoundPlayer& sounds, Hooks hooks)
-        : navigator_{navigator}, chrome_{chrome}, self_{self}, sounds_{sounds},
-          hooks_{std::move(hooks)} {
+    UpdatesController(gpu2d::ui::Navigator& navigator, Jobs jobs, Hooks hooks)
+        : navigator_{navigator}, jobs_{jobs}, hooks_{std::move(hooks)} {
     }
 
-    /// Opens the screen on `tab` (the first when empty), focused on `row` when it is not empty.
-    /// openSU's release is read again as it opens, unless a newer one is already known.
+    /// Shows the pane on `tab` (the first when empty), focused on `row` when it is not empty, and
+    /// checks every job again (`checkAll`).
     void open(const std::string& tab = {}, const std::string& row = {});
-    void close();
     [[nodiscard]] bool isOpen() const;
-    /// Shows the rows again after something outside the screen changed one.
+    /// Looks for every kind of update again: openSU's release unless a newer one is known, the OS
+    /// image's state and the Flatpaks.
+    void checkAll();
+    /// Shows the rows again after something outside the pane changed one.
     void refresh();
-    /// The chosen tab, or empty when the screen is closed.
+    /// The chosen tab's name, or empty when the pane is not shown.
     [[nodiscard]] std::string tab() const;
-    /// Takes openSU's update news; the rows follow it. Main loop only.
+    /// Takes the jobs' news; the rows follow it. Main loop only.
     void service();
 
-    /// The About row's value: the newer openSU there is, else how many games have an update.
+    /// How many updates wait for the player: games, openSU, the OS image and Flatpaks.
+    [[nodiscard]] std::size_t pending() const;
+    /// The About row's value: the newer openSU there is, else how many updates wait.
     [[nodiscard]] std::string summary() const;
 
-    // What the screen asks.
+    // What the pane asks.
     [[nodiscard]] const std::vector<ui::SettingsCategory>& tabs();
     [[nodiscard]] const std::string& chosen() const noexcept {
         return chosen_;
@@ -71,13 +87,13 @@ class UpdatesController final : public ui::RowActions {
   private:
     [[nodiscard]] ui::SettingsCategory gamesTab() const;
     [[nodiscard]] ui::SettingsCategory openSuTab() const;
+    [[nodiscard]] ui::SettingsCategory osTab() const;
+    [[nodiscard]] ui::SettingsCategory flatpaksTab() const;
 
     gpu2d::ui::Navigator& navigator_;
-    const ui::Chrome& chrome_;
-    update::SelfUpdate* self_;
-    audio::SdlSoundPlayer& sounds_;
+    Jobs jobs_;
     Hooks hooks_;
-    std::string chosen_;
+    std::string chosen_{"games"};
     std::optional<std::vector<ui::SettingsCategory>> tabs_;
     bool stale_{false};
 };

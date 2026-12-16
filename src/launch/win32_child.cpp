@@ -103,9 +103,11 @@ struct StandardHandles {
     HANDLE errors;
 };
 
-/// Starts `program` with the given standard handles, suspended until it is in its job.
+/// Starts `program` with the given standard handles in `dir` (this process's when empty),
+/// suspended until it is in its job.
 bool start(const std::string& program, const std::vector<std::string>& args,
-           const StandardHandles& standard, Started& started) {
+           const StandardHandles& standard, Started& started,
+           const std::filesystem::path& dir = {}) {
     started.job.reset(CreateJobObjectW(nullptr, nullptr));
     if (started.job.get() == nullptr) {
         lucent::warn("launch", "cannot make a job for {}: error {}", program, lastError());
@@ -126,7 +128,7 @@ bool start(const std::string& program, const std::vector<std::string>& args,
     PROCESS_INFORMATION info{};
     if (CreateProcessW(nullptr, line.data(), nullptr, nullptr, TRUE,
                        CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT, nullptr,
-                       nullptr, &startup, &info) == 0) {
+                       dir.empty() ? nullptr : dir.c_str(), &startup, &info) == 0) {
         lucent::warn("launch", "cannot run {}: error {}", program, lastError());
         return false;
     }
@@ -199,7 +201,8 @@ std::optional<int> child::stream(const std::string& program, const std::vector<s
                                  const std::function<void(std::string_view)>& onLine,
                                  const std::stop_token& stop, CaptureErrors errors,
                                  std::string_view input,
-                                 const std::function<void(std::string_view)>& onErrorLine) {
+                                 const std::function<void(std::string_view)>& onErrorLine,
+                                 const std::filesystem::path& dir) {
     Handle reader;
     Handle writer;
     Handle inReader;
@@ -225,7 +228,7 @@ std::optional<int> child::stream(const std::string& program, const std::vector<s
                             : apart                         ? errorWriter.get()
                                                             : discarded.get();
     if (!start(program, args, {.input = inReader.get(), .output = writer.get(), .errors = errorsTo},
-               started)) {
+               started, dir)) {
         return std::nullopt;
     }
     writer.close();

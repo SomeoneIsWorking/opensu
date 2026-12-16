@@ -37,7 +37,7 @@ struct StatusPillView {
 class StatusPillPainter {
   public:
     StatusPillPainter(gpu2d::ui::Typesetter& text, IconAtlas& icons) noexcept
-        : text_{text}, badges_{icons} {
+        : text_{text}, badges_{text, icons} {
     }
 
     void paint(Canvas& canvas, const StatusPillView& view);

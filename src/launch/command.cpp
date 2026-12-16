@@ -37,7 +37,8 @@ std::optional<int> runStreaming(const std::string& program, const std::vector<st
 }
 
 std::optional<Captured> runCaptured(const std::string& program,
-                                    const std::vector<std::string>& args, CaptureErrors errors) {
+                                    const std::vector<std::string>& args, CaptureErrors errors,
+                                    const fs::path& dir) {
     Captured captured;
     const std::optional<int> status = child::stream(
         program, args,
@@ -49,7 +50,8 @@ std::optional<Captured> runCaptured(const std::string& program,
         [&captured](std::string_view line) {
             captured.errors.append(line);
             captured.errors.push_back('\n');
-        });
+        },
+        dir);
     if (!status) {
         return std::nullopt;
     }

@@ -110,3 +110,40 @@ Blocked 2026-12-15:
   newest release is the one running. The tablet sat in its closed cover, so a loop kept waking it
   and bringing openSU forward, and the system's page was found behind openSU; whether it opens in
   front on an open tablet is not yet seen.
+- 2026-12-16, the rest of the jobs and the way in. The Updates pane is now the Downloads screen's
+  Updates tab (`DownloadsPane`), one pane that the downloads badge, Downloads and Settings › About ›
+  Updates all open; its tab reads "Updates (N)" and the trail Downloads › Updates. The downloads
+  badge counts live downloads plus waiting updates in a blue bubble, and waiting updates alone show
+  it still, without a ring. The Updates pane's kinds form a strip along its top: Games, openSU,
+  System (the OS image) and Flatpaks.
+  - Linux openSU: `tools.check install` now installs a versioned folder,
+    `<prefix>/lib/opensu/<version>`, with `current`, or `next` when another version is current. The
+    commands in `<prefix>/bin` link through `current`, and the menu entry starts
+    `<prefix>/bin/opensu`. The update unpacks the release AppImage's `usr` tree (`--appimage-extract`
+    in a staging folder) as the next version. Every top-level start makes a staged version current,
+    keeps the previous one, removes older ones and execs the new one. An AppImage run gets its file
+    replaced by rename. The AppImage's zsync delta is not built: the whole AppImage is downloaded
+    and checked against the release's SHA-256.
+  - The OS image (System), against opensu-os 4d54381: it applies where
+    `/usr/libexec/opensu-os/update` exists. It reads `/run/opensu-os/update.json`. Check starts
+    `opensu-os-update-check.service` and waits; Update starts `opensu-os-update.service` and reads
+    the state until a newer one ends the staging. The transport is one class (`OsImageTransport`).
+  - Flatpaks: `flatpak remote-ls --user --updates` lists the refs without downloading (in place of
+    the `--no-deploy` pull the design named), and Update all runs
+    `flatpak update --user --noninteractive`, after a check under way when pressed during one.
+  - The daily check and the pane's opening check every job.
+  - Emulator and core updates stay as rows on the Downloads tab and are not in the count.
+  - Shown on Fedora in hidden runs, with a stand-in release on loopback serving the published
+    v0.7.2 AppImage as `v0.7.3`:
+    - The badge read 7 with nothing downloading (4 games, openSU, 2 Flatpaks), and a click on it
+      opened Downloads on its Downloads tab beside "Updates (7)". R1 opened the Updates tab on
+      Games; the Flatpaks kind listed Haruna and LocalSend.
+    - From a scratch versioned install, openSU's Update staged `0.7.3` beside `current`, and the
+      tab read Installed, runs from the next start. The next start logged "0.7.3 is current;
+      0.7.2-162-… is kept", the same process now ran `lib/opensu/0.7.3/bin/opensu`, and About read
+      0.7.2, the bytes served.
+    - As an AppImage run (APPIMAGE at a copy of the 0.7.0 AppImage), Update replaced the file,
+      whose SHA-256 then matched the release's.
+    - Update all updated LocalSend to 1.19.1 and the kind read "Every Flatpak is up to date". The
+      badge then read 4.
+  - The System kind is not yet shown on the Ally.

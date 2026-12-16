@@ -31,10 +31,12 @@ executableAt(const std::filesystem::path& candidate);
 /// A child whose stdout (and stderr when `errors` is Merged) is handed to `onLine` line by line,
 /// and its stderr to `onErrorLine` when `errors` is Apart; its stdin reading `input` and then
 /// ending (closed when there is none); ended with everything it started when `stop` is requested.
+/// It runs in `dir`, else in this process's working directory.
 [[nodiscard]] std::optional<int>
 stream(const std::string& program, const std::vector<std::string>& args,
        const std::function<void(std::string_view)>& onLine, const std::stop_token& stop,
        CaptureErrors errors, std::string_view input = {},
-       const std::function<void(std::string_view)>& onErrorLine = {});
+       const std::function<void(std::string_view)>& onErrorLine = {},
+       const std::filesystem::path& dir = {});
 
 } // namespace opensu::launch::child

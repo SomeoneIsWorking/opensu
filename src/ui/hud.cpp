@@ -263,6 +263,7 @@ void Hud::printTopBar(gpu2d::Fingerprint& print) const {
         print.add(badge.source);
         print.add(badge.state);
         print.add(badge.progress);
+        print.add(badge.count);
         spinning = spinning || (badge.state == ServiceState::Starting && !badge.progress);
     }
     if (spinning) {

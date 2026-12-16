@@ -1,6 +1,7 @@
 // The Downloads screen's controller through the shipping owners: an Epic install against a stub
 // legendary, an emulator download against a fake release host, and Steam's queue against a fake
-// Steam's DevTools. Each button reaches the owner of its row.
+// Steam's DevTools. Each button reaches the owner of its row; Updates is the same screen's other
+// tab.
 #include "downloads_controller.hpp"
 
 #include <algorithm>
@@ -186,8 +187,33 @@ sleep 60
     test::InterfaceRig ui;
     const ui::Chrome chrome{.width = 1280.0f};
     audio::SdlSoundPlayer sounds;
+    std::vector<app::UpdatesController::GameUpdate> gameUpdates;
+    app::UpdatesController updates{
+        ui.navigator,
+        {},
+        app::UpdatesController::Hooks{.say =
+                                          [](const std::string& /*text*/, bool /*error*/) {
+                                          },
+                                      .games =
+                                          [this] {
+                                              return gameUpdates;
+                                          },
+                                      .updateGame =
+                                          [](const std::string& /*id*/) {
+                                          },
+                                      .show =
+                                          [this] {
+                                              controller.show(app::DownloadsPane::Updates);
+                                          },
+                                      .shown =
+                                          [this] {
+                                              return controller.isOpen() &&
+                                                     controller.pane() ==
+                                                         app::DownloadsPane::Updates;
+                                          }}};
     app::DownloadsController controller{
-        ui.navigator, chrome,
+        ui.navigator,
+        chrome,
         app::DownloadsController::Sources{
             .installs = installs,
             .emulators = emulators,
@@ -216,6 +242,7 @@ sleep 60
                         return copy.id == id;
                     });
                 }},
+        updates,
         sounds,
         app::DownloadsController::Hooks{.say =
                                             [this](const std::string& text, bool error) {
@@ -329,6 +356,26 @@ void cancelReachesACopy(const fs::path& root) {
            "Cancel on the copy stops it at its owner");
 }
 
+void updatesAreATab(const fs::path& root) {
+    Rig rig{root};
+    rig.gameUpdates = {{"g1", "Celeste", "Steam"}};
+    rig.controller.open();
+    rig.ui.frame(1.0);
+    expect(rig.ui.navigator.focused() == "tabs/downloads" &&
+               rig.ui.navigator.find("tabs/updates") != nullptr,
+           "Downloads opens on its Downloads tab, beside Updates");
+    rig.updates.open("games", "game.g1");
+    rig.ui.frame(1.0);
+    expect(rig.controller.isOpen() && rig.controller.pane() == app::DownloadsPane::Updates &&
+               rig.updates.isOpen() && rig.updates.pending() == 1,
+           "Updates opens as the same screen's Updates tab");
+    expect(rig.ui.navigator.find("kinds/games") != nullptr &&
+               rig.ui.navigator.focused() == "game.g1",
+           "the tab holds the kinds of update and the game's row");
+    rig.controller.choose(app::DownloadsPane::Downloads);
+    expect(!rig.updates.isOpen(), "the Downloads tab is not the Updates pane");
+}
+
 void steamButtonsCallSteam(const fs::path& root) {
     Rig rig{root};
     rig.steamReady = true;
@@ -409,7 +456,8 @@ void steamRefusalIsSaid(const fs::path& root) {
     steam::DevTools closed{port};
     steam::DownloadControl control{closed};
     app::DownloadsController controller{
-        rig.ui.navigator, rig.chrome,
+        rig.ui.navigator,
+        rig.chrome,
         app::DownloadsController::Sources{
             .installs = rig.installs,
             .emulators = rig.emulators,
@@ -436,6 +484,7 @@ void steamRefusalIsSaid(const fs::path& root) {
             .cancelCopy =
                 [](const std::string&) {
                 }},
+        rig.updates,
         rig.sounds,
         app::DownloadsController::Hooks{
             .say =
@@ -584,6 +633,7 @@ int main() try {
         fs::remove_all(root, ec);
         cancelReachesEachOwner(root / "cancel");
         cancelReachesACopy(root / "copy");
+        updatesAreATab(root / "updates");
         steamButtonsCallSteam(root / "steam");
         steamRefusalIsSaid(root / "refusal");
         figures();

@@ -49,10 +49,11 @@ struct Captured {
 enum class CaptureErrors : std::uint8_t { Discarded, Merged, Apart };
 
 /// Runs `program` with stdin closed, collecting stdout until it exits; stderr is discarded, merged
-/// into the output with `Merged`, or kept in `errors` with `Apart`. Returns nothing when it could
-/// not be run.
+/// into the output with `Merged`, or kept in `errors` with `Apart`. It runs in `dir`, else in this
+/// process's working directory. Returns nothing when it could not be run.
 [[nodiscard]] std::optional<Captured> runCaptured(const std::string& program,
                                                   const std::vector<std::string>& args,
-                                                  CaptureErrors errors = CaptureErrors::Discarded);
+                                                  CaptureErrors errors = CaptureErrors::Discarded,
+                                                  const std::filesystem::path& dir = {});
 
 } // namespace opensu::launch

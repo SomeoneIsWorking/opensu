@@ -6,11 +6,16 @@
 #include "gpu2d/ui/widgets.hpp"
 
 #include "ui/page_frame.hpp"
+#include "updates_pane.hpp"
 
 namespace opensu::app {
 namespace {
 
 namespace tk = gpu2d::ui;
+
+constexpr const char* tabsId = "tabs";
+constexpr const char* downloadsTabKey = "downloads";
+constexpr const char* updatesTabKey = "updates";
 
 /// "Steam  ·  Downloading  ·  42%  ·  1.2 GB of 3 GB".
 std::string lineOf(const DownloadsEntry& entry) {
@@ -56,25 +61,49 @@ std::string downloadButtonId(const std::string& key, std::size_t action) {
     return "download/" + key + "/" + std::to_string(action);
 }
 
+std::string DownloadsScreen::tabId() const {
+    return std::string{tabsId} + "/" +
+           (controller_.pane() == DownloadsPane::Updates ? updatesTabKey : downloadsTabKey);
+}
+
 std::unique_ptr<tk::Widget> DownloadsScreen::build(const tk::Theme& theme) {
-    ui::PageFrame<tk::Column> frame = ui::pageFrame<tk::Column>(theme, chrome_);
+    const std::size_t pending = updates_.pending();
+    std::vector<tk::Tabs::Tab> tabs{
+        tk::Tabs::Tab{downloadsTabKey, "Downloads"},
+        tk::Tabs::Tab{updatesTabKey, pending == 0 ? std::string{"Updates"}
+                                                  : "Updates (" + std::to_string(pending) + ")"}};
+    const bool updates = controller_.pane() == DownloadsPane::Updates;
+    ui::TabbedPage page = ui::tabbedPage(
+        theme, chrome_, tabsId, std::move(tabs), updates ? 1 : 0, [this](std::size_t index) {
+            controller_.choose(index == 1 ? DownloadsPane::Updates : DownloadsPane::Downloads);
+        });
+    if (updates) {
+        addUpdatesPane(*page.body, theme, updates_);
+        return std::move(page.root);
+    }
     const std::vector<DownloadsEntry>& entries = controller_.entries();
     if (entries.empty()) {
-        tk::Card& pane = frame.body->add<tk::Card>();
+        tk::Card& pane = page.body->add<tk::Card>();
         pane.grow();
         tk::Centre& middle = pane.add<tk::Centre>(theme.spacing.dialogWidth);
         middle.grow();
         middle.add<tk::Label>("No downloads", tk::TextRole::Heading).colour(theme.colours.inkMuted);
-        return std::move(frame.root);
+        return std::move(page.root);
     }
-    tk::List& list = ui::rowsPane(*frame.body, theme, "downloads");
+    tk::List& list = ui::rowsPane(*page.body, theme, "downloads");
     for (const DownloadsEntry& entry : entries) {
         addEntry(list.rows(), theme, entry, controller_);
     }
-    return std::move(frame.root);
+    return std::move(page.root);
 }
 
-tk::Screen::BackReply DownloadsScreen::back(tk::ActContext& /*context*/) {
+tk::Screen::BackReply DownloadsScreen::back(tk::ActContext& context) {
+    // From a tab's contents, Back goes to the tabs first.
+    if (!view().focused.starts_with(std::string{tabsId} + "/")) {
+        context.focus(tabId());
+        context.sound(tk::Sound::Move);
+        return BackReply::Stay;
+    }
     controller_.close();
     return BackReply::Stay;
 }
@@ -88,7 +117,8 @@ bool DownloadsScreen::act(tk::Action action, tk::ActContext& /*context*/) {
 }
 
 std::vector<tk::Hint> DownloadsScreen::hints() const {
-    return {tk::Hint{{tk::Action::Back}, "Back"}};
+    return {tk::Hint{{tk::Action::Back}, "Back"},
+            tk::Hint{{tk::Action::PreviousTab, tk::Action::NextTab}, "Tab"}};
 }
 
 } // namespace opensu::app

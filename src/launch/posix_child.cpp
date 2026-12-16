@@ -199,7 +199,8 @@ std::optional<int> child::stream(const std::string& program, const std::vector<s
                                  const std::function<void(std::string_view)>& onLine,
                                  const std::stop_token& stop, CaptureErrors errors,
                                  std::string_view input,
-                                 const std::function<void(std::string_view)>& onErrorLine) {
+                                 const std::function<void(std::string_view)>& onErrorLine,
+                                 const std::filesystem::path& dir) {
     std::array<int, 2> ends{};
     std::array<int, 2> inEnds{-1, -1};
     std::array<int, 2> errorEnds{-1, -1};
@@ -232,6 +233,9 @@ std::optional<int> child::stream(const std::string& program, const std::vector<s
         posix_spawn_file_actions_adddup2(&actions, errorWriter.get(), STDERR_FILENO);
     } else {
         posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+    }
+    if (!dir.empty()) {
+        posix_spawn_file_actions_addchdir_np(&actions, dir.c_str());
     }
     // A group of its own, so stopping it reaches the processes the child starts.
     posix_spawnattr_t attributes;

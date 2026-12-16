@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <numbers>
+#include <string>
 
 #include "progress_spinner.hpp"
 
@@ -19,6 +20,9 @@ constexpr Colour dotFailed{0xE0, 0x4F, 0x5F, 255};
 // iiSU xe4.h's blue, the focus ring's.
 constexpr Colour progressInk{0x2C, 0x88, 0xFF, 255};
 constexpr Colour progressTrack{0x2B, 0x27, 0x33, 28};
+constexpr Colour countInk{0xFF, 0xFF, 0xFF, 255};
+/// The most a bubble counts; more reads as this with a plus.
+constexpr std::size_t countShown = 9;
 
 Colour dotFor(ServiceState state) noexcept {
     if (state == ServiceState::Starting) {
@@ -94,6 +98,20 @@ void LauncherBadgePainter::paintOne(Canvas& canvas, const LauncherBadge& badge, 
     const Point at{centre.x + along, centre.y + along};
     canvas.fillCircle(at, dot + line * 0.8f, Colour{0xFF, 0xFF, 0xFF, 235});
     canvas.fillCircle(at, dot, dotFor(badge.state));
+
+    if (badge.count == 0) {
+        return;
+    }
+    // The count on the logo's upper right, in the progress ring's blue.
+    const std::string count =
+        badge.count > countShown ? std::to_string(countShown) + "+" : std::to_string(badge.count);
+    const float textSize = diameter * 0.42f;
+    const float bubble = std::max(diameter * 0.3f, text_.measure(count, textSize) * 0.5f + line);
+    const Point top{centre.x + along, centre.y - along};
+    canvas.fillCircle(top, bubble + line * 0.8f, Colour{0xFF, 0xFF, 0xFF, 235});
+    canvas.fillCircle(top, bubble, progressInk);
+    text_.drawCentred(canvas, count, Point{top.x - text_.measure(count, textSize) * 0.5f, top.y},
+                      textSize, countInk);
 }
 
 } // namespace opensu::ui

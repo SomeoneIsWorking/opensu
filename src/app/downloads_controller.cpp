@@ -135,10 +135,10 @@ DownloadsEntry entryOf(const DownloadRow& row) {
 }
 
 DownloadsController::DownloadsController(gpu2d::ui::Navigator& navigator, const ui::Chrome& chrome,
-                                         Sources sources, audio::SdlSoundPlayer& sounds,
-                                         Hooks hooks)
-    : navigator_{navigator}, chrome_{chrome}, sources_{std::move(sources)}, sounds_{sounds},
-      hooks_{std::move(hooks)}, board_{sources_.titles} {
+                                         Sources sources, UpdatesController& updates,
+                                         audio::SdlSoundPlayer& sounds, Hooks hooks)
+    : navigator_{navigator}, chrome_{chrome}, sources_{std::move(sources)}, updates_{updates},
+      sounds_{sounds}, hooks_{std::move(hooks)}, board_{sources_.titles} {
 }
 
 DownloadsController::~DownloadsController() {
@@ -154,13 +154,31 @@ bool DownloadsController::isOpen() const {
     });
 }
 
-void DownloadsController::open(const std::string& key) {
+void DownloadsController::show(DownloadsPane pane) {
     if (!isOpen()) {
         // input-sound.md 3.4 Open: a panel appears.
         sounds_.play(audio::Effect::Open);
         service();
-        navigator_.push(std::make_unique<DownloadsScreen>(*this, chrome_));
+        pane_ = pane;
+        navigator_.push(std::make_unique<DownloadsScreen>(*this, updates_, chrome_));
+        return;
     }
+    choose(pane);
+}
+
+void DownloadsController::choose(DownloadsPane pane) {
+    if (pane == pane_) {
+        return;
+    }
+    pane_ = pane;
+    if (pane == DownloadsPane::Updates) {
+        updates_.checkAll();
+    }
+    updates_.refresh();
+}
+
+void DownloadsController::open(const std::string& key) {
+    show(DownloadsPane::Downloads);
     const std::vector<DownloadsEntry>& shown = entries();
     const auto found = std::ranges::find(shown, key, &DownloadsEntry::key);
     if (!key.empty() && found != shown.end() && !found->actions.empty()) {

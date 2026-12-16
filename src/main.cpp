@@ -27,6 +27,7 @@
 #include "fileio/instance_lock.hpp"
 #include "library/own_games_command.hpp"
 #include "lucent/log.h"
+#include "update/package_installer.hpp"
 
 namespace {
 
@@ -133,6 +134,11 @@ int main(int argc, char** argv) try {
     // One openSU at a time: a second would run a second shell and a second Steam client.
     const bool interactive =
         !renderPath && !arguments.hidden && !config.insideGamescope && !config.sessionInherited;
+    // An update installed for this start runs instead of this version; a run Gamescope or the
+    // session started is already the version that starts.
+    if (!renderPath && !config.insideGamescope && !config.sessionInherited) {
+        opensu::update::startStagedInstall(config.executable, argv);
+    }
     std::optional<opensu::fileio::InstanceLock> lock;
     if (interactive) {
         lock.emplace(config.runtimeDir / "instance.lock");

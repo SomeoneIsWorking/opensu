@@ -9,8 +9,9 @@ lint, so a lint finding never hides what the tests say; `all` runs every one. On
 but test runs in the build image (packaging/ci on the host's Fedora release,
 tools/check/container.py) and test runs on the host. `ci` runs `all` inside the build image on the
 pinned Fedora 44 with systemd, as the CI workflow does. `install`
-(not part of `all`) installs the tree into `--prefix` (default ~/.local) and, on Linux, puts the
-menu entry it installed on the desktop too (tools/check/shortcut.py); `--destdir` stages it instead.
+(not part of `all`) installs the tree into `--prefix` (default ~/.local): on Linux as a versioned
+folder openSU updates itself in (tools/check/versioned.py), with the menu entry put on the desktop
+too (tools/check/shortcut.py); `--destdir` stages a plain tree instead, as a package does.
 `--platform windows` builds on a Windows host with clang-cl and vcpkg (tools/check/windows.py),
 `--platform macos` on an Apple silicon Mac with Xcode's Clang and vcpkg (tools/check/macos.py).
 `--jobs` caps the compilers and clang-tidy processes that run at once. On Linux the tree links with
@@ -21,7 +22,7 @@ import argparse
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
-from tools.check import cmake, container, deps, lint, macos, process, shortcut, windows
+from tools.check import cmake, container, deps, lint, macos, process, shortcut, versioned, windows
 from tools.checkout import REPO, require_own_environment
 
 STEPS = ("deps", "configure", "build", "test", "lint")
@@ -44,9 +45,16 @@ def plan_from(args: argparse.Namespace) -> cmake.Plan:
 
 
 def install(plan: cmake.Plan, prefix: Path, destdir: Path | None, env: Mapping[str, str]) -> None:
-    """Everything the tree installs into `prefix`, under `destdir` when one is given."""
-    staged = {**env, "DESTDIR": str(destdir)} if destdir is not None else env
-    cmake.install_to(plan, prefix, INSTALL_COMPONENT, staged)
+    """Everything the tree installs: a plain tree under `destdir` when one is given, else on Linux
+    a versioned folder in `prefix`, elsewhere a plain tree in `prefix`."""
+    if destdir is not None:
+        cmake.install_to(plan, prefix, INSTALL_COMPONENT, {**env, "DESTDIR": str(destdir)})
+    elif plan.platform == "linux":
+        version = versioned.build_version(plan.cmake_dir)
+        cmake.install_to(plan, versioned.version_dir(prefix, version), INSTALL_COMPONENT, env)
+        versioned.place(prefix, version)
+    else:
+        cmake.install_to(plan, prefix, INSTALL_COMPONENT, env)
 
 
 def lint_step(plan: cmake.Plan, base: str | None, env: Mapping[str, str]) -> None:

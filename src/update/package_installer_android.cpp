@@ -14,7 +14,16 @@ class AndroidPackageInstaller final : public PackageInstaller {
         return "openSU-[0-9][^/]*-android\\.apk";
     }
 
-    [[nodiscard]] std::string install(const std::filesystem::path& package) override {
+    [[nodiscard]] std::string_view note() const override {
+        return "The system asks before it replaces this build";
+    }
+
+    [[nodiscard]] std::string_view installing() const override {
+        return "Confirm on the system's screen";
+    }
+
+    [[nodiscard]] std::string install(const std::filesystem::path& package,
+                                      const std::string& /*version*/) override {
         const ActivityCall call;
         if (!call.ready()) {
             return "the Activity cannot be reached";
@@ -41,12 +50,21 @@ class AndroidPackageInstaller final : public PackageInstaller {
         }
         return call.string(answer);
     }
+
+    /// Android replaces and restarts the app itself; this build never sees the end.
+    [[nodiscard]] bool takeInstalled() override {
+        return false;
+    }
 };
 
 } // namespace
 
-std::unique_ptr<PackageInstaller> systemPackageInstaller() {
+std::unique_ptr<PackageInstaller> systemPackageInstaller(const std::filesystem::path& /*executable*/,
+                                                         const std::filesystem::path& /*program*/) {
     return std::make_unique<AndroidPackageInstaller>();
+}
+
+void startStagedInstall(const std::filesystem::path& /*executable*/, char** /*argv*/) {
 }
 
 } // namespace opensu::update

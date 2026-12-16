@@ -4,7 +4,7 @@
 // screen shows from it, and sends a chosen action to the row's owner: a cancel to `Installs`,
 // `EmulatorDownloads` or `WineRunners`, an update to `EmulatorDownloads`, a pause, resume, move or
 // remove to Steam through `steam::DownloadControl`, which runs off the loop as Steam answers; a
-// game's Game page opens its details page.
+// game's Game page opens its details page. The screen's Updates tab is `UpdatesController`'s.
 #pragma once
 
 #include <cstddef>
@@ -25,6 +25,7 @@
 #include "library/romset_lists.hpp"
 #include "steam/download_control.hpp"
 #include "ui/screen_stack.hpp"
+#include "updates_controller.hpp"
 #include "wine_runners.hpp"
 
 namespace opensu::app {
@@ -49,6 +50,9 @@ struct DownloadsEntry {
 
     bool operator==(const DownloadsEntry&) const = default;
 };
+
+/// The Downloads screen's tabs.
+enum class DownloadsPane : std::uint8_t { Downloads, Updates };
 
 /// The screen's text for one row.
 [[nodiscard]] DownloadsEntry entryOf(const DownloadRow& row);
@@ -82,16 +86,23 @@ class DownloadsController {
         std::function<void(library::Source store, const std::string& id)> openGame;
     };
 
-    /// The screen goes on `navigator`'s stack, under `chrome`.
+    /// The screen goes on `navigator`'s stack, under `chrome`; its Updates tab is `updates`'.
     DownloadsController(gpu2d::ui::Navigator& navigator, const ui::Chrome& chrome, Sources sources,
-                        audio::SdlSoundPlayer& sounds, Hooks hooks);
+                        UpdatesController& updates, audio::SdlSoundPlayer& sounds, Hooks hooks);
     ~DownloadsController();
     DownloadsController(const DownloadsController&) = delete;
     DownloadsController& operator=(const DownloadsController&) = delete;
 
-    /// Opens the screen.
-    /// Opens the page, on row `key`'s first button when it shows one.
+    /// Opens the screen on its Downloads tab, on row `key`'s first button when it shows one.
     void open(const std::string& key = {});
+    /// Opens the screen, or keeps it open, on tab `pane`.
+    void show(DownloadsPane pane);
+    /// The tab shown.
+    [[nodiscard]] DownloadsPane pane() const noexcept {
+        return pane_;
+    }
+    /// Shows tab `pane`.
+    void choose(DownloadsPane pane);
     /// Closes the screen with iiSU's Close sound.
     void close();
     [[nodiscard]] bool isOpen() const;
@@ -135,6 +146,8 @@ class DownloadsController {
     gpu2d::ui::Navigator& navigator_;
     const ui::Chrome& chrome_;
     Sources sources_;
+    UpdatesController& updates_;
+    DownloadsPane pane_{DownloadsPane::Downloads};
     audio::SdlSoundPlayer& sounds_;
     Hooks hooks_;
     DownloadsBoard board_;

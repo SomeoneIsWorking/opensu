@@ -1,6 +1,6 @@
 // self_update — openSU's own update: the latest release read against the running version, its
 // package for this platform downloaded into the cache and checked against the SHA-256 the release
-// publishes, and handed to the system's installer once the player presses Update. The check and
+// publishes, and handed to the platform's installer once the player presses Update. The check and
 // the download run on a worker; the installer is called from the main loop.
 #pragma once
 
@@ -37,8 +37,10 @@ class SelfUpdate {
         /// A newer release is there to download.
         Available,
         Downloading,
-        /// The system's installer has the package and asks the player.
-        Confirming,
+        /// The installer has the package: the system asks the player, or it is put in place.
+        Installing,
+        /// The newer release is in place and runs from openSU's next start.
+        Installed,
         /// The last check, download or install failed; `error` says why.
         Failed,
     };
@@ -64,7 +66,7 @@ class SelfUpdate {
     SelfUpdate(SelfUpdate&&) = delete;
     SelfUpdate& operator=(SelfUpdate&&) = delete;
 
-    /// Reads the latest release, unless a check or download runs.
+    /// Reads the latest release, unless a check, download or install runs or one was installed.
     void check();
     /// Downloads the newer release, or hands the package already downloaded to the installer at
     /// the next `service`. Nothing unless `Status::updatable`.
@@ -76,6 +78,9 @@ class SelfUpdate {
     [[nodiscard]] Status status() const;
     [[nodiscard]] const std::string& running() const noexcept {
         return running_;
+    }
+    [[nodiscard]] const PackageInstaller& installer() const noexcept {
+        return installer_;
     }
 
   private:

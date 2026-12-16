@@ -140,7 +140,7 @@ std::string_view name(ui::ServiceState state) {
     return "hidden";
 }
 
-ui::LauncherBadge downloadsBadge(std::span<const DownloadRow> rows) {
+ui::LauncherBadge downloadsBadge(std::span<const DownloadRow> rows, std::size_t updates) {
     ui::LauncherBadge badge{.icon = ui::Icon::Downloads,
                             .source = std::nullopt,
                             .page = ui::BadgePage::Downloads,
@@ -156,6 +156,7 @@ ui::LauncherBadge downloadsBadge(std::span<const DownloadRow> rows) {
             continue;
         }
         badge.state = ui::ServiceState::Ready;
+        ++badge.count;
         if (row.bytesTotal > 0) {
             done += std::min(row.bytesDone, row.bytesTotal);
             total += row.bytesTotal;
@@ -172,6 +173,11 @@ ui::LauncherBadge downloadsBadge(std::span<const DownloadRow> rows) {
     } else if (badge.state == ui::ServiceState::Ready) {
         badge.state = ui::ServiceState::Starting;
     }
+    // Updates waiting show the badge too, still and without a ring.
+    if (updates > 0 && badge.state == ui::ServiceState::Hidden) {
+        badge.state = ui::ServiceState::Ready;
+    }
+    badge.count += updates;
     return badge;
 }
 
@@ -180,7 +186,7 @@ ui::LauncherBadge downloadsBadge(std::span<const DownloadRow> rows) {
 std::vector<ui::LauncherBadge> launcherBadges(std::optional<launch::SteamState> steamClient,
                                               std::span<const DownloadRow> downloads,
                                               std::span<const library::SourceStatus> sources,
-                                              std::size_t running) {
+                                              std::size_t running, std::size_t updates) {
     return {ui::LauncherBadge{.icon = ui::Icon::Steam,
                               .source = library::Source::Steam,
                               .state = steamClient ? steamState(*steamClient)
@@ -191,7 +197,7 @@ std::vector<ui::LauncherBadge> launcherBadges(std::optional<launch::SteamState> 
             ui::LauncherBadge{.icon = ui::Icon::Gog,
                               .source = library::Source::Gog,
                               .state = storeState(library::Source::Gog, sources)},
-            downloadsBadge(downloads),
+            downloadsBadge(downloads, updates),
             ui::LauncherBadge{.icon = ui::Icon::Monitor,
                               .source = std::nullopt,
                               .page = ui::BadgePage::NowPlaying,
@@ -211,6 +217,9 @@ std::string describe(std::span<const ui::LauncherBadge> badges) {
         out.append(name(badge.icon)).append("=").append(name(badge.state));
         if (badge.progress) {
             out += ":" + std::to_string(static_cast<int>(*badge.progress * 100.0)) + "%";
+        }
+        if (badge.count > 0) {
+            out += "#" + std::to_string(badge.count);
         }
     }
     return out;
