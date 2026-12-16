@@ -117,3 +117,7 @@ failure moves the URB back to idle. Shown in a QEMU guest on this PC's 7.3.8 ker
 at once. Upstream xone master has the same bug, and its open PR #241 fixes it the same way.
 Install: reboot first (the stuck worker holds the module), then `sudo ./setup.sh install` in the
 xone checkout. The long-sleep test resumes on that driver.
+
+2026-12-16 20:43: the reboot hung on shutdown, as the VM had shown (shutdown waits on the stuck
+device's lock). Unplugging the adapter let it finish. The fork 0703307 (0.5.8-52-g0703307) is
+installed. Next: plug the adapter in, confirm a clean bind, then run the long-sleep test.
