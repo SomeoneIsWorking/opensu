@@ -37,4 +37,7 @@ Fix:
 
 Shown in the opensu-os image (nested KWin 1920x1080): the log reads "the panel's window is
 translucent". With Fedora's SDL forced in, it reads "opaque". gpu2d's `window_wayland_test` passes
-both ways. Still to show: a screenshot on the Ally's desktop.
+both ways.
+
+Shown on the Ally's desktop (2026-12-16 03:03, opensu-os image `3caabb13`, a forced show over the
+desktop): the panel is a rounded card at the screen's foot with the wallpaper around it, no black band.
