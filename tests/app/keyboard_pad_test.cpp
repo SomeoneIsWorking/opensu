@@ -242,10 +242,40 @@ void theWheelSharesItsScreen() {
     expect(!rig.pad.isOpen(), "a screen over the field takes the wheel down");
 }
 
+void theGridKeepsThePad() {
+    Rig rig;
+    int picked = 0;
+    rig.keyboard.setStyle(input::KeyboardStyle::Regular);
+    rig.ui.navigator.push(std::make_unique<SearchPage>(picked));
+    rig.ui.frame();
+    rig.pad.open();
+    for (const Button button : {Button::Down, Button::Down, Button::Right, Button::A}) {
+        rig.pad.act(button);
+        rig.ui.frame();
+        rig.pad.follow(false);
+    }
+    const auto* page = dynamic_cast<const SearchPage*>(rig.ui.navigator.screens().back());
+    expect(rig.ui.navigator.focused() == "field" && rig.ui.navigator.editing() && picked == 0 &&
+               rig.pad.isOpen() && !rig.keyboard.lent() && page != nullptr &&
+               page->text.size() == 1,
+           "the grid's D-pad moves its keys and A types: the result behind gets nothing");
+    rig.pad.act(Button::B);
+    rig.pad.act(Button::B);
+    rig.ui.frame();
+    rig.pad.follow(false);
+    expect(!rig.pad.isOpen(), "B on an empty line closes the grid");
+    rig.ui.navigator.act(gpu2d::ui::Action::Down);
+    rig.ui.frame();
+    rig.ui.navigator.act(gpu2d::ui::Action::Accept);
+    expect(rig.ui.navigator.focused() == "result" && picked == 1,
+           "once it is closed the screen takes the pad again");
+}
+
 } // namespace
 
 int main() try {
     theWheelSharesItsScreen();
+    theGridKeepsThePad();
     theWheelTypesIntoTheGame();
     theGridClosesOnAnEmptyLine();
     itClosesWhenAScreenOpensOrTheGameEnds();

@@ -55,5 +55,8 @@ daisy wheel shares. The right-stick and Select-switch proposals are dropped.
 The daisy wheel shares its screen on every field the pad opens it on (2026-12-15): shown on search
 in a hidden run by the pad path (`/input`): Down moves the focus onto the result with the wheel
 up and its hints reading Select and Back, the stick with Y types "b" into the field, LB deletes
-it, and Down then A opens the result's details. The grid's way waits for the player's answer to
-the proposal above.
+it, and Down then A opens the result's details.
+
+The grid keeps the pad (2026-12-16, `keyboard_pad_test` theGridKeepsThePad): on search in a hidden
+run, with the grid up Down moved its key cursor and A typed "a" into the field, the focus staying on
+the field and the results untouched; Start (Done) closed it and Down then moved through the results.

@@ -8,7 +8,8 @@
 // (plan keyboard-and-screen-together): with no petal picked, D-pad Up and Down move the focus off
 // the field onto the screen, where the D-pad and the face buttons are the screen's own while the
 // wheel stays up; pushing the stick brings the focus back to the field, which everything typed goes
-// to. It closes once the field is no longer on the screen on top. With a keyboard in use the field
+// to. It closes once the field is no longer on the screen on top. The grid never shares: it keeps
+// every button until it closes. With a keyboard in use the field
 // takes its keys and no on-screen keyboard shows; one that is up goes away once keys are used.
 // While touch controls show, a field types on the system's on-screen keyboard where there is one
 // (Android's), the way iiSU does; the grid is the pad's. Over a game, opened from the Guide menu or
