@@ -66,7 +66,7 @@ fumarole's side is its plan `docs/plans/concurrent-games-one-prefix.md`.
   scope only its umu-run container and its game; `/game/front` showed each in turn; closing Minit
   left Nuclear Throne running and on screen (`stays up for 1 more games`); the last game out ran
   `wineserver -k` (exit 0) and the shared scope ended. Minit showed its own GameMaker error box
-  (an async HTTP event) in that run.
+  (an async HTTP event) in that run; it shows with Minit alone too, so it is issue 327, not this plan's.
 - Built: the pads play with the mapping of the game in front (`PadOwner::playWith`,
   `ShellApp::padsFollowFront`), on the same virtual pads. Shown in that run: `/game/front` logged
   `the pads play with Nuclear Throne's mapping`, then Minit's, as each came to the front.
