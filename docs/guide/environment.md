@@ -84,7 +84,7 @@ that service in front of the card. It cannot answer polkit, so polkit then refus
 openSU listens on loopback only (port 7311, or the free port a hidden run logs). It is how the
 sign-in extension hands over codes and how maintainer tools drive the shell:
 
-The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/search/close`, `/settings*`, `/devices/open`, `/library/add`, `/wizard/pick`, `/folder/pick`, `/quick/open`, `/quick/row`, `/guide/pick`, `/keyboard/type`, `/mapping/*`, `/browser/*`, `/covers/web`) do by name what the buttons do,
+The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/search/close`, `/settings*`, `/updates/open`, `/devices/open`, `/library/add`, `/wizard/pick`, `/folder/pick`, `/quick/open`, `/quick/row`, `/guide/pick`, `/keyboard/type`, `/mapping/*`, `/browser/*`, `/covers/web`) do by name what the buttons do,
 through the same code. A run that needs to get somewhere or change something uses them, and a
 missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/text` and
 `/pointer` are for testing input itself.
@@ -107,6 +107,7 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `POST /search` | Text: opens the search card with it typed; the answer says how many results. |
 | `POST /search/close` | Closes the search card, as Back on it does; 409 when it is not open. |
 | `POST /settings/open` | `Category` or `Category/Row`, each by id or label (`Appearance/Interface size`): reads what Settings shows, as opening it does, and opens Settings there. A 404 lists the categories, or the category's rows. |
+| `POST /updates/open` | `Tab` or `Tab/Row`, each by id or label (`openSU/Update`): opens the Updates screen on that tab and, with a row, acts on it as A does. A 404 lists the tabs, or the tab's rows. |
 | `POST /library/configure` | A store's key (`steam`, `epic`, `gog`): Configure on its Library tile, as Start's menu does there. |
 | `POST /library/add` | A row of Library's Add page by id (`set-up:steam`, `add-game`): opens the page and picks it, as the Add tile does. A 404 lists the rows. The answer names the screen on top (`wizard/steam-login` for Steam through fumarole). |
 | `POST /wizard/pick` | A row id on the integration wizard's page on top (`wizard.kind.fumarole`, `wizard.login.copy:<peer id>`): picks it as A on it does. 409 when no wizard page is on top. |

@@ -1,0 +1,52 @@
+#include "activity_call.hpp"
+#include "package_installer.hpp"
+
+namespace opensu::update {
+namespace {
+
+using android::ActivityCall;
+
+/// `ShellActivity.installUpdate`: the archive checked against the installed app, then a
+/// PackageInstaller session the player confirms.
+class AndroidPackageInstaller final : public PackageInstaller {
+  public:
+    [[nodiscard]] std::string assetPattern() const override {
+        return "openSU-[0-9][^/]*-android\\.apk";
+    }
+
+    [[nodiscard]] std::string install(const std::filesystem::path& package) override {
+        const ActivityCall call;
+        if (!call.ready()) {
+            return "the Activity cannot be reached";
+        }
+        jstring path = call.env()->NewStringUTF(package.string().c_str());
+        auto* answer = static_cast<jstring>(call.env()->CallObjectMethod(
+            call.activity(), call.method("installUpdate", "(Ljava/lang/String;)Ljava/lang/String;"),
+            path));
+        if (std::string thrown = call.takeException(); !thrown.empty()) {
+            return thrown;
+        }
+        return answer != nullptr ? call.string(answer) : std::string{};
+    }
+
+    [[nodiscard]] std::optional<std::string> takeFailure() override {
+        const ActivityCall call;
+        if (!call.ready()) {
+            return std::nullopt;
+        }
+        auto* answer = static_cast<jstring>(call.env()->CallObjectMethod(
+            call.activity(), call.method("takeUpdateFailure", "()Ljava/lang/String;")));
+        if (!call.takeException().empty() || answer == nullptr) {
+            return std::nullopt;
+        }
+        return call.string(answer);
+    }
+};
+
+} // namespace
+
+std::unique_ptr<PackageInstaller> systemPackageInstaller() {
+    return std::make_unique<AndroidPackageInstaller>();
+}
+
+} // namespace opensu::update

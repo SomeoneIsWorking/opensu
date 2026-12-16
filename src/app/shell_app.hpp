@@ -113,6 +113,7 @@
 #include "offer_claim.hpp"
 #include "online_play.hpp"
 #include "own_games_controller.hpp"
+#include "package_installer.hpp"
 #include "pad_owner.hpp"
 #include "panel_flow.hpp"
 #include "passed_asks.hpp"
@@ -141,6 +142,7 @@
 #include "save_sharing.hpp"
 #include "screen_sound.hpp"
 #include "search_controller.hpp"
+#include "self_update.hpp"
 #include "session_mode_words.hpp"
 #include "settings_controller.hpp"
 #include "shared_saves.hpp"
@@ -159,6 +161,7 @@
 #include "ui/shell.hpp"
 #include "uninstall_prompt.hpp"
 #include "update_request.hpp"
+#include "updates_controller.hpp"
 #include "volume_control.hpp"
 #include "web_browser.hpp"
 
@@ -437,6 +440,11 @@ class ShellApp final {
     void syncOverlay();
     /// Keeps Bluetooth read while something shows it and the Devices page current. Main loop only.
     void serviceDevices(std::chrono::steady_clock::time_point now);
+    /// Keeps the Updates screen current and checks for a newer openSU once a day while openSU
+    /// idles on Home with no game here and no guest. Main loop only.
+    void serviceUpdates(std::chrono::steady_clock::time_point now);
+    /// openSU's own update over `packageInstaller_`, or null without one.
+    [[nodiscard]] std::unique_ptr<update::SelfUpdate> makeSelfUpdate();
     /// The output's size and refresh rate, for the Display tab.
     [[nodiscard]] std::string outputLine() const;
     /// Opens the window and attaches the shell to its device; false, logged, when it cannot.
@@ -595,20 +603,20 @@ class ShellApp final {
     ui::Shell shell_;
     /// The remote game's picture the shell draws, on the window's device once it is open.
     std::unique_ptr<RemotePicture> remotePicture_;
-    /// Whether the remote picture took the remote game's scaling, taken again after a change.
-    bool remoteScaled_{false};
     /// The stage's picture while a game runs there.
     std::unique_ptr<HostedPicture> hostedPicture_;
     /// The loop's cost over the stretch it is in.
     std::optional<LoopCost> loopCost_;
     /// The keyboard and mouse into the stage while its picture shows.
     std::unique_ptr<HostedInput> hostedInput_;
+    /// Whether the remote picture took the remote game's scaling, taken again after a change.
+    bool remoteScaled_{false};
     /// The stage's picture could not be set up in this game.
     bool stagePictureRefused_{false};
+    /// The keyboard and mouse could not reach the stage in this game.
+    bool stageInputRefused_{false};
     /// The stretch `loopCost_` counts.
     std::string_view loopStretch_;
-    /// They could not reach the stage in this game.
-    bool stageInputRefused_{false};
     std::unique_ptr<GameBackdrop> gameBackdrop_;
     /// The player's controls while a remote game has them.
     RemoteInput remoteInput_;
@@ -1815,6 +1823,12 @@ class ShellApp final {
                                   },
                                   [this] {
                                       return guideMenu_.isOpen();
+                                  },
+                                  [this] {
+                                      updatesScreen_.open();
+                                  },
+                                  [this] {
+                                      return updatesScreen_.summary();
                                   }}};
     /// fumarole's Steam sign-in, for the integration wizard.
     FumaroleSignIn fumaroleSignIn_{
@@ -1969,6 +1983,39 @@ class ShellApp final {
                                        [this](const std::string& text, bool isError) {
                                            shell_.setToast(text, isError);
                                        }};
+    /// The system's installer for openSU's own package; null where openSU cannot update itself.
+    std::unique_ptr<update::PackageInstaller> packageInstaller_{update::systemPackageInstaller()};
+    /// openSU's own update; null where openSU cannot update itself.
+    std::unique_ptr<update::SelfUpdate> selfUpdate_{makeSelfUpdate()};
+    /// When openSU next looks for a newer release of itself.
+    std::chrono::steady_clock::time_point nextUpdateCheck_{};
+    /// The Updates page, reached from Settings › About.
+    UpdatesController updatesScreen_{
+        shell_.screens().navigator(), shell_.screens().chrome(), selfUpdate_.get(), sounds_,
+        UpdatesController::Hooks{
+            .say =
+                [this](const std::string& text, bool isError) {
+                    shell_.setToast(text, isError);
+                },
+            .games =
+                [this] {
+                    std::vector<UpdatesController::GameUpdate> found;
+                    for (const library::Game& game : games_) {
+                        if (game.installed && game.updateAvailable &&
+                            game.source != library::Source::Rom) {
+                            found.push_back(
+                                {game.id, game.title, std::string{library::label(game.source)}});
+                        }
+                    }
+                    return found;
+                },
+            .updateGame =
+                [this](const std::string& id) {
+                    const auto found = std::ranges::find(games_, id, &library::Game::id);
+                    if (found != games_.end()) {
+                        updateRequest_.request(*found);
+                    }
+                }}};
     /// The Devices page, reached from the Guide menu.
     DevicesController devicesScreen_{
         shell_.screens().navigator(), shell_.screens().chrome(),

@@ -4,25 +4,59 @@ import android.system.ErrnoException;
 import android.system.Os;
 import android.util.Log;
 
-/** The launch's environment, set before the runner's config reads it. */
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.List;
+
+/** The process's environment, set before native config reads it. */
 final class RunnerEnvironment {
     private RunnerEnvironment() {
     }
 
+    /** A launch's `NAME=value` entries. */
     static void apply(String[] environment) {
         if (environment == null) {
             return;
         }
         for (String entry : environment) {
-            int equals = entry.indexOf('=');
-            if (equals <= 0) {
-                continue;
+            set(entry);
+        }
+    }
+
+    /**
+     * The shell's own `NAME=value` lines from `file` in its private files, which only openSU or,
+     * on a debuggable build, `run-as` writes: how a test run points openSU at stand-ins.
+     */
+    static void applyFile(File file) {
+        if (!file.isFile()) {
+            return;
+        }
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
+        } catch (IOException error) {
+            Log.e("openSU", "cannot read " + file + ": " + error.getMessage());
+            return;
+        }
+        for (String line : lines) {
+            if (!line.isBlank() && !line.startsWith("#")) {
+                set(line.strip());
             }
-            try {
-                Os.setenv(entry.substring(0, equals), entry.substring(equals + 1), true);
-            } catch (ErrnoException error) {
-                Log.e("openSU", "cannot set " + entry.substring(0, equals) + ": " + error.getMessage());
-            }
+        }
+    }
+
+    private static void set(String entry) {
+        int equals = entry.indexOf('=');
+        if (equals <= 0) {
+            return;
+        }
+        try {
+            Os.setenv(entry.substring(0, equals), entry.substring(equals + 1), true);
+            Log.i("openSU", "environment " + entry.substring(0, equals) + " set");
+        } catch (ErrnoException error) {
+            Log.e("openSU", "cannot set " + entry.substring(0, equals) + ": " + error.getMessage());
         }
     }
 }

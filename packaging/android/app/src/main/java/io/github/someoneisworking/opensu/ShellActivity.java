@@ -17,6 +17,7 @@ import android.view.ViewGroup;
 
 import org.libsdl.app.SDLSurface;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.Collections;
 
@@ -48,6 +49,7 @@ public final class ShellActivity extends LandscapeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        RunnerEnvironment.applyFile(new File(getFilesDir(), "environment"));
         try {
             AssetInstall.ensure(this);
         } catch (IOException error) {
@@ -301,6 +303,16 @@ public final class ShellActivity extends LandscapeActivity {
     public String lanMachineName() {
         String named = Settings.Global.getString(getContentResolver(), Settings.Global.DEVICE_NAME);
         return named != null && !named.isEmpty() ? named : Build.MODEL;
+    }
+
+    /** Called from native code: replaces openSU with the APK at `path`; "" when the system took it. */
+    public String installUpdate(String path) {
+        return SelfUpdate.install(this, path);
+    }
+
+    /** Called from native code: why the update the system took did not install, once, else null. */
+    public String takeUpdateFailure() {
+        return SelfUpdate.takeFailure();
     }
 
     @Override

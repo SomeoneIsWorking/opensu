@@ -381,6 +381,45 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         static_cast<void>(navigator.act(gpu2d::ui::Action::Accept));
         return done({{"picked", argument}});
     }
+    case Kind::OpenUpdates: {
+        const std::string_view whole{argument};
+        const std::size_t slash = whole.find('/');
+        const std::string_view wantedTab = whole.substr(0, slash);
+        const std::string_view wantedRow =
+            slash == std::string_view::npos ? std::string_view{} : whole.substr(slash + 1);
+        // As the player reaches it: Settings › About, then its Updates row.
+        closePages();
+        settingsScreen_.reread();
+        settingsScreen_.openAt(std::string{aboutCategoryId}, std::string{updatesRowId});
+        settingsScreen_.run(std::string{updatesRowId}, 0);
+        std::string tabs;
+        for (const ui::SettingsCategory& tab : updatesScreen_.tabs()) {
+            tabs += (tabs.empty() ? "" : ", ") + tab.label;
+            if (tab.id != wantedTab && !sameWords(tab.label, wantedTab)) {
+                continue;
+            }
+            const std::string tabId = tab.id;
+            std::string rowId;
+            std::string rows;
+            for (const ui::SettingsRow& row : tab.rows) {
+                rows += (rows.empty() ? "" : ", ") + row.label;
+                if (!wantedRow.empty() && rowId.empty() &&
+                    (row.id == wantedRow || sameWords(row.label, wantedRow))) {
+                    rowId = row.id;
+                }
+            }
+            if (!wantedRow.empty() && rowId.empty()) {
+                return refused(404, "Updates › " + tab.label + " has no row " +
+                                        std::string{wantedRow} + "; its rows: " + rows);
+            }
+            updatesScreen_.open(tabId, rowId);
+            if (!rowId.empty()) {
+                updatesScreen_.run(rowId, 0);
+            }
+            return done({{"updates", tabId}, {"row", rowId}});
+        }
+        return refused(404, "Updates has no tab " + std::string{wantedTab} + "; its tabs: " + tabs);
+    }
     case Kind::GetSettings:
         return {.status = 200, .body = settings::toText(preferences_.values())};
     case Kind::SetSettings: {

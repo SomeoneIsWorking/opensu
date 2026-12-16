@@ -59,6 +59,10 @@
 
 namespace opensu::app {
 
+/// The About category, and its row that opens the Updates screen.
+inline constexpr std::string_view aboutCategoryId = "about";
+inline constexpr std::string_view updatesRowId = "about.updates";
+
 /// A category or row of Settings whose name matches a search.
 struct SettingHit {
     std::string category;
@@ -88,6 +92,10 @@ class SettingsController final : public ui::RowActions {
         std::function<void()> libraryFoldersChanged;
         /// The Guide menu is under Settings, which closing must leave open.
         std::function<bool()> overGuide;
+        /// Opens the Updates screen over Settings.
+        std::function<void()> openUpdates;
+        /// What About's Updates row reads: what is newer, if anything.
+        std::function<std::string()> updatesSummary;
     };
 
     /// What the rows act on besides the preferences.

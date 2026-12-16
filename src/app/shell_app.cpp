@@ -15,6 +15,7 @@
 
 #include <SDL3/SDL_mouse.h>
 
+#include "build_version.hpp"
 #include "config/config.hpp"
 #include "game_end.hpp"
 #include "game_overlay.hpp"
@@ -44,6 +45,9 @@
 
 namespace opensu::app {
 namespace {
+
+/// How often openSU looks for a newer release of itself while it idles.
+constexpr std::chrono::hours updateCheckEvery{24};
 
 /// A launch held for its saves, shared by the held call so copying it cannot throw.
 struct HeldLaunch {
@@ -1387,6 +1391,7 @@ void ShellApp::closePages() {
     devicesScreen_.close();
     downloadsScreen_.close();
     nowPlaying_.close();
+    updatesScreen_.close();
     // A game's settings, opened over its details or the running game.
     shell_.screens().navigator().clear();
 }
@@ -1469,6 +1474,24 @@ std::string ShellApp::outputLine() const {
     }
     return std::to_string(output->width) + " x " + std::to_string(output->height) + " at " +
            std::to_string(output->refreshHz) + " Hz";
+}
+
+std::unique_ptr<update::SelfUpdate> ShellApp::makeSelfUpdate() {
+    if (!packageInstaller_) {
+        return nullptr;
+    }
+    return std::make_unique<update::SelfUpdate>(*packageInstaller_, std::string{buildVersion},
+                                                environment_.cacheDir, environment_.releaseApi);
+}
+
+void ShellApp::serviceUpdates(std::chrono::steady_clock::time_point now) {
+    updatesScreen_.service();
+    if (!selfUpdate_ || now < nextUpdateCheck_ || shell_.inGame() || remotePlay_.streaming() ||
+        remotePlay_.glance().guests > 0 || shell_.screens().navigator().active()) {
+        return;
+    }
+    nextUpdateCheck_ = now + updateCheckEvery;
+    selfUpdate_->check();
 }
 
 void ShellApp::serviceDevices(std::chrono::steady_clock::time_point now) {
@@ -2415,6 +2438,7 @@ int ShellApp::run() {
         covers_.service();
         serveGuests();
         serviceDevices(std::chrono::steady_clock::now());
+        serviceUpdates(std::chrono::steady_clock::now());
         if (sessionInstall_) {
             static_cast<void>(sessionInstall_->service());
         }

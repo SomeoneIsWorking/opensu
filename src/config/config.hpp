@@ -258,6 +258,11 @@ struct Config {
     /// stand-in; empty for SteamGridDB's own.
     std::string steamGridDbApi;
 
+    /// openSU's own latest release as GitHub release JSON, from OPENSU_RELEASE_API, which points a
+    /// test run at a stand-in whose packages are downloaded from its own origin; empty for
+    /// openSU's releases on GitHub.
+    std::string releaseApi;
+
     /// The level a test run shows as the system battery, from OPENSU_BATTERY; nothing for the
     /// machine's own.
     std::optional<device::BatteryStatus> batteryStandIn;

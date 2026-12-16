@@ -1,7 +1,7 @@
 ---
 id: 111
 title: openSU updater, and a system updater for the openSU distro
-status: planned
+status: in-progress
 created: 2026-11-27
 ---
 
@@ -83,3 +83,17 @@ Blocked 2026-12-15:
 - The release signing key exists only in GitHub secrets, so a local build cannot install over a
   release copy. The Android proof therefore needs two CI releases that carry the updater, or the
   keystore on this machine.
+
+## Progress
+
+- 2026-12-16: the Updates screen (Settings › About › Updates, `app::UpdatesController`) with its
+  Games tab, and the openSU job for Android (`update::SelfUpdate`, `SelfUpdate.java`): the latest
+  release read against the running version, the APK downloaded into the cache and checked against
+  its `.sha256`, then a PackageInstaller session after the archive's signer and versionCode are
+  checked against the installed app. A check runs once a day while openSU idles on Home and when
+  the screen opens; About's Updates row says what is newer. `OPENSU_RELEASE_API`, also read from
+  the debuggable APK's private `files/environment`, points a test run at a stand-in release.
+  Shown on Fedora (hidden run): About's row read "4 games have an update", and Updates opened as
+  Settings › About › Updates on the Games tab with those four; Linux shows no openSU tab, since it
+  has no installer yet. The Android update is not yet shown on the tablet; the Linux, OS and
+  Flatpak jobs are not built.

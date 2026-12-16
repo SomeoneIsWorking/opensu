@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- mDNS answers are multicast, which the Wi-Fi driver drops without a multicast lock. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- openSU replaces itself with a newer release the player confirms. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
     <uses-feature android:name="android.hardware.vulkan.version" android:version="0x400003" android:required="true" />
@@ -34,6 +36,8 @@
                   android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density"
                   android:exported="false" android:screenOrientation="sensorLandscape" />
         <!-- The same runner, drawing on a surface of the shell's when Embedded is on. -->
+        <!-- The PackageInstaller session's status for openSU's own update. -->
+        <receiver android:name=".SelfUpdateResult" android:exported="false" />
         <service android:name=".RetroService" android:process=":retro" android:exported="false" />
     </application>
 </manifest>

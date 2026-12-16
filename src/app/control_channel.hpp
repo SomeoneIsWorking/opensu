@@ -271,6 +271,9 @@ struct ControlCommand {
         /// `argument` is "Category" or "Category/Row", by id or label: open Settings there.
         OpenSettings,
         OpenDevices,
+        /// `argument` is "Tab" or "Tab/Row", by id or label: open Updates on that tab and, with a
+        /// row, act on it as A does.
+        OpenUpdates,
         /// `argument` is a widget id on the toolkit screen on top (`/state`'s `screenFocus` names
         /// them): focus it and press it, as A on it does.
         ScreenPick,

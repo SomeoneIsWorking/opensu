@@ -219,6 +219,14 @@ struct Rig {
                       .overGuide =
                           [] {
                               return false;
+                          },
+                      .openUpdates =
+                          [this] {
+                              ++updatesOpened;
+                          },
+                      .updatesSummary =
+                          [] {
+                              return std::string{"Nothing to update"};
                           }}} {
         screens.navigator.setKeyboard([this] {
             pad.open();
@@ -359,6 +367,7 @@ struct Rig {
     std::vector<Said> said;
     /// How often the catalog was told the ROM folders changed.
     int romFolderChanges{0};
+    int updatesOpened{0};
     steam::DevTools devTools;
     std::vector<library::steam::LibraryFolder> recorded;
     app::Preferences preferences;
@@ -2032,6 +2041,20 @@ void zeroTierIsTurnedOffAndOn(const fs::path& root) {
            "A again turns it back on, saved");
 }
 
+/// About's Updates row reads what is newer and opens the Updates screen on A.
+void aboutOpensUpdates(const fs::path& root) {
+    Rig rig{root};
+    rig.controller.open();
+    rig.enter("About");
+    const ui::SettingsRow row = rig.rowOf("about.updates");
+    expect(row.kind == ui::RowKind::Action && row.label == "Updates" &&
+               row.value == "Nothing to update",
+           "About has an Updates row saying what is newer");
+    rig.focus("about.updates");
+    rig.act(Button::A);
+    expect(rig.updatesOpened == 1, "A on it opens the Updates screen");
+}
+
 /// View on a Settings row adds it to Quick settings or takes it out, and the hint says which.
 void viewPinsARowToQuickSettings(const fs::path& root) {
     Rig rig{root / "pin"};
@@ -2095,6 +2118,7 @@ int main() try {
     steamGridDbBlockedSteamSaysWhy(root / "steamgriddb-blocked");
     profilesAreAddedAndPlayedAs(root / "profiles");
     zeroTierIsTurnedOffAndOn(root / "zerotier");
+    aboutOpensUpdates(root / "about-updates");
     std::printf("settings_controller: all checks passed\n");
     return 0;
 } catch (...) {

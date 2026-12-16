@@ -417,11 +417,13 @@ ui::SettingsRow SettingsController::storeFolderRow(library::Source store) const 
 
 ui::SettingsCategory SettingsController::aboutPage() const {
     return {
-        "about",
+        std::string{aboutCategoryId},
         "About",
         {ui::makeRow("about.version", RowKind::Info, "Version",
                      "This build of " OPENSU_DISPLAY_NAME,
                      buildVersion.empty() ? "Unknown" : std::string{buildVersion}),
+         ui::makeRow(std::string{updatesRowId}, RowKind::Action, "Updates",
+                     "Games' and " OPENSU_DISPLAY_NAME "'s own", hooks_.updatesSummary()),
          ui::makeHeading("Where " OPENSU_DISPLAY_NAME " keeps things"),
          ui::makeRow("about.settings", RowKind::Info, "Settings file",
                      config::shownPath(defaults_.configDir / "settings.json", defaults_.home), ""),
@@ -633,6 +635,10 @@ void SettingsController::setLevel(const std::string& id, int level) {
 }
 
 void SettingsController::run(const std::string& id, int step) {
+    if (id == updatesRowId) {
+        hooks_.openUpdates();
+        return;
+    }
     if (shelf_.run(id, step)) {
         refresh();
         return;
