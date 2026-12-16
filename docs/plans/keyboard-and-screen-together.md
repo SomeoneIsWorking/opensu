@@ -1,7 +1,7 @@
 ---
 id: 206
 title: The keyboard and its screen usable at the same time
-status: in-progress
+status: done
 created: 2026-12-03
 ---
 
@@ -60,3 +60,11 @@ it, and Down then A opens the result's details.
 The grid keeps the pad (2026-12-16, `keyboard_pad_test` theGridKeepsThePad): on search in a hidden
 run, with the grid up Down moved its key cursor and A typed "a" into the field, the focus staying on
 the field and the results untouched; Start (Done) closed it and Down then moved through the results.
+
+The other keyboard screens (2026-12-16, hidden runs by `/input`, no code change needed): the folder
+chooser (Settings › Install folders › Default install folder) with the wheel up on Path, Down
+moved onto Use this folder and Let each store choose, its hints turning to Select and Back, and A
+picked it, closing the chooser and the wheel; an entry card (Settings › Profiles › Name, likewise
+a new folder's name, the SteamGridDB key and polkit's password) holds only its field, so Down
+leaves the focus there and the wheel types on. Not walked: online play's reply-code field, which
+needs a live session with a friend; it is the same `KeyboardPad` path beside a Close button.
