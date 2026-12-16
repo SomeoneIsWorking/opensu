@@ -27,3 +27,7 @@ action in `input::Action`, and each action was added one at a time with its own 
 design: anything the Guide menu or Quick Settings can do can also be put on a chord, taken from
 those menus' own entries instead of a second list. That covers disconnect controller, screenshot,
 switching between running games, the stage's FSR and fit, brightness and performance overlays.
+
+The player, 2026-12-16: a Guide chord must offer every option that button mapping offers, as well
+as the menu actions. The chord picker and the button-mapping picker share one list of what a press
+can do (the mapping's targets plus the Guide and Quick Settings actions); neither keeps its own.
