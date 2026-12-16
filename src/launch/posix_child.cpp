@@ -201,6 +201,14 @@ std::optional<int> child::stream(const std::string& program, const std::vector<s
                                  std::string_view input,
                                  const std::function<void(std::string_view)>& onErrorLine,
                                  const std::filesystem::path& dir) {
+#if defined(__ANDROID__) && __ANDROID_API__ < 34
+    // Bionic has posix_spawn_file_actions_addchdir_np from API 34 on.
+    if (!dir.empty()) {
+        lucent::warn("launch", "cannot run {} in {}: no spawn chdir before Android 14", program,
+                     dir.string());
+        return std::nullopt;
+    }
+#endif
     std::array<int, 2> ends{};
     std::array<int, 2> inEnds{-1, -1};
     std::array<int, 2> errorEnds{-1, -1};
@@ -234,9 +242,11 @@ std::optional<int> child::stream(const std::string& program, const std::vector<s
     } else {
         posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
     }
+#if !defined(__ANDROID__) || __ANDROID_API__ >= 34
     if (!dir.empty()) {
         posix_spawn_file_actions_addchdir_np(&actions, dir.c_str());
     }
+#endif
     // A group of its own, so stopping it reaches the processes the child starts.
     posix_spawnattr_t attributes;
     posix_spawnattr_init(&attributes);
