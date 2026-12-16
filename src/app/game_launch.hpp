@@ -58,9 +58,9 @@ class GameLaunch {
     [[nodiscard]] std::chrono::system_clock::time_point started() const noexcept {
         return started_;
     }
-    /// The running game's processes (`launch::Handoff::processes`). Main loop only.
-    [[nodiscard]] std::vector<launch::ProcessId> processes() const {
-        return handoff_.processes(game_);
+    /// The running game's processes (`launch::Handoff::Run::processes`). Main loop only.
+    [[nodiscard]] std::vector<launch::ProcessId> processes() {
+        return run_.processes(game_);
     }
     /// The game whose launch ended since last asked, once. Main loop only.
     [[nodiscard]] std::optional<library::Game> takeEnded();
@@ -75,6 +75,7 @@ class GameLaunch {
     LaunchMailbox& mailbox_;
     RetroSession& retro_;
     const EmbedSocket& embed_;
+    launch::Handoff::Run run_{handoff_};
     library::Game game_;
     std::chrono::system_clock::time_point started_{};
     mutable std::mutex mutex_;

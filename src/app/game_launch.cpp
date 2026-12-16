@@ -13,7 +13,7 @@ namespace opensu::app {
 
 GameLaunch::~GameLaunch() {
     if (thread_.joinable()) {
-        handoff_.forceClose();
+        run_.forceClose();
     }
 }
 
@@ -94,7 +94,7 @@ bool GameLaunch::start(library::Game game, std::vector<std::string> environment,
             if (setup) {
                 library::writeLaunchSettings(*setup);
             }
-            handoff_.start(copy, hooks, environment, failure);
+            handoff_.start(run_, copy, hooks, environment, failure);
         }
         bool cancelled = false;
         {
@@ -128,12 +128,12 @@ void GameLaunch::cancel() {
         cancelled_ = true;
     }
     lucent::info("launch", "cancelling the launch of {}", game_.title);
-    handoff_.forceClose();
+    run_.forceClose();
 }
 
 void GameLaunch::close() {
     lucent::info("launch", "closing {} from a menu", game_.title);
-    handoff_.forceClose();
+    run_.forceClose();
 }
 
 } // namespace opensu::app

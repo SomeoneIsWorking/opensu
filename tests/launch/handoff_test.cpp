@@ -301,35 +301,35 @@ struct Outcome {
 };
 
 /// start() is documented to block, so every launch goes on its own thread.
-std::future<Outcome> startOnWorker(Handoff& handoff, const Game& game, Shell& shell,
-                                   std::vector<std::string> environment = {},
+std::future<Outcome> startOnWorker(Handoff& handoff, Handoff::Run& run, const Game& game,
+                                   Shell& shell, std::vector<std::string> environment = {},
                                    std::function<bool()> shown = {}) {
-    return std::async(std::launch::async,
-                      [&handoff, &game, &shell, environment = std::move(environment),
-                       shown = std::move(shown)]() {
-                          Outcome outcome;
-                          const Handoff::Hooks hooks{.hide =
-                                                         [&shell] {
-                                                             shell.hide();
-                                                         },
-                                                     .show =
-                                                         [&shell] {
-                                                             shell.show();
-                                                         },
-                                                     .progress =
-                                                         [&shell](const LaunchProgress& now) {
-                                                             shell.report(now);
-                                                         },
-                                                     .ended =
-                                                         [&shell](int status) {
-                                                             shell.endedWith.store(status);
-                                                             shell.endings.fetch_add(1);
-                                                         },
-                                                     .shown = shown};
-                          outcome.ok = handoff.start(game, hooks, environment, outcome.failure);
-                          shell.returned.store(true);
-                          return outcome;
-                      });
+    return std::async(std::launch::async, [&handoff, &run, &game, &shell,
+                                           environment = std::move(environment),
+                                           shown = std::move(shown)]() {
+        Outcome outcome;
+        const Handoff::Hooks hooks{.hide =
+                                       [&shell] {
+                                           shell.hide();
+                                       },
+                                   .show =
+                                       [&shell] {
+                                           shell.show();
+                                       },
+                                   .progress =
+                                       [&shell](const LaunchProgress& now) {
+                                           shell.report(now);
+                                       },
+                                   .ended =
+                                       [&shell](int status) {
+                                           shell.endedWith.store(status);
+                                           shell.endings.fetch_add(1);
+                                       },
+                                   .shown = shown};
+        outcome.ok = handoff.start(run, game, hooks, environment, outcome.failure);
+        shell.returned.store(true);
+        return outcome;
+    });
 }
 
 /// Waits for start() to return, reporting instead of blocking forever.
@@ -384,9 +384,10 @@ void testStartBlocksUntilTheGameIsOver() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
 
     const Clock::time_point began = Clock::now();
-    std::future<Outcome> pending = startOnWorker(handoff, child.game, shell);
+    std::future<Outcome> pending = startOnWorker(handoff, run, child.game, shell);
 
     const pid_t pid =
         awaitRecordedPid(child.pidFile, "the launched program was started and recorded its pid");
@@ -426,7 +427,8 @@ void testFumaroleGameRunsWithoutSteam() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
-    std::future<Outcome> pending = startOnWorker(handoff, child.game, shell);
+    Handoff::Run run{handoff};
+    std::future<Outcome> pending = startOnWorker(handoff, run, child.game, shell);
     const pid_t pid = awaitRecordedPid(child.pidFile, "fumarole's launch started at once");
     expect(running(pid), "the game is running while Steam still initializes");
     const Outcome outcome = awaitStart(pending, "start() returns when the game exits");
@@ -454,8 +456,9 @@ void testEnvironmentReachesTheGame() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
     std::future<Outcome> pending =
-        startOnWorker(handoff, entry, shell, {"OPENSU_TEST_VALUE=from-the-shell"});
+        startOnWorker(handoff, run, entry, shell, {"OPENSU_TEST_VALUE=from-the-shell"});
     const Outcome outcome = awaitStart(pending, "start() returns when the game exits");
     expect(outcome.ok, "the game ran");
     std::ifstream in{seen};
@@ -481,24 +484,25 @@ void testExitStatusIsReported() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
     const Game crashing = launchScript("segv", "ulimit -c 0\nsleep 1\nkill -SEGV $$\n");
     Shell crashed;
-    std::future<Outcome> pending = startOnWorker(handoff, crashing, crashed);
+    std::future<Outcome> pending = startOnWorker(handoff, run, crashing, crashed);
     expect(awaitStart(pending, "a crashing game ends").ok, "a crash is not a launch failure");
     expect(crashed.endings.load() == 1 && crashed.endedWith.load() == 128 + SIGSEGV,
            "a crash is reported as 128 plus SIGSEGV");
 
     const Game clean = launchScript("clean", "sleep 1\nexit 0\n");
     Shell exited;
-    pending = startOnWorker(handoff, clean, exited);
+    pending = startOnWorker(handoff, run, clean, exited);
     expect(awaitStart(pending, "a clean game ends").ok, "a clean exit is a success");
     expect(exited.endings.load() == 1 && exited.endedWith.load() == 0, "a clean exit is 0");
 
     const RunningGame closed = runningGame(fixture, "closed-by-player", 600);
     Shell forced;
-    pending = startOnWorker(handoff, closed.game, forced);
+    pending = startOnWorker(handoff, run, closed.game, forced);
     awaitRecordedPid(closed.pidFile, "the game to be closed started");
-    handoff.forceClose();
+    run.forceClose();
     expect(awaitStart(pending, "a closed game ends").ok, "a forced close is not a failure");
     expect(forced.endings.load() == 0, "a game the player closed reports no ending");
 }
@@ -552,8 +556,9 @@ void testStartWaitsAcrossAHandOff() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
     const Clock::time_point began = Clock::now();
-    std::future<Outcome> pending = startOnWorker(handoff, entry, shell);
+    std::future<Outcome> pending = startOnWorker(handoff, run, entry, shell);
 
     const pid_t launcherChild =
         awaitRecordedPid(launcherPid, "the launched program was started and recorded its pid");
@@ -623,7 +628,8 @@ void testShellWaitsForTheWindow() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
-    std::future<Outcome> pending = startOnWorker(handoff, child.game, shell);
+    Handoff::Run run{handoff};
+    std::future<Outcome> pending = startOnWorker(handoff, run, child.game, shell);
 
     const pid_t pid = awaitRecordedPid(child.pidFile, "the game started");
     expect(!shell.returnedWithin(std::chrono::milliseconds{1500}), "start() waits");
@@ -642,7 +648,7 @@ void testShellWaitsForTheWindow() {
                },
                std::chrono::seconds{5}),
            "the shell hides once the game shows a window");
-    handoff.forceClose();
+    run.forceClose();
     const Outcome outcome = awaitStart(pending, "start() returns after forceClose()");
     expect(outcome.ok, "a forced close is not a failure");
     expect(shell.shown.load() == 1, "the shell was shown again, once");
@@ -666,7 +672,8 @@ void testWrappedGameIsAskedAboutByItsGroup() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
-    std::future<Outcome> pending = startOnWorker(handoff, game, shell);
+    Handoff::Run run{handoff};
+    std::future<Outcome> pending = startOnWorker(handoff, run, game, shell);
 
     const pid_t pid = awaitRecordedPid(pidFile, "the wrapper started");
     expect(waitUntil(
@@ -690,7 +697,7 @@ void testWrappedGameIsAskedAboutByItsGroup() {
                },
                std::chrono::seconds{5}),
            "the wrapped game's window ends the wait");
-    handoff.forceClose();
+    run.forceClose();
     const Outcome outcome = awaitStart(pending, "start() returns after forceClose()");
     expect(outcome.ok, "a forced close is not a failure");
 }
@@ -710,8 +717,9 @@ void testFirstFrameEndsTheCard() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
     std::atomic<bool> drawn{false};
-    std::future<Outcome> pending = startOnWorker(handoff, child.game, shell, {}, [&drawn] {
+    std::future<Outcome> pending = startOnWorker(handoff, run, child.game, shell, {}, [&drawn] {
         return drawn.load();
     });
 
@@ -731,7 +739,7 @@ void testFirstFrameEndsTheCard() {
                },
                std::chrono::seconds{1}),
            "the first frame hands over at once");
-    handoff.forceClose();
+    run.forceClose();
     const Outcome outcome = awaitStart(pending, "start() returns after forceClose()");
     expect(outcome.ok, "a forced close is not a failure");
 }
@@ -750,7 +758,8 @@ void testGameLeavingBeforeAWindowFails() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
-    std::future<Outcome> pending = startOnWorker(handoff, child.game, shell);
+    Handoff::Run run{handoff};
+    std::future<Outcome> pending = startOnWorker(handoff, run, child.game, shell);
     const Outcome outcome =
         awaitStart(pending, "start() returns when the game leaves", std::chrono::seconds{20});
     expect(!outcome.ok, "a game that never showed a window fails");
@@ -773,7 +782,8 @@ void testFailingProgramNamesItsStatus() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
-    std::future<Outcome> pending = startOnWorker(handoff, child.game, shell);
+    Handoff::Run run{handoff};
+    std::future<Outcome> pending = startOnWorker(handoff, run, child.game, shell);
     const Outcome outcome =
         awaitStart(pending, "start() returns when the program fails", std::chrono::seconds{20});
     expect(outcome.failure ==
@@ -798,8 +808,9 @@ void testMissingProgramReportsFailurePromptly() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
     const Clock::time_point began = Clock::now();
-    std::future<Outcome> pending = startOnWorker(handoff, entry, shell);
+    std::future<Outcome> pending = startOnWorker(handoff, run, entry, shell);
     const Outcome outcome =
         awaitStart(pending, "a launch of a missing program returns", std::chrono::seconds{20});
 
@@ -824,7 +835,8 @@ void testForceCloseEndsTheRunPhase() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
-    std::future<Outcome> pending = startOnWorker(handoff, child.game, shell);
+    Handoff::Run run{handoff};
+    std::future<Outcome> pending = startOnWorker(handoff, run, child.game, shell);
 
     const pid_t pid = awaitRecordedPid(child.pidFile, "the game started");
     expect(waitUntil(
@@ -836,7 +848,7 @@ void testForceCloseEndsTheRunPhase() {
     expect(!shell.returnedWithin(std::chrono::milliseconds{1500}), "start() waits while it runs");
 
     const Clock::time_point began = Clock::now();
-    handoff.forceClose();
+    run.forceClose();
     const Outcome outcome =
         awaitStart(pending, "start() returns after forceClose()", std::chrono::seconds{10});
     expect(outcome.ok && outcome.failure.empty(), "a forced close is not a failure");
@@ -864,7 +876,8 @@ void testForceCloseReturnsWhileTheStopIsSlow() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
-    std::future<Outcome> pending = startOnWorker(handoff, child.game, shell);
+    Handoff::Run run{handoff};
+    std::future<Outcome> pending = startOnWorker(handoff, run, child.game, shell);
     const pid_t pid = awaitRecordedPid(child.pidFile, "the game started");
     expect(waitUntil(
                [&shell] {
@@ -874,7 +887,7 @@ void testForceCloseReturnsWhileTheStopIsSlow() {
            "the game is running");
 
     const Clock::time_point began = Clock::now();
-    handoff.forceClose();
+    run.forceClose();
     expect(since(began) < std::chrono::milliseconds{100}, "forceClose() returns at once");
     const Outcome outcome =
         awaitStart(pending, "start() returns after forceClose()", std::chrono::seconds{15});
@@ -897,11 +910,12 @@ void testForceCloseEndsTheStartPhase() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
-    std::future<Outcome> pending = startOnWorker(handoff, entry, shell);
+    Handoff::Run run{handoff};
+    std::future<Outcome> pending = startOnWorker(handoff, run, entry, shell);
 
     expect(!shell.returnedWithin(std::chrono::milliseconds{1500}),
            "start() waits for a game that has not appeared");
-    handoff.forceClose();
+    run.forceClose();
     const Outcome outcome =
         awaitStart(pending, "start() returns after forceClose()", std::chrono::seconds{10});
     expect(outcome.ok, "a forced close is not a failure");
@@ -923,7 +937,8 @@ void testInstanceExitEndsTheWait() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
-    std::future<Outcome> pending = startOnWorker(handoff, entry, shell);
+    Handoff::Run run{handoff};
+    std::future<Outcome> pending = startOnWorker(handoff, run, entry, shell);
     const Outcome outcome =
         awaitStart(pending, "start() returns when the instance exits", std::chrono::seconds{20});
     expect(!outcome.ok, "a game that never appeared fails");
@@ -998,8 +1013,9 @@ void testSteamWaitsForReadiness() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
     Shell shell;
-    std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
+    std::future<Outcome> pending = startOnWorker(handoff, run, steamProgram.game, shell);
 
     expect(!shell.returnedWithin(std::chrono::milliseconds{1500}),
            "a Steam launch waits while the client initializes");
@@ -1041,8 +1057,9 @@ void testDesktopSteamGameNeedsNoSessionWindow() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
     Shell shell;
-    std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
+    std::future<Outcome> pending = startOnWorker(handoff, run, steamProgram.game, shell);
     awaitRecordedPid(steamProgram.gamePid, "the desktop Steam started the game");
     expect(waitUntil(
                [&shell] {
@@ -1070,8 +1087,9 @@ void testSteamUpdateKeepsTheShellUp() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
     Shell shell;
-    std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
+    std::future<Outcome> pending = startOnWorker(handoff, run, steamProgram.game, shell);
 
     expect(waitUntil(
                [&steamProgram] {
@@ -1120,8 +1138,9 @@ void testSteamLaunchSpansSetupAndGap() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
     Shell shell;
-    std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
+    std::future<Outcome> pending = startOnWorker(handoff, run, steamProgram.game, shell);
     expect(waitUntil(
                [&steamProgram] {
                    return fs::exists(steamProgram.launchLog);
@@ -1176,8 +1195,9 @@ void testSteamLaunchErrorIsTheFailure() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
     Shell shell;
-    std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
+    std::future<Outcome> pending = startOnWorker(handoff, run, steamProgram.game, shell);
     expect(waitUntil(
                [&steamProgram] {
                    return fs::exists(steamProgram.launchLog);
@@ -1208,8 +1228,9 @@ void testSteamRunningGameIsReturnedTo() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
     Shell shell;
-    std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
+    std::future<Outcome> pending = startOnWorker(handoff, run, steamProgram.game, shell);
     expect(waitUntil(
                [&shell] {
                    return shell.hidden.load() == 1;
@@ -1237,8 +1258,9 @@ void testSteamBlockedAndFailedAreRefused() {
                         fixture.base / "games",
                         opensu::launch::chooseContainment(),
                         {}};
+        Handoff::Run run{handoff};
         Shell shell;
-        std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
+        std::future<Outcome> pending = startOnWorker(handoff, run, steamProgram.game, shell);
         const Outcome outcome =
             awaitStart(pending, "a blocked Steam refuses the launch", std::chrono::seconds{10});
         expect(!outcome.ok, "a launch beside a desktop Steam fails");
@@ -1256,8 +1278,9 @@ void testSteamBlockedAndFailedAreRefused() {
                         fixture.base / "games",
                         opensu::launch::chooseContainment(),
                         {}};
+        Handoff::Run run{handoff};
         Shell shell;
-        std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
+        std::future<Outcome> pending = startOnWorker(handoff, run, steamProgram.game, shell);
         const Outcome outcome =
             awaitStart(pending, "a failed Steam refuses the launch", std::chrono::seconds{10});
         expect(!outcome.ok && outcome.failure == "Steam did not start (failed)",
@@ -1280,6 +1303,7 @@ void testSteamForceCloseKillsTheGameNotTheClient() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
 
     // Stands in for the client process: unrelated to the game's command line.
     const pid_t client = fork();
@@ -1290,7 +1314,7 @@ void testSteamForceCloseKillsTheGameNotTheClient() {
     }
 
     Shell shell;
-    std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
+    std::future<Outcome> pending = startOnWorker(handoff, run, steamProgram.game, shell);
     const pid_t game = awaitRecordedPid(steamProgram.gamePid, "the game started");
     expect(waitUntil(
                [&steamProgram] {
@@ -1308,7 +1332,7 @@ void testSteamForceCloseKillsTheGameNotTheClient() {
     expect(!shell.returnedWithin(std::chrono::milliseconds{1500}), "start() waits while it runs");
 
     const Clock::time_point began = Clock::now();
-    handoff.forceClose();
+    run.forceClose();
     const Outcome outcome =
         awaitStart(pending, "start() returns after forceClose()", std::chrono::seconds{10});
     expect(outcome.ok && outcome.failure.empty(), "a forced close is not a failure");
@@ -1339,8 +1363,9 @@ void testSteamForceCloseCancelsSteamsLaunch() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
     Shell shell;
-    std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
+    std::future<Outcome> pending = startOnWorker(handoff, run, steamProgram.game, shell);
     expect(waitUntil(
                [&steamProgram] {
                    return fs::exists(steamProgram.launchLog);
@@ -1351,7 +1376,7 @@ void testSteamForceCloseCancelsSteamsLaunch() {
         .actionId = 1, .task = "Synchronizing cloud", .actionEnded = false, .running = false});
     expect(!shell.returnedWithin(std::chrono::milliseconds{1000}), "the launch waits for Steam");
 
-    handoff.forceClose();
+    run.forceClose();
     expect(waitUntil(
                [&steam] {
                    return steam.cancels() == 1;
@@ -1393,15 +1418,16 @@ void testSteamForceCloseWithUnreadLaunches() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
     Shell shell;
-    std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
+    std::future<Outcome> pending = startOnWorker(handoff, run, steamProgram.game, shell);
     expect(waitUntil(
                [&steamProgram] {
                    return fs::exists(steamProgram.launchLog);
                },
                std::chrono::seconds{10}),
            "steam -applaunch was run");
-    handoff.forceClose();
+    run.forceClose();
     const Outcome outcome = awaitStart(pending, "start() returns at once with nothing to wait for",
                                        std::chrono::seconds{5});
     expect(outcome.ok && outcome.failure.empty(), "a cancelled launch is not a failure");
@@ -1419,11 +1445,12 @@ void testSteamForceCloseCancelsTheWait() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
     Shell shell;
-    std::future<Outcome> pending = startOnWorker(handoff, steamProgram.game, shell);
+    std::future<Outcome> pending = startOnWorker(handoff, run, steamProgram.game, shell);
 
     expect(!shell.returnedWithin(std::chrono::milliseconds{500}), "start() waits for Steam");
-    handoff.forceClose();
+    run.forceClose();
     const Outcome outcome =
         awaitStart(pending, "start() returns after forceClose()", std::chrono::seconds{10});
     expect(outcome.ok && outcome.failure.empty(), "a cancelled wait is not a failure");
@@ -1447,8 +1474,9 @@ void testEmptyHintIsRefusedPromptly() {
                     fixture.base / "games",
                     opensu::launch::chooseContainment(),
                     {}};
+    Handoff::Run run{handoff};
     const Clock::time_point began = Clock::now();
-    std::future<Outcome> pending = startOnWorker(handoff, entry, shell);
+    std::future<Outcome> pending = startOnWorker(handoff, run, entry, shell);
     const Outcome outcome =
         awaitStart(pending, "a launch with no hint is refused", std::chrono::seconds{20});
     const std::chrono::milliseconds elapsed = since(began);

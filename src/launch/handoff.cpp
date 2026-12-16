@@ -50,24 +50,24 @@ Handoff::Handoff(std::vector<std::filesystem::path> executablePath, std::string 
                  Containment containment, std::vector<std::string> displayEnvironment)
     : executablePath_{std::move(executablePath)}, session_{std::move(session)},
       outputDir_{std::move(outputDir)}, displayEnvironment_{std::move(displayEnvironment)},
-      steam_{steam}, windows_{windows}, instance_{containment} {
+      steam_{steam}, windows_{windows}, containment_{containment} {
 }
 
-void Handoff::pause(std::chrono::milliseconds interval) {
+void Handoff::Run::pause(std::chrono::milliseconds interval) {
     std::unique_lock lock{wakeMutex_};
     wake_.wait_for(lock, interval, [this] {
         return forced_.load();
     });
 }
 
-void Handoff::forceClose() {
+void Handoff::Run::forceClose() {
     forced_.store(true);
     const std::lock_guard lock{wakeMutex_};
     wake_.notify_all();
 }
 
-Handoff::Begun Handoff::beginSteam(const library::Game& game, const Hooks& hooks, int& baseline,
-                                   std::string& failure) {
+Handoff::Begun Handoff::beginSteam(Run& run, const library::Game& game, const Hooks& hooks,
+                                   int& baseline, std::string& failure) {
     // A launch starts openSU's own Steam if it stopped; Normal's is not openSU's to
     // start.
     if (steam_.ownsClient()) {
@@ -75,10 +75,10 @@ Handoff::Begun Handoff::beginSteam(const library::Game& game, const Hooks& hooks
         if (steam_.state() == SteamState::Initializing && hooks.progress) {
             hooks.progress(LaunchProgress{.stage = LaunchProgress::Stage::WaitingForSteam});
         }
-        const SteamState state = steam_.waitReady(startTimeout, [this] {
-            return forced_.load();
+        const SteamState state = steam_.waitReady(startTimeout, [&run] {
+            return run.forced_.load();
         });
-        if (forced_.load()) {
+        if (run.forced_.load()) {
             return Begun::Cancelled;
         }
         if (state != SteamState::Ready) {
@@ -100,7 +100,7 @@ Handoff::Begun Handoff::beginSteam(const library::Game& game, const Hooks& hooks
     return Begun::Started;
 }
 
-Handoff::Begun Handoff::beginScope(const library::Game& game,
+Handoff::Begun Handoff::beginScope(Run& run, const library::Game& game,
                                    const std::vector<std::string>& environment,
                                    std::string& failure) {
     if (!ProcessLauncher::startable(game.launch.program, executablePath_)) {
@@ -121,20 +121,20 @@ Handoff::Begun Handoff::beginScope(const library::Game& game,
     }
     std::vector<std::string> set = displayEnvironment_;
     set.insert(set.end(), environment.begin(), environment.end());
-    if (!instance_.start(name + ".scope", game.launch.program, game.launch.args, failure, set,
-                         game.launch.workingDirectory, output)) {
+    if (!run.instance_.start(name + ".scope", game.launch.program, game.launch.args, failure, set,
+                             game.launch.workingDirectory, output)) {
         return Begun::Failed;
     }
     return Begun::Started;
 }
 
-Handoff::Shown Handoff::awaitSteamWindow(const library::Game& game, int baseline,
+Handoff::Shown Handoff::awaitSteamWindow(Run& run, const library::Game& game, int baseline,
                                          const Report& report, std::string& failure) {
     Clock::time_point deadline = Clock::now() + Handoff::startTimeout;
     bool appeared = false;
     // A desktop Steam's game opens its window on the desktop, which Gamescope never shows.
     GameWindows* windows = steam_.showsInSession() ? windows_ : nullptr;
-    while (!forced_.load()) {
+    while (!run.forced_.load()) {
         const SteamAppActivity steam = steam_.activity(game.sourceId);
         const std::vector<ProcessId> processes = ProcessTree::treesMatching(game.processHint);
         const bool running = steam.running.value_or(false);
@@ -182,27 +182,27 @@ Handoff::Shown Handoff::awaitSteamWindow(const library::Game& game, int baseline
             failure = game.title + " did not start";
             return Shown::Failed;
         }
-        pause(pollInterval);
+        run.pause(pollInterval);
     }
     return Shown::Forced;
 }
 
-std::vector<ProcessId> Handoff::processes(const library::Game& game) {
+std::vector<ProcessId> Handoff::Run::processes(const library::Game& game) {
     std::vector<ProcessId> owners = instance_.members();
     std::ranges::copy(ProcessTree::treesMatching(game.processHint), std::back_inserter(owners));
     return owners;
 }
 
-Handoff::Shown Handoff::awaitScopeWindow(const library::Game& game, const Hooks& hooks,
+Handoff::Shown Handoff::awaitScopeWindow(Run& run, const library::Game& game, const Hooks& hooks,
                                          const Report& report, std::string& failure) {
     // The started process says nothing useful about a successful launch, but the instance
     // emptying out means nothing will appear.
     const Clock::time_point deadline = Clock::now() + Handoff::startTimeout;
     bool appeared = false;
-    while (!forced_.load()) {
+    while (!run.forced_.load()) {
         // The group holds the game whatever a wrapper exec'd into (`sh -c`, `env`), which the
         // hint may not name; only its window tells it from a launcher still waiting there.
-        const std::vector<ProcessId> owners = processes(game);
+        const std::vector<ProcessId> owners = run.processes(game);
         const bool hinted = ProcessTree::anyMatches(game.processHint);
         // An embedded game's window may sit at any level, which the display's list does not
         // count; its own report does.
@@ -210,7 +210,7 @@ Handoff::Shown Handoff::awaitScopeWindow(const library::Game& game, const Hooks&
             !hooks.shown && windows_ != nullptr &&
             ((hooks.embedded && hooks.embedded()) || windows_->anyOwnedBy(owners));
         // Without a process table the started program is all there is to watch.
-        if (windowed || hinted || (!ProcessTree::available() && instance_.startedRunning())) {
+        if (windowed || hinted || (!ProcessTree::available() && run.instance_.startedRunning())) {
             if (!appeared) {
                 lucent::info("launch", "{} is running", game.title);
             }
@@ -220,20 +220,20 @@ Handoff::Shown Handoff::awaitScopeWindow(const library::Game& game, const Hooks&
             }
             report(LaunchProgress{.stage = hooks.shown ? LaunchProgress::Stage::Starting
                                                        : LaunchProgress::Stage::Loading});
-            pause(hooks.shown ? firstFrameInterval : pollInterval);
+            run.pause(hooks.shown ? firstFrameInterval : pollInterval);
             continue;
         }
         if (appeared) {
-            if (!instance_.startedRunning()) {
-                failure = endedEarly(game.title, instance_.exitStatus());
+            if (!run.instance_.startedRunning()) {
+                failure = endedEarly(game.title, run.instance_.exitStatus());
                 return Shown::Failed;
             }
             report(LaunchProgress{.stage = LaunchProgress::Stage::Loading});
-            pause(pollInterval);
+            run.pause(pollInterval);
             continue;
         }
         report(LaunchProgress{.stage = LaunchProgress::Stage::Starting});
-        if (!instance_.running()) {
+        if (!run.instance_.running()) {
             failure = game.title + " did not start";
             return Shown::Failed;
         }
@@ -243,7 +243,7 @@ Handoff::Shown Handoff::awaitScopeWindow(const library::Game& game, const Hooks&
             failure = game.title + " did not start";
             return Shown::Failed;
         }
-        pause(pollInterval);
+        run.pause(pollInterval);
     }
     return Shown::Forced;
 }
@@ -284,24 +284,25 @@ void Handoff::endSteamLaunch(const library::Game& game, int baseline, bool reque
                          Handoff::startTimeout);
             return;
         }
-        // pause() returns at once now that forced_ is set; Steam's record changes once a second.
+        // The run's pause() returns at once now that it is forced; Steam's record changes once a
+        // second.
         std::this_thread::sleep_for(pollInterval);
     }
 }
 
-bool Handoff::stillRunning(const library::Game& game, bool viaSteam) {
+bool Handoff::stillRunning(Run& run, const library::Game& game, bool viaSteam) {
     if (!viaSteam) {
         // A command line reads empty while its process execs; the started process's pid does not
         // change.
-        return instance_.startedRunning() ||
-               (instance_.running() && ProcessTree::anyMatches(game.processHint));
+        return run.instance_.startedRunning() ||
+               (run.instance_.running() && ProcessTree::anyMatches(game.processHint));
     }
     // Steam's word, or a process of the game's: either alone can lag the other.
     return steam_.activity(game.sourceId).running.value_or(false) ||
            ProcessTree::anyMatches(game.processHint);
 }
 
-bool Handoff::start(const library::Game& game, const Hooks& hooks,
+bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
                     const std::vector<std::string>& environment, std::string& failure) {
     if (game.launch.empty()) {
         failure = "no launch command for " + game.title;
@@ -316,10 +317,10 @@ bool Handoff::start(const library::Game& game, const Hooks& hooks,
 
     // fumarole runs its installs itself; Steam never sees them.
     const bool viaSteam = game.source == library::Source::Steam && !game.fromFumarole;
-    forced_.store(false);
+    run.forced_.store(false);
     int baseline = 0;
-    const Begun begun = viaSteam ? beginSteam(game, hooks, baseline, failure)
-                                 : beginScope(game, environment, failure);
+    const Begun begun = viaSteam ? beginSteam(run, game, hooks, baseline, failure)
+                                 : beginScope(run, game, environment, failure);
     if (begun == Begun::Failed) {
         return false;
     }
@@ -335,12 +336,12 @@ bool Handoff::start(const library::Game& game, const Hooks& hooks,
     const auto finish = [&] {
         if (viaSteam) {
             // The client keeps running; only this launch and this game's tree are ours to end.
-            if (forced_.load()) {
+            if (run.forced_.load()) {
                 endSteamLaunch(game, baseline, requested);
             }
         } else {
             // SIGTERM first so the game can save; the scope SIGKILLs what is left after 5 s.
-            instance_.stop();
+            run.instance_.stop();
             if (!game.launch.afterStop.empty()) {
                 const std::vector<std::string>& after = game.launch.afterStop;
                 const std::optional<int> ended =
@@ -348,8 +349,8 @@ bool Handoff::start(const library::Game& game, const Hooks& hooks,
                 lucent::info("launch", "after {}: {} ended {}", game.title, after.front(),
                              ended ? std::to_string(*ended) : "by its timeout");
             }
-            if (!forced_.load() && hooks.ended) {
-                hooks.ended(instance_.exitStatus());
+            if (!run.forced_.load() && hooks.ended) {
+                hooks.ended(run.instance_.exitStatus());
             }
         }
         if (hidden && hooks.show) {
@@ -365,11 +366,11 @@ bool Handoff::start(const library::Game& game, const Hooks& hooks,
         reported = now;
     };
 
-    const Shown shown = viaSteam ? awaitSteamWindow(game, baseline, report, failure)
-                                 : awaitScopeWindow(game, hooks, report, failure);
-    // Read after the wait: forceClose() sets forced_ before the game is ended, so one that vanished
-    // because the player closed it is not a failure.
-    if (shown == Shown::Forced || forced_.load()) {
+    const Shown shown = viaSteam ? awaitSteamWindow(run, game, baseline, report, failure)
+                                 : awaitScopeWindow(run, game, hooks, report, failure);
+    // Read after the wait: forceClose() marks the run forced before the game is ended, so one that
+    // vanished because the player closed it is not a failure.
+    if (shown == Shown::Forced || run.forced_.load()) {
         failure.clear();
         if (viaSteam) {
             report(LaunchProgress{.stage = LaunchProgress::Stage::Cancelling});
@@ -391,8 +392,8 @@ bool Handoff::start(const library::Game& game, const Hooks& hooks,
 
     // Phase two: the game leaves. No time bound: the player can always force-close from
     // the pad.
-    while (!forced_.load() && stillRunning(game, viaSteam)) {
-        pause(pollInterval);
+    while (!run.forced_.load() && stillRunning(run, game, viaSteam)) {
+        run.pause(pollInterval);
     }
 
     finish();

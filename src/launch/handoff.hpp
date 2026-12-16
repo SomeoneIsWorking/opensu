@@ -27,10 +27,38 @@ struct Error {
     [[nodiscard]] std::string message() const;
 };
 
-/// Starts games, one at a time. A Steam game is handed to the Steam client opensu
-/// owns, which runs it in its own scope; any other game runs in a ProcessLauncher of its own.
+/// Starts games, each in a `Run` of its own, any number at once. A Steam game is handed to the
+/// Steam client openSU owns, which runs it in its own scope; any other game runs in its run's
+/// ProcessLauncher.
 class Handoff {
   public:
+    /// One launch: its group and whether it was asked to end. Outlives the start() it is given
+    /// to; reusable for one start() at a time.
+    class Run {
+      public:
+        explicit Run(const Handoff& handoff) : instance_{handoff.containment_} {
+        }
+        /// Ends this launch and returns at once, from any thread: the thread in start() stops the
+        /// instance (SIGTERM to every process in it, SIGKILL to what is left after the scope's
+        /// 5 s), or ends a Steam launch (`endSteamLaunch`: Steam's launch cancelled, the game's
+        /// whole process tree SIGKILLed, the client left running), waits for it to go, calls
+        /// `show` and returns.
+        void forceClose();
+        /// The game's processes: its launch group's, whatever the started program exec'd into,
+        /// and every tree its hint names. Any thread.
+        [[nodiscard]] std::vector<ProcessId> processes(const library::Game& game);
+
+      private:
+        friend class Handoff;
+        /// Sleeps one poll interval, or less when forceClose() wakes it.
+        void pause(std::chrono::milliseconds interval);
+
+        ProcessLauncher instance_;
+        std::atomic<bool> forced_{false};
+        std::mutex wakeMutex_;
+        std::condition_variable wake_;
+    };
+
     /// How long a game has to appear in the process table after the launcher
     /// starts, and how long a Steam launch waits for the client to be ready. A
     /// launcher that stays alive without ever running the game must not hold the
@@ -73,13 +101,13 @@ class Handoff {
     /// Steam game gets the client's environment.
     ///
     /// A Steam game first waits for the client to be ready (cancellable by
-    /// forceClose()), then asks Steam to run it (`requestSteamRun`); the client is left running
-    /// when the game ends. Anything else runs directly in a ProcessLauncher, stopped when the game
-    /// leaves.
+    /// the run's forceClose()), then asks Steam to run it (`requestSteamRun`); the client is left
+    /// running when the game ends. Anything else runs directly in a ProcessLauncher, stopped when
+    /// the game leaves.
     ///
     /// The wait is two phases, not a wait on the child: a launcher may hand off
     /// and exit at once. The game appears and shows a window, then leaves. It also ends
-    /// when the instance is gone, or when forceClose() is called. The game must appear
+    /// when the instance is gone, or when the run's forceClose() is called. The game must appear
     /// within startTimeout, a timeout that does not run while Steam is updating it or
     /// working through its launch; once it runs, it may load for as long as it likes.
     ///
@@ -87,19 +115,8 @@ class Handoff {
     /// its error is the failure, and the game is over once Steam says it no longer runs and
     /// none of its processes remain. A game Steam already runs is returned to, not
     /// launched again.
-    bool start(const library::Game& game, const Hooks& hooks,
+    bool start(Run& run, const library::Game& game, const Hooks& hooks,
                const std::vector<std::string>& environment, std::string& failure);
-
-    /// Ends the current launch and returns at once, from any thread: the thread in start()
-    /// stops the instance (SIGTERM to every process in it, SIGKILL to what is left after the
-    /// scope's 5 s), or ends a Steam launch (`endSteamLaunch`: Steam's launch cancelled, the
-    /// game's whole process tree SIGKILLed, the client left running), waits for it to go, calls
-    /// `show` and returns.
-    void forceClose();
-
-    /// The running game's processes: its launch group's, whatever the started program exec'd
-    /// into, and every tree its hint names. Any thread.
-    [[nodiscard]] std::vector<ProcessId> processes(const library::Game& game);
 
   private:
     /// How a launch got on: Returned is a game Steam already ran, which was not asked for again.
@@ -111,18 +128,18 @@ class Handoff {
 
     /// Asks the Steam client to run the game, once it is ready. `baseline` is Steam's last
     /// launch action for the game before this one.
-    Begun beginSteam(const library::Game& game, const Hooks& hooks, int& baseline,
+    Begun beginSteam(Run& run, const library::Game& game, const Hooks& hooks, int& baseline,
                      std::string& failure);
     /// Starts the game in a ProcessLauncher of its own.
-    Begun beginScope(const library::Game& game, const std::vector<std::string>& environment,
-                     std::string& failure);
+    Begun beginScope(Run& run, const library::Game& game,
+                     const std::vector<std::string>& environment, std::string& failure);
 
     /// Phase one for a Steam game: Steam's launch, then the game's window.
-    Shown awaitSteamWindow(const library::Game& game, int baseline, const Report& report,
+    Shown awaitSteamWindow(Run& run, const library::Game& game, int baseline, const Report& report,
                            std::string& failure);
     /// Phase one for a game in a ProcessLauncher: it appears, then shows a window.
-    Shown awaitScopeWindow(const library::Game& game, const Hooks& hooks, const Report& report,
-                           std::string& failure);
+    Shown awaitScopeWindow(Run& run, const library::Game& game, const Hooks& hooks,
+                           const Report& report, std::string& failure);
     /// Ends a Steam launch after forceClose(): asks Steam to drop each unfinished action of this
     /// launch and ends the game's processes whenever they show, until Steam has taken the request
     /// (`requested`: this launch asked it to run the game), has no action of it pending, does not
@@ -130,10 +147,7 @@ class Handoff {
     void endSteamLaunch(const library::Game& game, int baseline, bool requested);
     /// Phase two: whether the game is still there. A game in a ProcessLauncher is there while its
     /// started process runs, then while the group holds a process matching the hint.
-    [[nodiscard]] bool stillRunning(const library::Game& game, bool viaSteam);
-
-    /// Sleeps one poll interval, or less when forceClose() wakes it.
-    void pause(std::chrono::milliseconds interval);
+    [[nodiscard]] bool stillRunning(Run& run, const library::Game& game, bool viaSteam);
 
     std::vector<std::filesystem::path> executablePath_;
     std::string session_;
@@ -142,11 +156,8 @@ class Handoff {
     std::vector<std::string> displayEnvironment_;
     SteamGate& steam_;
     GameWindows* windows_;
-    ProcessLauncher instance_;
+    Containment containment_;
     std::atomic<unsigned> launches_{0};
-    std::atomic<bool> forced_{false};
-    std::mutex wakeMutex_;
-    std::condition_variable wake_;
 };
 
 } // namespace opensu::launch
