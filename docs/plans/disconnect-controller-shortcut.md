@@ -18,3 +18,12 @@ Settings and to a Guide chord. Neither is possible today. The shortcut actions i
 - A Quick Settings row the player can add, which disconnects the controller that pressed it.
 - It uses the same disconnect as the devices screen (one owner), and it is a disconnect the player
   chose, so no error toast (issue 330).
+
+## More chord actions (2026-12-16)
+
+The player asked why the chord mapping offers so few actions: Quick settings, volume, mute, the four
+game actions, Devices, Home, Downloads, Keyboard and Guide to the game. A chord can only run an
+action in `input::Action`, and each action was added one at a time with its own handler. The
+design: anything the Guide menu or Quick Settings can do can also be put on a chord, taken from
+those menus' own entries instead of a second list. That covers disconnect controller, screenshot,
+switching between running games, the stage's FSR and fit, brightness and performance overlays.
