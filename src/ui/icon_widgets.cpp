@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 
 namespace opensu::ui {
 namespace {
@@ -87,13 +88,18 @@ void want(ScreenImages& images, const std::vector<RunnerMark>& marks) {
 
 } // namespace
 
-void IconMark::operator()(tk::Painter& painter, const gpu2d::Rect& box, gpu2d::Colour ink) const {
-    drawIcon(painter, *images_, icon_,
-             gpu2d::Point{box.x + box.width * 0.5f, box.y + box.height * 0.5f}, box.width, ink);
+tk::Mark iconMark(ScreenImages& images, Icon icon) {
+    return tk::Mark{
+        [&images, icon](tk::Painter& painter, const gpu2d::Rect& box, gpu2d::Colour ink) {
+            drawIcon(painter, images, icon,
+                     gpu2d::Point{box.x + box.width * 0.5f, box.y + box.height * 0.5f}, box.width,
+                     ink);
+        },
+        static_cast<std::uint64_t>(icon)};
 }
 
 tk::Tabs::Tab markedTab(std::string key, std::string label, ScreenImages& images, Icon icon) {
-    return tk::Tabs::Tab{std::move(key), std::move(label), IconMark{images, icon}};
+    return tk::Tabs::Tab{std::move(key), std::move(label), iconMark(images, icon)};
 }
 
 std::vector<RunnerMark> playMarks(const std::optional<RunnerMark>& runner, bool streams) {

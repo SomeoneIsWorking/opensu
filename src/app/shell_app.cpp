@@ -2483,7 +2483,7 @@ int ShellApp::run() {
         const bool draws = rest_.draws(std::chrono::duration_cast<std::chrono::minutes>(
                                            std::chrono::system_clock::now().time_since_epoch())
                                            .count(),
-                                       print) ||
+                                       print, std::chrono::steady_clock::now()) ||
                            bridge_.frameWanted() || bridge_.recordWanted();
         // Taken once the swapchain gave a picture to draw into, so a remote frame does not sit
         // out the wait for the next vsync before it is drawn.
@@ -2529,8 +2529,10 @@ int ShellApp::run() {
         if (resting) {
             rest_.sleep(&ShellWindow::pending);
         } else if (!presented.drawn) {
-            // No present waited for the display, so the pass waits a frame's time itself.
-            rest_.sleep(&ShellWindow::pending, window_->frameInterval());
+            // No present waited for the display, so the pass waits itself.
+            const std::chrono::nanoseconds frame = window_->frameInterval();
+            rest_.sleep(&ShellWindow::pending, rest_.pause(frame, std::chrono::steady_clock::now()),
+                        frame);
         }
     }
 

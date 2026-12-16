@@ -11,6 +11,7 @@ bool LoopRest::follow(bool away, bool busy, std::uint64_t inputs, Clock::time_po
         inputs_ = inputs;
         lastInput_ = now;
     }
+    busy_ = busy;
     const bool resting = away && !busy && now - *lastInput_ >= host::dimsAfter;
     if (resting != resting_) {
         resting_ = resting;
@@ -21,7 +22,11 @@ bool LoopRest::follow(bool away, bool busy, std::uint64_t inputs, Clock::time_po
     return resting_;
 }
 
-bool LoopRest::draws(std::int64_t minute, std::uint64_t print) {
+bool LoopRest::draws(std::int64_t minute, std::uint64_t print, Clock::time_point now) {
+    if (lastPrint_ != print) {
+        lastPrint_ = print;
+        changedAt_ = now;
+    }
     if (resting_ && drawnMinute_ == minute) {
         return false;
     }
@@ -29,11 +34,19 @@ bool LoopRest::draws(std::int64_t minute, std::uint64_t print) {
     return resting_ || drawnPrint_ != print;
 }
 
-void LoopRest::sleep(const std::function<bool()>& pending) {
-    sleep(pending, restingPass);
+LoopRest::Clock::duration LoopRest::pause(Clock::duration frame, Clock::time_point now) const {
+    if (busy_ || now - changedAt_ < stillAfter) {
+        return frame;
+    }
+    return std::max<Clock::duration>(frame, stillPass);
 }
 
-void LoopRest::sleep(const std::function<bool()>& pending, Clock::duration longest) {
+void LoopRest::sleep(const std::function<bool()>& pending) {
+    sleep(pending, restingPass, eventPoll);
+}
+
+void LoopRest::sleep(const std::function<bool()>& pending, Clock::duration longest,
+                     Clock::duration poll) {
     const Clock::time_point until = Clock::now() + longest;
     std::unique_lock lock{wakeMutex_};
     while (!woken_ && !pending()) {
@@ -41,7 +54,7 @@ void LoopRest::sleep(const std::function<bool()>& pending, Clock::duration longe
         if (now >= until) {
             break;
         }
-        woke_.wait_for(lock, std::min<Clock::duration>(until - now, eventPoll));
+        woke_.wait_for(lock, std::min<Clock::duration>(until - now, poll));
     }
     woken_ = false;
 }

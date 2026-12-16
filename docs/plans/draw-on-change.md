@@ -191,6 +191,23 @@ Home still draws every frame: its focused tile's ring turns, by the player's cal
 a nested Gamescope, idle Settings drew no frame in 10 s, and the window followed Right on Home,
 the move into the list, four Downs onto Pin navigation bar and A turning it off, frame for frame.
 
-Left: every pass still lays the screens out (about 16 M instructions a second on idle Settings),
-since the navigator rebuilds them each frame; and the wake for a game's picture is not yet shown
-on the stage.
+## Step 5: icons print, a still frame slows the loop, the stage shown (2026-12-16)
+
+- gpu2d 6d2164b: a row's or a tab's icon is a `gpu2d::ui::Mark`, the function that draws it and
+  an identity the frame prints (`ui::iconMark` gives the icon's number), so a row whose icon
+  changes under the same words draws again; a tab now prints its label and whether it is chosen,
+  which it had left out.
+- `app::LoopRest::pause`: once the frame printed the same for 500 ms and no game, stream or
+  launch runs, a pass that drew nothing waits up to 250 ms, looking for an event each frame's time,
+  so input wakes it at once and what a service changed shows within a quarter second, then at
+  full rate while it moves.
+
+Same recipe, hidden: idle Settings › Appearance drew no frame, took 0.03 CPU s and 25 M loop
+instructions in 10 s (0.92 G at step 3, 2.37 G before step 3); Home is as at step 4, its ring
+turning. Shown in a nested Gamescope: after idle Settings, Down 0.3 s later showed Library chosen;
+glxgears launched on the stage was drawn 603 times in 10 s, none of the stage's 915 frames left
+undrawn, and the shell's window showed the gears.
+
+Left: a still loop still lays the screens out four times a second, since a screen has no way to
+say its model changed; laying out nothing at all needs every model a screen reads to report a
+change, which is its own step.

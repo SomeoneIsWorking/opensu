@@ -56,17 +56,9 @@ class IconButton final : public gpu2d::ui::Button {
     std::vector<RunnerMark> marks_;
 };
 
-/// Draws `icon` in the square a tab or a row gives it, in the colour it gives.
-class IconMark {
-  public:
-    IconMark(ScreenImages& images, Icon icon) : images_{&images}, icon_{icon} {
-    }
-    void operator()(gpu2d::ui::Painter& painter, const gpu2d::Rect& box, gpu2d::Colour ink) const;
-
-  private:
-    ScreenImages* images_;
-    Icon icon_;
-};
+/// `icon` drawn in the square a tab or a row gives it, in the colour it gives; the icon is the
+/// mark's identity.
+[[nodiscard]] gpu2d::ui::Mark iconMark(ScreenImages& images, Icon icon);
 
 /// A tab of a strip with `icon` before its label, in the label's colour.
 [[nodiscard]] gpu2d::ui::Tabs::Tab markedTab(std::string key, std::string label,
