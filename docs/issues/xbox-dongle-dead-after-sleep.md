@@ -121,3 +121,8 @@ xone checkout. The long-sleep test resumes on that driver.
 2026-12-16 20:43: the reboot hung on shutdown, as the VM had shown (shutdown waits on the stuck
 device's lock). Unplugging the adapter let it finish. The fork 0703307 (0.5.8-52-g0703307) is
 installed. Next: plug the adapter in, confirm a clean bind, then run the long-sleep test.
+
+2026-12-16 20:50: after a reinstall, 0.5.8-52-g0703307 is loaded. The adapter, replugged into another
+port, enumerated as 1-1 (bus 1, no longer 3-2) and bound to xone-dongle with no errors, with
+`wakeup=disabled` and runtime power `on`. The long-sleep test runs on this setup; check the 1-1
+port, not 3-2.
