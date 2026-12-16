@@ -3,7 +3,7 @@ id: 295
 title: Layout settings from a button on Home
 status: done
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 # Layout settings from a button on Home
@@ -19,8 +19,8 @@ and the layouts of [home-layouts](home-layouts.md); one owner for those rows, sh
 
 - **The rows' one owner is `ShelfOptions`** (`src/app/shelf_options.*`): the layout, icon size,
   pin, sort, source, installed and hidden rows, and `rowsFor(section)`, the ones that do something
-  on the page showing (Home has no layout or pin yet; the Home layouts of
-  [home-layouts](home-layouts.md) give it a layout row there). Settings shows the same rows, and
+  on the page showing (Home shows its Home layout row, from
+  [home-layouts](home-layouts.md), in place of Library's layout, and no pin). Settings shows the same rows, and
   Quick settings' View tab pins them by the ids `ShelfOptions` defines (`optionSortId` and the
   rest), so each row is built and acted on in one place.
 - **The button**: X on Home and Library, F on a keyboard, or the Layout prompt in the bottom-right
@@ -43,3 +43,6 @@ Sort by, Show, Installed games only, Hidden games only, Refresh the library); So
 re-sorts the shelf behind it at once (Absolute Drift, Astro Bot, C-12 first); X or B closes it, F
 opens and closes it, a tap on the prompt opens it and a tap beside it closes it. Focused tests:
 `corner_hints_test`, `home_screen_flow_test`, `quick_layout_test`, `settings_controller_test`.
+
+2026-12-16: with the Home layouts landed, X on Home opens Layout and sort led by Home layout
+(Dense shown), then Icon size, Sort by, Show, the two filters and Refresh the library.
