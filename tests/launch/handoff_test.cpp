@@ -356,7 +356,8 @@ struct RunningGame {
     Game game;
 };
 
-RunningGame runningGame(const Fixture& fixture, const std::string& stem, int seconds) {
+RunningGame runningGame(const Fixture& fixture, const std::string& stem, int seconds,
+                        int status = 0) {
     const std::string marker = fixture.marker(stem);
     const fs::path pidFile = fixture.base / (stem + ".pid");
     const std::string body = "#!/bin/sh\n"
@@ -364,7 +365,7 @@ RunningGame runningGame(const Fixture& fixture, const std::string& stem, int sec
                              pidFile.string() +
                              "\"\n"
                              "sleep " +
-                             std::to_string(seconds) + "\n";
+                             std::to_string(seconds) + "\nexit " + std::to_string(status) + "\n";
     const fs::path script = fixture.script(marker + ".sh", body);
     return RunningGame{pidFile, makeGame(stem, "/bin/sh", {script.string()}, marker)};
 }
@@ -756,6 +757,29 @@ void testGameLeavingBeforeAWindowFails() {
     expect(outcome.failure == child.game.title + " closed before it showed a window",
            "the failure says so");
     expect(shell.hidden.load() == 0 && shell.shown.load() == 0, "the shell was never hidden");
+}
+
+/// A program that fails before the window, gogdl that cannot import itself, says with what status.
+void testFailingProgramNamesItsStatus() {
+    const Fixture fixture;
+    const RunningGame child = runningGame(fixture, "failing", 2, 3);
+    Shell shell;
+    FakeSteam steam;
+    FakeWindows windows;
+    Handoff handoff{searchPath(),
+                    fixture.session(),
+                    steam,
+                    &windows,
+                    fixture.base / "games",
+                    opensu::launch::chooseContainment(),
+                    {}};
+    std::future<Outcome> pending = startOnWorker(handoff, child.game, shell);
+    const Outcome outcome =
+        awaitStart(pending, "start() returns when the program fails", std::chrono::seconds{20});
+    expect(outcome.failure ==
+               child.game.title +
+                   " closed before it showed a window (its program ended with status 3)",
+           "the failure names the status");
 }
 
 /// A command that cannot be started is refused at once, naming the program,
@@ -1491,6 +1515,7 @@ int main() {
     testWrappedGameIsAskedAboutByItsGroup();
     testFirstFrameEndsTheCard();
     testGameLeavingBeforeAWindowFails();
+    testFailingProgramNamesItsStatus();
     testSteamBlockedAndFailedAreRefused();
     testSteamForceCloseKillsTheGameNotTheClient();
     testSteamForceCloseCancelsTheWait();

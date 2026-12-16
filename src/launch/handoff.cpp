@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
+#include <format>
 #include <iterator>
 #include <optional>
 #include <string>
@@ -28,6 +29,15 @@ constexpr auto pollInterval = std::chrono::milliseconds{750};
 constexpr auto afterStopTimeout = std::chrono::seconds{10};
 /// How often a game in the shell's window is asked for its first frame.
 constexpr auto firstFrameInterval = std::chrono::milliseconds{50};
+
+/// A launch that ended before its window: a launcher that failed says with what status.
+std::string endedEarly(const std::string& title, int status) {
+    std::string failure = title + " closed before it showed a window";
+    if (status > 0) {
+        failure += std::format(" (its program ended with status {})", status);
+    }
+    return failure;
+}
 
 } // namespace
 
@@ -215,7 +225,7 @@ Handoff::Shown Handoff::awaitScopeWindow(const library::Game& game, const Hooks&
         }
         if (appeared) {
             if (!instance_.startedRunning()) {
-                failure = game.title + " closed before it showed a window";
+                failure = endedEarly(game.title, instance_.exitStatus());
                 return Shown::Failed;
             }
             report(LaunchProgress{.stage = LaunchProgress::Stage::Loading});
