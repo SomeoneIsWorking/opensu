@@ -3,14 +3,17 @@
 // and take the focused field's context, which takes committed text and keysyms; the keyboard's
 // window gets the input panel role, docked at the bottom centre of an output. The outputs are
 // followed as they come and go, each with its logical size (xdg-output): when the docked one goes,
-// the panel is docked on the first one left.
+// the panel is docked on the first one left. Each frame the panel draws asks the compositor to say
+// when it shows it, which it never does while the panel is hidden.
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string_view>
 #include <vector>
 
+struct wl_callback;
 struct wl_display;
 struct wl_registry;
 struct wl_output;
@@ -53,6 +56,13 @@ class InputMethodLink {
     [[nodiscard]] std::optional<LogicalSize> outputSize() const;
     /// Whether the docked output or its size changed since the last call.
     [[nodiscard]] bool takeOutputChange() noexcept;
+    /// `wake` runs inside the connection's dispatch when the docked output changes or a frame is
+    /// shown, to wake the loop that takes them; it does nothing else.
+    void wakeWith(std::function<void()> wake);
+    /// The next commit of the docked surface asks the compositor to say when it shows that frame.
+    void awaitShown();
+    /// Whether the frame `awaitShown` asked about was shown since the last call.
+    [[nodiscard]] bool takeShown() noexcept;
     /// Whether a field is focused, which the keyboard types into.
     [[nodiscard]] bool active() const noexcept {
         return context_ != nullptr;
@@ -73,6 +83,7 @@ class InputMethodLink {
     static void commitState(void* self, zwp_input_method_context_v1* context, std::uint32_t serial);
     static void logicalSize(void* self, zxdg_output_v1* output, std::int32_t width,
                             std::int32_t height);
+    static void frameShown(void* self, wl_callback* callback, std::uint32_t time);
 
   private:
     struct Output {
@@ -86,6 +97,7 @@ class InputMethodLink {
     void follow(Output& output);
     /// Docks the panel on the first output, the one `outputSize` then reads.
     void redock();
+    void noteOutputChange();
 
     wl_display* display_{};
     wl_registry* registry_{};
@@ -94,6 +106,11 @@ class InputMethodLink {
     /// The output the panel is docked on, by its global name; 0 for none.
     std::uint32_t docked_{0};
     zwp_input_panel_surface_v1* role_{};
+    wl_surface* surface_{};
+    /// The frame callback of the last frame drawn, until the compositor shows it.
+    wl_callback* frame_{};
+    bool shown_{false};
+    std::function<void()> wake_;
     bool outputChanged_{false};
     zwp_input_method_v1* method_{};
     zwp_input_panel_v1* panel_{};

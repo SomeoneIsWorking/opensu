@@ -16,6 +16,10 @@
 namespace opensu::input_method {
 namespace {
 
+constexpr wl_callback_listener frameListener{
+    .done = &InputMethodLink::frameShown,
+};
+
 constexpr wl_registry_listener registryListener{
     .global = &InputMethodLink::global,
     .global_remove = &InputMethodLink::globalRemove,
@@ -87,6 +91,9 @@ InputMethodLink::InputMethodLink() : display_{wl_display_connect(nullptr)} {
 }
 
 InputMethodLink::~InputMethodLink() {
+    if (frame_ != nullptr) {
+        wl_callback_destroy(frame_);
+    }
     if (context_ != nullptr) {
         zwp_input_method_context_v1_destroy(context_);
     }
@@ -168,7 +175,7 @@ void InputMethodLink::logicalSize(void* self, zxdg_output_v1* output, std::int32
     }
     found->size = LogicalSize{.width = width, .height = height};
     if (found->name == link->docked_) {
-        link->outputChanged_ = true;
+        link->noteOutputChange();
     }
 }
 
@@ -187,7 +194,14 @@ void InputMethodLink::redock() {
     docked_ = outputs_.front().name;
     zwp_input_panel_surface_v1_set_toplevel(role_, outputs_.front().output,
                                             ZWP_INPUT_PANEL_SURFACE_V1_POSITION_CENTER_BOTTOM);
+    noteOutputChange();
+}
+
+void InputMethodLink::noteOutputChange() {
     outputChanged_ = true;
+    if (wake_) {
+        wake_();
+    }
 }
 
 std::optional<LogicalSize> InputMethodLink::outputSize() const {
@@ -197,6 +211,32 @@ std::optional<LogicalSize> InputMethodLink::outputSize() const {
 
 bool InputMethodLink::takeOutputChange() noexcept {
     return std::exchange(outputChanged_, false);
+}
+
+void InputMethodLink::wakeWith(std::function<void()> wake) {
+    wake_ = std::move(wake);
+}
+
+void InputMethodLink::awaitShown() {
+    if (surface_ == nullptr || frame_ != nullptr) {
+        return;
+    }
+    frame_ = wl_surface_frame(surface_);
+    wl_callback_add_listener(frame_, &frameListener, this);
+}
+
+bool InputMethodLink::takeShown() noexcept {
+    return std::exchange(shown_, false);
+}
+
+void InputMethodLink::frameShown(void* self, wl_callback* callback, std::uint32_t /*time*/) {
+    auto* link = static_cast<InputMethodLink*>(self);
+    wl_callback_destroy(callback);
+    link->frame_ = nullptr;
+    link->shown_ = true;
+    if (link->wake_) {
+        link->wake_();
+    }
 }
 
 void InputMethodLink::activate(void* self, zwp_input_method_v1* /*method*/,
@@ -227,6 +267,7 @@ void InputMethodLink::commitState(void* self, zwp_input_method_context_v1* /*con
 }
 
 void InputMethodLink::dock(wl_surface* surface) {
+    surface_ = surface;
     role_ = zwp_input_panel_v1_get_input_panel_surface(panel_, surface);
     redock();
 }

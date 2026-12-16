@@ -3,11 +3,15 @@
 // as wide as the output it is on and a fifth of its height, drawn by the shell's painter. The
 // pads (SDL's) press what `ui::pressButton` says and a tap presses the key under it; what they
 // type goes to the focused field: characters committed, Delete as BackSpace, Done as Return and
-// the caret as the arrows. The paste is the clipboard's text.
+// the caret as the arrows. The paste is the clipboard's text. It draws only when something it shows
+// changed and its last frame was shown (`PanelFrames`), and sleeps on SDL's events between.
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <optional>
+
+#include <SDL3/SDL_events.h>
 
 #include "display/scale.hpp"
 #include "gamepad/sdl_pads.hpp"
@@ -20,6 +24,7 @@
 #include "keyboard_buttons.hpp"
 #include "on_screen_keyboard.hpp"
 #include "on_screen_keyboard_painter.hpp"
+#include "panel_frames.hpp"
 
 namespace opensu::input_method {
 
@@ -29,7 +34,7 @@ class KeyboardPanel {
     KeyboardPanel(InputMethodLink& link, input::KeyboardStyle style,
                   const std::filesystem::path& assets);
 
-    /// Draws and reads the pads until the compositor ends the program.
+    /// Reads the pads and draws when owed until the compositor ends the program.
     void run();
 
   private:
@@ -53,6 +58,9 @@ class KeyboardPanel {
     ui::OnScreenKeyboardPainter painter_;
     gamepad::SdlPads pads_{true};
     display::DisplayScale scale_{{}};
+    PanelFrames frames_;
+    /// The SDL event the link pushes to wake the loop.
+    std::uint32_t wakeEvent_{SDL_RegisterEvents(1)};
 };
 
 } // namespace opensu::input_method

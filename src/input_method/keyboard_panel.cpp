@@ -12,8 +12,6 @@ namespace {
 
 /// The panel's share of the output's height, as the shell docks it.
 constexpr int heightShare = 5;
-/// How long a quiet loop waits for an event, about a frame.
-constexpr int frameMs = 16;
 
 /// The window, on the input method's connection, which SDL shares rather than opening its own.
 gpu2d::WindowOptions sharing(InputMethodLink& link) {
@@ -40,6 +38,11 @@ KeyboardPanel::KeyboardPanel(InputMethodLink& link, input::KeyboardStyle style,
         SDL_GetPointerProperty(SDL_GetWindowProperties(window_.window()),
                                SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr));
     link_.dock(surface);
+    link_.wakeWith([type = wakeEvent_] {
+        SDL_Event wake{};
+        wake.type = type;
+        SDL_PushEvent(&wake);
+    });
     keyboard_.setStyle(style);
     keyboard_.open(false);
     lucent::info("input-method", "the panel's window is {}",
@@ -55,6 +58,7 @@ void KeyboardPanel::fit() {
         return;
     }
     SDL_SetWindowSize(window_.window(), output->width, output->height / heightShare);
+    frames_.change();
     lucent::info("input-method", "the panel is {}x{} on a {}x{} output", output->width,
                  output->height / heightShare, output->width, output->height);
 }
@@ -71,34 +75,47 @@ std::optional<gpu2d::Point> KeyboardPanel::outputPixels() const {
 
 void KeyboardPanel::run() {
     for (;;) {
-        SDL_Event event;
-        if (SDL_WaitEventTimeout(&event, frameMs)) {
-            do {
-                switch (event.type) {
-                case SDL_EVENT_QUIT:
-                    return;
-                case SDL_EVENT_MOUSE_BUTTON_DOWN:
-                    tap(event.button.x * SDL_GetWindowPixelDensity(window_.window()),
-                        event.button.y * SDL_GetWindowPixelDensity(window_.window()));
-                    break;
-                case SDL_EVENT_FINGER_DOWN: {
-                    const gpu2d::PixelSize size = window_.pixelSize();
-                    tap(event.tfinger.x * static_cast<float>(size.width),
-                        event.tfinger.y * static_cast<float>(size.height));
-                    break;
-                }
-                default:
-                    break;
-                }
-            } while (SDL_PollEvent(&event));
-        }
         if (link_.takeOutputChange()) {
             fit();
+        }
+        if (link_.takeShown()) {
+            frames_.shown();
         }
         for (const gamepad::Event& pad : pads_.takeEvents()) {
             hear(pad);
         }
-        paint();
+        if (frames_.take()) {
+            paint();
+        }
+        SDL_Event event;
+        if (!SDL_WaitEvent(&event)) {
+            lucent::error("input-method", "cannot wait for events: {}", SDL_GetError());
+            return;
+        }
+        do {
+            switch (event.type) {
+            case SDL_EVENT_QUIT:
+                return;
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+                tap(event.button.x * SDL_GetWindowPixelDensity(window_.window()),
+                    event.button.y * SDL_GetWindowPixelDensity(window_.window()));
+                break;
+            case SDL_EVENT_FINGER_DOWN: {
+                const gpu2d::PixelSize size = window_.pixelSize();
+                tap(event.tfinger.x * static_cast<float>(size.width),
+                    event.tfinger.y * static_cast<float>(size.height));
+                break;
+            }
+            case SDL_EVENT_WINDOW_EXPOSED:
+            case SDL_EVENT_WINDOW_RESIZED:
+            case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+            case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+                frames_.change();
+                break;
+            default:
+                break;
+            }
+        } while (SDL_PollEvent(&event));
     }
 }
 
@@ -107,6 +124,7 @@ void KeyboardPanel::hear(const gamepad::Event& event) {
     if (event.kind != gamepad::Event::Kind::Button) {
         return;
     }
+    frames_.change();
     if (event.stick) {
         switch (event.button) {
         case gamepad::Button::Up:
@@ -151,6 +169,7 @@ void KeyboardPanel::tap(float x, float y) {
     for (std::size_t i = 0; i < layout.keys.size(); ++i) {
         if (layout.keys[i].contains(x, y + top)) {
             keyboard_.focusKey(i);
+            frames_.change();
             apply(keyboard_.press());
             return;
         }
@@ -176,10 +195,17 @@ void KeyboardPanel::paint() {
     SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(&window_.device());
     if (commands == nullptr) {
         lucent::error("input-method", "cannot draw: {}", SDL_GetError());
+        frames_.missed();
         return;
     }
     const std::optional<gpu2d::Point> shown = outputPixels();
-    if (const std::optional<gpu2d::Surface> surface = window_.acquire(commands); surface && shown) {
+    const std::optional<gpu2d::Surface> surface = window_.acquire(commands);
+    if (surface) {
+        link_.awaitShown();
+    } else {
+        frames_.missed();
+    }
+    if (surface && shown) {
         const gpu2d::Point output = *shown;
         const float top = output.y - static_cast<float>(window_.pixelSize().height);
         const float dp = scale_.of(window_.window(), {.width = static_cast<int>(output.x),
