@@ -185,7 +185,9 @@ struct Invocation {
 };
 
 /// What umu-run needs to start a Proton build: `PROTONPATH`, `GAMEID` (`gameId`, which picks the
-/// protonfixes), `STORE` (`store`, may be empty) and `UMU_FOLDERS_PATH` under `dataDir`.
+/// protonfixes), `STORE` (`store`, may be empty), `UMU_FOLDERS_PATH` under `dataDir`, and
+/// `PROTON_VERB=run`: Proton's default verb waits for a running wineserver to exit first, so a
+/// game would never join its prefix's session.
 [[nodiscard]] std::vector<std::string> protonEnvironment(const Runner& runner,
                                                          const std::filesystem::path& dataDir,
                                                          std::string_view store,
@@ -235,7 +237,9 @@ struct Prepared {
 /// umu's environment for a Proton build. An added `.exe` is started by the runner itself
 /// (`invocationOf`); a Steam game fumarole installed gets `--wine <binary>`, fumarole keeping its
 /// own prefix, and under a Proton build also `--wrapper <umu-run>` with `protonEnvironment`, so
-/// Proton's launcher runs the game. Any other game is left as it is.
+/// Proton's launcher runs the game. A game in openSU's own prefix shares that prefix's session
+/// (`LaunchSpec::shared`): plain Wine's wineserver, or a Proton holder through umu-run. Any other
+/// game is left as it is.
 [[nodiscard]] Prepared prepare(Game& game, const Choice& choice);
 
 } // namespace opensu::library::wine

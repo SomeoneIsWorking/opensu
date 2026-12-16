@@ -180,6 +180,9 @@ class RecordingPads final : public opensu::gamepad::PadSource {
         claim_ = after;
         blocked = false;
     }
+    void setForwardMap(opensu::gamepad::ForwardMap map) override {
+        map_ = std::move(map);
+    }
     void claim(Claim claim) override {
         claim_ = claim;
     }
@@ -220,6 +223,9 @@ class RecordingPads final : public opensu::gamepad::PadSource {
     }
     [[nodiscard]] bool mapped() const noexcept {
         return !map_.buttons.empty();
+    }
+    [[nodiscard]] const opensu::gamepad::ForwardMap& map() const noexcept {
+        return map_;
     }
 
     int holds{0};
@@ -334,6 +340,27 @@ void aGameTakesTheDesktopsHold() {
     owner.serveDesktop(false);
     expect(!owner.servesDesktop() && pads.claimed() == Claim::Shell,
            "outside a desktop nothing is held for it: inside Gamescope the shell's claim");
+}
+
+/// With several games the one in front plays with its own mapping, on the same virtual pads.
+void theGameInFrontHasItsMapping() {
+    const opensu::input::Shortcuts shortcuts;
+    opensu::input::ChordSet chords{shortcuts};
+    RecordingPads pads;
+    PadOwner owner{pads, chords};
+    opensu::input::ButtonMap first;
+    expect(first.setButton(Button::A, opensu::input::PadOutput{Button::B}).empty(),
+           "the first game maps A to B");
+    const opensu::input::ButtonMap second;
+    owner.playWith(first);
+    expect(!pads.mapped(), "no game holds the pads: nothing is mapped");
+    static_cast<void>(owner.hold(second, opensu::gamepad::WiiRemoteHold::AsPads));
+    expect(!pads.mapped(), "the game started last plays unmapped");
+    owner.playWith(first);
+    expect(pads.holds == 1 && pads.releases == 0 && pads.map() == owner.forwarding(first),
+           "the first game in front again: its mapping, the same pads");
+    owner.playWith(second);
+    expect(pads.holds == 1 && pads.map() == owner.forwarding(second), "and back");
 }
 
 /// Gamescope's focus as the test sets it.
@@ -459,6 +486,7 @@ void theStageCountsOnlyInAGame() {
 } // namespace
 
 int main() try {
+    theGameInFrontHasItsMapping();
     aDesktopBigPictureIsLeftAlone();
     theClaimFollowsTheFocus();
     behindAnotherWindowOnlyGuideIsHeard();

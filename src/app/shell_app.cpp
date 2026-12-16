@@ -1333,6 +1333,20 @@ const library::Game* ShellApp::gameInFront() const {
     return &launches_.front();
 }
 
+void ShellApp::padsFollowFront() {
+    if (!padOwner_.held() || !launches_.running()) {
+        padsGame_.clear();
+        return;
+    }
+    const library::Game& front = launches_.front();
+    if (front.id == padsGame_) {
+        return;
+    }
+    padsGame_ = front.id;
+    padOwner_.playWith(mappings_.forGame(front));
+    lucent::info("pads", "the pads play with {}'s mapping", front.title);
+}
+
 const library::Game& ShellApp::gamePlaying() const {
     return remotePlay_.streaming() ? remotePlay_.game() : launches_.front();
 }
@@ -2445,6 +2459,7 @@ int ShellApp::run() {
         shell_.setPictureInFront(stageInFront() && !shell_.inGame());
         presentation_.showOn(remotePlay_.playerScreen());
         presentation_.follow(gameInFront(), launches_.running() ? &launches_.front() : nullptr);
+        padsFollowFront();
         // One game here is Gamescope's to pick; among several the chosen one is in front.
         stageFront_->want(StageFront::Layer::Game, launches_.count() > 1
                                                        ? launches_.processes()

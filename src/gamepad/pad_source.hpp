@@ -111,6 +111,9 @@ class PadSource {
     virtual HeldPads hold(ForwardMap map, WiiRemoteHold remotes) = 0;
     /// The game is over: the map is dropped and `after` (Free or Shell) applies.
     virtual void release(Claim after) = 0;
+    /// While held, the virtual pads send what `map` says from now on, the same pads kept and
+    /// nothing else changed. Returns once applied.
+    virtual void setForwardMap(ForwardMap map) = 0;
     /// Moves between claims of the same game state: Game and Away while a game runs, Shell and
     /// Free otherwise. Returns once applied.
     virtual void claim(Claim claim) = 0;

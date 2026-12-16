@@ -131,6 +131,15 @@ void PadOwner::drop() {
     syncChords();
 }
 
+void PadOwner::playWith(const input::ButtonMap& map) {
+    if (!held()) {
+        return;
+    }
+    chords_.setGame(map.chords());
+    syncChords();
+    pads_.setForwardMap(forwarding(map));
+}
+
 void PadOwner::release() {
     drop();
     holdForDesktop();

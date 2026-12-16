@@ -68,6 +68,7 @@ class SdlPads final : public PadSource {
     void release(Claim after) override;
     void claim(Claim claim) override;
     void setBlocked(bool blocked) override;
+    void setForwardMap(ForwardMap map) override;
     void setChords(ChordTriggers chords) override;
     /// SDL applies its own calibration and gives games no virtual pad.
     void setCalibrations(PadCalibrations calibrations) override;

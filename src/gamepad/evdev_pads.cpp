@@ -267,6 +267,12 @@ void EvdevPads::setBlocked(bool blocked) {
     wake();
 }
 
+void EvdevPads::setForwardMap(ForwardMap map) {
+    std::unique_lock lock{mutex_};
+    wanted_.map = std::move(map);
+    awaitApplied(lock, ++wanted_.serial);
+}
+
 void EvdevPads::setChords(ChordTriggers chords) {
     std::unique_lock lock{mutex_};
     wanted_.chords = std::move(chords);

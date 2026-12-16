@@ -124,6 +124,7 @@ class EvdevPads final : public PadSource {
     void setBlocked(bool blocked) override;
 
     /// The chords whose buttons never reach the game (`ChordGate`); returns once applied.
+    void setForwardMap(ForwardMap map) override;
     void setChords(ChordTriggers chords) override;
     void setWiiPointerRange(const WiiPointerRange& range) override;
 

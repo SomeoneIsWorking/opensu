@@ -17,7 +17,8 @@
 // when it takes them back, so a switch leaves nothing held on either side.
 //
 // At launch the game's mapping goes to the chords in force (its game chords) and to the pads
-// (`gamepad::ForwardMap`); at its end both are dropped. The chords in force reach the pads whenever
+// (`gamepad::ForwardMap`); with several games, the one in front's takes over (`playWith`); at the
+// end both are dropped. The chords in force reach the pads whenever
 // they change, and the game's virtual pads rest while a menu is up.
 //
 // While a page of openSU's own Steam waits on the player in Big Picture (the SteamGridDB
@@ -91,6 +92,9 @@ class PadOwner {
     /// What the pads forward for a game playing with `map`, the shell's chords kept for openSU
     /// : what `hold` gives the local pads and remote play sends the host.
     [[nodiscard]] gamepad::ForwardMap forwarding(const input::ButtonMap& map) const;
+    /// Another game is in front while a game holds the pads: its chords and mapping take over on
+    /// the same virtual pads; nothing while no game holds them.
+    void playWith(const input::ButtonMap& map);
     /// The game is over: its chords are dropped and the pads go back to the shell's claim.
     void release();
     /// Whether a game holds the pads.

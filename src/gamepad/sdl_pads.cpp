@@ -318,6 +318,9 @@ void SdlPads::rumble(const Rumble& rumble) {
     }
 }
 
+void SdlPads::setForwardMap(ForwardMap /*map*/) {
+}
+
 void SdlPads::setChords(ChordTriggers /*chords*/) {
 }
 

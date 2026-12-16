@@ -435,6 +435,24 @@ void protonLaunchesGetTheirUmuId(const fs::path& dir) {
     expect(fumarole.launch.shared && fumarole.launch.shared->environment == viaUmu.environment &&
                fumarole.launch.shared->start.back() == choice.umuRun.string(),
            "fumarole's Wine session runs through umu-run as its games do");
+    Game gog = windowsGame(Source::Gog, "1207658883");
+    Game epic = windowsGame(Source::Epic, "catnip");
+    const wine::Prepared gogPrepared = wine::prepare(gog, choice);
+    static_cast<void>(wine::prepare(epic, choice));
+    const fs::path prefix = valueOf(gogPrepared.environment, "WINEPREFIX");
+    expect(gog.launch.shared && gog.launch.shared == epic.launch.shared &&
+               gog.launch.shared->key == prefix.string() &&
+               gog.launch.shared->start.at(3) == choice.umuRun.string() &&
+               gog.launch.shared->stop ==
+                   std::vector<std::string>{(proton / "files/bin/wineserver").string(), "-k"} &&
+               valueOf(gog.launch.shared->environment, "WINEPREFIX") == prefix.string() &&
+               valueOf(gog.launch.shared->environment, "PROTONPATH") == proton.string() &&
+               valueOf(gogPrepared.environment, "PROTON_VERB") == "run",
+           "GOG and Epic games under Proton share their prefix's session, held through umu-run");
+    expect(fs::is_regular_file(prefix / "opensu-session.js") && gog.launch.shared &&
+               gog.launch.shared->start.at(5).starts_with("Z:\\") &&
+               gog.launch.shared->start.at(5).ends_with("\\opensu-session.js"),
+           "the session's holder script is written into the prefix, named as Wine sees it");
     choice.umu = nullptr;
     expect(gameIdOf(windowsGame(Source::Gog, "1207658883")) == "umu-0",
            "no database read yet: umu-0");

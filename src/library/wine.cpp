@@ -5,6 +5,8 @@
 #include <initializer_list>
 #include <system_error>
 
+#include "fileio/atomic_write.hpp"
+#include "fileio/host_path.hpp"
 #include "ge_proton.hpp"
 #include "launch/command.hpp"
 #include "lucent/log.h"
@@ -72,6 +74,46 @@ std::optional<SharedSession> prefixSession(const Runner& runner, const fs::path&
              server.string(), runner.wine.string()},
         .stop = {server.string(), "-k"},
         .environment = std::move(environment)};
+}
+
+/// The line the Proton session's holder prints once Wine is up in its prefix.
+constexpr std::string_view protonSessionReady = "openSU-session-ready";
+
+/// The Proton session's holder in `prefix`: a script Wine's `cscript` runs, which boots the
+/// session, says so and sleeps for good. Windows programs under umu-run get no stdin, so nothing
+/// that waits on input can hold it.
+fs::path protonHolder(const fs::path& prefix) {
+    return prefix / "opensu-session.js";
+}
+
+/// Writes `protonHolder(prefix)`; false with `error` when it cannot.
+bool writeProtonHolder(const fs::path& prefix, std::string& error) {
+    const std::string script = "new ActiveXObject(\"WScript.Shell\").Run(\"wineboot\", 0, true);\n"
+                               "WScript.Echo(\"" +
+                               std::string{protonSessionReady} +
+                               "\");\n"
+                               "for (;;) WScript.Sleep(2147483647);\n";
+    return fileio::writeWhole(protonHolder(prefix), script, error);
+}
+
+/// Proton `runner`'s session in `prefix` through `umuRun`, the shape of fumarole's: the holder
+/// (`protonHolder`) keeps a container whose wineserver, services and desktop the games' umu-run
+/// join; up once it prints `protonSessionReady` to the file the start watches. Ended by the
+/// build's own `wineserver -k` after the last game.
+SharedSession protonSession(const Runner& runner, const fs::path& prefix, const fs::path& umuRun,
+                            const fs::path& dataDir) {
+    std::vector<std::string> environment{"WINEPREFIX=" + prefix.string()};
+    std::ranges::move(protonEnvironment(runner, dataDir, "", umu::unknownGameId),
+                      std::back_inserter(environment));
+    return SharedSession{.key = prefix.string(),
+                         .start = {"/bin/sh", "-c",
+                                   R"(: >"$1" && { "$0" cscript //nologo "$2" >"$1" 2>&1 & }
+until grep -q "^$3" "$1"; do kill -0 $! 2>/dev/null || exit 1; sleep 0.2; done)",
+                                   umuRun.string(), (prefix / "opensu-session.log").string(),
+                                   fileio::pathInWine(protonHolder(prefix)),
+                                   std::string{protonSessionReady}},
+                         .stop = {(runner.wine.parent_path() / "wineserver").string(), "-k"},
+                         .environment = std::move(environment)};
 }
 
 template <typename Accept>
@@ -353,7 +395,8 @@ std::optional<Runner> runnerOf(const Choice& choice, const std::string& gameId) 
 std::vector<std::string> protonEnvironment(const Runner& runner, const fs::path& dataDir,
                                            std::string_view store, std::string_view gameId) {
     return {"PROTONPATH=" + runner.proton.string(), "GAMEID=" + std::string{gameId},
-            "STORE=" + std::string{store}, "UMU_FOLDERS_PATH=" + umuFolders(dataDir).string()};
+            "STORE=" + std::string{store}, "UMU_FOLDERS_PATH=" + umuFolders(dataDir).string(),
+            "PROTON_VERB=run"};
 }
 
 Invocation invocationOf(const Runner& runner, const fs::path& prefix, const fs::path& umuRun,
@@ -482,7 +525,14 @@ Prepared prepare(Game& game, const Choice& choice) {
         game.launch.args.insert(game.launch.args.begin(), invocation.command.begin() + 1,
                                 invocation.command.end());
         game.launch.program = invocation.command.front();
-        game.launch.shared = prefixSession(*runner, prefix);
+        if (runner->proton.empty()) {
+            game.launch.shared = prefixSession(*runner, prefix);
+        } else if (std::string error; writeProtonHolder(prefix, error)) {
+            game.launch.shared = protonSession(*runner, prefix, choice.umuRun, choice.dataDir);
+        } else {
+            return {.refusal = "Could not prepare the Wine prefix for " + game.title + ": " + error,
+                    .environment = {}};
+        }
         lucent::info("wine", "{} runs under {} in {}", game.title, runner->name, prefix.string());
         return {.refusal = {}, .environment = std::move(invocation.environment)};
     }
@@ -497,6 +547,11 @@ Prepared prepare(Game& game, const Choice& choice) {
         invocationOf(*runner, prefix, choice.umuRun, choice.dataDir, umuStore(game.source), gameId);
     game.launch.args.insert(game.launch.args.end(),
                             {"--no-wine", "--wrapper", shellWord(invocation.command.front())});
+    if (std::string error; !writeProtonHolder(prefix, error)) {
+        return {.refusal = "Could not prepare the Wine prefix for " + game.title + ": " + error,
+                .environment = {}};
+    }
+    game.launch.shared = protonSession(*runner, prefix, choice.umuRun, choice.dataDir);
     lucent::info("wine", "{} runs under {} through umu-run in {}, GAMEID {}", game.title,
                  runner->name, prefix.string(), gameId);
     return {.refusal = {}, .environment = std::move(invocation.environment)};

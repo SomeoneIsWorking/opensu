@@ -1,7 +1,7 @@
 ---
 id: 324
 title: Run more than one game at a time, Wine games side by side in one prefix
-status: in progress
+status: done
 created: 2026-12-16
 ---
 
@@ -54,6 +54,19 @@ fumarole's side is its plan `docs/plans/concurrent-games-one-prefix.md`.
   second umu-run joins the first's wineserver); closing Escape Goat and then Zuma Deluxe left the
   others running and on screen; the last game out ran `fumarole prefix stop` and the shared scope
   ended.
-- Not built: a shared session for Proton through umu-run in openSU's own prefix (Epic and GOG
-  Windows installs), so a Proton game's wineserver there still lives in the first game's group.
-  The pads' mapping follows the game started last, not the one in front.
+- Built: Proton games in openSU's own prefixes (Epic and GOG Windows installs, own `.exe` games)
+  share a session the same way. umu-run's Windows programs get no stdin, so `cmd` waiting on a
+  pipe exits at once there; the holder is `cscript` running `opensu-session.js`, which openSU
+  writes into the prefix: it runs `wineboot`, prints a ready line and sleeps. Every umu-run gets
+  `PROTON_VERB=run`, as fumarole's do, since Proton's default verb waits for the running
+  wineserver to exit and a second game would never start. After the last game the build's own
+  `wineserver -k` ends it.
+- Shown on Fedora (2026-12-16, `scratch/p324a/`): Nuclear Throne and Minit (Epic, GE-Proton 11-19)
+  in `wine-prefix`: the shared scope held the holder, wineserver, services and explorer, each game's
+  scope only its umu-run container and its game; `/game/front` showed each in turn; closing Minit
+  left Nuclear Throne running and on screen (`stays up for 1 more games`); the last game out ran
+  `wineserver -k` (exit 0) and the shared scope ended. Minit showed its own GameMaker error box
+  (an async HTTP event) in that run.
+- Built: the pads play with the mapping of the game in front (`PadOwner::playWith`,
+  `ShellApp::padsFollowFront`), on the same virtual pads. Shown in that run: `/game/front` logged
+  `the pads play with Nuclear Throne's mapping`, then Minit's, as each came to the front.

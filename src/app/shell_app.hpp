@@ -470,6 +470,8 @@ class ShellApp final {
     /// The game whose window is in front: the running game, unless Gamescope's focus is on
     /// another window; null when none.
     [[nodiscard]] const library::Game* gameInFront() const;
+    /// The pads play with the mapping of the game in front, once it changes while games run.
+    void padsFollowFront();
     /// The game the player plays while one runs: the remote one while streaming, else the one
     /// launched here. Its settings are what Quick settings' Game tab and the Guide open.
     [[nodiscard]] const library::Game& gamePlaying() const;
@@ -1941,6 +1943,8 @@ class ShellApp final {
     /// Who has the pads: the shell, the running launch with its mapping, or another window.
     /// Main loop only.
     PadOwner padOwner_{*pads_, shell_.chords()};
+    /// The game whose mapping the held pads play with (`padsFollowFront`).
+    std::string padsGame_;
     /// Touches at the left edge stay the shell's over a game.
     EdgeTouch edgeTouch_;
     /// Where the real Wii Remotes are looked for, for the Devices page and a Wii game's launch.
