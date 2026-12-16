@@ -38,8 +38,9 @@ list (`chordHint` `guide`), so the hold path itself works.
   one report per short press and other codes, `KEY_F17`/`KEY_F18` or Ctrl+Alt+Del depending on its
   mode, for a long press). `gamepad::HandheldButtons` plays `KEY_F16` as a Guide tap and ignores the
   rest, so a hold is never seen as one. Not fixable in openSU: the MCU does not report the hold.
-  The proper fix is the one-device kernel driver, opensu-os plan 25; until then the Start + Select
-  stand-in gives a held Guide.
+  No kernel driver fixes it either (opensu-os plan 25, blocked 2026-12-16): the one-device driver
+  exists only for the Ally X, and the RC71L's MCU sends Command Center as one report per short
+  press, its long press as its own Ctrl+Alt+Del. The Start + Select stand-in gives a held Guide.
 
 ## Fix
 
