@@ -1,13 +1,14 @@
 // scaling_settings — a game's render resolution and upscaling, as the setting layers keep it, the
-// Steam Deck's per-game "Game resolution" and "Scaling filter". `scaling.resolution` is a share of
-// the screen that keeps its shape (the screen's own, or 5/6, 3/4, 2/3, 1/2 of it, read as the size
-// it comes to on the screen); `scaling.filter` how Gamescope fills the screen from it (Linear, FSR,
-// NIS, Nearest, Integer); `scaling.sharpness` FSR's and NIS's sharpening. A remote game's picture
-// is enlarged by this openSU as the host's guest, with the same two keys in the remote game's
-// layers: the guest's filters (all but NIS) and FSR's sharpening. The keys, their schema
-// declarations, a game's values resolved into what Gamescope's root atoms or the guest's drawing
-// take, and the one-line summary the editor shows. Every Gamescope default leaves Gamescope as it
-// starts: full size, linear; a guest enlarges with FSR unless told otherwise.
+// Steam Deck's per-game "Game resolution" and "Scaling filter". `scaling.resolution` is a size that
+// keeps the screen's shape: 4K (2160 pixels tall, shrunk to the screen), or a share of the screen
+// (its own, or 5/6, 3/4, 2/3, 1/2 of it), read as the size it comes to on the screen;
+// `scaling.filter` how Gamescope fills the screen from it (Linear, FSR, NIS, Nearest, Integer);
+// `scaling.sharpness` FSR's and NIS's sharpening. A remote game's picture is enlarged by this
+// openSU as the host's guest, with the same two keys in the remote game's layers: the guest's
+// filters (all but NIS) and FSR's sharpening. The keys, their schema declarations, a game's values
+// resolved into what Gamescope's root atoms or the guest's drawing take, and the one-line summary
+// the editor shows. Every Gamescope default leaves Gamescope as it starts: full size, linear; a
+// guest enlarges with FSR unless told otherwise.
 #pragma once
 
 #include <array>
@@ -42,15 +43,18 @@ struct ScalingSettings {
     /// The share of the screen's size the game sees, as a fraction; 1/1 is the screen's own.
     std::uint32_t numerator{1};
     std::uint32_t denominator{1};
+    /// How tall a screen the game sees instead of a share, as wide as the screen's shape makes
+    /// it; 0 for a share.
+    std::uint32_t lines{0};
     ScalingFilter filter{ScalingFilter::Linear};
     /// FSR's and NIS's sharpening, 0 to 100 in steps of 5.
     std::uint32_t sharpnessPercent{90};
 
     bool operator==(const ScalingSettings&) const = default;
 
-    /// Whether the game sees a smaller screen.
-    [[nodiscard]] bool reduced() const noexcept {
-        return numerator != denominator;
+    /// Whether the game sees another size than the screen's own.
+    [[nodiscard]] bool resized() const noexcept {
+        return lines != 0 || numerator != denominator;
     }
     /// The size the game sees on `screen`, each side rounded to an even number of pixels.
     [[nodiscard]] ScreenSize renderSize(ScreenSize screen) const noexcept;
@@ -77,6 +81,9 @@ inline constexpr ChoiceKey guestFilterKey{"scaling.filter", "Upscaling", scaling
 inline constexpr std::string_view scalingResolutionKey = "scaling.resolution";
 /// The kept spelling of the screen's own size.
 inline constexpr std::string_view scalingFullSize = "full";
+/// The kept spelling of 4K, and how tall a screen it is.
+inline constexpr std::string_view scaling4k = "4k";
+inline constexpr std::uint32_t scaling4kLines = 2160;
 /// FSR and NIS sharpening: 0 to 100 percent in steps of 5, Gamescope's 20 steps.
 inline constexpr std::string_view scalingSharpnessKey = "scaling.sharpness";
 inline constexpr Setting::Range scalingSharpnessRange{0, 100, 5};

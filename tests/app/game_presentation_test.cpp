@@ -149,6 +149,41 @@ void theGameSeesThePlayersScreen(const fs::path& root) {
     expect(writes.empty(), "the same screen writes nothing");
 }
 
+void fourKDrawsMoreThanTheScreen(const fs::path& root) {
+    app::GameSettings gameSettings{settings::GameSettingsStore{root / "four-k.json"},
+                                   root / "four-k-settings.json", [](const std::string&) {
+                                   }};
+    gameSettings.layers().set(settings::Layer{settings::Layer::Kind::Game, "big"},
+                              settings::scalingResolutionKey, std::string{settings::scaling4k});
+    std::vector<std::string> writes;
+    app::GamePresentation presentation{gameSettings, std::make_unique<RecordingOutput>(writes), [] {
+                                           return std::optional<fs::path>{};
+                                       }};
+    presentation.setScreen(settings::ScreenSize{1280, 800});
+    const library::Game game = gameNamed("big");
+    presentation.follow(nullptr, &game);
+    expect(std::ranges::find(writes, "resize 3456x2160") != writes.end(),
+           "4K is 2160 tall in the screen's shape, shrunk to the screen");
+
+    settings::Schema wide;
+    settings::declareScaling(wide, settings::ScreenSize{1280, 800}, settings::Upscaler::Gamescope);
+    settings::Schema tall;
+    settings::declareScaling(tall, settings::ScreenSize{3840, 2160}, settings::Upscaler::Gamescope);
+    const auto offers4k = [](const settings::Schema& schema) {
+        const settings::Setting* row = schema.find(settings::scalingResolutionKey);
+        return row != nullptr && std::ranges::any_of(row->choices, [](const auto& choice) {
+                   return choice.key == settings::scaling4k && choice.label == "4K: 3456 x 2160";
+               });
+    };
+    expect(offers4k(wide), "a smaller screen offers 4K, named by its size");
+    const settings::Setting* tallRow = tall.find(settings::scalingResolutionKey);
+    expect(tallRow != nullptr && std::ranges::none_of(tallRow->choices,
+                                                      [](const auto& choice) {
+                                                          return choice.key == settings::scaling4k;
+                                                      }),
+           "a 4K screen leaves it out");
+}
+
 void summariesNoteTheSession(const fs::path& root) {
     app::GameSettings gameSettings{settings::GameSettingsStore{root / "outside.json"},
                                    root / "settings.json", [](const std::string&) {
@@ -208,6 +243,7 @@ int main() try {
     const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "game_presentation"};
     followsAndWritesChangesOnly(scratch.path());
     theGameSeesThePlayersScreen(scratch.path());
+    fourKDrawsMoreThanTheScreen(scratch.path());
     summariesNoteTheSession(scratch.path());
     streamRateResolves(scratch.path());
     std::puts("game_presentation: ok");

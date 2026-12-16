@@ -9,14 +9,16 @@
 namespace opensu::settings {
 namespace {
 
-/// A kept resolution and the share of the screen it stands for.
+/// A kept resolution and the share of the screen, or the height, it stands for.
 struct Share {
     std::string_view key;
     std::uint32_t numerator;
     std::uint32_t denominator;
+    std::uint32_t lines{0};
 };
 
-constexpr std::array<Share, 5> shares{{
+constexpr std::array<Share, 6> shares{{
+    {scaling4k, 1, 1, scaling4kLines},
     {scalingFullSize, 1, 1},
     {"83", 5, 6},
     {"75", 3, 4},
@@ -34,9 +36,13 @@ std::string sizeText(ScreenSize size) {
 }
 
 std::string shareLabel(const Share& share, std::optional<ScreenSize> screen) {
-    const ScalingSettings scaled{.numerator = share.numerator, .denominator = share.denominator};
+    const ScalingSettings scaled{
+        .numerator = share.numerator, .denominator = share.denominator, .lines = share.lines};
     if (share.key == scalingFullSize) {
         return screen ? "Full: " + sizeText(*screen) : std::string{"Full"};
+    }
+    if (share.key == scaling4k) {
+        return screen ? "4K: " + sizeText(scaled.renderSize(*screen)) : std::string{"4K"};
     }
     if (!screen) {
         return std::string{share.key} + "% of the screen";
@@ -78,8 +84,15 @@ bool sharpens(const SettingLookup& applies) {
 } // namespace
 
 ScreenSize ScalingSettings::renderSize(ScreenSize screen) const noexcept {
-    if (!reduced()) {
+    if (!resized() || screen.height <= 0) {
         return screen;
+    }
+    if (lines != 0) {
+        return ScreenSize{
+            evenOf(static_cast<std::uint64_t>(screen.width) * lines,
+                   static_cast<std::uint32_t>(screen.height)),
+            static_cast<int>(lines),
+        };
     }
     return ScreenSize{
         evenOf(static_cast<std::uint64_t>(screen.width) * numerator, denominator),
@@ -111,10 +124,14 @@ void declareScaling(Schema& schema, std::optional<ScreenSize> screen, Upscaler u
     Setting resolution;
     resolution.key = std::string{scalingResolutionKey};
     resolution.label = "Resolution";
-    resolution.help =
-        "Lower runs faster: the game draws fewer pixels and is upscaled to the screen";
+    resolution.help = "Lower runs faster: the game draws fewer pixels and is upscaled to the "
+                      "screen; 4K draws more and is shrunk to it, sharper and slower";
     resolution.section = std::string{scalingSection};
     for (const Share& share : shares) {
+        // No larger than the screen there.
+        if (share.lines != 0 && screen && screen->height >= static_cast<int>(share.lines)) {
+            continue;
+        }
         resolution.choices.push_back(
             SettingChoice{std::string{share.key}, shareLabel(share, screen)});
     }
@@ -160,6 +177,7 @@ ScalingSettings resolveScaling(const SettingLookup& applies, std::string_view wh
         if (share != shares.end()) {
             settings.numerator = share->numerator;
             settings.denominator = share->denominator;
+            settings.lines = share->lines;
         } else {
             lucent::warn("settings", "{}: {} is not a resolution; using the full size", where,
                          resolution);
@@ -185,10 +203,12 @@ std::string scalingSummary(const ScalingSettings& settings, std::optional<Screen
         }
         return text;
     }
-    if (!settings.reduced()) {
+    if (!settings.resized()) {
         text = "Full size";
     } else if (screen) {
         text = sizeText(settings.renderSize(*screen));
+    } else if (settings.lines != 0) {
+        text = "4K";
     } else {
         text = std::to_string((100 * settings.numerator + settings.denominator / 2) /
                               settings.denominator) +
