@@ -35,6 +35,8 @@ namespace opensu::ui {
 
 /// Whether the home screen's chrome is dark for the theme's ground (iiSU ya0.e).
 [[nodiscard]] bool chromeDark(const theme::Palette& palette) noexcept;
+/// The HUD's glass and the ink on it for the theme's palette.
+[[nodiscard]] GlassLook glassLook(const theme::Palette& palette) noexcept;
 
 class Hud {
   public:

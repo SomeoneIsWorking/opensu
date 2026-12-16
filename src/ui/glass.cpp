@@ -30,18 +30,20 @@ constexpr Colour shadowColour{0, 0, 0, 36};
 
 } // namespace
 
-void GlassPainter::paint(Canvas& canvas, const Rect& body) const {
-    paint(canvas, body, body.height * 0.5f);
+void GlassPainter::paint(Canvas& canvas, const Rect& body, bool dark) const {
+    paint(canvas, body, body.height * 0.5f, dark);
 }
 
-void GlassPainter::paint(Canvas& canvas, const Rect& body, float radius) const {
+void GlassPainter::paint(Canvas& canvas, const Rect& body, float radius, bool dark) const {
     // STOPGAP: only ea3.e's fill is drawn because ea3.n's blur, border and shadow layers are not
     // in the spec.
+    const Colour from = dark ? darkFrom : glassFrom;
+    const Colour to = dark ? darkTo : glassTo;
     const float span = std::max(body.width * body.width + body.height * body.height, 1.0f);
-    fillRoundRect(canvas, RoundRect{body, radius}, [body, span](Point point, float) {
+    fillRoundRect(canvas, RoundRect{body, radius}, [body, span, from, to](Point point, float) {
         // Compose resolves the infinite end offset to the size, so the axis is (w, h).
         const float t = ((point.x - body.x) * body.width + (point.y - body.y) * body.height) / span;
-        return mix(glassFrom, glassTo, std::clamp(t, 0.0f, 1.0f));
+        return mix(from, to, std::clamp(t, 0.0f, 1.0f));
     });
 }
 

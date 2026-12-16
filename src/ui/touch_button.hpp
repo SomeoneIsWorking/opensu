@@ -17,8 +17,9 @@ inline constexpr float touchButtonDp = 52.0f;
 
 class TouchButtonPainter {
   public:
-    /// Draws `button` filling `body`; `lit` while the pointer rests on it.
-    void paint(Canvas& canvas, TouchButton button, const Rect& body, float dp, bool lit) const;
+    /// Draws `button` filling `body` in `look`; `lit` while the pointer rests on it.
+    void paint(Canvas& canvas, TouchButton button, const Rect& body, float dp,
+               const GlassLook& look, bool lit) const;
 
   private:
     GlassPainter glass_;

@@ -1,7 +1,7 @@
 ---
 id: 301
 title: Dark interface themes as themes of their own
-status: planned
+status: done
 created: 2026-12-15
 ---
 
@@ -19,3 +19,13 @@ every interface theme support a dark mode, add separate dark themes.
   the tokens the theme format already has; a token the dark look cannot express is added to the
   format for every theme, not special-cased.
 - Shown as screenshots of Home, a game's details and Settings in each dark theme.
+
+## Progress
+
+- 2026-12-16: `glass-dark` (iiSU Dark: dark violet-grey palette, the dotted ground, iiSU's tiles)
+  and `channels-dark` (Channels Dark: Channels' pages and channel tiles on a slate ground, its
+  font, cues and loop copied into the folder) ship, using only existing tokens. The top bar's glass
+  pills, breadcrumbs, status pill and touch buttons drew iiSU's light glass and ink whatever the
+  theme; they now take the dark glass by the ground's luminance and the theme's `chromeInk`
+  (`ui::glassLook`), so Glass keeps its look and Channels' chrome ink reaches the breadcrumbs.
+  Shown in a hidden openSU: Home, Aurora Quest's details and Settings › Appearance in each.

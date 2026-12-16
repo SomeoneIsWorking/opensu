@@ -6,14 +6,14 @@ namespace {
 /// The icon's square and its stroke, in dp (xe4.i's 24 dp icon, Material's 2 dp stroke).
 constexpr float iconDp = 24.0f;
 constexpr float strokeDp = 2.5f;
-constexpr Colour ink{0x4D, 0x46, 0x55, 255};
 constexpr Colour light{0xFF, 0xFF, 0xFF, 90};
 
 } // namespace
 
 void TouchButtonPainter::paint(Canvas& canvas, TouchButton button, const Rect& body, float dp,
-                               bool lit) const {
-    glass_.paint(canvas, body);
+                               const GlassLook& look, bool lit) const {
+    glass_.paint(canvas, body, look.dark);
+    const Colour ink = look.ink;
     if (lit) {
         canvas.fillRoundRect(onCanvas(body), body.height * 0.5f, light);
     }

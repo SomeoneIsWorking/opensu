@@ -4,14 +4,15 @@
 #include <string>
 
 #include "gpu2d/ui/text_fit.hpp"
+#include "round_shape.hpp"
 
 namespace opensu::ui {
 namespace {
 
-// The ink the hint glyphs and the title pill share, and a softer one for the levels above.
-constexpr Colour currentInk{0x4D, 0x46, 0x55, 255};
-constexpr Colour pastInk{0x4D, 0x46, 0x55, 170};
+// The levels above the current one in a softer ink, and the hover under a level.
+constexpr float pastAlpha = 170.0f / 255.0f;
 constexpr Colour hoverFill{0x2B, 0x27, 0x33, 31};
+constexpr Colour darkHoverFill{0xFF, 0xFF, 0xFF, 31};
 
 } // namespace
 
@@ -27,24 +28,26 @@ BreadcrumbLayout BreadcrumbPainter::layout(const Trail& trail, const BreadcrumbF
 }
 
 void BreadcrumbPainter::paint(Canvas& canvas, const Trail& trail, const BreadcrumbLayout& layout,
-                              const TitlePillMetrics& text, float dp,
+                              const TitlePillMetrics& text, float dp, const GlassLook& look,
                               std::optional<std::size_t> hovered) const {
     if (trail.empty() || layout.cells.size() != trail.size()) {
         return;
     }
-    glass_.paint(canvas, layout.bar);
+    glass_.paint(canvas, layout.bar, look.dark);
+    const Colour pastInk = withAlpha(look.ink, pastAlpha);
     const float style = text.fontSize * dp;
     for (std::size_t i = 0; i < trail.size(); ++i) {
         const Rect& cell = layout.cells[i];
         const bool last = i + 1 == trail.size();
         if (hovered == i && isPlace(trail[i])) {
             const Rect hover{cell.x, cell.y + cell.height * 0.14f, cell.width, cell.height * 0.72f};
-            canvas.fillRoundRect(onCanvas(hover), cornerRadius(hover, 0.5f), hoverFill);
+            canvas.fillRoundRect(onCanvas(hover), cornerRadius(hover, 0.5f),
+                                 look.dark ? darkHoverFill : hoverFill);
         }
         const std::string label =
             gpu2d::ui::fitted(text_, trail[i].label, layout.textWidths[i], style);
         text_.drawCentred(canvas, label, Point{cell.x + crumbCellPadDp * dp, cell.centreY()}, style,
-                          last ? currentInk : pastInk);
+                          last ? look.ink : pastInk);
         if (!last) {
             const float x = layout.chevrons[i];
             const float half = cell.height * 0.1f;

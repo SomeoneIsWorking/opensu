@@ -12,10 +12,6 @@
 namespace opensu::ui {
 namespace {
 
-// iiSU res/drawable/battery_*_dark.png ink.
-constexpr Colour iconInk{0x4D, 0x46, 0x55, 255};
-// STOPGAP: text uses the icons' ink because a32.p's ja3 text colours are not in the spec.
-constexpr Colour textInk = iconInk;
 // iiSU res/values/strings.xml status_separator_pipe.
 constexpr const char* separator = "|";
 
@@ -60,13 +56,13 @@ float wholePixels(float grid, float k) noexcept {
 }
 
 /// The charging bolt at the icon's (x, y), `k` pixels per grid unit, inside its edge.
-void paintBolt(Canvas& canvas, float x, float y, float k, Colour colour) {
+void paintBolt(Canvas& canvas, float x, float y, float k, Colour colour, Colour ink) {
     std::array<Point, bolt.size()> points{};
     for (std::size_t i = 0; i < bolt.size(); ++i) {
         points[i] = Point{x + bolt[i].x * k, y + bolt[i].y * k};
     }
     for (std::size_t i = 0; i < points.size(); ++i) {
-        canvas.line(points[i], points[(i + 1) % points.size()], boltEdgeWidth * k, iconInk);
+        canvas.line(points[i], points[(i + 1) % points.size()], boltEdgeWidth * k, ink);
     }
     // The top half's triangle covers its notch's corner 5; two triangles make the bottom half.
     canvas.triangle(points[0], points[1], points[2], colour);
@@ -80,7 +76,7 @@ void StatusPillPainter::paint(Canvas& canvas, const StatusPillView& view) {
     const StatusPillMetrics& m = view.metrics;
     const float dp = view.dp;
     const Rect& body = view.body;
-    glass_.paint(canvas, body);
+    glass_.paint(canvas, body, view.look.dark);
     paintLaunchers(canvas, view);
     const float centreY = body.centreY();
     // The text row (iiSU a32.p): clock | NN% battery.
@@ -95,17 +91,17 @@ void StatusPillPainter::paint(Canvas& canvas, const StatusPillView& view) {
     float pen = body.x + view.launcherColumn + m.paddingHorizontal * dp;
     // A theme may move the clock out of the pill; the battery then stands alone.
     if (!clock.empty()) {
-        text_.drawCentred(canvas, clock, Point{pen, centreY}, size, textInk);
+        text_.drawCentred(canvas, clock, Point{pen, centreY}, size, view.look.ink);
         pen += text_.measure(clock, size) + spacing;
     }
     if (view.battery) {
         if (!clock.empty()) {
-            text_.drawCentred(canvas, separator, Point{pen, centreY}, size, textInk);
+            text_.drawCentred(canvas, separator, Point{pen, centreY}, size, view.look.ink);
             pen += text_.measure(separator, size) + spacing;
         }
-        text_.drawCentred(canvas, percent, Point{pen, centreY}, size, textInk);
+        text_.drawCentred(canvas, percent, Point{pen, centreY}, size, view.look.ink);
         pen += text_.measure(percent, size) + spacing;
-        paintBattery(canvas, pen, centreY, icon, *view.battery);
+        paintBattery(canvas, pen, centreY, icon, *view.battery, view.look.ink);
     }
 }
 
@@ -137,28 +133,27 @@ void StatusPillPainter::paintLaunchers(Canvas& canvas, const StatusPillView& vie
     const float height = view.body.height * 0.5f;
     canvas.line(Point{view.divider, view.body.centreY() - height * 0.5f},
                 Point{view.divider, view.body.centreY() + height * 0.5f}, std::max(view.dp, 1.0f),
-                Colour{iconInk.r, iconInk.g, iconInk.b, 70});
+                withAlpha(view.look.ink, 70.0f / 255.0f));
 }
 
 void StatusPillPainter::paintBattery(Canvas& canvas, float x, float centreY, float size,
-                                     const device::BatteryStatus& battery) const {
+                                     const device::BatteryStatus& battery, Colour ink) const {
     const float y = centreY - size * 0.5f;
     const float k = size / iconGrid;
     const RoundRect outer{snapped(onIcon(batteryBody, x, y, size)), batteryRadius * k};
     const float stroke = wholePixels(batteryStroke, k);
-    fillBand(canvas, outer, outer.grown(-stroke), flat(iconInk));
+    fillBand(canvas, outer, outer.grown(-stroke), flat(ink));
     fillRoundRect(canvas, RoundRect{snapped(onIcon(batteryNub, x, y, size)), stroke * 0.5f},
-                  flat(iconInk));
+                  flat(ink));
 
     // The nub is on the left, so the level grows from the right.
     const Rect inner = outer.grown(-(stroke + wholePixels(batteryGap, k))).rect;
     const float width = BatteryIcon::fillWidth(battery.percent, inner.width, fillSliver);
     if (width > 0.0f) {
-        canvas.fillRect(onCanvas(Rect{inner.right() - width, inner.y, width, inner.height}),
-                        iconInk);
+        canvas.fillRect(onCanvas(Rect{inner.right() - width, inner.y, width, inner.height}), ink);
     }
     if (battery.charging) {
-        paintBolt(canvas, x, y, k, unpack(BatteryIcon::boltColour(battery.percent)));
+        paintBolt(canvas, x, y, k, unpack(BatteryIcon::boltColour(battery.percent)), ink);
     }
 }
 

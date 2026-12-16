@@ -19,9 +19,10 @@ class BreadcrumbPainter {
     [[nodiscard]] BreadcrumbLayout layout(const Trail& trail, const BreadcrumbFrame& frame,
                                           const TitlePillMetrics& text) const;
 
-    /// Draws `trail` at `layout`. `hovered` is the level under the pointer.
+    /// Draws `trail` at `layout` in `look`. `hovered` is the level under the pointer.
     void paint(Canvas& canvas, const Trail& trail, const BreadcrumbLayout& layout,
-               const TitlePillMetrics& text, float dp, std::optional<std::size_t> hovered) const;
+               const TitlePillMetrics& text, float dp, const GlassLook& look,
+               std::optional<std::size_t> hovered) const;
 
   private:
     gpu2d::ui::Typesetter& text_;

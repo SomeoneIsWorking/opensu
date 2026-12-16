@@ -1,5 +1,7 @@
 #include "edge_guide_chrome.hpp"
 
+#include "hud.hpp"
+
 namespace opensu::ui {
 
 namespace {
@@ -45,8 +47,9 @@ float EdgeGuideChrome::band() const noexcept {
 std::unique_ptr<gpu2d::ui::Widget> EdgeGuideChrome::build(const gpu2d::ui::Theme& /*theme*/) {
     auto root = std::make_unique<ChromePanel>([this](gpu2d::ui::Painter& painter) {
         if (visible()) {
+            // Over a running game the button keeps the default theme's glass.
             painter_.paint(painter.canvas, TouchButton::Menu, body(), frame_.dp,
-                           painter.hovered == buttonId);
+                           glassLook(theme::Palette{}), painter.hovered == buttonId);
         }
     });
     if (!visible()) {

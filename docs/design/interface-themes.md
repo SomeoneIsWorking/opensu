@@ -11,7 +11,8 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 ## Where themes live
 
 - Shipped: `assets/interface-themes/<id>/`. `glass` (named iiSU, which it was made to resemble) is the default; `channels` is the second
-  (`docs/plans/channels-theme.md`).
+  (`docs/plans/channels-theme.md`); `glass-dark` (iiSU Dark) and `channels-dark` (Channels Dark)
+  are their dark counterparts, plain themes in the same format (`docs/plans/dark-themes.md`).
 - The player's: `<data dir>/interface-themes/<folder>/` (on Linux
   `~/.local/share/opensu/interface-themes/`), listed after the shipped ones with the id
   `user/<folder>`. Installed under `~/.local`, the assets are that same folder, so its folders are
@@ -60,7 +61,9 @@ changes; everything else keeps the default, iiSU.
 `inkMuted`, `inkFaint`, `accent`, `onAccent`, `track`, `focusRing`, `scrim`, `toast`,
 `toastError`, `onToast`, `danger` (gpu2d `ui::Palette` says what each colours), and the shell's
 `groundTop` and `groundBottom` (Home's ground, washed top to bottom), `groundDots` (a dot
-grid, `true` or `false`) and `chromeInk` (the title pill, corner prompts and their glyphs).
+grid, `true` or `false`) and `chromeInk` (the top bar's pills, breadcrumbs, touch buttons, corner
+prompts and their glyphs). The HUD's glass under them is dark when `groundTop`'s luminance is under
+half (`ui::glassLook`), as the dock's pill is.
 
 ### The page
 

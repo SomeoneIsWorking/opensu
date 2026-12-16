@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "name": "iiSU Dark",
+  "author": "openSU",
+  "note": "iiSU's glass tiles on a dark dotted ground",
+  "palette": {
+    "ground": "#17151C",
+    "surface": "#1F1C26",
+    "control": "#2A2632",
+    "controlFocused": "#36313F",
+    "selected": "#3A3446",
+    "ink": "#ECEAF1",
+    "inkMuted": "#B0A9BE",
+    "inkFaint": "#7D768B",
+    "accent": "#C9C2D6",
+    "onAccent": "#17151C",
+    "track": "#4A4456",
+    "focusRing": "#C9C2D6",
+    "scrim": "#0000009E",
+    "toast": "#F1EFF5F0",
+    "onToast": "#17151C",
+    "groundTop": "#1C1A22",
+    "groundBottom": "#121016",
+    "groundDots": true,
+    "chromeInk": "#D9D4E2"
+  },
+  "sounds": { "set": "marimba" }
+}

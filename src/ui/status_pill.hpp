@@ -22,6 +22,7 @@ struct StatusPillView {
     StatusPillMetrics metrics;
     /// Pixels per dp.
     float dp{1.0f};
+    GlassLook look;
     std::string_view clock;
     std::optional<device::BatteryStatus> battery;
     /// Pixels at the pill's left that the launchers hold; the clock's area is the rest.
@@ -48,7 +49,7 @@ class StatusPillPainter {
   private:
     void paintLaunchers(Canvas& canvas, const StatusPillView& view);
     void paintBattery(Canvas& canvas, float x, float centreY, float size,
-                      const device::BatteryStatus& battery) const;
+                      const device::BatteryStatus& battery, Colour ink) const;
 
     gpu2d::ui::Typesetter& text_;
     GlassPainter glass_;

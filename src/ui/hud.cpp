@@ -39,6 +39,10 @@ bool chromeDark(const theme::Palette& palette) noexcept {
     return luminance(colourOf(palette.groundTop)) < 0.5f;
 }
 
+GlassLook glassLook(const theme::Palette& palette) noexcept {
+    return GlassLook{chromeDark(palette), colourOf(palette.chromeInk)};
+}
+
 void Hud::setTheme(const theme::InterfaceTheme& tokens) {
     if (tokens == tokens_) {
         return;
@@ -290,18 +294,21 @@ void Hud::paintTopBar(Canvas& canvas, const TopBarHover& hover) {
     // friends; its launchers' badges stand in the status pill where iiSU has the bell.
     const TopBarLayout layout = topBarLayout();
     const double seconds = std::chrono::duration<double>(now_.time_since_epoch()).count();
-    statusPill_.paint(canvas, StatusPillView{layout.status, layout.pill, dp_, pillClock(), battery_,
-                                             layout.launcherColumn, layout.divider, launchers_,
-                                             BadgeRow{layout.launchers, hover.launcher, seconds}});
+    const GlassLook look = glassLook(tokens_.palette);
+    statusPill_.paint(canvas,
+                      StatusPillView{layout.status, layout.pill, dp_, look, pillClock(), battery_,
+                                     layout.launcherColumn, layout.divider, launchers_,
+                                     BadgeRow{layout.launchers, hover.launcher, seconds}});
     // STOPGAP: jj2.w's glass strip behind the status pill is not drawn because its geometry is
     // not in the spec.
 
     drawTitlePill(canvas, layout);
     const BreadcrumbLayout trail = crumbs_.layout(trail_, crumbFrame(), metrics().titlePill());
-    crumbs_.paint(canvas, trail_, trail, metrics().titlePill(), dp_, hover.crumb);
+    crumbs_.paint(canvas, trail_, trail, metrics().titlePill(), dp_, look, hover.crumb);
     for (const TouchButton button : {TouchButton::Back, TouchButton::Menu}) {
         if (const std::optional<TouchButtonCell> cell = touchButtonCell(button)) {
-            touchButtonPainter_.paint(canvas, button, cell->body, dp_, hover.button == button);
+            touchButtonPainter_.paint(canvas, button, cell->body, dp_, look,
+                                      hover.button == button);
         }
     }
 }
@@ -386,7 +393,7 @@ void Hud::drawTitlePill(Canvas& canvas, const TopBarLayout& bar) const {
     const float size = metrics().titlePill().fontSize * dp_;
     const std::string text = gpu2d::ui::fitted(text_, title_, title->textWidth, size);
     const float textWidth = std::min(text_.measure(text, size), title->textWidth);
-    glass_.paint(canvas, title->body);
+    glass_.paint(canvas, title->body, chromeDark(tokens_.palette));
     text_.drawCentred(canvas, text,
                       Point{title->body.centreX() - textWidth * 0.5f, title->body.centreY()}, size,
                       colourOf(tokens_.palette.chromeInk));
@@ -493,7 +500,7 @@ void Hud::drawPromptPanel(Canvas& canvas, const std::vector<Prompt>& prompts, bo
     const float text = panel.labelSize * dp;
     const float glyph = panel.glyphSize * dp;
     const float gap = panel.glyphGap * dp;
-    glass_.paint(canvas, placed->body, panel.cornerRadius * dp);
+    glass_.paint(canvas, placed->body, panel.cornerRadius * dp, chromeDark(tokens_.palette));
     for (const auto& [prompt, row] : placed->rows) {
         const float left = row.x + panel.paddingHorizontal * dp;
         const float centreY = row.centreY();

@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "name": "Channels Dark",
+  "author": "openSU",
+  "note": "Channels' pages of rounded tiles at night; openSU's own, MIT; Nunito, OFL",
+  "palette": {
+    "ground": "#15181D",
+    "surface": "#1C2027",
+    "control": "#252A32",
+    "controlFocused": "#2E343D",
+    "selected": "#18394A",
+    "ink": "#E6E9EE",
+    "inkMuted": "#A4ABB5",
+    "inkFaint": "#6E7681",
+    "accent": "#34B4E4",
+    "onAccent": "#0D1014",
+    "track": "#3A414B",
+    "focusRing": "#34B4E4",
+    "scrim": "#0000009E",
+    "toast": "#E6E9EEEE",
+    "onToast": "#15181D",
+    "groundTop": "#1E2229",
+    "groundBottom": "#101317",
+    "groundDots": false,
+    "chromeInk": "#B9C0CA"
+  },
+  "type": { "face": "Nunito-Bold.ttf" },
+  "shape": { "radius": 16, "smallRadius": 12, "focusRing": 2.6 },
+  "tiles": {
+    "style": "channel",
+    "grow": 1.08,
+    "body": "#262B33",
+    "edge": "#3A414B",
+    "well": "#1B1F25",
+    "focus": "#34B4E4",
+    "aspect": 1.5
+  },
+  "home": {
+    "scroll": "pages",
+    "columns": 4,
+    "rows": 3,
+    "fill": "rows",
+    "clockBar": true,
+    "pillClock": false
+  },
+  "sounds": { "set": "glass", "folder": "sounds" },
+  "music": "music.ogg"
+}
