@@ -65,7 +65,7 @@ const ActionInfo& infoOf(Action action) noexcept {
 }
 
 /// The shipped key bindings; an action's first entry is the one its prompts show.
-constexpr std::array<KeyBinding, 24> defaultBindings{{
+constexpr std::array<KeyBinding, 27> defaultBindings{{
     {Action::Up, {keys::Up}},
     {Action::Down, {keys::Down}},
     {Action::Left, {keys::Left}},
@@ -90,6 +90,10 @@ constexpr std::array<KeyBinding, 24> defaultBindings{{
     {Action::VolumeUp, {keys::Up, true, false}},
     {Action::VolumeDown, {keys::Down, true, false}},
     {Action::VolumeMute, {keys::M, true, false}},
+    // A handheld's or keyboard's own volume keys.
+    {Action::VolumeUp, {keys::VolumeUp}},
+    {Action::VolumeDown, {keys::VolumeDown}},
+    {Action::VolumeMute, {keys::Mute}},
 }};
 
 struct DefaultPad {

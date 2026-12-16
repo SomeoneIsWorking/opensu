@@ -68,6 +68,9 @@ inline constexpr int RightControl = 345;
 inline constexpr int RightAlt = 346;
 inline constexpr int RightSuper = 347;
 inline constexpr int Menu = 348;
+inline constexpr int VolumeUp = 349;
+inline constexpr int VolumeDown = 350;
+inline constexpr int Mute = 351;
 } // namespace keys
 
 /// A key with exactly the Ctrl, Shift and Alt it needs held. `key` is a key code. The shell's own

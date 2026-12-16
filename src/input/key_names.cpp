@@ -16,7 +16,7 @@ struct NamedKey {
     const char* name;
 };
 
-constexpr std::array<NamedKey, 22> namedKeys{{
+constexpr std::array<NamedKey, 25> namedKeys{{
     {keys::Menu, "Menu"},     {keys::Up, "Up"},
     {keys::Down, "Down"},     {keys::Left, "Left"},
     {keys::Right, "Right"},   {keys::Enter, "Enter"},
@@ -28,6 +28,8 @@ constexpr std::array<NamedKey, 22> namedKeys{{
     {keys::Minus, "-"},       {keys::Equal, "="},
     {keys::Home, "Home"},     {keys::End, "End"},
     {keys::PageUp, "PageUp"}, {keys::PageDown, "PageDown"},
+    {keys::VolumeUp, "VolumeUp"}, {keys::VolumeDown, "VolumeDown"},
+    {keys::Mute, "Mute"},
 }};
 
 constexpr std::size_t bindableCount = namedKeys.size() + 26 + 10 + 12;
@@ -63,7 +65,7 @@ struct X11Name {
     const char* name;
 };
 
-constexpr std::array<X11Name, 14> x11Specials{{
+constexpr std::array<X11Name, 17> x11Specials{{
     {keys::Enter, "Return"},
     {keys::Escape, "Escape"},
     {keys::Backspace, "BackSpace"},
@@ -78,6 +80,9 @@ constexpr std::array<X11Name, 14> x11Specials{{
     {keys::Equal, "equal"},
     {keys::PageUp, "Prior"},
     {keys::PageDown, "Next"},
+    {keys::VolumeUp, "XF86AudioRaiseVolume"},
+    {keys::VolumeDown, "XF86AudioLowerVolume"},
+    {keys::Mute, "XF86AudioMute"},
 }};
 
 constexpr std::array<int, 4> modifiers{keys::LeftShift, keys::RightShift, keys::LeftControl,
@@ -190,7 +195,7 @@ std::uint16_t evdevCode(int key) noexcept {
     constexpr std::array<std::uint16_t, 12> functions{KEY_F1, KEY_F2,  KEY_F3,  KEY_F4,
                                                       KEY_F5, KEY_F6,  KEY_F7,  KEY_F8,
                                                       KEY_F9, KEY_F10, KEY_F11, KEY_F12};
-    constexpr std::array<std::pair<int, std::uint16_t>, 28> others{{
+    constexpr std::array<std::pair<int, std::uint16_t>, 31> others{{
         {keys::Menu, KEY_COMPOSE},
         {keys::Up, KEY_UP},
         {keys::Down, KEY_DOWN},
@@ -213,6 +218,9 @@ std::uint16_t evdevCode(int key) noexcept {
         {keys::End, KEY_END},
         {keys::PageUp, KEY_PAGEUP},
         {keys::PageDown, KEY_PAGEDOWN},
+        {keys::VolumeUp, KEY_VOLUMEUP},
+        {keys::VolumeDown, KEY_VOLUMEDOWN},
+        {keys::Mute, KEY_MUTE},
         {keys::LeftShift, KEY_LEFTSHIFT},
         {keys::RightShift, KEY_RIGHTSHIFT},
         {keys::LeftControl, KEY_LEFTCTRL},

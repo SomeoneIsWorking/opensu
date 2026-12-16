@@ -3,6 +3,7 @@
 #include "input/shortcuts.hpp"
 
 #include <cstdio>
+#include <linux/input-event-codes.h>
 #include <set>
 #include <string>
 
@@ -115,6 +116,12 @@ void shippedKeysAreUnchanged() {
                !presses(s, FakeKeys{{keys::LeftControl, keys::F}, {keys::F}}, Action::X),
            "Ctrl+F is the search, not X");
     expect(presses(s, FakeKeys{{keys::F}, {keys::F}}, Action::X), "a bare F is X");
+    expect(presses(s, FakeKeys{{keys::VolumeUp}, {keys::VolumeUp}}, Action::VolumeUp) &&
+               presses(s, FakeKeys{{keys::VolumeDown}, {keys::VolumeDown}}, Action::VolumeDown) &&
+               presses(s, FakeKeys{{keys::Mute}, {keys::Mute}}, Action::VolumeMute),
+           "the device's own volume keys change the volume");
+    expect(x11Name(keys::VolumeUp) == "XF86AudioRaiseVolume" && evdevCode(keys::Mute) == KEY_MUTE,
+           "the volume keys have their X and evdev names");
     expect(!s.actionFor(Combo{keys::Q}) && !s.actionFor(Combo{keys::Q, true, false}),
            "Q is no shortcut: the OS's own close quits " OPENSU_DISPLAY_NAME);
     expect(!s.actionFor(Combo{keys::W}) && !s.actionFor(Combo{keys::A}) &&
@@ -166,7 +173,7 @@ void keysAreAddedAndRemoved() {
     Shortcuts s;
     expect(s.addKey(Action::VolumeMute, Combo{keys::F9}).empty(), "a free key is added");
     expect(s.keysOf(Action::VolumeMute) ==
-               std::vector<Combo>{Combo{keys::M, true, false}, Combo{keys::F9}},
+               std::vector<Combo>{Combo{keys::M, true, false}, Combo{keys::Mute}, Combo{keys::F9}},
            "beside the key it had, which prompts still show");
     expect(s.actionFor(Combo{keys::F9}) == Action::VolumeMute, "and it plays the action");
     expect(s.overrides().keys.size() == 1, "one override is kept");
@@ -190,7 +197,8 @@ void conflictsAreRefused() {
     Shortcuts s;
     const std::string taken = s.addKey(Action::VolumeMute, Combo{keys::E});
     expect(taken.find("already Menu") != std::string::npos, "naming who has the key");
-    expect(s.keysOf(Action::VolumeMute) == std::vector<Combo>{Combo{keys::M, true, false}},
+    expect(s.keysOf(Action::VolumeMute) ==
+               std::vector<Combo>{Combo{keys::M, true, false}, Combo{keys::Mute}},
            "and nothing changed");
     expect(!s.addKey(Action::VolumeUp, Combo{keys::LeftShift}).empty(),
            "a modifier alone is refused");
@@ -198,7 +206,7 @@ void conflictsAreRefused() {
     expect(s.addKey(Action::VolumeMute, Combo{keys::E, true, false}).empty(),
            "the same key with Ctrl is another combination");
     expect(s.addKey(Action::VolumeMute, Combo{keys::E, true, false}).empty() &&
-               s.keysOf(Action::VolumeMute).size() == 2,
+               s.keysOf(Action::VolumeMute).size() == 3,
            "adding it again is fine and adds nothing");
 }
 

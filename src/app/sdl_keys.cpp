@@ -10,7 +10,7 @@ namespace {
 
 namespace keys = input::keys;
 
-constexpr std::array<std::pair<SDL_Scancode, int>, 33> namedKeys{{
+constexpr std::array<std::pair<SDL_Scancode, int>, 36> namedKeys{{
     {SDL_SCANCODE_SPACE, keys::Space},
     {SDL_SCANCODE_COMMA, keys::Comma},
     {SDL_SCANCODE_MINUS, keys::Minus},
@@ -44,6 +44,9 @@ constexpr std::array<std::pair<SDL_Scancode, int>, 33> namedKeys{{
     {SDL_SCANCODE_RGUI, keys::RightSuper},
     {SDL_SCANCODE_APPLICATION, keys::Menu},
     {SDL_SCANCODE_MENU, keys::Menu},
+    {SDL_SCANCODE_VOLUMEUP, keys::VolumeUp},
+    {SDL_SCANCODE_VOLUMEDOWN, keys::VolumeDown},
+    {SDL_SCANCODE_MUTE, keys::Mute},
 }};
 
 using KeyPair = std::pair<SDL_Scancode, int>;
