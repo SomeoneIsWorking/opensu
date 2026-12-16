@@ -518,6 +518,7 @@ void SettingsController::act(gamepad::Button button) {
 void SettingsController::refresh() {
     categories_.reset();
     pages_.clear();
+    ++revision_;
 }
 
 void SettingsController::service() {

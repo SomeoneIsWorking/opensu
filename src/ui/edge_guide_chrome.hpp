@@ -5,6 +5,7 @@
 #pragma once
 
 #include <chrono>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -42,6 +43,7 @@ class EdgeGuideChrome final : public gpu2d::ui::Screen {
     [[nodiscard]] float band() const noexcept;
 
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
 
   private:
     [[nodiscard]] Rect body() const noexcept;

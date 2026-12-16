@@ -2542,7 +2542,9 @@ int ShellApp::run() {
         } else if (!presented.drawn) {
             // No present waited for the display, so the pass waits itself.
             const std::chrono::nanoseconds frame = window_->frameInterval();
-            rest_.sleep(&ShellWindow::pending, rest_.pause(frame, std::chrono::steady_clock::now()),
+            rest_.sleep(&ShellWindow::pending,
+                        rest_.pause(frame, std::chrono::steady_clock::now(),
+                                    !shell_.screens().navigator().reports()),
                         frame);
         }
     }

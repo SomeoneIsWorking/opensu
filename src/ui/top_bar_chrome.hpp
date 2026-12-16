@@ -4,8 +4,10 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "gpu2d/ui/screen.hpp"
@@ -44,6 +46,7 @@ class TopBarChrome final : public gpu2d::ui::Screen {
     }
 
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
 
   private:
     [[nodiscard]] static std::string crumbId(std::size_t index);

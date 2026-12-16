@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 
+#include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
@@ -34,6 +35,15 @@ std::string SettingsScreen::tabId() const {
 
 std::string SettingsScreen::categoryLabel() const {
     return label_;
+}
+
+std::optional<std::uint64_t> SettingsScreen::revision() const {
+    gpu2d::Fingerprint out;
+    out.add(controller_.revision());
+    out.add(std::string_view{category_});
+    out.add(chrome_.top);
+    out.add(chrome_.width);
+    return out.value();
 }
 
 std::unique_ptr<tk::Widget> SettingsScreen::build(const tk::Theme& theme) {
@@ -93,6 +103,14 @@ std::vector<tk::Hint> SettingsScreen::hints() const {
         hints.push_back(tk::Hint{{tk::Action::Options}, std::move(verb)});
     }
     return hints;
+}
+
+std::optional<std::uint64_t> SettingsSubPage::revision() const {
+    gpu2d::Fingerprint out;
+    out.add(controller_.revision());
+    out.add(chrome_.top);
+    out.add(chrome_.width);
+    return out.value();
 }
 
 std::unique_ptr<tk::Widget> SettingsSubPage::build(const tk::Theme& theme) {

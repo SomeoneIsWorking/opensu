@@ -211,3 +211,26 @@ undrawn, and the shell's window showed the gears.
 Left: a still loop still lays the screens out four times a second, since a screen has no way to
 say its model changed; laying out nothing at all needs every model a screen reads to report a
 change, which is its own step.
+
+## Step 6: screens that say what they build from are not laid out while still (2026-12-16)
+
+- gpu2d b737fea: `Screen::revision` folds what a screen builds from into a number; the navigator
+  keeps a screen's or chrome's tree while that, the theme, the room, the face and glyphs and its
+  view state stay the same, nothing on it moves and no input or stack change came, and
+  `Navigator::reports` says whether every open screen and chrome does.
+- Reporting: Home (whether a game runs; the grid holds its own state), Settings and its pages
+  (`SettingsController::revision`, counted by `refresh`, the one way its rows change), the top
+  bar, the corner hints, the edge guide, the mapping card's chrome, the dock while not live and
+  the keyboard while shut.
+- `app::LoopRest::pause` slows a still loop to 250 ms only while a shown screen cannot report
+  (the STOPGAP at its line); on reporting screens a still pass lays out nothing and runs at the
+  frame's rate.
+
+Same recipe: idle Settings › Appearance drew no frame and took 0.05 CPU s and 92 M loop
+instructions in 10 s at the full pass rate with nothing laid out (the services, the window and the
+frame print; laid out every pass it was 160 M). Shown, Down onto Pin navigation bar and A turning
+it on showed at once.
+
+Left before the STOPGAP goes: `revision` for the other screens (details, library pages, the
+layered editor, Quick settings, the Guide menu, search, downloads, devices, lobby, online, now
+playing, giveaways, the pickers, sheets and dialogs), the live dock and the open keyboard.

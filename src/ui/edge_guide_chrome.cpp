@@ -1,5 +1,7 @@
 #include "edge_guide_chrome.hpp"
 
+#include "gpu2d/fingerprint.hpp"
+
 #include "hud.hpp"
 
 namespace opensu::ui {
@@ -42,6 +44,13 @@ float EdgeGuideChrome::band() const noexcept {
     }
     const Rect button = body();
     return button.x + button.width + (edgeGapDp * fingerDp_);
+}
+
+std::optional<std::uint64_t> EdgeGuideChrome::revision() const {
+    gpu2d::Fingerprint out;
+    out.add(visible());
+    out.add(body());
+    return out.value();
 }
 
 std::unique_ptr<gpu2d::ui::Widget> EdgeGuideChrome::build(const gpu2d::ui::Theme& /*theme*/) {

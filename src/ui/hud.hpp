@@ -180,6 +180,8 @@ class Hud {
     void print(gpu2d::Fingerprint& out) const;
     /// Adds what the top bar draws, but for the pointer on it.
     void printTopBar(gpu2d::Fingerprint& print) const;
+    /// Adds what the corner prompts draw and where.
+    void printHints(gpu2d::Fingerprint& print) const;
 
   private:
     /// One hundredth of the window's shorter side, the unit of openSU's own chrome.
@@ -189,7 +191,6 @@ class Hud {
     /// What every chrome layer is drawn from: the window and the theme.
     void addFrame(gpu2d::Fingerprint& print) const;
     void printGround(gpu2d::Fingerprint& print) const;
-    void printHints(gpu2d::Fingerprint& print) const;
     [[nodiscard]] TopBarMetrics metrics() const noexcept;
     /// Whether the clock bar's time and date stand either side of the dock: the screen is wide
     /// enough for them between it and the corner prompts.

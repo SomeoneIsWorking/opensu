@@ -6,8 +6,10 @@
 // search or a folder. Over a running game it shows nothing.
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -42,6 +44,10 @@ class HomeScreen final : public gpu2d::ui::Screen {
     }
 
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
+    /// Whether a game runs: the grid it holds draws the tiles' own state.
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override {
+        return inGame() ? 1 : 0;
+    }
     [[nodiscard]] BackReply back(gpu2d::ui::ActContext& context) override;
     bool act(gpu2d::ui::Action action, gpu2d::ui::ActContext& context) override;
     /// The corner hints stand for Home's prompts.

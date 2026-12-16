@@ -34,12 +34,13 @@ bool LoopRest::draws(std::int64_t minute, std::uint64_t print, Clock::time_point
     return resting_ || drawnPrint_ != print;
 }
 
-LoopRest::Clock::duration LoopRest::pause(Clock::duration frame, Clock::time_point now) const {
-    if (busy_ || now - changedAt_ < stillAfter) {
+LoopRest::Clock::duration LoopRest::pause(Clock::duration frame, Clock::time_point now,
+                                          bool unreported) const {
+    if (!unreported || busy_ || now - changedAt_ < stillAfter) {
         return frame;
     }
-    // STOPGAP: every model a screen reads reports its changes, so a still loop lays out nothing,
-    // because until then only laying out finds what a service changed.
+    // STOPGAP: every screen says when what it shows changed (`gpu2d::ui::Screen::revision`), so
+    // none is laid out while still, because until then only laying such a screen out finds it.
     return std::max<Clock::duration>(frame, stillPass);
 }
 

@@ -56,15 +56,19 @@ void aStillFrameSlowsTheLoop() {
     LoopRest rest;
     rest.follow(false, false, 0, later);
     static_cast<void>(rest.draws(100, 1, later));
-    expect(rest.pause(frame, later) == frame, "a frame that just changed is followed a frame on");
+    expect(rest.pause(frame, later, true) == frame,
+           "a frame that just changed is followed a frame on");
     const auto still = later + LoopRest::stillAfter;
-    expect(rest.pause(frame, still) == LoopRest::stillPass,
+    expect(rest.pause(frame, still, true) == LoopRest::stillPass,
            "a frame that stayed the same slows the loop");
     static_cast<void>(rest.draws(100, 2, still));
-    expect(rest.pause(frame, still) == frame, "and one that changes brings it back at once");
+    expect(rest.pause(frame, still, true) == frame, "and one that changes brings it back at once");
     rest.follow(false, true, 0, later);
-    expect(rest.pause(frame, still + LoopRest::stillAfter) == frame,
+    expect(rest.pause(frame, still + LoopRest::stillAfter, true) == frame,
            "a game or a stream keeps it at full rate");
+    rest.follow(false, false, 0, later);
+    expect(rest.pause(frame, still + LoopRest::stillAfter, false) == frame,
+           "and screens that say when they change need no slow pass to find it");
 }
 
 void restingDrawsOncePerMinute() {

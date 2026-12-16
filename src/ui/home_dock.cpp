@@ -1,5 +1,7 @@
 #include "home_dock.hpp"
 
+#include "gpu2d/fingerprint.hpp"
+
 #include <algorithm>
 #include <string>
 #include <string_view>
@@ -121,6 +123,14 @@ std::optional<float> HomeDock::top() const {
 
 void HomeDock::rest(bool tapped) {
     visibility_.reveal(nowMs(), tapped ? DockVisibility::touchRevealMs : DockVisibility::revealMs);
+}
+
+std::optional<std::uint64_t> HomeDock::revision() const {
+    // Live, its tabs slide with the bar; it is built every layout.
+    if (frame_.live) {
+        return std::nullopt;
+    }
+    return 0;
 }
 
 std::unique_ptr<gpu2d::ui::Widget> HomeDock::build(const gpu2d::ui::Theme& /*theme*/) {

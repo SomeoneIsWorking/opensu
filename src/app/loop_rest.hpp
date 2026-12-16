@@ -6,8 +6,9 @@
 // `restingPass`. It looks for events itself each `eventPoll`: SDL's own wait polls every
 // millisecond while a pad is open. An awake loop draws a frame only when it would differ from the
 // last one drawn (`ui::Shell::framePrint`) and waits out a frame's time after a pass that drew
-// none; once the frame stayed the same for `stillAfter` and openSU has nothing of its own going
-// on, it passes only each `stillPass`, looking for an event each frame's time.
+// none. A screen that says what it builds from is not built again while that stays the same; while
+// one shown cannot say, once the frame stayed the same for `stillAfter` and openSU has nothing of
+// its own going on, the loop passes only each `stillPass`, looking for an event each frame's time.
 #pragma once
 
 #include <chrono>
@@ -46,8 +47,10 @@ class LoopRest {
     /// epoch) is not the one drawn last.
     bool draws(std::int64_t minute, std::uint64_t print, Clock::time_point now);
     /// How long an awake pass that drew nothing waits, `frame` being a frame's time: `frame`, or
-    /// `stillPass` once the frame stayed the same for `stillAfter` and nothing keeps openSU busy.
-    [[nodiscard]] Clock::duration pause(Clock::duration frame, Clock::time_point now) const;
+    /// `stillPass` once the frame stayed the same for `stillAfter`, nothing keeps openSU busy and
+    /// a screen shown cannot say when what it shows changed (`unreported`).
+    [[nodiscard]] Clock::duration pause(Clock::duration frame, Clock::time_point now,
+                                        bool unreported) const;
     /// The frame that printed `print` was presented.
     void drew(std::uint64_t print) noexcept {
         drawnPrint_ = print;

@@ -1,5 +1,7 @@
 #include "keyboard_chrome.hpp"
 
+#include "gpu2d/fingerprint.hpp"
+
 #include <string>
 
 namespace opensu::ui {
@@ -16,6 +18,17 @@ KeyboardLayout KeyboardChrome::layout() const {
 
 float KeyboardChrome::top() const {
     return keyboard_.isOpen() ? layout().panel.y : frame_.height;
+}
+
+std::optional<std::uint64_t> KeyboardChrome::revision() const {
+    // Its keys follow what it types; while up it is built every layout.
+    if (keyboard_.isOpen()) {
+        return std::nullopt;
+    }
+    gpu2d::Fingerprint out;
+    out.add(frame_.width);
+    out.add(frame_.height);
+    return out.value();
 }
 
 std::unique_ptr<gpu2d::ui::Widget> KeyboardChrome::build(const gpu2d::ui::Theme& /*theme*/) {

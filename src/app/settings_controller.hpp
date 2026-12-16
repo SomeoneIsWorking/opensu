@@ -8,6 +8,7 @@
 #pragma once
 
 #include <chrono>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -177,6 +178,10 @@ class SettingsController final : public ui::RowActions {
     void act(gamepad::Button button);
     /// Shows the rows again after something outside the screen changed one.
     void refresh();
+    /// Counts the refreshes: the rows the screens show change only with it.
+    [[nodiscard]] std::uint64_t revision() const noexcept {
+        return revision_;
+    }
     /// Takes what the Steam libraries' and SteamGridDB's workers finished, and reads the sensors
     /// again each second the Performance page is shown. Main loop only.
     void service();
@@ -299,6 +304,7 @@ class SettingsController final : public ui::RowActions {
     /// The categories and pages as last built; emptied by `refresh`.
     std::optional<std::vector<ui::SettingsCategory>> categories_;
     std::map<std::string, ui::SettingsCategory, std::less<>> pages_;
+    std::uint64_t revision_{0};
     std::chrono::steady_clock::time_point readingsRead_;
 };
 

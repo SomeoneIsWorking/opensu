@@ -1,5 +1,7 @@
 #include "top_bar_chrome.hpp"
 
+#include "gpu2d/fingerprint.hpp"
+
 #include <optional>
 #include <vector>
 
@@ -17,6 +19,15 @@ std::string TopBarChrome::launcherId(std::size_t index) {
 
 std::string TopBarChrome::buttonId(TouchButton button) {
     return button == TouchButton::Back ? "topbar/back" : "topbar/menu";
+}
+
+std::optional<std::uint64_t> TopBarChrome::revision() const {
+    gpu2d::Fingerprint out;
+    out.add(live_.crumbs);
+    out.add(live_.launchers);
+    out.add(live_.buttons);
+    hud_.printTopBar(out);
+    return out.value();
 }
 
 std::unique_ptr<gpu2d::ui::Widget> TopBarChrome::build(const gpu2d::ui::Theme& /*theme*/) {
