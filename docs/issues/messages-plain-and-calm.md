@@ -23,6 +23,11 @@ The player, 2026-12-16: "openSU closes; a running game ends." is one such messag
 better as two clauses joined by a comma and "and". The name openSU is the one exception to the
 capital rule: it keeps its lowercase "o" even when it starts a sentence.
 
+The player, 2026-12-16, later: that message also sounds stiff. Messages should speak to the player
+plainly and warmly, in everyday words, the way a person would say it, not clipped, telegraphic or
+formal ("ends", "refused", "not permitted"). For the quit message something like "This closes
+openSU and any game that's running." Every message is checked for tone as well as punctuation.
+
 ## Where
 
 - `src/app/shell_app.cpp` sends the `gamepad::Event::Kind::Disconnected` toast with `isError=true`
