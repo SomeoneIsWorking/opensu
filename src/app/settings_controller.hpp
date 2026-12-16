@@ -237,7 +237,6 @@ class SettingsController final : public ui::RowActions {
     void dropScreens();
     /// Keeps the preferences and shows the change.
     void changed();
-    void runAppearance(const std::string& id);
     void runLibrary(const std::string& id, int step);
     void chooseFolder(const std::string& id);
     void editInstallFolder(const std::string& title, const std::string& id);

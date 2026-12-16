@@ -5,6 +5,7 @@
 // immutable value that cannot drift under a subsystem that reads it later.
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -23,15 +24,21 @@ namespace opensu::config {
 inline constexpr char pathListSeparator =
     std::filesystem::path::preferred_separator == '\\' ? ';' : ':';
 
-/// iiSU's two single-screen dashboard modes (iiSU fs7).
+/// How Home lays out its tiles: iiSU's two single-screen dashboard modes (iiSU fs7), then
+/// openSU's own.
 enum class HomeMode : std::uint8_t {
     /// One horizontal grid that scrolls continuously (iiSU ap6 Flow); iiSU's default.
     Standard,
     /// Horizontal pages with neighbour peeks and page dots (iiSU ap6 Paged).
     Pages,
+    /// Standard's strip with small tiles in as many rows as fill the screen.
+    Dense,
 };
 
-/// The mode's spelling in OPENSU_HOME_MODE and the settings file: `standard` or `pages`.
+inline constexpr std::array allHomeModes{HomeMode::Standard, HomeMode::Pages, HomeMode::Dense};
+
+/// The mode's spelling in OPENSU_HOME_MODE and the settings file: `standard`, `pages` or
+/// `dense`.
 [[nodiscard]] std::string_view key(HomeMode mode) noexcept;
 /// The mode spelled `text`, or nothing for another spelling.
 [[nodiscard]] std::optional<HomeMode> homeModeOf(std::string_view text) noexcept;

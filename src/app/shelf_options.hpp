@@ -1,6 +1,6 @@
-// shelf_options — what shapes the shelf: Library's layout, the icon size, the pin, the sort, the
-// source and the installed and hidden filters. Settings and the Guide show these rows; a change is
-// kept at once and reaches the shelf behind.
+// shelf_options — what shapes the shelf: Home's and Library's layouts, the icon size, the pin, the
+// sort, the source and the installed and hidden filters. Settings and the Guide show these rows; a
+// change is kept at once and reaches the shelf behind.
 #pragma once
 
 #include <functional>
@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "config/config.hpp"
 #include "library/library_query.hpp"
 #include "library/sections.hpp"
 #include "preferences.hpp"
@@ -17,6 +18,7 @@
 namespace opensu::app {
 
 inline constexpr std::string_view optionLayoutId = "layout";
+inline constexpr std::string_view optionHomeLayoutId = "homeLayout";
 inline constexpr std::string_view optionIconSizeId = "iconSize";
 inline constexpr std::string_view optionPinId = "pinDock";
 inline constexpr std::string_view optionSortId = "sort";
@@ -34,6 +36,8 @@ class ShelfOptions {
         std::function<void()> reshow;
         /// The sources the source row steps through.
         std::function<std::vector<library::SourceChoice>()> sourceChoices;
+        /// Home's layout in force: the player's, else the environment's, else the theme's.
+        std::function<config::HomeMode()> homeMode;
     };
 
     ShelfOptions(Preferences& preferences, Hooks hooks)
@@ -42,6 +46,7 @@ class ShelfOptions {
 
     // Each row, `note` under its label.
     [[nodiscard]] ui::SettingsRow layout(std::string note = {}) const;
+    [[nodiscard]] ui::SettingsRow homeLayout(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow iconSize(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow pin(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow sort(std::string note = {}) const;
@@ -49,7 +54,8 @@ class ShelfOptions {
     [[nodiscard]] ui::SettingsRow installedOnly(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow hiddenOnly(std::string note = {}) const;
 
-    /// The rows that do something on `section`: Home has no layout, and its dock stays up.
+    /// The rows that do something on `section`: Home's layout there, Library's and its pin
+    /// elsewhere.
     [[nodiscard]] std::vector<ui::SettingsRow> rowsFor(library::Section section) const;
 
     /// Acts on row `id`, `step` places on; false when it is not one of these rows.

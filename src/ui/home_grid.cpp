@@ -115,6 +115,7 @@ HomeLayout HomeGrid::computeLayout() const {
         .leftInset = frame_.leftInset,
         .rightInset = frame_.rightInset,
         .iconLevel = iconSize_,
+        .dense = mode_ == config::HomeMode::Dense,
         .page = set ? std::optional{SetPage{home.columns, tokens_.tiles.aspect, home.fillRows}}
                     : std::nullopt,
     }};

@@ -692,16 +692,20 @@ class ShellApp final {
                                    covers_.coverMissing(id);
                                }}};
     /// After the preferences they keep and the shelf they re-show.
-    ShelfOptions shelfOptions_{preferences_, ShelfOptions::Hooks{[this] {
-                                                                     applyLayout();
-                                                                 },
-                                                                 [this] {
-                                                                     refreshShelf();
-                                                                 },
-                                                                 [this] {
-                                                                     return library::sourceChoices(
-                                                                         games_, sources_);
-                                                                 }}};
+    ShelfOptions shelfOptions_{
+        preferences_,
+        ShelfOptions::Hooks{[this] {
+                                applyLayout();
+                            },
+                            [this] {
+                                refreshShelf();
+                            },
+                            [this] {
+                                return library::sourceChoices(games_, sources_);
+                            },
+                            [this] {
+                                return interfaceThemeSettings_.homeMode(settings_.homeMode);
+                            }}};
     SearchController search_{
         SearchController::Parts{.navigator = shell_.screens().navigator(),
                                 .chrome = shell_.screens().chrome(),

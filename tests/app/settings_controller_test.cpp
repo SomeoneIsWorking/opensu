@@ -158,6 +158,9 @@ struct Rig {
                  [] {
                      return std::vector<library::SourceChoice>{{"", "All sources"},
                                                                {"launcher:epic", "Epic"}};
+                 },
+                 [this] {
+                     return interfaceThemeSettings.homeMode(std::nullopt);
                  }}},
           controller{screens.navigator,
                      chrome,
@@ -797,8 +800,8 @@ void findNamesCategoriesAndRows(const fs::path& root) {
     expect(!appearance.empty() && appearance.front().category == "appearance" &&
                appearance.front().row.empty() && appearance.front().where == "Settings",
            "a category is found by its name");
-    const std::vector<app::SettingHit> scroll = rig.controller.find("SCROLL");
-    expect(!scroll.empty() && scroll.front().label == "Scroll mode" &&
+    const std::vector<app::SettingHit> scroll = rig.controller.find("HOME LAYOUT");
+    expect(!scroll.empty() && scroll.front().label == "Home layout" &&
                scroll.front().category == "appearance" &&
                scroll.front().where == "Settings › Appearance",
            "a row is found by its label, in any case, naming its category");
@@ -858,16 +861,19 @@ void togglesChoicesAndSliderPersist(const fs::path& root) {
     rig.controller.setLevel("iconSize", 99);
     expect(rig.onDisk().iconSize == ui::maxIconLevel, "a click clamps to the top level");
 
-    rig.focus("scrollMode");
+    rig.focus("homeLayout");
+    expect(rig.rowOf("homeLayout").choices ==
+               std::vector<std::string>{"Scrolling", "Pages", "Dense"},
+           "Home's layouts are Scrolling, Pages and Dense");
     rig.act(Button::A);
     rig.act(Button::Down);
     rig.act(Button::A);
-    expect(rig.onDisk().homeMode.has_value(), "choosing a scroll mode overrides the environment");
-    const config::HomeMode first = need(rig.onDisk().homeMode, "a scroll mode");
+    expect(rig.onDisk().homeMode.has_value(), "choosing a Home layout overrides the environment");
+    const config::HomeMode first = need(rig.onDisk().homeMode, "a Home layout");
     rig.act(Button::A);
     rig.act(Button::Down);
     rig.act(Button::A);
-    expect(need(rig.onDisk().homeMode, "a scroll mode") != first, "and picking again changes it");
+    expect(need(rig.onDisk().homeMode, "a Home layout") != first, "and picking again changes it");
 
     if (app::nightLightSupported()) {
         rig.focus("system.nightLight");

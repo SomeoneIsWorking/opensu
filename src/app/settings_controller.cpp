@@ -26,7 +26,6 @@ using ui::SettingsRow;
 constexpr std::string_view performanceId = "power";
 /// How often the Performance page reads the sensors again while it is shown.
 constexpr std::chrono::seconds readingsEvery{1};
-constexpr const char* scrollModeId = "scrollMode";
 constexpr const char* keyboardId = "keyboard";
 constexpr const char* hiddenId = "hidden";
 constexpr const char* emulatorsId = "emulators";
@@ -236,10 +235,7 @@ ui::SettingsCategory SettingsController::appearancePage() const {
     page.rows.push_back(interfaceThemes_.row());
     page.rows.push_back(shelf_.layout("How Library lays out its tiles"));
     page.rows.push_back(shelf_.iconSize("How large the shelf's tiles are"));
-    const config::HomeMode mode = interfaceThemes_.homeMode(defaults_.homeMode);
-    page.rows.push_back(ui::makeChoice(
-        scrollModeId, "Scroll mode", "How the home grid scrolls",
-        ui::Options{{"Scrolling", "Pages"}, mode == config::HomeMode::Pages ? 1U : 0U}));
+    page.rows.push_back(shelf_.homeLayout("How Home lays out its tiles"));
     page.rows.push_back(shelf_.pin("Keep the dock up on Library"));
     for (const SystemControl setting : {SystemControl::Brightness, SystemControl::NightLight,
                                         SystemControl::InterfaceSize, SystemControl::Screen}) {
@@ -735,26 +731,15 @@ void SettingsController::run(const std::string& id, int step) {
     } else if (id == RomFolderSettings::addId || id == steamAddId || id == gameAddId ||
                id.starts_with(installStoreId)) {
         chooseFolder(id);
-    } else if (id == scrollModeId || id == soundsId) {
-        runAppearance(id);
+    } else if (id == soundsId) {
+        preferences_.values().uiSounds = !preferences_.values().uiSounds;
+        changed();
         return;
     } else {
         runLibrary(id, step);
         return;
     }
     refresh();
-}
-
-void SettingsController::runAppearance(const std::string& id) {
-    settings::Settings& v = preferences_.values();
-    if (id == scrollModeId) {
-        v.homeMode = interfaceThemes_.homeMode(defaults_.homeMode) == config::HomeMode::Pages
-                         ? config::HomeMode::Standard
-                         : config::HomeMode::Pages;
-    } else {
-        v.uiSounds = !v.uiSounds;
-    }
-    changed();
 }
 
 void SettingsController::runLibrary(const std::string& id, int step) {

@@ -3,7 +3,7 @@
 An interface theme is a whole console-menu feel chosen by one setting, Settings › Appearance ›
 Interface theme: palette, type, shape, spacing, Home's layout options, the interface sounds and the
 menu music. A theme is a folder of data, so a new one is a folder, not code. Choosing a theme
-gives what it sets back to it: the scroll mode the player had picked (Settings › Appearance) and
+gives what it sets back to it: the Home layout the player had picked (Settings › Appearance) and
 the interface sounds (Settings › Audio, back to Theme's) go back to the theme's.
 
 Status: built, every key below; `docs/plans/channels-theme.md` is the plan it came from.
@@ -30,7 +30,7 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 | `src/ui/interface_theme.*` | The tokens as the toolkit's `gpu2d::ui::Theme` |
 | `ui::Shell::setTheme` | The face (`InterfaceText::useFace`), the HUD's ground, ink and clock bar, the grid's tiles (`TilePainter::setTiles`, the focus grow) and page (`HomeLayoutInput::page`), the screens' theme |
 | `src/ui/home_layout.*` | A page of set columns (`SetPage`): its cells' size, the fill order, the wells (`emptyCells`) |
-| `InterfaceThemeSettings::homeMode` | The scroll mode: the player's, else `OPENSU_HOME_MODE`'s, else the theme's `home.scroll` |
+| `InterfaceThemeSettings::homeMode` | The Home layout (Scrolling, Pages, Dense): the player's, else `OPENSU_HOME_MODE`'s, else the theme's `home.scroll` |
 | `src/app/interface_sounds.*` | The interface sounds: the player's choice, else the theme's `sounds.set` with its folder's files over it (`theme::soundFile`) |
 | `src/app/menu_music.*` | The theme's `music`, looped while Settings › Audio › Menu music and the UI sounds are on and no game runs |
 

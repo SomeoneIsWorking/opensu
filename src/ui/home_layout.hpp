@@ -125,6 +125,9 @@ struct HomeLayoutInput {
     /// iiSU's icon size level. Away from the default the cells are that much larger or smaller
     /// and as many rows are laid out as fit, up to 6.
     int iconLevel{defaultIconLevel};
+    /// Flow only: tiles `denseCellScale` of the standard's in as many rows as fill the band, up
+    /// to 6.
+    bool dense{false};
     /// Paged only: the page is `page->columns` by `rows`, centred between the arrows, a page to a
     /// screen; a tall screen takes the lesser of the two across and as many rows as fit. The icon
     /// size does not apply. Unset, a page is sized by `pageColumns`.
@@ -152,6 +155,9 @@ struct PagePill {
     /// Haloed only on the active dot.
     float haloRadius{};
 };
+
+/// A dense Flow tile's size, as a share of the standard strip's, before it fills the band.
+inline constexpr float denseCellScale = 0.65f;
 
 class HomeLayout {
   public:
@@ -280,6 +286,9 @@ class HomeLayout {
     /// Sizes a set page's cells and counts its rows and columns in `content` pixels of height; an
     /// icon level off the default scales the cells, the page holding as many as then fit.
     void layoutSetPage(const SetPage& page, float content, float shortSide, int iconLevel);
+    /// Dense: rows of `denseCellScale` of the standard cell, scaled by the icon size, stretched to
+    /// fill `content`.
+    void layoutDense(float content, int iconLevel);
     [[nodiscard]] std::size_t perPage() const noexcept;
     /// The cell at `place` on `page`, places running in fill order.
     [[nodiscard]] GridCell cellOnPage(std::size_t place, int page) const noexcept;

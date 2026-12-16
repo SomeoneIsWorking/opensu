@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <utility>
 
+#include "config/config.hpp"
 #include "settings/settings.hpp"
 
 namespace opensu::app {
@@ -12,6 +13,18 @@ namespace {
 
 template <typename T, std::size_t N> std::vector<T> listOf(const std::array<T, N>& all) {
     return {all.begin(), all.end()};
+}
+
+std::string_view homeLayoutLabel(config::HomeMode mode) noexcept {
+    switch (mode) {
+    case config::HomeMode::Standard:
+        return "Scrolling";
+    case config::HomeMode::Pages:
+        return "Pages";
+    case config::HomeMode::Dense:
+        return "Dense";
+    }
+    return "Scrolling";
 }
 
 } // namespace
@@ -22,6 +35,14 @@ ui::SettingsRow ShelfOptions::layout(std::string note) const {
                                         [](library::LibraryMode mode) {
                                             return std::string{library::label(mode)};
                                         }));
+}
+
+ui::SettingsRow ShelfOptions::homeLayout(std::string note) const {
+    return ui::makeChoice(
+        std::string{optionHomeLayoutId}, "Home layout", std::move(note),
+        ui::optionsOf(config::allHomeModes, hooks_.homeMode(), [](config::HomeMode mode) {
+            return std::string{homeLayoutLabel(mode)};
+        }));
 }
 
 ui::SettingsRow ShelfOptions::iconSize(std::string note) const {
@@ -67,9 +88,7 @@ ui::SettingsRow ShelfOptions::hiddenOnly(std::string note) const {
 
 std::vector<ui::SettingsRow> ShelfOptions::rowsFor(library::Section section) const {
     std::vector<ui::SettingsRow> rows;
-    if (section != library::Section::Home) {
-        rows.push_back(layout());
-    }
+    rows.push_back(section == library::Section::Home ? homeLayout() : layout());
     rows.push_back(iconSize());
     if (section != library::Section::Home) {
         rows.push_back(pin());
@@ -88,6 +107,9 @@ bool ShelfOptions::run(const std::string& id, int step) {
             ui::stepped(listOf(library::allLibraryModes), values.libraryMode, step);
         hooks_.applyLayout();
         shelfChanged();
+    } else if (id == optionHomeLayoutId) {
+        values.homeMode = ui::stepped(listOf(config::allHomeModes), hooks_.homeMode(), step);
+        lookChanged();
     } else if (id == optionPinId) {
         values.pinLibraryDock = !values.pinLibraryDock;
         lookChanged();

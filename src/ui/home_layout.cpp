@@ -160,6 +160,8 @@ HomeLayout::HomeLayout(const HomeLayoutInput& input)
                          std::max(196.0f, viewportWidth_));
     if (paged && input.page) {
         layoutSetPage(*input.page, content, shortSide, input.iconLevel);
+    } else if (input.dense && !paged) {
+        layoutDense(content, input.iconLevel);
     } else if (clampIconLevel(input.iconLevel) != defaultIconLevel) {
         // The icon size scales the cell; the rows are as many as then fit.
         const float scaled = std::max(cellHeight_ * relativeIconScale(input.iconLevel), 1.0f);
@@ -225,6 +227,17 @@ HomeLayout::HomeLayout(const HomeLayoutInput& input)
     // iiSU hx2.g: a horizontal flow not centred on both axes has no left padding.
     paddingLeft_ = paged ? pageSidePadding_ : 0.0f;
     computeMaxScroll();
+}
+
+void HomeLayout::layoutDense(float content, int iconLevel) {
+    const float target =
+        std::max(cellHeight_ * denseCellScale * relativeIconScale(iconLevel), 1.0f);
+    gap_ = gapForCell(target);
+    rows_ = clampRows(static_cast<int>((content + gap_) / (target + gap_) + rowFitSlack));
+    const float cell = std::max(
+        (content - static_cast<float>(rows_ - 1) * gap_) / static_cast<float>(rows_), 1.0f);
+    cellHeight_ = cell;
+    cellWidth_ = cell;
 }
 
 void HomeLayout::layoutSetPage(const SetPage& page, float content, float shortSide, int iconLevel) {

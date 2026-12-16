@@ -78,7 +78,8 @@ std::optional<HomeMode> envHomeMode(const char* name) {
     if (const std::optional<HomeMode> mode = homeModeOf(raw)) {
         return mode;
     }
-    lucent::warn("config", "{} is not standard or pages; the interface theme's stands", name);
+    lucent::warn("config", "{} is not standard, pages or dense; the interface theme's stands",
+                 name);
     return std::nullopt;
 }
 
@@ -151,15 +152,22 @@ EmulatorCommands parseEmulators(std::string_view raw) {
 } // namespace
 
 std::string_view key(HomeMode mode) noexcept {
-    return mode == HomeMode::Pages ? "pages" : "standard";
+    switch (mode) {
+    case HomeMode::Standard:
+        return "standard";
+    case HomeMode::Pages:
+        return "pages";
+    case HomeMode::Dense:
+        return "dense";
+    }
+    return "standard";
 }
 
 std::optional<HomeMode> homeModeOf(std::string_view text) noexcept {
-    if (text == "standard") {
-        return HomeMode::Standard;
-    }
-    if (text == "pages") {
-        return HomeMode::Pages;
+    for (const HomeMode mode : allHomeModes) {
+        if (key(mode) == text) {
+            return mode;
+        }
     }
     return std::nullopt;
 }
