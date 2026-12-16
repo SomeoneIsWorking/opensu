@@ -50,3 +50,25 @@ at all: port 3-2 logs `device descriptor read/64, error -110` and `device not ac
 error -62` over two thousand times, still retrying at 16:10. So the reset_resume fix above did not
 help this case. The adapter's own firmware stops answering USB enumeration, below anything the
 driver's resume path sees, and only a replug (power cycle of the port) brings it back.
+
+Traced 2026-12-16 (the fork's `docs/issues/dongle-gone-after-system-sleep.md`). On every system sleep
+`transport/dongle.c:xone_dongle_suspend` stopped the MAC and armed wake-on-wireless
+(`transport/mt76.c:xone_mt76_suspend_radio`), and `xone_dongle_fw_load` forced the adapter's USB
+remote wakeup on. The adapter keeps power in S3, so Microsoft's firmware spent the hours suspended
+and ready to signal a wake that this PC cannot take, because bus 3's root hub has wakeup disabled.
+On resume the host reset the port and the firmware never answered. That the firmware hangs on an
+unanswered wake is inferred: its code is closed, and only one failure is logged. Cutting power
+from software is not possible: the xHCI's hcc params (`0x0278ffe5`) have no port power control, so
+writing a port's `disable` would leave VBUS on.
+
+Fix in the fork (5e63462, not installed yet): wake-on-wireless is armed only when the USB core arms
+remote wakeup for that sleep (`udev->do_remote_wakeup`), and the driver no longer forces the
+adapter's wakeup on. By default the radio is just stopped, and the journal says so
+(`xone_mt76_suspend_radio: radio stopped, wake-on-wireless off`). Left to prove: install it, then
+the adapter enumerating and a controller connecting after an S3 sleep of several hours.
+
+openSU's side: while xone is loaded but has no adapter, Devices › Controllers lists each USB port
+holding a device that never finished connecting (port state `default` or `addressed`). The row
+reads "Xbox wireless adapter", Not responding, and asks the player to replug it if that port is
+the adapter (`device::findXboxDongles`, `DongleHealth::NotResponding`).
+

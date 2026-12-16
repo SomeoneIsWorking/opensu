@@ -108,6 +108,11 @@ std::pair<std::string, std::string> dongleWords(const device::XboxDongle& dongle
     if (dongle.health == device::DongleHealth::NoDriver) {
         return {"The xone driver is not loaded for it", "Not working"};
     }
+    if (dongle.health == device::DongleHealth::NotResponding) {
+        return {"Not found. The USB device at port " + dongle.id +
+                    " is stuck connecting: if it is the adapter, unplug it and plug it in again",
+                "Not responding"};
+    }
     if (dongle.health == device::DongleHealth::Asleep) {
         return {"It stopped answering: unplug it and plug it in again", "Not working"};
     }

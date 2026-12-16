@@ -1,6 +1,7 @@
 // Xbox wireless adapters from a fake /sys/bus/usb/devices as xone lays it out: a working dongle
 // with two controllers, one pairing, one without its driver, one suspended, other USB devices
-// ignored; pairing and disconnecting write the attributes.
+// ignored, a port stuck connecting while xone has no adapter; pairing and disconnecting write the
+// attributes.
 #include "device/xbox_dongles.hpp"
 
 #include <cstdio>
@@ -25,7 +26,7 @@ UsbPlaces freshPlaces(const char* name) {
     const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "xbox-dongles" / name;
     fs::remove_all(root);
     fs::create_directories(root / "devices");
-    return {.devices = root / "devices"};
+    return {.devices = root / "devices", .drivers = root / "drivers"};
 }
 
 std::string read(const fs::path& file) {
@@ -129,9 +130,29 @@ void testNotWorking() {
            "a suspended dongle is not working");
 }
 
+void testNotResponding() {
+    const UsbPlaces places = freshPlaces("stuck");
+    usb(places, "1-2", "046d", "c548", "usbhid");
+    write(places.devices / "1-0:1.0" / "usb1-port2" / "state", "configured");
+    write(places.devices / "3-0:1.0" / "usb3-port1" / "state", "not attached");
+    write(places.devices / "3-0:1.0" / "usb3-port2" / "state", "default");
+    write(places.devices / "3-1:1.0" / "3-1-port4" / "state", "addressed");
+    expect(findXboxDongles(places).empty(), "without xone loaded, a stuck port is no adapter");
+    fs::create_directories(places.drivers / "xone-dongle");
+    const std::vector<XboxDongle> found = findXboxDongles(places);
+    expect(found.size() == 2 && found[0].id == "3-1.4" && found[1].id == "3-2" &&
+               found[0].health == DongleHealth::NotResponding && found[0].interface.empty(),
+           "with xone loaded and no adapter, each port stuck connecting is one not responding");
+    dongle(places, "1-4");
+    expect(findXboxDongles(places).size() == 1 &&
+               findXboxDongles(places)[0].health == DongleHealth::Working,
+           "a working adapter is listed alone");
+}
+
 void testHiddenRun() {
-    expect(UsbPlaces::of("/data", true).devices == "/data/hidden-usb",
-           "a hidden run reads only its own fake devices");
+    expect(UsbPlaces::of("/data", true).devices == "/data/hidden-usb" &&
+               UsbPlaces::of("/data", true).drivers == "/data/hidden-usb-drivers",
+           "a hidden run reads only its own fake devices and drivers");
     expect(UsbPlaces::of("/data", false).devices == "/sys/bus/usb/devices",
            "another run reads the system's");
 }
@@ -143,6 +164,7 @@ int main() try {
     testWorking();
     testPairingAndDisconnect();
     testNotWorking();
+    testNotResponding();
     testHiddenRun();
     std::printf("xbox_dongles: all checks passed\n");
     return 0;

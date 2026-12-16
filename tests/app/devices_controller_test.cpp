@@ -77,6 +77,7 @@ struct Rig {
                       }}} {
         std::filesystem::remove_all(usb.devices);
         std::filesystem::create_directories(usb.devices);
+        std::filesystem::remove_all(usb.drivers);
         radio.state = test::pairedPadAndHeadset();
         pads = {{"/dev/input/event5", "Pro Pad", "aa", "Pro Pad aa"}};
     }
@@ -145,8 +146,9 @@ struct Rig {
     std::vector<gamepad::PadInfo> pads;
     device::WiiRemotes wiiRemotes;
     /// A fake sysfs for the Xbox adapters, empty until a check puts one there.
-    device::UsbPlaces usb{.devices = std::filesystem::path{OPENSU_TEST_SCRATCH} /
-                                     "devices_controller" / "usb"};
+    device::UsbPlaces usb{
+        .devices = std::filesystem::path{OPENSU_TEST_SCRATCH} / "devices_controller" / "usb",
+        .drivers = std::filesystem::path{OPENSU_TEST_SCRATCH} / "devices_controller" / "drivers"};
     app::ControllerRoster roster;
     audio::SdlSoundPlayer sounds;
     std::vector<std::string> calls;
@@ -519,6 +521,24 @@ void aDeadXboxAdapterSaysItIsNotWorking() {
            "one that stopped answering is not working, and says to replug it");
 }
 
+void anAdapterThatNeverConnectsSaysToReplugIt() {
+    Rig rig;
+    rig.openOn("controllers");
+    put(rig.usb.devices / "3-0:1.0" / "usb3-port2" / "state", "default");
+    rig.controller.refresh();
+    expect(std::ranges::none_of(rig.controller.tabs()[1].rows,
+                                [](const ui::SettingsRow& row) {
+                                    return row.id.starts_with("xbox.");
+                                }),
+           "without xone loaded, a port stuck connecting is no adapter");
+    std::filesystem::create_directories(rig.usb.drivers / "xone-dongle");
+    rig.controller.refresh();
+    expect(rig.row("xbox.pair:3-2").value == "Not responding" &&
+               rig.row("xbox.pair:3-2").note.find("port 3-2") != std::string::npos &&
+               rig.row("xbox.pair:3-2").note.find("unplug") != std::string::npos,
+           "with xone loaded and no adapter, the stuck port says to replug it");
+}
+
 void audioChoosesTheOutput() {
     Rig rig;
     rig.openOn("audio");
@@ -623,6 +643,7 @@ int main() try {
     wiiRemotesSayWhatWiiGamesPlay();
     xboxAdapterPairsAndDisconnects();
     aDeadXboxAdapterSaysItIsNotWorking();
+    anAdapterThatNeverConnectsSaysToReplugIt();
     audioChoosesTheOutput();
     audioChoosesTheShownScreensSink();
     displayShowsTheOutput();

@@ -15,14 +15,16 @@ namespace opensu::device {
 struct UsbPlaces {
     /// The USB devices and their interfaces, each a sysfs folder.
     std::filesystem::path devices{"/sys/bus/usb/devices"};
+    /// The USB drivers registered, each a folder.
+    std::filesystem::path drivers{"/sys/bus/usb/drivers"};
 
-    /// The system's, or in a hidden run only `<dataDir>/hidden-usb`, which nothing is unless a
-    /// maintainer tool puts a fake there.
+    /// The system's, or in a hidden run only `<dataDir>/hidden-usb` and `hidden-usb-drivers`,
+    /// which nothing is unless a maintainer tool puts a fake there.
     [[nodiscard]] static UsbPlaces of(const std::filesystem::path& dataDir, bool hidden) {
         if (!hidden) {
             return {};
         }
-        return {.devices = dataDir / "hidden-usb"};
+        return {.devices = dataDir / "hidden-usb", .drivers = dataDir / "hidden-usb-drivers"};
     }
 };
 
@@ -43,11 +45,15 @@ enum class DongleHealth : std::uint8_t {
     NoDriver,
     /// The USB device is suspended; xone keeps it awake, so it stopped answering.
     Asleep,
+    /// Not enumerated: xone is loaded with no adapter, and a USB port holds a device that never
+    /// finished connecting, as an adapter whose firmware hung across sleep does.
+    NotResponding,
 };
 
 /// One Xbox wireless adapter.
 struct XboxDongle {
-    /// Its USB device's name in sysfs, such as `1-4`.
+    /// Its USB device's name in sysfs, such as `1-4`; for `NotResponding`, the name its port's
+    /// device would take.
     std::string id;
     DongleHealth health{DongleHealth::Working};
     /// Its interface bound to xone-dongle; empty with no driver.
@@ -62,7 +68,8 @@ struct XboxDongle {
     bool operator==(const XboxDongle&) const = default;
 };
 
-/// The dongles `places` show, in USB order; none off Linux (`xbox_dongles_none.cpp`).
+/// The dongles `places` show, in USB order, or with xone loaded and none, each port stuck
+/// connecting as `NotResponding`; none off Linux (`xbox_dongles_none.cpp`).
 [[nodiscard]] std::vector<XboxDongle> findXboxDongles(const UsbPlaces& places);
 
 /// Starts or stops `dongle`'s pairing; pairing ends by itself after 60 s or when a controller

@@ -46,3 +46,8 @@ root).
   adapter is on the PC's USB bus or the Ally's, so the real dongle is still unproven. Left: the
   adapter plugged into the PC; then Start pairing shown on Devices, a controller joining (its pair
   button pressed during the 60 s), and Disconnect turning it off.
+- 2026-12-16: an adapter that does not enumerate at all (its firmware hung across sleep,
+  [298](../issues/xbox-dongle-dead-after-sleep.md)) is shown too. With xone loaded and no adapter,
+  each USB port stuck connecting is listed as "Xbox wireless adapter", Not responding, and asks
+  the player to replug it if it is the adapter. Checked by `xbox_dongles_test` and
+  `devices_controller_test` on a fake sysfs.
