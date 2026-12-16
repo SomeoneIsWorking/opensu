@@ -1,4 +1,3 @@
-| `POST /screen/pick` | A widget id on the toolkit screen on top (`/state`'s `screenFocus` names them, `section/Resolution and upscaling`, `row/scaling.resolution`): focuses it and presses it, as A does. 404 when the screen has no such widget. |
 # Command line, environment and the control channel
 
 ## Command line
@@ -121,6 +120,7 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `POST /covers/web` | On an open Choose artwork, Search the web: its image search, or the address in the body, opened in the browser picking a picture as the button does. A 409 when the picker is not open. |
 | `POST /browser/close` | Closes the browser; the game is in front again. A 409 when it is not open. |
 | `POST /devices/open` | `Tab` or `Tab/Row`, each by id or label (`Controllers/Stick lights`): opens Devices there. A 404 lists the tabs, or the tab's rows. |
+| `POST /screen/pick` | A widget id on the toolkit screen on top (`/state`'s `screenFocus` names them, `section/Resolution and upscaling`, `row/scaling.resolution`): focuses it and presses it, as A does. 404 when the screen has no such widget. |
 | `GET /settings`, `POST /settings` | The settings as `settings.json` holds them; a POST takes a JSON object of keys (`{"uiScale": 140}`, null for the default), saves and applies it as the Settings screen does, and answers with the result. A key or value the file would refuse is a 400 and nothing changes. |
 | `GET /folders`, `POST /folders` | The player's folders (`id`, `name`, `icon`, `parent`, `path`, `rule`, `games` put in by hand and `removed` from its rule, by the key a game's choices are kept under, and `tabs`, the folders shown as tabs); a POST takes one change as the folder pages make it: `{"op": "create", "name", "parent"}` (the answer has the new `id`), `rename` (`id`, `name`), `icon` (`id`, `icon`), `parent` (`id`, `parent`, empty for the top), `delete` (`id`), `pin` or `unpin` (`id`: shown as a tab or not), `add` or `take` (`id`, `game` by id or title). A 409 when it changes nothing. |
 | `POST /tab` | A dock tab as `/state`'s `section` spells it (`home`, `library`, `folder:<id>`): shows it, as a Guide place does. |
