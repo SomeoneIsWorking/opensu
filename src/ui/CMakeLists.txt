@@ -17,12 +17,20 @@ target_link_libraries(opensu_glyphs PUBLIC opensu::grid opensu::input gpu2d::ren
 target_compile_features(opensu_glyphs PUBLIC cxx_std_20)
 opensu_warnings(opensu_glyphs)
 
+# The interface theme's tokens as the toolkit's theme and the painters' colours.
+add_library(opensu_ui_theme STATIC interface_theme.cpp)
+add_library(opensu::ui_theme ALIAS opensu_ui_theme)
+target_include_directories(opensu_ui_theme PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(opensu_ui_theme PUBLIC opensu::theme gpu2d::ui)
+target_compile_features(opensu_ui_theme PUBLIC cxx_std_20)
+opensu_warnings(opensu_ui_theme)
+
 # The on-screen keyboard: its model, its painter and what the pad's buttons do on it. The shell and
 # the input method (opensu-input-method) link it.
 add_library(opensu_keyboard STATIC on_screen_keyboard.cpp on_screen_keyboard_painter.cpp keyboard_buttons.cpp)
 add_library(opensu::keyboard ALIAS opensu_keyboard)
 target_include_directories(opensu_keyboard PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(opensu_keyboard PUBLIC opensu::glyphs opensu::grid)
+target_link_libraries(opensu_keyboard PUBLIC opensu::glyphs opensu::grid opensu::ui_theme)
 target_compile_features(opensu_keyboard PUBLIC cxx_std_20)
 opensu_warnings(opensu_keyboard)
 opensu_shell_part()
@@ -45,13 +53,13 @@ add_library(opensu_ui STATIC
     tile_artwork.cpp dock_painter.cpp rail_painter.cpp
     volume_osd_painter.cpp chord_hint_painter.cpp stream_meter_painter.cpp
     mapping_page_painter.cpp
-    interface_input.cpp interface_theme.cpp interface_prompts.cpp screen_stack.cpp row_widgets.cpp icon_widgets.cpp pad_preview.cpp page_frame.cpp screen_images.cpp image_view.cpp progress_screen.cpp entry_screen.cpp authentication_screen.cpp offer_card.cpp
+    interface_input.cpp interface_prompts.cpp screen_stack.cpp row_widgets.cpp icon_widgets.cpp pad_preview.cpp page_frame.cpp screen_images.cpp image_view.cpp progress_screen.cpp entry_screen.cpp authentication_screen.cpp offer_card.cpp
     platform.cpp)
 add_library(opensu::ui ALIAS opensu_ui)
 target_include_directories(opensu_ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(opensu_ui
     PUBLIC opensu::grid opensu::keyboard opensu::hud_model opensu::library opensu::device opensu::input opensu::artwork
-        opensu::config opensu::svg opensu::theme opensu::stream_meter gpu2d::render gpu2d::ui
+        opensu::config opensu::svg opensu::theme opensu::ui_theme opensu::stream_meter gpu2d::render gpu2d::ui
     PRIVATE lucent::lucent
 )
 target_compile_features(opensu_ui PUBLIC cxx_std_20)

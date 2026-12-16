@@ -3,20 +3,20 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
 
+#include "interface_theme.hpp"
 #include "paint.hpp"
 #include "round_shape.hpp"
 
 namespace opensu::ui {
 namespace {
 
-constexpr Colour dockFill{0xF8, 0xF8, 0xFB, 244};
-constexpr Colour cardFill{0xFF, 0xFF, 0xFF, 255};
-constexpr Colour outlineInk{0x4D, 0x46, 0x55, 255};
-constexpr Colour wheelFill{0xE6, 0xE4, 0xEC, 255};
+/// The dock's card lets a little of what is under it through.
+constexpr std::uint8_t dockOpacity = 244;
 constexpr float keySp = 10.0f;
 constexpr float miniSp = 7.5f;
 constexpr float faceSp = 17.0f;
@@ -48,6 +48,23 @@ std::string characterOn(const OnScreenKeyboard& keyboard, std::size_t petal, Dai
 }
 
 } // namespace
+
+OnScreenKeyboardPainter::Inks
+OnScreenKeyboardPainter::inksOf(const theme::Palette& palette) noexcept {
+    Colour dock = colourOf(palette.surface);
+    dock.a = dockOpacity;
+    return Inks{.dock = dock,
+                .card = colourOf(palette.control),
+                .wheel = colourOf(palette.selected),
+                .accent = colourOf(palette.accent),
+                .onAccent = colourOf(palette.onAccent),
+                .ink = colourOf(palette.ink),
+                .inkSoft = colourOf(palette.inkMuted)};
+}
+
+void OnScreenKeyboardPainter::setPalette(const theme::Palette& palette) noexcept {
+    inks_ = inksOf(palette);
+}
 
 std::vector<HintPrompt> OnScreenKeyboardPainter::hints(const OnScreenKeyboard& keyboard) const {
     // A physical keyboard types straight into the field, so it needs no key prompts.
@@ -93,7 +110,7 @@ void OnScreenKeyboardPainter::paint(Canvas& canvas, const OnScreenKeyboard& keyb
                                                  keyboard.style(), keyboard.preview().has_value());
     const float alpha = look.alpha;
     const PanelScope scope{canvas, centreOf(layout.panel), look.scale};
-    canvas.fillRoundRect(onCanvas(layout.panel), layout.panelRadius, withAlpha(dockFill, alpha));
+    canvas.fillRoundRect(onCanvas(layout.panel), layout.panelRadius, withAlpha(inks_.dock, alpha));
     if (const std::optional<std::string>& typed = keyboard.preview()) {
         paintPreview(canvas, *typed, layout.preview, layout.unit, alpha);
     }
@@ -123,12 +140,13 @@ void OnScreenKeyboardPainter::paintGrid(Canvas& canvas, const OnScreenKeyboard& 
         const bool focused = i == keyboard.keyFocus();
         const bool done = keys[i].kind == KeyKind::Done;
         const float radius = keyCornerDp * unit;
-        canvas.fillRoundRect(onCanvas(box), radius, withAlpha(done ? outlineInk : cardFill, alpha));
+        canvas.fillRoundRect(onCanvas(box), radius,
+                             withAlpha(done ? inks_.accent : inks_.card, alpha));
         if (focused) {
             canvas.strokeRoundRect(onCanvas(box), radius, keyOutlineDp * unit,
-                                   withAlpha(done ? palette::ink : outlineInk, alpha));
+                                   withAlpha(done ? inks_.ink : inks_.accent, alpha));
         }
-        const Colour ink = withAlpha(done ? white : palette::ink, alpha);
+        const Colour ink = withAlpha(done ? inks_.onAccent : inks_.ink, alpha);
         if (keys[i].kind == KeyKind::Character) {
             text_.drawInkCentred(canvas, keys[i].label, centreOf(box), cap, ink);
         } else {
@@ -145,23 +163,24 @@ void OnScreenKeyboardPainter::paintWheel(Canvas& canvas, const OnScreenKeyboard&
     const float unit = layout.unit;
     const std::optional<std::size_t> picked = keyboard.petal();
     const bool pointed = keyboard.pointed();
-    canvas.fillCircle(centreOf(layout.ring), layout.ring.width * 0.5f, withAlpha(wheelFill, alpha));
+    canvas.fillCircle(centreOf(layout.ring), layout.ring.width * 0.5f,
+                      withAlpha(inks_.wheel, alpha));
     glyphs_.paint(canvas, "L3", centreOf(layout.ring), stickGlyphDp * unit,
-                  withAlpha(palette::inkSoft, alpha));
+                  withAlpha(inks_.inkSoft, alpha));
 
     const float mini = miniSp * unit;
     for (std::size_t petal = 0; petal < daisyPetals; ++petal) {
         const Rect bounds = layout.petalBounds(petal);
         const bool chosen = picked == petal;
         canvas.fillCircle(centreOf(bounds), layout.petalRadius,
-                          withAlpha(chosen ? outlineInk : cardFill, alpha));
+                          withAlpha(chosen ? inks_.accent : inks_.card, alpha));
         if (pointed && keyboard.keyFocus() == petal && !chosen) {
             canvas.ring(gpu2d::Ring{.centre = centreOf(bounds),
                                     .inner = layout.petalRadius - keyOutlineDp * unit,
                                     .outer = layout.petalRadius,
                                     .startDegrees = 0.0f,
                                     .endDegrees = 360.0f},
-                        withAlpha(outlineInk, alpha));
+                        withAlpha(inks_.accent, alpha));
         }
         for (std::size_t face = 0; face < daisyFaces; ++face) {
             const auto shown = static_cast<DaisyFace>(face);
@@ -170,7 +189,7 @@ void OnScreenKeyboardPainter::paintWheel(Canvas& canvas, const OnScreenKeyboard&
             text_.drawInkCentred(
                 canvas, characterOn(keyboard, petal, shown),
                 Point{bounds.centreX() + stepX * offset, bounds.centreY() + stepY * offset}, mini,
-                withAlpha(chosen ? white : palette::ink, alpha));
+                withAlpha(chosen ? inks_.onAccent : inks_.ink, alpha));
         }
     }
 
@@ -180,16 +199,16 @@ void OnScreenKeyboardPainter::paintWheel(Canvas& canvas, const OnScreenKeyboard&
         const auto shown = static_cast<DaisyFace>(face);
         const Rect bounds = layout.faceBounds(shown);
         if (!picked) {
-            canvas.fillCircle(centreOf(bounds), layout.faceRadius, withAlpha(wheelFill, alpha));
+            canvas.fillCircle(centreOf(bounds), layout.faceRadius, withAlpha(inks_.wheel, alpha));
             glyphs_.paint(canvas, faceGlyphs[face], centreOf(bounds),
-                          layout.faceRadius * emptyGlyphShare, withAlpha(palette::inkSoft, alpha));
+                          layout.faceRadius * emptyGlyphShare, withAlpha(inks_.inkSoft, alpha));
             continue;
         }
         const bool focused = pointed && keyboard.keyFocus() == daisyPetals + face;
         canvas.fillCircle(centreOf(bounds), layout.faceRadius,
-                          withAlpha(focused ? outlineInk : cardFill, alpha));
+                          withAlpha(focused ? inks_.accent : inks_.card, alpha));
         text_.drawInkCentred(canvas, characterOn(keyboard, *picked, shown), centreOf(bounds), large,
-                             withAlpha(focused ? white : palette::ink, alpha));
+                             withAlpha(focused ? inks_.onAccent : inks_.ink, alpha));
     }
 }
 
@@ -198,7 +217,7 @@ float OnScreenKeyboardPainter::paintStrip(Canvas& canvas, const OnScreenKeyboard
     const float label = stripSp * unit;
     const float glyph = stripGlyphDp * unit;
     const float pillHeight = glyph;
-    const Colour ink = withAlpha(outlineInk, alpha);
+    const Colour ink = withAlpha(inks_.accent, alpha);
     std::array<float, daisySets> pills{};
     float width = glyphs_.advance("LT", glyph) + glyphs_.advance("RT", glyph);
     for (std::size_t set = 0; set < daisySets; ++set) {
@@ -228,11 +247,11 @@ float OnScreenKeyboardPainter::paintStrip(Canvas& canvas, const OnScreenKeyboard
         const bool current = shown == keyboard.set();
         const Rect pill{x, centre.y - pillHeight * 0.5f, pills[set], pillHeight};
         canvas.fillRoundRect(onCanvas(pill), pillHeight * 0.5f,
-                             withAlpha(current ? outlineInk : cardFill, alpha));
+                             withAlpha(current ? inks_.accent : inks_.card, alpha));
         const std::string_view text = daisySetLabel(shown);
         text_.drawCentred(canvas, text,
                           Point{pill.centreX() - text_.measure(text, label) * 0.5f, centre.y},
-                          label, withAlpha(current ? white : palette::ink, alpha));
+                          label, withAlpha(current ? inks_.onAccent : inks_.ink, alpha));
         x += pills[set] + pillGapDp * unit;
     }
     x += stripGapDp * unit - pillGapDp * unit;
@@ -251,10 +270,10 @@ void OnScreenKeyboardPainter::paintPreview(Canvas& canvas, std::string_view type
                                            float unit, float alpha) const {
     const float size = previewSp * unit;
     const float pad = pillPaddingDp * unit;
-    canvas.fillRoundRect(onCanvas(line), line.height * 0.5f, withAlpha(cardFill, alpha));
+    canvas.fillRoundRect(onCanvas(line), line.height * 0.5f, withAlpha(inks_.card, alpha));
     if (typed.empty()) {
         text_.drawCentred(canvas, previewPlaceholder, Point{line.x + pad, line.centreY()}, size,
-                          withAlpha(palette::inkSoft, alpha));
+                          withAlpha(inks_.inkSoft, alpha));
         return;
     }
     // The end of the line, where the game's caret is, is what stays in view.
@@ -263,7 +282,7 @@ void OnScreenKeyboardPainter::paintPreview(Canvas& canvas, std::string_view type
         typed.remove_prefix(1);
     }
     text_.drawCentred(canvas, typed, Point{line.x + pad, line.centreY()}, size,
-                      withAlpha(palette::ink, alpha));
+                      withAlpha(inks_.ink, alpha));
 }
 
 void OnScreenKeyboardPainter::paintHints(Canvas& canvas, std::span<const HintPrompt> hints,
@@ -271,7 +290,7 @@ void OnScreenKeyboardPainter::paintHints(Canvas& canvas, std::span<const HintPro
     const float width = hintRowWidth(glyphs_, text_, hints, unit);
     const float fitted = width > line.width ? unit * line.width / width : unit;
     paintHintRow(canvas, glyphs_, text_, hints, centreOf(line), fitted,
-                 withAlpha(outlineInk, alpha));
+                 withAlpha(inks_.accent, alpha));
 }
 
 } // namespace opensu::ui

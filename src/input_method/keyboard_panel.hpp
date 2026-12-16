@@ -30,8 +30,8 @@ namespace opensu::input_method {
 
 class KeyboardPanel {
   public:
-    /// The panel on `link`'s connection in `style`, its face from `assets`.
-    KeyboardPanel(InputMethodLink& link, input::KeyboardStyle style,
+    /// The panel on `link`'s connection in `style` and `palette`'s colours, its face from `assets`.
+    KeyboardPanel(InputMethodLink& link, input::KeyboardStyle style, const theme::Palette& palette,
                   const std::filesystem::path& assets);
 
     /// Reads the pads and draws when owed until the compositor ends the program.

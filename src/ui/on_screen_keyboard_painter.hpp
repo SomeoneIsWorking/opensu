@@ -3,6 +3,7 @@
 // picked petal's characters large in the A/B/X/Y diamond and between them the set strip and the
 // hints; or the regular grid's keys beside the hints. The field it types into is drawn above it by
 // the screen that holds the field; over a game a preview line above the strip echoes what it typed.
+// Its colours are an interface theme's palette.
 #pragma once
 
 #include <string_view>
@@ -13,6 +14,7 @@
 #include "interface_text.hpp"
 #include "on_screen_keyboard.hpp"
 #include "panel_fade.hpp"
+#include "theme/interface_theme.hpp"
 
 namespace opensu::ui {
 
@@ -27,10 +29,25 @@ class OnScreenKeyboardPainter {
     void paint(Canvas& canvas, const OnScreenKeyboard& keyboard, Point size, float dp,
                const PanelLook& look) const;
 
+    /// Draws in `palette`'s colours from now on; the default palette's until set.
+    void setPalette(const theme::Palette& palette) noexcept;
+
     /// The hints the keyboard shows for the device last used.
     [[nodiscard]] std::vector<HintPrompt> hints(const OnScreenKeyboard& keyboard) const;
 
   private:
+    /// The palette's colours as the keyboard uses them.
+    struct Inks {
+        Colour dock;
+        Colour card;
+        Colour wheel;
+        Colour accent;
+        Colour onAccent;
+        Colour ink;
+        Colour inkSoft;
+    };
+    [[nodiscard]] static Inks inksOf(const theme::Palette& palette) noexcept;
+
     void paintGrid(Canvas& canvas, const OnScreenKeyboard& keyboard, const KeyboardLayout& layout,
                    float alpha) const;
     void paintWheel(Canvas& canvas, const OnScreenKeyboard& keyboard, const KeyboardLayout& layout,
@@ -49,6 +66,7 @@ class OnScreenKeyboardPainter {
     const input::Prompts* prompts_;
     InterfaceText& text_;
     ButtonGlyphPainter glyphs_;
+    Inks inks_{inksOf(theme::Palette{})};
 };
 
 } // namespace opensu::ui

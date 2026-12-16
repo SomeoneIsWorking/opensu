@@ -27,6 +27,10 @@ class KeyboardChrome final : public gpu2d::ui::Screen {
     void onPress(std::function<void()> pressed) {
         pressed_ = std::move(pressed);
     }
+    /// Draws in the interface theme's `palette`.
+    void setPalette(const theme::Palette& palette) noexcept {
+        painter_.setPalette(palette);
+    }
     /// Before the navigator lays it out; follows the keyboard opening and closing.
     void setFrame(const ChromeFrame& frame) noexcept;
     /// Where the window's room above the keyboard ends, in pixels: its top while it is up, else

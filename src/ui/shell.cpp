@@ -71,6 +71,7 @@ void Shell::setTheme(std::shared_ptr<const theme::InterfaceTheme> tokens) {
     theme_ = std::move(tokens);
     text_.useFace(theme_->type.face);
     hud_.setTheme(*theme_);
+    keyboardChrome_.setPalette(theme_->palette);
     grid_.setTheme(*theme_);
     hud_.setSize(hudSize());
     frameGrid();

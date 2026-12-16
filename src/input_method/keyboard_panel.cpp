@@ -30,10 +30,11 @@ gpu2d::WindowOptions sharing(InputMethodLink& link) {
 } // namespace
 
 KeyboardPanel::KeyboardPanel(InputMethodLink& link, input::KeyboardStyle style,
-                             const std::filesystem::path& assets)
+                             const theme::Palette& palette, const std::filesystem::path& assets)
     : link_{link}, window_{sharing(link)}, canvas_{window_.device()}, text_{assets},
       painter_{prompts_, text_} {
     text_.load(window_.device());
+    painter_.setPalette(palette);
     auto* surface = static_cast<wl_surface*>(
         SDL_GetPointerProperty(SDL_GetWindowProperties(window_.window()),
                                SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr));

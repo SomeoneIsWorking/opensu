@@ -111,6 +111,13 @@ Discs, rings, keys and cards are gpu2d's anti-aliased SDF shapes (`fillCircle`, 
 A single character is centred on its ink (`InterfaceText::drawInkCentred`, from gpu2d's
 `Text::ink` glyph bounds), not its advance box and baseline; words are centred on their advance.
 
+Its colours are an interface theme's palette: the card is `surface` (slightly translucent), keys,
+petals and pills `control`, the wheel and empty faces `selected`, the chosen key, petal or set and
+the hints `accent` with `onAccent` on it, characters `ink`, the stick glyph and placeholder
+`inkMuted`. The shell draws it in the theme in force; opensu-input-method in the theme its
+`--theme` names (opensu-os passes `glass-dark`, the theme its desktop colours come from), Glass
+without one.
+
 ## Over a game
 
 Keyboard in the Guide menu's places (the quick menu, Guide + A, is the same menu), offered over a
