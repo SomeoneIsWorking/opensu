@@ -1,11 +1,18 @@
 // arguments — the command line, parsed once into typed values.
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <string>
 
 namespace opensu::config {
+
+/// What a stage keeper is started with.
+struct StageKeeper {
+    std::string report;
+    std::int32_t owner{0};
+};
 
 struct Arguments {
     /// `--render FILE`: render one frame to FILE and exit.
@@ -27,9 +34,9 @@ struct Arguments {
     /// `--sound`: a hidden run plays the UI sounds on the default audio device as an ordinary run
     /// does; SDL's and the sound server's environment can route them elsewhere.
     bool sound{false};
-    /// `--stage-keeper FILE`: the keeper of the stage games run on, which reports its display to
-    /// FILE and waits (`session::GameStage`).
-    std::optional<std::string> stageReport;
+    /// `--stage-keeper FILE PID`: the keeper of the stage games run on, which reports its display
+    /// to FILE and waits while the openSU of process PID runs (`session::GameStage`).
+    std::optional<StageKeeper> stageKeeper;
     bool help{false};
 
     /// Whether the shell starts the Steam client: a hidden run only with `--steam`, so a killed

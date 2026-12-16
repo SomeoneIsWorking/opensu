@@ -108,8 +108,8 @@ std::unique_ptr<ShellSession> openShellSession(const config::Config& config,
     return std::make_unique<GamescopeShellSession>(config, containment);
 }
 
-int runStageKeeper(const config::Config& config, const std::string& report) {
-    return session::runStageKeeper(report, ownGameDisplay(config));
+int runStageKeeper(const config::Config& config, const config::StageKeeper& keeper) {
+    return session::runStageKeeper(keeper.report, ownGameDisplay(config), keeper.owner);
 }
 
 SessionHelp sessionHelp() noexcept {

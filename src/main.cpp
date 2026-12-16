@@ -101,8 +101,8 @@ int main(int argc, char** argv) try {
         return 0;
     }
     // Its output is the stage's log; it never touches the shell's.
-    if (arguments.stageReport) {
-        return opensu::app::runStageKeeper(config, *arguments.stageReport);
+    if (arguments.stageKeeper) {
+        return opensu::app::runStageKeeper(config, *arguments.stageKeeper);
     }
     if (config.formerLocations) {
         config.locations().adopt(*config.formerLocations);

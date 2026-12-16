@@ -99,8 +99,9 @@ Gamescope ever shows:
   rate, `--expose-wayland`), started with the shell and kept for its life, holds Steam, the
   emulators, the built-in runner and every game. Its only own child is a keeper
   (`opensu --stage-keeper`) that reports the stage's `DISPLAY`, `WAYLAND_DISPLAY`,
-  `GAMESCOPE_WAYLAND_DISPLAY` and libei socket and waits; a crash restarts it on the compositor's
-  restart budget.
+  `GAMESCOPE_WAYLAND_DISPLAY` and libei socket and waits while the openSU that started it runs
+  (its pid on the command line, watched through a pidfd), so a killed openSU takes its stage with
+  it; a crash restarts it on the compositor's restart budget.
 - **Launches.** `launch/child_environment` sets the stage's display variables over every program
   openSU starts, so games, Steam and emulators open there.
 - **Game display owners.** What reads or drives "the Gamescope the game is in" takes the stage's

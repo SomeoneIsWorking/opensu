@@ -1,5 +1,6 @@
 #include "game_stage.hpp"
 
+#include <cerrno>
 #include <chrono>
 #include <format>
 #include <fstream>
@@ -8,6 +9,8 @@
 #include <utility>
 #include <vector>
 
+#include <poll.h>
+#include <sys/syscall.h>
 #include <unistd.h>
 
 #include "fileio/atomic_write.hpp"
@@ -45,6 +48,7 @@ std::vector<std::string> stageArgs(const display::Output& output, const std::str
     args.push_back(self);
     args.emplace_back("--stage-keeper");
     args.push_back(report.string());
+    args.push_back(std::to_string(launch::ownProcessId()));
     return args;
 }
 
@@ -91,14 +95,22 @@ std::optional<GameDisplay> readStageReport(const fs::path& report) {
     return display;
 }
 
-int runStageKeeper(const fs::path& report, const GameDisplay& display) {
+int runStageKeeper(const fs::path& report, const GameDisplay& display, launch::ProcessId owner) {
     if (!writeStageReport(report, display)) {
         return 1;
     }
-    // Ended by the stage's scope stopping, with SIGTERM.
-    for (;;) {
-        pause();
+    // The stage's scope stopping ends it with SIGTERM; an openSU that died ends it here.
+    const int ownerFd = static_cast<int>(::syscall(SYS_pidfd_open, owner, 0));
+    if (ownerFd < 0) {
+        lucent::warn("stage", "openSU {} is gone; ending the stage", owner);
+        return 0;
     }
+    pollfd watched{.fd = ownerFd, .events = POLLIN, .revents = 0};
+    while (::poll(&watched, 1, -1) < 0 && errno == EINTR) {
+    }
+    ::close(ownerFd);
+    lucent::warn("stage", "openSU {} ended without stopping the stage; ending it", owner);
+    return 0;
 }
 
 GameStage::GameStage(Options options)

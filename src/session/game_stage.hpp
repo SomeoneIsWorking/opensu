@@ -14,6 +14,7 @@
 #include "display/game_display.hpp"
 #include "display/output.hpp"
 #include "launch/containment.hpp"
+#include "launch/process_id.hpp"
 #include "restart_budget.hpp"
 
 namespace opensu::session {
@@ -28,8 +29,10 @@ using display::GameDisplay;
 [[nodiscard]] std::optional<GameDisplay> readStageReport(const std::filesystem::path& report);
 
 /// The stage's own child: writes the display it was started on to `report` and waits for the
-/// stage to end it. Returns 1 when the report cannot be written.
-[[nodiscard]] int runStageKeeper(const std::filesystem::path& report, const GameDisplay& display);
+/// stage to end it, or returns once the openSU of process `owner` has ended, which ends the stage.
+/// Returns 1 when the report cannot be written.
+[[nodiscard]] int runStageKeeper(const std::filesystem::path& report, const GameDisplay& display,
+                                 launch::ProcessId owner);
 
 class GameStage {
   public:

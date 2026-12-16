@@ -38,9 +38,13 @@ int main() try {
     expect(Arguments::parse(switchTo).switchToSession && !Arguments::parse(switchTo).loginSession &&
                !none.switchToSession,
            "--switch-to-session asks for the switch, not the session itself");
-    const std::vector<std::string> keeper{"--stage-keeper", "/run/stage"};
-    expect(Arguments::parse(keeper).stageReport == "/run/stage" && !none.stageReport,
-           "--stage-keeper takes its report");
+    const std::vector<std::string> keeper{"--stage-keeper", "/run/stage", "4242"};
+    const Arguments kept = Arguments::parse(keeper);
+    expect(kept.stageKeeper && kept.stageKeeper->report == "/run/stage" &&
+               kept.stageKeeper->owner == 4242 && !none.stageKeeper,
+           "--stage-keeper takes its report and its openSU's pid");
+    const std::vector<std::string> ownerless{"--stage-keeper", "/run/stage", "x"};
+    expect(!Arguments::parse(ownerless).stageKeeper, "a keeper without a pid is no keeper");
     const std::vector<std::string> render{"--render", "a.png", "--keyboard"};
     const Arguments rendered = Arguments::parse(render);
     expect(rendered.renderPath == "a.png" && rendered.keyboardPrompts && !rendered.hidden,

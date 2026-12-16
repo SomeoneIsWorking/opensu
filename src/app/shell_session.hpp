@@ -73,9 +73,9 @@ openShellSession(const config::Config& config, launch::Containment containment, 
                                                  const config::Arguments& arguments,
                                                  const std::vector<std::string>& args);
 
-/// `--stage-keeper REPORT`: the stage's own child, which reports the display it runs on to `report`
-/// and waits; the run's exit status. 1 where this OS has no stage.
-[[nodiscard]] int runStageKeeper(const config::Config& config, const std::string& report);
+/// `--stage-keeper REPORT PID`: the stage's own child, which reports the display it runs on to
+/// the report and waits while its openSU runs; the run's exit status. 1 where this OS has no stage.
+[[nodiscard]] int runStageKeeper(const config::Config& config, const config::StageKeeper& keeper);
 
 /// What `--help` says of this OS's session, each part whole help lines: the plain run, what a
 /// hidden run leaves out, where `--sound` plays, the options and environment only it has.

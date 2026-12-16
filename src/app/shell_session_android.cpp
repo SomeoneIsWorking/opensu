@@ -58,7 +58,7 @@ std::optional<int> runInOwnSession(const config::Config& /*config*/,
     return std::nullopt;
 }
 
-int runStageKeeper(const config::Config& /*config*/, const std::string& /*report*/) {
+int runStageKeeper(const config::Config& /*config*/, const config::StageKeeper& /*keeper*/) {
     lucent::error("session", "this system has no stage for games");
     return 1;
 }
