@@ -219,7 +219,9 @@ On Linux the shell and the runner use openSU's pinned
 [SDL fork](https://github.com/SomeoneIsWorking/SDL) (branch `opensu/release-3.4.18`): SDL 3.4.18
 whose GPU API also wraps a DMA-BUF plane as a Vulkan texture, so remote play's guest draws the
 hardware decoder's picture, and the shell the stage's picture (`app/hosted_picture`), without
-copying it through the CPU. The shared third-party prefix builds
+copying it through the CPU. Its swapchain acquire also waits in 100 ms slices and fails once the
+window's display connection has hung up, so a shell whose Gamescope dies ends instead of waiting
+for an image the dead compositor holds (issue 326). The shared third-party prefix builds
 it (`cmake/thirdparty/SDL.cmake`) under `opensu-sdl/`, with the pinned SDL_ttf and SDL_image
 releases built against it, so no library openSU links brings the system's SDL3 with it;
 `cmake/SDL.cmake` puts their pkg-config directory first and installs `libSDL3.so.0`,
