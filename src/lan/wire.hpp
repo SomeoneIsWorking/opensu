@@ -79,6 +79,8 @@ struct ListedGame {
     std::string icon{};
     /// While it runs there, the profiles (linked copies keep the id) playing a seat in it.
     std::vector<std::string> playingAs{};
+    /// While it runs there, when it started, in seconds since the Unix epoch; 0 when not known.
+    std::int64_t since{0};
     /// What it can be matched to (`library::matchTargetOf`); empty for nothing.
     std::string match{};
     /// What it runs as here (`library::versionPlatform`), and its source (`library::key`).

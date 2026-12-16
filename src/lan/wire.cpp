@@ -204,6 +204,9 @@ std::string write(const Listing& listing) {
         if (!game.playingAs.empty()) {
             entry["playingAs"] = game.playingAs;
         }
+        if (game.since != 0) {
+            entry["since"] = game.since;
+        }
         if (!game.match.empty()) {
             entry["match"] = game.match;
         }
@@ -268,6 +271,7 @@ std::optional<Listing> readListing(std::string_view body) {
                         .cover = textField(entry, "cover"),
                         .icon = textField(entry, "icon"),
                         .playingAs = textsField(entry, "playingAs"),
+                        .since = signedField<std::int64_t>(entry, "since"),
                         .match = textField(entry, "match"),
                         .platform = textField(entry, "platform"),
                         .source = textField(entry, "source"),

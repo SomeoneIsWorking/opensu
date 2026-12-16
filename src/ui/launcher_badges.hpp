@@ -1,7 +1,8 @@
 // launcher_badges — the launchers opensu depends on, as icons inline in the top bar's status
 // pill where iiSU has its bell: each launcher's logo with a presence dot for its state, then the
-// Downloads badge while anything downloads, ringed with its progress. The status pill painter
-// draws them with the clock.
+// Downloads badge while anything downloads, ringed with its progress, and the Now playing badge
+// while a game runs here or on a paired openSU. The status pill painter draws them with the
+// clock.
 #pragma once
 
 #include <cstddef>
@@ -29,11 +30,14 @@ enum class ServiceState : std::uint8_t {
     Blocked,
 };
 
+/// The page a badge with no store opens.
+enum class BadgePage : std::uint8_t { Downloads, NowPlaying };
+
 struct LauncherBadge {
     Icon icon{Icon::Steam};
-    /// The store it stands for, which a click opens; none for the Downloads badge, which opens the
-    /// Downloads page.
+    /// The store it stands for, which a click opens; none for a page's badge, which opens `page`.
     std::optional<library::Source> source{library::Source::Steam};
+    BadgePage page{BadgePage::Downloads};
     ServiceState state{ServiceState::Hidden};
     /// How far what it downloads is, 0 to 1.
     std::optional<double> progress;

@@ -37,6 +37,7 @@ bool GameLaunch::start(library::Game game, std::vector<std::string> environment,
         running_ = true;
         cancelled_ = false;
         game_ = game;
+        started_ = std::chrono::system_clock::now();
     }
     // The last launch's thread has only its end left to tell.
     if (thread_.joinable()) {

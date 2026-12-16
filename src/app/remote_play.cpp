@@ -220,6 +220,11 @@ lan::PlayOutcome RemotePlay::waitFor(const lan::Peer& peer, const std::string& g
         .port = std::nullopt, .waiting = true, .joined = true, .continued = false, .refusal = {}};
 }
 
+std::vector<std::string> RemotePlay::seats() const {
+    const std::lock_guard lock{hostMutex_};
+    return published_.second;
+}
+
 std::string RemotePlay::hosting() const {
     if (std::string missing = stream::hostingMissing(); !missing.empty()) {
         return missing;

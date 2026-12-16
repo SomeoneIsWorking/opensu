@@ -90,7 +90,11 @@ void BusyHost::confirmClose(const library::Game& running, const library::Game& w
         "Another profile is playing it on " + running.hostName + ".", std::move(choices)));
 }
 
-void BusyHost::close(const library::Game& running, const library::Game& wanted,
+void BusyHost::closeThere(const library::Game& running, const std::string& profile) {
+    close(running, std::nullopt, LaunchRequest{.profile = profile});
+}
+
+void BusyHost::close(const library::Game& running, std::optional<library::Game> wanted,
                      const LaunchRequest& request) {
     if (pending_) {
         hooks_.say("Still closing " + pending_->running.title, true);
@@ -117,7 +121,7 @@ void BusyHost::close(const library::Game& running, const library::Game& wanted,
     }
     hooks_.say("Closing " + running.title + " on " + running.hostName, false);
     pending_ = Pending{.running = running,
-                       .wanted = wanted,
+                       .wanted = std::move(wanted),
                        .request = request,
                        .heard = std::move(heard),
                        .closedAt = std::nullopt};
@@ -147,7 +151,9 @@ void BusyHost::service(const std::vector<library::Game>& games) {
     if (library::playingOn(games, pending.running.hostId) == nullptr) {
         Pending done = std::move(pending);
         pending_.reset();
-        hooks_.launch(done.wanted, done.request);
+        if (done.wanted) {
+            hooks_.launch(*done.wanted, done.request);
+        }
         return;
     }
     if (Clock::now() - *pending.closedAt > listingPatience) {

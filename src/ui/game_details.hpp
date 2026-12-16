@@ -176,6 +176,9 @@ struct CopyRow {
 [[nodiscard]] CopyRow copyRowOf(const std::string& id);
 
 /// What the page says about the facts' setting `label` reading `value`.
+/// A span of time as "1 h 5 min" or "5 min".
+[[nodiscard]] std::string minutesText(int minutes);
+
 [[nodiscard]] SettingsRow detailsFact(std::string label, std::string value);
 
 /// Where the player put a game.

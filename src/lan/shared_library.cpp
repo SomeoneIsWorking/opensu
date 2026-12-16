@@ -116,6 +116,12 @@ void SharedLibrary::share(const std::vector<library::Game>& games, std::string h
 
 void SharedLibrary::playing(std::string id, std::vector<std::string> profiles) {
     const std::lock_guard lock{mutex_};
+    if (id != playingId_) {
+        playingSince_ = id.empty() ? 0
+                                   : std::chrono::duration_cast<std::chrono::seconds>(
+                                         std::chrono::system_clock::now().time_since_epoch())
+                                         .count();
+    }
     playingId_ = std::move(id);
     playingAs_ = std::move(profiles);
 }
@@ -126,6 +132,7 @@ wire::Listing SharedLibrary::listing() const {
     for (wire::ListedGame& game : listing.games) {
         if (game.id == playingId_) {
             game.playingAs = playingAs_;
+            game.since = playingSince_;
         }
     }
     return listing;

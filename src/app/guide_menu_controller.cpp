@@ -35,6 +35,7 @@ constexpr const char* rotateScreenId = "guide.rotateScreen";
 constexpr const char* homeId = "guide.home";
 constexpr const char* libraryId = "guide.library";
 constexpr const char* searchId = "guide.search";
+constexpr const char* nowPlayingId = "guide.nowPlaying";
 constexpr const char* devicesId = "guide.devices";
 constexpr const char* downloadsId = "guide.downloads";
 constexpr const char* settingsId = "guide.settings";
@@ -211,6 +212,7 @@ std::vector<SettingsRow> GuideMenuController::places() const {
     rows.push_back(ui::withIcon(action(homeId, "Home"), ui::Icon::House));
     rows.push_back(ui::withIcon(action(libraryId, "Library"), ui::Icon::Books));
     rows.push_back(ui::withIcon(action(searchId, "Search"), ui::Icon::Search));
+    rows.push_back(ui::withIcon(action(nowPlayingId, "Now playing"), ui::Icon::Monitor));
     rows.push_back(ui::withIcon(action(devicesId, "Devices"), ui::Icon::QuickGamepad));
     rows.push_back(ui::withIcon(action(downloadsId, "Downloads"), ui::Icon::Downloads));
     rows.push_back(ui::withIcon(action(settingsId, "Settings"), ui::Icon::Gear));
@@ -346,6 +348,8 @@ void GuideMenuController::run(const std::string& id, int step) {
         });
     } else if (id == searchId) {
         leave(hooks_.openSearch);
+    } else if (id == nowPlayingId) {
+        show(hooks_.nowPlaying);
     } else if (id == devicesId) {
         show(hooks_.devices);
     } else if (id == downloadsId) {

@@ -1,0 +1,195 @@
+// The Now playing page through its controller: the game here and the paired openSUs' running games
+// with where, how long and who; Resume, Play here, and Close asking first and reaching the game's
+// owner, offered on a paired game only to its player or where that openSU gives control.
+#include "now_playing_controller.hpp"
+
+#include <chrono>
+#include <cstdio>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "gpu2d/ui/screen.hpp"
+
+#include "now_playing_screen.hpp"
+#include "support/fake_interface_text.hpp"
+#include "support/test_main.hpp"
+#include "ui/check.hpp"
+#include "ui/screen_images.hpp"
+
+namespace {
+
+using namespace opensu;
+using app::NowPlayingAction;
+using gpu2d::ui::Action;
+using test::expect;
+using Clock = std::chrono::system_clock;
+
+library::Game paired(std::string id, std::string title, std::vector<std::string> playing) {
+    library::Game game;
+    game.id = std::move(id);
+    game.title = std::move(title);
+    game.source = library::Source::Remote;
+    game.hostId = "desk";
+    game.hostName = "Desk";
+    game.playingAs = std::move(playing);
+    return game;
+}
+
+std::string nameOf(const std::string& id) {
+    return id == "ana" ? "Ana" : id == "ben" ? "Ben" : std::string{};
+}
+
+void entriesSayWhereHowLongAndWho() {
+    const Clock::time_point now = Clock::now();
+    library::Game local;
+    local.id = "rom:kirby";
+    local.title = "Kirby";
+    local.artwork = "kirby.png";
+    const app::NowPlayingHere here{
+        .game = local, .started = now - std::chrono::minutes{65}, .players = {}};
+    library::Game theirs = paired("lan:desk:1", "Celeste", {"ben", "cy"});
+    theirs.runningSince = now - std::chrono::seconds{20};
+    library::Game controlled = paired("lan:desk:2", "Hades", {"cy"});
+    controlled.hostControl = true;
+    const library::Game idle = paired("lan:desk:3", "Idle", {});
+    library::Game mine = paired("lan:desk:4", "Tunic", {"ana"});
+    const std::vector<library::Game> games{theirs, idle, controlled, mine};
+    const std::vector<app::NowPlayingEntry> entries = app::nowPlayingEntries(app::NowPlayingLook{
+        .here = &here, .games = games, .profile = "ana", .nameOf = nameOf, .now = now});
+    expect(entries.size() == 4, "the game here and the three running there; an idle one is not");
+    expect(entries[0].key == "rom:kirby" && entries[0].where == "Here" &&
+               entries[0].running == "Running 1 h 5 min" && entries[0].players == "Played by Ana" &&
+               entries[0].cover == "kirby.png",
+           "the game here first, played by the profile here");
+    expect(entries[0].actions ==
+               std::vector<NowPlayingAction>{NowPlayingAction::Resume, NowPlayingAction::Close},
+           "it can be resumed or closed");
+    expect(entries[1].where == "On Desk" && entries[1].running == "Just started" &&
+               entries[1].players == "Played by Ben and a profile not here",
+           "a paired game says where, since when and who");
+    expect(entries[1].actions == std::vector<NowPlayingAction>{NowPlayingAction::PlayHere},
+           "another profile's game there, with no control, is only played here");
+    expect(entries[2].running == "Running" &&
+               entries[2].actions == std::vector<NowPlayingAction>{NowPlayingAction::PlayHere,
+                                                                   NowPlayingAction::Close},
+           "with control it can be closed; with no start told, it just runs");
+    expect(entries[3].actions ==
+               std::vector<NowPlayingAction>{NowPlayingAction::PlayHere, NowPlayingAction::Close},
+           "the profile's own game there can be closed");
+    const std::vector<app::NowPlayingEntry> none = app::nowPlayingEntries(app::NowPlayingLook{
+        .here = nullptr, .games = {}, .profile = "ana", .nameOf = nameOf, .now = now});
+    expect(none.empty(), "nothing running, no entries");
+}
+
+struct Rig {
+    Rig()
+        : controller{ui.navigator,
+                     chrome,
+                     images,
+                     sounds,
+                     app::NowPlayingController::Sources{
+                         .here = [this]() -> std::optional<app::NowPlayingHere> {
+                             return here;
+                         },
+                         .games = [this]() -> const std::vector<library::Game>& {
+                             return games;
+                         },
+                         .profile =
+                             [] {
+                                 return std::string{"ana"};
+                             },
+                         .nameOf = nameOf},
+                     app::NowPlayingController::Hooks{
+                         .resume =
+                             [this] {
+                                 calls.emplace_back("resume");
+                             },
+                         .closeHere =
+                             [this] {
+                                 calls.emplace_back("close here");
+                             },
+                         .playHere =
+                             [this](const library::Game& game) {
+                                 calls.push_back("play " + game.title);
+                             },
+                         .closeThere =
+                             [this](const library::Game& game, const std::string& profile) {
+                                 calls.push_back("close " + game.title + " as " + profile);
+                             }}} {
+    }
+
+    void press(Action action) {
+        ui.navigator.act(action);
+        ui.frame(1.0);
+    }
+    [[nodiscard]] std::string top() const {
+        const gpu2d::ui::Screen* screen = ui.navigator.top();
+        return screen == nullptr ? std::string{} : screen->id();
+    }
+
+    test::InterfaceRig ui;
+    gpu2d::ImageLoader loader;
+    ui::IconAtlas icons{{}, loader};
+    ui::ScreenImages images{loader, icons};
+    const ui::Chrome chrome{.width = 1280.0f};
+    audio::SdlSoundPlayer sounds;
+    std::optional<app::NowPlayingHere> here;
+    std::vector<library::Game> games;
+    std::vector<std::string> calls;
+    app::NowPlayingController controller;
+};
+
+void buttonsReachTheirOwners() {
+    Rig rig;
+    library::Game local;
+    local.id = "rom:kirby";
+    local.title = "Kirby";
+    rig.here = app::NowPlayingHere{.game = local, .started = Clock::now(), .players = {"ana"}};
+    library::Game hades = paired("lan:desk:2", "Hades", {"cy"});
+    hades.hostControl = true;
+    rig.games = {hades};
+    rig.controller.open();
+    rig.ui.frame(1.0);
+    expect(rig.controller.isOpen() && rig.top() == "nowPlaying", "the page opens");
+    expect(rig.ui.navigator.focused() == app::nowPlayingButtonId("rom:kirby", 0),
+           "on the game here's Resume");
+    rig.press(Action::Accept);
+    expect(rig.calls == std::vector<std::string>{"resume"}, "Resume brings the game back");
+    rig.ui.navigator.focus(app::nowPlayingButtonId("lan:desk:2", 0));
+    rig.press(Action::Accept);
+    expect(rig.calls.back() == "play Hades", "Play here starts the paired game here");
+    rig.ui.navigator.focus(app::nowPlayingButtonId("lan:desk:2", 1));
+    rig.press(Action::Accept);
+    const auto* question = dynamic_cast<const gpu2d::ui::Dialog*>(rig.ui.navigator.top());
+    expect(question != nullptr && question->title() == "Close Hades?" &&
+               question->body().find("closes on Desk") != std::string::npos,
+           "Close asks first, naming where it closes");
+    expect(rig.calls.size() == 2, "nothing closes before the answer");
+    rig.press(Action::Right);
+    rig.press(Action::Accept);
+    expect(rig.calls.back() == "close Hades as ana", "confirmed, its host is asked as the profile");
+    expect(rig.top() == "nowPlaying", "and the page stays");
+    rig.ui.navigator.focus(app::nowPlayingButtonId("rom:kirby", 1));
+    rig.press(Action::Accept);
+    rig.press(Action::Back);
+    expect(rig.calls.size() == 3 && rig.top() == "nowPlaying", "Back keeps the game here");
+    rig.ui.navigator.focus(app::nowPlayingButtonId("rom:kirby", 1));
+    rig.press(Action::Accept);
+    rig.press(Action::Right);
+    rig.press(Action::Accept);
+    expect(rig.calls.back() == "close here", "confirmed, the game here ends");
+    rig.press(Action::Back);
+    expect(!rig.controller.isOpen(), "Back closes the page");
+}
+
+} // namespace
+
+int main() try {
+    entriesSayWhereHowLongAndWho();
+    buttonsReachTheirOwners();
+    std::printf("now playing controller: all checks passed\n");
+    return 0;
+} catch (...) {
+    return opensu::test::escaped();
+}

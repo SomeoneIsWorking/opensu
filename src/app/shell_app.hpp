@@ -109,6 +109,7 @@
 #include "menu_music.hpp"
 #include "netplay_run.hpp"
 #include "night_light.hpp"
+#include "now_playing_controller.hpp"
 #include "offer_claim.hpp"
 #include "online_play.hpp"
 #include "own_games_controller.hpp"
@@ -1967,9 +1968,8 @@ class ShellApp final {
     /// The Devices page, reached from the Guide menu.
     DevicesController devicesScreen_{
         shell_.screens().navigator(), shell_.screens().chrome(),
-        DevicesController::Services{bluetooth_.get(), roster_, outputs_, screenSound_,
-                                    ringLights_, padCalibration_, host_.screens.get(),
-                                    backButtons_},
+        DevicesController::Services{bluetooth_.get(), roster_, outputs_, screenSound_, ringLights_,
+                                    padCalibration_, host_.screens.get(), backButtons_},
         sounds_,
         DevicesController::Hooks{[this](const std::string& text, bool isError) {
                                      shell_.setToast(text, isError);
@@ -2112,6 +2112,18 @@ class ShellApp final {
                             [this] {
                                 devicesScreen_.close();
                             }},
+            .nowPlaying = {.isOpen =
+                               [this] {
+                                   return nowPlaying_.isOpen();
+                               },
+                           .open =
+                               [this] {
+                                   nowPlaying_.open();
+                               },
+                           .close =
+                               [this] {
+                                   nowPlaying_.close();
+                               }},
             .downloads = {.isOpen =
                               [this] {
                                   return downloadsScreen_.isOpen();
@@ -2225,6 +2237,8 @@ class ShellApp final {
     std::uint64_t catalogRevision_{0};
     /// How many of `games_` are installed, counted when the catalog arrives.
     std::size_t installedCount_{0};
+    /// How many of `games_` run on the paired openSU they are listed from, counted likewise.
+    std::size_t pairedRunning_{0};
     /// Each store's state from the last catalog read.
     std::vector<library::SourceStatus> sources_;
     /// Home or the open folder. Main loop only.
@@ -2420,6 +2434,52 @@ class ShellApp final {
                                        [this](library::Source store, const std::string& id) {
                                            openGameOf(store, id);
                                        }}};
+    /// The Now playing page: the game running here and those running on paired openSUs.
+    NowPlayingController nowPlaying_{
+        shell_.screens().navigator(),
+        shell_.screens().chrome(),
+        shell_.screens().images(),
+        sounds_,
+        NowPlayingController::Sources{.here = [this]() -> std::optional<NowPlayingHere> {
+                                          if (!launches_.running()) {
+                                              return std::nullopt;
+                                          }
+                                          return NowPlayingHere{.game = launches_.game(),
+                                                                .started = launches_.started(),
+                                                                .players = remotePlay_.seats()};
+                                      },
+                                      .games = [this]() -> const std::vector<library::Game>& {
+                                          return games_;
+                                      },
+                                      .profile =
+                                          [this] {
+                                              return profiles_.book().active().id;
+                                          },
+                                      .nameOf =
+                                          [this](const std::string& id) {
+                                              const std::optional<profiles::Profile> profile =
+                                                  profiles_.book().find(id);
+                                              return profile ? profile->name : std::string{};
+                                          }},
+        NowPlayingController::Hooks{
+            .resume =
+                [this] {
+                    resumeGame();
+                },
+            .closeHere =
+                [this] {
+                    closeRunningGame();
+                },
+            .playHere =
+                [this](const library::Game& game) {
+                    if (launch(game, LaunchRequest{.profile = profiles_.book().active().id})) {
+                        closePages();
+                    }
+                },
+            .closeThere =
+                [this](const library::Game& game, const std::string& profile) {
+                    busyHost_.closeThere(game, profile);
+                }}};
     /// The socket a Wine game on macOS shows its windows through, opened for each launch the
     /// overlay can embed; before the overlay, which keeps it.
     EmbedSocket embed_{environment_.runtimeDir, [this] {

@@ -775,6 +775,7 @@ void HomeGrid::fillContent(TileVisual& visual, const Tile& tile) const {
             visual.runnerRemote = tile.runner->remote;
         }
         visual.update = game->updateAvailable || game->updateOnCopy;
+        visual.playing = library::runsOnItsHost(*game);
         if (game->source == library::Source::Rom) {
             visual.console = game->sourceId;
         }

@@ -80,6 +80,16 @@ void updateBadge() {
     opensu::test::expect(badge.bottom() < runner.y, "it clears the runner badge");
 }
 
+void playingBadge() {
+    const Rect content{100, 200, 200, 300};
+    const Rect badge = opensu::ui::playingBadge(content);
+    const Rect update = opensu::ui::updateBadge(content);
+    near(badge.width, update.width, "the playing badge is an update badge's size");
+    near(badge.y, update.y, "it lines up with the update badge's top");
+    near(badge.x, content.x + 10.0f, "it is 5% in from the left");
+    opensu::test::expect(badge.right() < update.x, "it clears the update badge");
+}
+
 } // namespace
 
 int main() try {
@@ -90,6 +100,7 @@ int main() try {
     glyph();
     runnerBadge();
     updateBadge();
+    playingBadge();
     std::printf("tile_geometry: all checks passed\n");
     return 0;
 } catch (...) {

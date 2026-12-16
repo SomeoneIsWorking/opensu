@@ -47,6 +47,9 @@ struct FrameGeometry {
 /// Where a game tile's update badge sits: a runner badge's disc in the content's top-right corner.
 [[nodiscard]] Rect updateBadge(const Rect& content) noexcept;
 
+/// Where a game tile's playing mark sits: a runner badge's disc in the content's top-left corner.
+[[nodiscard]] Rect playingBadge(const Rect& content) noexcept;
+
 /// The platform frame for a composition rectangle.
 [[nodiscard]] FrameGeometry frameGeometry(const Rect& rect) noexcept;
 

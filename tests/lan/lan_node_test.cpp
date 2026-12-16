@@ -1419,6 +1419,25 @@ void aStuckSecretDoesNotKeepAPeer(const fs::path& root) {
            "a peer whose secret cannot be cleared is still forgotten");
 }
 
+void theListingSaysSinceWhenAGameRuns() {
+    lan::SharedLibrary library;
+    library.share({installedGame("own:1", "Shared game", {})}, {}, {});
+    const auto seconds = [] {
+        return std::chrono::duration_cast<std::chrono::seconds>(
+                   std::chrono::system_clock::now().time_since_epoch())
+            .count();
+    };
+    const std::int64_t before = seconds();
+    library.playing("own:1", {"ana"});
+    const std::int64_t since = library.listing().games.front().since;
+    expect(since >= before && since <= seconds(), "a game starting is listed as started now");
+    library.playing("own:1", {"ana", "ben"});
+    expect(library.listing().games.front().since == since,
+           "a seat taken in it keeps when it started");
+    library.playing({}, {});
+    expect(library.listing().games.front().since == 0, "a game that ended says nothing");
+}
+
 void signedRequestsAreCheckedOnce(const fs::path& root) {
     lan::PeerBook book{root / "signed" / "lan.json",
                        secrets::SecretStore{root / "signed" / "secrets", false}};
@@ -1519,9 +1538,12 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
     seated.id = "game";
     seated.title = "Seated game";
     seated.playingAs = {"profile"};
+    seated.since = 1'800'000'000;
     const auto seats = lan::wire::readListing(lan::wire::write(lan::wire::Listing{{seated}}));
     expect(seats && seats->games.front().playingAs == std::vector<std::string>{"profile"},
            "a running game's listing says who plays it");
+    expect(seats && seats->games.front().since == 1'800'000'000, "and since when");
+    seated.since = 0;
     seated.platform = "PlayStation";
     seated.source = "rom";
     seated.options = {"DuckStation", "SwanStation"};
@@ -1794,6 +1816,7 @@ int main(int argc, char** argv) try {
     }
     bothSidesDeriveOneSecret();
     loginAsksAreAnsweredOnce();
+    theListingSaysSinceWhenAGameRuns();
     signedRequestsAreCheckedOnce(scratch.path());
     aStuckSecretDoesNotKeepAPeer(scratch.path());
     oneNodePerProfileJoinsTheLan(scratch.path());

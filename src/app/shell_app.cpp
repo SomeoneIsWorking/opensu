@@ -187,26 +187,29 @@ void ShellApp::buildHome() {
                                              [this] {
                                                  backOnHome();
                                              }}));
-    shell_.topBar().setHooks(ui::TopBarChrome::Hooks{.crumb =
-                                                         [this](std::size_t index) {
-                                                             activateCrumb(index);
-                                                         },
-                                                     .launcher =
-                                                         [this](const ui::LauncherBadge& badge) {
-                                                             if (badge.source) {
-                                                                 closePages();
-                                                                 selectLauncher(*badge.source);
-                                                             } else {
-                                                                 openDownloads();
-                                                             }
-                                                         },
-                                                     .button =
-                                                         [this](ui::TouchButton button) {
-                                                             // Back and the menu as B and Guide.
-                                                             actOn(button == ui::TouchButton::Back
-                                                                       ? gamepad::Button::B
-                                                                       : gamepad::Button::Guide);
-                                                         }});
+    shell_.topBar().setHooks(ui::TopBarChrome::Hooks{
+        .crumb =
+            [this](std::size_t index) {
+                activateCrumb(index);
+            },
+        .launcher =
+            [this](const ui::LauncherBadge& badge) {
+                if (badge.source) {
+                    closePages();
+                    selectLauncher(*badge.source);
+                } else if (badge.page == ui::BadgePage::NowPlaying) {
+                    closePages();
+                    nowPlaying_.open();
+                } else {
+                    openDownloads();
+                }
+            },
+        .button =
+            [this](ui::TouchButton button) {
+                // Back and the menu as B and Guide.
+                actOn(button == ui::TouchButton::Back ? gamepad::Button::B
+                                                      : gamepad::Button::Guide);
+            }});
     shell_.cornerHints().onPress([this](gamepad::Button button) {
         actOn(button);
     });
@@ -397,6 +400,10 @@ void ShellApp::applyCatalog(library::CatalogSnapshot snapshot) {
 
     installedCount_ =
         static_cast<std::size_t>(std::ranges::count_if(games_, &library::Game::installed));
+    pairedRunning_ =
+        static_cast<std::size_t>(std::ranges::count_if(games_, [](const library::Game& game) {
+            return library::runsOnItsHost(game);
+        }));
     refreshShelf();
 }
 
@@ -1378,6 +1385,7 @@ void ShellApp::closePages() {
     giveaways_.close();
     devicesScreen_.close();
     downloadsScreen_.close();
+    nowPlaying_.close();
     // A game's settings, opened over its details or the running game.
     shell_.screens().navigator().clear();
 }
@@ -1622,6 +1630,7 @@ ui::Trail ShellApp::currentTrail() const {
     state.offer = giveaways_.openOffer();
     state.devices = devicesScreen_.tab();
     state.downloads = downloadsScreen_.isOpen();
+    state.nowPlaying = nowPlaying_.isOpen();
     return trailOf(state);
 }
 
@@ -1694,8 +1703,8 @@ std::optional<launch::SteamState> ShellApp::steamClientState() const {
 void ShellApp::syncChrome() {
     const ui::HintContext corner = hints();
     shell_.setHints(corner);
-    shell_.setLaunchers(
-        launcherBadges(steamClientState(), downloadsScreen_.board().rows(), sources_));
+    shell_.setLaunchers(launcherBadges(steamClientState(), downloadsScreen_.board().rows(),
+                                       sources_, pairedRunning_ + (launches_.running() ? 1 : 0)));
     const gpu2d::ui::Navigator& navigator = shell_.screens().navigator();
     // iiSU's Home has no title (pl3.q); openSU's names the focused tile, except over a
     // screen, whose trail names where it is.
@@ -1794,7 +1803,8 @@ void ShellApp::publishSnapshot() {
     next.inputDevice = std::string{input::name(shell_.inputDevice().current())};
     next.pointing = shell_.inputDevice().pointing();
     next.launchers =
-        describe(launcherBadges(steamClientState(), downloadsScreen_.board().rows(), sources_));
+        describe(launcherBadges(steamClientState(), downloadsScreen_.board().rows(), sources_,
+                                pairedRunning_ + (launches_.running() ? 1 : 0)));
     const LanService::Glance lan = lan_.glance();
     next.lanOn = lan.on;
     next.lanSeen = lan.seen;
@@ -2419,6 +2429,9 @@ int ShellApp::run() {
         emulatorDownloads_.service();
         wineRunners_.service(std::chrono::steady_clock::now());
         downloadsScreen_.service();
+        if (nowPlaying_.isOpen()) {
+            nowPlaying_.service();
+        }
         settingsScreen_.service();
         giveaways_.service();
         ownGames_.service();

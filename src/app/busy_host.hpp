@@ -3,7 +3,8 @@
 // lets this one control its games (`Game::hostControl`), continues it here or closes it and plays
 // the game asked for; closing another profile's game asks once more. Otherwise it asks to join it.
 // The close goes to that openSU off the loop (`LanNode::askToClose`); once it closed and its
-// listing here no longer shows it playing, the game asked for starts.
+// listing here no longer shows it playing, the game asked for starts. Now playing's Close asks the
+// same close with no game to start after it (`closeThere`).
 #pragma once
 
 #include <chrono>
@@ -39,6 +40,9 @@ class BusyHost {
     void ask(const library::Game& running, const library::Game& wanted,
              const LaunchRequest& request);
 
+    /// Asks `running`'s host to close it for `profile`, with nothing started after it.
+    void closeThere(const library::Game& running, const std::string& profile);
+
     /// Tells how the close stands and starts the game asked for once `games` shows its host
     /// free. Main loop.
     void service(const std::vector<library::Game>& games);
@@ -51,10 +55,10 @@ class BusyHost {
         std::optional<std::string> refusal;
         bool closed{false};
     };
-    /// A close under way and the game to start after it.
+    /// A close under way and the game to start after it, if any.
     struct Pending {
         library::Game running;
-        library::Game wanted;
+        std::optional<library::Game> wanted;
         LaunchRequest request;
         std::shared_ptr<Heard> heard;
         std::optional<Clock::time_point> closedAt;
@@ -65,7 +69,7 @@ class BusyHost {
     /// Asks once before closing a game another profile plays.
     void confirmClose(const library::Game& running, const library::Game& wanted,
                       const LaunchRequest& request);
-    void close(const library::Game& running, const library::Game& wanted,
+    void close(const library::Game& running, std::optional<library::Game> wanted,
                const LaunchRequest& request);
 
     gpu2d::ui::Navigator& navigator_;

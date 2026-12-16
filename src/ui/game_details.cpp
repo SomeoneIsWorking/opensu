@@ -39,6 +39,13 @@ std::string versionLabel(const library::Game& game) {
     return game.source == library::Source::Rom ? with(platform, game.emulator) : platform;
 }
 
+std::string minutesText(int minutes) {
+    if (minutes >= 60) {
+        return std::to_string(minutes / 60) + " h " + std::to_string(minutes % 60) + " min";
+    }
+    return std::to_string(minutes) + " min";
+}
+
 namespace {
 
 std::string badgeOf(const library::Game& game) {
@@ -51,13 +58,6 @@ std::string badgeOf(const library::Game& game) {
         return "On " + game.hostName + (game.hostOnline ? "" : " · offline");
     }
     return std::string{library::label(game.source)};
-}
-
-std::string playtimeText(int minutes) {
-    if (minutes >= 60) {
-        return std::to_string(minutes / 60) + " h " + std::to_string(minutes % 60) + " min";
-    }
-    return std::to_string(minutes) + " min";
 }
 
 /// The ROM's emulator as a fact: its name and whether it is installed, or what to install.
@@ -205,7 +205,7 @@ std::vector<SettingsRow> factsOf(const library::Game& game, const GameMarks& mar
                       (updatable ? ", update available" : "") + (marks.hidden ? ", hidden" : "")));
     facts.push_back(detailsFact("Last played", lastPlayedText(game.lastPlayed, now)));
     if (game.playtimeMinutes > 0) {
-        facts.push_back(detailsFact("Play time", playtimeText(game.playtimeMinutes)));
+        facts.push_back(detailsFact("Play time", minutesText(game.playtimeMinutes)));
     }
     if (own) {
         facts.push_back(game.file.empty() ? detailsFact("Runs through", "Lutris")

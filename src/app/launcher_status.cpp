@@ -49,6 +49,8 @@ std::string_view name(ui::Icon icon) {
         return "gog";
     case ui::Icon::Downloads:
         return "downloads";
+    case ui::Icon::Monitor:
+        return "nowPlaying";
     case ui::Icon::FolderFolder:
     case ui::Icon::FolderHeart:
     case ui::Icon::FolderTrophy:
@@ -74,7 +76,6 @@ std::string_view name(ui::Icon icon) {
     case ui::Icon::Windows:
     case ui::Icon::MacOs:
     case ui::Icon::Exit:
-    case ui::Icon::Monitor:
     case ui::Icon::MonitorDown:
     case ui::Icon::Minimise:
     case ui::Icon::Stream:
@@ -142,6 +143,7 @@ std::string_view name(ui::ServiceState state) {
 ui::LauncherBadge downloadsBadge(std::span<const DownloadRow> rows) {
     ui::LauncherBadge badge{.icon = ui::Icon::Downloads,
                             .source = std::nullopt,
+                            .page = ui::BadgePage::Downloads,
                             .state = ui::ServiceState::Hidden,
                             .progress = std::nullopt};
     std::uint64_t done = 0;
@@ -177,7 +179,8 @@ ui::LauncherBadge downloadsBadge(std::span<const DownloadRow> rows) {
 
 std::vector<ui::LauncherBadge> launcherBadges(std::optional<launch::SteamState> steamClient,
                                               std::span<const DownloadRow> downloads,
-                                              std::span<const library::SourceStatus> sources) {
+                                              std::span<const library::SourceStatus> sources,
+                                              std::size_t running) {
     return {ui::LauncherBadge{.icon = ui::Icon::Steam,
                               .source = library::Source::Steam,
                               .state = steamClient ? steamState(*steamClient)
@@ -188,7 +191,12 @@ std::vector<ui::LauncherBadge> launcherBadges(std::optional<launch::SteamState> 
             ui::LauncherBadge{.icon = ui::Icon::Gog,
                               .source = library::Source::Gog,
                               .state = storeState(library::Source::Gog, sources)},
-            downloadsBadge(downloads)};
+            downloadsBadge(downloads),
+            ui::LauncherBadge{.icon = ui::Icon::Monitor,
+                              .source = std::nullopt,
+                              .page = ui::BadgePage::NowPlaying,
+                              .state = running > 0 ? ui::ServiceState::Ready
+                                                   : ui::ServiceState::Hidden}};
 }
 
 std::string describe(std::span<const ui::LauncherBadge> badges) {

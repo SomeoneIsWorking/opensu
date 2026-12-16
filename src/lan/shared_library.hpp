@@ -5,6 +5,7 @@
 // a file. Safe from any thread.
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <map>
 #include <mutex>
@@ -26,7 +27,8 @@ class SharedLibrary {
     void share(const std::vector<library::Game>& games, std::string hosting,
                const std::vector<std::string>& home);
 
-    /// The game `id` runs here with these profiles in its seats; an empty id, none runs.
+    /// The game `id` runs here with these profiles in its seats; an empty id, none runs. A game
+    /// not running before is listed as started now.
     void playing(std::string id, std::vector<std::string> profiles);
 
     [[nodiscard]] wire::Listing listing() const;
@@ -36,6 +38,8 @@ class SharedLibrary {
   private:
     std::string playingId_;
     std::vector<std::string> playingAs_;
+    /// When `playingId_` started, in seconds since the Unix epoch.
+    std::int64_t playingSince_{0};
     mutable std::mutex mutex_;
     std::vector<wire::ListedGame> games_;
     std::string hosting_;

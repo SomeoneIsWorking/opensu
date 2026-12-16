@@ -99,6 +99,9 @@ constexpr Colour remoteInk{0x48, 0xE0, 0xFF, 255};
 constexpr float updateArrowReach = 0.55f;
 constexpr float updateArrowWidth = 0.22f;
 constexpr float updateArrowHead = 0.42f;
+/// The play triangle's half height against the badge's radius.
+constexpr float playArrowReach = 0.45f;
+constexpr Colour playingInk{0x16, 0x13, 0x1E, 255};
 // A folder card's mark is a quarter of the card; the library glyph is four tiles of it.
 constexpr float markSide = 0.26f;
 // A console's drawing is the card's picture, so it is drawn larger than a store's logo.
@@ -198,7 +201,7 @@ std::uint64_t TileVisual::fingerprint() const noexcept {
         fold.add(each);
     }
     for (const bool each :
-         {focused, selectionRing, placeholder, dark, runnerRemote, update, loading}) {
+         {focused, selectionRing, placeholder, dark, runnerRemote, update, playing, loading}) {
         fold.add(each);
     }
     for (const void* each :
@@ -541,6 +544,22 @@ void TilePainter::paintContent(Canvas& canvas, const TileVisual& tile,
     if (tile.update) {
         paintUpdate(canvas, tile, art);
     }
+    if (tile.playing) {
+        paintPlaying(canvas, tile, art);
+    }
+}
+
+void TilePainter::paintPlaying(Canvas& canvas, const TileVisual& tile, const Rect& content) const {
+    const Rect badge = playingBadge(content);
+    const Point centre{badge.centreX(), badge.centreY()};
+    const float r = badge.width * 0.5f;
+    canvas.fillCircle(centre, r, withAlpha(remoteInk, tile.alpha));
+    // A play triangle, nudged right so it looks centred.
+    const Colour ink = withAlpha(playingInk, tile.alpha);
+    const float reach = r * playArrowReach;
+    canvas.triangle(Point{centre.x - reach * 0.7f, centre.y - reach},
+                    Point{centre.x - reach * 0.7f, centre.y + reach},
+                    Point{centre.x + reach * 1.1f, centre.y}, ink);
 }
 
 void TilePainter::paintUpdate(Canvas& canvas, const TileVisual& tile, const Rect& content) const {

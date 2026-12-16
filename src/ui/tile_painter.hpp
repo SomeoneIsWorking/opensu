@@ -91,6 +91,8 @@ struct TileVisual {
     bool runnerRemote{false};
     /// The game's store has an update for it.
     bool update{false};
+    /// The game runs on the paired openSU it is listed from (`library::runsOnItsHost`).
+    bool playing{false};
     /// Whether the cover is on its way (downloading, queued or decoding): a spinner stands in for
     /// the no-art letter.
     bool loading{false};
@@ -153,6 +155,7 @@ class TilePainter {
     void paintPhoto(Canvas& canvas, const TileVisual& tile, const RoundRect& card);
     void paintRunner(Canvas& canvas, const TileVisual& tile, const Rect& content);
     void paintUpdate(Canvas& canvas, const TileVisual& tile, const Rect& content) const;
+    void paintPlaying(Canvas& canvas, const TileVisual& tile, const Rect& content) const;
 
     IconAtlas& icons_;
     ConsoleArt& consoleArt_;

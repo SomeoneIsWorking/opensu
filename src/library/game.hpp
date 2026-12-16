@@ -170,6 +170,8 @@ struct Game {
     /// A remote game running there: the profiles playing a seat in it, which one of them here can
     /// continue.
     std::vector<std::string> playingAs;
+    /// A remote game running there: when it started, as its host tells it; none when not known.
+    std::optional<std::chrono::system_clock::time_point> runningSince;
     /// A remote game: what its host says it can be matched to (`matchTargetOf`).
     std::string matchAs;
     /// A remote game: how it runs there.

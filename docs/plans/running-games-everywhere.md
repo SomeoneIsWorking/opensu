@@ -1,7 +1,7 @@
 ---
 id: 308
 title: See what is running where, and resume, take over or close it
-status: planned
+status: in-progress
 created: 2026-12-15
 ---
 
@@ -31,4 +31,19 @@ play), so every running game and where it runs is visible, with taking it over o
   (`library::runsOnItsHost`); `ShellApp::runningGames` puts those in `RunningGames::paired`, so the
   game leads every list (plan 309's running band). Shown 2026-12-16: Kirby & the Amazing Mirror
   started on Fedora put the Ally's Kirby tile first on its Home, and closing it there put Home back
-  as it was. Not built yet: the Now playing page, its entries' actions and the tile's mark.
+  as it was.
+- 2026-12-16: built the Now playing page (`NowPlayingController`, `NowPlayingScreen`), reached from
+  Guide › Now playing and from the top bar's Now playing badge, which shows while a game runs here
+  or on a paired openSU. Each entry: cover, title, "Here" or "On <device>", how long it has run
+  (a paired openSU's listing now says since when, `ListedGame::since`, set by
+  `SharedLibrary::playing`; here from `GameLaunch::started`), and who plays it (profile names, or
+  "a profile not here"). Resume (here), Play here (paired, through the normal launch path, so
+  `BusyHost` asks when another profile plays it), Close after a question (here
+  `closeRunningGame`; paired through `BusyHost::closeThere`, offered only to the profile playing it
+  or where that openSU gives control). A paired running game's tile carries a play mark in its
+  top-left corner. Take over still waits for plan 283.
+  Shown 2026-12-16 on Fedora (hidden run, Kirby & the Amazing Mirror): the top bar showed the Now
+  playing badge while it ran; Guide › Now playing showed its cover, "Here · Just started" and
+  "Played by Player 1" with Resume and Close; Resume brought the game back; Close asked first, and
+  confirmed it closed the game and the badge went away. A paired openSU's entry, its close and the
+  tile's mark are covered by `now_playing_controller_test`; not yet shown on the Ally.

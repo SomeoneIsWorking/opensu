@@ -6,6 +6,7 @@
 // the thread uses must outlive it.
 #pragma once
 
+#include <chrono>
 #include <filesystem>
 #include <functional>
 #include <mutex>
@@ -53,6 +54,10 @@ class GameLaunch {
     [[nodiscard]] const library::Game& game() const noexcept {
         return game_;
     }
+    /// When the game started last was asked for. Main loop only.
+    [[nodiscard]] std::chrono::system_clock::time_point started() const noexcept {
+        return started_;
+    }
     /// The running game's processes (`launch::Handoff::processes`). Main loop only.
     [[nodiscard]] std::vector<launch::ProcessId> processes() const {
         return handoff_.processes(game_);
@@ -71,6 +76,7 @@ class GameLaunch {
     RetroSession& retro_;
     const EmbedSocket& embed_;
     library::Game game_;
+    std::chrono::system_clock::time_point started_{};
     mutable std::mutex mutex_;
     bool running_{false};
     bool cancelled_{false};

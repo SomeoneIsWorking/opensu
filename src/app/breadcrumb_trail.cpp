@@ -23,6 +23,10 @@ ui::Trail trailOf(const TrailState& state) {
         trail.push_back(ui::Crumb{"Downloads", ui::CrumbKind::Page});
         return trail;
     }
+    if (state.nowPlaying) {
+        trail.push_back(ui::Crumb{"Now playing", ui::CrumbKind::Page});
+        return trail;
+    }
     if (!state.devices.empty()) {
         trail.push_back(ui::Crumb{"Devices", ui::CrumbKind::Devices});
         trail.push_back(ui::Crumb{state.devices, ui::CrumbKind::Page});

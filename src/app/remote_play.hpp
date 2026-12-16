@@ -178,6 +178,8 @@ class RemotePlay {
                                          const lan::StreamKeys& keys);
     /// Why a guest's game cannot be streamed from here now; empty when it can.
     [[nodiscard]] std::string hosting() const;
+    /// The profiles playing a seat in the game here, as last told to the paired openSUs.
+    [[nodiscard]] std::vector<std::string> seats() const;
     /// The screen of the guest in the player's seat of the game here (the guest a game was
     /// started for, or one that took over the player's own seat): the pixels it last reported
     /// showing the picture in, else the screen it asked from; nothing while the player here holds

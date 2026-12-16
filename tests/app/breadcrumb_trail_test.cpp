@@ -58,6 +58,10 @@ void downloadsReplacesEveryTrail() {
            "Downloads alone, a page, over whatever was open under it");
     state.downloads = false;
     expect(app::trailOf(state)[0].label == "Devices", "closing it brings back the trail below");
+    state.nowPlaying = true;
+    const ui::Trail playing = app::trailOf(state);
+    expect(playing.size() == 1 && playing[0].label == "Now playing" && !ui::isPlace(playing[0]),
+           "Now playing alone too");
 }
 
 } // namespace

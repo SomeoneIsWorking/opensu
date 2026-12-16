@@ -45,6 +45,7 @@ struct Rig {
                              [this] {
                                  calls.emplace_back("resume");
                              },
+                         .nowPlaying = page("nowPlaying"),
                          .devices = page("devices"),
                          .downloads = page("downloads"),
                          .settings = page("settings"),
@@ -208,8 +209,9 @@ void homePlacesReachTheirHooks() {
     expect(rig.controller.isOpen() && rig.ui.navigator.focused() == "guide.home",
            "the menu opens on its first place");
     expect(rig.places() == std::vector<std::string>{"guide.home", "guide.library", "guide.search",
-                                                    "guide.devices", "guide.downloads",
-                                                    "guide.settings", "guide.power"},
+                                                    "guide.nowPlaying", "guide.devices",
+                                                    "guide.downloads", "guide.settings",
+                                                    "guide.power"},
            "over the home screen: the sections, the pages, then Power");
     rig.choose("guide.downloads");
     expect(rig.calls == std::vector<std::string>{"downloads"} && rig.controller.isOpen(),
@@ -238,11 +240,11 @@ void gameStepsAskFirst() {
     Rig rig{app::GuideContext{.inGame = true, .title = "Roboquest", .gameSettings = true}};
     rig.open();
     expect(rig.controller.title() == "Roboquest", "the game's title heads the menu");
-    expect(rig.places() == std::vector<std::string>{"guide.resume", "guide.closeGame",
-                                                    "guide.gameSettings", "guide.home",
-                                                    "guide.library", "guide.search",
-                                                    "guide.devices", "guide.downloads",
-                                                    "guide.settings", "guide.power"},
+    expect(rig.places() ==
+               std::vector<std::string>{"guide.resume", "guide.closeGame", "guide.gameSettings",
+                                        "guide.home", "guide.library", "guide.search",
+                                        "guide.nowPlaying", "guide.devices", "guide.downloads",
+                                        "guide.settings", "guide.power"},
            "over a game: Resume, Close game, its settings, then the places and pages");
     rig.choose("guide.closeGame");
     rig.press(Action::Back);
@@ -287,11 +289,11 @@ void togetherPagesInviteAndKick() {
                               .invitable = {lan::Peer{"attic", "Attic"}},
                               .guests = {lan::Peer{"loft", "Loft"}}}};
     rig.open();
-    expect(rig.places() == std::vector<std::string>{"guide.resume", "guide.closeGame",
-                                                    "guide.invite", "guide.players", "guide.home",
-                                                    "guide.library", "guide.search",
-                                                    "guide.devices", "guide.downloads",
-                                                    "guide.settings", "guide.power"},
+    expect(rig.places() ==
+               std::vector<std::string>{"guide.resume", "guide.closeGame", "guide.invite",
+                                        "guide.players", "guide.home", "guide.library",
+                                        "guide.search", "guide.nowPlaying", "guide.devices",
+                                        "guide.downloads", "guide.settings", "guide.power"},
            "over a game that takes guests: Invite to play, and Players with guests in it");
     rig.choose("guide.invite");
     rig.choose("guide.invite/attic");

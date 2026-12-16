@@ -83,6 +83,13 @@ Rect runnerBadge(const Rect& content) noexcept {
     return Rect{content.right() - margin - badge, content.bottom() - margin - badge, badge, badge};
 }
 
+Rect playingBadge(const Rect& content) noexcept {
+    const float side = std::min(content.width, content.height);
+    const float badge = side * badgeSide;
+    const float margin = side * badgeMargin;
+    return Rect{content.x + margin, content.y + margin, badge, badge};
+}
+
 Rect updateBadge(const Rect& content) noexcept {
     const float side = std::min(content.width, content.height);
     const float badge = side * badgeSide;
