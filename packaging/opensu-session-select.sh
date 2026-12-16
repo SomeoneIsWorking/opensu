@@ -13,7 +13,9 @@
 #            (/var/lib/sddm/state.conf, [Last] Session=). plasmalogin takes the same drop-in in
 #            /etc/plasmalogin.conf.d; without autologin it is refused there, since its greeter
 #            keeps the last session in its own state.
-#   restore  undoes that: removes the drop-ins and puts the remembered last session back.
+#   restore  undoes that: removes SDDM's drop-in, empties plasmalogin's and puts the remembered
+#            last session back. plasmalogin lists its drop-ins once, when it starts, and rereads
+#            only those, so its drop-in stays in place, empty, for the next switch to be read.
 #
 # What was there before is kept in /var/lib/opensu/previous-session the first time.
 # OPENSU_SELECT_ROOT prefixes every path, but only for a non-root caller (tests): sudo drops it.
@@ -162,7 +164,7 @@ opensu)
             fail "${main_conf#"$root"} sets the autologin session, which overrides the drop-in"
         fi
         mkdir -p "$(dirname "$dropin")"
-        printf '%s\n' '# Written by opensu-session-select; "restore" removes it.' \
+        printf '%s\n' '# Written by opensu-session-select; "restore" undoes it.' \
             '[Autologin]' 'Session=opensu' >"$dropin.new"
         mv -f "$dropin.new" "$dropin"
         echo "opensu-session-select: autologin session is now opensu"
@@ -172,7 +174,11 @@ opensu)
     fi
     ;;
 restore)
-    rm -f -- "$sddm_dropin" "$plasmalogin_dropin"
+    rm -f -- "$sddm_dropin"
+    if [ -f "$plasmalogin_dropin" ]; then
+        printf '%s\n' '# Written by opensu-session-select; "opensu" fills it.' >"$plasmalogin_dropin.new"
+        mv -f "$plasmalogin_dropin.new" "$plasmalogin_dropin"
+    fi
     if [ -f "$memory" ]; then
         if [ "$(last_session)" = "$entry" ]; then
             set_last_session "$(remembered_last)"

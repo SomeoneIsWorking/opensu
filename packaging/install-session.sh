@@ -26,6 +26,18 @@ place 0644 "$here/opensu.desktop" "$entry"
 place 0644 "$here/opensu-switch-to-session.desktop" "$switch"
 sudoers_rule "$rule" "$user may switch the login session between openSU and the desktop." \
     "$user ALL=(root) NOPASSWD: $selector opensu, $selector restore"
+# plasmalogin reads only the drop-ins there when it starts, so the selector's is there from now on,
+# empty until a switch fills it.
+dropin=/etc/plasmalogin.conf.d/zz-opensu-session.conf
+case $(readlink "$root/etc/systemd/system/display-manager.service" 2>/dev/null) in
+*/plasmalogin.service)
+    if [ ! -f "$root$dropin" ]; then
+        mkdir -p "$root/etc/plasmalogin.conf.d"
+        printf '%s\n' '# Written by opensu-session-select; "opensu" fills it.' >"$root$dropin"
+        chmod 0644 "$root$dropin"
+    fi
+    ;;
+esac
 relabel "$selector" "$entry" "$switch" "$rule"
 # What the installer placed while the project was named Painted Wall.
 rm -f "$root/usr/local/libexec/paintedwall-session-select" \

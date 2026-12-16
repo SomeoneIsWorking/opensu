@@ -64,8 +64,10 @@ boot signs in to the session switched to last, openSU or the desktop. In the ses
 selector writes `/etc/sddm.conf.d/zz-opensu-session.conf` (`[Autologin] Session=`, which wins over
 `kde_settings.conf`) and removes it on restore; without autologin it sets SDDM's last session in
 `/var/lib/sddm/state.conf`. Where `display-manager.service` is plasmalogin (opensu-os), the
-selector writes the same drop-in to `/etc/plasmalogin.conf.d/zz-opensu-session.conf`; without
-plasmalogin autologin it refuses, and openSU is picked at the login screen. What was there before is
+selector writes the same drop-in to `/etc/plasmalogin.conf.d/zz-opensu-session.conf`, and restore
+empties it rather than removing it: plasmalogin lists its drop-ins once, when it starts, so a
+drop-in made later is not read until the next boot. Installing session mode places it empty. Without
+plasmalogin autologin the selector refuses, and openSU is picked at the login screen. What was there before is
 kept in `/var/lib/opensu/previous-session`.
 Switching to session mode ends the session with KDE's `org.kde.Shutdown.logout`, so it needs
 Plasma; on another desktop the selection is undone and the refusal shown.

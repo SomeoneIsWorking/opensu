@@ -122,7 +122,7 @@ void withAutologinTheDropInSetsTheSessionAndRestoreRemovesIt() {
 
     const Run first = machine.select({"opensu"});
     expect(first.status == 0, "selecting " OPENSU_DISPLAY_NAME " succeeds");
-    expect(slurp(dropIn) == "# Written by opensu-session-select; \"restore\" removes it.\n"
+    expect(slurp(dropIn) == "# Written by opensu-session-select; \"restore\" undoes it.\n"
                             "[Autologin]\nSession=opensu\n",
            "the drop-in sets only the autologin session");
     expect(slurp(memory) == "autologin=steam-picker\nlast=\n",
@@ -211,7 +211,7 @@ void restoreLeavesALastSessionThePlayerChoseAlone() {
 }
 
 /// opensu-os: plasmalogin runs, with SDDM's autologin kept from the previous install beside it.
-void underPlasmaloginItsDropInSetsTheSessionAndRestoreRemovesIt() {
+void underPlasmaloginItsDropInSetsTheSessionAndRestoreEmptiesIt() {
     const Machine machine{"plasmalogin"};
     machine.installEntry();
     machine.autologin("somebody");
@@ -225,7 +225,7 @@ void underPlasmaloginItsDropInSetsTheSessionAndRestoreRemovesIt() {
 
     expect(machine.select({"opensu"}).status == 0,
            "selecting " OPENSU_DISPLAY_NAME " succeeds; SDDM's other user is not read");
-    expect(slurp(dropIn) == "# Written by opensu-session-select; \"restore\" removes it.\n"
+    expect(slurp(dropIn) == "# Written by opensu-session-select; \"restore\" undoes it.\n"
                             "[Autologin]\nSession=opensu\n",
            "plasmalogin's drop-in sets only the autologin session");
     expect(!fs::exists(machine.at("/etc/sddm.conf.d/zz-opensu-session.conf")),
@@ -233,7 +233,12 @@ void underPlasmaloginItsDropInSetsTheSessionAndRestoreRemovesIt() {
     expect(slurp(machine.at("/var/lib/opensu/previous-session")) == "autologin=plasma\nlast=\n",
            "plasmalogin's autologin session is remembered");
     expect(machine.select({"restore"}).status == 0, "restore succeeds");
-    expect(!fs::exists(dropIn), "restore removes plasmalogin's drop-in");
+    expect(slurp(dropIn) == "# Written by opensu-session-select; \"opensu\" fills it.\n",
+           "restore empties plasmalogin's drop-in, which it lists only when it starts");
+    expect(machine.select({"opensu"}).status == 0 &&
+               slurp(dropIn).find("Session=opensu\n") != std::string::npos,
+           "and the next switch fills it again");
+    expect(machine.select({"restore"}).status == 0, "and restore empties it again");
 
     write(machine.at("/etc/plasmalogin.conf"), "[Autologin]\nSession=plasma\n");
     const Run beaten = machine.select({"opensu"});
@@ -311,6 +316,15 @@ void theInstallerPlacesTheThreeFilesAndAValidSudoersRule() {
     expect(checked && checked->status == 0, "the real visudo accepts the rule");
     expect(!fs::exists(machine.at("/etc/sudoers.d/.zz-opensu-session-select.new")),
            "no staging file is left");
+    const fs::path emptyDropIn = machine.at("/etc/plasmalogin.conf.d/zz-opensu-session.conf");
+    expect(!fs::exists(emptyDropIn), "under SDDM no plasmalogin drop-in is placed");
+    const fs::path manager = machine.at("/etc/systemd/system/display-manager.service");
+    fs::create_directories(manager.parent_path());
+    fs::create_symlink("/usr/lib/systemd/system/plasmalogin.service", manager);
+    expect(run().status == 0 &&
+               slurp(emptyDropIn) == "# Written by opensu-session-select; \"opensu\" fills it.\n",
+           "under plasmalogin an empty drop-in is placed, for plasmalogin to list when it starts");
+    fs::remove(manager);
 
     setenv("PKEXEC_UID", "0", 1);
     expect(run().status == 1, "root as the user asking is refused");
@@ -338,7 +352,7 @@ int main() try {
     autologinForAnotherUserOrFromTheMainFileIsRefused();
     withoutAutologinTheRememberedLastSessionIsSetAndPutBack();
     restoreLeavesALastSessionThePlayerChoseAlone();
-    underPlasmaloginItsDropInSetsTheSessionAndRestoreRemovesIt();
+    underPlasmaloginItsDropInSetsTheSessionAndRestoreEmptiesIt();
     theInstallerPlacesTheThreeFilesAndAValidSudoersRule();
     return 0;
 } catch (...) {

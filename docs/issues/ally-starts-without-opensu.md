@@ -1,7 +1,7 @@
 ---
 id: 316
 title: openSU does not start when the Ally boots opensu-os
-status: open
+status: resolved
 created: 2026-12-16
 updated: 2026-12-16
 ---
@@ -56,8 +56,24 @@ Install session mode and then Switch to session mode would log out and come stra
 autologin from `/usr/lib/plasmalogin/plasmalogin.conf.d`, `/etc/plasmalogin.conf.d` and
 `/etc/plasmalogin.conf`, then writes `/etc/plasmalogin.conf.d/zz-opensu-session.conf`. Without
 autologin it refuses and writes nothing. `restore` removes the SDDM drop-in and the plasmalogin
-drop-in. `session_scripts_test` runs it against the Ally's files. The Ally's sign-in is unchanged:
+drop-in (since emptied instead, as below). `session_scripts_test` runs it against the Ally's files. The Ally's sign-in is unchanged:
 whether it boots into openSU's session is the user's choice.
+
+## Proven on the Ally (2026-12-16, opensu-os image with `Relogin=true`)
+
+- Reboot with openSU selected: the sign-in was openSU's session (`loginctl`: `Desktop=gamescope`,
+  Gamescope running `opensu --session`, the control channel answering).
+- Power › Switch to desktop (`/guide/pick power.toDesktop`): one relogin, into Plasma.
+- Switch to openSU from the desktop first came back to Plasma. plasmalogin builds its config once,
+  listing the conf.d files present when it starts (`PlasmaLogin::config()`), and later rereads only
+  those, so a drop-in the selector created afterwards was never read. Now restore empties the
+  drop-in instead of removing it, and install-session.sh places it empty under plasmalogin. With the
+  drop-in in place at boot, the switch relogged once, straight into openSU, 21 s after the switch.
+- Reboot with the desktop selected: the sign-in was Plasma. The Ally was left on the desktop, the
+  drop-in empty.
+- Still open on the image side: a relogin into Plasma sometimes retries for seconds while
+  startplasma exits 4 (37 tries in 11 s), until the old session has gone; it always ends on the
+  desktop.
 
 ## How to check
 
