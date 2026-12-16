@@ -1,8 +1,10 @@
 // frame_timing — how long the loop's frames take, start to start, and the longest of the last
-// second, which `/state` reports so a hitch is measured in the running product.
+// second, and how many frames were drawn, which `/state` reports so a hitch or a needless frame is
+// measured in the running product.
 #pragma once
 
 #include <chrono>
+#include <cstdint>
 #include <deque>
 
 namespace opensu::app {
@@ -18,6 +20,14 @@ class FrameTiming {
     void start(Clock::time_point now);
     /// The longest frame that ended within `window` of the last start; zero before two starts.
     [[nodiscard]] Clock::duration worst() const noexcept;
+    /// A pass drew and presented a frame.
+    void drew() noexcept {
+        ++drawn_;
+    }
+    /// The frames drawn since the start.
+    [[nodiscard]] std::uint64_t drawn() const noexcept {
+        return drawn_;
+    }
 
   private:
     struct Frame {
@@ -28,6 +38,7 @@ class FrameTiming {
     Clock::time_point last_{};
     bool started_{false};
     std::deque<Frame> recent_;
+    std::uint64_t drawn_{0};
 };
 
 } // namespace opensu::app

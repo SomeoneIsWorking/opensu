@@ -3,7 +3,7 @@ id: 271
 title: The shell draws a frame only when something it shows changed
 status: in-progress
 created: 2026-12-09
-updated: 2026-12-10
+updated: 2026-12-16
 ---
 
 # The shell draws a frame only when something it shows changed
@@ -142,3 +142,23 @@ While the desktop holds the player away and openSU had no input for five minutes
 nothing but a frame when the clock's minute turns, and sleeps between passes
 ([renders-while-screen-off](../issues/renders-while-screen-off.md)). The frames nobody needs while
 the player is at the screen are still drawn.
+
+## Step 3: labels shaped once (2026-12-16)
+
+Measured first on HEAD, hidden openSU at 1280x800 in a nested Gamescope, 10 s idle each (`/state`
+`framesDrawn` counts the frames drawn; `perf stat -e instructions:u -t` on the loop's thread): Home
+604 frames, 0.58 G; Settings › Appearance 602 frames, 2.37 G, so 3.9 M a frame with nothing on it
+changing. A flat profile of idle Settings put about 30% of the loop in HarfBuzz: gpu2d's
+`Text::layout` shaped every label on every measure and draw, and only the glyph runs were cached.
+
+gpu2d 1f8ad54 caches each label's layout by size, letter spacing and text while frames use it,
+retired with the glyph runs after submit. Same recipe after:
+
+| Screen | frames in 10 s | loop insns before | after |
+| --- | --- | --- | --- |
+| Home | 604, 606 | 0.58 G | 0.49 G |
+| Settings › Appearance | 602, 603 | 2.37 G | 0.92 G |
+
+Settings' frame reads as before. Left: every pass still draws and presents at the display's rate
+on a screen where nothing changed (Settings above); drawing only when the frame can differ needs
+a fingerprint of what each screen shows, as the navigator rebuilds every screen each frame.

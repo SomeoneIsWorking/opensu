@@ -52,6 +52,8 @@ struct ShellSnapshot {
     std::size_t imagesPending{0};
     /// The longest frame of the last second, in microseconds (`FrameTiming`).
     std::size_t worstFrameUs{0};
+    /// The frames the loop drew since it started.
+    std::size_t framesDrawn{0};
     std::size_t focusIndex{0};
     std::size_t page{0};
     std::size_t pageCount{1};

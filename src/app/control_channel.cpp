@@ -257,6 +257,7 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
     number("artworkPending", snapshot.artworkPending);
     number("imagesPending", snapshot.imagesPending);
     number("worstFrameUs", snapshot.worstFrameUs);
+    number("framesDrawn", snapshot.framesDrawn);
     number("focusIndex", snapshot.focusIndex);
     number("page", snapshot.page);
     number("pageCount", snapshot.pageCount);

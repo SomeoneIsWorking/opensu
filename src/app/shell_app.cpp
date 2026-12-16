@@ -1756,6 +1756,7 @@ void ShellApp::publishSnapshot() {
     next.imagesPending = shell_.screens().images().pending();
     next.worstFrameUs = static_cast<std::size_t>(
         std::chrono::duration_cast<std::chrono::microseconds>(frameTiming_.worst()).count());
+    next.framesDrawn = static_cast<std::size_t>(frameTiming_.drawn());
     if (const library::Game* focused = grid.focusedGame(); focused != nullptr) {
         next.focusedId = focused->id;
     } else if (const std::optional<library::Folder> folder = grid.focusedFolder()) {
@@ -2500,6 +2501,9 @@ int ShellApp::run() {
                         .began = undrawn, .acquired = undrawn, .submitted = undrawn};
         if (loopCost_) {
             loopCost_->presentEnds(presented.drawn);
+        }
+        if (presented.drawn) {
+            frameTiming_.drew();
         }
         recordFrame();
         if (presented.drawn && remotePlay_.streaming()) {
