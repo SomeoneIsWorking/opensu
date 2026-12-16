@@ -33,12 +33,17 @@ enum class HomeMode : std::uint8_t {
     Pages,
     /// Standard's strip with small tiles in as many rows as fill the screen.
     Dense,
+    /// A column of rows, the focused game's details beside it.
+    List,
+    /// Dense's strip with tiles as tall as a box's cover.
+    Covers,
 };
 
-inline constexpr std::array allHomeModes{HomeMode::Standard, HomeMode::Pages, HomeMode::Dense};
+inline constexpr std::array allHomeModes{HomeMode::Standard, HomeMode::Pages, HomeMode::Dense,
+                                         HomeMode::List, HomeMode::Covers};
 
-/// The mode's spelling in OPENSU_HOME_MODE and the settings file: `standard`, `pages` or
-/// `dense`.
+/// The mode's spelling in OPENSU_HOME_MODE and the settings file: `standard`, `pages`, `dense`,
+/// `list` or `covers`.
 [[nodiscard]] std::string_view key(HomeMode mode) noexcept;
 /// The mode spelled `text`, or nothing for another spelling.
 [[nodiscard]] std::optional<HomeMode> homeModeOf(std::string_view text) noexcept;

@@ -13,6 +13,7 @@ namespace {
 using opensu::test::expect;
 using opensu::test::near;
 using opensu::ui::CarouselLayout;
+using opensu::ui::ListLayout;
 using opensu::ui::RailInput;
 using opensu::ui::Rect;
 using opensu::ui::XmbLayout;
@@ -258,7 +259,39 @@ void railScrollTracks() {
            "the Carousel's runs across, under the marker");
 }
 
+void listRowsStayInTheBandBesideTheirPane() {
+    RailInput input{.width = 1280.0f,
+                    .height = 800.0f,
+                    .count = 200,
+                    .aspect = {},
+                    .focus = 0.0f,
+                    .iconLevel = opensu::ui::defaultIconLevel,
+                    .dp = 1.0f,
+                    .topInset = 70.0f,
+                    .bottomInset = 90.0f,
+                    .leftInset = 0.0f,
+                    .rightInset = 0.0f};
+    const ListLayout top{input};
+    expect(top.first() == 0 && !top.rects().empty(), "at the top the first row is placed");
+    expect(top.rects().front().y >= 70.0f, "under the top bar");
+    expect(top.details().x > top.rects().front().right(), "the pane stands right of the rows");
+    expect(top.column().bottom() <= 800.0f - 90.0f, "the column ends above the bottom chrome");
+    expect(top.rects().size() < 40, "a long list places only the rows near the band");
+    input.focus = 120.0f;
+    const ListLayout deep{input};
+    const Rect& focused = deep.rects()[120 - deep.first()];
+    expect(focused.y > 70.0f && focused.bottom() < 800.0f - 90.0f,
+           "deep in the list the focused row stays in the band");
+    input.focus = 199.0f;
+    const ListLayout end{input};
+    expect(end.rects().back().bottom() <= 800.0f - 90.0f + 0.5f,
+           "the last row rests on the band's bottom, not past it");
+    near(ListLayout::artOf(Rect{10.0f, 20.0f, 300.0f, 64.0f}).width, 64.0f,
+         "a row's art is a square of its height");
+}
+
 int main() try {
+    listRowsStayInTheBandBesideTheirPane();
     largeRailsPlaceOnlyWhatIsNearTheCanvas();
     railScrollTracks();
     tileUnderThePointer();

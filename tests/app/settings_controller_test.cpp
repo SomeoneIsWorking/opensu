@@ -863,8 +863,8 @@ void togglesChoicesAndSliderPersist(const fs::path& root) {
 
     rig.focus("homeLayout");
     expect(rig.rowOf("homeLayout").choices ==
-               std::vector<std::string>{"Scrolling", "Pages", "Dense"},
-           "Home's layouts are Scrolling, Pages and Dense");
+               std::vector<std::string>{"Scrolling", "Pages", "Dense", "List", "Covers"},
+           "Home's layouts are Scrolling, Pages, Dense, List and Covers");
     rig.act(Button::A);
     rig.act(Button::Down);
     rig.act(Button::A);

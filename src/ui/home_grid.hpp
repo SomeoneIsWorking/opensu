@@ -137,7 +137,7 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
         return libraryMode_;
     }
     [[nodiscard]] Presentation presentation() const noexcept {
-        return presentationOf(section_, libraryMode_);
+        return presentationOf(section_, libraryMode_, mode_);
     }
     /// Sets iiSU's icon size level (1 to 20) Library's tiles are laid out at; the grid, the XMB
     /// and the Carousel all follow it.
@@ -222,8 +222,8 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     /// The distance from one rail tile to the next, along the rail.
     [[nodiscard]] float railPitch() const;
     void relayout();
-    /// Moves an XMB's or a Carousel's focus one tile along its axis; Up and Down for the column,
-    /// Left and Right for the row (input-sound.md §1.4).
+    /// Moves an XMB's, a Carousel's or a list's focus one tile along its axis; Up and Down for a
+    /// column, Left and Right for the row (input-sound.md §1.4).
     bool moveRail(gpu2d::ui::Direction direction);
     /// Turns a Paged grid to `page`, focusing the same row's first or last slot there; reports
     /// whether it turned.
@@ -231,8 +231,23 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     /// Whether the focused tile stands in its page's first column (`dx` < 0) or last.
     [[nodiscard]] bool atPageEdge(int dx) const;
     [[nodiscard]] float aspectOf(const Tile& tile) const noexcept;
-    /// What an XMB or a Carousel is laid out from, at the eased focus.
+    /// What an XMB, a Carousel or a list is laid out from, at the eased focus.
     [[nodiscard]] RailInput railInput() const;
+    /// A rail's placed tiles, from `first` on, and its scroll bar's track.
+    struct PlacedRail {
+        std::size_t first{};
+        std::vector<Rect> rects;
+        Rect track;
+    };
+    [[nodiscard]] PlacedRail placeRail(const RailInput& input) const;
+    /// Whether the rail showing runs down the screen: an XMB or a list.
+    [[nodiscard]] bool railRunsDown() const noexcept;
+    /// A tile's name, and the line under it in a list row: a game's store and where else it is,
+    /// a folder's caption.
+    [[nodiscard]] static std::string titleOf(const Tile& tile);
+    [[nodiscard]] static std::string noteOf(const Tile& tile);
+    /// The focused tile's lines in the list's details pane.
+    [[nodiscard]] static std::vector<std::string> detailsOf(const Tile& tile);
     /// The rectangle a tile is given in a slot of the XMB or the Carousel, so that its frame's edge
     /// is the slot's: a console's card sits 2 dp inside it, a game's fills it (navigation.md
     /// §5.3).
@@ -257,6 +272,8 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     void drawGrid(Canvas& canvas);
     /// The XMB's or the Carousel's tiles, titles and scroll bar.
     void drawRail(gpu2d::ui::Painter& painter);
+    /// The list's rows, scroll bar and the focused tile's details pane.
+    void drawList(gpu2d::ui::Painter& painter);
     /// The spinner of a library still loading, `cell` being a tile's size, alone in the middle.
     void drawLibraryLoading(Canvas& canvas, float cell) const;
     /// Where a rail would stand its one tile: the spinner's size there.

@@ -8,6 +8,7 @@
 #include "hud.hpp"
 #include "lucent/log.h"
 #include "lucent/text.h"
+#include "moment_text.hpp"
 #include "progress_spinner.hpp"
 #include "tile_geometry.hpp"
 
@@ -46,6 +47,20 @@ TileKind kindOf(const library::ShelfItem& item) noexcept {
         return TileKind::Folder;
     }
     return TileKind::Game;
+}
+
+std::optional<DenseCells> denseCellsOf(config::HomeMode mode) noexcept {
+    switch (mode) {
+    case config::HomeMode::Dense:
+        return denseCells;
+    case config::HomeMode::Covers:
+        return coverCells;
+    case config::HomeMode::Standard:
+    case config::HomeMode::Pages:
+    case config::HomeMode::List:
+        break;
+    }
+    return std::nullopt;
 }
 
 ScrollMode scrollModeFor(config::HomeMode mode) noexcept {
@@ -115,7 +130,7 @@ HomeLayout HomeGrid::computeLayout() const {
         .leftInset = frame_.leftInset,
         .rightInset = frame_.rightInset,
         .iconLevel = iconSize_,
-        .dense = mode_ == config::HomeMode::Dense,
+        .dense = denseCellsOf(mode_),
         .page = set ? std::optional{SetPage{home.columns, tokens_.tiles.aspect, home.fillRows}}
                     : std::nullopt,
     }};
@@ -289,14 +304,8 @@ SlotRange HomeGrid::artWindow() const {
         window = layout_.visibleSlots(scroll(), static_cast<float>(frame_.width),
                                       layout_.viewportWidth() * 0.5f);
     } else {
-        const RailInput input = railInput();
-        if (presentation() == Presentation::Xmb) {
-            const XmbLayout column{input};
-            window = SlotRange{column.first(), column.first() + column.rects().size()};
-        } else {
-            const CarouselLayout row{input};
-            window = SlotRange{row.first(), row.first() + row.rects().size()};
-        }
+        const PlacedRail placed = placeRail(railInput());
+        window = SlotRange{placed.first, placed.first + placed.rects.size()};
     }
     window.last = std::min(window.last, tiles_.size());
     window.first = std::min(window.first, window.last);
@@ -478,7 +487,7 @@ void HomeGrid::startEntrance() {
 
 bool HomeGrid::moveRail(gpu2d::ui::Direction direction) {
     using gpu2d::ui::Direction;
-    const bool column = presentation() == Presentation::Xmb;
+    const bool column = railRunsDown();
     int step = 0;
     if (column) {
         step = direction == Direction::Down ? 1 : (direction == Direction::Up ? -1 : 0);
@@ -524,33 +533,31 @@ bool HomeGrid::step(int steps) {
     if (layout_.mode() == ScrollMode::Paged && presentation() == Presentation::Grid) {
         return focusPage(page_ + steps);
     }
-    // An XMB runs down the screen; the grid and the Carousel run across it.
-    if (presentation() == Presentation::Xmb) {
+    // An XMB and a list run down the screen; the grid and the Carousel run across it.
+    if (railRunsDown()) {
         return move(steps > 0 ? Direction::Down : Direction::Up);
     }
     return move(steps > 0 ? Direction::Right : Direction::Left);
 }
 
 bool HomeGrid::takesDrag(Point by) const {
-    // An XMB runs down the screen; the grid and the Carousel run across it.
+    // An XMB and a list run down the screen; the grid and the Carousel run across it.
     const bool down = std::abs(by.y) > std::abs(by.x);
-    return presentation() == Presentation::Xmb ? down : !down;
+    return railRunsDown() ? down : !down;
 }
 
 float HomeGrid::railPitch() const {
-    const RailInput input = railInput();
-    const bool xmb = presentation() == Presentation::Xmb;
-    const std::vector<Rect> rects = xmb ? XmbLayout{input}.rects() : CarouselLayout{input}.rects();
+    const std::vector<Rect> rects = placeRail(railInput()).rects;
     if (rects.size() < 2) {
         return 0.0f;
     }
-    return xmb ? std::abs(rects[1].y - rects[0].y) : std::abs(rects[1].x - rects[0].x);
+    return railRunsDown() ? std::abs(rects[1].y - rects[0].y) : std::abs(rects[1].x - rects[0].x);
 }
 
 bool HomeGrid::drag(Point by) {
     using gpu2d::ui::Direction;
     if (presentation() != Presentation::Grid) {
-        const bool xmb = presentation() == Presentation::Xmb;
+        const bool xmb = railRunsDown();
         railDrag_ += xmb ? by.y : by.x;
         // A rail too short to measure steps a tile every few slops.
         const float pitch = std::max(railPitch(), 4.0f * frame_.slop);
@@ -603,12 +610,11 @@ bool HomeGrid::release(Point velocity) {
 std::optional<gpu2d::ui::CellGrid::Spot> HomeGrid::at(Point at) const {
     using Spot = gpu2d::ui::CellGrid::Spot;
     if (presentation() != Presentation::Grid) {
-        const RailInput input = railInput();
-        const bool xmb = presentation() == Presentation::Xmb;
-        const XmbLayout column{input};
-        const CarouselLayout row{input};
-        const std::size_t first = xmb ? column.first() : row.first();
-        const std::vector<Rect> slots = railSlots(xmb ? column.rects() : row.rects(), first);
+        const PlacedRail placed = placeRail(railInput());
+        const std::size_t first = placed.first;
+        // A list's row is pressed anywhere along it; a rail's tile only on its frame.
+        const std::vector<Rect> slots =
+            presentation() == Presentation::List ? placed.rects : railSlots(placed.rects, first);
         if (const std::optional<std::size_t> tile =
                 railTileAt(slots, first, railFocus_.value(), at.x, at.y)) {
             return Spot{Spot::Kind::Cell, *tile};
@@ -899,15 +905,126 @@ float HomeGrid::aspectOf(const Tile& tile) const noexcept {
 }
 
 RailInput HomeGrid::railInput() const {
-    return RailInput{static_cast<float>(frame_.width),
-                     static_cast<float>(frame_.height),
-                     tiles_.size(),
-                     [this](std::size_t index) {
-                         return aspectOf(tiles_[index]);
-                     },
-                     railFocus_.value(),
-                     iconSize_,
-                     frame_.dp};
+    return RailInput{.width = static_cast<float>(frame_.width),
+                     .height = static_cast<float>(frame_.height),
+                     .count = tiles_.size(),
+                     .aspect =
+                         [this](std::size_t index) {
+                             return aspectOf(tiles_[index]);
+                         },
+                     .focus = railFocus_.value(),
+                     .iconLevel = iconSize_,
+                     .dp = frame_.dp,
+                     .topInset = frame_.topInset,
+                     .bottomInset = frame_.bottomInset,
+                     .leftInset = frame_.leftInset,
+                     .rightInset = frame_.rightInset};
+}
+
+std::string HomeGrid::titleOf(const Tile& tile) {
+    if (const auto* game = std::get_if<library::Game>(&tile.item)) {
+        return game->title;
+    }
+    return tile.title;
+}
+
+std::string HomeGrid::noteOf(const Tile& tile) {
+    const auto* game = std::get_if<library::Game>(&tile.item);
+    if (game == nullptr) {
+        return tile.caption;
+    }
+    std::string note{library::label(game->source)};
+    if (const std::string where = whereElse(*game); !where.empty()) {
+        note += " \xC2\xB7 " + where;
+    }
+    return note;
+}
+
+std::vector<std::string> HomeGrid::detailsOf(const Tile& tile) {
+    const auto* game = std::get_if<library::Game>(&tile.item);
+    if (game == nullptr) {
+        return tile.caption.empty() ? std::vector<std::string>{}
+                                    : std::vector<std::string>{tile.caption};
+    }
+    std::vector<std::string> lines{noteOf(tile)};
+    lines.push_back(game->lastPlayed ? "Last played " + momentText(*game->lastPlayed)
+                                     : std::string{"Not played yet"});
+    lines.emplace_back(game->installed ? "Installed" : "Not installed");
+    return lines;
+}
+
+bool HomeGrid::railRunsDown() const noexcept {
+    return presentation() == Presentation::Xmb || presentation() == Presentation::List;
+}
+
+HomeGrid::PlacedRail HomeGrid::placeRail(const RailInput& input) const {
+    switch (presentation()) {
+    case Presentation::Xmb: {
+        const XmbLayout column{input};
+        return PlacedRail{column.first(), column.rects(), column.scrollTrack()};
+    }
+    case Presentation::List: {
+        const ListLayout list{input};
+        return PlacedRail{list.first(), list.rects(), list.scrollTrack()};
+    }
+    case Presentation::Grid:
+    case Presentation::Carousel:
+        break;
+    }
+    const CarouselLayout row{input};
+    return PlacedRail{row.first(), row.rects(), row.scrollTrack()};
+}
+
+void HomeGrid::drawList(gpu2d::ui::Painter& painter) {
+    Canvas& canvas = painter.canvas;
+    const ListLayout list{railInput()};
+    const bool dark = chromeDark(tokens_.palette);
+    const std::vector<Rect>& rows = list.rects();
+    // A row's focus band and art reach a little past it, so the cut leaves them room.
+    const float bleed = 8.0f * list.dp();
+    const Rect& column = list.column();
+    canvas.pushClip(
+        onCanvas(Rect{column.x - bleed, column.y, column.width + 2.0f * bleed, column.height}));
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+        const std::size_t slot = list.first() + i;
+        if (!intersectsCanvas(rows[i], frame_.width, frame_.height)) {
+            continue;
+        }
+        const Tile& tile = tiles_[slot];
+        TileVisual visual = visualFor(slot, outerForContent(ListLayout::artOf(rows[i])));
+        visual.focused = false;
+        const RailStyle style{dark, visual.alpha};
+        railPainter_.paintListRow(canvas,
+                                  ListRow{.row = rows[i],
+                                          .title = titleOf(tile),
+                                          .note = noteOf(tile),
+                                          .focused = slot == focus_.index(),
+                                          .dp = list.dp()},
+                                  style);
+        tilePainter_.paint(canvas, visual);
+    }
+    canvas.popClip();
+    if (tiles_.empty()) {
+        return;
+    }
+    const auto last = static_cast<float>(tiles_.size() - 1);
+    gpu2d::ui::paintScrollBar(painter, onCanvas(list.scrollTrack()),
+                              gpu2d::ui::ScrollSpan{1.0f, railFocus_.value(), last});
+    const std::size_t focused = std::min(focus_.index(), tiles_.size() - 1);
+    const Tile& tile = tiles_[focused];
+    const Rect& pane = list.details();
+    const float side = std::min(pane.width, pane.height * 0.55f);
+    TileVisual art = visualFor(focused, outerForContent(Rect{pane.x, pane.y, side, side}));
+    art.selectionRing = false;
+    art.scale = 1.0f;
+    tilePainter_.paint(canvas, art);
+    railPainter_.paintDetails(canvas,
+                              ListDetails{.pane = pane,
+                                          .top = pane.y + side + (16.0f * list.dp()),
+                                          .title = titleOf(tile),
+                                          .lines = detailsOf(tile),
+                                          .dp = list.dp()},
+                              RailStyle{dark, railAlpha(0)});
 }
 
 Rect HomeGrid::railSlot(const Tile& tile, const Rect& rect) const noexcept {
@@ -950,10 +1067,12 @@ Rect HomeGrid::railLoadingSlot() const {
         return 1.0f;
     };
     input.focus = 0.0f;
-    const std::vector<Rect> rects = presentation() == Presentation::Xmb
-                                        ? XmbLayout{input}.rects()
-                                        : CarouselLayout{input}.rects();
-    return rects.empty() ? Rect{} : outerForContent(rects.front());
+    const std::vector<Rect> rects = placeRail(input).rects;
+    if (rects.empty()) {
+        return Rect{};
+    }
+    return outerForContent(presentation() == Presentation::List ? ListLayout::artOf(rects.front())
+                                                                : rects.front());
 }
 
 void HomeGrid::drawRail(gpu2d::ui::Painter& painter) {
@@ -961,6 +1080,10 @@ void HomeGrid::drawRail(gpu2d::ui::Painter& painter) {
     if (showsLibraryLoading()) {
         const Rect slot = railLoadingSlot();
         drawLibraryLoading(canvas, std::min(slot.width, slot.height));
+        return;
+    }
+    if (presentation() == Presentation::List) {
+        drawList(painter);
         return;
     }
     const bool xmb = presentation() == Presentation::Xmb;

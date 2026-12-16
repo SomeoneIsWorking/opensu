@@ -195,7 +195,7 @@ game has been observed running yet.
 | S002 | Steam library source: manifests, install state, artwork, playtime, favourites | verified | — | G001 |
 | S003 | Gamepad input from evdev, hot-plugged, with held-direction repeat | partial | — | G003 |
 | S004 | Launch handoff into a running game, with the shell returning | partial | S002 | G001, G003 |
-| S005 | Home grid: Standard (scrolling) and Pages modes, top bar, prompts | partial | S001 | G002 |
+| S005 | Home grid: Standard (scrolling), Pages, Dense, List with details and Covers layouts (plan 294), top bar, prompts | partial | S001 | G002 |
 | S012 | Loopback control channel: state, injected input, frame capture | verified | S001 | G003 |
 | S006 | Epic source via Legendary: owned titles (`list --json`), install state (`list-installed --json`) | verified | — | G001 |
 | S007 | GOG source: openSU's own sign-in, token, owned-games listing, installs through gogdl | partial | S018 | G001 |

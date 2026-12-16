@@ -161,7 +161,7 @@ HomeLayout::HomeLayout(const HomeLayoutInput& input)
     if (paged && input.page) {
         layoutSetPage(*input.page, content, shortSide, input.iconLevel);
     } else if (input.dense && !paged) {
-        layoutDense(content, input.iconLevel);
+        layoutDense(*input.dense, content, input.iconLevel);
     } else if (clampIconLevel(input.iconLevel) != defaultIconLevel) {
         // The icon size scales the cell; the rows are as many as then fit.
         const float scaled = std::max(cellHeight_ * relativeIconScale(input.iconLevel), 1.0f);
@@ -229,15 +229,14 @@ HomeLayout::HomeLayout(const HomeLayoutInput& input)
     computeMaxScroll();
 }
 
-void HomeLayout::layoutDense(float content, int iconLevel) {
-    const float target =
-        std::max(cellHeight_ * denseCellScale * relativeIconScale(iconLevel), 1.0f);
+void HomeLayout::layoutDense(const DenseCells& cells, float content, int iconLevel) {
+    const float target = std::max(cellHeight_ * cells.scale * relativeIconScale(iconLevel), 1.0f);
     gap_ = gapForCell(target);
     rows_ = clampRows(static_cast<int>((content + gap_) / (target + gap_) + rowFitSlack));
     const float cell = std::max(
         (content - static_cast<float>(rows_ - 1) * gap_) / static_cast<float>(rows_), 1.0f);
     cellHeight_ = cell;
-    cellWidth_ = cell;
+    cellWidth_ = std::max(cell * cells.aspect, 1.0f);
 }
 
 void HomeLayout::layoutSetPage(const SetPage& page, float content, float shortSide, int iconLevel) {

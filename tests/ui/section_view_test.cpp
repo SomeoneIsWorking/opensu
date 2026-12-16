@@ -8,6 +8,7 @@
 
 namespace {
 
+using opensu::config::HomeMode;
 using opensu::library::LibraryMode;
 using opensu::library::Section;
 using opensu::test::expect;
@@ -20,22 +21,27 @@ void viewports() {
 
 void presentations() {
     for (const LibraryMode mode : opensu::library::allLibraryModes) {
-        expect(opensu::ui::presentationOf(Section::Home, mode) == Presentation::Grid,
+        expect(opensu::ui::presentationOf(Section::Home, mode, HomeMode::Standard) ==
+                   Presentation::Grid,
                "Home is a grid whatever Library's mode");
     }
-    expect(opensu::ui::presentationOf(Section::Library, LibraryMode::Standard) ==
+    expect(opensu::ui::presentationOf(Section::Library, LibraryMode::Standard, HomeMode::List) ==
                Presentation::Grid,
            "Standard is the grid");
-    expect(opensu::ui::presentationOf(Section::Library, LibraryMode::Xmb) == Presentation::Xmb,
+    expect(opensu::ui::presentationOf(Section::Library, LibraryMode::Xmb, HomeMode::List) ==
+               Presentation::Xmb,
            "XMB is the column");
-    expect(opensu::ui::presentationOf(Section::Library, LibraryMode::Carousel) ==
+    expect(opensu::ui::presentationOf(Section::Library, LibraryMode::Carousel, HomeMode::List) ==
                Presentation::Carousel,
            "Carousel is the row");
+    expect(opensu::ui::presentationOf(Section::Home, LibraryMode::Xmb, HomeMode::List) ==
+               Presentation::List,
+           "Home's List layout is the list, whatever Library's mode");
 }
 
 void visible() {
     const auto count = [](Section section, LibraryMode mode, std::size_t items) {
-        return opensu::ui::visibleTiles(section, mode, items);
+        return opensu::ui::visibleTiles(section, mode, HomeMode::Standard, items);
     };
     expect(count(Section::Home, LibraryMode::Standard, 30) == 12, "Home shows 3 x 4 tiles");
     expect(count(Section::Home, LibraryMode::Xmb, 30) == 12, "whatever Library's mode");
@@ -46,6 +52,8 @@ void visible() {
     expect(count(Section::Library, LibraryMode::Xmb, 30) == 3,
            "an XMB shows the focus and one each side");
     expect(count(Section::Library, LibraryMode::Carousel, 2) == 2, "or all it has");
+    expect(opensu::ui::visibleTiles(Section::Home, LibraryMode::Xmb, HomeMode::List, 30) == 12,
+           "Home's list counts as the grid");
 }
 
 } // namespace

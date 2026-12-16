@@ -543,18 +543,23 @@ void scrollTrackSitsUnderTheRows() {
 void denseFillsTheBand() {
     const HomeLayout standard{window(60, ScrollMode::Flow)};
     HomeLayoutInput input = window(60, ScrollMode::Flow);
-    input.dense = true;
+    input.dense = opensu::ui::denseCells;
     const HomeLayout dense{input};
     expect(dense.rows() > standard.rows(), "dense lays out more rows than the standard strip");
     expect(dense.cellHeight() < standard.cellHeight(), "with smaller tiles");
     const float rows = static_cast<float>(dense.rows());
     const float grid = (rows * dense.cellHeight()) + ((rows - 1.0f) * dense.gap());
     expect(grid > 0.8f * (800.0f - 60.0f - 40.0f), "the rows fill the band between the bars");
-    expect(dense.cellHeight() >= standard.cellHeight() * opensu::ui::denseCellScale * 0.9f,
+    expect(dense.cellHeight() >= standard.cellHeight() * opensu::ui::denseCells.scale * 0.9f,
            "each tile stays near the dense share of the standard tile");
     HomeLayoutInput few = input;
     few.items = 3;
     expect(HomeLayout{few}.rows() == 1, "a few tiles take one row");
+    HomeLayoutInput covers = window(60, ScrollMode::Flow);
+    covers.dense = opensu::ui::coverCells;
+    const HomeLayout tall{covers};
+    near(tall.cellWidth() / tall.cellHeight(), 2.0f / 3.0f, "a cover tile is 2:3");
+    expect(tall.cellWidth() < standard.cellWidth(), "narrower, so more stand across the screen");
 }
 
 int main() try {

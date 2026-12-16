@@ -23,6 +23,10 @@ std::string_view homeLayoutLabel(config::HomeMode mode) noexcept {
         return "Pages";
     case config::HomeMode::Dense:
         return "Dense";
+    case config::HomeMode::List:
+        return "List";
+    case config::HomeMode::Covers:
+        return "Covers";
     }
     return "Scrolling";
 }

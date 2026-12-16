@@ -1,7 +1,8 @@
 // rail_painter — what an XMB and a Carousel draw besides their tiles: the XMB's left column (the
 // section icon in the focused console's colours, or the console's own card inside it, and the
 // marker pointing at the focused tile), the focused tile's title, and the Carousel's marker under
-// a focused game (navigation.md §5.3, §5.4).
+// a focused game (navigation.md §5.3, §5.4); and Home's list rows and its details pane, beside the
+// tiles the grid paints in them.
 #pragma once
 
 #include <map>
@@ -33,6 +34,24 @@ struct Focused {
     const Platform* platform{nullptr};
 };
 
+/// One row of Home's list: its words, right of the art square the grid paints.
+struct ListRow {
+    Rect row;
+    std::string title;
+    std::string note;
+    bool focused{false};
+    float dp{1.0f};
+};
+
+/// The list's details pane: the focused tile's name and lines, from `top` down, under its art.
+struct ListDetails {
+    Rect pane;
+    float top{};
+    std::string title;
+    std::vector<std::string> lines;
+    float dp{1.0f};
+};
+
 class RailPainter {
   public:
     RailPainter(InterfaceText& text, IconAtlas& icons) : text_{text}, icons_{icons} {
@@ -53,6 +72,11 @@ class RailPainter {
     void paintTitle(Canvas& canvas, const CarouselLayout& layout, std::string_view title,
                     const RailStyle& style);
 
+    /// A list row's band when focused, and its title and note.
+    void paintListRow(Canvas& canvas, const ListRow& row, const RailStyle& style);
+    /// The details pane's title and lines.
+    void paintDetails(Canvas& canvas, const ListDetails& details, const RailStyle& style);
+
     /// The marker under the Carousel's focused game.
     void paintRowMarker(Canvas& canvas, const CarouselLayout& layout, const RailStyle& style) const;
 
@@ -71,6 +95,8 @@ class RailPainter {
     };
     void drawTitle(Canvas& canvas, std::string_view title, const TitleBox& box,
                    const RailStyle& style);
+    /// `text` cut at a character with an ellipsis so it is at most `width` wide at `size`.
+    [[nodiscard]] std::string fitted(std::string_view text, float size, float width);
 
     InterfaceText& text_;
     IconAtlas& icons_;

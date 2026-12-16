@@ -78,7 +78,8 @@ std::optional<HomeMode> envHomeMode(const char* name) {
     if (const std::optional<HomeMode> mode = homeModeOf(raw)) {
         return mode;
     }
-    lucent::warn("config", "{} is not standard, pages or dense; the interface theme's stands",
+    lucent::warn("config",
+                 "{} is not standard, pages, dense, list or covers; the interface theme's stands",
                  name);
     return std::nullopt;
 }
@@ -159,6 +160,10 @@ std::string_view key(HomeMode mode) noexcept {
         return "pages";
     case HomeMode::Dense:
         return "dense";
+    case HomeMode::List:
+        return "list";
+    case HomeMode::Covers:
+        return "covers";
     }
     return "standard";
 }

@@ -994,7 +994,8 @@ void ShellApp::cycleSection(int delta) {
     showShelf(focus);
     // input-sound.md 3.3 (`dg3.a`): the cue is sized by how many tiles the section shows at once.
     const std::size_t visible = ui::visibleTiles(
-        browser_.section(), preferences_.values().libraryMode, shell_.grid().tiles().size());
+        browser_.section(), preferences_.values().libraryMode,
+        interfaceThemeSettings_.homeMode(settings_.homeMode), shell_.grid().tiles().size());
     if (const std::optional<audio::Effect> cue = audio::dominoFor(visible)) {
         sounds_.play(*cue);
     }

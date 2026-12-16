@@ -106,6 +106,18 @@ struct SetPage {
     bool rowMajor{true};
 };
 
+/// A Flow strip of smaller cells filling the band: their height as a share of the standard
+/// strip's before they are stretched to fill it, and their width over their height.
+struct DenseCells {
+    float scale{1.0f};
+    float aspect{1.0f};
+};
+
+/// Dense: square tiles about two thirds of the standard's.
+inline constexpr DenseCells denseCells{0.65f, 1.0f};
+/// Covers: tiles as tall as a box's cover, 2:3.
+inline constexpr DenseCells coverCells{0.85f, 2.0f / 3.0f};
+
 /// What the layout is computed from.
 struct HomeLayoutInput {
     float width{};
@@ -125,9 +137,8 @@ struct HomeLayoutInput {
     /// iiSU's icon size level. Away from the default the cells are that much larger or smaller
     /// and as many rows are laid out as fit, up to 6.
     int iconLevel{defaultIconLevel};
-    /// Flow only: tiles `denseCellScale` of the standard's in as many rows as fill the band, up
-    /// to 6.
-    bool dense{false};
+    /// Flow only: these cells in as many rows as fill the band, up to 6.
+    std::optional<DenseCells> dense{};
     /// Paged only: the page is `page->columns` by `rows`, centred between the arrows, a page to a
     /// screen; a tall screen takes the lesser of the two across and as many rows as fit. The icon
     /// size does not apply. Unset, a page is sized by `pageColumns`.
@@ -155,9 +166,6 @@ struct PagePill {
     /// Haloed only on the active dot.
     float haloRadius{};
 };
-
-/// A dense Flow tile's size, as a share of the standard strip's, before it fills the band.
-inline constexpr float denseCellScale = 0.65f;
 
 class HomeLayout {
   public:
@@ -286,9 +294,8 @@ class HomeLayout {
     /// Sizes a set page's cells and counts its rows and columns in `content` pixels of height; an
     /// icon level off the default scales the cells, the page holding as many as then fit.
     void layoutSetPage(const SetPage& page, float content, float shortSide, int iconLevel);
-    /// Dense: rows of `denseCellScale` of the standard cell, scaled by the icon size, stretched to
-    /// fill `content`.
-    void layoutDense(float content, int iconLevel);
+    /// Rows of `cells`, scaled by the icon size, stretched to fill `content`.
+    void layoutDense(const DenseCells& cells, float content, int iconLevel);
     [[nodiscard]] std::size_t perPage() const noexcept;
     /// The cell at `place` on `page`, places running in fill order.
     [[nodiscard]] GridCell cellOnPage(std::size_t place, int page) const noexcept;
