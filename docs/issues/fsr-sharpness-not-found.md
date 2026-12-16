@@ -109,4 +109,10 @@ filling the screen, blocky edges), AMD FSR at 0% and at 100% (the hardest edges,
 same crop of each side by side, and Quick settings' Game tab over the remote game reading
 `Resolution and upscaling — AMD FSR · sharpness 100%` first.
 
-Not yet shown: a local game's settings page with the new row line.
+## Shown (2026-12-16, Fedora, a hidden run)
+
+Celeste's settings page (`/details/settings Celeste`) led with "Resolution and upscaling — Full size
+· Linear"; with the game's Resolution at 50% the row read "1920 x 1080 · Linear", half of
+Fedora's 3840 x 2160.
+
+Not yet shown: a local game's picture changing with Sharpness under AMD FSR in Gamescope.
