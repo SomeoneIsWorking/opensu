@@ -32,3 +32,9 @@ once; it holds no state to save.
 Reproduced in the opensu-os image's nested KWin (`kwin_wayland --virtual`, both processes sent SIGTERM
 together as systemd does): before the change the method was alive 20 s later; after it, gone
 within 1 s, its panel still translucent.
+
+Shown on the Ally (2026-12-16 10:09, opensu-os image `3e9cdc64`): Plasma → openSU through
+`opensu --switch-to-session`, then openSU → Plasma through Guide › Switch to desktop. The old
+Plasma session's `plasma-kwin_wayland.service` stopped in 0.44 s (10:09:04.19 → 04.63). openSU's
+session started 6 s after the switch, Plasma's workspace 4.7 s after Switch to desktop. No
+startplasma exited with 4 and no unit timed out, and the walk ended on the desktop.

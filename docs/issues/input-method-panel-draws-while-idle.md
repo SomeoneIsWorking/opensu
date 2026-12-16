@@ -41,3 +41,7 @@ until KWin activated the panel, and went out 5 ms after the activation; the pane
 that time. It did not recur in the other five starts and is unexplained. The loop no longer feeds
 the pads' Guide stand-in between events, so a held Guide pair reaches the panel at the next event;
 the panel ignores Guide.
+
+Shown on the Ally (2026-12-16 10:08, opensu-os image `3e9cdc64`): at the first activation after
+sign-in (KWin's `forceActivate`), the panel is drawn in a screenshot that finished 0.6 s after the
+activation call.
