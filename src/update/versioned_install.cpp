@@ -124,8 +124,10 @@ std::optional<fs::path> VersionedInstall::promote() const {
     std::vector<fs::path> others;
     for (const fs::directory_entry& entry : fs::directory_iterator{root_, ec}) {
         const std::string name = entry.path().filename().string();
-        if (name != staged && name != previous && name != currentLink && !entry.is_symlink(ec) &&
-            entry.is_directory(ec)) {
+        // Only an older version goes; anything else kept in the folder stays.
+        if (name != staged && name != previous && !entry.is_symlink(ec) &&
+            versionFolder(name) == name &&
+            fs::is_regular_file(entry.path() / "bin" / "opensu", ec)) {
             others.push_back(entry.path());
         }
     }

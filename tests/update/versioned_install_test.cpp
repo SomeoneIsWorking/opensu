@@ -1,7 +1,7 @@
 // A Linux versioned install in a scratch root: which executables belong to one, an AppImage
 // unpacked as the next version and staged without touching `current`, the version installed
 // refused, a failed unpack staging nothing, and the start that promotes the staged folder,
-// keeps the previous one and removes the rest.
+// keeps the previous one and removes older versions, nothing else.
 #include "versioned_install.hpp"
 
 #include <cstdio>
@@ -46,6 +46,7 @@ int main() try {
     const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "versioned_install"};
     const fs::path root = scratch.path() / "lib" / "opensu";
     version(root, "0.0");
+    fs::create_directories(root / "dri-freeworld");
     version(root, "0.1");
     fs::create_directory_symlink("0.1", root / "current");
 
@@ -78,6 +79,7 @@ int main() try {
            "current is the staged version");
     expect(fs::exists(root / "0.1") && !fs::exists(root / "0.0"),
            "the previous version is kept and older ones removed");
+    expect(fs::exists(root / "dri-freeworld"), "a folder that is no version stays");
     expect(!install.promote(), "nothing is staged after the start");
 
     expect(update::versionFolder("v1.2.3") == "1.2.3" && update::versionFolder("current").empty() &&

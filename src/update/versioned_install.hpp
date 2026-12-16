@@ -30,7 +30,8 @@ class VersionedInstall {
                                     const std::string& version) const;
 
     /// Points `current` at the staged folder, keeps the one it named before and removes every
-    /// other version; the executable to start instead, or nothing when nothing was staged.
+    /// other version (a folder holding `bin/opensu`; anything else in the root stays); the
+    /// executable to start instead, or nothing when nothing was staged.
     [[nodiscard]] std::optional<std::filesystem::path> promote() const;
 
   private:
