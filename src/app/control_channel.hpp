@@ -122,8 +122,11 @@ struct ShellSnapshot {
     bool inGame{false};
     /// Whether the home screen covers the running game, which keeps running behind it.
     bool libraryOverGame{false};
-    /// The id of the game launched or running (`steam:504230`), empty for none.
+    /// The id of the game in front among those launched or running (`steam:504230`), empty for
+    /// none.
     std::string gameId;
+    /// Every game launched or running here, by id in the order they started, comma separated.
+    std::string gameIds;
     /// Whether the Guide menu is open, over the home screen or a running game.
     bool guideMenuOpen{false};
     /// The button a swipe in from the left edge shows is up.
@@ -253,8 +256,11 @@ struct ControlCommand {
         /// `argument` is a game, by id or title, as every game probe takes it: launch it as its
         /// details page's Play does.
         LaunchGame,
-        /// End the running game as Guide › Close game does, without its question.
+        /// End the game in front as Guide › Close game does, without its question; with an
+        /// `argument`, the running game of that id instead, as Now playing's Close does.
         CloseGame,
+        /// `argument` is a running game's id: put it in front as Now playing's Resume does.
+        FrontGame,
         /// `argument` is a game id: open its details page.
         OpenDetails,
         /// `argument` is a game id: open its details page, then its Game settings.

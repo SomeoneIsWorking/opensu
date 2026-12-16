@@ -33,10 +33,12 @@
 
 namespace opensu::app {
 
-/// The game running here, as the page shows it.
+/// A game running here, as the page shows it.
 struct NowPlayingHere {
     library::Game game;
     std::chrono::system_clock::time_point started;
+    /// The scope it runs in, whose cost it shows; empty for none.
+    std::string scope;
     /// The profiles playing a seat in it.
     std::vector<std::string> players;
 };
@@ -70,8 +72,8 @@ struct NowPlayingEntry {
 
 /// What the entries are read from.
 struct NowPlayingLook {
-    /// The game running here; none when none is.
-    const NowPlayingHere* here{nullptr};
+    /// The games running here, the one in front first.
+    std::span<const NowPlayingHere> here{};
     /// The library, paired openSUs' games among them.
     std::span<const library::Game> games{};
     /// The profile playing here.
@@ -84,15 +86,15 @@ struct NowPlayingLook {
     std::span<const ProcessTask> processes{};
 };
 
-/// The game running here first (with its scope's cost), then each paired openSU's running game in
-/// library order, then the session's apps and services, then the processes.
+/// The games running here first (each with its scope's cost), then each paired openSU's running
+/// game in library order, then the session's apps and services, then the processes.
 [[nodiscard]] std::vector<NowPlayingEntry> nowPlayingEntries(const NowPlayingLook& look);
 
 class NowPlayingController {
   public:
     struct Sources {
-        /// The game running here; none when none is.
-        std::function<std::optional<NowPlayingHere>()> here;
+        /// The games running here, the one in front first.
+        std::function<std::vector<NowPlayingHere>()> here;
         std::function<const std::vector<library::Game>&()> games;
         /// The profile playing here.
         std::function<std::string()> profile;
@@ -101,10 +103,10 @@ class NowPlayingController {
     };
 
     struct Hooks {
-        /// Brings the game running here back into view.
-        std::function<void()> resume;
-        /// Ends the game running here.
-        std::function<void()> closeHere;
+        /// Brings the game `id` running here into view, in front.
+        std::function<void(const std::string& id)> resume;
+        /// Ends the game `id` running here.
+        std::function<void(const std::string& id)> closeHere;
         /// Starts a paired openSU's game here through the normal launch path.
         std::function<void(const library::Game& game)> playHere;
         /// Asks a paired openSU to close its game for `profile`.
@@ -153,7 +155,7 @@ class NowPlayingController {
     TaskSampler& tasks_;
     Sources sources_;
     Hooks hooks_;
-    std::optional<NowPlayingHere> here_;
+    std::vector<NowPlayingHere> here_;
     std::vector<NowPlayingEntry> entries_;
     TaskSampler::Board board_;
     bool everyProcess_{false};

@@ -3,21 +3,20 @@
 #include <system_error>
 
 #include "lucent/log.h"
-#include "session/gamescope_windows.hpp"
-#include "session/root_properties.hpp"
+#include "stage_front.hpp"
 #include "web_browser.hpp"
 
 namespace opensu::app {
 namespace {
 
-constexpr std::string_view frontWindow = "GAMESCOPECTRL_BASELAYER_WINDOW";
-
 class StageWebBrowser final : public WebBrowser {
   public:
-    explicit StageWebBrowser(WebBrowserPlaces places)
-        : places_{std::move(places)}, launcher_{places_.containment},
-          windows_{places_.stage.waylandDisplay},
-          root_{places_.stage.waylandDisplay, "put the browser in front"} {
+    StageWebBrowser(WebBrowserPlaces places, StageFront& front)
+        : places_{std::move(places)}, launcher_{places_.containment}, front_{front} {
+        if (places_.stage.waylandDisplay.empty()) {
+            throw std::runtime_error{OPENSU_DISPLAY_NAME
+                                     "'s browser runs only on its Gamescope stage for now"};
+        }
         if (!std::filesystem::exists(places_.program)) {
             throw std::runtime_error{OPENSU_DISPLAY_NAME "'s browser is not installed beside it"};
         }
@@ -67,14 +66,7 @@ class StageWebBrowser final : public WebBrowser {
             return std::nullopt;
         }
         if (launcher_.running()) {
-            if (const std::optional<std::uint64_t> window =
-                    windows_.xWindowOwnedBy(launcher_.members());
-                window && window != front_) {
-                front_ = window;
-                root_.setCardinal(frontWindow, static_cast<std::uint32_t>(*window));
-                root_.flush();
-                lucent::info("browser", "in front: window {:#x}", *window);
-            }
+            front_.want(StageFront::Layer::Browser, launcher_.members());
             return std::nullopt;
         }
         letGo();
@@ -92,11 +84,7 @@ class StageWebBrowser final : public WebBrowser {
   private:
     void letGo() {
         open_ = false;
-        if (front_) {
-            root_.setCardinals(frontWindow, {});
-            root_.flush();
-            front_.reset();
-        }
+        front_.want(StageFront::Layer::Browser, {});
         lucent::info("browser", "closed");
     }
 
@@ -118,17 +106,15 @@ class StageWebBrowser final : public WebBrowser {
 
     WebBrowserPlaces places_;
     launch::ProcessLauncher launcher_;
-    session::GamescopeWindows windows_;
-    session::RootProperties root_;
-    std::optional<std::uint64_t> front_;
+    StageFront& front_;
     bool open_{false};
     bool watching_{false};
 };
 
 } // namespace
 
-std::unique_ptr<WebBrowser> openWebBrowser(const WebBrowserPlaces& places) {
-    return std::make_unique<StageWebBrowser>(places);
+std::unique_ptr<WebBrowser> openWebBrowser(const WebBrowserPlaces& places, StageFront& front) {
+    return std::make_unique<StageWebBrowser>(places, front);
 }
 
 } // namespace opensu::app

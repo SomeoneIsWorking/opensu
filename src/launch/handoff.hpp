@@ -15,6 +15,7 @@
 #include "launch_progress.hpp"
 #include "library/game.hpp"
 #include "process_launcher.hpp"
+#include "shared_sessions.hpp"
 #include "steam_gate.hpp"
 
 namespace opensu::launch {
@@ -47,6 +48,9 @@ class Handoff {
         /// The game's processes: its launch group's, whatever the started program exec'd into,
         /// and every tree its hint names. Any thread.
         [[nodiscard]] std::vector<ProcessId> processes(const library::Game& game);
+        /// The scope the last start() ran its game in (`<session>-game-N.scope`); empty for a
+        /// Steam game or before one started. Any thread.
+        [[nodiscard]] std::string group() const;
 
       private:
         friend class Handoff;
@@ -57,6 +61,8 @@ class Handoff {
         std::atomic<bool> forced_{false};
         std::mutex wakeMutex_;
         std::condition_variable wake_;
+        mutable std::mutex groupMutex_;
+        std::string group_;
     };
 
     /// How long a game has to appear in the process table after the launcher
@@ -158,6 +164,8 @@ class Handoff {
     GameWindows* windows_;
     Containment containment_;
     std::atomic<unsigned> launches_{0};
+    /// What games of one place share; their games join before they start and leave once over.
+    SharedSessions shared_;
 };
 
 } // namespace opensu::launch

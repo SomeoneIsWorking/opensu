@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <iterator>
 #include <optional>
 #include <utility>
 
@@ -12,128 +13,262 @@
 namespace opensu::app {
 
 GameLaunch::~GameLaunch() {
-    if (thread_.joinable()) {
-        run_.forceClose();
-    }
+    closeAll();
+    // Each slot's jthread joins as the list goes.
 }
 
 bool GameLaunch::running() const {
+    return count() > 0;
+}
+
+std::size_t GameLaunch::count() const {
     const std::lock_guard lock{mutex_};
-    return running_;
+    return static_cast<std::size_t>(std::ranges::count(slots_, true, &Slot::running));
 }
 
 bool GameLaunch::runs(const library::Game& game) const {
     const std::lock_guard lock{mutex_};
-    return running_ && game_.id == game.id;
+    return std::ranges::any_of(slots_, [&game](const Slot& slot) {
+        return slot.running && slot.game.id == game.id;
+    });
 }
 
-bool GameLaunch::start(library::Game game, std::vector<std::string> environment, Convert convert,
-                       std::optional<library::LaunchSetup> setup) {
+std::string GameLaunch::admits(const library::Game& game, bool onRunner,
+                               const std::filesystem::path& settings) const {
+    const std::lock_guard lock{mutex_};
+    for (const Slot& slot : slots_) {
+        if (!slot.running) {
+            continue;
+        }
+        if (slot.game.id == game.id) {
+            return game.title + " is running already";
+        }
+        if (onRunner || slot.runner) {
+            return "Close " + slot.game.title +
+                   " first: " OPENSU_DISPLAY_NAME "'s own runner plays one game, alone";
+        }
+        if (!settings.empty() && slot.settings == settings) {
+            return "Close " + slot.game.title + " first: it runs on the same emulator";
+        }
+    }
+    return {};
+}
+
+GameLaunch::Slot* GameLaunch::find(const std::string& id) {
+    const auto found = std::ranges::find_if(slots_, [&id](const Slot& slot) {
+        return slot.running && slot.game.id == id;
+    });
+    return found == slots_.end() ? nullptr : &*found;
+}
+
+std::vector<GameLaunch::Running> GameLaunch::games() const {
+    std::vector<Running> games;
+    const std::lock_guard lock{mutex_};
+    for (const Slot& slot : slots_) {
+        if (slot.running) {
+            games.push_back(
+                Running{.game = slot.game, .started = slot.started, .group = slot.run.group()});
+        }
+    }
+    return games;
+}
+
+bool GameLaunch::bringToFront(const std::string& id) {
+    const std::lock_guard lock{mutex_};
+    const Slot* slot = find(id);
+    if (slot == nullptr) {
+        return false;
+    }
+    if (front_.game.id != id) {
+        lucent::info("launch", "{} is in front", slot->game.title);
+    }
+    front_ = Running{.game = slot->game, .started = slot->started, .group = slot->run.group()};
+    return true;
+}
+
+std::vector<launch::ProcessId> GameLaunch::processes() {
+    const std::lock_guard lock{mutex_};
+    Slot* slot = find(front_.game.id);
+    return slot == nullptr ? std::vector<launch::ProcessId>{} : slot->run.processes(slot->game);
+}
+
+std::vector<launch::ProcessId> GameLaunch::allProcesses() {
+    std::vector<launch::ProcessId> all;
+    const std::lock_guard lock{mutex_};
+    for (Slot& slot : slots_) {
+        if (slot.running) {
+            std::ranges::copy(slot.run.processes(slot.game), std::back_inserter(all));
+        }
+    }
+    return all;
+}
+
+bool GameLaunch::start(library::Game game, std::vector<std::string> environment, bool onRunner,
+                       Convert convert, std::optional<library::LaunchSetup> setup) {
+    const std::filesystem::path settings = setup ? setup->config : std::filesystem::path{};
+    if (const std::string refused = admits(game, onRunner, settings); !refused.empty()) {
+        lucent::info("launch", "{} does not start: {}", game.title, refused);
+        return false;
+    }
+    Slot* slot = nullptr;
     {
         const std::lock_guard lock{mutex_};
-        if (running_) {
-            return false;
-        }
-        running_ = true;
-        cancelled_ = false;
-        game_ = game;
-        started_ = std::chrono::system_clock::now();
+        // A finished launch's thread has only its end left to tell.
+        std::erase_if(slots_, [](const Slot& other) {
+            return !other.running;
+        });
+        slot = &slots_.emplace_back(handoff_);
+        slot->game = game;
+        slot->hosted = hostedLaunch(game);
+        slot->runner = onRunner;
+        slot->settings = settings;
+        slot->started = std::chrono::system_clock::now();
+        front_ = Running{.game = slot->game, .started = slot->started, .group = {}};
     }
-    // The last launch's thread has only its end left to tell.
-    if (thread_.joinable()) {
-        thread_.join();
-    }
-    // The thread owns a copy because it outlives this call.
-    thread_ = std::jthread{[this, copy = std::move(game), environment = std::move(environment),
-                            convert = std::move(convert), setup = std::move(setup)]() mutable {
-        std::string failure;
-        std::optional<int> exitStatus;
-        // The window belongs to the loop's thread, so the handoff thread only raises flags and the
-        // loop does the work.
-        std::function<bool()> shown;
-        if (hostedLaunch(copy)) {
-            shown = [this] {
-                const std::optional<RetroSession::Status> status = retro_.status();
-                return status && status->shown;
-            };
-        }
-        const launch::Handoff::Hooks hooks{.hide =
-                                               [this] {
-                                                   mailbox_.postGameRunning(true);
-                                               },
-                                           .show =
-                                               [this] {
-                                                   mailbox_.postGameRunning(false);
-                                               },
-                                           .progress =
-                                               [this](const launch::LaunchProgress& progress) {
-                                                   mailbox_.postProgress(progress);
-                                               },
-                                           .ended =
-                                               [&exitStatus](int status) {
-                                                   exitStatus = status;
-                                               },
-                                           .shown = std::move(shown),
-                                           .embedded =
-                                               [this] {
-                                                   return embed_.sawWindow();
-                                               }};
-        bool ready = true;
-        if (copy.launch.conversion) {
-            const library::RomConversion conversion = *std::exchange(copy.launch.conversion, {});
-            const std::optional<std::filesystem::path> zip =
-                convert ? convert(conversion, failure) : std::nullopt;
-            ready = zip.has_value();
-            if (ready) {
-                std::ranges::replace(copy.launch.args, conversion.zips.front().string(),
-                                     zip->string());
-            }
-        }
-        if (ready) {
-            // After the last launch's thread is joined, so its emulator has saved its own settings.
-            if (setup) {
-                library::writeLaunchSettings(*setup);
-            }
-            handoff_.start(run_, copy, hooks, environment, failure);
-        }
-        bool cancelled = false;
-        {
-            const std::lock_guard lock{mutex_};
-            running_ = false;
-            cancelled = cancelled_;
-            ended_ = copy;
-        }
-        const EndNotice notice = noticeOf(GameEnd{.title = copy.title,
-                                                  .failure = failure,
-                                                  .exitStatus = exitStatus,
-                                                  .runnerError = retro_.end(),
-                                                  .cancelled = cancelled});
-        lucent::info("launch", "{} is over: {}", copy.title, notice.text);
-        mailbox_.postToast(notice.text, notice.error);
+    // The thread owns copies because it outlives this call.
+    slot->thread = std::jthread{[this, slot, environment = std::move(environment),
+                                 convert = std::move(convert), setup = std::move(setup)] {
+        run(*slot, environment, convert, setup);
     }};
     return true;
 }
 
+void GameLaunch::shown(Slot& slot, bool shows) {
+    const std::lock_guard lock{mutex_};
+    if (slot.shown == shows) {
+        return;
+    }
+    slot.shown = shows;
+    showing_ = shows ? showing_ + 1 : showing_ - 1;
+    mailbox_.postGameRunning(showing_ > 0);
+    if (shows) {
+        mailbox_.postShown();
+    }
+}
+
+void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
+                     const Convert& convert, const std::optional<library::LaunchSetup>& setup) {
+    library::Game copy = slot.game;
+    std::string failure;
+    std::optional<int> exitStatus;
+    // The window belongs to the loop's thread, so the handoff thread only raises flags and the
+    // loop does the work.
+    std::function<bool()> shownInShell;
+    if (slot.hosted) {
+        shownInShell = [this] {
+            const std::optional<RetroSession::Status> status = retro_.status();
+            return status && status->shown;
+        };
+    }
+    const launch::Handoff::Hooks hooks{.hide =
+                                           [this, &slot] {
+                                               shown(slot, true);
+                                           },
+                                       .show =
+                                           [this, &slot] {
+                                               shown(slot, false);
+                                           },
+                                       .progress =
+                                           [this](const launch::LaunchProgress& progress) {
+                                               mailbox_.postProgress(progress);
+                                           },
+                                       .ended =
+                                           [&exitStatus](int status) {
+                                               exitStatus = status;
+                                           },
+                                       .shown = std::move(shownInShell),
+                                       .embedded =
+                                           [this] {
+                                               return embed_.sawWindow();
+                                           }};
+    bool ready = true;
+    if (copy.launch.conversion) {
+        const library::RomConversion conversion = *copy.launch.conversion;
+        copy.launch.conversion.reset();
+        const std::optional<std::filesystem::path> zip =
+            convert ? convert(conversion, failure) : std::nullopt;
+        ready = zip.has_value();
+        if (ready) {
+            std::ranges::replace(copy.launch.args, conversion.zips.front().string(), zip->string());
+        }
+    }
+    if (ready) {
+        // No other game here runs on these settings (`start`).
+        if (setup) {
+            library::writeLaunchSettings(*setup);
+        }
+        handoff_.start(slot.run, copy, hooks, environment, failure);
+    }
+    bool cancelled = false;
+    {
+        const std::lock_guard lock{mutex_};
+        slot.running = false;
+        cancelled = slot.cancelled;
+        ended_.push_back(slot.game);
+    }
+    const EndNotice notice = noticeOf(GameEnd{.title = copy.title,
+                                              .failure = failure,
+                                              .exitStatus = exitStatus,
+                                              .runnerError = slot.runner ? retro_.end() : "",
+                                              .cancelled = cancelled});
+    lucent::info("launch", "{} is over: {}", copy.title, notice.text);
+    mailbox_.postToast(notice.text, notice.error);
+}
+
 std::optional<library::Game> GameLaunch::takeEnded() {
     const std::lock_guard lock{mutex_};
-    return std::exchange(ended_, std::nullopt);
+    if (ended_.empty()) {
+        return std::nullopt;
+    }
+    library::Game ended = std::move(ended_.front());
+    ended_.pop_front();
+    if (find(front_.game.id) == nullptr) {
+        const auto last = std::ranges::find_if(slots_.rbegin(), slots_.rend(), &Slot::running);
+        if (last != slots_.rend()) {
+            front_ =
+                Running{.game = last->game, .started = last->started, .group = last->run.group()};
+            lucent::info("launch", "{} is in front", front_.game.title);
+        }
+    }
+    return ended;
 }
 
 void GameLaunch::cancel() {
     {
         const std::lock_guard lock{mutex_};
-        if (!running_) {
+        Slot* slot = find(front_.game.id);
+        if (slot == nullptr) {
             return;
         }
-        cancelled_ = true;
+        slot->cancelled = true;
+        slot->run.forceClose();
     }
-    lucent::info("launch", "cancelling the launch of {}", game_.title);
-    run_.forceClose();
+    lucent::info("launch", "cancelling the launch of {}", front_.game.title);
 }
 
 void GameLaunch::close() {
-    lucent::info("launch", "closing {} from a menu", game_.title);
-    run_.forceClose();
+    close(front_.game.id);
+}
+
+bool GameLaunch::close(const std::string& id) {
+    const std::lock_guard lock{mutex_};
+    Slot* slot = find(id);
+    if (slot == nullptr) {
+        return false;
+    }
+    lucent::info("launch", "closing {} from a menu", slot->game.title);
+    slot->run.forceClose();
+    return true;
+}
+
+void GameLaunch::closeAll() {
+    const std::lock_guard lock{mutex_};
+    for (Slot& slot : slots_) {
+        if (slot.running) {
+            lucent::info("launch", "closing {} from a menu", slot.game.title);
+            slot.run.forceClose();
+        }
+    }
 }
 
 } // namespace opensu::app

@@ -53,6 +53,7 @@ struct ProbeRoute {
 constexpr ProbeRoute probeRoutes[] = {
     {"/game/launch", ControlCommand::Kind::LaunchGame, true},
     {"/game/close", ControlCommand::Kind::CloseGame, false},
+    {"/game/front", ControlCommand::Kind::FrontGame, true},
     {"/details/open", ControlCommand::Kind::OpenDetails, true},
     {"/details/settings", ControlCommand::Kind::OpenGameSettings, true},
     {"/details/row", ControlCommand::Kind::DetailsRow, true},
@@ -294,6 +295,7 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
     flag("inGame", snapshot.inGame);
     flag("libraryOverGame", snapshot.libraryOverGame);
     text("gameId", snapshot.gameId);
+    text("gameIds", snapshot.gameIds);
     flag("guideMenuOpen", snapshot.guideMenuOpen);
     flag("edgeGuide", snapshot.edgeGuide);
     text("screen", snapshot.screen);

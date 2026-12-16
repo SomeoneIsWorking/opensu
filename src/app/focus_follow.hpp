@@ -24,7 +24,7 @@ namespace opensu::app {
 class FocusFollow {
   public:
     struct Hooks {
-        /// The running game's processes.
+        /// The processes of every game running.
         std::function<std::vector<launch::ProcessId>()> gamePids;
         /// Asks Steam to leave Big Picture; called on FocusFollow's own thread, one close at a
         /// time, as Steam may be slow.

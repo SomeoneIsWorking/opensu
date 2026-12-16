@@ -47,7 +47,7 @@ void entriesSayWhereHowLongAndWho() {
     local.title = "Kirby";
     local.artwork = "kirby.png";
     const app::NowPlayingHere here{
-        .game = local, .started = now - std::chrono::minutes{65}, .players = {}};
+        .game = local, .started = now - std::chrono::minutes{65}, .scope = {}, .players = {}};
     library::Game theirs = paired("lan:desk:1", "Celeste", {"ben", "cy"});
     theirs.runningSince = now - std::chrono::seconds{20};
     library::Game controlled = paired("lan:desk:2", "Hades", {"cy"});
@@ -56,7 +56,7 @@ void entriesSayWhereHowLongAndWho() {
     library::Game mine = paired("lan:desk:4", "Tunic", {"ana"});
     const std::vector<library::Game> games{theirs, idle, controlled, mine};
     const std::vector<app::NowPlayingEntry> entries = app::nowPlayingEntries(app::NowPlayingLook{
-        .here = &here, .games = games, .profile = "ana", .nameOf = nameOf, .now = now});
+        .here = {&here, 1}, .games = games, .profile = "ana", .nameOf = nameOf, .now = now});
     expect(entries.size() == 4, "the game here and the three running there; an idle one is not");
     expect(entries[0].key == "rom:kirby" && entries[0].where == "Here" &&
                entries[0].running == "Running 1 h 5 min" && entries[0].players == "Played by Ana" &&
@@ -78,7 +78,7 @@ void entriesSayWhereHowLongAndWho() {
                std::vector<NowPlayingAction>{NowPlayingAction::PlayHere, NowPlayingAction::Close},
            "the profile's own game there can be closed");
     const std::vector<app::NowPlayingEntry> none = app::nowPlayingEntries(app::NowPlayingLook{
-        .here = nullptr, .games = {}, .profile = "ana", .nameOf = nameOf, .now = now});
+        .here = {}, .games = {}, .profile = "ana", .nameOf = nameOf, .now = now});
     expect(none.empty(), "nothing running, no entries");
 }
 
@@ -87,7 +87,8 @@ void tasksFollowTheGames() {
     library::Game local;
     local.id = "rom:kirby";
     local.title = "Kirby";
-    const app::NowPlayingHere here{.game = local, .started = now, .players = {}};
+    const app::NowPlayingHere here{
+        .game = local, .started = now, .scope = "opensu-7-game-1.scope", .players = {}};
     std::vector<app::ScopeTask> scopes{
         app::scopeKindOf("opensu-7-stage.scope", "opensu-7"),
         app::scopeKindOf("opensu-7-game-1.scope", "opensu-7"),
@@ -100,7 +101,7 @@ void tasksFollowTheGames() {
         app::ProcessTask{.pid = 42, .name = "game", .user = "ana", .own = true},
         app::ProcessTask{.pid = 1, .name = "init", .user = "root", .own = false}};
     const std::vector<app::NowPlayingEntry> entries =
-        app::nowPlayingEntries(app::NowPlayingLook{.here = &here,
+        app::nowPlayingEntries(app::NowPlayingLook{.here = {&here, 1},
                                                    .games = {},
                                                    .profile = "ana",
                                                    .nameOf = nameOf,
@@ -127,6 +128,38 @@ void tasksFollowTheGames() {
            "another user's process cannot");
 }
 
+/// Several games here are each listed with their own scope's cost.
+void everyGameHereIsListed() {
+    const Clock::time_point now = Clock::now();
+    library::Game first;
+    first.id = "steam:1";
+    first.title = "Snakebird";
+    library::Game second;
+    second.id = "steam:2";
+    second.title = "Celeste";
+    const std::vector<app::NowPlayingHere> here{
+        app::NowPlayingHere{
+            .game = second, .started = now, .scope = "opensu-7-game-2.scope", .players = {}},
+        app::NowPlayingHere{
+            .game = first, .started = now, .scope = "opensu-7-game-1.scope", .players = {}}};
+    std::vector<app::ScopeTask> scopes{app::scopeKindOf("opensu-7-game-1.scope", "opensu-7"),
+                                       app::scopeKindOf("opensu-7-game-2.scope", "opensu-7")};
+    scopes[0].cpuPercent = 10.0;
+    scopes[1].cpuPercent = 30.0;
+    const std::vector<app::NowPlayingEntry> entries =
+        app::nowPlayingEntries(app::NowPlayingLook{.here = here,
+                                                   .games = {},
+                                                   .profile = "ana",
+                                                   .nameOf = nameOf,
+                                                   .now = now,
+                                                   .scopes = scopes});
+    expect(entries.size() == 2 && entries[0].key == "steam:2" && entries[1].key == "steam:1",
+           "both games here, the one in front first, and their scopes are not listed again");
+    expect(entries[0].where == "Here" && entries[1].where == "Here", "each is here");
+    expect(entries[0].cost.starts_with("CPU 30% ") && entries[1].cost.starts_with("CPU 10% "),
+           "each carries its own scope's cost");
+}
+
 struct Rig {
     Rig()
         : controller{ui.navigator,
@@ -135,9 +168,10 @@ struct Rig {
                      sounds,
                      tasks,
                      app::NowPlayingController::Sources{
-                         .here = [this]() -> std::optional<app::NowPlayingHere> {
-                             return here;
-                         },
+                         .here =
+                             [this] {
+                                 return here;
+                             },
                          .games = [this]() -> const std::vector<library::Game>& {
                              return games;
                          },
@@ -148,12 +182,12 @@ struct Rig {
                          .nameOf = nameOf},
                      app::NowPlayingController::Hooks{
                          .resume =
-                             [this] {
-                                 calls.emplace_back("resume");
+                             [this](const std::string& id) {
+                                 calls.push_back("resume " + id);
                              },
                          .closeHere =
-                             [this] {
-                                 calls.emplace_back("close here");
+                             [this](const std::string& id) {
+                                 calls.push_back("close here " + id);
                              },
                          .playHere =
                              [this](const library::Game& game) {
@@ -185,7 +219,7 @@ struct Rig {
     const ui::Chrome chrome{.width = 1280.0f};
     audio::SdlSoundPlayer sounds;
     app::TaskSampler tasks{"opensu-test-none"};
-    std::optional<app::NowPlayingHere> here;
+    std::vector<app::NowPlayingHere> here;
     std::vector<library::Game> games;
     std::vector<std::string> calls;
     app::NowPlayingController controller;
@@ -196,7 +230,8 @@ void buttonsReachTheirOwners() {
     library::Game local;
     local.id = "rom:kirby";
     local.title = "Kirby";
-    rig.here = app::NowPlayingHere{.game = local, .started = Clock::now(), .players = {"ana"}};
+    rig.here = {app::NowPlayingHere{
+        .game = local, .started = Clock::now(), .scope = {}, .players = {"ana"}}};
     library::Game hades = paired("lan:desk:2", "Hades", {"cy"});
     hades.hostControl = true;
     rig.games = {hades};
@@ -206,7 +241,8 @@ void buttonsReachTheirOwners() {
     expect(rig.ui.navigator.focused() == app::nowPlayingButtonId("rom:kirby", 0),
            "on the game here's Resume");
     rig.press(Action::Accept);
-    expect(rig.calls == std::vector<std::string>{"resume"}, "Resume brings the game back");
+    expect(rig.calls == std::vector<std::string>{"resume rom:kirby"},
+           "Resume brings the game back");
     rig.ui.navigator.focus(app::nowPlayingButtonId("lan:desk:2", 0));
     rig.press(Action::Accept);
     expect(rig.calls.back() == "play Hades", "Play here starts the paired game here");
@@ -229,7 +265,7 @@ void buttonsReachTheirOwners() {
     rig.press(Action::Accept);
     rig.press(Action::Right);
     rig.press(Action::Accept);
-    expect(rig.calls.back() == "close here", "confirmed, the game here ends");
+    expect(rig.calls.back() == "close here rom:kirby", "confirmed, the game here ends");
     rig.press(Action::Secondary);
     expect(rig.controller.everyProcess(), "X shows every process");
     rig.press(Action::Secondary);
@@ -243,6 +279,7 @@ void buttonsReachTheirOwners() {
 int main() try {
     entriesSayWhereHowLongAndWho();
     tasksFollowTheGames();
+    everyGameHereIsListed();
     buttonsReachTheirOwners();
     std::printf("now playing controller: all checks passed\n");
     return 0;

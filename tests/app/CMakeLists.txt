@@ -247,6 +247,16 @@ target_link_libraries(slow_fill_test PRIVATE opensu::app)
 opensu_warnings(slow_fill_test)
 add_test(NAME slow_fill COMMAND slow_fill_test)
 
+# Several games at once through the real handoff, against throwaway processes.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_executable(game_launch_test game_launch_test.cpp)
+    target_link_libraries(game_launch_test PRIVATE opensu::app)
+    opensu_warnings(game_launch_test)
+    target_compile_definitions(game_launch_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+    add_test(NAME game_launch COMMAND game_launch_test)
+    set_tests_properties(game_launch PROPERTIES TIMEOUT 120)
+endif()
+
 # The macOS embed socket's protocol; it needs Unix sockets.
 if(NOT WIN32)
     add_executable(embed_socket_test embed_socket_test.cpp)

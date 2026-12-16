@@ -1,6 +1,6 @@
 // web_browser — openSU's browser (`opensu-browser`) started on the game stage, over the game
-// while one runs: Gamescope is told to show its window in front (`GAMESCOPECTRL_BASELAYER_WINDOW`)
-// while it is open, and the game is in front again when it closes. A sign-in opens it with a
+// while one runs: its window leads the stage's front (`StageFront`) while it is open, and the game
+// is in front again when it closes. A sign-in opens it with a
 // watched address and gets the address it reached; Choose artwork opens it picking a picture and
 // gets the picture's address. Inside Gamescope on Linux
 // (`web_browser_gamescope.cpp`); elsewhere there is none yet (`web_browser_none.cpp`).
@@ -13,6 +13,7 @@
 
 #include "display/game_display.hpp"
 #include "launch/process_launcher.hpp"
+#include "stage_front.hpp"
 
 namespace opensu::app {
 
@@ -57,7 +58,9 @@ struct WebBrowserPlaces {
     display::GameDisplay stage;
 };
 
-/// The browser on the stage `places` names; throws std::runtime_error saying why there is none.
-[[nodiscard]] std::unique_ptr<WebBrowser> openWebBrowser(const WebBrowserPlaces& places);
+/// The browser on the stage `places` names, its window put in front through `front`; throws
+/// std::runtime_error saying why there is none.
+[[nodiscard]] std::unique_ptr<WebBrowser> openWebBrowser(const WebBrowserPlaces& places,
+                                                         StageFront& front);
 
 } // namespace opensu::app

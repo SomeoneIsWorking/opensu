@@ -248,11 +248,18 @@ void plainWineIsStoppedAndAsksForNothing(const fs::path& dir) {
     const wine::Prepared prepared = wine::prepare(gog, choice);
     expect(prepared.environment == std::vector<std::string>{"WINEDLLOVERRIDES=mscoree,mshtml="},
            "a Wine without Mono or Gecko is kept from asking to install them");
-    expect(gog.launch.afterStop ==
-               std::vector<std::string>{"/usr/bin/env",
-                                        "WINEPREFIX=" + (data / "wine-prefix").string(),
-                                        server.string(), "-k"},
-           "its wineserver is ended for the prefix once the game is");
+    expect(
+        gog.launch.shared && gog.launch.shared->key == (data / "wine-prefix").string() &&
+            gog.launch.shared->start ==
+                std::vector<std::string>{
+                    "/bin/sh", "-c",
+                    R"("$0" -p && "$1" wineboot && { sleep infinity | "$1" cmd /k >/dev/null 2>&1 & })",
+                    server.string(), bare.string()} &&
+            gog.launch.shared->stop == std::vector<std::string>{server.string(), "-k"} &&
+            gog.launch.shared->environment ==
+                std::vector<std::string>{"WINEPREFIX=" + (data / "wine-prefix").string(),
+                                         "WINEDLLOVERRIDES=mscoree,mshtml="},
+        "its prefix's wineserver and services run beside the games, ended after the last");
 
     const fs::path full = binary(dir / "full/bin/wine");
     fs::create_directories(dir / "full/share/wine/mono");
@@ -260,7 +267,7 @@ void plainWineIsStoppedAndAsksForNothing(const fs::path& dir) {
     choice.runner = full;
     choice.found = {{"Full", full}};
     Game epic = windowsGame(Source::Epic, "Owned");
-    expect(wine::prepare(epic, choice).environment.empty() && epic.launch.afterStop.empty(),
+    expect(wine::prepare(epic, choice).environment.empty() && !epic.launch.shared,
            "a Wine with both is left to them, and one with no wineserver beside it to its group");
 }
 
@@ -305,6 +312,15 @@ void launchesGetTheRunnerAndPrefix(const fs::path& dir) {
                fumarole.launch.args ==
                    std::vector<std::string>{"launch", "357300", "--wine", runner.string()},
            "fumarole gets the runner's Wine and keeps its own prefix");
+    expect(fumarole.launch.shared &&
+               fumarole.launch.shared->start ==
+                   std::vector<std::string>{"fumarole", "prefix", "start", "357300", "--os",
+                                            "windows", "--wine", runner.string()} &&
+               fumarole.launch.shared->stop ==
+                   std::vector<std::string>{"fumarole", "prefix", "stop", "357300", "--os",
+                                            "windows", "--wine", runner.string()} &&
+               fumarole.launch.shared->key == "fumarole " + runner.string(),
+           "fumarole's prefix keeps its Wine session beside its games, under the same runner");
 
     const fs::path picked = binary(dir / "runners/proton-wine");
     choice.runner = picked;
@@ -416,6 +432,9 @@ void protonLaunchesGetTheirUmuId(const fs::path& dir) {
                valueOf(viaUmu.environment, "PROTONPATH") == proton.string() &&
                valueOf(viaUmu.environment, "WINEPREFIX").empty(),
            "a Steam game runs as umu-<app id>, in fumarole's own prefix");
+    expect(fumarole.launch.shared && fumarole.launch.shared->environment == viaUmu.environment &&
+               fumarole.launch.shared->start.back() == choice.umuRun.string(),
+           "fumarole's Wine session runs through umu-run as its games do");
     choice.umu = nullptr;
     expect(gameIdOf(windowsGame(Source::Gog, "1207658883")) == "umu-0",
            "no database read yet: umu-0");

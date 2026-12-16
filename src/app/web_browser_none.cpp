@@ -4,7 +4,8 @@
 
 namespace opensu::app {
 
-std::unique_ptr<WebBrowser> openWebBrowser(const WebBrowserPlaces& /*places*/) {
+std::unique_ptr<WebBrowser> openWebBrowser(const WebBrowserPlaces& /*places*/,
+                                           StageFront& /*front*/) {
     throw std::runtime_error{OPENSU_DISPLAY_NAME
                              "'s browser runs only on its Gamescope stage for now"};
 }

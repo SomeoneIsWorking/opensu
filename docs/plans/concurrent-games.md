@@ -1,7 +1,7 @@
 ---
 id: 324
 title: Run more than one game at a time, Wine games side by side in one prefix
-status: planned
+status: in progress
 created: 2026-12-16
 ---
 
@@ -25,6 +25,35 @@ fumarole's side is its plan `docs/plans/concurrent-games-one-prefix.md`.
 - Now playing (308) lists every running game here, the Guide's Close and the stage's front game
   follow the chosen one, and hosting stays one game per guest.
 
+- Every game in a prefix, and the session that holds its shared processes, run on the one display
+  of the stage: a Wine session cannot span X displays (fumarole found a game on another display
+  dying with BadWindow when another starts or stops). The stage is the only Gamescope openSU starts
+  for games, and `SharedSessions` gives the session the games' display environment.
+
 ## Progress
 
-Not started.
+- Built (2026-12-16): `Handoff::Run` holds each launch's group and force-close; `GameLaunch` runs
+  any number of games, the one in front the player's last choice (`/game/front`, Now playing's
+  Resume) and closes one by id (`/game/close <id>`, Now playing's Close) or all at quit.
+  `StageFront` owns `GAMESCOPECTRL_BASELAYER_WINDOW` (the browser leads, then the chosen game while
+  several run); the Gamescope fork honours it outside Steam's mode (fork b3fb6bf0). A game that
+  shows beside others ends its launch panel. Openly refused beside other games: a game on
+  openSU's own runner (one `RetroSession`), two games on one emulator install's settings, a
+  guest's launch, a second game while the one here has guests, and a streamed game; a guest is
+  offered the game here only while it runs alone.
+- Built: `SharedSessions` holds a place's shared processes in `<session>-shared-N.scope`, on the
+  games' display. Plain Wine prefixes use `wineserver -p`, `wineboot` and a `cmd` waiting on a
+  silent pipe (without it Wine ends services.exe and explorer.exe between games, and they restart
+  in the next game's scope), then `wineserver -k` after the last game; fumarole's Windows games use
+  `fumarole prefix start|stop` (fumarole plan 6, fumarole 4175557).
+- Shown on Fedora (2026-12-16): Absolute Drift and Snakebird (through Steam) side by side on the
+  stage; `/game/front` moved the stage's focus (GAMESCOPE_FOCUSED_WINDOW) to each in turn, and
+  closing Snakebird by id left Absolute Drift running and on screen. Zuma Deluxe, Escape Goat and
+  Zuma's Revenge through fumarole and umu-run (GE-Proton 11-19) in fumarole's one prefix: its
+  wineserver, services and holder in the shared scope, each game's scope holding only that game (a
+  second umu-run joins the first's wineserver); closing Escape Goat and then Zuma Deluxe left the
+  others running and on screen; the last game out ran `fumarole prefix stop` and the shared scope
+  ended.
+- Not built: a shared session for Proton through umu-run in openSU's own prefix (Epic and GOG
+  Windows installs), so a Proton game's wineserver there still lives in the first game's group.
+  The pads' mapping follows the game started last, not the one in front.

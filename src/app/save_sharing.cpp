@@ -51,7 +51,7 @@ SaveSharing::SaveSharing(save_sync::SaveSync::Setup setup, save_sync::EpicCloud:
                                        const library::saves::EmulatorSaves& kept) {
         {
             const std::lock_guard lock{playing->mutex};
-            if (playing->gameId == game.id) {
+            if (std::ranges::find(playing->gameIds, game.id) != playing->gameIds.end()) {
                 return "Close " + game.title + " first: it is running";
             }
         }
@@ -120,9 +120,9 @@ bool SaveSharing::before(const library::Game& game, const std::string& profile,
     return true;
 }
 
-void SaveSharing::playing(const library::Game* game) {
+void SaveSharing::playing(std::vector<std::string> gameIds) {
     const std::lock_guard lock{playing_->mutex};
-    playing_->gameId = game != nullptr ? game->id : std::string{};
+    playing_->gameIds = std::move(gameIds);
 }
 
 void SaveSharing::ended(const library::Game& game, const std::string& profile) {

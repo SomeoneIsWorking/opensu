@@ -1,14 +1,18 @@
-// game_launch — the one game the shell runs at a time: started on a thread of its own through the
-// handoff, whether one is launching or running for any reader, cancelling or closing it from a
-// menu, and its end told to the loop through the mailbox (the toast `game_end` words) and
-// `takeEnded`. Destroying
-// it closes the running game and joins that thread, so the handoff, mailbox and runner session
-// the thread uses must outlive it.
+// game_launch — the games the shell runs, any number at once: each started on a thread of its own
+// through the handoff in a `launch::Handoff::Run` of its own, the one in front (the player's last
+// choice), whether any or a given one is launching or running for any reader, cancelling or
+// closing the one in front or one by id, and each end told to the loop through the mailbox (the
+// toast `game_end` words) and `takeEnded`. The shell is hidden while any of them shows a window.
+// Destroying it closes every game and joins their threads, so the handoff, mailbox and runner
+// session the threads use must outlive it.
 #pragma once
 
 #include <chrono>
+#include <cstddef>
+#include <deque>
 #include <filesystem>
 #include <functional>
+#include <list>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -37,53 +41,107 @@ class GameLaunch {
     }
     GameLaunch(const GameLaunch&) = delete;
     GameLaunch& operator=(const GameLaunch&) = delete;
-    /// Closes the running game, as from a menu, and waits until its end has been told.
+    /// Closes every game, as from a menu, and waits until each end has been told.
     ~GameLaunch();
 
-    /// Starts `game` with each "NAME=value" of `environment` added to its environment; false when
-    /// a game is already launching or running. `convert` serves a game whose launch has a
-    /// conversion; `setup` writes its emulator's settings first (`library::writeLaunchSettings`).
-    /// Main loop only.
-    bool start(library::Game game, std::vector<std::string> environment, Convert convert = {},
-               std::optional<library::LaunchSetup> setup = {});
-    /// Whether a game is launching or running. Any thread.
+    /// Starts `game` in front with each "NAME=value" of `environment` added to its environment;
+    /// `onRunner` when it runs on openSU's own runner, whose one session (`RetroSession`) it then
+    /// holds. False when it may not start beside the games here (`admits`). `convert` serves a
+    /// game whose launch has a conversion; `setup` writes its emulator's settings first
+    /// (`library::writeLaunchSettings`). Main loop only.
+    bool start(library::Game game, std::vector<std::string> environment, bool onRunner,
+               Convert convert = {}, std::optional<library::LaunchSetup> setup = {});
+    /// Why `game` may not start beside the games here, or empty when it may: it runs already, it
+    /// or one here runs on openSU's own runner, which plays one game alone, or `settings` (where
+    /// its emulator keeps the settings its launch writes) are those of a game here. Main loop
+    /// only.
+    [[nodiscard]] std::string admits(const library::Game& game, bool onRunner,
+                                     const std::filesystem::path& settings) const;
+    /// Whether any game is launching or running. Any thread.
     [[nodiscard]] bool running() const;
-    /// Whether `game` is the one launching or running.
+    /// How many games are launching or running. Any thread.
+    [[nodiscard]] std::size_t count() const;
+    /// Whether `game` is launching or running.
     [[nodiscard]] bool runs(const library::Game& game) const;
-    /// The game started last. Main loop only.
-    [[nodiscard]] const library::Game& game() const noexcept {
-        return game_;
+    /// The game in front: the one the player chose last among those running, else the one started
+    /// last. Main loop only.
+    [[nodiscard]] const library::Game& front() const noexcept {
+        return front_.game;
     }
-    /// When the game started last was asked for. Main loop only.
+    /// When the game in front was asked for. Main loop only.
     [[nodiscard]] std::chrono::system_clock::time_point started() const noexcept {
-        return started_;
+        return front_.started;
     }
-    /// The running game's processes (`launch::Handoff::Run::processes`). Main loop only.
-    [[nodiscard]] std::vector<launch::ProcessId> processes() {
-        return run_.processes(game_);
-    }
-    /// The game whose launch ended since last asked, once. Main loop only.
+    /// A game launching or running and when it was asked for.
+    struct Running {
+        library::Game game;
+        std::chrono::system_clock::time_point started;
+        /// The group it runs in (`launch::Handoff::Run::group`); empty for a Steam game.
+        std::string group;
+    };
+    /// Every game launching or running, in the order they were started. Main loop only.
+    [[nodiscard]] std::vector<Running> games() const;
+    /// Puts the running game `id` in front; false when no such game runs. Main loop only.
+    bool bringToFront(const std::string& id);
+    /// The processes of the game in front (`launch::Handoff::Run::processes`). Main loop only.
+    [[nodiscard]] std::vector<launch::ProcessId> processes();
+    /// The processes of every game here. Main loop only.
+    [[nodiscard]] std::vector<launch::ProcessId> allProcesses();
+    /// A game whose launch ended since last asked, once each, oldest first; the game in front
+    /// moves to the one started last of those left. Main loop only.
     [[nodiscard]] std::optional<library::Game> takeEnded();
-    /// Abandons a launch whose game has not appeared yet, such as one waiting on a Steam update;
-    /// its end is told as cancelled.
+    /// Abandons the launch in front while its game has not appeared yet, such as one waiting on a
+    /// Steam update; its end is told as cancelled. Main loop only.
     void cancel();
-    /// Ends the running game, from a menu.
+    /// Ends the game in front, from a menu. Main loop only.
     void close();
+    /// Ends the game `id`, from a menu; false when no such game runs. Main loop only.
+    bool close(const std::string& id);
+    /// Ends every game here. Main loop only.
+    void closeAll();
 
   private:
+    /// One launch: the game, its run and its thread.
+    struct Slot {
+        explicit Slot(const launch::Handoff& handoff) : run{handoff} {
+        }
+        library::Game game;
+        std::chrono::system_clock::time_point started{};
+        /// Drawn in the shell's own window (`hostedLaunch`).
+        bool hosted{false};
+        /// On openSU's own runner, holding `RetroSession`.
+        bool runner{false};
+        /// Where its emulator keeps the settings `setup` wrote; empty for none.
+        std::filesystem::path settings;
+        launch::Handoff::Run run;
+        /// Under `mutex_`.
+        bool running{true};
+        bool cancelled{false};
+        bool shown{false};
+        /// Last, so it is joined before the rest of the slot goes.
+        std::jthread thread;
+    };
+
+    /// The slot of the running game `id`, or null. Under `mutex_`.
+    Slot* find(const std::string& id);
+    /// The game `slot` runs, shown or not: the shell is hidden while any game shows.
+    void shown(Slot& slot, bool shows);
+    /// Runs `slot`'s launch to its end; on its thread.
+    void run(Slot& slot, const std::vector<std::string>& environment, const Convert& convert,
+             const std::optional<library::LaunchSetup>& setup);
+
     launch::Handoff& handoff_;
     LaunchMailbox& mailbox_;
     RetroSession& retro_;
     const EmbedSocket& embed_;
-    launch::Handoff::Run run_{handoff_};
-    library::Game game_;
-    std::chrono::system_clock::time_point started_{};
+    /// The game in front; kept as the last one when none runs. Main loop only.
+    Running front_;
     mutable std::mutex mutex_;
-    bool running_{false};
-    bool cancelled_{false};
-    std::optional<library::Game> ended_;
-    /// The launch's thread; last, so it is joined before anything it reads goes.
-    std::jthread thread_;
+    std::deque<library::Game> ended_;
+    std::size_t showing_{0};
+    /// Stable addresses: each thread holds its slot. Added and removed on the main loop only;
+    /// last, so every thread is joined before anything it reads goes.
+    std::list<Slot> slots_;
 };
 
 } // namespace opensu::app

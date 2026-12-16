@@ -11,7 +11,6 @@
 #include <utility>
 #include <vector>
 
-#include "child_process.hpp"
 #include "command.hpp"
 #include "library/game.hpp"
 #include "lucent/log.h"
@@ -25,8 +24,6 @@ using Clock = std::chrono::system_clock;
 
 /// How often the process table is consulted while waiting.
 constexpr auto pollInterval = std::chrono::milliseconds{750};
-/// How long a launch's `afterStop` (`wineserver -k`) may take.
-constexpr auto afterStopTimeout = std::chrono::seconds{10};
 /// How often a game in the shell's window is asked for its first frame.
 constexpr auto firstFrameInterval = std::chrono::milliseconds{50};
 
@@ -50,7 +47,8 @@ Handoff::Handoff(std::vector<std::filesystem::path> executablePath, std::string 
                  Containment containment, std::vector<std::string> displayEnvironment)
     : executablePath_{std::move(executablePath)}, session_{std::move(session)},
       outputDir_{std::move(outputDir)}, displayEnvironment_{std::move(displayEnvironment)},
-      steam_{steam}, windows_{windows}, containment_{containment} {
+      steam_{steam}, windows_{windows}, containment_{containment},
+      shared_{session_, containment, outputDir_, displayEnvironment_} {
 }
 
 void Handoff::Run::pause(std::chrono::milliseconds interval) {
@@ -58,6 +56,11 @@ void Handoff::Run::pause(std::chrono::milliseconds interval) {
     wake_.wait_for(lock, interval, [this] {
         return forced_.load();
     });
+}
+
+std::string Handoff::Run::group() const {
+    const std::lock_guard lock{groupMutex_};
+    return group_;
 }
 
 void Handoff::Run::forceClose() {
@@ -121,6 +124,10 @@ Handoff::Begun Handoff::beginScope(Run& run, const library::Game& game,
     }
     std::vector<std::string> set = displayEnvironment_;
     set.insert(set.end(), environment.begin(), environment.end());
+    {
+        const std::lock_guard lock{run.groupMutex_};
+        run.group_ = name + ".scope";
+    }
     if (!run.instance_.start(name + ".scope", game.launch.program, game.launch.args, failure, set,
                              game.launch.workingDirectory, output)) {
         return Begun::Failed;
@@ -318,10 +325,21 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
     // fumarole runs its installs itself; Steam never sees them.
     const bool viaSteam = game.source == library::Source::Steam && !game.fromFumarole;
     run.forced_.store(false);
+    {
+        const std::lock_guard lock{run.groupMutex_};
+        run.group_.clear();
+    }
     int baseline = 0;
+    // Before the game, so what it shares runs outside its group.
+    if (!viaSteam && game.launch.shared && !shared_.join(*game.launch.shared, failure)) {
+        return false;
+    }
     const Begun begun = viaSteam ? beginSteam(run, game, hooks, baseline, failure)
                                  : beginScope(run, game, environment, failure);
     if (begun == Begun::Failed) {
+        if (!viaSteam && game.launch.shared) {
+            shared_.leave(*game.launch.shared);
+        }
         return false;
     }
     const bool requested = begun == Begun::Started;
@@ -342,12 +360,8 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
         } else {
             // SIGTERM first so the game can save; the scope SIGKILLs what is left after 5 s.
             run.instance_.stop();
-            if (!game.launch.afterStop.empty()) {
-                const std::vector<std::string>& after = game.launch.afterStop;
-                const std::optional<int> ended =
-                    child::run(after.front(), {after.begin() + 1, after.end()}, afterStopTimeout);
-                lucent::info("launch", "after {}: {} ended {}", game.title, after.front(),
-                             ended ? std::to_string(*ended) : "by its timeout");
+            if (game.launch.shared) {
+                shared_.leave(*game.launch.shared);
             }
             if (!run.forced_.load() && hooks.ended) {
                 hooks.ended(run.instance_.exitStatus());

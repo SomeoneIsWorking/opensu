@@ -57,8 +57,8 @@ class SaveSharing {
     [[nodiscard]] bool holding() const noexcept {
         return held_.has_value();
     }
-    /// The game the shell runs now, or none. Every frame, main loop only.
-    void playing(const library::Game* game);
+    /// The games the shell runs now, by id. Every frame, main loop only.
+    void playing(std::vector<std::string> gameIds);
     /// The game, played as `profile`, ended: that profile's saves go to the targets.
     void ended(const library::Game& game, const std::string& profile);
     void look(const library::Game& game);
@@ -74,7 +74,7 @@ class SaveSharing {
   private:
     struct Playing {
         std::mutex mutex;
-        std::string gameId;
+        std::vector<std::string> gameIds;
     };
     struct Held {
         std::uint64_t ticket{0};

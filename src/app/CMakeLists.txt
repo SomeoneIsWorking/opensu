@@ -12,20 +12,20 @@ target_link_libraries(opensu_app PUBLIC opensu::update)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_sources(opensu_app PRIVATE shell_session_gamescope.cpp game_overlay_gamescope.cpp
         game_presentation_gamescope.cpp night_light_gamescope.cpp desktop_night_kde.cpp
-        host_services_linux.cpp game_typing_gamescope.cpp web_browser_gamescope.cpp)
+        host_services_linux.cpp game_typing_gamescope.cpp web_browser_gamescope.cpp stage_front_gamescope.cpp)
     target_link_libraries(opensu_app PRIVATE opensu::session PUBLIC opensu::host)
 elseif(ANDROID)
     target_sources(opensu_app PRIVATE shell_session_android.cpp game_overlay_activity_task.cpp
-        game_presentation_none.cpp night_light_none.cpp host_services_none.cpp game_typing_none.cpp web_browser_none.cpp)
+        game_presentation_none.cpp night_light_none.cpp host_services_none.cpp game_typing_none.cpp web_browser_none.cpp stage_front_none.cpp)
 elseif(APPLE)
     target_sources(opensu_app PRIVATE shell_session_desktop.cpp game_overlay_layer_host.mm
         game_presentation_none.cpp night_light_none.cpp host_services_none.cpp
-        game_typing_layer_host.cpp web_browser_none.cpp)
+        game_typing_layer_host.cpp web_browser_none.cpp stage_front_none.cpp)
     set_source_files_properties(game_overlay_layer_host.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     target_link_libraries(opensu_app PRIVATE "-framework AppKit" "-framework QuartzCore")
 elseif(WIN32)
     target_sources(opensu_app PRIVATE shell_session_desktop.cpp game_overlay_raised_window.cpp
-        game_presentation_none.cpp night_light_none.cpp host_services_none.cpp game_typing_none.cpp web_browser_none.cpp)
+        game_presentation_none.cpp night_light_none.cpp host_services_none.cpp game_typing_none.cpp web_browser_none.cpp stage_front_none.cpp)
 endif()
 # Frame generation for a game played from another openSU: the Gamescope fork's framegen on a
 # Vulkan device of its own where frame_gen is built (docs/plans/remote-frame-generation.md).

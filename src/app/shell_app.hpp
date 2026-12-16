@@ -153,6 +153,7 @@
 #include "shortcut_router.hpp"
 #include "shortcut_settings.hpp"
 #include "sign_in.hpp"
+#include "stage_front.hpp"
 #include "steam/client.hpp"
 #include "steam_library_settings.hpp"
 #include "steamgriddb_covers.hpp"
@@ -386,8 +387,15 @@ class ShellApp final {
     /// Whether a menu cannot open now: a launch, a chooser, the search or a typed field has the
     /// buttons.
     [[nodiscard]] bool menusBlocked();
-    /// Ends the running game from a menu.
+    /// Ends the game in front from a menu.
     void closeRunningGame();
+    /// Ends the running game `id` from a menu; false when no such game runs here.
+    bool closeGameHere(const std::string& id);
+    /// Ends every game here, for openSU's close or a paired openSU that wants this device.
+    void closeEveryGame();
+    /// Puts the running game `id` in front and takes the library down from over it; false when no
+    /// such game runs here.
+    bool resumeGameHere(const std::string& id);
     /// Whether the loop goes on, `closeAsked` when the OS asked openSU to close: a close,
     /// from the OS, the Guide's Quit openSU or the control channel, ends the running game
     /// first and openSU once it is gone; a second one while it ends leaves at once.
@@ -630,6 +638,8 @@ class ShellApp final {
     /// What the keyboard types into the game with; opened the first time it is asked for.
     std::unique_ptr<GameTyping> gameTyping_;
     /// openSU's browser on the stage; opened the first time a page is.
+    /// The window the stage puts in front: the browser's, else the chosen game's.
+    std::unique_ptr<StageFront> stageFront_{openStageFront(gameDisplay_)};
     std::unique_ptr<WebBrowser> webBrowser_;
     /// The pad as the browser's keys while it is open; null when the stage's keyboard is not had.
     std::unique_ptr<BrowserPad> browserPad_;
@@ -874,7 +884,7 @@ class ShellApp final {
                                    return std::nullopt;
                                },
                                [this]() -> const library::Game* {
-                                   return shell_.inGame() ? &launches_.game() : nullptr;
+                                   return shell_.inGame() ? &launches_.front() : nullptr;
                                },
                                [this] {
                                    reloadCatalog();
@@ -883,7 +893,7 @@ class ShellApp final {
                                    details_.refresh();
                                    settingsScreen_.refresh();
                                    remoteScaled_ = false;
-                                   applyRumble(shell_.inGame() ? &launches_.game() : nullptr);
+                                   applyRumble(shell_.inGame() ? &launches_.front() : nullptr);
                                },
                                [this](const std::string& text, bool isError) {
                                    shell_.setToast(text, isError);
@@ -1302,7 +1312,7 @@ class ShellApp final {
                 },
             .seats =
                 [this](std::string id, std::vector<std::string> profiles) {
-                    closeAsks_.playing(id, launches_.running() ? launches_.game().title : "");
+                    closeAsks_.playing(id, launches_.running() ? launches_.front().title : "");
                     lan_.playing(std::move(id), std::move(profiles));
                 },
             .frameGen =
@@ -2154,7 +2164,7 @@ class ShellApp final {
                         .inGame = inGame,
                         .remote = remote,
                         .joined = remote && remotePlay_.joined(),
-                        .title = remote ? remotePlay_.game().title : launches_.game().title,
+                        .title = remote ? remotePlay_.game().title : launches_.front().title,
                         .gameSettings = inGame,
                         .typesIntoGame = here && typesIntoGames(hostsGames_, embed_),
                         .loginSession = settings_.loginSession,
@@ -2256,7 +2266,7 @@ class ShellApp final {
             .keepScreenTurn =
                 [this] {
                     if (launches_.running()) {
-                        layered_.keepScreenTurn(launches_.game());
+                        layered_.keepScreenTurn(launches_.front());
                     }
                 },
             .installSession =
@@ -2522,35 +2532,42 @@ class ShellApp final {
         shell_.screens().images(),
         sounds_,
         tasks_,
-        NowPlayingController::Sources{.here = [this]() -> std::optional<NowPlayingHere> {
-                                          if (!launches_.running()) {
-                                              return std::nullopt;
-                                          }
-                                          return NowPlayingHere{.game = launches_.game(),
-                                                                .started = launches_.started(),
-                                                                .players = remotePlay_.seats()};
-                                      },
-                                      .games = [this]() -> const std::vector<library::Game>& {
-                                          return games_;
-                                      },
-                                      .profile =
-                                          [this] {
-                                              return profiles_.book().active().id;
-                                          },
-                                      .nameOf =
-                                          [this](const std::string& id) {
-                                              const std::optional<profiles::Profile> profile =
-                                                  profiles_.book().find(id);
-                                              return profile ? profile->name : std::string{};
-                                          }},
+        NowPlayingController::Sources{
+            .here =
+                [this] {
+                    std::vector<NowPlayingHere> here;
+                    for (GameLaunch::Running& running : launches_.games()) {
+                        const bool front = running.game.id == launches_.front().id;
+                        NowPlayingHere game{.game = std::move(running.game),
+                                            .started = running.started,
+                                            .scope = std::move(running.group),
+                                            // Guests play only a game that runs alone.
+                                            .players = front ? remotePlay_.seats()
+                                                             : std::vector<std::string>{}};
+                        here.insert(front ? here.begin() : here.end(), std::move(game));
+                    }
+                    return here;
+                },
+            .games = [this]() -> const std::vector<library::Game>& {
+                return games_;
+            },
+            .profile =
+                [this] {
+                    return profiles_.book().active().id;
+                },
+            .nameOf =
+                [this](const std::string& id) {
+                    const std::optional<profiles::Profile> profile = profiles_.book().find(id);
+                    return profile ? profile->name : std::string{};
+                }},
         NowPlayingController::Hooks{
             .resume =
-                [this] {
-                    resumeGame();
+                [this](const std::string& id) {
+                    resumeGameHere(id);
                 },
             .closeHere =
-                [this] {
-                    closeRunningGame();
+                [this](const std::string& id) {
+                    closeGameHere(id);
                 },
             .playHere =
                 [this](const library::Game& game) {
@@ -2587,7 +2604,7 @@ class ShellApp final {
     /// Gamescope's focus, inside it; after steam_, so a Big Picture close in flight ends first.
     FocusFollow focusFollow_{FocusFollow::Hooks{.gamePids =
                                                     [this] {
-                                                        return launches_.processes();
+                                                        return launches_.allProcesses();
                                                     },
                                                 .closeBigPicture =
                                                     [this] {

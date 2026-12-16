@@ -1,0 +1,159 @@
+// Several games at once through GameLaunch and the real handoff, against throwaway processes: two
+// games run side by side, the later one in front; closing the one behind ends only it; the one
+// left stays in front; a running game and a second runner game are refused.
+
+#include <unistd.h>
+
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <optional>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "embed_socket.hpp"
+#include "game_launch.hpp"
+#include "launch/containment.hpp"
+#include "launch/handoff.hpp"
+#include "launch/process_tree.hpp"
+#include "launch_mailbox.hpp"
+#include "retro_session.hpp"
+#include "support/fake_steam_gate.hpp"
+
+namespace {
+
+namespace fs = std::filesystem;
+using Clock = std::chrono::steady_clock;
+using opensu::app::GameLaunch;
+using opensu::library::Game;
+
+void expect(bool condition, const char* what) {
+    if (!condition) {
+        std::fprintf(stderr, "FAIL: %s\n", what);
+        std::exit(1);
+    }
+}
+
+bool waitUntil(const std::function<bool()>& predicate, std::chrono::seconds timeout) {
+    const Clock::time_point until = Clock::now() + timeout;
+    while (Clock::now() < until) {
+        if (predicate()) {
+            return true;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds{50});
+    }
+    return predicate();
+}
+
+struct Fixture {
+    fs::path base{fs::path{OPENSU_TEST_SCRATCH} /
+                  ("opensu-game-launch-test-" + std::to_string(getpid()))};
+
+    Fixture() {
+        fs::remove_all(base);
+        fs::create_directories(base);
+    }
+    ~Fixture() {
+        fs::remove_all(base);
+    }
+    Fixture(const Fixture&) = delete;
+    Fixture& operator=(const Fixture&) = delete;
+
+    /// A game that sleeps, its script named after a marker its hint matches.
+    [[nodiscard]] Game game(const std::string& id) const {
+        const std::string marker = "opensu-game-launch-" + id + "-" + std::to_string(getpid());
+        const fs::path script = base / (marker + ".sh");
+        std::ofstream{script} << "#!/bin/sh\nsleep 60\n";
+        Game game;
+        game.id = id;
+        game.title = id;
+        game.source = opensu::library::Source::Epic;
+        game.installed = true;
+        game.processHint = marker;
+        game.launch.program = "/bin/sh";
+        game.launch.args = {script.string()};
+        return game;
+    }
+};
+
+void twoGamesRunAndCloseApart() {
+    const Fixture fixture;
+    opensu::test::FakeSteamGate steam;
+    opensu::launch::Handoff handoff{{"/usr/bin", "/bin"},
+                                    "opensu-game-launch-test-" + std::to_string(getpid()),
+                                    steam,
+                                    nullptr,
+                                    fixture.base / "games",
+                                    opensu::launch::chooseContainment(),
+                                    {}};
+    opensu::app::LaunchMailbox mailbox;
+    opensu::app::RetroSession retro{fixture.base / "retro"};
+    const opensu::app::EmbedSocket embed{fixture.base / "embed", [] {
+                                             return std::string{};
+                                         }};
+    GameLaunch launches{handoff, mailbox, retro, embed};
+    const Game first = fixture.game("first");
+    const Game second = fixture.game("second");
+
+    expect(launches.start(first, {}, false), "the first game starts");
+    expect(waitUntil(
+               [&] {
+                   return opensu::launch::ProcessTree::anyMatches(first.processHint);
+               },
+               std::chrono::seconds{20}),
+           "the first game runs");
+    expect(!launches.admits(first, false, {}).empty(), "a running game is not started again");
+    expect(!launches.admits(second, true, {}).empty(),
+           "openSU's own runner does not play beside another game");
+    expect(launches.start(second, {}, false), "a second game starts beside the first");
+    expect(waitUntil(
+               [&] {
+                   return opensu::launch::ProcessTree::anyMatches(second.processHint);
+               },
+               std::chrono::seconds{20}),
+           "the second game runs");
+    expect(launches.count() == 2 && launches.front().id == "second",
+           "both run, the one started last in front");
+    expect(launches.games().size() == 2 && !launches.games()[0].group.empty() &&
+               launches.games()[0].group != launches.games()[1].group,
+           "each runs in a group of its own");
+
+    expect(launches.close("first"), "the game behind is closed by its id");
+    expect(waitUntil(
+               [&] {
+                   return !opensu::launch::ProcessTree::anyMatches(first.processHint);
+               },
+               std::chrono::seconds{20}),
+           "the closed game's processes are gone");
+    std::optional<Game> ended;
+    expect(waitUntil(
+               [&] {
+                   ended = launches.takeEnded();
+                   return ended.has_value();
+               },
+               std::chrono::seconds{20}),
+           "its end is told");
+    expect(ended.has_value() && ended->id == "first", "the end told is the closed game's");
+    expect(opensu::launch::ProcessTree::anyMatches(second.processHint) && launches.count() == 1 &&
+               launches.runs(second),
+           "the other game goes on");
+    expect(launches.front().id == "second", "and stays in front");
+
+    expect(launches.start(first, {}, false), "the first game starts again");
+    expect(launches.front().id == "first", "the game started last is in front");
+    expect(launches.bringToFront("second") && launches.front().id == "second",
+           "the player's choice puts the other in front");
+    expect(!launches.bringToFront("none"), "a game that does not run cannot come to front");
+}
+
+} // namespace
+
+int main() {
+    twoGamesRunAndCloseApart();
+    std::printf("game launch: all checks passed\n");
+    return 0;
+}

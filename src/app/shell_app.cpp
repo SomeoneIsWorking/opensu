@@ -444,8 +444,8 @@ void ShellApp::resumeGame() {
 
 library::RunningGames ShellApp::runningGames() const {
     library::RunningGames running;
-    if (launches_.running()) {
-        running.here.push_back(launches_.game().id);
+    for (const GameLaunch::Running& here : launches_.games()) {
+        running.here.push_back(here.game.id);
     }
     for (const library::Game& game : games_) {
         if (library::runsOnItsHost(game)) {
@@ -938,7 +938,7 @@ void ShellApp::handleGameKeys() {
         const bool gameHasKeyboard =
             shell_.inGame() && gameScreen_.mode() != display::OverlayMode::Interactive;
         const bool backOpensMenu =
-            gameHasKeyboard && builtInOf(launches_.game(), emulatorSettings_.catalog()) != nullptr;
+            gameHasKeyboard && builtInOf(launches_.front(), emulatorSettings_.catalog()) != nullptr;
         handleEvents(router_.fromGame(*overlay, gameHasKeyboard, backOpensMenu));
     }
 }
@@ -1009,7 +1009,7 @@ std::string ShellApp::closeForPeer() {
             return "not saved: " + refused;
         }
     }
-    closeRunningGame();
+    closeEveryGame();
     return {};
 }
 
@@ -1026,13 +1026,27 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
         shell_.setToast("Still waiting for " + remotePlay_.game().hostName + " to let you in");
         return false;
     }
-    // Play on the game running behind the library goes back to it.
-    if (shell_.libraryOverGame() && launches_.running() && launches_.game().id == game.id) {
-        resumeGame();
+    // Play on a game running here goes back to it.
+    if (resumeGameHere(game.id)) {
         return true;
     }
-    if (launches_.running() || remotePlay_.playing()) {
+    if (remotePlay_.playing()) {
         shell_.setToast("a game is already running", true);
+        return false;
+    }
+    // Several games run here at once, but a guest's game is streamed alone.
+    if (launches_.running() && request.audience != LaunchAudience::Player) {
+        shell_.setToast("a game is already running", true);
+        return false;
+    }
+    if (launches_.running() && !remotePlay_.guests().empty()) {
+        shell_.setToast("Close " + launches_.front().title +
+                            " first: a guest plays it from another " OPENSU_DISPLAY_NAME,
+                        true);
+        return false;
+    }
+    if (launches_.running() && library::playsStreamed(game)) {
+        shell_.setToast("Close the games here first to play from " + game.hostName, true);
         return false;
     }
     if (library::playsStreamed(game)) {
@@ -1159,6 +1173,15 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
         shell_.setToast(wine.refusal, true);
         return false;
     }
+    const library::roms::EmulatorEntry* builtIn = builtInOf(started, emulatorSettings_.catalog());
+    const std::optional<library::LaunchSetup> settingsOf = library::launchSetupOf(
+        started, emulatorSettings_.catalog(), emulatorDownloads_.setup().wiiControls, false);
+    if (const std::string refused = launches_.admits(
+            started, builtIn != nullptr, settingsOf ? settingsOf->config : std::filesystem::path{});
+        !refused.empty()) {
+        shell_.setToast(refused, true);
+        return false;
+    }
     std::string control = retro_.begin();
     const PreparedRetro prepared = prepareRetroLaunch(
         started, gameSettings_.layers(), emulatorSettings_.catalog(), retro_.settingsFile(),
@@ -1203,7 +1226,6 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     // Before the game starts, so it reads the screen it is played on as its own.
     presentation_.showOn(request.screen);
     presentation_.follow(gameInFront(), &started);
-    const library::roms::EmulatorEntry* builtIn = builtInOf(started, emulatorSettings_.catalog());
     GameLaunch::Convert convert;
     if (started.launch.conversion) {
         if (builtIn != nullptr) {
@@ -1221,7 +1243,7 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
         }
     }
     const bool running = launches_.start(std::move(started), std::move(environment),
-                                         std::move(convert), std::move(setup));
+                                         builtIn != nullptr, std::move(convert), std::move(setup));
     if (!running) {
         embed_.close();
     }
@@ -1308,11 +1330,11 @@ const library::Game* ShellApp::gameInFront() const {
     if (focusFollow_.following() && focusFollow_.holder() != display::FocusHolder::Game) {
         return nullptr;
     }
-    return &launches_.game();
+    return &launches_.front();
 }
 
 const library::Game& ShellApp::gamePlaying() const {
-    return remotePlay_.streaming() ? remotePlay_.game() : launches_.game();
+    return remotePlay_.streaming() ? remotePlay_.game() : launches_.front();
 }
 
 bool ShellApp::menusBlocked() {
@@ -1324,8 +1346,32 @@ bool ShellApp::menusBlocked() {
 }
 
 void ShellApp::closeRunningGame() {
+    closeGameHere(launches_.front().id);
+}
+
+bool ShellApp::closeGameHere(const std::string& id) {
+    // The overlay holds until no game is left; another game here takes the screen instead.
+    const bool last = launches_.count() == 1;
+    if (!launches_.close(id)) {
+        return false;
+    }
+    if (last) {
+        gameScreen_.closing();
+    }
+    return true;
+}
+
+void ShellApp::closeEveryGame() {
     gameScreen_.closing();
-    launches_.close();
+    launches_.closeAll();
+}
+
+bool ShellApp::resumeGameHere(const std::string& id) {
+    if (!launches_.bringToFront(id)) {
+        return false;
+    }
+    resumeGame();
+    return true;
 }
 
 bool ShellApp::stillOpen(bool closeAsked) {
@@ -1350,9 +1396,9 @@ bool ShellApp::stillOpen(bool closeAsked) {
     if (asked) {
         quitting_ = true;
         if (launches_.running()) {
-            lucent::info("shell", "closing {} before " OPENSU_DISPLAY_NAME " closes",
-                         launches_.game().title);
-            closeRunningGame();
+            lucent::info("shell", "closing {} game(s) before " OPENSU_DISPLAY_NAME " closes",
+                         launches_.count());
+            closeEveryGame();
         }
     }
     return !quitting_ || launches_.running();
@@ -1732,7 +1778,7 @@ void ShellApp::syncChrome() {
     const ui::HintContext corner = hints();
     shell_.setHints(corner);
     shell_.setLaunchers(launcherBadges(steamClientState(), downloadsScreen_.board().rows(),
-                                       sources_, pairedRunning_ + (launches_.running() ? 1 : 0),
+                                       sources_, pairedRunning_ + launches_.count(),
                                        updatesScreen_.pending()));
     const gpu2d::ui::Navigator& navigator = shell_.screens().navigator();
     // iiSU's Home has no title (pl3.q); openSU's names the focused tile, except over a
@@ -1822,7 +1868,10 @@ void ShellApp::publishSnapshot() {
     // loop cannot read as in game.
     next.inGame = shell_.inGame();
     next.libraryOverGame = shell_.libraryOverGame();
-    next.gameId = launches_.running() ? launches_.game().id : std::string{};
+    next.gameId = launches_.running() ? launches_.front().id : std::string{};
+    for (const GameLaunch::Running& here : launches_.games()) {
+        next.gameIds += (next.gameIds.empty() ? "" : ",") + here.game.id;
+    }
     next.guideMenuOpen = guideMenu_.isOpen();
     next.edgeGuide = shell_.edgeGuide().visible();
     next.devicesOpen = devicesScreen_.isOpen();
@@ -1832,9 +1881,9 @@ void ShellApp::publishSnapshot() {
     next.steam = std::string{launch::name(steam_.state())};
     next.inputDevice = std::string{input::name(shell_.inputDevice().current())};
     next.pointing = shell_.inputDevice().pointing();
-    next.launchers = describe(
-        launcherBadges(steamClientState(), downloadsScreen_.board().rows(), sources_,
-                       pairedRunning_ + (launches_.running() ? 1 : 0), updatesScreen_.pending()));
+    next.launchers =
+        describe(launcherBadges(steamClientState(), downloadsScreen_.board().rows(), sources_,
+                                pairedRunning_ + launches_.count(), updatesScreen_.pending()));
     const LanService::Glance lan = lan_.glance();
     next.lanOn = lan.on;
     next.lanSeen = lan.seen;
@@ -2085,7 +2134,8 @@ bool ShellApp::openWebPage(const std::string& url, const BrowserRun& run, std::s
                                                 .output = environment_.runtimeDir / "browser.log",
                                                 .group = environment_.session + "-browser.scope",
                                                 .containment = containment_,
-                                                .stage = gameDisplay_});
+                                                .stage = gameDisplay_},
+                               *stageFront_);
         } catch (const std::runtime_error& refused) {
             failure = refused.what();
             return false;
@@ -2245,7 +2295,11 @@ void ShellApp::showGamePicture() {
 /// that touches the window or the shell happens here, on the loop's thread.
 void ShellApp::serviceRequests() {
     const bool launching = launches_.running();
-    saveSharing_.playing(launching ? &launches_.game() : nullptr);
+    std::vector<std::string> playing;
+    for (const GameLaunch::Running& here : launches_.games()) {
+        playing.push_back(here.game.id);
+    }
+    saveSharing_.playing(std::move(playing));
     if (const std::optional<library::Game> ended = launches_.takeEnded()) {
         // The game leaves the lists' running band.
         refreshShelf();
@@ -2305,6 +2359,12 @@ void ShellApp::serviceRequests() {
             // Emulators write their play time as a game ends.
             plugins_.request(games_);
         }
+    }
+    // A game beside others shows its window: the library and its launch panel make way for it.
+    if (mailbox_.takeShown() && running) {
+        closePages();
+        panels_.endLaunch();
+        shell_.setLibraryOverGame(false);
     }
     if (std::optional<LaunchMailbox::Toast> toast = mailbox_.takeToast()) {
         shell_.setToast(std::move(toast->text), toast->error);
@@ -2384,7 +2444,12 @@ int ShellApp::run() {
                             focusFollow_.holder() == display::FocusHolder::OpenSU));
         shell_.setPictureInFront(stageInFront() && !shell_.inGame());
         presentation_.showOn(remotePlay_.playerScreen());
-        presentation_.follow(gameInFront(), launches_.running() ? &launches_.game() : nullptr);
+        presentation_.follow(gameInFront(), launches_.running() ? &launches_.front() : nullptr);
+        // One game here is Gamescope's to pick; among several the chosen one is in front.
+        stageFront_->want(StageFront::Layer::Game, launches_.count() > 1
+                                                       ? launches_.processes()
+                                                       : std::vector<launch::ProcessId>{});
+        stageFront_->service();
         nightLight_.service(preferences_.values().nightLight, std::chrono::system_clock::now());
         padOwner_.follow(focusFollow_.following(), focusFollow_.holder(),
                          display::takesPads(gameScreen_.mode()), window_->hasFocus());
@@ -2434,7 +2499,8 @@ int ShellApp::run() {
         onlinePlay_.service();
         saveSharing_.service();
         remotePlay_.service(launches_.running() || saveSharing_.holding() || playWait_.waiting(),
-                            launches_.running() ? &launches_.game() : nullptr, playingAs_,
+                            // A guest is offered the game here only while it runs alone.
+                            launches_.count() == 1 ? &launches_.front() : nullptr, playingAs_,
                             mailbox_.gameRunning());
         passedAsks_.service(remotePlay_.streaming() ? remotePlay_.game().hostId : std::string{});
         togetherQuestions_.service();

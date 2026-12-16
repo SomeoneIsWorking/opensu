@@ -183,9 +183,6 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
     }
     switch (command.kind) {
     case Kind::LaunchGame: {
-        if (launches_.running()) {
-            return refused(409, "a game is running: " + launches_.game().id);
-        }
         // A paired openSU's copy named by its id plays from there, not the tile's top copy.
         const library::Game* named = ownGame(argument);
         std::optional<library::Game> game = named != nullptr && !named->hostId.empty()
@@ -196,6 +193,9 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         }
         if (!game) {
             return refused(404, "no game " + argument);
+        }
+        if (launches_.runs(*game)) {
+            return refused(409, game->title + " is running already");
         }
         // Details' Play button, which offers the install of a game that is not installed.
         if (!game->installed) {
@@ -216,9 +216,18 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         if (!launches_.running()) {
             return refused(409, "no game is running");
         }
-        const std::string id = launches_.game().id;
-        closeRunningGame();
+        const std::string id = argument.empty() ? launches_.front().id : argument;
+        if (!closeGameHere(id)) {
+            return refused(404, "no running game " + id);
+        }
         return done({{"closed", id}});
+    }
+    case Kind::FrontGame: {
+        // Now playing's Resume on a game here.
+        if (!resumeGameHere(argument)) {
+            return refused(404, "no running game " + argument);
+        }
+        return done({{"front", argument}});
     }
     case Kind::OpenDetails:
     case Kind::OpenGameSettings: {

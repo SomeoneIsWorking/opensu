@@ -48,6 +48,21 @@ struct RomConversion {
     std::string stamp;
 };
 
+/// Processes a game shares with the other games of its place, a Wine prefix's wineserver and
+/// services: started before the first game there, ended after the last.
+struct SharedSession {
+    /// Names the place; games with the same key share one session.
+    std::string key;
+    /// Brings the shared processes up and exits 0 once they are; they stay in its group.
+    std::vector<std::string> start;
+    /// Ends them once the last game there is over.
+    std::vector<std::string> stop;
+    /// "NAME=value" pairs both run with, over the display the games show on.
+    std::vector<std::string> environment;
+
+    bool operator==(const SharedSession&) const = default;
+};
+
 struct LaunchSpec {
     std::string program;
     std::vector<std::string> args;
@@ -58,9 +73,8 @@ struct LaunchSpec {
     /// Set when the game's zip must be rebuilt first; its location in `args` gives way to the
     /// rebuilt one.
     std::optional<RomConversion> conversion{};
-    /// Run once the game's processes are ended, for what left their group: Wine's `wineserver -k`
-    /// for its prefix. Empty for none.
-    std::vector<std::string> afterStop{};
+    /// What it shares with other games of its place; none for a game that shares nothing.
+    std::optional<SharedSession> shared{};
 
     [[nodiscard]] bool empty() const noexcept {
         return program.empty();

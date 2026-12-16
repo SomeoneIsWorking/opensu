@@ -98,8 +98,9 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `GET /frame.png` | The next frame, as PNG. |
 | `POST /record`, `POST /record/stop` | `FPS PATH`: every frame from now on written raw (RGBA, the size the answer gives) to PATH at FPS a second, paced by the clock, the last repeated for a tick with none; for a named pipe an encoder reads. Stop closes it and says how many frames were written and repeated. `opensu-retro`'s channel takes the same two. |
 | `GET /frame.rgba` | The next frame as raw RGBA, its size in the `X-OpenSU-Width` and `X-OpenSU-Height` headers; for recordings, which grab frames faster than PNG compresses them. |
-| `POST /game/launch` | A game id (`steam:504230`): launches it as its details page's Play does; a paired openSU's copy (`lan:<host>:<id>`) plays from that host. 404 for an unknown id, 409 while a game runs or when the launch is refused (`/state`'s `toast` says why). `/state`'s `gameId` is the game launched or running. |
-| `POST /game/close` | Ends the running game, or remote play, as Guide › Close game does, without its question. 409 when none runs. |
+| `POST /game/launch` | A game id (`steam:504230`): launches it as its details page's Play does, beside any games already running here; a paired openSU's copy (`lan:<host>:<id>`) plays from that host. 404 for an unknown id, 409 while that game runs or when the launch is refused (`/state`'s `toast` says why). `/state`'s `gameId` is the game in front, `gameIds` every game launched or running here. |
+| `POST /game/close` | Ends the game in front, or remote play, as Guide › Close game does, without its question; with a running game's id as the body, that game, as Now playing's Close does. 409 when none runs, 404 for a game that does not run. |
+| `POST /game/front` | A running game's id: puts it in front, as Now playing's Resume does. 404 for a game that does not run. |
 | `POST /game/setting` | `game > key > value`: sets one setting at the game's own level as its Game settings page does (`default` clears it there); 404 for a game or a key its settings do not offer. |
 | `POST /details/open` | A game id: opens its details page, searching for its title when it is not on the shelf shown. |
 | `POST /details/settings` | A game id: opens its details page, then its Game settings page, as that row does. |

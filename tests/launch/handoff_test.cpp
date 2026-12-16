@@ -792,6 +792,59 @@ void testFailingProgramNamesItsStatus() {
            "the failure names the status");
 }
 
+/// Two games of one place share its session: it starts before the first, outside either game's
+/// group, so closing one game leaves it and the other running; the last one out stops it.
+void testSharedSessionOutlivesOneGame() {
+    const Fixture fixture;
+    const std::string sharedMarker = fixture.marker("shared-server");
+    const fs::path server = fixture.script(sharedMarker + ".sh", "#!/bin/sh\nsleep 60\n");
+    const fs::path stopped = fixture.base / "stopped";
+    const opensu::library::SharedSession session{
+        .key = "prefix",
+        .start = {"/bin/sh", "-c", R"(setsid /bin/sh "$0" >/dev/null 2>&1 &)", server.string()},
+        .stop = {"/bin/sh", "-c", R"(: > "$0")", stopped.string()},
+        .environment = {}};
+    RunningGame first = runningGame(fixture, "shared-first", 60);
+    RunningGame second = runningGame(fixture, "shared-second", 60);
+    first.game.launch.shared = session;
+    second.game.launch.shared = session;
+    Shell firstShell;
+    Shell secondShell;
+    FakeSteam steam;
+    Handoff handoff{searchPath(),
+                    fixture.session(),
+                    steam,
+                    nullptr,
+                    fixture.base / "games",
+                    opensu::launch::chooseContainment(),
+                    {}};
+    Handoff::Run firstRun{handoff};
+    Handoff::Run secondRun{handoff};
+    std::future<Outcome> firstPending = startOnWorker(handoff, firstRun, first.game, firstShell);
+    const pid_t firstPid = awaitRecordedPid(first.pidFile, "the first game started");
+    expect(ProcessTree::anyMatches(sharedMarker), "the shared session runs before the game");
+    std::future<Outcome> secondPending =
+        startOnWorker(handoff, secondRun, second.game, secondShell);
+    const pid_t secondPid = awaitRecordedPid(second.pidFile, "the second game started");
+
+    firstRun.forceClose();
+    awaitStart(firstPending, "the first game closes");
+    expect(!running(firstPid), "the closed game is gone");
+    expect(running(secondPid), "the other game goes on");
+    expect(ProcessTree::anyMatches(sharedMarker) && !fs::exists(stopped),
+           "and so does what they share");
+
+    secondRun.forceClose();
+    awaitStart(secondPending, "the second game closes");
+    expect(fs::exists(stopped), "the last game out stops the session");
+    expect(waitUntil(
+               [&] {
+                   return !ProcessTree::anyMatches(sharedMarker);
+               },
+               std::chrono::milliseconds{10000}),
+           "and its group ends with it");
+}
+
 /// A command that cannot be started is refused at once, naming the program,
 /// before the shell is hidden.
 void testMissingProgramReportsFailurePromptly() {
@@ -1544,6 +1597,7 @@ int main() {
     testFirstFrameEndsTheCard();
     testGameLeavingBeforeAWindowFails();
     testFailingProgramNamesItsStatus();
+    testSharedSessionOutlivesOneGame();
     testSteamBlockedAndFailedAreRefused();
     testSteamForceCloseKillsTheGameNotTheClient();
     testSteamForceCloseCancelsTheWait();

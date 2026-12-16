@@ -54,15 +54,24 @@ std::vector<std::string> missingAddOns(const Runner& runner) {
                        : std::vector<std::string>{"WINEDLLOVERRIDES=" + off + "="};
 }
 
-/// `wineserver -k` beside plain Wine `runner` for `prefix`, which ends the server and the
-/// processes it started that left the game's group; empty when there is none.
-std::vector<std::string> serverStop(const Runner& runner, const fs::path& prefix) {
+/// Plain Wine `runner`'s session in `prefix`: its wineserver kept up, booted, and a `cmd` that
+/// waits forever so Wine keeps services.exe and explorer.exe there; ended after the last game.
+std::optional<SharedSession> prefixSession(const Runner& runner, const fs::path& prefix) {
     const fs::path server = runner.wine.parent_path() / "wineserver";
     std::error_code error;
     if (!runner.proton.empty() || !fs::is_regular_file(server, error)) {
-        return {};
+        return std::nullopt;
     }
-    return {"/usr/bin/env", "WINEPREFIX=" + prefix.string(), server.string(), "-k"};
+    std::vector<std::string> environment{"WINEPREFIX=" + prefix.string()};
+    std::ranges::move(missingAddOns(runner), std::back_inserter(environment));
+    return SharedSession{
+        .key = prefix.string(),
+        .start =
+            {"/bin/sh", "-c",
+             R"("$0" -p && "$1" wineboot && { sleep infinity | "$1" cmd /k >/dev/null 2>&1 & })",
+             server.string(), runner.wine.string()},
+        .stop = {server.string(), "-k"},
+        .environment = std::move(environment)};
 }
 
 template <typename Accept>
@@ -433,18 +442,32 @@ Prepared prepare(Game& game, const Choice& choice) {
     const std::string gameId =
         choice.umu != nullptr ? choice.umu->gameIdOf(game) : std::string{umu::unknownGameId};
     if (fumarole) {
+        // fumarole's one prefix keeps its Wine session (`fumarole prefix start|stop`) beside its
+        // games, under the runner the games use.
+        std::vector<std::string> runs{"--os", "windows", "--wine", runner->wine.string()};
         game.launch.args.insert(game.launch.args.end(), {"--wine", runner->wine.string()});
+        std::vector<std::string> environment;
         if (runner->proton.empty()) {
             lucent::info("wine", "{} runs under {} through fumarole", game.title, runner->name);
-            return {};
+        } else {
+            // umu-run starts Proton's launcher, which puts DXVK and VKD3D-Proton in place;
+            // fumarole keeps its own prefix and gives umu-run its WINEPREFIX.
+            game.launch.args.insert(game.launch.args.end(), {"--wrapper", choice.umuRun.string()});
+            runs.insert(runs.end(), {"--wrapper", choice.umuRun.string()});
+            environment = protonEnvironment(*runner, choice.dataDir, "", gameId);
+            lucent::info("wine", "{} runs under {} through fumarole and umu-run, GAMEID {}",
+                         game.title, runner->name, gameId);
         }
-        // umu-run starts Proton's launcher, which puts DXVK and VKD3D-Proton in place; fumarole
-        // keeps its own prefix and gives umu-run its WINEPREFIX.
-        game.launch.args.insert(game.launch.args.end(), {"--wrapper", choice.umuRun.string()});
-        lucent::info("wine", "{} runs under {} through fumarole and umu-run, GAMEID {}", game.title,
-                     runner->name, gameId);
-        return {.refusal = {},
-                .environment = protonEnvironment(*runner, choice.dataDir, "", gameId)};
+        const auto verb = [&](const char* name) {
+            std::vector<std::string> command{game.launch.program, "prefix", name, game.sourceId};
+            command.insert(command.end(), runs.begin(), runs.end());
+            return command;
+        };
+        game.launch.shared = SharedSession{.key = "fumarole " + runner->wine.string(),
+                                           .start = verb("start"),
+                                           .stop = verb("stop"),
+                                           .environment = environment};
+        return {.refusal = {}, .environment = std::move(environment)};
     }
     ReadyPrefix ready = readyPrefix(prefixFor(choice.dataDir, game, choice.own), *runner);
     if (!ready.refusal.empty()) {
@@ -459,14 +482,14 @@ Prepared prepare(Game& game, const Choice& choice) {
         game.launch.args.insert(game.launch.args.begin(), invocation.command.begin() + 1,
                                 invocation.command.end());
         game.launch.program = invocation.command.front();
-        game.launch.afterStop = serverStop(*runner, prefix);
+        game.launch.shared = prefixSession(*runner, prefix);
         lucent::info("wine", "{} runs under {} in {}", game.title, runner->name, prefix.string());
         return {.refusal = {}, .environment = std::move(invocation.environment)};
     }
     if (runner->proton.empty()) {
         game.launch.args.insert(game.launch.args.end(), {"--wine", runner->wine.string(),
                                                          "--wine-prefix", prefix.string()});
-        game.launch.afterStop = serverStop(*runner, prefix);
+        game.launch.shared = prefixSession(*runner, prefix);
         lucent::info("wine", "{} runs under {} in {}", game.title, runner->name, prefix.string());
         return {.refusal = {}, .environment = missingAddOns(*runner)};
     }

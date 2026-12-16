@@ -83,20 +83,22 @@ std::string_view label(NowPlayingAction action) noexcept {
 
 std::vector<NowPlayingEntry> nowPlayingEntries(const NowPlayingLook& look) {
     std::vector<NowPlayingEntry> entries;
-    if (look.here != nullptr) {
-        const library::Game& game = look.here->game;
-        std::vector<std::string> players = look.here->players;
+    for (const NowPlayingHere& here : look.here) {
+        const library::Game& game = here.game;
+        std::vector<std::string> players = here.players;
         if (players.empty() && !look.profile.empty()) {
             players.push_back(look.profile);
         }
-        const auto scope = std::ranges::find(look.scopes, ScopeKind::Game, &ScopeTask::kind);
+        const auto scope = std::ranges::find_if(look.scopes, [&here](const ScopeTask& task) {
+            return task.kind == ScopeKind::Game && !here.scope.empty() && task.unit == here.scope;
+        });
         entries.push_back(NowPlayingEntry{
             .key = game.id,
             .section = TaskSection::Games,
             .title = game.title,
             .cover = coverOf(game),
             .where = "Here",
-            .running = runningText(look.here->started, look.now),
+            .running = runningText(here.started, look.now),
             .players = playersText(players, look),
             .cost = scope == look.scopes.end() ? std::string{}
                                                : costText(scope->cpuPercent, scope->memoryBytes),
@@ -194,7 +196,7 @@ void NowPlayingController::service() {
     tasks_.want(true, everyProcess_);
     board_ = tasks_.board();
     here_ = sources_.here();
-    entries_ = nowPlayingEntries(NowPlayingLook{.here = here_ ? &*here_ : nullptr,
+    entries_ = nowPlayingEntries(NowPlayingLook{.here = here_,
                                                 .games = sources_.games(),
                                                 .profile = sources_.profile(),
                                                 .nameOf = sources_.nameOf,
@@ -210,7 +212,7 @@ void NowPlayingController::press(const std::string& key, std::size_t action) {
     }
     switch (entry->actions[action]) {
     case NowPlayingAction::Resume:
-        hooks_.resume();
+        hooks_.resume(key);
         return;
     case NowPlayingAction::PlayHere: {
         const std::vector<library::Game>& games = sources_.games();
@@ -272,7 +274,9 @@ void NowPlayingController::stop(const NowPlayingEntry& entry) {
 }
 
 void NowPlayingController::confirmClose(const NowPlayingEntry& entry) {
-    const bool here = here_ && here_->game.id == entry.key;
+    const bool here = std::ranges::any_of(here_, [&entry](const NowPlayingHere& running) {
+        return running.game.id == entry.key;
+    });
     std::optional<library::Game> there;
     if (!here) {
         const std::vector<library::Game>& games = sources_.games();
@@ -292,18 +296,18 @@ void NowPlayingController::confirmClose(const NowPlayingEntry& entry) {
                                                     },
                                                 .kind = gpu2d::ui::ButtonKind::Normal,
                                                 .exits = true});
-    choices.push_back(gpu2d::ui::Dialog::Choice{.label = "Close it",
-                                                .chosen =
-                                                    [this, there = std::move(there)] {
-                                                        if (there) {
-                                                            hooks_.closeThere(*there,
-                                                                              sources_.profile());
-                                                        } else {
-                                                            hooks_.closeHere();
-                                                        }
-                                                    },
-                                                .kind = gpu2d::ui::ButtonKind::Danger,
-                                                .exits = false});
+    choices.push_back(
+        gpu2d::ui::Dialog::Choice{.label = "Close it",
+                                  .chosen =
+                                      [this, there = std::move(there), key = entry.key] {
+                                          if (there) {
+                                              hooks_.closeThere(*there, sources_.profile());
+                                          } else {
+                                              hooks_.closeHere(key);
+                                          }
+                                      },
+                                  .kind = gpu2d::ui::ButtonKind::Danger,
+                                  .exits = false});
     navigator_.push(std::make_unique<gpu2d::ui::Dialog>("Close " + entry.title + "?",
                                                         std::move(body), std::move(choices)));
 }
