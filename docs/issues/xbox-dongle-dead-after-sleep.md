@@ -100,3 +100,9 @@ kernel message after the disconnect. The stack needs root (`sudo cat /proc/66009
 times). Unknown so far: is it xone's disconnect (the fork 5e63462) or the USB core looping? The
 long-sleep test is void until the port is free. Clear it by unplugging the adapter, or by a reboot
 if that hangs.
+
+Profile of the spinning worker (perf, 5 s): 71% in `usb_kill_anchored_urbs` called from
+`xone_dongle_destroy` ← `xone_dongle_disconnect` ← `usb_disconnect` ← `hub_event`. xone's
+disconnect never ends because its URB anchor never empties: something re-anchors an URB while the
+kill loop runs. The owner is xone's dongle teardown. The loop holds the hub worker, so an unplug
+cannot clear it; only a reboot does.
