@@ -32,3 +32,11 @@ The player, 2026-12-16: pressing Update on Bloons TD 6 while it was already upda
 update. While a game updates or downloads, its button must show the progress, the way the game's
 download button already does, and pressing it opens the downloads page. It must not start the job
 again or show an error.
+
+## Emulator and core updates, and Update all
+
+The player, 2026-12-16, on Fedora: emulator and core updates (Azahar, MAME 2010,
+Mupen64Plus-Next, Snes9x) sit on the Downloads tab as "Update available" rows instead of with the
+updates. They belong on a tab of their own in the Updates section, next to the game updates, and
+the Downloads tab lists only what downloads or waits. Each updates tab also needs an Update all
+button that puts every update on it into the queue.
