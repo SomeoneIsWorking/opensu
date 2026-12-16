@@ -1,7 +1,7 @@
 ---
 id: 334
 title: Switch to Gaming Mode leaves the Ally on a black screen
-status: open
+status: resolved
 symptom: after Switch to Gaming Mode on the Ally's desktop, the screen stays black and no session starts
 state_items: []
 tags: [session, ally, opensu-os]
@@ -32,3 +32,23 @@ own style.
 grey on the app icon's dark tile, its D-pad cut out and its face buttons the mark's four rounded
 squares, the top-left one the gradient ring. Same icon name, so the switch entry and Bazzite's kept
 shortcut pick it up on install.
+
+## Cause
+
+Not openSU's selector or opensu-os's autologin drop-ins: both were right (`Relogin=true`,
+`Session=opensu`), and every switch earlier that day relogged in. At 20:47 an agent's greeter proof
+opened plasmalogin's greeter with the seat's `SwitchToGreeter` and ended it with
+`loginctl terminate-session`. plasmalogin (6.8.4, `Greeter::onHelperFinished`) stops a greeter's
+`Display` only on a session or tty error, so that display stayed in the seat; when Plasma ended at
+21:45:32, `Seat::displayStopped` saw it still listed and only switched to its dead VT instead of
+starting a new autologin display. Recorded and fixed at the owner as opensu-os issue 24: a greeter
+proof ends by restarting plasmalogin while the Ally is idle (opensu-os `AGENTS.md`).
+
+## Shown
+
+2026-12-16 on the Ally after a reboot into image `ec62f229` (a fresh plasmalogin), openSU
+0.7.2-238 and 0.7.2-239: Switch to desktop from openSU's Guide menu signed in to Plasma (22:12),
+and Switch to Gaming Mode from the desktop (`opensu --switch-to-session`, the entry's Exec) ended
+Plasma and signed in to openSU's session (22:13:53); the round trip again at 22:20. Ends in openSU's
+session. The new icon on the desktop and in KRunner's search for "Gaming Mode":
+`~/agents/opensu/334/desktop.png` and `menu.png` on the Ally.

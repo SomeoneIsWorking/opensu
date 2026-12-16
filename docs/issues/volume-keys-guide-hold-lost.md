@@ -73,3 +73,16 @@ and the window forwards its keys to the stage, where `session/game_keys` hears t
 and closed the quick menu). `fromKeys` now returns those actions and `ShellApp` acts on them only
 when the keys are the shell's: not while the stage has a game in front, where `handleGameKeys` owns
 them.
+
+## Shown
+
+2026-12-16 on the Ally, openSU 0.7.2-239 in its session, events injected through a uinput
+keyboard: `KEY_VOLUMEUP` in the shell 55% to 60%; with Vagrant Story Revamped in front 60% to 65%,
+then `KEY_VOLUMEDOWN` twice back to 55%, one step each, the overlay up (`volumeShown`). The power
+key, injected on the `Power Button` device itself (event0) after the reboot into image `ec62f229`:
+logind logged "Power key pressed short" and asked for a suspend, refused only by the agents' own
+sleep block (`agents-keep-awake`); no power-off.
+
+Left open: the Guide hold on the Ally's own button, which waits on opensu-os plan 25 (the MCU does
+not report the hold); the Start + Select stand-in holds Guide meanwhile. openSU has no animation of
+its own when the system suspends.
