@@ -6,7 +6,7 @@ symptom: after the PC sleeps for about an hour and wakes, the dongle is still li
 state_items: []
 tags: [input, xone, sleep]
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 # Xbox dongle present but dead after a long sleep
@@ -42,3 +42,11 @@ pairing from the shortcut.
 
 openSU's side (2026-12-15): Devices › Controllers shows a suspended dongle as Not working and says to
 replug it (plan 297).
+
+Seen again 2026-12-16 (Fedora PC, fork 0.5.8-45-gdc21c34). The player confirmed this is the breakage
+they meant. The adapter (045e:02e6, the driver flags its MAC as a likely clone) worked from 2026-12-15
+21:08 until the system sleep at 2026-12-16 09:11:31. Since resume it has not come back as a USB device
+at all: port 3-2 logs `device descriptor read/64, error -110` and `device not accepting address,
+error -62` over two thousand times, still retrying at 16:10. So the reset_resume fix above did not
+help this case. The adapter's own firmware stops answering USB enumeration, below anything the
+driver's resume path sees, and only a replug (power cycle of the port) brings it back.
