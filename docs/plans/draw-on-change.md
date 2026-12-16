@@ -1,7 +1,7 @@
 ---
 id: 271
 title: The shell draws a frame only when something it shows changed
-status: in-progress
+status: done
 created: 2026-12-09
 updated: 2026-12-16
 ---
@@ -25,9 +25,11 @@ Design:
 - When nothing changed, the loop presents nothing and waits on the next event, timer or picture
   with a timeout, rather than spinning at the display's rate; services that poll keep their own
   periods.
-- Proof: the main thread's user instructions over 10 s idle on the home screen, by the same
-  recipe as issue 270, fall from about 21.3 G to near zero; every animation still runs smoothly
-  in a real-time walk, and the shell wakes at once for input and for a game's picture.
+- Proof: nothing is drawn unless something visibly moves; Home's turning ring is the player's
+  choice (2026-12-09, below) and draws while Home is shown. Every animation still runs smoothly in
+  a real-time walk, and the shell wakes at once for input and for a game's picture. (First stated
+  as idle Home falling from about 21.3 G to near zero, which the player's ring decision rules
+  out; restated 2026-12-16.)
 
 It changes the frame loop, every animated widget and gpu2d's navigator, so it lands in steps:
 the signal and the loop first, behind every source listed above, then the waiting.
@@ -255,3 +257,12 @@ Settings did at step 6. Shown in a nested Gamescope: with the Resolution page op
 `/game/setting` probe (no input) turned its row from 4K: 3456 x 2160 to Full: 1280 x 800 and back
 at once; Quick settings' clock turned 11:00 to 11:01 with nothing pressed, Down moved the ring and
 its prompt to Turn on; search showed its one result.
+
+## Done (2026-12-16)
+
+Against the restated proof: still screens draw no frame and lay out nothing (a game's page, its
+settings, Settings: 0 frames, about 93 M loop instructions in 10 s, against 2.37 G for Settings
+before step 3); Home draws only its turning ring over kept layers (0.50 G in 10 s at 1280x800,
+against 21.3 G at the start for the shown shell); input, probes, services and a game's picture
+show at once. Installed on Fedora (8e11fd366, into ~/.local); no openSU ran there, so it takes
+effect at its next start.
