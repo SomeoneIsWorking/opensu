@@ -81,9 +81,9 @@ does and each controller keeps one node, "openSU pad", in every state.
   `/usr/lib/systemd/system/opensu-pads.service`, wanted by `multi-user.target`, restarted always.
   It runs as root, so it reads the pads the session's user cannot. Its directory
   `/run/opensu-pads` (the unit's `RuntimeDirectory`, 0755) holds its lock `pads.lock` and the
-  session socket `session`. It is built by the shell's tree and by `OPENSU_PRODUCT=os`, which
-  builds opensu-os's programs alone (`opensu-input-method` and `opensu-pads`) and installs the unit
-  and the udev rule with them.
+  session socket `session`. It is built by the shell's tree for coverage, never installed there,
+  and by `OPENSU_PRODUCT=os`, which builds opensu-os's programs alone (`opensu-input-method` and
+  `opensu-pads`) and alone installs them, the unit and the udev rule.
 - Hiding the real pads: opensu-os's rule `packaging/udev/72-opensu-pads.rules` asks
   `opensu-pads --udev <node>` of every joystick event and js node, after 70-uaccess tags it and
   before 73-seat-late grants the tag; the classifier says `OPENSU_PADS_SERVED=1` for a pad the

@@ -164,8 +164,9 @@ The build stages the assets beside the binary, so it runs from any directory:
 control channel.
 
 `OPENSU_PRODUCT` says what a tree builds: `shell` (the default: openSU, `opensu-retro`, the browser,
-`opensu-input-method`, `opensu-pads` and the tests) or `os`, opensu-os's programs alone
-(`opensu-input-method` and `opensu-pads`), which need only SDL3 (the fork's prefix, or the system's
+`opensu-input-method`, `opensu-pads` and the tests; the last two built for coverage, never installed)
+or `os`, opensu-os's programs alone (`opensu-input-method` and `opensu-pads`, the only tree that
+installs them), which need only SDL3 (the fork's prefix, or the system's
 with `-DOPENSU_BUILD_SDL_FORK=OFF`), nlohmann/json, xkbcommon, Wayland's client library, scanner and
 protocols, Lucent and gpu2d, none of the shell's dependencies or third-party prefixes:
 

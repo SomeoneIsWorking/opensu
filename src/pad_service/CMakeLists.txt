@@ -12,9 +12,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID)
         opensu::pad_calibration_setting lucent::lucent PkgConfig::LIBSYSTEMD)
     opensu_warnings(opensu-pads)
     set_target_properties(opensu-pads PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/src")
-    install(TARGETS opensu-pads RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
-    # opensu-os runs it as a system service and keeps the pads it serves from the seat.
+    # Only opensu-os runs it, as a system service that keeps the pads it serves from the seat.
     if(OPENSU_PRODUCT STREQUAL "os")
+        install(TARGETS opensu-pads RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
         install(FILES "${CMAKE_SOURCE_DIR}/packaging/systemd/opensu-pads.service"
             DESTINATION lib/systemd/system)
         install(FILES "${CMAKE_SOURCE_DIR}/packaging/udev/72-opensu-pads.rules"
