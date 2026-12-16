@@ -51,3 +51,6 @@ root).
   each USB port stuck connecting is listed as "Xbox wireless adapter", Not responding, and asks
   the player to replug it if it is the adapter. Checked by `xbox_dongles_test` and
   `devices_controller_test` on a fake sysfs.
+  Shown 2026-12-16 on Fedora in an ordinary run (`64d568e91`), with the adapter hung on port 3-2
+  (`usb3-port2` state `default`): Devices › Controllers listed "Xbox wireless adapter", Not
+  responding, naming port 3-2. A hidden run cannot show it: it reads only a fake `hidden-usb`.

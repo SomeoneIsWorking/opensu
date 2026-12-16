@@ -71,4 +71,5 @@ openSU's side: while xone is loaded but has no adapter, Devices › Controllers 
 holding a device that never finished connecting (port state `default` or `addressed`). The row
 reads "Xbox wireless adapter", Not responding, and asks the player to replug it if that port is
 the adapter (`device::findXboxDongles`, `DongleHealth::NotResponding`).
+Shown on Fedora the same day with the adapter hung on port 3-2 (plan xbox-dongle).
 
