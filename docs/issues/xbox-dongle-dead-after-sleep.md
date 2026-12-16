@@ -73,3 +73,8 @@ reads "Xbox wireless adapter", Not responding, and asks the player to replug it 
 the adapter (`device::findXboxDongles`, `DongleHealth::NotResponding`).
 Shown on Fedora the same day with the adapter hung on port 3-2 (plan xbox-dongle).
 
+
+Also from the player, 2026-12-16 (Fedora PC): with a controller connected the adapter's light is on as
+expected, but after the PC was turned off or put to sleep (they do not remember which) the light
+stayed the same rather than following the PC. To check during the overnight test: whether the light
+is on or off while the PC sleeps with the new driver (radio stopped, wake-on-wireless off).
