@@ -103,4 +103,16 @@ reads no pads, so which player a pad is was read at openSU's virtual pads (BTN_S
   over?" on the host, Decline focused (frame); Let in, and the guest's A reached the host's seat's
   pad (`event21`) while the host pad's A reached nothing.
 
-Not yet shown between two machines.
+Between two machines on 2026-12-16: Fedora hosted (openSU 0.7.2-171, an ordinary run in a headless
+Gamescope, the player's own files and pairing), and the Ally was the guest (a hidden run, its own
+files). The two profiles are linked.
+
+- Remote: Fedora played Final Fantasy Adventure (mGBA) itself. The Ally's Play on it took the
+  host's seat without a question, as linked profiles do: Fedora logged "bazzite plays Final
+  Fantasy Adventure here over remote play as Player 1", and the Ally showed the game streamed.
+- Local: Fedora's Guide then listed Continue here and Kick bazzite. Continue here ended the Ally's
+  stream (both logged "Continued on fedora"), Fedora logged "the player here takes its seat in
+  Final Fantasy Adventure back from bazzite", and the Ally was back in its shell.
+
+The unlinked device's Ask to continue it here is not yet shown between two machines: these two
+profiles are linked, so the seat is taken without the question.
