@@ -95,9 +95,19 @@ ShortcutRouter::Keys ShortcutRouter::fromKeys(const input::KeySource& keys) {
     Keys result;
     for (const input::ActionEdge& edge : shortcuts_.keyEdges(keys, heldKeys_)) {
         result.any = true;
-        route(edge.action, edge.pressed, result.events);
+        if (input::buttonOf(edge.action)) {
+            route(edge.action, edge.pressed, result.events);
+        } else if (edge.pressed) {
+            result.actions.push_back(edge.action);
+        }
     }
     return result;
+}
+
+void ShortcutRouter::act(const std::vector<input::Action>& actions) {
+    for (const input::Action action : actions) {
+        perform(action, {});
+    }
 }
 
 std::vector<gamepad::Event> ShortcutRouter::fromPad(const std::vector<gamepad::Event>& events,

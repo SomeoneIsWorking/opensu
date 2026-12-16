@@ -49,11 +49,15 @@ class ShortcutRouter {
     struct Keys {
         /// The pad events the keys stand for.
         std::vector<gamepad::Event> events;
+        /// The other actions pressed, for `act` once the caller knows the keys are the shell's.
+        std::vector<input::Action> actions;
         /// Whether a shortcut key went down or up, whatever it does.
         bool any{false};
     };
 
     [[nodiscard]] Keys fromKeys(const input::KeySource& keys);
+    /// Does the actions `fromKeys` heard.
+    void act(const std::vector<input::Action>& actions);
     /// `events`, heard at `at`, less the chords, which are done here.
     [[nodiscard]] std::vector<gamepad::Event>
     fromPad(const std::vector<gamepad::Event>& events,

@@ -92,8 +92,11 @@ void ctrlTabOpensTheQuickMenu() {
     keys.keyDown(input::keys::LeftControl, false);
     keys.keyDown(input::keys::Tab, false);
     const app::ShortcutRouter::Keys heard = rig.router.fromKeys(keys);
-    expect(rig.quickMenus == 1 && heard.any && heard.events.empty(),
-           "Ctrl+Tab is the action, not a button");
+    expect(rig.quickMenus == 0 && heard.any && heard.events.empty() &&
+               heard.actions == std::vector<input::Action>{input::Action::QuickMenu},
+           "Ctrl+Tab is the action, not a button, and waits for the caller");
+    rig.router.act(heard.actions);
+    expect(rig.quickMenus == 1, "acting on it opens the quick menu");
 }
 
 void guidePlusAOpensTheQuickMenu() {

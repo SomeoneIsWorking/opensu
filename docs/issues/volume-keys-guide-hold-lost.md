@@ -50,8 +50,26 @@ game-time watcher both act on them.
 
 ## Power button
 
-2026-12-16 about 22:05 the player pressed the Ally's power button in openSU's session: the Ally went
-quiet (no ssh) and the player saw no sleep animation. To check once it is awake: whether logind
-suspended it (`HandlePowerKey`), as it should with no desktop to show an animation, or whether the
-key took another path. The power key comes from its own device (`Power Button`), not the Config or
-N-KEY devices, so it is likely a separate matter from the volume keys and the Guide hold.
+2026-12-16 about 22:05 the player pressed the Ally's power button briefly in openSU's session, and
+the Ally shut down: no sleep animation, no ssh, and it needed the player to power it on. Expected: a
+short press suspends, with openSU's own animation in its session; it must never power off. Top
+priority. To find from the last boot's journal: whether logind's `HandlePowerKey` ran (the image's
+or a kept Bazzite `logind.conf.d`), whether openSU's session failed to take the power key's
+inhibitor so logind's default ran, or whether some device (N-KEY, Config) sent `KEY_POWER`.
+
+Cause (journal of boot -1): logind's `HandlePowerKey` was systemd's default `poweroff`, and openSU's
+session, unlike Plasma's PowerDevil, takes no `handle-power-key` inhibitor: "Power key pressed short.
+Powering off..." at 22:03:11. The owner is the image's logind policy: opensu-os issue 26 ships
+`HandlePowerKey=suspend`. openSU draws no animation of its own on suspend yet; that is a separate
+feature, not built here.
+
+## Shortcuts acted on twice over a game
+
+Found proving the volume keys on the Ally (22:16, build 0.7.2-238): over a game one volume key press
+moved the volume two steps (55% to 65%), while in the shell it moved one. `ShortcutRouter::fromKeys`
+performed every non-button action (volume, quick menu) the moment the shell's window heard the key,
+and the window forwards its keys to the stage, where `session/game_keys` hears the same key and
+`handleGameKeys` performs it again. Every keyboard shortcut over a game fired twice (Ctrl+Tab opened
+and closed the quick menu). `fromKeys` now returns those actions and `ShellApp` acts on them only
+when the keys are the shell's: not while the stage has a game in front, where `handleGameKeys` owns
+them.

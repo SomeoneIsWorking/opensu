@@ -732,13 +732,15 @@ void ShellApp::handleKeyboard() {
         if (!guide.empty()) {
             remoteInput_.keepKeys();
         }
+        router_.act(keys.actions);
         handleEvents(guide);
         return;
     }
-    // The keys go to the stage; a game's shortcuts come through `handleGameKeys`, and over
-    // Steam's page only Guide stays here.
+    // The keys go to the stage; a game's shortcuts come through `handleGameKeys`, which hears
+    // these same keys there, and over Steam's page only Guide stays here.
     if (stageHasControls()) {
         if (!shell_.inGame()) {
+            router_.act(keys.actions);
             handleEvents(guide);
         }
         return;
@@ -746,6 +748,7 @@ void ShellApp::handleKeyboard() {
     if (!keys.events.empty()) {
         remoteInput_.keepKeys();
     }
+    router_.act(keys.actions);
     handleEvents(keys.events);
 }
 
