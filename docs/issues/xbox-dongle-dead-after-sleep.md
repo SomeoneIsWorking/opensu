@@ -91,3 +91,12 @@ the adapter's (and AMD USB devices') `power/wakeup` to enabled, which would have
 player removed it and replugged; the adapter now reads `wakeup=disabled`. Controller wake of the PC
 is given up for this test. Next: long sleeps, checked for `radio stopped, wake-on-wireless off` and
 no failed enumeration on port 3-2 after resume.
+
+2026-12-16, after the 19:44 replug: the adapter enumerated (device 11) and disconnected in the same
+second. Since then the kernel's `usb_hub_wq` worker (PID 660094) has spun at about 80% of a core.
+Port 3-2 still shows the device bound to the generic `usb` driver, with no interface. Reading its
+`product` attribute blocks, which is what hung psxport's SDL gamepad scan (libusb). There is no
+kernel message after the disconnect. The stack needs root (`sudo cat /proc/660094/stack`, a few
+times). Unknown so far: is it xone's disconnect (the fork 5e63462) or the USB core looping? The
+long-sleep test is void until the port is free. Clear it by unplugging the adapter, or by a reboot
+if that hangs.
