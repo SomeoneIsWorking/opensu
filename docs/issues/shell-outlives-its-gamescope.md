@@ -16,7 +16,7 @@ Expected: a shell that loses its display ends, so its unit or session ends with 
 
 ## Reproduced and traced (2026-12-16, Fedora, `scratch/i326/`)
 
-An ordinary run (shell at `f4a264e6f`'s parent) in the installed 0.7.2-177 Gamescope at 1280x720,
+An ordinary run (shell built from `f4a264e6f`'s tree) in the installed 0.7.2-177 Gamescope at 1280x720,
 Absolute Drift launched on the stage, then `kill -9` of that Gamescope: the unit stayed
 `deactivating (stop-sigterm)` with the shell and `gamescopereaper` alive; the stage ended and
 started again on its own. The shell's main thread (`gdb`, `shell-stacks.txt`) was blocked in
