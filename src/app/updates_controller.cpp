@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string_view>
+#include <utility>
 
 #include "ui/message_text.hpp"
 
@@ -70,6 +71,17 @@ std::string updateLine(const update::SelfUpdate::Status& status,
         break;
     }
     return "Download and install " + status.newest;
+}
+
+/// A game or emulator row's button: Update, else how far its update is.
+std::string updateButton(const std::optional<std::string>& updating) {
+    if (!updating) {
+        return "Update";
+    }
+    if (*updating == "Queued") {
+        return *updating;
+    }
+    return updating->empty() ? std::string{"Updating"} : "Updating (" + *updating + ")";
 }
 
 /// The start of a digest's hex.
@@ -176,6 +188,14 @@ void UpdatesController::service() {
     if (jobs_.flatpaks != nullptr && jobs_.flatpaks->service()) {
         refresh();
     }
+    // A game's or emulator's update moves on outside the pane: its button follows.
+    std::vector<GameUpdate> games = hooks_.games();
+    std::vector<EmulatorUpdate> emulators = hooks_.emulators();
+    if (games != gamesSeen_ || emulators != emulatorsSeen_) {
+        gamesSeen_ = std::move(games);
+        emulatorsSeen_ = std::move(emulators);
+        refresh();
+    }
 }
 
 std::size_t UpdatesController::pending() const {
@@ -237,7 +257,7 @@ ui::SettingsCategory UpdatesController::gamesTab() const {
     ui::SettingsCategory tab{std::string{gamesTabId}, "Games", {}};
     for (const GameUpdate& game : hooks_.games()) {
         tab.rows.push_back(ui::makeRow(std::string{gamePrefix} + game.id, RowKind::Action,
-                                       game.title, game.store, "Update"));
+                                       game.title, game.store, updateButton(game.updating)));
     }
     if (tab.rows.empty()) {
         tab.rows.push_back(ui::makeRow("games.none", RowKind::Info, "Every game is up to date",
@@ -255,7 +275,7 @@ ui::SettingsCategory UpdatesController::emulatorsTab() const {
     for (const EmulatorUpdate& update : hooks_.emulators()) {
         tab.rows.push_back(ui::makeRow(std::string{emulatorPrefix} + update.id, RowKind::Action,
                                        update.name, update.have + " to " + update.newest,
-                                       "Update"));
+                                       updateButton(update.updating)));
     }
     if (tab.rows.empty()) {
         tab.rows.push_back(
@@ -273,11 +293,14 @@ ui::SettingsCategory UpdatesController::emulatorsTab() const {
 void UpdatesController::updateEmulators() {
     std::size_t queued = 0;
     for (const EmulatorUpdate& update : hooks_.emulators()) {
-        if (const std::string refused = hooks_.updateEmulator(update.id); !refused.empty()) {
+        // One already downloading counts as queued without asking again.
+        const std::string refused =
+            update.updating ? std::string{} : hooks_.updateEmulator(update.id);
+        if (!refused.empty()) {
             hooks_.say("Couldn't update " + update.name + ". " + ui::sentence(refused), true);
-        } else {
-            ++queued;
+            continue;
         }
+        ++queued;
     }
     if (queued > 0) {
         hooks_.say(queued == 1
@@ -380,11 +403,25 @@ void UpdatesController::run(const std::string& id, int step) {
         updateEmulators();
     } else if (id.starts_with(emulatorPrefix)) {
         const std::string emulator = id.substr(emulatorPrefix.size());
+        const std::vector<EmulatorUpdate> updates = hooks_.emulators();
+        const auto found = std::ranges::find(updates, emulator, &EmulatorUpdate::id);
+        if (found != updates.end() && found->updating) {
+            // Already on its way: show where it runs.
+            hooks_.openDownload(emulator, true);
+            return;
+        }
         if (const std::string refused = hooks_.updateEmulator(emulator); !refused.empty()) {
             hooks_.say(ui::sentence(refused), true);
         }
     } else if (id.starts_with(gamePrefix)) {
-        hooks_.updateGame(id.substr(gamePrefix.size()));
+        const std::string game = id.substr(gamePrefix.size());
+        const std::vector<GameUpdate> updates = hooks_.games();
+        const auto found = std::ranges::find(updates, game, &GameUpdate::id);
+        if (found != updates.end() && found->updating) {
+            hooks_.openDownload(game, false);
+            return;
+        }
+        hooks_.updateGame(game);
     } else if (id == updateRowId && jobs_.self != nullptr) {
         jobs_.self->update();
     } else if (id == checkRowId && jobs_.self != nullptr) {

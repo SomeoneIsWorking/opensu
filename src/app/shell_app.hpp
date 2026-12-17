@@ -2080,8 +2080,10 @@ class ShellApp final {
                     for (const library::Game& game : games_) {
                         if (game.installed && game.updateAvailable &&
                             game.source != library::Source::Rom) {
+                            const DownloadsBoard& board = downloadsScreen_.board();
                             found.push_back(
-                                {game.id, game.title, std::string{library::label(game.source)}});
+                                {game.id, game.title, std::string{library::label(game.source)},
+                                 board.updating(game.id) ? board.progress(game.id) : std::nullopt});
                         }
                     }
                     return found;
@@ -2108,14 +2110,21 @@ class ShellApp final {
                 [this] {
                     std::vector<UpdatesController::EmulatorUpdate> found;
                     for (const EmulatorDownloads::Update& update : emulatorDownloads_.updates()) {
-                        found.push_back({update.id, emulatorDownloads_.nameOf(update.id),
-                                         update.have.version, update.newest.version});
+                        found.push_back(
+                            {update.id, emulatorDownloads_.nameOf(update.id), update.have.version,
+                             update.newest.version,
+                             downloadsScreen_.board().progress(emulatorDownloadKey(update.id))});
                     }
                     return found;
                 },
             .updateEmulator =
                 [this](const std::string& id) {
                     return emulatorDownloads_.start(id);
+                },
+            .openDownload =
+                [this](const std::string& id, bool emulator) {
+                    // A game's id is its row's key.
+                    openDownloads(emulator ? emulatorDownloadKey(id) : id);
                 },
             .show =
                 [this] {

@@ -105,7 +105,10 @@ class DownloadsController {
     void choose(DownloadsPane pane);
     /// Closes the screen with iiSU's Close sound.
     void close();
+    /// Whether the screen is open and not closing.
     [[nodiscard]] bool isOpen() const;
+    /// Whether it is open and the top screen.
+    [[nodiscard]] bool inFront() const;
     /// Reads every source into the board, takes Steam's answers and keeps the rows current. Main
     /// loop only.
     void service();
@@ -126,6 +129,11 @@ class DownloadsController {
     /// The rows for the control channel's `/state`.
     [[nodiscard]] std::vector<DownloadLine> lines() const;
 
+    /// The widget a newly shown Downloads screen starts on, empty for its tab.
+    [[nodiscard]] const std::string& firstFocus() const noexcept {
+        return firstFocus_;
+    }
+
   private:
     /// A Steam call that ran off the loop, and what came of it.
     struct SteamAnswer {
@@ -134,6 +142,8 @@ class DownloadsController {
         std::string refusal{};
     };
 
+    /// The open screen that is not closing, else null.
+    [[nodiscard]] const gpu2d::ui::Screen* screen() const;
     /// The romset list fetches as the board takes them; tells the player of each that ended.
     [[nodiscard]] std::vector<RomsetListLook> lookAtRomsetLists();
     /// Does `action` to `row` through its owner.
@@ -155,6 +165,7 @@ class DownloadsController {
     std::mutex mutex_;
     std::optional<SteamAnswer> answer_;
     bool asking_{false};
+    std::string firstFocus_;
     /// `RomsetLists::ended` as last seen, and the fetches then.
     std::uint64_t romsetListsEnded_{0};
     std::vector<library::roms::RomsetFetch> romsetFetches_;

@@ -30,7 +30,7 @@ class DownloadsScreen final : public gpu2d::ui::Screen {
     bool act(gpu2d::ui::Action action, gpu2d::ui::ActContext& context) override;
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
     [[nodiscard]] std::string initialFocus() const override {
-        return tabId();
+        return controller_.firstFocus().empty() ? tabId() : controller_.firstFocus();
     }
 
     /// The id of the chosen tab's widget.

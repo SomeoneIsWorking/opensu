@@ -122,6 +122,8 @@ struct DownloadRow {
 [[nodiscard]] std::string_view spelling(DownloadState state) noexcept;
 /// Whether the download is over.
 [[nodiscard]] bool ended(DownloadState state) noexcept;
+/// The row key of emulator, core or pack `id`'s download ("emulator:<id>").
+[[nodiscard]] std::string emulatorDownloadKey(const std::string& id);
 
 /// The emulator, core, shader pack or Wine runner downloading now.
 struct EmulatorLook {
@@ -226,6 +228,9 @@ class DownloadsBoard {
     /// What a game's own button shows of the job on row `key`: "Queued" while it waits, its
     /// percent once measured, else nothing.
     [[nodiscard]] std::string figure(std::string_view key) const;
+    /// Row `key`'s `figure` while its download is queued, downloading, paused or installing;
+    /// nothing once it is over or when there is no such row.
+    [[nodiscard]] std::optional<std::string> progress(std::string_view key) const;
 
     /// The player took the Steam download `key` off the queue: it leaves the list now and is not
     /// listed again while Steam still reports it.

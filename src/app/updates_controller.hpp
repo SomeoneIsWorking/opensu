@@ -2,10 +2,12 @@
 // applies here. Games lists the installed store games their store has a newer build of (S036)
 // and updates one the way its details page does, or all of them through `Installs`' queue;
 // Emulators lists the emulators, cores and packs openSU downloaded that have a newer version and
-// queues one or all of them in `EmulatorDownloads`; openSU shows this build, the newest release
-// and Update (`update::SelfUpdate`) where openSU can update itself; the OS shows the image
-// running, a newer one and the one staged (`update::OsImage`) on the openSU OS image; Flatpaks
-// lists the player's Flatpaks with newer builds (`update::FlatpakUpdates`). The pane is the
+// queues one or all of them in `EmulatorDownloads`; a game or emulator whose update is queued or
+// under way reads "Updating (42%)" or "Queued" and opens its download on the Downloads tab; openSU
+// shows this build, the newest release and Update (`update::SelfUpdate`) where openSU can update
+// itself; the OS shows the image running, a newer one and the one staged (`update::OsImage`) on
+// the openSU OS image; Flatpaks lists the player's Flatpaks with newer builds
+// (`update::FlatpakUpdates`). The pane is the
 // Downloads screen's Updates tab, which the downloads badge and Settings › About › Updates open.
 #pragma once
 
@@ -33,6 +35,11 @@ class UpdatesController final : public ui::RowActions {
         std::string title;
         /// The store's name ("Steam").
         std::string store;
+        /// While its update is queued or under way, how far it is ("42%", "Queued" or empty,
+        /// as `DownloadsBoard::figure`); nothing otherwise.
+        std::optional<std::string> updating{};
+
+        bool operator==(const GameUpdate&) const = default;
     };
 
     /// An emulator, core or pack openSU downloaded with a newer version out.
@@ -42,6 +49,10 @@ class UpdatesController final : public ui::RowActions {
         /// The version in use and the newest.
         std::string have;
         std::string newest;
+        /// While its download is queued or under way, how far it is, as `GameUpdate::updating`.
+        std::optional<std::string> updating{};
+
+        bool operator==(const EmulatorUpdate&) const = default;
     };
 
     /// The jobs that apply here; a null one's tab is left out.
@@ -64,6 +75,9 @@ class UpdatesController final : public ui::RowActions {
         std::function<std::vector<EmulatorUpdate>()> emulators;
         /// Starts or queues the download of `id`'s newest version; empty, else why not.
         std::function<std::string(const std::string& id)> updateEmulator;
+        /// Shows the Downloads screen's Downloads tab on the download of the game or emulator
+        /// `id` of `emulator`, for an update already queued or under way.
+        std::function<void(const std::string& id, bool emulator)> openDownload;
         /// Shows the Downloads screen on its Updates tab.
         std::function<void()> show;
         /// Whether the Downloads screen shows its Updates tab.
@@ -116,6 +130,9 @@ class UpdatesController final : public ui::RowActions {
     std::string chosen_{"games"};
     std::optional<std::vector<ui::SettingsCategory>> tabs_;
     bool stale_{false};
+    /// The game and emulator updates as last shown, so a change in their progress redraws them.
+    std::vector<GameUpdate> gamesSeen_;
+    std::vector<EmulatorUpdate> emulatorsSeen_;
 };
 
 } // namespace opensu::app

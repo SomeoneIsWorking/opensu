@@ -147,11 +147,23 @@ DownloadsController::~DownloadsController() {
     }
 }
 
-bool DownloadsController::isOpen() const {
+const gpu2d::ui::Screen* DownloadsController::screen() const {
     const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
-    return std::ranges::any_of(open, [](const gpu2d::ui::Screen* screen) {
-        return dynamic_cast<const DownloadsScreen*>(screen) != nullptr;
+    // A screen closed while a press is handled stays on the stack until the press is done; it is
+    // no longer open, so asking to open the screen then pushes a new one.
+    const auto found = std::ranges::find_if(open, [](const gpu2d::ui::Screen* screen) {
+        return dynamic_cast<const DownloadsScreen*>(screen) != nullptr && !screen->closing();
     });
+    return found == open.end() ? nullptr : *found;
+}
+
+bool DownloadsController::isOpen() const {
+    return screen() != nullptr;
+}
+
+bool DownloadsController::inFront() const {
+    const gpu2d::ui::Screen* shown = screen();
+    return shown != nullptr && shown == navigator_.top();
 }
 
 void DownloadsController::show(DownloadsPane pane) {
@@ -160,6 +172,7 @@ void DownloadsController::show(DownloadsPane pane) {
         sounds_.play(audio::Effect::Open);
         service();
         pane_ = pane;
+        firstFocus_.clear();
         navigator_.push(std::make_unique<DownloadsScreen>(*this, updates_, chrome_));
         return;
     }
@@ -182,21 +195,21 @@ void DownloadsController::open(const std::string& key) {
     const std::vector<DownloadsEntry>& shown = entries();
     const auto found = std::ranges::find(shown, key, &DownloadsEntry::key);
     if (!key.empty() && found != shown.end() && !found->actions.empty()) {
-        navigator_.focus(downloadButtonId(key, 0));
+        // A screen pushed during a press shows only after the press, when a
+        // focus asked now would already have gone: it starts there instead.
+        firstFocus_ = downloadButtonId(key, 0);
+        navigator_.focus(firstFocus_);
     }
 }
 
 void DownloadsController::close() {
-    const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
-    const auto found = std::ranges::find_if(open, [](const gpu2d::ui::Screen* screen) {
-        return dynamic_cast<const DownloadsScreen*>(screen) != nullptr;
-    });
-    if (found == open.end()) {
+    const gpu2d::ui::Screen* shown = screen();
+    if (shown == nullptr) {
         return;
     }
     // input-sound.md 3.4 Close: the player dismisses a panel.
     sounds_.play(audio::Effect::Close);
-    navigator_.closeFrom(**found);
+    navigator_.closeFrom(*shown);
 }
 
 void DownloadsController::service() {

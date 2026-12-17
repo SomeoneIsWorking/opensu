@@ -33,10 +33,6 @@ std::string keyOf(library::Source store, const std::string& id) {
     return "rom:" + id;
 }
 
-std::string emulatorKey(const std::string& id) {
-    return "emulator:" + id;
-}
-
 std::string runnerKey(const std::string& id) {
     return "wine:" + id;
 }
@@ -86,6 +82,10 @@ int group(DownloadState state) {
 }
 
 } // namespace
+
+std::string emulatorDownloadKey(const std::string& id) {
+    return "emulator:" + id;
+}
 
 bool ended(DownloadState state) noexcept {
     return state == DownloadState::Finished || state == DownloadState::Failed ||
@@ -255,6 +255,14 @@ bool DownloadsBoard::updating(std::string_view id) const {
     return row != nullptr && row->update && underWay(*row);
 }
 
+std::optional<std::string> DownloadsBoard::progress(std::string_view key) const {
+    const DownloadRow* row = find(key);
+    if (row == nullptr || !underWay(*row)) {
+        return std::nullopt;
+    }
+    return figure(key);
+}
+
 std::string DownloadsBoard::figure(std::string_view key) const {
     const DownloadRow* row = find(key);
     if (row == nullptr) {
@@ -300,7 +308,7 @@ void DownloadsBoard::update(const Sources& sources) {
     if (sources.steamReady) {
         applySteam(sources.steam, live);
     }
-    applyDownload(sources.emulator, sources.emulatorEnded, emulatorKey, live);
+    applyDownload(sources.emulator, sources.emulatorEnded, emulatorDownloadKey, live);
     applyDownload(sources.runner, sources.runnerEnded, runnerKey, live);
     applyRomsetLists(sources.romsetLists, live);
     applyCopies(sources.copies, live);
@@ -563,7 +571,7 @@ void DownloadsBoard::applyWaiting(const Sources& sources, std::set<std::string>&
         row.verify = job.work == Installs::Work::Verify;
     }
     for (const WaitingLook& download : sources.emulatorsWaiting) {
-        DownloadRow& row = wait(emulatorKey(download.id));
+        DownloadRow& row = wait(emulatorDownloadKey(download.id));
         row.kind = download.kind;
         row.id = download.id;
         row.title = download.name;

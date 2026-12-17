@@ -1475,7 +1475,10 @@ void ShellApp::closePages() {
 }
 
 void ShellApp::openDownloads(const std::string& key) {
-    closePages();
+    // Asked from Downloads' own Updates tab, the screen stays and shows its Downloads tab.
+    if (!downloadsScreen_.inFront()) {
+        closePages();
+    }
     downloadsScreen_.open(key);
 }
 

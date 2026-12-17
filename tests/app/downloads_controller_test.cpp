@@ -190,43 +190,68 @@ sleep 60
     std::vector<app::UpdatesController::GameUpdate> gameUpdates;
     std::vector<app::UpdatesController::EmulatorUpdate> emulatorUpdates;
     std::vector<std::string> emulatorsAsked;
+    std::vector<std::string> gamesAsked;
+    /// Whether opening a download closes the pages first even with Downloads in front.
+    bool closeFirst{false};
     int updateAlls{0};
     app::UpdatesController updates{
         ui.navigator,
         {},
-        app::UpdatesController::Hooks{.say =
-                                          [](const std::string& /*text*/, bool /*error*/) {
-                                          },
-                                      .games =
-                                          [this] {
-                                              return gameUpdates;
-                                          },
-                                      .updateGame =
-                                          [](const std::string& /*id*/) {
-                                          },
-                                      .updateGames =
-                                          [this] {
-                                              ++updateAlls;
-                                          },
-                                      .emulators =
-                                          [this] {
-                                              return emulatorUpdates;
-                                          },
-                                      .updateEmulator =
-                                          [this](const std::string& id) {
-                                              emulatorsAsked.push_back(id);
-                                              return std::string{};
-                                          },
-                                      .show =
-                                          [this] {
-                                              controller.show(app::DownloadsPane::Updates);
-                                          },
-                                      .shown =
-                                          [this] {
-                                              return controller.isOpen() &&
-                                                     controller.pane() ==
-                                                         app::DownloadsPane::Updates;
-                                          }}};
+        app::UpdatesController::Hooks{
+            .say =
+                [](const std::string& /*text*/, bool /*error*/) {
+                },
+            .games =
+                [this] {
+                    // As the shell has them: how far each update is
+                    // comes from the board.
+                    std::vector<app::UpdatesController::GameUpdate> out = gameUpdates;
+                    for (auto& game : out) {
+                        game.updating = controller.board().progress(game.id);
+                    }
+                    return out;
+                },
+            .updateGame =
+                [this](const std::string& id) {
+                    gamesAsked.push_back(id);
+                },
+            .updateGames =
+                [this] {
+                    ++updateAlls;
+                },
+            .emulators =
+                [this] {
+                    std::vector<app::UpdatesController::EmulatorUpdate> out = emulatorUpdates;
+                    for (auto& update : out) {
+                        update.updating =
+                            controller.board().progress(app::emulatorDownloadKey(update.id));
+                    }
+                    return out;
+                },
+            .updateEmulator =
+                [this](const std::string& id) {
+                    emulatorsAsked.push_back(id);
+                    return std::string{};
+                },
+            .openDownload =
+                [this](const std::string& id, bool emulator) {
+                    // The shell's openDownloads: from anywhere but the
+                    // Downloads screen in front, every page closes
+                    // first.
+                    if (closeFirst || !controller.inFront()) {
+                        controller.close();
+                        ui.navigator.clear();
+                    }
+                    controller.open(emulator ? app::emulatorDownloadKey(id) : id);
+                },
+            .show =
+                [this] {
+                    controller.show(app::DownloadsPane::Updates);
+                },
+            .shown =
+                [this] {
+                    return controller.isOpen() && controller.pane() == app::DownloadsPane::Updates;
+                }}};
     app::DownloadsController controller{
         ui.navigator,
         chrome,
@@ -426,6 +451,100 @@ void updatesAreATab(const fs::path& root) {
            "Update all queues every emulator update, in order");
     rig.controller.choose(app::DownloadsPane::Downloads);
     expect(!rig.updates.isOpen(), "the Downloads tab is not the Updates pane");
+}
+
+/// The button row `id` on the Updates tab `tab` reads.
+std::string buttonOf(app::UpdatesController& updates, const std::string& tab,
+                     const std::string& id) {
+    for (const ui::SettingsCategory& category : updates.tabs()) {
+        if (category.id != tab) {
+            continue;
+        }
+        for (const ui::SettingsRow& row : category.rows) {
+            if (row.id == id) {
+                return row.value;
+            }
+        }
+    }
+    test::fail("the Updates tab lists the row");
+}
+
+/// Presses A on row `id` of the Updates pane, as the player does.
+void pressRow(Rig& rig, const std::string& id) {
+    rig.ui.frame(1.0);
+    expect(rig.ui.navigator.focus(id), "the row is on the Updates tab");
+    rig.ui.frame(1.0);
+    rig.ui.navigator.act(Action::Accept);
+    rig.ui.frame(1.0);
+    rig.ui.frame(1.0);
+}
+
+void updateButtonFollowsItsDownload(const fs::path& root) {
+    Rig rig{root};
+    const std::string row = "game.epic:Fortnite";
+    rig.gameUpdates = {{"epic:Fortnite", "Fortnite", "Epic"}};
+    rig.updates.open("games", row);
+    rig.ui.frame(1.0);
+    rig.updates.service();
+    expect(buttonOf(rig.updates, "games", row) == "Update",
+           "a game with nothing under way reads Update");
+
+    expect(rig.installs.start(epicGame()).empty(), "the game's job starts");
+    rig.until(
+        [&rig] {
+            const DownloadRow* found = rig.controller.board().find("epic:Fortnite");
+            return found != nullptr && found->state == DownloadState::Downloading;
+        },
+        "the job shows as downloading once legendary reports progress");
+    rig.updates.service();
+    expect(buttonOf(rig.updates, "games", row) == "Updating (42%)",
+           "while its job runs the game's button reads Updating with the percent");
+
+    pressRow(rig, row);
+    expect(rig.gamesAsked.empty(), "pressing it does not ask for the update again");
+    expect(rig.controller.isOpen() && rig.controller.pane() == app::DownloadsPane::Downloads,
+           "pressing it keeps the screen open on its Downloads tab");
+    expect(rig.ui.navigator.focused() == app::downloadButtonId("epic:Fortnite", 0),
+           "with the game's download focused");
+
+    // Every page closed first, as from the details page: the screen is opened again, not left
+    // closing.
+    rig.closeFirst = true;
+    rig.updates.open("games", row);
+    pressRow(rig, row);
+    expect(rig.controller.isOpen() && rig.controller.pane() == app::DownloadsPane::Downloads &&
+               rig.ui.navigator.focused() == app::downloadButtonId("epic:Fortnite", 0),
+           "closing the pages first still leaves Downloads open on the game's download");
+    rig.closeFirst = false;
+
+    rig.emulatorUpdates = {{"emu", "Emu", "v1", "v2"}};
+    expect(rig.emulators.start("emu").empty(), "the emulator's download starts");
+    rig.controller.service();
+    rig.updates.open("emulators", "emulator.emu");
+    rig.ui.frame(1.0);
+    rig.updates.service();
+    const std::string emulator = buttonOf(rig.updates, "emulators", "emulator.emu");
+    expect(emulator == "Updating" || emulator.starts_with("Updating ("),
+           "while its download runs the emulator's button reads Updating");
+    rig.updates.run("emulators.all", 0);
+    expect(rig.emulatorsAsked.empty(), "Update all leaves the one already downloading");
+    pressRow(rig, "emulator.emu");
+    expect(rig.emulatorsAsked.empty() && rig.controller.pane() == app::DownloadsPane::Downloads &&
+               rig.ui.navigator.focused() == app::downloadButtonId("emulator:emu", 0),
+           "pressing it opens the emulator's download instead of asking again");
+
+    rig.press("emulator:emu", "Cancel");
+    rig.press("epic:Fortnite", "Cancel");
+    rig.until(
+        [&rig] {
+            (void)rig.installs.take();
+            return !rig.installs.running() &&
+                   rig.stateOf("emulator:emu") == DownloadState::Cancelled;
+        },
+        "both downloads end");
+    rig.updates.service();
+    expect(buttonOf(rig.updates, "games", row) == "Update",
+           "once the job is over the button reads Update again");
 }
 
 void steamButtonsCallSteam(const fs::path& root) {
@@ -686,6 +805,7 @@ int main() try {
         cancelReachesEachOwner(root / "cancel");
         cancelReachesACopy(root / "copy");
         updatesAreATab(root / "updates");
+        updateButtonFollowsItsDownload(root / "update-button");
         steamButtonsCallSteam(root / "steam");
         steamRefusalIsSaid(root / "refusal");
         figures();
