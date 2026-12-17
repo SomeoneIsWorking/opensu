@@ -9,6 +9,9 @@ namespace opensu::app {
 
 void TopBarClock::service(Clock::time_point now) {
     if (now < next_) {
+        if (power_.changed()) {
+            shell_.setBattery(battery_.read());
+        }
         return;
     }
     const auto wall = std::chrono::system_clock::now();
@@ -20,8 +23,8 @@ void TopBarClock::service(Clock::time_point now) {
     shell_.setClock(ui::ClockText::format(parts.tm_hour, parts.tm_min, hour24_));
     shell_.setDate(ui::ClockText::date(parts.tm_wday, parts.tm_mday, parts.tm_mon));
     next_ = now + ui::ClockText::untilNextMinute(parts.tm_sec, millisecond);
-    // STOPGAP: the battery is re-read on the clock's minute tick because opensu has no
-    // power_supply uevent listener standing in for iiSU's ACTION_BATTERY_CHANGED receiver.
+    // The level as it falls, which the kernel need not announce; a charger's change is announced.
+    static_cast<void>(power_.changed());
     shell_.setBattery(battery_.read());
 }
 

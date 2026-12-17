@@ -1,6 +1,7 @@
 // The system battery from SDL's power states, and ControllerBatteries against a fake
 // /sys/class/power_supply.
 #include "device/battery.hpp"
+#include "device/power_events.hpp"
 #include "support/test_main.hpp"
 
 #include <cstdio>
@@ -9,6 +10,7 @@
 #include <fstream>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace {
 
@@ -16,6 +18,7 @@ namespace fs = std::filesystem;
 using opensu::device::BatteryReader;
 using opensu::device::BatteryStatus;
 using opensu::device::ControllerBatteries;
+using opensu::device::PowerEvents;
 
 [[noreturn]] void fail(const char* what) {
     std::fprintf(stderr, "FAIL: %s\n", what);
@@ -94,9 +97,23 @@ void controllerBattery() {
 
 } // namespace
 
+void powerSupplyEvents() {
+    using namespace std::string_view_literals;
+    expect(PowerEvents::isPowerSupply(
+               "change@/devices/LNXSYSTM:00/ACPI0003:00/power_supply/AC0\0ACTION=change\0"
+               "SUBSYSTEM=power_supply\0POWER_SUPPLY_ONLINE=1"sv),
+           "a charger's change is a power supply's");
+    expect(!PowerEvents::isPowerSupply(
+               "add@/devices/virtual/input/input30\0ACTION=add\0SUBSYSTEM=input"sv),
+           "an input device's is not");
+    expect(!PowerEvents::isPowerSupply("ACTION=change\0SUBSYSTEM=power_supply_x"sv),
+           "nor a subsystem that only starts the same");
+}
+
 int main() try {
     controllerBattery();
     systemBattery();
+    powerSupplyEvents();
     std::printf("battery: all checks passed\n");
     return 0;
 } catch (...) {

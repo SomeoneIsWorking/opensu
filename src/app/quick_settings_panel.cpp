@@ -241,7 +241,8 @@ void QuickSettingsPanel::say(const std::string& text) const {
 
 std::string QuickSettingsPanel::status() {
     std::string line = hooks_.clock();
-    if (statusStale_ || line != statusClock_) {
+    // `changed` first: it drains what was heard even when the clock already asks for a read.
+    if (power_.changed() || statusStale_ || line != statusClock_) {
         statusStale_ = false;
         statusClock_ = line;
         batteryNow_ = battery_.read();

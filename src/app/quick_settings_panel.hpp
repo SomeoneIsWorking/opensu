@@ -23,6 +23,7 @@
 
 #include "audio/sdl_sound_player.hpp"
 #include "device/battery.hpp"
+#include "device/power_events.hpp"
 #include "device/wifi.hpp"
 #include "devices_controller.hpp"
 #include "keyboard_pad.hpp"
@@ -158,6 +159,7 @@ class QuickSettingsPanel final : public ui::RowActions {
     DevicesController& devices_;
     const ui::Chrome& chrome_;
     device::BatteryReader battery_;
+    device::PowerEvents power_;
     device::WifiReader wifi_;
     audio::SdlSoundPlayer& sounds_;
     Hooks hooks_;
