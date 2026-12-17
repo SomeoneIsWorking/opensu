@@ -778,7 +778,10 @@ void ShellApp::typeIntoField(const input::TextInput& typed) {
 }
 
 void ShellApp::handlePads() {
-    const std::vector<gamepad::Event> events = padOwner_.admit(pads_->takeEvents());
+    std::vector<gamepad::Event> taken = pads_->takeEvents();
+    // The gyro mouse's button is held in the game, where the shell is admitted none of them.
+    gyroPointer_.feed(taken);
+    const std::vector<gamepad::Event> events = padOwner_.admit(std::move(taken));
     for (const gamepad::Event& event : events) {
         shell_.inputDevice().notePad(event);
         if (roster_.note(event)) {
@@ -2240,6 +2243,46 @@ void ShellApp::sendStageInput() {
     }
 }
 
+void ShellApp::aimWithGyro() {
+    // Taken every frame, so a hold starts from the turn since its own press.
+    const std::map<std::string, gamepad::Turn> turns = pads_->takeTurns();
+    if (!launches_.running() || remotePlay_.streaming()) {
+        gyroGame_.clear();
+        gyroPointer_.bind({});
+        gameMouse_.reset();
+        gameMouseRefused_ = false;
+        return;
+    }
+    const library::Game& front = launches_.front();
+    if (front.id != gyroGame_) {
+        gyroGame_ = front.id;
+        gyroPointer_.bind(mappings_.forGame(front).gyroMice());
+    }
+    if (!gyroPointer_.bound() || !movesGameMouse(hostsGames_)) {
+        return;
+    }
+    const bool controls = shell_.inGame() && !guideMenu_.isOpen() && !menusBlocked() &&
+                          !shell_.screens().navigator().active();
+    if (!controls) {
+        gyroPointer_.release();
+        return;
+    }
+    const input::MouseNudge nudge = gyroPointer_.move(turns);
+    if (nudge == input::MouseNudge{} || gameMouseRefused_) {
+        return;
+    }
+    if (!gameMouse_) {
+        try {
+            gameMouse_ = openGameMouse(gameDisplay_);
+        } catch (const std::runtime_error& refused) {
+            lucent::error("pads", "the gyro mouse cannot reach the game: {}", refused.what());
+            gameMouseRefused_ = true;
+            return;
+        }
+    }
+    gameMouse_->nudge(nudge.dx, nudge.dy);
+}
+
 std::optional<gpu2d::TextureView> ShellApp::stagePicture() {
     if (!stageInFront()) {
         hostedPicture_.reset();
@@ -2491,6 +2534,7 @@ int ShellApp::run() {
         padOwner_.follow(focusFollow_.following(), focusFollow_.holder(),
                          display::takesPads(gameScreen_.mode()), window_->hasFocus());
         handlePads();
+        aimWithGyro();
         handleKeyboard();
         handlePointer();
         handleGameKeys();

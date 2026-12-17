@@ -52,6 +52,7 @@
 #include "game_backdrop.hpp"
 #include "game_launch.hpp"
 #include "game_match_controller.hpp"
+#include "game_mouse.hpp"
 #include "game_presentation.hpp"
 #include "game_screen.hpp"
 #include "game_settings.hpp"
@@ -66,6 +67,7 @@
 #include "host_services.hpp"
 #include "hosted_input.hpp"
 #include "hosted_picture.hpp"
+#include "input/gyro_pointer.hpp"
 #include "input/keyboard_bindings.hpp"
 #include "integration_options.hpp"
 #include "integration_settings.hpp"
@@ -413,6 +415,9 @@ class ShellApp final {
     [[nodiscard]] bool stageHasControls();
     /// Sends the keys and pointer to the game on the stage, or lets go of them while a menu is up.
     void sendStageInput();
+    /// Once a frame after the pads: the gyro mouse of the game in front (`input::GyroPointer`),
+    /// moving the stage's mouse while a pad holds its button and the game has the controls.
+    void aimWithGyro();
     /// Opens `url` in openSU's browser for `run`; false with `failure` when it cannot.
     [[nodiscard]] bool openWebPage(const std::string& url, const BrowserRun& run,
                                    std::string& failure);
@@ -629,6 +634,8 @@ class ShellApp final {
     bool stagePictureRefused_{false};
     /// The keyboard and mouse could not reach the stage in this game.
     bool stageInputRefused_{false};
+    /// The gyro mouse could not reach the stage in this game.
+    bool gameMouseRefused_{false};
     /// The stretch `loopCost_` counts.
     std::string_view loopStretch_;
     std::unique_ptr<GameBackdrop> gameBackdrop_;
@@ -640,6 +647,12 @@ class ShellApp final {
     FrameTiming frameTiming_;
     /// What the keyboard types into the game with; opened the first time it is asked for.
     std::unique_ptr<GameTyping> gameTyping_;
+    /// The gyro mouse of the game in front, and the game its buttons are bound for (empty to bind
+    /// again, as after the mappings change).
+    input::GyroPointer gyroPointer_;
+    std::string gyroGame_;
+    /// The stage's mouse the gyro moves; opened the first time it moves in a game.
+    std::unique_ptr<GameMouse> gameMouse_;
     /// openSU's browser on the stage; opened the first time a page is.
     /// The window the stage puts in front: the browser's, else the chosen game's.
     std::unique_ptr<StageFront> stageFront_{openStageFront(gameDisplay_)};
@@ -946,6 +959,7 @@ class ShellApp final {
                              },
                              [this] {
                                  settingsScreen_.refresh();
+                                 gyroGame_.clear();
                              },
                              [this] {
                                  std::vector<MappingEditor::Emulator> emulators;
@@ -958,6 +972,9 @@ class ShellApp final {
                                  return level.kind == settings::Layer::Kind::Global
                                             ? std::string{"All games"}
                                             : layerName(level, emulatorSettings_.catalog());
+                             },
+                             [this] {
+                                 return !pads_->motions().empty();
                              }},
         backButtons_};
     /// Copy saves over the details page; its backups under the state dir.

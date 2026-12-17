@@ -1,9 +1,11 @@
 // mapping_choices — what a mapping picker offers, in Steam Input's tabs: Controller buttons,
-// Keyboard keys, Frequent shortcuts (key combinations games use) and System functions (the shell
-// actions a chord performs). A button's picker has the first three, since only a chord performs an
-// action, and Remove when the level edited sets the button; a game chord's has all four and Remove;
-// a Guide chord's (the shell's own) has System functions alone, since a shell chord only performs
-// actions. The tiles carry the choices behind them, which the mapping editor applies.
+// Keyboard keys, Frequent shortcuts (key combinations games use), Mouse (the gyro as the mouse
+// while the button is held) and System functions (the shell actions a chord performs). A button's
+// picker has the first four, since only a chord performs an action, and Remove when the level
+// edited sets the button; a game chord's has all but Mouse, and Remove; a Guide chord's (the
+// shell's own) has System functions alone, since a shell chord only performs actions. The gyro
+// mouse's speed has a picker of its own. The tiles carry the choices behind them, which the mapping
+// editor applies.
 #pragma once
 
 #include <optional>
@@ -23,14 +25,34 @@ struct RemoveChoice {
     bool operator==(const RemoveChoice&) const = default;
 };
 
+/// The Mouse tab's tile: the gyro as the mouse while the button is held, at the speed the mapping
+/// has.
+struct GyroChoice {
+    bool operator==(const GyroChoice&) const = default;
+};
+
+/// A tile of the gyro mouse's speed, in percent.
+struct SpeedChoice {
+    int speed{100};
+
+    bool operator==(const SpeedChoice&) const = default;
+};
+
 /// What a tile picks.
-using MappingChoiceValue =
-    std::variant<input::PadOutput, input::Action, input::Combo, RemoveChoice>;
+using MappingChoiceValue = std::variant<input::PadOutput, input::Action, input::Combo, RemoveChoice,
+                                        GyroChoice, SpeedChoice>;
+
+/// The tile that picks what `output` is.
+[[nodiscard]] MappingChoiceValue choiceOf(const input::ButtonOutput& output);
 
 /// The tabs' names, in Steam Input's order.
 inline constexpr std::string_view controllerTab = "Controller buttons";
 inline constexpr std::string_view keyboardTab = "Keyboard keys";
 inline constexpr std::string_view shortcutsTab = "Frequent shortcuts";
+inline constexpr std::string_view mouseTab = "Mouse";
+inline constexpr std::string_view speedTab = "Gyro mouse speed";
+/// The Mouse tab's tile.
+inline constexpr std::string_view gyroTile = "Gyro as mouse while held";
 inline constexpr std::string_view systemTab = "System functions";
 
 /// The key combinations on Frequent shortcuts.
@@ -50,6 +72,8 @@ class MappingOffer {
     /// The button a Guide chord is held on: Guide, the pad buttons, then the back buttons `back`
     /// names.
     [[nodiscard]] static MappingOffer forHeld(input::BackNames back);
+    /// The gyro mouse's speeds (`input::gyroMouseSpeeds`).
+    [[nodiscard]] static MappingOffer forGyroSpeed();
 
     /// The picker for the `source` glyphs (or `label` without any), focused on `current` where it
     /// is offered, else on the first tile of the tab named `opening`, else on the first tile.

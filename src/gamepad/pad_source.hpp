@@ -19,6 +19,7 @@
 #include "event.hpp"
 #include "forward_map.hpp"
 #include "motion.hpp"
+#include "motion_turn.hpp"
 #include "pad_translator.hpp"
 #include "wii_pointer_range.hpp"
 
@@ -104,6 +105,11 @@ class PadSource {
     /// The motion each connected pad with motion sensors last reported, by `PadInfo::id`; empty
     /// where pads' motion is not read. Any thread.
     [[nodiscard]] virtual std::map<std::string, Motion> motions() const {
+        return {};
+    }
+    /// How far each pad with motion sensors turned since the last call, by `PadInfo::id`, its
+    /// gyro taken report by report (`TurnTally`); empty where pads' motion is not read.
+    [[nodiscard]] virtual std::map<std::string, Turn> takeTurns() {
         return {};
     }
     /// The battery of the connected pad `pad`, or nothing for a wired pad, one that does not say,

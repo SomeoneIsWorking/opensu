@@ -82,3 +82,9 @@ target_include_directories(stick_reach_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}
 opensu_warnings(stick_reach_test)
 add_test(NAME stick_reach COMMAND stick_reach_test)
 
+
+add_executable(motion_turn_test motion_turn_test.cpp)
+target_link_libraries(motion_turn_test PRIVATE opensu::pad)
+target_include_directories(motion_turn_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
+opensu_warnings(motion_turn_test)
+add_test(NAME motion_turn COMMAND motion_turn_test)

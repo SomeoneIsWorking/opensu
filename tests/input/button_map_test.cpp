@@ -95,6 +95,30 @@ void aButtonOrChordCanSendAKey() {
 #endif
 }
 
+void aButtonCanMakeTheGyroTheMouse() {
+    ButtonMap map;
+    expect(map.setButton(Button::R4, GyroMouse{}).empty() &&
+               map.output(Button::R4) == ButtonOutput{GyroMouse{100}},
+           "a back button can make the gyro the mouse while held, at 100% unless set");
+    expect(describe(map.output(Button::R4)) == "Gyro mouse, 100%", "and is named for it");
+    expect(map.setButton(Button::L4, GyroMouse{250}).empty() &&
+               map.gyroMice() == std::map<Button, GyroMouse>{{Button::L4, GyroMouse{250}},
+                                                             {Button::R4, GyroMouse{100}}},
+           "each such button is found with its speed");
+    expect(!map.setButton(Button::A, GyroMouse{0}).empty() &&
+               !map.setButton(Button::A, GyroMouse{fastestGyroMouse + 1}).empty(),
+           "a speed outside its range is refused");
+    const opensu::gamepad::ForwardMap forward = forwardMap(map, Shortcuts{});
+    expect(forward.outputOf(Button::R4).empty() && forward.keysOf(Button::R4).empty(),
+           "the pads send the game nothing for it: the shell moves the mouse");
+    ButtonMap game;
+    expect(game.setButton(Button::R4, PadOutput{Button::A}).empty(), "a game's own R4");
+    ButtonMap under = map;
+    under.overlay(game);
+    expect(under.gyroMice() == std::map<Button, GyroMouse>{{Button::L4, GyroMouse{250}}},
+           "a level over it takes the button back, button by button");
+}
+
 void thePadsGetButtonsAndPadChords() {
     Shortcuts shell;
     ButtonMap map = sending(Button::A, {Button::B});
@@ -213,6 +237,7 @@ void steamInputTakesTheGame() {
 int main() try {
     aMapTakesPadButtonsOnly();
     aButtonOrChordCanSendAKey();
+    aButtonCanMakeTheGyroTheMouse();
     thePadsGetButtonsAndPadChords();
     theNearestScopeApplies();
     steamInputTakesTheGame();

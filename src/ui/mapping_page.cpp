@@ -174,6 +174,19 @@ bool MappingPage::showTab(std::string_view name) {
     return true;
 }
 
+bool MappingPage::focusChoice(std::string_view label) {
+    if (mode_ != MappingMode::Picking) {
+        return false;
+    }
+    for (std::size_t i = 0; i < pick_.choices.size(); ++i) {
+        if (pick_.choices[i].label == label && onTab(pick_.choices[i], tab_)) {
+            choice_ = i;
+            return true;
+        }
+    }
+    return false;
+}
+
 void MappingPage::listen(std::string prompt) {
     prompt_ = std::move(prompt);
     mode_ = MappingMode::Listening;

@@ -72,6 +72,11 @@ ui::MappingChoice tileOf(const MappingChoiceValue& value, std::size_t tab, std::
             tile.tab = tab;
             if constexpr (std::is_same_v<Value, RemoveChoice>) {
                 tile.label = "Remove";
+            } else if constexpr (std::is_same_v<Value, GyroChoice>) {
+                tile.label = std::string{gyroTile};
+                tile.wide = true;
+            } else if constexpr (std::is_same_v<Value, SpeedChoice>) {
+                tile.label = std::to_string(choice.speed) + "%";
             } else if constexpr (std::is_same_v<Value, input::Action>) {
                 tile.label = std::string{input::label(choice)};
                 tile.wide = tile.label.size() > longLabel;
@@ -87,6 +92,16 @@ ui::MappingChoice tileOf(const MappingChoiceValue& value, std::size_t tab, std::
 }
 
 } // namespace
+
+MappingChoiceValue choiceOf(const input::ButtonOutput& output) {
+    if (std::holds_alternative<input::GyroMouse>(output)) {
+        return GyroChoice{};
+    }
+    if (const auto* combo = std::get_if<input::Combo>(&output)) {
+        return *combo;
+    }
+    return std::get<input::PadOutput>(output);
+}
 
 std::vector<input::Combo> frequentShortcuts() {
     return {input::Combo{keys::Escape},
@@ -166,8 +181,18 @@ MappingOffer MappingOffer::forButton(bool removable) {
     offer.add(input::PadOutput{Button::Select, Button::Start}, pad, buttonGroups);
     offer.addKeys(offer.addTab(keyboardTab));
     offer.addShortcuts(offer.addTab(shortcutsTab));
+    offer.add(GyroChoice{}, offer.addTab(mouseTab), 0);
     if (removable) {
         offer.add(RemoveChoice{}, ui::everyTab, removeGroup);
+    }
+    return offer;
+}
+
+MappingOffer MappingOffer::forGyroSpeed() {
+    MappingOffer offer;
+    const std::size_t tab = offer.addTab(speedTab);
+    for (const int speed : input::gyroMouseSpeeds) {
+        offer.add(SpeedChoice{speed}, tab, 0);
     }
     return offer;
 }

@@ -1,7 +1,7 @@
 ---
 id: 220
 title: Hold a button to aim with the gyro as a mouse
-status: planned
+status: done
 created: 2026-12-05
 ---
 
@@ -29,3 +29,28 @@ real motion pad's protocol, of which the DualShock 4 is the most widely read.
   pointer does), yaw to horizontal and pitch to vertical.
 - Bound from the mapping editor like other outputs, per game, per emulator and for every game.
 - A sensitivity setting beside it.
+
+## Status
+
+Built 2026-12-17. A button's picker has a Mouse tab with Gyro as mouse while held
+(`input::GyroMouse`, kept in `mappings.json` as `{"gyroMouse": {"speed": 150}}`), per game, per
+emulator and for every game, and the card shows Gyro mouse speed (25% to 400%; 100% is 10 mouse
+counts a degree) beside the buttons while one aims. The button sends the game nothing.
+
+How it moves the mouse:
+- The pad reader adds up each pad's gyro report by report over the reports' own timestamps
+  (`gamepad::TurnTally`, `PadSource::takeTurns`), so the turn does not depend on the shell's frame
+  rate. The Ally's motion node (asus-ally-pad, plan 337) reports at 200 Hz with timestamps, axes as
+  SDL's: x pitch, y yaw.
+- The shell follows the aiming buttons in the raw pad events, before its own controls take them
+  (`input::GyroPointer`), so M1 is seen while the game has the pad. While one is held and the game
+  has the controls, the turn moves the mouse: yaw to the left moves it left, the top tilted toward
+  the player moves it up, at the button's speed, parts of a count kept while it is held.
+- The motion goes to the game's Gamescope as relative pointer motion through its input emulation
+  (`app::GameMouse`, libei client `opensu-gyro-mouse`), as remote play's pointer does, so a game's
+  pointer lock keeps it.
+- A pad without a gyro moves nothing, and the card says so when no controller connected has one.
+- `/mapping/pick` picks a tile by its label (`button.r4 > Mouse > Gyro as mouse while held`).
+
+Not covered: a remote guest's gyro mouse (remote play carries the pad's motion to a DualShock 4
+seat instead), and chords (a gyro mouse is a held button's output).

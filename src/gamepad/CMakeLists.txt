@@ -2,7 +2,7 @@
 # `PadSource`: evdev on Linux, with uinput virtual pads a game reads while they are held; SDL's
 # gamepads elsewhere. The SDL backend is portable, so it is compiled on Linux too.
 add_library(opensu_pad STATIC
-    event.cpp chord_gate.cpp guide_stand_in.cpp forward_map.cpp direction_repeat.cpp sdl_pads.cpp sdl_guid.cpp
+    event.cpp chord_gate.cpp guide_stand_in.cpp forward_map.cpp motion_turn.cpp direction_repeat.cpp sdl_pads.cpp sdl_guid.cpp
     wii_pointer_range.cpp hall_correction.cpp pad_calibration.cpp calibration_log.cpp stick_reach.cpp)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_sources(opensu_pad PRIVATE pad_translator.cpp evdev_device.cpp uinput_write.cpp virtual_pad.cpp dualshock4_report.cpp uhid_device.cpp virtual_keyboard.cpp evdev_pads.cpp rumble_gain.cpp pad_rumble.cpp

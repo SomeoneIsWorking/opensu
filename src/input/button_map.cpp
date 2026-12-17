@@ -34,6 +34,14 @@ std::vector<std::uint16_t> keyCodes(const Combo& /*combo*/) {
 }
 #endif
 
+/// Why `output` cannot be kept, or empty.
+std::string refusal(const GyroMouse& output) {
+    return output.speed >= slowestGyroMouse && output.speed <= fastestGyroMouse
+               ? std::string{}
+               : "the gyro mouse's speed runs from " + std::to_string(slowestGyroMouse) + "% to " +
+                     std::to_string(fastestGyroMouse) + "%";
+}
+
 /// Why `output` cannot be sent, or empty.
 std::string refusal(const PadOutput& output) {
     for (const Button button : output) {
@@ -62,9 +70,16 @@ std::string describe(const PadOutput& output, BackNames back) {
     return text;
 }
 
+std::string describe(const GyroMouse& output) {
+    return "Gyro mouse, " + std::to_string(output.speed) + "%";
+}
+
 std::string describe(const ButtonOutput& output) {
     if (const auto* combo = std::get_if<Combo>(&output)) {
         return describe(*combo) + " key";
+    }
+    if (const auto* gyro = std::get_if<GyroMouse>(&output)) {
+        return describe(*gyro);
     }
     return describe(std::get<PadOutput>(output));
 }
@@ -87,6 +102,16 @@ bool removes(const ChordOutput& output) noexcept {
 ButtonOutput ButtonMap::output(Button button) const {
     const auto found = buttons_.find(button);
     return found == buttons_.end() ? ButtonOutput{PadOutput{button}} : found->second;
+}
+
+std::map<Button, GyroMouse> ButtonMap::gyroMice() const {
+    std::map<Button, GyroMouse> mice;
+    for (const auto& [button, output] : buttons_) {
+        if (const auto* gyro = std::get_if<GyroMouse>(&output)) {
+            mice.emplace(button, *gyro);
+        }
+    }
+    return mice;
 }
 
 const ChordOutput* ButtonMap::chord(const PadChord& chord) const {
@@ -175,6 +200,8 @@ gamepad::ForwardMap forwardMap(const ButtonMap& map, const Shortcuts& shell) {
         if (const auto* combo = std::get_if<Combo>(&output)) {
             forward.buttons[button] = {};
             forward.keys[button] = keyCodes(*combo);
+        } else if (std::holds_alternative<GyroMouse>(output)) {
+            forward.buttons[button] = {};
         } else {
             forward.buttons[button] = std::get<PadOutput>(output);
         }

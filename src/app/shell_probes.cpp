@@ -604,16 +604,37 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
             return refused(404, "the mapping card has no item " + parts.front() +
                                     "; its items: " + items);
         }
-        if (parts.size() > 1 && !shell_.mappingPage().showTab(parts[1])) {
+        ui::MappingPage& page = shell_.mappingPage();
+        // A picker of one tab is on it already.
+        const bool onlyTab =
+            parts.size() > 1 && page.picker().tabs.size() == 1 && page.picker().tabs[0] == parts[1];
+        if (parts.size() > 1 && !onlyTab && page.tabName() != parts[1] && !page.showTab(parts[1])) {
             std::string tabs;
-            for (const std::string& tab : shell_.mappingPage().picker().tabs) {
+            for (const std::string& tab : page.picker().tabs) {
                 tabs += (tabs.empty() ? "" : ", ") + tab;
             }
             return refused(404, "the picker has no tab " + parts[1] + "; its tabs: " + tabs);
         }
-        return done({{"mapping", shell_.mappingPage().state()},
-                     {"tab", shell_.mappingPage().tabName()},
-                     {"focus", shell_.mappingPage().focusName()}});
+        if (parts.size() > 2) {
+            if (!page.focusChoice(parts[2])) {
+                std::string tiles;
+                for (const ui::MappingChoice& choice : page.picker().choices) {
+                    if (ui::onTab(choice, page.tab())) {
+                        tiles += (tiles.empty() ? "" : ", ") + choice.label;
+                    }
+                }
+                return refused(404, "the tab has no tile " + parts[2] + "; its tiles: " + tiles);
+            }
+            // A on the tile picks it.
+            mappings_.act(gamepad::Button::A);
+            const ui::MappingItem* item = page.focused();
+            return done({{"mapping", page.state()},
+                         {"chosen", parts[2]},
+                         {"item", item == nullptr ? std::string{} : item->id},
+                         {"value", item == nullptr ? std::string{} : item->value}});
+        }
+        return done(
+            {{"mapping", page.state()}, {"tab", page.tabName()}, {"focus", page.focusName()}});
     }
     case Kind::BrowserOpen: {
         std::string failure;

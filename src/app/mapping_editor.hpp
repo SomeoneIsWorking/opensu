@@ -54,6 +54,9 @@ class MappingEditor {
         std::function<std::vector<Emulator>()> emulators;
         /// A level's name on its tab: "All games", "Game Boy Advance", "mGBA", "This game".
         std::function<std::string(const settings::Layer& level)> levelName;
+        /// Whether a connected controller has a gyro, which the gyro mouse needs; unset counts
+        /// as yes.
+        std::function<bool()> gyro{};
     };
 
     /// `shell` is the shortcut table, whose chords a game chord may not take, and `shellChords`
@@ -130,6 +133,10 @@ class MappingEditor {
     struct Held {
         bool operator==(const Held&) const = default;
     };
+    /// Picking the gyro mouse's speed.
+    struct Speed {
+        bool operator==(const Speed&) const = default;
+    };
 
     void open(Target target);
     /// The level edited.
@@ -168,6 +175,11 @@ class MappingEditor {
     void runGuideChordItem(const ui::MappingItem& item);
     /// Puts up what `button` can send.
     void pickButton(gamepad::Button button);
+    /// The gyro mouse's speed as the mapping shown has it: its first gyro mouse button's, else
+    /// 100%.
+    [[nodiscard]] int gyroSpeed() const;
+    /// What the page adds about the gyro mouse when no controller connected has a gyro.
+    [[nodiscard]] std::string gyroCaveat() const;
     /// Puts up what `chord` can do, with Remove when the mapping has it.
     void pickChord(const input::PadChord& chord);
     /// Puts up the action a Guide chord can perform, with Remove when the shell has it.
@@ -195,7 +207,7 @@ class MappingEditor {
     ChordCapture capture_;
     /// What the picker up picks for: a button, a chord, the Guide chords' held button, or the
     /// game's Steam Input.
-    std::variant<std::monostate, gamepad::Button, input::PadChord, Held> picking_;
+    std::variant<std::monostate, gamepad::Button, input::PadChord, Held, Speed> picking_;
     bool pickingSteam_{false};
     MappingOffer offer_;
     /// The button the Guide chords on the board are held on.

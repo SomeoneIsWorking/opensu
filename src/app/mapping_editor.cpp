@@ -26,6 +26,7 @@ constexpr std::string_view emulatorSetting = "mapping.emulator.";
 constexpr std::string_view steamSetting = "mapping.steamInput";
 constexpr std::string_view guideChordsSetting = "mapping.guideChords";
 constexpr std::string_view heldRow = "hold";
+constexpr std::string_view gyroRow = "gyro";
 constexpr std::string_view listeningPrompt = "Hold a button, then press another";
 constexpr std::string_view steamRefusal =
     "Steam Input has this game's controls. Turn it off here to map its buttons";
@@ -227,6 +228,10 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
         const std::string value =
             itself && !named.empty() ? std::string{named} : input::describe(output);
         const std::optional<settings::Layer> from = scopes_.sourceOf(inEffect(), button);
+        const bool gyro = std::holds_alternative<input::GyroMouse>(output);
+        const std::string does = itself ? "sends itself"
+                                 : gyro ? "moves the mouse with the gyro while held"
+                                        : "sends " + value;
         items.push_back(ui::MappingItem{
             std::string{buttonRow} + std::string{gamepad::name(button)},
             button,
@@ -238,9 +243,20 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
                                                               : std::vector<std::string>{},
             !itself,
             own != nullptr && own->buttons().contains(button),
-            mapped ? sourceLine(label, itself ? "sends itself" : "sends " + value, from,
-                                scopes_.sourceOf(over(), button))
+            mapped ? sourceLine(label, does, from, scopes_.sourceOf(over(), button)) +
+                         (gyro ? gyroCaveat() : std::string{})
                    : std::string{}});
+    }
+    if (const auto mice = map.gyroMice(); !mice.empty()) {
+        ui::MappingItem speed;
+        speed.id = gyroRow;
+        speed.trailing = true;
+        speed.label = "Gyro mouse speed";
+        speed.value = std::to_string(gyroSpeed()) + "%";
+        speed.source =
+            mapped ? "How far the mouse moves for each turn of the controller" + gyroCaveat()
+                   : std::string{};
+        items.push_back(std::move(speed));
     }
     for (const input::ChordMapping& mapping : map.chords()) {
         const auto* buttons = std::get_if<input::PadOutput>(&mapping.output);
@@ -453,11 +469,28 @@ void MappingEditor::runItem(const ui::MappingItem& item) {
     if (item.id == addRow) {
         capture_.begin();
         page_.listen(std::string{listeningPrompt});
+    } else if (item.id == gyroRow) {
+        picking_ = Speed{};
+        MappingOffer offer = MappingOffer::forGyroSpeed();
+        ui::MappingPick offered = offer.pick({}, std::string{speedTab}, SpeedChoice{gyroSpeed()});
+        pick(std::move(offer), std::move(offered));
     } else if (item.id.starts_with(buttonRow)) {
         pickButton(gamepad::buttonNamed(std::string_view{item.id}.substr(buttonRow.size())));
     } else if (const std::optional<input::PadChord> chord = chordOfId(item.id)) {
         pickChord(*chord);
     }
+}
+
+int MappingEditor::gyroSpeed() const {
+    const auto mice = shown().gyroMice();
+    return mice.empty() ? input::GyroMouse{}.speed : mice.begin()->second.speed;
+}
+
+std::string MappingEditor::gyroCaveat() const {
+    if (!hooks_.gyro || hooks_.gyro()) {
+        return {};
+    }
+    return " · no controller connected has a gyro, so it moves nothing";
 }
 
 void MappingEditor::runGuideChordItem(const ui::MappingItem& item) {
@@ -492,13 +525,9 @@ void MappingEditor::pickButton(Button button) {
     picking_ = button;
     const input::ButtonMap* own = scopes_.at(edited());
     MappingOffer offer = MappingOffer::forButton(own != nullptr && own->buttons().contains(button));
-    ui::MappingPick offered = offer.pick({std::string{input::glyphOf(button, back_)}},
-                                         std::string{gamepad::spokenName(button)},
-                                         std::visit(
-                                             [](const auto& value) {
-                                                 return MappingChoiceValue{value};
-                                             },
-                                             shown().output(button)));
+    ui::MappingPick offered =
+        offer.pick({std::string{input::glyphOf(button, back_)}},
+                   std::string{gamepad::spokenName(button)}, choiceOf(shown().output(button)));
     pick(std::move(offer), std::move(offered));
 }
 
@@ -565,7 +594,24 @@ void MappingEditor::choose() {
             if (const auto* buttons = std::get_if<input::PadOutput>(&*choice)) {
                 return map.setButton(*button, *buttons);
             }
-            return "a button sends buttons or keys";
+            if (std::holds_alternative<GyroChoice>(*choice)) {
+                return map.setButton(*button, input::GyroMouse{gyroSpeed()});
+            }
+            return "a button sends buttons or keys, or moves the mouse with the gyro";
+        });
+    } else if (const auto* speed = choice ? std::get_if<SpeedChoice>(&*choice) : nullptr;
+               speed != nullptr && std::holds_alternative<Speed>(picking_)) {
+        // Every gyro mouse button the page shows takes the speed at the level edited.
+        const auto mice = shown().gyroMice();
+        edit([&](input::ButtonMap& map) -> std::string {
+            for (const auto& mouse : mice) {
+                if (std::string refused =
+                        map.setButton(mouse.first, input::GyroMouse{speed->speed});
+                    !refused.empty()) {
+                    return refused;
+                }
+            }
+            return {};
         });
     } else if (const auto* chord = std::get_if<input::PadChord>(&picking_);
                choice && chord != nullptr) {
@@ -605,7 +651,10 @@ void MappingEditor::chooseFor(const input::PadChord& chord, const MappingChoiceV
         if (const auto* combo = std::get_if<input::Combo>(&choice)) {
             return map.setChord(chord, *combo);
         }
-        return map.setChord(chord, std::get<input::PadOutput>(choice));
+        if (const auto* buttons = std::get_if<input::PadOutput>(&choice)) {
+            return map.setChord(chord, *buttons);
+        }
+        return "a chord sends buttons or keys, or performs an action";
     });
 }
 

@@ -104,6 +104,7 @@ class EvdevPads final : public PadSource {
     /// Where each connected pad's sticks stand now, by `PadInfo::id`. Any thread.
     [[nodiscard]] std::map<std::string, PadAxes> axes() const override;
     [[nodiscard]] std::map<std::string, Motion> motions() const override;
+    [[nodiscard]] std::map<std::string, Turn> takeTurns() override;
 
     /// The kernel's power supply named after the pad's unique id (its Bluetooth address).
     [[nodiscard]] std::optional<device::BatteryStatus> battery(const PadInfo& pad) const override;
@@ -185,6 +186,8 @@ class EvdevPads final : public PadSource {
         /// Its motion sensors, read but never grabbed, and their last sample.
         std::optional<EvdevDevice> motion;
         Motion moved;
+        /// Whether the report being read carried its sensors' timestamp.
+        bool stamped{false};
         WiiPointer pointer;
         /// How a Wii Remote's devices read as a pad; nothing for another pad.
         std::optional<WiiRemoteLayout> layout;
@@ -390,6 +393,8 @@ class EvdevPads final : public PadSource {
     std::map<std::string, PadAxes> axes_;
     /// Each pad's motion at its sensors' last report.
     std::map<std::string, Motion> motions_;
+    /// Each pad's turn since `takeTurns` last took it.
+    std::map<std::string, TurnTally> turns_;
     std::vector<std::filesystem::path> keptNodes_;
     /// The kind of the kept virtual pads, while any are kept.
     std::optional<VirtualPad::Kind> keptKind_;

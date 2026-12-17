@@ -111,6 +111,8 @@ class MappingPage {
     bool stepTab(int step);
     /// Shows the tab named `name`; reports whether the picker has it.
     bool showTab(std::string_view name);
+    /// Focuses the picker's tile labelled `label` on the tab shown; false when it has none.
+    bool focusChoice(std::string_view label);
     /// Listens for a chord: the board dims under `prompt`.
     void listen(std::string prompt);
     [[nodiscard]] const std::string& prompt() const noexcept {

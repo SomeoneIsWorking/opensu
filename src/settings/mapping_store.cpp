@@ -39,6 +39,8 @@ constexpr const char* modifierKey = "modifier";
 constexpr const char* triggerKey = "trigger";
 constexpr const char* actionKey = "action";
 constexpr const char* keyKey = "key";
+constexpr const char* gyroMouseKey = "gyroMouse";
+constexpr const char* speedKey = "speed";
 
 json buttonsJson(const input::PadOutput& output) {
     json list = json::array();
@@ -51,10 +53,14 @@ json buttonsJson(const input::PadOutput& output) {
 json mapJson(const input::ButtonMap& map) {
     json buttons = json::object();
     for (const auto& [button, output] : map.buttons()) {
-        const auto* combo = std::get_if<input::Combo>(&output);
-        buttons[std::string{gamepad::name(button)}] =
-            combo != nullptr ? json{{keyKey, input::describe(*combo)}}
-                             : buttonsJson(std::get<input::PadOutput>(output));
+        json& kept = buttons[std::string{gamepad::name(button)}];
+        if (const auto* combo = std::get_if<input::Combo>(&output)) {
+            kept = json{{keyKey, input::describe(*combo)}};
+        } else if (const auto* gyro = std::get_if<input::GyroMouse>(&output)) {
+            kept = json{{gyroMouseKey, json{{speedKey, gyro->speed}}}};
+        } else {
+            kept = buttonsJson(std::get<input::PadOutput>(output));
+        }
     }
     json chords = json::array();
     for (const input::ChordMapping& mapping : map.chords()) {
@@ -96,7 +102,8 @@ class MapReader {
             if (button == Button::None || !sends) {
                 warn("button " + name +
                      (button == Button::None ? " is not a button"
-                                             : " does not send a list of buttons or a key"));
+                                             : " does not send a list of buttons, a key or the "
+                                               "gyro mouse"));
                 continue;
             }
             keep(map.setButton(button, *sends), "button " + name);
@@ -117,9 +124,26 @@ class MapReader {
 
     [[nodiscard]] static std::optional<input::ButtonOutput> buttonOutput(const json& value) {
         if (value.is_object()) {
+            if (const auto gyro = value.find(gyroMouseKey); gyro != value.end()) {
+                return gyroMouse(*gyro);
+            }
             return combo(value);
         }
         return padOutput(value);
+    }
+
+    [[nodiscard]] static std::optional<input::ButtonOutput> gyroMouse(const json& value) {
+        if (!value.is_object()) {
+            return std::nullopt;
+        }
+        const auto speed = value.find(speedKey);
+        if (speed == value.end()) {
+            return input::GyroMouse{};
+        }
+        if (!speed->is_number_integer()) {
+            return std::nullopt;
+        }
+        return input::GyroMouse{speed->get<int>()};
     }
 
     [[nodiscard]] static std::optional<input::PadOutput> padOutput(const json& value) {

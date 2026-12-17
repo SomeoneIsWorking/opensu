@@ -38,8 +38,9 @@ MappingScopes sample() {
     expect(global.setButton(Button::A, PadOutput{Button::B}).empty() &&
                global.setButton(Button::B, PadOutput{Button::A}).empty() &&
                global.setButton(Button::X, PadOutput{}).empty() &&
-               global.setButton(Button::L4, Combo{keys::Escape}).empty(),
-           "the global swap, and a back button sending Esc");
+               global.setButton(Button::L4, Combo{keys::Escape}).empty() &&
+               global.setButton(Button::R4, GyroMouse{150}).empty(),
+           "the global swap, a back button sending Esc and one making the gyro the mouse");
     scopes.set(Layer{}, global);
     ButtonMap emulator;
     expect(emulator.setChord(PadChord{Button::Select, Button::R1}, Action::SaveState).empty() &&
@@ -69,6 +70,24 @@ void roundTrip(const fs::path& dir) {
            "actions are kept by their settings spelling");
     expect(read(store.file()).find("\"Shift+F1\"") != std::string::npos,
            "keys are kept by their caps' names");
+    expect(read(store.file()).find("\"gyroMouse\"") != std::string::npos &&
+               read(store.file()).find("\"speed\": 150") != std::string::npos,
+           "the gyro mouse is kept with its speed");
+}
+
+void aGyroMouseReadsBack(const fs::path& dir) {
+    const MappingStore store{dir / "gyro" / "mappings.json"};
+    write(store.file(), R"({
+        "global": {"buttons": {"r4": {"gyroMouse": {}}, "l4": {"gyroMouse": {"speed": 300}},
+                               "r5": {"gyroMouse": {"speed": "fast"}},
+                               "l5": {"gyroMouse": {"speed": 5}}}}
+    })");
+    const MappingScopes loaded = store.load();
+    const ButtonMap* global = loaded.at(Layer{});
+    expect(global != nullptr &&
+               global->gyroMice() == std::map<Button, GyroMouse>{{Button::L4, GyroMouse{300}},
+                                                                 {Button::R4, GyroMouse{100}}},
+           "a gyro mouse without a speed is at 100%, a damaged or out of range one left out");
 }
 
 void damage(const fs::path& dir) {
@@ -126,6 +145,7 @@ int main() try {
         const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "mapping_store"};
         roundTrip(scratch.path());
         damage(scratch.path());
+        aGyroMouseReadsBack(scratch.path());
         aFailedSaveKeepsTheOldFile(scratch.path());
         std::printf("mapping_store: all checks passed\n");
         return 0;

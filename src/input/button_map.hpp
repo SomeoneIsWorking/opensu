@@ -1,12 +1,14 @@
 // button_map — one button mapping: what each pad button sends to the game, and the game chords (a
 // held modifier and a partner) with what each does. A button sends virtual pad buttons, one,
-// several pressed together, or none, or a keyboard key (`Combo`); a chord sends either of those
+// several pressed together, or none, a keyboard key (`Combo`), or the pad's gyro as the game's
+// mouse while it is held (`GyroMouse`); a chord sends pad buttons or a key,
 // or performs a shell action. A button left out sends itself. Kept at a setting layer, a map holds
 // only what that layer sets: `overlay` lays one over the layers under it, button by button and
 // chord by chord, and a chord sending nothing there takes away the one under it. Guide is openSU's
 // and is never mapped. `forwardMap` turns a mapping into what the held pads apply.
 #pragma once
 
+#include <array>
 #include <map>
 #include <set>
 #include <string>
@@ -23,9 +25,26 @@ namespace opensu::input {
 /// Virtual pad buttons pressed together; empty sends nothing.
 using PadOutput = std::set<gamepad::Button>;
 
-/// What a button sends: virtual pad buttons, or a keyboard key with the Ctrl, Shift and Alt it
-/// needs.
-using ButtonOutput = std::variant<PadOutput, Combo>;
+/// While its button is held, the pad's gyro moves the game's mouse: yaw across, pitch up and down
+/// (docs/plans/gyro-mouse-on-hold.md). The button sends nothing to the game.
+struct GyroMouse {
+    /// How fast, in percent of `gyroMouseCountsPerDegree`.
+    int speed{100};
+
+    bool operator==(const GyroMouse&) const = default;
+};
+
+/// The mouse counts one degree of turn moves at 100 percent.
+inline constexpr double gyroMouseCountsPerDegree = 10.0;
+/// The speeds offered, in percent.
+inline constexpr std::array gyroMouseSpeeds{25, 50, 75, 100, 150, 200, 300, 400};
+/// The speeds a mapping may keep, in percent.
+inline constexpr int slowestGyroMouse = 10;
+inline constexpr int fastestGyroMouse = 1000;
+
+/// What a button sends: virtual pad buttons, a keyboard key with the Ctrl, Shift and Alt it
+/// needs, or the gyro as the mouse while held.
+using ButtonOutput = std::variant<PadOutput, Combo, GyroMouse>;
 
 /// What a game chord does: presses virtual pad buttons, performs a shell action, or presses a
 /// keyboard key.
@@ -49,7 +68,9 @@ struct ChordMapping {
 /// "B", "Select + Start", "Nothing".
 [[nodiscard]] std::string describe(const PadOutput& output,
                                    BackNames back = gamepad::namedBackButtons);
-/// A pad output as `describe` names it, or "Esc key".
+/// "Gyro mouse, 150%".
+[[nodiscard]] std::string describe(const GyroMouse& output);
+/// A pad output as `describe` names it, "Esc key" or "Gyro mouse, 100%".
 [[nodiscard]] std::string describe(const ButtonOutput& output);
 /// A pad output as `describe` names it, the action's name, or "Esc key".
 [[nodiscard]] std::string describe(const ChordOutput& output);
@@ -67,6 +88,8 @@ class ButtonMap {
     }
     /// What `chord` does, or null when the mapping has no such chord.
     [[nodiscard]] const ChordOutput* chord(const PadChord& chord) const;
+    /// The buttons that make the gyro the mouse while held, with how fast.
+    [[nodiscard]] std::map<gamepad::Button, GyroMouse> gyroMice() const;
     /// Whether every button sends itself and there are no chords.
     [[nodiscard]] bool empty() const noexcept {
         return buttons_.empty() && chords_.empty();
@@ -97,7 +120,8 @@ class ButtonMap {
 
 /// What the held pads apply for `map`: its buttons and its chords that send pad buttons or keys,
 /// less the chords `shell` binds, which stay the shell's. Keys apply where pads are read through
-/// evdev; elsewhere a key output sends nothing.
+/// evdev; elsewhere a key output sends nothing. A gyro mouse button sends nothing to the game: the
+/// shell moves the mouse (`GyroPointer`).
 [[nodiscard]] gamepad::ForwardMap forwardMap(const ButtonMap& map, const Shortcuts& shell);
 
 } // namespace opensu::input

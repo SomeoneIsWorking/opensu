@@ -12,6 +12,7 @@
 #include <exception>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <optional>
 #include <set>
 #include <string>
@@ -200,6 +201,8 @@ struct Rig {
     input::Shortcuts shortcuts;
     std::vector<Said> said;
     int changes{0};
+    /// Whether a connected controller has a gyro.
+    bool gyro{true};
     int chordChanges{0};
     app::Preferences preferences;
     app::ShortcutEditor shellChords{shortcuts,
@@ -245,6 +248,9 @@ struct Rig {
                                           return std::string{"Libretro"};
                                       }
                                       return level.id;
+                                  },
+                                  [this] {
+                                      return gyro;
                                   }},
         back};
 };
@@ -285,10 +291,11 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
                rig.page.tabName() == "Controller buttons",
            "A puts up what the button can send, headed by its glyph, on what it sends now");
     expect(rig.page.picker().tabs == std::vector<std::string>{"Controller buttons", "Keyboard keys",
-                                                              "Frequent shortcuts"},
-           "in tabs: a button sends buttons or keys, and only a chord performs an action");
+                                                              "Frequent shortcuts", "Mouse"},
+           "in tabs: a button sends buttons or keys or aims with the gyro, and only a chord "
+           "performs an action");
     expect(rig.page.picker().choices.size() ==
-                   18 + input::bindableKeys().size() + app::frequentShortcuts().size() &&
+                   18 + input::bindableKeys().size() + app::frequentShortcuts().size() + 1 &&
                onTabShown(rig.page) == 18 && reachable(rig.page) == 18,
            "a tile per pad button, Nothing and Select + Start on the first, every one reachable");
     rig.editor.act(Button::R1);
@@ -301,7 +308,11 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
                reachable(rig.page) == app::frequentShortcuts().size(),
            "then the key combinations");
     rig.editor.act(Button::R1);
-    expect(rig.page.tabName() == "Frequent shortcuts", "RB stops at the last tab");
+    expect(rig.page.tabName() == "Mouse" && rig.current() == "Gyro as mouse while held" &&
+               reachable(rig.page) == 1,
+           "then the gyro mouse");
+    rig.editor.act(Button::R1);
+    expect(rig.page.tabName() == "Mouse", "RB stops at the last tab");
     rig.editor.act(Button::L1);
     rig.editor.act(Button::L1);
     rig.editor.act(Button::L1);
@@ -773,6 +784,77 @@ void anAllyNamesItsTwoBackButtons(const fs::path& dir) {
     expect(rig.row("chord.r4.a").label == "M1 + A", "on Guide's board it is M1 + A");
 }
 
+void m1AimsWithTheGyro(const fs::path& dir) {
+    Rig rig{dir, gamepad::allyBackButtons};
+    const library::Game game = romGame("rom:/r/Kirby.gba");
+    rig.editor.openGlobal();
+    expect(std::ranges::none_of(rig.page.items(),
+                                [](const ui::MappingItem& item) {
+                                    return item.id == "gyro";
+                                }),
+           "with no button aiming there is no gyro speed");
+    rig.focus("button.r4");
+    rig.editor.act(Button::A);
+    rig.choose("Gyro as mouse while held");
+    expect(rig.row("button.r4").value == "Gyro mouse, 100%" && rig.row("button.r4").changed &&
+               rig.row("button.r4").source ==
+                   "M1 moves the mouse with the gyro while held, set for All games",
+           "M1 aims with the gyro for every game, at 100%");
+    expect(rig.row("gyro").value == "100%" && rig.row("gyro").label == "Gyro mouse speed",
+           "and the gyro speed shows beside it");
+    expect(rig.editor.forGame(game).gyroMice() ==
+               std::map<Button, input::GyroMouse>{{Button::R4, input::GyroMouse{100}}},
+           "a game plays with it");
+
+    rig.focus("gyro");
+    rig.editor.act(Button::A);
+    expect(rig.page.state() == "picking" && rig.current() == "100%" &&
+               rig.page.picker().choices.size() == input::gyroMouseSpeeds.size(),
+           "A on the speed puts up the speeds, on the one in force");
+    rig.choose("150%");
+    expect(rig.row("gyro").value == "150%" && rig.row("button.r4").value == "Gyro mouse, 150%",
+           "the speed is kept with the button");
+    const input::MappingScopes saved = rig.onDisk();
+    const input::ButtonMap* kept = saved.at(settings::Layer{});
+    expect(kept != nullptr &&
+               kept->output(Button::R4) == input::ButtonOutput{input::GyroMouse{150}},
+           "and on disk");
+
+    rig.focus("button.l4");
+    rig.editor.act(Button::A);
+    rig.choose("Gyro as mouse while held");
+    expect(rig.row("button.l4").value == "Gyro mouse, 150%",
+           "a second aiming button takes the speed in force");
+
+    rig.gyro = false;
+    rig.editor.close();
+    rig.editor.openGame(game);
+    expect(
+        rig.row("button.r4")
+                .source.ends_with(" · no controller connected has a gyro, so it moves nothing") &&
+            rig.row("gyro").source.ends_with("so it moves nothing"),
+        "without a gyro connected, the page says it moves nothing");
+    rig.focus("gyro");
+    rig.editor.act(Button::A);
+    rig.choose("50%");
+    const input::MappingScopes savedForGame = rig.onDisk();
+    const input::ButtonMap* own = savedForGame.at(settings::Layer{Kind::Game, game.id});
+    expect(own != nullptr &&
+               own->gyroMice() ==
+                   std::map<Button, input::GyroMouse>{{Button::L4, input::GyroMouse{50}},
+                                                      {Button::R4, input::GyroMouse{50}}} &&
+               rig.editor.forGame(romGame("rom:/r/Other.gba")).gyroMice().at(Button::R4) ==
+                   input::GyroMouse{150},
+           "a game's own speed is set at its level, every game keeping theirs");
+    rig.focus("button.r4");
+    rig.editor.act(Button::A);
+    expect(rig.current() == "Gyro as mouse while held" && rig.page.tabName() == "Mouse",
+           "M1's picker opens on the gyro mouse it sends");
+    rig.choose("Remove");
+    expect(rig.row("button.r4").value == "Gyro mouse, 150%",
+           "Remove gives the game the button as every game has it");
+}
+
 } // namespace
 
 int main() try {
@@ -785,6 +867,7 @@ int main() try {
         steamInputRefusesTheMapping(scratch.path() / "steam");
         settingsControlsHoldsTheOtherScopes(scratch.path() / "settings");
         anAllyNamesItsTwoBackButtons(scratch.path() / "ally");
+        m1AimsWithTheGyro(scratch.path() / "gyro");
         guideChordsAreSetOnTheSameCard(scratch.path() / "guide");
         std::printf("mapping_editor: all checks passed\n");
         return 0;

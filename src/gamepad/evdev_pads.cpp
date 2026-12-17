@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cerrno>
+#include <chrono>
 #include <format>
 #include <ranges>
 #include <system_error>
@@ -200,6 +201,15 @@ std::map<std::string, PadAxes> EvdevPads::axes() const {
 std::map<std::string, Motion> EvdevPads::motions() const {
     const std::lock_guard lock{mutex_};
     return motions_;
+}
+
+std::map<std::string, Turn> EvdevPads::takeTurns() {
+    const std::lock_guard lock{mutex_};
+    std::map<std::string, Turn> turns;
+    for (auto& [id, tally] : turns_) {
+        turns.emplace(id, tally.take());
+    }
+    return turns;
 }
 
 std::vector<PadInfo> EvdevPads::connected() const {
@@ -701,10 +711,19 @@ void EvdevPads::readMotion(Pad& pad, const std::vector<PadEvent>& read) {
                 event.value, sensors.resolution(event.code), gyro ? gyroPerDegree : accelPerG);
         } else if (event.type == EV_MSC && event.code == MSC_TIMESTAMP) {
             pad.moved.timestampUs = static_cast<std::uint32_t>(event.value);
+            pad.stamped = true;
         } else if (event.type == EV_SYN && event.code == SYN_REPORT) {
+            if (!std::exchange(pad.stamped, false)) {
+                // Sensors without a timestamp are timed as they are read.
+                pad.moved.timestampUs = static_cast<std::uint32_t>(
+                    std::chrono::duration_cast<std::chrono::microseconds>(
+                        std::chrono::steady_clock::now().time_since_epoch())
+                        .count());
+            }
             {
                 const std::lock_guard lock{mutex_};
                 motions_[pad.id()] = pad.moved;
+                turns_[pad.id()].add(pad.moved);
             }
             if (!pad.live || pad.output == nullptr) {
                 continue;
@@ -875,6 +894,7 @@ void EvdevPads::drop(std::size_t index, std::vector<Event>& events) {
         axes_.erase(id);
         motions_.erase(id);
         wholePads_.erase(id);
+        turns_.erase(id);
         connectedIds_.erase(id);
         if (pad.lent && pad.made && reader_ == PadReader::Shell) {
             if (const auto kind = std::ranges::find(lentKinds_, pad.made->kind());
@@ -1633,6 +1653,7 @@ void EvdevPads::run(const std::stop_token& stop) {
             pads_[i]->motion.reset();
             const std::lock_guard lock{mutex_};
             motions_.erase(pads_[i]->id());
+            turns_.erase(pads_[i]->id());
         }
         for (const std::size_t i : std::views::reverse(looseGone)) {
             loose_.erase(loose_.begin() + static_cast<std::ptrdiff_t>(i));
