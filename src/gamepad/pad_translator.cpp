@@ -24,12 +24,13 @@ constexpr KeyButton forwardedKeys[] = {
 };
 
 /// The back buttons as an Xbox Elite pad's paddles, xpad's and InputPlumber's: P1 to P4 are
-/// R4, R5, L4 and L5. They reach the game only as what a mapping sends for them.
+/// R4, R5, L4 and L5; and as the kernel's grip buttons (the ROG Ally's M1 and M2, upper right
+/// and left). They reach the game only as what a mapping sends for them.
 constexpr KeyButton backKeys[] = {
-    {BTN_TRIGGER_HAPPY5, Button::R4},
-    {BTN_TRIGGER_HAPPY6, Button::R5},
-    {BTN_TRIGGER_HAPPY7, Button::L4},
-    {BTN_TRIGGER_HAPPY8, Button::L5},
+    {BTN_TRIGGER_HAPPY5, Button::R4}, {BTN_TRIGGER_HAPPY6, Button::R5},
+    {BTN_TRIGGER_HAPPY7, Button::L4}, {BTN_TRIGGER_HAPPY8, Button::L5},
+    {BTN_GRIPR, Button::R4},          {BTN_GRIPL, Button::L4},
+    {BTN_GRIPR2, Button::R5},         {BTN_GRIPL2, Button::L5},
 };
 
 /// Every button a mapping can take for a game: the virtual pad's and the back buttons.
@@ -160,9 +161,28 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
             return;
         }
         const bool pressed = in.value != 0;
-        if (in.code == BTN_MODE) {
+        if (in.code == KEY_PROG2) {
+            // A handheld's Guide held past its threshold, reported once with no release (the ROG
+            // Ally's): Guide is held for the next button, which plays its chord.
+            if (pressed && !guideLatched_) {
+                guideLatched_ = true;
+                keys_[Button::Guide] = true;
+                control(Button::Guide, true, edges);
+            }
+        } else if (in.code == BTN_MODE && guideLatched_) {
+            // A Guide tap lets the held Guide go.
+            if (!pressed) {
+                guideLatched_ = false;
+                latchPartner_ = Button::None;
+                keys_[Button::Guide] = false;
+                control(Button::Guide, false, edges);
+            }
+        } else if (in.code == BTN_MODE) {
             keys_[Button::Guide] = pressed;
             control(Button::Guide, pressed, edges);
+        } else if (in.code == KEY_PROG1) {
+            keys_[Button::QuickMenu] = pressed;
+            control(Button::QuickMenu, pressed, edges);
         } else if (in.code >= BTN_DPAD_UP && in.code <= BTN_DPAD_RIGHT) {
             // A d-pad reported as buttons becomes the hat the virtual pad has.
             dpad_[in.code] = pressed;
@@ -234,7 +254,29 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
             hatControls({EV_ABS, in.code, std::clamp(in.value, -1, 1)}, edges);
         }
     }
+    followLatch(edges);
     gate(forwarding_ == Forwarding::Game ? standIn_.feed(edges, at) : edges, forward, controls, at);
+}
+
+void PadTranslator::followLatch(std::vector<Event>& edges) {
+    for (std::size_t i = 0; i < edges.size() && guideLatched_; ++i) {
+        const Event& edge = edges[i];
+        if (edge.kind != Event::Kind::Button || edge.button == Button::Guide) {
+            continue;
+        }
+        if (edge.pressed) {
+            latchPartner_ = edge.button;
+        } else if (edge.button == latchPartner_) {
+            guideLatched_ = false;
+            latchPartner_ = Button::None;
+            keys_[Button::Guide] = false;
+            Event release;
+            release.kind = Event::Kind::Button;
+            release.button = Button::Guide;
+            release.pressed = false;
+            edges.insert(edges.begin() + static_cast<std::ptrdiff_t>(i) + 1, release);
+        }
+    }
 }
 
 void PadTranslator::gate(const std::vector<Event>& edges, std::vector<PadEvent>& forward,

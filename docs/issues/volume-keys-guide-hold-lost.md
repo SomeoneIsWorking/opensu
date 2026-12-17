@@ -87,3 +87,9 @@ sleep block (`agents-keep-awake`); no power-off.
 Left open: the Guide hold on the Ally's own button, which waits on opensu-os plan 25 (the MCU does
 not report the hold); the Start + Select stand-in holds Guide meanwhile. openSU has no animation of
 its own when the system suspends.
+
+## Guide hold (2026-12-17)
+
+opensu-os plan 25's `asus-ally-pad` reports the long press as `KEY_PROG2` (the chip sends it once,
+at its threshold), and openSU holds Guide from it until the next button is let go: hold Guide,
+then press the chord's button. Proof waits on the kernel in opensu-os's image.

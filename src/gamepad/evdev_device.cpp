@@ -16,7 +16,6 @@
 #include <unistd.h>
 
 #include "device/handheld.hpp"
-#include "handheld_buttons.hpp"
 #include "lucent/log.h"
 #include "virtual_pad.hpp"
 
@@ -165,6 +164,7 @@ EvdevDevice::EvdevDevice(int fd, const std::filesystem::path& node) : fd_{fd}, n
         product_ = id.product;
     }
     parent_ = parentOf(node);
+    wholeHandheld_ = device::wholeHandheldPad(node);
     if (parent_.empty() && !phys_.empty()) {
         parent_ = "phys:" + phys_;
     }
@@ -197,7 +197,7 @@ EvdevDevice::EvdevDevice(EvdevDevice&& other) noexcept
       phys_{std::move(other.phys_)}, uniq_{std::move(other.uniq_)}, vendor_{other.vendor_},
       product_{other.product_}, parent_{std::move(other.parent_)},
       capabilities_{std::move(other.capabilities_)}, motion_{other.motion_},
-      resolutions_{std::move(other.resolutions_)} {
+      wholeHandheld_{other.wholeHandheld_}, resolutions_{std::move(other.resolutions_)} {
 }
 
 EvdevDevice& EvdevDevice::operator=(EvdevDevice&& other) noexcept {
@@ -216,6 +216,7 @@ EvdevDevice& EvdevDevice::operator=(EvdevDevice&& other) noexcept {
         parent_ = std::move(other.parent_);
         capabilities_ = std::move(other.capabilities_);
         motion_ = other.motion_;
+        wholeHandheld_ = other.wholeHandheld_;
         resolutions_ = std::move(other.resolutions_);
     }
     return *this;
@@ -238,7 +239,8 @@ bool EvdevDevice::isPad(OwnVirtualPads own) const {
 }
 
 bool EvdevDevice::servable(OwnVirtualPads own) const {
-    return isPad(own) && !wiiRemotePart() && VirtualPad::servedNode(phys_).empty() &&
+    return isPad(own) && !wiiRemotePart() && !wholeHandheld_ &&
+           VirtualPad::servedNode(phys_).empty() &&
            !name_.starts_with(VirtualPad::serviceDualShock4Name);
 }
 
@@ -268,19 +270,6 @@ std::optional<EvdevDevice> EvdevDevice::openPad(const std::filesystem::path& nod
     try {
         EvdevDevice device{node};
         if (device.isPad(own)) {
-            return device;
-        }
-    } catch (const std::system_error& failure) {
-        warnUnlessExpected(failure);
-    }
-    return std::nullopt;
-}
-
-std::optional<EvdevDevice> EvdevDevice::openCompanion(const std::filesystem::path& node) {
-    try {
-        EvdevDevice device{node};
-        if (device::companionKeys(device.name_, device.vendor_, device.product_) &&
-            std::ranges::any_of(device.capabilities_.keys, &HandheldButtons::carries)) {
             return device;
         }
     } catch (const std::system_error& failure) {

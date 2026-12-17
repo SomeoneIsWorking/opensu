@@ -6,13 +6,16 @@
 // rescaled to the virtual pad's and a d-pad reported as buttons becomes the hat. Analogue triggers
 // are also L2 and R2 controls, with hysteresis. For a game openSU holds (`Forwarding::Game`),
 // Start and Select held together stand in for Guide (`GuideStandIn`) and Guide is never forwarded:
-// it belongs to opensu. For every program (`Forwarding::Everything`, opensu-pads) Guide and the
-// back buttons are forwarded as pressed and nothing stands in. What the virtual pad gets
-// passes a `ChordGate`, so a bound chord's buttons stay with opensu, while the controls carry
-// every edge. The game's mapping (`ForwardMap`) applies to the virtual pad only: a button presses
-// its mapped buttons, a tap of a modifier taps them, and a game chord holds its buttons while its
-// partner is down. A mapped keyboard key goes to `forward` as its evdev key (below BTN_MISC), for
-// the reader to send on a virtual keyboard. Pure state, so it is tested without devices.
+// it belongs to opensu. A handheld's Guide long press (`KEY_PROG2`, the ROG Ally's, which reports
+// no hold) holds Guide until the next button is let go, so that button plays Guide's chord; its
+// quick settings button (`KEY_PROG1`) is the `QuickMenu` control. For every program
+// (`Forwarding::Everything`, opensu-pads) Guide and the back buttons are forwarded as pressed and
+// nothing stands in. What the virtual pad gets passes a `ChordGate`, so a bound chord's buttons
+// stay with opensu, while the controls carry every edge. The game's mapping (`ForwardMap`) applies
+// to the virtual pad only: a button presses its mapped buttons, a tap of a modifier taps them, and
+// a game chord holds its buttons while its partner is down. A mapped keyboard key goes to `forward`
+// as its evdev key (below BTN_MISC), for the reader to send on a virtual keyboard. Pure state, so
+// it is tested without devices.
 #pragma once
 
 #include <chrono>
@@ -168,12 +171,17 @@ class PadTranslator {
     /// Whether any source of keyboard key `code` holds it.
     [[nodiscard]] bool keyDown(std::uint16_t code) const;
     void control(Button button, bool pressed, std::vector<Event>& controls);
+    /// While a long press holds Guide, lets it go after the button pressed next is let go.
+    void followLatch(std::vector<Event>& edges);
     void hatControls(const PadEvent& axis, std::vector<Event>& controls);
     void stickControls(const PadEvent& axis, std::vector<Event>& controls);
 
     PadCapabilities physical_;
     Forwarding forwarding_;
     GuideStandIn standIn_;
+    /// A Guide long press holds Guide (`followLatch`), and the button that plays its chord.
+    bool guideLatched_{false};
+    Button latchPartner_{Button::None};
     ChordGate gate_;
     ChordTriggers chords_;
     ForwardMap map_;

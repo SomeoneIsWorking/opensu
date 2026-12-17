@@ -59,8 +59,9 @@ class AndroidPackageInstaller final : public PackageInstaller {
 
 } // namespace
 
-std::unique_ptr<PackageInstaller> systemPackageInstaller(const std::filesystem::path& /*executable*/,
-                                                         const std::filesystem::path& /*program*/) {
+std::unique_ptr<PackageInstaller>
+systemPackageInstaller(const std::filesystem::path& /*executable*/,
+                       const std::filesystem::path& /*program*/) {
     return std::make_unique<AndroidPackageInstaller>();
 }
 

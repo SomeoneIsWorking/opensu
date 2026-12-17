@@ -92,4 +92,7 @@ def place(prefix: Path, version: str) -> None:
     for icon in sorted((tree / ICONS).iterdir()):
         shutil.copyfile(icon, icons / icon.name)
     if removed := remove_old_assets(prefix, tree):
-        print(f"- {len(removed)} shipped copies the old layout left in {prefix / ASSETS}", flush=True)
+        print(
+            f"- {len(removed)} shipped copies the old layout left in {prefix / ASSETS}",
+            flush=True,
+        )

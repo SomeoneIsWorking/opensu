@@ -35,11 +35,6 @@ class EvdevDevice {
     [[nodiscard]] static std::optional<EvdevDevice> openMotion(const std::filesystem::path& node);
     [[nodiscard]] static std::optional<EvdevDevice> openPad(const std::filesystem::path& node,
                                                             OwnVirtualPads own);
-    /// A handheld's companion keys at `node` (`device::companionKeys`) that carry one of its
-    /// buttons (`HandheldButtons::carries`); nothing for another device or one this user cannot
-    /// open.
-    [[nodiscard]] static std::optional<EvdevDevice>
-    openCompanion(const std::filesystem::path& node);
 
     /// What a device's phys starts with to be left alone: never grabbed or read, such as another
     /// program's test pad.
@@ -49,8 +44,8 @@ class EvdevDevice {
     /// Steam made from one nor a device marked `leftAlonePhys`; openSU's own virtual pads
     /// count only when `own` reads them.
     [[nodiscard]] bool isPad(OwnVirtualPads own) const;
-    /// A pad opensu-pads serves: a gamepad `isPad(own)` takes, not a Wii Remote's part nor one of
-    /// the service's own pads.
+    /// A pad opensu-pads serves: a gamepad `isPad(own)` takes, not a Wii Remote's part, one of
+    /// the service's own pads nor a handheld's pad the kernel presents whole (`wholeHandheld`).
     [[nodiscard]] bool servable(OwnVirtualPads own) const;
     /// Whether the event or joystick node `node` belongs to a pad opensu-pads serves
     /// (`servable`), which udev keeps the session's programs from (`opensu-pads --udev`).
@@ -87,6 +82,11 @@ class EvdevDevice {
         return product_;
     }
     /// Whether it reports motion (INPUT_PROP_ACCELEROMETER) rather than controls.
+    /// A handheld's built-in pad that the kernel presents as one device with all its buttons and
+    /// its motion sensors (`device::wholeHandheldPad`): games read it, and its motion, themselves.
+    [[nodiscard]] bool wholeHandheld() const noexcept {
+        return wholeHandheld_;
+    }
     [[nodiscard]] bool isMotion() const noexcept {
         return motion_;
     }
@@ -136,6 +136,7 @@ class EvdevDevice {
     std::filesystem::path parent_;
     PadCapabilities capabilities_;
     bool motion_{false};
+    bool wholeHandheld_{false};
     std::map<std::uint16_t, std::int32_t> resolutions_;
 };
 

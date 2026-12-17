@@ -111,22 +111,16 @@ does and each controller keeps one node, "openSU pad", in every state.
   `settings.json` through the shell's parser (`settings/pad_calibration_setting`); Vibration
   strength is the global layer of `game-settings.json` (`settings::resolveRumble`). With no one at
   the seat the pads take the defaults.
-- The Ally's two buttons: a handheld's companion key device (`device::companionKeys`: "ASUS ROG
-  Ally Config", 0b05:1abe) is opened and grabbed beside the pads, and its keys are fed to the
-  built-in pad's translator as presses: `KEY_F16` is a Guide tap, `KEY_PROG1` a Guide + A tap (the
-  quick menu's chord, in openSU and in Steam), each step 80 ms apart as the driver plays its own
-  Guide + A. The Ally X carries the same keys on its pad, which are read the same way. The
-  built-in pad is the one on a fixed USB port (sysfs `removable`); without one, the first pad.
-- M1 and M2: hid_asus_ally sends them as keys no driver maps. The service has the MCU send them as
-  `KEY_F14` (M1) and `KEY_F15` (M2) through the driver's `btn_m1/remap`, `btn_m2/remap` and
-  `apply_all` beside the Config device (`device::mapBackButtons`), each time it opens the device,
-  so a wake that resets the MCU is answered. The N-KEY keyboard ("ASUSTeK Computer Inc. N-KEY
-  Device") that carries them is a companion too: grabbed, M1 held as L4 and M2 as R4 on the
-  built-in pad for as long as they are down, and its other keys sent on through a virtual keyboard
-  so the desktop still gets them.
+- The ROG Ally (RC71L): opensu-os's kernel driver `asus-ally-pad` (opensu-os plan 25) presents
+  its pad, both buttons beside the screen (Guide `BTN_MODE`, quick settings `KEY_PROG1`, Guide's
+  long press `KEY_PROG2`), M1 and M2 (`BTN_GRIPR`, `BTN_GRIPL`) and the gyro (a motion node sharing
+  the pad's unique id) as one pad. The service serves no virtual pad for it and leaves it with its
+  `uaccess`, so every program reads it whole with its motion, which no uinput pad can carry
+  (plan 337). The shell borrows it and grabs it only while openSU's menus have it
+  (`device::wholeHandheldPad`, `EvdevDevice::wholeHandheld`). With it, openSU merges no companion
+  devices: no Config device, no N-KEY keyboard grab, no remap files.
 - Hot-plug: `EvdevPads` watches the input directory; a pad that appears is grabbed and served, one
-  that leaves takes its service pad with it, and a companion device that appears after a wake is
-  opened then.
+  that leaves takes its service pad with it.
 - The shell: while `/run/opensu-pads/pads.lock` is held (flock), the shell opens neither the
   gamepads the service serves nor the service pads; it borrows them through the session above.
   The shell's own virtual pads (kept pads, a guest's seat) carry openSU's mark, which the service
@@ -144,17 +138,20 @@ does and each controller keeps one node, "openSU pad", in every state.
   pad list, with and without the service.
 - A program outside openSU on opensu-os sees only "openSU pad" for each controller.
 - The Ally's left button opens openSU's Guide menu, its right button the Quick menu, in openSU and
-  in a game; a program outside openSU sees Guide. M1 and M2 are L4 and R4.
+  in a game; a program outside openSU sees Guide. M1 and M2 are R4 and L4.
 - A calibrated stick rests at centre in a program outside openSU and in openSU's games, without
   being calibrated twice.
 
 ## Progress
 
 - Built: the system service, the udev classifier and rule, the seat user's settings with
-  Vibration strength, M1 and M2, the companion's key forwarding, the hand-over session (the shell
+  Vibration strength, the hand-over session (the shell
   borrowing every controller, driving its service pad under each claim, the service taking them
   up again when the shell ends), the id choice (`tests/gamepad/pads_test` `theServiceServesEveryProgram` and
-  `theServiceTakesAPadOnceFree`, `handheld_buttons_test`, `pad_rumble_test`, `rumble_gain_test`).
+  `theServiceTakesAPadOnceFree`, `pad_rumble_test`, `rumble_gain_test`).
+- 2026-12-17: the Ally's companion devices replaced by opensu-os's `asus-ally-pad` driver, which
+  the service leaves to every program (`pad_translator_test` `theAllysOwnButtons`,
+  `aGuideLongPressHoldsGuideForTheNextButton`).
 - Shown on the Ally on 2026-12-16 (opensu-os ee56790, openSU 34fef307): the service runs at boot,
   the X-Box 360 pad carries `OPENSU_PADS_SERVED=1` with no ACL for the seat's user, who cannot
   open it, and SDL lists one pad, "openSU pad" 045e:02ea, without openSU, with openSU (which logs
@@ -172,7 +169,4 @@ does and each controller keeps one node, "openSU pad", in every state.
 
 - A session stays with the user who opened it when another user takes the seat, until it closes.
 
-- Which of M1 and M2 is the left one is not confirmed on the device.
-- The second press of the same Ally button may not reach evdev (issue 314); if seen, the fix is
-  the driver reporting each press's release.
 - A wheel or flight stick the service does not serve keeps its `uaccess` and is read directly.

@@ -17,17 +17,17 @@ struct NamedKey {
 };
 
 constexpr std::array<NamedKey, 25> namedKeys{{
-    {keys::Menu, "Menu"},     {keys::Up, "Up"},
-    {keys::Down, "Down"},     {keys::Left, "Left"},
-    {keys::Right, "Right"},   {keys::Enter, "Enter"},
-    {keys::Space, "Space"},   {keys::Escape, "Esc"},
-    {keys::Tab, "Tab"},       {keys::Backspace, "Backspace"},
-    {keys::LeftBracket, "["}, {keys::RightBracket, "]"},
-    {keys::Slash, "/"},       {keys::Comma, ","},
-    {keys::Period, "."},      {keys::Semicolon, ";"},
-    {keys::Minus, "-"},       {keys::Equal, "="},
-    {keys::Home, "Home"},     {keys::End, "End"},
-    {keys::PageUp, "PageUp"}, {keys::PageDown, "PageDown"},
+    {keys::Menu, "Menu"},         {keys::Up, "Up"},
+    {keys::Down, "Down"},         {keys::Left, "Left"},
+    {keys::Right, "Right"},       {keys::Enter, "Enter"},
+    {keys::Space, "Space"},       {keys::Escape, "Esc"},
+    {keys::Tab, "Tab"},           {keys::Backspace, "Backspace"},
+    {keys::LeftBracket, "["},     {keys::RightBracket, "]"},
+    {keys::Slash, "/"},           {keys::Comma, ","},
+    {keys::Period, "."},          {keys::Semicolon, ";"},
+    {keys::Minus, "-"},           {keys::Equal, "="},
+    {keys::Home, "Home"},         {keys::End, "End"},
+    {keys::PageUp, "PageUp"},     {keys::PageDown, "PageDown"},
     {keys::VolumeUp, "VolumeUp"}, {keys::VolumeDown, "VolumeDown"},
     {keys::Mute, "Mute"},
 }};

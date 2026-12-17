@@ -636,6 +636,14 @@ void ShellApp::handleEvents(const std::vector<gamepad::Event>& incoming) {
     const std::vector<gamepad::Event> events = router_.fromPad(incoming);
     const bool remote = remoteHasControls();
     for (const gamepad::Event& event : events) {
+        // A handheld's quick settings button, in every screen and game.
+        if (event.kind == gamepad::Event::Kind::Button &&
+            event.button == gamepad::Button::QuickMenu) {
+            if (event.pressed) {
+                router_.act({input::Action::QuickMenu});
+            }
+            continue;
+        }
         if (remote && event.kind == gamepad::Event::Kind::Button &&
             event.button != gamepad::Button::Guide) {
             remoteInput_.button(event);

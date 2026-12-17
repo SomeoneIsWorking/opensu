@@ -51,8 +51,6 @@ enum class LentRole : std::uint8_t {
     Motors,
     /// Its motion sensors.
     Motion,
-    /// A handheld's companion key device, grabbed.
-    Companion,
     /// The controller's service pad: its uinput descriptor, or its uhid one for a DualShock 4.
     Output,
 };

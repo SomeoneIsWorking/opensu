@@ -130,6 +130,40 @@ void aSonyPadsFacesAreByPosition() {
     expect(reports(feed(xbox, {{EV_KEY, BTN_X, 1}}), Button::X, true), "xpad's BTN_X is X");
 }
 
+void theAllysOwnButtons() {
+    PadCapabilities ally = dualSense();
+    ally.keys.insert({BTN_GRIPL, BTN_GRIPR, KEY_PROG1, KEY_PROG2});
+    PadTranslator pad{ally};
+    Run run = feed(pad, {{EV_KEY, BTN_GRIPR, 1}, {EV_KEY, BTN_GRIPL, 1}});
+    expect(reports(run, Button::R4, true) && reports(run, Button::L4, true),
+           "the kernel's grip buttons are the upper back buttons, M1 on the right");
+    feed(pad, {{EV_KEY, BTN_GRIPR, 0}, {EV_KEY, BTN_GRIPL, 0}});
+    run = feed(pad, {{EV_KEY, KEY_PROG1, 1}, {EV_KEY, KEY_PROG1, 0}});
+    expect(reports(run, Button::QuickMenu, true) && reports(run, Button::QuickMenu, false) &&
+               !reports(run, Button::A, true) && run.forward.empty(),
+           "the quick settings button is its own control, with no A and nothing for the game");
+}
+void aGuideLongPressHoldsGuideForTheNextButton() {
+    PadCapabilities ally = dualSense();
+    ally.keys.insert(KEY_PROG2);
+    PadTranslator pad{ally};
+    Run run = feed(pad, {{EV_KEY, KEY_PROG2, 1}, {EV_KEY, KEY_PROG2, 0}});
+    expect(reports(run, Button::Guide, true) && !reports(run, Button::Guide, false),
+           "a long press holds Guide past its own report");
+    run = feed(pad, {{EV_KEY, BTN_SOUTH, 1}});
+    expect(reports(run, Button::A, true) && !reports(run, Button::Guide, false),
+           "the next button is pressed under it");
+    run = feed(pad, {{EV_KEY, BTN_SOUTH, 0}});
+    expect(reports(run, Button::A, false) && reports(run, Button::Guide, false),
+           "and letting it go lets Guide go");
+    run = feed(pad, {{EV_KEY, BTN_SOUTH, 1}, {EV_KEY, BTN_SOUTH, 0}});
+    expect(!reports(run, Button::Guide, true) && !reports(run, Button::Guide, false),
+           "after which buttons are themselves again");
+    feed(pad, {{EV_KEY, KEY_PROG2, 1}, {EV_KEY, KEY_PROG2, 0}});
+    run = feed(pad, {{EV_KEY, BTN_MODE, 1}, {EV_KEY, BTN_MODE, 0}});
+    expect(!reports(run, Button::Guide, true) && reports(run, Button::Guide, false),
+           "a Guide tap lets a held Guide go");
+}
 void guideStaysWithOpenSU() {
     PadTranslator pad{dualSense()};
     const auto run = feed(pad, {{EV_KEY, BTN_MODE, 1}, {EV_KEY, BTN_MODE, 0}});
@@ -781,6 +815,8 @@ int main() try {
     faceButtonsPassThrough();
     aSonyPadsFacesAreByPosition();
     guideStaysWithOpenSU();
+    theAllysOwnButtons();
+    aGuideLongPressHoldsGuideForTheNextButton();
     axesRescale();
     hatIsTheDpad();
     dpadButtonsBecomeHat();

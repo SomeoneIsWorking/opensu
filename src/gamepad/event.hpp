@@ -38,6 +38,9 @@ enum class Button : std::uint8_t {
     Search,
     /// The runner's Rotate screen touch button; it is no pad's and reaches no game.
     Rotate,
+    /// A handheld's quick settings button (the ROG Ally's right button beside the screen,
+    /// `KEY_PROG1`); it opens the quick settings and reaches no game.
+    QuickMenu,
 };
 
 /// The control's lowercase spelling ("up", "l2", "select"), as the control channel and the settings

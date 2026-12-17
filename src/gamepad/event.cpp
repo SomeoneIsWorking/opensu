@@ -7,7 +7,7 @@ namespace opensu::gamepad {
 
 namespace {
 
-constexpr std::array<std::pair<std::string_view, Button>, 23> names{{
+constexpr std::array<std::pair<std::string_view, Button>, 24> names{{
     {"a", Button::A},           {"b", Button::B},           {"x", Button::X},
     {"y", Button::Y},           {"l1", Button::L1},         {"r1", Button::R1},
     {"l2", Button::L2},         {"r2", Button::R2},         {"l3", Button::L3},
@@ -15,7 +15,7 @@ constexpr std::array<std::pair<std::string_view, Button>, 23> names{{
     {"guide", Button::Guide},   {"up", Button::Up},         {"down", Button::Down},
     {"left", Button::Left},     {"right", Button::Right},   {"search", Button::Search},
     {"rotate", Button::Rotate}, {"l4", Button::L4},         {"r4", Button::R4},
-    {"l5", Button::L5},         {"r5", Button::R5},
+    {"l5", Button::L5},         {"r5", Button::R5},         {"quickmenu", Button::QuickMenu},
 }};
 
 } // namespace
@@ -86,6 +86,8 @@ std::string_view prompt(Button button) {
         return "SEARCH";
     case Button::Rotate:
         return "ROTATE";
+    case Button::QuickMenu:
+        return "QUICK";
     case Button::None:
         break;
     }
@@ -140,6 +142,8 @@ std::string_view spokenName(Button button) {
         return "Search";
     case Button::Rotate:
         return "Rotate screen";
+    case Button::QuickMenu:
+        return "Quick settings button";
     case Button::None:
         break;
     }

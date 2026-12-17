@@ -1,7 +1,7 @@
 ---
 id: 337
 title: The Ally's gyro in games
-status: planned
+status: in-progress
 created: 2026-12-17
 ---
 
@@ -72,3 +72,19 @@ plan 25's driver exists.
 The player settled on one route: the Ally's kernel driver (opensu-os plan 25). The uhid openSU-pad
 route is not pursued for the Ally, and the SDL device-sensor route is out (SDL has no Linux device
 sensor backend).
+
+## Driver built (2026-12-17)
+
+opensu-os plan 25's `asus-ally-pad` gives the pad "ASUS ROG Ally Gamepad" and its motion node
+"ASUS ROG Ally Gamepad Motion Sensors" (`INPUT_PROP_ACCELEROMETER`, the pad's unique id, the
+bmi323 read at 200 Hz, SDL's x, y, z as the chip's x, -z, y). Loaded as test modules on the Ally:
+
+- The motion node reports 200 times a second with the Ally's own unique id on both nodes. At rest
+  in its dock the accelerometer reads about 0.3 g along y and 0.97 g along -z.
+- SDL 3.4.22 lists the pad with gyro and accelerometer, and plays its rumble.
+- TotK's bundled SDL (3.4.18) lists it with gyro and accelerometer too, run as root. As the seat's
+  user it saw only the openSU pad, because the pad service took the pad's `uaccess` and the motion
+  node has none. Now the service leaves the Ally's pad alone, and opensu-os gives the motion node
+  `uaccess`.
+
+Still to show once the kernel is in the image: SDL as the seat's user, then TotK's camera.

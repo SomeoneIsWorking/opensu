@@ -478,53 +478,6 @@ class FakeMotion {
     fs::path node_;
 };
 
-/// The ROG Ally's companion keys as hid_asus_ally makes them: "ASUS ROG Ally Config", the N-KEY
-/// device's ids, the two buttons' keys and the right one's long press.
-class FakeAllyConfig {
-  public:
-    FakeAllyConfig() {
-        fd_ = ::open("/dev/uinput", O_WRONLY | O_CLOEXEC);
-        expect(fd_ >= 0, "/dev/uinput opens");
-        ioctl(fd_, UI_SET_EVBIT, EV_KEY);
-        // The Config device's buttons, the N-KEY keyboard's back buttons, and a key that is none.
-        for (const int key :
-             {KEY_PROG1, KEY_F16, KEY_F17, KEY_F18, KEY_F14, KEY_F15, KEY_UNKNOWN}) {
-            ioctl(fd_, UI_SET_KEYBIT, key);
-        }
-        uinput_setup setup{};
-        setup.id.bustype = BUS_USB;
-        setup.id.vendor = 0x0b05;
-        setup.id.product = 0x1abe;
-        setup.id.version = 0x0110;
-        std::snprintf(setup.name, sizeof(setup.name), "%s", "ASUS ROG Ally Config");
-        expect(ioctl(fd_, UI_DEV_SETUP, &setup) == 0, "the fake companion is set up");
-        expect(ioctl(fd_, UI_DEV_CREATE) == 0, "the fake companion is created");
-        node_ = nodeOf(fd_);
-    }
-    FakeAllyConfig(const FakeAllyConfig&) = delete;
-    FakeAllyConfig& operator=(const FakeAllyConfig&) = delete;
-    ~FakeAllyConfig() {
-        ioctl(fd_, UI_DEV_DESTROY);
-        ::close(fd_);
-    }
-
-    [[nodiscard]] const fs::path& node() const {
-        return node_;
-    }
-
-    /// The driver's key for one report: down, and left down until the next report.
-    void press(std::uint16_t key, std::int32_t value) const {
-        for (const input_event out :
-             {input_event{{}, EV_KEY, key, value}, input_event{{}, EV_SYN, SYN_REPORT, 0}}) {
-            expect(::write(fd_, &out, sizeof(out)) == sizeof(out), "the companion takes input");
-        }
-    }
-
-  private:
-    int fd_{-1};
-    fs::path node_;
-};
-
 /// Reads until each of `wanted` has been seen in order, or two seconds pass.
 bool readInOrder(EvdevDevice& device, const std::vector<PadEvent>& wanted) {
     std::vector<PadEvent> seen;
@@ -583,18 +536,15 @@ bool readUntil(EvdevDevice& device, PadEvent wanted, std::vector<PadEvent>& seen
     return false;
 }
 
-/// opensu-pads' reader against a fake Ally (its pad and its companion keys), then the shell
-/// reading the service pad in its place.
+/// opensu-pads' reader against a fake pad, then the shell reading the service pad in its place.
 void theServiceServesEveryProgram() {
     // Marked as openSU's own, so an openSU running on this machine leaves the fakes alone; the
     // service and shell here read them as `OwnVirtualPads::Read`.
     const FakePad allyPad{"opensu service test pad", 0x045e, 0x028e};
     expect(!EvdevDevice{allyPad.node()}.servable(OwnVirtualPads::Skip),
            "opensu-pads, which skips openSU's own pads, never serves the shell's virtual pads");
-    const FakeAllyConfig config;
     const InputDir serviceInputs{"service"};
     serviceInputs.add(allyPad.node());
-    serviceInputs.add(config.node());
     // Not an inputs directory: one inotify watch per directory.
     const InputDir run{"service-run"};
     std::optional<PadServiceLock> lock{std::in_place, run.path()};
@@ -616,8 +566,8 @@ void theServiceServesEveryProgram() {
            "named as the service's, linked to the pad it stands for");
     expect(servicePad.vendor() == 0x045e && servicePad.product() == 0x02ea,
            "with an Xbox id the real pad does not carry");
-    expect(!EvdevDevice::servedAt(made.front()) && !EvdevDevice::servedAt(config.node()),
-           "the udev classifier keeps neither the service pad nor a companion from the seat");
+    expect(!EvdevDevice::servedAt(made.front()),
+           "the udev classifier keeps the service pad from the seat");
 
     allyPad.send({{EV_KEY, BTN_MODE, 1}});
     expect(readInOrder(servicePad, {{EV_KEY, BTN_MODE, 1}}), "Guide reaches every program");
@@ -627,52 +577,10 @@ void theServiceServesEveryProgram() {
     std::vector<PadEvent> read;
     expect(readUntil(servicePad, {EV_ABS, ABS_X, 0}, read), "the calibrated rest is the centre");
 
-    config.press(KEY_F16, 1);
-    expect(readInOrder(servicePad, {{EV_KEY, BTN_MODE, 1}, {EV_KEY, BTN_MODE, 0}}),
-           "the Ally's left button is a Guide tap on its pad");
-    config.press(KEY_F16, 0);
-    config.press(KEY_PROG1, 1);
-    expect(readInOrder(servicePad, {{EV_KEY, BTN_MODE, 1},
-                                    {EV_KEY, BTN_SOUTH, 1},
-                                    {EV_KEY, BTN_SOUTH, 0},
-                                    {EV_KEY, BTN_MODE, 0}}),
-           "its right button is Guide + A, the quick menu");
-    config.press(KEY_PROG1, 0);
-    config.press(KEY_F14, 1);
-    expect(readInOrder(servicePad, {{EV_KEY, BTN_TRIGGER_HAPPY7, 1}}), "M1 is L4 on its pad");
-    config.press(KEY_F14, 0);
-    expect(readInOrder(servicePad, {{EV_KEY, BTN_TRIGGER_HAPPY7, 0}}), "and lets it go");
-    config.press(KEY_F15, 1);
-    config.press(KEY_F15, 0);
-    expect(
-        readInOrder(servicePad, {{EV_KEY, BTN_TRIGGER_HAPPY5, 1}, {EV_KEY, BTN_TRIGGER_HAPPY5, 0}}),
-        "M2 is R4");
-    std::optional<EvdevDevice> desktop{std::in_place, config.node()};
-    std::vector<PadEvent> leaked;
-    config.press(KEY_UNKNOWN, 1);
-    config.press(KEY_UNKNOWN, 0);
-    std::this_thread::sleep_for(50ms);
-    desktop->read(leaked);
-    expect(leaked.empty(), "the companion's keys reach no other reader");
-    std::vector<fs::path> keyboards;
     const std::vector<fs::path> served = ownUinputNodes(fakes);
-    for (const fs::path& node : served) {
-        if (node != made.front()) {
-            keyboards.push_back(node);
-        }
-    }
-    expect(keyboards.size() == 1 && EvdevDevice{keyboards.front()}.name() == VirtualKeyboard::name,
-           "a key that is no button comes back on the service's keyboard");
-    if (keyboards.size() == 1) {
-        EvdevDevice keyboard{keyboards.front()};
-        config.press(KEY_UNKNOWN, 1);
-        config.press(KEY_UNKNOWN, 0);
-        expect(readInOrder(keyboard, {{EV_KEY, KEY_UNKNOWN, 1}, {EV_KEY, KEY_UNKNOWN, 0}}),
-               "for the desktop to read");
-    }
 
-    // The shell borrows the controller: the real pad and the companion, read there, and the
-    // service pad, which the shell drives. No node is made for it.
+    // The shell borrows the controller: the real pad, read there, and the service pad, which the
+    // shell drives. No node is made for it.
     const InputDir shellInputs{"shell-served"};
     shellInputs.add(allyPad.node());
     shellInputs.add(made.front());
@@ -743,24 +651,6 @@ void theServiceServesEveryProgram() {
         allyPad.send({{EV_KEY, BTN_SOUTH, 0}});
         expect(game.connected().size() == 1, "as one pad");
     }
-    heard.clear();
-    config.press(KEY_F16, 1);
-    config.press(KEY_F16, 0);
-    expect(collect(*shell, heard,
-                   [&] {
-                       return pressed(heard, Button::Guide);
-                   }),
-           "the Ally's left button is Guide for the shell");
-    std::this_thread::sleep_for(200ms);
-    drained.clear();
-    servicePad.read(drained);
-    expect(std::ranges::none_of(drained,
-                                [](const PadEvent& event) {
-                                    return event.type == EV_KEY && event.code == BTN_MODE &&
-                                           event.value == 1;
-                                }),
-           "and never the game's");
-
     shell->release(Claim::Free);
     allyPad.send({{EV_KEY, BTN_MODE, 1}});
     expect(readInOrder(servicePad, {{EV_KEY, BTN_MODE, 1}}),

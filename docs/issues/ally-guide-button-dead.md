@@ -85,3 +85,12 @@ Ally lists exactly one pad per physical controller.
 - opensu-pads runs as a system service: the Config device stays root's, and a udev rule takes
   `uaccess` from the pads it serves, so a program outside openSU sees one pad per controller.
 - Still to show on the Ally once opensu-os installs the unit and the rule.
+
+## The kernel driver (2026-12-17)
+
+opensu-os plan 25's `asus-ally-pad` replaces the Config device and openSU's merging: Guide is
+`BTN_MODE` on the pad itself, the right button `KEY_PROG1` (openSU's quick settings), each a
+press and release per tap. On firmware 321 a Guide tap is one `0x5a 0xa6` report and its long
+press only the N-KEY keyboard's Ctrl+Alt+Del, sent once at the threshold with nothing on release,
+which the driver reports as `KEY_PROG2`. openSU holds Guide from that until the next button is let
+go, so the long press plays Guide's chords. Proof waits on the kernel in opensu-os's image.

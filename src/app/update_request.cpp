@@ -21,13 +21,13 @@ void UpdateRequest::request(const library::Game& game) {
 void UpdateRequest::requestAll(const std::vector<library::Game>& games) {
     std::size_t asked = 0;
     for (const library::Game& game : games) {
-        if (hooks_.underWay(game)) {
-            ++asked;
-        } else if (const std::string refused = hooks_.start(game); !refused.empty()) {
-            hooks_.say("Couldn't update " + game.title + ". " + ui::sentence(refused), true);
-        } else {
-            ++asked;
+        if (!hooks_.underWay(game)) {
+            if (const std::string refused = hooks_.start(game); !refused.empty()) {
+                hooks_.say("Couldn't update " + game.title + ". " + ui::sentence(refused), true);
+                continue;
+            }
         }
+        ++asked;
     }
     if (asked > 0) {
         hooks_.say(asked == 1 ? std::string{"Updating 1 game."}

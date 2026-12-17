@@ -24,10 +24,11 @@
 // strength applies once, and on pads that ignore the gain (InputPlumber's) too.
 //
 // opensu-pads reads the pads as the service (`PadReader::Service`): every servable pad is held for
-// every program with a service pad of its own (Guide and the back buttons forwarded, no stand-in),
-// and a handheld's companion keys are played on its built-in pad (`HandheldButtons`): the pad on a
-// fixed port, else the first; its other keys go on through a virtual keyboard. A pad another
-// reader holds is tried again every second. A service pad's rumble plays at the gain a program
+// every program with a service pad of its own (Guide and the back buttons forwarded, no stand-in).
+// A pad the kernel presents whole with its motion (`EvdevDevice::wholeHandheld`, the ROG Ally's)
+// is not the service's: the shell reads it, grabs it only under Shell, and gives it no virtual pad,
+// so a game reads it and its motion sensors itself. A pad another reader holds is tried again
+// every second. A service pad's rumble plays at the gain a program
 // set on it (FF_GAIN), which the service sets to its own strength. The seat's openSU borrows the
 // controllers through a session (`PadLender`): the service lends each controller's grabbed
 // devices, its motors and its service pad, then neither reads nor plays them until the session
@@ -56,7 +57,6 @@
 #include "evdev_device.hpp"
 #include "event.hpp"
 #include "forward_map.hpp"
-#include "handheld_buttons.hpp"
 #include "pad_handover.hpp"
 #include "pad_rumble.hpp"
 #include "pad_source.hpp"
@@ -263,7 +263,7 @@ class EvdevPads final : public PadSource {
     /// Starts a session the shell asked for, ends one the other side closed, and in the shell
     /// takes what the service lent or asks again for a session.
     void handOver(const pollfd& lender, const pollfd& session, std::vector<Event>& events);
-    /// Under the service: lends every pad and companion to the session.
+    /// Under the service: lends every pad to the session.
     void lendAll();
     /// Under the service: lends `pad` to the session, if one is open.
     void lend(Pad& pad);
@@ -274,10 +274,6 @@ class EvdevPads final : public PadSource {
     void takeLent(std::vector<Event>& events);
     /// Brings a borrowed pad to `wanted`.
     bool applyLent(Pad& pad, const Wanted& wanted);
-    /// The pad the companion keys play on: the one on a fixed port, else the first; null for none.
-    [[nodiscard]] Pad* builtInPad() const;
-    /// Plays the companion keys' steps due by `now` on the built-in pad.
-    void playHandheld(ChordGate::Clock::time_point now, std::vector<Event>& events);
     /// Gives `pad` the motion sensors beside it in the input directory, if it has any.
     void findMotion(Pad& pad) const;
     /// Takes a motion sample's events into `pad`, its virtual pad moved at each report.
@@ -327,8 +323,6 @@ class EvdevPads final : public PadSource {
     /// its virtual pad.
     void write(Pad& pad, const std::vector<PadEvent>& events);
     void publish(std::vector<Event>& events);
-    /// Under the service, a companion's keys that are no pad button, sent on as the desktop's.
-    void forwardKeys(const std::vector<PadEvent>& keys);
     /// The service tries again for the pads another reader held, once `regrabAt_` is due.
     void regrab();
 
@@ -341,8 +335,6 @@ class EvdevPads final : public PadSource {
     std::atomic<uid_t> sessionUser_{static_cast<uid_t>(-1)};
     std::unique_ptr<PadLender> lender_;
     std::optional<PadHandoverSession> session_;
-    /// The companions are lent with the pads.
-    bool companionsLent_{false};
     /// In the shell, the session the controllers are borrowed through, and when to ask again.
     std::optional<PadHandoverSession> borrowed_;
     std::chrono::steady_clock::time_point borrowAt_{};
@@ -358,9 +350,6 @@ class EvdevPads final : public PadSource {
     std::vector<std::unique_ptr<Pad>> pads_;
     /// Extensions and cameras whose remote is not here yet.
     std::vector<EvdevDevice> loose_;
-    /// A handheld's companion keys (the service's alone), and the taps they play.
-    std::vector<EvdevDevice> companions_;
-    HandheldButtons handheld_;
     /// When the service next tries again for the pads another reader holds.
     std::chrono::steady_clock::time_point regrabAt_{};
     /// The bars' slots open, with a remote or not.
@@ -369,7 +358,7 @@ class EvdevPads final : public PadSource {
     std::set<std::filesystem::path> refusedSlots_;
     std::chrono::steady_clock::time_point asked_{};
     std::vector<std::shared_ptr<VirtualPad>> kept_;
-    /// Made once a game's mapping presses keyboard keys, or a companion's other keys are forwarded.
+    /// Made once a game's mapping presses keyboard keys.
     std::unique_ptr<VirtualKeyboard> keyboard_;
     /// `kept_` for `seatPad`, under the mutex.
     std::vector<std::shared_ptr<VirtualPad>> seats_;

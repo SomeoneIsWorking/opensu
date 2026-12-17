@@ -1291,7 +1291,7 @@ void shortcutsAreListedAddedAndRemoved(const fs::path& root) {
     expect(rig.rowOf("keys.y").value == "Y" && rig.rowOf("keys.y").kind == ui::RowKind::Page,
            "an action's row reads its key and opens its page");
     expect(rig.rowOf("keys.confirm").value == "Enter, Space", "every key of an action is listed");
-    expect(rig.rowOf("keys.volumeUp").value == "Ctrl+Up" &&
+    expect(rig.rowOf("keys.volumeUp").value == "Ctrl+Up, VolumeUp" &&
                rig.rowOf("keys.volumeUp").note == "Over a game too" &&
                rig.rowOf("keys.closeGame").value == "None",
            "the actions that also work over a game are listed with their keys, marked so");

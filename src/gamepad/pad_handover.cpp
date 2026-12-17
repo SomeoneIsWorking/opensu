@@ -60,8 +60,6 @@ std::string_view roleName(LentRole role) {
         return "motors";
     case LentRole::Motion:
         return "motion";
-    case LentRole::Companion:
-        return "companion";
     case LentRole::Output:
         return "output";
     }
@@ -69,8 +67,8 @@ std::string_view roleName(LentRole role) {
 }
 
 std::optional<LentRole> roleNamed(std::string_view name) {
-    for (const LentRole role : {LentRole::Pad, LentRole::Motors, LentRole::Motion,
-                                LentRole::Companion, LentRole::Output}) {
+    for (const LentRole role :
+         {LentRole::Pad, LentRole::Motors, LentRole::Motion, LentRole::Output}) {
         if (roleName(role) == name) {
             return role;
         }

@@ -502,30 +502,13 @@ void EvdevPads::add(const std::filesystem::path& node) {
     const auto opened = [&node](const EvdevDevice& held) {
         return held.node() == node;
     };
-    if (std::ranges::any_of(loose_, opened) || std::ranges::any_of(companions_, opened)) {
+    if (std::ranges::any_of(loose_, opened)) {
         return;
     }
     if (applied_.remotes == WiiRemoteHold::ToGame && EvdevDevice::wiiRemotePartAt(node)) {
         return;
     }
     std::optional<EvdevDevice> device = EvdevDevice::openPad(node, own_);
-    if (!device && reader_ == PadReader::Service) {
-        if (std::optional<EvdevDevice> companion = EvdevDevice::openCompanion(node)) {
-            lucent::info("gamepad", "{} ({}) carries the built-in pad's own buttons",
-                         companion->name(), companion->node().string());
-            if (const std::string refused = device::mapBackButtons(node); !refused.empty()) {
-                lucent::warn("gamepad", "the back buttons send nothing: {}", refused);
-            }
-            // Its buttons are the pad's; its other keys reach the desktop through the service's
-            // keyboard (`forwardKeys`).
-            if (companion->grab() == EvdevDevice::Grab::Elsewhere) {
-                lucent::info("gamepad", "{} is held by another reader, which reads its keys too",
-                             companion->name());
-            }
-            companions_.push_back(std::move(*companion));
-            return;
-        }
-    }
     if (!device) {
         // A pad's motion sensors that came after it; one before it is found when it connects.
         if (std::optional<EvdevDevice> motion = EvdevDevice::openMotion(node)) {
@@ -904,18 +887,6 @@ void EvdevPads::lendAll() {
     for (const auto& pad : pads_) {
         lend(*pad);
     }
-    for (const EvdevDevice& companion : companions_) {
-        LentDevice device{.role = LentRole::Companion,
-                          .node = companion.node().filename().string(),
-                          .kind = 0,
-                          .outputNode = {},
-                          .fd = OwnedFd{::fcntl(companion.fd(), F_DUPFD_CLOEXEC, 0)}};
-        if (!session_ || !session_->send(device)) {
-            return;
-        }
-    }
-    companionsLent_ = true;
-    handheld_ = HandheldButtons{};
 }
 
 void EvdevPads::lend(Pad& pad) {
@@ -972,7 +943,6 @@ void EvdevPads::lend(Pad& pad) {
 void EvdevPads::reclaimAll() {
     lucent::info("gamepad", "the controllers are opensu-pads' own again");
     session_.reset();
-    companionsLent_ = false;
     for (const auto& pad : pads_) {
         if (!pad->lent) {
             continue;
@@ -998,7 +968,6 @@ void EvdevPads::takeLent(std::vector<Event>& events) {
         lucent::info("gamepad", "opensu-pads ended the pad session");
         borrowed_.reset();
         arriving_.clear();
-        companions_.clear();
         for (std::size_t i = pads_.size(); i-- > 0;) {
             if (pads_[i]->lent) {
                 drop(i, events);
@@ -1010,9 +979,6 @@ void EvdevPads::takeLent(std::vector<Event>& events) {
         const std::filesystem::path node = inputDir_ / device.node;
         if (!device.fd) {
             arriving_.erase(device.node);
-            std::erase_if(companions_, [&node](const EvdevDevice& companion) {
-                return companion.node() == node;
-            });
             const auto pad = std::ranges::find_if(pads_, [&node](const auto& held) {
                 return held->lent && held->device && held->device->node() == node;
             });
@@ -1022,10 +988,6 @@ void EvdevPads::takeLent(std::vector<Event>& events) {
             continue;
         }
         try {
-            if (device.role == LentRole::Companion) {
-                companions_.emplace_back(device.fd.release(), node);
-                continue;
-            }
             if (device.role == LentRole::Pad) {
                 auto pad =
                     std::make_unique<Pad>(EvdevDevice{device.fd.release(), node}, Forwarding::Game);
@@ -1124,7 +1086,10 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
     if (pad.lent && reader_ == PadReader::Shell) {
         return applyLent(pad, wanted);
     }
-    const bool grab = wanted.claim == Claim::Shell || wanted.claim == Claim::Game;
+    // A pad the kernel presents whole is the game's to read, with its motion sensors: it is held
+    // only while the menus have it, and gets no virtual pad.
+    const bool whole = pad.device && pad.device->wholeHandheld();
+    const bool grab = wanted.claim == Claim::Shell || (wanted.claim == Claim::Game && !whole);
     bool held = true;
     if (grab && !pad.grabbed) {
         // Nothing grabs a hidraw node; the bar's slot is openSU's while it is open.
@@ -1152,7 +1117,7 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
     }
     const bool drove = pad.output != nullptr;
     const bool virtualPad =
-        (wanted.claim == Claim::Game || wanted.claim == Claim::Away) && !pad.elsewhere;
+        (wanted.claim == Claim::Game || wanted.claim == Claim::Away) && !pad.elsewhere && !whole;
     if (!virtualPad) {
         // A kept pad outlives this claim, so it must not keep the last press.
         if (pad.live) {
@@ -1251,46 +1216,6 @@ void EvdevPads::write(Pad& pad, const std::vector<PadEvent>& events) {
     }
 }
 
-EvdevPads::Pad* EvdevPads::builtInPad() const {
-    const auto fixed = std::ranges::find_if(pads_, [](const auto& pad) {
-        return pad->device && device::fixedPort(pad->device->node());
-    });
-    if (fixed != pads_.end()) {
-        return fixed->get();
-    }
-    return pads_.empty() ? nullptr : pads_.front().get();
-}
-
-void EvdevPads::playHandheld(ChordGate::Clock::time_point now, std::vector<Event>& events) {
-    const std::vector<PadEvent> due = handheld_.due(now);
-    Pad* pad = due.empty() ? nullptr : builtInPad();
-    if (pad == nullptr) {
-        return;
-    }
-    std::vector<PadEvent> forward;
-    for (const PadEvent& event : due) {
-        pad->translator.translate(event, forward, events, now);
-    }
-    if (pad->live) {
-        write(*pad, forward);
-    }
-}
-
-void EvdevPads::forwardKeys(const std::vector<PadEvent>& keys) {
-    if (keys.empty()) {
-        return;
-    }
-    if (!keyboard_) {
-        try {
-            keyboard_ = std::make_unique<VirtualKeyboard>();
-        } catch (const std::system_error& failure) {
-            lucent::error("gamepad", "a companion's keys reach no program: {}", failure.what());
-            return;
-        }
-    }
-    keyboard_->write(keys);
-}
-
 void EvdevPads::publish(std::vector<Event>& events) {
     // The service's controls have no reader.
     if (events.empty() || reader_ == PadReader::Service) {
@@ -1317,7 +1242,6 @@ void EvdevPads::run(const std::stop_token& stop) {
                 Motion,
                 Loose,
                 Slot,
-                Companion,
                 Rumble
             } kind;
         };
@@ -1367,10 +1291,6 @@ void EvdevPads::run(const std::stop_token& stop) {
             fds.push_back(pollfd{slots_[i]->fd(), POLLIN, 0});
             polled.push_back({i, Polled::Kind::Slot});
         }
-        for (std::size_t i = 0; i < companions_.size() && !companionsLent_; ++i) {
-            fds.push_back(pollfd{companions_[i].fd(), POLLIN, 0});
-            polled.push_back({i, Polled::Kind::Companion});
-        }
         // The session's descriptors, after every polled one.
         const std::size_t handover = fds.size();
         fds.push_back(pollfd{lender_ ? lender_->fd() : -1, POLLIN, 0});
@@ -1378,7 +1298,7 @@ void EvdevPads::run(const std::stop_token& stop) {
                              : borrowed_ ? borrowed_->fd()
                                          : -1,
                              POLLIN, 0});
-        std::optional<std::chrono::steady_clock::time_point> wakeAt = handheld_.next();
+        std::optional<std::chrono::steady_clock::time_point> wakeAt;
         if (!slots_.empty()) {
             const auto asking = asked_ + askEvery;
             wakeAt = wakeAt ? std::min(*wakeAt, asking) : asking;
@@ -1508,7 +1428,6 @@ void EvdevPads::run(const std::stop_token& stop) {
         std::vector<std::size_t> motionGone;
         std::vector<std::size_t> looseGone;
         std::vector<std::size_t> slotsGone;
-        std::vector<std::size_t> companionsGone;
         for (std::size_t at = 0; at < polled.size(); ++at) {
             const pollfd& fd = fds[at + 2];
             if (fd.revents == 0) {
@@ -1521,30 +1440,6 @@ void EvdevPads::run(const std::stop_token& stop) {
                 continue;
             }
             std::vector<PadEvent> read;
-            if (source.kind == Polled::Kind::Companion) {
-                if (!companions_[source.index].read(read) || hungUp) {
-                    companionsGone.push_back(source.index);
-                    continue;
-                }
-                std::vector<PadEvent> keys;
-                for (const PadEvent& event : read) {
-                    if (event.type == EV_SYN && !keys.empty() && keys.back().type != EV_SYN) {
-                        // Its report, which a reader waits for.
-                        keys.push_back(event);
-                    }
-                    if (event.type != EV_KEY) {
-                        continue;
-                    }
-                    if (HandheldButtons::carries(event.code)) {
-                        handheld_.feed(event.code, event.value, now);
-                    } else if (event.value != 2) {
-                        // The compositor repeats a held key itself.
-                        keys.push_back(event);
-                    }
-                }
-                forwardKeys(keys);
-                continue;
-            }
             if (source.kind == Polled::Kind::Loose) {
                 // Read only to notice it leave.
                 if (!loose_[source.index].read(read) || hungUp) {
@@ -1621,16 +1516,6 @@ void EvdevPads::run(const std::stop_token& stop) {
                 (fromExtension ? extensionGone : gone).push_back(source.index);
                 continue;
             }
-            if (reader_ == PadReader::Service || pad.lent) {
-                // The Ally X sends the buttons beside its screen on its pad.
-                std::erase_if(read, [this, now](const PadEvent& event) {
-                    if (event.type != EV_KEY || !HandheldButtons::carries(event.code)) {
-                        return false;
-                    }
-                    handheld_.feed(event.code, event.value, now);
-                    return true;
-                });
-            }
             if (!fromExtension && pad.camera) {
                 // A game reads the remote's A as its own, wherever the remote points.
                 const bool shellHolds =
@@ -1692,11 +1577,6 @@ void EvdevPads::run(const std::stop_token& stop) {
         for (const std::size_t i : std::views::reverse(looseGone)) {
             loose_.erase(loose_.begin() + static_cast<std::ptrdiff_t>(i));
         }
-        for (const std::size_t i : std::views::reverse(companionsGone)) {
-            lucent::info("gamepad", "{} is gone", companions_[i].name());
-            companions_.erase(companions_.begin() + static_cast<std::ptrdiff_t>(i));
-        }
-        playHandheld(ChordGate::Clock::now(), events);
         for (const std::size_t i : std::views::reverse(gone)) {
             drop(i, events);
         }
