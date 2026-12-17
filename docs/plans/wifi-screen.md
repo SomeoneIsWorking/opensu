@@ -69,5 +69,9 @@ the Ally's, `wifi_session_test`, `devices_controller_test` for the tab, the pass
 and with the pad, forgetting and the Quick settings rows; `wifi_test` for a kernel without the
 table).
 
+Seen on the ROG Ally (2026-12-17, ace346671): Quick settings says Wi-Fi 54% where it said 0%,
+matching nmcli. Devices › Wi-Fi lists the scanned networks with the joined one first, and Settings ›
+Wi-Fi opens it.
+
 Not yet seen on the real Ally: joining a network (the Ally's connection is not changed without the
 player's go) and the administrator prompt when forgetting a network saved for everyone.
