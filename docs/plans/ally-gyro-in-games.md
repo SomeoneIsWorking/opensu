@@ -32,3 +32,19 @@ turns the camera or aims the bow.
 The player chose glue first and the driver later. openSU's pad service adds the motion node now, as
 an approved stopgap marked `STOPGAP` in the code. It is removed once opensu-os plan 25's driver
 carries the motion.
+
+## Progress
+
+- 2026-12-17, the approved stopgap does not work and is not landed (branch `plan-337-motion`):
+  opensu-pads sampled the bmi323 through its IIO buffer (an `iio-trig-hrtimer` trigger at 200 Hz;
+  the chip's x is the screen's right, its y points down the screen and its z into it, so SDL's x, y,
+  z are the chip's x, -z, y, as HHD maps them; the firmware's mount matrix is wrong) into a uinput
+  node with `INPUT_PROP_ACCELEROMETER`. On the Ally SDL showed the openSU pad without sensors: SDL
+  pairs a sensor node with its pad by `EVIOCGUNIQ` (`SDL_sysjoystick.c:GetSensor`), and on a
+  uinput device that ioctl fails with ENOENT, since uinput never sets a unique id (upstream's
+  `UI_SET_UNIQ` was reverted). No uinput pad can carry motion SDL reads. The Ally was rolled back
+  to the image it ran before.
+- What can carry it, for the player to choose: the pad service's existing DualShock 4 (uhid and
+  hid-playstation, which pairs pad and motion by address) for the Ally's pad, which changes what
+  every game and emulator binding sees from the Xbox pad to a DualShock 4; a uinput unique-id patch
+  in opensu-os's kernel, which upstream rejected; or opensu-os plan 25's driver directly.
