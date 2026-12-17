@@ -103,6 +103,7 @@ class EvdevPads final : public PadSource {
 
     /// Where each connected pad's sticks stand now, by `PadInfo::id`. Any thread.
     [[nodiscard]] std::map<std::string, PadAxes> axes() const override;
+    [[nodiscard]] std::map<std::string, Motion> motions() const override;
 
     /// The kernel's power supply named after the pad's unique id (its Bluetooth address).
     [[nodiscard]] std::optional<device::BatteryStatus> battery(const PadInfo& pad) const override;
@@ -133,6 +134,7 @@ class EvdevPads final : public PadSource {
     std::shared_ptr<VirtualPad> lendPad() override;
     void returnPad() override;
     std::shared_ptr<VirtualPad> seatPad() override;
+    std::shared_ptr<VirtualPad> motionPad() override;
     bool takeSeat(std::shared_ptr<VirtualPad> seat) override;
     void setCalibrations(PadCalibrations calibrations) override;
     void setRumbleStrength(int percent) override;
@@ -383,6 +385,8 @@ class EvdevPads final : public PadSource {
     std::vector<Event> events_;
     std::vector<PadInfo> connected_;
     std::map<std::string, PadAxes> axes_;
+    /// Each pad's motion at its sensors' last report.
+    std::map<std::string, Motion> motions_;
     std::vector<std::filesystem::path> keptNodes_;
     /// The kind of the kept virtual pads, while any are kept.
     std::optional<VirtualPad::Kind> keptKind_;

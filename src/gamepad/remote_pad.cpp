@@ -12,9 +12,9 @@
 
 namespace opensu::gamepad {
 
-RemotePad::RemotePad(const std::shared_ptr<VirtualPad>& seat)
+RemotePad::RemotePad(const std::shared_ptr<VirtualPad>& seat, bool lent)
     : pad_{seat ? seat : std::make_shared<VirtualPad>()}, translator_{VirtualPad::capabilities()} {
-    if (seat) {
+    if (seat && lent) {
         return;
     }
     answering_ = std::jthread{[this, pad = pad_](const std::stop_token& stop) {
@@ -91,8 +91,21 @@ void RemotePad::follow(const PadSnapshot& pad) {
     pad_->write(forward);
 }
 
+void RemotePad::move(const Motion& motion) {
+    if (VirtualPad::isXbox(pad_->kind())) {
+        return;
+    }
+    motion_ = motion;
+    pad_->move(motion);
+}
+
 void RemotePad::rest() {
     follow(PadSnapshot{});
+    if (motion_ && motion_->gyro != decltype(motion_->gyro){}) {
+        // A turn left standing would keep the game's camera turning.
+        motion_->gyro = {};
+        pad_->move(*motion_);
+    }
 }
 
 } // namespace opensu::gamepad

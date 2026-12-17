@@ -43,6 +43,8 @@ class HostStream {
         std::string guest;
         /// The guest's pad, keys and pointer as they stand; called on the stream's thread.
         std::function<void(const wire::PadState&)> pad;
+        /// The motion of the guest's pad, from a guest whose pad has motion sensors.
+        std::function<void(const wire::PadMotion&)> motion;
         std::function<void(const wire::KeyState&)> keyboard;
         std::function<void(const wire::MouseState&)> mouse;
         /// The guest's mapping for its pad, whenever it is heard; on the stream's thread.

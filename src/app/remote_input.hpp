@@ -1,6 +1,7 @@
 // remote_input — the player's controls as remote play sends them to the host: the pad's controls
 // held, from the shell's own pad events (a real pad and the control channel take one path), the
-// first pad's sticks and triggers' travel, the pointer over the picture with the buttons held
+// first pad's sticks and triggers' travel and, when it has motion sensors, its motion (still while
+// a menu has the controls or the pad is gone), the pointer over the picture with the buttons held
 // and the wheel's notches, and the keyboard's keys held. Each is sampled once a frame (`state`), so
 // a press and its release in one frame are sent held for that frame. Guide is never one of them: it
 // opens this openSU's own menu. The game's mapping is applied on the host
@@ -16,6 +17,7 @@
 
 #include "display/letterbox.hpp"
 #include "gamepad/event.hpp"
+#include "gamepad/motion.hpp"
 #include "gamepad/pad_translator.hpp"
 #include "shell_window.hpp"
 #include "stream/stream_wire.hpp"
@@ -29,6 +31,12 @@ class RemoteInput {
     void button(const gamepad::Event& event);
     /// The pads' sticks and triggers; the first pad's stand for the player's.
     void axes(const std::map<std::string, gamepad::PadAxes>& axes);
+    /// The pads' motion; that of the pad whose axes stand for the player's is sent.
+    void motions(const std::map<std::string, gamepad::Motion>& motions);
+    /// Whether the pad whose axes stand for the player's has motion sensors, so the host gives
+    /// the player a pad that carries motion.
+    [[nodiscard]] static bool moves(const std::map<std::string, gamepad::PadAxes>& axes,
+                                    const std::map<std::string, gamepad::Motion>& motions);
     /// The touch controls' sticks, which the host gets in place of a pad's while they lean.
     void touchSticks(const gamepad::Sticks& sticks);
     /// The Shooter's mouse buttons held, and its look moved `lookDp` across and down since the
@@ -51,6 +59,8 @@ class RemoteInput {
     /// from the next one.
     struct State {
         stream::wire::PadState pad;
+        /// From a pad with motion sensors only.
+        std::optional<stream::wire::PadMotion> motion;
         stream::wire::KeyState keys;
         stream::wire::MouseState mouse;
     };
@@ -59,6 +69,8 @@ class RemoteInput {
   private:
     /// Moves the mouse by part counts, sent as they add up to whole ones.
     void move(float acrossCounts, float downCounts);
+    /// Stops the motion's turn, which the host's pad would otherwise keep.
+    void still();
 
     /// Buttons held (bit `gamepad::Button` value), and those let go this frame after a press in it.
     std::uint32_t held_{0};
@@ -68,6 +80,10 @@ class RemoteInput {
     std::uint32_t stickHeld_{0};
     /// The first pad's axes, when a pad reports them.
     std::optional<gamepad::PadAxes> axes_;
+    /// Which pad that is.
+    std::string axesPad_;
+    /// Its motion, once a pad with motion sensors reported it.
+    std::optional<stream::wire::PadMotion> motion_;
     gamepad::Sticks touchSticks_{};
     std::uint8_t touchButtons_{0};
     /// The motion's part counts, kept until they add up to one.

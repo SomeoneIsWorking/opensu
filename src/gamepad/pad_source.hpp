@@ -18,6 +18,7 @@
 #include "device/wii_remotes.hpp"
 #include "event.hpp"
 #include "forward_map.hpp"
+#include "motion.hpp"
 #include "pad_translator.hpp"
 #include "wii_pointer_range.hpp"
 
@@ -100,6 +101,11 @@ class PadSource {
     [[nodiscard]] virtual std::vector<PadInfo> connected() const = 0;
     /// Where each connected pad's sticks and triggers stand now, by `PadInfo::id`. Any thread.
     [[nodiscard]] virtual std::map<std::string, PadAxes> axes() const = 0;
+    /// The motion each connected pad with motion sensors last reported, by `PadInfo::id`; empty
+    /// where pads' motion is not read. Any thread.
+    [[nodiscard]] virtual std::map<std::string, Motion> motions() const {
+        return {};
+    }
     /// The battery of the connected pad `pad`, or nothing for a wired pad, one that does not say,
     /// or one that left. Any thread.
     [[nodiscard]] virtual std::optional<device::BatteryStatus>
@@ -143,6 +149,12 @@ class PadSource {
     /// started with the kept pads see no other. Null when none is free. It is free again once let
     /// go.
     virtual std::shared_ptr<VirtualPad> seatPad() = 0;
+    /// A DualShock 4 of its own for a player with no pad here whose pad has motion sensors, of the
+    /// id no pad here carries, at rest; the caller answers its rumble. Null, and the log says why,
+    /// where none can be made.
+    virtual std::shared_ptr<VirtualPad> motionPad() {
+        return nullptr;
+    }
     /// The first pad plays `seat`, a guest's seat, in place of its own virtual pad until the game
     /// is released, so the player here takes that player's port. False where no pad can.
     /// Returns once applied.

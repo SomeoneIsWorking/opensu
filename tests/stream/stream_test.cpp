@@ -105,6 +105,10 @@ void datagramsOpenOnce() {
     std::string relabelled = seal.seal(PacketKind::Pad, "pad");
     relabelled[1] = static_cast<char>(PacketKind::End);
     expect(!opener.open(relabelled), "nor one whose kind was changed");
+    for (const PacketKind kind : {PacketKind::Rumble, PacketKind::PadMotion}) {
+        const std::optional<stream::Opened> newest = opener.open(seal.seal(kind, "x"));
+        expect(newest && newest->kind == kind, "the newest kinds open too");
+    }
 
     const std::string late = seal.seal(PacketKind::Video, "a");
     const std::string early = seal.seal(PacketKind::Video, "b");
@@ -196,6 +200,12 @@ void payloadsReadAsWritten() {
     const wire::Rumble rumble{
         .sequence = 7, .strong = 0xffff, .weak = 3, .length = 250, .count = 2};
     expect(wire::readRumble(wire::write(rumble)) == rumble, "a rumble reads as written");
+    const wire::PadMotion motion{.gyro = {-2147483647 - 1, 2147483647, -1},
+                                 .accel = {8192, -8192, 0},
+                                 .timestampUs = 0xfffffffeU};
+    expect(wire::readPadMotion(wire::write(motion)) == motion, "a pad's motion reads as written");
+    expect(!wire::readPadMotion(wire::write(motion) + "x"), "a longer motion does not");
+    expect(!wire::readPadMotion(wire::write(motion).substr(1)), "nor a shorter one");
     expect(!wire::readRumble(wire::write(rumble).substr(1)), "a short rumble does not");
 
     const wire::KeyState keys{{4, 5, 225}};
@@ -262,6 +272,7 @@ void rumbleSurvivesLostDatagrams() {
 void aSessionCarriesInputAndEnds() {
     std::mutex mutex;
     std::optional<stream::wire::PadState> heard;
+    std::optional<stream::wire::PadMotion> moved;
     std::vector<std::string> pictures;
     std::optional<stream::wire::PadMapping> mapped;
     const stream::VideoCodecs pyroWave = stream::codecBit(stream::VideoCodec::PyroWave);
@@ -272,6 +283,11 @@ void aSessionCarriesInputAndEnds() {
                                       [&](const stream::wire::PadState& pad) {
                                           const std::lock_guard lock{mutex};
                                           heard = pad;
+                                      },
+                                  .motion =
+                                      [&](const stream::wire::PadMotion& motion) {
+                                          const std::lock_guard lock{mutex};
+                                          moved = motion;
                                       },
                                   .keyboard = {},
                                   .mouse = {},
@@ -317,6 +333,14 @@ void aSessionCarriesInputAndEnds() {
            }),
            "the guest's pad reaches the host");
     expect(host.joined(), "and the host knows its guest");
+    const stream::wire::PadMotion tilted{
+        .gyro = {1024, -2048, 0}, .accel = {0, 8192, -100}, .timestampUs = 5000};
+    guest.motion(tilted);
+    expect(waitFor([&] {
+               const std::lock_guard lock{mutex};
+               return moved == tilted;
+           }),
+           "the guest's pad's motion reaches the host");
     expect(waitFor([&guest] {
                return guest.timing().known;
            }),
@@ -343,6 +367,16 @@ void aSessionCarriesInputAndEnds() {
                return pictures.size() == 1 && pictures.front() == "frame";
            }),
            "what the host sends reaches the guest");
+    host.send(PacketKind::Rumble,
+              stream::wire::write(stream::wire::Rumble{.sequence = 1, .strong = 900, .length = 0}));
+    std::vector<gamepad::Rumble> rumbled;
+    expect(waitFor([&] {
+               for (const gamepad::Rumble& rumble : guest.takeRumble()) {
+                   rumbled.push_back(rumble);
+               }
+               return !rumbled.empty() && rumbled.front().strong == 900;
+           }),
+           "the host's game's rumble reaches the guest");
     expect(!stranger.over() || stranger.over()->find("stopped answering") != std::string::npos,
            "the stranger is never answered");
 
@@ -358,6 +392,7 @@ void theHostsEndReachesTheGuest() {
     stream::HostStream host{stream::HostStream::Setup{.keys = keysFor(5),
                                                       .guest = "Desk",
                                                       .pad = {},
+                                                      .motion = {},
                                                       .keyboard = {},
                                                       .mouse = {},
                                                       .mapping = {},
@@ -405,6 +440,7 @@ void noCommonCodecEndsTheSession() {
         stream::HostStream::Setup{.keys = keysFor(6),
                                   .guest = "Tablet",
                                   .pad = {},
+                                  .motion = {},
                                   .keyboard = {},
                                   .mouse = {},
                                   .mapping = {},

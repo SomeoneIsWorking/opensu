@@ -59,6 +59,8 @@ class GuestStream {
 
     /// The player's pad, keys and pointer as they stand now; sent when they changed. Any thread.
     void pad(const wire::PadState& state);
+    /// The motion of the player's pad; sent when it changed. Any thread.
+    void motion(const wire::PadMotion& motion);
     void keys(const wire::KeyState& state);
     void mouse(const wire::MouseState& state);
     /// The mapping the pad is played with.
@@ -136,6 +138,7 @@ class GuestStream {
     std::condition_variable_any changed_;
     bool inputChanged_{false};
     std::optional<wire::PadState> pad_;
+    std::optional<wire::PadMotion> motion_;
     std::optional<wire::KeyState> keys_;
     std::optional<wire::MouseState> mouse_;
     std::optional<wire::PadMapping> mapping_;

@@ -245,7 +245,7 @@ LanNode::askToPlay(const std::stop_token& stop, const std::string& hostId,
     const net::Result<net::WebClient::Answer> answer = client.call(
         "POST", wire::playRoute,
         wire::write(wire::PlayRequest{choice.game, choice.option, profile, salt, choice.screenWidth,
-                                      choice.screenHeight, choice.takeOver}),
+                                      choice.screenHeight, choice.takeOver, choice.motion}),
         PeerClient::Signer{book_.id(), *secret}, largestNotice);
     std::optional<wire::PlayAnswer> offered;
     if (!answer) {

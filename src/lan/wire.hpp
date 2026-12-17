@@ -215,6 +215,8 @@ struct PlayChoice {
     int screenHeight{0};
     /// The guest asks to take over the seat of the game's player there, not to join beside it.
     bool takeOver{false};
+    /// The guest's pad has motion sensors, so its seat is a pad that carries motion.
+    bool motion{false};
 };
 
 struct PlayRequest {
@@ -228,8 +230,9 @@ struct PlayRequest {
     /// `PlayChoice::screenWidth` and `screenHeight`.
     int screenWidth{0};
     int screenHeight{0};
-    /// `PlayChoice::takeOver`.
+    /// `PlayChoice::takeOver` and `motion`.
     bool takeOver{false};
+    bool motion{false};
 };
 [[nodiscard]] std::string write(const PlayRequest& request);
 [[nodiscard]] std::optional<PlayRequest> readPlayRequest(std::string_view body);

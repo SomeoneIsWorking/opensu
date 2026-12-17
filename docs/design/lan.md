@@ -572,7 +572,14 @@ that profile's; the host's own active profile does not change.
   one frame sent held for it), each sent when it changes. The guest's mapping for the game
   (`PadOwner::forwarding`, the same `ForwardMap` a local launch gives its pads, and the chord hold
   delay) goes with each ping; the host's `RemotePad` plays the pad through a `PadTranslator` with
-  it, as a local game's virtual pad is played. Guide
+  it, as a local game's virtual pad is played. A guest whose first pad has motion sensors says so
+  in its play request (`"motion": true`, `PlayChoice::motion`) and sends the pad's motion each
+  time it changes (`PacketKind::PadMotion`, `wire::PadMotion`: gyro and accelerometer in
+  hid-playstation's units, the sensors' timestamp); the turn stops when a menu takes the controls.
+  The host gives such a guest a DualShock 4 seat (`PadSource::motionPad`, the id no real pad
+  carries), which SDL reads with gyro and accelerometer, unless a kept pad is free (Isolated
+  Steam's sandbox sees only those) or none can be made, when it plays an Xbox pad and says so.
+  An older host drops the unknown kind; an older guest sends none and gets the Xbox pad. Guide
   opens this openSU's own menu, whose Close game row reads End remote play; the system's Back
   does the same while the game has the controls. With a touchscreen and no pad connected the
   runner's on-screen pad is drawn over the picture (`app::RemoteTouch` on `touch::TouchLayer`)

@@ -215,7 +215,8 @@ struct Node {
                   played = peer.name + " " + choice.game + " " + profile;
                   playedScreen = std::to_string(choice.screenWidth) + "x" +
                                  std::to_string(choice.screenHeight) +
-                                 (choice.takeOver ? " take over" : "");
+                                 (choice.takeOver ? " take over" : "") +
+                                 (choice.motion ? " with motion" : "");
                   playKeys = keys;
                   if (!joinVerdicts.empty()) {
                       return {.port = std::nullopt,
@@ -506,11 +507,14 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
     const std::function<void()> noWait = [] {
         throw std::logic_error{"the host's player was not to be asked"};
     };
-    const std::optional<lan::LanNode::PlayOffer> offer = guest.node.askToPlay(
-        std::stop_token{}, host.node.id(),
-        lan::wire::PlayChoice{
-            .game = listed.sourceId, .screenWidth = 1280, .screenHeight = 800, .takeOver = true},
-        guestPlayer, noWait, playError);
+    const std::optional<lan::LanNode::PlayOffer> offer =
+        guest.node.askToPlay(std::stop_token{}, host.node.id(),
+                             lan::wire::PlayChoice{.game = listed.sourceId,
+                                                   .screenWidth = 1280,
+                                                   .screenHeight = 800,
+                                                   .takeOver = true,
+                                                   .motion = true},
+                             guestPlayer, noWait, playError);
     expect(offer && offer->stream.port == Node::streamPort && offer->stream.address == "127.0.0.1",
            "the host agrees to stream its game and says where");
     {
@@ -518,8 +522,10 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
         expect(host.played == "Desk own:1 " + host.profiles.first().id,
                "the host is asked by the guest for that game, played as the host's first profile: "
                "the guest's is not linked with it");
-        expect(host.playedScreen == "1280x800 take over",
-               "the host learns the screen the guest plays on, and that it asks for the seat");
+        expect(
+            host.playedScreen == "1280x800 take over with motion",
+            "the host learns the screen the guest plays on, that it asks for the seat and that its "
+            "pad has motion sensors");
         expect(offer && offer->keys.host == host.playKeys.host &&
                    offer->keys.guest == host.playKeys.guest && offer->keys.host.size() == 32 &&
                    offer->keys.host != offer->keys.guest,

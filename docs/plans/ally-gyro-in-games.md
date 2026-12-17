@@ -88,3 +88,13 @@ bmi323 read at 200 Hz, SDL's x, y, z as the chip's x, -z, y). Loaded as test mod
   `uaccess`.
 
 Still to show once the kernel is in the image: SDL as the seat's user, then TotK's camera.
+
+## Remote play (2026-12-17)
+
+A guest's pad motion now reaches the host's game. The guest says in its play request that its
+first pad has motion sensors (`"motion": true`) and sends that pad's motion each frame it changes
+(`PacketKind::PadMotion`). The host gives that guest a DualShock 4 seat instead of the Xbox pad,
+so SDL on the host sees gyro and accelerometer, and the turn stops whenever the guest's menu takes
+the controls or the stream ends. A lent seat (the host player's own) and a kept pad (Isolated
+Steam) stay as they were, without motion. Older openSUs on either side keep working, without
+motion. Still to prove on the devices: the Ally as guest, Fedora hosting TotK.

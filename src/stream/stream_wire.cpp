@@ -308,6 +308,31 @@ std::optional<PadState> readPadState(std::string_view payload) {
     return in.whole() ? std::optional{pad} : std::nullopt;
 }
 
+std::string write(const PadMotion& motion) {
+    std::string out;
+    for (const std::int32_t value : motion.gyro) {
+        appendLittleEndian(out, static_cast<std::uint32_t>(value), 4);
+    }
+    for (const std::int32_t value : motion.accel) {
+        appendLittleEndian(out, static_cast<std::uint32_t>(value), 4);
+    }
+    appendLittleEndian(out, motion.timestampUs, 4);
+    return out;
+}
+
+std::optional<PadMotion> readPadMotion(std::string_view payload) {
+    Reader in{payload};
+    PadMotion motion;
+    for (std::int32_t& value : motion.gyro) {
+        value = static_cast<std::int32_t>(static_cast<std::uint32_t>(in.take(4)));
+    }
+    for (std::int32_t& value : motion.accel) {
+        value = static_cast<std::int32_t>(static_cast<std::uint32_t>(in.take(4)));
+    }
+    motion.timestampUs = static_cast<std::uint32_t>(in.take(4));
+    return in.whole() ? std::optional{motion} : std::nullopt;
+}
+
 std::string write(const Rumble& rumble) {
     std::string out;
     appendLittleEndian(out, rumble.sequence, 4);

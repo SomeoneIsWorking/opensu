@@ -2,6 +2,7 @@
 // the pad and motion nodes hid-playstation makes for it.
 #include "dualshock4_report.hpp"
 #include "evdev_device.hpp"
+#include "remote_pad.hpp"
 #include "virtual_pad.hpp"
 
 #include <algorithm>
@@ -9,6 +10,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <optional>
 #include <string>
 #include <thread>
@@ -161,6 +163,34 @@ void theKernelReadsIt() {
            "in the kernel's units");
 }
 
+/// A remote player's seat with motion: the guest's buttons and motion play on it, and at rest it
+/// stops turning.
+void aRemotePlayerMovesIt() {
+    const auto pad = std::make_shared<VirtualPad>(VirtualPad::Kind::DualShock4);
+    opensu::gamepad::RemotePad remote{pad, false};
+    const std::optional<fs::path> motionNode = motionBeside(pad->node());
+    if (!motionNode || ::access(motionNode->c_str(), R_OK) != 0) {
+        std::printf("virtual_dualshock4: the remote seat's motion node is not open to this user\n");
+        return;
+    }
+    EvdevDevice gamepad{pad->node()};
+    EvdevDevice motion{*motionNode};
+    std::vector<PadEvent> padRead;
+    std::vector<PadEvent> motionRead;
+    remote.follow(opensu::gamepad::PadSnapshot{
+        .buttons = 1U << static_cast<unsigned>(opensu::gamepad::Button::A),
+        .sticks = {},
+        .leftTrigger = 0,
+        .rightTrigger = 0});
+    expect(readUntil(gamepad, padRead, {EV_KEY, BTN_SOUTH, 1}),
+           "the remote player's A reaches the seat");
+    remote.move(Motion{.gyro = {64 * 250, 0, 0}, .accel = {0, accelPerG, 0}, .timestampUs = 4000});
+    expect(readUntil(motion, motionRead, {EV_ABS, ABS_RX, 64 * 250}), "and their motion");
+    remote.rest();
+    expect(readUntil(gamepad, padRead, {EV_KEY, BTN_SOUTH, 0}), "at rest it lets go");
+    expect(readUntil(motion, motionRead, {EV_ABS, ABS_RX, 0}), "and stops turning");
+}
+
 } // namespace
 
 int main() try {
@@ -172,6 +202,7 @@ int main() try {
         return 0;
     }
     theKernelReadsIt();
+    aRemotePlayerMovesIt();
     std::printf("virtual_dualshock4: all checks passed\n");
     return 0;
 } catch (...) {

@@ -443,6 +443,9 @@ std::string write(const PlayRequest& request) {
     if (request.takeOver) {
         document["takeOver"] = true;
     }
+    if (request.motion) {
+        document["motion"] = true;
+    }
     return document.dump();
 }
 
@@ -472,6 +475,8 @@ std::optional<PlayRequest> readPlayRequest(std::string_view body) {
     const auto takeOver = document->find("takeOver");
     request.takeOver =
         takeOver != document->end() && takeOver->is_boolean() && takeOver->get<bool>();
+    const auto motion = document->find("motion");
+    request.motion = motion != document->end() && motion->is_boolean() && motion->get<bool>();
     return request;
 }
 

@@ -26,11 +26,12 @@ class HostInput {
     /// The Gamescope a guest's keys and pointer go to.
     using Screen = ScreenInput::Screen;
 
-    /// Opens a virtual pad, or plays `seat`, one lent by the pads here, and `screen` when there is
-    /// one for the keys and pointer (without, they are dropped); throws `std::runtime_error` (or
+    /// Opens a virtual pad, or plays `seat`: one lent by the pads here when `lent`, else one made
+    /// for this guest (a DualShock 4 for a pad with motion sensors); and `screen` when there is
+    /// one for the keys and pointer (without, they are dropped). Throws `std::runtime_error` (or
     /// `std::system_error` for uinput) saying why it cannot.
-    HostInput(const std::optional<Screen>& screen,
-              const std::shared_ptr<gamepad::VirtualPad>& seat);
+    HostInput(const std::optional<Screen>& screen, const std::shared_ptr<gamepad::VirtualPad>& seat,
+              bool lent);
     ~HostInput();
     HostInput(const HostInput&) = delete;
     HostInput& operator=(const HostInput&) = delete;
@@ -38,6 +39,8 @@ class HostInput {
     HostInput& operator=(HostInput&&) = delete;
 
     void pad(const wire::PadState& state);
+    /// The motion of the guest's pad, which a DualShock 4 seat plays; dropped on any other.
+    void motion(const wire::PadMotion& motion);
     void keys(const wire::KeyState& state);
     void mouse(const wire::MouseState& state);
     void mapping(const wire::PadMapping& mapping);

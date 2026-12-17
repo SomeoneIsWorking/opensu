@@ -5,6 +5,9 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <map>
+#include <optional>
+#include <string>
 #include <vector>
 
 #include "support/test_main.hpp"
@@ -62,6 +65,35 @@ int main() try {
     expect(held.moveX == placed.moveX + 5 && held.moveY == placed.moveY - 3,
            "a held pointer sends its motion in whole counts");
     expect(held.x == placed.x && held.y == placed.y, "a held pointer keeps the place it had");
+
+    // The pad whose axes stand for the player's sends its motion, and stops turning when it goes.
+    const std::map<std::string, opensu::gamepad::PadAxes> pads{{"/dev/input/event3", {}},
+                                                               {"/dev/input/event7", {}}};
+    const opensu::gamepad::Motion turning{
+        .gyro = {2048, 0, -10}, .accel = {0, 8192, 0}, .timestampUs = 1234};
+    std::map<std::string, opensu::gamepad::Motion> motions{{"/dev/input/event7", turning}};
+    expect(!RemoteInput::moves(pads, motions), "another pad's motion is not the player's");
+    input.axes(pads);
+    input.motions(motions);
+    expect(!input.take().motion, "nor is it sent");
+    motions["/dev/input/event3"] = turning;
+    expect(RemoteInput::moves(pads, motions), "the player's pad has motion sensors");
+    input.motions(motions);
+    const std::optional<opensu::stream::wire::PadMotion> sentMotion = input.take().motion;
+    expect(sentMotion && sentMotion->gyro == turning.gyro && sentMotion->accel == turning.accel &&
+               sentMotion->timestampUs == 1234,
+           "its motion is sent");
+    input.release();
+    const std::optional<opensu::stream::wire::PadMotion> released = input.take().motion;
+    expect(released && released->gyro == decltype(released->gyro){} &&
+               released->accel == turning.accel,
+           "a menu's frame stops the turn and keeps the pad's tilt");
+    input.axes(pads);
+    input.motions({});
+    const std::optional<opensu::stream::wire::PadMotion> gone = input.take().motion;
+    expect(gone && gone->gyro == decltype(gone->gyro){} && gone->accel == turning.accel,
+           "a pad whose sensors went stops turning too");
+
     std::printf("remote_input: all checks passed\n");
     return 0;
 } catch (...) {

@@ -1317,6 +1317,14 @@ class ShellApp final {
                 [this] {
                     return pads_->seatPad();
                 },
+            .motionPad =
+                [this] {
+                    return pads_->motionPad();
+                },
+            .padMoves =
+                [this] {
+                    return RemoteInput::moves(pads_->axes(), pads_->motions());
+                },
             .takeSeat =
                 [this](std::shared_ptr<gamepad::VirtualPad> seat) {
                     return pads_->takeSeat(std::move(seat));

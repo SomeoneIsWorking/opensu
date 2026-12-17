@@ -2110,10 +2110,11 @@ void ShellApp::sendRemoteInput() {
     if (!remoteHasControls()) {
         remoteInput_.release();
         const RemoteInput::State released = remoteInput_.take();
-        remotePlay_.input(released.pad, released.keys, released.mouse);
+        remotePlay_.input(released.pad, released.motion, released.keys, released.mouse);
         return;
     }
     remoteInput_.axes(pads_->axes());
+    remoteInput_.motions(pads_->motions());
     remoteInput_.touchSticks(remoteTouch_->sticks());
     const touch::DeskInput desk = remoteTouch_->desk();
     remoteInput_.touchMouse(desk.mouseButtons, remoteTouch_->takeLook());
@@ -2125,7 +2126,7 @@ void ShellApp::sendRemoteInput() {
     }
     remoteInput_.keys(held);
     const RemoteInput::State state = remoteInput_.take();
-    remotePlay_.input(state.pad, state.keys, state.mouse);
+    remotePlay_.input(state.pad, state.motion, state.keys, state.mouse);
 }
 
 bool ShellApp::stageInFront() const {

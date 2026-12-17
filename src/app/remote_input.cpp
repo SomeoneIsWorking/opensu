@@ -57,6 +57,31 @@ void RemoteInput::button(const gamepad::Event& event) {
 
 void RemoteInput::axes(const std::map<std::string, gamepad::PadAxes>& axes) {
     axes_ = axes.empty() ? std::nullopt : std::optional{axes.begin()->second};
+    axesPad_ = axes.empty() ? std::string{} : axes.begin()->first;
+}
+
+void RemoteInput::motions(const std::map<std::string, gamepad::Motion>& motions) {
+    const auto found = motions.find(axesPad_);
+    if (axesPad_.empty() || found == motions.end()) {
+        still();
+        return;
+    }
+    const gamepad::Motion& motion = found->second;
+    motion_ =
+        stream::wire::PadMotion{.gyro = motion.gyro,
+                                .accel = motion.accel,
+                                .timestampUs = static_cast<std::uint32_t>(motion.timestampUs)};
+}
+
+bool RemoteInput::moves(const std::map<std::string, gamepad::PadAxes>& axes,
+                        const std::map<std::string, gamepad::Motion>& motions) {
+    return !axes.empty() && motions.contains(axes.begin()->first);
+}
+
+void RemoteInput::still() {
+    if (motion_) {
+        motion_->gyro = {};
+    }
 }
 
 void RemoteInput::touchSticks(const gamepad::Sticks& sticks) {
@@ -126,6 +151,7 @@ RemoteInput::State RemoteInput::take() {
         state.pad.rightX = narrowed(touchSticks_.rightX);
         state.pad.rightY = narrowed(touchSticks_.rightY);
     }
+    state.motion = motion_;
     state.mouse = mouse_;
     state.mouse.buttons = static_cast<std::uint8_t>(unsigned{mouse_.buttons} | unsigned{clicked_} |
                                                     unsigned{touchButtons_});
@@ -170,6 +196,8 @@ void RemoteInput::release() {
     endedThisFrame_ = 0;
     stickHeld_ = 0;
     axes_.reset();
+    axesPad_.clear();
+    still();
     touchSticks_ = {};
     touchButtons_ = 0;
     moveRest_ = {};

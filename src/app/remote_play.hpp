@@ -137,6 +137,11 @@ class RemotePlay {
         std::function<void()> returnPad;
         /// A free kept pad for a guest (`gamepad::PadSource::seatPad`).
         std::function<std::shared_ptr<gamepad::VirtualPad>()> seatPad;
+        /// A DualShock 4 for a guest whose pad has motion sensors, when no kept pad is free
+        /// (`gamepad::PadSource::motionPad`); null where none can be made.
+        std::function<std::shared_ptr<gamepad::VirtualPad>()> motionPad;
+        /// Whether the player's pad here has motion sensors, which it asks a host to carry.
+        std::function<bool()> padMoves;
         /// The first pad here plays a guest's seat from now on (`gamepad::PadSource::takeSeat`);
         /// false when no pad here does.
         std::function<bool(std::shared_ptr<gamepad::VirtualPad>)> takeSeat;
@@ -298,8 +303,9 @@ class RemotePlay {
 
     /// The player's controls as they stand, for the host's game; sent when they changed. Main
     /// loop only.
-    void input(const stream::wire::PadState& pad, const stream::wire::KeyState& keys,
-               const stream::wire::MouseState& mouse);
+    void input(const stream::wire::PadState& pad,
+               const std::optional<stream::wire::PadMotion>& motion,
+               const stream::wire::KeyState& keys, const stream::wire::MouseState& mouse);
     /// The shape the host's picture is shown at, width over height; 0 for the frames' own. Main
     /// loop only.
     [[nodiscard]] float shape() const;
@@ -376,6 +382,8 @@ class RemotePlay {
         bool withKeys{false};
         /// It is the seat of the player here, on a pad lent by the pads here.
         bool own{false};
+        /// The guest's pad has motion sensors: a seat of its own is a DualShock 4 where one can be.
+        bool motion{false};
     };
     /// One guest of the host's session: who, its pad and the stream it plays over.
     struct Guest : Seat {
@@ -442,6 +450,8 @@ class RemotePlay {
         bool askedHere{false};
         /// It asks to take over the player's seat rather than join.
         bool takeOver{false};
+        /// Its pad has motion sensors (`Seat::motion`).
+        bool motion{false};
     };
     /// The player here invited a peer: its ask to join this game is let in without a question.
     struct Sent {
@@ -472,8 +482,8 @@ class RemotePlay {
     /// `peer` waits for the player to let it join, or take over the player's seat with
     /// `takeOver`; its ask is kept with `keys`. Holding `hostMutex_`.
     lan::PlayOutcome waitFor(const lan::Peer& peer, const std::string& gameId,
-                             const std::string& profile, bool linked, bool takeOver,
-                             const lan::StreamKeys& keys);
+                             const std::string& profile, bool linked,
+                             const lan::wire::PlayChoice& choice, const lan::StreamKeys& keys);
     /// `ask`, allowed, takes over the player's seat of the game here: the new stream's UDP port.
     /// Holding `hostMutex_`.
     std::uint16_t takeAskedSeat(const Ask& ask);

@@ -10,8 +10,9 @@ namespace opensu::stream {
 
 class HostInput::Devices {
   public:
-    Devices(const std::optional<Screen>& screen, const std::shared_ptr<gamepad::VirtualPad>& seat)
-        : pad{seat} {
+    Devices(const std::optional<Screen>& screen, const std::shared_ptr<gamepad::VirtualPad>& seat,
+            bool lent)
+        : pad{seat, lent} {
         if (screen) {
             this->screen.emplace(*screen);
         }
@@ -32,8 +33,8 @@ class HostInput::Devices {
 };
 
 HostInput::HostInput(const std::optional<Screen>& screen,
-                     const std::shared_ptr<gamepad::VirtualPad>& seat)
-    : devices_{std::make_unique<Devices>(screen, seat)} {
+                     const std::shared_ptr<gamepad::VirtualPad>& seat, bool lent)
+    : devices_{std::make_unique<Devices>(screen, seat, lent)} {
     if (screen) {
         lucent::info("remote", "the guest's keys and pointer go to {}", screen->eiSocket);
     }
@@ -55,6 +56,11 @@ void HostInput::pad(const wire::PadState& state) {
                                                                         .rightY = state.rightY},
                                               .leftTrigger = state.leftTrigger,
                                               .rightTrigger = state.rightTrigger});
+}
+
+void HostInput::motion(const wire::PadMotion& motion) {
+    devices_->pad.move(gamepad::Motion{
+        .gyro = motion.gyro, .accel = motion.accel, .timestampUs = motion.timestampUs});
 }
 
 std::vector<gamepad::Rumble> HostInput::takeRumble() {

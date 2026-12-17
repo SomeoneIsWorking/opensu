@@ -78,6 +78,18 @@ void GuestStream::pad(const wire::PadState& state) {
     changed_.notify_all();
 }
 
+void GuestStream::motion(const wire::PadMotion& motion) {
+    {
+        const std::lock_guard lock{mutex_};
+        if (motion_ == motion) {
+            return;
+        }
+        motion_ = motion;
+        inputChanged_ = true;
+    }
+    changed_.notify_all();
+}
+
 void GuestStream::keys(const wire::KeyState& state) {
     {
         const std::lock_guard lock{mutex_};
@@ -158,12 +170,14 @@ void GuestStream::finish(std::string reason) {
 
 void GuestStream::sendInput() {
     std::optional<wire::PadState> pad;
+    std::optional<wire::PadMotion> motion;
     std::optional<wire::KeyState> keys;
     std::optional<wire::MouseState> mouse;
     std::optional<wire::PadMapping> mapping;
     {
         const std::lock_guard lock{mutex_};
         pad = pad_;
+        motion = motion_;
         keys = keys_;
         mouse = mouse_;
         mapping = mapping_;
@@ -174,6 +188,9 @@ void GuestStream::sendInput() {
     }
     if (pad) {
         send(PacketKind::Pad, wire::write(*pad));
+    }
+    if (motion) {
+        send(PacketKind::PadMotion, wire::write(*motion));
     }
     if (keys) {
         send(PacketKind::Keys, wire::write(*keys));
@@ -437,6 +454,7 @@ void GuestStream::handle(const Opened& opened, std::uint64_t receivedUs) {
     case PacketKind::KeyFrame:
     case PacketKind::Mapping:
     case PacketKind::Netplay:
+    case PacketKind::PadMotion:
         break;
     }
 }

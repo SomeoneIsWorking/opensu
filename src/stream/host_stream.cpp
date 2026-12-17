@@ -282,6 +282,12 @@ void HostStream::handle(const Opened& opened) {
             setup_.pad(*pad);
         }
         break;
+    case PacketKind::PadMotion:
+        if (const std::optional<wire::PadMotion> motion = wire::readPadMotion(opened.payload);
+            motion && setup_.motion) {
+            setup_.motion(*motion);
+        }
+        break;
     case PacketKind::Keys:
         if (const std::optional<wire::KeyState> keys = wire::readKeyState(opened.payload);
             keys && setup_.keyboard) {

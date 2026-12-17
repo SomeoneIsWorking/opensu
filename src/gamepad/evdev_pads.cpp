@@ -197,6 +197,11 @@ std::map<std::string, PadAxes> EvdevPads::axes() const {
     return axes_;
 }
 
+std::map<std::string, Motion> EvdevPads::motions() const {
+    const std::lock_guard lock{mutex_};
+    return motions_;
+}
+
 std::vector<PadInfo> EvdevPads::connected() const {
     const std::lock_guard lock{mutex_};
     return connected_;
@@ -417,6 +422,25 @@ std::shared_ptr<VirtualPad> EvdevPads::seatPad() {
         }
     }
     return nullptr;
+}
+
+std::shared_ptr<VirtualPad> EvdevPads::motionPad() {
+    std::optional<VirtualPad::Kind> kind;
+    {
+        std::unique_lock lock{mutex_};
+        kind = dualShock4Kind(lock);
+    }
+    if (!kind) {
+        lucent::warn("gamepad", "no DualShock 4 for a remote pad with motion: real pads hold both "
+                                "DualShock 4 ids");
+        return nullptr;
+    }
+    try {
+        return std::make_shared<VirtualPad>(*kind);
+    } catch (const std::system_error& failure) {
+        lucent::warn("gamepad", "no DualShock 4 for a remote pad with motion: {}", failure.what());
+        return nullptr;
+    }
 }
 
 void EvdevPads::keep(std::size_t count) {
@@ -670,8 +694,14 @@ void EvdevPads::readMotion(Pad& pad, const std::vector<PadEvent>& read) {
                 event.value, sensors.resolution(event.code), gyro ? gyroPerDegree : accelPerG);
         } else if (event.type == EV_MSC && event.code == MSC_TIMESTAMP) {
             pad.moved.timestampUs = static_cast<std::uint32_t>(event.value);
-        } else if (event.type == EV_SYN && event.code == SYN_REPORT && pad.live &&
-                   pad.output != nullptr) {
+        } else if (event.type == EV_SYN && event.code == SYN_REPORT) {
+            {
+                const std::lock_guard lock{mutex_};
+                motions_[pad.id()] = pad.moved;
+            }
+            if (!pad.live || pad.output == nullptr) {
+                continue;
+            }
             try {
                 pad.output->move(pad.moved);
             } catch (const std::system_error& failure) {
@@ -836,6 +866,7 @@ void EvdevPads::drop(std::size_t index, std::vector<Event>& events) {
             return info.id == id;
         });
         axes_.erase(id);
+        motions_.erase(id);
         connectedIds_.erase(id);
         if (pad.lent && pad.made && reader_ == PadReader::Shell) {
             if (const auto kind = std::ranges::find(lentKinds_, pad.made->kind());
@@ -1592,6 +1623,8 @@ void EvdevPads::run(const std::stop_token& stop) {
         }
         for (const std::size_t i : motionGone) {
             pads_[i]->motion.reset();
+            const std::lock_guard lock{mutex_};
+            motions_.erase(pads_[i]->id());
         }
         for (const std::size_t i : std::views::reverse(looseGone)) {
             loose_.erase(loose_.begin() + static_cast<std::ptrdiff_t>(i));

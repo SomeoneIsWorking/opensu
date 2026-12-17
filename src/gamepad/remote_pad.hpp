@@ -2,7 +2,8 @@
 // to each state the other side reports as a whole (buttons held, sticks, triggers' travel) through
 // that side's mapping for the game (`ForwardMap`), applied as a pad held here applies its own
 // (`PadTranslator`). Only what changed is written. Guide is not part of a state; it belongs to
-// the openSU it is pressed on.
+// the openSU it is pressed on. On a DualShock 4 the other side's motion plays too, and at rest the
+// pad stops turning.
 #pragma once
 
 #include <chrono>
@@ -11,6 +12,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -35,16 +37,18 @@ struct PadSnapshot {
 
 class RemotePad {
   public:
-    /// Plays `seat`, a pad lent by this openSU's own pads, which answer its rumble, or else creates
-    /// a virtual pad and answers the game's rumble on it itself; throws `std::system_error` when
-    /// uinput is unavailable.
-    explicit RemotePad(const std::shared_ptr<VirtualPad>& seat);
+    /// Plays `seat`: when `lent`, a pad lent by this openSU's own pads, which answer its rumble;
+    /// otherwise one made for this player, whose rumble it answers itself. With no seat it creates
+    /// an Xbox pad and answers its rumble; throws `std::system_error` when uinput is unavailable.
+    explicit RemotePad(const std::shared_ptr<VirtualPad>& seat, bool lent = true);
 
     /// Plays the pad with `map` from now on, a modifier alone a tap for `holdDelay`.
     void setMapping(ForwardMap map, std::chrono::milliseconds holdDelay);
     /// Takes the virtual pad to `pad`.
     void follow(const PadSnapshot& pad);
-    /// Takes it back to rest.
+    /// Gives a DualShock 4 the other side's motion; a pad of Xbox kind has none.
+    void move(const Motion& motion);
+    /// Takes it back to rest, its motion still.
     void rest();
     /// What the game asked of the pad's motors since the last call, oldest first; always empty
     /// on a lent pad, whose own pads play it. Any thread.
@@ -64,6 +68,8 @@ class RemotePad {
     PadTranslator translator_;
     /// The state given to the translator last, by (type, code).
     std::map<std::pair<std::uint16_t, std::uint16_t>, std::int32_t> state_;
+    /// The motion given last, while there was one.
+    std::optional<Motion> motion_;
     /// On a pad of its own, answers each effect the game uploads or erases: the kernel holds the
     /// game's thread until it is answered, up to 30 s, and a game reads its pad on that thread.
     /// What they asked of the motors goes to `rumble_` for remote play to carry to the player.

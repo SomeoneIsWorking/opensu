@@ -133,6 +133,19 @@ struct PadState {
 [[nodiscard]] std::string write(const PadState& pad);
 [[nodiscard]] std::optional<PadState> readPadState(std::string_view payload);
 
+/// The motion of the guest's pad as its motion sensors last reported it (`gamepad::Motion`):
+/// rotation in 1/1024 degree per second and acceleration in 1/8192 g, x y z as SDL takes them, and
+/// the sensors' own time in microseconds.
+struct PadMotion {
+    std::array<std::int32_t, 3> gyro{};
+    std::array<std::int32_t, 3> accel{};
+    std::uint32_t timestampUs{0};
+
+    bool operator==(const PadMotion&) const = default;
+};
+[[nodiscard]] std::string write(const PadMotion& motion);
+[[nodiscard]] std::optional<PadMotion> readPadMotion(std::string_view payload);
+
 /// The keys the guest holds, as SDL scancodes (USB HID usages); at most `heldKeys`.
 inline constexpr std::size_t heldKeys = 16;
 struct KeyState {
