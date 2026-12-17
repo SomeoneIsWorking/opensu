@@ -1,7 +1,7 @@
 ---
 id: 337
 title: The Ally's gyro in games
-status: planned
+status: in-progress
 created: 2026-12-17
 ---
 
@@ -26,3 +26,9 @@ path, but it bridges two kernel drivers (HID and the bmi323 IIO driver).
 
 Proof: SDL reports gyro and accelerometer on the pad on the Ally. Then in TotK, tilting the Ally
 turns the camera or aims the bow.
+
+## Decision (2026-12-17)
+
+The player chose glue first and the driver later. openSU's pad service adds the motion node now, as
+an approved stopgap marked `STOPGAP` in the code. It is removed once opensu-os plan 25's driver
+carries the motion.
