@@ -964,6 +964,9 @@ class ShellApp final {
                              [this] {
                                  settingsScreen_.refresh();
                                  gyroGame_.clear();
+                                 // The game in front plays the saved mapping at once, not at its
+                                 // next launch.
+                                 padsGame_.clear();
                              },
                              [this] {
                                  std::vector<MappingEditor::Emulator> emulators;
