@@ -70,8 +70,8 @@ void systemBattery() {
     const BatteryStatus draining = need(status(SDL_POWERSTATE_ON_BATTERY, 42), "draining reads");
     expect(draining.percent == 42 && !draining.charging, "on battery is not charging");
     expect(need(status(SDL_POWERSTATE_CHARGING, 80), "charging reads").charging, "charging");
-    expect(!need(status(SDL_POWERSTATE_CHARGED, 100), "charged reads").charging,
-           "a full battery is not charging");
+    expect(need(status(SDL_POWERSTATE_CHARGED, 100), "charged reads").charging,
+           "full on the charger shows the charger");
     expect(need(status(SDL_POWERSTATE_ON_BATTERY, 120), "a clamped level reads").percent == 100,
            "the level is clamped to 100");
 }

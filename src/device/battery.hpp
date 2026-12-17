@@ -15,6 +15,7 @@ namespace opensu::device {
 struct BatteryStatus {
     /// 0 to 100.
     int percent{};
+    /// On the charger: charging, or full with the charger still in, which shows the same icon.
     bool charging{false};
 };
 

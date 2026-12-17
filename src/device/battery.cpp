@@ -19,7 +19,8 @@ std::optional<BatteryStatus> BatteryReader::statusOf(SDL_PowerState state, int p
     if (!onBattery || percent < 0) {
         return std::nullopt;
     }
-    return BatteryStatus{std::clamp(percent, 0, 100), state == SDL_POWERSTATE_CHARGING};
+    return BatteryStatus{std::clamp(percent, 0, 100),
+                         state == SDL_POWERSTATE_CHARGING || state == SDL_POWERSTATE_CHARGED};
 }
 
 } // namespace opensu::device
