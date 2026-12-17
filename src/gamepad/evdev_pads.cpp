@@ -223,7 +223,8 @@ HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes) {
     if (appliedMissed_) {
         return {};
     }
-    // Only the virtual pads: an Xbox one, and a DualShock 4 for a pad with motion sensors.
+    // Only the virtual pads (an Xbox one, and a DualShock 4 for a pad with motion sensors), and
+    // the pads left whole, which no virtual pad stands for.
     const VirtualPad::UsbId xboxId = VirtualPad::idOf(xbox);
     std::string allowed = std::format("0x{:04x}/0x{:04x}", xboxId.vendor, xboxId.product);
     for (const VirtualPad::Kind lent : lentKinds_) {
@@ -233,6 +234,9 @@ HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes) {
     }
     if (const std::optional<VirtualPad::Kind> dualShock4 = dualShock4Kind(lock)) {
         const VirtualPad::UsbId id = VirtualPad::idOf(*dualShock4);
+        allowed += std::format(",0x{:04x}/0x{:04x}", id.vendor, id.product);
+    }
+    for (const auto& [pad, id] : wholePads_) {
         allowed += std::format(",0x{:04x}/0x{:04x}", id.vendor, id.product);
     }
     return {.environment = {"SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=" + allowed},
@@ -618,6 +622,9 @@ void EvdevPads::connect(std::unique_ptr<Pad> pad) {
         const std::lock_guard lock{mutex_};
         connected_.push_back(info);
         axes_[info.id] = stand;
+        if (pad->device && pad->device->wholeHandheld()) {
+            wholePads_[info.id] = {pad->device->vendor(), pad->device->product()};
+        }
     }
     publish(events);
     pads_.push_back(std::move(pad));
@@ -867,6 +874,7 @@ void EvdevPads::drop(std::size_t index, std::vector<Event>& events) {
         });
         axes_.erase(id);
         motions_.erase(id);
+        wholePads_.erase(id);
         connectedIds_.erase(id);
         if (pad.lent && pad.made && reader_ == PadReader::Shell) {
             if (const auto kind = std::ranges::find(lentKinds_, pad.made->kind());

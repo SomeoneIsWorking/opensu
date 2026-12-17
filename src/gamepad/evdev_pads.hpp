@@ -384,6 +384,9 @@ class EvdevPads final : public PadSource {
     bool appliedMissed_{false};
     std::vector<Event> events_;
     std::vector<PadInfo> connected_;
+    /// The ids of pads left whole to every program (a handheld's own pad from its kernel driver),
+    /// by pad id: a game held by openSU reads them beside the virtual pads.
+    std::map<std::string, VirtualPad::UsbId> wholePads_;
     std::map<std::string, PadAxes> axes_;
     /// Each pad's motion at its sensors' last report.
     std::map<std::string, Motion> motions_;
