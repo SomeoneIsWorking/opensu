@@ -1,7 +1,7 @@
 ---
 id: 335
 title: Volume keys and holding Guide stopped working on the Ally after the session restart
-status: open
+status: resolved
 symptom: on the Ally in openSU's session, the volume keys change nothing and a Guide hold opens nothing
 state_items: []
 tags: [input, ally, session, pads]
@@ -94,3 +94,11 @@ opensu-os plan 25's `asus-ally-pad` reports the long press as `KEY_PROG2` (the c
 at its threshold), and openSU holds Guide from it while its chords are played: it lets go 1 s after the last chord
 button is let go, 2 s after the long press if no button comes, or at a Guide tap. Hold Guide,
 then press the chord's button as often as wanted (Up, Up, Up for the volume). Proof waits on the kernel in opensu-os's image.
+
+## Shown (2026-12-17)
+
+On the Ally's image 4701ff3c (kernel 7.3.8-ogc4.1.opensu2, opensu-os plan 25) with openSU 0.7.2-251
+and later, the player confirmed: Guide opens the Guide menu once, the right button opens the quick
+settings and nothing else, M1 and M2 work, and holding Guide then pressing Up several times raises
+the volume each time. The chip's long-press threshold is fixed by its firmware, so the hold takes
+its time to start.

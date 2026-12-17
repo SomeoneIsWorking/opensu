@@ -1,7 +1,7 @@
 ---
 id: 314
 title: The Ally's two buttons beside the screen do nothing on opensu-os
-status: investigating
+status: resolved
 created: 2026-12-16
 updated: 2026-12-16
 ---
@@ -94,3 +94,11 @@ press and release per tap. On firmware 321 a Guide tap is one `0x5a 0xa6` report
 press only the N-KEY keyboard's Ctrl+Alt+Del, sent once at the threshold with nothing on release,
 which the driver reports as `KEY_PROG2`. openSU holds Guide from that until the next button is let
 go, so the long press plays Guide's chords. Proof waits on the kernel in opensu-os's image.
+
+## Shown (2026-12-17)
+
+On the Ally's image 4701ff3c (kernel 7.3.8-ogc4.1.opensu2, opensu-os plan 25) with openSU 0.7.2-251
+and later, the player confirmed: Guide opens the Guide menu once, the right button opens the quick
+settings and nothing else, M1 and M2 work, and holding Guide then pressing Up several times raises
+the volume each time. The chip's long-press threshold is fixed by its firmware, so the hold takes
+its time to start.

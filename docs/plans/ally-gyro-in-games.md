@@ -98,3 +98,9 @@ so SDL on the host sees gyro and accelerometer, and the turn stops whenever the 
 the controls or the stream ends. A lent seat (the host player's own) and a kept pad (Isolated
 Steam) stay as they were, without motion. Older openSUs on either side keep working, without
 motion. Still to prove on the devices: the Ally as guest, Fedora hosting TotK.
+
+## On the image (2026-12-17)
+
+Image 4701ff3c booted on the Ally: TotK's bundled SDL, run as the seat's user, lists "ASUS ROG Ally
+Gamepad" with gyro and accelerometer, and no openSU pad. Still to show: TotK's camera turning, and
+remote play's motion from the Ally to a game hosted on Fedora.
