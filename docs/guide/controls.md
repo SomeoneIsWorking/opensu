@@ -140,8 +140,8 @@ them. Each tab holds categories, each a heading over its settings, and each sett
 row that works as it does in Settings. Until you change it there are four tabs:
 
 - **System** (sliders): Sound (Volume, Mute), Screen (Brightness, Night light, Interface size,
-  Screen), Power (Power profile), Bluetooth (its switch, where the machine has Bluetooth), Player
-  (Playing as).
+  Screen), Power (Power profile), Wi-Fi (its switch and Wi-Fi networks, where NetworkManager
+  runs the Wi-Fi), Bluetooth (its switch, where the machine has Bluetooth), Player (Playing as).
 - **Game** (play): the running game's settings, a row per category (Emulator, Video, Controls,
   ...), each opening that category's page beside the panel as Game settings does on its details
   page; changes reach the game at once. Game settings in the Guide menu opens the same categories
@@ -174,6 +174,27 @@ Guide over a running game opens the menu over it: Resume or Close game (B or Gui
 settings, for a built-in core's game Save state, Load state and Reset game
 ([libretro.md](libretro.md)), then Devices, Downloads, Settings and Power. The game gets no
 controller input while it is open.
+
+## Wi-Fi
+
+Devices opens on Wi-Fi, which lists the networks in reach, the one you are on first, each with its
+signal and whether it is secured or open. Saved networks out of reach are listed last, so you can
+forget them. It looks for networks again every 20 seconds while it shows, and Look for networks
+again looks at once.
+
+- A on a network joins it. A secured network you have not joined before asks its password on a card
+  with the on-screen keyboard: type with the pad or by touch. The row under the switch says
+  Connecting while it joins, then a message says whether it worked and, when it did not, what is
+  likely wrong. A password that did not work is not kept. A network joined here is saved for your
+  account.
+- A on the network you are on disconnects from it. X on a saved network forgets it, asking first.
+  A network saved for everyone on the machine (by the installer or the desktop) asks for the
+  administrator's password before it is forgotten.
+- The Wi-Fi switch at the top turns Wi-Fi on and off.
+
+Quick settings' Wi-Fi networks row and Settings › Wi-Fi open this tab. Networks that need a work or
+school sign-in (802.1X) can be joined here only once they are saved. NetworkManager runs the Wi-Fi,
+on the ROG Ally and on Fedora alike.
 
 ## Calibrating a controller
 

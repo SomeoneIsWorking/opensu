@@ -5,12 +5,25 @@
 #include <stdexcept>
 #include <string>
 
+#include <pwd.h>
+#include <unistd.h>
+
 #include "launch/command.hpp"
 #include "lucent/log.h"
 #include "update/versioned_install.hpp"
 #include "wayland_desktop_idle.hpp"
 
 namespace opensu::app {
+namespace {
+
+/// The player's login name, which a Wi-Fi network saved for the player alone names.
+std::string loginName() {
+    const passwd* entry = getpwuid(getuid());
+    return entry != nullptr && entry->pw_name != nullptr ? std::string{entry->pw_name}
+                                                         : std::string{};
+}
+
+} // namespace
 
 host::SessionPaths HostServices::sessionPaths(const config::Config& config) {
     host::SessionPaths paths;
@@ -85,6 +98,8 @@ HostServices HostServices::over(const host::Runner& run, const host::Spawner& sp
             std::move(services.session), std::string{hiddenRunRefusal}, standInStep);
     }
     services.bluetooth = host::makeBluez(run, spawn);
+    services.wifi =
+        host::makeNetworkManagerWifi(run, host::systemNetworkManagerCalls(), loginName());
     services.backlight = host::makeLogindBacklight(run, sysRoot / "class/backlight");
     const bool standInHelper = !helper.rootStepStandIn.empty();
     services.rootHelper = host::makeSudoRootHelper(run, std::move(helper));
@@ -98,6 +113,8 @@ HostServices HostServices::over(const host::Runner& run, const host::Spawner& sp
     if (hidden) {
         services.bluetooth = host::makeReadOnlyBluetooth(std::move(services.bluetooth),
                                                          std::string{hiddenRunRefusal});
+        services.wifi =
+            host::makeReadOnlyWifiNetworks(std::move(services.wifi), std::string{hiddenRunRefusal});
         if (services.backlight) {
             services.backlight = host::makeReadOnlyBacklight(std::move(services.backlight));
         }

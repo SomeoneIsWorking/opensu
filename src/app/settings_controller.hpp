@@ -65,6 +65,9 @@ namespace opensu::app {
 /// The About category, and its row that opens the Updates screen.
 inline constexpr std::string_view aboutCategoryId = "about";
 inline constexpr std::string_view updatesRowId = "about.updates";
+/// The Wi-Fi page and its row opening the Devices screen's Wi-Fi tab.
+inline constexpr std::string_view wifiCategoryId = "wifi";
+inline constexpr std::string_view wifiRowId = "wifi.open";
 
 /// A category or row of Settings whose name matches a search.
 struct SettingHit {
@@ -104,6 +107,11 @@ class SettingsController final : public ui::RowActions {
         std::function<std::string()> updatesSummary;
         /// Opens the search card on a menu alone: Settings, or a game settings editor it opens.
         OpenSearch search;
+        /// Opens the Devices screen's Wi-Fi tab.
+        std::function<void()> openWifi;
+        /// What the Wi-Fi row reads; nothing where NetworkManager runs no Wi-Fi, and the page is
+        /// left out.
+        std::function<std::optional<std::string>()> wifiSummary;
     };
 
     /// What the rows act on besides the preferences.

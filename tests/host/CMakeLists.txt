@@ -91,3 +91,8 @@ add_executable(desktop_activity_test desktop_activity_test.cpp)
 target_link_libraries(desktop_activity_test PRIVATE opensu::host)
 opensu_warnings(desktop_activity_test)
 add_test(NAME desktop_activity COMMAND desktop_activity_test)
+
+add_executable(wifi_networks_test wifi_networks_test.cpp)
+target_link_libraries(wifi_networks_test PRIVATE opensu::host)
+opensu_warnings(wifi_networks_test)
+add_test(NAME wifi_networks COMMAND wifi_networks_test)

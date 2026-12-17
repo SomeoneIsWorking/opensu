@@ -1,5 +1,7 @@
 // The Devices screen on the interface toolkit, driven as the shell drives it: a tab per area,
-// Bluetooth actions through the session with forgetting asked first, the controllers' live button
+// Wi-Fi's networks with the connected one first, joining, the password typed with the pad and as
+// text, forgetting asked first, the switch and Quick settings' rows, Bluetooth actions through the
+// session with forgetting asked first, the controllers' live button
 // test, a DolphinBar's mode and Bluetooth Wii Remotes, the audio output choice (the default
 // output, or a sink for the shown screen), and Back from the rows to the tabs, then out.
 #include <algorithm>
@@ -43,7 +45,7 @@ class FakeScreens final : public opensu::host::Screens {
 };
 
 struct Rig {
-    explicit Rig(bool withBluetooth = true)
+    explicit Rig(bool withBluetooth = true, bool withWifi = false)
         : volume{std::make_unique<test::FakeMixer>()}, outputs{volume}, bluetooth{radio},
           roster{{[this] {
                       return pads;
@@ -55,10 +57,12 @@ struct Rig {
                                       "devices_controller" / "settings.json"},
                       [](const std::string&) {
                       }},
+          withWifi_{withWifi},
           controller{ui.navigator,
                      chrome,
                      {withBluetooth ? &bluetooth : nullptr, roster, outputs, screenSound, lights,
-                      calibration, &screens, gamepad::allyBackButtons},
+                      calibration, &screens, gamepad::allyBackButtons, withWifi ? &wifi : nullptr,
+                      &keyboardPad},
                      sounds,
                      {[this](const std::string& text, bool) {
                           said.push_back(text);
@@ -74,11 +78,16 @@ struct Rig {
                       },
                       [this] {
                           return device::findXboxDongles(usb);
+                      },
+                      [this] {
+                          controller.openAt("wifi", {});
                       }}} {
         std::filesystem::remove_all(usb.devices);
         std::filesystem::create_directories(usb.devices);
         std::filesystem::remove_all(usb.drivers);
         radio.state = test::pairedPadAndHeadset();
+        radioWifi.state = test::onHomeWifi();
+        keyboard.setStyle(input::KeyboardStyle::Regular);
         pads = {{"/dev/input/event5", "Pro Pad", "aa", "Pro Pad aa"}};
     }
 
@@ -89,7 +98,13 @@ struct Rig {
                                              controller.showsBluetooth()
                                                  ? app::BluetoothInterest::Scan
                                                  : app::BluetoothInterest::State));
-            if (bluetooth.known() && bluetooth.busyWith().empty()) {
+            if (withWifi_) {
+                static_cast<void>(wifi.poll(app::WifiSession::Clock::now(),
+                                            controller.showsWifi() ? app::WifiInterest::Page
+                                                                   : app::WifiInterest::State));
+            }
+            const bool wifiSettled = !withWifi_ || (wifi.known() && wifi.busyWith().empty());
+            if (bluetooth.known() && bluetooth.busyWith().empty() && wifiSettled && attempt > 5) {
                 break;
             }
             std::this_thread::sleep_for(std::chrono::milliseconds{1});
@@ -191,8 +206,136 @@ struct Rig {
         [this] {
             return shownScreen;
         }};
+    test::FakeWifi radioWifi;
+    app::WifiSession wifi{radioWifi};
+    ui::OnScreenKeyboard keyboard;
+    const input::LastDevice device;
+    app::KeyboardPad keyboardPad{keyboard, ui.navigator, device, sounds};
+    bool withWifi_;
     app::DevicesController controller;
 };
+
+/// Opens the screen on its Wi-Fi tab and lets NetworkManager answer.
+void openWifi(Rig& rig) {
+    rig.controller.openAt("wifi", {});
+    rig.ui.frame(1.0);
+    rig.settle();
+}
+
+void wifiListsTheNetworksConnectedFirst() {
+    Rig rig{true, true};
+    openWifi(rig);
+    std::vector<std::string> labels;
+    for (const ui::SettingsCategory& tab : rig.controller.tabs()) {
+        labels.push_back(tab.label);
+    }
+    expect(labels == std::vector<std::string>{"Wi-Fi", "Bluetooth", "Controllers", "Audio output",
+                                              "Display"},
+           "Wi-Fi is a tab of its own, first");
+    expect(rig.controller.showsWifi() && rig.radioWifi.log == std::vector<std::string>{"scan"},
+           "its tab shows, and the radio looks for networks");
+    const ui::SettingsRow power = rig.row("wifi.power");
+    expect(power.label == "Wi-Fi" && power.note == "Connected to Home · Signal 56%",
+           "the switch says where it is connected and how strongly");
+    std::vector<std::string> networks;
+    for (const ui::SettingsRow& row : rig.shown().rows) {
+        if (row.id.starts_with("wifi:")) {
+            networks.push_back(row.id);
+        }
+    }
+    expect(networks ==
+               std::vector<std::string>{"wifi:Home", "wifi:Cafe", "wifi:Attic", "wifi:Cottage"},
+           "the connected network first");
+    expect(rig.row("wifi:Home").note == "Connected · Signal 56% · Secured" &&
+               rig.row("wifi:Home").value == "Disconnect" &&
+               rig.row("wifi:Home").secondary == "Forget",
+           "the connected network's row");
+    expect(rig.row("wifi:Cafe").note == "Signal 70% · Open" &&
+               rig.row("wifi:Cafe").value == "Connect" && rig.row("wifi:Cafe").secondary.empty(),
+           "an open network's row");
+    expect(rig.row("wifi:Cottage").note == "Saved · Out of reach · Secured" &&
+               rig.row("wifi:Cottage").kind == ui::RowKind::Info &&
+               rig.row("wifi:Cottage").secondary == "Forget",
+           "a saved network out of reach can only be forgotten");
+    expect(test::need(rig.controller.wifiStatus(), "a Wi-Fi status").percent == 56 &&
+               rig.controller.wifiSummary() == "Connected to Home",
+           "the status line's signal and Settings' summary");
+
+    rig.radioWifi.log.clear();
+    rig.on("wifi:Cafe", Action::Accept);
+    rig.settle();
+    expect(rig.radioWifi.log == std::vector<std::string>{"connect Cafe"},
+           "an open network joins with no password asked");
+    expect(rig.wifi.joining() == "Cafe" && rig.row("wifi.joining").label == "Connecting to Cafe",
+           "the join shows while it runs");
+}
+
+void wifiAsksTheSecuredPassword() {
+    Rig rig{true, true};
+    openWifi(rig);
+    rig.radioWifi.log.clear();
+    rig.on("wifi:Attic", Action::Accept);
+    rig.keyboardPad.follow(false);
+    expect(rig.ui.navigator.top() != nullptr &&
+               rig.ui.navigator.top()->id() == "devices/wifi/password" && rig.keyboardPad.isOpen(),
+           "a secured network asks its password, with the on-screen keyboard up");
+    rig.keyboardPad.act(gamepad::Button::A);
+    rig.ui.frame(1.0);
+    rig.keyboardPad.follow(false);
+    rig.ui.navigator.text("hunter");
+    rig.ui.frame(1.0);
+    rig.press(Action::Submit);
+    expect(rig.said.back() == "A Wi-Fi password has at least 8 characters." &&
+               rig.radioWifi.log.empty() && rig.ui.navigator.top()->id() == "devices/wifi/password",
+           "a password too short to be one is not sent");
+    rig.ui.navigator.text("2");
+    rig.ui.frame(1.0);
+    rig.press(Action::Submit);
+    rig.settle();
+    expect(rig.radioWifi.log == std::vector<std::string>{"connect Attic with 1hunter2"},
+           "typed as text and with the pad, the password joins the network");
+    expect(rig.ui.navigator.top() == nullptr ||
+               rig.ui.navigator.top()->id() != "devices/wifi/password",
+           "the card closes");
+}
+
+void wifiForgettingAsksFirst() {
+    Rig rig{true, true};
+    openWifi(rig);
+    rig.radioWifi.log.clear();
+    rig.on("wifi:Home", Action::Secondary);
+    expect(rig.radioWifi.log.empty() && rig.ui.navigator.top() != nullptr &&
+               rig.ui.navigator.top()->id() == "dialog",
+           "X asks first");
+    rig.press(Action::Accept);
+    rig.settle();
+    expect(rig.radioWifi.log == std::vector<std::string>{"forget /nm/Settings/6"},
+           "confirmed, its saved connection is deleted");
+}
+
+void wifiSwitchAndQuickSettingsRows() {
+    Rig rig{true, true};
+    rig.settle();
+    const std::vector<ui::SettingsRow> rows = rig.controller.wifiRows();
+    expect(rows.size() == 2 && rows[0].id == "wifi.power" && rows[1].id == "wifi.networks",
+           "Quick settings gets the switch and the way to the networks");
+    rig.controller.run("wifi.networks", 0);
+    rig.ui.frame(1.0);
+    expect(rig.controller.isOpen() && rig.controller.chosen() == "wifi",
+           "which opens the Wi-Fi tab");
+    rig.controller.run("wifi.power", 0);
+    rig.settle();
+    expect(rig.radioWifi.log.back() == "off" && rig.row("wifi.power").note == "Off" &&
+               !rig.row("wifi.power").secondary.size(),
+           "the switch turns Wi-Fi off");
+    for (const ui::SettingsRow& row : rig.shown().rows) {
+        expect(!row.id.starts_with("wifi:"), "no networks while Wi-Fi is off");
+    }
+    Rig without{true, false};
+    expect(without.controller.wifiRows().empty() && !without.controller.wifiStatus() &&
+               !without.controller.wifiSummary(),
+           "no NetworkManager, no Wi-Fi rows");
+}
 
 void hasFourTabs() {
     Rig rig;
@@ -628,6 +771,10 @@ void aCheckLogsEveryReading() {
 }
 
 int main() try {
+    wifiListsTheNetworksConnectedFirst();
+    wifiAsksTheSecuredPassword();
+    wifiForgettingAsksFirst();
+    wifiSwitchAndQuickSettingsRows();
     aCheckLogsEveryReading();
     hasFourTabs();
     withoutBluetoothItsTabIsLeftOut();

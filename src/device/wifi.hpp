@@ -1,5 +1,7 @@
 // wifi — whether the machine is on Wi-Fi and how strong its signal is: the kernel's wireless
-// interfaces and /proc/net/wireless on Linux; no other OS reports one yet.
+// interfaces and /proc/net/wireless on Linux; no other OS reports one yet. Kernels built without
+// wireless extensions (CONFIG_CFG80211_WEXT) have no /proc/net/wireless: there the signal is not
+// known here, and `app::WifiSession` reads it from NetworkManager instead.
 #pragma once
 
 #include <algorithm>
@@ -10,8 +12,8 @@ namespace opensu::device {
 
 struct WifiStatus {
     bool connected{false};
-    /// Signal strength, 0 to 100; 0 when not connected.
-    int percent{};
+    /// Signal strength, 0 to 100; nothing when not connected or when it is not known.
+    std::optional<int> percent;
 };
 
 class WifiReader {

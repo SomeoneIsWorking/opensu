@@ -62,7 +62,13 @@ void wifi() {
     interface(off, "wlp1s0", "down", true);
     table(off, "wlp1s0: 0000    0.    0.     0        0      0      0      0      0        0\n");
     const std::optional<WifiStatus> idle = WifiReader{off / "net", off / "wireless"}.read();
-    expect(idle && !idle->connected && idle->percent == 0, "a wireless interface down is offline");
+    expect(idle && !idle->connected && !idle->percent, "a wireless interface down is offline");
+
+    const fs::path bare = freshRoot("bare");
+    interface(bare, "wlp6s0", "up", true);
+    const std::optional<WifiStatus> unknown = WifiReader{bare / "net", bare / "wireless"}.read();
+    expect(unknown && unknown->connected && !unknown->percent,
+           "without /proc/net/wireless (no CONFIG_CFG80211_WEXT) the signal is not known, not 0%");
 
     const fs::path quality = freshRoot("quality");
     interface(quality, "wlan0", "up", true);

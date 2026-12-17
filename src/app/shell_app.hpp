@@ -168,6 +168,7 @@
 #include "updates_controller.hpp"
 #include "volume_control.hpp"
 #include "web_browser.hpp"
+#include "wifi_session.hpp"
 
 namespace opensu::app {
 
@@ -451,9 +452,12 @@ class ShellApp final {
     void toggleQuickSettings();
     /// Closes the details, Settings, Devices and Downloads pages, which a Guide menu entry leaves.
     void closePages();
+    /// Opens the Devices page on its Wi-Fi tab, from Quick settings or Settings, closing them.
+    void openWifi();
     /// Shows the window over a running game while a menu or page is up, and only then.
     void syncOverlay();
-    /// Keeps Bluetooth read while something shows it and the Devices page current. Main loop only.
+    /// Keeps Bluetooth and Wi-Fi read while something shows them and the Devices page current.
+    /// Main loop only.
     void serviceDevices(std::chrono::steady_clock::time_point now);
     /// Keeps the Updates screen current and checks for a newer openSU once a day while openSU
     /// idles on Home with no game here and no guest. Main loop only.
@@ -1155,6 +1159,9 @@ class ShellApp final {
     /// Null where the machine has no Bluetooth service.
     std::unique_ptr<BluetoothSession> bluetooth_{
         host_.bluetooth ? std::make_unique<BluetoothSession>(*host_.bluetooth) : nullptr};
+    /// Null where the machine has no NetworkManager to ask; its Wi-Fi may still be missing.
+    std::unique_ptr<WifiSession> wifi_{host_.wifi ? std::make_unique<WifiSession>(*host_.wifi)
+                                                  : nullptr};
     AudioOutputs outputs_{volume_.system()};
     /// Where the shown screen's sound plays, which openSU's sound and the games it starts follow.
     ScreenSound screenSound_{VolumeControl::mixerRunner(), preferences_};
@@ -1880,7 +1887,13 @@ class ShellApp final {
                                   [this] {
                                       return updatesScreen_.summary();
                                   },
-                                  openSearch()}};
+                                  openSearch(),
+                                  [this] {
+                                      openWifi();
+                                  },
+                                  [this] {
+                                      return devicesScreen_.wifiSummary();
+                                  }}};
     /// fumarole's Steam sign-in, for the integration wizard.
     FumaroleSignIn fumaroleSignIn_{
         library::fumarole::Installs::find(environment_.executablePath, environment_.fumaroleDataDir)
@@ -2117,7 +2130,8 @@ class ShellApp final {
     DevicesController devicesScreen_{
         shell_.screens().navigator(), shell_.screens().chrome(),
         DevicesController::Services{bluetooth_.get(), roster_, outputs_, screenSound_, ringLights_,
-                                    padCalibration_, host_.screens.get(), backButtons_},
+                                    padCalibration_, host_.screens.get(), backButtons_, wifi_.get(),
+                                    &keyboardPad_},
         sounds_,
         DevicesController::Hooks{[this](const std::string& text, bool isError) {
                                      shell_.setToast(text, isError);
@@ -2134,6 +2148,9 @@ class ShellApp final {
                                  },
                                  [this] {
                                      return device::findXboxDongles(usbPlaces_);
+                                 },
+                                 [this] {
+                                     openWifi();
                                  }}};
     /// Installing session mode: its question and the root step through polkit. Null where there
     /// is no session mode.

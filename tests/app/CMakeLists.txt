@@ -297,3 +297,8 @@ target_link_libraries(screen_sound_test PRIVATE opensu::app)
 opensu_warnings(screen_sound_test)
 target_compile_definitions(screen_sound_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME screen_sound COMMAND screen_sound_test)
+
+add_executable(wifi_session_test wifi_session_test.cpp)
+target_link_libraries(wifi_session_test PRIVATE opensu::app)
+opensu_warnings(wifi_session_test)
+add_test(NAME wifi_session COMMAND wifi_session_test)

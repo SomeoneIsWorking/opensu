@@ -37,7 +37,7 @@ class QuickSettingPicker final : public gpu2d::ui::Screen {
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
 
   private:
-    gpu2d::ui::ModelRevision<settings::QuickLayout, bool> seen_;
+    gpu2d::ui::ModelRevision<settings::QuickLayout, bool, bool> seen_;
     /// The row adding `pin` to the category, or saying it is in already.
     void addPin(gpu2d::ui::Column& rows, const settings::QuickPin& pin, const std::string& note);
 

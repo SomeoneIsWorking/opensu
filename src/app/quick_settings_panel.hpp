@@ -118,8 +118,8 @@ class QuickSettingsPanel final : public ui::RowActions {
     void addSetting(std::size_t tab, std::size_t category);
     /// Tells the player something.
     void say(const std::string& text) const;
-    /// The clock, the battery and Wi-Fi as one line; the battery and Wi-Fi are read again as the
-    /// panel opens and when the minute turns.
+    /// The clock, the battery and Wi-Fi as one line; the battery is read again as the panel opens
+    /// and when the minute turns, Wi-Fi as NetworkManager last told it, else from the kernel then.
     [[nodiscard]] std::string status();
 
     void run(const std::string& id, int step) override;

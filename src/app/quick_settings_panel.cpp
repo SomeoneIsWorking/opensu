@@ -154,6 +154,9 @@ std::vector<ui::SettingsRow> QuickSettingsPanel::rowsOf(const settings::QuickPin
         if (pin.row == disconnectRow) {
             return {devices_.disconnectRow()};
         }
+        if (pin.row == wifiRow) {
+            return devices_.wifiRows();
+        }
         return pin.row == bluetoothRow ? devices_.bluetoothSwitch()
                                        : std::vector<ui::SettingsRow>{};
     }
@@ -254,9 +257,15 @@ std::string QuickSettingsPanel::status() {
             line += ", charging";
         }
     }
-    if (wifiNow_) {
-        line += wifiNow_->connected ? "  ·  Wi-Fi " + std::to_string(wifiNow_->percent) + "%"
-                                    : std::string{"  ·  No Wi-Fi"};
+    // NetworkManager's reading when it has one: the kernel's table is missing on some kernels.
+    std::optional<device::WifiStatus> wifi = devices_.wifiStatus();
+    if (!wifi) {
+        wifi = wifiNow_;
+    }
+    if (wifi) {
+        line += !wifi->connected ? std::string{"  ·  No Wi-Fi"}
+                : wifi->percent  ? "  ·  Wi-Fi " + std::to_string(*wifi->percent) + "%"
+                                 : std::string{"  ·  Wi-Fi"};
     }
     return line;
 }

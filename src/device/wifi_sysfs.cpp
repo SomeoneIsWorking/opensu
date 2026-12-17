@@ -89,7 +89,7 @@ std::optional<WifiStatus> WifiReader::read() const {
             continue;
         }
         const std::optional<int> strength = strengthOf(wireless_, interface.filename().string());
-        return WifiStatus{true, strength.value_or(0)};
+        return WifiStatus{true, strength};
     }
     return WifiStatus{};
 }

@@ -1581,7 +1581,29 @@ void ShellApp::serviceUpdates(std::chrono::steady_clock::time_point now) {
     updatesScreen_.checkAll();
 }
 
+void ShellApp::openWifi() {
+    quickPanel_.close();
+    closePages();
+    devicesScreen_.openAt("wifi", {});
+}
+
 void ShellApp::serviceDevices(std::chrono::steady_clock::time_point now) {
+    if (wifi_) {
+        const WifiInterest interest =
+            devicesScreen_.showsWifi() ? WifiInterest::Page
+            : quickPanel_.isOpen() || settingsScreen_.isOpen() || devicesScreen_.isOpen()
+                ? WifiInterest::State
+                : WifiInterest::None;
+        if (wifi_->poll(now, interest)) {
+            devicesScreen_.refresh();
+            if (settingsScreen_.isOpen()) {
+                settingsScreen_.refresh();
+            }
+        }
+        if (const std::optional<WifiNotice> notice = wifi_->takeNotice()) {
+            shell_.setToast(notice->text, notice->error);
+        }
+    }
     if (bluetooth_) {
         const BluetoothInterest interest = devicesScreen_.showsBluetooth() ? BluetoothInterest::Scan
                                            : quickPanel_.shows(QuickLayoutEditor::bluetoothPin())

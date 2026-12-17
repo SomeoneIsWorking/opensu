@@ -221,6 +221,14 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
         pages.push_back(layers_.streamingPage());
         headWith(pages.back(), lan_.hostingRow());
     }
+    if (const std::optional<std::string> wifi =
+            hooks_.wifiSummary ? hooks_.wifiSummary() : std::nullopt) {
+        pages.push_back({std::string{wifiCategoryId},
+                         "Wi-Fi",
+                         {ui::makeRow(std::string{wifiRowId}, RowKind::Action, "Wi-Fi networks",
+                                      "Join a network, forget one, turn Wi-Fi on or off", *wifi)},
+                         ui::Icon::QuickNetwork});
+    }
     pages.push_back(ui::withIcon(online_.page(), ui::Icon::Globe));
     pages.push_back(ui::withIcon(profiles_.page(), ui::Icon::Person));
     pages.push_back(ui::withIcon(saves_.page(), ui::Icon::Floppy));
@@ -700,6 +708,12 @@ void SettingsController::search() {
 void SettingsController::run(const std::string& id, int step) {
     if (id == updatesRowId) {
         hooks_.openUpdates();
+        return;
+    }
+    if (id == wifiRowId) {
+        if (hooks_.openWifi) {
+            hooks_.openWifi();
+        }
         return;
     }
     if (shelf_.run(id, step)) {

@@ -101,7 +101,7 @@ QuickLayout QuickLayoutEditor::defaults() {
                             {"appearance", "system.scale", "Interface size"},
                             {"appearance", "system.screen", "Screen"}}},
              QuickCategory{"Performance", {{"power", "system.powerProfile", "Power profile"}}},
-             QuickCategory{"Bluetooth", {bluetoothPin()}},
+             QuickCategory{"Wi-Fi", {wifiPin()}}, QuickCategory{"Bluetooth", {bluetoothPin()}},
              QuickCategory{"Player", {{"profiles", "profiles.playing", "Playing as"}}}}),
         QuickTab{std::string{key(QuickIcon::Play)}, {}, true},
         tab(QuickIcon::Display,
@@ -126,6 +126,10 @@ settings::QuickPin QuickLayoutEditor::padsPin() {
 
 settings::QuickPin QuickLayoutEditor::disconnectPin() {
     return {std::string{devicesPage}, std::string{disconnectRow}, "Disconnect controller"};
+}
+
+settings::QuickPin QuickLayoutEditor::wifiPin() {
+    return {std::string{devicesPage}, std::string{wifiRow}, "Wi-Fi"};
 }
 
 settings::QuickPin QuickLayoutEditor::bluetoothPin() {

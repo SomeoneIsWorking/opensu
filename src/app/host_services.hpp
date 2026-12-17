@@ -1,11 +1,13 @@
 // host_services — the machine's own services the shell reaches: power (logind), session mode
 // (SDDM), Bluetooth (BlueZ), the backlight, the power profile, the stick lights' helper and
 // openSU's own polkit agent, the screens, the sleep block, the desktop's idle state and telling it
-// of pad input. One place decides what a hidden run may touch: it may read the Bluetooth state,
+// of pad input, and Wi-Fi (NetworkManager). One place decides what a hidden run may touch: it may
+// read the Bluetooth and Wi-Fi state,
 // the brightness, whether session mode or the lights' helper is installed, the power profile and
 // the screens, and it never sleeps, restarts, shuts down, installs or switches session mode,
 // installs or runs the lights' helper, keeps the machine awake, tells the desktop of pads, scans,
-// pairs, connects, forgets, writes a brightness or a power profile, or switches the screen.
+// pairs, connects, forgets, changes Wi-Fi, writes a brightness or a power profile, or switches the
+// screen.
 #pragma once
 
 #include <filesystem>
@@ -26,6 +28,7 @@
 #include "host/screens.hpp"
 #include "host/session_mode.hpp"
 #include "host/sleep_block.hpp"
+#include "host/wifi_networks.hpp"
 
 namespace opensu::app {
 
@@ -37,6 +40,8 @@ struct HostServices {
     /// Installing session mode and switching between it and the desktop.
     std::unique_ptr<host::SessionMode> session;
     std::unique_ptr<host::Bluetooth> bluetooth;
+    /// Wi-Fi through NetworkManager; null off Linux.
+    std::unique_ptr<host::WifiNetworks> wifi;
     /// Null on a machine without a backlight device.
     std::unique_ptr<host::Backlight> backlight;
     /// What needs root on a handheld: the stick lights' colour and the power limits; null off

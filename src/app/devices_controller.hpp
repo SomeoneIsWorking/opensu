@@ -1,4 +1,7 @@
-// devices_controller — what the Devices screen holds and does. Four tabs: Bluetooth (the adapter,
+// devices_controller — what the Devices screen holds and does. Five tabs: Wi-Fi (on and off, the
+// networks in reach with their signal, the connected one first, to join, leave or forget, asking a
+// new secured network's password on the on-screen keyboard; shown only where NetworkManager runs
+// the Wi-Fi), Bluetooth (the adapter,
 // scanning while the tab shows with a way to restart it, shown only where the machine has a
 // Bluetooth service; and each device to pair, connect, disconnect or forget), Controllers (the
 // connected pads with player order, battery and a live button test, the stick lights where the
@@ -7,7 +10,7 @@
 // output (where the shown screen's sound plays: following the screen or a sink chosen for it, or,
 // with no screen known, the default output) and Display (the output's size). Volume, brightness and
 // the interface size are `SystemControls`'. Everything it changes goes through the owner of that
-// thing: `BluetoothSession`, `ScreenSound` and `AudioOutputs`.
+// thing: `WifiSession`, `BluetoothSession`, `ScreenSound` and `AudioOutputs`.
 #pragma once
 
 #include <chrono>
@@ -27,12 +30,14 @@
 #include "device/xbox_dongles.hpp"
 #include "gamepad/forward_map.hpp"
 #include "host/screens.hpp"
+#include "keyboard_pad.hpp"
 #include "pad_calibration_flow.hpp"
 #include "ring_light_settings.hpp"
 #include "screen_sound.hpp"
 #include "ui/row_widgets.hpp"
 #include "ui/screen_stack.hpp"
 #include "ui/setting_row.hpp"
+#include "wifi_session.hpp"
 
 namespace opensu::app {
 
@@ -55,6 +60,9 @@ class DevicesController final : public ui::RowActions {
         std::function<device::WiiRemotes()> wiiRemotes;
         /// The Xbox wireless adapters there are now (`device::findXboxDongles`).
         std::function<std::vector<device::XboxDongle>()> xboxDongles;
+        /// Opens the screen on its Wi-Fi tab from Quick settings, closing what covers it; the
+        /// screen opens it itself without.
+        std::function<void()> openWifi;
     };
 
     /// What the rows act on.
@@ -73,6 +81,10 @@ class DevicesController final : public ui::RowActions {
         host::Screens* screens;
         /// The pads' back buttons by the names their maker gives them.
         std::span<const gamepad::BackButton> backButtons;
+        /// Null where NetworkManager runs no Wi-Fi; the tab is then left out.
+        WifiSession* wifi{nullptr};
+        /// Asks a network's password; null leaves secured networks to be saved elsewhere.
+        KeyboardPad* keyboard{nullptr};
     };
 
     /// The screen goes on `navigator`'s stack, under `chrome`.
@@ -82,7 +94,8 @@ class DevicesController final : public ui::RowActions {
           controllers_{services.controllers}, outputs_{services.outputs},
           screenSound_{services.screenSound}, lights_{services.lights},
           calibration_{services.calibration}, screens_{services.screens},
-          backButtons_{services.backButtons}, sounds_{sounds}, hooks_{std::move(hooks)} {
+          backButtons_{services.backButtons}, wifi_{services.wifi}, keyboard_{services.keyboard},
+          sounds_{sounds}, hooks_{std::move(hooks)} {
     }
 
     /// Opens the screen on its first tab.
@@ -105,6 +118,14 @@ class DevicesController final : public ui::RowActions {
     [[nodiscard]] std::string tab() const;
     /// Whether the Bluetooth tab shows, which is when BlueZ is read and scanned.
     [[nodiscard]] bool showsBluetooth() const;
+    /// Whether the Wi-Fi tab shows, which is when the radio looks for networks.
+    [[nodiscard]] bool showsWifi() const;
+    /// Whether the machine is on Wi-Fi and its signal as NetworkManager told it; nothing without
+    /// NetworkManager's Wi-Fi or before it answers.
+    [[nodiscard]] std::optional<device::WifiStatus> wifiStatus() const;
+    /// What Settings' Wi-Fi row reads ("Connected to Home"); nothing without NetworkManager's
+    /// Wi-Fi.
+    [[nodiscard]] std::optional<std::string> wifiSummary() const;
 
     // What the screen asks.
     /// The tabs in their order, as last built.
@@ -117,6 +138,9 @@ class DevicesController final : public ui::RowActions {
     [[nodiscard]] std::vector<ui::SettingsRow> bluetoothSwitch() const;
     /// Disconnect controller, which disconnects the pad that pressed it; Quick settings' row.
     [[nodiscard]] static ui::SettingsRow disconnectRow();
+    /// The Wi-Fi switch and Wi-Fi networks, which opens the Wi-Fi tab; Quick settings' rows.
+    /// "Checking" until NetworkManager answers; nothing without its Wi-Fi.
+    [[nodiscard]] std::vector<ui::SettingsRow> wifiRows() const;
     /// The tab the screen shows; the screen's tabs set it.
     [[nodiscard]] const std::string& chosen() const noexcept {
         return chosen_;
@@ -135,6 +159,7 @@ class DevicesController final : public ui::RowActions {
     [[nodiscard]] bool chosen(const std::string& name);
 
   private:
+    [[nodiscard]] ui::SettingsCategory wifiTab() const;
     [[nodiscard]] ui::SettingsCategory bluetoothTab() const;
     [[nodiscard]] ui::SettingsCategory controllersTab() const;
     [[nodiscard]] ui::SettingsCategory audioTab() const;
@@ -142,6 +167,12 @@ class DevicesController final : public ui::RowActions {
     /// The device whose row is `id`, or null.
     [[nodiscard]] const host::BluetoothDevice* deviceOf(const std::string& id) const;
     void runBluetooth(const std::string& id);
+    void runWifi(const std::string& id);
+    /// The network whose row is `id`, or null.
+    [[nodiscard]] const host::WifiNetwork* networkOf(const std::string& id) const;
+    /// The entry card asking `network`'s password; joining it once the password is given.
+    void askPassword(const host::WifiNetwork& network);
+    void closePassword();
     void runXbox(const std::string& id);
     /// Reads the Xbox adapters again and says how a pairing that ended went.
     void readDongles();
@@ -164,6 +195,11 @@ class DevicesController final : public ui::RowActions {
     PadCalibrationFlow& calibration_;
     host::Screens* screens_;
     std::span<const gamepad::BackButton> backButtons_;
+    WifiSession* wifi_;
+    KeyboardPad* keyboard_;
+    /// The password the entry card edits, and the network it is for; cleared once used.
+    std::string password_;
+    std::string passwordFor_;
     /// The screens as last read: on opening, on reaching Display and after a switch.
     std::optional<std::vector<host::Screen>> shownScreens_;
     audio::SdlSoundPlayer& sounds_;

@@ -16,7 +16,8 @@ Only one openSU runs per user: a second interactive start leaves the first to it
 
 A hidden run only reads the system volume and never starts the Steam client unless `--steam` asks
 (Steam shows as stopped); it never sleeps, restarts, shuts down, scans, pairs, connects or forgets
-Bluetooth devices, never writes the brightness, and starts no GE-Proton check, download or runner
+Bluetooth devices, never turns Wi-Fi on or off or joins, leaves or forgets a network, never writes
+the brightness, and starts no GE-Proton check, download or runner
 test. The player's settings files are read, and its own changes kept in a folder of its own under
 the runtime directory.
 

@@ -8,6 +8,7 @@
 
 #include "devices_screen.hpp"
 #include "gpu2d/ui/screen.hpp"
+#include "ui/entry_screen.hpp"
 #include "ui/message_text.hpp"
 
 namespace opensu::app {
@@ -16,7 +17,16 @@ namespace {
 using ui::RowKind;
 using ui::SettingsRow;
 
+constexpr const char* wifiTabId = "wifi";
 constexpr const char* bluetoothTabId = "bluetooth";
+constexpr const char* networkPrefix = "wifi:";
+constexpr const char* wifiPowerId = "wifi.power";
+constexpr const char* wifiNetworksId = "wifi.networks";
+constexpr const char* wifiRescanId = "wifi.rescan";
+constexpr const char* passwordCardId = "devices/wifi/password";
+/// The longest WPA password, and the shortest.
+constexpr std::size_t longestPassword = 63;
+constexpr std::size_t shortestPassword = 8;
 constexpr const char* controllersTabId = "controllers";
 constexpr const char* audioTabId = "audio";
 constexpr const char* displayTabId = "display";
@@ -54,6 +64,56 @@ std::string deviceNote(const host::BluetoothDevice& device) {
         parts.push_back("Battery " + percentOf(*device.battery));
     }
     return joined(parts, " · ");
+}
+
+/// What a network's row reads under its name.
+std::string networkNote(const host::WifiNetwork& network) {
+    std::vector<std::string> parts;
+    if (network.connected) {
+        parts.emplace_back("Connected");
+    } else if (!network.saved.empty()) {
+        parts.emplace_back("Saved");
+    }
+    parts.push_back(network.accessPoint.empty() ? std::string{"Out of reach"}
+                                                : "Signal " + percentOf(network.strength));
+    if (network.enterprise) {
+        parts.emplace_back("Needs a work or school sign-in");
+    } else {
+        parts.emplace_back(network.secured ? "Secured" : "Open");
+    }
+    return joined(parts, " · ");
+}
+
+/// Whether a network can be joined from here: in reach, and either saved or asking at most a
+/// password.
+bool joinable(const host::WifiNetwork& network) {
+    return !network.accessPoint.empty() && (!network.saved.empty() || !network.enterprise);
+}
+
+/// The Wi-Fi row while NetworkManager has not answered yet.
+SettingsRow wifiCheckingRow() {
+    return ui::makeRow("wifi.checking", RowKind::Info, "Wi-Fi", "Asking NetworkManager",
+                       "Checking");
+}
+
+/// The switch turning Wi-Fi on and off.
+SettingsRow wifiPowerRow(const host::WifiState& state) {
+    std::string note;
+    if (!state.hardwareEnabled) {
+        note = "Held off by the machine's wireless switch";
+    } else if (!state.enabled) {
+        note = "Off";
+    } else if (state.link == host::WifiLink::Connected) {
+        note = "Connected to " + state.activeSsid;
+        if (state.signal) {
+            note += " · Signal " + percentOf(*state.signal);
+        }
+    } else if (state.link == host::WifiLink::Connecting && !state.activeSsid.empty()) {
+        note = "Connecting to " + state.activeSsid;
+    } else {
+        note = "Not connected";
+    }
+    return ui::makeToggle(wifiPowerId, "Wi-Fi", std::move(note), state.enabled);
 }
 
 /// The Bluetooth row while BlueZ has not answered yet.
@@ -187,6 +247,39 @@ std::string DevicesController::tab() const {
     return found == tabs_->end() ? std::string{} : found->label;
 }
 
+bool DevicesController::showsWifi() const {
+    return wifi_ != nullptr && isOpen() && chosen_ == wifiTabId;
+}
+
+std::optional<device::WifiStatus> DevicesController::wifiStatus() const {
+    return wifi_ != nullptr ? wifi_->status() : std::nullopt;
+}
+
+std::optional<std::string> DevicesController::wifiSummary() const {
+    if (wifi_ == nullptr || (wifi_->known() && !wifi_->available())) {
+        return std::nullopt;
+    }
+    if (!wifi_->known()) {
+        return "Checking";
+    }
+    const host::WifiState& state = wifi_->state();
+    if (!state.enabled) {
+        return "Off";
+    }
+    return state.link == host::WifiLink::Connected ? "Connected to " + state.activeSsid
+                                                   : std::string{"Not connected"};
+}
+
+const host::WifiNetwork* DevicesController::networkOf(const std::string& id) const {
+    if (wifi_ == nullptr || !id.starts_with(networkPrefix)) {
+        return nullptr;
+    }
+    const std::string ssid = id.substr(std::string_view{networkPrefix}.size());
+    const auto& networks = wifi_->state().networks;
+    const auto found = std::ranges::find(networks, ssid, &host::WifiNetwork::ssid);
+    return found == networks.end() ? nullptr : &*found;
+}
+
 bool DevicesController::showsBluetooth() const {
     return bluetooth_ != nullptr && isOpen() && chosen_ == bluetoothTabId;
 }
@@ -207,6 +300,9 @@ const std::vector<ui::SettingsCategory>& DevicesController::tabs() {
         stale_ = false;
         readDongles();
         tabs_.emplace();
+        if (wifi_ != nullptr && (!wifi_->known() || wifi_->available())) {
+            tabs_->push_back(wifiTab());
+        }
         if (bluetooth_ != nullptr) {
             tabs_->push_back(bluetoothTab());
         }
@@ -220,6 +316,59 @@ const std::vector<ui::SettingsCategory>& DevicesController::tabs() {
 SettingsRow DevicesController::disconnectRow() {
     return ui::makeRow(disconnectId, ui::RowKind::Action, "Disconnect controller",
                        "The controller you press it with", "");
+}
+
+std::vector<SettingsRow> DevicesController::wifiRows() const {
+    if (wifi_ == nullptr || (wifi_->known() && !wifi_->available())) {
+        return {};
+    }
+    if (!wifi_->known()) {
+        return {wifiCheckingRow()};
+    }
+    return {wifiPowerRow(wifi_->state()),
+            ui::makeRow(wifiNetworksId, RowKind::Action, "Wi-Fi networks", "Join one, forget one",
+                        "Open")};
+}
+
+ui::SettingsCategory DevicesController::wifiTab() const {
+    ui::SettingsCategory tab{wifiTabId, "Wi-Fi", {}};
+    if (!wifi_->known()) {
+        tab.rows.push_back(wifiCheckingRow());
+        return tab;
+    }
+    const host::WifiState& state = wifi_->state();
+    tab.rows.push_back(wifiPowerRow(state));
+    if (!wifi_->busyWith().empty()) {
+        tab.rows.push_back(ui::makeRow("wifi.busy", RowKind::Info, wifi_->busyWith(),
+                                       "NetworkManager is working on it", "Please wait"));
+    }
+    if (const std::string joining = wifi_->joining(); !joining.empty()) {
+        tab.rows.push_back(ui::makeRow("wifi.joining", RowKind::Info, "Connecting to " + joining,
+                                       "NetworkManager is joining it", "Please wait"));
+    }
+    if (!state.enabled) {
+        return tab;
+    }
+    tab.rows.push_back(ui::makeRow(wifiRescanId, RowKind::Action, "Look for networks again",
+                                   "Networks nearby show as they are found", "Look again"));
+    if (state.networks.empty()) {
+        tab.rows.push_back(
+            ui::makeRow("wifi.none", RowKind::Info, "No networks found yet", "Still looking", ""));
+    }
+    for (const host::WifiNetwork& network : state.networks) {
+        const bool acts = network.connected || joinable(network);
+        ui::SettingsRow row =
+            ui::makeRow(networkPrefix + network.ssid, acts ? RowKind::Action : RowKind::Info,
+                        network.ssid, networkNote(network),
+                        network.connected ? "Disconnect"
+                        : acts            ? "Connect"
+                                          : "");
+        if (!network.saved.empty()) {
+            row.secondary = "Forget";
+        }
+        tab.rows.push_back(std::move(row));
+    }
+    return tab;
 }
 
 std::vector<SettingsRow> DevicesController::bluetoothSwitch() const {
@@ -379,11 +528,16 @@ void DevicesController::open() {
     sounds_.play(audio::Effect::Open);
     outputs_.refresh();
     readScreens();
+    if (wifi_ != nullptr) {
+        wifi_->readSoon();
+    }
     if (bluetooth_ != nullptr) {
         bluetooth_->readSoon();
-        chosen_ = bluetoothTabId;
+    }
+    if (wifi_ != nullptr && (!wifi_->known() || wifi_->available())) {
+        chosen_ = wifiTabId;
     } else {
-        chosen_ = controllersTabId;
+        chosen_ = bluetooth_ != nullptr ? bluetoothTabId : controllersTabId;
     }
     refresh();
     navigator_.push(std::make_unique<DevicesScreen>(*this, chrome_));
@@ -425,6 +579,10 @@ void DevicesController::choose(const std::string& tab) {
     }
     if (tab == displayTabId) {
         readScreens();
+    }
+    if (tab == wifiTabId && wifi_ != nullptr) {
+        // A fresh look at the networks as the tab is reached.
+        wifi_->readSoon();
     }
     refresh();
 }
@@ -517,6 +675,8 @@ void DevicesController::run(const std::string& id, int step) {
         hooks_.openShortcuts();
     } else if (id == disconnectId) {
         refuse(disconnectPad(controllers_.lastPressed()));
+    } else if (id.starts_with("wifi")) {
+        runWifi(id);
     } else if (id.starts_with("bluetooth") || id.starts_with(devicePrefix)) {
         runBluetooth(id);
     } else if (id.starts_with(pairPrefix) || id.starts_with(poweroffPrefix)) {
@@ -556,6 +716,86 @@ void DevicesController::runBluetooth(const std::string& id) {
             refuse(disconnect(*device));
         } else {
             refuse(bluetooth_->connect(*device));
+        }
+    }
+}
+
+void DevicesController::runWifi(const std::string& id) {
+    if (wifi_ == nullptr) {
+        return;
+    }
+    if (id == wifiPowerId) {
+        refuse(wifi_->setEnabled(!wifi_->state().enabled));
+    } else if (id == wifiRescanId) {
+        wifi_->readSoon();
+    } else if (id == wifiNetworksId) {
+        if (hooks_.openWifi) {
+            hooks_.openWifi();
+        } else {
+            openAt(wifiTabId, {});
+        }
+    } else if (const host::WifiNetwork* network = networkOf(id)) {
+        if (network->connected) {
+            refuse(wifi_->disconnect());
+        } else if (!network->saved.empty() || !network->secured) {
+            refuse(wifi_->connect(*network, {}));
+        } else if (keyboard_ == nullptr) {
+            refuse("Its password can't be typed here");
+        } else {
+            askPassword(*network);
+        }
+    }
+}
+
+void DevicesController::askPassword(const host::WifiNetwork& network) {
+    password_.clear();
+    passwordFor_ = network.ssid;
+    sounds_.play(audio::Effect::Open);
+    navigator_.push(std::make_unique<ui::EntryScreen>(
+        ui::Entry{.id = passwordCardId,
+                  .title = "Connect to " + network.ssid,
+                  .note = network.wep ? "Type the network's WEP key." : "Type the Wi-Fi password.",
+                  .label = "Password",
+                  .placeholder = {},
+                  .secret = true,
+                  .mostBytes = longestPassword,
+                  .text = [this]() -> const std::string& {
+                      return password_;
+                  },
+                  .changed =
+                      [this](std::string text) {
+                          password_ = std::move(text);
+                      },
+                  .submitted =
+                      [this, wep = network.wep] {
+                          if (!wep && password_.size() < shortestPassword) {
+                              hooks_.say("A Wi-Fi password has at least 8 characters.", true);
+                              return;
+                          }
+                          closePassword();
+                          const host::WifiNetwork* chosen = networkOf(networkPrefix + passwordFor_);
+                          if (chosen == nullptr) {
+                              refuse(passwordFor_ + " is out of reach now");
+                          } else {
+                              refuse(wifi_->connect(*chosen, password_));
+                          }
+                          password_.clear();
+                          refresh();
+                      },
+                  .cancelled =
+                      [this] {
+                          closePassword();
+                          password_.clear();
+                      }}));
+    keyboard_->open();
+}
+
+void DevicesController::closePassword() {
+    for (const gpu2d::ui::Screen* screen : navigator_.screens()) {
+        if (screen->id() == passwordCardId) {
+            sounds_.play(audio::Effect::Close);
+            navigator_.closeFrom(*screen);
+            return;
         }
     }
 }
@@ -603,6 +843,21 @@ void DevicesController::secondary(const std::string& id) {
     if (PadCalibrationFlow::owns(id)) {
         calibration_.reset(id, controllers_.controllers(Clock::now()));
         refresh();
+        return;
+    }
+    if (const host::WifiNetwork* network = networkOf(id); network != nullptr) {
+        if (network->saved.empty()) {
+            return;
+        }
+        navigator_.push(gpu2d::ui::confirm("Forget " + network->ssid + "?",
+                                           "Its password has to be typed again before it "
+                                           "connects.",
+                                           "Forget", [this, id = id] {
+                                               if (const host::WifiNetwork* gone = networkOf(id)) {
+                                                   refuse(wifi_->forget(*gone));
+                                               }
+                                               refresh();
+                                           }));
         return;
     }
     const host::BluetoothDevice* device = deviceOf(id);

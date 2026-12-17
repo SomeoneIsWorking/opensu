@@ -31,8 +31,9 @@ std::string QuickSettingPicker::title() const {
 std::optional<std::uint64_t> QuickSettingPicker::revision() const {
     gpu2d::Fingerprint out;
     out.add(panel_.settings().revision());
-    out.add(
-        seen_(panel_.layout().layout(), panel_.rowsOf(QuickLayoutEditor::bluetoothPin()).empty()));
+    out.add(seen_(panel_.layout().layout(),
+                  panel_.rowsOf(QuickLayoutEditor::bluetoothPin()).empty(),
+                  panel_.rowsOf(QuickLayoutEditor::wifiPin()).empty()));
     return out.value();
 }
 
@@ -65,6 +66,10 @@ std::unique_ptr<tk::Widget> QuickSettingPicker::build(const tk::Theme& theme) {
         addPin(rows, QuickLayoutEditor::padsPin(), "Each connected pad and its battery");
         addPin(rows, QuickLayoutEditor::disconnectPin(),
                "Disconnects the controller you press it with");
+        if (!panel_.rowsOf(QuickLayoutEditor::wifiPin()).empty()) {
+            addPin(rows, QuickLayoutEditor::wifiPin(),
+                   "The switch turning Wi-Fi on and off, and the way to the networks");
+        }
         if (!panel_.rowsOf(QuickLayoutEditor::bluetoothPin()).empty()) {
             addPin(rows, QuickLayoutEditor::bluetoothPin(),
                    "The switch turning Bluetooth on and off");

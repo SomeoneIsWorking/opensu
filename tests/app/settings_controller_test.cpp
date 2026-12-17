@@ -231,6 +231,14 @@ struct Rig {
                       .search =
                           [this](app::SearchScope opened) {
                               scope = std::move(opened);
+                          },
+                      .openWifi =
+                          [this] {
+                              ++wifiOpened;
+                          },
+                      .wifiSummary =
+                          [] {
+                              return std::optional<std::string>{"Connected to Home"};
                           }}} {
         screens.navigator.setKeyboard([this] {
             pad.open();
@@ -372,6 +380,7 @@ struct Rig {
     /// How often the catalog was told the ROM folders changed.
     int romFolderChanges{0};
     int updatesOpened{0};
+    int wifiOpened{0};
     /// What the last search was opened on.
     std::optional<app::SearchScope> scope;
     steam::DevTools devTools;
@@ -733,7 +742,7 @@ void pagesFollowTheIntegrations(const fs::path& root) {
     }
     expect(names == std::vector<std::string>{"Appearance", "Library", "Game settings", "Emulators",
                                              "Audio", "Controls", "Install folders", "Artwork",
-                                             "Play online", "Profiles", "Saves", "About"},
+                                             "Wi-Fi", "Play online", "Profiles", "Saves", "About"},
            "no Integrations page, and no Steam, Wine or Plugins with their integrations off");
     rig.enter("Library");
     expect(std::ranges::none_of(rig.rows(),
@@ -876,8 +885,8 @@ void categoriesFollowTheSavedSettings(const fs::path& root) {
     }
     expect(names == std::vector<std::string>{"Appearance", "Library", "Game settings", "Emulators",
                                              "Audio", "Controls", "Install folders", "Artwork",
-                                             "Wine", "Plugins", "Play online", "Profiles", "Saves",
-                                             "About"},
+                                             "Wine", "Plugins", "Wi-Fi", "Play online", "Profiles",
+                                             "Saves", "About"},
            "every category, Steam's page only on its tile");
     expect(rig.controller.isOpen() && rig.top() == "settings" &&
                rig.controller.category() == "Appearance" &&
@@ -2103,6 +2112,20 @@ void aboutOpensUpdates(const fs::path& root) {
     expect(rig.updatesOpened == 1, "A on it opens the Updates screen");
 }
 
+/// Settings' Wi-Fi page says where the machine is connected and opens the Devices screen's tab.
+void wifiOpensTheNetworks(const fs::path& root) {
+    Rig rig{root};
+    rig.controller.open();
+    rig.enter("Wi-Fi");
+    const ui::SettingsRow row = rig.rowOf("wifi.open");
+    expect(row.kind == ui::RowKind::Action && row.label == "Wi-Fi networks" &&
+               row.value == "Connected to Home",
+           "the Wi-Fi page has its row with the connection");
+    rig.focus("wifi.open");
+    rig.act(Button::A);
+    expect(rig.wifiOpened == 1, "A on it opens the networks");
+}
+
 /// View on a Settings row adds it to Quick settings or takes it out, and the hint says which.
 void viewPinsARowToQuickSettings(const fs::path& root) {
     Rig rig{root / "pin"};
@@ -2151,6 +2174,7 @@ int main() try {
     aRemovedFolderGivesItsGrantBack(root);
     hiddenAndEmulatorsReset(root);
     shortcutsAreListedAddedAndRemoved(root);
+    wifiOpensTheNetworks(root);
     guideChordsOpenOnTheMappingCard(root);
     mappingsAreReachedFromControls(root);
     steamLibrariesWhileSteamRuns(root / "steam");
