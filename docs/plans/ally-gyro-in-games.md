@@ -112,3 +112,32 @@ let a held game see the pad left whole), and over remote play from the Ally to T
 Fedora (openSU 0.7.2-252, the guest's pad a virtual DualShock 4 there). The remote test ran while
 two lint runs held Fedora at a load of 36, and the player saw inputs lag. To retest on a quiet
 Fedora before calling the lag a bug.
+
+## Through openSU's pad (2026-12-17)
+
+The player: with the pad left whole, games read the Ally's raw pad, so they kept getting input while
+the Guide menu was open and never saw the calibration. Games should read openSU's pad, gyro and
+all, the same way. opensu-pads serves the Ally's pad again: its service pad is an Xbox pad with a
+motion node beside it, both carrying the service pad's phys as their unique id, which SDL pairs.
+uinput cannot set a unique id upstream (it went in once and was reverted), so opensu-os's kernel
+carries `UI_SET_UNIQ` (SomeoneIsWorking/linux 595bbc0b3, kernel `7.3.8-ogc4.1.opensu3`). The motion
+node follows the pad's claim: at rest under the menus its gyro is held still, so a turn in progress
+stops. a4d6ced96's pass for the pad left whole is gone; the service pad's id is already allowed.
+Other pads with motion keep their DualShock 4.
+
+Where it stands (2026-12-17 evening):
+
+- Kernel: UI_SET_UNIQ committed and pushed to the fork (SomeoneIsWorking/linux `595bbc0b3`), pinned in
+  opensu-os (`5dab2ad`, kernel `7.3.8-ogc4.1.opensu3`). The kernel image build was still compiling on
+  Fedora when the session ended (log `~/agents/opensu-os/kernel-build.log`).
+- opensu-os: the udev rule moving motion-node `uaccess` to `openSU pad Motion Sensors` is uncommitted
+  in `~/repo/opensu-os`. The Ally sleep-blocker rule change is committed (`4d3aac0`).
+- openSU: the code is in the working tree of `~/repo/opensu`, uncommitted. It builds clean, and the
+  new `virtual_pad_motion` test passes on this kernel. `retro_runner` fails with "No available video
+  device" (environment, unrelated). Lint fails only on clang-format violations in the new code
+  (`pad_handover.cpp` 72-73, `virtual_pad.cpp` 499-513, `virtual_pad.hpp` 5-8 and 94).
+- To do: format, commit both repos, build the kernel and the image, install on the Ally, and show in
+  the product on the Ally: games read openSU pad with gyro, no input while the Guide menu is open,
+  calibration applied. `calibrationKey` is `name + " " + uniq`, keyed on the physical pad, so the
+  stored calibration for the Ally pad still applies once it is served again; the raw axis ranges read
+  from the driver: X -2816..32767, Y -513..32767, RX 2816..32767, RY -1..32767, Z/RZ 0..255.

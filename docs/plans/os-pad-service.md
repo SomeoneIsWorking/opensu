@@ -114,9 +114,12 @@ does and each controller keeps one node, "openSU pad", in every state.
 - The ROG Ally (RC71L): opensu-os's kernel driver `asus-ally-pad` (opensu-os plan 25) presents
   its pad, both buttons beside the screen (Guide `BTN_MODE`, quick settings `KEY_PROG1`, Guide's
   long press `KEY_PROG2`), M1 and M2 (`BTN_GRIPR`, `BTN_GRIPL`) and the gyro (a motion node sharing
-  the pad's unique id) as one pad. The service serves no virtual pad for it and leaves it with its
-  `uaccess`, so every program reads it whole with its motion, which no uinput pad can carry
-  (plan 337). The shell borrows it and grabs it only while openSU's menus have it
+  the pad's unique id) as one pad. The service serves it like any pad, so the menus and the
+  calibration apply to it, and its service pad is an Xbox pad with a motion node of its own: both
+  carry the service pad's phys as their unique id (uinput's `UI_SET_UNIQ`, which opensu-os's kernel
+  adds), so SDL pairs them and games read the gyro through openSU's pad (plan 337,
+  `EvdevPads::motionBeside`, `VirtualPad`'s motion). The Ally's own pad and motion node are
+  opensu-pads' alone; the image gives `uaccess` to the service pad's motion node instead
   (`device::wholeHandheldPad`, `EvdevDevice::wholeHandheld`). With it, openSU merges no companion
   devices: no Config device, no N-KEY keyboard grab, no remap files.
 - Hot-plug: `EvdevPads` watches the input directory; a pad that appears is grabbed and served, one
