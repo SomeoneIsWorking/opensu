@@ -41,8 +41,8 @@ std::system_error lastError(const char* what) {
 } // namespace
 
 EvdevPads::Pad::Pad(EvdevDevice opened, Forwarding forwarding)
-    : forwarding{forwarding}, device{std::move(opened)}, layout{layoutNow()},
-      translator{capabilities(), forwarding} {
+    : device{std::move(opened)}, layout{layoutNow()}, translator{capabilities(), forwarding},
+      forwarding{forwarding} {
     // The translator starts from the pad's present state, so the first resume is right.
     restart({}, {}, {});
 }
@@ -233,8 +233,7 @@ HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes) {
     if (appliedMissed_) {
         return {};
     }
-    // Only the virtual pads (an Xbox one, and a DualShock 4 for a pad with motion sensors), and
-    // the pads left whole, which no virtual pad stands for.
+    // Only the virtual pads: an Xbox one, and a DualShock 4 for a pad with motion sensors.
     const VirtualPad::UsbId xboxId = VirtualPad::idOf(xbox);
     std::string allowed = std::format("0x{:04x}/0x{:04x}", xboxId.vendor, xboxId.product);
     for (const VirtualPad::Kind lent : lentKinds_) {
@@ -244,9 +243,6 @@ HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes) {
     }
     if (const std::optional<VirtualPad::Kind> dualShock4 = dualShock4Kind(lock)) {
         const VirtualPad::UsbId id = VirtualPad::idOf(*dualShock4);
-        allowed += std::format(",0x{:04x}/0x{:04x}", id.vendor, id.product);
-    }
-    for (const auto& [pad, id] : wholePads_) {
         allowed += std::format(",0x{:04x}/0x{:04x}", id.vendor, id.product);
     }
     return {.environment = {"SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=" + allowed},
@@ -632,9 +628,6 @@ void EvdevPads::connect(std::unique_ptr<Pad> pad) {
         const std::lock_guard lock{mutex_};
         connected_.push_back(info);
         axes_[info.id] = stand;
-        if (pad->device && pad->device->wholeHandheld()) {
-            wholePads_[info.id] = {pad->device->vendor(), pad->device->product()};
-        }
     }
     publish(events);
     pads_.push_back(std::move(pad));
@@ -740,6 +733,14 @@ void EvdevPads::readMotion(Pad& pad, const std::vector<PadEvent>& read) {
 std::shared_ptr<VirtualPad> EvdevPads::makeVirtualPad(const Pad& pad, VirtualPad::Kind xbox) const {
     const VirtualPad::Kind kind = kindFor(pad, xbox);
     const std::string serves = servesOf(pad);
+    if (motionBeside(pad)) {
+        try {
+            return std::make_shared<VirtualPad>(xbox, serves, true);
+        } catch (const std::system_error& failure) {
+            lucent::warn("gamepad", "{} gets an Xbox pad without motion: {}", pad.name(),
+                         failure.what());
+        }
+    }
     if (kind != xbox) {
         try {
             return std::make_shared<VirtualPad>(kind, serves);
@@ -758,8 +759,12 @@ std::string EvdevPads::servesOf(const Pad& pad) const {
     return pad.device->node().filename().string();
 }
 
+bool EvdevPads::motionBeside(const Pad& pad) {
+    return pad.motion && pad.device && pad.device->wholeHandheld();
+}
+
 VirtualPad::Kind EvdevPads::kindFor(const Pad& pad, VirtualPad::Kind xbox) const {
-    if (!pad.motion) {
+    if (!pad.motion || motionBeside(pad)) {
         return xbox;
     }
     std::unique_lock lock{mutex_};
@@ -893,7 +898,6 @@ void EvdevPads::drop(std::size_t index, std::vector<Event>& events) {
         });
         axes_.erase(id);
         motions_.erase(id);
-        wholePads_.erase(id);
         turns_.erase(id);
         connectedIds_.erase(id);
         if (pad.lent && pad.made && reader_ == PadReader::Shell) {
@@ -958,6 +962,7 @@ void EvdevPads::lend(Pad& pad) {
     // The shell resumes it from the pad's present state.
     if (pad.live) {
         write(pad, pad.translator.rest());
+        made.still();
         pad.live = false;
     }
     pad.motors.reset();
@@ -985,6 +990,13 @@ void EvdevPads::lend(Pad& pad) {
                              .kind = 0,
                              .outputNode = pad.motion->node(),
                              .fd = duplicate(pad.motion->fd())});
+    }
+    if (const int motionNode = made.lendMotion(); sent && motionNode >= 0) {
+        sent = session.send({.role = LentRole::OutputMotion,
+                             .node = node,
+                             .kind = 0,
+                             .outputNode = {},
+                             .fd = OwnedFd{motionNode}});
     }
     if (sent) {
         sent = session.send({.role = LentRole::Output,
@@ -1063,9 +1075,12 @@ void EvdevPads::takeLent(std::vector<Event>& events) {
                 pad.motorsFd = std::move(device.fd);
             } else if (device.role == LentRole::Motion) {
                 pad.motion.emplace(device.fd.release(), device.outputNode);
+            } else if (device.role == LentRole::OutputMotion) {
+                pad.madeMotionFd = std::move(device.fd);
             } else {
                 pad.made = std::make_shared<VirtualPad>(static_cast<VirtualPad::Kind>(device.kind),
-                                                        device.fd.release(), device.outputNode);
+                                                        device.fd.release(), device.outputNode,
+                                                        pad.madeMotionFd.release());
                 std::unique_ptr<Pad> lent = std::move(arriving->second);
                 arriving_.erase(arriving);
                 connect(std::move(lent));
@@ -1115,6 +1130,9 @@ bool EvdevPads::applyLent(Pad& pad, const Wanted& wanted) {
     if (output != pad.output || forwarding != pad.translator.forwarding()) {
         if (pad.live) {
             write(pad, pad.translator.rest());
+            if (pad.output != nullptr) {
+                pad.output->still();
+            }
             pad.live = false;
         }
         if (output != pad.output) {
@@ -1136,6 +1154,10 @@ bool EvdevPads::applyLent(Pad& pad, const Wanted& wanted) {
         wanted.claim != Claim::Shell && !(wanted.claim == Claim::Game && wanted.blocked) && !lent;
     if (live != pad.live) {
         write(pad, live ? pad.translator.resume() : pad.translator.rest());
+        if (!live && pad.output != nullptr) {
+            // Its last turn must not go on while the menus have it.
+            pad.output->still();
+        }
         pad.live = live;
     }
     return true;
@@ -1145,10 +1167,7 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
     if (pad.lent && reader_ == PadReader::Shell) {
         return applyLent(pad, wanted);
     }
-    // A pad the kernel presents whole is the game's to read, with its motion sensors: it is held
-    // only while the menus have it, and gets no virtual pad.
-    const bool whole = pad.device && pad.device->wholeHandheld();
-    const bool grab = wanted.claim == Claim::Shell || (wanted.claim == Claim::Game && !whole);
+    const bool grab = wanted.claim == Claim::Shell || wanted.claim == Claim::Game;
     bool held = true;
     if (grab && !pad.grabbed) {
         // Nothing grabs a hidraw node; the bar's slot is openSU's while it is open.
@@ -1176,7 +1195,7 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
     }
     const bool drove = pad.output != nullptr;
     const bool virtualPad =
-        (wanted.claim == Claim::Game || wanted.claim == Claim::Away) && !pad.elsewhere && !whole;
+        (wanted.claim == Claim::Game || wanted.claim == Claim::Away) && !pad.elsewhere;
     if (!virtualPad) {
         // A kept pad outlives this claim, so it must not keep the last press.
         if (pad.live) {

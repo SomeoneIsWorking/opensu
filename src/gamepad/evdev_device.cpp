@@ -239,8 +239,7 @@ bool EvdevDevice::isPad(OwnVirtualPads own) const {
 }
 
 bool EvdevDevice::servable(OwnVirtualPads own) const {
-    return isPad(own) && !wiiRemotePart() && !wholeHandheld_ &&
-           VirtualPad::servedNode(phys_).empty() &&
+    return isPad(own) && !wiiRemotePart() && VirtualPad::servedNode(phys_).empty() &&
            !name_.starts_with(VirtualPad::serviceDualShock4Name);
 }
 
@@ -256,7 +255,8 @@ std::int32_t EvdevDevice::resolution(std::uint16_t code) const {
 std::optional<EvdevDevice> EvdevDevice::openMotion(const std::filesystem::path& node) {
     try {
         EvdevDevice device{node};
-        if (device.isMotion() && !VirtualPad::isOwn(device.name_, device.phys_)) {
+        if (device.isMotion() && !VirtualPad::isOwn(device.name_, device.phys_) &&
+            VirtualPad::servedNode(device.phys_).empty()) {
             return device;
         }
     } catch (const std::system_error& failure) {

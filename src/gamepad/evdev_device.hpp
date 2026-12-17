@@ -44,8 +44,8 @@ class EvdevDevice {
     /// Steam made from one nor a device marked `leftAlonePhys`; openSU's own virtual pads
     /// count only when `own` reads them.
     [[nodiscard]] bool isPad(OwnVirtualPads own) const;
-    /// A pad opensu-pads serves: a gamepad `isPad(own)` takes, not a Wii Remote's part, one of
-    /// the service's own pads nor a handheld's pad the kernel presents whole (`wholeHandheld`).
+    /// A pad opensu-pads serves: a gamepad `isPad(own)` takes, not a Wii Remote's part nor one of
+    /// the service's own pads.
     [[nodiscard]] bool servable(OwnVirtualPads own) const;
     /// Whether the event or joystick node `node` belongs to a pad opensu-pads serves
     /// (`servable`), which udev keeps the session's programs from (`opensu-pads --udev`).
@@ -81,12 +81,12 @@ class EvdevDevice {
     [[nodiscard]] std::uint16_t product() const noexcept {
         return product_;
     }
-    /// Whether it reports motion (INPUT_PROP_ACCELEROMETER) rather than controls.
     /// A handheld's built-in pad that the kernel presents as one device with all its buttons and
-    /// its motion sensors (`device::wholeHandheldPad`): games read it, and its motion, themselves.
+    /// its motion sensors (`device::wholeHandheldPad`): its service pad carries the motion.
     [[nodiscard]] bool wholeHandheld() const noexcept {
         return wholeHandheld_;
     }
+    /// Whether it reports motion (INPUT_PROP_ACCELEROMETER) rather than controls.
     [[nodiscard]] bool isMotion() const noexcept {
         return motion_;
     }

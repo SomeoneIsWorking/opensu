@@ -1,9 +1,11 @@
 // virtual_pad — the gamepad a game reads in place of the grabbed physical pad: a uinput pad with
 // an Xbox pad's identity and the Xbox 360 pad's layout, or, for a pad with motion sensors, a
-// DualShock 4 made through uhid that carries the pad's motion as well. Each kind comes in more than
-// one id, so the virtual pads can take one no real pad carries and a game told to keep only theirs
-// sees no real one. Each takes the game's rumble: the Xbox 360
-// pad answers uinput's effect uploads itself, the DualShock 4 reads its driver's output reports.
+// DualShock 4 made through uhid that carries the pad's motion as well. An Xbox pad can carry motion
+// too, as a uinput motion node beside it with the pad's unique id, which SDL pairs with it; that
+// needs a kernel whose uinput sets a unique id (UI_SET_UNIQ, opensu-os's). Each kind comes in more
+// than one id, so the virtual pads can take one no real pad carries and a game told to keep only
+// theirs sees no real one. Each takes the game's rumble: the Xbox 360 pad answers uinput's effect
+// uploads itself, the DualShock 4 reads its driver's output reports.
 #pragma once
 
 #include <cstdint>
@@ -55,6 +57,8 @@ class VirtualPad {
     static constexpr std::string_view servicePhys{"opensu/pads/"};
     static constexpr std::string_view serviceName{"openSU pad"};
     static constexpr std::string_view serviceDualShock4Name{"openSU pad DualShock 4"};
+    /// What an Xbox pad's motion node's name adds to the pad's.
+    static constexpr std::string_view motionSuffix{" Motion Sensors"};
     /// The file name of the physical node the service pad with `devicePhys` stands for; empty for
     /// any other device.
     [[nodiscard]] static std::string_view servedNode(std::string_view devicePhys);
@@ -82,11 +86,14 @@ class VirtualPad {
     /// Creates the device and returns once its node is open to this user, as it is to a game;
     /// throws std::system_error when uinput or uhid is unavailable. `serves` names the physical
     /// node of a service pad (`servicePhys`), whose Xbox pad has the back buttons too; empty makes
-    /// the shell's own.
-    explicit VirtualPad(Kind kind = Kind::Xbox360, std::string_view serves = {});
+    /// the shell's own. An Xbox pad with `motion` has a motion node of its own, paired with it by
+    /// their shared unique id; it throws when uinput cannot set one.
+    explicit VirtualPad(Kind kind = Kind::Xbox360, std::string_view serves = {},
+                        bool motion = false);
     /// opensu-pads' service pad of kind `kind` at `node`, open at `lent` (its uinput descriptor, or
-    /// its uhid one for a DualShock 4), which it now owns; never destroyed here.
-    VirtualPad(Kind kind, int lent, std::filesystem::path node);
+    /// its uhid one for a DualShock 4), and an Xbox pad's motion node at `lentMotion` (-1 for
+    /// none), which it now owns; never destroyed here.
+    VirtualPad(Kind kind, int lent, std::filesystem::path node, int lentMotion = -1);
     VirtualPad(const VirtualPad&) = delete;
     VirtualPad& operator=(const VirtualPad&) = delete;
     ~VirtualPad();
@@ -97,8 +104,16 @@ class VirtualPad {
 
     /// Writes the events as the pad's input.
     void write(const std::vector<PadEvent>& events);
-    /// Gives a DualShock 4 the pad's motion now; an Xbox 360 pad has none.
+    /// Gives the pad's motion now: a DualShock 4's, or an Xbox pad's motion node; an Xbox pad
+    /// without one has none.
     void move(const Motion& motion);
+    /// Holds the motion still where it last was: no turn, the same gravity. For a pad put at rest,
+    /// whose last turn would otherwise go on.
+    void still();
+    /// Whether it carries the pad's motion.
+    [[nodiscard]] bool hasMotion() const noexcept {
+        return uhid_ != nullptr || motionFd_ >= 0;
+    }
 
     /// Readable when the game has asked something of the motors; then `takeRumble`.
     [[nodiscard]] int rumbleFd() const noexcept;
@@ -114,6 +129,8 @@ class VirtualPad {
     /// A duplicate of its descriptor, for the shell to drive it with; until `reclaim` the shell
     /// answers its motors and this must not.
     [[nodiscard]] int lend();
+    /// A duplicate of an Xbox pad's motion node's descriptor, lent with `lend`; -1 for none.
+    [[nodiscard]] int lendMotion() const;
     /// Answers its motors again.
     void reclaim();
 
@@ -126,7 +143,10 @@ class VirtualPad {
     /// Finds the new node and waits for udev to grant access to it; a game that enumerates
     /// before then cannot open it.
     void awaitAccess();
-    void makeXbox();
+    void makeXbox(bool motion);
+    /// The Xbox pad's motion node, with `uniq` as the pad has and its name followed by
+    /// `motionSuffix`.
+    void makeMotion(const std::string& identity, const std::string& uniq, std::string_view shown);
     void makeDualShock4();
     /// Waits for hid-playstation's pad node for the address `uniq`, open to this user.
     void awaitDualShock4(const std::string& uniq);
@@ -138,6 +158,10 @@ class VirtualPad {
     /// The physical node a service pad stands for; empty for the shell's own.
     std::string serves_;
     int fd_{-1};
+    /// An Xbox pad's motion node; -1 for none.
+    int motionFd_{-1};
+    /// The motion last given, for `still`.
+    Motion moved_{};
     RumbleEffects effects_;
     int strength_{100};
     /// The DualShock 4's motors as its driver last set them, and what wakes `rumbleFd`.

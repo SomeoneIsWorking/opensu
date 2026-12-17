@@ -27,6 +27,11 @@
 #include "uhid_device.hpp"
 #include "uinput_write.hpp"
 
+// opensu-os's kernel (SomeoneIsWorking/linux 595bbc0b3); the system's headers may predate it.
+#ifndef UI_SET_UNIQ
+#define UI_SET_UNIQ _IOW(UINPUT_IOCTL_BASE, 111, char*)
+#endif
+
 namespace opensu::gamepad {
 namespace {
 
@@ -61,6 +66,11 @@ constexpr Axis axes[] = {
     {ABS_Z, virtualTrigger, 0, 0},   {ABS_RZ, virtualTrigger, 0, 0},
     {ABS_HAT0X, {-1, 1}, 0, 0},      {ABS_HAT0Y, {-1, 1}, 0, 0},
 };
+
+/// The motion node's axes, as hid-playstation's: accelerometer at `accelPerG` a g to 4 g, gyro at
+/// `gyroPerDegree` a degree a second to 2000.
+constexpr std::int32_t accelRange = 4 * accelPerG;
+constexpr std::int32_t gyroRange = 2000 * gyroPerDegree;
 
 constexpr std::uint16_t microsoft = 0x045e;
 constexpr VirtualPad::UsbId xbox360{microsoft, 0x028e};
@@ -168,9 +178,10 @@ std::string VirtualPad::sdlGuid(Kind kind) {
         {.bus = bus, .vendor = id.vendor, .product = id.product, .version = version, .name = name});
 }
 
-VirtualPad::VirtualPad(Kind kind, std::string_view serves) : kind_{kind}, serves_{serves} {
+VirtualPad::VirtualPad(Kind kind, std::string_view serves, bool motion)
+    : kind_{kind}, serves_{serves} {
     if (isXbox(kind)) {
-        makeXbox();
+        makeXbox(motion);
     } else {
         makeDualShock4();
     }
@@ -226,7 +237,7 @@ void VirtualPad::awaitDualShock4(const std::string& uniq) {
                  dualShock4Name, uniq);
 }
 
-void VirtualPad::makeXbox() {
+void VirtualPad::makeXbox(bool motion) {
     fd_ = ::open("/dev/uinput", O_RDWR | O_NONBLOCK | O_CLOEXEC);
     check(fd_, "open /dev/uinput");
     try {
@@ -259,6 +270,11 @@ void VirtualPad::makeXbox() {
         const std::string identity =
             serves_.empty() ? std::string{phys} : std::string{servicePhys} + serves_;
         check(ioctl(fd_, UI_SET_PHYS, identity.c_str()), "UI_SET_PHYS");
+        // The id SDL pairs the motion node by: the pad's phys, which no other pad carries, unlike
+        // the physical pad's own id, which its kernel motion node carries too.
+        if (motion) {
+            check(ioctl(fd_, UI_SET_UNIQ, identity.c_str()), "UI_SET_UNIQ");
+        }
         const UsbId id = idOf(kind_);
         uinput_setup setup{};
         setup.id.bustype = bus;
@@ -270,11 +286,53 @@ void VirtualPad::makeXbox() {
         std::copy_n(shown.begin(), std::min(shown.size(), sizeof(setup.name) - 1), setup.name);
         check(ioctl(fd_, UI_DEV_SETUP, &setup), "UI_DEV_SETUP");
         check(ioctl(fd_, UI_DEV_CREATE), "UI_DEV_CREATE");
+        if (motion) {
+            makeMotion(identity, identity, shown);
+        }
     } catch (...) {
         ::close(fd_);
+        fd_ = -1;
         throw;
     }
     awaitAccess();
+}
+
+void VirtualPad::makeMotion(const std::string& identity, const std::string& uniq,
+                            std::string_view shown) {
+    motionFd_ = ::open("/dev/uinput", O_RDWR | O_NONBLOCK | O_CLOEXEC);
+    check(motionFd_, "open /dev/uinput");
+    try {
+        check(ioctl(motionFd_, UI_SET_EVBIT, EV_ABS), "UI_SET_EVBIT EV_ABS");
+        check(ioctl(motionFd_, UI_SET_EVBIT, EV_MSC), "UI_SET_EVBIT EV_MSC");
+        check(ioctl(motionFd_, UI_SET_MSCBIT, MSC_TIMESTAMP), "UI_SET_MSCBIT");
+        check(ioctl(motionFd_, UI_SET_PROPBIT, INPUT_PROP_ACCELEROMETER), "UI_SET_PROPBIT");
+        for (const int code : {ABS_X, ABS_Y, ABS_Z, ABS_RX, ABS_RY, ABS_RZ}) {
+            const bool gyro = code >= ABS_RX;
+            check(ioctl(motionFd_, UI_SET_ABSBIT, code), "UI_SET_ABSBIT");
+            uinput_abs_setup setup{};
+            setup.code = static_cast<std::uint16_t>(code);
+            setup.absinfo.minimum = gyro ? -gyroRange : -accelRange;
+            setup.absinfo.maximum = gyro ? gyroRange : accelRange;
+            setup.absinfo.resolution = gyro ? gyroPerDegree : accelPerG;
+            check(ioctl(motionFd_, UI_ABS_SETUP, &setup), "UI_ABS_SETUP");
+        }
+        check(ioctl(motionFd_, UI_SET_PHYS, identity.c_str()), "UI_SET_PHYS");
+        check(ioctl(motionFd_, UI_SET_UNIQ, uniq.c_str()), "UI_SET_UNIQ");
+        const UsbId id = idOf(kind_);
+        uinput_setup setup{};
+        setup.id.bustype = bus;
+        setup.id.vendor = id.vendor;
+        setup.id.product = id.product;
+        setup.id.version = version;
+        const std::string named = std::string{shown} + std::string{motionSuffix};
+        std::copy_n(named.begin(), std::min(named.size(), sizeof(setup.name) - 1), setup.name);
+        check(ioctl(motionFd_, UI_DEV_SETUP, &setup), "UI_DEV_SETUP");
+        check(ioctl(motionFd_, UI_DEV_CREATE), "UI_DEV_CREATE");
+    } catch (...) {
+        ::close(motionFd_);
+        motionFd_ = -1;
+        throw;
+    }
 }
 
 void VirtualPad::awaitAccess() {
@@ -303,10 +361,11 @@ void VirtualPad::awaitAccess() {
                  sysname.data());
 }
 
-VirtualPad::VirtualPad(Kind kind, int lent, std::filesystem::path node)
+VirtualPad::VirtualPad(Kind kind, int lent, std::filesystem::path node, int lentMotion)
     : kind_{kind}, node_{std::move(node)}, borrowed_{true} {
     if (isXbox(kind)) {
         fd_ = lent;
+        motionFd_ = lentMotion;
         return;
     }
     reportedWake_ = ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
@@ -323,16 +382,22 @@ VirtualPad::~VirtualPad() {
     if (reportedWake_ >= 0) {
         ::close(reportedWake_);
     }
-    if (fd_ >= 0) {
-        if (!borrowed_) {
-            ioctl(fd_, UI_DEV_DESTROY);
+    for (const int fd : {motionFd_, fd_}) {
+        if (fd >= 0) {
+            if (!borrowed_) {
+                ioctl(fd, UI_DEV_DESTROY);
+            }
+            ::close(fd);
         }
-        ::close(fd_);
     }
 }
 
 int VirtualPad::lend() {
     return uhid_ ? uhid_->lend() : ::fcntl(fd_, F_DUPFD_CLOEXEC, 0);
+}
+
+int VirtualPad::lendMotion() const {
+    return motionFd_ >= 0 ? ::fcntl(motionFd_, F_DUPFD_CLOEXEC, 0) : -1;
 }
 
 void VirtualPad::reclaim() {
@@ -415,11 +480,39 @@ void VirtualPad::write(const std::vector<PadEvent>& events) {
 }
 
 void VirtualPad::move(const Motion& motion) {
-    if (!uhid_) {
+    moved_ = motion;
+    if (uhid_) {
+        report_.setMotion(motion);
+        uhid_->input(report_.input());
         return;
     }
-    report_.setMotion(motion);
-    uhid_->input(report_.input());
+    if (motionFd_ < 0) {
+        return;
+    }
+    std::vector<PadEvent> events;
+    events.reserve(8);
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        events.push_back({EV_ABS, static_cast<std::uint16_t>(ABS_X + axis), motion.accel.at(axis)});
+        events.push_back({EV_ABS, static_cast<std::uint16_t>(ABS_RX + axis), motion.gyro.at(axis)});
+    }
+    // MSC_TIMESTAMP is 32 bits of microseconds, wrapping as a kernel driver's does.
+    events.push_back({EV_MSC, MSC_TIMESTAMP,
+                      static_cast<std::int32_t>(static_cast<std::uint32_t>(motion.timestampUs))});
+    events.push_back({EV_SYN, SYN_REPORT, 0});
+    writeUinput(motionFd_, events);
+}
+
+void VirtualPad::still() {
+    if (!hasMotion()) {
+        return;
+    }
+    Motion held = moved_;
+    held.gyro = {};
+    held.timestampUs =
+        static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
+                                       std::chrono::steady_clock::now().time_since_epoch())
+                                       .count());
+    move(held);
 }
 
 } // namespace opensu::gamepad

@@ -55,6 +55,13 @@ opensu_warnings(virtual_dualshock4_test)
 add_test(NAME virtual_dualshock4 COMMAND virtual_dualshock4_test)
 set_tests_properties(virtual_dualshock4 PROPERTIES TIMEOUT 30)
 
+add_executable(virtual_pad_motion_test virtual_pad_motion_test.cpp)
+target_link_libraries(virtual_pad_motion_test PRIVATE opensu::pad)
+target_include_directories(virtual_pad_motion_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
+opensu_warnings(virtual_pad_motion_test)
+add_test(NAME virtual_pad_motion COMMAND virtual_pad_motion_test)
+set_tests_properties(virtual_pad_motion PROPERTIES TIMEOUT 30)
+
 add_executable(remote_pad_test remote_pad_test.cpp)
 target_link_libraries(remote_pad_test PRIVATE opensu::pad)
 target_include_directories(remote_pad_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")

@@ -26,8 +26,9 @@
 // opensu-pads reads the pads as the service (`PadReader::Service`): every servable pad is held for
 // every program with a service pad of its own (Guide and the back buttons forwarded, no stand-in).
 // A pad the kernel presents whole with its motion (`EvdevDevice::wholeHandheld`, the ROG Ally's)
-// is not the service's: the shell reads it, grabs it only under Shell, and gives it no virtual pad,
-// so a game reads it and its motion sensors itself. A pad another reader holds is tried again
+// is served like any other, its service pad an Xbox pad with a motion node of its own that SDL
+// pairs with it (`VirtualPad`'s motion), so games read its motion through openSU's pad too and the
+// menus and calibration apply to it. A pad another reader holds is tried again
 // every second. A service pad's rumble plays at the gain a program
 // set on it (FF_GAIN), which the service sets to its own strength. The seat's openSU borrows the
 // controllers through a session (`PadLender`): the service lends each controller's grabbed
@@ -168,42 +169,44 @@ class EvdevPads final : public PadSource {
         translatable(const std::vector<WiiPartEvent>& read) const;
         [[nodiscard]] PadCapabilities capabilities() const;
 
-        /// Who reads its virtual pad.
-        Forwarding forwarding{Forwarding::Game};
-        /// The evdev device, or nothing for a bar's slot.
-        std::optional<EvdevDevice> device;
-        /// Under the service, lent to the shell, which reads and drives it; in the shell, borrowed
-        /// from the service, its virtual pad the service's pad (`made`).
-        bool lent{false};
-        /// A borrowed pad's motors, opened for the shell by the service.
-        OwnedFd motorsFd;
         /// The bar's slot, owned by `slots_`; null for an evdev pad.
         WiiSlot* slot{nullptr};
+        /// The game's view of this pad, under Game and Away: a kept pad, or `made`.
+        VirtualPad* output{nullptr};
+        /// The virtual pad made for this pad when no kept one was free.
+        std::shared_ptr<VirtualPad> made;
+        Motion moved;
+        /// Its motors, opened when a game first rumbles its virtual pad; closed with the virtual
+        /// pad, which ends what they play.
+        std::optional<PadMotors> motors;
+        /// The evdev device, or nothing for a bar's slot.
+        std::optional<EvdevDevice> device;
+        /// How a Wii Remote's devices read as a pad; nothing for another pad.
+        std::optional<WiiRemoteLayout> layout;
         /// A Wii Remote's Nunchuk or Classic Controller, read as part of this pad.
         std::optional<EvdevDevice> extension;
         /// A Wii Remote's IR camera, and where it says the remote points.
         std::optional<EvdevDevice> camera;
         /// Its motion sensors, read but never grabbed, and their last sample.
         std::optional<EvdevDevice> motion;
-        Motion moved;
+        PadTranslator translator;
+        /// A borrowed pad's motors, opened for the shell by the service.
+        OwnedFd motorsFd;
+        /// A borrowed controller's service pad's motion node, lent before the pad itself.
+        OwnedFd madeMotionFd;
+        WiiPointer pointer;
+        /// Who reads its virtual pad.
+        Forwarding forwarding{Forwarding::Game};
+        /// Under the service, lent to the shell, which reads and drives it; in the shell, borrowed
+        /// from the service, its virtual pad the service's pad (`made`).
+        bool lent{false};
         /// Whether the report being read carried its sensors' timestamp.
         bool stamped{false};
-        WiiPointer pointer;
-        /// How a Wii Remote's devices read as a pad; nothing for another pad.
-        std::optional<WiiRemoteLayout> layout;
-        PadTranslator translator;
-        /// The game's view of this pad, under Game and Away: a kept pad, or `made`.
-        VirtualPad* output{nullptr};
-        /// The virtual pad made for this pad when no kept one was free.
-        std::shared_ptr<VirtualPad> made;
         bool grabbed{false};
         /// Another reader holds it alone: no virtual pad, and a hold does not miss it.
         bool elsewhere{false};
         /// The virtual pad follows the pad, rather than resting.
         bool live{false};
-        /// Its motors, opened when a game first rumbles its virtual pad; closed with the virtual
-        /// pad, which ends what they play.
-        std::optional<PadMotors> motors;
         /// Its motors refused a rumble, said once.
         bool motorsRefused{false};
     };
@@ -285,6 +288,9 @@ class EvdevPads final : public PadSource {
     void readMotion(Pad& pad, const std::vector<PadEvent>& read);
     /// The virtual pad a pad is given: a DualShock 4 when it has motion sensors, else `xbox`.
     [[nodiscard]] VirtualPad::Kind kindFor(const Pad& pad, VirtualPad::Kind xbox) const;
+    /// Whether `pad`'s service pad is an Xbox pad with a motion node beside it: a handheld's pad
+    /// the kernel presents whole, with its motion sensors.
+    [[nodiscard]] static bool motionBeside(const Pad& pad);
     /// Makes `pad`'s virtual pad: its kind, or an Xbox pad of kind `xbox` when a DualShock 4
     /// cannot be made (no access to /dev/uhid); throws std::system_error when neither can.
     [[nodiscard]] std::shared_ptr<VirtualPad> makeVirtualPad(const Pad& pad,
@@ -387,9 +393,6 @@ class EvdevPads final : public PadSource {
     bool appliedMissed_{false};
     std::vector<Event> events_;
     std::vector<PadInfo> connected_;
-    /// The ids of pads left whole to every program (a handheld's own pad from its kernel driver),
-    /// by pad id: a game held by openSU reads them beside the virtual pads.
-    std::map<std::string, VirtualPad::UsbId> wholePads_;
     std::map<std::string, PadAxes> axes_;
     /// Each pad's motion at its sensors' last report.
     std::map<std::string, Motion> motions_;
