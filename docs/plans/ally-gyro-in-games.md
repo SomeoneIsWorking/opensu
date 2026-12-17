@@ -125,20 +125,18 @@ node follows the pad's claim: at rest under the menus its gyro is held still, so
 stops. a4d6ced96's pass for the pad left whole is gone; the service pad's id is already allowed.
 Other pads with motion keep their DualShock 4.
 
-Where it stands (2026-12-17 evening):
+Shown on the Ally (2026-12-17 evening):
 
-- Kernel: UI_SET_UNIQ committed and pushed to the fork (SomeoneIsWorking/linux `595bbc0b3`), pinned in
-  opensu-os (`5dab2ad`, kernel `7.3.8-ogc4.1.opensu3`). The kernel image was still compiling on
-  Fedora (log `~/agents/opensu-os/kernel-build.log`).
-- opensu-os: the udev rule moving motion-node `uaccess` to `openSU pad Motion Sensors` is committed
-  and pushed (`f541754`); the Ally sleep-blocker rule change is `4d3aac0`.
-- openSU: the code is formatted, builds clean, and the new `virtual_pad_motion` test and
-  `pad_translator` pass on this kernel. `retro_runner` fails with "No available video device"
-  (environment, unrelated).
+- Kernel `7.3.8-ogc4.1.opensu3` (UI_SET_UNIQ, fork `595bbc0b3`) and image `18ee7e8d` booted on the
+  Ally. openSU `0.7.2-263-g0fb25506c` runs as the seat's user.
+- `opensu-pads` serves `openSU pad` and `openSU pad Motion Sensors`, both with phys and uniq
+  `opensu/pads/event6`; the seat's user is refused the real `ASUS ROG Ally Gamepad` node.
+- SDL as the seat's user (openSU's bundled 3.4.18 and the system SDL) lists one joystick, the
+  openSU pad, with gyro and accelerometer. Its accelerometer reports live values (about 10.3 m/s²
+  at rest in its dock) and the gyro its small resting noise (-0.01°/s); opening the Guide menu
+  holds both at zero and closing it returns the live values. The service pad's axes stay at zero.
 - Calibration: the kernel driver names the Ally's pad "ASUS ROG Ally Gamepad" with unique id
-  `1DD5F3D`, so its saved calibration (under InputPlumber's old name "Microsoft X-Box One Elite 2
-  pad") was copied to key "ASUS ROG Ally Gamepad 1DD5F3D" in the Ally's `settings.json`. The raw
-  axis ranges read from the driver: X -2816..32767, Y -513..32767, RX 2816..32767, RY -1..32767,
-  Z/RZ 0..255.
-- To do: build the kernel and the image, install on the Ally, and show in the product on the Ally:
-  games read openSU pad with gyro, no input while the Guide menu is open, calibration applied.
+  `1DD5F3D`, so the saved calibration under InputPlumber's old name "Microsoft X-Box One Elite 2
+  pad" was copied to key "ASUS ROG Ally Gamepad 1DD5F3D" in the Ally's `settings.json` (no lookup
+  fallback). The raw pad rests at X -2816, Y -513, RX 2816, RY -1; the service pad reports X/Y/RX/RY
+  all 0, so the calibration is applied.
