@@ -203,6 +203,8 @@ struct Rig {
     int changes{0};
     /// Whether a connected controller has a gyro.
     bool gyro{true};
+    /// The game being played; none out of a game.
+    const library::Game* playing{nullptr};
     int chordChanges{0};
     app::Preferences preferences;
     app::ShortcutEditor shellChords{shortcuts,
@@ -251,6 +253,9 @@ struct Rig {
                                   },
                                   [this] {
                                       return gyro;
+                                  },
+                                  [this] {
+                                      return playing;
                                   }},
         back};
 };
@@ -636,6 +641,17 @@ void settingsControlsHoldsTheOtherScopes(const fs::path& dir) {
                rig.editor.forGame(steamGame()).output(Button::B) ==
                    input::ButtonOutput{input::PadOutput{Button::A}},
            "it applies to every game");
+
+    const library::Game kirby = romGame("rom:/r/Kirby.gba");
+    rig.playing = &kirby;
+    expect(rig.editor.settingsRows()[0].note.starts_with(kirby.title),
+           "in a game the row names the game");
+    rig.editor.runSetting("mapping.global", 0);
+    expect(rig.page.title() == "Controls · " + kirby.title && rig.page.levels().size() > 1 &&
+               rig.page.levels().front() == "All games" && rig.page.levels().back() == "This game",
+           "in a game the row opens over the game's levels, This game edited");
+    rig.editor.close();
+    rig.playing = nullptr;
 
     rig.editor.runSetting("mapping.steamInput", 0);
     expect(rig.onDisk().steamInputGlobal() && rig.editor.forGame(steamGame()).empty() &&

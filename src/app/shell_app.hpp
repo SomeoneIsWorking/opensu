@@ -982,6 +982,9 @@ class ShellApp final {
                              },
                              [this] {
                                  return !pads_->motions().empty();
+                             },
+                             [this]() -> const library::Game* {
+                                 return launches_.running() ? &launches_.front() : nullptr;
                              }},
         backButtons_};
     /// Copy saves over the details page; its backups under the state dir.

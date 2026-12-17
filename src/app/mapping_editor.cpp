@@ -717,8 +717,10 @@ void MappingEditor::save() {
 std::vector<ui::SettingsRow> MappingEditor::settingsRows() const {
     const std::vector<Emulator> emulators = hooks_.emulators();
     std::vector<ui::SettingsRow> rows;
+    const library::Game* playing = hooks_.playing ? hooks_.playing() : nullptr;
     rows.push_back(ui::makeRow(std::string{globalSetting}, ui::RowKind::Action, "Button mapping",
-                               "Every game's, unless it has its own",
+                               playing != nullptr ? playing->title + "'s or every game's"
+                                                  : "Every game's, unless it has its own",
                                scopes_.at(settings::Layer{}) != nullptr ? "Custom" : "None"));
     rows.push_back(ui::withIcon(
         ui::makePage(std::string{emulatorsSetting}, "Emulator mappings",
@@ -765,7 +767,13 @@ void MappingEditor::runSetting(const std::string& id, int step) {
         return;
     }
     if (id == globalSetting) {
-        openGlobal();
+        // In a game the row opens over the game's levels, so a change can go to the game, its
+        // console, its emulator or every game.
+        if (const library::Game* playing = hooks_.playing ? hooks_.playing() : nullptr) {
+            openGame(*playing);
+        } else {
+            openGlobal();
+        }
     } else if (id == guideChordsSetting) {
         openGuideChords();
     } else if (id.starts_with(emulatorSetting)) {

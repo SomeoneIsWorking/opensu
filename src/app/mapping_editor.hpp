@@ -1,7 +1,8 @@
 // mapping_editor — the button mappings: kept in `mappings.json` (`settings::MappingStore`),
 // resolved for a game as it launches (`forGame`), and edited on the mapping page like any layered
 // setting: the page shows the levels it was opened over (a game's: All games, its console, its
-// emulator and the game; an emulator's: All games and the emulator; All games alone), LB and RB
+// emulator and the game, also from Settings while that game plays; an emulator's: All games and
+// the emulator; All games alone), LB and RB
 // pick the one edited, and each button and chord shows what applies at that level and where it
 // comes from. A pick sets it at the level edited; Remove takes the level's own away, so the one
 // under it applies, or takes an inherited chord away there. A button's or chord's output is picked
@@ -57,6 +58,9 @@ class MappingEditor {
         /// Whether a connected controller has a gyro, which the gyro mouse needs; unset counts
         /// as yes.
         std::function<bool()> gyro{};
+        /// The game being played, whose levels the Button mapping row opens over; none out of a
+        /// game, or unset.
+        std::function<const library::Game*()> playing{};
     };
 
     /// `shell` is the shortcut table, whose chords a game chord may not take, and `shellChords`
