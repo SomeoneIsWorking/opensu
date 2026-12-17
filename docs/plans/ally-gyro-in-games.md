@@ -66,3 +66,9 @@ the unique id SDL pairs on. Still to find: which kernel HID driver would give th
 `INPUT_PROP_ACCELEROMETER` (hid-generic may not), and whether the games' own SDL copies then pair
 it. If this works, it replaces the DualShock 4 presentation on Fedora and covers the Ally until
 plan 25's driver exists.
+
+## Route settled (2026-12-17)
+
+The player settled on one route: the Ally's kernel driver (opensu-os plan 25). The uhid openSU-pad
+route is not pursued for the Ally, and the SDL device-sensor route is out (SDL has no Linux device
+sensor backend).
