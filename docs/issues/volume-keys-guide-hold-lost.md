@@ -91,5 +91,6 @@ its own when the system suspends.
 ## Guide hold (2026-12-17)
 
 opensu-os plan 25's `asus-ally-pad` reports the long press as `KEY_PROG2` (the chip sends it once,
-at its threshold), and openSU holds Guide from it until the next button is let go: hold Guide,
-then press the chord's button. Proof waits on the kernel in opensu-os's image.
+at its threshold), and openSU holds Guide from it while its chords are played: it lets go 1 s after the last chord
+button is let go, 2 s after the long press if no button comes, or at a Guide tap. Hold Guide,
+then press the chord's button as often as wanted (Up, Up, Up for the volume). Proof waits on the kernel in opensu-os's image.

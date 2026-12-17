@@ -26,6 +26,8 @@ using opensu::gamepad::ChordTriggers;
 using opensu::gamepad::Event;
 using opensu::gamepad::Forwarding;
 using opensu::gamepad::ForwardMap;
+using opensu::gamepad::latchBetween;
+using opensu::gamepad::latchFirst;
 using opensu::gamepad::PadCapabilities;
 using opensu::gamepad::PadEvent;
 using opensu::gamepad::PadTranslator;
@@ -143,26 +145,35 @@ void theAllysOwnButtons() {
                !reports(run, Button::A, true) && run.forward.empty(),
            "the quick settings button is its own control, with no A and nothing for the game");
 }
-void aGuideLongPressHoldsGuideForTheNextButton() {
+void aGuideLongPressHoldsGuideForItsChords() {
     PadCapabilities ally = dualSense();
     ally.keys.insert(KEY_PROG2);
     PadTranslator pad{ally};
-    Run run = feed(pad, {{EV_KEY, KEY_PROG2, 1}, {EV_KEY, KEY_PROG2, 0}});
+    Run run = feed(pad, {{EV_KEY, KEY_PROG2, 1}, {EV_KEY, KEY_PROG2, 0}}, start);
     expect(reports(run, Button::Guide, true) && !reports(run, Button::Guide, false),
            "a long press holds Guide past its own report");
-    run = feed(pad, {{EV_KEY, BTN_SOUTH, 1}});
+    expect(pad.latchEnds() == start + latchFirst, "for a while if no button comes");
+    run = feed(pad, {{EV_KEY, BTN_SOUTH, 1}}, start + 500ms);
+    expect(reports(run, Button::A, true) && !pad.latchEnds(), "a button pressed under it");
+    run = feed(pad, {{EV_KEY, BTN_SOUTH, 0}}, start + 600ms);
+    expect(!reports(run, Button::Guide, false) && pad.latchEnds() == start + 600ms + latchBetween,
+           "let go, Guide stays held for the next chord");
+    run = feed(pad, {{EV_KEY, BTN_SOUTH, 1}, {EV_KEY, BTN_SOUTH, 0}}, start + 1200ms);
     expect(reports(run, Button::A, true) && !reports(run, Button::Guide, false),
-           "the next button is pressed under it");
-    run = feed(pad, {{EV_KEY, BTN_SOUTH, 0}});
-    expect(reports(run, Button::A, false) && reports(run, Button::Guide, false),
-           "and letting it go lets Guide go");
-    run = feed(pad, {{EV_KEY, BTN_SOUTH, 1}, {EV_KEY, BTN_SOUTH, 0}});
-    expect(!reports(run, Button::Guide, true) && !reports(run, Button::Guide, false),
-           "after which buttons are themselves again");
-    feed(pad, {{EV_KEY, KEY_PROG2, 1}, {EV_KEY, KEY_PROG2, 0}});
-    run = feed(pad, {{EV_KEY, BTN_MODE, 1}, {EV_KEY, BTN_MODE, 0}});
-    expect(!reports(run, Button::Guide, true) && reports(run, Button::Guide, false),
-           "a Guide tap lets a held Guide go");
+           "so the chord plays again");
+    std::vector<PadEvent> forward;
+    std::vector<Event> controls;
+    pad.expire(forward, controls, start + 2s);
+    expect(controls.empty(), "Guide stays until its time is up");
+    pad.expire(forward, controls, start + 1200ms + latchBetween);
+    expect(controls.size() == 1 && controls.front().button == Button::Guide &&
+               !controls.front().pressed && !pad.latchEnds(),
+           "then lets go");
+    feed(pad, {{EV_KEY, KEY_PROG2, 1}, {EV_KEY, KEY_PROG2, 0}}, start + 5s);
+    run = feed(pad, {{EV_KEY, BTN_MODE, 1}, {EV_KEY, BTN_MODE, 0}}, start + 5100ms);
+    expect(!reports(run, Button::Guide, true) && reports(run, Button::Guide, false) &&
+               !pad.latchEnds(),
+           "a Guide tap lets a held Guide go at once");
 }
 void guideStaysWithOpenSU() {
     PadTranslator pad{dualSense()};
@@ -816,7 +827,7 @@ int main() try {
     aSonyPadsFacesAreByPosition();
     guideStaysWithOpenSU();
     theAllysOwnButtons();
-    aGuideLongPressHoldsGuideForTheNextButton();
+    aGuideLongPressHoldsGuideForItsChords();
     axesRescale();
     hatIsTheDpad();
     dpadButtonsBecomeHat();

@@ -7,8 +7,10 @@
 // are also L2 and R2 controls, with hysteresis. For a game openSU holds (`Forwarding::Game`),
 // Start and Select held together stand in for Guide (`GuideStandIn`) and Guide is never forwarded:
 // it belongs to opensu. A handheld's Guide long press (`KEY_PROG2`, the ROG Ally's, which reports
-// no hold) holds Guide until the next button is let go, so that button plays Guide's chord; its
-// quick settings button (`KEY_PROG1`) is the `QuickMenu` control. For every program
+// no hold and no release) holds Guide while the player plays its chords: it lets go `latchFirst`
+// after the long press if no button comes, `latchBetween` after the last button is let go, or on
+// a Guide tap (`latchEnds`, `expire`); its quick settings button (`KEY_PROG1`) is the `QuickMenu`
+// control. For every program
 // (`Forwarding::Everything`, opensu-pads) Guide and the back buttons are forwarded as pressed and
 // nothing stands in. What the virtual pad gets passes a `ChordGate`, so a bound chord's buttons
 // stay with opensu, while the controls carry every edge. The game's mapping (`ForwardMap`) applies
@@ -56,6 +58,11 @@ struct PadCapabilities {
     /// A device is a gamepad when it has the south face button and a left stick.
     [[nodiscard]] bool isGamepad() const;
 };
+
+/// How long a Guide long press holds Guide when no button comes, and how long it stays held after
+/// the last button played under it is let go, so its chords can be played again.
+inline constexpr std::chrono::milliseconds latchFirst{2000};
+inline constexpr std::chrono::milliseconds latchBetween{1000};
 
 /// The virtual pad's ranges (xpad's): sticks signed 16-bit, triggers 8-bit.
 inline constexpr AxisRange virtualStick{-32768, 32767};
@@ -124,6 +131,15 @@ class PadTranslator {
     void translate(const PadEvent& in, std::vector<PadEvent>& forward, std::vector<Event>& controls,
                    ChordGate::Clock::time_point at);
 
+    /// When a Guide long press's hold lets go, if one is held and no button is down under it.
+    [[nodiscard]] std::optional<ChordGate::Clock::time_point> latchEnds() const noexcept {
+        return latchEnds_;
+    }
+    /// Lets the long press's Guide go once `latchEnds` has passed; what it releases goes to
+    /// `forward` and `controls` as `translate` sends them.
+    void expire(std::vector<PadEvent>& forward, std::vector<Event>& controls,
+                ChordGate::Clock::time_point at);
+
     /// Events that bring the virtual pad to rest: every held key released, every axis centred.
     [[nodiscard]] std::vector<PadEvent> rest() const;
     /// Events that take the virtual pad from rest to the physical pad's axes. Held keys stay up
@@ -171,17 +187,21 @@ class PadTranslator {
     /// Whether any source of keyboard key `code` holds it.
     [[nodiscard]] bool keyDown(std::uint16_t code) const;
     void control(Button button, bool pressed, std::vector<Event>& controls);
-    /// While a long press holds Guide, lets it go after the button pressed next is let go.
-    void followLatch(std::vector<Event>& edges);
+    /// While a long press holds Guide, follows the buttons played under it for `latchEnds`.
+    void followLatch(const std::vector<Event>& edges, ChordGate::Clock::time_point at);
+    /// Lets the long press's Guide go: its release goes to `edges`.
+    void releaseLatch(std::vector<Event>& edges);
     void hatControls(const PadEvent& axis, std::vector<Event>& controls);
     void stickControls(const PadEvent& axis, std::vector<Event>& controls);
 
     PadCapabilities physical_;
     Forwarding forwarding_;
     GuideStandIn standIn_;
-    /// A Guide long press holds Guide (`followLatch`), and the button that plays its chord.
+    /// A Guide long press holds Guide (`followLatch`): the buttons down under it, and when it
+    /// lets go if none is.
     bool guideLatched_{false};
-    Button latchPartner_{Button::None};
+    std::set<Button> latchHeld_;
+    std::optional<ChordGate::Clock::time_point> latchEnds_;
     ChordGate gate_;
     ChordTriggers chords_;
     ForwardMap map_;
