@@ -1,13 +1,16 @@
 // volume_control — the volume shortcuts and the on-screen display. Applies the volume actions
 // (up, down, mute) to the system mixer through `audio::SystemVolume` and shows every change,
 // whoever made it, once. The desktop's or Gamescope's media keys change the mixer on their own;
-// openSU sees those only by watching the mixer, so the two never step twice.
+// openSU sees those only by watching the mixer, so the two never step twice. On a desktop that
+// draws its own volume display (Plasma, GNOME) openSU, an app there, leaves the display to it;
+// as the login session, where nothing else draws one, it always shows its own.
 #pragma once
 
 #include <chrono>
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 
 #include "audio/system_volume.hpp"
 #include "config/config.hpp"
@@ -28,6 +31,12 @@ class VolumeControl {
     /// `readOnly` nothing is written to it, for runs that must not touch the player's volume.
     [[nodiscard]] static std::unique_ptr<audio::VolumeBackend> detect(const config::Config& config,
                                                                       bool readOnly);
+
+    /// Whether the desktop draws its own volume display, so openSU's stays hidden: openSU is an
+    /// app (not `loginSession`) on a desktop named in `XDG_CURRENT_DESKTOP` (`currentDesktop`)
+    /// as KDE or GNOME.
+    [[nodiscard]] static bool desktopShowsVolume(bool loginSession,
+                                                 std::string_view currentDesktop) noexcept;
 
     /// Runs the mixer's programs (`wpctl`, `pactl`) and captures what they print.
     [[nodiscard]] static audio::Runner mixerRunner();

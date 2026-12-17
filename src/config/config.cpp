@@ -296,6 +296,7 @@ Config read() {
     if (!value.insideGamescope) {
         value.desktopWaylandDisplay = std::string{env("WAYLAND_DISPLAY")};
     }
+    value.currentDesktop = std::string{env("XDG_CURRENT_DESKTOP")};
     value.x11Display = std::string{env("DISPLAY")};
     value.eiSocket = std::string{env("LIBEI_SOCKET")};
     value.session = std::string{env("OPENSU_SESSION")};

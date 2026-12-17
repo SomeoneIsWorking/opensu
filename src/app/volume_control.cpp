@@ -15,6 +15,26 @@ audio::Runner VolumeControl::mixerRunner() {
     };
 }
 
+bool VolumeControl::desktopShowsVolume(bool loginSession,
+                                       std::string_view currentDesktop) noexcept {
+    if (loginSession) {
+        return false;
+    }
+    // A colon-separated list, "KDE" or "ubuntu:GNOME".
+    while (!currentDesktop.empty()) {
+        const std::size_t colon = currentDesktop.find(':');
+        const std::string_view name = currentDesktop.substr(0, colon);
+        if (name == "KDE" || name == "GNOME") {
+            return true;
+        }
+        if (colon == std::string_view::npos) {
+            break;
+        }
+        currentDesktop.remove_prefix(colon + 1);
+    }
+    return false;
+}
+
 VolumeControl::VolumeControl(std::unique_ptr<audio::VolumeBackend> backend, Hooks hooks)
     : volume_{std::move(backend)}, hooks_{std::move(hooks)} {
     // The volume at start is not a change to show.

@@ -1147,12 +1147,16 @@ class ShellApp final {
             [this](const std::string& id) {
                 openDownloads(id);
             }}};
+    /// The desktop draws its own volume display, so openSU shows none (`desktopShowsVolume`).
+    const bool desktopShowsVolume_{
+        VolumeControl::desktopShowsVolume(settings_.loginSession, environment_.currentDesktop)};
     /// The volume shortcuts and the display that follows every change of the volume; a Volume row
     /// is the display while the Guide menu or Quick settings is open.
     VolumeControl volume_{
         VolumeControl::detect(environment_, settings_.hidden),
         VolumeControl::Hooks{[this](const audio::VolumeState& state) {
-                                 if (guideMenu_.isOpen() || quickPanel_.isOpen()) {
+                                 if (guideMenu_.isOpen() || quickPanel_.isOpen() ||
+                                     desktopShowsVolume_) {
                                      return;
                                  }
                                  shell_.showVolume(ui::VolumeLevel{state.percent, state.muted});

@@ -199,6 +199,10 @@ struct Config {
     /// outside Gamescope; empty in openSU's own session.
     std::string desktopWaylandDisplay;
 
+    /// The desktop openSU runs on, XDG_CURRENT_DESKTOP ("KDE", "ubuntu:GNOME"); empty when none
+    /// says.
+    std::string currentDesktop;
+
     /// Gamescope's own Wayland socket under XDG_RUNTIME_DIR (GAMESCOPE_WAYLAND_DISPLAY), for the
     /// games it shows; empty outside Gamescope.
     std::string gamescopeWaylandDisplay;

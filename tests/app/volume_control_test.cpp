@@ -86,7 +86,8 @@ void aStepAtEitherEndStillShowsTheVolume() {
                               {[&](const audio::VolumeState& s) {
                                    shown.push_back(s);
                                },
-                               [](const std::string&, bool) {}}};
+                               [](const std::string&, bool) {
+                               }}};
     atFull.act(Action::VolumeUp);
     expect(full.percent == 100 && shown.size() == 1 && shown[0].percent == 100,
            "up at 100 shows 100");
@@ -97,10 +98,22 @@ void aStepAtEitherEndStillShowsTheVolume() {
                               {[&](const audio::VolumeState& s) {
                                    shownAtZero.push_back(s);
                                },
-                               [](const std::string&, bool) {}}};
+                               [](const std::string&, bool) {
+                               }}};
     atZero.act(Action::VolumeDown);
     expect(silent.percent == 0 && shownAtZero.size() == 1 && shownAtZero[0].percent == 0,
            "down at 0 shows 0");
+}
+
+void onlyADesktopWithItsOwnDisplayHidesOpenSUs() {
+    using app::VolumeControl;
+    expect(VolumeControl::desktopShowsVolume(false, "KDE"), "Plasma draws its own");
+    expect(VolumeControl::desktopShowsVolume(false, "ubuntu:GNOME"), "GNOME draws its own");
+    expect(!VolumeControl::desktopShowsVolume(true, "KDE"),
+           "the login session always shows its own");
+    expect(!VolumeControl::desktopShowsVolume(false, ""), "no desktop named: openSU shows its own");
+    expect(!VolumeControl::desktopShowsVolume(false, "gamescope"), "Gamescope draws none");
+    expect(!VolumeControl::desktopShowsVolume(false, "KDEish"), "a name only like KDE is not it");
 }
 
 void withoutAMixerEveryActionIsRefused() {
@@ -124,6 +137,7 @@ void withoutAMixerEveryActionIsRefused() {
 int main() try {
     actionsMoveTheMixerAndAreShownOnce();
     aStepAtEitherEndStillShowsTheVolume();
+    onlyADesktopWithItsOwnDisplayHidesOpenSUs();
     withoutAMixerEveryActionIsRefused();
     std::printf("volume_control: all checks passed\n");
     return 0;
