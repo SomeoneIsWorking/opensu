@@ -1,7 +1,7 @@
 ---
 id: 337
 title: The Ally's gyro in games
-status: in-progress
+status: planned
 created: 2026-12-17
 ---
 
@@ -48,3 +48,11 @@ carries the motion.
   hid-playstation, which pairs pad and motion by address) for the Ally's pad, which changes what
   every game and emulator binding sees from the Xbox pad to a DualShock 4; a uinput unique-id patch
   in opensu-os's kernel, which upstream rejected; or opensu-os plan 25's driver directly.
+
+## Decision (2026-12-17, later)
+
+The stopgap cannot work (uinput sets no unique id, so SDL never pairs a motion node with the
+openSU pad). The player chose the kernel driver: the Ally's motion comes from opensu-os plan 25's
+one-device driver, with no fake DualShock and no uinput kernel patch. The pad-service code is
+dropped. Its findings stay here for the driver: the chip's x, -z, y are SDL's x, y, z (as HHD maps
+them), and the firmware's mount matrix is wrong.
