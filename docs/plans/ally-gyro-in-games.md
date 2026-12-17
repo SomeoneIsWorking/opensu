@@ -1,7 +1,7 @@
 ---
 id: 337
 title: The Ally's gyro in games
-status: in-progress
+status: done
 created: 2026-12-17
 ---
 
@@ -104,3 +104,11 @@ motion. Still to prove on the devices: the Ally as guest, Fedora hosting TotK.
 Image 4701ff3c booted on the Ally: TotK's bundled SDL, run as the seat's user, lists "ASUS ROG Ally
 Gamepad" with gyro and accelerometer, and no openSU pad. Still to show: TotK's camera turning, and
 remote play's motion from the Ally to a game hosted on Fedora.
+
+## Shown in TotK (2026-12-17)
+
+The player confirmed the Ally's gyro in TotK on the Ally itself (openSU 0.7.2-254, after a4d6ced96
+let a held game see the pad left whole), and over remote play from the Ally to TotK hosted on
+Fedora (openSU 0.7.2-252, the guest's pad a virtual DualShock 4 there). The remote test ran while
+two lint runs held Fedora at a load of 36, and the player saw inputs lag. To retest on a quiet
+Fedora before calling the lag a bug.
