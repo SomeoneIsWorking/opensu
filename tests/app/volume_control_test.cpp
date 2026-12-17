@@ -1,5 +1,6 @@
 // The volume actions over a fake mixer: each moves the mixer five percent or mutes it, every change
-// is shown once, the volume at start is not a change, and a missing mixer is refused with a toast.
+// is shown once, a step at 0 or 100 still shows the volume, the volume at start is not a change,
+// and a missing mixer is refused with a toast.
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -77,6 +78,31 @@ void actionsMoveTheMixerAndAreShownOnce() {
     expect(said.empty(), "nothing was refused");
 }
 
+void aStepAtEitherEndStillShowsTheVolume() {
+    audio::VolumeState full{100, false};
+    bool wrote = false;
+    std::vector<audio::VolumeState> shown;
+    app::VolumeControl atFull{std::make_unique<FakeMixer>(&full, &wrote),
+                              {[&](const audio::VolumeState& s) {
+                                   shown.push_back(s);
+                               },
+                               [](const std::string&, bool) {}}};
+    atFull.act(Action::VolumeUp);
+    expect(full.percent == 100 && shown.size() == 1 && shown[0].percent == 100,
+           "up at 100 shows 100");
+
+    audio::VolumeState silent{0, false};
+    std::vector<audio::VolumeState> shownAtZero;
+    app::VolumeControl atZero{std::make_unique<FakeMixer>(&silent, &wrote),
+                              {[&](const audio::VolumeState& s) {
+                                   shownAtZero.push_back(s);
+                               },
+                               [](const std::string&, bool) {}}};
+    atZero.act(Action::VolumeDown);
+    expect(silent.percent == 0 && shownAtZero.size() == 1 && shownAtZero[0].percent == 0,
+           "down at 0 shows 0");
+}
+
 void withoutAMixerEveryActionIsRefused() {
     std::vector<std::string> said;
     std::size_t shown = 0;
@@ -97,6 +123,7 @@ void withoutAMixerEveryActionIsRefused() {
 
 int main() try {
     actionsMoveTheMixerAndAreShownOnce();
+    aStepAtEitherEndStillShowsTheVolume();
     withoutAMixerEveryActionIsRefused();
     std::printf("volume_control: all checks passed\n");
     return 0;

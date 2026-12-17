@@ -1537,7 +1537,8 @@ void ShellApp::syncOverlay() {
     const bool interactive = shell_.libraryOverGame() || shell_.screens().navigator().active() ||
                              (shell_.keyboard().isOpen() && !typing) ||
                              shell_.mappingPage().isOpen();
-    const bool passive = shell_.chordHintVisible() || shell_.edgeGuide().visible();
+    const bool passive = shell_.chordHintVisible() || shell_.edgeGuide().visible() ||
+                         shell_.volumeOsd().visible(std::chrono::steady_clock::now());
     const OverlayMode over = interactive ? OverlayMode::Interactive
                              : typing    ? OverlayMode::Typing
                              : passive   ? OverlayMode::Passive

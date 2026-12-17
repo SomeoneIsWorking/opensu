@@ -23,6 +23,7 @@ VolumeControl::VolumeControl(std::unique_ptr<audio::VolumeBackend> backend, Hook
 }
 
 void VolumeControl::act(input::Action action) {
+    const std::optional<audio::VolumeState> before = volume_.state();
     std::string refused;
     switch (action) {
     case input::Action::VolumeUp:
@@ -39,6 +40,9 @@ void VolumeControl::act(input::Action action) {
     }
     if (!refused.empty()) {
         hooks_.say(refused, true);
+    } else if (volume_.state() && volume_.state() == before) {
+        // A step at 0 or 100 changes nothing, yet the press still shows where the volume is.
+        hooks_.show(*volume_.state());
     }
 }
 
