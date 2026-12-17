@@ -56,3 +56,13 @@ openSU pad). The player chose the kernel driver: the Ally's motion comes from op
 one-device driver, with no fake DualShock and no uinput kernel patch. The pad-service code is
 dropped. Its findings stay here for the driver: the chip's x, -z, y are SDL's x, y, z (as HHD maps
 them), and the firmware's mount matrix is wrong.
+
+## openSU pads with motion (2026-12-17)
+
+The player wants every pad with motion, on Fedora and on the Ally, presented as an openSU pad
+carrying its motion, not as a DualShock 4. Possible route, unproven: uhid's create call takes a
+`uniq`, which uinput cannot set, so an openSU pad and its motion node made through uhid could share
+the unique id SDL pairs on. Still to find: which kernel HID driver would give the motion node
+`INPUT_PROP_ACCELEROMETER` (hid-generic may not), and whether the games' own SDL copies then pair
+it. If this works, it replaces the DualShock 4 presentation on Fedora and covers the Ally until
+plan 25's driver exists.
