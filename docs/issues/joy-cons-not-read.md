@@ -1,7 +1,7 @@
 ---
 id: 351
 title: Joy-Cons connected over Bluetooth are not read as controllers
-status: investigating
+status: fixed
 symptom: on the Ally, Joy-Cons that hid-nintendo has set up (nodes for each half) do nothing in openSU
 state_items: S003
 tags: [input]
@@ -25,3 +25,6 @@ knockoff.
 
 Two shapes are possible, and which one is the player's call: the two halves joined into one pad
 (what joycond does on other distros), or each half on its own, held sideways, as a small pad.
+
+Fix: Joy-Con halves are known by their ids and read through `gamepad/joycon_layout`, joined by
+default ([plan 352](../plans/joy-cons.md)).

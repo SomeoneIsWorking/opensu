@@ -253,19 +253,25 @@ bool EvdevDevice::isPad(OwnVirtualPads own) const {
     // Steam Input's virtual gamepad, which Steam feeds from a pad opensu already reads.
     constexpr std::uint16_t valve = 0x28de;
     constexpr std::uint16_t steamVirtualGamepad = 0x11ff;
-    return (capabilities_.isGamepad() || wiiRemotePart()) &&
+    return (capabilities_.isGamepad() || wiiRemotePart() || joyConSide()) &&
            (own == OwnVirtualPads::Read || !VirtualPad::isOwn(name_, phys_)) &&
            !(vendor_ == valve && product_ == steamVirtualGamepad) &&
            !phys_.starts_with(leftAlonePhys);
 }
 
 bool EvdevDevice::servable(OwnVirtualPads own) const {
-    return isPad(own) && !wiiRemotePart() && VirtualPad::servedNode(phys_).empty() &&
+    // Joy-Cons join in the shell, which reads them itself.
+    return isPad(own) && !wiiRemotePart() && !joyConSide() &&
+           VirtualPad::servedNode(phys_).empty() &&
            !name_.starts_with(VirtualPad::serviceDualShock4Name);
 }
 
 std::optional<WiiRemotePart> EvdevDevice::wiiRemotePart() const {
     return wiiRemotePartOf(vendor_, product_, name_);
+}
+
+std::optional<JoyConSide> EvdevDevice::joyConSide() const {
+    return joyConSideOf(vendor_, product_);
 }
 
 std::int32_t EvdevDevice::resolution(std::uint16_t code) const {

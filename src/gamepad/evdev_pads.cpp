@@ -43,6 +43,9 @@ std::system_error lastError(const char* what) {
 EvdevPads::Pad::Pad(EvdevDevice opened, Forwarding forwarding)
     : device{std::move(opened)}, layout{layoutNow()}, translator{capabilities(), forwarding},
       forwarding{forwarding} {
+    if (const std::optional<JoyConSide> side = device ? device->joyConSide() : std::nullopt) {
+        joycon = JoyCon{.side = *side, .layout = JoyConLayout::sideways(*side)};
+    }
     // The translator starts from the pad's present state, so the first resume is right.
     restart({}, {}, {});
 }
@@ -75,6 +78,16 @@ std::optional<WiiRemoteLayout> EvdevPads::Pad::layoutNow() const {
 }
 
 PadCapabilities EvdevPads::Pad::capabilities() const {
+    if (joycon && device) {
+        PadCapabilities pad = joycon->layout.capabilities(joycon->side, device->capabilities());
+        if (partner) {
+            const PadCapabilities other =
+                joycon->layout.capabilities(otherHalf(joycon->side), partner->capabilities());
+            pad.keys.insert(other.keys.begin(), other.keys.end());
+            pad.axes.insert(other.axes.begin(), other.axes.end());
+        }
+        return pad;
+    }
     if (layout) {
         return layout->capabilities();
     }
@@ -89,6 +102,20 @@ std::vector<PadEvent> EvdevPads::Pad::translatable(const std::vector<PadEvent>& 
     std::vector<PadEvent> mapped;
     for (const PadEvent& event : read) {
         if (const std::optional<PadEvent> to = layout->map(part, event)) {
+            mapped.push_back(*to);
+        }
+    }
+    return mapped;
+}
+
+std::vector<PadEvent> EvdevPads::Pad::fromJoyCon(const std::vector<PadEvent>& read,
+                                                 JoyConSide half) const {
+    std::vector<PadEvent> mapped;
+    if (!joycon) {
+        return mapped;
+    }
+    for (const PadEvent& event : read) {
+        if (const std::optional<PadEvent> to = joycon->layout.map(half, event)) {
             mapped.push_back(*to);
         }
     }
@@ -131,6 +158,13 @@ void EvdevPads::Pad::restart(const ChordTriggers& chords, const ForwardMap& map,
     };
     if (!device) {
         feed(translatable(slot->state()));
+        return;
+    }
+    if (joycon) {
+        feed(fromJoyCon(device->state(), joycon->side));
+        if (partner) {
+            feed(fromJoyCon(partner->state(), otherHalf(joycon->side)));
+        }
         return;
     }
     feed(translatable(device->state(), WiiRemotePart::Remote));
@@ -528,6 +562,7 @@ void EvdevPads::add(const std::filesystem::path& node) {
     for (const auto& pad : pads_) {
         if ((pad->device && pad->device->node() == node) ||
             (pad->extension && pad->extension->node() == node) ||
+            (pad->partner && pad->partner->node() == node) ||
             (pad->camera && pad->camera->node() == node) ||
             (pad->motion && pad->motion->node() == node)) {
             return;
@@ -580,6 +615,15 @@ void EvdevPads::add(const std::filesystem::path& node) {
     if (!serviceDir_.empty() && !VirtualPad::servedNode(device->phys()).empty()) {
         // A service pad: the shell drives it through the pad it stands for, which it borrows.
         return;
+    }
+    if (const std::optional<JoyConSide> side = device->joyConSide()) {
+        // Joined by default: a half finds a lone other half.
+        for (const auto& pad : pads_) {
+            if (pad->joycon && !pad->partner && pad->joycon->side != *side) {
+                setPartner(*pad, std::move(device));
+                return;
+            }
+        }
     }
     auto pad = std::make_unique<Pad>(std::move(*device), Forwarding::Game);
     connect(std::move(pad));
@@ -808,6 +852,29 @@ void EvdevPads::setExtension(Pad& pad, std::optional<EvdevDevice> extension) {
         static_cast<void>(pad.extension->grab());
     }
     relayout(pad);
+}
+
+void EvdevPads::setPartner(Pad& pad, std::optional<EvdevDevice> partner) {
+    if (!pad.joycon) {
+        return;
+    }
+    if (pad.live) {
+        write(pad, pad.translator.rest());
+    }
+    pad.partner = std::move(partner);
+    if (pad.partner && pad.grabbed) {
+        static_cast<void>(pad.partner->grab());
+    }
+    pad.joycon->layout =
+        pad.partner ? JoyConLayout::joined() : JoyConLayout::sideways(pad.joycon->side);
+    pad.restart(applied_.chords, applied_.map, applied_.calibrations);
+    if (pad.live) {
+        write(pad, pad.translator.resume());
+    }
+    lucent::info("gamepad", "{} ({}) {}", pad.name(), pad.id(),
+                 pad.partner ? "joined with " + pad.partner->name() : std::string{"held sideways"});
+    const std::lock_guard lock{mutex_};
+    axes_[pad.id()] = axesOf(pad);
 }
 
 void EvdevPads::relayout(Pad& pad) {
@@ -1180,13 +1247,14 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
         }
         pad.elsewhere = elsewhere;
         held = result != EvdevDevice::Grab::Failed;
-        for (std::optional<EvdevDevice>* part : {&pad.extension, &pad.camera}) {
+        for (std::optional<EvdevDevice>* part : {&pad.extension, &pad.camera, &pad.partner}) {
             if (pad.grabbed && *part) {
                 static_cast<void>((*part)->grab());
             }
         }
     } else if (!grab && pad.grabbed) {
-        for (std::optional<EvdevDevice>* part : {&pad.device, &pad.extension, &pad.camera}) {
+        for (std::optional<EvdevDevice>* part :
+             {&pad.device, &pad.extension, &pad.camera, &pad.partner}) {
             if (*part) {
                 (*part)->ungrab();
             }
@@ -1316,6 +1384,7 @@ void EvdevPads::run(const std::stop_token& stop) {
             enum class Kind : std::uint8_t {
                 Device,
                 Extension,
+                Partner,
                 Camera,
                 Motion,
                 Loose,
@@ -1356,6 +1425,10 @@ void EvdevPads::run(const std::stop_token& stop) {
             if (pads_[i]->extension) {
                 fds.push_back(pollfd{pads_[i]->extension->fd(), POLLIN, 0});
                 polled.push_back({i, Polled::Kind::Extension});
+            }
+            if (pads_[i]->partner) {
+                fds.push_back(pollfd{pads_[i]->partner->fd(), POLLIN, 0});
+                polled.push_back({i, Polled::Kind::Partner});
             }
             if (pads_[i]->camera) {
                 fds.push_back(pollfd{pads_[i]->camera->fd(), POLLIN, 0});
@@ -1513,6 +1586,7 @@ void EvdevPads::run(const std::stop_token& stop) {
         // is removed; pads made meanwhile go at the end.
         std::vector<std::size_t> gone;
         std::vector<std::size_t> extensionGone;
+        std::vector<std::size_t> partnerGone;
         std::vector<std::size_t> cameraGone;
         std::vector<std::size_t> motionGone;
         std::vector<std::size_t> looseGone;
@@ -1606,9 +1680,15 @@ void EvdevPads::run(const std::stop_token& stop) {
                 continue;
             }
             const bool fromExtension = source.kind == Polled::Kind::Extension;
-            EvdevDevice& device = fromExtension ? *pad.extension : *pad.device;
+            const bool fromPartner = source.kind == Polled::Kind::Partner;
+            EvdevDevice& device = fromExtension ? *pad.extension
+                                  : fromPartner ? *pad.partner
+                                                : *pad.device;
             if (!device.read(read) || hungUp) {
-                (fromExtension ? extensionGone : gone).push_back(source.index);
+                (fromExtension ? extensionGone
+                 : fromPartner ? partnerGone
+                               : gone)
+                    .push_back(source.index);
                 continue;
             }
             if (!fromExtension && pad.camera) {
@@ -1635,7 +1715,10 @@ void EvdevPads::run(const std::stop_token& stop) {
             const std::size_t before = events.size();
             const WiiRemotePart part =
                 fromExtension ? *pad.extension->wiiRemotePart() : WiiRemotePart::Remote;
-            for (const PadEvent& event : pad.translatable(read, part)) {
+            for (const PadEvent& event :
+                 pad.joycon ? pad.fromJoyCon(read, fromPartner ? otherHalf(pad.joycon->side)
+                                                               : pad.joycon->side)
+                            : pad.translatable(read, part)) {
                 pad.translator.translate(event, forward, events, now);
             }
             for (std::size_t i = before; i < events.size(); ++i) {
@@ -1665,6 +1748,11 @@ void EvdevPads::run(const std::stop_token& stop) {
                 setExtension(*pads_[i], std::nullopt);
             }
         }
+        for (const std::size_t i : partnerGone) {
+            if (std::ranges::find(gone, i) == gone.end()) {
+                setPartner(*pads_[i], std::nullopt);
+            }
+        }
         for (const std::size_t i : cameraGone) {
             Pad& pad = *pads_[i];
             pad.camera.reset();
@@ -1684,8 +1772,16 @@ void EvdevPads::run(const std::stop_token& stop) {
         for (const std::size_t i : std::views::reverse(looseGone)) {
             loose_.erase(loose_.begin() + static_cast<std::ptrdiff_t>(i));
         }
+        std::vector<std::filesystem::path> leftHalves;
         for (const std::size_t i : std::views::reverse(gone)) {
+            if (pads_[i]->partner && std::ranges::find(partnerGone, i) == partnerGone.end()) {
+                leftHalves.push_back(pads_[i]->partner->node());
+            }
             drop(i, events);
+        }
+        for (const std::filesystem::path& half : leftHalves) {
+            // The half left behind plays on alone.
+            add(half);
         }
         for (const std::size_t i : std::views::reverse(slotsGone)) {
             const WiiSlot* slot = slots_[i].get();

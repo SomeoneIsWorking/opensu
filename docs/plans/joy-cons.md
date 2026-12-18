@@ -1,7 +1,7 @@
 ---
 id: 352
 title: Joy-Cons as one pad in a pair, or each half held sideways
-status: planned
+status: in-progress
 state_items: S003
 created: 2026-12-18
 ---
@@ -30,3 +30,16 @@ small pad of its own, held sideways.
 - How to check: on the Ally with the player's knockoff Joy-Cons, L + R joins them and openSU's
   focus moves with either half's controls; SL + SR on one half makes it a pad of its own, its
   stick moving the focus held sideways.
+
+## Built (2026-12-18)
+
+- `gamepad/joycon_layout` maps each half's events: joined, both halves as they are with SL/SR
+  dropped; alone, turned a quarter with SL/SR as the shoulders, minus or plus as Start and capture
+  or Home as Guide.
+- `EvdevPads` takes a Joy-Con half as a pad, joins a new half to a lone other half, and when one
+  half of a pair leaves plays the other sideways. The shell reads Joy-Cons itself: opensu-pads
+  does not serve them (`EvdevDevice::servable`), as with Wii Remotes, so programs outside openSU
+  get no calibrated service pad for them.
+- Covered by `pads_test` ("joined with a left half, the d-pad and the face buttons are upright").
+
+Not built yet: splitting and joining from the pads (SL + SR, L + R) and from a control in openSU.

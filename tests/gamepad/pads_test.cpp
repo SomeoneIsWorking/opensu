@@ -202,6 +202,71 @@ class FakePad {
     fs::path node_;
 };
 
+/// A Joy-Con half as hid-nintendo makes it: Nintendo's ids, one stick, its buttons.
+class FakeJoyCon {
+  public:
+    explicit FakeJoyCon(bool left) {
+        fd_ = ::open("/dev/uinput", O_WRONLY | O_CLOEXEC);
+        expect(fd_ >= 0, "/dev/uinput opens");
+        ioctl(fd_, UI_SET_EVBIT, EV_KEY);
+        ioctl(fd_, UI_SET_EVBIT, EV_ABS);
+        const std::vector<int> keys =
+            left ? std::vector<int>{BTN_DPAD_UP, BTN_DPAD_DOWN, BTN_DPAD_LEFT, BTN_DPAD_RIGHT,
+                                    BTN_TL,      BTN_TL2,       BTN_SELECT,    BTN_THUMBL,
+                                    BTN_Z,       BTN_TR,        BTN_TR2}
+                 : std::vector<int>{BTN_SOUTH, BTN_EAST,   BTN_NORTH, BTN_WEST, BTN_TR, BTN_TR2,
+                                    BTN_START, BTN_THUMBR, BTN_MODE,  BTN_TL,   BTN_TL2};
+        for (const int key : keys) {
+            ioctl(fd_, UI_SET_KEYBIT, key);
+        }
+        for (const int axis :
+             left ? std::vector<int>{ABS_X, ABS_Y} : std::vector<int>{ABS_RX, ABS_RY}) {
+            ioctl(fd_, UI_SET_ABSBIT, axis);
+            uinput_abs_setup setup{};
+            setup.code = static_cast<std::uint16_t>(axis);
+            setup.absinfo.minimum = -32767;
+            setup.absinfo.maximum = 32767;
+            ioctl(fd_, UI_ABS_SETUP, &setup);
+        }
+        ioctl(fd_, UI_SET_PHYS, std::string{VirtualPad::phys}.c_str());
+        uinput_setup setup{};
+        setup.id.bustype = BUS_BLUETOOTH;
+        setup.id.vendor = 0x057e;
+        setup.id.product = left ? 0x2006 : 0x2007;
+        std::snprintf(setup.name, sizeof(setup.name), "%s",
+                      left ? "opensu Joy-Con (L)" : "opensu Joy-Con (R)");
+        expect(ioctl(fd_, UI_DEV_SETUP, &setup) == 0, "the fake Joy-Con is set up");
+        expect(ioctl(fd_, UI_DEV_CREATE) == 0, "the fake Joy-Con is created");
+        node_ = nodeOf(fd_);
+    }
+    FakeJoyCon(const FakeJoyCon&) = delete;
+    FakeJoyCon& operator=(const FakeJoyCon&) = delete;
+    ~FakeJoyCon() {
+        ioctl(fd_, UI_DEV_DESTROY);
+        ::close(fd_);
+    }
+
+    [[nodiscard]] const fs::path& node() const {
+        return node_;
+    }
+
+    void press(int key, std::int32_t value) const {
+        input_event out{};
+        out.type = EV_KEY;
+        out.code = static_cast<std::uint16_t>(key);
+        out.value = value;
+        expect(::write(fd_, &out, sizeof(out)) == sizeof(out), "the fake Joy-Con takes input");
+        out = input_event{};
+        out.type = EV_SYN;
+        out.code = SYN_REPORT;
+        expect(::write(fd_, &out, sizeof(out)) == sizeof(out), "and its report ends");
+    }
+
+  private:
+    int fd_{-1};
+    fs::path node_;
+};
+
 /// A Bluetooth Wii Remote's buttons as hid-wiimote makes them: keys only, Nintendo's ids.
 class FakeWiiRemote {
   public:
@@ -734,6 +799,45 @@ void theServiceTakesAPadOnceFree() {
 }
 
 } // namespace
+
+/// Joy-Cons: a half alone is held sideways; a left and a right half join into one pad by default,
+/// and the half left when the other goes plays sideways again.
+void joyConsJoinOrPlaySideways(EvdevPads& pads, const InputDir& inputs, std::vector<Event>& seen) {
+    const FakeJoyCon right{false};
+    inputs.add(right.node());
+    seen.clear();
+    expect(collect(pads, seen,
+                   [&] {
+                       return has(seen, Event::Kind::Connected, "opensu Joy-Con (R)");
+                   }),
+           "a right Joy-Con alone is a pad");
+    const auto pressedBy = [&](Button button) {
+        return collect(pads, seen, [&] {
+            return pressed(seen, button);
+        });
+    };
+    right.press(BTN_EAST, 1);
+    expect(pressedBy(Button::A), "held sideways, its A is the south button");
+    right.press(BTN_EAST, 0);
+    {
+        const FakeJoyCon left{true};
+        inputs.add(left.node());
+        std::this_thread::sleep_for(300ms);
+        seen.clear();
+        left.press(BTN_DPAD_DOWN, 1);
+        right.press(BTN_EAST, 1);
+        expect(pressedBy(Button::Down) && pressedBy(Button::B),
+               "joined with a left half, the d-pad and the face buttons are upright");
+        expect(!has(seen, Event::Kind::Connected, "opensu Joy-Con (L)"), "and the pair is one pad");
+        left.press(BTN_DPAD_DOWN, 0);
+        right.press(BTN_EAST, 0);
+    }
+    std::this_thread::sleep_for(300ms);
+    seen.clear();
+    right.press(BTN_EAST, 1);
+    expect(pressedBy(Button::A), "with the left half gone, the right one plays sideways again");
+    right.press(BTN_EAST, 0);
+}
 
 int main() try {
     if (::access("/dev/uinput", W_OK) != 0) {
@@ -1325,6 +1429,7 @@ int main() try {
         xboxPads.release(Claim::Free);
     }
 
+    joyConsJoinOrPlaySideways(pads, inputs, seen);
     theServiceServesEveryProgram();
     theServiceDropsALentPadThatLeaves();
     theServiceTakesAPadOnceFree();

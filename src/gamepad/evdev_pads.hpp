@@ -168,6 +168,9 @@ class EvdevPads final : public PadSource {
         [[nodiscard]] std::vector<PadEvent>
         translatable(const std::vector<WiiPartEvent>& read) const;
         [[nodiscard]] PadCapabilities capabilities() const;
+        /// The events `read` from Joy-Con half `half` as the translator reads them.
+        [[nodiscard]] std::vector<PadEvent> fromJoyCon(const std::vector<PadEvent>& read,
+                                                       JoyConSide half) const;
 
         /// The bar's slot, owned by `slots_`; null for an evdev pad.
         WiiSlot* slot{nullptr};
@@ -189,6 +192,15 @@ class EvdevPads final : public PadSource {
         std::optional<EvdevDevice> camera;
         /// Its motion sensors, read but never grabbed, and their last sample.
         std::optional<EvdevDevice> motion;
+        /// A Joy-Con half: which one, and how it reads, alone or joined with `partner`.
+        struct JoyCon {
+            JoyConSide side;
+            JoyConLayout layout;
+        };
+        /// Nothing for another pad.
+        std::optional<JoyCon> joycon;
+        /// The other Joy-Con half, joined to this one.
+        std::optional<EvdevDevice> partner;
         PadTranslator translator;
         /// A borrowed pad's motors, opened for the shell by the service.
         OwnedFd motorsFd;
@@ -310,6 +322,8 @@ class EvdevPads final : public PadSource {
     void setExtension(Pad& pad, std::optional<EvdevDevice> extension);
     /// Reads `pad` with the layout for what its remote has plugged in now.
     void relayout(Pad& pad);
+    /// Joins Joy-Con `pad` with its other half `partner`, or holds it sideways when nothing.
+    void setPartner(Pad& pad, std::optional<EvdevDevice> partner);
     /// Opens the slots of the bars there are now that are not open yet, unless the remotes are
     /// the game's.
     void openSlots();

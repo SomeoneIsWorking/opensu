@@ -10,6 +10,7 @@
 #include <string_view>
 #include <vector>
 
+#include "joycon_layout.hpp"
 #include "pad_source.hpp"
 #include "pad_translator.hpp"
 #include "wii_remote_layout.hpp"
@@ -94,6 +95,8 @@ class EvdevDevice {
     [[nodiscard]] std::int32_t resolution(std::uint16_t code) const;
     /// The part of a Wii Remote this is (hid-wiimote's devices); nothing for another device.
     [[nodiscard]] std::optional<WiiRemotePart> wiiRemotePart() const;
+    /// The Joy-Con half it is, or nothing.
+    [[nodiscard]] std::optional<JoyConSide> joyConSide() const;
     /// The part of a Wii Remote `node` is, from sysfs without opening it: opening one turns its
     /// camera on or changes the remote's report mode.
     [[nodiscard]] static std::optional<WiiRemotePart>
