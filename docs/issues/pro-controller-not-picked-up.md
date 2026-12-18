@@ -52,7 +52,14 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
   Nintendo's. Pairing the same controller on Fedora would tell the controller apart from the
   Ally's radio.
 
+- Paired with Fedora the same day (its own radio, Fedora's kernel): bonded and connected, and
+  hid-nintendo's probe timed out the same way (`Failed to get joycon info; ret=-110`). The fault
+  is the controller's, not the Ally's radio: it does not answer Nintendo's subcommands, as clones
+  that borrow 057e:2009 do. hid-generic made an input node for a moment before hid-nintendo took
+  the device, so the controller does send plain HID reports.
+
 ## Next
 
-Pair the controller from the host side so the bond is stored, then check the input node and
-openSU reading it.
+Whether the controller works on a Switch, and over USB. If it is a clone that only speaks plain
+HID, it is read through hid-generic only when hid-nintendo does not claim it; that is a kernel
+matter, not openSU's.
