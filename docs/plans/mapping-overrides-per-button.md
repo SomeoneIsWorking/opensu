@@ -22,3 +22,15 @@ asked.
 - The pad drawn on the mapping page looks like a gamepad.
 - Mapping an Ally shows an Ally.
 - The Ally's back buttons are named M1 and M2, not L4 and R4.
+
+## Per-button panel with layers (asked 2026-12-18)
+
+Asked 2026-12-18 (Fedora): on the controller page, highlighting a button opens a panel at the right
+listing everything bound to that button, its chords included. From there the player can override
+the button for a layer (global, system, emulator, game) and can turn off one of its chords for a
+layer.
+
+- Focus on a button of the drawn pad fills the right-side panel with that button's binding and each
+  chord that uses it, at the layer shown and where each comes from.
+- An override for a layer is made from the panel.
+- A chord can be disabled at a layer, leaving it on at the others.
