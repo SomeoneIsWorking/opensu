@@ -53,3 +53,7 @@ layer.
   every chord under its buttons.
 - Asked 2026-12-18: moving between buttons is hard; from Left on the d-pad, Up does not reach Up.
   The d-pad and the face buttons should move as the diamonds they are.
+- Asked 2026-12-18: the layers belong in the right panel, not as tabs beside the title. The
+  focused button's panel shows it per layer (every game, its system, its emulator, this game):
+  what the button sends and its chords at each, so a layer is overridden or a chord turned off
+  there from the panel.
