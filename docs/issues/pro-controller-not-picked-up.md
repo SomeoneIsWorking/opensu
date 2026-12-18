@@ -28,6 +28,19 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
   `[LinkKey]`; `Bonded` is false and after the link drops `Paired` is false too, so the pairing
   never stored a bond.
 
+## Findings (2026-12-18 later, Ally, reported again as not working)
+
+- The bond is stored now: `bluetoothctl info` shows Paired, Bonded and Trusted yes.
+- The controller connected at 14:40 and 14:43 local time. The HID device came up (hid-generic made
+  an input node for a moment, and openSU logged a nameless controller connecting and going), then
+  hid-nintendo took it and its probe timed out: `Failed to get joycon info; ret=-110`, `Failed to
+  initialize controller`, `probe with driver nintendo failed with error -110`. The controller did
+  not answer the driver's first subcommand over Bluetooth, so no input node is left.
+- Nothing else had the device open: no Steam, joycond, InputPlumber or HHD runs, and openSU opens
+  hidraw only for Wii remotes (057e:0306, 0330) and DolphinBars, never 057e:2009.
+- The Ally's Bluetooth is the MediaTek MT7922; `bluetooth.disable_ertm` is Y. The kernel is
+  openSU OS's 7.3.8, whose hid-nintendo carries no patch.
+
 ## Next
 
 Pair the controller from the host side so the bond is stored, then check the input node and
