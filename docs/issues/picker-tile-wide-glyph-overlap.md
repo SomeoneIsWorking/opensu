@@ -20,6 +20,5 @@ overflows. Board chips have the same fixed width.
 
 Fix: the mapping card draws its buttons as the pad's glyphs always (a pad-only
 `ButtonGlyphPainter` in `MappingPagePainter`, plan 345), so every glyph is the width the layout
-sizes for; only the hints follow the keyboard. Covered by the painter's design; a hidden run could not
-switch to the keyboard (`/key` left the input device on the pad), so the keyboard case is for the
-player to see on the device.
+sizes for; only the hints follow the keyboard. Shown on the Ally 2026-12-18 with keyboard input last
+(the hints read Enter and Esc): the card's chips and panel drew the pad's glyphs, none overlapping.
