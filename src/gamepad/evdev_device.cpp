@@ -44,7 +44,6 @@ std::string readString(int fd, unsigned long request) {
     return std::string{buffer.data()};
 }
 
-/// The device the kernel made input node `node` for, from sysfs; empty when there is none.
 /// Whether `node` is a device a program made (uinput), not hardware.
 bool virtualNode(const std::filesystem::path& node) {
     std::error_code failed;
@@ -57,6 +56,7 @@ bool virtualNode(const std::filesystem::path& node) {
     return !failed && device.string().starts_with("/sys/devices/virtual/");
 }
 
+/// The device the kernel made input node `node` for, from sysfs; empty when there is none.
 std::filesystem::path parentOf(const std::filesystem::path& node) {
     std::error_code failed;
     // A hidden run reads links to the nodes.
@@ -75,6 +75,22 @@ std::string firstLine(const std::filesystem::path& file) {
     std::string line;
     std::getline(in, line);
     return line;
+}
+
+/// The `HID_PHYS` of the HID device behind input node `node`, or empty.
+std::string hidPhysOf(const std::filesystem::path& node) {
+    const std::filesystem::path parent = parentOf(node);
+    if (parent.empty()) {
+        return {};
+    }
+    std::ifstream in{parent / "uevent"};
+    constexpr std::string_view key{"HID_PHYS="};
+    for (std::string line; std::getline(in, line);) {
+        if (line.starts_with(key)) {
+            return line.substr(key.size());
+        }
+    }
+    return {};
 }
 
 std::uint16_t hexOf(const std::string& text) {
@@ -157,6 +173,11 @@ EvdevDevice::EvdevDevice(int fd, const std::filesystem::path& node) : fd_{fd}, n
     name_ = readString(fd_, EVIOCGNAME(256));
     shownName_ = shownNameOf(name_, node);
     phys_ = readString(fd_, EVIOCGPHYS(256));
+    if (phys_.empty()) {
+        // hid-playstation leaves its nodes' phys empty; the HID device carries the one it was made
+        // with, which is how a service DualShock 4 is told apart.
+        phys_ = hidPhysOf(node);
+    }
     uniq_ = readString(fd_, EVIOCGUNIQ(256));
     input_id id{};
     if (ioctl(fd_, EVIOCGID, &id) == 0) {

@@ -163,6 +163,15 @@ void theKernelReadsIt() {
            "in the kernel's units");
 }
 
+/// opensu-pads' DualShock 4 for a pad: hid-playstation leaves its node's phys empty, and the shell
+/// still tells it apart as a service pad, or it reads every press twice.
+void aServicePadIsKnownAsServed() {
+    VirtualPad pad{VirtualPad::Kind::DualShock4, "event99"};
+    const EvdevDevice gamepad{pad.node()};
+    expect(VirtualPad::servedNode(gamepad.phys()) == "event99",
+           "its node is read as the service pad of the pad it stands for");
+}
+
 /// A remote player's seat with motion: the guest's buttons and motion play on it, and at rest it
 /// stops turning.
 void aRemotePlayerMovesIt() {
@@ -202,6 +211,7 @@ int main() try {
         return 0;
     }
     theKernelReadsIt();
+    aServicePadIsKnownAsServed();
     aRemotePlayerMovesIt();
     std::printf("virtual_dualshock4: all checks passed\n");
     return 0;
