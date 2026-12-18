@@ -18,3 +18,5 @@ pad whose Guide cannot be used, holding Select + Start opens the Guide menu.
 - The controller's Guide button always opens the Guide menu; no mapping takes it.
 - Global chords are pad chords only: the Global chords page shows the pad's glyphs, whatever input
   was used last, and offers no keyboard keys.
+- Added 2026-12-18: the keyboard's Guide key, Shift+Tab, can be set to another key, as the pad's
+  chord button can be picked.
