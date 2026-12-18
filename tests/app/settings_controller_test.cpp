@@ -1437,7 +1437,7 @@ void mappingsAreReachedFromControls(const fs::path& root) {
            "A turns Steam Input on for every game and keeps it");
     rig.focus("mapping.global");
     rig.act(Button::A);
-    expect(rig.mappings.active() && rig.mappingPage.title() == "Controls · every game",
+    expect(rig.mappings.active() && rig.mappingPage.title() == "Button mapping",
            "A opens the global mapping");
 }
 

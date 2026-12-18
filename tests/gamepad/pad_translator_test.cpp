@@ -224,8 +224,11 @@ void aLoneModifierIsATapOrNothing() {
     Run run = feed(pad, {{EV_KEY, BTN_TL2, 1}});
     expect(run.forward.empty(), "L2 waits to see whether a chord follows");
     run = feed(pad, {{EV_KEY, BTN_TL2, 0}}, start + 120ms);
-    expect(run.forward == Events{{EV_ABS, ABS_Z, 255}, {EV_SYN, SYN_REPORT, 0}, {EV_ABS, ABS_Z, 0}},
-           "released under the hold delay it is a tap, in two reports");
+    expect(run.forward == Events{{EV_ABS, ABS_Z, 255}} && pad.tapEnds() == start + 240ms,
+           "released under the hold delay it is a tap, pressed as long as L2 was held");
+    run = {};
+    pad.endTap(run.forward);
+    expect(run.forward == Events{{EV_ABS, ABS_Z, 0}} && !pad.tapEnds(), "then let go");
     feed(pad, {{EV_KEY, BTN_TL2, 1}}, start + 1s);
     run = feed(pad, {{EV_KEY, BTN_TL2, 0}}, start + 1s + 500ms);
     expect(run.forward.empty(), "held for the hold delay and released alone it is nothing");
@@ -246,9 +249,17 @@ void startIsAModifierWhenBound() {
     Run run = feed(pad, {{EV_KEY, BTN_START, 1}});
     expect(run.forward.empty(), "Start waits while it may start a chord");
     run = feed(pad, {{EV_KEY, BTN_START, 0}}, start + 80ms);
-    expect(run.forward ==
-               Events{{EV_KEY, BTN_START, 1}, {EV_SYN, SYN_REPORT, 0}, {EV_KEY, BTN_START, 0}},
-           "a Start tap still reaches the game as Start");
+    expect(run.forward == Events{{EV_KEY, BTN_START, 1}} && pad.tapEnds() == start + 160ms,
+           "a Start tap still reaches the game as Start, held as long as the player held it");
+    run = feed(pad, {{EV_KEY, BTN_START, 1}}, start + 100ms);
+    expect(run.forward.empty() && pad.tapEnds(), "a new press waits with the tap still down");
+    run = feed(pad, {{EV_KEY, BTN_START, 0}}, start + 130ms);
+    expect(run.forward == Events{{EV_KEY, BTN_START, 0}, {EV_KEY, BTN_START, 1}} &&
+               pad.tapEnds() == start + 160ms,
+           "a second tap lets the first go, then presses again");
+    run = {};
+    pad.endTap(run.forward);
+    expect(run.forward == Events{{EV_KEY, BTN_START, 0}}, "and is let go in its time");
     run = feed(pad, {{EV_KEY, BTN_START, 1}, {EV_KEY, BTN_WEST, 1}}, start + 1s);
     expect(run.forward.empty() && reports(run, Button::Y, true),
            "Start held + Y is the chord, and neither reaches the game");
@@ -446,8 +457,9 @@ void everyProgramGetsGuideAndTheBackButtons() {
     feed(pad, {{EV_KEY, BTN_TRIGGER_HAPPY7, 0}});
     feed(pad, {{EV_KEY, BTN_START, 1}, {EV_KEY, BTN_SELECT, 1}}, start);
     run = feed(pad, {{EV_KEY, BTN_SELECT, 0}}, start + 1500ms);
-    expect(!reports(run, Button::Guide, true) && !moved(run, EV_KEY, BTN_MODE),
-           "Start and Select held stand in for nothing: they are the program's");
+    expect(reports(run, Button::Guide, true) && !moved(run, EV_KEY, BTN_MODE) &&
+               run.forward == Events{{EV_KEY, BTN_SELECT, 0}},
+           "Start and Select held are Guide to openSU, while the program gets them as they are");
 }
 
 void aGameChordHoldsItsButtons() {
@@ -479,9 +491,9 @@ void aMappedStartTapSendsItsOutput() {
                                  {{Chord{Button::Start, Button::A}, {Button::Select}}}});
     feed(pad, {{EV_KEY, BTN_START, 1}});
     Run run = feed(pad, {{EV_KEY, BTN_START, 0}}, start + 80ms);
-    expect(run.forward ==
-               Events{{EV_KEY, BTN_NORTH, 1}, {EV_SYN, SYN_REPORT, 0}, {EV_KEY, BTN_NORTH, 0}},
-           "a Start tap reaches the game as X, in two reports, and never as Start");
+    pad.endTap(run.forward);
+    expect(run.forward == Events{{EV_KEY, BTN_NORTH, 1}, {EV_KEY, BTN_NORTH, 0}},
+           "a Start tap reaches the game as X, and never as Start");
     feed(pad, {{EV_KEY, BTN_START, 1}}, start + 1s);
     run = feed(pad, {{EV_KEY, BTN_SOUTH, 1}}, start + 1s + 50ms);
     expect(run.forward == Events{{EV_KEY, BTN_SELECT, 1}}, "Start + A sends the chord's Select");

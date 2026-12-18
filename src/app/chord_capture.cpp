@@ -4,7 +4,13 @@ namespace opensu::app {
 
 void ChordCapture::begin() {
     held_.clear();
+    with_.reset();
     loneB_ = false;
+}
+
+void ChordCapture::beginWith(gamepad::Button held) {
+    begin();
+    with_ = held;
 }
 
 std::optional<ChordCapture::Heard> ChordCapture::feed(const gamepad::Event& event) {
@@ -21,8 +27,13 @@ std::optional<ChordCapture::Heard> ChordCapture::feed(const gamepad::Event& even
         return std::nullopt;
     }
     loneB_ = event.button == gamepad::Button::B && held_.empty();
+    if (with_ && event.button == *with_ && !loneB_) {
+        return std::nullopt;
+    }
     std::optional<Heard> heard;
-    if (!held_.empty()) {
+    if (with_ && !loneB_) {
+        heard = Heard{false, input::PadChord{*with_, event.button}};
+    } else if (!with_ && !held_.empty()) {
         heard = Heard{false, input::PadChord{held_.front(), event.button}};
     }
     held_.push_back(event.button);

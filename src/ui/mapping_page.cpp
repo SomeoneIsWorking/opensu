@@ -8,8 +8,12 @@
 
 namespace opensu::ui {
 
-void MappingPage::open(std::string title, std::vector<MappingItem> items, std::string note) {
+void MappingPage::open(std::string title, std::vector<MappingItem> items, std::string note,
+                       bool panel) {
     title_ = std::move(title);
+    panel_ = panel;
+    panelFocus_ = 0;
+    opener_ = MappingMode::Board;
     items_ = std::move(items);
     note_ = std::move(note);
     const auto button = std::ranges::find_if(items_, [](const MappingItem& item) {
@@ -25,6 +29,9 @@ void MappingPage::open(std::string title, std::vector<MappingItem> items, std::s
 
 void MappingPage::refresh(std::vector<MappingItem> items, std::string note) {
     const std::string id = focused() != nullptr ? focused()->id : std::string{};
+    const bool inPanel = mode_ == MappingMode::Panel || opener_ == MappingMode::Panel;
+    const MappingItem* row = panelItem();
+    const std::string rowId = row != nullptr ? row->id : std::string{panelChordId};
     items_ = std::move(items);
     note_ = std::move(note);
     const auto same = std::ranges::find(items_, id, &MappingItem::id);
@@ -35,12 +42,19 @@ void MappingPage::refresh(std::vector<MappingItem> items, std::string note) {
     } else {
         focus_ = 0;
     }
+    const std::vector<std::size_t> rows = panelRows();
+    if (inPanel && !focusPanelRow(rowId)) {
+        panelFocus_ = rows.empty() ? 0 : std::min(panelFocus_, rows.size() - 1);
+    }
+    if (rows.empty() && mode_ == MappingMode::Panel) {
+        mode_ = MappingMode::Board;
+    }
 }
 
 const std::string& MappingPage::noteShown() const noexcept {
-    const MappingItem* item = focused();
-    return mode_ == MappingMode::Board && item != nullptr && !item->source.empty() ? item->source
-                                                                                   : note_;
+    const MappingItem* item = mode_ == MappingMode::Panel ? panelItem() : focused();
+    const bool shown = mode_ == MappingMode::Board || mode_ == MappingMode::Panel;
+    return shown && item != nullptr && !item->source.empty() ? item->source : note_;
 }
 
 void MappingPage::showLevels(std::vector<std::string> names, std::size_t edited) {
@@ -64,6 +78,8 @@ std::string_view MappingPage::state() const noexcept {
         return "picking";
     case MappingMode::Listening:
         return "listening";
+    case MappingMode::Panel:
+        return "panel";
     }
     return {};
 }
@@ -76,6 +92,10 @@ std::string_view MappingPage::focusName() const noexcept {
         return choice_ < pick_.choices.size() ? std::string_view{pick_.choices[choice_].label}
                                               : std::string_view{};
     }
+    if (mode_ == MappingMode::Panel) {
+        const MappingItem* row = panelItem();
+        return row != nullptr ? std::string_view{row->id} : panelChordId;
+    }
     return focus_ < items_.size() ? std::string_view{items_[focus_].id} : std::string_view{};
 }
 
@@ -83,8 +103,83 @@ const MappingItem* MappingPage::focused() const {
     return focus_ < items_.size() ? &items_[focus_] : nullptr;
 }
 
+std::vector<std::size_t> MappingPage::panelRows() const {
+    const MappingItem* button = focused();
+    if (!panel_ || button == nullptr || button->button == gamepad::Button::None) {
+        return {};
+    }
+    std::vector<std::size_t> rows{focus_};
+    for (std::size_t i = 0; i < items_.size(); ++i) {
+        if (std::ranges::find(items_[i].chord, button->button) != items_[i].chord.end()) {
+            rows.push_back(i);
+        }
+    }
+    rows.push_back(panelChordRow);
+    return rows;
+}
+
+const MappingItem* MappingPage::panelItem() const {
+    if (mode_ != MappingMode::Panel && opener_ != MappingMode::Panel) {
+        return nullptr;
+    }
+    const std::vector<std::size_t> rows = panelRows();
+    if (panelFocus_ >= rows.size() || rows[panelFocus_] == panelChordRow) {
+        return nullptr;
+    }
+    return &items_[rows[panelFocus_]];
+}
+
+bool MappingPage::openPanel() {
+    if (mode_ != MappingMode::Board || panelRows().empty()) {
+        return false;
+    }
+    mode_ = MappingMode::Panel;
+    panelFocus_ = 0;
+    return true;
+}
+
+void MappingPage::closePanel() noexcept {
+    if (mode_ == MappingMode::Panel) {
+        mode_ = MappingMode::Board;
+    }
+    opener_ = MappingMode::Board;
+}
+
+bool MappingPage::focusPanelRow(std::string_view id) {
+    const std::vector<std::size_t> rows = panelRows();
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+        const bool chordRow = rows[i] == panelChordRow;
+        if ((chordRow && id == panelChordId) || (!chordRow && items_[rows[i]].id == id)) {
+            panelFocus_ = i;
+            return true;
+        }
+    }
+    return false;
+}
+
+MappingLayout MappingPage::layout(const Rect& frame, float dp) const {
+    std::optional<MappingPanelRows> panel;
+    if (panel_) {
+        panel = MappingPanelRows{panelRows().size(), panelFocus_};
+    }
+    return layoutMapping(items_, focus_, mode_ == MappingMode::Picking ? &pick_ : nullptr, tab_,
+                         choice_, levels_.size(), panel, frame, dp);
+}
+
 bool MappingPage::move(Direction direction) {
     if (mode_ == MappingMode::Listening) {
+        return false;
+    }
+    if (mode_ == MappingMode::Panel) {
+        const std::size_t rows = panelRows().size();
+        if (direction == Direction::Up && panelFocus_ > 0) {
+            --panelFocus_;
+            return true;
+        }
+        if (direction == Direction::Down && panelFocus_ + 1 < rows) {
+            ++panelFocus_;
+            return true;
+        }
         return false;
     }
     const bool picking = mode_ == MappingMode::Picking;
@@ -130,6 +225,9 @@ void MappingPage::pick(MappingPick pick) {
     choice_ = pick_.choices.empty() ? 0 : std::min(pick_.current, pick_.choices.size() - 1);
     const std::size_t tab = choice_ < pick_.choices.size() ? pick_.choices[choice_].tab : 0;
     tab_ = tab == everyTab || tab >= pick_.tabs.size() ? 0 : tab;
+    if (mode_ == MappingMode::Board || mode_ == MappingMode::Panel) {
+        opener_ = mode_;
+    }
     mode_ = MappingMode::Picking;
 }
 
@@ -189,12 +287,17 @@ bool MappingPage::focusChoice(std::string_view label) {
 
 void MappingPage::listen(std::string prompt) {
     prompt_ = std::move(prompt);
+    if (mode_ == MappingMode::Board || mode_ == MappingMode::Panel) {
+        opener_ = mode_;
+    }
     mode_ = MappingMode::Listening;
 }
 
-void MappingPage::showBoard(std::string note) {
+void MappingPage::back(std::string note) {
     note_ = std::move(note);
-    mode_ = MappingMode::Board;
+    mode_ = opener_ == MappingMode::Panel && !panelRows().empty() ? MappingMode::Panel
+                                                                  : MappingMode::Board;
+    opener_ = MappingMode::Board;
     pick_ = {};
     tab_ = 0;
     prompt_.clear();

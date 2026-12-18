@@ -54,7 +54,9 @@ std::vector<MappingItem> gameItems(std::size_t chords) {
         items.push_back(std::move(item));
     }
     for (std::size_t i = 0; i < chords; ++i) {
-        items.push_back(stripItem("chord.l2." + std::to_string(i), false, {"LT", "A"}));
+        MappingItem chord = stripItem("chord.l2." + std::to_string(i), false, {"LT", "A"});
+        chord.chord = {Button::L2, Button::A};
+        items.push_back(std::move(chord));
     }
     items.push_back(stripItem("add", false));
     items.push_back(stripItem("reset", true));
@@ -189,6 +191,54 @@ void theBoardFitsTheCard() {
     }
 }
 
+MappingPick buttonPick();
+
+void theBindingsPanelSitsRightOfTheBoard() {
+    MappingPage page;
+    page.open("Controls · Kirby", gameItems(1), "This game's own mapping", true);
+    expect(!openPage(1).layout(Rect{0, 0, 1920, 1080}, 1.5f).panel,
+           "a page opened without the panel has none");
+    for (const Rect frame : {Rect{0, 0, 1280, 800}, Rect{0, 0, 1920, 1080}, Rect{0, 0, 800, 480}}) {
+        const MappingLayout layout = page.layout(frame, 1.5f);
+        expect(layout.panel.has_value(), "the page has the panel");
+        if (!layout.panel) {
+            continue;
+        }
+        const MappingPanel& panel = *layout.panel;
+        expect(inside(layout.card, frame) && inside(panel.box, layout.card),
+               "the wider card fits the frame and holds the panel");
+        expect(!overlaps(panel.box, layout.chordWindow), "the panel is clear of the strip");
+        for (const MappingSlot& slot : layout.slots) {
+            expect(!overlaps(panel.box, slot.chip) && !overlaps(panel.box, slot.callout),
+                   "and of every chip and callout");
+        }
+        expect(panel.rows.size() == 3, "A's rows: its output, its chord, and Chord");
+        for (const Rect& row : panel.rows) {
+            expect(inside(row, panel.body), "each row is in the panel");
+        }
+    }
+    expect(page.panelRows() == std::vector<std::size_t>{indexOf(page, "button.a"),
+                                                        indexOf(page, "chord.l2.0"), panelChordRow},
+           "A's rows are its own item, the chord it is in, then Chord");
+    expect(page.state() == "board" && page.openPanel() && page.state() == "panel" &&
+               page.focusName() == "button.a",
+           "the panel takes focus on the button's own row");
+    expect(step(page, Direction::Down) == "chord.l2.0" &&
+               step(page, Direction::Down) == "withChord" && !page.move(Direction::Down) &&
+               !page.move(Direction::Right),
+           "Down walks the rows to Chord, and no further");
+    expect(step(page, Direction::Up) == "chord.l2.0", "Up walks back");
+    page.pick(buttonPick());
+    page.back("note");
+    expect(page.state() == "panel" && page.focusName() == "chord.l2.0",
+           "the picker goes back to the row it opened from");
+    page.closePanel();
+    expect(page.state() == "board" && page.focusName() == "button.a",
+           "closing the panel leaves focus on the button");
+    page = focusedOn(page, "add");
+    expect(page.panelRows().empty() && !page.openPanel(), "a strip item has no bindings");
+}
+
 MappingPick buttonPick() {
     MappingPick pick{{"A"}, {}, {}, 0};
     const std::array<std::pair<const char*, std::size_t>, 16> keys{{{"A", 0},
@@ -237,7 +287,7 @@ void thePickerIsAGrid() {
            "Down to the nearest tile of the last line, an edge");
     expect(step(page, Direction::Left) == "Nothing", "Nothing beside it");
     expect(step(page, Direction::Up) == "DOWN", "Up to the tile nearest above");
-    page.showBoard("note");
+    page.back("note");
     expect(page.state() == "board" && page.focusName() == "button.a", "B goes back to the board");
 }
 
@@ -357,7 +407,7 @@ void thePickerHasTabsAndShowsMoreBelow() {
     expect(page.showTab("Controller buttons") && page.focusName() == "A" &&
                !page.showTab("Nowhere"),
            "a tab is shown by name");
-    page.showBoard("note");
+    page.back("note");
     expect(page.tabName().empty(), "back on the board no tab is named");
 }
 
@@ -368,6 +418,7 @@ int main() try {
     theStripScrollsToTheFocusedChord();
     theBoardFitsTheCard();
     thePickerIsAGrid();
+    theBindingsPanelSitsRightOfTheBoard();
     thePopoverStaysInsideTheCardBesideTheChip();
     thePickerHasTabsAndShowsMoreBelow();
     std::printf("mapping_page: all checks passed\n");

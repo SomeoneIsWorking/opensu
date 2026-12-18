@@ -238,7 +238,17 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
             hatControls({EV_ABS, in.code, std::clamp(in.value, -1, 1)}, edges);
         }
     }
-    gate(forwarding_ == Forwarding::Game ? standIn_.feed(edges, at) : edges, forward, controls, at);
+    const std::vector<Event> heard = standIn_.feed(edges, at);
+    if (forwarding_ == Forwarding::Everything) {
+        // Every program reads the pad whole, with no chord kept from it; Select and Start held
+        // still stand in for Guide in openSU's controls.
+        controls.insert(controls.end(), heard.begin(), heard.end());
+        for (const Event& edge : edges) {
+            sync(edge.button, forward);
+        }
+        return;
+    }
+    gate(heard, forward, controls, at);
 }
 
 void PadTranslator::gate(const std::vector<Event>& edges, std::vector<PadEvent>& forward,
@@ -246,10 +256,8 @@ void PadTranslator::gate(const std::vector<Event>& edges, std::vector<PadEvent>&
     for (const Event& edge : edges) {
         // opensu hears every edge; it plays the chords from them with its own gate.
         controls.push_back(edge);
-        if (forwarding_ == Forwarding::Everything) {
-            // Every program reads the pad whole: no chord is kept from it.
-            sync(edge.button, forward);
-            continue;
+        if (edge.pressed) {
+            pressedAt_[edge.button] = at;
         }
         for (const ChordGate::Step& step : gate_.feed(edge.button, edge.pressed, at)) {
             if (step.kind == ChordGate::Step::Kind::Chord) {
@@ -257,7 +265,7 @@ void PadTranslator::gate(const std::vector<Event>& edges, std::vector<PadEvent>&
             } else if (step.kind != ChordGate::Step::Kind::Edge) {
                 continue;
             } else if (step.button == edge.button && step.pressed && !edge.pressed) {
-                tap(step.button, forward);
+                tap(step.button, at, forward);
             } else {
                 sync(step.button, forward);
             }
@@ -351,7 +359,9 @@ std::span<const Button> PadTranslator::sources() const noexcept {
     return gameSources;
 }
 
-void PadTranslator::tap(Button button, std::vector<PadEvent>& forward) {
+void PadTranslator::tap(Button button, ChordGate::Clock::time_point at,
+                        std::vector<PadEvent>& forward) {
+    endTap(forward);
     tapping_ = map_.outputOf(button);
     tapping_.erase(Button::Guide);
     tappingKeys_ = map_.keysOf(button);
@@ -360,10 +370,21 @@ void PadTranslator::tap(Button button, std::vector<PadEvent>& forward) {
     }
     syncOutputs(tapping_, forward);
     syncKeys(tappingKeys_, forward);
+    const auto pressed = pressedAt_.find(button);
+    tapEnds_ = pressed != pressedAt_.end() ? at + (at - pressed->second) : at;
+}
+
+void PadTranslator::endTap(std::vector<PadEvent>& forward) {
+    if (!tapEnds_) {
+        return;
+    }
+    tapEnds_.reset();
+    const std::set<Button> outputs = std::move(tapping_);
+    const std::vector<std::uint16_t> keys = std::move(tappingKeys_);
     tapping_.clear();
     tappingKeys_.clear();
-    // The release follows in a report of its own, so a game that polls sees the press.
-    forward.push_back(PadEvent{EV_SYN, SYN_REPORT, 0});
+    syncOutputs(outputs, forward);
+    syncKeys(keys, forward);
 }
 
 void PadTranslator::holdChord(const Chord& chord, std::vector<PadEvent>& forward) {

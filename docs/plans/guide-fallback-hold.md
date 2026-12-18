@@ -1,7 +1,7 @@
 ---
 id: 345
 title: Select + Start held opens the Guide menu; the global chords are the pad's alone
-status: planned
+status: done
 created: 2026-12-18
 ---
 
@@ -20,3 +20,13 @@ pad whose Guide cannot be used, holding Select + Start opens the Guide menu.
   was used last, and offers no keyboard keys.
 - Added 2026-12-18: the keyboard's Guide key, Shift+Tab, can be set to another key, as the pad's
   chord button can be picked.
+
+## Status
+
+Built 2026-12-18. The Select + Start stand-in (`gamepad::GuideStandIn`) was fed only while a game
+openSU holds the pads; `PadTranslator` now feeds it to openSU's controls in every claim, while a
+program reading the pad whole still gets Select and Start as they are. The mapping card draws its
+buttons as the pad's glyphs whatever device was used last (`ButtonGlyphPainter`'s pad-only mode);
+only its hints follow the device. Guide was already refused as a mapping source (`ButtonMap`), and
+the keyboard's Guide key is already set on Settings › Controls › Shortcuts (Guide's keys).
+Covered by `pad_translator_test`; the hold on a real pad is for the player to try.

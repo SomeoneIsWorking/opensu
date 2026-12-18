@@ -1389,6 +1389,12 @@ void EvdevPads::run(const std::stop_token& stop) {
         if (reader_ == PadReader::Shell && !borrowed_ && !serviceDir_.empty()) {
             wakeAt = wakeAt ? std::min(*wakeAt, borrowAt_) : borrowAt_;
         }
+        for (const auto& pad : pads_) {
+            // A tap's press lets go on time, with nothing read.
+            if (const auto ends = pad->translator.tapEnds()) {
+                wakeAt = wakeAt ? std::min(*wakeAt, *ends) : *ends;
+            }
+        }
         int timeout = -1;
         if (wakeAt) {
             const auto due = *wakeAt - std::chrono::steady_clock::now();
@@ -1631,6 +1637,15 @@ void EvdevPads::run(const std::stop_token& stop) {
             }
             if (pad.live) {
                 write(pad, forward);
+            }
+        }
+        for (const auto& pad : pads_) {
+            if (const auto ends = pad->translator.tapEnds(); ends && *ends <= now) {
+                std::vector<PadEvent> forward;
+                pad->translator.endTap(forward);
+                if (pad->live) {
+                    write(*pad, forward);
+                }
             }
         }
         for (const std::size_t i : extensionGone) {

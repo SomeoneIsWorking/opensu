@@ -4,18 +4,19 @@
 // Codes follow the kernel's gamepad API (BTN_SOUTH, ABS_X, ABS_HAT0X, ...), which xpad,
 // hid-playstation and hid-nintendo share; only ranges and d-pad style differ, so a pad's axes are
 // rescaled to the virtual pad's and a d-pad reported as buttons becomes the hat. Analogue triggers
-// are also L2 and R2 controls, with hysteresis. For a game openSU holds (`Forwarding::Game`),
-// Start and Select held together stand in for Guide (`GuideStandIn`) and Guide is never forwarded:
-// it belongs to opensu. A handheld's Guide long press (`KEY_PROG2`, the ROG Ally's, which reports
-// no hold and no release) does nothing; its quick settings button (`KEY_PROG1`) is the `QuickMenu`
-// control. For every program
+// are also L2 and R2 controls, with hysteresis. Start and Select held together stand in for Guide
+// in openSU's controls (`GuideStandIn`), in every claim. For a game openSU holds
+// (`Forwarding::Game`) Guide is never forwarded: it belongs to opensu. A handheld's Guide long
+// press (`KEY_PROG2`, the ROG Ally's, which reports no hold and no release) does nothing; its quick
+// settings button (`KEY_PROG1`) is the `QuickMenu` control. For every program
 // (`Forwarding::Everything`, opensu-pads) Guide and the back buttons are forwarded as pressed and
 // nothing stands in. What the virtual pad gets passes a `ChordGate`, so a bound chord's buttons
 // stay with opensu, while the controls carry every edge. The game's mapping (`ForwardMap`) applies
-// to the virtual pad only: a button presses its mapped buttons, a tap of a modifier taps them, and
-// a game chord holds its buttons while its partner is down. A mapped keyboard key goes to `forward`
-// as its evdev key (below BTN_MISC), for the reader to send on a virtual keyboard. Pure state, so
-// it is tested without devices.
+// to the virtual pad only: a button presses its mapped buttons, a tap of a modifier presses them
+// for as long as the modifier was held (`tapEnds`, `endTap`, so a game that reads the pad's state
+// sees it), and a game chord holds its buttons while its partner is down. A mapped keyboard key
+// goes to `forward` as its evdev key (below BTN_MISC), for the reader to send on a virtual
+// keyboard. Pure state, so it is tested without devices.
 #pragma once
 
 #include <chrono>
@@ -124,6 +125,13 @@ class PadTranslator {
     void translate(const PadEvent& in, std::vector<PadEvent>& forward, std::vector<Event>& controls,
                    ChordGate::Clock::time_point at);
 
+    /// When the tap pressed last lets go, while one is held.
+    [[nodiscard]] std::optional<ChordGate::Clock::time_point> tapEnds() const noexcept {
+        return tapEnds_;
+    }
+    /// Lets go of the tap held, as its time comes or another tap starts.
+    void endTap(std::vector<PadEvent>& forward);
+
     /// Events that bring the virtual pad to rest: every held key released, every axis centred.
     [[nodiscard]] std::vector<PadEvent> rest() const;
     /// Events that take the virtual pad from rest to the physical pad's axes. Held keys stay up
@@ -144,8 +152,8 @@ class PadTranslator {
     /// The correction the sticks get once the calibration measured the trigger's pull: the
     /// defaults, with what the calibration measured in their place.
     [[nodiscard]] std::optional<HallTerms> hallInForce() const;
-    /// Hears `edges` through the chord gate: each goes to `controls`, and the virtual pad follows
-    /// what the gate lets pass.
+    /// Hears `edges` through the chord gate, for a game openSU holds: each goes to `controls`, and
+    /// the virtual pad follows what the gate lets pass.
     void gate(const std::vector<Event>& edges, std::vector<PadEvent>& forward,
               std::vector<Event>& controls, ChordGate::Clock::time_point at);
     /// The gate's chords: `setChords`'s and the forward map's.
@@ -157,8 +165,8 @@ class PadTranslator {
     void syncOutputs(const std::set<Button>& outputs, std::vector<PadEvent>& forward);
     /// Gives the virtual keyboard each of `codes` as every source of it stands now.
     void syncKeys(const std::vector<std::uint16_t>& codes, std::vector<PadEvent>& forward);
-    /// What `button` presses, in a report of its own, for a modifier let out as a tap.
-    void tap(Button button, std::vector<PadEvent>& forward);
+    /// Presses what `button` presses, for a modifier let out as a tap at `at`, until `tapEnds`.
+    void tap(Button button, ChordGate::Clock::time_point at, std::vector<PadEvent>& forward);
     /// Holds the buttons of game chord `chord` until its partner is released.
     void holdChord(const Chord& chord, std::vector<PadEvent>& forward);
     /// The buttons a mapping takes from: the virtual pad's and the back buttons, and Guide for
@@ -182,8 +190,11 @@ class PadTranslator {
     ForwardMap map_;
     /// The buttons of each game chord played, by its partner, until the partner is released.
     std::map<Button, std::set<Button>> chordHeld_;
-    /// The buttons a tap presses for the length of its report.
+    /// The buttons a tap presses until `tapEnds_`.
     std::set<Button> tapping_;
+    std::optional<ChordGate::Clock::time_point> tapEnds_;
+    /// When each button last went down, for how long its tap lasts.
+    std::map<Button, ChordGate::Clock::time_point> pressedAt_;
     /// The keyboard keys of each game chord played, by its partner, and those a tap presses.
     std::map<Button, std::vector<std::uint16_t>> chordKeysHeld_;
     std::vector<std::uint16_t> tappingKeys_;

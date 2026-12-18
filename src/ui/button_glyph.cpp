@@ -191,11 +191,11 @@ void paintArrow(Canvas& canvas, Point direction, Point centre, float box, Colour
 } // namespace
 
 bool ButtonGlyphPainter::keys() const noexcept {
-    return prompts_->device.current() == input::Device::KeyboardMouse;
+    return !padOnly_ && prompts_->device.current() == input::Device::KeyboardMouse;
 }
 
 void ButtonGlyphPainter::print(gpu2d::Fingerprint& out) const {
-    out.add(prompts_->device.current());
+    out.add(keys());
 }
 
 std::optional<std::string> ButtonGlyphPainter::capLabel(std::string_view key) const {

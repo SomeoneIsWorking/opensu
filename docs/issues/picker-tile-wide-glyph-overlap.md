@@ -1,7 +1,7 @@
 ---
 id: 344
 title: A wide keyboard glyph runs out of its picker tile into the next
-status: open
+status: resolved
 created: 2026-12-18
 ---
 
@@ -18,5 +18,8 @@ Cause: `ui/mapping_board_layout` sizes a glyph tile from the number of glyphs (`
 `extraGlyphDp` each), never from how wide they draw, so a key glyph wider than a pad button's
 overflows. Board chips have the same fixed width.
 
-Fix: the layout takes the glyphs' drawn widths (the painter's `ButtonGlyphPainter::advance`) to
-size tiles and chips.
+Fix: the mapping card draws its buttons as the pad's glyphs always (a pad-only
+`ButtonGlyphPainter` in `MappingPagePainter`, plan 345), so every glyph is the width the layout
+sizes for; only the hints follow the keyboard. Covered by the painter's design; a hidden run could not
+switch to the keyboard (`/key` left the input device on the pad), so the keyboard case is for the
+player to see on the device.

@@ -15,14 +15,28 @@ constexpr float cardHeightDp = 454.0f;
 constexpr float frameMarginDp = 16.0f;
 constexpr float sideDp = 30.0f;
 constexpr float radiusDp = 17.0f;
-constexpr Rect titleBox{sideDp, 18.0f, cardWidthDp - 2.0f * sideDp, 32.0f};
+constexpr float titleTopDp = 18.0f;
+constexpr float titleHeightDp = 32.0f;
 constexpr float levelTabDp = 120.0f;
 constexpr float levelGapDp = 6.0f;
 constexpr float levelHeightDp = 26.0f;
-constexpr Rect noteBox{sideDp, 50.0f, cardWidthDp - 2.0f * sideDp, 22.0f};
+constexpr float noteTopDp = 50.0f;
+constexpr float noteHeightDp = 22.0f;
 constexpr Rect boardBox{sideDp, 80.0f, cardWidthDp - 2.0f * sideDp, 272.0f};
 constexpr Rect stripBox{sideDp, 366.0f, cardWidthDp - 2.0f * sideDp, 42.0f};
-constexpr Rect hintsBox{sideDp, 418.0f, cardWidthDp - 2.0f * sideDp, 28.0f};
+constexpr float hintsTopDp = 418.0f;
+constexpr float hintsHeightDp = 28.0f;
+// The bindings panel, right of the board and the strip.
+constexpr float panelGapDp = 24.0f;
+constexpr float panelWidthDp = 260.0f;
+constexpr float panelLeftDp = boardBox.x + boardBox.width + panelGapDp;
+constexpr float wideCardWidthDp = panelLeftDp + panelWidthDp + sideDp;
+constexpr Rect panelBox{panelLeftDp, boardBox.y, panelWidthDp,
+                        stripBox.y + stripBox.height - boardBox.y};
+constexpr float panelPadDp = 10.0f;
+constexpr float panelHeaderDp = 34.0f;
+constexpr float panelRowDp = 46.0f;
+constexpr float panelRowGapDp = 6.0f;
 
 // The board, relative to `boardBox`.
 constexpr float chipWidthDp = 38.0f;
@@ -257,9 +271,9 @@ MappingPopover placePopover(const MappingPick& pick, std::size_t tab, std::size_
     const float tabsWidth = withTabs ? tabColumnDp + tabsGapDp : 0.0f;
     // Inside the card, under its title and note and clear of the button hints along its foot; a
     // tabbed picker covers the note and the board, naming its button in its own header.
-    const float top = withTabs ? noteBox.y : noteBox.bottom();
+    const float top = withTabs ? noteTopDp : noteTopDp + noteHeightDp;
     const Rect inner{card.x + popoverPadDp, top, card.width - 2.0f * popoverPadDp,
-                     hintsBox.y - popoverPadDp - top};
+                     hintsTopDp - popoverPadDp - top};
     const float room = inner.height - headerDp - 2.0f * popoverPadDp;
     float bodyHeight = withTabs ? room : std::max(contentHeight, tabsHeight);
     if (std::max(contentHeight, tabsHeight) > room) {
@@ -287,7 +301,7 @@ MappingPopover placePopover(const MappingPick& pick, std::size_t tab, std::size_
     popover.modal = withTabs;
     // A modal picker reaches down over the hints, which are its own.
     popover.box =
-        Rect{x, y, width, withTabs ? hintsBox.bottom() + popoverPadDp * 0.5f - y : height};
+        Rect{x, y, width, withTabs ? hintsTopDp + hintsHeightDp + popoverPadDp * 0.5f - y : height};
     popover.header =
         Rect{x + popoverPadDp, y + popoverPadDp, width - 2.0f * popoverPadDp, headerDp};
     for (std::size_t each = 0; withTabs && each < pick.tabs.size(); ++each) {
@@ -317,6 +331,27 @@ MappingPopover placePopover(const MappingPick& pick, std::size_t tab, std::size_
         Rect{popover.body.right() + (popoverPadDp - bar) * 0.5f, popover.body.y, bar, bodyHeight};
     popover.scroll = gpu2d::ui::ScrollSpan{bodyHeight, scroll, limit};
     return popover;
+}
+
+MappingPanel placePanel(const MappingPanelRows& rows) {
+    MappingPanel panel;
+    panel.box = panelBox;
+    panel.header = Rect{panelBox.x + panelPadDp, panelBox.y + panelPadDp,
+                        panelBox.width - 2.0f * panelPadDp, panelHeaderDp};
+    panel.body = Rect{panel.header.x, panel.header.bottom(), panel.header.width,
+                      panelBox.bottom() - panelPadDp - panel.header.bottom()};
+    const float step = panelRowDp + panelRowGapDp;
+    float scroll = 0.0f;
+    if (rows.focus < rows.count) {
+        const float top = static_cast<float>(rows.focus) * step;
+        scroll = std::max(scrollFor(top, top + panelRowDp, 0.0f, panel.body.height), 0.0f);
+    }
+    for (std::size_t i = 0; i < rows.count; ++i) {
+        panel.rows.push_back(Rect{panel.body.x,
+                                  panel.body.y + static_cast<float>(i) * step - scroll,
+                                  panel.body.width, panelRowDp});
+    }
+    return panel;
 }
 
 } // namespace
@@ -374,7 +409,8 @@ std::vector<Rect> pickerFocusBoxes(const MappingPick& pick, std::size_t tab) {
 
 MappingLayout layoutMapping(const std::vector<MappingItem>& items, std::size_t focus,
                             const MappingPick* pick, std::size_t tab, std::size_t choice,
-                            std::size_t levels, const Rect& frame, float dp) {
+                            std::size_t levels, const std::optional<MappingPanelRows>& panel,
+                            const Rect& frame, float dp) {
     std::vector<MappingSlot> slots = placeItems(items);
     const Rect window{stripBox.x, stripBox.y, chordWindowRight(items, slots) - stripBox.x,
                       stripBox.height};
@@ -389,23 +425,25 @@ MappingLayout layoutMapping(const std::vector<MappingItem>& items, std::size_t f
         }
     }
 
-    const float fit = std::min({1.0f, (frame.width / dp - 2.0f * frameMarginDp) / cardWidthDp,
+    const float cardWidth = panel ? wideCardWidthDp : cardWidthDp;
+    const float fit = std::min({1.0f, (frame.width / dp - 2.0f * frameMarginDp) / cardWidth,
                                 (frame.height / dp - 2.0f * frameMarginDp) / cardHeightDp});
     MappingLayout layout;
     layout.unit = dp * std::max(fit, 0.1f);
-    const float width = cardWidthDp * layout.unit;
+    const float width = cardWidth * layout.unit;
     const float height = cardHeightDp * layout.unit;
     layout.card = Rect{frame.x + (frame.width - width) * 0.5f,
                        frame.y + (frame.height - height) * 0.5f, width, height};
     const Scaler at{layout.card, layout.unit};
-    const Rect card{0.0f, 0.0f, cardWidthDp, cardHeightDp};
+    const Rect card{0.0f, 0.0f, cardWidth, cardHeightDp};
+    const float across = cardWidth - 2.0f * sideDp;
     layout.radius = radiusDp * layout.unit;
-    Rect title = titleBox;
+    Rect title{sideDp, titleTopDp, across, titleHeightDp};
     if (levels > 1) {
         const float count = static_cast<float>(levels);
         const float tabs = count * levelTabDp + (count - 1.0f) * levelGapDp;
-        float x = titleBox.right() - tabs;
-        const float y = titleBox.centreY() - levelHeightDp * 0.5f;
+        float x = title.right() - tabs;
+        const float y = title.centreY() - levelHeightDp * 0.5f;
         for (std::size_t i = 0; i < levels; ++i) {
             layout.levels.push_back(at(Rect{x, y, levelTabDp, levelHeightDp}));
             x += levelTabDp + levelGapDp;
@@ -413,14 +451,24 @@ MappingLayout layoutMapping(const std::vector<MappingItem>& items, std::size_t f
         title.width -= tabs + levelGapDp * 2.0f;
     }
     layout.title = at(title);
-    layout.note = at(noteBox);
+    layout.note = at(Rect{sideDp, noteTopDp, across, noteHeightDp});
     layout.board = at(boardBox);
     layout.silhouette = MappingSilhouette{at(moved(bodyBox, boardBox.x, boardBox.y)),
                                           at(moved(leftGripBox, boardBox.x, boardBox.y)),
                                           at(moved(rightGripBox, boardBox.x, boardBox.y)),
                                           bodyRadiusDp * layout.unit, gripRadiusDp * layout.unit};
     layout.chordWindow = at(window);
-    layout.hints = at(hintsBox);
+    layout.hints = at(Rect{sideDp, hintsTopDp, across, hintsHeightDp});
+    if (panel) {
+        MappingPanel placed = placePanel(*panel);
+        placed.box = at(placed.box);
+        placed.header = at(placed.header);
+        placed.body = at(placed.body);
+        for (Rect& row : placed.rows) {
+            row = at(row);
+        }
+        layout.panel = std::move(placed);
+    }
     if (pick != nullptr && focus < slots.size()) {
         MappingPopover popover =
             placePopover(*pick, tab, choice, slots[focus].chip.united(slots[focus].callout), card);

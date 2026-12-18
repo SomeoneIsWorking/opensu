@@ -3,7 +3,9 @@
 // games, a console, an emulator, the game; LB and RB pick the one edited), with a line saying
 // where the focused button's output comes from, or what the level is or why it cannot be changed.
 // Under it a controller board, each pad button a chip in its place with what it sends beside it,
-// and a strip of the game chords, Add chord, Steam Input and Reset. Picking an output opens a
+// and a strip of the game chords, Add chord, Steam Input and Reset. A page of button mappings has a
+// bindings panel right of the board: the focused button's output and each chord it is in, and
+// Chord to make one with it; A on a button moves focus into it. Picking an output opens a
 // popover of tiles next to the focused chip; adding a chord dims the board and asks for it. Focus
 // moves spatially on the layout at its design size (`mapping_board_layout`). iiSU has no mapping
 // editor; the card follows its context menu's look. Pure state, tested without a window;
@@ -29,15 +31,24 @@ enum class MappingMode : std::uint8_t {
     Picking,
     /// A chord is being held.
     Listening,
+    /// Up and down move over the focused button's bindings in the panel.
+    Panel,
 };
+
+/// The panel row that makes a chord with the button, after its bindings.
+inline constexpr std::size_t panelChordRow = static_cast<std::size_t>(-1);
+/// That row's name, as the control channel reports and picks it.
+inline constexpr std::string_view panelChordId = "withChord";
 
 class MappingPage {
   public:
-    /// Opens focused on the first board button.
-    void open(std::string title, std::vector<MappingItem> items, std::string note);
+    /// Opens focused on the first board button, with the bindings panel when `panel` is set.
+    void open(std::string title, std::vector<MappingItem> items, std::string note,
+              bool panel = false);
     void close() noexcept {
         open_ = false;
         mode_ = MappingMode::Board;
+        opener_ = MappingMode::Board;
     }
     [[nodiscard]] bool isOpen() const noexcept {
         return open_;
@@ -77,10 +88,11 @@ class MappingPage {
     [[nodiscard]] MappingMode mode() const noexcept {
         return mode_;
     }
-    /// "board", "picking" or "listening", or empty while closed: what the control channel reports.
+    /// "board", "panel", "picking" or "listening", or empty while closed: what the control channel
+    /// reports.
     [[nodiscard]] std::string_view state() const noexcept;
-    /// The focused item's id, or the focused choice's label while picking: what the control
-    /// channel reports.
+    /// The focused item's id, the focused panel row's while in the panel, or the focused choice's
+    /// label while picking: what the control channel reports.
     [[nodiscard]] std::string_view focusName() const noexcept;
 
     /// Moves focus to the nearest item, or tile while picking, `direction`'s way; reports whether
@@ -89,6 +101,26 @@ class MappingPage {
 
     /// Focuses the item `id`, as a probe goes to it; false when the page has none.
     bool focusItem(std::string_view id);
+
+    [[nodiscard]] bool hasPanel() const noexcept {
+        return panel_;
+    }
+    /// The bindings panel's rows for the focused board button, as `items()` indices: its own item,
+    /// each chord it is in, then `panelChordRow`. Empty without a panel or off a board button.
+    [[nodiscard]] std::vector<std::size_t> panelRows() const;
+    /// The panel row focused, an index into `panelRows()`.
+    [[nodiscard]] std::size_t panelFocus() const noexcept {
+        return panelFocus_;
+    }
+    /// The item of the panel row focused; null on the Chord row or out of the panel.
+    [[nodiscard]] const MappingItem* panelItem() const;
+    /// Moves focus into the focused button's bindings, on its first row; false when it has none.
+    bool openPanel();
+    /// Back to the board from the panel.
+    void closePanel() noexcept;
+    /// Focuses the panel row `id` (an item's id, or `panelChordId`); false when the panel shown has
+    /// none.
+    bool focusPanelRow(std::string_view id);
 
     /// Opens the picker for the focused item, on the tab of the choice in force.
     void pick(MappingPick pick);
@@ -118,13 +150,10 @@ class MappingPage {
     [[nodiscard]] const std::string& prompt() const noexcept {
         return prompt_;
     }
-    /// Back to the board from the picker or from listening.
-    void showBoard(std::string note);
+    /// Back from the picker or from listening to where it was opened: the board or the panel.
+    void back(std::string note);
 
-    [[nodiscard]] MappingLayout layout(const Rect& frame, float dp) const {
-        return layoutMapping(items_, focus_, mode_ == MappingMode::Picking ? &pick_ : nullptr, tab_,
-                             choice_, levels_.size(), frame, dp);
-    }
+    [[nodiscard]] MappingLayout layout(const Rect& frame, float dp) const;
 
   private:
     /// Shows tab `tab`, focused on its first tile.
@@ -141,6 +170,10 @@ class MappingPage {
     std::string prompt_;
     std::vector<std::string> levels_;
     std::size_t level_{0};
+    std::size_t panelFocus_{0};
+    /// Where `back` returns to.
+    MappingMode opener_{MappingMode::Board};
+    bool panel_{false};
     bool open_{false};
 };
 

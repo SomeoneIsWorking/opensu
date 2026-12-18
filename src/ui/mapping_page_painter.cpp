@@ -44,6 +44,8 @@ constexpr float arrowDp = 18.0f;
 constexpr float arrowGapDp = 8.0f;
 constexpr float promptPadDp = 22.0f;
 constexpr float promptLineDp = 30.0f;
+constexpr float rowInsetDp = 12.0f;
+constexpr float rowLineDp = 0.3f;
 
 constexpr float tabSp = 14.0f;
 constexpr float tabInsetDp = 16.0f;
@@ -53,6 +55,12 @@ constexpr float tabBarInsetDp = 5.0f;
 constexpr std::array<HintPrompt, 2> boardHints{{{"A", "Change"}, {"B", "Close"}}};
 constexpr std::array<HintPrompt, 4> levelledBoardHints{
     {{"LB", ""}, {"RB", "Level"}, {"A", "Change"}, {"B", "Close"}}};
+constexpr std::array<HintPrompt, 2> bindingsHints{{{"A", "Bindings"}, {"B", "Close"}}};
+constexpr std::array<HintPrompt, 4> levelledBindingsHints{
+    {{"LB", ""}, {"RB", "Level"}, {"A", "Bindings"}, {"B", "Close"}}};
+constexpr std::array<HintPrompt, 2> panelHints{{{"A", "Change"}, {"B", "Back"}}};
+constexpr std::array<HintPrompt, 4> levelledPanelHints{
+    {{"LB", ""}, {"RB", "Level"}, {"A", "Change"}, {"B", "Back"}}};
 constexpr std::array<HintPrompt, 2> pickHints{{{"A", "Choose"}, {"B", "Back"}}};
 constexpr std::array<HintPrompt, 4> tabbedPickHints{
     {{"LB", ""}, {"RB", "Tab"}, {"A", "Choose"}, {"B", "Back"}}};
@@ -85,7 +93,7 @@ void fillShape(Canvas& canvas, const RoundRect& shape, Colour colour, float alph
 float MappingPagePainter::glyphRunWidth(std::span<const std::string> keys, float box) const {
     float width = 0.0f;
     for (const std::string& key : keys) {
-        width += glyphs_.advance(key, box);
+        width += padGlyphs_.advance(key, box);
     }
     return width +
            static_cast<float>(keys.empty() ? 0 : keys.size() - 1) * glyphGapDp / glyphDp * box;
@@ -94,8 +102,8 @@ float MappingPagePainter::glyphRunWidth(std::span<const std::string> keys, float
 float MappingPagePainter::paintGlyphRun(Canvas& canvas, std::span<const std::string> keys, float x,
                                         float centreY, float box, Colour ink) const {
     for (const std::string& key : keys) {
-        const float advance = glyphs_.advance(key, box);
-        glyphs_.paint(canvas, key, Point{x + advance * 0.5f, centreY}, box, ink);
+        const float advance = padGlyphs_.advance(key, box);
+        padGlyphs_.paint(canvas, key, Point{x + advance * 0.5f, centreY}, box, ink);
         x += advance + glyphGapDp / glyphDp * box;
     }
     return x - (keys.empty() ? 0.0f : glyphGapDp / glyphDp * box);
@@ -129,6 +137,9 @@ void MappingPagePainter::paint(Canvas& canvas, const MappingPage& page, Point si
 
     paintBoard(canvas, page, layout, look.alpha);
     paintStrip(canvas, page, layout, look.alpha);
+    if (layout.panel) {
+        paintPanel(canvas, page, *layout.panel, unit, look.alpha);
+    }
     if (page.mode() == MappingMode::Listening) {
         paintListening(canvas, page, layout, look.alpha);
     }
@@ -256,24 +267,78 @@ void MappingPagePainter::paintStripChip(Canvas& canvas, const MappingItem& item,
                           withAlpha(palette::inkSoft, alpha));
         return;
     }
-    // A chord: its two buttons, an arrow, and what it does.
+    paintBinding(canvas, item, chip.x + inset, centreY, chip.right() - inset, unit, alpha);
+}
+
+void MappingPagePainter::paintBinding(Canvas& canvas, const MappingItem& item, float x,
+                                      float centreY, float right, float unit, float alpha) const {
+    const float size = stripSp * unit;
     const float glyph = glyphDp * unit;
-    const float plusWidth = text_.measure(" + ", size);
-    float x = chip.x + inset;
-    x = paintGlyphRun(canvas, std::span{item.glyphs}.first(1), x, centreY, glyph, ink);
-    text_.drawCentred(canvas, " + ", Point{x, centreY}, size, withAlpha(palette::inkSoft, alpha));
-    x += plusWidth;
-    x = paintGlyphRun(canvas, std::span{item.glyphs}.subspan(1), x, centreY, glyph, ink);
+    const Colour ink = withAlpha(palette::ink, alpha);
+    x = paintGlyphRun(canvas,
+                      std::span{item.glyphs}.first(std::min<std::size_t>(item.glyphs.size(), 1)), x,
+                      centreY, glyph, ink);
+    if (item.glyphs.size() > 1) {
+        text_.drawCentred(canvas, " + ", Point{x, centreY}, size,
+                          withAlpha(palette::inkSoft, alpha));
+        x += text_.measure(" + ", size);
+        x = paintGlyphRun(canvas, std::span{item.glyphs}.subspan(1), x, centreY, glyph, ink);
+    }
     x += arrowGapDp * unit;
     paintArrow(canvas, x, centreY, arrowDp * unit, unit, withAlpha(palette::inkSoft, alpha));
     x += (arrowDp + arrowGapDp) * unit;
     const Colour sends = withAlpha(item.own ? accent : palette::ink, alpha);
-    if (!item.valueGlyphs.empty()) {
+    if (item.changed && !item.valueGlyphs.empty()) {
         paintGlyphRun(canvas, item.valueGlyphs, x, centreY, glyph * 0.9f, sends);
     } else {
-        text_.drawCentred(canvas,
-                          gpu2d::ui::fitted(text_, item.value, chip.right() - inset - x, size),
+        text_.drawCentred(canvas, gpu2d::ui::fitted(text_, item.value, right - x, size),
                           Point{x, centreY}, size, sends);
+    }
+}
+
+void MappingPagePainter::paintPanel(Canvas& canvas, const MappingPage& page,
+                                    const MappingPanel& panel, float unit, float alpha) const {
+    fillShape(canvas, RoundRect{panel.box, popoverRadiusDp * unit}, tileFill, alpha);
+    const float header = headerSp * unit;
+    const float small = noteSp * unit;
+    const MappingItem* button = page.focused();
+    const std::vector<std::size_t> rows = page.panelRows();
+    if (rows.empty() || button == nullptr) {
+        text_.drawCentred(
+            canvas,
+            gpu2d::ui::fitted(text_, "A button's bindings show here", panel.header.width, small),
+            Point{panel.header.x, panel.header.centreY()}, small,
+            withAlpha(palette::inkSoft, alpha));
+        return;
+    }
+    const float x = paintGlyphRun(canvas, button->glyphs, panel.header.x, panel.header.centreY(),
+                                  glyphDp * unit, withAlpha(outlineInk, alpha)) +
+                    glyphGapDp * 2.0f * unit;
+    text_.drawCentred(canvas,
+                      gpu2d::ui::fitted(text_, button->label, panel.header.right() - x, header),
+                      Point{x, panel.header.centreY()}, header, withAlpha(palette::ink, alpha));
+
+    const ScopedClip clip{canvas, panel.body};
+    const float inset = rowInsetDp * unit;
+    for (std::size_t i = 0; i < rows.size() && i < panel.rows.size(); ++i) {
+        const Rect& row = panel.rows[i];
+        const RoundRect shape{row, tileRadiusDp * unit};
+        fillShape(canvas, shape, chipFill, alpha);
+        if (rows[i] == panelChordRow) {
+            text_.drawCentred(canvas, "+ Chord", Point{row.x + inset, row.centreY()},
+                              stripSp * unit, withAlpha(palette::ink, alpha));
+        } else {
+            const MappingItem& item = page.items()[rows[i]];
+            paintBinding(canvas, item, row.x + inset, row.y + row.height * rowLineDp,
+                         row.right() - inset, unit, alpha);
+            text_.drawCentred(
+                canvas, gpu2d::ui::fitted(text_, item.origin, row.width - 2.0f * inset, small),
+                Point{row.x + inset, row.y + row.height * (1.0f - rowLineDp)}, small,
+                withAlpha(item.own ? accent : palette::inkSoft, alpha));
+        }
+        if (page.mode() == MappingMode::Panel && i == page.panelFocus()) {
+            paintFocus(canvas, shape, unit, alpha);
+        }
     }
 }
 
@@ -442,9 +507,16 @@ void MappingPagePainter::paintHints(Canvas& canvas, const MappingPage& page,
     if (page.mode() == MappingMode::Listening) {
         return;
     }
-    std::span<const HintPrompt> hints = page.levels().size() > 1
-                                            ? std::span<const HintPrompt>{levelledBoardHints}
-                                            : std::span<const HintPrompt>{boardHints};
+    const bool levelled = page.levels().size() > 1;
+    std::span<const HintPrompt> hints = levelled ? std::span<const HintPrompt>{levelledBoardHints}
+                                                 : std::span<const HintPrompt>{boardHints};
+    if (page.mode() == MappingMode::Panel) {
+        hints = levelled ? std::span<const HintPrompt>{levelledPanelHints}
+                         : std::span<const HintPrompt>{panelHints};
+    } else if (!page.panelRows().empty()) {
+        hints = levelled ? std::span<const HintPrompt>{levelledBindingsHints}
+                         : std::span<const HintPrompt>{bindingsHints};
+    }
     if (page.mode() == MappingMode::Picking) {
         hints = page.picker().tabs.size() > 1 ? std::span<const HintPrompt>{tabbedPickHints}
                                               : std::span<const HintPrompt>{pickHints};

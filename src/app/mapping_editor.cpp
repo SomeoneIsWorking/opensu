@@ -108,7 +108,7 @@ void MappingEditor::openEmulator(const std::string& id, const std::string& name)
 }
 
 void MappingEditor::openGlobal() {
-    open(Target{{settings::Layer{}}, "Controls · every game"});
+    open(Target{{settings::Layer{}}, "Button mapping"});
 }
 
 void MappingEditor::openGuideChords() {
@@ -139,7 +139,7 @@ void MappingEditor::open(Target target) {
     pickingSteam_ = false;
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
-    page_.open(target_.title, items(), note());
+    page_.open(target_.title, items(), note(), !target_.guideChords);
     page_.showLevels(levelNames(), target_.levels.size() - 1 - target_.edited);
 }
 
@@ -198,6 +198,10 @@ std::string MappingEditor::sourceLine(const std::string& what, const std::string
     return text;
 }
 
+std::string MappingEditor::originOf(const std::optional<settings::Layer>& from) const {
+    return from ? hooks_.levelName(*from) : std::string{"Default"};
+}
+
 std::vector<ui::MappingItem> MappingEditor::items() const {
     if (target_.guideChords) {
         return guideChordItems();
@@ -246,7 +250,9 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
             own != nullptr && own->buttons().contains(button),
             mapped ? sourceLine(label, does, from, scopes_.sourceOf(over(), button)) +
                          (gyro ? gyroCaveat() : std::string{})
-                   : std::string{}});
+                   : std::string{},
+            {Button::None, Button::None},
+            mapped ? originOf(from) : std::string{}});
     }
     if (const auto mice = map.gyroMice(); !mice.empty()) {
         ui::MappingItem speed;
@@ -263,6 +269,7 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
         const auto* buttons = std::get_if<input::PadOutput>(&mapping.output);
         const bool off = input::removes(mapping.output);
         const std::string value = off ? std::string{"Off"} : input::describe(mapping.output);
+        const std::optional<settings::Layer> from = scopes_.sourceOf(inEffect(), mapping.chord);
         items.push_back(
             ui::MappingItem{chordId(mapping.chord),
                             Button::None,
@@ -275,10 +282,11 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
                             true,
                             own != nullptr && own->chord(mapping.chord) != nullptr,
                             mapped ? sourceLine(input::describe(mapping.chord, back_),
-                                                off ? "is off" : "does " + value,
-                                                scopes_.sourceOf(inEffect(), mapping.chord),
+                                                off ? "is off" : "does " + value, from,
                                                 scopes_.sourceOf(over(), mapping.chord))
-                                   : std::string{}});
+                                   : std::string{},
+                            {mapping.chord.modifier, mapping.chord.trigger},
+                            mapped ? originOf(from) : std::string{}});
     }
     ui::MappingItem add;
     add.id = addRow;
@@ -399,6 +407,8 @@ void MappingEditor::act(Button button) {
     case Button::A:
         if (picking) {
             choose();
+        } else if (page_.mode() == ui::MappingMode::Panel) {
+            runPanelRow();
         } else if (const ui::MappingItem* item = page_.focused()) {
             runItem(*item);
         }
@@ -408,7 +418,9 @@ void MappingEditor::act(Button button) {
             picking_ = std::monostate{};
             pickingSteam_ = false;
             offer_ = {};
-            page_.showBoard(note());
+            page_.back(note());
+        } else if (page_.mode() == ui::MappingMode::Panel) {
+            page_.closePanel();
         } else {
             close();
         }
@@ -426,7 +438,7 @@ bool MappingEditor::runItem(std::string_view id) {
         picking_ = std::monostate{};
         pickingSteam_ = false;
         offer_ = {};
-        page_.showBoard(note());
+        page_.back(note());
     }
     if (id.starts_with(levelRow)) {
         const std::string_view word = id.substr(levelRow.size());
@@ -438,9 +450,14 @@ bool MappingEditor::runItem(std::string_view id) {
         }
         return false;
     }
+    if (page_.mode() == ui::MappingMode::Panel && page_.focusPanelRow(id)) {
+        runPanelRow();
+        return true;
+    }
     if (!page_.focusItem(id)) {
         return false;
     }
+    page_.closePanel();
     runItem(*page_.focused());
     return true;
 }
@@ -483,8 +500,30 @@ void MappingEditor::runItem(const ui::MappingItem& item) {
         ui::MappingPick offered = offer.pick({}, std::string{speedTab}, SpeedChoice{gyroSpeed()});
         pick(std::move(offer), std::move(offered));
     } else if (item.id.starts_with(buttonRow)) {
-        pickButton(gamepad::buttonNamed(std::string_view{item.id}.substr(buttonRow.size())));
+        if (!page_.openPanel()) {
+            pickButton(item.button);
+        }
     } else if (const std::optional<input::PadChord> chord = chordOfId(item.id)) {
+        pickChord(*chord);
+    }
+}
+
+void MappingEditor::runPanelRow() {
+    const ui::MappingItem* button = page_.focused();
+    if (button == nullptr || button->button == Button::None) {
+        return;
+    }
+    if (steamInputHasIt()) {
+        hooks_.say(std::string{steamRefusal}, true);
+        return;
+    }
+    const ui::MappingItem* row = page_.panelItem();
+    if (row == nullptr) {
+        capture_.beginWith(button->button);
+        page_.listen("Press a button to chord with " + button->label);
+    } else if (row->button != Button::None) {
+        pickButton(row->button);
+    } else if (const std::optional<input::PadChord> chord = chordOfId(row->id)) {
         pickChord(*chord);
     }
 }
@@ -641,7 +680,7 @@ void MappingEditor::choose() {
     }
     picking_ = std::monostate{};
     offer_ = {};
-    page_.showBoard(note());
+    page_.back(note());
     show();
 }
 
@@ -687,7 +726,7 @@ void MappingEditor::capturePad(const std::vector<gamepad::Event>& events) {
             continue;
         }
         if (heard->cancelled) {
-            page_.showBoard(note());
+            page_.back(note());
             return;
         }
         const input::PadChord chord = heard->chord;

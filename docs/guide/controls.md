@@ -244,7 +244,8 @@ hold, and the chips then show the chords on that one; chords held on other butto
 strip, and + Add chord takes one by pressing it (hold any button and press another). An action can
 have several chords; Restore default chords puts the shipped ones back. A chord's buttons never
 reach the game. The held button still works on its own: tapped (released
-within 500 ms with no chord) it reaches the game as that button; held longer it shows its chords
+within 500 ms with no chord) it reaches the game as that button, pressed for as long as it was held;
+held longer it shows its chords
 and, released alone, does nothing, and pressed with a button that is no chord it reaches the game
 before that button. Over a game the list leaves the controller and the keyboard with the game.
 
@@ -255,8 +256,14 @@ game's details page has Controls for the game's own mapping; Settings › Contro
 for every game and one per emulator, shared by every game it runs. A game's own mapping replaces
 its emulator's, which replaces the one for every game. Each button can send another, two together
 (Select + Start) or nothing, and a mapping can add chords that send buttons or do a chord action;
-they behave like the Guide chords and are listed when their button is held. A on a button or
-chord puts up a picker in tabs, as Steam Input's: Controller buttons, Keyboard keys (every key a
+they behave like the Guide chords and are listed when their button is held. A focused button's
+bindings show in the panel at the card's right: what it sends, each chord it is in, each with the
+level it comes from, and Chord. A on the button moves into the panel (B back to the board); A on
+its first row changes what the button sends at the level shown, A on a chord changes it or, with
+Remove, turns an inherited chord off at that level alone, and Chord asks for the other button (the
+next one pressed; B cancels) and makes the chord with the button at that level. LB and RB change the
+level with the panel open. The card draws the controller's glyphs, whatever was used last. A on a
+chord or a panel row puts up a picker in tabs, as Steam Input's: Controller buttons, Keyboard keys (every key a
 mapping can press), Frequent shortcuts (Esc, Enter, Tab, Space, Alt+Tab, Alt+F4, Alt+Enter and
 Ctrl+C, V, X, Z, Y, A and S) and, for a chord, System functions (the Guide chords' actions). LB
 and RB step the tabs. A tab longer than the popover shows a scroll bar beside its tiles and cuts its

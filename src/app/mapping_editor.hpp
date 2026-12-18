@@ -90,9 +90,10 @@ class MappingEditor {
     void openGlobal();
     /// Opens the page on the Guide chords, the shell's own.
     void openGuideChords();
-    /// Acts on the item `id` as A on it does: its picker, or Add chord's listening; `level.<kind>`
+    /// Acts on the item `id` as A on it does: its picker, a button's bindings panel, or Add chord's
+    /// listening; with the panel open, its row `id` (`withChord` for Chord); `level.<kind>`
     /// (`level.game`, `level.global`) edits that level. False when the page is closed or has no
-    /// such item or level.
+    /// such item, row or level.
     bool runItem(std::string_view id);
     void close();
     [[nodiscard]] bool active() const noexcept {
@@ -170,6 +171,8 @@ class MappingEditor {
     [[nodiscard]] std::string sourceLine(const std::string& what, const std::string& does,
                                          const std::optional<settings::Layer>& from,
                                          const std::optional<settings::Layer>& above) const;
+    /// The level's name for the bindings panel, or "Default" for none.
+    [[nodiscard]] std::string originOf(const std::optional<settings::Layer>& from) const;
     /// The tabs' names, least specific first.
     [[nodiscard]] std::vector<std::string> levelNames() const;
     [[nodiscard]] std::vector<ui::MappingItem> items() const;
@@ -181,6 +184,9 @@ class MappingEditor {
     [[nodiscard]] std::vector<ui::MappingItem> guideChordItems() const;
     /// Acts on the focused item.
     void runItem(const ui::MappingItem& item);
+    /// Acts on the bindings panel's focused row: the button's picker, a chord's, or listening for
+    /// a partner to make a chord with the button.
+    void runPanelRow();
     void runGuideChordItem(const ui::MappingItem& item);
     /// Puts up what `button` can send.
     void pickButton(gamepad::Button button);

@@ -22,11 +22,13 @@
 namespace opensu::ui {
 
 /// With the keyboard and mouse last used, a glyph draws as the key bound to its button: a rounded
-/// outline in the ring's size and stroke around the key's label.
+/// outline in the ring's size and stroke around the key's label. A pad-only painter always draws
+/// the controller's glyph, for a page about the pad's buttons.
 class ButtonGlyphPainter {
   public:
-    ButtonGlyphPainter(const input::Prompts& prompts, gpu2d::ui::Typesetter& text) noexcept
-        : prompts_{&prompts}, text_{text} {
+    ButtonGlyphPainter(const input::Prompts& prompts, gpu2d::ui::Typesetter& text,
+                       bool padOnly = false) noexcept
+        : prompts_{&prompts}, text_{text}, padOnly_{padOnly} {
     }
 
     /// How wide the glyph for `key` is in a `box`-sized square: `box` for a controller button, and
@@ -36,7 +38,8 @@ class ButtonGlyphPainter {
     /// Draws the glyph for `key` (`input::glyphOf`: "A", "+", "LB", "LT", "UP", "L3", "GUIDE") in a
     /// `box`-sized square centred on `centre`.
     void paint(Canvas& canvas, std::string_view key, Point centre, float box, Colour ink) const;
-    /// Whether glyphs draw as keyboard keys: the keyboard and mouse were last used.
+    /// Whether glyphs draw as keyboard keys: the keyboard and mouse were last used, and the painter
+    /// is not pad-only.
     [[nodiscard]] bool keys() const noexcept;
     /// Adds the device whose glyphs it draws.
     void print(gpu2d::Fingerprint& out) const;
@@ -46,6 +49,7 @@ class ButtonGlyphPainter {
   private:
     const input::Prompts* prompts_;
     gpu2d::ui::Typesetter& text_;
+    bool padOnly_;
 };
 
 } // namespace opensu::ui

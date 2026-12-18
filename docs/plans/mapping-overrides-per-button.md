@@ -12,8 +12,14 @@ Asked 2026-12-03 (ROG Ally): unsure how mapping overrides should work: perhaps p
 ## Status
 
 The M1 and M2 names are built (an Ally's card shows M2 on the left and M1 on the right, as iFixit's parts and InputPlumber's
-Ally driver place them). The rest is
-asked.
+Ally driver place them). The per-button panel with layers is built (2026-12-18): a button mapping
+card is wider, with the focused button's bindings at its right (what it sends, each chord it is in,
+each with the level it comes from, and Chord); A on a button moves into the panel, its rows open
+the button's or the chord's picker (Remove on an inherited chord turns it off at the level shown),
+and Chord takes the next button pressed as the partner. LB and RB change the level with the panel
+open. Shown in a hidden run on Fedora 2026-12-18: L2's panel listed L2 from Default, then the
+L2 + R1 chord made from its Chord row (doing Quick settings, set for All games), then Chord. The pad
+drawn as a gamepad of its own shape and an Ally drawn as an Ally are still asked.
 
 ## Asked for
 
@@ -39,3 +45,6 @@ layer.
   the layer shown.
 - These chords are button mappings: they apply to games and follow the layers. They are not the
   global chords of [plan 342](ally-chord-button.md).
+- Asked 2026-12-18 (Fedora): the every-game card's title named a level ("Controls · every game")
+  while the card holds levels of its own. It is titled after its Settings row, Button mapping; the
+  level edited shows in its tabs and note. Built the same day.
