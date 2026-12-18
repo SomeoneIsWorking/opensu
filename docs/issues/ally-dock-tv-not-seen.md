@@ -31,3 +31,7 @@ tell whether the kernel change since 2026-12-15 is the cause.
 Booted once into each older entry (2026-12-18): kernel 7.3.8-ogc4.1.opensu2 and Bazzite's stock
 7.3.6-ogc4.1 both see no screen on any DisplayPort output either, so no kernel or openSU change
 caused it; the link to the TV fails below the OS (dock, cable, plug orientation or the TV's input).
+
+The Bazzite boot left Bazzite as the default deployment; the Ally was put back on openSU OS
+(opensu3) and, at the player's word, the Bazzite deployment was deleted (2026-12-18). The Ally now
+has only openSU OS's two images. The TV is still not seen.
