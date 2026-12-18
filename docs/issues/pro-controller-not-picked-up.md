@@ -41,6 +41,17 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
 - The Ally's Bluetooth is the MediaTek MT7922; `bluetooth.disable_ertm` is Y. The kernel is
   openSU OS's 7.3.8, whose hid-nintendo carries no patch.
 
+- Reported 2026-12-18 again, Bluetooth connected: the 14:51 connect failed the same way, and a
+  rebind to `nintendo` through sysfs times out the same way on demand. A btmon capture of that
+  rebind shows the host sending the first subcommand (request device info, `a2 01 … 02`) twice,
+  each completed at the HCI level, and no packet at all coming back from the controller in 8 s.
+  The output path reaches the radio; the controller answers nothing. hid-generic refuses the
+  device while hid-nintendo claims its id, so no node is left for openSU.
+- Reports of this probe timeout elsewhere are mostly clone controllers that use 057e:2009 but do
+  not answer Nintendo's subcommands; none tie it to the MT7922. The address's 98:B6:E9 prefix is
+  Nintendo's. Pairing the same controller on Fedora would tell the controller apart from the
+  Ally's radio.
+
 ## Next
 
 Pair the controller from the host side so the bond is stored, then check the input node and
