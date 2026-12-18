@@ -108,10 +108,24 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
   a fresh pairing with the host opening the link; the silent one was the pad reconnecting itself.
   The pad takes no host-opened connection outside pairing mode (`br-connection-create-socket`).
 
+- The rule (16:20 to 16:26, btmon capture and `scratch/348/probe_rumble.py`): after any connection,
+  fresh pairing or reconnect, the pad sends six idle 0x3F reports and then answers nothing until
+  it gets an output report that is full length (49 bytes) and carries valid rumble data. A
+  49-byte report with neutral rumble (`00 01 40 40` per side) was answered in 36 ms on a fresh
+  reconnect; short reports and all-zero rumble, alone or together, were never answered first.
+  Once woken, it answers hid-nintendo's own 11-byte zero-rumble requests, and hid-nintendo then
+  brings it up whole. The earlier notes that rumble bytes and length do not matter were wrong:
+  each run varied one of the two.
+- The second fault, in openSU: at 16:25 hid-nintendo made the pad's input node, but openSU never
+  showed it. opensu-pads still held the 16:05 pad: a pad lent to the shell is left out of the
+  service's poll (`src/gamepad/evdev_pads.cpp:EvdevPads::run`), so the service never sees its node
+  go and never drops it, and `EvdevPads::add` then skips a new pad on the same node path
+  (`/dev/input/event20`). On the Ally the service held three removed nodes.
+
 ## Next
 
-Record HCI traffic (`btmon`) of a pad-opened reconnect and of a fresh pairing, each probed by hand
-(`scratch/348/capture_both.sh`), and compare what the link carries before the first request:
-encryption, sniff mode, role, HIDP handshakes. The first try at 16:10 got no reconnect within two
-minutes and the Ally slept mid-run; at its next wake the run was stopped, hid_nintendo loaded
-again and its block removed. The pad is no longer paired with the Ally.
+1. opensu-pads: keep a lent pad's node in the poll without reading it, so a hangup drops it and
+   tells the shell.
+2. hid-nintendo, in openSU OS's kernel and then upstream: before the first subcommand, send the
+   pad one full-length output report with neutral rumble, and fill the rumble queue with neutral
+   data in probe rather than zeros.
