@@ -113,5 +113,5 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
 Record HCI traffic (`btmon`) of a pad-opened reconnect and of a fresh pairing, each probed by hand
 (`scratch/348/capture_both.sh`), and compare what the link carries before the first request:
 encryption, sniff mode, role, HIDP handshakes. The first try at 16:10 got no reconnect within two
-minutes and the Ally slept mid-run, leaving hid_nintendo unloaded and blocked in
-`/run/modprobe.d`; both are undone at its next wake (the block also goes on reboot).
+minutes and the Ally slept mid-run; at its next wake the run was stopped, hid_nintendo loaded
+again and its block removed. The pad is no longer paired with the Ally.
