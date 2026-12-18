@@ -73,6 +73,10 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
   is still untested; it needs `ClassicBondedOnly=false` for a reconnect, a lowered security check
   the player has to allow.
 
+- With `ClassicBondedOnly=false` too, the restart dropped the pad and the Ally cannot open the
+  link itself (`Host is down`); the pad did not reconnect in a two-minute watch, so the kernel
+  path stays untested. The Ally's `input.conf` is back to its shipped defaults.
+
 ## Next
 
 Set `UserspaceHID=false` in `/etc/bluetooth/input.conf` on the Ally, restart bluetoothd, reconnect
