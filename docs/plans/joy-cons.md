@@ -16,9 +16,10 @@ small pad of its own, held sideways.
 
 - A Joy-Con half is known as one (hid-nintendo's `Joy-Con (L)`/`Joy-Con (R)` ids, 057e:2006 and
   057e:2007, and the knockoffs that carry them) instead of failing `PadCapabilities::isGamepad`.
-- The player chooses as on a Switch: L and R pressed together on a left and a right half joins them
-  into one pad; SL and SR pressed together on a half makes it a sideways pad. Until then a half is
-  waiting and plays nothing.
+- Joined by default (the player, 2026-12-18): a left and a right half that are both connected make
+  one pad without being asked; a half with no partner is a sideways pad until one comes.
+- Changed as on a Switch from the pads: SL and SR pressed together on a joined half splits it off
+  as a sideways pad; L and R pressed together on two sideways halves joins them again.
 - openSU also has a control of its own that splits a joined pair or joins two halves (the player,
   2026-12-18), so the choice can be made or changed from openSU as well as from the pads.
 - A joined pair is one controller everywhere: openSU's menus, its virtual pad for games, opensu-pads'
