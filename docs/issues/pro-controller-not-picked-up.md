@@ -66,6 +66,13 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
   with `UserspaceHID=false` (BlueZ issue 771, a DualShock 3), and a Switch Pro pad run through
   hid-nintendo with it false (pollen-robotics/microduck_yocto PR 136).
 
+- Tested on the Ally 2026-12-18 with `UserspaceHID=false` (the original kept as
+  `/etc/bluetooth/input.conf.orig`): the pad pairs and connects but stores no link key (Paired
+  yes, Bonded no), and bluetoothd refuses its HID link: `Rejected connection from !bonded device`
+  (`ClassicBondedOnly`, true by default). Whether hid-nintendo's probe passes on the kernel's hidp
+  is still untested; it needs `ClassicBondedOnly=false` for a reconnect, a lowered security check
+  the player has to allow.
+
 ## Next
 
 Set `UserspaceHID=false` in `/etc/bluetooth/input.conf` on the Ally, restart bluetoothd, reconnect
