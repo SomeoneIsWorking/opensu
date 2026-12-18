@@ -58,7 +58,9 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
   that borrow 057e:2009 do. hid-generic made an input node for a moment before hid-nintendo took
   the device, so the controller does send plain HID reports.
 
-- The controller works on a Switch (the player, 2026-12-18), so it is genuine. Both hosts run
+- The controller is a Monster Pusat Clutch Gamepad, an off-brand pad that has always worked on a
+  real Switch (the player, 2026-12-18). So it speaks the Switch's protocol to a Switch but does not
+  answer hid-nintendo's first subcommand from Linux. Both hosts run
   BlueZ 5.88 with `UserspaceHID` at its default, true since 2024: the HID link is bluetoothd's
   uhid device, not the kernel's hidp. Others found controllers that broke under it worked again
   with `UserspaceHID=false` (BlueZ issue 771, a DualShock 3), and a Switch Pro pad run through
@@ -68,4 +70,6 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
 
 Set `UserspaceHID=false` in `/etc/bluetooth/input.conf` on the Ally, restart bluetoothd, reconnect
 the controller and look for hid-nintendo's probe to pass and an input node openSU reads. If it
-does, the setting belongs in openSU OS's image.
+does, the setting belongs in openSU OS's image. If it does not, compare what a Switch sends first
+(the clone may want the Switch's opening sequence) with hid-nintendo's probe; the Ally's kernel is
+openSU OS's own, so a quirk for this pad can go there, and upstream.
