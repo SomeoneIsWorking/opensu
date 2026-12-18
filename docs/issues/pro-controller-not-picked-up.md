@@ -91,9 +91,20 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
   all-zero rumble bytes, where a Switch sends neutral rumble; that is the same in 6.6, but some
   third-party pads drop packets with invalid rumble.
 
+- Probed by hand on the Ally (16:05, `scratch/348/probe_pad.py`, hid_nintendo kept off so
+  hid-generic gave a hidraw node; paired through an agent, so it bonded). Freshly connected, the
+  pad sends no input reports at all. The first subcommand (device info, a 49-byte report) got no
+  answer; from the second on it answered every one, device info, SPI read and report mode, with
+  zero or neutral rumble alike, and streamed 0x30 reports at about 40 Hz. Rumble bytes do not
+  matter. Loading hid_nintendo then re-probed the awake pad and it came up whole (sticks, IMU,
+  player LED), and openSU read it: `controller ready: Pro Controller`.
+- So the pad ignores the first request after connecting. hid-nintendo sends its device-info
+  request at most twice, 2 s apart, as 11-byte reports, and gets no answer to either; the hand
+  probe's second request, 1.5 s after the first and 49 bytes long, was answered.
+
 ## Next
 
-On the Ally, with hid_nintendo unloaded so hid-generic gives the pad a hidraw node, send it the
-subcommands one at a time (device info 0x02, an SPI read 0x10, report mode 0x03), each with zero
-and with neutral rumble, and see which it answers. That tells which change to hid-nintendo brings
-it up, for openSU OS's kernel and then upstream.
+Find which difference wakes it: on a fresh connection, send the kernel's own 11-byte device-info
+request twice 2 s apart, then the 49-byte one. If length is what matters, hid-nintendo pads its
+output reports to the descriptor's length; if not, it sends a wake request and waits before
+device info. Either goes into openSU OS's kernel, then upstream to linux-input.
