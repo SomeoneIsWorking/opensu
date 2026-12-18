@@ -122,11 +122,15 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
   go and never drops it, and `EvdevPads::add` then skips a new pad on the same node path
   (`/dev/input/event20`). On the Ally the service held three removed nodes.
 
+- Proved on the Ally (17:42): hid-nintendo built from the kernel fork with the change below,
+  loaded in place of the shipped module, brought the Clutch up on a reconnect from Home at the
+  first try (sticks, IMU, player LED), and openSU read it through opensu-pads (`controller ready:
+  Pro Controller`). The change: rumble and subcommand output reports are padded to the full 49
+  bytes, and the rumble queue starts at the Switch's neutral data (`00 01 40 40` per side) rather
+  than zeros.
+
 ## Next
 
-1. Done: opensu-pads polls a lent pad's node for nothing, so a hangup drops it and tells the
-   shell (`pads_test`: "the service, which lent it, drops it"). To prove on the Ally: the Clutch
-   leaves and comes back, and openSU reads it each time it is woken.
-2. hid-nintendo, in openSU OS's kernel and then upstream: before the first subcommand, send the
-   pad one full-length output report with neutral rumble, and fill the rumble queue with neutral
-   data in probe rather than zeros.
+The driver change goes onto the kernel fork's `opensu-7.3.8-ogc4` branch and into opensu-os's
+kernel pin, with opensu-os's `vendor/opensu` moved to the opensu-pads fix (e68cf839b), in one
+image; then upstream to linux-input. The module loaded by hand lasts until the Ally reboots.
