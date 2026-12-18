@@ -167,3 +167,7 @@ Upstream draft (2026-12-18): the patch on the HID tree's `for-next` (05d8c8475),
 apart from APIs newer than the 7.3.9 headers it was checked against. Not sent: the player reviews it
 first, and it goes out through `b4`'s kernel.org endpoint, since Gmail's web editor breaks a patch's
 tabs.
+
+Held back 2026-12-18: the player is reluctant to send the patch upstream, so it is not sent. The fix
+lives in openSU OS's kernel fork only; the draft stays in `scratch/348/upstream` until the player
+decides otherwise.
