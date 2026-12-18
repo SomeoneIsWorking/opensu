@@ -34,3 +34,8 @@ layer.
   chord that uses it, at the layer shown and where each comes from.
 - An override for a layer is made from the panel.
 - A chord can be disabled at a layer, leaving it on at the others.
+- Added 2026-12-18: a chord can also be made from the button. Picking a button opens its bindings
+  menu; picking Chord there asks the player to press the partner button, and the chord is bound for
+  the layer shown.
+- These chords are button mappings: they apply to games and follow the layers. They are not the
+  global chords of [plan 342](ally-chord-button.md).

@@ -14,6 +14,13 @@ The Ally's Guide (the left button beside the screen) reports one press and no re
 does not report a hold ([issue 335](../issues/volume-keys-guide-hold-lost.md), opensu-os plan 25),
 so Guide chords and a long Guide press cannot work there. That work is dropped.
 
+## Global chords and mapped chords
+
+Global chords are the system's chords (Guide menu, quick menu, keyboard, volume): always active,
+whatever game or layer. Chords made in button mapping ([plan 179](mapping-overrides-per-button.md))
+are separate: they apply to games and follow the layers. The chord button chosen here is for global
+chords only.
+
 ## To build
 
 - On the Ally, Guide is not a chord modifier: a press is a Guide tap, nothing else.
