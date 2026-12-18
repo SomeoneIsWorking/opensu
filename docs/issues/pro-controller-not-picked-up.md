@@ -161,3 +161,9 @@ Both halves are needed (17:51 to 17:54, `scratch/348/isolate.sh`, each run a fre
 Home with hid-nintendo kept off): 11-byte requests with neutral rumble, three per run, two runs,
 none answered; 49-byte requests with zero rumble, the same, none answered; the control, 49 bytes
 with neutral rumble, was answered at the first request (36 ms).
+
+Upstream draft (2026-12-18): the patch on the HID tree's `for-next` (05d8c8475), as
+`git format-patch` output to linux-input with the driver's and HID's maintainers in Cc; it builds
+apart from APIs newer than the 7.3.9 headers it was checked against. Not sent: the player reviews it
+first, and it goes out through `b4`'s kernel.org endpoint, since Gmail's web editor breaks a patch's
+tabs.
