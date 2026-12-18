@@ -139,4 +139,14 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
 
 The driver change goes onto the kernel fork's `opensu-7.3.8-ogc4` branch and into opensu-os's
 kernel pin, with opensu-os's `vendor/opensu` moved to the opensu-pads fix (e68cf839b), in one
-image; then upstream to linux-input. The module loaded by hand lasts until the Ally reboots.
+image. The module loaded by hand lasts until the Ally reboots.
+
+Upstream only once the patch is shown minimal and safe (the player, 2026-12-18). Reviewed so far:
+the neutral bytes equal what `joycon_encode_rumble` gives for 160/320 Hz at amplitude 0, so they
+agree with the driver's own idle rumble. Not yet shown: that both halves are needed. The one
+11-byte neutral request tested came after two zero-rumble ones, and the one 49-byte zero-rumble
+request first on a connection came after 11-byte ones, so each half rests on a single confounded
+run. Before sending: on fresh connections, first request 11-byte neutral alone, then 49-byte zero
+alone, a few times each; drop a half that is not needed; and run the patched driver with any other
+Switch-protocol pad at hand (an official Pro Controller or Joy-Con, an 8BitDo) to show no
+regression, since the padding changes every rumble report for every pad.
