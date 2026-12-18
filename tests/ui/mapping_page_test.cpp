@@ -1,7 +1,8 @@
-// The mapping page's board: focus moving spatially over the chips and the strip, the strip
-// scrolling to a chord, the picker's tiles in lines and moved over in 2D, its tabs stepped with
-// their tiles alone shown, the scroll bar and the half line when more are below, and the popover
-// kept inside the card beside the chip.
+// The mapping page's board: focus moving spatially over the chips and the strip, the d-pad and the
+// face buttons moved in as diamonds, the bindings panel's rows under their levels' headings, the
+// strip scrolling to a chord, the picker's tiles in lines and moved over in 2D, its tabs stepped
+// with their tiles alone shown, the scroll bar and the half line when more are below, and the
+// popover kept inside the card beside the chip.
 #include "mapping_page.hpp"
 
 #include <algorithm>
@@ -130,7 +131,8 @@ void focusMovesOverTheBoard() {
     MappingPage page = openPage(0);
     expect(page.state() == "board" && page.focusName() == "button.a", "opens on A");
     expect(step(page, Direction::Up) == "button.y", "Y straight above A, past the diagonals");
-    expect(step(page, Direction::Left) == "button.start", "Start level with Y");
+    expect(step(page, Direction::Left) == "button.x",
+           "Left from the diamond's top, its left point");
     page = focusedOn(openPage(0), "button.b");
     expect(step(page, Direction::Left) == "button.x", "X across the diamond from B");
     expect(step(page, Direction::Left) == "button.right", "the d-pad across the middle");
@@ -145,6 +147,17 @@ void focusMovesOverTheBoard() {
     page = focusedOn(openPage(0), "button.select");
     expect(step(page, Direction::Down) == "button.l3", "the left stick below Select");
     expect(step(page, Direction::Right) == "button.r3", "the right stick beside it");
+    page = focusedOn(openPage(0), "button.left");
+    expect(step(page, Direction::Up) == "button.up" &&
+               step(page, Direction::Left) == "button.left" &&
+               step(page, Direction::Down) == "button.down" &&
+               step(page, Direction::Right) == "button.right" &&
+               step(page, Direction::Left) == "button.left",
+           "the d-pad moves as a diamond: each direction to its point");
+    page = focusedOn(openPage(0), "button.x");
+    expect(step(page, Direction::Up) == "button.y" && step(page, Direction::Right) == "button.b" &&
+               step(page, Direction::Down) == "button.a",
+           "and so do the face buttons");
     page = focusedOn(openPage(0), "button.left");
     expect(step(page, Direction::Left) == "add", "past the d-pad's left the strip's first chip");
     expect(!page.move(Direction::Left), "which is the left edge");
@@ -193,10 +206,32 @@ void theBoardFitsTheCard() {
 
 MappingPick buttonPick();
 
+/// A panel row: a level's heading when `heading`, else a binding (`glyphs` set) or Chord.
+MappingItem panelRow(std::string id, bool heading, std::vector<std::string> glyphs = {}) {
+    MappingItem row;
+    row.id = std::move(id);
+    row.heading = heading;
+    row.label = row.id;
+    row.glyphs = std::move(glyphs);
+    return row;
+}
+
+/// A's bindings at two levels: the game's with a chord, then every game's.
+std::vector<MappingItem> aRows() {
+    return {panelRow("This game", true),
+            panelRow("game:button.a", false, {"A"}),
+            panelRow("game:chord.l2.a", false, {"LT", "A"}),
+            panelRow("game:withChord", false),
+            panelRow("All games", true),
+            panelRow("global:button.a", false, {"A"}),
+            panelRow("global:withChord", false)};
+}
+
 void theBindingsPanelSitsRightOfTheBoard() {
     MappingPage page;
-    page.open("Controls · Kirby", gameItems(1), "This game's own mapping", true);
-    expect(!openPage(1).layout(Rect{0, 0, 1920, 1080}, 1.5f).panel,
+    page.open("Controls · Kirby", gameItems(0), "This game's own mapping", true);
+    page.showPanel(aRows());
+    expect(!openPage(0).layout(Rect{0, 0, 1920, 1080}, 1.5f).panel,
            "a page opened without the panel has none");
     for (const Rect frame : {Rect{0, 0, 1280, 800}, Rect{0, 0, 1920, 1080}, Rect{0, 0, 800, 480}}) {
         const MappingLayout layout = page.layout(frame, 1.5f);
@@ -207,36 +242,43 @@ void theBindingsPanelSitsRightOfTheBoard() {
         const MappingPanel& panel = *layout.panel;
         expect(inside(layout.card, frame) && inside(panel.box, layout.card),
                "the wider card fits the frame and holds the panel");
-        expect(!overlaps(panel.box, layout.chordWindow), "the panel is clear of the strip");
+        expect(!overlaps(panel.box, layout.chordWindow) && !overlaps(panel.box, layout.note),
+               "the panel is clear of the strip and the note");
         for (const MappingSlot& slot : layout.slots) {
             expect(!overlaps(panel.box, slot.chip) && !overlaps(panel.box, slot.callout),
                    "and of every chip and callout");
         }
-        expect(panel.rows.size() == 3, "A's rows: its output, its chord, and Chord");
-        for (const Rect& row : panel.rows) {
-            expect(inside(row, panel.body), "each row is in the panel");
+        expect(panel.rows.size() == 7 && panel.rows[0].height < panel.rows[1].height,
+               "a row each, a heading lower than a binding");
+        for (std::size_t i = 0; i < 4; ++i) {
+            expect(inside(panel.rows[i], panel.body), "the first level's rows are in view");
         }
     }
-    expect(page.panelRows() == std::vector<std::size_t>{indexOf(page, "button.a"),
-                                                        indexOf(page, "chord.l2.0"), panelChordRow},
-           "A's rows are its own item, the chord it is in, then Chord");
     expect(page.state() == "board" && page.openPanel() && page.state() == "panel" &&
-               page.focusName() == "button.a",
-           "the panel takes focus on the button's own row");
-    expect(step(page, Direction::Down) == "chord.l2.0" &&
-               step(page, Direction::Down) == "withChord" && !page.move(Direction::Down) &&
+               page.focusName() == "game:button.a",
+           "the panel takes focus on the first binding, past the heading");
+    expect(!page.move(Direction::Up), "the heading is not a row to focus");
+    expect(step(page, Direction::Down) == "game:chord.l2.a" &&
+               step(page, Direction::Down) == "game:withChord" &&
+               step(page, Direction::Down) == "global:button.a" &&
+               step(page, Direction::Down) == "global:withChord" && !page.move(Direction::Down) &&
                !page.move(Direction::Right),
-           "Down walks the rows to Chord, and no further");
-    expect(step(page, Direction::Up) == "chord.l2.0", "Up walks back");
+           "Down walks the rows past the next heading, and no further");
+    expect(step(page, Direction::Up) == "global:button.a", "Up walks back");
     page.pick(buttonPick());
+    page.showPanel(aRows());
     page.back("note");
-    expect(page.state() == "panel" && page.focusName() == "chord.l2.0",
-           "the picker goes back to the row it opened from");
+    expect(page.state() == "panel" && page.focusName() == "global:button.a",
+           "the picker goes back to the row it opened from, kept through a refresh");
+    std::vector<MappingItem> fewer = aRows();
+    fewer.erase(fewer.begin() + 2);
+    page.showPanel(fewer);
+    expect(page.focusName() == "global:button.a", "a row kept by its id when another goes");
     page.closePanel();
     expect(page.state() == "board" && page.focusName() == "button.a",
            "closing the panel leaves focus on the button");
-    page = focusedOn(page, "add");
-    expect(page.panelRows().empty() && !page.openPanel(), "a strip item has no bindings");
+    page.showPanel({});
+    expect(!page.openPanel(), "with no rows there is no panel to enter");
 }
 
 MappingPick buttonPick() {

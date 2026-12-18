@@ -1,6 +1,7 @@
 // mapping_board_layout — where the mapping page's parts go: the card, the controller board with a
-// chip per pad button in its place and its callout toward the nearest edge, the strip of chords and
-// settings under it (scrolled to the focused chord), and the picker popover beside the focused
+// chip per pad button in its place and its callout toward the nearest edge, the strip of settings
+// under it, the bindings panel right of both (a heading per level, rows under it, scrolled to the
+// focused row), and the picker popover beside the focused
 // chip: its tabs down its left side when it has more than one, and the chosen tab's tiles in lines
 // by group, scrolled to the focused tile, with a scroll bar and the next line cut in half when
 // there are more below. Everything is laid out at a design size in dp and scaled down to fit the
@@ -21,7 +22,8 @@
 
 namespace opensu::ui {
 
-/// One focusable thing on the page: a pad button's chip, a chord, Add chord, Steam Input or Reset.
+/// One thing on the page: a pad button's chip, a strip chip (a setting, Clear, a Guide chord), or a
+/// row of the bindings panel.
 struct MappingItem {
     /// The controller's name for it, stable across refreshes.
     std::string id;
@@ -38,15 +40,18 @@ struct MappingItem {
     std::vector<std::string> valueGlyphs;
     /// Whether it sends something other than itself.
     bool changed{false};
-    /// Whether the level edited sets it, rather than one under it.
+    /// Whether the level it is shown at sets it (on the board, any level does), rather than one
+    /// under it.
     bool own{false};
     /// Where what it sends comes from, for the note line while it is focused: "Cross, set for
     /// FinalBurn Neo". Empty for an item that is not a mapping.
     std::string source;
     /// A chord's two buttons, the held one first; `None` for anything else.
     std::array<gamepad::Button, 2> chord{gamepad::Button::None, gamepad::Button::None};
-    /// The level what it sends comes from, for the bindings panel: "FinalBurn Neo" or "Default".
+    /// A panel row's second line: "Set here", "Turned off here", "From All games" or "Default".
     std::string origin;
+    /// A panel row that names the level the rows under it are at; not focusable.
+    bool heading{false};
 
     bool operator==(const MappingItem&) const = default;
 };
@@ -132,9 +137,9 @@ struct MappingPopover {
     gpu2d::ui::ScrollSpan scroll;
 };
 
-/// The bindings panel's rows: how many, and the one kept in view.
+/// The bindings panel's rows, whether each is a level's heading, and the one kept in view.
 struct MappingPanelRows {
-    std::size_t count{0};
+    std::vector<bool> headings;
     std::size_t focus{0};
 };
 
@@ -145,7 +150,7 @@ struct MappingPanel {
     Rect header;
     /// The rows' window; rows outside it are scrolled away.
     Rect body;
-    /// One per row, scrolled to the focused one.
+    /// One per row, a heading lower than a binding, scrolled to the focused one.
     std::vector<Rect> rows;
 };
 
@@ -156,14 +161,12 @@ struct MappingLayout {
     Rect card;
     float radius{};
     Rect title;
-    /// The levels' tabs at the right of the title, least specific first; none for a page of one.
-    std::vector<Rect> levels;
     Rect note;
     Rect board;
     MappingSilhouette silhouette;
-    /// One per item, the strip's chords scrolled to the focused one.
+    /// One per item, the strip's scrolling chips scrolled to the focused one.
     std::vector<MappingSlot> slots;
-    /// The strip's chord chips scroll inside this.
+    /// The strip's scrolling chips scroll inside this.
     Rect chordWindow;
     /// The line the button hints stand on.
     Rect hints;
@@ -179,12 +182,11 @@ struct MappingLayout {
 [[nodiscard]] std::vector<Rect> pickerFocusBoxes(const MappingPick& pick, std::size_t tab);
 
 /// The page for `items` with `focus` in view and, when `pick` is set, its picker beside the
-/// focused chip on tab `tab` with `choice` in view, with `levels` level tabs and, when `panel` is
-/// set, the bindings panel right of the board (the card wider for it), in `frame` at `dp` pixels
-/// per dp.
+/// focused chip on tab `tab` with `choice` in view and, when `panel` is set, the bindings panel
+/// right of the board (the card wider for it), in `frame` at `dp` pixels per dp.
 [[nodiscard]] MappingLayout layoutMapping(const std::vector<MappingItem>& items, std::size_t focus,
                                           const MappingPick* pick, std::size_t tab,
-                                          std::size_t choice, std::size_t levels,
+                                          std::size_t choice,
                                           const std::optional<MappingPanelRows>& panel,
                                           const Rect& frame, float dp);
 

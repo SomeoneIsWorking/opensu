@@ -71,7 +71,10 @@ ui::MappingChoice tileOf(const MappingChoiceValue& value, std::size_t tab, std::
             tile.group = group;
             tile.tab = tab;
             if constexpr (std::is_same_v<Value, RemoveChoice>) {
-                tile.label = "Remove";
+                tile.label = choice.override ? "Remove override" : "Remove";
+                tile.wide = choice.override;
+            } else if constexpr (std::is_same_v<Value, OffChoice>) {
+                tile.label = "Off";
             } else if constexpr (std::is_same_v<Value, GyroChoice>) {
                 tile.label = std::string{gyroTile};
                 tile.wide = true;
@@ -197,7 +200,7 @@ MappingOffer MappingOffer::forGyroSpeed() {
     return offer;
 }
 
-MappingOffer MappingOffer::forChord(bool removable) {
+MappingOffer MappingOffer::forChord(bool removable, bool offable) {
     MappingOffer offer;
     const std::size_t pad = offer.addTab(controllerTab);
     offer.addButtons(pad, 0);
@@ -209,6 +212,9 @@ MappingOffer MappingOffer::forChord(bool removable) {
     offer.addKeys(offer.addTab(keyboardTab));
     offer.addShortcuts(offer.addTab(shortcutsTab));
     offer.addActions(offer.addTab(systemTab));
+    if (offable) {
+        offer.add(OffChoice{}, ui::everyTab, removeGroup);
+    }
     if (removable) {
         offer.add(RemoveChoice{}, ui::everyTab, removeGroup);
     }
@@ -219,7 +225,7 @@ MappingOffer MappingOffer::forShellChord(bool removable) {
     MappingOffer offer;
     offer.addActions(offer.addTab(systemTab));
     if (removable) {
-        offer.add(RemoveChoice{}, ui::everyTab, removeGroup);
+        offer.add(RemoveChoice{false}, ui::everyTab, removeGroup);
     }
     return offer;
 }

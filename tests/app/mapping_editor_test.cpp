@@ -1,7 +1,8 @@
 // The mapping editor as the player drives it: a game's page, a button picked from the picker's tabs
-// and kept on disk, the level edited picked with LB and RB and each button's source, a chord heard
-// and given an output, a key combination with Alt, the refusals, Steam Input taking the game,
-// Settings › Controls, and the Guide chords set on the same card.
+// and kept on disk, each level set from the button's bindings panel, a chord turned off as an
+// override and the override removed, a chord heard and given an output, a key combination with Alt,
+// the refusals, Steam Input taking the game, Settings › Controls, and the Guide chords set on the
+// same card.
 #include "app/mapping_editor.hpp"
 
 #include <algorithm>
@@ -164,6 +165,47 @@ struct Rig {
         expect(false, "an item with that id is on the page");
         return page.items().front();
     }
+    /// The focused button's panel row `id`.
+    [[nodiscard]] const ui::MappingItem& panelRow(const std::string& id) const {
+        for (const ui::MappingItem& shown : page.panelRows()) {
+            if (shown.id == id) {
+                return shown;
+            }
+        }
+        expect(false, "a panel row with that id is shown");
+        return page.panelRows().front();
+    }
+    /// The panel's headings, top first.
+    [[nodiscard]] std::vector<std::string> headings() const {
+        std::vector<std::string> names;
+        for (const ui::MappingItem& shown : page.panelRows()) {
+            if (shown.heading) {
+                names.push_back(shown.label);
+            }
+        }
+        return names;
+    }
+    /// Walks focus in the open bindings panel to row `id` with Up and Down.
+    void toRow(const std::string& id) {
+        expect(page.mode() == ui::MappingMode::Panel, "the bindings panel has focus");
+        for (std::size_t i = 0; i < page.panelRows().size(); ++i) {
+            editor.act(Button::Up);
+        }
+        for (std::size_t i = 0; i < page.panelRows().size() && page.focusName() != id; ++i) {
+            editor.act(Button::Down);
+        }
+        expect(page.focusName() == id, "Up and Down reach the row");
+    }
+    /// The labels of the picker's tiles on every tab, such as Off and Remove override.
+    [[nodiscard]] std::vector<std::string> onEveryTab() const {
+        std::vector<std::string> labels;
+        for (const ui::MappingChoice& choice : page.picker().choices) {
+            if (choice.tab == ui::everyTab) {
+                labels.push_back(choice.label);
+            }
+        }
+        return labels;
+    }
     [[nodiscard]] std::string current() const {
         return page.picker().choices.at(page.choice()).label;
     }
@@ -279,28 +321,29 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
     expect(rig.page.items().front().id == "steam" && rig.row("button.a").value == "A" &&
                !rig.row("button.a").changed && rig.row("button.a").source == "A sends itself",
            "with its Steam Input switch, then every button sending itself");
-    expect(rig.page.levels() ==
-                   std::vector<std::string>{"All games", "Game Boy Advance", "mGBA", "This game"} &&
-               rig.page.levelName() == "This game" && rig.page.note().starts_with("This game: "),
-           "its levels as tabs, least specific first, editing the game's own");
     std::vector<std::string> ids;
     for (const ui::MappingItem& item : rig.page.items()) {
         ids.push_back(item.id);
     }
-    expect(ids ==
-               std::vector<std::string>{"steam",        "button.a",  "button.b",    "button.x",
-                                        "button.y",     "button.l1", "button.r1",   "button.l2",
-                                        "button.r2",    "button.l3", "button.r3",   "button.select",
-                                        "button.start", "button.up", "button.down", "button.left",
-                                        "button.right", "button.l4", "button.r4",   "button.l5",
-                                        "button.r5",    "add"},
+    expect(ids == std::vector<std::string>{"steam",        "button.a",     "button.b",
+                                           "button.x",     "button.y",     "button.l1",
+                                           "button.r1",    "button.l2",    "button.r2",
+                                           "button.l3",    "button.r3",    "button.select",
+                                           "button.start", "button.up",    "button.down",
+                                           "button.left",  "button.right", "button.l4",
+                                           "button.r4",    "button.l5",    "button.r5"},
            "the items keep the control channel's ids");
     expect(reachable(rig.page) == rig.page.items().size(), "focus reaches every item");
 
     rig.editor.act(Button::A);
-    expect(rig.page.state() == "panel" && rig.page.focusName() == "button.a" &&
-               rig.page.panelRows().size() == 2 && rig.page.panelRows().back() == ui::panelChordRow,
-           "A on a button opens its bindings: what it sends, then Chord");
+    expect(rig.page.state() == "panel" && rig.page.focusName() == "game:button.a" &&
+               rig.headings() ==
+                   std::vector<std::string>{"This game", "mGBA", "Game Boy Advance", "All games"} &&
+               rig.page.panelRows().size() == 12 && rig.panelRow("game:button.a").value == "A" &&
+               rig.panelRow("game:button.a").origin == "Default" &&
+               rig.panelRow("game:withChord").label == "+ Chord",
+           "A on a button opens its bindings on the game's row: every level, the most specific "
+           "first, what it sends there, then Chord");
     rig.editor.act(Button::A);
     expect(rig.page.state() == "picking" && rig.current() == "A" &&
                rig.page.picker().glyphs == std::vector<std::string>{"A"} &&
@@ -344,8 +387,10 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
     rig.choose("B");
     expect(rig.row("button.a").value == "B" && rig.row("button.a").changed &&
                rig.row("button.a").valueGlyphs == std::vector<std::string>{"B"} &&
-               rig.page.state() == "panel" && rig.row("button.a").origin == "This game",
-           "the chip reads its new output, as a glyph");
+               rig.page.state() == "panel" && rig.panelRow("game:button.a").own &&
+               rig.panelRow("game:button.a").origin == "Set here" &&
+               rig.panelRow("emulator:button.a").value == "A",
+           "the chip reads its new output, as a glyph, set at the game's level alone");
     const input::MappingScopes saved = rig.onDisk();
     const input::ButtonMap* own = saved.at(settings::Layer{Kind::Game, game.id});
     expect(own != nullptr &&
@@ -381,8 +426,8 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
                rig.page.noteShown() == rig.row("button.l4").source,
            "a button set here says so on the note line while focused");
 
-    rig.focus("reset");
-    expect(rig.row("reset").label == "Clear This game", "the reset names the level it clears");
+    rig.focus("clear.game");
+    expect(rig.row("clear.game").label == "Clear This game", "Clear names the level it clears");
     rig.editor.act(Button::A);
     expect(rig.editor.forGame(game).empty() && rig.row("button.a").value == "A",
            "reset gives the game what it would inherit");
@@ -406,9 +451,9 @@ void anEmulatorsMappingIsSharedAndCopied(const fs::path& dir) {
     expect(rig.editor.forGame(steamGame()).empty(), "a native game does not");
 
     rig.editor.openGame(kirby);
-    expect(rig.row("button.l1").value == "R1" && !rig.row("button.l1").own &&
-               rig.row("button.l1").source == "L1 sends R1, from mGBA",
-           "a game shows what it inherits and from where");
+    expect(rig.row("button.l1").value == "R1" && rig.row("button.l1").own &&
+               rig.row("button.l1").source == "L1 sends R1, set for mGBA",
+           "a game shows what the button does in the end and where it is set");
     rig.focus("button.a");
     rig.editor.act(Button::A);
     rig.choose("Y");
@@ -423,101 +468,101 @@ void anEmulatorsMappingIsSharedAndCopied(const fs::path& dir) {
            "the game keeps that button alone and the emulator's is left alone");
 }
 
-void theLevelEditedIsPicked(const fs::path& dir) {
+void eachLevelIsSetFromThePanel(const fs::path& dir) {
     Rig rig{dir};
     const library::Game kirby = romGame("rom:/r/Kirby.gba");
     rig.editor.openGame(kirby);
-    rig.editor.act(Button::L1);
-    expect(rig.page.levelName() == "mGBA" && rig.page.note().starts_with("mGBA: "),
-           "LB edits the level under, the emulator's");
     rig.focus("button.l1");
     rig.editor.act(Button::A);
+    rig.toRow("emulator:button.l1");
     rig.choose("R1");
     expect(rig.onDisk().at(settings::Layer{Kind::Emulator, "mgba"})->output(Button::L1) ==
                    input::ButtonOutput{input::PadOutput{Button::R1}} &&
                rig.onDisk().at(settings::Layer{Kind::Game, kirby.id}) == nullptr &&
-               rig.row("button.l1").own,
-           "a pick there is the emulator's");
-    rig.editor.act(Button::R1);
-    expect(rig.page.levelName() == "This game" && !rig.row("button.l1").own &&
-               rig.row("button.l1").source == "L1 sends R1, from mGBA",
-           "RB back to the game, which inherits it");
-    rig.editor.act(Button::R1);
-    expect(rig.page.levelName() == "This game", "RB stops at the most specific level");
-    rig.editor.act(Button::A);
+               rig.panelRow("emulator:button.l1").own &&
+               rig.panelRow("emulator:button.l1").origin == "Set here",
+           "a pick on the emulator's row is the emulator's");
+    expect(!rig.panelRow("game:button.l1").own && rig.panelRow("game:button.l1").value == "R1" &&
+               rig.panelRow("game:button.l1").origin == "From mGBA" &&
+               rig.row("button.l1").source == "L1 sends R1, set for mGBA",
+           "the game's row inherits it, and the board says where it is set");
+    rig.toRow("game:button.l1");
     rig.choose("L1");
-    expect(rig.row("button.l1").own &&
-               rig.row("button.l1").source == "L1 sends itself, set for "
-                                              "This game" &&
+    expect(rig.panelRow("game:button.l1").own &&
+               rig.row("button.l1").source == "L1 sends itself, set for This game" &&
                rig.editor.forGame(kirby).output(Button::L1) ==
                    input::ButtonOutput{input::PadOutput{Button::L1}},
            "the game can send the button itself over its emulator's");
-    expect(rig.editor.runItem("level.emulator") &&
-               rig.row("button.l1").source == "L1 sends R1, set for mGBA · This game sets it over "
-                                              "this",
-           "the emulator's level says the game sets it over this");
-    expect(rig.editor.runItem("level.game"), "the probe picks the level by its kind");
     rig.editor.act(Button::A);
-    expect(rig.page.picker().choices.back().label == "Remove", "a button set here has Remove");
-    rig.choose("Remove");
-    expect(!rig.row("button.l1").own && rig.row("button.l1").value == "R1" &&
+    expect(rig.onEveryTab() == std::vector<std::string>{"Remove override"},
+           "a button set at a level has Remove override");
+    rig.choose("Remove override");
+    expect(!rig.panelRow("game:button.l1").own && rig.row("button.l1").value == "R1" &&
                rig.onDisk().at(settings::Layer{Kind::Game, kirby.id}) == nullptr,
-           "Remove gives the game the emulator's again");
+           "Remove override gives the game the emulator's again");
 
-    expect(rig.editor.runItem("level.global") && rig.page.levelName() == "All games" &&
-               !rig.editor.runItem("level.libretro"),
-           "All games is a level; Libretro keeps no mapping");
-    rig.focus("add");
+    rig.toRow("global:withChord");
     rig.editor.act(Button::A);
-    rig.editor.capturePad({event(Button::Select, true), event(Button::L1, true)});
+    expect(rig.page.prompt() == "Press a button to chord with L1 for All games",
+           "Chord on a level's row says the level");
+    rig.editor.capturePad({event(Button::R1, true)});
+    expect(rig.onEveryTab().empty(), "a new chord has neither Off nor Remove override");
     rig.choose("Load state");
-    expect(rig.editor.forGame(kirby).chord(input::PadChord{Button::Select, Button::L1}) != nullptr,
+    const input::PadChord chord{Button::L1, Button::R1};
+    expect(rig.editor.forGame(kirby).chord(chord) != nullptr &&
+               rig.panelRow("game:chord.l1.r1").origin == "From All games",
            "a chord for all games reaches the game");
-    rig.editor.runItem("level.game");
-    rig.focus("chord.select.l1");
+    rig.toRow("game:chord.l1.r1");
     rig.editor.act(Button::A);
-    rig.choose("Remove");
-    expect(rig.row("chord.select.l1").value == "Off" && rig.row("chord.select.l1").own &&
-               rig.editor.forGame(kirby).chord(input::PadChord{Button::Select, Button::L1}) ==
-                   nullptr &&
-               rig.editor.forGame(steamGame()).chord(input::PadChord{Button::Select, Button::L1}) !=
-                   nullptr,
-           "removed on the game, the inherited chord is off for it alone");
+    expect(rig.onEveryTab() == std::vector<std::string>{"Off"},
+           "an inherited chord can be turned off at the game, and has no override to remove");
+    rig.choose("Off");
+    expect(rig.panelRow("game:chord.l1.r1").value == "Off" &&
+               rig.panelRow("game:chord.l1.r1").own &&
+               rig.panelRow("game:chord.l1.r1").origin == "Turned off here" &&
+               rig.panelRow("global:chord.l1.r1").value == "Load state" &&
+               rig.editor.forGame(kirby).chord(chord) == nullptr &&
+               rig.editor.forGame(steamGame()).chord(chord) != nullptr,
+           "Off is the game's own override: the chord is off for it alone, on under it");
     rig.editor.act(Button::A);
-    rig.choose("Remove");
-    expect(rig.editor.forGame(kirby).chord(input::PadChord{Button::Select, Button::L1}) !=
-                   nullptr &&
-               !rig.row("chord.select.l1").own,
-           "and Remove again gives it back");
+    expect(rig.current() == "Off" &&
+               rig.onEveryTab() == std::vector<std::string>{"Off", "Remove override"},
+           "the picker opens on Off, with Remove override apart from it");
+    rig.choose("Remove override");
+    expect(rig.editor.forGame(kirby).chord(chord) != nullptr &&
+               !rig.panelRow("game:chord.l1.r1").own &&
+               rig.panelRow("game:chord.l1.r1").value == "Load state",
+           "removing the override gives the chord back");
+    expect(!rig.editor.runItem("libretro:withChord"), "Libretro keeps no mapping");
 }
 
 void aChordIsHeardThenGivenAnOutput(const fs::path& dir) {
     Rig rig{dir};
     const library::Game game = romGame("rom:/r/Kirby.gba");
     rig.editor.openGame(game);
-    rig.focus("add");
+    rig.focus("button.start");
+    rig.editor.act(Button::A);
+    rig.toRow("game:withChord");
     rig.editor.act(Button::A);
     expect(rig.editor.capturing() && rig.page.state() == "listening" &&
-               rig.page.prompt() == "Hold a button, then press another",
-           "Add chord listens for one");
+               rig.page.prompt() == "Press a button to chord with Start for This game",
+           "Chord listens for the button to make one with");
 
-    rig.editor.capturePad({event(Button::Guide, true), event(Button::X, true)});
+    rig.editor.capturePad({event(Button::Guide, true), event(Button::Guide, false)});
     expect(rig.editor.capturing() && rig.said.back().error &&
                rig.said.back().text.find("Guide") != std::string::npos,
            "a Guide chord is refused and the page keeps listening");
-    rig.editor.capturePad({event(Button::X, false), event(Button::Guide, false)});
 
-    expect(rig.shortcuts
-               .addChord(input::Action::SaveState, input::PadChord{Button::Select, Button::R1})
-               .empty(),
-           "the shell takes Select + R1");
-    rig.editor.capturePad({event(Button::Select, true), event(Button::R1, true)});
+    expect(
+        rig.shortcuts.addChord(input::Action::SaveState, input::PadChord{Button::Start, Button::R1})
+            .empty(),
+        "the shell takes Start + R1");
+    rig.editor.capturePad({event(Button::R1, true), event(Button::R1, false)});
     expect(rig.editor.capturing() &&
                rig.said.back().text.find("already Save state") != std::string::npos,
            "a chord the shell binds is refused");
-    rig.editor.capturePad({event(Button::R1, false), event(Button::Select, false)});
 
-    rig.editor.capturePad({event(Button::Start, true), event(Button::L2, true)});
+    rig.editor.capturePad({event(Button::L2, true)});
     expect(!rig.editor.capturing() && rig.page.state() == "picking" &&
                rig.page.picker().glyphs == std::vector<std::string>{"+", "LT"},
            "a free chord is heard and its outputs put up, headed by its glyphs");
@@ -532,29 +577,34 @@ void aChordIsHeardThenGivenAnOutput(const fs::path& dir) {
                map.chords().front().output ==
                    input::ChordOutput{input::PadOutput{Button::Select, Button::Start}},
            "the chord is the game's");
-    expect(rig.row("chord.start.l2").value == "Select + Start" &&
-               rig.row("chord.start.l2").glyphs == std::vector<std::string>{"+", "LT"},
-           "and has its chip");
-    expect(reachable(rig.page) == rig.page.items().size(), "which focus reaches");
+    expect(rig.page.state() == "panel" &&
+               rig.panelRow("game:chord.start.l2").value == "Select + Start" &&
+               rig.panelRow("game:chord.start.l2").glyphs == std::vector<std::string>{"+", "LT"} &&
+               std::ranges::none_of(rig.page.items(),
+                                    [](const ui::MappingItem& item) {
+                                        return item.id.starts_with("chord.");
+                                    }),
+           "and has its row in Start's bindings, not on the strip");
 
-    rig.focus("chord.start.l2");
+    rig.toRow("game:chord.start.l2");
     rig.editor.act(Button::A);
     rig.choose("Load state");
     expect(rig.editor.forGame(game).chords().front().output ==
                input::ChordOutput{input::Action::LoadState},
            "a chord can perform an action instead");
     rig.editor.act(Button::A);
-    expect(rig.current() == "Load state" && rig.page.picker().choices.back().label == "Remove",
-           "the picker opens on what the chord does, with Remove");
+    expect(rig.current() == "Load state" &&
+               rig.page.picker().choices.back().label == "Remove override",
+           "the picker opens on what the chord does, with Remove override");
     rig.editor.act(Button::L1);
-    expect(rig.page.picker().choices.back().label == "Remove" &&
+    expect(rig.page.picker().choices.back().label == "Remove override" &&
                reachable(rig.page) == onTabShown(rig.page) &&
                rig.page.tabName() == "Frequent shortcuts",
            "Remove is on every tab");
     rig.choose("Alt+F4");
     expect(rig.editor.forGame(game).chords().front().output ==
                    input::ChordOutput{input::Combo{input::keys::F4, false, false, true}} &&
-               rig.row("chord.start.l2").value == "Alt+F4 key",
+               rig.panelRow("game:chord.start.l2").value == "Alt+F4 key",
            "a chord sends a key combination with Alt from Frequent shortcuts");
     expect(rig.onDisk().at(settings::Layer{Kind::Game, game.id})->chords().front().output ==
                input::ChordOutput{input::Combo{input::keys::F4, false, false, true}},
@@ -562,13 +612,14 @@ void aChordIsHeardThenGivenAnOutput(const fs::path& dir) {
     rig.editor.act(Button::A);
     expect(rig.page.tabName() == "Frequent shortcuts" && rig.current() == "Alt+F4",
            "the picker opens on the tab of what the chord does");
-    rig.choose("Remove");
+    rig.choose("Remove override");
     expect(rig.editor.forGame(game).chords().empty(), "and can be removed");
 
-    rig.focus("add");
+    rig.toRow("game:withChord");
     rig.editor.act(Button::A);
     rig.editor.capturePad({event(Button::B, true), event(Button::B, false)});
-    expect(!rig.editor.capturing() && rig.page.state() == "board", "B alone stops listening");
+    expect(!rig.editor.capturing() && rig.page.state() == "panel",
+           "B alone stops listening, back to the bindings");
 }
 
 void aButtonsPanelMakesAndTurnsOffItsChords(const fs::path& dir) {
@@ -576,10 +627,15 @@ void aButtonsPanelMakesAndTurnsOffItsChords(const fs::path& dir) {
     rig.editor.openEmulator("mgba", "mGBA");
     rig.focus("button.l2");
     rig.editor.act(Button::A);
-    expect(rig.page.state() == "panel" && rig.page.panelRows().size() == 2,
-           "a button with no chords has its output and Chord");
+    expect(rig.page.state() == "panel" && rig.page.panelRows().size() == 6 &&
+               rig.headings() == std::vector<std::string>{"mGBA", "All games"},
+           "a button with no chords has, at each level, its output and Chord");
     rig.editor.act(Button::Down);
-    expect(rig.page.focusName() == ui::panelChordId, "Down reaches Chord");
+    expect(rig.page.focusName() == "emulator:withChord", "Down reaches Chord");
+    rig.editor.act(Button::Down);
+    expect(rig.page.focusName() == "global:button.l2", "and Down again the next level, past its "
+                                                       "heading");
+    rig.editor.act(Button::Up);
     rig.editor.act(Button::A);
     expect(rig.editor.capturing() && rig.page.state() == "listening",
            "Chord listens for the other button");
@@ -594,9 +650,9 @@ void aButtonsPanelMakesAndTurnsOffItsChords(const fs::path& dir) {
                rig.page.picker().glyphs == std::vector<std::string>{"LT", "RB"},
            "the next button pressed makes the chord, held on the button");
     rig.choose("Save state");
-    expect(rig.page.state() == "panel" && rig.page.panelRows().size() == 3 &&
-               rig.page.items().at(rig.page.panelRows()[1]).id == "chord.l2.r1" &&
-               rig.row("chord.l2.r1").origin == "mGBA" && rig.row("chord.l2.r1").own,
+    expect(rig.page.state() == "panel" && rig.page.panelRows().size() == 7 &&
+               rig.panelRow("emulator:chord.l2.r1").origin == "Set here" &&
+               rig.panelRow("emulator:chord.l2.r1").own,
            "back in the bindings, the chord is listed and set for the emulator");
     const library::Game kirby = romGame("rom:/r/Kirby.gba");
     const input::PadChord chord{Button::L2, Button::R1};
@@ -606,20 +662,20 @@ void aButtonsPanelMakesAndTurnsOffItsChords(const fs::path& dir) {
     rig.editor.openGame(kirby);
     rig.focus("button.r1");
     rig.editor.act(Button::A);
-    expect(rig.page.panelRows().size() == 3 &&
-               rig.page.items().at(rig.page.panelRows()[1]).id == "chord.l2.r1" &&
-               !rig.row("chord.l2.r1").own,
+    expect(!rig.panelRow("game:chord.l2.r1").own &&
+               rig.panelRow("game:chord.l2.r1").origin == "From mGBA",
            "the partner lists the chord too, inherited at the game");
-    expect(rig.editor.runItem("chord.l2.r1") && rig.page.state() == "picking",
+    expect(rig.editor.runItem("game:chord.l2.r1") && rig.page.state() == "picking",
            "the probe picks a row of the bindings");
-    rig.choose("Remove");
-    expect(rig.row("chord.l2.r1").value == "Off" && rig.row("chord.l2.r1").own &&
-               rig.row("chord.l2.r1").origin == "This game" && rig.page.state() == "panel",
-           "Remove on an inherited chord turns it off at this level");
+    rig.choose("Off");
+    expect(rig.panelRow("game:chord.l2.r1").value == "Off" &&
+               rig.panelRow("game:chord.l2.r1").origin == "Turned off here" &&
+               rig.page.state() == "panel",
+           "Off on an inherited chord turns it off at this level, and says so");
     expect(rig.editor.forGame(kirby).chord(chord) == nullptr &&
                rig.editor.forGame(romGame("rom:/r/Metroid.gba")).chord(chord) != nullptr,
            "off for the game alone, on for the emulator's others");
-    expect(rig.editor.runItem(ui::panelChordId) && rig.editor.capturing(), "the probe picks Chord");
+    expect(rig.editor.runItem("game:withChord") && rig.editor.capturing(), "the probe picks Chord");
     rig.editor.capturePad({event(Button::B, true), event(Button::B, false)});
     rig.editor.act(Button::B);
     expect(rig.page.state() == "board" && rig.page.focusName() == "button.r1",
@@ -661,9 +717,8 @@ void steamInputRefusesTheMapping(const fs::path& dir) {
                rig.said.back().text.find("Steam Input has this game's controls") !=
                    std::string::npos,
            "a button row is refused, saying why");
-    rig.focus("add");
-    rig.editor.act(Button::A);
-    expect(!rig.editor.capturing() && rig.said.size() == before + 2, "so is adding a chord");
+    expect(rig.page.panelRows().empty() && !rig.editor.runItem("game:withChord"),
+           "and the bindings panel is empty, so no chord is added");
 
     rig.focus("steam");
     rig.editor.act(Button::A);
@@ -716,9 +771,11 @@ void settingsControlsHoldsTheOtherScopes(const fs::path& dir) {
     expect(rig.editor.settingsRows()[0].note.starts_with(kirby.title),
            "in a game the row names the game");
     rig.editor.runSetting("mapping.global", 0);
-    expect(rig.page.title() == "Controls · " + kirby.title && rig.page.levels().size() > 1 &&
-               rig.page.levels().front() == "All games" && rig.page.levels().back() == "This game",
-           "in a game the row opens over the game's levels, This game edited");
+    rig.focus("button.a");
+    rig.editor.act(Button::A);
+    expect(rig.page.title() == "Controls · " + kirby.title && rig.headings().size() == 4 &&
+               rig.headings().front() == "This game" && rig.headings().back() == "All games",
+           "in a game the row opens over the game's levels");
     rig.editor.close();
     rig.playing = nullptr;
 
@@ -841,15 +898,17 @@ void anAllyNamesItsTwoBackButtons(const fs::path& dir) {
            "named as ASUS names them, M2 on the left and M1 on the right");
     expect(rig.row("button.r4").value == "M1", "and unmapped, it sends itself, M1");
 
-    rig.focus("add");
+    rig.focus("button.r4");
     rig.editor.act(Button::A);
-    rig.editor.capturePad({event(Button::R4, true), event(Button::A, true)});
+    rig.toRow("global:withChord");
+    rig.editor.act(Button::A);
+    rig.editor.capturePad({event(Button::A, true)});
     expect(rig.page.state() == "picking" &&
                rig.page.picker().glyphs == std::vector<std::string>{"M1", "A"},
            "a chord held on M1 is headed M1");
     rig.choose("B");
-    expect(rig.row("chord.r4.a").label == "M1 + A" &&
-               rig.row("chord.r4.a").glyphs == std::vector<std::string>{"M1", "A"},
+    expect(rig.panelRow("global:chord.r4.a").label == "M1 + A" &&
+               rig.panelRow("global:chord.r4.a").glyphs == std::vector<std::string>{"M1", "A"},
            "and its row is M1 + A");
 
     rig.editor.close();
@@ -947,7 +1006,7 @@ void m1AimsWithTheGyro(const fs::path& dir) {
     rig.editor.act(Button::A);
     expect(rig.current() == "Gyro as mouse while held" && rig.page.tabName() == "Mouse",
            "M1's picker opens on the gyro mouse it sends");
-    rig.choose("Remove");
+    rig.choose("Remove override");
     expect(rig.row("button.r4").value == "Gyro mouse, 150%",
            "Remove gives the game the button as every game has it");
 }
@@ -959,7 +1018,7 @@ int main() try {
         const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "mapping_editor"};
         aGameGetsItsOwnMapping(scratch.path() / "game");
         anEmulatorsMappingIsSharedAndCopied(scratch.path() / "emulator");
-        theLevelEditedIsPicked(scratch.path() / "levels");
+        eachLevelIsSetFromThePanel(scratch.path() / "levels");
         aChordIsHeardThenGivenAnOutput(scratch.path() / "chord");
         aButtonsPanelMakesAndTurnsOffItsChords(scratch.path() / "panel");
         steamInputRefusesTheMapping(scratch.path() / "steam");

@@ -53,14 +53,8 @@ constexpr float tabBarDp = 4.0f;
 constexpr float tabBarInsetDp = 5.0f;
 
 constexpr std::array<HintPrompt, 2> boardHints{{{"A", "Change"}, {"B", "Close"}}};
-constexpr std::array<HintPrompt, 4> levelledBoardHints{
-    {{"LB", ""}, {"RB", "Level"}, {"A", "Change"}, {"B", "Close"}}};
 constexpr std::array<HintPrompt, 2> bindingsHints{{{"A", "Bindings"}, {"B", "Close"}}};
-constexpr std::array<HintPrompt, 4> levelledBindingsHints{
-    {{"LB", ""}, {"RB", "Level"}, {"A", "Bindings"}, {"B", "Close"}}};
 constexpr std::array<HintPrompt, 2> panelHints{{{"A", "Change"}, {"B", "Back"}}};
-constexpr std::array<HintPrompt, 4> levelledPanelHints{
-    {{"LB", ""}, {"RB", "Level"}, {"A", "Change"}, {"B", "Back"}}};
 constexpr std::array<HintPrompt, 2> pickHints{{{"A", "Choose"}, {"B", "Back"}}};
 constexpr std::array<HintPrompt, 4> tabbedPickHints{
     {{"LB", ""}, {"RB", "Tab"}, {"A", "Choose"}, {"B", "Back"}}};
@@ -130,7 +124,6 @@ void MappingPagePainter::paint(Canvas& canvas, const MappingPage& page, Point si
                       Point{layout.title.x, layout.title.centreY()}, title,
                       withAlpha(palette::ink, look.alpha));
     const float note = noteSp * unit;
-    paintLevels(canvas, page, layout, look.alpha);
     text_.drawCentred(canvas, gpu2d::ui::fitted(text_, page.noteShown(), layout.note.width, note),
                       Point{layout.note.x, layout.note.centreY()}, note,
                       withAlpha(palette::inkSoft, look.alpha));
@@ -302,7 +295,7 @@ void MappingPagePainter::paintPanel(Canvas& canvas, const MappingPage& page,
     const float header = headerSp * unit;
     const float small = noteSp * unit;
     const MappingItem* button = page.focused();
-    const std::vector<std::size_t> rows = page.panelRows();
+    const std::vector<MappingItem>& rows = page.panelRows();
     if (rows.empty() || button == nullptr) {
         text_.drawCentred(
             canvas,
@@ -322,13 +315,20 @@ void MappingPagePainter::paintPanel(Canvas& canvas, const MappingPage& page,
     const float inset = rowInsetDp * unit;
     for (std::size_t i = 0; i < rows.size() && i < panel.rows.size(); ++i) {
         const Rect& row = panel.rows[i];
+        const MappingItem& item = rows[i];
+        if (item.heading) {
+            // A level's name over its rows.
+            text_.drawCentred(canvas, gpu2d::ui::fitted(text_, item.label, row.width, small),
+                              Point{row.x + inset * 0.5f, row.y + row.height * 0.62f}, small,
+                              withAlpha(palette::inkSoft, alpha));
+            continue;
+        }
         const RoundRect shape{row, tileRadiusDp * unit};
         fillShape(canvas, shape, chipFill, alpha);
-        if (rows[i] == panelChordRow) {
-            text_.drawCentred(canvas, "+ Chord", Point{row.x + inset, row.centreY()},
+        if (item.glyphs.empty()) {
+            text_.drawCentred(canvas, item.label, Point{row.x + inset, row.centreY()},
                               stripSp * unit, withAlpha(palette::ink, alpha));
         } else {
-            const MappingItem& item = page.items()[rows[i]];
             paintBinding(canvas, item, row.x + inset, row.y + row.height * rowLineDp,
                          row.right() - inset, unit, alpha);
             text_.drawCentred(
@@ -426,22 +426,6 @@ void MappingPagePainter::paintPopover(Canvas& canvas, const MappingPage& page,
     }
 }
 
-void MappingPagePainter::paintLevels(Canvas& canvas, const MappingPage& page,
-                                     const MappingLayout& layout, float alpha) const {
-    const float unit = layout.unit;
-    const float size = tabSp * unit;
-    for (std::size_t i = 0; i < layout.levels.size() && i < page.levels().size(); ++i) {
-        const Rect& box = layout.levels[i];
-        const bool edited = i == page.level();
-        fillShape(canvas, RoundRect{box, box.height * 0.5f}, edited ? accent : tileFill, alpha);
-        const std::string words =
-            gpu2d::ui::fitted(text_, page.levels()[i], box.width - tabInsetDp * unit, size);
-        text_.drawCentred(canvas, words,
-                          Point{box.centreX() - text_.measure(words, size) * 0.5f, box.centreY()},
-                          size, withAlpha(edited ? chipFill : palette::inkSoft, alpha));
-    }
-}
-
 void MappingPagePainter::paintTabs(Canvas& canvas, const MappingPage& page,
                                    const MappingPopover& popover, float unit, float alpha) const {
     const MappingPick& pick = page.picker();
@@ -507,15 +491,11 @@ void MappingPagePainter::paintHints(Canvas& canvas, const MappingPage& page,
     if (page.mode() == MappingMode::Listening) {
         return;
     }
-    const bool levelled = page.levels().size() > 1;
-    std::span<const HintPrompt> hints = levelled ? std::span<const HintPrompt>{levelledBoardHints}
-                                                 : std::span<const HintPrompt>{boardHints};
+    std::span<const HintPrompt> hints{boardHints};
     if (page.mode() == MappingMode::Panel) {
-        hints = levelled ? std::span<const HintPrompt>{levelledPanelHints}
-                         : std::span<const HintPrompt>{panelHints};
+        hints = panelHints;
     } else if (!page.panelRows().empty()) {
-        hints = levelled ? std::span<const HintPrompt>{levelledBindingsHints}
-                         : std::span<const HintPrompt>{bindingsHints};
+        hints = bindingsHints;
     }
     if (page.mode() == MappingMode::Picking) {
         hints = page.picker().tabs.size() > 1 ? std::span<const HintPrompt>{tabbedPickHints}

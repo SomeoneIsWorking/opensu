@@ -1,7 +1,7 @@
 ---
 id: 347
 title: A mapping chord that performs an action does nothing in a game
-status: open
+status: resolved
 created: 2026-12-18
 ---
 
@@ -24,3 +24,7 @@ and Start + Down lowered it again.
 
 Fix: the card's per-layer panel (plan 179) shows each layer's chords under the button, so a chord
 turned off for one game reads Off there.
+
+The player had looked at the This game level before reporting and did not see the chord as off
+(2026-12-18): Off read like any other value, the panel showed one level at a time, and Remove made
+an override that turns a chord off as readily as it took one away.

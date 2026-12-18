@@ -256,14 +256,19 @@ game's details page has Controls for the game's own mapping; Settings › Contro
 for every game and one per emulator, shared by every game it runs. A game's own mapping replaces
 its emulator's, which replaces the one for every game. Each button can send another, two together
 (Select + Start) or nothing, and a mapping can add chords that send buttons or do a chord action;
-they behave like the Guide chords and are listed when their button is held. A focused button's
-bindings show in the panel at the card's right: what it sends, each chord it is in, each with the
-level it comes from, and Chord. A on the button moves into the panel (B back to the board); A on
-its first row changes what the button sends at the level shown, A on a chord changes it or, with
-Remove, turns an inherited chord off at that level alone, and Chord asks for the other button (the
-next one pressed; B cancels) and makes the chord with the button at that level. LB and RB change the
-level with the panel open. The card draws the controller's glyphs, whatever was used last. A on a
-chord or a panel row puts up a picker in tabs, as Steam Input's: Controller buttons, Keyboard keys (every key a
+they behave like the Guide chords and are listed when their button is held. The board shows what
+each button does in the end, with the level that sets it on the note line. A focused button's
+bindings show in the panel at the card's right, a heading per level (the game, its emulator, its
+console, every game; the most specific first), and under each what the button sends there, each
+chord it is in there, and Chord; each row says "Set here", "Turned off here", or where it is
+inherited from. The d-pad and the face buttons move as diamonds: from Left, Up goes to Up. A on the
+button moves into the panel (B back to the board); Up and Down walk its rows. A on a row changes it
+at that row's level: a button's output, or a chord's, with Off (an override that turns an inherited
+chord off at that level alone) and Remove override (the level's own goes, so the level under it
+applies again) as separate tiles; Chord asks for the other button (the next one pressed; B cancels)
+and makes the chord with the button at that level. The strip under the board has Steam Input, the
+gyro mouse's speed and a Clear for each level that sets anything. The card draws the controller's
+glyphs, whatever was used last. A panel row puts up a picker in tabs, as Steam Input's: Controller buttons, Keyboard keys (every key a
 mapping can press), Frequent shortcuts (Esc, Enter, Tab, Space, Alt+Tab, Alt+F4, Alt+Enter and
 Ctrl+C, V, X, Z, Y, A and S) and, for a chord, System functions (the Guide chords' actions). LB
 and RB step the tabs. A tab longer than the popover shows a scroll bar beside its tiles and cuts its

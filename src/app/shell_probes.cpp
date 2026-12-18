@@ -601,6 +601,11 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
             for (const ui::MappingItem& item : shell_.mappingPage().items()) {
                 items += (items.empty() ? "" : ", ") + item.id;
             }
+            for (const ui::MappingItem& row : shell_.mappingPage().panelRows()) {
+                if (!row.heading) {
+                    items += ", " + row.id;
+                }
+            }
             return refused(404, "the mapping card has no item " + parts.front() +
                                     "; its items: " + items);
         }
@@ -627,7 +632,8 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
             }
             // A on the tile picks it.
             mappings_.act(gamepad::Button::A);
-            const ui::MappingItem* item = page.focused();
+            const ui::MappingItem* item =
+                page.panelItem() != nullptr ? page.panelItem() : page.focused();
             return done({{"mapping", page.state()},
                          {"chosen", parts[2]},
                          {"item", item == nullptr ? std::string{} : item->id},

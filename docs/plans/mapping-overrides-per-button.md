@@ -12,14 +12,15 @@ Asked 2026-12-03 (ROG Ally): unsure how mapping overrides should work: perhaps p
 ## Status
 
 The M1 and M2 names are built (an Ally's card shows M2 on the left and M1 on the right, as iFixit's parts and InputPlumber's
-Ally driver place them). The per-button panel with layers is built (2026-12-18): a button mapping
-card is wider, with the focused button's bindings at its right (what it sends, each chord it is in,
-each with the level it comes from, and Chord); A on a button moves into the panel, its rows open
-the button's or the chord's picker (Remove on an inherited chord turns it off at the level shown),
-and Chord takes the next button pressed as the partner. LB and RB change the level with the panel
-open. Shown in a hidden run on Fedora 2026-12-18: L2's panel listed L2 from Default, then the
-L2 + R1 chord made from its Chord row (doing Quick settings, set for All games), then Chord. The pad
-drawn as a gamepad of its own shape and an Ally drawn as an Ally are still asked.
+Ally driver place them). The per-button panel with layers is built (2026-12-18): the level tabs are gone and the card's
+right panel holds the focused button at every level, the most specific first, each under its own
+heading: what it sends there, each chord it is in there, and Chord. Each row says Set here, Turned
+off here, or where it is inherited from; a row's pick acts at its level, and a chord's picker has
+Off (an override of its own) apart from Remove override. The board shows what each button does in
+the end; the strip no longer lists chords (Steam Input, gyro speed and a Clear per level). The
+d-pad and the face buttons move as diamonds. Shown in a hidden run on Fedora 2026-12-18: Start's
+panel made Start + Up from All games' Chord row, and Up's panel listed it under All games as Set
+here. The pad drawn as a gamepad of its own shape and an Ally drawn as an Ally are still asked.
 
 ## Asked for
 

@@ -1,19 +1,21 @@
 // mapping_page — the button mapping editor: a card over the details page or the Settings screen,
-// titled with whose mapping it is, the levels it can be set at as tabs beside the title (All
-// games, a console, an emulator, the game; LB and RB pick the one edited), with a line saying
-// where the focused button's output comes from, or what the level is or why it cannot be changed.
-// Under it a controller board, each pad button a chip in its place with what it sends beside it,
-// and a strip of the game chords, Add chord, Steam Input and Reset. A page of button mappings has a
-// bindings panel right of the board: the focused button's output and each chord it is in, and
-// Chord to make one with it; A on a button moves focus into it. Picking an output opens a
-// popover of tiles next to the focused chip; adding a chord dims the board and asks for it. Focus
-// moves spatially on the layout at its design size (`mapping_board_layout`). iiSU has no mapping
-// editor; the card follows its context menu's look. Pure state, tested without a window;
+// titled with whose mapping it is, with a line saying where the focused button's output comes
+// from, or why it cannot be changed. Under it a controller board, each pad button a chip in its
+// place with what it does in the end beside it, and a strip of settings (Steam Input, the gyro
+// mouse's speed, Clear for each level that sets anything). A page of button mappings has a
+// bindings panel right of the board: for the focused button, each level it can be set at (the most
+// specific first) under its own heading, with the button's output there, each chord it is in, and
+// Chord to make one there; A on a button moves focus into it. The editor fills the panel
+// (`showPanel`). Picking an output opens a popover of tiles next to the focused chip; adding a
+// chord dims the board and asks for it. Focus moves spatially on the layout at its design size
+// (`mapping_board_layout`), the d-pad and the face buttons as the diamonds they are. iiSU has no
+// mapping editor; the card follows its context menu's look. Pure state, tested without a window;
 // `MappingPagePainter` draws it and `app::MappingEditor` fills and acts on it.
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -34,11 +36,6 @@ enum class MappingMode : std::uint8_t {
     /// Up and down move over the focused button's bindings in the panel.
     Panel,
 };
-
-/// The panel row that makes a chord with the button, after its bindings.
-inline constexpr std::size_t panelChordRow = static_cast<std::size_t>(-1);
-/// That row's name, as the control channel reports and picks it.
-inline constexpr std::string_view panelChordId = "withChord";
 
 class MappingPage {
   public:
@@ -64,19 +61,10 @@ class MappingPage {
     [[nodiscard]] const std::string& note() const noexcept {
         return note_;
     }
-    /// The note line as it reads now: the focused item's source on the board, else the note.
+    /// The note line as it reads now: the focused item's source on the board or in its panel,
+    /// else the note.
     [[nodiscard]] const std::string& noteShown() const noexcept;
 
-    /// The levels the page can set, least specific first, and the one edited.
-    void showLevels(std::vector<std::string> names, std::size_t edited);
-    [[nodiscard]] const std::vector<std::string>& levels() const noexcept {
-        return levels_;
-    }
-    [[nodiscard]] std::size_t level() const noexcept {
-        return level_;
-    }
-    /// The level edited's name, or empty while closed: what the control channel reports.
-    [[nodiscard]] std::string_view levelName() const noexcept;
     [[nodiscard]] const std::vector<MappingItem>& items() const noexcept {
         return items_;
     }
@@ -105,21 +93,23 @@ class MappingPage {
     [[nodiscard]] bool hasPanel() const noexcept {
         return panel_;
     }
-    /// The bindings panel's rows for the focused board button, as `items()` indices: its own item,
-    /// each chord it is in, then `panelChordRow`. Empty without a panel or off a board button.
-    [[nodiscard]] std::vector<std::size_t> panelRows() const;
+    /// Shows `rows` in the bindings panel, the focused board button's, keeping the focused row (by
+    /// id) where it still is; none off a board button.
+    void showPanel(std::vector<MappingItem> rows);
+    [[nodiscard]] const std::vector<MappingItem>& panelRows() const noexcept {
+        return panelRows_;
+    }
     /// The panel row focused, an index into `panelRows()`.
     [[nodiscard]] std::size_t panelFocus() const noexcept {
         return panelFocus_;
     }
-    /// The item of the panel row focused; null on the Chord row or out of the panel.
+    /// The panel row focused while in the panel, or picking or listening from it; null otherwise.
     [[nodiscard]] const MappingItem* panelItem() const;
-    /// Moves focus into the focused button's bindings, on its first row; false when it has none.
+    /// Moves focus into the focused button's bindings, on their first row; false when it has none.
     bool openPanel();
     /// Back to the board from the panel.
     void closePanel() noexcept;
-    /// Focuses the panel row `id` (an item's id, or `panelChordId`); false when the panel shown has
-    /// none.
+    /// Focuses the panel row `id`; false when the panel shown has none.
     bool focusPanelRow(std::string_view id);
 
     /// Opens the picker for the focused item, on the tab of the choice in force.
@@ -156,6 +146,9 @@ class MappingPage {
     [[nodiscard]] MappingLayout layout(const Rect& frame, float dp) const;
 
   private:
+    /// The board item a diamond (the d-pad's or the face buttons') reaches from the focused one
+    /// `direction`'s way: the one at that point of it.
+    [[nodiscard]] std::optional<std::size_t> diamondStep(Direction direction) const;
     /// Shows tab `tab`, focused on its first tile.
     void showTabAt(std::size_t tab);
 
@@ -168,8 +161,7 @@ class MappingPage {
     std::size_t tab_{0};
     std::size_t choice_{0};
     std::string prompt_;
-    std::vector<std::string> levels_;
-    std::size_t level_{0};
+    std::vector<MappingItem> panelRows_;
     std::size_t panelFocus_{0};
     /// Where `back` returns to.
     MappingMode opener_{MappingMode::Board};

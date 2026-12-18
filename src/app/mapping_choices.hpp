@@ -1,9 +1,11 @@
 // mapping_choices — what a mapping picker offers, in Steam Input's tabs: Controller buttons,
 // Keyboard keys, Frequent shortcuts (key combinations games use), Mouse (the gyro as the mouse
 // while the button is held) and System functions (the shell actions a chord performs). A button's
-// picker has the first four, since only a chord performs an action, and Remove when the level
-// edited sets the button; a game chord's has all but Mouse, and Remove; a Guide chord's (the
-// shell's own) has System functions alone, since a shell chord only performs actions. The gyro
+// picker has the first four, since only a chord performs an action, and Remove override when the
+// level edited sets the button; a game chord's has all but Mouse, Off when a level under it has the
+// chord (an override that turns it off there) and Remove override when the level edited sets it; a
+// Guide chord's (the shell's own) has System functions alone and Remove, since a shell chord only
+// performs actions. The gyro
 // mouse's speed has a picker of its own. The tiles carry the choices behind them, which the mapping
 // editor applies.
 #pragma once
@@ -20,9 +22,17 @@
 
 namespace opensu::app {
 
-/// The picker's Remove tile.
+/// The picker's tile that takes away what the level edited sets ("Remove override"), or a Guide
+/// chord ("Remove").
 struct RemoveChoice {
+    bool override{true};
+
     bool operator==(const RemoveChoice&) const = default;
+};
+
+/// A game chord's Off tile: the level edited turns off the chord a level under it has.
+struct OffChoice {
+    bool operator==(const OffChoice&) const = default;
 };
 
 /// The Mouse tab's tile: the gyro as the mouse while the button is held, at the speed the mapping
@@ -40,7 +50,7 @@ struct SpeedChoice {
 
 /// What a tile picks.
 using MappingChoiceValue = std::variant<input::PadOutput, input::Action, input::Combo, RemoveChoice,
-                                        GyroChoice, SpeedChoice>;
+                                        OffChoice, GyroChoice, SpeedChoice>;
 
 /// The tile that picks what `output` is.
 [[nodiscard]] MappingChoiceValue choiceOf(const input::ButtonOutput& output);
@@ -63,10 +73,11 @@ inline constexpr std::string_view systemTab = "System functions";
 
 class MappingOffer {
   public:
-    /// What a pad button can send; Remove when the level edited sets it.
+    /// What a pad button can send; Remove override when the level edited sets it.
     [[nodiscard]] static MappingOffer forButton(bool removable);
-    /// What a game chord can do; Remove when the mapping has it.
-    [[nodiscard]] static MappingOffer forChord(bool removable);
+    /// What a game chord can do; Off when a level under the one edited has it on, Remove override
+    /// when the level edited sets it.
+    [[nodiscard]] static MappingOffer forChord(bool removable, bool offable);
     /// What a Guide chord can do; Remove when the shell has it.
     [[nodiscard]] static MappingOffer forShellChord(bool removable);
     /// The button a Guide chord is held on: Guide, the pad buttons, then the back buttons `back`

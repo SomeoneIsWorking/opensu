@@ -89,8 +89,6 @@ struct ShellSnapshot {
     std::string mappingFocus;
     /// The mapping picker's tab shown (`ui::MappingPage::tabName`), empty without tabs.
     std::string mappingTab;
-    /// The level the mapping card edits.
-    std::string mappingLevel;
     /// The check screen's pad as games get it, then as it reads: the left stick's x and y, the
     /// right's, both triggers, twice over; empty when the screen is not open.
     std::string padCheck;

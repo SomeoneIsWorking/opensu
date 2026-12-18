@@ -529,11 +529,14 @@ def _mapping_picker_keys(shell: HiddenShell) -> None:
     window with the scroll bar and the half line."""
     shell.post("/mapping/open", "global")
     shell.wait_for("mapping", "board")
-    shell.post("/mapping/pick", "button.r4 > Keyboard keys")
+    shell.post("/mapping/pick", "button.r4")
+    shell.post("/mapping/pick", "global:button.r4 > Keyboard keys")
     shell.wait_for("mappingTab", "Keyboard keys")
 
 
 def _leave_mapping_picker_keys(shell: HiddenShell) -> None:
+    shell.press("b")
+    shell.wait_for("mapping", "panel")
     shell.press("b")
     shell.wait_for("mapping", "board")
     _leave_global_mapping(shell)

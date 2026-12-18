@@ -1,11 +1,12 @@
 // mapping_editor — the button mappings: kept in `mappings.json` (`settings::MappingStore`),
-// resolved for a game as it launches (`forGame`), and edited on the mapping page like any layered
-// setting: the page shows the levels it was opened over (a game's: All games, its console, its
-// emulator and the game, also from Settings while that game plays; an emulator's: All games and
-// the emulator; All games alone), LB and RB
-// pick the one edited, and each button and chord shows what applies at that level and where it
-// comes from. A pick sets it at the level edited; Remove takes the level's own away, so the one
-// under it applies, or takes an inherited chord away there. A button's or chord's output is picked
+// resolved for a game as it launches (`forGame`), and edited on the mapping page over the levels it
+// was opened on (a game's: All games, its console, its emulator and the game, also from Settings
+// while that game plays; an emulator's: All games and the emulator; All games alone). The board
+// shows what each button does in the end; the focused button's bindings panel shows it at every
+// level, the most specific first: its output and each chord it is in there, set at that level or
+// inherited from the one under it. A row's pick sets it at the row's level. Off on a chord is an
+// override of its own that turns it off at that level; Remove override takes the level's own away,
+// so the level under it applies again. A button's or chord's output is picked
 // from the page's tabbed tiles (`MappingOffer`); a chord is added by holding a button and pressing
 // another (`ChordCapture`), then picking what it does. While Steam Input has a game, its mapping is
 // refused and the page says why. The same page sets the global chords, the shell's own, active
@@ -54,7 +55,8 @@ class MappingEditor {
         std::function<void()> changed;
         /// The catalog's emulators, for Settings › Controls.
         std::function<std::vector<Emulator>()> emulators;
-        /// A level's name on its tab: "All games", "Game Boy Advance", "mGBA", "This game".
+        /// A level's name, as the bindings panel heads it: "All games", "Game Boy Advance", "mGBA",
+        /// "This game".
         std::function<std::string(const settings::Layer& level)> levelName;
         /// Whether a connected controller has a gyro, which the gyro mouse needs; unset counts
         /// as yes.
@@ -90,10 +92,10 @@ class MappingEditor {
     void openGlobal();
     /// Opens the page on the Guide chords, the shell's own.
     void openGuideChords();
-    /// Acts on the item `id` as A on it does: its picker, a button's bindings panel, or Add chord's
-    /// listening; with the panel open, its row `id` (`withChord` for Chord); `level.<kind>`
-    /// (`level.game`, `level.global`) edits that level. False when the page is closed or has no
-    /// such item, row or level.
+    /// Acts on the item `id` as A on it does: its picker, or a button's bindings panel; a row of
+    /// the focused button's panel (`<kind>:button.up`, `<kind>:chord.start.up`, `<kind>:withChord`,
+    /// `kind` being global, system, emulator or game) acts at that level. False when the page is
+    /// closed or has no such item or row.
     bool runItem(std::string_view id);
     void close();
     [[nodiscard]] bool active() const noexcept {
@@ -128,7 +130,7 @@ class MappingEditor {
         /// under it.
         std::vector<settings::Layer> levels;
         std::string title;
-        /// The level edited, an index into `levels`.
+        /// The level a pick sets, an index into `levels`: the panel row's acted on.
         std::size_t edited{0};
         /// A Steam game, whose pads Steam may read itself.
         bool steamGame{false};
@@ -157,25 +159,27 @@ class MappingEditor {
     [[nodiscard]] std::span<const settings::Layer> inEffect() const {
         return std::span{target_.levels}.subspan(target_.edited);
     }
-    /// The levels over the one edited, the most specific first.
-    [[nodiscard]] std::span<const settings::Layer> over() const {
-        return std::span{target_.levels}.first(target_.edited);
-    }
-    /// Edits level `at` of `levels`.
-    void editLevel(std::size_t at);
+    /// The index in `levels` of the level of kind `word` (`kindWord`).
+    [[nodiscard]] std::optional<std::size_t> levelOf(std::string_view word) const;
     /// The mapping as it applies at the level edited, the chords it takes away kept.
     [[nodiscard]] input::ButtonMap shown() const;
-    /// What the level edited is, or why it cannot change.
+    /// The note line off a mapping: what the panel holds, or why nothing can change.
     [[nodiscard]] std::string note() const;
-    /// Where `does` for `what` comes from: "Square sends Cross, from mGBA".
+    /// What `what` does in the end and the level that sets it: "Square sends Cross, set for mGBA".
     [[nodiscard]] std::string sourceLine(const std::string& what, const std::string& does,
-                                         const std::optional<settings::Layer>& from,
-                                         const std::optional<settings::Layer>& above) const;
-    /// The level's name for the bindings panel, or "Default" for none.
-    [[nodiscard]] std::string originOf(const std::optional<settings::Layer>& from) const;
-    /// The tabs' names, least specific first.
-    [[nodiscard]] std::vector<std::string> levelNames() const;
+                                         const std::optional<settings::Layer>& from) const;
+    /// A panel row's second line: set at its level (`own`; turned off when `off`), or inherited
+    /// from `from`, or the default.
+    [[nodiscard]] std::string originOf(bool own, bool off,
+                                       const std::optional<settings::Layer>& from) const;
+    /// The board's chips with what each button does in the end, then the strip's settings and a
+    /// Clear for each level that sets anything.
     [[nodiscard]] std::vector<ui::MappingItem> items() const;
+    /// `button`'s bindings panel: a heading per level, the most specific first, with the button's
+    /// output there, each chord it is in there, and Chord.
+    [[nodiscard]] std::vector<ui::MappingItem> panelRows(gamepad::Button button) const;
+    /// Puts the focused board button's bindings in the panel.
+    void showPanel();
     /// Whether Steam Input has the game the page is on.
     [[nodiscard]] bool steamInputHasIt() const;
     void show();
