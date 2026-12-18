@@ -25,6 +25,16 @@ play), so every running game and where it runs is visible, with taking it over o
 - Feeds from what already exists: the host's listing (`Listing::control`, `Game::hostControl`)
   and the local Handoff state; no second source of running state.
 
+## Later: any device acts on any other (2026-12-19, Fedora)
+
+Ideas the user raised after the busy-host refusal (issue 357), not yet designed:
+
+- What a remote player sees and can do while the host downloads something for the game it asked
+  for (an emulator, a core, the game itself): progress, cancel, wait.
+- A third device moves a save between two others: syncing the Ally's save to Fedora from the Mac.
+- A third device chooses where a game shows: start a game on Fedora from the Ally, played on an
+  Android TV's openSU (openSU is not on the TV yet).
+
 ## Progress
 
 - 2026-12-16: a paired device's running game is the one its listing names players for
