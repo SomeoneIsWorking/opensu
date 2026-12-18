@@ -129,6 +129,12 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
   bytes, and the rumble queue starts at the Switch's neutral data (`00 01 40 40` per side) rather
   than zeros.
 
+- Fedora runs Fedora's stock kernel, whose hid-nintendo (7.3.8 and 7.3.9) is byte-identical to the
+  fork's, so it fails the same way. The patched module is built for both kernels
+  (`scratch/348/fedora/<kernel>/hid-nintendo.ko`) and installs into `/lib/modules/<kernel>/updates`
+  with the player's sudo; a later Fedora kernel goes back to the stock driver until the fix is
+  upstream.
+
 ## Next
 
 The driver change goes onto the kernel fork's `opensu-7.3.8-ogc4` branch and into opensu-os's
