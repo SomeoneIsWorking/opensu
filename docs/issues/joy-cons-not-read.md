@@ -16,3 +16,12 @@ Observed: both halves connected and set up by hid-nintendo (`Joy-Con(L)` event28
 event27, each with an IMU node), yet neither opensu-pads nor the shell logs them at all, so
 `EvdevDevice::openPad` turned them down before either counted them as a controller. Expected:
 each Joy-Con works as a pad.
+
+Cause: `gamepad/pad_translator` `PadCapabilities::isGamepad` takes a device as a pad only with
+BTN_SOUTH and ABS_X/ABS_Y. hid-nintendo gives each half one of them: the right Joy-Con has the face
+buttons but its stick as ABS_RX/ABS_RY (capabilities `abs=18`), the left one the stick but its
+buttons as the d-pad (`abs=3`, no BTN_SOUTH). Single Joy-Cons were never supported, original or
+knockoff.
+
+Two shapes are possible, and which one is the player's call: the two halves joined into one pad
+(what joycond does on other distros), or each half on its own, held sideways, as a small pad.
