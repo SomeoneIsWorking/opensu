@@ -57,3 +57,7 @@ layer.
   focused button's panel shows it per layer (every game, its system, its emulator, this game):
   what the button sends and its chords at each, so a layer is overridden or a chord turned off
   there from the panel.
+- Asked 2026-12-18: with the layers in the panel, a chord turned off for one game reads plainly as
+  that game's. Taking a layer's override away and overriding to do nothing are two different
+  choices: turning a chord off (or a button to nothing) is an override of its own at that layer,
+  and removing the override lets the layer under it apply again.
