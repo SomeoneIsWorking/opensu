@@ -29,8 +29,12 @@ Two shapes are possible, and which one is the player's call: the two halves join
 Fix: Joy-Con halves are known by their ids and read through `gamepad/joycon_layout`, joined by
 default ([plan 352](../plans/joy-cons.md)).
 
-Seen on the Ally after the fix (2026-12-18): the pair joins, but the knockoff left half's stick
-reads off centre. hid-nintendo uses the user calibration stored in the pad ("using user cal for
-left stick"), and with it the stick rests at Y 16406 of ±32767 and X never goes positive, so left
-did not register in openSU. The stick's own calibration is wrong, not openSU's mapping; the player
-calibrates it in openSU, whose per-axis rest and ends absorb the offset.
+Seen on the Ally after the fix (2026-12-18): the pair joins, but the left stick turns only in the
+bottom-left quarter of what openSU shows, and calibrating in openSU made it worse. The kernel
+already reports it that way: the left half's node (`Joy-Con(L)`), turned through full circles,
+gives X from -32767 to -120 and Y from 120 to 32767, a circle of half the range about
+(-16400, 16400), clipped at 0. openSU passes a joined pair's sticks through unchanged, so the fault
+is before openSU: hid-nintendo applies the calibration stored in this knockoff ("using user cal
+for left stick") and that calibration, or its reading of it, puts the centre half a range off.
+The right half uses its factory calibration and reads right. openSU's calibration not correcting a
+stick with an off-centre rest is a second fault, not yet traced.
