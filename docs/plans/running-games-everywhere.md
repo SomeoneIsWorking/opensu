@@ -36,8 +36,9 @@ Ideas the user raised after the busy-host refusal (issue 357), not yet designed:
   Android TV's openSU (openSU is not on the TV yet).
 - The same through a Chromecast: the Ally picks the game and holds the pad, Fedora runs and
   encodes it, the Chromecast only shows the picture. Frog Cast (`wails-cast`) already finds and
-  drives Chromecasts and downloads remotely. The default receiver buffers seconds, so play needs a
-  custom Cast receiver with a low-latency stream.
+  drives Chromecasts and downloads remotely. Its receiver is Shaka Player on the user's Vercel host;
+  Shaka's buffered DASH/HLS (1–3 s even in its low-latency modes) is too slow to play, so a game
+  needs a second receiver page there that plays a WebRTC stream.
 
 ## Progress
 
