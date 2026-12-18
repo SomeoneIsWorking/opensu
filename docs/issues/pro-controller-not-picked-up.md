@@ -156,3 +156,8 @@ Regression check, 2026-12-18 on the Ally, with knockoff Joy-Cons (L 88:10:67:67:
 log line for line (cals, IMU, player LED; the right one's home LED request goes unanswered under
 both), and a strong 1.5 s rumble played through the patched driver was felt by the player. Not
 covered: an official Pro Controller or Joy-Con.
+
+Both halves are needed (17:51 to 17:54, `scratch/348/isolate.sh`, each run a fresh reconnect from
+Home with hid-nintendo kept off): 11-byte requests with neutral rumble, three per run, two runs,
+none answered; 49-byte requests with zero rumble, the same, none answered; the control, 49 bytes
+with neutral rumble, was answered at the first request (36 ms).
