@@ -36,5 +36,12 @@ gives X from -32767 to -120 and Y from 120 to 32767, a circle of half the range 
 (-16400, 16400), clipped at 0. openSU passes a joined pair's sticks through unchanged, so the fault
 is before openSU: hid-nintendo applies the calibration stored in this knockoff ("using user cal
 for left stick") and that calibration, or its reading of it, puts the centre half a range off.
-The right half uses its factory calibration and reads right. openSU's calibration not correcting a
+openSU's calibration not correcting a
 stick with an off-centre rest is a second fault, not yet traced.
+
+Cause (2026-12-18): both halves answer an SPI read that starts inside a calibration block with
+0xFF (0x8012 and 0x6046 read 0xFF; 0x8010 and 0x603D give the data), and hid-nintendo read the
+left half's user calibration from 0x8012 and the right half's factory one from 0x6046. All-0xFF
+decodes to centre 4095, range 0 to 8190, which passes its check. Fixed in openSU OS's kernel fork
+(707425c6: each calibration read from the start of its block, as a Switch reads it); with it
+loaded on the Ally both sticks reach their whole travel and, calibrated in openSU, read round.
