@@ -150,3 +150,9 @@ run. Before sending: on fresh connections, first request 11-byte neutral alone, 
 alone, a few times each; drop a half that is not needed; and run the patched driver with any other
 Switch-protocol pad at hand (an official Pro Controller or Joy-Con, an 8BitDo) to show no
 regression, since the padding changes every rumble report for every pad.
+
+Regression check, 2026-12-18 on the Ally, with knockoff Joy-Cons (L 88:10:67:67:5F:F9, R
+86:10:67:67:72:5F), each reconnected fresh under the stock and the patched module: the same probe
+log line for line (cals, IMU, player LED; the right one's home LED request goes unanswered under
+both), and a strong 1.5 s rumble played through the patched driver was felt by the player. Not
+covered: an official Pro Controller or Joy-Con.
