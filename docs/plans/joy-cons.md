@@ -19,6 +19,8 @@ small pad of its own, held sideways.
 - The player chooses as on a Switch: L and R pressed together on a left and a right half joins them
   into one pad; SL and SR pressed together on a half makes it a sideways pad. Until then a half is
   waiting and plays nothing.
+- openSU also has a control of its own that splits a joined pair or joins two halves (the player,
+  2026-12-18), so the choice can be made or changed from openSU as well as from the pads.
 - A joined pair is one controller everywhere: openSU's menus, its virtual pad for games, opensu-pads'
   service pad, calibration and mapping keyed as one pad, gyro from either half.
 - A sideways half turns its stick and face buttons a quarter turn, so it plays like a small pad;
