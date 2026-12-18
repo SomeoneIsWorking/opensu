@@ -77,10 +77,14 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
   link itself (`Host is down`); the pad did not reconnect in a two-minute watch, so the kernel
   path stays untested. The Ally's `input.conf` is back to its shipped defaults.
 
+- Run again with the player pairing while watched (15:49): on the kernel's hidp, the pad
+  connected and hid-nintendo's probe timed out exactly as through uhid. BlueZ's userspace HID is
+  not the cause; the pad does not answer hid-nintendo's request for device info on any path. The
+  Ally's `input.conf` was put back to its shipped defaults after the run.
+
 ## Next
 
-Set `UserspaceHID=false` in `/etc/bluetooth/input.conf` on the Ally, restart bluetoothd, reconnect
-the controller and look for hid-nintendo's probe to pass and an input node openSU reads. If it
-does, the setting belongs in openSU OS's image. If it does not, compare what a Switch sends first
-(the clone may want the Switch's opening sequence) with hid-nintendo's probe; the Ally's kernel is
-openSU OS's own, so a quirk for this pad can go there, and upstream.
+The fix is in hid-nintendo, not openSU or BlueZ: a pad that answers no subcommand should still be
+read, through its plain 0x3F input reports, rather than left with no node. openSU OS builds its own
+kernel, so the change goes there first, then upstream to linux-input. What a Switch sends the pad
+first, which it does answer, would show whether a different opening sequence brings it up fully.
