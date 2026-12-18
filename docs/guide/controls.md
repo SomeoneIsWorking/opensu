@@ -123,7 +123,7 @@ Settings › Controls › Shortcuts lists every action with its keys; an action'
 combination), and Restore its keys puts back the shipped ones. Restore default shortcuts puts every
 key back. These are the menus' keys; over a game only Guide's and Back's are heard, to open and
 close the Guide menu, and those of the actions marked "Over a game too" (Quick settings, the volume,
-Close game and the rest), whose pad chords are on Controls › Guide chords. The Controls page's
+Close game and the rest), whose pad chords are on Controls › Global chords. The Controls page's
 Keyboard row picks the on-screen keyboard the text fields open.
 
 ## The Guide menu on Home and Library
@@ -226,10 +226,17 @@ After Done, Keep (or B) keeps it, Calibrate again measures again, and Undo puts 
 calibration before it, or none. X on a calibrated controller's row (Reset) forgets its
 calibration. Every reading while the screen is open, raw and as games get it, and the calibration saved, go to a file under `~/.local/state/opensu/calibration/` (the newest ten kept). Calibration is the only stick correction; there is no setting for it.
 
-## Guide chords
+## Global chords
 
-Settings › Controls › Guide chords opens the same card as a button mapping. Each chip on the
-controller is Guide and that button, with what the chord does beside it ("Nothing" when unbound);
+Global chords are openSU's own: always on, in its menus and over every game, whatever button mapping
+a game or level has (a button mapping's chords are separate and follow the levels). Settings ›
+Controls › Global chords opens the same card as a button mapping. Chords, on the strip under the
+controller, is the button they start from: Guide, Select, Start, L3, R3, a back button, or None (no
+global chords). Picking another moves the shipped chords and the player's own on the old one to it;
+None drops them. The pick is kept in `settings.json` (`shortcuts.chordButton`). Guide is the chord
+button by default, except on a ROG Ally, whose Guide reports a press and no hold: there it has none
+until one is picked, and Guide is a plain tap. Each chip on the controller is the held button and
+that one, with what the chord does beside it ("Nothing" when unbound);
 A on it puts up the picker on System functions: Quick settings, the volume, Close game, Save
 state, Load state, Reset game, Devices, Home, Downloads, Keyboard and Guide to the game, with
 Remove when the chord is set. Hold, on the strip under the controller, picks another button to

@@ -248,13 +248,24 @@ void scaleAndShortcuts(const fs::path& root) {
     expect(damagedFile.shortcuts ==
                ShortcutOverrides{{{Action::VolumeUp, {Combo{keys::F9}}}},
                                  {{Action::VolumeUp, {PadChord{Button::R2, Button::Up}}},
-                                  {Action::VolumeMute, {}}}},
+                                  {Action::VolumeMute, {}}},
+                                 {}},
            "an unknown action (Quit, which " OPENSU_DISPLAY_NAME
            " no longer has), a list that is not one, a "
            "clash and a bad chord are each dropped, the rest of a list kept");
 
     write(file, R"({"shortcuts": 3})");
     expect(store.load().shortcuts == ShortcutOverrides{}, "a damaged table keeps the shipped one");
+    write(file, R"({"shortcuts": {"chordButton": "select"}})");
+    expect(store.load().shortcuts.chordButton == Button::Select, "the chord button is read");
+    write(file, R"({"shortcuts": {"chordButton": "none"}})");
+    expect(store.load().shortcuts.chordButton == Button::None, "none is no chord button");
+    write(file, R"({"shortcuts": {"chordButton": "a"}})");
+    expect(!store.load().shortcuts.chordButton, "a button chords cannot start from is dropped");
+    Settings picked;
+    picked.shortcuts.chordButton = Button::L4;
+    expect(store.save(picked, error) && store.load().shortcuts.chordButton == Button::L4,
+           "and saved");
 }
 
 void wineChoices(const fs::path& root) {

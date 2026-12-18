@@ -26,6 +26,7 @@ constexpr std::string_view emulatorSetting = "mapping.emulator.";
 constexpr std::string_view steamSetting = "mapping.steamInput";
 constexpr std::string_view guideChordsSetting = "mapping.guideChords";
 constexpr std::string_view heldRow = "hold";
+constexpr std::string_view chordButtonRow = "chordButton";
 constexpr std::string_view gyroRow = "gyro";
 constexpr std::string_view listeningPrompt = "Hold a button, then press another";
 constexpr std::string_view steamRefusal =
@@ -111,8 +112,8 @@ void MappingEditor::openGlobal() {
 }
 
 void MappingEditor::openGuideChords() {
-    held_ = Button::Guide;
-    open(Target{{settings::Layer{}}, "Guide chords", 0, false, true});
+    held_ = shell_.chordButton() == Button::None ? Button::Guide : shell_.chordButton();
+    open(Target{{settings::Layer{}}, "Global chords", 0, false, true});
 }
 
 std::vector<std::string> MappingEditor::levelNames() const {
@@ -163,7 +164,7 @@ input::ButtonMap MappingEditor::shown() const {
 
 std::string MappingEditor::note() const {
     if (target_.guideChords) {
-        return OPENSU_DISPLAY_NAME "'s own chords, in its menus and over every game";
+        return OPENSU_DISPLAY_NAME "'s own chords, always on: in its menus and over every game";
     }
     if (steamInputHasIt()) {
         return "Steam Input has this game, so no mapping applies. " OPENSU_DISPLAY_NAME
@@ -295,6 +296,13 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
 
 std::vector<ui::MappingItem> MappingEditor::guideChordItems() const {
     std::vector<ui::MappingItem> items;
+    ui::MappingItem chordButton;
+    chordButton.id = chordButtonRow;
+    chordButton.label = "Chords";
+    chordButton.value = shell_.chordButton() == Button::None
+                            ? "None"
+                            : input::buttonLabel(shell_.chordButton(), back_);
+    items.push_back(std::move(chordButton));
     ui::MappingItem held;
     held.id = heldRow;
     held.label = "Hold";
@@ -494,7 +502,15 @@ std::string MappingEditor::gyroCaveat() const {
 }
 
 void MappingEditor::runGuideChordItem(const ui::MappingItem& item) {
-    if (item.id == heldRow) {
+    if (item.id == chordButtonRow) {
+        picking_ = ChordButtonPick{};
+        MappingOffer offer = MappingOffer::forChordButton(back_);
+        const Button button = shell_.chordButton();
+        ui::MappingPick offered =
+            offer.pick({}, "Chord button",
+                       button == Button::None ? input::PadOutput{} : input::PadOutput{button});
+        pick(std::move(offer), std::move(offered));
+    } else if (item.id == heldRow) {
         picking_ = Held{};
         MappingOffer offer = MappingOffer::forHeld(back_);
         ui::MappingPick offered = offer.pick({}, "Hold", input::PadOutput{held_});
@@ -581,6 +597,12 @@ void MappingEditor::choose() {
         if (const auto* buttons = std::get_if<input::PadOutput>(&*choice);
             buttons != nullptr && !buttons->empty()) {
             held_ = *buttons->begin();
+        }
+    } else if (choice && std::holds_alternative<ChordButtonPick>(picking_)) {
+        if (const auto* buttons = std::get_if<input::PadOutput>(&*choice)) {
+            shellChords_.setChordButton(buttons->empty() ? Button::None : *buttons->begin());
+            held_ = shell_.chordButton() == Button::None ? held_ : shell_.chordButton();
+            hooks_.changed();
         }
     } else if (const auto* button = std::get_if<Button>(&picking_); choice && button != nullptr) {
         edit([&](input::ButtonMap& map) -> std::string {
@@ -752,8 +774,8 @@ std::optional<ui::SettingsCategory> MappingEditor::settingsPage(std::string_view
 }
 
 ui::SettingsRow MappingEditor::guideChordsRow() const {
-    return ui::makeRow(std::string{guideChordsSetting}, ui::RowKind::Action, "Guide chords",
-                       "Guide + a button, in the menus and over a game",
+    return ui::makeRow(std::string{guideChordsSetting}, ui::RowKind::Action, "Global chords",
+                       "The chord button + a button, always on: in the menus and over a game",
                        std::to_string(shell_.chords().size()));
 }
 

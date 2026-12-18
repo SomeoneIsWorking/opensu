@@ -8,9 +8,10 @@
 // under it applies, or takes an inherited chord away there. A button's or chord's output is picked
 // from the page's tabbed tiles (`MappingOffer`); a chord is added by holding a button and pressing
 // another (`ChordCapture`), then picking what it does. While Steam Input has a game, its mapping is
-// refused and the page says why. The same page sets the Guide chords, the shell's own
-// (`openGuideChords`): each board chip is the held button (Guide unless another is chosen) plus
-// that one, picked from System functions and kept through `ShortcutEditor`.
+// refused and the page says why. The same page sets the global chords, the shell's own, active
+// whatever game or level (`openGuideChords`): the chord button they start from (Guide, another,
+// or none), and each board chip is the held button (the chord button unless another is chosen)
+// plus that one, picked from System functions and kept through `ShortcutEditor`.
 #pragma once
 
 #include <functional>
@@ -133,9 +134,13 @@ class MappingEditor {
         /// The Guide chords, the shell's, rather than a mapping.
         bool guideChords{false};
     };
-    /// Picking the button the Guide chords on the board are held on.
+    /// Picking the button the chords on the board are held on.
     struct Held {
         bool operator==(const Held&) const = default;
+    };
+    /// Picking the button the global chords start from.
+    struct ChordButtonPick {
+        bool operator==(const ChordButtonPick&) const = default;
     };
     /// Picking the gyro mouse's speed.
     struct Speed {
@@ -211,7 +216,8 @@ class MappingEditor {
     ChordCapture capture_;
     /// What the picker up picks for: a button, a chord, the Guide chords' held button, or the
     /// game's Steam Input.
-    std::variant<std::monostate, gamepad::Button, input::PadChord, Held, Speed> picking_;
+    std::variant<std::monostate, gamepad::Button, input::PadChord, Held, ChordButtonPick, Speed>
+        picking_;
     bool pickingSteam_{false};
     MappingOffer offer_;
     /// The button the Guide chords on the board are held on.

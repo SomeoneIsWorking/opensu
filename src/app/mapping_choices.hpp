@@ -72,6 +72,9 @@ class MappingOffer {
     /// The button a Guide chord is held on: Guide, the pad buttons, then the back buttons `back`
     /// names.
     [[nodiscard]] static MappingOffer forHeld(input::BackNames back);
+    /// The button the global chords start from: none, then `input::chordButtonChoices` (the back
+    /// buttons among them only as `back` names them).
+    [[nodiscard]] static MappingOffer forChordButton(input::BackNames back);
     /// The gyro mouse's speeds (`input::gyroMouseSpeeds`).
     [[nodiscard]] static MappingOffer forGyroSpeed();
 

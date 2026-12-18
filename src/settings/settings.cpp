@@ -68,6 +68,9 @@ constexpr const char* menuMusicKey = "menuMusic";
 constexpr const char* shortcutsKey = "shortcuts";
 constexpr const char* shortcutKeysKey = "keys";
 constexpr const char* shortcutPadsKey = "pads";
+constexpr const char* shortcutChordButtonKey = "chordButton";
+/// The chord button's spelling when there is none.
+constexpr std::string_view noChordButton = "none";
 constexpr const char* installFoldersKey = "installFolders";
 constexpr const char* defaultFolderKey = "default";
 constexpr const char* pluginsKey = "plugins";
@@ -328,10 +331,24 @@ class Reader {
             reject(name, *found, "using the shipped shortcuts");
             return;
         }
-        input::Shortcuts table;
+        input::ShortcutOverrides seed;
+        std::vector<std::string> refusals;
+        if (const auto chordButton = found->find(shortcutChordButtonKey);
+            chordButton != found->end()) {
+            const std::string spelling =
+                chordButton->is_string() ? chordButton->get<std::string>() : std::string{};
+            const gamepad::Button button = gamepad::buttonNamed(spelling);
+            if (spelling == noChordButton || std::ranges::find(input::chordButtonChoices, button) !=
+                                                 input::chordButtonChoices.end()) {
+                seed.chordButton = button;
+            } else {
+                refusals.push_back(std::string{shortcutChordButtonKey} +
+                                   ": not a button chords can start from");
+            }
+        }
+        input::Shortcuts table{seed};
         const json keys = found->value(shortcutKeysKey, json::object());
         const json pads = found->value(shortcutPadsKey, json::object());
-        std::vector<std::string> refusals;
         const auto listed = [&refusals](const std::string& spelling, const json& entry) {
             const std::optional<input::Action> action = input::actionOf(spelling);
             if (!action) {
@@ -771,6 +788,12 @@ json documentOf(const Settings& settings) {
         }
         shortcutPads[std::string{input::spelling(action)}] = std::move(list);
     }
+    json shortcuts = {{shortcutKeysKey, shortcutKeys}, {shortcutPadsKey, shortcutPads}};
+    if (const std::optional<gamepad::Button> button = settings.shortcuts.chordButton) {
+        shortcuts[shortcutChordButtonKey] = *button == gamepad::Button::None
+                                                ? std::string{noChordButton}
+                                                : std::string{gamepad::name(*button)};
+    }
     json home = json::object();
     for (const auto& [item, choice] : settings.home.entries()) {
         home[item] = std::string{library::key(choice)};
@@ -789,55 +812,54 @@ json documentOf(const Settings& settings) {
     for (const auto& [game, runner] : settings.wineRunnerPins) {
         pins[game] = runner.string();
     }
-    json document{
-        {libraryModeKey, std::string{library::key(settings.libraryMode)}},
-        {pinLibraryDockKey, settings.pinLibraryDock},
-        {embeddedRunnerKey, settings.embeddedRunner},
-        {iconSizeKey, settings.iconSize},
-        {sortKey, std::string{library::key(settings.view.sort)}},
-        {installedOnlyKey, settings.view.installedOnly},
-        {sourceKey, settings.view.source},
-        {hiddenKey, settings.hidden.keys()},
-        {homeKey, home},
-        {foldersKey, playerFolders},
-        {folderTabsKey, settings.folders.tabs()},
-        {versionsKey, {{"default", settings.versionDefaults.ids()}}},
-        {lastPlayedKey, settings.lastPlayed.entries()},
-        {uiSoundsKey, settings.uiSounds},
-        {romFoldersKey, listOf(settings.romFolders)},
-        {findRomFoldersKey, settings.findRomFolders},
-        {gameFoldersKey, listOf(settings.gameFolders)},
-        {steamRootsKey, listOf(settings.steamRoots)},
-        {installFoldersKey, folders},
-        {uiScaleKey, settings.uiScale},
-        {portraitKey, settings.portrait},
-        {std::string{keyboardStyleKey}, std::string{input::key(settings.keyboardStyle)}},
-        {realWiiRemotesKey, settings.realWiiRemotes},
-        {ringLightColourKey, settings.ringLightColour},
-        {ringLightBrightnessKey, settings.ringLightBrightness},
-        {nightLightKey, std::string{key(settings.nightLight)}},
-        {consoleThemeKey, settings.consoleTheme},
-        {interfaceThemeKey, settings.interfaceTheme},
-        {lanNameKey, settings.lanName},
-        {streamMeterKey, settings.streamMeter},
-        {lanShareGamesKey, settings.lanShareGames},
-        {onlineStunServersKey, settings.onlineStunServers},
-        {onlineLobbyRelaysKey, settings.onlineLobbyRelays},
-        {onlineLobbyServerKey, settings.onlineLobbyServer},
-        {onlineZeroTierKey, settings.onlineZeroTier},
-        {onlineZeroTierRootsKey, settings.onlineZeroTierRoots.string()},
-        {saveShareKey, std::string{key(settings.saveShare)}},
-        {saveShareFolderKey, settings.saveShareFolder.string()},
-        {saveShareUrlKey, settings.saveShareUrl},
-        {saveShareUserKey, settings.saveShareUser},
-        {menuMusicKey, settings.menuMusic},
-        {wineRunnerKey, settings.wineRunner.string()},
-        {ownWinePrefixKey, settings.ownWinePrefixes.ids()},
-        {windowsBuildKey, settings.windowsBuilds},
-        {wineRunnerPinsKey, pins},
-        {screenSinksKey, settings.screenSinks},
-        {keepGeProtonKey, settings.keepGeProtonCurrent},
-        {shortcutsKey, {{shortcutKeysKey, shortcutKeys}, {shortcutPadsKey, shortcutPads}}}};
+    json document{{libraryModeKey, std::string{library::key(settings.libraryMode)}},
+                  {pinLibraryDockKey, settings.pinLibraryDock},
+                  {embeddedRunnerKey, settings.embeddedRunner},
+                  {iconSizeKey, settings.iconSize},
+                  {sortKey, std::string{library::key(settings.view.sort)}},
+                  {installedOnlyKey, settings.view.installedOnly},
+                  {sourceKey, settings.view.source},
+                  {hiddenKey, settings.hidden.keys()},
+                  {homeKey, home},
+                  {foldersKey, playerFolders},
+                  {folderTabsKey, settings.folders.tabs()},
+                  {versionsKey, {{"default", settings.versionDefaults.ids()}}},
+                  {lastPlayedKey, settings.lastPlayed.entries()},
+                  {uiSoundsKey, settings.uiSounds},
+                  {romFoldersKey, listOf(settings.romFolders)},
+                  {findRomFoldersKey, settings.findRomFolders},
+                  {gameFoldersKey, listOf(settings.gameFolders)},
+                  {steamRootsKey, listOf(settings.steamRoots)},
+                  {installFoldersKey, folders},
+                  {uiScaleKey, settings.uiScale},
+                  {portraitKey, settings.portrait},
+                  {std::string{keyboardStyleKey}, std::string{input::key(settings.keyboardStyle)}},
+                  {realWiiRemotesKey, settings.realWiiRemotes},
+                  {ringLightColourKey, settings.ringLightColour},
+                  {ringLightBrightnessKey, settings.ringLightBrightness},
+                  {nightLightKey, std::string{key(settings.nightLight)}},
+                  {consoleThemeKey, settings.consoleTheme},
+                  {interfaceThemeKey, settings.interfaceTheme},
+                  {lanNameKey, settings.lanName},
+                  {streamMeterKey, settings.streamMeter},
+                  {lanShareGamesKey, settings.lanShareGames},
+                  {onlineStunServersKey, settings.onlineStunServers},
+                  {onlineLobbyRelaysKey, settings.onlineLobbyRelays},
+                  {onlineLobbyServerKey, settings.onlineLobbyServer},
+                  {onlineZeroTierKey, settings.onlineZeroTier},
+                  {onlineZeroTierRootsKey, settings.onlineZeroTierRoots.string()},
+                  {saveShareKey, std::string{key(settings.saveShare)}},
+                  {saveShareFolderKey, settings.saveShareFolder.string()},
+                  {saveShareUrlKey, settings.saveShareUrl},
+                  {saveShareUserKey, settings.saveShareUser},
+                  {menuMusicKey, settings.menuMusic},
+                  {wineRunnerKey, settings.wineRunner.string()},
+                  {ownWinePrefixKey, settings.ownWinePrefixes.ids()},
+                  {windowsBuildKey, settings.windowsBuilds},
+                  {wineRunnerPinsKey, pins},
+                  {screenSinksKey, settings.screenSinks},
+                  {keepGeProtonKey, settings.keepGeProtonCurrent},
+                  {shortcutsKey, shortcuts}};
     json plugins = json::object();
     for (const auto& [id, choice] : settings.plugins) {
         plugins[id] = {{enabledKey, choice.enabled}, {grantedKey, choice.granted}};

@@ -113,11 +113,19 @@ struct KeyBinding {
     Combo combo;
 };
 
+/// The buttons the global chords may start from; `None` (no global chords) is offered beside them.
+inline constexpr std::array chordButtonChoices{
+    gamepad::Button::Guide, gamepad::Button::Select, gamepad::Button::Start,
+    gamepad::Button::L3,    gamepad::Button::R3,     gamepad::Button::L4,
+    gamepad::Button::R4,    gamepad::Button::L5,     gamepad::Button::R5};
+
 /// The player's changes to the defaults: an action's whole list of keys, and of pad chords, in
-/// place of the shipped one; an empty list leaves it none.
+/// place of the shipped one; an empty list leaves it none. `chordButton` is the button the global
+/// chords start from in place of the machine's, `None` for none.
 struct ShortcutOverrides {
     std::map<Action, std::vector<Combo>> keys;
     std::map<Action, std::vector<PadChord>> pads;
+    std::optional<gamepad::Button> chordButton;
 
     bool operator==(const ShortcutOverrides&) const = default;
 };
@@ -133,7 +141,10 @@ using HeldKeys = std::map<int, Action>;
 
 class Shortcuts {
   public:
-    explicit Shortcuts(ShortcutOverrides overrides = {});
+    /// `machineChordButton` is where the shipped chords start unless the player picks another:
+    /// Guide, or `None` on a machine whose Guide reports no hold.
+    explicit Shortcuts(ShortcutOverrides overrides = {},
+                       gamepad::Button machineChordButton = gamepad::Button::Guide);
 
     [[nodiscard]] const ShortcutOverrides& overrides() const noexcept {
         return overrides_;
@@ -151,6 +162,10 @@ class Shortcuts {
     /// Every pad chord, in action order.
     [[nodiscard]] std::span<const ChordBinding> chords() const noexcept {
         return pads_;
+    }
+    /// The button the global chords start from; `None` when there are none.
+    [[nodiscard]] gamepad::Button chordButton() const noexcept {
+        return overrides_.chordButton.value_or(machineChordButton_);
     }
     /// Every chord held on `modifier`, in action order.
     [[nodiscard]] std::vector<ChordBinding> chordsOn(gamepad::Button modifier) const;
@@ -177,6 +192,10 @@ class Shortcuts {
     /// refused.
     [[nodiscard]] std::string addChord(Action action, const PadChord& chord);
     void removeChord(Action action, const PadChord& chord);
+    /// Makes `button` the chord button: the shipped chords and the player's own on the old one
+    /// move to it (`None` drops them). Empty when done, else why it is refused: not a
+    /// `chordButtonChoices` button, or a moved chord would clash.
+    [[nodiscard]] std::string setChordButton(gamepad::Button button);
     /// Puts the action's keys back to the shipped ones.
     void resetKeys(Action action);
     /// Puts the action's pad chords back to the shipped ones.
@@ -192,6 +211,7 @@ class Shortcuts {
     void setChords(Action action, std::vector<PadChord> chords);
 
     ShortcutOverrides overrides_;
+    gamepad::Button machineChordButton_;
     std::vector<KeyBinding> bindings_;
     std::vector<ChordBinding> pads_;
 };

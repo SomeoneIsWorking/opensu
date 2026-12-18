@@ -77,6 +77,16 @@ void ShortcutEditor::removeChord(input::Action action, const input::PadChord& ch
     done(std::string{input::label(action)} + ": " + input::describe(chord, back_) + " removed");
 }
 
+void ShortcutEditor::setChordButton(gamepad::Button button) {
+    if (const std::string refused = shortcuts_.setChordButton(button); !refused.empty()) {
+        say_(refused, true);
+        return;
+    }
+    done(button == gamepad::Button::None
+             ? std::string{"No chord button: the global chords are off"}
+             : "The global chords start from " + input::buttonLabel(button, back_));
+}
+
 void ShortcutEditor::resetKeys(std::optional<input::Action> action) {
     if (action) {
         shortcuts_.resetKeys(*action);

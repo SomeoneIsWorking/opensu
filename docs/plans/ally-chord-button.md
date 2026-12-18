@@ -1,7 +1,7 @@
 ---
 id: 342
 title: No Guide chords on the Ally; the global chord button is the player's choice
-status: planned
+status: done
 created: 2026-12-18
 ---
 
@@ -34,3 +34,17 @@ chords only.
 
 On the Ally, a game in front: Guide opens the Guide menu at once; the chosen chord button plus a
 partner plays the chord; holding it shows its chord list.
+
+## Status
+
+Built 2026-12-18. The Guide long press's latch is gone from `gamepad/pad_translator` (the Ally's
+long press does nothing). `input::Shortcuts` starts the shipped chords from the chord button
+(`chordButton`: the player's pick, else Guide, or none on a ROG Ally), and `setChordButton` moves
+the chords on the old one, refusing a clash. Settings › Controls › Global chords (the page Guide
+chords was) has a Chords chip on its strip that picks it from Guide, Select, Start, L3, R3, the
+back buttons or Nothing, kept as `shortcuts.chordButton` in `settings.json`.
+
+Shown on the Ally 2026-12-18 in openSU's session: Global chords opens with Chords · None, its
+picker on Nothing with Guide, Select, Start, L3, R3, M2 and M1 offered. Guide's tap and a chord on
+a picked button are for the player to try on the device; the chord rule itself is unchanged and
+tested (`shortcuts_test`, `chord_gate_test`).

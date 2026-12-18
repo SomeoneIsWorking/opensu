@@ -122,7 +122,7 @@ without one.
 
 Keyboard in the Guide menu's places (the quick menu, Guide + A, is the same menu), offered over a
 game running here when openSU runs inside Gamescope (`typesIntoGames`), or the Keyboard chord
-(Guide + X, Steam's, changed in Settings › Controls › Guide chords) opens the keyboard over the game:
+(Guide + X, Steam's, changed in Settings › Controls › Global chords) opens the keyboard over the game:
 `ShellApp::openGameKeyboard` opens `GameTyping` on openSU's own `DISPLAY`, Gamescope's Xwayland,
 the first time, and `KeyboardPad::openOverGame` opens the keyboard in the chosen style. A remote
 game and openSU outside Gamescope are refused with a toast.

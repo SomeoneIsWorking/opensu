@@ -224,6 +224,23 @@ MappingOffer MappingOffer::forShellChord(bool removable) {
     return offer;
 }
 
+MappingOffer MappingOffer::forChordButton(input::BackNames back) {
+    MappingOffer offer;
+    offer.back_ = back;
+    const std::size_t pad = offer.addTab(controllerTab);
+    offer.add(input::PadOutput{}, pad, 0);
+    for (const Button button : input::chordButtonChoices) {
+        const bool backButton = button == Button::L4 || button == Button::R4 ||
+                                button == Button::L5 || button == Button::R5;
+        if (backButton &&
+            std::ranges::find(back, button, &gamepad::BackButton::button) == back.end()) {
+            continue;
+        }
+        offer.add(input::PadOutput{button}, pad, backButton ? 2 : 1);
+    }
+    return offer;
+}
+
 MappingOffer MappingOffer::forHeld(input::BackNames back) {
     MappingOffer offer;
     offer.back_ = back;

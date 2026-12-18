@@ -53,6 +53,9 @@ class ShortcutEditor {
     void bindChord(const input::PadChord& chord, input::Action action);
     void removeKey(input::Action action, const input::Combo& combo);
     void removeChord(input::Action action, const input::PadChord& chord);
+    /// Makes `button` the chord button the global chords start from (`None`: none), or says why
+    /// not.
+    void setChordButton(gamepad::Button button);
     /// Puts `action`'s keys, or every action's, back as shipped; pad chords stay.
     void resetKeys(std::optional<input::Action> action = std::nullopt);
     /// Puts `action`'s pad chords, or every action's, back as shipped; keys stay.

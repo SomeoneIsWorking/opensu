@@ -1389,12 +1389,6 @@ void EvdevPads::run(const std::stop_token& stop) {
         if (reader_ == PadReader::Shell && !borrowed_ && !serviceDir_.empty()) {
             wakeAt = wakeAt ? std::min(*wakeAt, borrowAt_) : borrowAt_;
         }
-        for (const auto& pad : pads_) {
-            // A Guide long press's hold lets go on time, with nothing read.
-            if (const auto ends = pad->translator.latchEnds()) {
-                wakeAt = wakeAt ? std::min(*wakeAt, *ends) : *ends;
-            }
-        }
         int timeout = -1;
         if (wakeAt) {
             const auto due = *wakeAt - std::chrono::steady_clock::now();
@@ -1637,19 +1631,6 @@ void EvdevPads::run(const std::stop_token& stop) {
             }
             if (pad.live) {
                 write(pad, forward);
-            }
-        }
-        for (const auto& pad : pads_) {
-            if (const auto ends = pad->translator.latchEnds(); ends && *ends <= now) {
-                std::vector<PadEvent> forward;
-                const std::size_t before = events.size();
-                pad->translator.expire(forward, events, now);
-                for (std::size_t i = before; i < events.size(); ++i) {
-                    events[i].source = pad->id();
-                }
-                if (pad->live) {
-                    write(*pad, forward);
-                }
             }
         }
         for (const std::size_t i : extensionGone) {

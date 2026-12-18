@@ -87,7 +87,10 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
                containment_,
                gameDisplay_.environment()},
       signIn_{StoreSignIn::Options{.dataDir = environment_.dataDir}} {
-    shell_.shortcuts() = input::Shortcuts{preferences_.values().shortcuts};
+    // The ROG Ally's Guide reports no hold, so its chords start from no button unless picked.
+    shell_.shortcuts() =
+        input::Shortcuts{preferences_.values().shortcuts,
+                         device::rogAlly() ? gamepad::Button::None : gamepad::Button::Guide};
     saveSharing_.share(preferences_.values());
     // input-sound.md 3.4: Navigation for a focus move or a press, Close for a page dismissed.
     shell_.screens().navigator().setSounds(

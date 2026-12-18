@@ -243,6 +243,37 @@ void padChordsAreAddedAndRemoved() {
     expect(s.overrides() == ShortcutOverrides{}, "reset puts back the defaults");
 }
 
+void theChordButtonMovesTheGlobalChords() {
+    Shortcuts s;
+    expect(s.chordButton() == Button::Guide, "Guide starts the chords by default");
+    expect(s.addChord(Action::Devices, PadChord{Button::Guide, Button::B}).empty() &&
+               s.addChord(Action::Home, PadChord{Button::L2, Button::B}).empty(),
+           "a chord of the player's on Guide and one on L2");
+    expect(s.setChordButton(Button::L4).empty() && s.chordButton() == Button::L4 &&
+               s.chordsOf(Action::QuickMenu) == std::vector<PadChord>{{Button::L4, Button::A}} &&
+               s.chordsOf(Action::Devices) == std::vector<PadChord>{{Button::L4, Button::B}} &&
+               s.chordsOf(Action::Home) == std::vector<PadChord>{{Button::L2, Button::B}} &&
+               s.chordsOn(Button::Guide).empty(),
+           "a new chord button takes the shipped chords and the player's own on the old one");
+    expect(!s.setChordButton(Button::A).empty() && s.chordButton() == Button::L4,
+           "a face button cannot start them");
+    expect(s.addChord(Action::Downloads, PadChord{Button::Select, Button::Up}).empty() &&
+               !s.setChordButton(Button::Select).empty() && s.chordButton() == Button::L4,
+           "a move that would make two chords one is refused");
+    expect(s.setChordButton(Button::None).empty() && s.chordButton() == Button::None &&
+               s.chordsOf(Action::QuickMenu).empty() && s.chordsOf(Action::Devices).empty() &&
+               s.chordsOf(Action::Home) == std::vector<PadChord>{{Button::L2, Button::B}},
+           "none turns the global chords off and leaves chords on other buttons");
+    const Shortcuts ally{{}, Button::None};
+    expect(ally.chordButton() == Button::None && ally.chordsOf(Action::QuickMenu).empty(),
+           "a machine whose Guide reports no hold ships none");
+    ShortcutOverrides picked;
+    picked.chordButton = Button::Select;
+    expect(Shortcuts{picked, Button::None}.chordsOf(Action::Keyboard) ==
+               std::vector<PadChord>{{Button::Select, Button::X}},
+           "the player's pick wins over the machine's");
+}
+
 void quickMenuHasItsDefaults() {
     const Shortcuts s;
     expect(s.chordsOf(Action::QuickMenu) == std::vector<PadChord>{{Button::Guide, Button::A}},
@@ -497,6 +528,7 @@ int main() try {
     triggersAreTheBoundChords();
     guideIsATapOrAModifier();
     quickMenuHasItsDefaults();
+    theChordButtonMovesTheGlobalChords();
     chordsOnAModifier();
     aLongHoldIsReportedUntilItEnds();
     gameChordsJoinTheShells();

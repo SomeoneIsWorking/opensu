@@ -1445,13 +1445,13 @@ void guideChordsOpenOnTheMappingCard(const fs::path& root) {
     Rig rig{root / "chords"};
     rig.controller.open();
     rig.enter("Controls");
-    expect(rig.rowOf("mapping.guideChords").label == "Guide chords" &&
+    expect(rig.rowOf("mapping.guideChords").label == "Global chords" &&
                rig.rowOf("mapping.guideChords").value ==
                    std::to_string(rig.shortcuts.chords().size()),
-           "Controls' Guide chords row counts the chords");
+           "Controls' Global chords row counts the chords");
     rig.focus("mapping.guideChords");
     rig.act(Button::A);
-    expect(rig.mappings.active() && rig.mappingPage.title() == "Guide chords" &&
+    expect(rig.mappings.active() && rig.mappingPage.title() == "Global chords" &&
                rig.mappingPage.focusName() == "button.a",
            "A opens them on the mapping card, as Button mapping opens a mapping");
     rig.mappings.runItem("button.b");

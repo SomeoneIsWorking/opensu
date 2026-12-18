@@ -662,9 +662,9 @@ void settingsControlsHoldsTheOtherScopes(const fs::path& dir) {
 void guideChordsAreSetOnTheSameCard(const fs::path& dir) {
     Rig rig{dir};
     rig.editor.runSetting("mapping.guideChords", 0);
-    expect(rig.editor.active() && rig.page.title() == "Guide chords" &&
+    expect(rig.editor.active() && rig.page.title() == "Global chords" &&
                rig.page.focusName() == "button.a",
-           "Guide chords open on the mapping card");
+           "Global chords open on the mapping card");
     expect(rig.row("hold").value == "Guide" && rig.row("button.a").value == "Quick settings" &&
                rig.row("button.a").changed && rig.row("button.x").value == "Keyboard" &&
                rig.row("button.y").value == "Guide to the game" &&
@@ -743,6 +743,17 @@ void guideChordsAreSetOnTheSameCard(const fs::path& dir) {
                                         return item.id == "reset";
                                     }),
            "Restore default chords puts the shipped ones back");
+
+    rig.focus("chordButton");
+    rig.editor.act(Button::A);
+    expect(rig.page.picker().label == "Chord button" && rig.current() == "Guide",
+           "Chord button puts up the buttons the global chords may start from, on Guide");
+    rig.choose("Start");
+    expect(rig.shortcuts.chordButton() == Button::Start &&
+               rig.row("chordButton").value == "Start" && rig.row("hold").value == "Start" &&
+               rig.row("button.a").value == "Quick settings" &&
+               settings::Store{dir / "settings.json"}.load().shortcuts.chordButton == Button::Start,
+           "picking Start moves the global chords there, kept in the settings file");
 }
 
 void anAllyNamesItsTwoBackButtons(const fs::path& dir) {

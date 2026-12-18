@@ -161,23 +161,7 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
             return;
         }
         const bool pressed = in.value != 0;
-        if (in.code == KEY_PROG2) {
-            // A handheld's Guide held past its threshold, reported once with no release (the ROG
-            // Ally's): Guide is held for the next button, which plays its chord.
-            if (pressed && !guideLatched_) {
-                guideLatched_ = true;
-                keys_[Button::Guide] = true;
-                control(Button::Guide, true, edges);
-            }
-            if (pressed && latchHeld_.empty()) {
-                latchEnds_ = at + latchFirst;
-            }
-        } else if (in.code == BTN_MODE && guideLatched_) {
-            // A Guide tap lets the held Guide go.
-            if (!pressed) {
-                releaseLatch(edges);
-            }
-        } else if (in.code == BTN_MODE) {
+        if (in.code == BTN_MODE) {
             keys_[Button::Guide] = pressed;
             control(Button::Guide, pressed, edges);
         } else if (in.code == KEY_PROG1) {
@@ -254,42 +238,6 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
             hatControls({EV_ABS, in.code, std::clamp(in.value, -1, 1)}, edges);
         }
     }
-    followLatch(edges, at);
-    gate(forwarding_ == Forwarding::Game ? standIn_.feed(edges, at) : edges, forward, controls, at);
-}
-
-void PadTranslator::followLatch(const std::vector<Event>& edges, ChordGate::Clock::time_point at) {
-    if (!guideLatched_) {
-        return;
-    }
-    for (const Event& edge : edges) {
-        if (edge.kind != Event::Kind::Button || edge.button == Button::Guide) {
-            continue;
-        }
-        if (edge.pressed) {
-            latchHeld_.insert(edge.button);
-            latchEnds_.reset();
-        } else if (latchHeld_.erase(edge.button) > 0 && latchHeld_.empty()) {
-            latchEnds_ = at + latchBetween;
-        }
-    }
-}
-
-void PadTranslator::releaseLatch(std::vector<Event>& edges) {
-    guideLatched_ = false;
-    latchHeld_.clear();
-    latchEnds_.reset();
-    keys_[Button::Guide] = false;
-    control(Button::Guide, false, edges);
-}
-
-void PadTranslator::expire(std::vector<PadEvent>& forward, std::vector<Event>& controls,
-                           ChordGate::Clock::time_point at) {
-    if (!guideLatched_ || !latchEnds_ || at < *latchEnds_) {
-        return;
-    }
-    std::vector<Event> edges;
-    releaseLatch(edges);
     gate(forwarding_ == Forwarding::Game ? standIn_.feed(edges, at) : edges, forward, controls, at);
 }
 

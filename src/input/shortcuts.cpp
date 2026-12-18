@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <iterator>
 #include <type_traits>
 
 #include "keyboard_bindings.hpp"
@@ -166,8 +167,50 @@ std::string describe(const PadChord& chord, BackNames back) {
     return buttonLabel(chord.modifier, back) + " + " + buttonLabel(chord.trigger, back);
 }
 
-Shortcuts::Shortcuts(ShortcutOverrides overrides) : overrides_{std::move(overrides)} {
+Shortcuts::Shortcuts(ShortcutOverrides overrides, Button machineChordButton)
+    : overrides_{std::move(overrides)}, machineChordButton_{machineChordButton} {
     build();
+}
+
+std::string Shortcuts::setChordButton(Button button) {
+    if (button != Button::None &&
+        std::ranges::find(chordButtonChoices, button) == chordButtonChoices.end()) {
+        return buttonLabel(button) + " cannot start the chords";
+    }
+    const Button old = chordButton();
+    ShortcutOverrides next = overrides_;
+    next.chordButton = button;
+    for (auto& [action, chords] : next.pads) {
+        if (button == Button::None) {
+            std::erase_if(chords, [old](const PadChord& chord) {
+                return chord.modifier == old;
+            });
+            continue;
+        }
+        for (PadChord& chord : chords) {
+            if (chord.modifier == old) {
+                chord.modifier = button;
+            }
+        }
+    }
+    const Shortcuts moved{std::move(next), machineChordButton_};
+    for (auto binding = moved.pads_.begin(); binding != moved.pads_.end(); ++binding) {
+        if (binding->chord.modifier == binding->chord.trigger) {
+            return buttonLabel(button) + " is in " + std::string{label(binding->action)} +
+                   "'s chord already";
+        }
+        const auto clash =
+            std::find_if(std::next(binding), moved.pads_.end(), [&](const ChordBinding& other) {
+                return other.chord == binding->chord && other.action != binding->action;
+            });
+        if (clash != moved.pads_.end()) {
+            return describe(binding->chord) + " would be both " +
+                   std::string{label(binding->action)} + " and " +
+                   std::string{label(clash->action)};
+        }
+    }
+    *this = moved;
+    return {};
 }
 
 void Shortcuts::build() {
@@ -191,9 +234,10 @@ void Shortcuts::build() {
             }
             continue;
         }
+        const Button modifier = chordButton();
         for (const DefaultPad& pad : defaultPads) {
-            if (pad.action == action) {
-                pads_.push_back(ChordBinding{action, pad.chord});
+            if (pad.action == action && modifier != Button::None) {
+                pads_.push_back(ChordBinding{action, PadChord{modifier, pad.chord.trigger}});
             }
         }
     }
