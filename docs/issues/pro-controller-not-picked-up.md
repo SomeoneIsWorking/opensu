@@ -102,9 +102,16 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
   request at most twice, 2 s apart, as 11-byte reports, and gets no answer to either; the hand
   probe's second request, 1.5 s after the first and 49 bytes long, was answered.
 
+- On a reconnect the pad answers nothing (16:07, `scratch/348/probe_len.py`): five 11-byte and three
+  49-byte device-info requests, 2 s apart, got no reply and no input report at all. Length and
+  the first-request idea are both ruled out; what differs is the connection. The answering run was
+  a fresh pairing with the host opening the link; the silent one was the pad reconnecting itself.
+  The pad takes no host-opened connection outside pairing mode (`br-connection-create-socket`).
+
 ## Next
 
-Find which difference wakes it: on a fresh connection, send the kernel's own 11-byte device-info
-request twice 2 s apart, then the 49-byte one. If length is what matters, hid-nintendo pads its
-output reports to the descriptor's length; if not, it sends a wake request and waits before
-device info. Either goes into openSU OS's kernel, then upstream to linux-input.
+Record HCI traffic (`btmon`) of a pad-opened reconnect and of a fresh pairing, each probed by hand
+(`scratch/348/capture_both.sh`), and compare what the link carries before the first request:
+encryption, sniff mode, role, HIDP handshakes. The first try at 16:10 got no reconnect within two
+minutes and the Ally slept mid-run, leaving hid_nintendo unloaded and blocked in
+`/run/modprobe.d`; both are undone at its next wake (the block also goes on reboot).
