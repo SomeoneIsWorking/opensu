@@ -333,6 +333,8 @@ class Shell {
     void land(const gpu2d::ImageUploads& uploads);
     /// Gives the grid the window and the room the chrome keeps.
     void frameGrid();
+    /// The volume display, while shown or fading out, over the shell or a game.
+    void drawVolume(Canvas& canvas, Point size);
     /// The held modifier's chords, while shown or fading out.
     void drawChordHint(Canvas& canvas, Point size);
     /// A remote game's picture over black, whole and centred, and the pad's pointer over it.

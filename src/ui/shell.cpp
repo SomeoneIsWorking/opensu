@@ -191,6 +191,13 @@ gpu2d::RenderTarget& Shell::sceneTarget() {
     return *scene_;
 }
 
+void Shell::drawVolume(Canvas& canvas, Point size) {
+    if (volumeOsd_.visible(now_)) {
+        volumeOsdPainter_.paint(canvas, volumeOsd_.level(), size, dp(), hud_.topInset(),
+                                volumeOsd_.look(now_));
+    }
+}
+
 void Shell::drawChordHint(Canvas& canvas, Point size) {
     if (chordHint_.visible(now_)) {
         chordHintPainter_.paint(canvas, chordHint_, size, dp(), chordHint_.look(now_));
@@ -312,6 +319,7 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
         screens_.paintOverlays(canvas);
         navigator.paintChrome(canvas, mappingChrome_);
         navigator.paintChrome(canvas, keyboardChrome_);
+        drawVolume(canvas, size);
         drawChordHint(canvas, size);
         navigator.paintChrome(canvas, edgeGuide_);
         hud_.drawToast(canvas, keyboardChrome_.top());
@@ -337,10 +345,7 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
     screens_.paintOverlays(canvas);
     navigator.paintChrome(canvas, mappingChrome_);
     navigator.paintChrome(canvas, keyboardChrome_);
-    if (volumeOsd_.visible(now_)) {
-        volumeOsdPainter_.paint(canvas, volumeOsd_.level(), size, dp(), hud_.topInset(),
-                                volumeOsd_.look(now_));
-    }
+    drawVolume(canvas, size);
     drawChordHint(canvas, size);
     navigator.paintChrome(canvas, edgeGuide_);
     hud_.drawToast(canvas, toastFloor);
