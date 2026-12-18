@@ -19,6 +19,9 @@ games, should see the Ally's Guide button and should get the calibrated virtual 
 - It merges the Ally Config device's keys into the Ally's pad: the left button is Guide, the right
   button the quick menu.
 - It gives every program calibrated virtual pads whose rumble and lights still work.
+- A service pad carries every feature its real pad has that a virtual pad can: gyro and
+  accelerometer, rumble, lights and the rest (the player, 2026-12-18: the virtual pads were their
+  ask, so that programs get openSU's calibration with nothing of the pad lost).
 - openSU's shell and every other program read those pads. openSU never applies the calibration a
   second time, and its own virtual pads for a game never loop back onto the service's pads.
 - Without the service (another distro) openSU works as it does today.
