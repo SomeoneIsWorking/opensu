@@ -1,12 +1,13 @@
 // loop_rest — whether the shell's loop rests: the player is away by the desktop's reckoning
-// (`host::DesktopIdle`) and by openSU's own, whose pads the desktop does not see (no input for
-// `host::dimsAfter`), and openSU has nothing of its own going on (no game, no remote play, no
-// launch). A resting loop draws a frame only when the clock's minute turns, so a dimmed screen
-// keeps the right time, and sleeps between passes until an event, a wake from another thread or
-// `restingPass`. It looks for events itself each `eventPoll`: SDL's own wait polls every
-// millisecond while a pad is open. An awake loop draws a frame only when it would differ from the
-// last one drawn (`ui::Shell::framePrint`) and waits out a frame's time after a pass that drew
-// none; a screen is laid out again only when what it builds from changed (`Screen::revision`).
+// (`host::DesktopIdle`, or `host::IdleSleep` in openSU's own session) and by openSU's own, whose
+// pads the desktop does not see (no input for `host::dimsAfter`), and openSU has nothing of its own
+// going on (no game, no remote play, no launch). A resting loop draws a frame only when the clock's
+// minute turns, so a dimmed screen keeps the right time, and sleeps between passes until an event,
+// a wake from another thread or `restingPass`. It looks for events itself each `eventPoll`: SDL's
+// own wait polls every millisecond while a pad is open. An awake loop draws a frame only when it
+// would differ from the last one drawn (`ui::Shell::framePrint`) and waits out a frame's time after
+// a pass that drew none; a screen is laid out again only when what it builds from changed
+// (`Screen::revision`).
 #pragma once
 
 #include <chrono>

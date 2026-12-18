@@ -96,3 +96,8 @@ add_executable(wifi_networks_test wifi_networks_test.cpp)
 target_link_libraries(wifi_networks_test PRIVATE opensu::host)
 opensu_warnings(wifi_networks_test)
 add_test(NAME wifi_networks COMMAND wifi_networks_test)
+
+add_executable(idle_sleep_test idle_sleep_test.cpp)
+target_link_libraries(idle_sleep_test PRIVATE opensu::host)
+opensu_warnings(idle_sleep_test)
+add_test(NAME idle_sleep COMMAND idle_sleep_test)

@@ -432,6 +432,8 @@ class ShellApp final {
     [[nodiscard]] bool stageLocksPointer();
     /// Whether the browser is open in front, which the pad then drives.
     [[nodiscard]] bool browserInFront() const;
+    /// Whether this machine hosts games for other devices (`lanShareGames` with LAN running).
+    [[nodiscard]] bool hostsForOthers() const;
     /// Keeps the browser in front while it is open, and hands a picked picture on.
     void serviceWebBrowser();
     /// How often the window presents: the display's refresh, else `ShellWindow::shellHz`.
@@ -632,14 +634,6 @@ class ShellApp final {
     std::optional<LoopCost> loopCost_;
     /// The keyboard and mouse into the stage while its picture shows.
     std::unique_ptr<HostedInput> hostedInput_;
-    /// Whether the remote picture took the remote game's scaling, taken again after a change.
-    bool remoteScaled_{false};
-    /// The stage's picture could not be set up in this game.
-    bool stagePictureRefused_{false};
-    /// The keyboard and mouse could not reach the stage in this game.
-    bool stageInputRefused_{false};
-    /// The gyro mouse could not reach the stage in this game.
-    bool gameMouseRefused_{false};
     /// The stretch `loopCost_` counts.
     std::string_view loopStretch_;
     std::unique_ptr<GameBackdrop> gameBackdrop_;
@@ -1147,9 +1141,6 @@ class ShellApp final {
             [this](const std::string& id) {
                 openDownloads(id);
             }}};
-    /// The desktop draws its own volume display, so openSU shows none (`desktopShowsVolume`).
-    const bool desktopShowsVolume_{
-        VolumeControl::desktopShowsVolume(settings_.loginSession, environment_.currentDesktop)};
     /// The volume shortcuts and the display that follows every change of the volume; a Volume row
     /// is the display while the Guide menu or Quick settings is open.
     VolumeControl volume_{
@@ -1165,7 +1156,7 @@ class ShellApp final {
                                  shell_.setToast(text, isError);
                              }}};
     /// Power, Bluetooth and the backlight; a hidden run reads them and changes nothing.
-    HostServices host_{HostServices::detect(resolved_, settings_.hidden)};
+    HostServices host_{HostServices::detect(resolved_, settings_.hidden, settings_.loginSession)};
     /// Null where the machine has no Bluetooth service.
     std::unique_ptr<BluetoothSession> bluetooth_{
         host_.bluetooth ? std::make_unique<BluetoothSession>(*host_.bluetooth) : nullptr};
@@ -2398,6 +2389,14 @@ class ShellApp final {
                 [this] {
                     remotePlay_.continueHere();
                 }}};
+    /// Whether the remote picture took the remote game's scaling, taken again after a change.
+    bool remoteScaled_{false};
+    /// The stage's picture could not be set up in this game.
+    bool stagePictureRefused_{false};
+    /// The keyboard and mouse could not reach the stage in this game.
+    bool stageInputRefused_{false};
+    /// The gyro mouse could not reach the stage in this game.
+    bool gameMouseRefused_{false};
     /// Whether the pointer drove the shell last frame, so leaving is said once.
     bool pointerIn_{false};
     /// Whether the primary button or a finger is down.
@@ -2406,6 +2405,9 @@ class ShellApp final {
     bool quitting_{false};
     /// The Guide's Quit openSU, taken by the next `stillOpen` as the OS's close.
     bool quitAsked_{false};
+    /// The desktop draws its own volume display, so openSU shows none (`desktopShowsVolume`).
+    const bool desktopShowsVolume_{
+        VolumeControl::desktopShowsVolume(settings_.loginSession, environment_.currentDesktop)};
     /// The orientation last asked of the screen, so a layout pass asks only on a change.
     std::optional<bool> standing_;
     /// When the touch controls show over the remote game, as its settings say; read while the

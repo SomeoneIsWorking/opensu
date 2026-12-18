@@ -235,7 +235,7 @@ void ShellWindow::keepScreenOn(bool on) {
     }
     lucent::info("shell", "the screen {}",
                  on ? "stays on while the game plays"
-                    : "dims and the machine sleeps as the system says");
+                    : "dims and the machine sleeps when the player is away");
 }
 
 void ShellWindow::holdPointer(bool held) {

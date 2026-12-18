@@ -337,6 +337,9 @@ struct ControlCommand {
         /// `argument` is a dock tab as `/state` spells it ("home", "library", "folder:<id>"):
         /// show it, as a Guide place does.
         TabShow,
+        /// `argument` is a JSON object, `{"dim": s, "sleep": s}`, either left out: the idle delays
+        /// of openSU's own session (`host::IdleSleep`) until it quits.
+        IdleDelays,
     };
     Kind kind{Kind::CloseGame};
     std::string argument;

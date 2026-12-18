@@ -2167,6 +2167,10 @@ bool ShellApp::stageLocksPointer() {
     return !browserInFront() && hostedInput_->hidesCursor();
 }
 
+bool ShellApp::hostsForOthers() const {
+    return lan_.node() != nullptr && preferences_.values().lanShareGames;
+}
+
 bool ShellApp::browserInFront() const {
     return webBrowser_ && webBrowser_->isOpen();
 }
@@ -2568,10 +2572,14 @@ int ShellApp::run() {
             host_.activity->follow(shell_.inputDevice().padInputs(),
                                    std::chrono::steady_clock::now());
         }
-        const bool resting =
-            rest_.follow(host_.idle && host_.idle->away(),
-                         shell_.inGame() || remotePlay_.streaming() || launches_.running(),
-                         shell_.inputDevice().inputs(), std::chrono::steady_clock::now());
+        const bool busy = shell_.inGame() || remotePlay_.streaming() || launches_.running();
+        bool away = host_.idle && host_.idle->away();
+        if (host_.idleSleep) {
+            away = host_.idleSleep->follow(shell_.inputDevice().inputs(), busy, hostsForOthers(),
+                                           std::chrono::steady_clock::now());
+        }
+        const bool resting = rest_.follow(away, busy, shell_.inputDevice().inputs(),
+                                          std::chrono::steady_clock::now());
         sounds_.rest(resting);
         if (GameOverlay* overlay = gameScreen_.overlay()) {
             overlay->service();
@@ -2596,8 +2604,7 @@ int ShellApp::run() {
         plugins_.service();
         lan_.service();
         if (host_.sleep) {
-            host_.sleep->hold(lan_.node() != nullptr && preferences_.values().lanShareGames,
-                              "hosting games for other devices");
+            host_.sleep->hold(hostsForOthers(), "hosting games for other devices");
         }
         lanRoms_.service();
         lanProfiles_.service();

@@ -80,6 +80,7 @@ constexpr ProbeRoute probeRoutes[] = {
     {"/folder/pick", ControlCommand::Kind::FolderPick, true},
     {"/menu/pick", ControlCommand::Kind::MenuPick, true},
     {"/tab", ControlCommand::Kind::TabShow, true},
+    {"/idle", ControlCommand::Kind::IdleDelays, true},
 };
 
 /// Quotes a JSON string, including the control characters a title may contain.

@@ -1,13 +1,12 @@
 // host_services — the machine's own services the shell reaches: power (logind), session mode
 // (SDDM), Bluetooth (BlueZ), the backlight, the power profile, the stick lights' helper and
 // openSU's own polkit agent, the screens, the sleep block, the desktop's idle state and telling it
-// of pad input, and Wi-Fi (NetworkManager). One place decides what a hidden run may touch: it may
-// read the Bluetooth and Wi-Fi state,
-// the brightness, whether session mode or the lights' helper is installed, the power profile and
-// the screens, and it never sleeps, restarts, shuts down, installs or switches session mode,
-// installs or runs the lights' helper, keeps the machine awake, tells the desktop of pads, scans,
-// pairs, connects, forgets, changes Wi-Fi, writes a brightness or a power profile, or switches the
-// screen.
+// of pad input, idle dimming and sleep in openSU's own session, and Wi-Fi (NetworkManager). One
+// place decides what a hidden run may touch: it may read the Bluetooth and Wi-Fi state, the
+// brightness, whether session mode or the lights' helper is installed, the power profile and the
+// screens, and it never sleeps, restarts, shuts down, installs or switches session mode, installs
+// or runs the lights' helper, keeps the machine awake, tells the desktop of pads, scans, pairs,
+// connects, forgets, changes Wi-Fi, writes a brightness or a power profile, or switches the screen.
 #pragma once
 
 #include <filesystem>
@@ -20,6 +19,7 @@
 #include "host/bluetooth.hpp"
 #include "host/desktop_activity.hpp"
 #include "host/desktop_idle.hpp"
+#include "host/idle_sleep.hpp"
 #include "host/performance_sensors.hpp"
 #include "host/polkit_agent.hpp"
 #include "host/power.hpp"
@@ -63,12 +63,17 @@ struct HostServices {
     /// Whether the player is away by the desktop's reckoning; null off a Wayland desktop that
     /// tells it, and in services made `over` fakes.
     std::unique_ptr<host::DesktopIdle> idle;
+    /// Dims the screen and sleeps when the player is away in openSU's own session, where no
+    /// desktop does; null on a desktop, in a hidden run and in services made `over` fakes.
+    std::unique_ptr<host::IdleSleep> idleSleep;
     /// Tells the desktop the player is there while they use a pad; null off Linux, without a
     /// session bus, in a hidden run and in services made `over` fakes.
     std::unique_ptr<host::DesktopActivity> activity;
 
-    /// The real services for this machine; with `hidden` they can be read but not changed.
-    [[nodiscard]] static HostServices detect(const config::Config& config, bool hidden);
+    /// The real services for this machine; with `hidden` they can be read but not changed;
+    /// `loginSession` when openSU is the login session (`--session`).
+    [[nodiscard]] static HostServices detect(const config::Config& config, bool hidden,
+                                             bool loginSession);
     /// Where session mode is for the openSU `config` describes: the program its entry starts,
     /// the root step staged under the runtime dir, pkexec from PATH, a test run's stand-ins for
     /// the root step and for the root session mode is looked for under.

@@ -690,6 +690,30 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         goToSection(library::Tab{*tab});
         return done({{"tab", argument}, {"shelf", shell_.grid().tiles().size()}});
     }
+    case Kind::IdleDelays: {
+        if (!host_.idleSleep) {
+            return refused(409, "openSU is not its own session here");
+        }
+        const json asked = json::parse(argument, nullptr, false);
+        if (!asked.is_object()) {
+            return refused(400, "a JSON object with \"dim\" and \"sleep\" in seconds");
+        }
+        host::IdleSleep::Delays delays = host_.idleSleep->delays();
+        for (const auto& [key, delay] :
+             {std::pair{"dim", &delays.dim}, std::pair{"sleep", &delays.sleep}}) {
+            if (const auto found = asked.find(key); found != asked.end()) {
+                if (!found->is_number_unsigned()) {
+                    return refused(400, std::string{key} + " is whole seconds");
+                }
+                *delay = std::chrono::seconds{found->get<std::uint32_t>()};
+            }
+        }
+        host_.idleSleep->setDelays(delays);
+        const auto seconds = [](host::IdleSleep::Clock::duration delay) {
+            return std::chrono::duration_cast<std::chrono::seconds>(delay).count();
+        };
+        return done({{"dim", seconds(delays.dim)}, {"sleep", seconds(delays.sleep)}});
+    }
     }
     return refused(400, "unknown probe");
 }

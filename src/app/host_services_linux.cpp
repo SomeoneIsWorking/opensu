@@ -58,7 +58,7 @@ host::RootHelperPaths HostServices::rootHelperPaths(const config::Config& config
     return paths;
 }
 
-HostServices HostServices::detect(const config::Config& config, bool hidden) {
+HostServices HostServices::detect(const config::Config& config, bool hidden, bool loginSession) {
     HostServices services = over(host::systemRunner(), host::systemSpawner(config.executablePath),
                                  "/sys", hidden, sessionPaths(config), rootHelperPaths(config));
     services.polkit = host::startPolkitAgent(config.messageLocale, config.polkitHelperStandIn);
@@ -72,6 +72,9 @@ HostServices HostServices::detect(const config::Config& config, bool hidden) {
             services.activity = host::makeScreenSaverActivity();
         } catch (const std::runtime_error& refused) {
             lucent::info("idle", "openSU cannot tell the desktop of pad input: {}", refused.what());
+        }
+        if (loginSession) {
+            services.idleSleep = host::makeIdleSleep(services.backlight.get(), *services.power);
         }
     }
     if (!config.desktopWaylandDisplay.empty()) {
