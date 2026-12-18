@@ -27,3 +27,7 @@ Ally's USB-C controller (`USBC000:00`, binding by hand answers ENODEV), which ma
 Ally, whose port firmware can enter DisplayPort mode on its own. The Ally's other boot entries are
 the previous image (kernel 7.3.8-ogc4.1.opensu2) and Bazzite (7.3.6-ogc4.1); booting one would
 tell whether the kernel change since 2026-12-15 is the cause.
+
+Booted once into each older entry (2026-12-18): kernel 7.3.8-ogc4.1.opensu2 and Bazzite's stock
+7.3.6-ogc4.1 both see no screen on any DisplayPort output either, so no kernel or openSU change
+caused it; the link to the TV fails below the OS (dock, cable, plug orientation or the TV's input).
