@@ -82,9 +82,18 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
   not the cause; the pad does not answer hid-nintendo's request for device info on any path. The
   Ally's `input.conf` was put back to its shipped defaults after the run.
 
+- The pad used to work on Fedora, a long while ago (the player, 2026-12-18); no log here goes back
+  to it. hid-nintendo's probe has changed since: in 6.6 `joycon_init` began with the stick and IMU
+  calibration reads (SPI, failures only warned) and asked for device info later in probe; in 7.3
+  `joycon_init` asks for device info first ("needed to retrieve the controller type"), 2 s and
+  one retry, and fails the probe without it. A pad that ignores subcommand 0x02, or answers only
+  after other requests, worked then and fails now. Every subcommand during init also carries
+  all-zero rumble bytes, where a Switch sends neutral rumble; that is the same in 6.6, but some
+  third-party pads drop packets with invalid rumble.
+
 ## Next
 
-The fix is in hid-nintendo, not openSU or BlueZ: a pad that answers no subcommand should still be
-read, through its plain 0x3F input reports, rather than left with no node. openSU OS builds its own
-kernel, so the change goes there first, then upstream to linux-input. What a Switch sends the pad
-first, which it does answer, would show whether a different opening sequence brings it up fully.
+On the Ally, with hid_nintendo unloaded so hid-generic gives the pad a hidraw node, send it the
+subcommands one at a time (device info 0x02, an SPI read 0x10, report mode 0x03), each with zero
+and with neutral rumble, and see which it answers. That tells which change to hid-nintendo brings
+it up, for openSU OS's kernel and then upstream.
