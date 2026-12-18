@@ -1394,7 +1394,13 @@ bool ShellApp::closeGameHere(const std::string& id) {
     // The overlay holds until no game is left; another game here takes the screen instead.
     const bool last = launches_.count() == 1;
     if (!launches_.close(id)) {
-        return false;
+        if (!playWait_.holds(id)) {
+            return false;
+        }
+        lucent::info("launch", "{} will not start: closed while it waited", id);
+        playWait_.cancel();
+        panels_.endLaunch();
+        return true;
     }
     if (last) {
         gameScreen_.closing();

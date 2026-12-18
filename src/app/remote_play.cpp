@@ -1014,7 +1014,7 @@ void RemotePlay::serviceHost(const library::Game* running, const std::string& pr
     if (on && hosted.launched && hosted.leftEmpty.closes(hosted.forGuest, hosted.guests.size()) &&
         (hosted.forGuest ? busy_.load() : runningId_ == hosted.gameId)) {
         lucent::info("remote", "no one plays {} any more: closing it", hosted.title);
-        hooks_.close();
+        hooks_.close(hosted.gameId);
     }
     for (Ask& ask : asks_) {
         if (hosted.forGuest && ask.verdict == Ask::Verdict::Waiting &&

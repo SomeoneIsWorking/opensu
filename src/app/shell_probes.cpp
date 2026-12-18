@@ -213,7 +213,7 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
             remotePlay_.end();
             return done({{"closed", "remote play"}});
         }
-        if (!launches_.running()) {
+        if (argument.empty() && !launches_.running()) {
             return refused(409, "no game is running");
         }
         const std::string id = argument.empty() ? launches_.front().id : argument;

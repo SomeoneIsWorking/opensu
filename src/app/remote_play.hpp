@@ -100,8 +100,8 @@ class RemotePlay {
         std::function<bool(const library::Game& game, std::vector<std::string> environment,
                            const std::string& profile, std::optional<settings::ScreenSize> screen)>
             launch;
-        /// Closes the game started here.
-        std::function<void()> close;
+        /// Closes game `id` started here, or ends its wait to start.
+        std::function<void(const std::string& id)> close;
         /// Asks host `hostId` to stream its game `choice` (`LanService::askToPlay`), `waiting`
         /// called when its player is asked; false when it cannot be asked now.
         std::function<bool(

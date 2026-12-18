@@ -1261,8 +1261,8 @@ class ShellApp final {
                                                       .screen = screen});
                 },
             .close =
-                [this] {
-                    closeRunningGame();
+                [this](const std::string& id) {
+                    closeGameHere(id);
                 },
             .ask =
                 [this](const std::string& hostId, const lan::wire::PlayChoice& choice,

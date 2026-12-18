@@ -45,6 +45,10 @@ class PlayWait {
     [[nodiscard]] bool waiting() const noexcept {
         return held_.has_value();
     }
+    /// Whether the wait is for game `id`.
+    [[nodiscard]] bool holds(const std::string& id) const noexcept {
+        return held_ && held_->gameId == id;
+    }
     void cancel();
     /// Moves the wait on. Main loop only.
     void service();
