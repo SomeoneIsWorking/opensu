@@ -34,6 +34,10 @@ Ideas the user raised after the busy-host refusal (issue 357), not yet designed:
 - A third device moves a save between two others: syncing the Ally's save to Fedora from the Mac.
 - A third device chooses where a game shows: start a game on Fedora from the Ally, played on an
   Android TV's openSU (openSU is not on the TV yet).
+- The same through a Chromecast: the Ally picks the game and holds the pad, Fedora runs and
+  encodes it, the Chromecast only shows the picture. Frog Cast (`wails-cast`) already finds and
+  drives Chromecasts and downloads remotely. The default receiver buffers seconds, so play needs a
+  custom Cast receiver with a low-latency stream.
 
 ## Progress
 
