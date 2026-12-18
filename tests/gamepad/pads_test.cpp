@@ -670,6 +670,43 @@ void theServiceServesEveryProgram() {
     service.reset();
 }
 
+/// A pad lent to the shell that leaves: the service lets it go too, or a pad that comes back on the
+/// same node is never read.
+void theServiceDropsALentPadThatLeaves() {
+    std::optional<FakePad> pad{std::in_place, "opensu lent test pad", 0x045e, 0x028e};
+    const fs::path node = pad->node();
+    const InputDir serviceInputs{"lent"};
+    serviceInputs.add(node);
+    const InputDir run{"lent-run"};
+    const PadServiceLock lock{run.path()};
+    EvdevPads service{serviceInputs.path(), std::nullopt, OwnVirtualPads::Read, PadReader::Service,
+                      run.path()};
+    static_cast<void>(service.hold({}, WiiRemoteHold::AsPads));
+    service.setSessionUser(::getuid());
+    const InputDir shellInputs{"lent-shell"};
+    shellInputs.add(node);
+    EvdevPads shell{shellInputs.path(), std::nullopt, OwnVirtualPads::Read, PadReader::Shell,
+                    run.path()};
+    std::vector<Event> heard;
+    expect(collect(shell, heard,
+                   [&] {
+                       return has(heard, Event::Kind::Connected, "opensu lent test pad");
+                   }),
+           "the shell borrows the pad");
+
+    pad.reset();
+    expect(collect(shell, heard,
+                   [&] {
+                       return has(heard, Event::Kind::Disconnected, "opensu lent test pad");
+                   }),
+           "the shell hears it leave");
+    const auto deadline = std::chrono::steady_clock::now() + 2s;
+    while (!service.connected().empty() && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(5ms);
+    }
+    expect(service.connected().empty(), "and the service, which lent it, drops it");
+}
+
 /// A pad another reader holds when the service starts (a game's own grab): the service takes it
 /// once it is let go.
 void theServiceTakesAPadOnceFree() {
@@ -1289,6 +1326,7 @@ int main() try {
     }
 
     theServiceServesEveryProgram();
+    theServiceDropsALentPadThatLeaves();
     theServiceTakesAPadOnceFree();
 
     std::printf("pads: all checks passed\n");

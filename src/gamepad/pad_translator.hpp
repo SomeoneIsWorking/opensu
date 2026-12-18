@@ -13,10 +13,10 @@
 // nothing stands in. What the virtual pad gets passes a `ChordGate`, so a bound chord's buttons
 // stay with opensu, while the controls carry every edge. The game's mapping (`ForwardMap`) applies
 // to the virtual pad only: a button presses its mapped buttons, a tap of a modifier presses them
-// for as long as the modifier was held (`tapEnds`, `endTap`, so a game that reads the pad's state
-// sees it), and a game chord holds its buttons while its partner is down. A mapped keyboard key
-// goes to `forward` as its evdev key (below BTN_MISC), for the reader to send on a virtual
-// keyboard. Pure state, so it is tested without devices.
+// for as long as the modifier was held (`tapEnds`, `endTap`, which lets go in a report of its
+// own, so a game that reads the pad's state sees it), and a game chord holds its buttons while its
+// partner is down. A mapped keyboard key goes to `forward` as its evdev key (below BTN_MISC), for
+// the reader to send on a virtual keyboard. Pure state, so it is tested without devices.
 #pragma once
 
 #include <chrono>

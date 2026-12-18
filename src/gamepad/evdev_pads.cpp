@@ -1342,6 +1342,11 @@ void EvdevPads::run(const std::stop_token& stop) {
         }
         for (std::size_t i = 0; i < pads_.size(); ++i) {
             if (pads_[i]->lent && reader_ == PadReader::Service) {
+                // The shell reads it; polled for nothing, a hangup still shows it leave.
+                if (pads_[i]->device) {
+                    fds.push_back(pollfd{pads_[i]->device->fd(), 0, 0});
+                    polled.push_back({i, Polled::Kind::Device});
+                }
                 continue;
             }
             if (pads_[i]->device) {
@@ -1591,6 +1596,12 @@ void EvdevPads::run(const std::stop_token& stop) {
                                                .x = aim->x,
                                                .y = aim->y});
                     }
+                }
+                continue;
+            }
+            if (pad.lent && reader_ == PadReader::Service) {
+                if (hungUp) {
+                    gone.push_back(source.index);
                 }
                 continue;
             }

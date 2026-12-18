@@ -124,8 +124,9 @@ Expected: the controller shows in Devices › Controllers and drives the shell a
 
 ## Next
 
-1. opensu-pads: keep a lent pad's node in the poll without reading it, so a hangup drops it and
-   tells the shell.
+1. Done: opensu-pads polls a lent pad's node for nothing, so a hangup drops it and tells the
+   shell (`pads_test`: "the service, which lent it, drops it"). To prove on the Ally: the Clutch
+   leaves and comes back, and openSU reads it each time it is woken.
 2. hid-nintendo, in openSU OS's kernel and then upstream: before the first subcommand, send the
    pad one full-length output report with neutral rumble, and fill the rumble queue with neutral
    data in probe rather than zeros.

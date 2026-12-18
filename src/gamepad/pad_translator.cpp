@@ -383,8 +383,13 @@ void PadTranslator::endTap(std::vector<PadEvent>& forward) {
     const std::vector<std::uint16_t> keys = std::move(tappingKeys_);
     tapping_.clear();
     tappingKeys_.clear();
+    const std::size_t before = forward.size();
     syncOutputs(outputs, forward);
     syncKeys(keys, forward);
+    if (forward.size() != before) {
+        // A report of its own: no pad report closes it.
+        forward.push_back(PadEvent{EV_SYN, SYN_REPORT, 0});
+    }
 }
 
 void PadTranslator::holdChord(const Chord& chord, std::vector<PadEvent>& forward) {

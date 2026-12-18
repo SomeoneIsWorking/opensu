@@ -20,3 +20,8 @@ Proton, most emulators) never saw it down.
 Fix: the tap's press stays down for as long as the player held the button (`tapEnds`), and the pad
 reader wakes to let it go (`endTap`); a second tap first lets the first go. Covered by
 `pad_translator_test`; a tap in a game is for the player to try on the device.
+
+The fix wrote the tap's release with no `SYN_REPORT` after it, so the kernel held it and a game saw
+the button let go only at the pad's next report; `pads_test` failed on it ("an L2 tap with no chord
+reaches the game on its release"). `PadTranslator::endTap` now closes its release in a report of
+its own.
