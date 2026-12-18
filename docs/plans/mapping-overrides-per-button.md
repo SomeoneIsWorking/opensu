@@ -48,3 +48,8 @@ layer.
 - Asked 2026-12-18 (Fedora): the every-game card's title named a level ("Controls · every game")
   while the card holds levels of its own. It is titled after its Settings row, Button mapping; the
   level edited shows in its tabs and note. Built the same day.
+- Asked 2026-12-18 (Fedora, looking at the Ally over Super Mario Sunshine): the card is cramped;
+  the strip cuts a chord chip in half beside Steam Input and Clear, while the panel already lists
+  every chord under its buttons.
+- Asked 2026-12-18: moving between buttons is hard; from Left on the d-pad, Up does not reach Up.
+  The d-pad and the face buttons should move as the diamonds they are.
