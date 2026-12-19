@@ -107,9 +107,10 @@ lifted.
   17 of 3911 frames dropped (482 the run before). The host rose 3.1, 3.5, 3.7, 3.8 Mbit/s, each
   window "the link kept up"; the picture stayed 960x600, below the 3.9 Mbit/s a 75 % picture needs.
 
-## Later: frame generation the guest asks for (2026-12-19, Ally)
+## Later: adaptive frame generation on the guest (2026-12-19, Ally)
 
-The player wants frame generation on the guest for a game that runs at a steady low rate on the
-host (30 fps, say), not only for frames the stream drops: the guest turns it on and fills up to its
-own display rate, with nothing to change on the host. Today the guest fills only when the stream's
-rate was lowered; a game that never reaches the display rate gets no in-betweens.
+The player wants adaptive frame generation on the guest over the stream: whatever rate arrives,
+dropped frames or a game that runs at a steady 30 fps on the host, the guest fills up to its own
+display rate, turned on from the guest with nothing to change on the host. Today the guest fills
+only when the stream's rate was lowered; a game that never reaches the display rate gets no
+in-betweens.
