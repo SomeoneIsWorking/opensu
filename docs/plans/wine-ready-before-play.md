@@ -52,6 +52,13 @@ and umu's container, two layers beside Wine. Here it is part of the Wine build i
    GE-Proton's today (`library/ge_proton`'s owner, checksummed), and macOS keeps
    `SomeoneIsWorking/geproton-mac` until the same fork builds there.
 
+## Cost
+
+The fork is upkeep that GE-Proton and umu now carry for openSU: rebasing on each GE-Proton release,
+building DXVK, VKD3D-Proton and dxvk-nvapi at the versions that release pins, and following
+protonfixes' data. Each release is a build in the shared image and a run of the check below; a
+release that breaks a game holds openSU's pin on the previous build.
+
 ## Check
 
 On the Ally from a cold openSU: Play on bit Dungeon II shows its window in about the game's own
