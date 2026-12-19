@@ -1,50 +1,60 @@
 ---
 id: 374
-title: A Windows game pays only umu and Proton's own start, not openSU's session warm-up
+title: openSU's own Wine build runs Windows games in one layer, with no container or warm-up
 status: planned
 created: 2026-12-19
 ---
 
-# A Windows game pays only umu and Proton's own start, not openSU's session warm-up
+# openSU's own Wine build runs Windows games in one layer, with no container or warm-up
 
-Asked 2026-12-19 (Fedora): the user is annoyed that Wine needs a warm-up at all; the container start
-and Wine's service start should not exist. Running Proton's bare `wine` without umu was tried before
-and lost DXVK and other fixes (fumarole's `proton-runner-without-dxvk.md`, `docs/guide/wine.md`): Proton's
-launch script is what puts DXVK, VKD3D and its overrides in the prefix. umu and Proton stay.
+Asked 2026-12-19 (Fedora): the user is annoyed that Wine needs a warm-up at all, and that the
+container start and Wine's service start exist. Then: no extra layers; a Wine build of openSU's own,
+the way GE-Proton is one, that is one thing started once, if that is what it takes.
 
-## Where the time goes (the Ally, 2026-12-19, GE-Proton11-19, fumarole's prefix)
+Running Proton's bare `wine` was tried before and lost DXVK and other fixes (fumarole's
+`proton-runner-without-dxvk.md`, `docs/guide/wine.md`): there DXVK comes from Proton's launch script
+and umu's container, two layers beside Wine. Here it is part of the Wine build itself.
+
+## Measured (the Ally, 2026-12-19, GE-Proton11-19, fumarole's prefix)
 
 | Run | Time |
 |---|---|
-| Play on bit Dungeon II to the session ready (openSU's holder) | 12 s |
-| then the game to its window | ~6 s (the game, Adobe AIR) |
+| Play on bit Dungeon II to openSU's session ready, umu and Proton | 12 s |
 | `umu-run cmd /c exit`, cold: container, Proton's script, Wine | 3.0 s |
-| the same with `UMU_RUNTIME_UPDATE=0` | 3.1 s: the update check costs nothing |
-| a second `umu-run` while the first runs | 21 s: it waits for the first to end |
-| bare `wine cmd /c exit`, cold (no DXVK setup; not an option) | 0.85 s |
-
-umu and Proton cost 3 s. The other ~9 s is openSU's own: the session holder
-(`library::wine::protonSession`, fumarole's prefix session) runs `cscript` with a script that runs
-`wineboot` again after Proton has booted the prefix, and the launch waits for its ready line. The
-holder exists because a second umu-run blocks until the first ends, so games share one session.
+| a second `umu-run` while the first runs | 21 s: it waits for the first |
+| the same Wine, run directly, cold | 0.85 s |
+| the same Wine, a second program with wineserver up | 0.15 s |
 
 ## Design
 
-1. **Measure the holder's parts once**: Proton up, `cscript` up, `wineboot` done, ready line, each
-   logged with its time since start, so the 9 s is split by evidence.
-2. **The session is ready when Proton is.** The holder does no `wineboot` of its own; it signals ready
-   as soon as it runs inside Proton's booted prefix, with the lightest program that can hold the
-   session (no `cscript` if a smaller one serves). Target: session ready in umu's own ~3 s.
-3. **The first game is the session.** Where nothing else runs, the game starts in the session's
-   start rather than after it, so the first game pays umu's 3 s once, not 3 s plus a holder.
-   A later game joins the running session as now.
-4. **One shape for openSU and fumarole.** Both sessions are the same code path (`launch::SharedSessions`
-   with the `wine` owner), so the change lands once.
-5. The remaining 3 s is umu and Proton's own; it is reported upstream with the measurement if a part
-   of it (pressure-vessel's container setup) turns out to be avoidable there.
+1. **One Wine build, openSU's own.** A fork pinned by revision (`SomeoneIsWorking/wine-opensu`, from
+   GE-Proton's Wine tree and patches), built in the shared Ubuntu 22.04 build image (`release`), so
+   it runs on any host with glibc 2.35 and carries the libraries it needs next to itself, as
+   GE-Proton's `files/lib` does. Wine is LGPL: the fork is a pinned submodule built into the
+   product, never copied into openSU's files.
+2. **DXVK, VKD3D-Proton and dxvk-nvapi are Wine's builtin DLLs.** Their PE builds are installed in
+   the build's `lib/wine/*-windows` in place of wined3d's `d3d9`, `d3d10core`, `d3d11`, `dxgi` and
+   `d3d12`, so every prefix uses them with no overrides and no setup step. The rest of what Proton's
+   script sets per launch (fsync, large-address-aware, its environment defaults) becomes the build's
+   defaults.
+3. **Per-game fixes in the prefix, once.** The fixes umu's protonfixes apply (winetricks verbs,
+   DLL overrides, environment) are applied by openSU's prefix owner when the game is installed or
+   its fix data changes, from the same umu database openSU already keeps; launch applies nothing.
+4. **Launch is `wine game.exe`.** No umu-run, pressure-vessel, Proton script, holder or explicit
+   `wineboot`. A new prefix boots once when it is made. Games in one prefix share Wine's own
+   wineserver, so two run at once with no session of openSU's; `protonSession`, the `cscript`
+   holder and fumarole's prefix session are deleted.
+5. **One runner for openSU and fumarole.** fumarole runs the same build with the same launch, so a
+   Steam game and a GOG or Epic game start the same way. GE-Proton and Steam's Proton stay
+   selectable in Settings › Wine through umu for a game that needs them, until the own build has
+   run the library's games; Automatic picks the own build.
+6. **Kept current.** The fork follows GE-Proton's releases; openSU downloads its release like
+   GE-Proton's today (`library/ge_proton`'s owner, checksummed), and macOS keeps
+   `SomeoneIsWorking/geproton-mac` until the same fork builds there.
 
 ## Check
 
-On the Ally from a cold openSU: Play on bit Dungeon II shows its window in about umu's 3 s plus the
-game's own ~6 s, the log splitting the stages; DXVK is in use (its log or HUD); a second Windows game
-starts beside the first in the same session.
+On the Ally from a cold openSU: Play on bit Dungeon II shows its window in about the game's own
+time, the log showing one `wine` process and no umu-run; DXVK is in use (`DXVK_HUD` or its log);
+a second Windows game runs beside it; a game with a protonfix runs; Roboquest (the wined3d report of
+2026-12-07) looks right; the same on Fedora.
