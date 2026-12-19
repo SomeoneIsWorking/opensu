@@ -46,3 +46,17 @@ start: `Client::program` looped over `roots()` of a temporary `Library`, gone be
 it. The session then fell back to Plasma. Fixed in 67aaafbd3 (the `Library` kept in a local;
 `steam_client` test starts Steam through an install's `steam.sh`). The Ally's `current` is back on
 0.7.2-302 and `next` names 0.7.2-342, which openSU takes at its next start; not yet run there.
+
+Steam launches (2026-12-19, Ally): with Steam started, bit Dungeon II still closed within a second
+of `-applaunch`. Run step by step inside Steam's sandbox, the runtime and Proton start the game,
+but Steam's `steamrt64/reaper`, which every Steam launch goes through, is a 32-bit program needing
+`/lib/ld-linux.so.2`, and the Ally's openSU OS image has no 32-bit glibc (Bazzite had it). Every
+Steam game fails there in any mode. A Secret Service proxy change (letting the launcher service own
+its base bus name) was made on a flawed test, which lacked `SRT_LAUNCHER_SERVICE_ALONGSIDE_STEAM`,
+and was reverted. Proper fix: Steam's 32-bit system needs on the OS (opensu-os image), or a Steam
+that brings its own (the Flatpak); opensu-os lists shipping Steam itself as a non-goal.
+
+The player (2026-12-19): a broken prefix must be repaired on its own. bit Dungeon II's compatdata
+held only an empty `pfx/drive_c` with no `version`; Proton set it up itself on its first real run
+("Upgrading prefix from None to 11.0-100"), and openSU's own Wine launches run `wineboot` (Wine)
+or Proton's launcher (umu-run), which do the same.
