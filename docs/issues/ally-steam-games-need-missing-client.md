@@ -40,3 +40,9 @@ Steam start (2026-12-19): `steam::Client::program` is the one lookup of the clie
 and `steam -applaunch` goes through it (`SteamGate::program`). Ys X's Lutris config on the Ally
 was set to Lutris's `ge-proton` target (its original kept beside openSU's data), so openSU runs it
 itself.
+
+2026-12-19, Ally: the first build of this fix (77dbee0eb) crashed with `std::bad_alloc` 4 s after
+start: `Client::program` looped over `roots()` of a temporary `Library`, gone before the loop read
+it. The session then fell back to Plasma. Fixed in 67aaafbd3 (the `Library` kept in a local;
+`steam_client` test starts Steam through an install's `steam.sh`). The Ally's `current` is back on
+0.7.2-302 and `next` names 0.7.2-342, which openSU takes at its next start; not yet run there.
