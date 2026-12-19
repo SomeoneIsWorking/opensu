@@ -198,16 +198,38 @@ void UpdatesController::service() {
     }
 }
 
+std::string countedTab(std::string_view label, std::size_t waiting) {
+    std::string text{label};
+    if (waiting > 0) {
+        text += " (" + std::to_string(waiting) + ")";
+    }
+    return text;
+}
+
+std::size_t UpdatesController::pendingIn(std::string_view tab) const {
+    if (tab == gamesTabId) {
+        return hooks_.games().size();
+    }
+    if (tab == emulatorsTabId) {
+        return hooks_.emulators().size();
+    }
+    if (tab == openSuTabId) {
+        return jobs_.self != nullptr && jobs_.self->status().updatable ? 1 : 0;
+    }
+    if (tab == osTabId) {
+        return jobs_.os != nullptr && jobs_.os->status().step == OsStep::Available ? 1 : 0;
+    }
+    if (tab == flatpaksTabId) {
+        return jobs_.flatpaks != nullptr ? jobs_.flatpaks->status().apps.size() : 0;
+    }
+    return 0;
+}
+
 std::size_t UpdatesController::pending() const {
-    std::size_t count = hooks_.games().size() + hooks_.emulators().size();
-    if (jobs_.self != nullptr && jobs_.self->status().updatable) {
-        ++count;
-    }
-    if (jobs_.os != nullptr && jobs_.os->status().step == OsStep::Available) {
-        ++count;
-    }
-    if (jobs_.flatpaks != nullptr) {
-        count += jobs_.flatpaks->status().apps.size();
+    std::size_t count = 0;
+    for (const std::string_view tab :
+         {gamesTabId, emulatorsTabId, openSuTabId, osTabId, flatpaksTabId}) {
+        count += pendingIn(tab);
     }
     return count;
 }
@@ -254,7 +276,8 @@ void UpdatesController::choose(const std::string& tab) {
 }
 
 ui::SettingsCategory UpdatesController::gamesTab() const {
-    ui::SettingsCategory tab{std::string{gamesTabId}, "Games", {}};
+    ui::SettingsCategory tab{
+        std::string{gamesTabId}, countedTab("Games", pendingIn(gamesTabId)), {}};
     for (const GameUpdate& game : hooks_.games()) {
         tab.rows.push_back(ui::makeRow(std::string{gamePrefix} + game.id, RowKind::Action,
                                        game.title, game.store, updateButton(game.updating)));
@@ -271,7 +294,8 @@ ui::SettingsCategory UpdatesController::gamesTab() const {
 }
 
 ui::SettingsCategory UpdatesController::emulatorsTab() const {
-    ui::SettingsCategory tab{std::string{emulatorsTabId}, "Emulators", {}};
+    ui::SettingsCategory tab{
+        std::string{emulatorsTabId}, countedTab("Emulators", pendingIn(emulatorsTabId)), {}};
     for (const EmulatorUpdate& update : hooks_.emulators()) {
         tab.rows.push_back(ui::makeRow(std::string{emulatorPrefix} + update.id, RowKind::Action,
                                        update.name, update.have + " to " + update.newest,
@@ -312,7 +336,8 @@ void UpdatesController::updateEmulators() {
 
 ui::SettingsCategory UpdatesController::openSuTab() const {
     const update::SelfUpdate::Status status = jobs_.self->status();
-    ui::SettingsCategory tab{std::string{openSuTabId}, OPENSU_DISPLAY_NAME, {}};
+    ui::SettingsCategory tab{
+        std::string{openSuTabId}, countedTab(OPENSU_DISPLAY_NAME, pendingIn(openSuTabId)), {}};
     tab.rows.push_back(
         ui::makeRow("opensu.running", RowKind::Info, "This build", "",
                     jobs_.self->running().empty() ? "Unknown" : jobs_.self->running()));
@@ -338,7 +363,7 @@ ui::SettingsCategory UpdatesController::openSuTab() const {
 
 ui::SettingsCategory UpdatesController::osTab() const {
     const update::OsImage::Status status = jobs_.os->status();
-    ui::SettingsCategory tab{std::string{osTabId}, "System", {}};
+    ui::SettingsCategory tab{std::string{osTabId}, countedTab("System", pendingIn(osTabId)), {}};
     tab.rows.push_back(
         ui::makeRow("os.running", RowKind::Info, "Running", status.booted.digest,
                     status.step == OsStep::Unchecked ? "Unknown" : imageName(status.booted)));
@@ -369,7 +394,8 @@ ui::SettingsCategory UpdatesController::osTab() const {
 
 ui::SettingsCategory UpdatesController::flatpaksTab() const {
     const update::FlatpakUpdates::Status status = jobs_.flatpaks->status();
-    ui::SettingsCategory tab{std::string{flatpaksTabId}, "Flatpaks", {}};
+    ui::SettingsCategory tab{
+        std::string{flatpaksTabId}, countedTab("Flatpaks", pendingIn(flatpaksTabId)), {}};
     for (const update::FlatpakUpdates::App& app : status.apps) {
         tab.rows.push_back(
             ui::makeRow("flatpak." + app.id, RowKind::Info, app.name, app.id, app.version));

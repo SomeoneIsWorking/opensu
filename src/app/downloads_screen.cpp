@@ -80,10 +80,8 @@ std::optional<std::uint64_t> DownloadsScreen::revision() const {
 
 std::unique_ptr<tk::Widget> DownloadsScreen::build(const tk::Theme& theme) {
     const std::size_t pending = updates_.pending();
-    std::vector<tk::Tabs::Tab> tabs{
-        tk::Tabs::Tab{downloadsTabKey, "Downloads"},
-        tk::Tabs::Tab{updatesTabKey, pending == 0 ? std::string{"Updates"}
-                                                  : "Updates (" + std::to_string(pending) + ")"}};
+    std::vector<tk::Tabs::Tab> tabs{tk::Tabs::Tab{downloadsTabKey, "Downloads"},
+                                    tk::Tabs::Tab{updatesTabKey, countedTab("Updates", pending)}};
     const bool updates = controller_.pane() == DownloadsPane::Updates;
     ui::TabbedPage page = ui::tabbedPage(
         theme, chrome_, tabsId, std::move(tabs), updates ? 1 : 0, [this](std::size_t index) {

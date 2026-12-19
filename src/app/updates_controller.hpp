@@ -15,6 +15,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "gpu2d/ui/navigator.hpp"
@@ -26,6 +27,9 @@
 #include "ui/setting_row.hpp"
 
 namespace opensu::app {
+
+/// A tab's label with how many updates wait in it: "Games (3)", or "Games" when none.
+[[nodiscard]] std::string countedTab(std::string_view label, std::size_t waiting);
 
 class UpdatesController final : public ui::RowActions {
   public:
@@ -104,6 +108,8 @@ class UpdatesController final : public ui::RowActions {
 
     /// How many updates wait for the player: games, emulators, openSU, the OS image and Flatpaks.
     [[nodiscard]] std::size_t pending() const;
+    /// How many of them tab `tab` lists.
+    [[nodiscard]] std::size_t pendingIn(std::string_view tab) const;
     /// The About row's value: the newer openSU there is, else how many updates wait.
     [[nodiscard]] std::string summary() const;
 
