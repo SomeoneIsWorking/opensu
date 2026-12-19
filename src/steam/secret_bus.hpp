@@ -15,9 +15,12 @@
 
 namespace opensu::steam {
 
-/// The names `steam-runtime-launcher-service` takes, one per Steam instance; refused, it exits 69
-/// and Steam with it.
-inline constexpr std::string_view launcherServiceNames =
+/// The name `steam-runtime-launcher-service` takes for games to reach, which a game's
+/// `steam-runtime-launch-client --alongside-steam` connects to.
+inline constexpr std::string_view launcherServiceName =
+    "com.steampowered.PressureVessel.LaunchAlongsideSteam";
+/// The names it also takes, one per Steam instance; refused, it exits 69 and Steam with it.
+inline constexpr std::string_view launcherInstanceNames =
     "com.steampowered.PressureVessel.LaunchAlongsideSteam.*";
 
 /// How long `start` waits for the proxy's socket.
