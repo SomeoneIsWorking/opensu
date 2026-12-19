@@ -1,49 +1,50 @@
 ---
 id: 374
-title: A Windows game starts with no container, launch script or warm-up
+title: A Windows game pays only umu and Proton's own start, not openSU's session warm-up
 status: planned
 created: 2026-12-19
 ---
 
-# A Windows game starts with no container, launch script or warm-up
+# A Windows game pays only umu and Proton's own start, not openSU's session warm-up
 
-Asked 2026-12-19 (Fedora): the user is annoyed that Wine needs a warm-up at all. Then: the container
-start and Wine's service start should not exist, rather than being started earlier.
+Asked 2026-12-19 (Fedora): the user is annoyed that Wine needs a warm-up at all; the container start
+and Wine's service start should not exist. Running Proton's bare `wine` without umu was tried before
+and lost DXVK and other fixes (fumarole's `proton-runner-without-dxvk.md`, `docs/guide/wine.md`): Proton's
+launch script is what puts DXVK, VKD3D and its overrides in the prefix. umu and Proton stay.
 
-## Where the time goes (the Ally, 2026-12-19, bit Dungeon II through fumarole, GE-Proton11-19)
+## Where the time goes (the Ally, 2026-12-19, GE-Proton11-19, fumarole's prefix)
 
-| Stage | Time | Owner |
-|---|---|---|
-| umu-run: steamrt4 check, pressure-vessel container, Proton's launch script | ~3 s | umu-launcher |
-| `wineboot`, services and desktop in the prefix, the `cscript` holder ready | ~9 s | `library::wine` `protonSession`, fumarole's prefix session |
-| Game started to its window | ~6 s | the game (Adobe AIR) |
+| Run | Time |
+|---|---|
+| Play on bit Dungeon II to the session ready (openSU's holder) | 12 s |
+| then the game to its window | ~6 s (the game, Adobe AIR) |
+| `umu-run cmd /c exit`, cold: container, Proton's script, Wine | 3.0 s |
+| the same with `UMU_RUNTIME_UPDATE=0` | 3.1 s: the update check costs nothing |
+| a second `umu-run` while the first runs | 21 s: it waits for the first to end |
+| bare `wine cmd /c exit`, cold (no DXVK setup; not an option) | 0.85 s |
 
-The same Wine in the same prefix (`fumarole/prefix/pfx`), run directly on the host with no container,
-launch script or `wineboot`: the first program in **0.85 s** with wineserver cold, the next in
-**0.15 s** with it up. Wine itself is not the cost; the layers around it are.
+umu and Proton cost 3 s. The other ~9 s is openSU's own: the session holder
+(`library::wine::protonSession`, fumarole's prefix session) runs `cscript` with a script that runs
+`wineboot` again after Proton has booted the prefix, and the launch waits for its ready line. The
+holder exists because a second umu-run blocks until the first ends, so games share one session.
 
 ## Design
 
-1. **No container on a host that has the libraries.** openSU OS and Fedora carry what the runners
-   need (32-bit included since opensu-os issue 29). There openSU and fumarole run the runner's
-   `files/bin/wine` directly; umu-run and pressure-vessel are used only where a check of the runner's
-   libraries against the host fails, and the log says which and why.
-2. **No prefix work at launch.** What Proton's launch script does on every start (prefix version
-   check and upgrade, DXVK and VKD3D-Proton DLLs, fonts, `steam.exe`) runs once, when a prefix is
-   made or its runner changes, owned by one prefix owner shared by openSU and fumarole. Launch only
-   sets the environment (`WINEPREFIX`, fsync, DLL overrides) and runs the game.
-3. **No session holder.** With launch costing under a second there is nothing to keep warm:
-   `protonSession`, the `cscript` holder and fumarole's prefix session are deleted, not kept beside
-   the direct path. Wine's own server starts with the first game and exits after the last.
-4. **Per-game fixes kept.** umu's protonfixes (per-game winetricks and environment) are the one thing
-   the container path gives that the direct path does not; the fixes a game needs are applied by the
-   prefix owner at install time from the same protonfixes data, so a game behaves the same.
-5. **Measured.** Each launch logs the time from Play to the game's process and to its window; the
-   check below is judged on those lines (`perf-units`).
+1. **Measure the holder's parts once**: Proton up, `cscript` up, `wineboot` done, ready line, each
+   logged with its time since start, so the 9 s is split by evidence.
+2. **The session is ready when Proton is.** The holder does no `wineboot` of its own; it signals ready
+   as soon as it runs inside Proton's booted prefix, with the lightest program that can hold the
+   session (no `cscript` if a smaller one serves). Target: session ready in umu's own ~3 s.
+3. **The first game is the session.** Where nothing else runs, the game starts in the session's
+   start rather than after it, so the first game pays umu's 3 s once, not 3 s plus a holder.
+   A later game joins the running session as now.
+4. **One shape for openSU and fumarole.** Both sessions are the same code path (`launch::SharedSessions`
+   with the `wine` owner), so the change lands once.
+5. The remaining 3 s is umu and Proton's own; it is reported upstream with the measurement if a part
+   of it (pressure-vessel's container setup) turns out to be avoidable there.
 
 ## Check
 
-On the Ally: Play on bit Dungeon II logs no umu-run, pressure-vessel, `wineboot` or session holder,
-and its window shows in about the game's own time (~6 s) from a cold start; a second Windows game
-starts beside it; a game that needs a protonfix (one from the installed library) still runs; the
-same on Fedora.
+On the Ally from a cold openSU: Play on bit Dungeon II shows its window in about umu's 3 s plus the
+game's own ~6 s, the log splitting the stages; DXVK is in use (its log or HUD); a second Windows game
+starts beside the first in the same session.
