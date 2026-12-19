@@ -108,8 +108,9 @@ std::filesystem::path Client::program() const {
         return onPath;
     }
     // Steam's own launcher stays in its install when the distribution's `steam` package is gone.
-    for (const fs::path& root :
-         library::steam::Library::discover(options_.home, options_.steamRoots).roots()) {
+    const library::steam::Library installs =
+        library::steam::Library::discover(options_.home, options_.steamRoots);
+    for (const fs::path& root : installs.roots()) {
         const fs::path script = root / "steam.sh";
         if (std::error_code error; fs::is_regular_file(script, error)) {
             return script;

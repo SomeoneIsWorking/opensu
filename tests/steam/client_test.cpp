@@ -256,6 +256,23 @@ void testMissingSteamIsAFailure() {
     expect(client.state() == SteamState::Failed, "no steam program fails");
 }
 
+/// With no `steam` on the path, the `steam.sh` in the user's own Steam install starts the client.
+void testSteamShInTheInstallStarts() {
+    const Fixture fixture{Mode::Ready};
+    const fs::path root = fixture.home / ".local" / "share" / "Steam";
+    fs::create_directories(root / "steamapps");
+    fs::create_directories(root / "config");
+    fs::copy_file(fixture.bin / "steam", root / "steam.sh");
+    Client::Options options = fixture.options();
+    options.executablePath = {};
+    Client client{options};
+    expect(client.program() == root / "steam.sh", "the install's steam.sh is the launcher");
+    client.start(Client::Mode::Managed);
+    expect(client.waitReady(std::chrono::seconds{30}, never) == SteamState::Ready,
+           "Steam started through steam.sh signs on");
+    client.shutdown();
+}
+
 /// A client running outside opensu blocks, and nothing is started.
 void testDesktopSteamBlocks() {
     const Fixture fixture{Mode::Ready};
@@ -532,6 +549,7 @@ int main() try {
     testReadyThenShutdown();
     testExitIsAFailure();
     testMissingSteamIsAFailure();
+    testSteamShInTheInstallStarts();
     testDesktopSteamBlocks();
     testWaitIsBounded();
     testDestructorShutsDown();
