@@ -1,19 +1,19 @@
 ---
-id: 374
-title: openSU's own Wine build runs Windows games in one layer, with no container or warm-up
+id: 375
+title: openSU's own Wine build runs Proton's games in one layer, without umu or its container
 status: planned
 created: 2026-12-19
 ---
 
-# openSU's own Wine build runs Windows games in one layer, with no container or warm-up
+# openSU's own Wine build runs Proton's games in one layer, without umu or its container
 
-Asked 2026-12-19 (Fedora): the user is annoyed that Wine needs a warm-up at all, and that the
-container start and Wine's service start exist. Then: no extra layers; a Wine build of openSU's own,
-the way GE-Proton is one, that is one thing started once, if that is what it takes.
-
-Running Proton's bare `wine` was tried before and lost DXVK and other fixes (fumarole's
-`proton-runner-without-dxvk.md`, `docs/guide/wine.md`): there DXVK comes from Proton's launch script
-and umu's container, two layers beside Wine. Here it is part of the Wine build itself.
+Asked 2026-12-19 (Fedora): no extra layers; a Wine build of openSU's own, the way GE-Proton is one,
+that is one thing started once. Second of three plans: after
+[wine-session-warm-up](wine-session-warm-up.md) (374), before
+[wine-as-translation](wine-as-translation.md) (376). Running Proton's bare `wine` was tried before and
+lost DXVK and other fixes (fumarole's `proton-runner-without-dxvk.md`, `docs/guide/wine.md`): there
+DXVK comes from Proton's launch script and umu's container, two layers beside Wine. Here it is part
+of the Wine build itself.
 
 ## Measured (the Ally, 2026-12-19, GE-Proton11-19, fumarole's prefix)
 
@@ -51,27 +51,6 @@ and umu's container, two layers beside Wine. Here it is part of the Wine build i
 6. **Kept current.** The fork follows GE-Proton's releases; openSU downloads its release like
    GE-Proton's today (`library/ge_proton`'s owner, checksummed), and macOS keeps
    `SomeoneIsWorking/geproton-mac` until the same fork builds there.
-
-## Later: Wine as translation, with no start of its own
-
-The user's aim (2026-12-19): Wine should not start at all; it should translate, like a DLL. What
-starts today is `wineserver`, which emulates the NT kernel's objects in a process of its own, then
-`services.exe` and `explorer.exe` (the service manager and desktop): 0.85 s cold on the Ally, 0.15 s
-once up. Wine already translates part of it: Windows threads and processes are Linux ones, ntsync
-(Linux 6.14+) makes NT sync objects a kernel driver, and recent Wine reads window and queue state from
-shared memory. In the own build, after steps 1 to 6, each concept the server still holds is
-translated to its Linux counterpart, one at a time, until no server is left:
-
-| NT concept the server holds | Linux translation |
-|---|---|
-| handles, duplicated between processes | file descriptors passed with `SCM_RIGHTS`, `pidfd` for processes |
-| named objects (mutexes, events, sections) | ntsync objects and `memfd` shared memory, named under the prefix |
-| registry, with change notices | the prefix's registry files read in each process, file locks, `inotify` |
-| windows, their owners and message queues | shared memory between the prefix's processes |
-
-`services.exe` and `explorer.exe` start only when a program asks for a service or the desktop. Each
-step is measured against the 0.85 s above, and a game class it breaks (anti-cheat, multi-process
-launchers) holds that step back.
 
 ## Cost
 
