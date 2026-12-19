@@ -1,7 +1,7 @@
 // The tool Steam runs each installed game under, against a fake Steam root: the player's per-game
 // pick, Valve's per-game mapping through a tool's alias, the default for Windows-only games only, a
 // custom tool and an official Proton found where they are installed, a tool that is not installed,
-// and both appinfo.vdf formats.
+// and every appinfo format: inline keys, a string table, and shard files.
 #include "library/steam_compat.hpp"
 
 #include <cstdint>
@@ -37,10 +37,14 @@ void write(const fs::path& path, const std::string& body) {
     std::ofstream{path, std::ios::binary} << body;
 }
 
-/// Writes binary KeyValues the way Steam does, keys inline (28) or in a string table (29).
+/// How the fake Steam keeps its app info.
+enum class Format : std::uint8_t { Inline, Table, Shards };
+
+/// Writes binary KeyValues the way Steam does: keys inline (28), in a string table (29), or one
+/// appinfo.vdf split into shard files, each with its own index and string table (42).
 class AppInfoWriter {
   public:
-    explicit AppInfoWriter(bool table) : table_{table} {
+    explicit AppInfoWriter(Format format) : format_{format} {
     }
 
     std::string text(const std::string& key, const std::string& value) {
@@ -53,33 +57,82 @@ class AppInfoWriter {
         return std::string(1, '\0') + keyOf(key) + inner + std::string(1, '\x08');
     }
     void app(std::uint32_t id, const std::string& inner) {
-        const std::string kv = block("appinfo", inner) + std::string(1, '\x08');
-        apps_ += bytes(id) + bytes(static_cast<std::uint32_t>(60 + kv.size())) +
-                 std::string(60, '\0') + kv;
+        apps_.emplace_back(id, block("appinfo", inner) + std::string(1, '\x08'));
     }
-    [[nodiscard]] std::string file() const {
-        std::string head =
-            bytes(std::uint32_t{table_ ? 0x07564429U : 0x07564428U}) + bytes(std::uint32_t{1});
-        const std::string body = apps_ + bytes(std::uint32_t{0});
-        if (!table_) {
-            return head + body;
+    void writeTo(const fs::path& appcache) const {
+        if (format_ != Format::Shards) {
+            write(appcache / "appinfo.vdf", single());
+            return;
         }
-        std::string strings = bytes(static_cast<std::uint32_t>(keys_.size()));
-        for (const std::string& key : keys_) {
-            strings += key + std::string(1, '\0');
+        std::map<std::uint32_t, std::vector<std::pair<std::uint32_t, std::string>>> shards;
+        for (const auto& app : apps_) {
+            shards[steam::appInfoShard(app.first)].push_back(app);
         }
-        const std::size_t stringsAt = head.size() + 8 + body.size();
-        return head + bytes(static_cast<std::int64_t>(stringsAt)) + body + strings;
+        for (const auto& [shard, apps] : shards) {
+            char name[32];
+            std::snprintf(name, sizeof name, "appinfo_%02x.vdf", shard);
+            write(appcache / "appinfo" / name, shardFile(shard, apps));
+        }
     }
 
   private:
+    [[nodiscard]] std::string strings() const {
+        std::string out;
+        for (const std::string& key : keys_) {
+            out += key + std::string(1, '\0');
+        }
+        return out;
+    }
+    [[nodiscard]] std::string single() const {
+        const bool table = format_ == Format::Table;
+        std::string head =
+            bytes(std::uint32_t{table ? 0x07564429U : 0x07564428U}) + bytes(std::uint32_t{1});
+        std::string body;
+        for (const auto& [id, kv] : apps_) {
+            body += bytes(id) + bytes(static_cast<std::uint32_t>(60 + kv.size())) +
+                    std::string(60, '\0') + kv;
+        }
+        body += bytes(std::uint32_t{0});
+        if (!table) {
+            return head + body;
+        }
+        const std::size_t stringsAt = head.size() + 8 + body.size();
+        return head + bytes(static_cast<std::int64_t>(stringsAt)) + body +
+               bytes(static_cast<std::uint32_t>(keys_.size())) + strings();
+    }
+    /// A summary of the length Steam writes for an app with no additional content.
+    static constexpr std::size_t summarySize =
+        4 + 4 + 8 + 1 + 20 + 4 + 4 + 1 + 4 + 4 + 4 + 4 + 1 + 1;
+    [[nodiscard]] std::string
+    shardFile(std::uint32_t shard,
+              const std::vector<std::pair<std::uint32_t, std::string>>& apps) const {
+        std::string index;
+        std::string data;
+        for (const auto& [id, kv] : apps) {
+            index += bytes(id) + bytes(static_cast<std::uint32_t>(data.size())) +
+                     bytes(static_cast<std::uint32_t>(20 + kv.size())) +
+                     bytes(static_cast<std::uint32_t>(summarySize)) +
+                     std::string(summarySize, '\0');
+            data += std::string(20, '\0') + kv;
+        }
+        const std::string table = strings();
+        std::string head;
+        for (const std::uint32_t word :
+             {0x0756442AU, 1U, shard, 256U, static_cast<std::uint32_t>(apps.size()),
+              static_cast<std::uint32_t>(index.size()), static_cast<std::uint32_t>(keys_.size()),
+              static_cast<std::uint32_t>(table.size()), static_cast<std::uint32_t>(data.size()), 0U,
+              0U}) {
+            head += bytes(word);
+        }
+        return head + index + table + data;
+    }
     template <typename T> static std::string bytes(T value) {
         std::string out(sizeof(T), '\0');
         std::memcpy(out.data(), &value, sizeof(T));
         return out;
     }
     std::string keyOf(const std::string& key) {
-        if (!table_) {
+        if (format_ == Format::Inline) {
             return key + std::string(1, '\0');
         }
         std::size_t at = 0;
@@ -92,13 +145,25 @@ class AppInfoWriter {
         return bytes(static_cast<std::int32_t>(at));
     }
 
-    bool table_;
+    Format format_;
     std::vector<std::string> keys_;
-    std::string apps_;
+    std::vector<std::pair<std::uint32_t, std::string>> apps_;
 };
 
-fs::path fakeSteam(const fs::path& base, bool table) {
-    const fs::path root = base / (table ? "steam29" : "steam28");
+const char* folderOf(Format format) {
+    switch (format) {
+    case Format::Inline:
+        return "steam28";
+    case Format::Table:
+        return "steam29";
+    case Format::Shards:
+        return "steam42";
+    }
+    return "steam";
+}
+
+fs::path fakeSteam(const fs::path& base, Format format) {
+    const fs::path root = base / folderOf(format);
     write(root / "config" / "config.vdf",
           R"("InstallConfigStore" { "Software" { "Valve" { "Steam" { "CompatToolMapping" {
               "0" { "name" "proton_10" "config" "" "priority" "75" }
@@ -113,7 +178,7 @@ fs::path fakeSteam(const fs::path& base, bool table) {
               "installdir" "Proton 10.0" })");
     fs::create_directories(root / "steamapps" / "common" / "Proton 10.0");
 
-    AppInfoWriter info{table};
+    AppInfoWriter info{format};
     const auto game = [&info](std::uint32_t id, const std::string& platforms) {
         info.app(id, info.block("common", info.text("oslist", platforms)));
     };
@@ -138,12 +203,12 @@ fs::path fakeSteam(const fs::path& base, bool table) {
                             info.block("app_mappings", mapped("300", "proton-stable") +
                                                            mapped("700", "proton-stable") +
                                                            mapped("800", ""))));
-    write(root / "appcache" / "appinfo.vdf", info.file());
+    info.writeTo(root / "appcache");
     return root;
 }
 
-void picksPerGame(const fs::path& base, bool table) {
-    const fs::path root = fakeSteam(base, table);
+void picksPerGame(const fs::path& base, Format format) {
+    const fs::path root = fakeSteam(base, format);
     const steam::Library library = steam::Library::discover(base, {root});
     const std::map<std::string, steam::CompatTool, std::less<>> tools =
         steam::compatTools(library, {"100", "200", "300", "400", "500", "600", "700", "800"});
@@ -167,7 +232,7 @@ void picksPerGame(const fs::path& base, bool table) {
 }
 
 void windowsBuildsFollowSteam(const fs::path& base) {
-    const fs::path root = fakeSteam(base / "builds", true);
+    const fs::path root = fakeSteam(base / "builds", Format::Shards);
     const steam::Library library = steam::Library::discover(base, {root});
     const std::vector<std::string> apps{"100", "200", "300", "500", "600", "700"};
     expect(steam::windowsBuilds(library, apps) ==
@@ -183,22 +248,30 @@ void windowsBuildsFollowSteam(const fs::path& base) {
 }
 
 void readsOnlyWhatIsAsked(const fs::path& base) {
-    const fs::path root = fakeSteam(base, true);
-    const auto apps = steam::readAppInfo(root / "appcache" / "appinfo.vdf", {"200", "891390"});
-    expect(apps.size() == 2 && apps.at("200").str({"common", "oslist"}) == "windows,linux" &&
-               apps.at("891390").str({"extended", "compat_tools", "proton_9", "appid"}) ==
-                   "2805730",
-           "the apps asked for, numbers as text");
-    write(base / "broken.vdf", std::string("\x29\x44\x56\x07\x01\0\0\0\xff\xff", 10));
-    expect(steam::readAppInfo(base / "broken.vdf", {"200"}).empty(), "a broken file reads empty");
+    for (const Format format : {Format::Table, Format::Shards}) {
+        const fs::path root = fakeSteam(base, format);
+        const auto apps = steam::readAppInfo(root / "appcache", {"200", "891390"});
+        expect(apps.size() == 2 && apps.at("200").str({"common", "oslist"}) == "windows,linux" &&
+                   apps.at("891390").str({"extended", "compat_tools", "proton_9", "appid"}) ==
+                       "2805730",
+               "the apps asked for, numbers as text");
+    }
+    expect(steam::appInfoShard(331440) == 0xFB, "an app's shard is Steam's hash of its id");
+    write(base / "broken" / "appinfo.vdf", std::string("\x29\x44\x56\x07\x01\0\0\0\xff\xff", 10));
+    expect(steam::readAppInfo(base / "broken", {"200"}).empty(), "a broken file reads empty");
+    write(base / "broken-shard" / "appinfo" / "appinfo_32.vdf",
+          std::string("\x2a\x44\x56\x07\x01\0\0\0\x32\0\0\0", 12));
+    expect(steam::readAppInfo(base / "broken-shard", {"200"}).empty(),
+           "a broken shard reads empty");
 }
 
 } // namespace
 
 int main() try {
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "steam-compat"};
-    picksPerGame(scratch.path(), true);
-    picksPerGame(scratch.path(), false);
+    picksPerGame(scratch.path(), Format::Table);
+    picksPerGame(scratch.path(), Format::Inline);
+    picksPerGame(scratch.path(), Format::Shards);
     readsOnlyWhatIsAsked(scratch.path());
     windowsBuildsFollowSteam(scratch.path());
     return 0;

@@ -120,7 +120,7 @@ Records recordsOf(const Library& library, const std::vector<std::string>& appIds
     std::set<std::string, std::less<>> wanted{appIds.begin(), appIds.end()};
     wanted.emplace(toolRegistryApp);
     for (const fs::path& root : library.roots()) {
-        records.info.merge(readAppInfo(root / "appcache" / "appinfo.vdf", wanted));
+        records.info.merge(readAppInfo(root / "appcache", wanted));
     }
     if (const auto registry = records.info.find(toolRegistryApp); registry != records.info.end()) {
         records.official = registry->second.block({"extended", "compat_tools"});
