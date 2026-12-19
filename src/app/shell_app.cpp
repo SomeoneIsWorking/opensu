@@ -1237,8 +1237,10 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
         wiiRemoteSettings_.realRemotes() && device::findWiiRemotes(hidPlaces_).present());
     // A Wii game on real remotes plays them itself: openSU lets them go for it.
     gamepad::HeldPads held = padOwner_.hold(
-        mappings_.forGame(game), setup && setup->realWiiRemotes ? gamepad::WiiRemoteHold::ToGame
-                                                                : gamepad::WiiRemoteHold::AsPads);
+        mappings_.forGame(game),
+        setup && setup->realWiiRemotes ? gamepad::WiiRemoteHold::ToGame
+                                       : gamepad::WiiRemoteHold::AsPads,
+        library::startsThroughSteam(game) ? gamepad::KeptPads::Read : gamepad::KeptPads::Unseen);
     applyRumble(&game);
     if (setup) {
         setup->padGuid = held.padGuid;

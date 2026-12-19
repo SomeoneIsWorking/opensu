@@ -150,6 +150,16 @@ std::optional<VirtualPad::Kind> VirtualPad::xboxBeside(const std::vector<UsbId>&
     return std::nullopt;
 }
 
+std::optional<VirtualPad::Kind> VirtualPad::keptBeside(const std::vector<UsbId>& connected) {
+    const std::optional<Kind> made = xboxBeside(connected);
+    for (const Kind kind : {Kind::XboxSeries, Kind::XboxOne, Kind::Xbox360}) {
+        if (kind != made && std::ranges::find(connected, idOf(kind)) == connected.end()) {
+            return kind;
+        }
+    }
+    return std::nullopt;
+}
+
 std::optional<VirtualPad::Kind> VirtualPad::dualShock4Beside(const std::vector<UsbId>& connected) {
     for (const Kind kind : {Kind::DualShock4, Kind::DualShock4V2}) {
         if (std::ranges::find(connected, idOf(kind)) == connected.end()) {

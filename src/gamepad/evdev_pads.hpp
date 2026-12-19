@@ -115,7 +115,7 @@ class EvdevPads final : public PadSource {
     /// controller, the grabbed ones included. Empty when a pad could not be grabbed, since hiding
     /// it would leave the game without it; a pad another reader holds alone reaches no game
     /// anyway, so it is left to that reader and gets no virtual pad.
-    HeldPads hold(ForwardMap map, WiiRemoteHold remotes) override;
+    HeldPads hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) override;
     /// The game is over: the map is dropped and `after` (Free or Shell) applies; the virtual pads
     /// are gone on return.
     void release(Claim after) override;
@@ -238,6 +238,8 @@ class EvdevPads final : public PadSource {
         WiiPointerRange pointer;
         /// The kind of the virtual Xbox pads made for the game held.
         VirtualPad::Kind xbox{VirtualPad::Kind::Xbox360};
+        /// Whether the game held reads the kept pads, which the controllers then play.
+        KeptPads kept{KeptPads::Unseen};
         /// How strongly the pads rumble, in percent.
         int rumble{100};
         /// How many virtual pads are kept.
@@ -313,8 +315,13 @@ class EvdevPads final : public PadSource {
     /// The ids of the pads connected; the mutex held.
     [[nodiscard]] std::vector<VirtualPad::UsbId>
     connectedUsbIds(const std::unique_lock<std::mutex>& held) const;
-    /// The Xbox kind no connected pad shares an id with; the mutex held.
+    /// The Xbox kind no connected pad, service pad or kept pad shares an id with; the mutex held.
     [[nodiscard]] VirtualPad::Kind xboxKind(const std::unique_lock<std::mutex>& held) const;
+    /// The kept pads' Xbox kind (`VirtualPad::keptBeside`), apart from every other pad's; the
+    /// mutex held.
+    [[nodiscard]] VirtualPad::Kind keptXboxKind(const std::unique_lock<std::mutex>& held) const;
+    /// Whether `output` is one of the kept pads.
+    [[nodiscard]] bool isKept(const VirtualPad* output) const;
     /// The DualShock 4 kind no connected pad shares an id with; the mutex held.
     [[nodiscard]] std::optional<VirtualPad::Kind>
     dualShock4Kind(const std::unique_lock<std::mutex>& held) const;

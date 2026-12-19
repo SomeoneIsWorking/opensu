@@ -68,8 +68,9 @@ does and each controller keeps one node, "openSU pad", in every state.
   game's strength); under Free and Away it plays the controller straight through with Guide and
   the back buttons; under Shell it rests. A remote player lent the first pad or seated in its
   place plays the service pad. `seatPad` and `keepVirtualPads` stay the shell's own pads, for
-  players with no controller here. Calibration applies once, on the side holding the descriptors,
-  through the same settings code.
+  players with no controller here; under a launch that reads the kept pads the controllers play
+  kept pads in place of their service pads. Calibration applies once, on the side holding the
+  descriptors, through the same settings code.
 - When the socket closes (the shell ended or was killed) the service takes its own descriptors
   up again: the grabs belong to the open files, so none is lost, and no node is made or removed.
 - A game openSU holds is kept to the service pads' Xbox id.
@@ -102,11 +103,14 @@ does and each controller keeps one node, "openSU pad", in every state.
   stand-in or chords; those stay the shell's. A service pad is an Xbox pad, or a DualShock 4 for a
   pad with motion sensors, named "openSU pad", with the phys `opensu/pads/<node>` naming the
   physical node it stands for. A pad another reader holds is tried again once a second.
-- Ids: every virtual pad, the service's and the shell's, takes the first of the Xbox 360
-  (045e:028e), Xbox One S (045e:02ea) and Xbox Series (045e:0b12) ids that no connected pad
-  carries, the service's pads and the physical pads they stand for included. A game openSU holds
-  is told to see only the shell's id (the Ally's own pad is 045e:028e, issue 314). The shell keeps
-  the id it picked while its pads are kept.
+- Ids: every virtual pad a controller plays, the service's and the shell's, takes the first of the
+  Xbox 360 (045e:028e), Xbox One S (045e:02ea) and Xbox Series (045e:0b12) ids that no connected
+  pad carries, the service's pads and the physical pads they stand for included. The pads kept for
+  Isolated Steam's sandbox (`keepVirtualPads`) take the last free id apart from that one
+  (`VirtualPad::keptBeside`), kept while they live. A game openSU holds is told to see only the
+  played pads' id, so it sees one pad per controller (issue 369); a launch through the Steam
+  client (`library::startsThroughSteam`, `KeptPads::Read`) and Big Picture read the kept pads,
+  which the controllers and guests' seats then play. The Ally's own pad is 045e:028e (issue 314).
 - Settings: the service follows the user of seat0's active session through logind
   (`pad_service::SeatUser`) and reads that user's openSU settings folder, at start, when the seat's
   user changes and whenever `settings.json` or `game-settings.json` is replaced (inotify; while the

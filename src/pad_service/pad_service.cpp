@@ -37,7 +37,7 @@ PadService::PadService(const std::filesystem::path& inputs, const std::filesyste
     }
     watchSettings();
     applySettings();
-    static_cast<void>(pads_.hold({}, gamepad::WiiRemoteHold::AsPads));
+    static_cast<void>(pads_.hold({}, gamepad::WiiRemoteHold::AsPads, gamepad::KeptPads::Unseen));
     lucent::info("pads", "serving the pads in {}", inputs.string());
 }
 

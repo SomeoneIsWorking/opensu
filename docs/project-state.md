@@ -2560,7 +2560,8 @@ root in Normal and Managed with the mode in the log, Epic tiles and `legendary` 
 Epic is on, and a fake desktop Steam pid file found and logged (a hidden run attaches to nothing and starts nothing).
 Isolated runs openSU's Steam in bwrap (`steam::sandboxArguments`) with the real HOME and login, a
 Secret-Service-only session bus (`steam::SecretBus`) and either openSU's four kept virtual pads
-(default) or every input node. Verified with the player's real Steam in a hidden run
+(default, on an Xbox id of their own that games outside Steam never see, issue 369) or every input
+node. Verified with the player's real Steam in a hidden run
 (`--hidden --steam`, `scratch/isolated-steam/tools/isolated_proof.py`): logon with the existing
 login in 11.5 s and 14.6 s, the hide atom 0 then 1 at logon, a launch through openSU focused the
 game (`shots/proof-{virtual,all}-game.jpg`), Steam's process saw only `event20`–`event23`

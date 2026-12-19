@@ -77,6 +77,10 @@ class VirtualPad {
     /// The Xbox kind no pad in `connected` shares an id with, so a game told to see only the
     /// virtual pads sees no real one; nothing when all three are taken.
     [[nodiscard]] static std::optional<Kind> xboxBeside(const std::vector<UsbId>& connected);
+    /// The Xbox kind for the pads kept for Isolated Steam's sandbox: the last free one, so neither
+    /// a pad in `connected` nor the pads made beside them (`xboxBeside`) share its id and a game
+    /// told to see only theirs never sees an idle kept pad; nothing when fewer than two are free.
+    [[nodiscard]] static std::optional<Kind> keptBeside(const std::vector<UsbId>& connected);
     /// The DualShock 4 kind no pad in `connected` shares an id with; nothing when both are taken.
     [[nodiscard]] static std::optional<Kind> dualShock4Beside(const std::vector<UsbId>& connected);
 

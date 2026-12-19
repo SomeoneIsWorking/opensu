@@ -255,14 +255,16 @@ std::optional<device::BatteryStatus> EvdevPads::battery(const PadInfo& pad) cons
     return batteries_.read(pad.uniq);
 }
 
-HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes) {
+HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) {
     std::unique_lock lock{mutex_};
     wanted_.map = std::move(map);
     wanted_.remotes = remotes;
     wanted_.blocked = false;
-    // The kept pads' kind, which a program given their nodes up front already reads.
-    const VirtualPad::Kind xbox = keptKind_.value_or(xboxKind(lock));
-    wanted_.xbox = xbox;
+    const bool readsKept = kept == KeptPads::Read && keptKind_.has_value();
+    wanted_.kept = readsKept ? KeptPads::Read : KeptPads::Unseen;
+    // The kept pads take an id of their own, so a game that does not read them never sees one.
+    const VirtualPad::Kind xbox = readsKept ? *keptKind_ : xboxKind(lock);
+    wanted_.xbox = xboxKind(lock);
     request(lock, Claim::Game);
     if (appliedMissed_) {
         return {};
@@ -287,6 +289,7 @@ void EvdevPads::release(Claim after) {
     std::unique_lock lock{mutex_};
     wanted_.map = {};
     wanted_.remotes = WiiRemoteHold::AsPads;
+    wanted_.kept = KeptPads::Unseen;
     wanted_.blocked = false;
     wanted_.seat.reset();
     request(lock, after);
@@ -458,6 +461,9 @@ std::vector<std::filesystem::path> EvdevPads::keepVirtualPads(std::size_t count)
 
 std::shared_ptr<VirtualPad> EvdevPads::seatPad() {
     const std::lock_guard lock{mutex_};
+    if (wanted_.kept != KeptPads::Read) {
+        return nullptr;
+    }
     // The first free one: a game with one player reads the first controller.
     for (const auto& seat : seats_) {
         if (seat.use_count() == unseated &&
@@ -503,7 +509,7 @@ void EvdevPads::keep(std::size_t count) {
     VirtualPad::Kind kind = VirtualPad::Kind::Xbox360;
     {
         std::unique_lock lock{mutex_};
-        kind = keptKind_.value_or(xboxKind(lock));
+        kind = keptKind_.value_or(keptXboxKind(lock));
     }
     while (kept_.size() < count) {
         try {
@@ -529,6 +535,12 @@ void EvdevPads::keep(std::size_t count) {
 void EvdevPads::undrive(const VirtualPad* output) {
     const std::lock_guard lock{mutex_};
     std::erase(driven_, output);
+}
+
+bool EvdevPads::isKept(const VirtualPad* output) const {
+    return output != nullptr && std::ranges::any_of(kept_, [output](const auto& kept) {
+               return kept.get() == output;
+           });
 }
 
 VirtualPad* EvdevPads::freeKept() const {
@@ -833,12 +845,28 @@ EvdevPads::connectedUsbIds(const std::unique_lock<std::mutex>& /*held*/) const {
 }
 
 VirtualPad::Kind EvdevPads::xboxKind(const std::unique_lock<std::mutex>& held) const {
-    if (const std::optional<VirtualPad::Kind> kind =
-            VirtualPad::xboxBeside(connectedUsbIds(held))) {
+    std::vector<VirtualPad::UsbId> taken = connectedUsbIds(held);
+    if (keptKind_) {
+        taken.push_back(VirtualPad::idOf(*keptKind_));
+    }
+    if (const std::optional<VirtualPad::Kind> kind = VirtualPad::xboxBeside(taken)) {
         return *kind;
     }
     lucent::warn("gamepad", "real pads hold every Xbox id: a game may see them beside its own");
     return VirtualPad::Kind::Xbox360;
+}
+
+VirtualPad::Kind EvdevPads::keptXboxKind(const std::unique_lock<std::mutex>& held) const {
+    std::vector<VirtualPad::UsbId> taken = connectedUsbIds(held);
+    for (const VirtualPad::Kind lent : lentKinds_) {
+        taken.push_back(VirtualPad::idOf(lent));
+    }
+    if (const std::optional<VirtualPad::Kind> kind = VirtualPad::keptBeside(taken)) {
+        return *kind;
+    }
+    lucent::warn("gamepad",
+                 "too few Xbox ids are free: a game may see the kept pads beside its own");
+    return xboxKind(held);
 }
 
 std::optional<VirtualPad::Kind>
@@ -1192,6 +1220,14 @@ bool EvdevPads::applyLent(Pad& pad, const Wanted& wanted) {
     const bool first = !pads_.empty() && &pad == pads_.front().get();
     const bool game = wanted.claim == Claim::Game || wanted.claim == Claim::Away;
     VirtualPad* output = first && game && wanted.seat ? wanted.seat.get() : pad.made.get();
+    if (output == pad.made.get() && game && wanted.kept == KeptPads::Read) {
+        // A Steam launch reads only the kept pads; with the mutex, so a guest's seat and a
+        // controller never take the same pad.
+        const std::lock_guard lock{mutex_};
+        if (VirtualPad* kept = isKept(pad.output) ? pad.output : freeKept(); kept != nullptr) {
+            output = kept;
+        }
+    }
     const Forwarding forwarding =
         wanted.claim == Claim::Game ? Forwarding::Game : Forwarding::Everything;
     if (output != pad.output || forwarding != pad.translator.forwarding()) {
@@ -1264,7 +1300,10 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
     const bool drove = pad.output != nullptr;
     const bool virtualPad =
         (wanted.claim == Claim::Game || wanted.claim == Claim::Away) && !pad.elsewhere;
-    if (!virtualPad) {
+    const bool playsKept = isKept(pad.output);
+    const bool wrongSide = pad.output != nullptr && pad.output != wanted.seat.get() &&
+                           playsKept != (wanted.kept == KeptPads::Read);
+    if (!virtualPad || wrongSide) {
         // A kept pad outlives this claim, so it must not keep the last press.
         if (pad.live) {
             write(pad, pad.translator.rest());
@@ -1274,8 +1313,9 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
         pad.made.reset();
         pad.live = false;
         pad.motors.reset();
-    } else if (pad.output == nullptr) {
-        {
+    }
+    if (virtualPad && pad.output == nullptr) {
+        if (wanted.kept == KeptPads::Read) {
             // With the mutex, so a guest's seat and a controller never take the same pad.
             const std::lock_guard lock{mutex_};
             pad.output = freeKept();

@@ -322,8 +322,7 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
         return false;
     }
 
-    // fumarole runs its installs itself; Steam never sees them.
-    const bool viaSteam = game.source == library::Source::Steam && !game.fromFumarole;
+    const bool viaSteam = library::startsThroughSteam(game);
     run.forced_.store(false);
     {
         const std::lock_guard lock{run.groupMutex_};

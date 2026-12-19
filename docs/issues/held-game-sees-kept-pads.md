@@ -1,7 +1,7 @@
 ---
 id: 369
 title: A held game sees Isolated Steam's idle kept pads
-status: open
+status: fixed
 created: 2026-12-19
 updated: 2026-12-19
 ---
@@ -29,3 +29,11 @@ The kept pads are Isolated Steam's sandbox's alone. They take an Xbox id no othe
 and a game is told to see that id only when it is a Steam launch, which reads the kept pads; the
 controllers here drive kept pads only for such a launch. Every other game sees the service pads and
 the shell's made pads, one per controller.
+
+Fix: `VirtualPad::keptBeside` gives the kept pads the last free Xbox id, apart from the one the
+service pads and the shell's made pads take; `EvdevPads::hold` takes `KeptPads`, and only a launch
+through the Steam client (`library::startsThroughSteam`) or Big Picture reads them: the controllers
+and guests' seats then play kept pads, and every other game is told to see only the played pads'
+id. Checked by `pads_test` (four kept pads on the Xbox Series id, a game held without them kept to
+0x045e/0x028e with one pad of its own, a Steam hold reading a kept pad) and
+`virtual_dualshock4_test`; not yet seen in the running product on the Ally.

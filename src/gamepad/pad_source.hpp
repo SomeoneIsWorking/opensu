@@ -71,6 +71,15 @@ enum class WiiRemoteHold : std::uint8_t {
     ToGame,
 };
 
+/// Whether a held game reads the pads kept for Isolated Steam's sandbox (`keepVirtualPads`).
+enum class KeptPads : std::uint8_t {
+    /// It never sees them: each controller plays a virtual pad of its own.
+    Unseen,
+    /// A launch through the Steam client: the controllers play the kept pads, which are all the
+    /// sandbox's Steam reads.
+    Read,
+};
+
 class VirtualPad;
 
 /// What a game that holds the pads is given.
@@ -118,9 +127,9 @@ class PadSource {
     battery(const PadInfo& pad) const = 0;
 
     /// Claims every pad for a game (Game), its virtual pads sending what `map` says, the real Wii
-    /// Remotes as `remotes` says. Returns what the game needs to read only the virtual pads and to
-    /// know them.
-    virtual HeldPads hold(ForwardMap map, WiiRemoteHold remotes) = 0;
+    /// Remotes as `remotes` says, the kept pads as `kept` says. Returns what the game needs to read
+    /// only the virtual pads and to know them.
+    virtual HeldPads hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) = 0;
     /// The game is over: the map is dropped and `after` (Free or Shell) applies.
     virtual void release(Claim after) = 0;
     /// While held, the virtual pads send what `map` says from now on, the same pads kept and
@@ -151,9 +160,10 @@ class PadSource {
     virtual std::shared_ptr<VirtualPad> lendPad() = 0;
     /// The pad plays its virtual pad again. Returns once applied.
     virtual void returnPad() = 0;
-    /// The first kept virtual pad no controller drives, for a player with no pad here; games that
-    /// started with the kept pads see no other. Null when none is free. It is free again once let
-    /// go.
+    /// The first kept virtual pad no controller drives, for a player with no pad here, while the
+    /// game held reads the kept pads (`KeptPads::Read`); games that started with the kept pads see
+    /// no other. Null when none is free or the game held does not read them. It is free again once
+    /// let go.
     virtual std::shared_ptr<VirtualPad> seatPad() = 0;
     /// A DualShock 4 of its own for a player with no pad here whose pad has motion sensors, of the
     /// id no pad here carries, at rest; the caller answers its rumble. Null, and the log says why,

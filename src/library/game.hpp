@@ -429,4 +429,10 @@ void order(std::vector<Game>& games);
     return game.source == Source::Remote && !game.playingAs.empty();
 }
 
+/// Whether `game` starts through the Steam client (`steam -applaunch`) rather than its own
+/// command; fumarole runs its installs itself.
+[[nodiscard]] inline bool startsThroughSteam(const Game& game) noexcept {
+    return game.source == Source::Steam && !game.fromFumarole;
+}
+
 } // namespace opensu::library

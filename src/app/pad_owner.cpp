@@ -48,21 +48,22 @@ Claim PadOwner::claimFor(const Situation& situation) {
     return ours && situation.followsFocus && situation.guardsSteam ? Claim::Shell : Claim::Free;
 }
 
-gamepad::HeldPads PadOwner::hold(const input::ButtonMap& map, gamepad::WiiRemoteHold remotes) {
+gamepad::HeldPads PadOwner::hold(const input::ButtonMap& map, gamepad::WiiRemoteHold remotes,
+                                 gamepad::KeptPads kept) {
     if (situation_.game) {
         // A game's launch takes the pads back from Steam or the desktop.
         drop();
     }
-    return take(map, FocusHolder::Game, remotes);
+    return take(map, FocusHolder::Game, remotes, kept);
 }
 
 gamepad::HeldPads PadOwner::take(const input::ButtonMap& map, FocusHolder serves,
-                                 gamepad::WiiRemoteHold remotes) {
+                                 gamepad::WiiRemoteHold remotes, gamepad::KeptPads kept) {
     chords_.setGame(map.chords());
     syncChords();
     situation_.game = true;
     situation_.serves = serves;
-    gamepad::HeldPads held = pads_.hold(forwarding(map), remotes);
+    gamepad::HeldPads held = pads_.hold(forwarding(map), remotes, kept);
     claim_ = Claim::Game;
     // A hold starts unblocked.
     resting_ = false;
@@ -86,8 +87,8 @@ void PadOwner::serveDesktop(bool desktop) {
 
 void PadOwner::holdForDesktop() {
     if (situation_.desktop && !situation_.game) {
-        static_cast<void>(
-            take(input::ButtonMap{}, FocusHolder::Other, gamepad::WiiRemoteHold::AsPads));
+        static_cast<void>(take(input::ButtonMap{}, FocusHolder::Other,
+                               gamepad::WiiRemoteHold::AsPads, gamepad::KeptPads::Unseen));
     }
 }
 
@@ -100,8 +101,8 @@ void PadOwner::lendToSteam(bool lend) {
         if (servesDesktop()) {
             drop();
         }
-        static_cast<void>(
-            take(input::ButtonMap{}, FocusHolder::BigPicture, gamepad::WiiRemoteHold::AsPads));
+        static_cast<void>(take(input::ButtonMap{}, FocusHolder::BigPicture,
+                               gamepad::WiiRemoteHold::AsPads, gamepad::KeptPads::Read));
         return;
     }
     release();
