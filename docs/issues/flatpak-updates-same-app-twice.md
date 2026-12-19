@@ -27,3 +27,5 @@ Landed: the branch is listed and shown as `id · branch`, rows keyed
 No Flatpak app on the Ally uses gamescope (Protontricks on 26.08, Parsec on 25.08, the rest on
 GNOME or KDE runtimes); its three branches are extensions of the Freedesktop runtimes that
 openSU neither installs nor runs (it runs its own Gamescope). What installed them is not known.
+
+Removed from the Ally on 2026-12-19 at the user's request (all three branches); no Flatpak update is pending there now.
