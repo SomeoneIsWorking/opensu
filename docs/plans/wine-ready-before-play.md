@@ -52,6 +52,22 @@ and umu's container, two layers beside Wine. Here it is part of the Wine build i
    GE-Proton's today (`library/ge_proton`'s owner, checksummed), and macOS keeps
    `SomeoneIsWorking/geproton-mac` until the same fork builds there.
 
+## Later: Wine with no start of its own
+
+The user's aim (2026-12-19): Wine should not start at all, only translate, like a DLL. What starts
+today is `wineserver` (the NT kernel's part: handles, processes, threads, sync, registry, message
+queues, shared by every process of a prefix), then `services.exe` and `explorer.exe` (the service
+manager and desktop); 0.85 s cold on the Ally, 0.15 s once up. In the own build, after steps 1 to 6:
+
+- the server runs as a thread inside the first Windows process of a prefix, and later processes
+  (a launcher's game, a game's helper) connect to it there, so there is no server process to start;
+- `services.exe` and `explorer.exe` start only when a program asks for a service or the desktop,
+  not with the first program;
+- with ntsync (Linux 6.14+) sync stays in the kernel, so the in-process server carries less.
+
+This is a change to Wine's core in the fork, not a launch option; it is measured against the
+0.85 s above and dropped if a game class (anti-cheat, multi-process launchers) cannot run under it.
+
 ## Cost
 
 The fork is upkeep that GE-Proton and umu now carry for openSU: rebasing on each GE-Proton release,
