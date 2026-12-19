@@ -46,15 +46,3 @@ start: `Client::program` looped over `roots()` of a temporary `Library`, gone be
 it. The session then fell back to Plasma. Fixed in 67aaafbd3 (the `Library` kept in a local;
 `steam_client` test starts Steam through an install's `steam.sh`). The Ally's `current` is back on
 0.7.2-302 and `next` names 0.7.2-342, which openSU takes at its next start; not yet run there.
-
-Isolated launches (2026-12-19, Ally): with Steam started, bit Dungeon II still closed within a
-second of `-applaunch`. Run inside Steam's sandbox, `steam-runtime-launch-client --alongside-steam`
-says `Unable to connect to any of the specified bus names`: the Secret Service proxy let the
-launcher service own only `com.steampowered.PressureVessel.LaunchAlongsideSteam.Instance<n>`
-(`--own=...LaunchAlongsideSteam.*`), not the base name the launch client asks for, so every game
-under Isolated Steam ended before it started. `secret_bus.cpp` now owns the base name too.
-
-The player (2026-12-19): a broken prefix must be repaired on its own. The game's compatdata held
-only an empty `pfx/drive_c` with no `version`; Proton set it up itself on its first real run
-("Upgrading prefix from None to 11.0-100"), and openSU's own Wine launches run `wineboot`
-(Wine) or Proton's launcher (umu-run), which do the same.
