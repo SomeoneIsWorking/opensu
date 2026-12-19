@@ -108,13 +108,18 @@ void checksAndStages() {
 
 void parsesFlatpaks() {
     const std::vector<update::FlatpakUpdates::App> apps = update::FlatpakUpdates::parse(
-        "org.kde.haruna\tHaruna\t1.9.1\norg.localsend.localsend_app\tLocalSend\t1.19.1\n"
-        "org.freedesktop.Platform.GL.default\t\t\n\n");
-    expect(apps.size() == 3 && apps[0].id == "org.kde.haruna" && apps[0].name == "Haruna" &&
-               apps[1].version == "1.19.1",
+        "org.kde.haruna\tHaruna\tstable\t1.9.1\n"
+        "org.localsend.localsend_app\tLocalSend\tstable\t1.19.1\n"
+        "org.freedesktop.Platform.GL.default\t\t25.08\t\n"
+        "org.freedesktop.Platform.VulkanLayer.gamescope\tgamescope\t26.08\t3.17.1\n\n");
+    expect(apps.size() == 4 && apps[0].id == "org.kde.haruna" && apps[0].name == "Haruna" &&
+               apps[0].branch == "stable" && apps[1].version == "1.19.1",
            "each line is a ref with a newer build");
-    expect(apps[2].name == "org.freedesktop.Platform.GL.default" && apps[2].version.empty(),
+    expect(apps[2].name == "org.freedesktop.Platform.GL.default" && apps[2].version.empty() &&
+               apps[2].branch == "25.08",
            "a ref with no name is named by its id");
+    expect(apps[3].branch == "26.08" && apps[3].version == "3.17.1",
+           "an extension's branch tells one runtime's copy from another's");
 }
 
 } // namespace

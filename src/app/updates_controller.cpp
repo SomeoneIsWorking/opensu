@@ -398,7 +398,8 @@ ui::SettingsCategory UpdatesController::flatpaksTab() const {
         std::string{flatpaksTabId}, countedTab("Flatpaks", pendingIn(flatpaksTabId)), {}};
     for (const update::FlatpakUpdates::App& app : status.apps) {
         tab.rows.push_back(
-            ui::makeRow("flatpak." + app.id, RowKind::Info, app.name, app.id, app.version));
+            ui::makeRow("flatpak." + app.id + "//" + app.branch, RowKind::Info, app.name,
+                        app.branch.empty() ? app.id : app.id + " · " + app.branch, app.version));
     }
     if (!status.apps.empty()) {
         tab.rows.push_back(ui::makeRow(

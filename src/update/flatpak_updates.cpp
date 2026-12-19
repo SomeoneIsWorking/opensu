@@ -33,10 +33,11 @@ std::vector<FlatpakUpdates::App> FlatpakUpdates::parse(std::string_view listing)
         if (fields.empty() || fields.front().empty()) {
             continue;
         }
-        fields.resize(3);
+        fields.resize(4);
         apps.push_back(App{.id = fields[0],
                            .name = fields[1].empty() ? fields[0] : fields[1],
-                           .version = fields[2]});
+                           .branch = fields[2],
+                           .version = fields[3]});
     }
     return apps;
 }
@@ -47,7 +48,7 @@ FlatpakUpdates::~FlatpakUpdates() {
 
 FlatpakUpdates::Status FlatpakUpdates::listed() const {
     const std::optional<launch::Captured> run = launch::runCaptured(
-        flatpak_, {"remote-ls", "--user", "--updates", "--columns=application,name,version"},
+        flatpak_, {"remote-ls", "--user", "--updates", "--columns=application,name,branch,version"},
         launch::CaptureErrors::Apart);
     if (!run) {
         return Status{.step = Step::Failed, .error = flatpak_ + " cannot be run"};

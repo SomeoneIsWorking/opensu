@@ -31,6 +31,8 @@ class FlatpakUpdates {
     struct App {
         std::string id{};
         std::string name{};
+        /// The ref's branch: one app can be installed on several (a runtime extension per runtime).
+        std::string branch{};
         /// The newer build's version, when it states one.
         std::string version{};
     };
@@ -41,7 +43,7 @@ class FlatpakUpdates {
         std::string error{};
     };
 
-    /// The refs `flatpak remote-ls --updates --columns=application,name,version` lists.
+    /// The refs `flatpak remote-ls --updates --columns=application,name,branch,version` lists.
     [[nodiscard]] static std::vector<App> parse(std::string_view listing);
 
     /// `flatpak` is the program to run.
