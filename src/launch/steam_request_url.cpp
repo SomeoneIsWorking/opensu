@@ -7,8 +7,7 @@
 
 namespace opensu::launch {
 
-bool requestSteamRun(const library::Game& game,
-                     const std::vector<std::filesystem::path>& /*executablePath*/,
+bool requestSteamRun(const library::Game& game, const std::filesystem::path& /*steam*/,
                      std::string& failure) {
     const std::wstring link = win32::wide("steam://rungameid/" + game.sourceId);
     SHELLEXECUTEINFOW request{};

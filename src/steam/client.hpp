@@ -146,6 +146,7 @@ class Client final : public launch::SteamGate {
     [[nodiscard]] launch::SteamAppActivity activity(std::string_view appId) const override;
     void cancelLaunch(std::string_view appId) override;
     [[nodiscard]] bool showsInSession() const override;
+    [[nodiscard]] std::filesystem::path program() const override;
 
   private:
     /// Managed and Isolated: Steam in openSU's scope, sandboxed with `devices` when Isolated.

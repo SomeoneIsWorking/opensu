@@ -14,8 +14,7 @@ constexpr auto openWait = std::chrono::seconds{30};
 
 } // namespace
 
-bool requestSteamRun(const library::Game& game,
-                     const std::vector<std::filesystem::path>& /*executablePath*/,
+bool requestSteamRun(const library::Game& game, const std::filesystem::path& /*steam*/,
                      std::string& failure) {
     const std::string link = "steam://rungameid/" + game.sourceId;
     const std::optional<int> status = runCommand(

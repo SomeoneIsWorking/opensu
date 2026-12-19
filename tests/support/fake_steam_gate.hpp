@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <filesystem>
 #include <functional>
 #include <mutex>
 #include <optional>
@@ -68,6 +69,15 @@ class FakeSteamGate final : public launch::SteamGate {
         return activity_;
     }
 
+    std::filesystem::path program() const override {
+        return program_;
+    }
+
+    /// The launcher `program` names, a test's stand-in for `steam`.
+    void useProgram(std::filesystem::path program) {
+        program_ = std::move(program);
+    }
+
     bool showsInSession() const override {
         return inSession_;
     }
@@ -103,6 +113,7 @@ class FakeSteamGate final : public launch::SteamGate {
     mutable std::mutex activityMutex_;
     launch::SteamAppActivity activity_;
     std::atomic<bool> inSession_{true};
+    std::filesystem::path program_{"steam"};
     std::atomic<bool> owns_{true};
     std::atomic<int> cancels_{0};
 };

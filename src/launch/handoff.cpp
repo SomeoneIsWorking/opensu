@@ -97,7 +97,7 @@ Handoff::Begun Handoff::beginSteam(Run& run, const library::Game& game, const Ho
         lucent::info("launch", "Steam already runs {}; returning to it", game.title);
         return Begun::Returned;
     }
-    if (!requestSteamRun(game, executablePath_, failure)) {
+    if (!requestSteamRun(game, steam_.program(), failure)) {
         return Begun::Failed;
     }
     return Begun::Started;

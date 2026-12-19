@@ -3,6 +3,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <optional>
 #include <string>
@@ -110,6 +111,10 @@ class SteamGate {
     /// Whether Steam's games show in openSU's Gamescope, where the handoff can see their
     /// windows; a desktop Steam's show on the desktop.
     [[nodiscard]] virtual bool showsInSession() const = 0;
+
+    /// The client's launcher: `steam` on the path, else `steam.sh` in the user's own Steam
+    /// install; empty when there is neither. Callable from any thread.
+    [[nodiscard]] virtual std::filesystem::path program() const = 0;
 };
 
 } // namespace opensu::launch

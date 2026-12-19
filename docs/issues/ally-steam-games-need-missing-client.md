@@ -34,3 +34,9 @@ Work:
 - fumarole has no native `steamclient.so` (its project-state row is "missing"), so openSU sends
   Linux builds to the Steam client (`store_builds.hpp:fumaroleOwnOs` is empty on Linux).
 - Ys X: start it on openSU's own Wine as Lutris would, not through the `lutris` program.
+
+Steam start (2026-12-19): `steam::Client::program` is the one lookup of the client's launcher,
+`steam` on PATH, else `steam.sh` in the discovered Steam install; Managed and Isolated start it,
+and `steam -applaunch` goes through it (`SteamGate::program`). Ys X's Lutris config on the Ally
+was set to Lutris's `ge-proton` target (its original kept beside openSU's data), so openSU runs it
+itself.

@@ -25,6 +25,9 @@ On Android only standalone emulators, Lua plugins and LAN are offered.
 | Managed | Linux | Runs openSU's own Steam in the background inside openSU's Gamescope with `-cef-enable-debugging`, which opens Steam's DevTools on 127.0.0.1:8080; that is how it reads download progress and starts installs through Steam's own installer. openSU holds the pad so Steam never sees Guide, closes Big Picture, and ends Steam on exit. |
 | Isolated | Linux | Managed, with Steam in a bubblewrap sandbox that sees your real home and login but only openSU's four virtual pads (or, by choice, every controller), and a session bus that offers only the Secret Service. |
 
+openSU starts Steam with `steam` on PATH, or, when the distribution's package is gone, with the
+`steam.sh` Steam keeps in its own install (`~/.local/share/Steam`, `~/.steam/steam`).
+
 Under `--session` (openSU as the login session) only Managed and Isolated are offered. A desktop
 Steam serves its DevTools only when started with `-cef-enable-debugging`, so Normal mode's installs
 and download progress need that flag. Steam's Big Picture does not open inside openSU's session:

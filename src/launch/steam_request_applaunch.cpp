@@ -14,16 +14,14 @@ constexpr auto applaunchWait = std::chrono::seconds{30};
 
 } // namespace
 
-bool requestSteamRun(const library::Game& game,
-                     const std::vector<std::filesystem::path>& executablePath,
+bool requestSteamRun(const library::Game& game, const std::filesystem::path& steam,
                      std::string& failure) {
-    const std::filesystem::path program = resolveExecutable(game.launch.program, executablePath);
-    if (program.empty()) {
-        failure = "could not start " + programName(game.launch.program);
+    if (steam.empty()) {
+        failure = "could not start steam";
         return false;
     }
     const std::optional<int> status =
-        runCommand(program.string(), game.launch.args,
+        runCommand(steam.string(), game.launch.args,
                    std::chrono::duration_cast<std::chrono::milliseconds>(applaunchWait));
     if (!status) {
         failure = "could not ask Steam to start " + game.title;

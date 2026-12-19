@@ -1059,6 +1059,7 @@ void testSteamWaitsForReadiness() {
     const Fixture fixture;
     const FakeSteamProgram steamProgram{fixture, 3};
     FakeSteam steam{SteamState::Initializing};
+    steam.useProgram(steamProgram.bin / "steam");
     Handoff handoff{{steamProgram.bin},
                     fixture.session(),
                     steam,
@@ -1101,6 +1102,7 @@ void testDesktopSteamGameNeedsNoSessionWindow() {
     const Fixture fixture;
     const FakeSteamProgram steamProgram{fixture, 3};
     FakeSteam steam;
+    steam.useProgram(steamProgram.bin / "steam");
     steam.setInSession(false);
     FakeWindows windows;
     Handoff handoff{{steamProgram.bin},
@@ -1132,6 +1134,7 @@ void testSteamUpdateKeepsTheShellUp() {
     const FakeSteamProgram steamProgram{fixture, 3};
     fs::remove(steamProgram.gate);
     FakeSteam steam;
+    steam.useProgram(steamProgram.bin / "steam");
     steam.setUpdate(0.42);
     Handoff handoff{{steamProgram.bin},
                     fixture.session(),
@@ -1183,6 +1186,7 @@ void testSteamLaunchSpansSetupAndGap() {
     const Fixture fixture;
     const FakeSteamProgram steamProgram{fixture, 3, 1, 2.0};
     FakeSteam steam;
+    steam.useProgram(steamProgram.bin / "steam");
     FakeWindows windows;
     Handoff handoff{{steamProgram.bin},
                     fixture.session(),
@@ -1238,6 +1242,7 @@ void testSteamLaunchErrorIsTheFailure() {
     const FakeSteamProgram steamProgram{fixture, 3};
     fs::remove(steamProgram.gate);
     FakeSteam steam;
+    steam.useProgram(steamProgram.bin / "steam");
     steam.setActivity(SteamAppActivity{
         .actionId = 4, .error = "Disk write failure", .actionEnded = true, .running = false});
     FakeWindows windows;
@@ -1273,6 +1278,7 @@ void testSteamRunningGameIsReturnedTo() {
     const Fixture fixture;
     const FakeSteamProgram steamProgram{fixture, 3};
     FakeSteam steam;
+    steam.useProgram(steamProgram.bin / "steam");
     steam.setActivity(SteamAppActivity{.actionId = 2, .actionEnded = true, .running = true});
     Handoff handoff{{steamProgram.bin},
                     fixture.session(),
@@ -1304,6 +1310,7 @@ void testSteamBlockedAndFailedAreRefused() {
 
     {
         FakeSteam steam{SteamState::Blocked};
+        steam.useProgram(steamProgram.bin / "steam");
         Handoff handoff{{steamProgram.bin},
                         fixture.session(),
                         steam,
@@ -1349,6 +1356,7 @@ void testSteamForceCloseKillsTheGameNotTheClient() {
     const Fixture fixture;
     const FakeSteamProgram steamProgram{fixture, 600};
     FakeSteam steam;
+    steam.useProgram(steamProgram.bin / "steam");
     Handoff handoff{{steamProgram.bin},
                     fixture.session(),
                     steam,
@@ -1409,6 +1417,7 @@ void testSteamForceCloseCancelsSteamsLaunch() {
     const FakeSteamProgram steamProgram{fixture, 600};
     fs::remove(steamProgram.gate);
     FakeSteam steam;
+    steam.useProgram(steamProgram.bin / "steam");
     Handoff handoff{{steamProgram.bin},
                     fixture.session(),
                     steam,
@@ -1463,6 +1472,7 @@ void testSteamForceCloseWithUnreadLaunches() {
     const FakeSteamProgram steamProgram{fixture, 600};
     fs::remove(steamProgram.gate);
     FakeSteam steam;
+    steam.useProgram(steamProgram.bin / "steam");
     steam.setActivity(SteamAppActivity{.unread = true});
     Handoff handoff{{steamProgram.bin},
                     fixture.session(),
@@ -1491,6 +1501,7 @@ void testSteamForceCloseCancelsTheWait() {
     const Fixture fixture;
     const FakeSteamProgram steamProgram{fixture, 3};
     FakeSteam steam{SteamState::Initializing};
+    steam.useProgram(steamProgram.bin / "steam");
     Handoff handoff{{steamProgram.bin},
                     fixture.session(),
                     steam,

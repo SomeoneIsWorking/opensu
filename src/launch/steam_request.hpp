@@ -7,16 +7,14 @@
 
 #include <filesystem>
 #include <string>
-#include <vector>
 
 #include "library/game.hpp"
 
 namespace opensu::launch {
 
-/// Asks Steam to run `game`, looking its launcher up in `executablePath` where there is one.
-/// False with `failure` when the request could not be made.
-[[nodiscard]] bool requestSteamRun(const library::Game& game,
-                                   const std::vector<std::filesystem::path>& executablePath,
+/// Asks Steam to run `game` through its launcher `steam` (`SteamGate::program`) where it takes
+/// one. False with `failure` when the request could not be made.
+[[nodiscard]] bool requestSteamRun(const library::Game& game, const std::filesystem::path& steam,
                                    std::string& failure);
 
 } // namespace opensu::launch

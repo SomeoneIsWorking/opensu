@@ -102,6 +102,22 @@ bool Client::showsInSession() const {
     return mode() != Mode::Normal;
 }
 
+std::filesystem::path Client::program() const {
+    if (fs::path onPath = launch::resolveExecutable("steam", options_.executablePath);
+        !onPath.empty()) {
+        return onPath;
+    }
+    // Steam's own launcher stays in its install when the distribution's `steam` package is gone.
+    for (const fs::path& root :
+         library::steam::Library::discover(options_.home, options_.steamRoots).roots()) {
+        const fs::path script = root / "steam.sh";
+        if (std::error_code error; fs::is_regular_file(script, error)) {
+            return script;
+        }
+    }
+    return {};
+}
+
 void Client::start(Mode mode, const SandboxDevices& devices) {
     const std::lock_guard lock{moveMutex_};
     startLocked(mode, devices);
@@ -189,9 +205,10 @@ void Client::startOwn(Mode mode, const SandboxDevices& devices) {
                      isolated ? "Isolated" : "Managed");
         return;
     }
-    program_ = launch::resolveExecutable("steam", options_.executablePath);
+    program_ = program();
     if (program_.empty()) {
-        lucent::error("steam", "steam is not on PATH");
+        lucent::error("steam", "no Steam here: steam is not on PATH and no Steam install holds "
+                               "steam.sh");
         setState(SteamState::Failed);
         return;
     }
