@@ -236,12 +236,19 @@ class DownloadsBoard {
     /// listed again while Steam still reports it.
     void removed(const std::string& key);
 
+    /// Takes every ended download off the list; one that runs and ends again comes back.
+    void clearEnded();
+    /// Whether any listed download has ended.
+    [[nodiscard]] bool anyEnded() const;
+
   private:
     struct Entry {
         DownloadRow row;
         /// When it was first seen and when it ended, in updates.
         std::uint64_t seen{0};
         std::uint64_t endedAt{0};
+        /// The end the player cleared from the list: `endedAt` then, plus one so 0 means none.
+        std::uint64_t clearedEnd{0};
         /// The install or emulator end already applied.
         std::uint64_t endSerial{0};
         bool live{false};

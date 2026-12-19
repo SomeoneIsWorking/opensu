@@ -393,6 +393,10 @@ void cancelReachesEachOwner(const fs::path& root) {
                lines[0].state == "cancelled" && lines[1].key == "epic:Fortnite" &&
                lines[1].percent == 42,
            "the control channel sees the same rows");
+    // The ended rows leave Clear finished focused; Back goes to the tabs, then closes.
+    rig.ui.navigator.act(Action::Back);
+    rig.ui.frame(1.0);
+    expect(rig.controller.isOpen(), "Back from the list goes to the tabs");
     rig.ui.navigator.act(Action::Back);
     rig.ui.frame(1.0);
     expect(!rig.controller.isOpen(), "Back closes the screen");

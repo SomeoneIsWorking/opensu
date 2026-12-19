@@ -286,6 +286,21 @@ void DownloadsBoard::removed(const std::string& key) {
     order();
 }
 
+void DownloadsBoard::clearEnded() {
+    for (auto& [key, at] : entries_) {
+        if (ended(at.row.state)) {
+            at.clearedEnd = at.endedAt + 1;
+        }
+    }
+    order();
+}
+
+bool DownloadsBoard::anyEnded() const {
+    return std::ranges::any_of(rows_, [](const DownloadRow& row) {
+        return ended(row.state);
+    });
+}
+
 DownloadsBoard::Entry& DownloadsBoard::entry(const std::string& key) {
     const auto [at, made] = entries_.try_emplace(key);
     if (made) {
@@ -605,6 +620,9 @@ void DownloadsBoard::order() {
     std::vector<const Entry*> sorted;
     sorted.reserve(entries_.size());
     for (const auto& [key, at] : entries_) {
+        if (ended(at.row.state) && at.clearedEnd == at.endedAt + 1) {
+            continue;
+        }
         sorted.push_back(&at);
     }
     const auto rank = [](const Entry* at) {

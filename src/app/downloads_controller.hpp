@@ -118,6 +118,12 @@ class DownloadsController {
     }
     /// Does button `action` of the row `key`.
     void press(const std::string& key, std::size_t action);
+    /// Takes the ended downloads off the list (Clear finished).
+    void clearEnded();
+    /// Whether the list shows an ended download, so Clear finished has something to do.
+    [[nodiscard]] bool anyEnded() const {
+        return board_.anyEnded();
+    }
 
     [[nodiscard]] const DownloadsBoard& board() const noexcept {
         return board_;
@@ -146,6 +152,8 @@ class DownloadsController {
     [[nodiscard]] const gpu2d::ui::Screen* screen() const;
     /// The romset list fetches as the board takes them; tells the player of each that ended.
     [[nodiscard]] std::vector<RomsetListLook> lookAtRomsetLists();
+    /// The screen's rows, from the board's.
+    void showRows();
     /// Does `action` to `row` through its owner.
     void perform(const DownloadRow& row, DownloadAction action);
     /// Cancels the store install of `row`, if it is the one that runs.

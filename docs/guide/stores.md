@@ -121,7 +121,8 @@ GOG or Steam install started from openSU, an emulator, core, shader pack or roms
 download, the Wine runners openSU keeps, and the games copied from a paired openSU, each
 with its progress and state. Steam's downloads
 can be paused and resumed (the whole queue, as in Steam), started now, moved and removed; the
-others can be cancelled. Finished downloads stay listed until openSU quits. While anything on it
+others can be cancelled. Finished downloads stay listed until openSU quits or Clear finished, at
+the top of the list, takes them off; one that runs again comes back. While anything on it
 downloads or waits to, a Downloads badge shows in the top bar after the launchers, ringed with how
 far it all is (spinning when nothing measures it); a click on it opens the page. While a game
 installs, its page's Install reads **Installing** with how far it is, and pressing it opens

@@ -17,6 +17,7 @@ namespace tk = gpu2d::ui;
 constexpr const char* tabsId = "tabs";
 constexpr const char* downloadsTabKey = "downloads";
 constexpr const char* updatesTabKey = "updates";
+constexpr const char* clearEndedId = "downloads/clear";
 
 /// "Steam  ·  Downloading  ·  42%  ·  1.2 GB of 3 GB".
 std::string lineOf(const DownloadsEntry& entry) {
@@ -102,6 +103,11 @@ std::unique_ptr<tk::Widget> DownloadsScreen::build(const tk::Theme& theme) {
         return std::move(page.root);
     }
     tk::List& list = ui::rowsPane(*page.body, theme, "downloads");
+    if (controller_.anyEnded()) {
+        list.rows().add<tk::Button>(clearEndedId, "Clear finished", [this] {
+            controller_.clearEnded();
+        });
+    }
     for (const DownloadsEntry& entry : entries) {
         addEntry(list.rows(), theme, entry, controller_);
     }

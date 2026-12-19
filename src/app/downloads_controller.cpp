@@ -294,10 +294,19 @@ void DownloadsController::service() {
             WaitingLook{.id = id, .name = sources_.emulators.nameOf(id), .kind = kindOf(id)});
     }
     board_.update(look);
+    showRows();
+}
+
+void DownloadsController::showRows() {
     shown_.clear();
     for (const DownloadRow& row : board_.rows()) {
         shown_.push_back(entryOf(row));
     }
+}
+
+void DownloadsController::clearEnded() {
+    board_.clearEnded();
+    showRows();
 }
 
 std::vector<RomsetListLook> DownloadsController::lookAtRomsetLists() {

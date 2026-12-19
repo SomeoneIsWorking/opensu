@@ -540,6 +540,23 @@ void testWaitingRows() {
            "a job taken off its queue leaves the list");
 }
 
+/// Clear finished takes ended rows off; the same end read again stays off, a new run comes back.
+void testClearEnded() {
+    DownloadsBoard shown = board();
+    shown.update({.install = install(Source::Epic, "Fortnite", Phase::Done, 1)});
+    expect(shown.anyEnded() && keys(shown) == std::vector<std::string>{"epic:Fortnite"},
+           "a finished install is listed");
+    shown.clearEnded();
+    expect(shown.rows().empty() && !shown.anyEnded(), "Clear finished takes it off");
+    shown.update({.install = install(Source::Epic, "Fortnite", Phase::Done, 1)});
+    expect(shown.rows().empty(), "the same end read again stays cleared");
+    shown.update({.install = install(Source::Epic, "Fortnite", Phase::Running, 2)});
+    expect(keys(shown) == std::vector<std::string>{"epic:Fortnite"}, "a new run is listed");
+    shown.update({.install = install(Source::Epic, "Fortnite", Phase::Done, 2)});
+    expect(shown.anyEnded() && keys(shown) == std::vector<std::string>{"epic:Fortnite"},
+           "its end is listed again");
+}
+
 int main() try {
     testMergesEverySource();
     testSteamTitles();
@@ -559,6 +576,7 @@ int main() try {
     testRomsetLists();
     testCopies();
     testWaitingRows();
+    testClearEnded();
     std::printf("downloads_board: all checks passed\n");
     return 0;
 } catch (...) {
