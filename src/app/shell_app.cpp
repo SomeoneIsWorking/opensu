@@ -713,12 +713,24 @@ void ShellApp::handleKeyboard() {
     // Typed characters are read first: the key that opens the search must not also type itself.
     const bool typing = shell_.screens().navigator().typing();
     const input::KeyFrame& frame = window_->keys();
+    // The router hears every frame, so a key let go while a field takes the keys is let go.
+    const ShortcutRouter::Keys keys = router_.fromKeys(frame);
+    const auto letGo = [this, &keys] {
+        std::vector<gamepad::Event> released;
+        std::ranges::copy_if(keys.events, std::back_inserter(released),
+                             [](const gamepad::Event& e) {
+                                 return !e.pressed;
+                             });
+        handleEvents(released);
+    };
     if (input::pastePressed(frame) && shell_.screens().navigator().paste()) {
         shell_.inputDevice().noteKey();
+        letGo();
         return;
     }
     if (typing) {
         typeIntoField(input::readTextInput(frame));
+        letGo();
         return;
     }
     if (shortcutEditor_.capturing()) {
@@ -730,7 +742,6 @@ void ShellApp::handleKeyboard() {
         }
         return;
     }
-    const ShortcutRouter::Keys keys = router_.fromKeys(frame);
     if (keys.any) {
         shell_.inputDevice().noteKey();
     }
