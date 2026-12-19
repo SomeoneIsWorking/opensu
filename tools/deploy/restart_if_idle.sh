@@ -24,7 +24,7 @@ if [[ -n "$busy" ]]; then
     echo "not restarting openSU on $(hostname): $busy" >&2
     exit 2
 fi
-unit=$(systemctl --user list-units --no-legend 'app-opensu@*' | awk '{print $1}' | head -1)
+unit=$(systemctl --user list-units --no-legend --plain --state=active 'app-opensu@*' | awk '{print $1}' | head -1)
 if [[ -z "$unit" ]]; then
     # openSU as the login session (opensu-os): quitting ends the session, and the display
     # manager's autologin relogin starts it again with the installed build.
