@@ -3,9 +3,12 @@
 #include "input/shortcuts.hpp"
 
 #include <cstdio>
-#include <linux/input-event-codes.h>
 #include <set>
 #include <string>
+
+#if defined(__linux__)
+#include <linux/input-event-codes.h>
+#endif
 
 #include "check.hpp"
 #include "input/chord_set.hpp"
@@ -120,8 +123,10 @@ void shippedKeysAreUnchanged() {
                presses(s, FakeKeys{{keys::VolumeDown}, {keys::VolumeDown}}, Action::VolumeDown) &&
                presses(s, FakeKeys{{keys::Mute}, {keys::Mute}}, Action::VolumeMute),
            "the device's own volume keys change the volume");
-    expect(x11Name(keys::VolumeUp) == "XF86AudioRaiseVolume" && evdevCode(keys::Mute) == KEY_MUTE,
-           "the volume keys have their X and evdev names");
+    expect(x11Name(keys::VolumeUp) == "XF86AudioRaiseVolume", "the volume keys have their X names");
+#if defined(__linux__)
+    expect(evdevCode(keys::Mute) == KEY_MUTE, "the volume keys have their evdev codes");
+#endif
     expect(!s.actionFor(Combo{keys::Q}) && !s.actionFor(Combo{keys::Q, true, false}),
            "Q is no shortcut: the OS's own close quits " OPENSU_DISPLAY_NAME);
     expect(!s.actionFor(Combo{keys::W}) && !s.actionFor(Combo{keys::A}) &&
