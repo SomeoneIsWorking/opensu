@@ -22,3 +22,14 @@ maximum) that is 10, 15 and 30 W, so nothing lies between 15 and 30 W.
   and PowerStation elsewhere.
 - Prove it on the Ally with I Am Fish: frame times against Balanced, and temperature and fan speed
   against Performance, read from Settings › Performance.
+
+## Adaptive instead (2026-12-20, the Ally)
+
+The player then floated another way: an adaptive mode that gives the game as much power as it
+needs, held under a limit the player sets, in place of a fixed middle step. One reading of it:
+
+- The player picks a ceiling: a power limit in watts, a temperature, or both.
+- openSU raises the sustained limit while the game is held back (GPU busy, frame rate below its
+  target) and lowers it while the game has headroom, never past the ceiling.
+- Which ceiling the player sets, and whether this replaces the fixed middle step or sits beside
+  it, is still open.
