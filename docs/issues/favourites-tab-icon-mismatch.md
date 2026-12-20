@@ -1,7 +1,7 @@
 ---
 id: 260
 title: The Favourites tab's star does not match the dock's other icons
-status: fixed
+status: resolved
 created: 2026-12-08
 updated: 2026-12-08
 ---

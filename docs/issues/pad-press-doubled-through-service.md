@@ -1,7 +1,7 @@
 ---
 id: 349
 title: Each press on a Pro Controller served by opensu-pads reaches openSU twice
-status: fixed
+status: resolved
 symptom: on the Ally, every button press on the Clutch (a Switch Pro clone read through opensu-pads) acts twice in openSU's menus
 state_items: S003
 tags: [input]

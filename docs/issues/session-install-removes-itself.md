@@ -1,7 +1,7 @@
 ---
 id: 282
 title: Installing session mode removed what it had just placed
-status: fixed
+status: resolved
 created: 2026-12-10
 updated: 2026-12-10
 ---

@@ -1,7 +1,7 @@
 ---
 id: 287
 title: openSU blocks sleep and screen dimming
-status: fixed
+status: resolved
 created: 2026-12-15
 updated: 2026-12-15
 ---

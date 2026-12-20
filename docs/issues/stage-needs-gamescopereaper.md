@@ -1,7 +1,7 @@
 ---
 id: 289
 title: The game stage does not start where no system Gamescope is installed
-status: fixed
+status: resolved
 created: 2026-12-15
 updated: 2026-12-15
 ---

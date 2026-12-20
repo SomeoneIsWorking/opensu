@@ -1,7 +1,7 @@
 ---
 id: 367
 title: Downloads' Updates tabs do not show how many updates each holds
-status: fixed
+status: resolved
 created: 2026-12-19
 updated: 2026-12-19
 ---

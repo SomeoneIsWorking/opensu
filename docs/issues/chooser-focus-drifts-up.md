@@ -1,7 +1,7 @@
 ---
 id: 283
 title: Focus in the file chooser climbs on its own
-status: fixed
+status: resolved
 created: 2026-12-19
 updated: 2026-12-19
 ---

@@ -1,7 +1,7 @@
 ---
 id: 357
 title: A guest that leaves while its game waits for an emulator download leaves the host refusing everyone
-status: fixed
+status: resolved
 symptom: the paired device gets "fedora cannot stream <game>: a game is already running there" with no offer to close it, and the abandoned game later starts on the host by itself
 state_items: []
 tags: [remote-play, lan]

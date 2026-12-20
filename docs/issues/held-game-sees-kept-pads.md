@@ -1,7 +1,7 @@
 ---
 id: 369
 title: A held game sees Isolated Steam's idle kept pads
-status: fixed
+status: resolved
 created: 2026-12-19
 updated: 2026-12-19
 ---

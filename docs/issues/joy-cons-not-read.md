@@ -1,7 +1,7 @@
 ---
 id: 351
 title: Joy-Cons connected over Bluetooth are not read as controllers
-status: fixed
+status: resolved
 symptom: on the Ally, Joy-Cons that hid-nintendo has set up (nodes for each half) do nothing in openSU
 state_items: S003
 tags: [input]

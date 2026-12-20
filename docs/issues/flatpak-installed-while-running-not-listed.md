@@ -1,7 +1,7 @@
 ---
 id: 253
 title: A Flatpak game installed while openSU runs is not listed until a refresh
-status: fixed
+status: resolved
 created: 2026-12-08
 updated: 2026-12-08
 ---

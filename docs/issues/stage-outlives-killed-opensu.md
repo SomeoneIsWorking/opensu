@@ -1,7 +1,7 @@
 ---
 id: 322
 title: The stage keeps running after its openSU is killed
-status: fixed
+status: resolved
 created: 2026-12-16
 updated: 2026-12-16
 ---

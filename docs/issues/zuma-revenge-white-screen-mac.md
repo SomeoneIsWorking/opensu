@@ -1,7 +1,7 @@
 ---
 id: 254
 title: Zuma's Revenge shows only a white screen on the Mac
-status: fixed
+status: resolved
 created: 2026-12-08
 updated: 2026-12-09
 ---

@@ -1,7 +1,7 @@
 ---
 id: 265
 title: Calibrate on the check screen, in three steps a button moves through
-status: open
+status: in-progress
 created: 2026-12-08
 ---
 

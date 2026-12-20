@@ -1,7 +1,7 @@
 ---
 id: 269
 title: Every interface theme is listed twice on an install under ~/.local
-status: fixed
+status: resolved
 created: 2026-12-08
 updated: 2026-12-08
 ---

@@ -1,7 +1,7 @@
 ---
 id: 292
 title: On a scaled desktop, games render at the desktop's units instead of the screen's pixels
-status: fixed
+status: resolved
 created: 2026-12-15
 updated: 2026-12-15
 ---

@@ -1,7 +1,7 @@
 ---
 id: 262
 title: A Mac guest tries frame generation it does not have when the stream lags
-status: fixed
+status: resolved
 created: 2026-12-08
 updated: 2026-12-08
 ---

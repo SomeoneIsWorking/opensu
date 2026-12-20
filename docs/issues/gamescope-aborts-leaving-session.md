@@ -1,7 +1,7 @@
 ---
 id: 321
 title: Gamescope aborts in sd-bus when the player leaves openSU's session
-status: fixed
+status: resolved
 created: 2026-12-16
 updated: 2026-12-16
 ---

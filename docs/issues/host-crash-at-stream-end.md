@@ -1,7 +1,7 @@
 ---
 id: 257
 title: The host crashes when a stream ends
-status: fixed
+status: resolved
 created: 2026-12-08
 updated: 2026-12-08
 ---

@@ -1,7 +1,7 @@
 ---
 id: 258
 title: A guest whose decoder falls behind never catches up
-status: fixed
+status: resolved
 created: 2026-12-08
 updated: 2026-12-08
 ---

@@ -1,7 +1,7 @@
 ---
 id: 264
 title: KDE's on-screen keyboard pops up when openSU starts
-status: fixed
+status: resolved
 created: 2026-12-08
 updated: 2026-12-08
 ---

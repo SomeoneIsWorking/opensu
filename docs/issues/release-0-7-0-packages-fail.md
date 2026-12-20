@@ -1,7 +1,7 @@
 ---
 id: 281
 title: The v0.7.0 release built no packages
-status: fixed
+status: resolved
 created: 2026-12-10
 updated: 2026-12-11
 ---

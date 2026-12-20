@@ -1,7 +1,7 @@
 ---
 id: 261
 title: Zelda3D: Revamped has no cover
-status: fixed
+status: resolved
 created: 2026-12-08
 updated: 2026-12-08
 ---

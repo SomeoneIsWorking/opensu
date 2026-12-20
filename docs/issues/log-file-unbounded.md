@@ -1,7 +1,7 @@
 ---
 id: 323
 title: openSU's log file grows without a bound
-status: fixed
+status: resolved
 created: 2026-12-16
 updated: 2026-12-16
 ---

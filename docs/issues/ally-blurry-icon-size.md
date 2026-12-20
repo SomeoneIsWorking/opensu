@@ -1,7 +1,7 @@
 ---
 id: 263
 title: The Ally looks blurry and Icon size does nothing
-status: fixed
+status: resolved
 created: 2026-12-08
 updated: 2026-12-08
 ---
