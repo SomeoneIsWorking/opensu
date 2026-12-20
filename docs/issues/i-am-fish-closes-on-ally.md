@@ -1,0 +1,15 @@
+---
+id: 384
+title: I Am Fish closes on the Ally before it shows a window
+status: investigating
+created: 2026-12-20
+---
+
+# I Am Fish closes on the Ally before it shows a window
+
+Reported 2026-12-20 (the Ally): I Am Fish (Steam 1472560, installed through fumarole) does not
+work.
+
+Observed on 0.7.2-385: openSU starts it under GE-Proton11-19 through fumarole and umu-run (GAMEID
+umu-1472560); the game is running 3 s later and gone 4 s after that, and openSU ends the launch
+with "closed before it showed a window". The game's own output is not in openSU's log.
