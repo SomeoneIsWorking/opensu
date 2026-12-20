@@ -41,5 +41,7 @@ needs, held under a limit the player sets, in place of a fixed middle step. One 
     headroom;
   - dynamic by heat: up to 30 W, raised while the APU is cool and backed off as it nears the
     temperature ceiling.
+- Only laptops and handhelds get power profiles (2026-12-20, the Ally): a desktop PC has no power
+  settings and runs on the kernel's defaults.
 - Whether these replace the fixed Quiet, Balanced and Performance steps or sit beside them is
   still open.
