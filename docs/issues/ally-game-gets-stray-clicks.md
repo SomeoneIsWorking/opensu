@@ -9,3 +9,18 @@ created: 2026-12-20
 
 Reported 2026-12-20 (the Ally, I Am Fish through the Steam client in isolated mode): the controls
 started acting strangely, as if the game were receiving mouse clicks.
+
+Found so far (2026-12-20, 0.7.2-385):
+
+- openSU's log shows the stage pointer held and let go in bursts, up to about 90 times a minute
+  (15:58, 16:05, 16:07 to 16:09 UTC), each pair 0.2 to 0.6 s apart: the game hides and shows its
+  cursor that often, and `ShellApp::handlePointer` follows it (`stageLocksPointer`).
+- openSU's own input device stayed `pad`, so no mouse or touch reached openSU's window.
+- The virtual DualShock 4's touchpad reports no touch, and Steam has no layout of its own for the
+  game.
+- The Ally's global mapping puts gyro-as-mouse on R4 (M1, the right back button): while it is held,
+  tilting the Ally moves the game's mouse, which would make the game show its cursor. It sends no
+  clicks.
+
+Not yet known: which device sends the mouse input the game sees. Next: log what the stage pointer
+receives (moves, nudges, buttons) with its source during one burst.
