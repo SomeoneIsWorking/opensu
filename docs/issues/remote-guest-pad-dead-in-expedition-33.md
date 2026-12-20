@@ -1,7 +1,7 @@
 ---
 id: 377
 title: The remote guest's pad does nothing in Clair Obscur: Expedition 33
-status: open
+status: resolved
 created: 2026-12-20
 ---
 
@@ -37,3 +37,6 @@ buttons, the 6-bit counter, Rx and Ry triggers, then 54 vendor bytes. `virtual_d
 
 With a guest on the Ally, the same probe (`XInputGetState` in the game's prefix) reports the pad's
 buttons, and Expedition 33 answers the Ally's buttons.
+
+Proven 2026-12-20 on build 0.7.2-374: with the Ally as guest the probe read the stick at centre with
+no missing usages, and the player confirmed the buttons work in Expedition 33.
