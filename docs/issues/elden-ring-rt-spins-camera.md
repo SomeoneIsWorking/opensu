@@ -22,3 +22,8 @@ shows it as a DirectInput Sony device, and a generic DirectInput mapping puts it
 
 `gamepad::EvdevPads::hold` gives a game `PROTON_DISABLE_HIDRAW` for the virtual DualShock 4's
 id, so Proton reads it through SDL as an XInput pad only.
+
+The variable alone did not reach Wine's device service: `winedevice.exe` is started by the
+prefix's shared session (`launch::SharedSessions::join`), which ran with the display's and the
+session's environment but not the game's, so it still opened the pad's hidraw node.
+`SharedSessions::join` now starts the session with the first game's environment too.

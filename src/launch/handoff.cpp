@@ -330,7 +330,8 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
     }
     int baseline = 0;
     // Before the game, so what it shares runs outside its group.
-    if (!viaSteam && game.launch.shared && !shared_.join(*game.launch.shared, failure)) {
+    if (!viaSteam && game.launch.shared &&
+        !shared_.join(*game.launch.shared, environment, failure)) {
         return false;
     }
     const Begun begun = viaSteam ? beginSteam(run, game, hooks, baseline, failure)

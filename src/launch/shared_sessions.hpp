@@ -28,9 +28,11 @@ class SharedSessions {
     /// Ends every session still held.
     ~SharedSessions();
 
-    /// A game of `shared`'s place starts: the first one runs `start` in a new group and waits for
-    /// it to exit 0. False with `failure` when it cannot; nothing is then held. Any thread.
-    [[nodiscard]] bool join(const library::SharedSession& shared, std::string& failure);
+    /// A game of `shared`'s place starts: the first one runs `start` in a new group, with the
+    /// game's `environment` (Wine's device service reads the pads by it), and waits for it to exit
+    /// 0. False with `failure` when it cannot; nothing is then held. Any thread.
+    [[nodiscard]] bool join(const library::SharedSession& shared,
+                            const std::vector<std::string>& environment, std::string& failure);
     /// A game that joined `shared` is over: the last one out runs `stop`, then stops the group.
     /// Any thread.
     void leave(const library::SharedSession& shared);
