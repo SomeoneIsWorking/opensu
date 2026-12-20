@@ -10,6 +10,7 @@
 
 #include <linux/input-event-codes.h>
 
+#include "lucent/log.h"
 #include "session/ei_input.hpp"
 
 namespace opensu::stream {
@@ -117,6 +118,7 @@ void ScreenInput::mouse(const wire::MouseState& state) {
         const bool was = (unsigned{before.buttons} >> i & 1U) != 0;
         const bool is = (unsigned{state.buttons} >> i & 1U) != 0;
         if (was != is) {
+            lucent::info("stage", "mouse button {} {}", i + 1, is ? "down" : "up");
             devices_->input.button(pointerButtons[i], is);
         }
     }

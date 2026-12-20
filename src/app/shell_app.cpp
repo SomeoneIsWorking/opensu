@@ -794,7 +794,11 @@ void ShellApp::typeIntoField(const input::TextInput& typed) {
 void ShellApp::handlePads() {
     std::vector<gamepad::Event> taken = pads_->takeEvents();
     // The gyro mouse's button is held in the game, where the shell is admitted none of them.
+    const bool aimed = gyroPointer_.aiming();
     gyroPointer_.feed(taken);
+    if (gyroPointer_.aiming() != aimed) {
+        lucent::info("pads", "the gyro mouse {}", aimed ? "stops aiming" : "aims");
+    }
     const std::vector<gamepad::Event> events = padOwner_.admit(std::move(taken));
     for (const gamepad::Event& event : events) {
         shell_.inputDevice().notePad(event);
