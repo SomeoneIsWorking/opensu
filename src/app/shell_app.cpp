@@ -2151,8 +2151,8 @@ void ShellApp::postPointer(const PointerInjection& injected) {
 }
 
 bool ShellApp::remoteHasControls() {
-    return remotePlay_.showing() && !guideMenu_.isOpen() && !menusBlocked() &&
-           !shell_.screens().navigator().active();
+    return remotePlay_.showing() && !shell_.libraryOverGame() && !guideMenu_.isOpen() &&
+           !menusBlocked() && !shell_.screens().navigator().active();
 }
 
 void ShellApp::sendRemoteInput() {
