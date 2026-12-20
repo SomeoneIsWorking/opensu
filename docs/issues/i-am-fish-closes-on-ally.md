@@ -19,3 +19,7 @@ the suspended game under GE-Proton through umu (`WriteProcessMemory` access deni
 is ended before it runs; fumarole issue 16 holds the detail. Deferred to plan 375 (Proton without
 umu), as the player decided, since umu is being dropped; recheck there. Meanwhile the player plays
 it through the Steam client.
+
+2026-12-20: switched the Ally to the Steam client; Steam adopted fumarole's copy of the game
+(build 7873629, both depots) with no download, and after its EULA was accepted (issue 385) the
+game runs through Steam.
