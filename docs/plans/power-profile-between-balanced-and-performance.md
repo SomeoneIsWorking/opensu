@@ -34,8 +34,8 @@ needs, held under a limit the player sets, in place of a fixed middle step. One 
 - Plugged in and on battery each have their own profile, which the player picks; they may pick
   the same one for both (2026-12-20, the Ally). openSU switches between the two as the charger is
   plugged in or pulled.
-- A profile is a ceiling plus how the limit moves under it. The player's examples, all with a
-  30 W ceiling:
+- A profile is a ceiling plus how the limit moves under it. The ceiling is the player's to set,
+  in watts within what the machine allows; the player's examples use 30 W:
   - fixed: 30 W, unbound;
   - dynamic by demand: up to 30 W, raised while the game is held back and lowered while it has
     headroom;
