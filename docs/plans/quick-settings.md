@@ -1,8 +1,9 @@
 ---
 id: 95
 title: Quick settings
-status: done
+status: in-progress
 created: 2026-11-26
+updated: 2026-12-20
 ---
 
 # Quick settings
@@ -112,6 +113,17 @@ through `DevicesController`:
 Add a setting lists Devices after Settings' categories to add either again.
 
 Everything agreed for Quick settings is built.
+
+## Compact layout (asked 2026-12-20, the Ally)
+
+The player finds the panel wastes space and wants it laid out like Steam's quick settings:
+
+- The tabs run down the left side, as Steam's do, instead of a row of their own.
+- The header today takes several rows: a Quick settings title, then the time, battery and Wi-Fi
+  each on a row, then the tabs. The title, battery and Wi-Fi share one row instead, battery and
+  Wi-Fi as icons with a small percentage beside each.
+- Wi-Fi shows its icon alone by default, without a percentage.
+- The items are not each on a card of their own, which also takes too much room.
 
 ## Proof
 
