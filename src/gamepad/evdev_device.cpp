@@ -218,7 +218,8 @@ EvdevDevice::EvdevDevice(EvdevDevice&& other) noexcept
       phys_{std::move(other.phys_)}, uniq_{std::move(other.uniq_)}, vendor_{other.vendor_},
       product_{other.product_}, parent_{std::move(other.parent_)},
       capabilities_{std::move(other.capabilities_)}, motion_{other.motion_},
-      wholeHandheld_{other.wholeHandheld_}, resolutions_{std::move(other.resolutions_)} {
+      resyncing_{other.resyncing_}, wholeHandheld_{other.wholeHandheld_},
+      resolutions_{std::move(other.resolutions_)} {
 }
 
 EvdevDevice& EvdevDevice::operator=(EvdevDevice&& other) noexcept {
@@ -237,6 +238,7 @@ EvdevDevice& EvdevDevice::operator=(EvdevDevice&& other) noexcept {
         parent_ = std::move(other.parent_);
         capabilities_ = std::move(other.capabilities_);
         motion_ = other.motion_;
+        resyncing_ = other.resyncing_;
         wholeHandheld_ = other.wholeHandheld_;
         resolutions_ = std::move(other.resolutions_);
     }
@@ -351,7 +353,28 @@ bool EvdevDevice::read(std::vector<PadEvent>& out) {
         }
         const auto count = static_cast<std::size_t>(got) / sizeof(input_event);
         for (std::size_t i = 0; i < count; ++i) {
-            out.push_back(PadEvent{buffer[i].type, buffer[i].code, buffer[i].value});
+            const input_event& event = buffer[i];
+            if (event.type == EV_SYN && event.code == SYN_DROPPED) {
+                // The kernel's queue overflowed: the frame in hand and everything up to the next
+                // report are incomplete, and the device's own state replaces them.
+                const auto frameEnd =
+                    std::ranges::find_if(out.rbegin(), out.rend(), [](const PadEvent& e) {
+                        return e.type == EV_SYN && e.code == SYN_REPORT;
+                    });
+                out.erase(frameEnd.base(), out.end());
+                resyncing_ = true;
+                continue;
+            }
+            if (resyncing_) {
+                if (event.type == EV_SYN && event.code == SYN_REPORT) {
+                    resyncing_ = false;
+                    const std::vector<PadEvent> now = state();
+                    out.insert(out.end(), now.begin(), now.end());
+                    lucent::warn("gamepad", "{} dropped events; its state was read again", name_);
+                }
+                continue;
+            }
+            out.push_back(PadEvent{event.type, event.code, event.value});
         }
     }
 }

@@ -139,6 +139,8 @@ class EvdevDevice {
     std::filesystem::path parent_;
     PadCapabilities capabilities_;
     bool motion_{false};
+    /// After the kernel dropped events, until the report that ends the dropped stretch.
+    bool resyncing_{false};
     bool wholeHandheld_{false};
     std::map<std::uint16_t, std::int32_t> resolutions_;
 };

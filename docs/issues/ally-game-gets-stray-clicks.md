@@ -1,7 +1,7 @@
 ---
 id: 388
 title: The game on the Ally acts as if it gets mouse clicks
-status: investigating
+status: open
 created: 2026-12-20
 ---
 
@@ -28,3 +28,14 @@ receives (moves, nudges, buttons) with its source during one burst.
 The player, 2026-12-20: it began after a lag spike; M1's gyro mouse had worked in this game
 before without trouble. On 0.7.2-403 the log shows the gyro mouse aiming (M1 seen held) at 16:15:03
 for 0.16 s with nobody holding the Ally, the cursor flipping straight after.
+
+Cause: `gamepad::EvdevDevice::read` (`src/gamepad/evdev_device.cpp`) passed the kernel's events
+through and never handled `SYN_DROPPED`. A stall (a lag spike; the player suspects heat at 30 W)
+lets a pad's kernel queue overflow, and an M1 release lost there left M1 held, so the gyro mouse
+moved the game's mouse with nobody holding the Ally, and any other lost release stuck the same way.
+
+Fix: after `SYN_DROPPED` the reader drops the incomplete stretch up to the next report and reads the
+device's keys and axes again (`EvdevDevice::state`), logging "dropped events; its state was read
+again". `tests/gamepad/evdev_resync_test` overflows a uinput pad's queue with the release among the
+dropped events: the old reader passes `SYN_DROPPED` on and loses it, the new one ends released.
+Proof in play: the next stall on the Ally logs the resync and leaves no button held.
