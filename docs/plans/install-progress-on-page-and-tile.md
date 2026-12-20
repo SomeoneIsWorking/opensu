@@ -15,6 +15,8 @@ on the game's page and an iOS-style downloading mark on the tile, and give the a
 Asked again 2026-12-20 (Fedora, streaming to the Ally): the player wants more detail in download
 progress, the amount done against the total, such as "5.12 MB / 2.34 GB", wherever a download's
 progress shows (the game's page and tile, the Downloads page, update rows).
+Also asked 2026-12-20 (the Ally): every download shows how long it has left (its ETA) beside
+those amounts.
 
 - No card after Install is confirmed; the game's page shows the install's progress itself.
 - The game's tile in the library shows that it is downloading and how far, as iOS shows an app
