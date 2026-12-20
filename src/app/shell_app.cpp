@@ -1256,6 +1256,11 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     if (setup) {
         setup->padGuid = held.padGuid;
     }
+    if (started.launch.shared) {
+        // Wine's device service starts with the shared session and reads the pads by these.
+        std::vector<std::string>& shared = started.launch.shared->environment;
+        shared.insert(shared.end(), held.environment.begin(), held.environment.end());
+    }
     std::vector<std::string> environment = std::move(held.environment);
     environment.push_back(std::move(control));
     environment.insert(environment.end(), wine.environment.begin(), wine.environment.end());

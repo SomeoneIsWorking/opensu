@@ -26,7 +26,7 @@ id, so Proton reads it through SDL as an XInput pad only.
 The variable alone did not reach Wine's device service: `winedevice.exe` is started by the
 prefix's shared session (`launch::SharedSessions::join`), which ran with the display's and the
 session's environment but not the game's, so it still opened the pad's hidraw node.
-`SharedSessions::join` now starts the session with the first game's environment too.
+The launch now adds the pads' environment to the game's `SharedSession` (`ShellApp`), so the session starts with it; the rest of the game's environment (its sound sink, control file) stays the game's.
 
 Proven 2026-12-20 on build 0.7.2-380: the device service carries `PROTON_DISABLE_HIDRAW` (its hidraw
 handle is now SDL's DualShock 4 driver), and the player confirmed RT attacks without turning the

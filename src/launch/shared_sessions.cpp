@@ -36,8 +36,7 @@ SharedSessions::~SharedSessions() {
     }
 }
 
-bool SharedSessions::join(const library::SharedSession& shared,
-                          const std::vector<std::string>& gameEnvironment, std::string& failure) {
+bool SharedSessions::join(const library::SharedSession& shared, std::string& failure) {
     const std::lock_guard lock{mutex_};
     const auto held = std::ranges::find(sessions_, shared.key, [](const Session& session) {
         return session.shared.key;
@@ -57,7 +56,6 @@ bool SharedSessions::join(const library::SharedSession& shared,
         output = outputDir_ / (name + ".log");
     }
     std::vector<std::string> environment = displayEnvironment_;
-    environment.insert(environment.end(), gameEnvironment.begin(), gameEnvironment.end());
     environment.insert(environment.end(), shared.environment.begin(), shared.environment.end());
     const std::vector<std::string> args{shared.start.begin() + 1, shared.start.end()};
     if (!session.group.start(name + ".scope", shared.start.front(), args, failure, environment, {},
