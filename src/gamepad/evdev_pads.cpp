@@ -277,12 +277,16 @@ HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) {
         const VirtualPad::UsbId id = VirtualPad::idOf(lent);
         allowed += std::format(",0x{:04x}/0x{:04x}", id.vendor, id.product);
     }
+    std::vector<std::string> environment;
     if (const std::optional<VirtualPad::Kind> dualShock4 = dualShock4Kind(lock)) {
         const VirtualPad::UsbId id = VirtualPad::idOf(*dualShock4);
-        allowed += std::format(",0x{:04x}/0x{:04x}", id.vendor, id.product);
+        const std::string usb = std::format("0x{:04x}/0x{:04x}", id.vendor, id.product);
+        allowed += "," + usb;
+        // Proton then reads it through SDL as an XInput pad, never as a DirectInput Sony device.
+        environment.push_back("PROTON_DISABLE_HIDRAW=" + usb);
     }
-    return {.environment = {"SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=" + allowed},
-            .padGuid = VirtualPad::sdlGuid(xbox)};
+    environment.push_back("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=" + allowed);
+    return {.environment = std::move(environment), .padGuid = VirtualPad::sdlGuid(xbox)};
 }
 
 void EvdevPads::release(Claim after) {

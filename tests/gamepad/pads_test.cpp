@@ -931,6 +931,13 @@ int main() try {
     const std::vector<fs::path> fakes{physical->node(), motion.node()};
     const HeldPads held = pads.hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen);
     expect(!held.environment.empty(), "the game is told to read only the virtual pads");
+    const auto names = [&held](std::string_view text) {
+        return std::ranges::any_of(held.environment, [text](const std::string& entry) {
+            return entry.find(text) != std::string::npos;
+        });
+    };
+    expect(names("EXCEPT=0x045e/0x028e,0x054c/") == names("PROTON_DISABLE_HIDRAW=0x054c/"),
+           "Proton reads the virtual DualShock 4 through SDL, not hidraw");
     expect(held.padGuid == VirtualPad::sdlGuid(VirtualPad::Kind::Xbox360),
            "the game is told the virtual pads' GUID");
     std::vector<EvdevDevice> virtualPads = openAll(ownUinputNodes(fakes));
