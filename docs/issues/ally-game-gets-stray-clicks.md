@@ -24,3 +24,7 @@ Found so far (2026-12-20, 0.7.2-385):
 
 Not yet known: which device sends the mouse input the game sees. Next: log what the stage pointer
 receives (moves, nudges, buttons) with its source during one burst.
+
+The player, 2026-12-20: it began after a lag spike; M1's gyro mouse had worked in this game
+before without trouble. On 0.7.2-403 the log shows the gyro mouse aiming (M1 seen held) at 16:15:03
+for 0.16 s with nobody holding the Ally, the cursor flipping straight after.
