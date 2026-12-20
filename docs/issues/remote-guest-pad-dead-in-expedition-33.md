@@ -18,3 +18,22 @@ cannot be played because no button works.
 - The game's `winedevice.exe` holds `hidraw6` open, so Wine's winebus reads the pad over hidraw.
 - GE-Proton maps a Sony hidraw pad to XInput (`PROTON_SONY_AUTO_XINPUT=1`) and withdraws that
   mapping once the process reads native Sony reports.
+
+## Cause
+
+`gamepad/dualshock4_report.cpp` (`DualShock4Report::descriptor`) declared input report 1 as 63
+vendor-defined bytes. hid-playstation reads the report raw and was unaffected, but Wine's XInput
+builds a pad from the descriptor's usages: an XInput probe run in the game's Wine session found
+the pad (`automatic Sony fallback 1`) with no buttons, hat or axes (`HidP_GetButtonCaps` returned
+`0xc0110004`, `Missing axis ThumbLX`), so every state read was zero.
+
+## Fix
+
+Report 1 now declares a DualShock 4's controls over the same bytes: X, Y, Z, Rz sticks, a hat, 14
+buttons, the 6-bit counter, Rx and Ry triggers, then 54 vendor bytes. `virtual_dualshock4` passes
+(hid-playstation still binds and reads it).
+
+## Check
+
+With a guest on the Ally, the same probe (`XInputGetState` in the game's prefix) reports the pad's
+buttons, and Expedition 33 answers the Ally's buttons.
