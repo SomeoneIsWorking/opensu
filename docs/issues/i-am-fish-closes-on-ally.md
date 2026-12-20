@@ -13,3 +13,9 @@ work.
 Observed on 0.7.2-385: openSU starts it under GE-Proton11-19 through fumarole and umu-run (GAMEID
 umu-1472560); the game is running 3 s later and gone 4 s after that, and openSU ends the launch
 with "closed before it showed a window". The game's own output is not in openSU's log.
+
+Cause found 2026-12-20 in fumarole: its SteamStub shell cannot write fumarole's steamclient into
+the suspended game under GE-Proton through umu (`WriteProcessMemory` access denied), so the game
+is ended before it runs; fumarole issue 16 holds the detail. Deferred to plan 375 (Proton without
+umu), as the player decided, since umu is being dropped; recheck there. Meanwhile the player plays
+it through the Steam client.
