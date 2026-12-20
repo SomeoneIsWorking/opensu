@@ -126,10 +126,3 @@ calibration still does; its rest is re-measured when the stick sits still with n
 while (a held, slightly tilted stick must not become the new centre, so the drift it may take is
 bounded and it only moves toward readings that hold steady). Triggers learn their end the same way.
 It would layer over the card's calibration in `PadCalibration`, per pad, saved as it changes.
-
-## A DualShock 4 only for games that use gyro
-
-2026-12-20: a pad with motion (the Ally's, as a remote guest) is played as a virtual DualShock 4 so
-gyro reaches the game. A game that detects Sony pads natively then shows PlayStation prompts for an
-Xbox-layout pad even when it never reads gyro. The virtual pad could be a DualShock 4 only for a
-game that uses gyro and an Xbox pad otherwise; it needs a way to know which games read motion.
