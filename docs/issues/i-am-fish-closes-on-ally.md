@@ -23,3 +23,7 @@ it through the Steam client.
 2026-12-20: switched the Ally to the Steam client; Steam adopted fumarole's copy of the game
 (build 7873629, both depots) with no download, and after its EULA was accepted (issue 385) the
 game runs through Steam.
+
+2026-12-20: the game runs poorly on the Ally (the player puts it down to the game's own
+optimisation). Streaming it from the Fedora PC would suit it better, but there it starts through
+fumarole too and would meet the same SteamStub failure; the player will take that up later.
