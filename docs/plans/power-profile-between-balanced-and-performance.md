@@ -31,11 +31,15 @@ needs, held under a limit the player sets, in place of a fixed middle step. One 
 - The player picks a ceiling: a power limit in watts, a temperature, or both.
 - openSU raises the sustained limit while the game is held back (GPU busy, frame rate below its
   target) and lowers it while the game has headroom, never past the ceiling.
-- Plugged in and on battery behave differently (2026-12-20, the Ally). Plugged in, power is not
-  the constraint, so the limit follows heat: openSU raises performance while the APU is cool and
-  backs it off as it nears the temperature ceiling. On battery the limit also weighs the drain,
-  with its own lower ceiling. Switching between the two follows the charger as it is plugged or
-  pulled.
-- The ceiling is a temperature (agreed 2026-12-20: the complaint is heat, and a watt cap still runs
-  hot in a warm room). Whether this replaces the fixed middle step or sits beside it is still
-  open.
+- Plugged in and on battery each have their own profile, which the player picks; they may pick
+  the same one for both (2026-12-20, the Ally). openSU switches between the two as the charger is
+  plugged in or pulled.
+- A profile is a ceiling plus how the limit moves under it. The player's examples, all with a
+  30 W ceiling:
+  - fixed: 30 W, unbound;
+  - dynamic by demand: up to 30 W, raised while the game is held back and lowered while it has
+    headroom;
+  - dynamic by heat: up to 30 W, raised while the APU is cool and backed off as it nears the
+    temperature ceiling.
+- Whether these replace the fixed Quiet, Balanced and Performance steps or sit beside them is
+  still open.
