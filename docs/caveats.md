@@ -8,3 +8,10 @@ Known limits of what ships, pending reinvestigation (`project-state`).
 gyro reaches the game. A game that detects Sony pads natively shows PlayStation prompts for an
 Xbox-layout pad even when it never reads gyro. Lifted by a DualShock 4 only for games that use
 gyro and an Xbox pad otherwise, once openSU can tell which games read motion.
+
+## A shared Wine session keeps the first game's pad environment
+
+2026-12-20: Wine's device service starts with the prefix's shared session, so it reads the pads
+with the environment of the first game that joined it. A second game joining a live session gets
+those pad settings, not its own. Recheck if pad settings ever differ per game; lifted when the
+session restarts its device service for a game whose pad environment differs.
