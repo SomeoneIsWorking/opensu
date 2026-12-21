@@ -1,0 +1,21 @@
+---
+id: 401
+title: Matching a game to one Steam does not sell searches for its first word only
+status: open
+symptom: Schmidt could not be matched to Super Metroid, since the search turned into "Super"
+created: 2026-12-22
+updated: 2026-12-22
+---
+
+# Matching a game to one Steam does not sell searches for its first word only
+
+Reported 2026-12-22 (Fedora): matching Schmidt, a Super Metroid port added from a folder, to "Super Metroid" searched
+for "Super" and offered other games.
+
+## Causes
+
+1. `src/app/game_match_controller.cpp:GameMatchController::findSteamApps` drops the name's last words until Steam finds
+   something. Steam has no "Super Metroid", so it searched "Super", showed that as the name and put its eight games ahead
+   of any box art of the full name.
+2. `src/artwork/libretro_index.hpp:boxArtSystems`, the systems whose box art an added game is offered, holds nothing
+   older than the PlayStation, so Super Metroid's was never looked for.
