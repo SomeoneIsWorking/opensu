@@ -261,6 +261,7 @@ std::uint64_t Shell::framePrint() const {
     out.add(inGame_);
     out.add(libraryOverGame_);
     out.add(standsIn_);
+    out.add(gameBelow_);
     out.add(pictureInFront_);
     // A picture, its controls and its meter change under the same texture with every frame of
     // the game it shows.
@@ -282,8 +283,8 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
     text_.retire();
     const Point size{static_cast<float>(target.width), static_cast<float>(target.height)};
     gpu2d::ui::Navigator& navigator = screens_.navigator();
-    // Transparent, so a compositor shows what lies below wherever nothing is drawn.
-    constexpr Colour clear{0, 0, 0, 0};
+    // Transparent only where a compositor shows the game below; the desktop never shows through.
+    const Colour clear{0, 0, 0, static_cast<std::uint8_t>(gameBelow_ ? 0 : 255)};
     if (!inGame_ && pictureInFront_ && picture_) {
         canvas.begin(target, clear);
         drawPicture(canvas, *picture_, target);
@@ -306,7 +307,7 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
                                                       size.y - safe_.top - safe_.bottom},
                                           dp());
             }
-        } else if (standsIn_) {
+        } else if (standsIn_ || !gameBelow_) {
             hud_.drawGround(canvas);
         }
         screens_.paintPages(canvas);

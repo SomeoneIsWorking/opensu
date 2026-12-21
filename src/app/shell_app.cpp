@@ -2581,6 +2581,7 @@ int ShellApp::run() {
         shell_.setStandsIn(remotePlay_.streaming() ||
                            (shell_.inGame() && focusFollow_.following() &&
                             focusFollow_.holder() == display::FocusHolder::OpenSU));
+        shell_.setGameBelow(!hostsGames_);
         shell_.setPictureInFront(stageInFront() && !shell_.inGame());
         presentation_.showOn(remotePlay_.playerScreen());
         presentation_.follow(gameInFront(), launches_.running() ? &launches_.front() : nullptr);

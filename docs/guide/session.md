@@ -2,8 +2,8 @@
 
 On Linux openSU runs games inside its own pinned
 [Gamescope fork](https://github.com/SomeoneIsWorking/gamescope) ([building.md](building.md#the-gamescope-fork)).
-Qt programs in it run through Xwayland (`QT_QPA_PLATFORM=xcb`): Gamescope shows a Wayland window's
-own surface only, so a Qt emulator's picture would stay blank.
+Qt programs in it run through Xwayland (`QT_QPA_PLATFORM=xcb;wayland`; Wayland only for one built without
+X11), where fullscreen has no title bar and a GL child window is part of its window.
 
 Started from a desktop, openSU is a fullscreen window there, drawn by the desktop like any
 other (its cursor, its scaling). Steam and games run on a headless Gamescope of openSU's own,

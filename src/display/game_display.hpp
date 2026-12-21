@@ -3,9 +3,14 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace opensu::display {
+
+/// Qt programs in a Gamescope run through Xwayland, where a GL child window is part of its
+/// window and fullscreen has no title bar; Wayland is for one built without X11.
+inline constexpr std::string_view qtInGamescope = "QT_QPA_PLATFORM=xcb;wayland";
 
 struct GameDisplay {
     /// Its Xwayland (DISPLAY).
@@ -24,6 +29,7 @@ struct GameDisplay {
             set.push_back("DISPLAY=" + x11Display);
         }
         if (!waylandDisplay.empty()) {
+            set.emplace_back(qtInGamescope);
             set.push_back("WAYLAND_DISPLAY=" + waylandDisplay);
             set.push_back("GAMESCOPE_WAYLAND_DISPLAY=" + waylandDisplay);
         }

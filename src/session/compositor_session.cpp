@@ -10,6 +10,7 @@
 
 #include <string_view>
 
+#include "display/game_display.hpp"
 #include "launch/child_environment.hpp"
 #include "launch/command.hpp"
 #include "launch/process_launcher.hpp"
@@ -23,8 +24,6 @@ namespace fs = std::filesystem;
 constexpr std::string_view sessionLog = "gamescope-session.log";
 constexpr auto stopWait = std::chrono::milliseconds{60000};
 constexpr long pollNanoseconds = 200'000'000;
-/// Gamescope shows only a toplevel's own surface, so a Qt game's GL child window stays blank there.
-constexpr std::string_view qtOnXwayland = "QT_QPA_PLATFORM=xcb";
 
 /// Takes a pending signal of `signals`, waiting at most `wait`.
 bool takeSignal(const sigset_t& signals, const timespec& wait) {
@@ -102,7 +101,7 @@ int CompositorSession::runOnce(const std::string& self, const std::vector<std::s
     std::string failure;
     std::vector<std::string> environment{std::string{sessionVariable} + "=" + session_,
                                          std::string{launch::gamescopeWsiOff} + "=1",
-                                         std::string{qtOnXwayland}};
+                                         std::string{display::qtInGamescope}};
     if (!compositor.start(session_ + "-compositor.scope", gamescope_.string(),
                           gamescopeArgs(self, args), failure, environment, {},
                           logDir_ / sessionLog)) {

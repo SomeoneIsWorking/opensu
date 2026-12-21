@@ -240,6 +240,11 @@ class Shell {
     void setStandsIn(bool standsIn) noexcept {
         standsIn_ = standsIn;
     }
+    /// Whether a running game is drawn below the window, by a compositor, so the shell leaves the
+    /// window see-through over it. Otherwise only the desktop is there, and every pixel is opaque.
+    void setGameBelow(bool below) noexcept {
+        gameBelow_ = below;
+    }
     /// Whether the picture has the screen outside a game, as Steam's page on the stage does: only
     /// it and the toast are drawn.
     void setPictureInFront(bool inFront) noexcept {
@@ -388,6 +393,7 @@ class Shell {
     bool inGame_{false};
     bool libraryOverGame_{false};
     bool standsIn_{false};
+    bool gameBelow_{true};
     bool pictureInFront_{false};
     std::optional<gpu2d::TextureView> picture_;
     int pictureBand_{0};

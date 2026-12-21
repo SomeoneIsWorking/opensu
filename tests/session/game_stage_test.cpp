@@ -44,10 +44,10 @@ int main() try {
     expect(!readStageReport(report), "a report without the Wayland socket is no display");
 
     expect(display.environment() ==
-               std::vector<std::string>{"DISPLAY=:3", "WAYLAND_DISPLAY=gamescope-1",
-                                        "GAMESCOPE_WAYLAND_DISPLAY=gamescope-1",
-                                        "LIBEI_SOCKET=gamescope-1-ei"},
-           "a program on the stage is given its display, both Wayland names and libei");
+               std::vector<std::string>{
+                   "DISPLAY=:3", "QT_QPA_PLATFORM=xcb;wayland", "WAYLAND_DISPLAY=gamescope-1",
+                   "GAMESCOPE_WAYLAND_DISPLAY=gamescope-1", "LIBEI_SOCKET=gamescope-1-ei"},
+           "a program on the stage is given its display, Qt's X11, both Wayland names and libei");
 
     // 999999999 is above any pid_max, so no openSU runs as it; this process does.
     const fs::path left = dir / "opensu-999999999-stage";

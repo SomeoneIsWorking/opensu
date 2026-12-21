@@ -23,3 +23,14 @@ of it shows the title screen), while openSU's window showed the desktop.
    window commits. mGBA on Wayland draws its game in a subsurface, whose commits are not counted.
 3. `src/session/compositor_session.cpp` puts Qt programs on Xwayland for the login session only, so on the desktop's
    stage mGBA runs on Wayland, with its title bar and in a window.
+
+The one frame the main surface's first commit should have sent did not show either; why is not known.
+
+## Fix
+
+- `Shell::setGameBelow`: only where a compositor draws the game below the window is it cleared to transparent. On a
+  stage it is opaque, and shows openSU's ground until the game's picture arrives.
+- The fork counts subsurface and popup commits, so each sends a frame.
+- `display::GameDisplay::environment` gives every program on a stage `QT_QPA_PLATFORM=xcb;wayland`.
+
+Open until mGBA is seen in openSU's window on Fedora.
