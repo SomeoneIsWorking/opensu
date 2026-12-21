@@ -3,7 +3,7 @@ id: 268
 title: A game that stops drawing before the stage's stream connects shows black until it draws again
 status: open
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-22
 ---
 
 # A game that stops drawing before the stage's stream connects shows black until it draws again
@@ -39,3 +39,11 @@ Gamescope commits after the stream connects.
   marked corrupted and dropped". Not reproduced. That Prism draws its dialogs inside the shelf
   window, so the stage has one toplevel. The 23:21 black screen stays unexplained; the counter
   stays in place for the next time it shows.
+
+## Reported by the player (2026-12-22, Fedora, 0.7.2-421)
+
+Flashback from GOG showed openSU's blank ground instead of the game. Its first window, the 464x406 "Flashback
+Configuration" dialog, had drawn once and stood still: a `gamescopectl screenshot` of the stage showed it whole, with its
+Play! button, while openSU's presents did not advance. The window came at 01:29:12.359 and the stream was streaming at
+01:29:12.680. Enter, sent through `/key`, reached Play! and the game went on. The mGBA session of issue 395 had the same
+shape: its log counted 0 frames taken.
