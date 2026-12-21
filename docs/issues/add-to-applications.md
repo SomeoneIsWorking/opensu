@@ -38,5 +38,8 @@ these; Bloons TD 6 is the one to test with.
   `osascript`).
 - Hidden run with `--play steam:1` said the game is not in the library; `/game/play steam:960090`
   then started Bloons TD 6 to its window.
+- The installed build: both games added on their own from the details page; each entry started its
+  game with openSU closed. Bloons TD 6 added in openSU started in the openSU that ran, and with none
+  running started one that played it.
 - Removing the entry on an uninstall is not shown in the product; no installed game was uninstalled
   for it.
