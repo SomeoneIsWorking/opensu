@@ -393,6 +393,10 @@ void resolution() {
     emptied.removeRomFolder("/set/b");
     expect(!opensu::settings::resolved(opensu::config::Config{}, emptied).findRomRoots,
            "the last one gone, none are looked for");
+    emptied.gameFolders = {"/games/a", "/games/b"};
+    emptied.removeGameFolder("/games/a");
+    expect(emptied.gameFolders == std::vector<std::filesystem::path>{"/games/b"},
+           "one of several game folders goes; the rest stand");
     emptied.saveShareFolder = "/share";
     emptied.installFolders.setStore(opensu::library::Source::Gog, "/gog");
     expect(emptied.namesFolder("/share") && emptied.namesFolder("/gog") &&

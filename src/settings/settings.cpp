@@ -1021,6 +1021,10 @@ void Settings::addGameFolder(const std::filesystem::path& folder) {
     }
 }
 
+void Settings::removeGameFolder(const std::filesystem::path& folder) {
+    std::erase(gameFolders, folder);
+}
+
 config::Config resolved(config::Config base, const Settings& settings) {
     if (settings.homeMode) {
         base.homeMode = settings.homeMode;

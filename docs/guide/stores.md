@@ -180,7 +180,7 @@ library loads. A game added from a shortcut starts as the shortcut says at that 
 
 Add a game folder, the tile beside it and in Settings › Library, keeps a folder in step with the
 library: it is read each time the library loads, so a new file adds a game and a deleted one removes
-it. On Windows it takes the `.lnk` and `.url` shortcuts in the folder and one `.exe` from each
+it. Settings › Library lists each folder with Remove, which forgets that one and leaves its files. On Windows it takes the `.lnk` and `.url` shortcuts in the folder and one `.exe` from each
 immediate subfolder; on Linux its `.desktop` entries and programs, and one program, Windows `.exe`s
 included, from each immediate subfolder; on macOS its `.app` bundles and those one folder down. A
 game is named by its shortcut, else by its folder or the program's version info. Hide game works on

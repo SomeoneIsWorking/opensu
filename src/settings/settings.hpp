@@ -251,6 +251,8 @@ struct Settings {
     [[nodiscard]] bool namesFolder(const std::filesystem::path& folder) const;
     /// Adds `folder` to `gameFolders` unless it is there already.
     void addGameFolder(const std::filesystem::path& folder);
+    /// Takes `folder` out of `gameFolders`.
+    void removeGameFolder(const std::filesystem::path& folder);
 
     bool operator==(const Settings&) const = default;
 };

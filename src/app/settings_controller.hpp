@@ -26,6 +26,7 @@
 #include "audio/sdl_sound_player.hpp"
 #include "config/config.hpp"
 #include "emulator_settings.hpp"
+#include "game_folder_settings.hpp"
 #include "gamepad/event.hpp"
 #include "input/shortcuts.hpp"
 #include "integration_settings.hpp"
@@ -328,6 +329,17 @@ class SettingsController final : public ui::RowActions {
                                                                [this](const std::string& text) {
                                                                    hooks_.say(text, false);
                                                                }}};
+    GameFolderSettings gameFolders_{
+        preferences_, navigator_, sounds_,
+        GameFolderSettings::Hooks{.changed =
+                                      [this] {
+                                          changed();
+                                          hooks_.libraryFoldersChanged();
+                                      },
+                                  .say =
+                                      [this](const std::string& text) {
+                                          hooks_.say(text, false);
+                                      }}};
     /// The categories and pages as last built; emptied by `refresh`.
     std::optional<std::vector<ui::SettingsCategory>> categories_;
     std::map<std::string, ui::SettingsCategory, std::less<>> pages_;

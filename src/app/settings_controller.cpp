@@ -31,9 +31,7 @@ constexpr const char* keyboardId = "keyboard";
 constexpr const char* hiddenId = "hidden";
 constexpr const char* emulatorsId = "emulators";
 constexpr const char* steamAddId = "steam.add";
-constexpr const char* gameAddId = "games.add";
 constexpr const char* libraryCategoryId = "library";
-constexpr const char* gameForgetId = "games.forget";
 constexpr const char* steamResetId = "steam.reset";
 constexpr const char* soundsId = "uiSounds";
 constexpr const char* installDefaultId = "install.default";
@@ -281,17 +279,7 @@ ui::SettingsCategory SettingsController::libraryPage() const {
     page.rows.push_back(std::move(picks));
     std::ranges::move(romFolders_.rows(), std::back_inserter(page.rows));
     if (!library::addGameOffer().empty()) {
-        page.rows.push_back(ui::makeHeading("Game folders"));
-        page.rows.push_back(ui::makeRow("games.list", RowKind::Info, "Game folders",
-                                        "The library reads these each time it loads",
-                                        listed(v.gameFolders, "None")));
-        page.rows.push_back(ui::makeRow(gameAddId, RowKind::Folder, "Add a game folder",
-                                        "A folder of game shortcuts, or of games", ""));
-        if (!v.gameFolders.empty()) {
-            page.rows.push_back(ui::makeRow(gameForgetId, RowKind::Action, "Forget game folders",
-                                            "Their games leave the library, and the files stay",
-                                            ""));
-        }
+        std::ranges::move(gameFolders_.rows(), std::back_inserter(page.rows));
     }
     if (!inForce_.current().lists(library::Source::Steam)) {
         return page;
@@ -616,7 +604,7 @@ void SettingsController::configure(const library::Folder& folder) {
     } else if (source == library::Source::Epic || source == library::Source::Gog) {
         openAlone(storePageOf(source));
     } else {
-        show(libraryCategoryId, gameAddId);
+        show(libraryCategoryId, std::string{GameFolderSettings::addId});
     }
 }
 
@@ -803,6 +791,10 @@ void SettingsController::run(const std::string& id, int step) {
         romFolders_.run(id, step);
         return;
     }
+    if (GameFolderSettings::owns(id)) {
+        gameFolders_.run(id, step);
+        return;
+    }
     if (EmulatorSettings::owns(id)) {
         emulators_.run(id, step);
     } else if (SteamLibrarySettings::owns(id)) {
@@ -811,8 +803,8 @@ void SettingsController::run(const std::string& id, int step) {
         wine_.run(id, step);
     } else if (PluginSettings::owns(id)) {
         plugins_.run(id, step);
-    } else if (id == RomFolderSettings::addId || id == steamAddId || id == gameAddId ||
-               id.starts_with(installStoreId)) {
+    } else if (id == RomFolderSettings::addId || id == steamAddId ||
+               id == GameFolderSettings::addId || id.starts_with(installStoreId)) {
         chooseFolder(id);
     } else if (id == soundsId) {
         preferences_.values().uiSounds = !preferences_.values().uiSounds;
@@ -833,12 +825,6 @@ void SettingsController::runLibrary(const std::string& id, int step) {
     } else if (id == emulatorsId) {
         layers_.clearGamePicks();
         hooks_.reloadCatalog();
-    } else if (id == gameForgetId) {
-        v.gameFolders.clear();
-        changed();
-        hooks_.libraryFoldersChanged();
-        hooks_.say("Game folders forgotten", false);
-        return;
     } else if (id == steamResetId) {
         v.steamRoots.clear();
         hooks_.say("Steam is found automatically after a restart", false);
@@ -853,11 +839,11 @@ void SettingsController::addRomFolder() {
 }
 
 void SettingsController::addGameFolder() {
-    addRoot(gameAddId);
+    addRoot(std::string{GameFolderSettings::addId});
 }
 
 void SettingsController::chooseFolder(const std::string& id) {
-    if (id == RomFolderSettings::addId || id == steamAddId || id == gameAddId) {
+    if (id == RomFolderSettings::addId || id == steamAddId || id == GameFolderSettings::addId) {
         addRoot(id);
     } else if (id == installDefaultId) {
         editInstallFolder("Default install folder", id);
@@ -872,7 +858,7 @@ void SettingsController::chooseFolder(const std::string& id) {
 
 void SettingsController::addRoot(const std::string& id) {
     const bool steam = id == steamAddId;
-    const bool games = id == gameAddId;
+    const bool games = id == GameFolderSettings::addId;
     PathEditor::Request request;
     request.title = steam   ? "Add a Steam install folder"
                     : games ? "Add a game folder"
@@ -895,10 +881,7 @@ void SettingsController::addRoot(const std::string& id) {
             return;
         }
         if (games) {
-            preferences_.values().addGameFolder(*folder);
-            changed();
-            hooks_.libraryFoldersChanged();
-            hooks_.say("Game folder added", false);
+            gameFolders_.add(*folder);
             return;
         }
         std::vector<fs::path>& roots = preferences_.values().steamRoots;

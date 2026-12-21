@@ -21,6 +21,7 @@
 #include "gpu2d/ui/widgets.hpp"
 #include "installs.hpp"
 #include "keyboard_pad.hpp"
+#include "library/add_game_offer.hpp"
 #include "night_light.hpp"
 #include "online/zero_tier.hpp"
 #include "pad_owner.hpp"
@@ -1203,6 +1204,29 @@ void oneRomFolderIsRemoved(const fs::path& root) {
            "finding them again turns the search back on");
 }
 
+void oneGameFolderIsRemoved(const fs::path& root) {
+    Rig rig{root / "remove-game-folder"};
+    const fs::path kept = root / "remove-game-folder" / "kept";
+    const fs::path wrong = root / "remove-game-folder" / "wrong";
+    fs::create_directories(wrong);
+    rig.preferences.values().gameFolders = {kept, wrong};
+    rig.controller.refresh();
+    rig.controller.open();
+    rig.enter("Library");
+    const std::string row = "games.remove." + wrong.string();
+    expect(rig.rowOf(row).value == "Remove", "each game folder has a Remove row");
+    rig.focus(row);
+    rig.act(Button::A);
+    expect(rig.top() == "dialog" && rig.preferences.values().gameFolders.size() == 2,
+           "removing a game folder asks first");
+    rig.focus("dialog/1");
+    rig.act(Button::A);
+    expect(rig.onDisk().gameFolders == std::vector<fs::path>{kept} && rig.romFolderChanges == 1 &&
+               fs::is_directory(wrong),
+           "that folder is forgotten and kept on disk; the other stays, and the library is read");
+    expect(rig.said.back().text == "Game folder removed", "the game folder's removal is told");
+}
+
 void aRemovedFolderGivesItsGrantBack(const fs::path& root) {
     Rig rig{root / "grants"};
     const fs::path shared{"content://tree/shared"};
@@ -2170,6 +2194,9 @@ int main() try {
     refusedFoldersStayOpen(root);
     typedPathIsValidated(root);
     rootsAreAddedAndReset(root);
+    if (!library::addGameOffer().empty()) {
+        oneGameFolderIsRemoved(root);
+    }
     oneRomFolderIsRemoved(root);
     aRemovedFolderGivesItsGrantBack(root);
     hiddenAndEmulatorsReset(root);
