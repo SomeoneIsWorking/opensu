@@ -15,6 +15,9 @@ are see-through, nothing outside openSU may be seen through them.
 Seen: Final Fantasy Adventure in the downloaded mGBA 0.10.5 ran and was drawn on the stage (a `gamescopectl screenshot`
 of it shows the title screen), while openSU's window showed the desktop.
 
+Reported again the same day, starting Nebula Reset on the build without the fix (0.7.2-385): the desktop showed between
+the loading screen and the game. That is cause 1.
+
 ## Causes
 
 1. `src/ui/shell.cpp:Shell::draw` clears to transparent and, in game with no picture, draws nothing. That is right only
@@ -33,4 +36,4 @@ The one frame the main surface's first commit should have sent did not show eith
 - The fork counts subsurface and popup commits, so each sends a frame.
 - `display::GameDisplay::environment` gives every program on a stage `QT_QPA_PLATFORM=xcb;wayland`.
 
-Open until mGBA is seen in openSU's window on Fedora.
+Installed and running on Fedora since 2026-12-22 01:24 (0.7.2-421). Open until mGBA is seen in openSU's window on Fedora.
