@@ -7,7 +7,6 @@
 #include <nlohmann/json.hpp>
 
 #include "fileio/atomic_write.hpp"
-#include "library/emulator_choice.hpp"
 #include "lucent/log.h"
 
 namespace opensu::settings {
@@ -45,9 +44,7 @@ void readLayer(const json& values, const Layer& layer, SettingLayers& into,
     }
     for (const auto& [key, value] : values.items()) {
         if (value.is_string()) {
-            const std::string kept = value.get<std::string>();
-            into.set(layer, key,
-                     key == library::emulatorKey ? library::currentEmulatorName(kept) : kept);
+            into.set(layer, key, value.get<std::string>());
         } else {
             lucent::warn("settings", "{}: {} {} is not text; left out", file, key, value.dump());
         }

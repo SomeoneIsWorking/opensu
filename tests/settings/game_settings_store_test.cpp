@@ -86,10 +86,6 @@ void roundTripAndDamage(const fs::path& root) {
     saved.set(Layer{Kind::Game, "rom:/r/Chrono.smc"}, emulatorKey, "Snes9x (libretro)");
     std::string error;
     expect(store.save(saved, error) && store.load() == saved, "every layer round trips");
-    write(store.file(), R"j({"games": {"rom:/r/Chrono.smc": {"emulator": "Snes9x (built-in)"}}})j");
-    expect(*store.load().at(Layer{Kind::Game, "rom:/r/Chrono.smc"}, emulatorKey) ==
-               "Snes9x (libretro)",
-           "a libretro core kept under its old name is read as the new one");
     write(store.file(), R"({"global": {"video.aspect": 3}, "systems": [1],
                            "games": {"g": {"video.aspect": "pixel"}, "h": 7}})");
     SettingLayers damaged;
@@ -119,10 +115,13 @@ void picksMoveOnce(const fs::path& root) {
     expect(!left.contains("emulators") && !left.contains("systemEmulators") &&
                left["iconSize"] == 12 && left["integrations"]["emulators"] == true,
            "settings.json loses the old keys alone");
+    layers.set(Layer{Kind::Game, "rom:/r/b.zip"}, emulatorKey, "Snes9x (built-in)");
     MovedPicks again;
     expect(migrateEmulatorPicks(settings, layers, store, again, error) && again.games == 0 &&
                again.systems == 0,
            "a second start moves nothing");
+    expect(*layers.at(Layer{Kind::Game, "rom:/r/b.zip"}, emulatorKey) == "Snes9x (libretro)",
+           "a libretro core kept under its old name is read as its present one");
 }
 
 void launchFile() {

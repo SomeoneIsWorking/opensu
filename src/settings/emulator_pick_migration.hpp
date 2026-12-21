@@ -18,9 +18,10 @@ struct MovedPicks {
     std::size_t systems{0};
 };
 
-/// Moves the picks `settingsFile` keeps into `layers` and saves them to `store`; a layer that
-/// already keeps a pick keeps its own. Nothing is moved when the file keeps none. False with
-/// `error` when a file cannot be written; `settings.json` then keeps its picks.
+/// Reads each pick already in `layers` by its emulator's present name (saved with their next
+/// change), then moves the picks `settingsFile` keeps into `layers` and saves them to `store`; a
+/// layer that already keeps a pick keeps its own. Nothing is moved when the file keeps none. False
+/// with `error` when a file cannot be written; `settings.json` then keeps its picks.
 [[nodiscard]] bool migrateEmulatorPicks(const std::filesystem::path& settingsFile,
                                         SettingLayers& layers, const GameSettingsStore& store,
                                         MovedPicks& moved, std::string& error);

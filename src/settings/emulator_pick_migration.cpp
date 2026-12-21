@@ -4,6 +4,9 @@
 #include <array>
 #include <fstream>
 #include <iterator>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -25,10 +28,27 @@ constexpr std::array<OldPicks, 2> oldPicks{{
     {"systemEmulators", Layer::Kind::System},
 }};
 
+/// Gives each pick `layers` keep under an emulator's old name its present one.
+void renamePicks(SettingLayers& layers) {
+    std::vector<std::pair<Layer, std::string>> renamed;
+    for (const auto& [layer, values] : layers.layers()) {
+        if (const auto pick = values.find(library::emulatorKey); pick != values.end()) {
+            std::string now = library::currentEmulatorName(pick->second);
+            if (now != pick->second) {
+                renamed.emplace_back(layer, std::move(now));
+            }
+        }
+    }
+    for (const auto& [layer, name] : renamed) {
+        layers.set(layer, library::emulatorKey, name);
+    }
+}
+
 } // namespace
 
 bool migrateEmulatorPicks(const std::filesystem::path& settingsFile, SettingLayers& layers,
                           const GameSettingsStore& store, MovedPicks& moved, std::string& error) {
+    renamePicks(layers);
     std::string text;
     {
         // Closed before the file is replaced: Windows refuses to replace an open file.
