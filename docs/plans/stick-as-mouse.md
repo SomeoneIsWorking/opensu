@@ -21,5 +21,22 @@ A game's mapping sends pad buttons, a key, or the gyro as the mouse while a butt
 - A stick's output in the mapping can be the mouse, with a speed, moved through the path the gyro mouse uses.
 - A button's output can be a mouse button: left, right or middle.
 - A preset for mouse games: the left stick moves the mouse, R1 clicks, L1 right-clicks.
-- In a setup window the preset applies by itself and ends when the game's own window takes its place. How a setup window
-  is told from a game (a small fixed-size window that is not a game's) is to be settled against several real ones.
+- In a setup window the preset applies by itself and ends when the game's own window takes its place.
+- A quick setting turns the mouse mode on or off by hand, for when openSU guesses wrong.
+
+## Telling a setup window from a game
+
+Asked for the same day: a dependable way to tell, from a list of known games, a wiki or another online source.
+
+First, a manifest openSU ships and can add to: a game's store ids and its setup window's title or program. A listed game
+needs no guess. To check: whether an online source (PCGamingWiki, the umu database) records setup windows in a form
+openSU could read, and under what licence.
+
+For a game not listed, the window's own signs. No one of them is enough; they are to be measured together on several
+real setup windows and small fixed-size games before anything relies on them:
+
+- the window is small, and its size hints lock it (Flashback's: 464 by 406 as both minimum and maximum);
+- it has no 3D swapchain: a dialog is painted by the toolkit, and Gamescope's WSI layer reports a game's swapchain
+  (an OpenGL game under Wine has none either, so this cannot stand alone);
+- it stops drawing after its first picture;
+- its title says so ("Configuration", "Setup", "Settings", "Launcher"), which holds in English only.
