@@ -54,7 +54,8 @@ bool migrateEmulatorPicks(const std::filesystem::path& settingsFile, SettingLaye
             if (!name.is_string() || layers.at(layer, library::emulatorKey) != nullptr) {
                 continue;
             }
-            layers.set(layer, library::emulatorKey, name.get<std::string>());
+            layers.set(layer, library::emulatorKey,
+                       library::currentEmulatorName(name.get<std::string>()));
             ++(old.kind == Layer::Kind::Game ? moved.games : moved.systems);
         }
     }

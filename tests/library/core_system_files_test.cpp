@@ -79,7 +79,7 @@ class ZipHost {
 
 void catalogPinIsRead() {
     const std::string pinned =
-        R"j([{"id": "d", "name": "D (built-in)", "systems": ["gc"],
+        R"j([{"id": "d", "name": "D (libretro)", "systems": ["gc"],
         "core": "dolphin_libretro", "systemFiles": {"url": "https://h/a.zip", "sha256": ")j" +
         std::string(64, 'a') +
         R"j(", "folder": "dolphin-1/Data/Sys", "into": "dolphin-emu/Sys"}}])j";

@@ -205,7 +205,7 @@ struct Rig {
                {"saves", {{"layout", "ryujinx"}, {"folder", ryujinx.string()}}},
                {"launchers", {{{"programs", {"ryujinx"}}}}}},
               {{"id", "mgba-core"},
-               {"name", "mGBA (built-in)"},
+               {"name", "mGBA (libretro)"},
                {"systems", {"gba"}},
                {"core", "mgba_libretro"}}}}};
         std::string error;
@@ -276,7 +276,7 @@ void readsTheRunnersFiles() {
     game.source = Source::Rom;
     game.sourceId = "gba";
     game.file = "/r/Minish Cap.gba";
-    game.emulatorOptions = {installed("mGBA (built-in)", "mgba-core")};
+    game.emulatorOptions = {installed("mGBA (libretro)", "mgba-core")};
     const std::vector<EmulatorSaves> found =
         savesOf(game, rig.catalog(), rig.saves, player, firstSeat);
     expect(found.size() == 1 && found[0].emulatorId == runnerSavesId &&
@@ -287,7 +287,7 @@ void readsTheRunnersFiles() {
     expect(state != nullptr && !state->modified &&
                state->root == rig.runner / "gba" / "Minish Cap.state",
            "and its state slot where the runner would write it, holding nothing yet");
-    game.emulator = "mGBA (built-in)";
+    game.emulator = "mGBA (libretro)";
     expect(launchedSaves(found, game, rig.catalog()) == &found[0],
            "the saves a game starts with are its emulator's");
     const std::optional<SaveKey> key = keyOf(game, player);
@@ -301,7 +301,7 @@ void aResumeStateGoesWithItsSave() {
     game.source = Source::Rom;
     game.sourceId = "gba";
     game.file = "/r/Minish Cap.gba";
-    game.emulatorOptions = {installed("mGBA (built-in)", "mgba-core")};
+    game.emulatorOptions = {installed("mGBA (libretro)", "mgba-core")};
     constexpr std::string_view other = "fedcba9876543210fedcba9876543210";
     const fs::path there = rig.saves / "profiles" / std::string{other} / "gba";
     const fs::path here = rig.runner / "gba";
@@ -548,15 +548,15 @@ roms::EmulatorCatalog cartridgeCatalog(const fs::path& root) {
             {{"layout", "duckstation"}, {"folder", (root / "duckstation/memcards").string()}}},
            {"launchers", {{{"programs", {"duckstation-qt"}}}}}},
           {{"id", "mgba-core"},
-           {"name", "mGBA (built-in)"},
+           {"name", "mGBA (libretro)"},
            {"systems", {"gb", "gba"}},
            {"core", "mgba_libretro"}},
           {{"id", "pcsx-rearmed-core"},
-           {"name", "PCSX ReARMed (built-in)"},
+           {"name", "PCSX ReARMed (libretro)"},
            {"systems", {"psx"}},
            {"core", "pcsx_rearmed_libretro"}},
           {{"id", "pcsx2-core"},
-           {"name", "PCSX2 (built-in)"},
+           {"name", "PCSX2 (libretro)"},
            {"systems", {"ps2"}},
            {"core", "pcsx2_libretro"}}}}};
     std::string error;
@@ -587,7 +587,7 @@ void convertsMgbasSaveForTheRunner() {
     write(rom.parent_path() / "Minish Cap.sav", ram + std::string(16, '\x01'));
     write(rig.runner / "gba/Minish Cap.state", "core state");
     const Game game = romOf(rom, "gba", "Minish Cap",
-                            {installed("mGBA", "mgba"), installed("mGBA (built-in)", "mgba-core")});
+                            {installed("mGBA", "mgba"), installed("mGBA (libretro)", "mgba-core")});
     const SaveKey key = opensu::test::need(keyOf(game, player), "the game has a key");
     std::vector<EmulatorSaves> found = savesOf(game, catalog, rig.saves, player, firstSeat);
     expect(found.size() == 2 && found[0].emulatorId == "mgba" && found[0].slots.size() == 1 &&
@@ -628,7 +628,7 @@ void copiesPs1CardsBetweenDuckStationAndTheRunner() {
     write(rom, "disc");
     const Game game = romOf(rom, "psx", "Crash Bandicoot",
                             {installed("DuckStation", "duckstation"),
-                             installed("PCSX ReARMed (built-in)", "pcsx-rearmed-core")});
+                             installed("PCSX ReARMed (libretro)", "pcsx-rearmed-core")});
     const SaveKey key = opensu::test::need(keyOf(game, player), "the game has a key");
     const fs::path cards = root / "duckstation/memcards";
     std::vector<EmulatorSaves> found = savesOf(game, catalog, rig.saves, player, firstSeat);
@@ -663,7 +663,7 @@ void keepsLrps2sCardPerProfile() {
     const fs::path root = rig.scratch.path();
     const roms::EmulatorCatalog catalog = cartridgeCatalog(root);
     const Game game = romOf(root / "roms/ps2/Crash Twinsanity (v1.00).iso", "ps2",
-                            "Crash Twinsanity", {installed("PCSX2 (built-in)", "pcsx2-core")});
+                            "Crash Twinsanity", {installed("PCSX2 (libretro)", "pcsx2-core")});
     constexpr std::string_view other = "fedcba9876543210fedcba9876543210";
     const fs::path here = rig.runner / "ps2";
     const fs::path there = rig.saves / "profiles" / std::string{other} / "ps2";
@@ -695,7 +695,7 @@ void keepsLrps2sCardPerProfile() {
            "undo removes the card and puts the resume state back");
 
     const Game gba = romOf(root / "roms/gba/Minish Cap.gba", "gba", "Minish Cap",
-                           {installed("mGBA (built-in)", "mgba-core")});
+                           {installed("mGBA (libretro)", "mgba-core")});
     expect(savesOf(gba, catalog, rig.saves, player, firstSeat)[0].slotFor(SlotKind::Card) ==
                nullptr,
            "a core that keeps no card has no card slot");

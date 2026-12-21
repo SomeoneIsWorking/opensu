@@ -129,7 +129,7 @@ ui::SettingsCategory EmulatorSettings::page(std::vector<ui::SettingsRow> layerRo
     if (embedsGames()) {
         page.rows.push_back(ui::makeHeading("Playing"));
         page.rows.push_back(ui::makeToggle(std::string{embeddedId}, "Embedded",
-                                           "Built-in cores draw inside " OPENSU_DISPLAY_NAME
+                                           "Libretro cores draw inside " OPENSU_DISPLAY_NAME
                                            "'s own window",
                                            preferences_.values().embeddedRunner));
     }
@@ -145,7 +145,7 @@ ui::SettingsCategory EmulatorSettings::page(std::vector<ui::SettingsRow> layerRo
     addOverlayArtRows(page);
     page.rows.push_back(ui::makeHeading("BIOS"));
     page.rows.push_back(ui::withIcon(
-        ui::makePage(std::string{biosPageId}, "BIOS files", "What each built-in core runs on", ""),
+        ui::makePage(std::string{biosPageId}, "BIOS files", "What each libretro core runs on", ""),
         ui::Icon::Chip));
     return page;
 }
@@ -161,7 +161,7 @@ std::optional<ui::SettingsCategory> EmulatorSettings::subPage(std::string_view i
         addBiosRows(page);
         if (page.rows.empty()) {
             page.rows.push_back(ui::makeRow(std::string{biosId}, RowKind::Info, "No BIOS needed",
-                                            "No chosen built-in core looks for one", ""));
+                                            "No chosen libretro core looks for one", ""));
         }
         return page;
     }

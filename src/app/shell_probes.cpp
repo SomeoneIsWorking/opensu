@@ -82,8 +82,8 @@ std::vector<std::string> steps(std::string_view text) {
 /// The details rows that open a page of their own rather than act.
 bool opensPage(std::string_view row) {
     return row == ui::detailsMoreId || row == ui::detailsSettingsId ||
-           row == ui::detailsArtworkId || row == ui::detailsControlsId ||
-           row == ui::detailsMatchId || row == ui::detailsSavesId;
+           row == ui::detailsEmulatorId || row == ui::detailsArtworkId ||
+           row == ui::detailsControlsId || row == ui::detailsMatchId || row == ui::detailsSavesId;
 }
 
 } // namespace

@@ -268,7 +268,7 @@ void cancelKeepsNothing(const fs::path& root) {
 void foundCoreIsAnEmulator(const fs::path& root) {
     EmulatorEntry entry;
     entry.id = "gba-core";
-    entry.name = "GBA (built-in)";
+    entry.name = "GBA (libretro)";
     entry.systems = {"gba"};
     entry.core = "mgba_libretro";
     const EmulatorCatalog catalog{{entry}};
@@ -281,7 +281,7 @@ void foundCoreIsAnEmulator(const fs::path& root) {
            "without its core a built-in emulator is not installed");
     const std::vector<EmulatorOption> missing =
         Emulators::discover(catalog, search, {}).options("gba", rom);
-    expect(missing.size() == 1 && missing[0].name == "GBA (built-in)" && !missing[0].installed &&
+    expect(missing.size() == 1 && missing[0].name == "GBA (libretro)" && !missing[0].installed &&
                missing[0].downloadable && missing[0].id == "gba-core",
            "a ROM lists it as downloadable");
 
@@ -307,7 +307,7 @@ void foundCoreIsAnEmulator(const fs::path& root) {
     const std::vector<EmulatorOption> options = found.options("gba", rom);
     expect(options.size() == 1 && options[0].installed && options[0].launch.program == spec.program,
            "and the ROM's emulator options show it installed");
-    expect(found.chosenName("gba") == "GBA (built-in)", "it serves the system when alone");
+    expect(found.chosenName("gba") == "GBA (libretro)", "it serves the system when alone");
 
     std::string error;
     expect(DownloadedCores{root / "cores"}.install({"mgba_libretro", "2026-10-05", 9, "u"}, "ours",
@@ -324,7 +324,7 @@ void foundCoreIsAnEmulator(const fs::path& root) {
 void releasedCoreLinks(const fs::path& root) {
     EmulatorEntry entry;
     entry.id = "mgba-core";
-    entry.name = "mGBA (built-in)";
+    entry.name = "mGBA (libretro)";
     entry.systems = {"gb", "gba"};
     entry.core = "mgba_libretro";
     entry.release = ReleaseSource{"https://h/api", "^m\\.zip$", "https://h/dl/"};
@@ -357,7 +357,7 @@ void releasedCoreLinks(const fs::path& root) {
            "the release's core is " OPENSU_DISPLAY_NAME "'s build");
     expect(released.options("gba", rom).front().links && !released.options("gb", rom).front().links,
            "it links the systems the catalog names, no other");
-    expect(released.chosenName("gba") == "mGBA (built-in)", "and serves its systems unpicked");
+    expect(released.chosenName("gba") == "mGBA (libretro)", "and serves its systems unpicked");
 }
 
 } // namespace

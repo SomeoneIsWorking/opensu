@@ -26,6 +26,8 @@ inline constexpr std::string_view detailsUpdateId = "details.update";
 inline constexpr std::string_view detailsInstallId = "details.install";
 inline constexpr std::string_view detailsDownloadId = "details.download";
 inline constexpr std::string_view detailsSettingsId = "details.settings";
+/// Opens Game settings, whose first section is the emulator.
+inline constexpr std::string_view detailsEmulatorId = "details.emulator";
 inline constexpr std::string_view detailsWinePrefixId = "details.winePrefix";
 /// Which build an install takes, this OS's own or the Windows one.
 inline constexpr std::string_view detailsBuildId = "details.build";

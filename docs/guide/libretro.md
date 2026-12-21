@@ -47,14 +47,14 @@ it when it starts. FB Alpha 2012 keeps no `.srm`: a game's settings and high sco
 `<rom>.nv` in the same folder, and it plays older sets without CPS2 `.key` files.
 
 A set made for an older emulator can run on a newer core too. When its files can be turned into what
-that core's listing asks for, the details page reads "Matches FinalBurn Neo (built-in) through
+that core's listing asks for, the details page reads "Matches FinalBurn Neo (libretro) through
 conversion" and the first start builds a new zip under `<cache>/opensu/romsets/converted/`. That takes
 a moment once; your own zip is never changed, and the cache keeps up to 2 GiB of rebuilt zips, oldest
 dropped first. CPS2 games get their `.key` file written for them.
 
 ## BIOS
 
-Settings › Emulators › BIOS files lists what each built-in core runs on: the files it looks for,
+Settings › Emulators › BIOS files lists what each libretro core runs on: the files it looks for,
 which of them you have in `<data>/opensu/system/`, and whether it has a built-in HLE BIOS
 (PCSX ReARMed's PlayStation BIOS is "HLE built in" until you add a file). PCSX2 needs a
 PlayStation 2 BIOS image in `<data>/opensu/system/pcsx2/bios/` (any name; it boots the first one it
@@ -67,7 +67,7 @@ core is built from. openSU ships and downloads no BIOS, keys or firmware.
 
 ## Picture: video settings and shader presets
 
-Every built-in core's game has, under Video:
+Every libretro core's game has, under Video:
 
 - **Visual preset**: None, Auto Console or CRT, one choice that sets the shader, filter, aspect and
   a frame drawn around the picture together (below); Aspect, Filter and Shader preset are hidden
@@ -114,7 +114,7 @@ the frame around the game.
 ## Setting layers
 
 Every per-game setting (video, controls, the core's own options, the emulator pick, frame
-generation and resolution) is kept at five levels: all games, Libretro (every game a built-in core
+generation and resolution) is kept at five levels: all games, Libretro (every game a libretro core
 plays), the console, the core and the game. A value resolves game, then core, then console, then
 Libretro, then all games, then the default, and every row names the level it comes from. One editor
 shows them: Settings › Game settings (Global), Settings › Emulators (Libretro, Consoles, Built-in
@@ -140,7 +140,7 @@ of the core's and the game's layers, remembered per core so they can be edited w
 
 ## Over a running game
 
-The Guide menu over a built-in core's game adds Save and close, Save state, Load state (one slot,
+The Guide menu over a libretro core's game adds Save and close, Save state, Load state (one slot,
 `<saves>/<rom>.state`) and Reset game, the last two asking first, and Game settings opens the
 editor above as a panel beside the game. Close game stops the runner so it writes its save RAM first. A core that crashes is
 toasted by name, and a game that fails to load by its reason.
@@ -164,7 +164,7 @@ undone by it). Close game keeps no resume state.
 ## Two players
 
 On a GBA game's details page, Play linked (2 players) runs two linked GBAs side by side on mGBA
-(built-in), each pad its own player. It needs openSU's own build of mGBA, the one Settings ›
+(libretro), each pad its own player. It needs openSU's own build of mGBA, the one Settings ›
 Emulators downloads; an mGBA core from RetroArch or an older buildbot download plays alone until
 you update it there. Player 2's save is `<rom>.p2.srm` beside player 1's. Play with
 <name> does the same with a paired openSU ([LAN](lan.md)), a cartridge's clock following the emulated

@@ -1303,7 +1303,7 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
         presentation_.wantsOwnGenerator(game)) {
         shell_.setToast(
             OPENSU_DISPLAY_NAME
-                "'s frame generation works in the built-in runner and remote play, so " +
+                "'s frame generation works in the libretro runner and remote play, so " +
                 game.title + " runs without it",
             false);
     }

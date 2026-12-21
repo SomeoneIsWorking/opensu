@@ -349,7 +349,7 @@ struct Node {
 library::roms::EmulatorCatalog runnerCatalog() {
     library::roms::EmulatorEntry entry;
     entry.id = "mgba-core";
-    entry.name = "mGBA (built-in)";
+    entry.name = "mGBA (libretro)";
     entry.systems = {"gb"};
     entry.core = "mgba_libretro";
     return library::roms::EmulatorCatalog{{entry}};
@@ -365,7 +365,7 @@ library::Game runnerGame() {
     game.file = "/r/Test.gb";
     game.installed = true;
     library::EmulatorOption option;
-    option.name = "mGBA (built-in)";
+    option.name = "mGBA (libretro)";
     option.id = "mgba-core";
     option.installed = true;
     game.emulatorOptions = {option};

@@ -187,7 +187,7 @@ PresentationSummary GamePresentation::frameGenSummary(const settings::SettingLoo
         return PresentationSummary{.id = "framegen.summary",
                                    .line = settings::frameGenSummary(resolved),
                                    .note = OPENSU_DISPLAY_NAME
-                                   "'s own, for games the built-in runner plays"};
+                                   "'s own, for games the libretro runner plays"};
     }
     return PresentationSummary{
         .id = "framegen.summary",
@@ -196,7 +196,7 @@ PresentationSummary GamePresentation::frameGenSummary(const settings::SettingLoo
                       : std::string{"Needs Lossless Scaling, installed through Steam"}) +
                 (active() ? ""
                           : " · outside " OPENSU_DISPLAY_NAME
-                            "'s Gamescope session, for games the built-in "
+                            "'s Gamescope session, for games the libretro "
                             "runner plays")};
 }
 

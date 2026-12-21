@@ -97,7 +97,7 @@ void declareFrameGen(Schema& schema) {
     Setting generator =
         choiceSetting(Key::Generator, OPENSU_DISPLAY_NAME
                       "'s own frame generation, no Lossless Scaling needed. Works in the "
-                      "built-in runner and for games streamed from another " OPENSU_DISPLAY_NAME);
+                      "libretro runner and for games streamed from another " OPENSU_DISPLAY_NAME);
     generator.shownWhen = [](const SettingLookup& applies) {
         const std::string preset = applies(keyOf(Key::Preset).key);
         return !preset.empty() && preset != spellingOf(Preset::Off);

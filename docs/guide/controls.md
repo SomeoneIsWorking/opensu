@@ -171,7 +171,7 @@ Devices, Downloads and Settings open from the Guide menu over it: Back on their 
 the menu on the same row, over the game if one is running.
 
 Guide over a running game opens the menu over it: Resume or Close game (B or Guide resumes), Game
-settings, for a built-in core's game Save state, Load state and Reset game
+settings, for a libretro core's game Save state, Load state and Reset game
 ([libretro.md](libretro.md)), then Devices, Downloads, Settings and Power. The game gets no
 controller input while it is open.
 
@@ -292,4 +292,4 @@ while the game has the controls (no menu over it), inside openSU's Gamescope on 
 controller without a gyro moves nothing, and the card says so when none connected has one.
 
 On Linux a mapping reaches any game through openSU's virtual pads. On Windows, macOS and Android
-mappings apply to the built-in cores' games only, inside the runner.
+mappings apply to the libretro cores' games only, inside the runner.

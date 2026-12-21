@@ -102,7 +102,7 @@ struct SaveStore {
 };
 
 /// What the catalog appends to a built-in emulator's name.
-inline constexpr std::string_view builtInMark = " (built-in)";
+inline constexpr std::string_view builtInMark = " (libretro)";
 
 /// A core option a built-in emulator's core starts with, as the core spells key and value.
 struct CoreOption {
@@ -185,8 +185,8 @@ struct EmulatorEntry {
     [[nodiscard]] const std::filesystem::path& dataOf(bool flatpak) const noexcept {
         return flatpak && !flatpakData.empty() ? flatpakData : data;
     }
-    /// Its name without the catalog's " (built-in)" mark, where the context says it is the core:
-    /// "mGBA" for "mGBA (built-in)".
+    /// Its name without the catalog's " (libretro)" mark, where the context says it is the core:
+    /// "mGBA" for "mGBA (libretro)".
     [[nodiscard]] std::string_view shortName() const noexcept;
     /// Whether a built-in emulator's core downloaded from `url` came from its release.
     [[nodiscard]] bool fromRelease(std::string_view url) const noexcept {

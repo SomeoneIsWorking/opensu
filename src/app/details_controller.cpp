@@ -359,7 +359,7 @@ void DetailsController::openPage(const std::string& rowId) {
             details_ ? details_->moreTitle : std::string{"More"}, [this] {
                 return details_ ? details_->more : std::vector<ui::SettingsRow>{};
             }));
-    } else if (id == ui::detailsSettingsId) {
+    } else if (id == ui::detailsSettingsId || id == ui::detailsEmulatorId) {
         hooks_.openGameSettings(*game, [this] {
             return details_ ? details_->settingsRows : std::vector<ui::SettingsCategory>{};
         });

@@ -3,10 +3,21 @@
 #include <algorithm>
 #include <string>
 
+#include "emulator_catalog.hpp"
+
 namespace opensu::library {
 namespace {
 
 using settings::Layer;
+
+/// The option `game` lists as `name`, or null.
+const EmulatorOption* named(const Game& game, std::string_view name) {
+    const auto option = std::ranges::find(game.emulatorOptions, currentEmulatorName(name),
+                                          [](const EmulatorOption& each) {
+                                              return currentEmulatorName(each.name);
+                                          });
+    return option == game.emulatorOptions.end() ? nullptr : &*option;
+}
 
 /// The option `game` lists by the name `layer` keeps, or null.
 const EmulatorOption* listed(const settings::SettingLayers& layers, const Layer& layer,
@@ -15,11 +26,19 @@ const EmulatorOption* listed(const settings::SettingLayers& layers, const Layer&
     if (name == nullptr) {
         return nullptr;
     }
-    const auto option = std::ranges::find(game.emulatorOptions, *name, &EmulatorOption::name);
-    return option == game.emulatorOptions.end() ? nullptr : &*option;
+    return named(game, *name);
 }
 
 } // namespace
+
+std::string currentEmulatorName(std::string_view name) {
+    constexpr std::string_view oldMark = " (built-in)";
+    if (!name.ends_with(oldMark)) {
+        return std::string{name};
+    }
+    name.remove_suffix(oldMark.size());
+    return std::string{name} + std::string{roms::builtInMark};
+}
 
 EmulatorPick pickFor(const settings::SettingLayers& layers, const Game& game) {
     const EmulatorSource automatic =
@@ -61,8 +80,7 @@ void runOn(Game& game, const EmulatorOption& option) {
 } // namespace
 
 void runOn(Game& game, const std::string& name) {
-    const auto option = std::ranges::find(game.emulatorOptions, name, &EmulatorOption::name);
-    if (option != game.emulatorOptions.end()) {
+    if (const EmulatorOption* option = named(game, name)) {
         runOn(game, *option);
     }
 }
@@ -92,7 +110,7 @@ settings::Setting emulatorPickSetting(const std::vector<std::string>& names,
     settings::Setting setting;
     setting.key = std::string{emulatorKey};
     setting.label = "Emulator";
-    setting.help = "What runs its games: a built-in core or an emulator of your own";
+    setting.help = "What runs its games: a libretro core or an emulator of your own";
     setting.section = std::string{settings::emulatorSection};
     for (const std::string& name : names) {
         setting.choices.push_back(settings::SettingChoice{name, name});

@@ -199,7 +199,7 @@ void summariesNoteTheSession(const fs::path& root) {
     expect(frameGen.id == "framegen.summary" &&
                frameGen.note ==
                    "Needs Lossless Scaling, installed through Steam · outside " OPENSU_DISPLAY_NAME
-                   "'s Gamescope session, for games the built-in runner plays",
+                   "'s Gamescope session, for games the libretro runner plays",
            "frame generation's note names what it needs and where it applies");
     const app::PresentationSummary scaling = presentation.scalingSummary(none, "Global");
     expect(scaling.id == "scaling.summary" &&

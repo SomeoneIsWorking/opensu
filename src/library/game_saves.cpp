@@ -19,7 +19,7 @@ namespace fs = std::filesystem;
 using TimePoint = std::chrono::system_clock::time_point;
 
 constexpr std::string_view switchSystem = "switch";
-constexpr std::string_view runnerName = "Built-in";
+constexpr std::string_view runnerName = "Libretro";
 
 void keepNewest(std::optional<TimePoint>& newest, fs::file_time_type written) {
     const TimePoint at{std::chrono::duration_cast<std::chrono::system_clock::duration>(

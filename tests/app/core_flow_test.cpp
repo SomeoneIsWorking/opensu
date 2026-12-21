@@ -64,7 +64,7 @@ struct Rig {
     [[nodiscard]] library::roms::EmulatorSetup setup() const {
         library::roms::EmulatorEntry entry;
         entry.id = "gb-core";
-        entry.name = "GB (built-in)";
+        entry.name = "GB (libretro)";
         entry.systems = {"gb"};
         entry.core = "mgba_libretro";
         entry.withoutBios = library::roms::WithoutBios::Hle;
@@ -305,12 +305,12 @@ void detailsDownloadsTheCore(const fs::path& root) {
     rig.details.open();
     rig.face.frame(1.0);
     const ui::SettingsRow* download = ui::actionOf(*rig.details.details(), ui::detailsDownloadId);
-    expect(download != nullptr && download->label == "Download GB (built-in)",
+    expect(download != nullptr && download->label == "Download GB (libretro)",
            "the details page offers its core");
     rig.press({Action::Down, Action::Accept});
     rig.settle();
     expect(!rig.said.back().second &&
-               rig.said.back().first == "GB (built-in) 2026-10-01 is installed",
+               rig.said.back().first == "GB (libretro) 2026-10-01 is installed",
            "the core is installed with its build date");
     rig.details.refresh();
     rig.face.frame(1.0);
@@ -399,7 +399,7 @@ void settingsShowTheBios(const fs::path& root) {
     ui::SettingsCategory page = biosOf(rig.emulators);
     expect(
         rowOf(page, "emulators.bios.gb-core").value == "HLE built in" &&
-            rowOf(page, "emulators.bios.gb-core").label == "GB (built-in)" &&
+            rowOf(page, "emulators.bios.gb-core").label == "GB (libretro)" &&
             std::ranges::any_of(page.rows,
                                 [](const ui::SettingsRow& row) {
                                     return row.kind == ui::RowKind::Heading &&
@@ -478,7 +478,7 @@ void buildbotCoreMovesToItsRelease(const fs::path& root) {
         return !told.empty();
     });
     const library::roms::Emulators found = downloads.discover();
-    expect(told == std::vector<std::string>{"GB (built-in) moved to " OPENSU_DISPLAY_NAME
+    expect(told == std::vector<std::string>{"GB (libretro) moved to " OPENSU_DISPLAY_NAME
                                             "'s build, which plays "
                                             "linked"} &&
                found.installed("gb-core")->source == library::roms::InstallSource::ReleasedCore &&

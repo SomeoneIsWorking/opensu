@@ -65,7 +65,7 @@ void shippedCatalogParses() {
                                                    }),
            "LRPS2 keeps a card per game in the saves folder");
     const EmulatorEntry* mgba = catalog.find("mgba-core");
-    expect(mgba != nullptr && mgba->name == "mGBA (built-in)" && mgba->core == "mgba_libretro" &&
+    expect(mgba != nullptr && mgba->name == "mGBA (libretro)" && mgba->core == "mgba_libretro" &&
                mgba->serves("gb") && mgba->serves("gbc") && mgba->serves("gba") &&
                mgba->launchers.empty() && mgba->downloadable(),
            "a built-in emulator names its core and is downloadable");

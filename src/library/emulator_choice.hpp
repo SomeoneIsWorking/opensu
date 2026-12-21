@@ -19,6 +19,10 @@ namespace opensu::library {
 /// The key the pick is kept under at the game and system layers.
 inline constexpr std::string_view emulatorKey = "emulator";
 
+/// The name an emulator kept or sent as `name` has now: a libretro core was "(built-in)" before
+/// 2026-12-22, in saved picks and on other openSUs.
+[[nodiscard]] std::string currentEmulatorName(std::string_view name);
+
 /// Where a game's emulator comes from.
 enum class EmulatorSource : std::uint8_t {
     /// The game's own pick.

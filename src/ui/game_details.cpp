@@ -415,9 +415,16 @@ std::vector<SettingsRow> settingsRows(const std::vector<PageCopy>& page) {
     if (!top.settings.gameSettings && settingsPageRows(page).empty()) {
         return {};
     }
-    return {withIcon(makePage(std::string{detailsSettingsId}, "Game settings", {},
-                              top.settings.gameSettings.value_or(std::string{})),
-                     Icon::QuickSliders)};
+    std::vector<SettingsRow> rows;
+    if (top.game.source == library::Source::Rom && top.game.emulatorOptions.size() > 1) {
+        rows.push_back(withIcon(
+            makePage(std::string{detailsEmulatorId}, "Emulator", {}, emulatorText(top.game)),
+            Icon::QuickGamepad));
+    }
+    rows.push_back(withIcon(makePage(std::string{detailsSettingsId}, "Game settings", {},
+                                     top.settings.gameSettings.value_or(std::string{})),
+                            Icon::QuickSliders));
+    return rows;
 }
 
 /// Verify files for an installed Steam game: its files checked against Steam's, any missing or

@@ -40,14 +40,14 @@ std::vector<ui::SettingsRow> LayerSettings::pageRows() const {
         std::ranges::count_if(catalog.entries(), &library::roms::EmulatorEntry::builtIn);
     return {
         ui::withIcon(ui::makePage(std::string{openLibretroId}, "Libretro",
-                                  "Video and frame generation for every game a built-in core plays",
+                                  "Video and frame generation for every game a libretro core plays",
                                   keptText(layered_.forLibretro())),
                      ui::Icon::Libretro),
         ui::withIcon(ui::makePage(std::string{consolesId}, "Consoles",
                                   "Emulator and video for each console",
                                   std::to_string(catalog.servedSystems().size())),
                      ui::Icon::QuickGamepad),
-        ui::withIcon(ui::makePage(std::string{coresId}, "Built-in cores",
+        ui::withIcon(ui::makePage(std::string{coresId}, "Libretro cores",
                                   "Video and core options for every game a core runs",
                                   std::to_string(cores)),
                      ui::Icon::Chip),
@@ -90,7 +90,7 @@ std::optional<ui::SettingsCategory> LayerSettings::listPage(std::string_view id)
         }
         return page;
     }
-    ui::SettingsCategory page{std::string{id}, "Built-in cores", {}};
+    ui::SettingsCategory page{std::string{id}, "Libretro cores", {}};
     for (const library::roms::EmulatorEntry& entry : catalog.entries()) {
         if (entry.builtIn()) {
             page.rows.push_back(ui::makePage(std::string{openEmulatorId} + entry.id,

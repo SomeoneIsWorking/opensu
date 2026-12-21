@@ -22,7 +22,7 @@ void testInitials() {
     expect(initials("Ryujinx") == "Ry", "a one-word name's first two letters");
     expect(initials("Dolphin Emu") == "DE", "a name's words' initials");
     expect(initials("eden") == "Ed", "a lower-case name starts upper-case");
-    expect(initials("Snes9x (built-in)") == "Sn", "a note in brackets is no part of the name");
+    expect(initials("Snes9x (libretro)") == "Sn", "a note in brackets is no part of the name");
     expect(initials("").empty(), "no name, no letters");
 }
 

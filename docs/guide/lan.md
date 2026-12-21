@@ -145,7 +145,7 @@ the picture comes, with Cancel; a host and guest with no video format in common 
 While that openSU plays a game, its launcher in Library says **Playing <game>**. Asking it for
 another game asks on your device. When that openSU lets yours control its games (or it plays
 as your linked profile), it is yours as if you sat there: **Continue it here** moves it to this
-device where it is, and **Close it and play** closes it (a game on a built-in core is saved first)
+device where it is, and **Close it and play** closes it (a game on a libretro core is saved first)
 and starts the one you asked for; nothing is asked over there, though closing a game another
 profile plays asks you once. Otherwise **Ask to join it** asks its player.
 An Android guest decodes H.264 and HEVC only, so a Linux host needs a driver that encodes them (on

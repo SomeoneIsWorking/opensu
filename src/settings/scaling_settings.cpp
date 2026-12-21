@@ -106,7 +106,7 @@ void declareScaling(Schema& schema, std::optional<ScreenSize> screen, Upscaler u
             choiceSetting(guestFilterKey,
                           "How the host's picture is enlarged to fill this screen; the "
                           "host sends it at the game's resolution. AMD FSR also "
-                          "sharpens it, by the Sharpness below. A game the built-in "
+                          "sharpens it, by the Sharpness below. A game the libretro "
                           "runner plays keeps its own filter",
                           std::string{scalingSection});
         std::erase_if(filter.choices, [](const SettingChoice& choice) {

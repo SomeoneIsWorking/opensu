@@ -278,7 +278,7 @@
     },
     {
       "id": "mgba-core",
-      "name": "mGBA (built-in)",
+      "name": "mGBA (libretro)",
       "systems": ["gb", "gbc", "gba"],
       "core": "mgba_libretro",
       "withoutBios": "hle",
@@ -311,28 +311,28 @@
     },
     {
       "id": "gambatte-core",
-      "name": "Gambatte (built-in)",
+      "name": "Gambatte (libretro)",
       "systems": ["gb", "gbc"],
       "core": "gambatte_libretro",
       "withoutBios": "skipped"
     },
     {
       "id": "snes9x-core",
-      "name": "Snes9x (built-in)",
+      "name": "Snes9x (libretro)",
       "systems": ["snes"],
       "core": "snes9x_libretro",
       "withoutBios": "skipped"
     },
     {
       "id": "mesen-core",
-      "name": "Mesen (built-in)",
+      "name": "Mesen (libretro)",
       "systems": ["nes"],
       "core": "mesen_libretro",
       "withoutBios": "skipped"
     },
     {
       "id": "pcsx-rearmed-core",
-      "name": "PCSX ReARMed (built-in)",
+      "name": "PCSX ReARMed (libretro)",
       "systems": ["psx"],
       "core": "pcsx_rearmed_libretro",
       "withoutBios": "hle",
@@ -340,21 +340,21 @@
     },
     {
       "id": "beetle-psx-hw-core",
-      "name": "Beetle PSX HW (built-in)",
+      "name": "Beetle PSX HW (libretro)",
       "systems": ["psx"],
       "core": "mednafen_psx_hw_libretro",
       "coreOptions": {"beetle_psx_hw_renderer": "hardware_vk"}
     },
     {
       "id": "swanstation-core",
-      "name": "SwanStation (built-in)",
+      "name": "SwanStation (libretro)",
       "systems": ["psx"],
       "core": "swanstation_libretro",
       "coreOptions": {"swanstation_GPU_Renderer": "Vulkan"}
     },
     {
       "id": "mupen64plus-next-core",
-      "name": "Mupen64Plus-Next (built-in)",
+      "name": "Mupen64Plus-Next (libretro)",
       "systems": ["n64"],
       "core": "mupen64plus_next_libretro",
       "withoutBios": "skipped",
@@ -362,7 +362,7 @@
     },
     {
       "id": "parallel-n64-core",
-      "name": "ParaLLEl N64 (built-in)",
+      "name": "ParaLLEl N64 (libretro)",
       "systems": ["n64"],
       "core": "parallel_n64_libretro",
       "withoutBios": "skipped",
@@ -370,28 +370,28 @@
     },
     {
       "id": "flycast-core",
-      "name": "Flycast (built-in)",
+      "name": "Flycast (libretro)",
       "systems": ["dreamcast"],
       "core": "flycast_libretro",
       "withoutBios": "hle"
     },
     {
       "id": "ppsspp-core",
-      "name": "PPSSPP (built-in)",
+      "name": "PPSSPP (libretro)",
       "systems": ["psp"],
       "core": "ppsspp_libretro",
       "coreOptions": {"ppsspp_backend": "vulkan"}
     },
     {
       "id": "melondsds-core",
-      "name": "melonDS DS (built-in)",
+      "name": "melonDS DS (libretro)",
       "systems": ["nds"],
       "core": "melondsds_libretro",
       "withoutBios": "open"
     },
     {
       "id": "pcsx2-core",
-      "name": "PCSX2 (built-in)",
+      "name": "PCSX2 (libretro)",
       "systems": ["ps2"],
       "core": "pcsx2_libretro",
       "biosScan": "lrps2",
@@ -399,7 +399,7 @@
     },
     {
       "id": "azahar-core",
-      "name": "Azahar (built-in)",
+      "name": "Azahar (libretro)",
       "systems": ["n3ds"],
       "core": "azahar_libretro",
       "withoutBios": "hle",
@@ -407,7 +407,7 @@
     },
     {
       "id": "dolphin-core",
-      "name": "Dolphin (built-in)",
+      "name": "Dolphin (libretro)",
       "systems": ["gc", "wii"],
       "core": "dolphin_libretro",
       "withoutBios": "hle",
@@ -420,7 +420,7 @@
     },
     {
       "id": "fbneo-core",
-      "name": "FinalBurn Neo (built-in)",
+      "name": "FinalBurn Neo (libretro)",
       "systems": ["arcade"],
       "core": "fbneo_libretro",
       "romsets": {
@@ -432,7 +432,7 @@
     },
     {
       "id": "fbalpha2012-core",
-      "name": "FB Alpha 2012 (built-in)",
+      "name": "FB Alpha 2012 (libretro)",
       "systems": ["arcade"],
       "core": "fbalpha2012_libretro",
       "romsets": {
@@ -443,7 +443,7 @@
     },
     {
       "id": "mame2003-plus-core",
-      "name": "MAME 2003-Plus (built-in)",
+      "name": "MAME 2003-Plus (libretro)",
       "systems": ["arcade"],
       "core": "mame2003_plus_libretro",
       "romsets": {
@@ -454,7 +454,7 @@
     },
     {
       "id": "mame2010-core",
-      "name": "MAME 2010 (built-in)",
+      "name": "MAME 2010 (libretro)",
       "systems": ["arcade"],
       "core": "mame2010_libretro",
       "release": {
@@ -473,7 +473,7 @@
     },
     {
       "id": "mame-core",
-      "name": "MAME (built-in)",
+      "name": "MAME (libretro)",
       "systems": ["arcade"],
       "core": "mame_libretro",
       "romsets": {

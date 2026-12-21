@@ -83,9 +83,13 @@ void roundTripAndDamage(const fs::path& root) {
     saved.set(Layer{Kind::System, "snes"}, "video.aspect", "4:3");
     saved.set(Layer{Kind::Libretro, {}}, "video.aspect", "pixel");
     saved.set(Layer{Kind::Emulator, "mgba-core"}, "video.integer", "on");
-    saved.set(Layer{Kind::Game, "rom:/r/Chrono.smc"}, emulatorKey, "Snes9x (built-in)");
+    saved.set(Layer{Kind::Game, "rom:/r/Chrono.smc"}, emulatorKey, "Snes9x (libretro)");
     std::string error;
     expect(store.save(saved, error) && store.load() == saved, "every layer round trips");
+    write(store.file(), R"j({"games": {"rom:/r/Chrono.smc": {"emulator": "Snes9x (built-in)"}}})j");
+    expect(*store.load().at(Layer{Kind::Game, "rom:/r/Chrono.smc"}, emulatorKey) ==
+               "Snes9x (libretro)",
+           "a libretro core kept under its old name is read as the new one");
     write(store.file(), R"({"global": {"video.aspect": 3}, "systems": [1],
                            "games": {"g": {"video.aspect": "pixel"}, "h": 7}})");
     SettingLayers damaged;
@@ -100,7 +104,7 @@ void picksMoveOnce(const fs::path& root) {
                         "systemEmulators": {"snes": "Snes9x (built-in)", "gba": "mGBA"},
                         "integrations": {"emulators": true}})j");
     SettingLayers layers;
-    layers.set(Layer{Kind::System, "gba"}, emulatorKey, "mGBA (built-in)");
+    layers.set(Layer{Kind::System, "gba"}, emulatorKey, "mGBA (libretro)");
     MovedPicks moved;
     std::string error;
     expect(migrateEmulatorPicks(settings, layers, store, moved, error) && moved.games == 1 &&
@@ -108,8 +112,8 @@ void picksMoveOnce(const fs::path& root) {
            "the picks move, a layer's own pick kept");
     expect(store.load() == layers &&
                *layers.at(Layer{Kind::Game, "rom:/r/a.zip"}, emulatorKey) ==
-                   "FinalBurn Neo (built-in)" &&
-               *layers.at(Layer{Kind::System, "gba"}, emulatorKey) == "mGBA (built-in)",
+                   "FinalBurn Neo (libretro)" &&
+               *layers.at(Layer{Kind::System, "gba"}, emulatorKey) == "mGBA (libretro)",
            "and are saved in the game settings");
     const nlohmann::json left = nlohmann::json::parse(read(settings));
     expect(!left.contains("emulators") && !left.contains("systemEmulators") &&

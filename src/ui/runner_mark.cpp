@@ -105,7 +105,7 @@ std::string whereElse(const library::Game& game) {
 }
 
 std::string initials(std::string_view name) {
-    // A note after the name is not part of it: "mGBA (built-in)".
+    // A note after the name is not part of it: "mGBA (libretro)".
     name = name.substr(0, name.find(" ("));
     std::string words;
     std::string capitals;

@@ -596,7 +596,7 @@ void OnlinePlay::serviceLookup() {
     const std::optional<library::Game> found = lookup_->get();
     lookup_.reset();
     if (!found || !library::netplayable(*found) || !view_.asked) {
-        meeting_->decline("it does not have this ROM on a built-in core");
+        meeting_->decline("it does not have this ROM on a libretro core");
         return;
     }
     const lan::wire::NetplayFacts here = run_.factsOf(*found);
