@@ -1,0 +1,35 @@
+---
+id: 393
+title: Resizable game windows are made the size of the screen
+status: planned
+created: 2026-12-22
+---
+
+# Resizable game windows are made the size of the screen
+
+Asked for 2026-12-22 (Fedora): Little Fighter 2's setup screen looks blurry in openSU, as its window is smaller than
+the screen and the picture is stretched. When a window can be resized, openSU should resize it to the screen instead.
+
+## Today
+Gamescope scales a smaller window up to its output. The LF2 setup window comes from the shared setup-ui, which opens at
+a fixed size and is resizable (`view.cpp`, `ViewOptions::resizable`), so it is a window this would fix.
+
+## Design
+- A window that comes to the front, allows resizing and is smaller than the game's screen is given that screen's size.
+  The screen is the one the game sees (`GamePresentation::showOn`), so a chosen lower game resolution still holds.
+- Resizable means what the window itself says: on X11, size hints whose minimum and maximum differ; for xdg windows, no
+  fixed minimum and maximum. A maximum size is never passed.
+- Left as they are: fixed-size windows, dialogs, menus, splash screens, tooltips and openSU's own windows. These keep
+  being scaled.
+- Asked once per window. If the window sets its own size again, openSU does not fight it.
+- A per-game switch turns it off, for a game that breaks or lays itself out badly.
+- Owner: the Gamescope fork makes the change, as it knows the windows; openSU sets the switch through
+  `GamePresentation`. Check Gamescope's own force-fullscreen option before writing a new one.
+
+## To check
+- Text size: a window told only its new size may draw at the same pixel size and look tiny on a 4K screen. LF2's setup
+  screen must stay readable at couch distance; the window may need the display scale too.
+- Games that take the window's size as their render resolution cost more after the resize.
+
+## Done when
+LF2's setup screen is sharp and readable in openSU on Fedora, and a fixed-size window still shows as before.
