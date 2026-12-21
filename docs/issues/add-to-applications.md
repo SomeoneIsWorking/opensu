@@ -1,5 +1,5 @@
 ---
-id: 397
+id: 399
 title: Add to Applications, starting a game with or without openSU
 status: open
 created: 2026-12-22
