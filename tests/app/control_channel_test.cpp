@@ -202,6 +202,11 @@ void testProbes() {
     expect(shell.commands.size() == 1 && shell.commands[0].kind == Kind::LaunchGame &&
                shell.commands[0].argument == "steam:504230",
            "/game/launch hands the shell the trimmed id");
+    static_cast<void>(channel.handle(post("/game/play", "steam:960090")));
+    expect(shell.commands.size() == 2 && shell.commands[1].kind == Kind::PlayGame &&
+               shell.commands[1].argument == "steam:960090",
+           "/game/play hands the shell its game");
+    shell.commands.pop_back();
     expect(channel.handle(post("/game/launch", "  ")).status == 400 && shell.commands.size() == 1,
            "a launch names its game");
     const Request getLaunch{.method = "GET", .target = "/game/launch", .headers = {}, .body = {}};

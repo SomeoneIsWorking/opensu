@@ -34,6 +34,8 @@ inline constexpr std::string_view detailsBuildId = "details.build";
 inline constexpr std::string_view detailsHomeId = "details.home";
 inline constexpr std::string_view detailsHiddenId = "details.hidden";
 inline constexpr std::string_view detailsUninstallId = "details.uninstall";
+/// Its entry in Applications: add, change or remove it.
+inline constexpr std::string_view detailsAppEntryId = "details.applications";
 inline constexpr std::string_view detailsVerifyId = "details.verify";
 inline constexpr std::string_view detailsRenameId = "details.rename";
 inline constexpr std::string_view detailsChangeFileId = "details.changeFile";
@@ -153,6 +155,9 @@ struct GameSettingsView {
     std::optional<std::string> updating;
     /// Its files are being verified, so Verify files reads Verifying; as `installing`.
     std::optional<std::string> verifying;
+    /// How its entry in Applications starts it ("Starts on its own"), empty without one; nothing,
+    /// and no row, where it can have none.
+    std::optional<std::string> appEntry{};
 };
 
 /// One store copy of a title two stores own, with what its rows show.

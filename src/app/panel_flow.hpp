@@ -28,6 +28,8 @@ class PanelFlow {
         std::function<void()> cancelLaunch;
         /// Reads the stores again, after an install, update or uninstall finished.
         std::function<void()> reloadCatalog;
+        /// Game `id` has just been uninstalled.
+        std::function<void(const std::string& id)> uninstalled;
         /// Where a store installs now, from the settings; nothing leaves the store's choice.
         Installs::Folders installFolder;
         /// Whether the player picked a game's Windows build, from the settings.

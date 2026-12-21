@@ -29,6 +29,10 @@ namespace opensu::artwork {
 [[nodiscard]] std::optional<std::string> gameIcon(const library::Game& game,
                                                   const std::vector<std::filesystem::path>& themes);
 
+/// `game`'s icon as an `.icns` file: the one its own app bundle carries, else its icon or cover
+/// drawn on a 512 pixel square; empty when it has none.
+[[nodiscard]] std::string appIcns(const library::Game& game);
+
 /// The icon of installed emulator `option`: a macOS `.app`'s own when its program is in one; else
 /// the one the `.desktop` entry in `applications` that
 /// starts it names (by its program, or its Flatpak's app id), else a theme icon in `themes` named

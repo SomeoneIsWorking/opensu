@@ -15,6 +15,9 @@ target_compile_definitions(opensu_config PUBLIC OPENSU_GAMESCOPE_RELATIVE="${OPE
     OPENSU_LIBRASHADER_RELATIVE="${OPENSU_LIBRASHADER_RELATIVE}"
     OPENSU_ASSETS_RELATIVE="${CMAKE_INSTALL_DATADIR}/opensu"
     OPENSU_EXECUTABLE_SUFFIX="${CMAKE_EXECUTABLE_SUFFIX}")
+# Where a player's own apps are kept, under their home: macOS alone has one.
+target_compile_definitions(opensu_config PRIVATE
+    OPENSU_USER_APPLICATIONS="$<$<PLATFORM_ID:Darwin>:Applications>")
 # The folder each OS's directories name: Linux spells its XDG folders in lower case.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_compile_definitions(opensu_config PRIVATE OPENSU_LOCATION_NAME="opensu"

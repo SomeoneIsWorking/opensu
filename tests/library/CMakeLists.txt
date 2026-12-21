@@ -165,6 +165,11 @@ target_compile_definitions(game_identify_test PRIVATE
     OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME game_identify COMMAND game_identify_test)
 
+add_executable(mac_app_entry_test mac_app_entry_test.cpp)
+target_link_libraries(mac_app_entry_test PRIVATE opensu::library opensu::command)
+target_include_directories(mac_app_entry_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui" "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_compile_definitions(mac_app_entry_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+add_test(NAME mac_app_entry COMMAND mac_app_entry_test)
 add_executable(game_folder_test game_folder_test.cpp)
 target_link_libraries(game_folder_test PRIVATE opensu::library)
 target_include_directories(game_folder_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui" "${CMAKE_CURRENT_SOURCE_DIR}/..")

@@ -276,6 +276,10 @@ Config read() {
     value.runtimeDir = locations.runtimeDir;
     value.stateDir = locations.stateDir;
     value.logFile = value.stateDir / "opensu.log";
+    if (constexpr std::string_view folder{OPENSU_USER_APPLICATIONS};
+        !folder.empty() && !value.home.empty()) {
+        value.applicationsDir = value.home / folder;
+    }
     value.savesDir = value.dataDir / "saves";
     value.retroSystemDir = value.dataDir / "system";
     if (const std::string_view legendary = env("LEGENDARY_CONFIG_PATH"); !legendary.empty()) {

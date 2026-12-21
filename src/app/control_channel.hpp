@@ -254,6 +254,9 @@ struct ControlCommand {
         /// `argument` is a game, by id or title, as every game probe takes it: launch it as its
         /// details page's Play does.
         LaunchGame,
+        /// `argument` is a game id: play it once the library lists it, openSU's window in front, as
+        /// `--play` does.
+        PlayGame,
         /// End the game in front as Guide › Close game does, without its question; with an
         /// `argument`, the running game of that id instead, as Now playing's Close does.
         CloseGame,

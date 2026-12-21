@@ -79,6 +79,8 @@ struct Rig {
     std::string updated;
     /// Whether a paired host's game can be copied here and how that stands.
     std::optional<std::string> copyState{std::string{}};
+    /// How the game's entry in Applications starts it.
+    std::optional<std::string> appEntry;
     /// The store copies with rows of their own.
     std::vector<library::Game> copies;
     /// Why `Installs` would refuse the uninstall; empty when it would not.
@@ -256,6 +258,14 @@ struct Rig {
                          },
                          [this](const std::string& id) {
                              calls.push_back("downloads " + id);
+                         },
+                         [] {
+                         },
+                         [this](const library::Game&) {
+                             return appEntry;
+                         },
+                         [this](const library::Game& entered) {
+                             calls.push_back("app entry " + entered.id);
                          }}} {
     }
 
@@ -631,6 +641,26 @@ void verifyFilesStartsWithOnePress(const fs::path& dir) {
            "pressed while it runs, it shows the check in Downloads rather than starting another");
 }
 
+void applicationsRowFollowsTheEntry(const fs::path& dir) {
+    Rig rig{dir};
+    rig.open();
+    const std::string row{ui::detailsAppEntryId};
+    const auto shown = [&]() -> const ui::SettingsRow* {
+        rig.controller.refresh();
+        const std::vector<ui::SettingsRow>& more = rig.controller.details()->more;
+        const auto found = std::ranges::find(more, row, &ui::SettingsRow::id);
+        return found == more.end() ? nullptr : &*found;
+    };
+    expect(shown() == nullptr, "no row where a game can have no entry");
+    rig.appEntry = "";
+    expect(shown() != nullptr && shown()->label == "Add to Applications", "none yet, one is added");
+    rig.controller.run(row, 0);
+    expect(rig.calls == std::vector<std::string>{"app entry " + rig.game.id},
+           "the row asks how it starts");
+    rig.appEntry = "Starts on its own";
+    expect(shown()->label == "In Applications", "one there says so");
+}
+
 void winePrefixIsChosenPerGame(const fs::path& dir) {
     Rig rig{dir};
     rig.game = fortnite();
@@ -771,6 +801,7 @@ int main() try {
     uninstallAsksFirst(dir);
     updateStartsWithOnePress(dir);
     verifyFilesStartsWithOnePress(dir);
+    applicationsRowFollowsTheEntry(dir / "applications");
     winePrefixIsChosenPerGame(dir / "wine");
     trail();
     filters();

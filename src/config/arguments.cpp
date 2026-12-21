@@ -10,6 +10,10 @@ Arguments Arguments::parse(std::span<const std::string> args) {
     for (std::size_t i = 0; i < args.size(); ++i) {
         if (args[i] == "--render" && i + 1 < args.size()) {
             parsed.renderPath = args[++i];
+        } else if (args[i] == "--play" && i + 1 < args.size()) {
+            parsed.play = args[++i];
+        } else if (args[i] == "--running") {
+            parsed.onlyRunning = true;
         } else if (args[i] == "--stage-keeper" && i + 2 < args.size()) {
             StageKeeper keeper{.report = args[i + 1]};
             const std::string& owner = args[i + 2];

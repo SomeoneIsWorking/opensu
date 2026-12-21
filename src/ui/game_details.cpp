@@ -443,6 +443,18 @@ std::vector<SettingsRow> verifyRows(const PageCopy& copy) {
                      Icon::Downloads)};
 }
 
+/// The game's entry in Applications.
+std::vector<SettingsRow> appEntryRows(const PageCopy& copy) {
+    const std::optional<std::string>& entry = copy.settings.appEntry;
+    if (!entry) {
+        return {};
+    }
+    return {withIcon(entry->empty() ? action(detailsAppEntryId, "Add to Applications",
+                                             "Starts it from Finder and Spotlight")
+                                    : action(detailsAppEntryId, "In Applications", *entry),
+                     Icon::MonitorDown)};
+}
+
 /// What takes the game off this machine or out of the library.
 std::vector<SettingsRow> uninstallRows(const library::Game& game) {
     if (ownedOutright(game)) {
@@ -587,11 +599,13 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
         }
         std::ranges::move(libraryRows(page), std::back_inserter(more));
         for (const PageCopy& copy : page) {
+            add(more, copy, appEntryRows(copy));
             add(more, copy, verifyRows(copy));
             add(more, copy, uninstallRows(copy.game));
         }
     } else {
         std::ranges::move(libraryRows(page), std::back_inserter(more));
+        add(more, top, appEntryRows(top));
         add(more, top, verifyRows(top));
         add(more, top, uninstallRows(top.game));
     }

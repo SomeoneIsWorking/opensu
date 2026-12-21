@@ -37,6 +37,11 @@ struct Arguments {
     /// `--stage-keeper FILE PID`: the keeper of the stage games run on, which reports its display
     /// to FILE and waits while the openSU of process PID runs (`session::GameStage`).
     std::optional<StageKeeper> stageKeeper;
+    /// `--play ID`: play the library's game ID, in the openSU that runs when one does.
+    std::optional<std::string> play;
+    /// `--running`: with `--play`, only in an openSU that runs; the exit status says whether one
+    /// took it.
+    bool onlyRunning{false};
     bool help{false};
 
     /// Whether the shell starts the Steam client: a hidden run only with `--steam`, so a killed

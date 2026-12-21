@@ -131,6 +131,7 @@ bool Installs::begin(InstallJob& job, const library::Game& game, Work work) {
         return false;
     }
     title_ = game.title;
+    gameId_ = game.id;
     last_ = &job;
     refused_.reset();
     refusedReport_.reset();
@@ -289,6 +290,7 @@ void Installs::advance() {
     }
     // Its turn came and it could not start: it ends failed, as a job that fails at once would.
     title_ = next.game.title;
+    gameId_ = next.game.id;
     last_ = nullptr;
     lastStore_ = next.game.source;
     lastWork_ = next.work;

@@ -146,6 +146,10 @@ struct Config {
     /// `~/.local/share/opensu`, on Linux.
     std::filesystem::path dataDir;
 
+    /// Where the player's own apps are kept, which Add to Applications writes to: `~/Applications`
+    /// on macOS; empty elsewhere.
+    std::filesystem::path applicationsDir;
+
     /// openSU's settings, which the player's choices are saved in (`Locations`):
     /// `$XDG_CONFIG_HOME/opensu`, else `~/.config/opensu`, on Linux.
     std::filesystem::path configDir;

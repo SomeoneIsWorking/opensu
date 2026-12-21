@@ -18,6 +18,7 @@
 #include <variant>
 #include <vector>
 
+#include "app_entry_controller.hpp"
 #include "artwork_delivery.hpp"
 #include "artwork_fetcher.hpp"
 #include "artwork_settings.hpp"
@@ -197,6 +198,8 @@ struct Settings {
     bool startSteam{true};
     /// Whether the UI sounds open the audio device; a hidden run only with `--sound`.
     bool playSounds{true};
+    /// The game to play once the library lists it (`--play`).
+    std::optional<std::string> play{};
 };
 
 /// The running shell.
@@ -506,6 +509,9 @@ class ShellApp final {
     [[nodiscard]] std::string closeForPeer();
     /// The game with `id` as its source lists it, its own cover in `artwork`; null when gone.
     [[nodiscard]] const library::Game* ownGame(const std::string& id) const;
+    /// Plays the game `--play` or `/game/play` asked for once the library lists it, or says it is
+    /// not there once every source has answered.
+    void servicePlay();
     /// The game `store` lists as `sourceId`; null when the library has none.
     [[nodiscard]] const library::Game* storeGame(library::Source store,
                                                  const std::string& sourceId) const;
@@ -998,6 +1004,23 @@ class ShellApp final {
     GameVersions versions_{preferences_, games_, [this] {
                                applyVersions();
                            }};
+    /// Add to Applications. A hidden run's entries stay in its own folder.
+    AppEntryController appEntries_{
+        shell_.screens().navigator(), sounds_,
+        library::MacAppEntries{environment_.applicationsDir.empty() || !settings_.hidden
+                                   ? environment_.applicationsDir
+                                   : files_.stateDir() / "Applications",
+                               environment_.executable, environment_.stateDir / "games"},
+        AppEntryController::Hooks{[this](const std::string& text, bool isError) {
+                                      shell_.setToast(text, isError);
+                                  },
+                                  [this](const std::string& id) {
+                                      const library::Game* game = ownGame(id);
+                                      return game == nullptr ? std::nullopt : std::optional{*game};
+                                  },
+                                  [this] {
+                                      details_.refresh();
+                                  }}};
     DetailsController details_{
         DetailsController::Place{shell_.screens().navigator(), shell_.screens().chrome(),
                                  shell_.screens().images()},
@@ -1140,6 +1163,15 @@ class ShellApp final {
             },
             [this](const std::string& id) {
                 openDownloads(id);
+            },
+            [this] {
+                appEntries_.read();
+            },
+            [this](const library::Game& game) {
+                return appEntries_.state(game);
+            },
+            [this](const library::Game& game) {
+                appEntries_.open(game);
             }}};
     /// The volume shortcuts and the display that follows every change of the volume; a Volume row
     /// is the display while the Guide menu or Quick settings is open.
@@ -2558,6 +2590,10 @@ class ShellApp final {
                              [this] {
                                  reloadCatalog();
                              },
+                         .uninstalled =
+                             [this](const std::string& id) {
+                                 appEntries_.uninstalled(id);
+                             },
                          .installFolder =
                              [this](library::Source store) {
                                  return preferences_.values().installFolders.effective(store);
@@ -2746,6 +2782,8 @@ class ShellApp final {
 
     /// What the launch and sign-in threads hand the loop.
     LaunchMailbox mailbox_;
+    /// The game asked for that has not been played yet (`servicePlay`).
+    std::optional<std::string> play_{settings_.play};
     /// The game the shell runs; after the handoff, the mailbox and the runner session its thread
     /// uses, so destroying it closes the game and joins that thread before they go.
     GameLaunch launches_{handoff_, mailbox_, retro_, embed_};

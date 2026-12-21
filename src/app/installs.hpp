@@ -113,6 +113,10 @@ class Installs {
     [[nodiscard]] const std::string& title() const noexcept {
         return title_;
     }
+    /// The id of that job's game.
+    [[nodiscard]] const std::string& gameId() const noexcept {
+        return gameId_;
+    }
 
     /// The running job's latest report, once; nothing when there is no news. Once the last report
     /// of a job has been taken, the next call starts the first job waiting.
@@ -175,6 +179,7 @@ class Installs {
     WindowsBuild windowsBuild_;
     Playing playing_;
     std::string title_;
+    std::string gameId_;
     /// The job started last, its store and what it does.
     InstallJob* last_{nullptr};
     library::Source lastStore_{library::Source::Steam};

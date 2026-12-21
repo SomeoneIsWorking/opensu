@@ -113,6 +113,13 @@ class DetailsController final : public ui::RowActions {
         /// Opens the Downloads page, where an install or update under way shows, on game `id`'s
         /// row when it has one.
         std::function<void(const std::string& id)> openDownloads;
+        /// Reads the entries in Applications again, as the page opens.
+        std::function<void()> readAppEntries;
+        /// How `game`'s entry in Applications starts it, in words, empty without one; nothing for
+        /// no row.
+        std::function<std::optional<std::string>(const library::Game& game)> appEntry;
+        /// Asks how `game`'s entry starts it, or whether to remove it.
+        std::function<void(const library::Game& game)> chooseAppEntry;
     };
 
     /// What the rows act on.

@@ -365,6 +365,28 @@ void ShellApp::serviceCatalog() {
     }
 }
 
+void ShellApp::servicePlay() {
+    if (!play_) {
+        return;
+    }
+    const library::Game* listed = ownGame(*play_);
+    if (listed == nullptr) {
+        const bool reading = sources_.empty() ||
+                             std::ranges::any_of(sources_, [](const library::SourceStatus& source) {
+                                 return source.availability == library::Availability::Loading;
+                             });
+        if (!reading) {
+            lucent::warn("play", "no game {} in the library", *play_);
+            shell_.setToast("That game isn't in your library any more.", true);
+            play_.reset();
+        }
+        return;
+    }
+    const library::Game game = *listed;
+    play_.reset();
+    static_cast<void>(launch(game, LaunchRequest{.profile = profiles_.book().active().id}));
+}
+
 void ShellApp::loadCatalogNow() {
     catalogLoader_.refresh();
     catalogLoader_.waitIdle();
@@ -2631,6 +2653,7 @@ int ShellApp::run() {
         serviceWebBrowser();
         serviceRequests();
         serviceCatalog();
+        servicePlay();
         integrationWizard_.service();
         plugins_.service();
         lan_.service();

@@ -219,6 +219,9 @@ void PanelFlow::workEnded(const InstallJob::Report& report, Installs::Work work)
                                        : report.line,
                    false);
     } else if (report.failure.empty()) {
+        if (work == Installs::Work::Uninstall) {
+            hooks_.uninstalled(install_.gameId());
+        }
         hooks_.reloadCatalog();
         // An uninstall's and Steam's line says how it ended; a store's update says nothing.
         hooks_.say(report.line.empty() ? title + " is up to date now." : report.line, false);

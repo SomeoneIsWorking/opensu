@@ -60,7 +60,7 @@ if(WIN32)
     get_property(opensu_config_tests DIRECTORY config PROPERTY TESTS)
     set_property(TEST handoff process_launcher process_tree command DIRECTORY launch
         PROPERTY DISABLED TRUE)
-    set_property(TEST roms gog epic gog_install wine steam_compat own_games own_games_command steam
+    set_property(TEST roms gog epic gog_install wine steam_compat own_games own_games_command steam mac_app_entry
         DIRECTORY library
         PROPERTY DISABLED TRUE)
     set_property(TEST battery ring_lights DIRECTORY device PROPERTY DISABLED TRUE)
@@ -82,12 +82,12 @@ endif()
 if(APPLE)
     set_target_properties(handoff_test process_launcher_test process_tree_test desktop_steam_test
         steam_client_test pad_translator_test pads_test virtual_dualshock4_test wii_remote_layout_test wii_slot_test
-        rumble_gain_test pad_rumble_test remote_pad_test virtual_pad_motion_test
+        rumble_gain_test pad_rumble_test remote_pad_test virtual_pad_motion_test evdev_resync_test
         PROPERTIES EXCLUDE_FROM_ALL TRUE)
     set_property(TEST handoff process_launcher process_tree DIRECTORY launch PROPERTY DISABLED TRUE)
     set_property(TEST desktop_steam steam_client DIRECTORY steam PROPERTY DISABLED TRUE)
     set_property(TEST pad_translator pads virtual_dualshock4 wii_remote_layout wii_slot rumble_gain
-        pad_rumble remote_pad virtual_pad_motion DIRECTORY gamepad PROPERTY DISABLED TRUE)
+        pad_rumble remote_pad virtual_pad_motion evdev_resync DIRECTORY gamepad PROPERTY DISABLED TRUE)
 endif()
 
 opensu_pyrowave_path("${CMAKE_CURRENT_SOURCE_DIR}")

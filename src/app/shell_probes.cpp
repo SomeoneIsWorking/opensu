@@ -207,6 +207,10 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         }
         return done({{"launching", game->id}});
     }
+    case Kind::PlayGame:
+        play_ = argument;
+        window_->raise();
+        return done({{"playing", argument}});
     case Kind::CloseGame: {
         // Guide › Close game, past its question.
         if (remotePlay_.streaming()) {

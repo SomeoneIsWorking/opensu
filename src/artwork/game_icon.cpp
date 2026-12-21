@@ -11,7 +11,9 @@
 #include "gpu2d/image/bitmap.hpp"
 #include "gpu2d/image/decode.hpp"
 #include "gpu2d/image/png_encoder.hpp"
+#include "gpu2d/image/resize.hpp"
 #include "library/game_folder.hpp"
+#include "library/mac_app_entry.hpp"
 #include "library/mac_bundle.hpp"
 #include "library/pe_resources.hpp"
 #include "lucent/log.h"
@@ -480,6 +482,41 @@ std::optional<std::string> emulatorIcon(const library::EmulatorOption& option,
         return iconOfProgram(program, 0);
     }
     return std::nullopt;
+}
+
+std::string appIcns(const library::Game& game) {
+    if (const fs::path own = library::appIconOf(game); !own.empty()) {
+        std::ifstream in{own, std::ios::binary};
+        return {std::istreambuf_iterator<char>{in}, {}};
+    }
+    constexpr int side = 512;
+    for (const fs::path& source : {game.icon, game.artwork, game.artworkWide}) {
+        std::string error;
+        const std::optional<image::Bitmap> picture =
+            source.empty() ? std::nullopt : image::decodeFile(source, error);
+        if (!picture || picture->empty()) {
+            continue;
+        }
+        const int longest = std::max(picture->width, picture->height);
+        const image::Bitmap scaled =
+            image::resized(*picture, std::max(1, picture->width * side / longest),
+                           std::max(1, picture->height * side / longest));
+        image::Bitmap square{side, side,
+                             std::vector<std::uint8_t>(std::size_t{side} * std::size_t{side} * 4)};
+        const int left = (side - scaled.width) / 2;
+        const int top = (side - scaled.height) / 2;
+        for (int y = 0; y < scaled.height; ++y) {
+            const auto row = std::span{scaled.rgba}.subspan(
+                scaled.offset(0, y), static_cast<std::size_t>(scaled.width) * 4);
+            std::ranges::copy(row, square.rgba.begin() +
+                                       static_cast<std::ptrdiff_t>(square.offset(left, top + y)));
+        }
+        if (const std::string png = image::encodePng(square.rgba, side, side, error);
+            !png.empty()) {
+            return library::icnsOf(png);
+        }
+    }
+    return {};
 }
 
 } // namespace opensu::artwork

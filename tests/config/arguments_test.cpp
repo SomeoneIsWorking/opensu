@@ -51,6 +51,12 @@ int main() try {
            "--render takes its file");
     const std::vector<std::string> bare{"--render"};
     expect(!Arguments::parse(bare).renderPath, "--render without a file is ignored");
+    const std::vector<std::string> play{"--play", "steam:960090", "--running"};
+    const Arguments played = Arguments::parse(play);
+    expect(played.play == "steam:960090" && played.onlyRunning && !none.play && !none.onlyRunning,
+           "--play takes its game, --running only an openSU that runs");
+    const std::vector<std::string> gameless{"--play"};
+    expect(!Arguments::parse(gameless).play, "--play without a game is ignored");
     std::printf("arguments: all checks passed\n");
     return 0;
 } catch (...) {

@@ -81,6 +81,7 @@ ui::GameSettingsView DetailsController::settingsOf(const library::Game& game) co
     view.installing = hooks_.installing(game);
     view.updating = hooks_.updating(game);
     view.verifying = hooks_.verifying(game);
+    view.appEntry = hooks_.appEntry(game);
     view.windowsBuild = preferences_.values().windowsBuilds.contains(game.id);
     const settings::SettingLayers& layers = gameSettings_.layers();
     if (!game.emulatorOptions.empty()) {
@@ -167,6 +168,7 @@ void DetailsController::open() {
     }
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
+    hooks_.readAppEntries();
     openOrder_.clear();
     for (const library::Game& copy : hooks_.copies(*game)) {
         hooks_.readSaves(copy);
@@ -316,6 +318,8 @@ void DetailsController::run(const std::string& rowId, int /*step*/) {
         close();
     } else if (id == ui::detailsVerifyId) {
         update_.verify(*game);
+    } else if (id == ui::detailsAppEntryId) {
+        hooks_.chooseAppEntry(*game);
     } else if (id == ui::detailsUninstallId) {
         uninstall(*game);
     } else if (id == ui::detailsRenameId) {

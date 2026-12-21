@@ -19,6 +19,7 @@
 #include <SDL3/SDL_main.h>
 
 #include "app/host_services.hpp"
+#include "app/play_handover.hpp"
 #include "app/sdl_log.hpp"
 #include "app/shell_app.hpp"
 #include "app/shell_session.hpp"
@@ -40,6 +41,9 @@ void printHelp() {
         "%.*s"
         "  opensu --render FILE  render one frame to FILE and exit\n"
         "        --keyboard      with --render, draw the keyboard's prompts\n"
+        "  opensu --play ID      play the library's game ID, in the " OPENSU_DISPLAY_NAME
+        " that runs if one does\n"
+        "        --running       with --play, only in one that runs; exits 1 when none took it\n"
         "%.*s"
         "        --steam         with --hidden, start the Steam client in its mode; end the\n"
         "                        run with POST /quit so Steam shuts down with it\n"
@@ -132,6 +136,12 @@ int main(int argc, char** argv) try {
     }
     const std::optional<std::string>& renderPath = arguments.renderPath;
 
+    if (arguments.play && arguments.onlyRunning) {
+        // Its lock is free when none runs, and is let go again here.
+        const opensu::fileio::InstanceLock probe{config.runtimeDir / "instance.lock"};
+        return !probe.held() && opensu::app::playInRunning(config, *arguments.play) ? 0 : 1;
+    }
+
     // One openSU at a time: a second would run a second shell and a second Steam client.
     const bool interactive =
         !renderPath && !arguments.hidden && !config.insideGamescope && !config.sessionInherited;
@@ -144,6 +154,9 @@ int main(int argc, char** argv) try {
     if (interactive) {
         lock.emplace(config.runtimeDir / "instance.lock");
         if (!lock->held()) {
+            if (arguments.play) {
+                return opensu::app::playInRunning(config, *arguments.play) ? 0 : 1;
+            }
             lucent::info(OPENSU_DISPLAY_NAME,
                          "another " OPENSU_DISPLAY_NAME " is running; leaving it to it");
             return 0;
@@ -173,6 +186,7 @@ int main(int argc, char** argv) try {
         .loginSession = arguments.loginSession,
         .startSteam = arguments.startsSteam(),
         .playSounds = arguments.playsSounds(),
+        .play = arguments.play,
     };
     opensu::app::ShellApp shell{settings, config};
 
