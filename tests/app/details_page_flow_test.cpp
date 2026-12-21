@@ -517,8 +517,8 @@ void backClosesWithoutActing(const fs::path& dir) {
                rig.controller.isOpen(),
            "Controls opens the game's mapping over the page");
     rig.calls.clear();
-    rig.press(
-        {Action::Down, Action::Down, Action::Down, Action::Down, Action::Down, Action::Accept});
+    rig.press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Down, Action::Down,
+               Action::Accept});
     expect(!rig.controller.isOpen() && rig.calls.empty(), "the Back row closes it too");
 }
 
