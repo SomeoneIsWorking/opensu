@@ -8,11 +8,14 @@ updated: 2026-12-22
 
 # A settings button on the on-screen keyboard, with its size
 
-Asked 2026-12-22 (Fedora): the daisy wheel keyboard is too small, above all when openSU is used at a desktop. Its size
-is to be the player's choice, reached from the keyboard, rather than larger for everyone.
+Asked 2026-12-22: the daisy wheel keyboard is too small, above all on the openSU OS desktop, where it is the default
+keyboard by the user's own choice, which stays. Its size is to be the player's choice, reached from the keyboard,
+rather than larger for everyone.
 
 ## Design
 
+- It covers the keyboard everywhere it shows: in openSU, over a game, and as the openSU OS desktop's input method
+  ([keyboard-input-method](keyboard-input-method.md)), where the settings open without openSU's shell in front.
 - A button on the keyboard, daisy wheel and regular alike, with its pad button shown, opens the keyboard's settings
   over what is being typed into; closing them returns to the typing with the text kept.
 - Those settings hold the keyboard's size and its style (daisy wheel, regular). The size changes the keyboard as it is
