@@ -820,6 +820,9 @@ void joyConsJoinOrPlaySideways(EvdevPads& pads, const InputDir& inputs, std::vec
     right.press(BTN_EAST, 1);
     expect(pressedBy(Button::A), "held sideways, its A is the south button");
     right.press(BTN_EAST, 0);
+    right.press(BTN_SOUTH, 1);
+    expect(pressedBy(Button::X), "held sideways, its B is the west button");
+    right.press(BTN_SOUTH, 0);
     {
         const FakeJoyCon left{true};
         inputs.add(left.node());
@@ -832,6 +835,9 @@ void joyConsJoinOrPlaySideways(EvdevPads& pads, const InputDir& inputs, std::vec
         expect(!has(seen, Event::Kind::Connected, "opensu Joy-Con (L)"), "and the pair is one pad");
         left.press(BTN_DPAD_DOWN, 0);
         right.press(BTN_EAST, 0);
+        right.press(BTN_NORTH, 1);
+        expect(pressedBy(Button::Y), "joined, its X, the top button, is the pad's north button");
+        right.press(BTN_NORTH, 0);
     }
     std::this_thread::sleep_for(300ms);
     seen.clear();

@@ -24,6 +24,9 @@ namespace {
 
 /// Sony's USB vendor id; its pads report their face buttons by position.
 constexpr std::uint16_t sonyVendor = 0x054c;
+/// Nintendo's USB vendor id; hid-nintendo and hid-wiimote's pads report their face buttons by
+/// position (Wii remote parts go through `WiiRemoteLayout`, which emits xpad's order).
+constexpr std::uint16_t nintendoVendor = 0x057e;
 /// The pad InputPlumber presents for a handheld's own controls while openSU runs
 /// (`host::readableTargets`).
 constexpr std::string_view inputPlumberPad = "Microsoft X-Box One Elite";
@@ -199,7 +202,7 @@ EvdevDevice::EvdevDevice(int fd, const std::filesystem::path& node) : fd_{fd}, n
             capabilities_.keys.insert(static_cast<std::uint16_t>(code));
         }
     }
-    capabilities_.positionalFaces = vendor_ == sonyVendor;
+    capabilities_.positionalFaces = vendor_ == sonyVendor || vendor_ == nintendoVendor;
     BitSet<INPUT_PROP_CNT> properties{};
     ioctl(fd_, EVIOCGPROP(sizeof(properties)), properties.data());
     motion_ = test<INPUT_PROP_CNT>(properties, INPUT_PROP_ACCELEROMETER);
