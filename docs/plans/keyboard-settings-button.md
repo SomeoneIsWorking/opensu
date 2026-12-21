@@ -18,7 +18,8 @@ rather than larger for everyone.
   ([keyboard-input-method](keyboard-input-method.md)), where the settings open without openSU's shell in front.
 - A button on the keyboard, daisy wheel and regular alike, with its pad button shown, opens the keyboard's settings
   over what is being typed into; closing them returns to the typing with the text kept.
-- Those settings hold the keyboard's size and its style (daisy wheel, regular). The size changes the keyboard as it is
+- Those settings hold the keyboard's size and a switch between the daisy wheel and the grid (asked the same day), so
+  the style changes without leaving the typing. The size changes the keyboard as it is
   moved, so its effect is seen.
 - The same settings are on the Settings page. The size kept now stays the default.
 - The size is kept per machine: a desktop's monitor and a handheld's screen want different ones.
