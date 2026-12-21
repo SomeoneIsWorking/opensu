@@ -296,6 +296,7 @@ void releaseYearsAreRead() {
 }
 
 void aNameIsShortenedWordByWord() {
+    namespace matches = opensu::library::matches;
     expect(matches::shorterNames("Super Metroid ") ==
                std::vector<std::string>{"Super Metroid", "Super"},
            "the whole name comes before it without its last word");
