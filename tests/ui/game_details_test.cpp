@@ -102,6 +102,26 @@ void lastPlayed() {
     expect(lastPlayedText(now - hours{24 * 90}, now).size() == 10, "months back is a date");
 }
 
+void aRomShowsItsEmulator() {
+    Game rom;
+    rom.id = "rom:/r/ffa.gb";
+    rom.title = "Final Fantasy Adventure";
+    rom.source = Source::Rom;
+    rom.installed = true;
+    rom.emulator = "mGBA (libretro)";
+    rom.emulatorOptions.resize(2);
+    rom.emulatorOptions[0].name = "mGBA";
+    rom.emulatorOptions[1].name = "mGBA (libretro)";
+    const auto emulatorRow = [&rom] {
+        const GameDetails details = detailsOf(rom, GameMarks{.hidden = false}, now, {}, false, {});
+        const auto row = std::ranges::find(details.actions, detailsEmulatorId, &SettingsRow::id);
+        return row == details.actions.end() ? std::string{} : row->value;
+    };
+    expect(emulatorRow().starts_with("mGBA (libretro)"), "a ROM's page says what it runs on");
+    rom.emulatorOptions.resize(1);
+    expect(emulatorRow().empty(), "with one emulator there is nothing to choose");
+}
+
 void ownedInTwoStores() {
     Game steam = hades();
     steam.updateAvailable = true;
@@ -502,6 +522,7 @@ int main() try {
     ownGame();
     lastPlayed();
     storeGame();
+    aRomShowsItsEmulator();
     ownedInTwoStores();
     states();
     romEmulator();
