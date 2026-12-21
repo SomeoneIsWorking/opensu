@@ -5,10 +5,14 @@
 
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "game_identify.hpp"
 
 namespace opensu::library::matches {
+
+/// `name`, then it without its last word, and so on to its first: what a search tries in turn.
+[[nodiscard]] std::vector<std::string> shorterNames(std::string_view name);
 
 /// The store's `appdetails` for `appId`, only its release date.
 [[nodiscard]] std::string releaseDateUrl(std::string_view appId,

@@ -32,6 +32,11 @@ struct LibretroMirror {
 inline constexpr std::array<std::string_view, 9> boxArtSystems{
     "psx", "ps2", "dreamcast", "gc", "xbox", "ps3", "xbox360", "psp", "wii"};
 
+/// The older consoles, whose games a fan's port brings to the PC: offered where the player picks,
+/// never taken unasked, since a PC game often shares its title with one of theirs.
+inline constexpr std::array<std::string_view, 7> olderBoxArtSystems{"snes", "nes", "n64", "gba",
+                                                                    "gbc",  "gb",  "nds"};
+
 /// The thumbnail names in a Named_Boxarts directory listing, decoded and without `.png`.
 [[nodiscard]] std::vector<std::string> parseIndex(std::string_view html);
 

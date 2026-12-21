@@ -19,3 +19,9 @@ for "Super" and offered other games.
    of any box art of the full name.
 2. `src/artwork/libretro_index.hpp:boxArtSystems`, the systems whose box art an added game is offered, holds nothing
    older than the PlayStation, so Super Metroid's was never looked for.
+
+## Fix
+
+`GameMatchController::find` asks every source for the whole name before any is asked for it without its last word
+(`library::matches::shorterNames`), and an added game is also offered box art of `artwork::olderBoxArtSystems`
+(NES to DS), only where the player picks. Open until Schmidt has been matched to Super Metroid in the running openSU.

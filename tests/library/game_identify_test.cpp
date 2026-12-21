@@ -295,6 +295,15 @@ void releaseYearsAreRead() {
            "a refused app has no name");
 }
 
+void aNameIsShortenedWordByWord() {
+    expect(matches::shorterNames("Super Metroid ") ==
+               std::vector<std::string>{"Super Metroid", "Super"},
+           "the whole name comes before it without its last word");
+    expect(matches::shorterNames("Celeste") == std::vector<std::string>{"Celeste"},
+           "one word is tried once");
+    expect(matches::shorterNames("  ").empty(), "no words, nothing to search");
+}
+
 } // namespace
 
 int main() try {
@@ -307,6 +316,7 @@ int main() try {
     sameTitleIsExact();
     storeAnswersAreRead();
     releaseYearsAreRead();
+    aNameIsShortenedWordByWord();
     std::printf("game_identify: all checks passed\n");
     return 0;
 } catch (...) {

@@ -144,15 +144,32 @@ fs::path GameMatchController::cachedBoxArt(const std::stop_token& stop,
 void GameMatchController::find(const std::stop_token& stop, const std::string& term,
                                std::uint64_t generation) {
     Found found{.generation = generation};
-    if (kind_ == library::MatchKind::LibretroTitle) {
-        findBoxArt(stop, term, found);
-    } else {
-        findSteamApps(stop, term, found);
-        if (library::matchedAsAdded(game_)) {
-            findOwnBoxArt(stop, term, found);
+    // Every word is wanted, so a name with one its source lacks ("Remake") is searched again
+    // without its last words, once no source has the whole of it.
+    for (const std::string& asked : library::matches::shorterNames(term)) {
+        found.term = asked;
+        found.error.clear();
+        if (kind_ == library::MatchKind::LibretroTitle) {
+            findBoxArt(stop, asked, found);
+        } else {
+            findSteamApps(stop, asked, found);
+            if (library::matchedAsAdded(game_)) {
+                findOwnBoxArt(stop, asked, found);
+            }
+        }
+        if (stop.stop_requested()) {
+            return;
+        }
+        if (!found.candidates.empty() || !found.error.empty()) {
+            break;
         }
     }
+    if (found.candidates.empty()) {
+        found.term = term;
+    }
+    found.searched = true;
     putCurrentFirst(found);
+    publish(found);
     complete(stop, found);
 }
 
@@ -174,56 +191,41 @@ void GameMatchController::putCurrentFirst(Found& found) const {
 }
 
 void GameMatchController::findSteamApps(const std::stop_token& stop, const std::string& term,
-                                        Found& found) {
+                                        Found& found) const {
     const net::WebClient web;
-    std::vector<library::identify::StoreApp> apps;
-    // Steam's search wants every word, so a title with a word Steam's name lacks ("Remake")
-    // is searched again without its last words.
-    for (std::string asked = term; !asked.empty() && apps.empty();) {
-        const net::Result<std::string> answer =
-            web.get(stop, library::identify::storeSearchUrl(asked, places_.sources.steamStore));
-        if (answer.stopped()) {
-            return;
-        }
-        if (!answer) {
-            lucent::warn("match", "Steam store search: {}", answer.error());
-            found.searched = true;
-            found.error = "Steam's store cannot be reached";
-            publish(found);
-            return;
-        }
-        apps = library::identify::parseStoreSearch(*answer);
-        found.term = asked;
-        const std::size_t space = asked.find_last_of(' ');
-        asked.resize(space == std::string::npos ? 0 : space);
+    const net::Result<std::string> answer =
+        web.get(stop, library::identify::storeSearchUrl(term, places_.sources.steamStore));
+    if (answer.stopped()) {
+        return;
     }
-    found.searched = true;
-    for (library::identify::StoreApp& app : apps) {
+    if (!answer) {
+        lucent::warn("match", "Steam store search: {}", answer.error());
+        found.error = "Steam's store cannot be reached";
+        return;
+    }
+    for (library::identify::StoreApp& app : library::identify::parseStoreSearch(*answer)) {
         if (found.candidates.size() == mostCandidates) {
             break;
         }
         found.candidates.push_back(
             Candidate{.key = std::move(app.appId), .title = std::move(app.title)});
     }
-    publish(found);
 }
 
 void GameMatchController::findBoxArt(const std::stop_token& stop, const std::string& term,
-                                     Found& found) {
+                                     Found& found) const {
     const library::roms::RomSystem* system =
         library::roms::systemByKey(library::matchSystemOf(game_));
-    const auto unlisted = [this, &found](std::string_view why) {
+    const auto unlisted = [&found](std::string_view why) {
         lucent::warn("match", "libretro-thumbnails listing: {}", why);
-        found.searched = true;
         found.error = "libretro-thumbnails cannot be reached";
-        publish(found);
     };
     if (system == nullptr) {
         unlisted("no libretro system");
         return;
     }
     const net::WebClient web;
-    net::Result<std::vector<std::string>> names = artwork::boxArtNames(
+    const net::Result<std::vector<std::string>> names = artwork::boxArtNames(
         stop, web, listings_, *system, places_.sources.libretro, places_.sources.libretroMirror);
     if (names.stopped()) {
         return;
@@ -232,35 +234,23 @@ void GameMatchController::findBoxArt(const std::stop_token& stop, const std::str
         unlisted(names.error());
         return;
     }
-    found.searched = true;
-    std::vector<std::string> titles;
-    for (std::string asked = term; !asked.empty() && titles.empty();) {
-        titles = artwork::namesMatching(asked, *names, mostCandidates);
-        found.term = asked;
-        const std::size_t space = asked.find_last_of(' ');
-        asked.resize(space == std::string::npos ? 0 : space);
-    }
-    for (std::string& title : titles) {
+    for (std::string& title : artwork::namesMatching(term, *names, mostCandidates)) {
         found.candidates.push_back(Candidate{.key = title,
                                              .title = title,
                                              .boxArtSystem = std::string{system->key},
                                              .boxArtFile = std::string{system->key} + "-" +
                                                            artwork::thumbnailName(title) + ".png"});
     }
-    publish(found);
 }
 
 void GameMatchController::findOwnBoxArt(const std::stop_token& stop, const std::string& term,
-                                        Found& found) {
+                                        Found& found) const {
     const net::WebClient web;
-    if (found.candidates.empty()) {
-        found.term = term;
-    }
     std::size_t offered = 0;
-    for (const std::string_view key : artwork::boxArtSystems) {
+    const auto offer = [&](std::string_view key) {
         const library::roms::RomSystem* system = library::roms::systemByKey(key);
-        if (system == nullptr || offered == mostCandidates) {
-            continue;
+        if (system == nullptr || offered == mostCandidates || stop.stop_requested()) {
+            return;
         }
         const net::Result<std::vector<std::string>> names =
             artwork::boxArtNames(stop, web, listings_, *system, places_.sources.libretro,
@@ -270,7 +260,7 @@ void GameMatchController::findOwnBoxArt(const std::stop_token& stop, const std::
         }
         if (!names) {
             lucent::warn("match", "libretro-thumbnails listing: {}", names.error());
-            continue;
+            return;
         }
         for (const std::string& title :
              artwork::namesMatching(term, *names, mostCandidates - offered)) {
@@ -282,8 +272,9 @@ void GameMatchController::findOwnBoxArt(const std::stop_token& stop, const std::
                 .system = std::string{system->label}});
             ++offered;
         }
-        publish(found);
-    }
+    };
+    std::ranges::for_each(artwork::boxArtSystems, offer);
+    std::ranges::for_each(artwork::olderBoxArtSystems, offer);
 }
 
 fs::path GameMatchController::steamCover(const std::stop_token& stop,

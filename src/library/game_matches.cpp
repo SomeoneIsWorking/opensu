@@ -62,6 +62,21 @@ std::string parseReleaseYear(std::string_view json, std::string_view appId) {
                                                       : std::string{};
 }
 
+std::vector<std::string> shorterNames(std::string_view name) {
+    constexpr std::string_view space = " ";
+    std::vector<std::string> names;
+    while (true) {
+        const std::size_t end = name.find_last_not_of(space);
+        if (end == std::string_view::npos) {
+            return names;
+        }
+        name = name.substr(0, end + 1);
+        names.emplace_back(name);
+        const std::size_t before = name.find_last_of(space);
+        name = name.substr(0, before == std::string_view::npos ? 0 : before);
+    }
+}
+
 std::string basicDetailsUrl(std::string_view appId, std::string_view store) {
     return std::string{store} + "/api/appdetails?appids=" + std::string{appId} + "&filters=basic";
 }

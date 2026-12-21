@@ -214,7 +214,9 @@ the middle of the tile: from the `.exe`, the icon a `.lnk` or `.desktop` names, 
 program, or a macOS `.icns`. A wrong cover is worse than the icon, so box art has to be sure:
 `artwork::confidentMatch` wants two words or more besides "the" and "and", no brackets in the title,
 the exact title, and never a demo, beta, prototype, hack, pirate, unlicensed, aftermarket or homebrew
-release. Match a different game offers Steam apps and those systems' box art for anything else.
+release. Match a different game offers, for anything else, Steam apps, those systems' box art and that of
+Nintendo's older consoles (NES to DS), which a fan's port may bring to the PC. It drops the name's last
+word only when none of them has the whole name.
 
 With a SteamGridDB key, a cover Home's square tiles would crop or letterbox is replaced by SteamGridDB's square one
 (the original stays on disk), a game with nothing else gets one by its title, and a game's Game settings

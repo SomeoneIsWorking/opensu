@@ -139,10 +139,12 @@ class GameMatchController {
     /// Searches for `term` on the worker.
     void search(std::string term);
     void find(const std::stop_token& stop, const std::string& term, std::uint64_t generation);
-    void findSteamApps(const std::stop_token& stop, const std::string& term, Found& found);
-    void findBoxArt(const std::stop_token& stop, const std::string& term, Found& found);
-    /// The box art titles every system of `boxArtSystems` has for `term`.
-    void findOwnBoxArt(const std::stop_token& stop, const std::string& term, Found& found);
+    /// Adds the Steam apps the store finds for `term`.
+    void findSteamApps(const std::stop_token& stop, const std::string& term, Found& found) const;
+    /// Adds the box art titles of the game's own system that have `term`'s words.
+    void findBoxArt(const std::stop_token& stop, const std::string& term, Found& found) const;
+    /// Adds the box art titles `boxArtSystems` and `olderBoxArtSystems` have for `term`.
+    void findOwnBoxArt(const std::stop_token& stop, const std::string& term, Found& found) const;
     /// Puts the match kept now first among the candidates, adding it when the search missed it.
     void putCurrentFirst(Found& found) const;
     /// Each candidate's cover, and a Steam app's year, published as they arrive.
