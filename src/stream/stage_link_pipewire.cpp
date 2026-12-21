@@ -339,11 +339,14 @@ class PipeWireStageLink final : public StageLink {
 
     static void onStateChanged(void* data, pw_stream_state /*old*/, pw_stream_state state,
                                const char* error) {
-        const auto& self = *static_cast<PipeWireStageLink*>(data);
+        auto& self = *static_cast<PipeWireStageLink*>(data);
         lucent::info("capture", "Gamescope's stream is {}{}{}", pw_stream_state_as_string(state),
                      error != nullptr ? ": " : "", error != nullptr ? error : "");
         if (state == PW_STREAM_STATE_STREAMING) {
             lucent::info("capture", "Gamescope gives {} capture buffers", self.live_.size());
+            // Gamescope starts first: a still window's only frame is sent before this end takes
+            // any.
+            pw_stream_trigger_process(self.stream_);
         }
     }
 

@@ -14,12 +14,14 @@ import time
 from pathlib import Path
 
 
-def run(gamescope: Path, probe: Path, client: str, links: int, settle: float) -> list[int]:
-    """The frames each of `links` links got from a new Gamescope showing `client`."""
+def run(
+    gamescope: Path, probe: Path, client: str, links: int, settle: float, between: float
+) -> list[tuple[int, ...]]:
+    """Each link's frames, and those after it asked for another size, from a new Gamescope showing `client`."""
     ready, tell = os.pipe()
     stage = subprocess.Popen(
         [gamescope, "--backend", "headless", "-W", "1280", "-H", "720", "-r", "60",
-         "--ready-fd", str(tell), "--", *shlex.split(client)],
+         "--ready-fd", f"/proc/self/fd/{tell}", "--", *shlex.split(client)],
         pass_fds=(tell,), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     os.close(tell)
@@ -30,8 +32,12 @@ def run(gamescope: Path, probe: Path, client: str, links: int, settle: float) ->
             raise RuntimeError("Gamescope did not start")
         time.sleep(settle)
         socket = Path(os.environ["XDG_RUNTIME_DIR"]) / display[1]
-        counted = subprocess.run([probe, socket, str(links), "700"], capture_output=True, text=True, check=True)
-        return [int(count) for count in counted.stdout.split() if count.isdigit()]
+        counts = []
+        for link in range(links):
+            time.sleep(between if link else 0)
+            counted = subprocess.run([probe, socket, "700"], capture_output=True, text=True, check=True)
+            counts.append(tuple(int(count) for count in counted.stdout.split()[-2:]))
+        return counts
     finally:
         stage.terminate()
         stage.wait()
@@ -45,11 +51,13 @@ def main() -> int:
     parser.add_argument("--links", type=int, default=5, help="links made to each Gamescope")
     parser.add_argument("--stages", type=int, default=3, help="Gamescopes started")
     parser.add_argument("--settle", type=float, default=2.0, help="seconds between the start and the first link")
+    parser.add_argument("--between", type=float, default=0.0, help="seconds between one link's end and the next")
     options = parser.parse_args()
     missed = 0
     for stage in range(options.stages):
-        counts = run(options.gamescope, options.probe, options.client, options.links, options.settle)
-        missed += sum(count == 0 for count in counts) + options.links - len(counts)
+        counts = run(options.gamescope, options.probe, options.client, options.links, options.settle,
+                     options.between)
+        missed += sum(min(count) == 0 for count in counts)
         print(f"Gamescope {stage}: {counts}", flush=True)
     print("every link got a frame" if missed == 0 else f"{missed} links got no frame")
     return 1 if missed else 0
