@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The APK from GitHub: openSU replaces itself with a newer release the player confirms. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <application>
+        <!-- The PackageInstaller session's status for openSU's own update. -->
+        <receiver android:name=".SelfUpdateResult" android:exported="false" />
+    </application>
+</manifest>

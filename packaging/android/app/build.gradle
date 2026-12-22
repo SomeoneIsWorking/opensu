@@ -17,7 +17,7 @@ if (!displayName || !versionName || !versionCode) {
 
 android {
     namespace = 'io.github.someoneisworking.opensu'
-    compileSdk = 35
+    compileSdk = 36
     ndkVersion = '28.2.13676358'
 
     // The app's name is a resource value (`app_name`), which AGP 9 leaves off unless asked.
@@ -30,6 +30,16 @@ android {
         setVersionCode(versionCode.toInteger())
         setVersionName(versionName)
         resValue 'string', 'app_name', displayName
+    }
+    // Which store the build is for, `--store` of tools.package.android: the APK from GitHub updates
+    // itself (src/direct), Google Play updates its own and asks new apps for API 36.
+    flavorDimensions = ['store']
+    productFlavors {
+        direct { dimension = 'store' }
+        play {
+            dimension = 'store'
+            targetSdk = 36
+        }
     }
     signingConfigs {
         release {

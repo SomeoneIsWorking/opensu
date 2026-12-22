@@ -1,4 +1,4 @@
-"""Command line: `uv run --frozen python -m tools.package.android build [--build-dir D]`.
+"""`uv run --frozen python -m tools.package.android build [--store S] [--build-dir D]`.
 
 Builds openSU for arm64-v8a and x86_64 against the shared android-port prefix (built once when
 missing), stages the Gradle project, assembles and signs the release APK with the key in
@@ -8,19 +8,42 @@ OPENSU_ANDROID_KEY_PASSWORD, checks it and writes D/out/OpenSU-<version>-android
 its .sha256 (D: build/android). `--debuggable` makes the same release-signed APK debuggable
 (OpenSU-<version>-android-debuggable.apk), so it installs over a player's without wiping its
 data and `run-as` reads its log; it is never published.
+
+`--store play` builds Google Play's app bundle instead (D/out/OpenSU-<version>-play.aab), signed
+with the same key: Play installs and updates it, so it has no updater of its own and does not ask
+to install packages (packaging/android/app/src/play).
 """
 
 import argparse
 import hashlib
 import shutil
+from dataclasses import dataclass
 from pathlib import Path
 
 from tools.check import deps, process
 from tools.package import DISPLAY_NAME, FILE_STEM
-from tools.package.android import apk, config, native, port, project, signing, version
+from tools.package.android import apk, bundle, config, native, port, project, signing, version
 
 
-def build(debuggable: bool, build_dir: Path) -> int:
+@dataclass(frozen=True)
+class Store:
+    """One product flavor of packaging/android/app/build.gradle as this tool builds it."""
+
+    task: str
+    built: str
+    suffix: str
+
+
+STORES = {
+    "direct": Store(
+        ":app:assembleDirectRelease", "apk/direct/release/app-direct-release.apk", "android.apk"
+    ),
+    "play": Store(":app:bundlePlayRelease", "bundle/playRelease/app-play-release.aab", "play.aab"),
+}
+
+
+def build(store_name: str, debuggable: bool, build_dir: Path) -> int:
+    store = STORES[store_name]
     layout = config.layout_from_environment(build_dir)
     env = process.build_environment(layout.scratch)
     sources = deps.Deps(layout.sources)
@@ -46,14 +69,18 @@ def build(debuggable: bool, build_dir: Path) -> int:
         "OPENSU_ANDROID_DEBUGGABLE": "1" if debuggable else "0",
     }
     process.run(
-        ["./gradlew", "--no-daemon", "--console=plain", "--stacktrace", ":app:assembleRelease"],
+        ["./gradlew", "--no-daemon", "--console=plain", "--stacktrace", store.task],
         gradle_env,
         cwd=gradle_project,
     )
-    built = gradle_project / "app/build/outputs/apk/release/app-release.apk"
-    signer = apk.inspect(built, layout, android_port)
+    built = gradle_project / "app/build/outputs" / store.built
+    if store_name == "play":
+        signer = bundle.inspect(built, java)
+    else:
+        signer = apk.inspect(built, layout, android_port)
     layout.out.mkdir(parents=True, exist_ok=True)
-    final = layout.out / f"{FILE_STEM}-{name}-android{'-debuggable' if debuggable else ''}.apk"
+    suffix = "android-debuggable.apk" if debuggable else store.suffix
+    final = layout.out / f"{FILE_STEM}-{name}-{suffix}"
     shutil.copy2(built, final)
     digest = hashlib.sha256(final.read_bytes()).hexdigest()
     (layout.out / f"{final.name}.sha256").write_text(f"{digest}  {final.name}\n")
@@ -68,6 +95,12 @@ def main(argv: list[str] | None = None) -> int:
     )  # fmt: skip
     parser.add_argument("command", choices=("build",))
     parser.add_argument(
+        "--store",
+        choices=tuple(STORES),
+        default="direct",
+        help="direct: the APK GitHub releases carry (default); play: Google Play's app bundle",
+    )
+    parser.add_argument(
         "--debuggable",
         action="store_true",
         help="a debuggable APK under the release key, not published",
@@ -78,4 +111,6 @@ def main(argv: list[str] | None = None) -> int:
         help="where it builds (default build/android; ../android from build/agent-src)",
     )
     arguments = parser.parse_args(argv)
-    return build(arguments.debuggable, Path(arguments.build_dir))
+    if arguments.debuggable and arguments.store == "play":
+        parser.error("Google Play takes no debuggable bundle")
+    return build(arguments.store, arguments.debuggable, Path(arguments.build_dir))

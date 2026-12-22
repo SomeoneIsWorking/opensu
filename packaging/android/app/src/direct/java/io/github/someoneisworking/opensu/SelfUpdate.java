@@ -30,6 +30,10 @@ final class SelfUpdate {
     private SelfUpdate() {
     }
 
+    static boolean offered() {
+        return true;
+    }
+
     /** Hands `path` to the system's installer; "" when it took it, else why not. */
     static String install(Activity activity, String path) {
         PackageManager packages = activity.getPackageManager();

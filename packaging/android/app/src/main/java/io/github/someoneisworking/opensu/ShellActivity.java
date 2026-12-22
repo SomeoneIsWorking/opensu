@@ -305,6 +305,11 @@ public final class ShellActivity extends LandscapeActivity {
         return named != null && !named.isEmpty() ? named : Build.MODEL;
     }
 
+    /** Called from native code: whether this build replaces itself, or a store does. */
+    public boolean updatesItself() {
+        return SelfUpdate.offered();
+    }
+
     /** Called from native code: replaces openSU with the APK at `path`; "" when the system took it. */
     public String installUpdate(String path) {
         return SelfUpdate.install(this, path);

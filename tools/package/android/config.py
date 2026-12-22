@@ -13,7 +13,7 @@ DEFAULT_BUILD = REPO / "build" / "android"
 
 NDK_VERSION = "28.2.13676358"
 BUILD_TOOLS = "35.0.0"
-PLATFORM = "android-35"
+PLATFORM = "android-36"
 # posix_spawn and the Vulkan loader both need API 28.
 API_LEVEL = 28
 # The shared prefix is built for the android-port floor and links into any later API.

@@ -1,4 +1,5 @@
 #include "activity_call.hpp"
+#include "lucent/log.h"
 #include "package_installer.hpp"
 
 namespace opensu::update {
@@ -62,7 +63,17 @@ class AndroidPackageInstaller final : public PackageInstaller {
 std::unique_ptr<PackageInstaller>
 systemPackageInstaller(const std::filesystem::path& /*executable*/,
                        const std::filesystem::path& /*program*/) {
-    return std::make_unique<AndroidPackageInstaller>();
+    const ActivityCall call;
+    if (!call.ready()) {
+        return nullptr;
+    }
+    const bool offered =
+        call.env()->CallBooleanMethod(call.activity(), call.method("updatesItself", "()Z")) != 0;
+    if (const std::string thrown = call.takeException(); !thrown.empty()) {
+        lucent::warn("update", "whether this build updates itself cannot be read: {}", thrown);
+        return nullptr;
+    }
+    return offered ? std::make_unique<AndroidPackageInstaller>() : nullptr;
 }
 
 void startStagedInstall(const std::filesystem::path& /*executable*/, char** /*argv*/) {

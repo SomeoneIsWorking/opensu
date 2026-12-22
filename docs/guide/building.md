@@ -262,6 +262,12 @@ run, which would hold a finished release for up to two hours.
 `windows` (the Inno Setup installer), `macos` (the zipped app) and `android` (the signed APK through
 the pinned android-port project), each into an `out/` folder of its build tree.
 
+`tools.package.android build --store play` makes Google Play's app bundle (`openSU-<version>-play.aab`)
+instead of the APK: the same app without its own updater and the permission to install packages, since
+Google Play updates it. To try it on a device, bundletool turns it into an APK
+(`java -jar bundletool.jar build-apks --mode=universal`, signed with the same key). The TV banner and the
+listing's graphics are drawn by `uv run --frozen --group art python -m tools.package.android.art`.
+
 The AppImage carries every library its programs need except what the system provides
 (`tools/package/appimage/bundle.py`, `HOST_PROVIDED`). The browser (`opensu-browser`) takes
 WebKitGTK 4.1 and GTK 3 from the system, since WebKit starts helper processes from the system's own
