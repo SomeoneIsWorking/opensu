@@ -208,6 +208,16 @@ Left before review: the store listing's screenshots (the dashboard's last open i
 factor, and a closed test, which production needs with 12 testers for 14 days. The rating answers rule
 adult-only games out of the Play build, which leaves them out from the next upload on (No adult-only games, above).
 
+Reported 2026-12-22: Google Play on the phone, signed in with the television's account, does not offer the
+television as a place to install openSU. Not settled which of these it is:
+
+- Android TV is not added as a form factor. Google asks for a TV screenshot before it can be, then reviews the app
+  for televisions; its pages do not say whether an internal tester's television is offered it without that.
+- The manifest requires Vulkan 1.0.3, so Google Play leaves out a television that does not report it, and openSU
+  could not draw there either. The television's model is not known yet.
+
+Installing over Wi-Fi with adb needs neither Google Play nor the form factor, and shows whether Vulkan is there.
+
 ```sh
 # OPENSU_ANDROID_KEYSTORE_FILE, _KEYSTORE_PASSWORD, _KEY_ALIAS and _KEY_PASSWORD name the upload key here
 uv run --directory build/agent-src --frozen python -m tools.package.android build --store play --build-dir ../android
