@@ -30,11 +30,14 @@ OfferClaim::~OfferClaim() {
     wake_.notify_all();
 }
 
+bool OfferClaim::opensInSteam(const giveaways::Offer& offer) const {
+    const launch::SteamGate* steam = parts_.steam();
+    return offer.store == library::Source::Steam && steam != nullptr && steam->ownsClient() &&
+           steam->state() == launch::SteamState::Ready;
+}
+
 void OfferClaim::claim(const giveaways::Offer& offer) {
-    launch::SteamGate* steam = parts_.steam();
-    // Only openSU's own Steam, ready now, is asked; a claim never starts Steam.
-    const bool inSteam = offer.store == library::Source::Steam && steam != nullptr &&
-                         steam->ownsClient() && steam->state() == launch::SteamState::Ready;
+    const bool inSteam = opensInSteam(offer);
     lucent::info("giveaways", "claim {} ({}) in {}", offer.title, giveaways::key(offer),
                  inSteam ? "Steam's Big Picture" : "the browser");
     {

@@ -28,7 +28,7 @@ namespace opensu::app {
 class OfferClaim {
   public:
     struct Parts {
-        /// Opens a URL in the player's default browser.
+        /// Opens a URL in the player's default browser; empty where there is none.
         std::string browser{defaultBrowser};
         std::uint16_t devToolsPort{steam::devToolsPort};
         /// The Steam client in force, asked on the loop at each claim; null when there is none.
@@ -49,6 +49,10 @@ class OfferClaim {
     OfferClaim(OfferClaim&&) = delete;
     OfferClaim& operator=(OfferClaim&&) = delete;
 
+    /// Whether `offer`'s store page can be opened now. Loop only.
+    [[nodiscard]] bool opens(const giveaways::Offer& offer) const {
+        return !parts_.browser.empty() || opensInSteam(offer);
+    }
     /// Opens `offer`'s store page. Loop only.
     void claim(const giveaways::Offer& offer);
     /// Whether a store page shows in Steam's Big Picture, whose windows then have the screen.
@@ -65,6 +69,8 @@ class OfferClaim {
         bool steam{false};
     };
 
+    /// Whether openSU's own Steam is up to show `offer`'s page; a claim never starts Steam.
+    [[nodiscard]] bool opensInSteam(const giveaways::Offer& offer) const;
     void run(const std::stop_token& stop);
     void perform(const Job& job, const std::stop_token& stop);
     void tell(News news);

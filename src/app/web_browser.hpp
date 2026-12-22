@@ -60,6 +60,9 @@ struct WebBrowserPlaces {
     display::GameDisplay stage;
 };
 
+/// Whether this build has a browser to open.
+[[nodiscard]] bool hasWebBrowser() noexcept;
+
 /// The browser on the stage `places` names, its window put in front through `front`; throws
 /// std::runtime_error saying why there is none.
 [[nodiscard]] std::unique_ptr<WebBrowser> openWebBrowser(const WebBrowserPlaces& places,

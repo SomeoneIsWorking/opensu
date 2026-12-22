@@ -2476,6 +2476,17 @@ bool ShellApp::openWebPage(const std::string& url, const BrowserRun& run,
     return true;
 }
 
+decltype(SteamGridDbCovers::Hooks::pickOnWeb) ShellApp::webPicturePicker() {
+    if (!hasWebBrowser()) {
+        return {};
+    }
+    return [this](const std::string& url, std::function<void(const std::string&)> picked,
+                  std::string& failure) {
+        return openWebPage(url, BrowserRun{.watch = {}, .pickImage = true}, std::move(picked),
+                           failure);
+    };
+}
+
 void ShellApp::serviceWebBrowser() {
     if (!webBrowser_) {
         return;

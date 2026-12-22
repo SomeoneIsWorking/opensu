@@ -83,10 +83,16 @@ ui::SettingsCategory ArtworkSettings::page() const {
         return page;
     }
     if (status.state == State::Disconnected) {
-        page.rows.push_back(ui::makeRow(connectId, RowKind::Action, "Connect SteamGridDB",
-                                        "Signs in through Steam, on a page Steam shows you", ""));
+        if (account_.connects()) {
+            page.rows.push_back(ui::makeRow(connectId, RowKind::Action, "Connect SteamGridDB",
+                                            "Signs in through Steam, on a page Steam shows you",
+                                            ""));
+        }
         page.rows.push_back(ui::makeRow(enterId, RowKind::Action, "Enter a key",
-                                        "Opens SteamGridDB's API page in your browser", ""));
+                                        account_.opensPages()
+                                            ? "Opens SteamGridDB's API page in your browser"
+                                            : "The API key from your profile on steamgriddb.com",
+                                        ""));
     }
     return page;
 }
@@ -136,6 +142,10 @@ void ArtworkSettings::useTheme(std::string theme) {
 }
 
 void ArtworkSettings::connect() {
+    if (!account_.connects()) {
+        openEntry();
+        return;
+    }
     account_.connect();
     // The page shows the state connect set; a sign-in that fails before the next service must
     // still differ from what is shown.

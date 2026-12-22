@@ -35,9 +35,11 @@ std::unique_ptr<tk::Widget> CoverPickerScreen::build(const tk::Theme& theme) {
     card.space(spacing.gap);
     card.add<tk::Label>(title(), tk::TextRole::Title);
     card.add<tk::Label>(controller_.status(), tk::TextRole::Caption).colour(theme.colours.inkMuted);
-    card.add<tk::Button>("covers/web", "Search the web", [this] {
-        controller_.searchWeb({});
-    });
+    if (controller_.searchesWeb()) {
+        card.add<tk::Button>("covers/web", "Search the web", [this] {
+            controller_.searchWeb({});
+        });
+    }
     tk::ScrollView& scroll = card.add<tk::ScrollView>("covers/scroll");
     scroll.grow();
     tk::Grid& grid = scroll.content<tk::Grid>("covers", columns);

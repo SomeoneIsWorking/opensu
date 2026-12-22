@@ -91,7 +91,8 @@ class FakeMixer final : public audio::VolumeBackend {
 };
 
 struct Rig {
-    explicit Rig(const fs::path& root, bool mixer = true, std::uint16_t steamPort = 1)
+    explicit Rig(const fs::path& root, bool mixer = true, std::uint16_t steamPort = 1,
+                 std::string browser = "true")
         : file{root / "config" / "settings.json"}, config{defaults(root)}, devTools{steamPort},
           preferences{settings::Store{file},
                       [this](const std::string& why) {
@@ -102,7 +103,7 @@ struct Rig {
               secrets::SecretStore{config.configDir / "secrets", false}, steamGridDb, steamPort,
               steam::SteamGridDbSignIn::Timing{std::chrono::milliseconds{10},
                                                std::chrono::seconds{10}},
-              "true",
+              std::move(browser),
               [this, steamPort]() -> launch::SteamGate* {
                   return steamPort == 1 ? nullptr : &steamGate;
               }}},
@@ -2053,6 +2054,32 @@ void steamGridDbKeyIsReadBack(const fs::path& root) {
     expect(rig.steamGridDb.connected(), "and goes to the source");
 }
 
+/// Where nothing opens a page there is no Connect; a key is still typed in, and Connect from Choose
+/// artwork asks for it.
+void steamGridDbWithoutABrowserTakesAKey(const fs::path& root) {
+    Rig rig{root, true, 1, ""};
+    rig.controller.open();
+    rig.enter("Artwork");
+    expect(serviceUntil(rig,
+                        [&] {
+                            return rig.rowOf("artwork.steamgriddb").value == "Not connected";
+                        }),
+           "not connected");
+    for (const ui::SettingsRow& row : rig.rows()) {
+        expect(row.id != "artwork.steamgriddb.connect", "Connect is not offered");
+    }
+    expect(rig.rowOf("artwork.steamgriddb.enter").note.find("browser") == std::string::npos,
+           "Enter a key promises no page");
+    rig.artworkSettings.connect();
+    expect(rig.artworkSettings.typing(), "connecting asks for the key at once");
+    rig.typeAndSubmit(steamGridDbKey);
+    expect(serviceUntil(rig,
+                        [&] {
+                            return rig.rowOf("artwork.steamgriddb").value == "Connected";
+                        }),
+           "the typed key connects");
+}
+
 /// Connect with no Steam to ask opens SteamGridDB's page in the browser and the keyboard.
 void steamGridDbWithoutSteamAsksForTheKey(const fs::path& root) {
     Rig rig{root};
@@ -2276,6 +2303,7 @@ int main() try {
     steamGridDbKeyIsEnteredAndForgotten(root / "steamgriddb");
     steamGridDbKeyIsReadBack(root / "steamgriddb-kept");
     steamGridDbWithoutSteamAsksForTheKey(root / "steamgriddb-no-steam");
+    steamGridDbWithoutABrowserTakesAKey(root / "steamgriddb-no-browser");
     steamGridDbThroughSteam(root / "steamgriddb-steam");
     steamGridDbBlockedSteamSaysWhy(root / "steamgriddb-blocked");
     profilesAreAddedAndPlayedAs(root / "profiles");

@@ -123,7 +123,8 @@ GiveawayDetails::GiveawayDetails(GiveawaysController& controller, const ui::Chro
 }
 
 std::string GiveawayDetails::initialFocus() const {
-    return claimId;
+    const giveaways::ShownOffer* shown = controller_.find(offer_);
+    return shown != nullptr && controller_.claimable(shown->offer) ? claimId : std::string{};
 }
 
 std::optional<std::uint64_t> GiveawayDetails::revision() const {
@@ -166,6 +167,13 @@ std::unique_ptr<tk::Widget> GiveawayDetails::build(const tk::Theme& theme) {
                                 " library",
                             tk::TextRole::Body)
             .colour(theme.colours.accent);
+    }
+    if (!controller_.claimable(offer)) {
+        facts
+            .add<tk::Label>("Claim it on the store's website, signed in to your account.",
+                            tk::TextRole::Caption, true)
+            .colour(theme.colours.inkMuted);
+        return std::move(frame.root);
     }
     facts.add<tk::Label>(claimText(offer), tk::TextRole::Caption, true)
         .colour(theme.colours.inkMuted);

@@ -53,7 +53,9 @@ void SteamGridDbAccount::connect() {
 }
 
 void SteamGridDbAccount::openKeyPage() {
-    post(OpenPage{});
+    if (opensPages()) {
+        post(OpenPage{});
+    }
 }
 
 void SteamGridDbAccount::useKey(std::string key) {

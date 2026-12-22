@@ -38,7 +38,7 @@ class CoverPickerController {
         /// Opens Match a different game for game `id`, one the player added.
         std::function<void(const std::string& id)> match;
         /// Opens `url` in the browser to pick a picture, whose address goes to `picked`; false with
-        /// `failure` when it cannot open.
+        /// `failure` when it cannot open. Empty where there is no browser.
         std::function<bool(const std::string& url, std::function<void(const std::string&)> picked,
                            std::string& failure)>
             pickOnWeb;
@@ -103,6 +103,10 @@ class CoverPickerController {
     }
     /// Closes the picker and opens Match a different game.
     void match();
+    /// Whether a picture can be picked on the web.
+    [[nodiscard]] bool searchesWeb() const noexcept {
+        return static_cast<bool>(hooks_.pickOnWeb);
+    }
     /// Opens the browser to pick a picture: on `page`, or on an image search for the game's cover
     /// when it is empty.
     void searchWeb(const std::string& page);

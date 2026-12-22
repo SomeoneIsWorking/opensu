@@ -36,6 +36,12 @@ from creating the app on, is this plan's work.
 
 What counts as a television is SDL's `SDL_IsTV`: the television UI mode and a few boxes that hide it.
 
+## Web pages
+
+Nothing in the Android package opens a web page (`app::defaultBrowser` is empty, `hasWebBrowser` is false), so what
+leads to one is not offered: Choose artwork has no Search the web, a giveaway says to claim it on the store's website
+instead of showing Claim, and Settings > Artwork has Enter a key without Connect SteamGridDB. Not yet seen on a device.
+
 ## The Vulkan floor
 
 The manifest's `0x400003` is Vulkan **1.0.3**, not 1.3 (`0x403000`): the encoding is major << 22, minor
@@ -149,17 +155,18 @@ Phones need at least two of their own.
 Done in the console on 2026-12-22 (draft, nothing uploaded or sent for review): the app created as openSU,
 English (US), an App (it lists, streams and starts games and is none), Free, category Entertainment, with Google's installer check off; Google's own
 signing key generated on creation; the listing's text, icon and feature graphic; the declarations Ads (none), Advertising ID (none), Government, Financial and Health (none),
-and Sign in details (remote play needs a second openSU, with the steps to pair one).
+Sign in details (remote play needs a second openSU, with the steps to pair one)
+and Target audience (13 and over).
 
-The Developer API reads the app but may not change it (403 on commit): its service account has no rights on a new
-app until they are given under Users and permissions. The console does the same work meanwhile.
+The Developer API reads the app but may not change it (403 on commit): its service account holds release, store presence,
+policy and deep link rights for every app, but not "Create, edit, and delete draft apps", and openSU is a draft until
+its first release. Ticking that one right is the likely cure; until then the console does the same work.
 
 Open, each needing the user:
 
 - **Contact email**, shown publicly in the listing.
 - **Privacy policy**: the text is ready and needs a public address.
 - **Content rating**: the questionnaire asks for an email and acceptance of the rating body's terms.
-- **Target audience**: which ages openSU is for. 13 and over fits its content.
 - **Data safety**: openSU sends game names to Steam, GOG and libretro for covers and names, and nothing to its
   developer. Whether Google counts that as sharing data is a judgement for the account's owner.
 

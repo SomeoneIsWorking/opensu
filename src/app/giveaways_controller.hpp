@@ -62,6 +62,10 @@ class GiveawaysController {
     /// Opens the details of the offer `key`.
     void details(const std::string& key);
     void claim(const std::string& key);
+    /// Whether `offer`'s store page can be opened from here.
+    [[nodiscard]] bool claimable(const giveaways::Offer& offer) const {
+        return parts_.claim.opens(offer);
+    }
     /// The title of the offer whose details are open; empty when none is.
     [[nodiscard]] std::string openOffer() const;
 

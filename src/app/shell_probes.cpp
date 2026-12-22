@@ -688,6 +688,9 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         if (!covers_.picker().isOpen()) {
             return refused(409, "Choose artwork is not open");
         }
+        if (!covers_.picker().searchesWeb()) {
+            return refused(409, "there is no browser here");
+        }
         covers_.picker().searchWeb(argument);
         return done({{"browser", browserInFront()}});
     }

@@ -71,7 +71,7 @@ void CoverPickerController::match() {
 }
 
 void CoverPickerController::searchWeb(const std::string& page) {
-    if (saving_ || !isOpen()) {
+    if (saving_ || !isOpen() || !searchesWeb()) {
         return;
     }
     std::string failure;

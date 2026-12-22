@@ -123,6 +123,10 @@ class StageWebBrowser final : public WebBrowser {
 
 } // namespace
 
+bool hasWebBrowser() noexcept {
+    return true;
+}
+
 std::unique_ptr<WebBrowser> openWebBrowser(const WebBrowserPlaces& places, StageFront& front) {
     return std::make_unique<StageWebBrowser>(places, front);
 }

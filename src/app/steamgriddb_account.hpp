@@ -76,7 +76,7 @@ class SteamGridDbAccount {
         artwork::SteamGridDb& source;
         std::uint16_t devToolsPort{steam::devToolsPort};
         steam::SteamGridDbSignIn::Timing timing{};
-        /// Opens a URL in the player's default browser.
+        /// Opens a URL in the player's default browser; empty where there is none.
         std::string browser{defaultBrowser};
         /// The Steam client in force, asked on the main loop at each Connect; null when there is
         /// none to use. It outlives this.
@@ -97,7 +97,16 @@ class SteamGridDbAccount {
     /// cannot be asked, opens SteamGridDB's API page in the default browser and asks for the key
     /// (`News::needsKey`).
     void connect();
-    /// Opens SteamGridDB's API page in the default browser, for a key typed in.
+    /// Whether `connect` has a sign-in to start: fumarole's, or a page the player's Steam or
+    /// browser shows.
+    [[nodiscard]] bool connects() const {
+        return opensPages() || !parts_.fumarole.program.empty();
+    }
+    /// Whether a page can be opened in the default browser.
+    [[nodiscard]] bool opensPages() const noexcept {
+        return !parts_.browser.empty();
+    }
+    /// Opens SteamGridDB's API page in the default browser, where there is one, for a key typed in.
     void openKeyPage();
     /// Keeps `key`, typed in by the player, when it looks like one.
     void useKey(std::string key);

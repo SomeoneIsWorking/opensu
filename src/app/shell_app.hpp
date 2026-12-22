@@ -463,6 +463,9 @@ class ShellApp final {
     [[nodiscard]] bool openWebPage(const std::string& url, const BrowserRun& run,
                                    std::function<void(const std::string&)> reached,
                                    std::string& failure);
+    /// Opens a page in openSU's browser to pick a picture, for Choose artwork; empty where there is
+    /// no browser.
+    [[nodiscard]] decltype(SteamGridDbCovers::Hooks::pickOnWeb) webPicturePicker();
     /// Whether a game on the stage hides its cursor, so the window holds the pointer and sends its
     /// motion; never while the browser is in front. Needs `hostedInput_`.
     [[nodiscard]] bool stageLocksPointer();
@@ -749,36 +752,32 @@ class ShellApp final {
         SteamGridDbCovers::Places{files_.chosenCoversDir(),
                                   environment_.cacheDir / "artwork" / "fitted",
                                   environment_.cacheDir / "artwork" / "steamgriddb-thumbs"},
-        SteamGridDbCovers::Hooks{
-            [this](const std::string& id) {
-                return ownGame(id);
-            },
-            [this](const std::string& text, bool isError) {
-                shell_.setToast(text, isError);
-            },
-            [this] {
-                settingsScreen_.openCategory(std::string{ArtworkSettings::categoryId});
-                artworkSettings_.connect();
-            },
-            [this](const std::string& /*id*/) {
-                details_.refresh();
-            },
-            [this](const std::string& id) {
-                if (const library::Game* game = ownGame(id)) {
-                    gameMatch_.open(*game);
-                }
-            },
-            [this](const std::string& url, std::function<void(const std::string&)> picked,
-                   std::string& failure) {
-                return openWebPage(url, BrowserRun{.watch = {}, .pickImage = true},
-                                   std::move(picked), failure);
-            },
-            [this] {
-                shareLibrary();
-            },
-            [this](RemoteCoverOffers::Work work) {
-                return lan_.askCovers(std::move(work));
-            }}};
+        SteamGridDbCovers::Hooks{[this](const std::string& id) {
+                                     return ownGame(id);
+                                 },
+                                 [this](const std::string& text, bool isError) {
+                                     shell_.setToast(text, isError);
+                                 },
+                                 [this] {
+                                     settingsScreen_.openCategory(
+                                         std::string{ArtworkSettings::categoryId});
+                                     artworkSettings_.connect();
+                                 },
+                                 [this](const std::string& /*id*/) {
+                                     details_.refresh();
+                                 },
+                                 [this](const std::string& id) {
+                                     if (const library::Game* game = ownGame(id)) {
+                                         gameMatch_.open(*game);
+                                     }
+                                 },
+                                 webPicturePicker(),
+                                 [this] {
+                                     shareLibrary();
+                                 },
+                                 [this](RemoteCoverOffers::Work work) {
+                                     return lan_.askCovers(std::move(work));
+                                 }}};
     ArtworkDelivery delivery_{
         shell_, artworkFetcher_,
         ArtworkDelivery::Hooks{[this] {
