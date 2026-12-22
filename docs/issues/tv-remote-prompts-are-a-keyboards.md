@@ -6,7 +6,7 @@ symptom: on a TV the prompts read Esc, Enter, F and Y, and what those keys do ca
 state_items: []
 tags: [ui, input, android, tv]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # A TV remote gets a keyboard's prompts and cannot reach every action
@@ -36,6 +36,21 @@ On a television (`SDL_IsTV`):
 
 `POST /input` with `remote` after the button shows it on any machine; `start remote` is the Menu key.
 
+## Walked with a remote's own keys (2026-12-23)
+
+The 32-bit build (0.7.2-551) on the tablet as a 1920 x 1080 television (`OPENSU_TELEVISION=1`), driven by a made-up
+Bluetooth remote with a D-pad, OK, Back and Menu (`adb shell hid`): Home, Library, a console's folder, a game's page,
+Settings, the Guide and Search drew and took the arrows, a short OK and Back; Back in the Guide left for the launcher
+and openSU came back whole. Wrong there, and fixed since:
+
+- **OK was a keyboard's Enter.** SDL gives Android's D-pad centre the scancode Return, which `ShellWindow::takeRemoteKey`
+  took for a keyboard: every OK turned the prompts to Esc and Enter, OK held did nothing more, and Search opened no
+  on-screen keyboard. `app::remoteKeyOf` reads the system's own code, which SDL leaves in the event.
+- The dock named LB and RB, which a remote has not (`LastDevice::stepsTabs`); the tabs are in its list.
+- The Guide's panel and a page's ground ended at the title-safe margin instead of the screen's edge (gpu2d's `bled`).
+
+Left: in the Guide on a television Back's prompt says Close, though Back there leaves openSU.
+
 ## Not reached with a remote
 
 - A chord for a shortcut or a Guide menu chord is pressed on a controller; Back leaves the page that waits for one.
@@ -44,4 +59,4 @@ On a television (`SDL_IsTV`):
 ## Check
 
 On a television, with `OPENSU_TELEVISION=1` and a remote's keys, or with `/input ... remote`: Choose artwork's prompts are OK, Back and Hold for more, and holding OK
-lists Match a different game and Connect SteamGridDB, each of which opens. Not seen running yet.
+lists Match a different game and Connect SteamGridDB, each of which opens. The list was seen from the remote's Menu key, OK held not yet.

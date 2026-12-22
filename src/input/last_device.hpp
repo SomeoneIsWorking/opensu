@@ -38,6 +38,10 @@ class LastDevice {
     [[nodiscard]] bool touching() const noexcept {
         return current_ == Device::Touch;
     }
+    /// Whether it has the buttons that step between tabs, which a pointer and a TV remote have not.
+    [[nodiscard]] bool stepsTabs() const noexcept {
+        return !pointing_ && current_ != Device::Remote;
+    }
     /// How many inputs came so far.
     [[nodiscard]] std::uint64_t inputs() const noexcept {
         return inputs_;

@@ -154,7 +154,7 @@ checked fails. SteamGridDB leaves such covers out unless asked for them, which o
   signature: neither installs over the other, and moving between them means uninstalling, which deletes the
   app's settings, saves and pairings.
 - **32-bit**: armeabi-v7a (android-port prefix, gpu2d, PyroWave) is built too, before the TV form factor is
-  sent for review. The code and android-port take it; no 32-bit library has been built or run yet.
+  sent for review. The 32-bit build ran on the tablet on 2026-12-23 (issue 410), not on a 32-bit system yet.
 
 ## Google Play's side
 

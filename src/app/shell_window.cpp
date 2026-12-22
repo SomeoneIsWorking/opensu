@@ -22,6 +22,7 @@
 #include "display/output.hpp"
 #include "display/window_size.hpp"
 #include "lucent/log.h"
+#include "remote_key.hpp"
 #include "sdl_keys.hpp"
 #include "title_safe.hpp"
 #include "touch/sdl_touch.hpp"
@@ -306,28 +307,29 @@ bool ShellWindow::pollEvents() {
 }
 
 bool ShellWindow::takeRemoteKey(const SDL_KeyboardEvent& event) {
-    switch (event.scancode) {
-    // Android's D-pad centre.
-    case SDL_SCANCODE_SELECT:
+#ifdef SDL_PLATFORM_ANDROID
+    constexpr bool android = true;
+#else
+    constexpr bool android = false;
+#endif
+    switch (remoteKeyOf(event.scancode, event.raw, android)) {
+    case RemoteKey::Ok:
         if (event.down) {
             remoteOk_.down(std::chrono::steady_clock::now());
         } else {
             remoteOk_.up(std::chrono::steady_clock::now());
         }
         return true;
-    case SDL_SCANCODE_MENU:
+    case RemoteKey::Menu:
         remoteMenu_ = remoteMenu_ || (event.down && !event.repeat);
         return true;
-    case SDL_SCANCODE_UP:
-    case SDL_SCANCODE_DOWN:
-    case SDL_SCANCODE_LEFT:
-    case SDL_SCANCODE_RIGHT:
-    case SDL_SCANCODE_AC_BACK:
+    case RemoteKey::Shared:
         return false;
-    default:
-        otherKeys_ = true;
-        return false;
+    case RemoteKey::None:
+        break;
     }
+    otherKeys_ = true;
+    return false;
 }
 
 void ShellWindow::handle(const SDL_Event& event) {

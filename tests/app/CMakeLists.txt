@@ -307,6 +307,11 @@ target_link_libraries(title_safe_test PRIVATE opensu::app)
 opensu_warnings(title_safe_test)
 add_test(NAME title_safe COMMAND title_safe_test)
 
+add_executable(remote_key_test remote_key_test.cpp)
+target_link_libraries(remote_key_test PRIVATE opensu::app)
+opensu_warnings(remote_key_test)
+add_test(NAME remote_key COMMAND remote_key_test)
+
 add_executable(loop_rest_test loop_rest_test.cpp)
 target_link_libraries(loop_rest_test PRIVATE opensu::app)
 opensu_warnings(loop_rest_test)

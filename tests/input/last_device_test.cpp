@@ -60,6 +60,9 @@ void aRemoteSharesTheArrows() {
     device.noteRemote();
     expect(device.current() == Device::Remote && !device.pointing() && device.padInputs() == 0,
            "a key only a remote has switches to it");
+    expect(!device.stepsTabs(), "a remote has no buttons for the tabs");
+    device.noteKey();
+    expect(device.stepsTabs(), "a keyboard has");
 }
 
 void ignoresNoise() {

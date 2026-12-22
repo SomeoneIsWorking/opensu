@@ -57,7 +57,7 @@ void DockPainter::paint(Canvas& canvas, const DockLayout& layout, const DockMetr
         print.add(icon.scale);
         print.add(icon.hovered);
     }
-    print.add(prompts_.device.pointing());
+    print.add(prompts_.device.stepsTabs());
     for (const std::string_view key : {std::string_view{"LB"}, std::string_view{"RB"}}) {
         const std::optional<std::string> cap = glyphs_.capLabel(key);
         print.add(std::string_view{cap.value_or(std::string{})});
@@ -120,7 +120,7 @@ void DockPainter::paintBar(Canvas& canvas, const DockLayout& layout, const DockM
                      withAlpha(white, alpha));
     }
 
-    if (prompts_.device.pointing()) {
+    if (!prompts_.device.stepsTabs()) {
         return;
     }
     const Colour ink = withAlpha(style.look.ink, alpha);

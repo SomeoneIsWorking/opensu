@@ -1,6 +1,6 @@
 // dock_painter — draws iiSU's primary navigation bar (`gh3.K`): a glass capsule at the bottom
 // centre holding one icon per section, with the LB and RB badges on its top corners unless a finger
-// or mouse leads, which taps the icons instead.
+// or mouse leads, which taps the icons instead, or a TV remote, which has neither.
 #pragma once
 
 #include <cstdint>

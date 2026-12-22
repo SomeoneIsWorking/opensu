@@ -116,14 +116,15 @@ void PictureBackdrop::print(gpu2d::ui::PrintContext& context) const {
 }
 
 void PictureBackdrop::paint(gpu2d::ui::Painter& painter) const {
-    gpu2d::ui::paintGround(painter.canvas, frame_, gpu2d::ui::Ground::of(painter.theme.colours),
+    const gpu2d::Rect whole = painter.bled(frame_);
+    gpu2d::ui::paintGround(painter.canvas, whole, gpu2d::ui::Ground::of(painter.theme.colours),
                            painter.alpha);
     if (const gpu2d::Texture* texture = images_.find(file_)) {
-        const Rect target{frame_.x, frame_.y, frame_.width, frame_.height};
+        const Rect target{whole.x, whole.y, whole.width, whole.height};
         painter.canvas.image(texture->view(),
                              coverSource(static_cast<float>(texture->width()),
                                          static_cast<float>(texture->height()), target),
-                             frame_, painter.fade(withAlpha(white, backdropOpacity)));
+                             whole, painter.fade(withAlpha(white, backdropOpacity)));
     }
     paintChildren(painter);
 }
