@@ -6,13 +6,17 @@
 namespace opensu::theme {
 namespace {
 
+bool hasManifest(const std::filesystem::path& folder) {
+    std::error_code ec;
+    return std::filesystem::is_regular_file(folder / manifestFile, ec);
+}
+
 /// The folders in `root` with a manifest, by name.
 std::vector<std::filesystem::path> foldersIn(const std::filesystem::path& root) {
     std::vector<std::filesystem::path> folders;
     std::error_code ec;
     for (const auto& entry : std::filesystem::directory_iterator{root, ec}) {
-        if (entry.is_directory(ec) &&
-            std::filesystem::is_regular_file(entry.path() / manifestFile, ec)) {
+        if (entry.is_directory(ec) && hasManifest(entry.path())) {
             folders.push_back(entry.path());
         }
     }
@@ -53,8 +57,7 @@ std::vector<ThemeFolder> ThemeFolders::user() const {
     return themes;
 }
 
-std::optional<std::filesystem::path> ThemeFolders::folderOf(std::string_view id,
-                                                            std::string& error) const {
+std::optional<ThemeFolder> ThemeFolders::folderOf(std::string_view id, std::string& error) const {
     if (id.empty()) {
         id = default_;
     }
@@ -64,13 +67,16 @@ std::optional<std::filesystem::path> ThemeFolders::folderOf(std::string_view id,
             error = std::string{id} + " is not a theme folder name";
             return std::nullopt;
         }
-        return user_ / folder;
+        if (!hasManifest(user_ / folder) && hasManifest(shipped_ / folder)) {
+            return ThemeFolder{std::string{folder}, shipped_ / folder};
+        }
+        return ThemeFolder{std::string{id}, user_ / folder};
     }
     if (!plainName(id)) {
         error = std::string{id} + " is not a theme";
         return std::nullopt;
     }
-    return shipped_ / id;
+    return ThemeFolder{std::string{id}, shipped_ / id};
 }
 
 } // namespace opensu::theme

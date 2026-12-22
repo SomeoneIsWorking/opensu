@@ -37,6 +37,9 @@ class ConsoleThemes {
     [[nodiscard]] std::shared_ptr<const ConsoleTheme> open(std::string_view id,
                                                            std::string& error) const;
 
+    /// The id `list` has the chosen theme `id` under; the default's when `id` names none.
+    [[nodiscard]] std::string listedId(std::string_view id) const;
+
     /// Where the player's own themes go.
     [[nodiscard]] const std::filesystem::path& userFolder() const noexcept {
         return folders_.userRoot();

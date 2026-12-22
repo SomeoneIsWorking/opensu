@@ -36,10 +36,11 @@ class ThemeFolders {
     /// The player's theme folders, by name; none when they are the shipped ones' folder.
     [[nodiscard]] std::vector<ThemeFolder> user() const;
 
-    /// The folder `id` names (empty for the default); nothing, with `error` saying why, for an
-    /// id that names no theme folder.
-    [[nodiscard]] std::optional<std::filesystem::path> folderOf(std::string_view id,
-                                                                std::string& error) const;
+    /// The theme folder `id` names (empty for the default), under the id it is listed by: a
+    /// player's theme that is gone is the shipped one of the same name, when there is one.
+    /// Nothing, with `error` saying why, for an id that names no theme folder.
+    [[nodiscard]] std::optional<ThemeFolder> folderOf(std::string_view id,
+                                                      std::string& error) const;
 
     [[nodiscard]] const std::filesystem::path& shippedRoot() const noexcept {
         return shipped_;

@@ -28,7 +28,7 @@ class InterfaceThemeSettings {
     }
 
     /// The Appearance page's row.
-    [[nodiscard]] ui::SettingsRow row() const;
+    [[nodiscard]] ui::SettingsRow row();
     [[nodiscard]] static bool owns(const std::string& id);
     /// Steps through the themes, wrapping; A steps forward.
     void run(const std::string& id, int step);

@@ -172,6 +172,12 @@ void idsNameOnlyThemeFolders(const fs::path& root) {
         expect(themes.open(id, error) == nullptr && !error.empty(),
                std::string{id} + " names no theme");
     }
+    const std::shared_ptr<const InterfaceTheme> gone = themes.openOrDefault("user/calm");
+    expect(gone->id == "calm" && gone->folder == root / "shipped" / "calm",
+           "a player's theme that is gone is the shipped one of its name");
+    write(root / "user" / "calm" / "theme.json", R"({"format": 1, "name": "My calm"})");
+    expect(themes.openOrDefault("user/calm")->name == "My calm",
+           "a player's theme that is there wins over the shipped one of its name");
     const std::shared_ptr<const InterfaceTheme> broken = themes.openOrDefault("user/bad");
     expect(broken != nullptr && broken->id == "glass", "a broken choice falls back to the default");
 }

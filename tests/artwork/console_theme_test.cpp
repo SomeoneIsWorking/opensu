@@ -93,6 +93,9 @@ int main() try {
                !mine->card("snes") && !mine->glyph("snes"),
            "the player's theme has only its own cards and glyphs");
 
+    expect(themes.listedId("") == "photos" && themes.listedId("user/mine") == "user/mine" &&
+               themes.listedId("user/drawings") == "drawings",
+           "a chosen theme is listed, a player's that is gone as the shipped one of its name");
     expect(themes.open("../user/mine", error) == nullptr && !error.empty() &&
                themes.open("user/../photos", error) == nullptr,
            "an id cannot reach outside the theme folders");

@@ -14,12 +14,12 @@ std::string kept(const std::string& id) {
 
 } // namespace
 
-ui::SettingsRow InterfaceThemeSettings::row() const {
-    const std::string& chosen = preferences_.values().interfaceTheme;
+ui::SettingsRow InterfaceThemeSettings::row() {
+    const std::string shown = current()->id;
     ui::Options choices;
     std::string note = "How " OPENSU_DISPLAY_NAME " looks and sounds";
     for (const std::shared_ptr<const theme::InterfaceTheme>& theme : themes_.list()) {
-        if (kept(theme->id) == chosen) {
+        if (theme->id == shown) {
             choices.chosen = choices.labels.size();
             if (!theme->note.empty()) {
                 note = theme->note;
@@ -43,7 +43,7 @@ void InterfaceThemeSettings::run(const std::string& /*id*/, int step) {
         return;
     }
     settings::Settings& values = preferences_.values();
-    values.interfaceTheme = ui::stepped(ids, values.interfaceTheme, step);
+    values.interfaceTheme = ui::stepped(ids, kept(current()->id), step);
     values.homeMode.reset();
     values.interfaceSounds.reset();
     preferences_.save();

@@ -49,14 +49,12 @@ ui::SettingsCategory ArtworkSettings::page() const {
     const SteamGridDbAccount::Status status = account_.status();
     ui::SettingsCategory page{std::string{categoryId}, "Artwork", {}};
     const std::vector<artwork::ThemeInfo> themes = themes_.list();
-    const std::string& chosen = preferences_.values().consoleTheme;
+    const std::string chosen = themes_.listedId(preferences_.values().consoleTheme);
     ui::Options choices;
     std::string themeNote;
     for (std::size_t i = 0; i < themes.size(); ++i) {
         choices.labels.push_back(themes[i].name);
-        const bool current = themes[i].id == (chosen.empty() ? artwork::defaultConsoleTheme
-                                                             : std::string_view{chosen});
-        if (current) {
+        if (themes[i].id == chosen) {
             choices.chosen = i;
             themeNote = themes[i].note;
         }
@@ -104,11 +102,8 @@ bool ArtworkSettings::owns(const std::string& id) {
 void ArtworkSettings::run(const std::string& id, int step) {
     if (id == consoleArtId) {
         const std::vector<artwork::ThemeInfo> themes = themes_.list();
-        const std::string& chosen = preferences_.values().consoleTheme;
-        const auto found = std::ranges::find_if(themes, [&chosen](const artwork::ThemeInfo& theme) {
-            return theme.id ==
-                   (chosen.empty() ? artwork::defaultConsoleTheme : std::string_view{chosen});
-        });
+        const auto found = std::ranges::find(
+            themes, themes_.listedId(preferences_.values().consoleTheme), &artwork::ThemeInfo::id);
         const auto from = static_cast<int>(found == themes.end() ? 0 : found - themes.begin());
         const auto count = static_cast<int>(themes.size());
         const int at = ((from + (step == 0 ? 1 : step)) % count + count) % count;

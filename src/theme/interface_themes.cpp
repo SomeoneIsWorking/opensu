@@ -26,12 +26,11 @@ std::vector<std::shared_ptr<const InterfaceTheme>> InterfaceThemes::list() const
 
 std::shared_ptr<const InterfaceTheme> InterfaceThemes::open(std::string_view id,
                                                             std::string& error) const {
-    const std::optional<std::filesystem::path> folder = folders_.folderOf(id, error);
+    std::optional<ThemeFolder> folder = folders_.folderOf(id, error);
     if (!folder) {
         return nullptr;
     }
-    std::optional<InterfaceTheme> theme =
-        readTheme(*folder, std::string{id.empty() ? defaultInterfaceTheme : id}, error);
+    std::optional<InterfaceTheme> theme = readTheme(folder->folder, std::move(folder->id), error);
     return theme ? std::make_shared<const InterfaceTheme>(std::move(*theme)) : nullptr;
 }
 

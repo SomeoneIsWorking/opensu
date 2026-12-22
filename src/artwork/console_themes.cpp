@@ -33,12 +33,20 @@ std::shared_ptr<const ConsoleTheme> ConsoleThemes::open(std::string_view id,
         }
         return std::make_shared<const IisuTheme>(std::move(pack));
     }
-    const std::optional<std::filesystem::path> folder = folders_.folderOf(id, error);
+    std::optional<theme::ThemeFolder> folder = folders_.folderOf(id, error);
     if (!folder) {
         return nullptr;
     }
-    return openFolder(std::string{id.empty() ? std::string_view{folders_.defaultId()} : id},
-                      *folder, error);
+    return openFolder(std::move(folder->id), folder->folder, error);
+}
+
+std::string ConsoleThemes::listedId(std::string_view id) const {
+    std::string error;
+    if (id == iisuConsoleTheme) {
+        return std::string{id};
+    }
+    const std::optional<theme::ThemeFolder> folder = folders_.folderOf(id, error);
+    return folder ? folder->id : folders_.defaultId();
 }
 
 std::shared_ptr<const ConsoleTheme> ConsoleThemes::openFolder(std::string id,
@@ -47,11 +55,11 @@ std::shared_ptr<const ConsoleTheme> ConsoleThemes::openFolder(std::string id,
     // A theme may use a shipped theme's glyphs; its cards are always its own.
     const std::string glyphs = FolderTheme::glyphsFrom(folder);
     std::string unshared;
-    const std::optional<std::filesystem::path> shared =
+    const std::optional<theme::ThemeFolder> shared =
         glyphs.empty() || glyphs.starts_with(theme::userThemePrefix)
             ? std::nullopt
             : folders_.folderOf(glyphs, unshared);
-    return FolderTheme::open(std::move(id), folder, shared ? *shared / "glyphs" : folder / "glyphs",
+    return FolderTheme::open(std::move(id), folder, (shared ? shared->folder : folder) / "glyphs",
                              error);
 }
 
