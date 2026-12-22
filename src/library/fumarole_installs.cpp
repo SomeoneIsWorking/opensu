@@ -196,6 +196,10 @@ std::optional<std::string> Installs::exportedLogin(std::string& why) const {
     return std::move(result->output);
 }
 
+fs::path prefixIn(const fs::path& dataDir) {
+    return dataDir.empty() ? fs::path{} : dataDir / "prefix";
+}
+
 std::vector<Game> parseOwned(std::string_view text) {
     const nlohmann::json list = nlohmann::json::parse(text, nullptr, false);
     if (!list.is_array()) {

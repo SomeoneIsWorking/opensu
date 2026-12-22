@@ -144,6 +144,8 @@ struct Choice {
     OwnPrefixes own;
     /// The `umu-run` a Proton build needs (`umuRunOf`); empty when there is none.
     std::filesystem::path umuRun{};
+    /// fumarole's own prefix (`fumarole::prefixIn`); empty when it is not known.
+    std::filesystem::path fumarolePrefix{};
     /// The umu database a Proton launch takes its GAMEID from; null runs every game as `umu-0`.
     const umu::Database* umu{nullptr};
 };

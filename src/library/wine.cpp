@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <fstream>
 #include <initializer_list>
 #include <system_error>
 
@@ -79,18 +80,16 @@ std::optional<SharedSession> prefixSession(const Runner& runner, const fs::path&
 /// The line the Proton session's holder prints once Wine is up in its prefix.
 constexpr std::string_view protonSessionReady = "openSU-session-ready";
 
-/// The Proton session's holder in `prefix`: a script Wine's `cscript` runs, which boots the
-/// session, says so and sleeps for good. Windows programs under umu-run get no stdin, so nothing
-/// that waits on input can hold it.
+/// The Proton session's holder in `prefix`: a script Wine's `cscript` runs, which says the session
+/// is up and sleeps for good; Proton booted the prefix before it runs. Windows programs under
+/// umu-run get no stdin, so nothing that waits on input can hold it.
 fs::path protonHolder(const fs::path& prefix) {
     return prefix / "opensu-session.js";
 }
 
 /// Writes `protonHolder(prefix)`; false with `error` when it cannot.
 bool writeProtonHolder(const fs::path& prefix, std::string& error) {
-    const std::string script = "new ActiveXObject(\"WScript.Shell\").Run(\"wineboot\", 0, true);\n"
-                               "WScript.Echo(\"" +
-                               std::string{protonSessionReady} +
+    const std::string script = "WScript.Echo(\"" + std::string{protonSessionReady} +
                                "\");\n"
                                "for (;;) WScript.Sleep(2147483647);\n";
     return fileio::writeWhole(protonHolder(prefix), script, error);
@@ -194,6 +193,68 @@ std::string shellWord(const std::string& word) {
         }
     }
     return quoted + "'";
+}
+
+/// The Proton build that last set up `prefix`, from the library folder Proton's `config_info` names
+/// on its third line (`<build>/files/lib/`); empty when no Proton build did.
+fs::path lastProton(const fs::path& prefix) {
+    std::ifstream info{prefix / "config_info"};
+    std::string libraries;
+    for (int line = 0; line < 3; ++line) {
+        if (!std::getline(info, libraries)) {
+            return {};
+        }
+    }
+    return (fs::path{libraries} / "").parent_path().parent_path().parent_path();
+}
+
+/// The session of fumarole's one prefix (`fumarole prefix start|stop`) for its game `game` under
+/// `runner`, with the fixes of `gameId`.
+SharedSession fumaroleSession(const Game& game, const Runner& runner, const Choice& choice,
+                              std::string_view gameId) {
+    std::vector<std::string> runs{"--os", "windows", "--wine", runner.wine.string()};
+    std::vector<std::string> environment;
+    if (!runner.proton.empty()) {
+        runs.insert(runs.end(), {"--wrapper", choice.umuRun.string()});
+        environment = protonEnvironment(runner, choice.dataDir, "", gameId);
+    }
+    const auto verb = [&](const char* name) {
+        std::vector<std::string> command{game.launch.program, "prefix", name, game.sourceId};
+        command.insert(command.end(), runs.begin(), runs.end());
+        return command;
+    };
+    return SharedSession{.key = "fumarole " + runner.wine.string(),
+                         .start = verb("start"),
+                         .stop = verb("stop"),
+                         .environment = std::move(environment)};
+}
+
+/// The session `game` shares with the other games of `prefix` under `runner`, not launched yet;
+/// `gameId` picks the fixes a fumarole prefix's starts with. Nothing for a plain Wine without a
+/// wineserver of its own, or with `failure` when the prefix cannot be written.
+std::optional<SharedSession> sessionOf(const Game& game, const Runner& runner, const Choice& choice,
+                                       const fs::path& prefix, std::string_view gameId,
+                                       std::string& failure) {
+    // Another build than `runner` here is one whose update the start waits for.
+    lucent::info("wine", "the session of {} runs under {}; Proton build that last set it up: {}",
+                 prefix.string(), runner.name, lastProton(prefix).filename().string());
+    if (game.fromFumarole) {
+        return fumaroleSession(game, runner, choice, gameId);
+    }
+    if (runner.proton.empty()) {
+        return prefixSession(runner, prefix);
+    }
+    if (!writeProtonHolder(prefix, failure)) {
+        return std::nullopt;
+    }
+    return protonSession(runner, prefix, choice.umuRun, choice.dataDir);
+}
+
+/// Whether openSU runs `game` under Wine: a Windows GOG or Epic install, an added `.exe` or a
+/// Steam game fumarole installed.
+bool runsUnderWine(const Game& game) {
+    return (isGameStore(game.source) || game.source == Source::Own || game.fromFumarole) &&
+           game.windowsInstall && !game.launch.empty();
 }
 
 bool hasEntry(const fs::path& path) {
@@ -460,8 +521,7 @@ Prepared prepare(Game& game, const Choice& choice) {
     const bool own = game.source == Source::Own;
     // fumarole keeps its own prefix.
     const bool fumarole = game.fromFumarole;
-    if ((!isGameStore(game.source) && !own && !fumarole) || !game.windowsInstall ||
-        game.launch.empty()) {
+    if (!runsUnderWine(game)) {
         return {};
     }
     const std::optional<Runner> runner = runnerOf(choice, game.id);
@@ -484,10 +544,10 @@ Prepared prepare(Game& game, const Choice& choice) {
     }
     const std::string gameId =
         choice.umu != nullptr ? choice.umu->gameIdOf(game) : std::string{umu::unknownGameId};
+    std::string failure;
     if (fumarole) {
-        // fumarole's one prefix keeps its Wine session (`fumarole prefix start|stop`) beside its
-        // games, under the runner the games use.
-        std::vector<std::string> runs{"--os", "windows", "--wine", runner->wine.string()};
+        game.launch.shared =
+            sessionOf(game, *runner, choice, choice.fumarolePrefix, gameId, failure);
         game.launch.args.insert(game.launch.args.end(), {"--wine", runner->wine.string()});
         std::vector<std::string> environment;
         if (runner->proton.empty()) {
@@ -496,20 +556,10 @@ Prepared prepare(Game& game, const Choice& choice) {
             // umu-run starts Proton's launcher, which puts DXVK and VKD3D-Proton in place;
             // fumarole keeps its own prefix and gives umu-run its WINEPREFIX.
             game.launch.args.insert(game.launch.args.end(), {"--wrapper", choice.umuRun.string()});
-            runs.insert(runs.end(), {"--wrapper", choice.umuRun.string()});
             environment = protonEnvironment(*runner, choice.dataDir, "", gameId);
             lucent::info("wine", "{} runs under {} through fumarole and umu-run, GAMEID {}",
                          game.title, runner->name, gameId);
         }
-        const auto verb = [&](const char* name) {
-            std::vector<std::string> command{game.launch.program, "prefix", name, game.sourceId};
-            command.insert(command.end(), runs.begin(), runs.end());
-            return command;
-        };
-        game.launch.shared = SharedSession{.key = "fumarole " + runner->wine.string(),
-                                           .start = verb("start"),
-                                           .stop = verb("stop"),
-                                           .environment = environment};
         return {.refusal = {}, .environment = std::move(environment)};
     }
     ReadyPrefix ready = readyPrefix(prefixFor(choice.dataDir, game, choice.own), *runner);
@@ -517,6 +567,11 @@ Prepared prepare(Game& game, const Choice& choice) {
         return {.refusal = std::move(ready.refusal), .environment = {}};
     }
     const fs::path& prefix = ready.prefix;
+    game.launch.shared = sessionOf(game, *runner, choice, prefix, gameId, failure);
+    if (!failure.empty()) {
+        return {.refusal = "Could not prepare the Wine prefix for " + game.title + ": " + failure,
+                .environment = {}};
+    }
     if (own) {
         // The player's own .exe: the runner starts it, nothing in between.
         Invocation invocation =
@@ -525,21 +580,12 @@ Prepared prepare(Game& game, const Choice& choice) {
         game.launch.args.insert(game.launch.args.begin(), invocation.command.begin() + 1,
                                 invocation.command.end());
         game.launch.program = invocation.command.front();
-        if (runner->proton.empty()) {
-            game.launch.shared = prefixSession(*runner, prefix);
-        } else if (std::string error; writeProtonHolder(prefix, error)) {
-            game.launch.shared = protonSession(*runner, prefix, choice.umuRun, choice.dataDir);
-        } else {
-            return {.refusal = "Could not prepare the Wine prefix for " + game.title + ": " + error,
-                    .environment = {}};
-        }
         lucent::info("wine", "{} runs under {} in {}", game.title, runner->name, prefix.string());
         return {.refusal = {}, .environment = std::move(invocation.environment)};
     }
     if (runner->proton.empty()) {
         game.launch.args.insert(game.launch.args.end(), {"--wine", runner->wine.string(),
                                                          "--wine-prefix", prefix.string()});
-        game.launch.shared = prefixSession(*runner, prefix);
         lucent::info("wine", "{} runs under {} in {}", game.title, runner->name, prefix.string());
         return {.refusal = {}, .environment = missingAddOns(*runner)};
     }
@@ -547,11 +593,6 @@ Prepared prepare(Game& game, const Choice& choice) {
         invocationOf(*runner, prefix, choice.umuRun, choice.dataDir, umuStore(game.source), gameId);
     game.launch.args.insert(game.launch.args.end(),
                             {"--no-wine", "--wrapper", shellWord(invocation.command.front())});
-    if (std::string error; !writeProtonHolder(prefix, error)) {
-        return {.refusal = "Could not prepare the Wine prefix for " + game.title + ": " + error,
-                .environment = {}};
-    }
-    game.launch.shared = protonSession(*runner, prefix, choice.umuRun, choice.dataDir);
     lucent::info("wine", "{} runs under {} through umu-run in {}, GAMEID {}", game.title,
                  runner->name, prefix.string(), gameId);
     return {.refusal = {}, .environment = std::move(invocation.environment)};

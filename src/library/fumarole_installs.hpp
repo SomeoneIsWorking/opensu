@@ -37,6 +37,10 @@ class SignedOut : public std::runtime_error {
     }
 };
 
+/// The one Wine prefix fumarole keeps for its games in its data directory `dataDir`; empty for an
+/// empty one.
+[[nodiscard]] std::filesystem::path prefixIn(const std::filesystem::path& dataDir);
+
 /// Where fumarole is on this machine.
 struct Installs {
     /// The `fumarole` program; empty when there is none, and then nothing is read.

@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -36,6 +37,11 @@ fs::path binary(const fs::path& path) {
     std::ofstream{path} << "#!/bin/sh\nexit 0\n";
     fs::permissions(path, fs::perms::owner_all);
     return path;
+}
+
+std::string textOf(const fs::path& path) {
+    std::ifstream in{path, std::ios::binary};
+    return {std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{}};
 }
 
 Game windowsGame(Source source, const std::string& id) {
@@ -453,6 +459,9 @@ void protonLaunchesGetTheirUmuId(const fs::path& dir) {
                gog.launch.shared->start.at(5).starts_with("Z:\\") &&
                gog.launch.shared->start.at(5).ends_with("\\opensu-session.js"),
            "the session's holder script is written into the prefix, named as Wine sees it");
+    expect(textOf(prefix / "opensu-session.js") == "WScript.Echo(\"openSU-session-ready\");\n"
+                                                   "for (;;) WScript.Sleep(2147483647);\n",
+           "the holder says it is up and sleeps, booting nothing itself");
     choice.umu = nullptr;
     expect(gameIdOf(windowsGame(Source::Gog, "1207658883")) == "umu-0",
            "no database read yet: umu-0");

@@ -73,3 +73,6 @@ Written 2026-12-22, checked for syntax only: not built, its tests not run, not s
 - `launch::SharedSessions` starts and ends a session without holding the others: a slow start keeps
   only its own prefix's games waiting, and they share it. A join can be told to stop. The line
   "is up in" carries the time of the group and of the start command.
+- The Proton holder runs no `wineboot`. `library::wine` builds every session in one place
+  (`sessionOf`), which logs the build that last set the prefix up, so a start that waited for an
+  update shows it.

@@ -9,6 +9,7 @@
 #include <system_error>
 #include <utility>
 
+#include "library/fumarole_installs.hpp"
 #include "library/ge_proton.hpp"
 #include "library/lutris_wine.hpp"
 #include "library/steam.hpp"
@@ -155,6 +156,8 @@ library::wine::Choice WineSettings::choice() const {
                                  .dataDir = config_.dataDir,
                                  .own = v.ownWinePrefixes,
                                  .umuRun = umuRun_,
+                                 .fumarolePrefix =
+                                     library::fumarole::prefixIn(config_.fumaroleDataDir),
                                  .umu = &umu_};
 }
 
