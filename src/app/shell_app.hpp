@@ -391,8 +391,12 @@ class ShellApp final {
     /// Feeds a physical keyboard's text into the focused text field: typed text, Backspace as
     /// Erase, Enter as Submit, Escape as Back, and Up and Down to move off the field.
     void typeIntoField(const input::TextInput& typed);
-    /// Opens a store's sign-in page in the browser, off the loop.
-    void startSignIn(Store store);
+    /// Opens a store's sign-in page: in openSU's browser on its stage, which the pad then drives
+    /// and which finishes the sign-in; without a stage in the player's own browser, off the loop.
+    /// Empty when it opens, else why not, which the player is told too.
+    std::string startSignIn(Store store);
+    /// Finishes a sign-in with what its page ended on, off the loop.
+    void finishSignIn(Store store, const std::string& reached);
     /// The Steam client's state while Steam comes through it; none through fumarole or off.
     [[nodiscard]] std::optional<launch::SteamState> steamClientState() const;
     /// Opens the sign-in of `source`, a store in force that lists nothing until it signs in.
@@ -441,14 +445,11 @@ class ShellApp final {
     void followSetupWindow();
     /// Turns the mouse mode of the game in front on or off.
     void chooseMouseMode(bool on);
-    /// Opens `url` in openSU's browser for `run`; false with `failure` when it cannot.
+    /// Opens `url` in openSU's browser for `run`, whose result goes to `reached` when it has one;
+    /// false with `failure` when it cannot open.
     [[nodiscard]] bool openWebPage(const std::string& url, const BrowserRun& run,
+                                   std::function<void(const std::string&)> reached,
                                    std::string& failure);
-    /// Opens `url` in the browser to pick a picture, whose address goes to `picked` when the
-    /// player picks one; false with `failure` when it cannot open.
-    [[nodiscard]] bool pickPictureOnWeb(const std::string& url,
-                                        std::function<void(const std::string&)> picked,
-                                        std::string& failure);
     /// Whether a game on the stage hides its cursor, so the window holds the pointer and sends its
     /// motion; never while the browser is in front. Needs `hostedInput_`.
     [[nodiscard]] bool stageLocksPointer();
@@ -456,7 +457,7 @@ class ShellApp final {
     [[nodiscard]] bool browserInFront() const;
     /// Whether this machine hosts games for other devices (`lanShareGames` with LAN running).
     [[nodiscard]] bool hostsForOthers() const;
-    /// Keeps the browser in front while it is open, and hands a picked picture on.
+    /// Keeps the browser in front while it is open, and hands its run's result on.
     void serviceWebBrowser();
     /// How often the window presents: the display's refresh, else `ShellWindow::shellHz`.
     [[nodiscard]] std::chrono::nanoseconds presentInterval() const;
@@ -704,8 +705,8 @@ class ShellApp final {
     std::unique_ptr<WebBrowser> webBrowser_;
     /// The pad as the browser's keys while it is open; null when the stage's keyboard is not had.
     std::unique_ptr<BrowserPad> browserPad_;
-    /// Where the picture the browser's run picks goes; empty when the run picks none.
-    std::function<void(const std::string&)> webPicked_;
+    /// Where the result of the browser's run goes; empty when it has none.
+    std::function<void(const std::string&)> webReached_;
     /// The on-screen keyboard the pad types into text fields with.
     KeyboardPad keyboardPad_{shell_.keyboard(), shell_.screens().navigator(), shell_.inputDevice(),
                              sounds_};
@@ -754,7 +755,8 @@ class ShellApp final {
             },
             [this](const std::string& url, std::function<void(const std::string&)> picked,
                    std::string& failure) {
-                return pickPictureOnWeb(url, std::move(picked), failure);
+                return openWebPage(url, BrowserRun{.watch = {}, .pickImage = true},
+                                   std::move(picked), failure);
             },
             [this] {
                 shareLibrary();

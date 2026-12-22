@@ -30,7 +30,8 @@ GtkWidget* iconButton(const char* icon, const char* tip, GCallback clicked, gpoi
 } // namespace
 
 BrowserWindow::BrowserWindow(const Options& options)
-    : watch_{options.watch}, pickImage_{options.pickImage}, data_{dataManagerFor(options.profile)},
+    : watch_{options.watch}, watchText_{options.watchText}, pickImage_{options.pickImage},
+      data_{dataManagerFor(options.profile)},
       context_{webkit_web_context_new_with_website_data_manager(data_)},
       loop_{g_main_loop_new(nullptr, FALSE)} {
     if (!options.profile.empty()) {
@@ -96,6 +97,9 @@ BrowserWindow::BrowserWindow(const Options& options)
     gtk_container_add(GTK_CONTAINER(window_), column);
     g_signal_connect(window_, "delete-event", G_CALLBACK(onDelete), this);
     g_signal_connect(view_, "notify::uri", G_CALLBACK(onUri), this);
+    if (watchText_) {
+        g_signal_connect(view_, "load-changed", G_CALLBACK(onWatchedLoad), this);
+    }
 
     webkit_web_view_load_uri(view_, addressOf(options.url).c_str());
     gtk_window_fullscreen(GTK_WINDOW(window_));
@@ -127,11 +131,20 @@ void BrowserWindow::finish() {
     g_main_loop_quit(loop_);
 }
 
-void BrowserWindow::pick(const char* uri) {
-    std::printf("%s\n", uri);
+bool BrowserWindow::watched(const gchar* uri) const {
+    return uri != nullptr && !watch_.empty() && std::string_view{uri}.starts_with(watch_);
+}
+
+void BrowserWindow::give(std::string_view result) {
+    const std::string line = resultLine(result);
+    std::fwrite(line.data(), 1, line.size(), stdout);
     std::fflush(stdout);
-    lucent::info("browser", "picked a picture");
     finish();
+}
+
+void BrowserWindow::pick(const char* uri) {
+    lucent::info("browser", "picked a picture");
+    give(uri);
 }
 
 void BrowserWindow::onUri(WebKitWebView* view, GParamSpec* /*spec*/, gpointer self) {
@@ -143,12 +156,36 @@ void BrowserWindow::onUri(WebKitWebView* view, GParamSpec* /*spec*/, gpointer se
     if (!gtk_widget_has_focus(window->address_)) {
         gtk_entry_set_text(GTK_ENTRY(window->address_), uri);
     }
-    if (!window->watch_.empty() && std::string_view{uri}.starts_with(window->watch_)) {
-        std::printf("%s\n", uri);
-        std::fflush(stdout);
+    if (!window->watchText_ && window->watched(uri)) {
         lucent::info("browser", "reached the watched address");
-        window->finish();
+        window->give(uri);
     }
+}
+
+void BrowserWindow::onWatchedLoad(WebKitWebView* view, WebKitLoadEvent event, gpointer self) {
+    WebKitWebResource* page = webkit_web_view_get_main_resource(view);
+    if (event != WEBKIT_LOAD_FINISHED || page == nullptr ||
+        !static_cast<BrowserWindow*>(self)->watched(webkit_web_view_get_uri(view))) {
+        return;
+    }
+    webkit_web_resource_get_data(page, nullptr, onWatchedText, self);
+}
+
+void BrowserWindow::onWatchedText(GObject* page, GAsyncResult* result, gpointer self) {
+    gsize size = 0;
+    GError* error = nullptr;
+    guchar* text =
+        webkit_web_resource_get_data_finish(WEBKIT_WEB_RESOURCE(page), result, &size, &error);
+    if (text == nullptr) {
+        lucent::warn("browser", "the watched page's text: {}",
+                     error != nullptr ? error->message : "none");
+        g_clear_error(&error);
+        return;
+    }
+    lucent::info("browser", "read the watched page");
+    const std::string read(text, text + size);
+    g_free(text);
+    static_cast<BrowserWindow*>(self)->give(read);
 }
 
 void BrowserWindow::onActivate(GtkEntry* entry, gpointer self) {

@@ -228,19 +228,6 @@ std::optional<std::chrono::milliseconds> holdNamed(std::string_view word) {
     return std::chrono::milliseconds{count};
 }
 
-/// Whether `text` can be a store's authorization code: a short token of letters, digits and
-/// `-_.~`, so it can never be taken for an option when it is handed to another program.
-bool isAuthorizationCode(std::string_view text) {
-    constexpr std::size_t longestCode = 512;
-    if (text.empty() || text.size() > longestCode || text.front() == '-') {
-        return false;
-    }
-    return std::ranges::all_of(text, [](char c) {
-        return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '-' || c == '_' ||
-               c == '.' || c == '~';
-    });
-}
-
 std::string jsonSnapshot(const ShellSnapshot& snapshot) {
     std::string out{"{"};
     const auto number = [&out](std::string_view key, std::size_t value, bool last = false) {
@@ -675,20 +662,18 @@ lucent::http::Response ControlChannel::signIn(const lucent::http::Request& reque
     } else {
         return notFound("no store " + std::string{route});
     }
-    const std::string label = store == Store::Gog ? "GOG" : "Epic";
-
-    SignInResult result;
     if (start) {
-        result = signIn_.open(store);
-    } else {
-        const std::string_view code = trimmed(request.body);
-        if (!isAuthorizationCode(code)) {
-            return refuse("body must be the authorization code");
-        }
-        result = signIn_.complete(store, code);
-        if (result.ok) {
-            target_.requestCatalogReload(result.message);
-        }
+        return answered(target_.run(
+            {.kind = ControlCommand::Kind::SignInStart, .argument = std::string{route}}));
+    }
+    const std::string label = store == Store::Gog ? "GOG" : "Epic";
+    const std::string_view code = trimmed(request.body);
+    if (!isAuthorizationCode(code)) {
+        return refuse("body must be the authorization code");
+    }
+    const SignInResult result = signIn_.complete(store, code);
+    if (result.ok) {
+        target_.requestCatalogReload(result.message);
     }
     return lucent::http::Response::json(result.ok ? 200 : 502, result.ok ? "OK" : "Bad Gateway",
                                         "{\"ok\":" + std::string{result.ok ? "true" : "false"} +

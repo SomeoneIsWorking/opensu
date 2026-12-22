@@ -671,10 +671,17 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
     }
     case Kind::BrowserOpen: {
         std::string failure;
-        if (!openWebPage(argument, {}, failure)) {
+        if (!openWebPage(argument, {}, {}, failure)) {
             return refused(409, failure);
         }
         return done({{"opened", argument}});
+    }
+    case Kind::SignInStart: {
+        const std::string refusal = startSignIn(argument == "gog" ? Store::Gog : Store::Epic);
+        if (!refusal.empty()) {
+            return refused(409, refusal);
+        }
+        return done({{"store", argument}, {"browser", browserInFront()}});
     }
     case Kind::CoversWeb: {
         if (!covers_.picker().isOpen()) {

@@ -3,7 +3,7 @@ id: 366
 title: The sign-in browser shows but the pad still drives openSU's menus
 status: open
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-22
 ---
 
 # The sign-in browser shows but the pad still drives openSU's menus
@@ -13,3 +13,18 @@ Reported by the player (2026-12-19, Ally): with a browser open, the pad still we
 (Ally log 10:43–10:44 UTC: `GOG: sign-in page opened`, `Epic: sign-in page opened`, then
 `xdg-open did not finish in time; killing it`). openSU does not track that window as something in
 front, so the shell keeps the pad.
+
+Cause: `ShellApp::startSignIn` opened the page outside the stage (`StoreSignIn::open`), though
+openSU's own browser (`WebBrowser`) takes the pad while it is in front.
+
+Fix: on the stage, the sign-in opens in openSU's browser, which the pad drives as a mouse; it ends on
+the store's page with the code and openSU finishes the sign-in ([plan 91](../plans/store-sign-in.md),
+step 2). A stage whose browser cannot start says why instead of opening another one.
+
+Left to show, on the Ally with this build, with GOG or Epic added and signed out:
+
+1. `POST /signin/gog/start` answers `"browser": true`; `GET /state` and `/frame.png` show GOG's page
+   in front, and `/input down` moves nothing in openSU's menus. `/browser/close` goes back.
+2. The same with `/signin/epic/start`.
+3. The player signs in to each once by hand: the browser closes itself, and the toast says GOG signed
+   in, or Epic's code given to legendary.

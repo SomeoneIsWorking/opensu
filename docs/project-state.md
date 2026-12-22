@@ -366,7 +366,7 @@ chooser lacks iiSU's options list below the cards. The title shadow numbers are 
 Home's shelf (`library::homeShelf`) is the store games installed here, a title installed in
 several stores once, or the add tiles while it would hold nothing. Library's shelf (`library::libraryShelf`) is, in order: one launcher tile per store whose catalog
 source is not absent (Steam, Epic, GOG: the badges' presence rule; a signed-out store keeps its
-tile, captioned "Sign in", and A on it opens the store's sign-in page in the default browser off the loop, `ShellApp::startSignIn`); one console tile per system with ROMs, in
+tile, captioned "Sign in", and A on it opens the store's sign-in page, `ShellApp::startSignIn`); one console tile per system with ROMs, in
 `rom_systems` order; then the one Add tile. No game has a tile of its own on Library; 
 Uninstalled store games are only inside the library pages, so Home does not carry hundreds of
 titles it cannot launch.
@@ -870,8 +870,9 @@ endpoint and is only exercised against the fake GOG server in `tests/library/gog
 real account's answer may differ (a product without it has no builds and cannot be installed).
 Windows installs run under the Wine runner picked in Settings › Wine (S038).
 
-Sign-in is a browser flow (`app::StoreSignIn`, driven by the control channel's `/signin`
-routes). `open` runs `xdg-open <page>`, so the player's default browser (Zen here) is used
+Sign-in is a browser flow (`app::StoreSignIn`). On the Gamescope stage the page opens in openSU's
+browser (`ShellApp::startSignIn`), which ends on the address or page text with the code; not yet
+seen with a real account. Without a stage, `open` runs `xdg-open <page>`, so the player's default browser (Zen here) is used
 and Flatpak browsers need no special case. The page is GOG's above, or Legendary's
 `https://legendary.gl/epiclogin`, which redirects to Epic's login. A WebExtension,
 `extension/opensu-signin/` (Manifest V3, Firefox/Zen 142+), watches for the two endings and

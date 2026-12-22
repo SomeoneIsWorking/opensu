@@ -320,6 +320,8 @@ struct ControlCommand {
         BrowserOpen,
         /// Close openSU's browser.
         BrowserClose,
+        /// `argument` is `gog` or `epic`: open the store's sign-in page, as its Library tile does.
+        SignInStart,
         /// Search the web on the open Choose artwork: its image search, or the page `argument`
         /// names when it names one.
         CoversWeb,

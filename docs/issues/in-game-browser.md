@@ -43,4 +43,5 @@ drawn at GTK's own scale, small there).
 Progress (2026-12-15, Fedora): the pad drives it as a mouse with a few keys (`app::BrowserPad`,
 plan 285), with openSU drawing an arrow where it points; Start closes it. It opens from Home with
 no game running (Choose artwork's Search the web), the stage's picture then in front of the shell.
-Shown by pad on a nested stage. A finger's long press does not open a page's menu yet.
+Shown by pad on a nested stage. GOG's and Epic's
+sign-ins open in it since 2026-12-22 (plan 91). A finger's long press does not open a page's menu yet.

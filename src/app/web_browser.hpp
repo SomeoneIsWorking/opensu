@@ -1,8 +1,8 @@
 // web_browser — openSU's browser (`opensu-browser`) started on the game stage, over the game
 // while one runs: its window leads the stage's front (`StageFront`) while it is open, and the game
 // is in front again when it closes. A sign-in opens it with a
-// watched address and gets the address it reached; Choose artwork opens it picking a picture and
-// gets the picture's address. Inside Gamescope on Linux
+// watched address and gets the address it reached, or that page's text; Choose artwork opens it
+// picking a picture and gets the picture's address. Inside Gamescope on Linux
 // (`web_browser_gamescope.cpp`); elsewhere there is none yet (`web_browser_none.cpp`).
 #pragma once
 
@@ -21,6 +21,8 @@ namespace opensu::app {
 struct BrowserRun {
     /// The run ends at the first address that starts with it; empty for none.
     std::string watch;
+    /// The run gives that page's text once it has loaded, not its address (`--watch-text`).
+    bool watchText{false};
     /// A picture's menu and the bar offer it, and picking one ends the run (`--pick-image`).
     bool pickImage{false};
 };
@@ -40,7 +42,7 @@ class WebBrowser {
                                     std::string& failure) = 0;
     [[nodiscard]] virtual bool isOpen() const = 0;
     /// Keeps the browser in front while it is open; once it has ended, the watched address it
-    /// reached or the picture picked, if any, once.
+    /// reached (or its page's text) or the picture picked, if any, once.
     [[nodiscard]] virtual std::optional<std::string> poll() = 0;
     virtual void close() = 0;
 };

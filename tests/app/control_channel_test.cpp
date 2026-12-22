@@ -126,18 +126,12 @@ class FakeShell final : public ControlTarget {
 
 class FakeSignIn final : public SignInService {
   public:
-    [[nodiscard]] SignInResult open(Store store) override {
-        opened.push_back(store);
-        return {openOk, "opened"};
-    }
     [[nodiscard]] SignInResult complete(Store store, std::string_view code) override {
         completed.emplace_back(store, std::string{code});
         return {completeOk, completeOk ? "signed in" : "refused"};
     }
 
-    bool openOk{true};
     bool completeOk{true};
-    std::vector<Store> opened;
     std::vector<std::pair<Store, std::string>> completed;
 };
 
@@ -151,18 +145,19 @@ void testStart() {
     FakeSignIn signIn;
     ControlChannel channel{shell, signIn, 0};
 
-    Response gog = channel.handle(post("/signin/gog/start"));
-    expect(gog.status == 200 && signIn.opened == std::vector<Store>{Store::Gog},
-           "GOG's start opens its page");
-    expect(contains(gog.body, "\"ok\":true") && contains(gog.body, "\"store\":\"GOG\""),
-           "start answers with the store and the outcome");
-    Response epic = channel.handle(post("/signin/epic/start"));
-    expect(epic.status == 200 && signIn.opened.back() == Store::Epic,
-           "Epic's start opens its page");
-    expect(shell.reloads.empty(), "opening a page reloads nothing");
+    using Kind = ControlCommand::Kind;
+    expect(channel.handle(post("/signin/gog/start")).status == 200 &&
+               shell.commands.back().kind == Kind::SignInStart &&
+               shell.commands.back().argument == "gog",
+           "GOG's start asks the shell for its page");
+    expect(channel.handle(post("/signin/epic/start")).status == 200 &&
+               shell.commands.back().kind == Kind::SignInStart &&
+               shell.commands.back().argument == "epic",
+           "Epic's start asks the shell for its page");
+    expect(shell.reloads.empty() && signIn.completed.empty(), "opening a page finishes nothing");
 
-    signIn.openOk = false;
-    expect(channel.handle(post("/signin/gog/start")).status == 502,
+    shell.answer = {.status = 409, .body = "no browser"};
+    expect(channel.handle(post("/signin/gog/start")).status == 409,
            "a page that cannot open is reported");
 }
 

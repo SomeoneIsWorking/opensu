@@ -1,7 +1,7 @@
 ---
 id: 91
 title: Store sign-in inside openSU, without Steam's browser
-status: planned
+status: in-progress
 created: 2026-11-25
 ---
 
@@ -40,6 +40,16 @@ run, so the sign-in never finishes. SteamGridDB's Connect falls back to Steam's 
    sign-in's domains (the store's and Google's) into its own profile, so Google sees a signed-in
    session instead of refusing an embedded browser. Nothing is read without that choice, and
    nothing is written back.
+
+## Progress
+
+- 2026-12-22: step 2 for GOG and Epic on the Gamescope stage: `ShellApp::startSignIn` opens the page
+  in `opensu-browser`, which ends on GOG's `on_login_success` address or on the text of Epic's
+  redirect page (`--watch-text`), and `finishSignIn` hands the code on. Not yet seen with a real
+  account ([366](../issues/sign-in-browser-keeps-pad-on-shell.md)). A Google login may refuse the
+  embedded browser until step 3.
+- Not built: step 1 (Epic by device code), step 3 (cookies), SteamGridDB in openSU's browser, and the
+  browser on other platforms, where the player's own browser and the add-on remain.
 
 ## Not doing
 

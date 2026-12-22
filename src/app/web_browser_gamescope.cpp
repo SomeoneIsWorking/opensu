@@ -2,6 +2,7 @@
 #include <stdexcept>
 #include <system_error>
 
+#include "browser/browser_options.hpp"
 #include "lucent/log.h"
 #include "stage_front.hpp"
 #include "web_browser.hpp"
@@ -39,6 +40,9 @@ class StageWebBrowser final : public WebBrowser {
         std::vector<std::string> args{"--profile", places_.profile.string()};
         if (!run.watch.empty()) {
             args.insert(args.end(), {"--watch", run.watch});
+        }
+        if (run.watchText) {
+            args.emplace_back("--watch-text");
         }
         if (run.pickImage) {
             args.emplace_back("--pick-image");
@@ -93,15 +97,21 @@ class StageWebBrowser final : public WebBrowser {
             return std::nullopt;
         }
         watching_ = false;
-        std::ifstream output{places_.output};
-        std::string line;
-        std::optional<std::string> last;
-        while (std::getline(output, line)) {
-            if (line.find("://") != std::string::npos && line.find(' ') == std::string::npos) {
-                last = line;
+        std::optional<std::string> result;
+        {
+            std::ifstream output{places_.output};
+            for (std::string line; std::getline(output, line);) {
+                if (line.starts_with(browser::resultPrefix)) {
+                    result = line.substr(browser::resultPrefix.size());
+                }
             }
         }
-        return last;
+        // A sign-in's result holds its code, which stays nowhere.
+        if (result) {
+            std::error_code error;
+            std::filesystem::remove(places_.output, error);
+        }
+        return result;
     }
 
     WebBrowserPlaces places_;

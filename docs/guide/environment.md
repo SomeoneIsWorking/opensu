@@ -139,7 +139,7 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `POST /folder/pick` | A row id on the folder page on top (`folder-tag:3841` on New automatic folder, `folder-pick:<id>` on Add to folder): picks it as A on it does. 409 when no folder page is on top. |
 | `POST /menu/pick` | A tile on the shelf showing (a game by id or title, or a folder by id or name), ` > `, and an entry of its menu by id or label (`Hades > Add to folder…`): opens the tile's menu on it and picks the entry, as A on it does. The answer has `picked` and the screen on `top`; a 404 lists the menu's entries. |
 | `POST /quit` | Closes the shell. |
-| `POST /signin/gog/start`, `/signin/epic/start` | Opens the store's sign-in page ([stores.md](stores.md#signing-in-to-gog-and-epic)). |
+| `POST /signin/gog/start`, `/signin/epic/start` | Opens the store's sign-in page, as its Library tile does: the answer's `browser` is true when it opened in openSU's browser, which finishes the sign-in. A 409 says why it cannot ([stores.md](stores.md#signing-in-to-gog-and-epic)). |
 
 `opensu-retro` has a channel of its own for each launch, on a free loopback port it announces in
 the file `OPENSU_RETRO_CONTROL` names: `/status`, `/state/save`, `/state/load`, `/reset`, `/video`,

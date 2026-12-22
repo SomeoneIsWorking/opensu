@@ -26,6 +26,11 @@ int main() {
     expect(options && options->profile == "/p" && options->watch == "https://a/b" &&
                options->url == "x.org" && !options->help,
            "profile, watch and the page are read");
+    const std::vector<std::string_view> reading{"--watch", "https://a/b", "--watch-text", "x.org"};
+    const auto reads = parseOptions(reading);
+    expect(reads && reads->watchText && !options->watchText, "--watch-text is read");
+    expect(opensu::browser::resultLine("{\n\"a\": 1}\n") == "opensu-browser result: { \"a\": 1} \n",
+           "a result is one line that says it is one");
     const std::vector<std::string_view> picking{"--pick-image", "x.org"};
     const auto picks = parseOptions(picking);
     expect(picks && picks->pickImage && options && !options->pickImage, "--pick-image is read");
@@ -40,8 +45,10 @@ int main() {
     const std::vector<std::string_view> none{};
     const std::vector<std::string_view> two{"a", "b"};
     const std::vector<std::string_view> dangling{"x.org", "--watch"};
-    expect(!parseOptions(none) && !parseOptions(two) && !parseOptions(dangling),
-           "no page, two pages or an option without its value is refused");
+    const std::vector<std::string_view> unwatched{"x.org", "--watch-text"};
+    expect(!parseOptions(none) && !parseOptions(two) && !parseOptions(dangling) &&
+               !parseOptions(unwatched),
+           "no page, two pages, an option without its value or a text not watched for is refused");
     expect(addressOf("https://gog.com/x") == "https://gog.com/x", "an address stays");
     expect(addressOf("  wiki.gg ") == "https://wiki.gg", "a host gets https");
     expect(addressOf("hollow knight map") == "https://duckduckgo.com/?q=hollow+knight+map",

@@ -1,5 +1,6 @@
 #include "browser_options.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cctype>
 
@@ -11,6 +12,10 @@ std::optional<Options> parseOptions(std::span<const std::string_view> args) {
         const std::string_view arg = args[i];
         if (arg == "--pick-image") {
             options.pickImage = true;
+            continue;
+        }
+        if (arg == "--watch-text") {
+            options.watchText = true;
             continue;
         }
         if (arg == "--help" || arg == "-h") {
@@ -34,10 +39,23 @@ std::optional<Options> parseOptions(std::span<const std::string_view> args) {
         }
         options.url = std::string{arg};
     }
-    if (options.url.empty()) {
+    if (options.url.empty() || (options.watchText && options.watch.empty())) {
         return std::nullopt;
     }
     return options;
+}
+
+std::string resultLine(std::string_view result) {
+    std::string line{resultPrefix};
+    line += result;
+    std::ranges::replace_if(
+        line,
+        [](char c) {
+            return c == '\n' || c == '\r';
+        },
+        ' ');
+    line += '\n';
+    return line;
 }
 
 bool pickable(std::string_view uri) {

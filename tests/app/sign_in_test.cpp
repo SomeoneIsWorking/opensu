@@ -85,6 +85,24 @@ int main() try {
     expect(epicPage.ok && read(dir / "browser.args") == "https://legendary.gl/epiclogin\n",
            "Epic's page opens in the browser opener");
 
+    expect(signIn.page(Store::Gog).end == gog.base() + "/on_login_success" &&
+               !signIn.page(Store::Gog).codeInText && signIn.page(Store::Epic).codeInText,
+           "GOG's sign-in ends on an address, Epic's on a page's text");
+    using opensu::app::codeIn;
+    expect(codeIn(Store::Gog, "https://embed.gog.com/on_login_success?origin=client&code=AB-1_c") ==
+                   "AB-1_c" &&
+               codeIn(Store::Gog, "https://embed.gog.com/on_login_success?code=AB#top") == "AB",
+           "GOG's code is read from its address");
+    expect(!codeIn(Store::Gog, "https://embed.gog.com/on_login_success?origin=client&barcode=A") &&
+               !codeIn(Store::Gog, "https://embed.gog.com/on_login_success") &&
+               !codeIn(Store::Gog, "https://embed.gog.com/on_login_success?code=--import"),
+           "an address without a code gives none");
+    expect(codeIn(Store::Epic, R"({"redirectUrl":"https://x/y","authorizationCode":"0ab1"})") ==
+                   "0ab1" &&
+               !codeIn(Store::Epic, R"({"authorizationCode":null})") &&
+               !codeIn(Store::Epic, "<html>"),
+           "Epic's code is read from its page");
+
     const SignInResult gogDone = signIn.complete(Store::Gog, "GOOD-CODE");
     expect(gogDone.ok, "GOG's code is exchanged");
     expect(contains(read(dir / "data" / "gog-token.json"), "\"access_token\":\"A\""),

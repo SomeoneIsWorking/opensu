@@ -654,8 +654,25 @@ void ShellApp::signInTo(library::Source source) {
     }
 }
 
-void ShellApp::startSignIn(Store store) {
+std::string ShellApp::startSignIn(Store store) {
     const std::string name = store == Store::Gog ? "GOG" : "Epic";
+    if (hostsGames_) {
+        const SignInPage page = signIn_.page(store);
+        std::string failure;
+        if (!openWebPage(
+                page.url,
+                BrowserRun{.watch = page.end, .watchText = page.codeInText, .pickImage = false},
+                [this, store](const std::string& reached) {
+                    finishSignIn(store, reached);
+                },
+                failure)) {
+            shell_.setToast("Couldn't open " + name + "'s sign-in page. " + ui::sentence(failure),
+                            true);
+            return failure;
+        }
+        lucent::info("signin", "{}: sign-in page opened in the browser on the stage", name);
+        return {};
+    }
     shell_.setToast("Opening " + name + "'s sign-in page in your browser");
     // The opener can take seconds to start a browser, so it runs off the loop.
     signInOpener_ = std::jthread{[this, store, name = name] {
@@ -666,6 +683,27 @@ void ShellApp::startSignIn(Store store) {
                                            "Firefox or Zen brings the sign-in back here"
                                      : result.message,
                            !result.ok);
+    }};
+    return {};
+}
+
+void ShellApp::finishSignIn(Store store, const std::string& reached) {
+    const std::string name = store == Store::Gog ? "GOG" : "Epic";
+    std::optional<std::string> code = codeIn(store, reached);
+    if (!code) {
+        lucent::warn("signin", "{}: the page it ended on has no code", name);
+        shell_.setToast(name + " didn't finish the sign-in. Try it again.", true);
+        return;
+    }
+    shell_.setToast("Signing in to " + name);
+    // The store's answer can take seconds.
+    signInOpener_ = std::jthread{[this, store, code = std::move(*code)] {
+        const SignInResult result = signIn_.complete(store, code);
+        if (result.ok) {
+            bridge_.requestCatalogReload(result.message);
+        } else {
+            mailbox_.postToast(result.message, true);
+        }
     }};
 }
 
@@ -2347,8 +2385,9 @@ bool ShellApp::stageHasControls() {
            !shell_.screens().navigator().active();
 }
 
-bool ShellApp::openWebPage(const std::string& url, const BrowserRun& run, std::string& failure) {
-    webPicked_ = nullptr;
+bool ShellApp::openWebPage(const std::string& url, const BrowserRun& run,
+                           std::function<void(const std::string&)> reached, std::string& failure) {
+    webReached_ = nullptr;
     if (!webBrowser_) {
         try {
             webBrowser_ =
@@ -2367,6 +2406,7 @@ bool ShellApp::openWebPage(const std::string& url, const BrowserRun& run, std::s
     if (!webBrowser_->open(url, run, failure)) {
         return false;
     }
+    webReached_ = std::move(reached);
     if (!browserPad_) {
         try {
             browserPad_ = std::make_unique<BrowserPad>(gameDisplay_);
@@ -2377,27 +2417,17 @@ bool ShellApp::openWebPage(const std::string& url, const BrowserRun& run, std::s
     return true;
 }
 
-bool ShellApp::pickPictureOnWeb(const std::string& url,
-                                std::function<void(const std::string&)> picked,
-                                std::string& failure) {
-    if (!openWebPage(url, BrowserRun{.watch = {}, .pickImage = true}, failure)) {
-        return false;
-    }
-    webPicked_ = std::move(picked);
-    return true;
-}
-
 void ShellApp::serviceWebBrowser() {
     if (!webBrowser_) {
         return;
     }
     if (const std::optional<std::string> reached = webBrowser_->poll()) {
-        if (webPicked_) {
-            webPicked_(*reached);
+        if (webReached_) {
+            webReached_(*reached);
         }
     }
     if (!webBrowser_->isOpen()) {
-        webPicked_ = nullptr;
+        webReached_ = nullptr;
         browserPad_.reset();
     } else if (browserPad_) {
         browserPad_->follow(std::chrono::steady_clock::now());

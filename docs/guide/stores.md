@@ -43,8 +43,12 @@ installs into and whether it is the store's own, the default or an override.
 
 ## Signing in to GOG and Epic
 
-Sign-in happens in your own browser, on the store's own page. openSU opens the page with
-`xdg-open`, and a small browser extension hands the code the page ends on to openSU's control
+Sign-in happens on the store's own page. Where openSU runs on its Gamescope stage, the page opens in
+openSU's own browser: the controller is its mouse, Start closes it, and the sign-in finishes by
+itself when the store's page ends on its code. It keeps its cookies in openSU's data folder.
+
+Elsewhere the page opens in your own browser with `xdg-open` (`open` on macOS), and a small browser
+extension hands the code the page ends on to openSU's control
 channel and closes the tab. The build packs it as `~/.local/share/opensu/opensu-signin.xpi` (for
 the `$HOME/.local` prefix); a release carries it beside the AppImage.
 
