@@ -88,6 +88,13 @@ a second Windows game runs beside it; a game with a protonfix runs; Roboquest (t
   runner is removed: openSU has to adopt the prefix, replacing those links, before the build runs there.
 - GE's binaries need glibc 2.38; only the source build reaches the 2.35 the design asks for.
 - Protonfixes do not run today either ([405](../issues/protonfixes-never-run.md)).
-- Still open: the first build and `repack` from the repository, 32-bit programs in an adopted prefix,
-  a real game, openSU's side (finding, choosing and launching the build, adopting prefixes, applying
+- 2026-12-22, Fedora: `repack` makes a runner from the repository, and its own check passes (Direct3D 9, 11 and
+  12, DirectDraw, H.264 and AAC, Mono, Gecko, fonts; 64- and 32-bit). Two faults were fixed on the way: Proton's
+  Wine starts every process after the first through two 64-bit files in `lib/wine/i386-unix`, which were left out,
+  and D7VK, looking for Wine's own `ddraw_.dll`, loaded itself.
+- The same day Flashback (GOG) ran on it, started by a hidden openSU on a copy of the config and prefix, past its
+  launcher into the opening film, on DXVK. openSU took it for plain Wine and so made a new prefix beside Proton's.
+  Play to window took 34 to 42 s, 28 to 35 of them making that prefix; with umu in the existing prefix it took
+  19.9 s (one run). The machine was busy (load 15 to 30), so these say nothing about which is faster.
+- Still open: the first source build, 32-bit programs in an adopted prefix, openSU's side (finding, choosing and launching the build, adopting prefixes, applying
   fixes), fumarole without its prefix session, publishing the repository and its release.

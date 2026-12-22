@@ -1,0 +1,107 @@
+"""A copy of the player's openSU for one run, so nothing in the run changes the player's own."""
+
+import json
+import os
+import shutil
+import subprocess
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+# Left out: the pairings, with which the run would answer other openSUs as this machine.
+LEFT_OUT = ("lan.json", "lan.lock")
+# Copied from the data directory with links and times kept; the rest is not needed to launch.
+COPIED = (
+    "wine-prefix",
+    "wine-prefixes",
+    "gog-installs.json",
+    "gog-token.json",
+    "own-games.json",
+    "wine/umu-database.json",
+)
+# Large and only read, so linked to the player's.
+LINKED = ("wine/runners", "wine/umu-launcher")
+# umu writes a lock and its version file here, so it is copied, sharing its blocks where it can.
+UMU = "wine/umu"
+# The copy may not refresh the GOG sign-in: GOG could take the player's own back.
+TOKEN_SPARE_SECONDS = 600
+
+
+def _copy(source: Path, target: Path) -> None:
+    if source.exists():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["cp", "-a", "--reflink=auto", str(source), str(target)], check=True)
+
+
+@dataclass(frozen=True)
+class CopiedHome:
+    """A copy of openSU's config and data under `root`, made anew by `prepare`."""
+
+    root: Path
+    # The Wine binary the copy's settings pick; None keeps the player's pick.
+    runner: Path | None = None
+    # A PulseAudio sink the game plays to.
+    sink: str = ""
+
+    def environment(self) -> dict[str, str]:
+        env = dict(os.environ)
+        env.update(
+            XDG_CONFIG_HOME=str(self.root / "config"),
+            XDG_DATA_HOME=str(self.root / "data"),
+            OPENSU_SECRET_STORE="file",
+        )
+        if self.sink:
+            env.update(PULSE_SINK=self.sink, PIPEWIRE_NODE=self.sink)
+        return env
+
+    def runtime(self) -> Path:
+        return Path(os.environ["XDG_RUNTIME_DIR"])
+
+    def prepare(self) -> None:
+        home = Path.home()
+        config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config") / "opensu"
+        data = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share") / "opensu"
+        self._check_token(data / "gog-token.json")
+        shutil.rmtree(self.root, ignore_errors=True)
+        shutil.copytree(
+            config, self.root / "config/opensu", ignore=shutil.ignore_patterns(*LEFT_OUT)
+        )
+        copy = self.root / "data/opensu"
+        for name in (*COPIED, UMU):
+            _copy(data / name, copy / name)
+        for name in LINKED:
+            if (data / name).exists():
+                (copy / name).parent.mkdir(parents=True, exist_ok=True)
+                (copy / name).symlink_to(data / name)
+        self._copy_gog_games(copy)
+        settings = self.root / "config/opensu/settings.json"
+        chosen = json.loads(settings.read_text())
+        chosen.setdefault("integrations", {})["lan"] = False
+        if self.runner is not None:
+            chosen |= {"wineRunner": str(self.runner), "wineRunnerPins": {}}
+        settings.write_text(json.dumps(chosen))
+
+    @staticmethod
+    def _check_token(token: Path) -> None:
+        if not token.is_file():
+            return
+        left = json.loads(token.read_text()).get("expires_at", 0) - time.time()
+        if left < TOKEN_SPARE_SECONDS:
+            raise SystemExit(
+                "the saved GOG sign-in is about to be renewed, which only the player's own openSU "
+                "may do; run again after it listed the library"
+            )
+
+    @staticmethod
+    def _copy_gog_games(copy: Path) -> None:
+        """A game may write beside its own files, so the copy's records name copies of them."""
+        records = copy / "gog-installs.json"
+        if not records.is_file():
+            return
+        installs = json.loads(records.read_text())
+        for game, install in installs.items():
+            source = Path(install["path"])
+            target = copy / "gog-games" / game / source.name
+            _copy(source, target)
+            install["path"] = str(target)
+        records.write_text(json.dumps(installs))

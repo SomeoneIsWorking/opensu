@@ -231,6 +231,47 @@ class HiddenShell:
                     pending.append(int(child))
         raise RuntimeError(f"no openSU under Gamescope {self._process.pid}")
 
+    def _variable(self, name: str) -> str:
+        """`name` in openSU's environment, as its Gamescope set it."""
+        for entry in Path(f"/proc/{self.pid}/environ").read_bytes().split(b"\0"):
+            if entry.startswith(name.encode() + b"="):
+                return entry.split(b"=", 1)[1].decode()
+        raise RuntimeError(f"openSU {self.pid} has no {name}")
+
+    def wait_window(self, timeout: float) -> tuple[float, str] | None:
+        """When (`time.monotonic`) the nested Gamescope first showed a window that is not openSU's,
+        and that window's WM_CLASS; None when none came in `timeout`."""
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            shown = re.search(r"= (\d+)", self._x_property("-root", "GAMESCOPE_FOCUSED_WINDOW"))
+            if shown and shown.group(1) != "0":
+                name = re.search(
+                    r'= "([^"]*)"', self._x_property("-id", shown.group(1), "WM_CLASS")
+                )
+                if name and name.group(1).lower() != "opensu":
+                    return time.monotonic(), name.group(1)
+            time.sleep(0.05)
+        return None
+
+    def press_in_game(self, key: str) -> None:
+        """Taps `key` (an X keysym) in the window the nested Gamescope shows."""
+        tool = shutil.which("xdotool")
+        if tool is None:
+            raise SystemExit("no xdotool: install it with `sudo dnf install xdotool`")
+        environment = dict(os.environ, DISPLAY=self._variable("DISPLAY"))
+        subprocess.run([tool, "key", key], env=environment, check=True)
+
+    def _x_property(self, *of: str) -> str:
+        """What `xprop` says of a window's property on the nested Gamescope's X display."""
+        *window, name = of
+        return subprocess.run(
+            ["xprop", *window, "-notype", name],
+            env=dict(os.environ, DISPLAY=self._variable("DISPLAY")),
+            check=False,
+            capture_output=True,
+            text=True,
+        ).stdout
+
     def screenshot(self, path: Path, timeout: float = 10.0) -> None:
         """The nested Gamescope's composited screen, game and all, written to `path` (PNG)."""
         if self._nested is None:
@@ -238,17 +279,7 @@ class HiddenShell:
         control = shutil.which("gamescopectl")
         if control is None:
             raise SystemExit("no gamescopectl: install it with `sudo dnf install gamescope`")
-        environ = Path(f"/proc/{self.pid}/environ").read_bytes().split(b"\0")
-        socket = next(
-            (
-                entry.split(b"=", 1)[1].decode()
-                for entry in environ
-                if entry.startswith(b"GAMESCOPE_WAYLAND_DISPLAY=")
-            ),
-            None,
-        )
-        if socket is None:
-            raise RuntimeError(f"openSU {self.pid} has no GAMESCOPE_WAYLAND_DISPLAY")
+        socket = self._variable("GAMESCOPE_WAYLAND_DISPLAY")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.unlink(missing_ok=True)
         subprocess.run(

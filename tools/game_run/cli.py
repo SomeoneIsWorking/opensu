@@ -2,21 +2,39 @@
 
 openSU --hidden runs on the player's own home as the only client of a headless Gamescope, so
 the game it launches shows there and nothing reaches the desktop. The game is launched through the
-control channel as the player's Play would, given WAIT seconds, captured from Gamescope's
-composited screen to OUT, then closed. Prints the run's launch lines and the screenshot's path;
-exits 1 when the game is over before the capture.
+control channel as the player's Play would and given WAIT seconds from its first window; then
+Gamescope's composited screen is captured to OUT and the game closed. Prints the run's launch lines,
+the time from the launch to the first window and the screenshot's path; exits 1 when the game is
+over before the capture.
+
+With --copy, openSU runs on a copy of the player's config, Wine prefixes and GOG games instead
+(scratch/game-run/home, made anew each run), and the game's sound goes to a sink nobody hears.
 """
 
 import argparse
+import contextlib
 import re
 import time
+import urllib.error
+from http import HTTPStatus
 from pathlib import Path
 
-from tools.screenshots.shell import HeadlessGamescope, HiddenShell, RealHome
+from tools.game_run.copied_home import CopiedHome
+from tools.game_run.silent_sink import silent_sink
+from tools.screenshots.shell import HeadlessGamescope, HiddenShell, Home, RealHome
 
 REPO = Path(__file__).resolve().parents[2]
 WORK = REPO / "scratch" / "game-run"
+# A cold Wine on a busy machine takes this long to show a game.
+WINDOW_SECONDS = 180.0
 LAUNCH_LINE = re.compile(r"\[(launch|wine)\]")
+
+
+def _timed_key(text: str) -> tuple[float, str]:
+    key, _, seconds = text.rpartition("@")
+    if not key:
+        raise argparse.ArgumentTypeError(f"{text!r} is not KEY@SECONDS")
+    return float(seconds), key
 
 
 def _parse(argv: list[str] | None) -> argparse.Namespace:
@@ -28,11 +46,52 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         default=Path.home() / ".local" / "bin" / "opensu",
         help="the openSU executable (default: the installed one, beside its Gamescope)",
     )
-    parser.add_argument("--wait", type=float, default=30.0, help="seconds before the capture")
+    parser.add_argument(
+        "--wait", type=float, default=30.0, help="seconds from the first window to the capture"
+    )
+    parser.add_argument(
+        "--key",
+        type=_timed_key,
+        action="append",
+        default=[],
+        metavar="KEY@SECONDS",
+        help="tap an X keysym that long after the game's first window (Return@3); repeatable",
+    )
     parser.add_argument("--out", type=Path, help="the PNG (default: scratch/game-run/<id>.png)")
+    parser.add_argument(
+        "--copy", action="store_true", help="run on a copy of the player's config and prefixes"
+    )
+    parser.add_argument(
+        "--runner", type=Path, help="with --copy, the Wine binary every Windows game runs under"
+    )
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument("--height", type=int, default=720)
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.runner is not None and not args.copy:
+        parser.error("--runner needs --copy: it would change the player's own pick")
+    if args.runner is not None and not args.runner.is_file():
+        parser.error(f"no Wine binary at {args.runner}")
+    return args
+
+
+def _home(args: argparse.Namespace, sink: str) -> Home:
+    if not args.copy:
+        return RealHome()
+    return CopiedHome(WORK / "home", args.runner.resolve() if args.runner else None, sink)
+
+
+def _launch(shell: HiddenShell, game: str, timeout: float = 60.0) -> float:
+    """Launches `game` once its store listed it; when it was launched (`time.monotonic`)."""
+    deadline = time.monotonic() + timeout
+    while True:
+        started = time.monotonic()
+        try:
+            shell.post("/game/launch", game)
+            return started
+        except urllib.error.HTTPError as refused:
+            if refused.code != HTTPStatus.NOT_FOUND or started > deadline:
+                raise
+        time.sleep(0.2)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -43,11 +102,20 @@ def main(argv: list[str] | None = None) -> int:
     out = args.out or WORK / f"{name}.png"
     log = WORK / f"{name}.log"
     nested = HeadlessGamescope.beside(args.opensu, args.width, args.height)
-    with HiddenShell(args.opensu, RealHome(), log, nested=nested) as shell:
-        shell.wait_until(lambda state: int(state.get("games", 0)) > 0, "the library", 60.0)
-        shell.post("/game/launch", args.game)
+    quiet = silent_sink() if args.copy else contextlib.nullcontext("")
+    with (
+        quiet as sink,
+        HiddenShell(args.opensu, _home(args, sink), log, nested=nested) as shell,
+    ):
+        started = _launch(shell, args.game)
         shell.wait_for("gameId", args.game, timeout=60.0)
-        time.sleep(args.wait)
+        shown = shell.wait_window(WINDOW_SECONDS)
+        print(f"{shown[1]} shown after {shown[0] - started:.1f} s" if shown else "no window")
+        opened = shown[0] if shown else time.monotonic()
+        for seconds, key in sorted(args.key):
+            time.sleep(max(0.0, opened + seconds - time.monotonic()))
+            shell.press_in_game(key)
+        time.sleep(max(0.0, opened + args.wait - time.monotonic()))
         running = shell.state().get("gameId") == args.game
         if running:
             shell.screenshot(out)
