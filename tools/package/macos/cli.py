@@ -52,7 +52,6 @@ def main(argv: list[str] | None = None) -> int:
     )
     layout = config.Layout(plan.build_dir)
     env = macos.environment(plan.build_dir, process.build_environment(plan.scratch))
-    deps.fetch(plan.deps, env, plan.platform)
     cmake.configure(plan, env)
     cmake.build(plan, env)
     packed = bundle.pack(plan, layout, version, env)

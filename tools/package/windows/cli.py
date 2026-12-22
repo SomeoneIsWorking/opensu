@@ -41,7 +41,6 @@ def main(argv: list[str] | None = None) -> int:
     )
     layout = config.Layout(plan.build_dir)
     env = windows.environment(plan.build_dir, process.build_environment(plan.scratch))
-    deps.fetch(plan.deps, env, plan.platform)
     cmake.configure(plan, env)
     cmake.build(plan, env)
     packed = installer.pack(plan, layout, version, env)

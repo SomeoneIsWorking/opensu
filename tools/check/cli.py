@@ -5,7 +5,9 @@ one).
 included, and clang-tidy the translation units that reach it; plain `lint` is the full check.
 
 Steps run in order: deps (pinned Lucent and gpu2d, and vcpkg for Windows), configure, build, test,
-lint, so a lint finding never hides what the tests say; `all` runs every one. On Linux every step
+lint, so a lint finding never hides what the tests say; `all` runs every one. A step does what it
+needs first, and nothing when that is current: install builds, build configures, configure fetches
+the pinned sources. On Linux every step
 but test runs in the build image (packaging/ci on the host's Fedora release,
 tools/check/container.py) and test runs on the host. `ci` runs `all` inside the build image on the
 pinned Fedora 44 with systemd, as the CI workflow does. `install`
@@ -45,8 +47,9 @@ def plan_from(args: argparse.Namespace) -> cmake.Plan:
 
 
 def install(plan: cmake.Plan, prefix: Path, destdir: Path | None, env: Mapping[str, str]) -> None:
-    """Everything the tree installs: a plain tree under `destdir` when one is given, else on Linux
-    a versioned folder in `prefix`, elsewhere a plain tree in `prefix`."""
+    """Everything the tree installs, built first: a plain tree under `destdir` when one is given,
+    else on Linux a versioned folder in `prefix`, elsewhere a plain tree in `prefix`."""
+    cmake.build(plan, env)
     if destdir is not None:
         cmake.install_to(plan, prefix, INSTALL_COMPONENT, {**env, "DESTDIR": str(destdir)})
     elif plan.platform == "linux":

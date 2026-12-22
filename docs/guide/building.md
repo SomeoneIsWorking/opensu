@@ -47,7 +47,9 @@ installed.
 `tools/check/pins.py` pins into `build/check/deps`, then configures, builds, lints (clang-format,
 clang-tidy, ruff) and tests openSU with Clang in `build/check`, as CI does (`--gamescope off` leaves
 the fork out of the tree; `--pyrowave off` builds neither PyroWave nor Granite and configures
-`OPENSU_BUILD_PYROWAVE=OFF`, so remote play codes video with the hardware codecs alone). Each step also runs on its own (`deps`, `configure`, `build`, `lint`, `test`), and
+`OPENSU_BUILD_PYROWAVE=OFF`, so remote play codes video with the hardware codecs alone). Each step also runs on its own (`deps`, `configure`, `build`, `lint`, `test`, `install`), and
+does what it needs first: `install` builds, `build` configures, `configure` fetches the pinned
+sources; what is current is left alone.
 `--build-dir` names another tree (`build/agent`, `build/player`). `--platform windows` builds on a
 Windows host with clang-cl (22 or newer, which Visual Studio 18's STL needs) and vcpkg,
 `--platform macos` on an Apple silicon Mac with Xcode's
@@ -68,6 +70,19 @@ the one shared checkout and tree when no other run is going:
 git -C build/agent-src switch --detach <commit>
 uv run --directory build/agent-src --frozen python -m tools.check build --build-dir ../agent
 uv run --directory build/agent-src --frozen python -m tools.package.android build --build-dir ../android
+```
+
+## Updating an installed copy
+
+`uv run --frozen python -m tools.deploy.update` moves its checkout to `origin/main`, builds and
+installs it, and restarts openSU when nobody is using it (`tools/deploy/restart_if_idle.sh`). A
+checkout with uncommitted changes is refused. What differs on a machine is in
+`~/.config/opensu-build.toml`, every key optional:
+
+```
+build_dir = "build/player"                   # the build tree, from the checkout
+options = ["--pyrowave", "off", "--jobs", "3"]  # for `tools.check install`
+through = ["nice"]                           # the command the build runs through
 ```
 
 Each tool builds under its own checkout's `build/` unless `--build-dir` says otherwise, so a run in

@@ -1,6 +1,7 @@
 """Configuring, building, testing and installing openSU with CMake and Clang."""
 
 import dataclasses
+import json
 import os
 import platform
 import re
@@ -24,6 +25,8 @@ LLD_INSTALL = (
     "and Ubuntu `sudo apt install lld`, Arch `sudo pacman -S lld`"
 )
 DEFAULT_JOBS = os.cpu_count() or 1
+# In a configured tree: the command that configured it.
+CONFIGURED_WITH = "opensu-configured-with.json"
 
 
 @dataclass(frozen=True)
@@ -239,10 +242,16 @@ def prepare(plan: Plan, env: Mapping[str, str]) -> None:
 
 
 def configure(plan: Plan, env: Mapping[str, str]) -> None:
+    """The tree configured from scratch or again, against the pinned sources, which it puts in
+    place first."""
+    prepare(plan, env)
     languages = ("C", "CXX") if plan.platform == "linux" else ("CXX",)
     # Xcode's Clang reports itself as AppleClang.
     expected = "AppleClang" if plan.platform == "macos" else "Clang"
     args = plan.configure_args(env)
+    stamp = plan.cmake_dir / CONFIGURED_WITH
+    stamp.unlink(missing_ok=True)
+    wanted = json.dumps(args)
     # CMake drops the -D arguments when it resets a cache whose compiler changed.
     fresh = any(compiler_id(plan.cmake_dir, lang) not in ("", expected) for lang in languages)
     if moved := moved_roots(plan.cmake_dir, args) + missing_tools(plan.cmake_dir):
@@ -258,16 +267,27 @@ def configure(plan: Plan, env: Mapping[str, str]) -> None:
                 f"{plan.cmake_dir} is configured with {found or 'no'} {language} compiler, "
                 f"not {expected}"
             )
+    stamp.write_text(wanted)
+
+
+def ensure_configured(plan: Plan, env: Mapping[str, str]) -> None:
+    """The pinned sources in place and the tree configured with this plan's command; a tree that
+    already is stays as it is."""
+    prepare(plan, env)
+    stamp = plan.cmake_dir / CONFIGURED_WITH
+    current = stamp.is_file() and stamp.read_text() == json.dumps(plan.configure_args(env))
+    if not current or missing_tools(plan.cmake_dir):
+        configure(plan, env)
 
 
 def require_configured(plan: Plan, env: Mapping[str, str], prefixes: bool = True) -> None:
-    """Refuse a step that needs a configured tree before `deps` and `configure` have made it,
+    """Refuse a step that reads a built tree before `build` has made it,
     while it is configured against a prefix other than the one the pins name now (unless
     `prefixes` is false), or while a pinned source is checked out at another commit."""
     cache = plan.cmake_dir / "CMakeCache.txt"
     if not cache.is_file():
         raise RuntimeError(
-            f"{plan.cmake_dir} is not configured: run the deps and configure steps first "
+            f"{plan.cmake_dir} is not configured: run the build step first "
             "(or `all`, which runs every step)"
         )
     match = re.search(r"^CMAKE_PREFIX_PATH:[A-Z]+=(.*)$", cache.read_text(), re.MULTILINE)
@@ -280,14 +300,14 @@ def require_configured(plan: Plan, env: Mapping[str, str], prefixes: bool = True
     if configured != wanted:
         raise RuntimeError(
             f"{plan.cmake_dir} is configured against third-party prefixes {configured or 'none'}, "
-            f"and the pins now name {wanted}: run the deps and configure steps"
+            f"and the pins now name {wanted}: run the build step"
         )
     if moved := deps.stale(plan.deps, env):
-        raise RuntimeError(f"{'; '.join(moved)}: run the deps step")
+        raise RuntimeError(f"{'; '.join(moved)}: run the build step")
 
 
 def build(plan: Plan, env: Mapping[str, str]) -> None:
-    require_configured(plan, env)
+    ensure_configured(plan, env)
     # cargo, which builds librashader under one ninja job, would otherwise start a job per core.
     process.run(
         ["cmake", "--build", plan.cmake_dir, "--parallel", str(plan.jobs)],
