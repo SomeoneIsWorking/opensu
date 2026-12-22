@@ -124,8 +124,10 @@ void hiddenRunsKeepThePlayersFiles() {
         expect(records.all().size() == 2, "the run sees the game it added");
 
         const artwork::CoverOverrides covers{files.chosenCoversDir(), home.fitted};
-        expect(!covers.shown("own:1").empty(), "the player's chosen cover shows");
-        expect(covers.choose("steam:220", "new", error) && !covers.shown("steam:220").empty(),
+        expect(!covers.shown("own:1", artwork::CoverShape::Square).empty(),
+               "the player's chosen cover shows");
+        expect(covers.choose("steam:220", "new", error) &&
+                   !covers.shown("steam:220", artwork::CoverShape::Square).empty(),
                "a cover chosen in the run shows");
         config::Config config;
         config.savesDir = home.saves;

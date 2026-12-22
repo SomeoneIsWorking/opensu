@@ -304,6 +304,7 @@ void ShellApp::applyLayout() {
     sounds_.setMuted(!chosen.uiSounds);
     interfaceSounds_.apply(chosen, interfaceThemeSettings_.current());
     if (shell_.setStyle(chosen.interfaceStyle) && !sources_.empty()) {
+        covers_.catalogChanged(games_);
         refreshShelf();
         requestArtwork();
     }

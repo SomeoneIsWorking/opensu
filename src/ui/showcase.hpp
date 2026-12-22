@@ -62,6 +62,9 @@ class Showcase final : public HomeStyle {
     [[nodiscard]] TileWindow artWindow() const override;
     [[nodiscard]] std::vector<std::size_t> wideArtWanted() const override;
     [[nodiscard]] artwork::WideArt wideArt() const override;
+    [[nodiscard]] artwork::CoverShape coverShape() const override {
+        return artwork::CoverShape::Portrait;
+    }
     [[nodiscard]] std::size_t focusIndex() const override {
         return focus_;
     }

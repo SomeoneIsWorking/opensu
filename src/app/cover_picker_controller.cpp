@@ -147,7 +147,7 @@ void CoverPickerController::service() {
 void CoverPickerController::show() {
     picks_.clear();
     entries_.clear();
-    const std::filesystem::path replaced = overrides_.shown(gameId_, keptId_);
+    const std::filesystem::path replaced = hooks_.replaced(gameId_);
     picks_.push_back(Pick{"Now", replaced.empty() ? ownCover_ : replaced});
     entries_.push_back(Entry{Entry::Kind::Now});
     const std::filesystem::path own = listing_ && !listing_->own.empty() ? listing_->own

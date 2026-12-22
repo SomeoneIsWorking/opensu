@@ -8,8 +8,8 @@
 namespace opensu::app {
 namespace {
 
-// Home's cells are square (ui::HomeLayout), so a cover of another shape is cropped there.
-constexpr artwork::CoverShape homeTile = artwork::CoverShape::Square;
+/// What the guests of this host are shown, whatever style either is in.
+constexpr artwork::CoverShape sharedShape = artwork::CoverShape::Square;
 
 std::string_view statusWord(artwork::SteamGridDb::Covers::Status status) {
     using Status = artwork::SteamGridDb::Covers::Status;
@@ -59,7 +59,7 @@ SteamGridDbCovers::SteamGridDbCovers(ui::Shell& shell, audio::SdlSoundPlayer& so
               shell.screens().chrome(),
               shell.screens().images(),
               sounds,
-              CoverPickerController::Sources{offers_, hosted_, overrides_},
+              CoverPickerController::Sources{offers_, hosted_},
               CoverPickerController::Hooks{[this](const std::string& id) {
                                                show(id);
                                            },
@@ -72,20 +72,23 @@ SteamGridDbCovers::SteamGridDbCovers(ui::Shell& shell, audio::SdlSoundPlayer& so
                                            [this](const std::string& id) {
                                                hooks_.match(id);
                                            },
+                                           [this](const std::string& id) {
+                                               return replaced(id);
+                                           },
                                            hooks_.pickOnWeb}} {
 }
 
 void SteamGridDbCovers::catalogChanged(const std::vector<library::Game>& games) {
-    fitter_.request(games, homeTile);
+    fitter_.request(games, shape());
 }
 
 void SteamGridDbCovers::apply(std::vector<library::ShelfItem>& shelf) const {
-    overrides_.apply(shelf);
+    overrides_.apply(shelf, shape());
 }
 
 std::filesystem::path SteamGridDbCovers::replaced(const std::string& id) const {
     const library::Game* game = hooks_.original(id);
-    return overrides_.shown(id, game == nullptr ? std::string_view{} : library::dataId(*game));
+    return game == nullptr ? overrides_.shown(id, shape()) : overrides_.shown(*game, shape());
 }
 
 library::KeptData SteamGridDbCovers::keptData() const {
@@ -103,13 +106,13 @@ void SteamGridDbCovers::coverArrived(const std::string& id, const std::filesyste
     if (const library::Game* game = hooks_.original(id)) {
         library::Game arrived = *game;
         arrived.artwork = file;
-        fitter_.check(arrived, homeTile);
+        fitter_.check(arrived, shape());
     }
 }
 
 void SteamGridDbCovers::coverMissing(const std::string& id) {
     if (const library::Game* game = hooks_.original(id)) {
-        fitter_.check(*game, homeTile);
+        fitter_.check(*game, shape());
     }
 }
 
@@ -134,8 +137,7 @@ void SteamGridDbCovers::show(const std::string& id) {
 
 std::vector<library::Game> SteamGridDbCovers::shown(std::vector<library::Game> games) const {
     for (library::Game& game : games) {
-        if (std::filesystem::path cover = overrides_.shown(game.id, library::dataId(game));
-            !cover.empty()) {
+        if (std::filesystem::path cover = overrides_.shown(game, sharedShape); !cover.empty()) {
             game.artwork = std::move(cover);
         }
     }

@@ -13,6 +13,7 @@
 
 #include "gpu2d/ui/cell_grid.hpp"
 
+#include "artwork/steamgriddb.hpp"
 #include "artwork/wide_art.hpp"
 #include "device/battery.hpp"
 #include "home_dock.hpp"
@@ -135,6 +136,10 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
         return {};
     }
 
+    /// The shape of a game's tile, which the covers are chosen for.
+    [[nodiscard]] virtual artwork::CoverShape coverShape() const {
+        return artwork::CoverShape::Square;
+    }
     /// Whether the games' wide art is shown, and for how large a screen.
     [[nodiscard]] virtual artwork::WideArt wideArt() const {
         return artwork::WideArt::None;

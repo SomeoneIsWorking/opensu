@@ -129,11 +129,14 @@ void testFitsAPortraitCoverToASquareTile() {
         "the fitter settles");
     expect(fitted.size() == 1 && fitted[0].id == "steam:620" && readFile(fitted[0].cover) == square,
            "the portrait cover gets SteamGridDB's square one");
-    expect(rig.overrides.shown("steam:620") == fitted[0].cover, "the fitted cover is shown");
+    expect(rig.overrides.shown("steam:620", CoverShape::Square) == fitted[0].cover,
+           "the fitted cover is shown");
     expect(readFile(tall) == tallBytes, "the game's own cover stays on disk");
-    expect(rig.overrides.shown("steam:400").empty(), "a cover that fits is left alone");
-    expect(rig.overrides.shown("steam:1").empty() &&
-               !rig.overrides.wantsFit("steam:1", opensu::artwork::ArtworkStore::Clock::now()),
+    expect(rig.overrides.shown("steam:400", CoverShape::Square).empty(),
+           "a cover that fits is left alone");
+    expect(rig.overrides.shown("steam:1", CoverShape::Square).empty() &&
+               !rig.overrides.wantsFit("steam:1", CoverShape::Square,
+                                       opensu::artwork::ArtworkStore::Clock::now()),
            "a game SteamGridDB has no square cover for is not asked again soon");
     bool squareAsked = false;
     for (const SteamGridDbServer::Seen& seen : rig.api.seen()) {
@@ -144,15 +147,26 @@ void testFitsAPortraitCoverToASquareTile() {
 
     std::vector<opensu::library::ShelfItem> shelf{steamGame("620", "Portal 2", tall),
                                                   steamGame("400", "Portal", boxy)};
-    rig.overrides.apply(shelf);
+    rig.overrides.apply(shelf, CoverShape::Square);
     expect(std::get<opensu::library::Game>(shelf[0]).artwork == fitted[0].cover &&
                std::get<opensu::library::Game>(shelf[1]).artwork == boxy,
            "a shelf shows the fitted cover in place of the own one only where there is one");
+    shelf[0] = steamGame("620", "Portal 2", tall);
+    rig.overrides.apply(shelf, CoverShape::Portrait);
+    expect(std::get<opensu::library::Game>(shelf[0]).artwork == tall &&
+               rig.overrides.wantsFit("steam:620", CoverShape::Portrait,
+                                      opensu::artwork::ArtworkStore::Clock::now()),
+           "tall tiles show its own tall cover, not the square one");
+    expect(rig.overrides.shown(steamGame("620", "Portal 2", {}), CoverShape::Portrait) ==
+               fitted[0].cover,
+           "a game with no cover of its own shows the square one there");
 
     std::string error;
     expect(rig.overrides.chooseOwn("steam:620", error), "the own cover can be chosen");
-    expect(rig.overrides.shown("steam:620").empty(), "a kept own cover wins over the fitted one");
-    expect(!rig.overrides.wantsFit("steam:620", opensu::artwork::ArtworkStore::Clock::now()),
+    expect(rig.overrides.shown("steam:620", CoverShape::Square).empty(),
+           "a kept own cover wins over the fitted one");
+    expect(!rig.overrides.wantsFit("steam:620", CoverShape::Square,
+                                   opensu::artwork::ArtworkStore::Clock::now()),
            "and is not fitted again");
 }
 
@@ -187,7 +201,7 @@ void testFitsAGameWhoseSourceHasNoCover() {
         "the fitter settles");
     expect(fitted.size() == 1 && fitted[0].id == "gog:1" && readFile(fitted[0].cover) == square,
            "a game its source has no cover for gets one by its title");
-    expect(rig.overrides.shown("gog:2").empty(),
+    expect(rig.overrides.shown("gog:2", CoverShape::Square).empty(),
            "a game whose cover is still to be downloaded is left alone");
 }
 
@@ -230,7 +244,7 @@ void testAGameMatchedToASteamAppIsFittedAgain() {
     fitter.request({game}, CoverShape::Square);
     fitted = settle();
     expect(fitted.size() == 1 && readFile(fitted[0].cover) == remake &&
-               readFile(rig.overrides.shown("own:7")) == remake,
+               readFile(rig.overrides.shown("own:7", CoverShape::Square)) == remake,
            "matched to a Steam app, its title's cover goes and the app's is fitted");
 }
 
@@ -290,11 +304,13 @@ void testChooseArtwork() {
             return !choices.empty();
         },
         "the choice ends");
-    expect(choices[0].kept && readFile(rig.overrides.shown("steam:620")) == chosen,
+    expect(choices[0].kept &&
+               readFile(rig.overrides.shown("steam:620", CoverShape::Square)) == chosen,
            "the picked cover is kept and shown");
     const CoverOverrides again{rig.scratch.path() / "data" / "chosen",
                                rig.scratch.path() / "cache" / "fitted"};
-    expect(again.shown("steam:620") == rig.overrides.shown("steam:620"),
+    expect(again.shown("steam:620", CoverShape::Square) ==
+               rig.overrides.shown("steam:620", CoverShape::Square),
            "the choice outlives this run");
     expect(fs::exists(own), "the game's own cover stays on disk");
 
@@ -308,7 +324,7 @@ void testChooseArtwork() {
             return !choices.empty();
         },
         "the own choice ends");
-    expect(choices[0].kept && rig.overrides.shown("steam:620").empty() &&
+    expect(choices[0].kept && rig.overrides.shown("steam:620", CoverShape::Square).empty() &&
                rig.overrides.keptOwn("steam:620"),
            "choosing the own cover back shows it again");
     expect(rig.overrides.holdsChoice("steam:620") && !rig.overrides.holdsChoice("title:cove"),
@@ -318,7 +334,8 @@ void testChooseArtwork() {
            "copying keeps it under both");
     std::string error;
     expect(rig.overrides.choose("title:cove", "chosen", error) &&
-               readFile(rig.overrides.shown("epic:cove", "title:cove")) == "chosen",
+               readFile(rig.overrides.shown("epic:cove", CoverShape::Square, "title:cove")) ==
+                   "chosen",
            "a copy shows what its title keeps");
 
     const std::string tallUrl = listing->offers[0].cover.url;
@@ -341,7 +358,8 @@ void testChooseArtwork() {
                rig.overrides.keptOwn("steam:620"),
            "a web pick that is not a picture is refused and the choice stays");
     const opensu::artwork::CoverChoice picked = chooseImage(listing->offers[1].cover.url);
-    expect(picked.kept && readFile(rig.overrides.shown("steam:620")) == png(64, 64),
+    expect(picked.kept &&
+               readFile(rig.overrides.shown("steam:620", CoverShape::Square)) == png(64, 64),
            "a picture picked on the web is kept and shown");
 }
 

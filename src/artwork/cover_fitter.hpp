@@ -14,6 +14,7 @@
 #include <stop_token>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <vector>
 
 #include "artwork_store.hpp"
@@ -59,7 +60,7 @@ class CoverFitter {
         bool retried{false};
     };
 
-    [[nodiscard]] bool wanted(const library::Game& game) const;
+    [[nodiscard]] bool wanted(const library::Game& game, CoverShape shape) const;
     void run(const std::stop_token& stop);
     /// What the worker does after one game.
     enum class Outcome : std::uint8_t {
@@ -78,8 +79,8 @@ class CoverFitter {
     const SteamGridDb& steamGridDb_;
     const ArtworkStore& store_;
     net::WebClient web_;
-    /// The covers already seen to fit, as `<id>\n<file>`. Worker only.
-    std::set<std::string> fits_;
+    /// The covers already seen to fit, with their file and shape. Worker only.
+    std::set<std::tuple<std::string, std::filesystem::path, CoverShape>> fits_;
 
     mutable std::mutex mutex_;
     std::condition_variable_any wake_;

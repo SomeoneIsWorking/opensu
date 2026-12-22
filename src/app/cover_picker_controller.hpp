@@ -18,7 +18,6 @@
 #include "gpu2d/ui/navigator.hpp"
 
 #include "artwork/cover_offers.hpp"
-#include "artwork/cover_overrides.hpp"
 #include "audio/sdl_sound_player.hpp"
 #include "library/game.hpp"
 #include "ui/screen_images.hpp"
@@ -37,6 +36,8 @@ class CoverPickerController {
         std::function<void()> connect;
         /// Opens Match a different game for game `id`, one the player added.
         std::function<void(const std::string& id)> match;
+        /// The cover game `id` shows instead of its own; empty for none.
+        std::function<std::filesystem::path(const std::string& id)> replaced;
         /// Opens `url` in the browser to pick a picture, whose address goes to `picked`; false with
         /// `failure` when it cannot open. Empty where there is no browser.
         std::function<bool(const std::string& url, std::function<void(const std::string&)> picked,
@@ -52,7 +53,6 @@ class CoverPickerController {
         artwork::CoverSource& offers;
         /// For a game on a paired openSU, whose host lists and keeps its covers.
         artwork::CoverSource& hosted;
-        const artwork::CoverOverrides& overrides;
     };
 
     /// One cover offered.
@@ -70,8 +70,7 @@ class CoverPickerController {
                           ui::ScreenImages& images, audio::SdlSoundPlayer& sounds, Sources sources,
                           Hooks hooks)
         : navigator_{navigator}, chrome_{chrome}, images_{images}, sounds_{sounds},
-          own_{sources.offers}, hosted_{sources.hosted}, offers_{&own_},
-          overrides_{sources.overrides}, hooks_{std::move(hooks)} {
+          own_{sources.offers}, hosted_{sources.hosted}, offers_{&own_}, hooks_{std::move(hooks)} {
     }
 
     /// Opens for `game` as its source has it, its own cover in `artwork`.
@@ -133,7 +132,6 @@ class CoverPickerController {
     artwork::CoverSource& hosted_;
     /// Which of the two serves the game open now.
     artwork::CoverSource* offers_;
-    const artwork::CoverOverrides& overrides_;
     Hooks hooks_;
     std::string gameId_;
     /// What the game's choice is kept under.

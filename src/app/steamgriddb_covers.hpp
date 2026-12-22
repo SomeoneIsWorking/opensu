@@ -1,6 +1,6 @@
 // steamgriddb_covers — SteamGridDB's covers on the shelf: the covers the player chose or that were
 // fitted in place of a game's own (`artwork::CoverOverrides`), the fitting of covers whose shape
-// the Home grid's square tiles would crop (`artwork::CoverFitter`), and "Choose artwork"
+// is not that of the home style's tiles (`artwork::CoverFitter`), and "Choose artwork"
 // (`CoverPickerController`), for games here and, through `lan::CoverDesk`, for the games a paired
 // guest picks on this host. The game's own cover stays on disk throughout.
 #pragma once
@@ -62,7 +62,8 @@ class SteamGridDbCovers {
                       const artwork::SteamGridDb& source, const artwork::ArtworkStore& store,
                       const Places& places, Hooks hooks);
 
-    /// A new catalog: its covers are checked against the Home grid's tiles.
+    /// A new catalog, or a home style of another tile shape: the covers are checked against its
+    /// tiles.
     void catalogChanged(const std::vector<library::Game>& games);
     /// Puts each shelf item's shown cover in place of its own.
     void apply(std::vector<library::ShelfItem>& shelf) const;
@@ -95,6 +96,10 @@ class SteamGridDbCovers {
   private:
     /// Shows game `id`'s cover as it stands.
     void show(const std::string& id);
+    /// The shape of the home style's tiles.
+    [[nodiscard]] artwork::CoverShape shape() const {
+        return shell_.home().coverShape();
+    }
     /// The cover shown for game `id` instead of its own; empty for none.
     [[nodiscard]] std::filesystem::path replaced(const std::string& id) const;
 

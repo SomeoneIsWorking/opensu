@@ -28,17 +28,18 @@ CoverFitter::~CoverFitter() {
     wake_.notify_all();
 }
 
-bool CoverFitter::wanted(const library::Game& game) const {
-    overrides_.forgetOtherFit(game.id, lookupKey(steamGridDbGameOf(game)));
+bool CoverFitter::wanted(const library::Game& game, CoverShape shape) const {
+    overrides_.forgetOtherFit(game.id, shape, lookupKey(steamGridDbGameOf(game)));
     const ArtworkStore::Clock::time_point now = ArtworkStore::Clock::now();
     return game.boxArt.empty() && (!game.artwork.empty() || store_.coverless(game, now)) &&
-           steamGridDb_.connected() && overrides_.wantsFit(game.id, now, library::dataId(game));
+           steamGridDb_.connected() &&
+           overrides_.wantsFit(game.id, shape, now, library::dataId(game));
 }
 
 void CoverFitter::request(const std::vector<library::Game>& games, CoverShape shape) {
     std::vector<Work> wantedNow;
     for (const library::Game& game : games) {
-        if (wanted(game)) {
+        if (wanted(game, shape)) {
             wantedNow.push_back({game, shape});
         }
     }
@@ -50,7 +51,7 @@ void CoverFitter::request(const std::vector<library::Game>& games, CoverShape sh
 }
 
 void CoverFitter::check(const library::Game& game, CoverShape shape) {
-    if (!wanted(game)) {
+    if (!wanted(game, shape)) {
         return;
     }
     {
@@ -116,10 +117,11 @@ void CoverFitter::run(const std::stop_token& stop) {
 
 CoverFitter::Outcome CoverFitter::fit(const Work& work, const std::stop_token& stop) {
     const library::Game& game = work.game;
-    const std::string seen = game.id + "\n" + game.artwork.string();
+    const std::tuple seen{game.id, game.artwork, work.shape};
     // A later request can queue a game again while its fit is under way.
     if (fits_.contains(seen) ||
-        !overrides_.wantsFit(game.id, ArtworkStore::Clock::now(), library::dataId(game))) {
+        !overrides_.wantsFit(game.id, work.shape, ArtworkStore::Clock::now(),
+                             library::dataId(game))) {
         return Outcome::Next;
     }
     std::string error;
@@ -163,17 +165,17 @@ CoverFitter::Outcome CoverFitter::fit(const Work& work, const std::stop_token& s
             lucent::warn("artwork", "{}: {}: {}", game.id, candidate.url, bytes.error());
             return Outcome::Next;
         }
-        if (!overrides_.fit(game.id, *bytes, lookupKey(lookup), error)) {
+        if (!overrides_.fit(game.id, work.shape, *bytes, lookupKey(lookup), error)) {
             lucent::warn("artwork", "{}", error);
             return Outcome::Stop;
         }
         lucent::info("artwork", "{}: fitted SteamGridDB cover {} ({}x{})", game.id, candidate.id,
                      candidate.width, candidate.height);
         const std::lock_guard lock{mutex_};
-        done_.push_back({game.id, overrides_.shown(game.id, library::dataId(game))});
+        done_.push_back({game.id, overrides_.shown(game, work.shape)});
         return Outcome::Next;
     }
-    overrides_.recordFitMiss(game.id, lookupKey(lookup));
+    overrides_.recordFitMiss(game.id, work.shape, lookupKey(lookup));
     return Outcome::Next;
 }
 

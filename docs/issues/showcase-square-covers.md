@@ -21,4 +21,7 @@ there, unused.
 
 Fix: a home style says the shape of its tiles; a fitted cover is used only in a style of its shape, and looked
 for in the shape the style has. The player's own choice stays in every style. A cover that still does not match
-fills the tile when little is cut away, else stands whole on a plain card, never on a blurred copy.
+fills the tile when little is cut away, else stands whole on a plain card.
+
+Added by the player the same day: the blurred copy can stay as a choice, on the Channel tiles too, but off by
+default. So it is one Appearance setting for every style.
