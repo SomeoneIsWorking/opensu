@@ -294,15 +294,15 @@ void aDragScrollsTheCovers() {
 
 void theLineSaysWhereTheGamesAreFrom() {
     const ui::Crumb library{.label = "Library", .tab = {Section::Library}};
-    const auto every = ui::wallTitle({library});
+    const auto every = ui::placeTitle({library});
     expect(every && every->place == "All games", "Library shows every game");
-    const auto store = ui::wallTitle({library,
-                                      {.label = "GOG", .kind = ui::CrumbKind::Folder},
-                                      {.label = "Installed", .kind = ui::CrumbKind::Filter}});
+    const auto store = ui::placeTitle({library,
+                                       {.label = "GOG", .kind = ui::CrumbKind::Folder},
+                                       {.label = "Installed", .kind = ui::CrumbKind::Filter}});
     expect(store && store->place == "GOG" && store->filter == "Installed",
            "an open folder by its name, with what narrows it");
-    expect(!ui::wallTitle({{.label = "Settings", .kind = ui::CrumbKind::Settings}}) &&
-               !ui::wallTitle({}),
+    expect(!ui::placeTitle({{.label = "Settings", .kind = ui::CrumbKind::Settings}}) &&
+               !ui::placeTitle({}),
            "a page's own trail says nothing of the covers");
     expect(ui::groupedCount(7) == "7" && ui::groupedCount(1062) == "1,062" &&
                ui::groupedCount(1234567) == "1,234,567",
@@ -310,15 +310,15 @@ void theLineSaysWhereTheGamesAreFrom() {
 }
 
 void thePlacesFollowTheLibrary() {
-    const std::vector<ui::WallPlace> all = ui::wallPlaces({}, places(), true);
+    const std::vector<ui::HomePlace> all = ui::homePlaces({}, places(), true);
     const auto named = [&all](std::string_view label) {
-        return std::ranges::find(all, label, &ui::WallPlace::label);
+        return std::ranges::find(all, label, &ui::HomePlace::label);
     };
     expect(named("Steam")->under == named("Stores")->id && named("Steam")->count == "1,062",
            "a store under the stores, with its games");
     expect(named("Game Boy")->under == named("Consoles")->id, "a console under the consoles");
     expect(named("Guide menu") != all.end() && named("Guide menu")->foot, "the Guide for a finger");
-    const std::vector<ui::WallPlace> bare = ui::wallPlaces({}, {}, false);
+    const std::vector<ui::HomePlace> bare = ui::homePlaces({}, {}, false);
     expect(bare.size() == 1 && bare.front().press.kind == Kind::Settings,
            "no group without anything in it");
 }

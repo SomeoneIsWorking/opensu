@@ -1,7 +1,8 @@
-// steam_tags — the store tags of the Steam games openSU shows, most voted first, as Steam's
-// public `GetItems` gives them, and the tags' names from its `GetTagList`, asked in the background
-// and kept in a file between runs. Auto's touch layout reads a game's genre from them, and the
-// automatic folders hold the games carrying a tag (`Game::tags`).
+// steam_facts — what Steam's public `GetItems` says of the Steam games openSU shows: their store
+// tags, most voted first, who made them and when they came out; and the tags' names from its
+// `GetTagList`. Asked in the background and kept in a file between runs. Auto's touch layout reads
+// a game's genre from the tags, the automatic folders hold the games carrying one (`Game::tags`),
+// and a game's page says its maker and year.
 #pragma once
 
 #include <atomic>
@@ -22,25 +23,36 @@
 
 namespace opensu::library {
 
-class SteamTags {
+class SteamFacts {
   public:
-    /// Kept in `file`, asked of the `GetItems` at `itemsApi` and the `GetTagList` at `tagListApi`.
-    SteamTags(std::filesystem::path file, std::string itemsApi, std::string tagListApi);
-    ~SteamTags();
-    SteamTags(const SteamTags&) = delete;
-    SteamTags& operator=(const SteamTags&) = delete;
-    SteamTags(SteamTags&&) = delete;
-    SteamTags& operator=(SteamTags&&) = delete;
+    struct App {
+        /// Most voted first.
+        std::vector<std::uint32_t> tags{};
+        /// Empty when Steam names none.
+        std::string developer{};
+        /// 0 when it has no date.
+        int year{0};
 
-    /// Asks for the tags of every app of `games` not known yet, and for the tags' names once.
+        bool operator==(const App&) const = default;
+    };
+
+    /// Kept in `file`, asked of the `GetItems` at `itemsApi` and the `GetTagList` at `tagListApi`.
+    SteamFacts(std::filesystem::path file, std::string itemsApi, std::string tagListApi);
+    ~SteamFacts();
+    SteamFacts(const SteamFacts&) = delete;
+    SteamFacts& operator=(const SteamFacts&) = delete;
+    SteamFacts(SteamFacts&&) = delete;
+    SteamFacts& operator=(SteamFacts&&) = delete;
+
+    /// Asks for the facts of every app of `games` not known yet, and for the tags' names once.
     void want(const std::vector<Game>& games);
-    /// `app`'s tags, most voted first; nothing until they arrived.
-    [[nodiscard]] std::optional<std::vector<std::uint32_t>> of(std::uint32_t app) const;
-    /// Sets each Steam game's `tags` to those known.
+    /// What is known of `app`; nothing until it arrived.
+    [[nodiscard]] std::optional<App> of(std::uint32_t app) const;
+    /// Sets each Steam game's `tags`, `developer` and `releaseYear` to those known.
     void apply(std::vector<Game>& games) const;
     /// Every tag's name by its id; empty until they arrived.
     [[nodiscard]] std::map<std::uint32_t, std::string> names() const;
-    /// Grows each time tags or names arrive.
+    /// Grows each time facts or names arrive.
     [[nodiscard]] std::uint64_t arrivals() const noexcept {
         return arrivals_.load();
     }
@@ -57,7 +69,7 @@ class SteamTags {
     net::WebClient web_;
     mutable std::mutex mutex_;
     std::condition_variable_any wake_;
-    std::map<std::uint32_t, std::vector<std::uint32_t>> known_;
+    std::map<std::uint32_t, App> known_;
     std::map<std::uint32_t, std::string> names_;
     std::set<std::uint32_t> wanted_;
     /// The names are asked for: once a run while none are known.

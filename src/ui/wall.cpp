@@ -119,14 +119,14 @@ void Wall::setPlaces(const Places& places) {
 }
 
 void Wall::placesChanged() {
-    std::vector<WallPlace> all = wallPlaces(tabs_, places_, touch_.touching);
-    std::string shown = wallPlaceShown(all, tab_, places_);
+    std::vector<HomePlace> all = homePlaces(tabs_, places_, touch_.touching);
+    std::string shown = homePlaceShown(all, tab_, places_);
     sidebar_.setPlaces(std::move(all), std::move(shown));
     ++revision_;
 }
 
 void Wall::setTrail(const Trail& trail) {
-    std::optional<WallTitle> title = wallTitle(trail);
+    std::optional<PlaceTitle> title = placeTitle(trail);
     if (!title) {
         return;
     }
@@ -380,7 +380,7 @@ bool Wall::atPlaceTop() const {
 
 HomeStyle::Press Wall::pressed() const {
     if (zone_ == Zone::Sidebar) {
-        const WallPlace* place = sidebar_.focused();
+        const HomePlace* place = sidebar_.focused();
         // The place shown already only takes the focus back to its covers.
         const bool there = sidebar_.focusedIsShown() && atPlaceTop();
         return place == nullptr || there ? Press{Kind::Nothing} : place->press;
@@ -404,7 +404,7 @@ HomeStyle::Press Wall::pressed() const {
 
 void Wall::pressFocused() {
     if (zone_ == Zone::Sidebar) {
-        const WallPlace* place = sidebar_.focused();
+        const HomePlace* place = sidebar_.focused();
         if (place != nullptr && place->group) {
             sidebar_.toggleGroup();
             ++revision_;
@@ -534,7 +534,7 @@ void Wall::print(gpu2d::ui::PrintContext& context) const {
     context.out.add(scroll_.value());
     context.out.add(sidebar_.openness());
     context.out.add(sidebar_.scroll());
-    if (const WallPlace* place = sidebar_.focused()) {
+    if (const HomePlace* place = sidebar_.focused()) {
         context.out.add(std::string_view{place->id});
     }
     if (animating()) {

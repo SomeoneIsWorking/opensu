@@ -1,6 +1,7 @@
-#include "library/steam_tags.hpp"
+#include "library/steam_facts.hpp"
 
 #include <charconv>
+#include <chrono>
 #include <iterator>
 #include <stdexcept>
 #include <utility>
@@ -20,7 +21,7 @@ using nlohmann::json;
 /// Apps asked of `GetItems` at once.
 constexpr std::size_t batch = 50;
 struct Kept {
-    std::map<std::uint32_t, std::vector<std::uint32_t>> apps;
+    std::map<std::uint32_t, SteamFacts::App> apps;
     std::map<std::uint32_t, std::string> names;
 };
 
@@ -37,21 +38,28 @@ Kept load(const std::filesystem::path& file) {
     const json document = text ? json::parse(*text, nullptr, false) : json{};
     if (!document.is_object() || document.value("tagCount", 0) != steam_items::tagCount ||
         !document.contains("apps") || !document["apps"].is_object()) {
-        lucent::info("library", "Steam tags in {} are of an older kind; asking again",
+        lucent::info("library", "Steam facts in {} are of an older kind; asking again",
                      file.string());
         return kept;
     }
-    for (const auto& [app, tags] : document["apps"].items()) {
+    for (const auto& [app, facts] : document["apps"].items()) {
         const std::optional<std::uint32_t> number = steamAppNumber(app);
-        if (!number || !tags.is_array()) {
+        if (!number || !facts.is_object()) {
             continue;
         }
-        std::vector<std::uint32_t>& known = kept.apps[*number];
-        for (const json& tag : tags) {
+        SteamFacts::App known;
+        for (const json& tag : facts.value("tags", json::array())) {
             if (tag.is_number_unsigned()) {
-                known.push_back(tag.get<std::uint32_t>());
+                known.tags.push_back(tag.get<std::uint32_t>());
             }
         }
+        if (const json developer = facts.value("developer", json{}); developer.is_string()) {
+            known.developer = developer.get<std::string>();
+        }
+        if (const json year = facts.value("year", json{}); year.is_number_integer()) {
+            known.year = year.get<int>();
+        }
+        kept.apps.emplace(*number, std::move(known));
     }
     if (const auto names = document.find("names"); names != document.end() && names->is_object()) {
         for (const auto& [id, name] : names->items()) {
@@ -65,9 +73,19 @@ Kept load(const std::filesystem::path& file) {
     return kept;
 }
 
+/// The year of `released`, in seconds since the epoch; 0 for none.
+int yearOf(std::int64_t released) {
+    if (released == 0) {
+        return 0;
+    }
+    const std::chrono::sys_seconds at{std::chrono::seconds{released}};
+    return static_cast<int>(
+        std::chrono::year_month_day{std::chrono::floor<std::chrono::days>(at)}.year());
+}
+
 } // namespace
 
-SteamTags::SteamTags(std::filesystem::path file, std::string itemsApi, std::string tagListApi)
+SteamFacts::SteamFacts(std::filesystem::path file, std::string itemsApi, std::string tagListApi)
     : file_{std::move(file)}, itemsApi_{std::move(itemsApi)}, tagListApi_{std::move(tagListApi)} {
     Kept kept = load(file_);
     known_ = std::move(kept.apps);
@@ -77,11 +95,11 @@ SteamTags::SteamTags(std::filesystem::path file, std::string itemsApi, std::stri
     }};
 }
 
-SteamTags::~SteamTags() {
+SteamFacts::~SteamFacts() {
     worker_.request_stop();
 }
 
-void SteamTags::want(const std::vector<Game>& games) {
+void SteamFacts::want(const std::vector<Game>& games) {
     bool added = false;
     {
         const std::lock_guard lock{mutex_};
@@ -101,28 +119,31 @@ void SteamTags::want(const std::vector<Game>& games) {
     }
 }
 
-std::optional<std::vector<std::uint32_t>> SteamTags::of(std::uint32_t app) const {
+std::optional<SteamFacts::App> SteamFacts::of(std::uint32_t app) const {
     const std::lock_guard lock{mutex_};
     const auto found = known_.find(app);
     return found == known_.end() ? std::nullopt : std::optional{found->second};
 }
 
-void SteamTags::apply(std::vector<Game>& games) const {
+void SteamFacts::apply(std::vector<Game>& games) const {
     const std::lock_guard lock{mutex_};
     for (Game& game : games) {
         if (const std::optional<std::uint32_t> app = steamAppOf(game)) {
             const auto found = known_.find(*app);
-            game.tags = found == known_.end() ? std::vector<std::uint32_t>{} : found->second;
+            const App facts = found == known_.end() ? App{} : found->second;
+            game.tags = facts.tags;
+            game.developer = facts.developer;
+            game.releaseYear = facts.year;
         }
     }
 }
 
-std::map<std::uint32_t, std::string> SteamTags::names() const {
+std::map<std::uint32_t, std::string> SteamFacts::names() const {
     const std::lock_guard lock{mutex_};
     return names_;
 }
 
-void SteamTags::fetchNames(const std::stop_token& stop) {
+void SteamFacts::fetchNames(const std::stop_token& stop) {
     const net::Result<std::string> answer = web_.get(stop, steam_items::tagListUrl(tagListApi_));
     if (!answer) {
         lucent::warn("library", "Steam tag names: {}", answer.error());
@@ -143,7 +164,7 @@ void SteamTags::fetchNames(const std::stop_token& stop) {
     save();
 }
 
-void SteamTags::run(const std::stop_token& stop) {
+void SteamFacts::run(const std::stop_token& stop) {
     while (!stop.stop_requested()) {
         std::vector<std::uint32_t> apps;
         bool names = false;
@@ -171,24 +192,25 @@ void SteamTags::run(const std::stop_token& stop) {
             web_.get(stop, steam_items::itemsUrl(apps, itemsApi_));
         if (!answer) {
             // Asked again at the next `want`.
-            lucent::warn("library", "Steam tags: {}", answer.error());
+            lucent::warn("library", "Steam facts: {}", answer.error());
             continue;
         }
         std::vector<steam_items::Item> items;
         try {
             items = steam_items::parseItems(*answer);
         } catch (const std::runtime_error& error) {
-            lucent::warn("library", "Steam tags: {}", error.what());
+            lucent::warn("library", "Steam facts: {}", error.what());
             continue;
         }
         {
             const std::lock_guard lock{mutex_};
             for (const std::uint32_t app : apps) {
-                // An app Steam no longer lists has none, and is not asked again.
+                // Nothing is known of an app Steam no longer lists, and it is not asked again.
                 known_[app] = {};
             }
             for (const steam_items::Item& item : items) {
-                known_[item.app] = item.tags;
+                known_[item.app] = App{
+                    .tags = item.tags, .developer = item.developer, .year = yearOf(item.released)};
             }
         }
         ++arrivals_;
@@ -196,13 +218,14 @@ void SteamTags::run(const std::stop_token& stop) {
     }
 }
 
-void SteamTags::save() const {
+void SteamFacts::save() const {
     json apps = json::object();
     json names = json::object();
     {
         const std::lock_guard lock{mutex_};
-        for (const auto& [app, tags] : known_) {
-            apps[std::to_string(app)] = tags;
+        for (const auto& [app, facts] : known_) {
+            apps[std::to_string(app)] = {
+                {"tags", facts.tags}, {"developer", facts.developer}, {"year", facts.year}};
         }
         for (const auto& [id, name] : names_) {
             names[std::to_string(id)] = name;
@@ -212,7 +235,7 @@ void SteamTags::save() const {
                         {"apps", std::move(apps)},
                         {"names", std::move(names)}};
     if (std::string error; !fileio::writeWhole(file_, document.dump() + "\n", error)) {
-        lucent::warn("library", "Steam tags cannot be kept: {}", error);
+        lucent::warn("library", "Steam facts cannot be kept: {}", error);
     }
 }
 

@@ -30,7 +30,7 @@ The player, 2026-12-08 (Fedora desktop):
 ## What exists
 
 - `Game::favourite` (`src/library/game.hpp`).
-- Steam store tags for Steam games (`src/library/steam_tags.*`), most voted first.
+- Steam store tags for Steam games (`src/library/steam_facts.*`), most voted first.
 
 ## Decided
 
@@ -137,7 +137,7 @@ automatic folders are folders of the same kind. Each one is filled by a rule as 
 
 - A rule is `tag:<id>`, which holds every game carrying that tag, or `favourite`, Favourites' rule.
 - Tags:
-  - Steam games: the store tags `SteamTags` already fetches. Their names come from Steam's public
+  - Steam games: the store tags `SteamFacts` already fetches. Their names come from Steam's public
     tag list (`IStoreService/GetTagList`), fetched and kept by the same owner.
   - Other games: the tags the game manifest gives them, once the manifest exists
     (`docs/ideas.md`, the manifest).
@@ -192,7 +192,7 @@ probe, `tabs` in `/state`). On a hidden run:
 ### Phase 3, shown 2026-12-08 (Fedora, hidden run)
 
 Built from Steam's store tags: `GetItems` is asked for 20 tags a game (8 left Local Co-Op out of
-many co-op games), `GetTagList` names them (`SteamTags`), `Game::tags` carries them and each is a
+many co-op games), `GetTagList` names them (`SteamFacts`), `Game::tags` carries them and each is a
 `tag:<id>` rule of the game's slot. Library's Add page has New automatic folder; the `/folder/pick`
 probe picks a row of a folder page. On a hidden run on this PC's library:
 

@@ -120,7 +120,7 @@ int main() try {
 
     const fs::path legendary = writeStub(dir, "legendary", R"(echo "log line" >&2
 case "$1" in
-list) echo '[{"app_name":"Fortnite","app_title":"Fortnite","metadata":{"keyImages":[
+list) echo '[{"app_name":"Fortnite","app_title":"Fortnite","metadata":{"developer":"Epic Games","keyImages":[
                 {"type":"Thumbnail","url":"https://cdn.example/fn-thumb.jpg"},
                 {"type":"DieselGameBox","url":"https://cdn.example/fn-wide.jpg"},
                 {"type":"DieselGameBoxTall","url":"https://cdn.example/fn-tall.jpg"}]}},
@@ -153,6 +153,8 @@ esac
            "the thumbnail is the last resort and a logo is never used");
     expect(fortnite->heroUrl == "https://cdn.example/fn-wide.jpg" && fortnite->logoUrl.empty(),
            "the wide box is its wide art");
+    expect(fortnite->developer == "Epic Games" && owned->developer.empty(),
+           "the metadata names its maker, or nobody does");
     expect(owned->logoUrl == "https://cdn.example/logo.png" && owned->heroUrl.empty(),
            "and the box's logo its logo");
     const Game* spaced = find(games, "epic:Spaced");

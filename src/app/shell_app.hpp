@@ -104,7 +104,7 @@
 #include "library/lossless_scaling.hpp"
 #include "library/romset_convert.hpp"
 #include "library/shelf.hpp"
-#include "library/steam_tags.hpp"
+#include "library/steam_facts.hpp"
 #include "library_additions.hpp"
 #include "loop_cost.hpp"
 #include "loop_rest.hpp"
@@ -682,13 +682,13 @@ class ShellApp final {
     artwork::ArtworkFetcher artworkFetcher_{artworkStore_, artwork::RemoteSources::of(environment_),
                                             library::roms::NameDb::under(environment_.cacheDir),
                                             &steamGridDb_};
-    /// The Steam games' store tags, whose genre Auto's touch layout follows and which fill the
-    /// automatic folders.
-    library::SteamTags steamTags_{environment_.dataDir / "steam-tags.json",
-                                  artwork::RemoteSources::of(environment_).steamItems,
-                                  artwork::RemoteSources::of(environment_).steamTagList};
-    /// `steamTags_.arrivals()` when the games last took their tags.
-    std::uint64_t tagsApplied_{0};
+    /// What Steam says of its games: the store tags, whose genre Auto's touch layout follows and
+    /// which fill the automatic folders, and who made a game and when.
+    library::SteamFacts steamFacts_{environment_.dataDir / "steam-tags.json",
+                                    artwork::RemoteSources::of(environment_).steamItems,
+                                    artwork::RemoteSources::of(environment_).steamTagList};
+    /// `steamFacts_.arrivals()` when the games last took what it knows.
+    std::uint64_t factsApplied_{0};
     /// The UI sounds, played from the loop's input handling.
     audio::SdlSoundPlayer sounds_;
     /// Whose sounds `sounds_` holds, as the preferences choose.
@@ -926,7 +926,7 @@ class ShellApp final {
                                     },
                                 .tags =
                                     [this] {
-                                        return library::tagCounts(games_, steamTags_.names());
+                                        return library::tagCounts(games_, steamFacts_.names());
                                     }}};
     ContextMenuController contextMenu_{
         shell_.screens().navigator(), shell_.screens().images(), sounds_,

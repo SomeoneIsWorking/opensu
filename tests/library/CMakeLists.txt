@@ -276,11 +276,11 @@ target_compile_definitions(visual_presets_test PRIVATE OPENSU_ASSETS_DIR="${CMAK
 opensu_warnings(visual_presets_test)
 add_test(NAME visual_presets COMMAND visual_presets_test)
 
-add_executable(steam_tags_test steam_tags_test.cpp)
-target_link_libraries(steam_tags_test PRIVATE opensu::library opensu::setting_layers lucent::lucent)
-target_compile_definitions(steam_tags_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
-opensu_warnings(steam_tags_test)
-add_test(NAME steam_tags COMMAND steam_tags_test)
+add_executable(steam_facts_test steam_facts_test.cpp)
+target_link_libraries(steam_facts_test PRIVATE opensu::library opensu::setting_layers lucent::lucent)
+target_compile_definitions(steam_facts_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+opensu_warnings(steam_facts_test)
+add_test(NAME steam_facts COMMAND steam_facts_test)
 
 add_executable(player_folders_test player_folders_test.cpp)
 target_link_libraries(player_folders_test PRIVATE opensu::library)

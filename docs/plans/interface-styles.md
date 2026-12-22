@@ -235,3 +235,7 @@ Home layout, Pin navigation bar) show with it alone, and Icon size with it and, 
 - 2026-12-23: iiSU's style is as it was before the seam: ten pages each at 1280 x 800 and 1920 x 1080 on
   the Ally's library, from this build and from 054b41f01^, differ in the clock, the badges beside it and
   how far the focus ring has turned, and in Channels in the tiles' body, plain now (422).
+- 2026-12-23: Split is begun. The drawing's line under the title has who made the game and when, which
+  openSU did not know: Steam says both of its games (`SteamFacts`, in the request its tags come
+  with) and Epic's metadata names the maker. A GOG game and a ROM not matched to a Steam app show
+  neither.

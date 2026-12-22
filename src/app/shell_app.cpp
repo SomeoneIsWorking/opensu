@@ -441,10 +441,10 @@ void ShellApp::serviceCatalog() {
     }
     if (std::optional<library::CatalogSnapshot> snapshot = catalogLoader_.take()) {
         applyCatalog(std::move(*snapshot));
-    } else if (const std::uint64_t arrived = steamTags_.arrivals(); arrived != tagsApplied_) {
-        // The automatic folders take the tags that came.
-        tagsApplied_ = arrived;
-        steamTags_.apply(games_);
+    } else if (const std::uint64_t arrived = steamFacts_.arrivals(); arrived != factsApplied_) {
+        // The automatic folders take the tags that came, a game its maker and year.
+        factsApplied_ = arrived;
+        steamFacts_.apply(games_);
         refreshShelf();
     }
 }
@@ -481,8 +481,8 @@ void ShellApp::applyCatalog(library::CatalogSnapshot snapshot) {
     games_ = std::move(snapshot.games);
     ++catalogRevision_;
     prefixUpdates_.look();
-    tagsApplied_ = steamTags_.arrivals();
-    steamTags_.apply(games_);
+    factsApplied_ = steamFacts_.arrivals();
+    steamFacts_.apply(games_);
     preferences_.values().versionDefaults.apply(games_);
     library::markCopies(games_);
     sources_ = std::move(snapshot.sources);
@@ -541,7 +541,7 @@ void ShellApp::requestArtwork() {
     // The iiSU file placed serves the sounds too.
     interfaceSounds_.apply(chosen, interfaceThemeSettings_.current());
     artworkFetcher_.request(games_, shell_.home().wideArt());
-    steamTags_.want(games_);
+    steamFacts_.want(games_);
     delivery_.restart();
 }
 
@@ -1130,8 +1130,8 @@ void ShellApp::handlePointer() {
         remoteTouch_->sized(settings::resolveTouchSize(gameSettings_.layers(), keys));
         std::optional<settings::TouchLayout> genre;
         if (const std::optional<std::uint32_t> app = library::steamAppOf(remotePlay_.game())) {
-            if (const auto tags = steamTags_.of(*app)) {
-                genre = settings::touchLayoutOfTags(*tags);
+            if (const auto facts = steamFacts_.of(*app)) {
+                genre = settings::touchLayoutOfTags(facts->tags);
             }
         }
         const settings::TouchLayoutPick layout =

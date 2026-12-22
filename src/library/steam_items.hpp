@@ -1,6 +1,6 @@
 // steam_items — what Steam's public `IStoreBrowseService/GetItems` says of an app, keyless: its
-// name, type, purchase option, store tags and art; and the store tags' names, from the public
-// `IStoreService/GetTagList`. An app's art lives under hashed paths this answer alone
+// name, type, purchase option, store tags, maker, release and art; and the store tags' names, from
+// the public `IStoreService/GetTagList`. An app's art lives under hashed paths this answer alone
 // gives; the plain `steam/apps/<id>/` CDN paths 404 for apps that have them.
 #pragma once
 
@@ -48,6 +48,11 @@ struct Item {
     std::int64_t freeToKeepEnds{0};
     /// Its store tags' ids, most voted first, at most `tagCount`.
     std::vector<std::uint32_t> tags{};
+    /// The first developer it names; empty for none.
+    std::string developer{};
+    /// When the game first came out, or else when Steam released it, in seconds since the epoch;
+    /// 0 for neither.
+    std::int64_t released{0};
 
     bool operator==(const Item&) const = default;
 };

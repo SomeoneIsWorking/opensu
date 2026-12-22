@@ -6,7 +6,7 @@
 
 #include "gpu2d/ui/text_fit.hpp"
 
-#include "control_mark.hpp"
+#include "place_mark.hpp"
 #include "round_shape.hpp"
 #include "wall_layout.hpp"
 
@@ -45,10 +45,10 @@ void WallSidebar::setFrame(const Frame& frame) {
     scroll_.snap(std::clamp(scroll_.target(), 0.0f, mostScroll(open_.value())));
 }
 
-void WallSidebar::setPlaces(std::vector<WallPlace> places, std::string shown) {
+void WallSidebar::setPlaces(std::vector<HomePlace> places, std::string shown) {
     places_ = std::move(places);
     shown_ = std::move(shown);
-    if (std::ranges::find(places_, focus_, &WallPlace::id) == places_.end()) {
+    if (std::ranges::find(places_, focus_, &HomePlace::id) == places_.end()) {
         focus_ = shown_;
     }
     scroll_.snap(std::clamp(scroll_.target(), 0.0f, mostScroll(open_.value())));
@@ -60,7 +60,7 @@ void WallSidebar::enter() {
     }
     within_ = true;
     focus_ = shown_;
-    const auto shown = std::ranges::find(places_, shown_, &WallPlace::id);
+    const auto shown = std::ranges::find(places_, shown_, &HomePlace::id);
     group_ = shown == places_.end() ? std::string{} : shown->under;
     open_.retarget(1.0f);
     keepInView(focus_);
@@ -69,12 +69,12 @@ void WallSidebar::enter() {
 void WallSidebar::leave() {
     within_ = false;
     open_.retarget(0.0f);
-    const auto shown = std::ranges::find(places_, shown_, &WallPlace::id);
+    const auto shown = std::ranges::find(places_, shown_, &HomePlace::id);
     keepInView(shown == places_.end() || shown->under.empty() ? shown_ : shown->under);
 }
 
-const WallPlace* WallSidebar::focused() const {
-    const auto at = std::ranges::find(places_, focus_, &WallPlace::id);
+const HomePlace* WallSidebar::focused() const {
+    const auto at = std::ranges::find(places_, focus_, &HomePlace::id);
     return at == places_.end() ? nullptr : &*at;
 }
 
@@ -83,8 +83,8 @@ bool WallSidebar::focusedIsShown() const {
 }
 
 std::size_t WallSidebar::indexOf(std::string_view id) const {
-    const std::vector<const WallPlace*> all = listed();
-    const auto at = std::ranges::find(all, id, [](const WallPlace* place) {
+    const std::vector<const HomePlace*> all = listed();
+    const auto at = std::ranges::find(all, id, [](const HomePlace* place) {
         return std::string_view{place->id};
     });
     return at == all.end() ? 0 : static_cast<std::size_t>(at - all.begin());
@@ -96,7 +96,7 @@ bool WallSidebar::move(int by) {
 }
 
 bool WallSidebar::focus(std::size_t index) {
-    const std::vector<const WallPlace*> all = listed();
+    const std::vector<const HomePlace*> all = listed();
     if (index >= all.size() || (within_ && all[index]->id == focus_)) {
         return false;
     }
@@ -108,17 +108,17 @@ bool WallSidebar::focus(std::size_t index) {
 }
 
 void WallSidebar::toggleGroup() {
-    const WallPlace* place = focused();
+    const HomePlace* place = focused();
     if (place != nullptr && place->group) {
         group_ = group_ == place->id ? std::string{} : place->id;
         keepInView(focus_);
     }
 }
 
-std::vector<const WallPlace*> WallSidebar::listed() const {
-    std::vector<const WallPlace*> out;
+std::vector<const HomePlace*> WallSidebar::listed() const {
+    std::vector<const HomePlace*> out;
     out.reserve(places_.size());
-    for (const WallPlace& place : places_) {
+    for (const HomePlace& place : places_) {
         // They stay until it has closed, folding up as it does.
         if (place.under.empty() || (place.under == group_ && (within_ || open_.value() > 0.0f))) {
             out.push_back(&place);
@@ -135,14 +135,14 @@ Rect WallSidebar::body(float open) const {
 
 std::vector<Rect> WallSidebar::boxes(float open) const {
     const float unit = frame_.unit;
-    const std::vector<const WallPlace*> all = listed();
+    const std::vector<const HomePlace*> all = listed();
     const Rect whole = body(open);
     // A narrow window's slides in from the edge whole.
     const float width = frame_.narrow ? (openWidth - 2.0f * boxInset) * unit
                                       : whole.right() - frame_.left - 2.0f * boxInset * unit;
     const float x = frame_.narrow ? whole.right() - (openWidth - boxInset) * unit
                                   : frame_.left + boxInset * unit;
-    const auto feet = static_cast<float>(std::ranges::count_if(all, [](const WallPlace* place) {
+    const auto feet = static_cast<float>(std::ranges::count_if(all, [](const HomePlace* place) {
         return place->foot;
     }));
     float y = frame_.top + listTop * unit;
@@ -150,7 +150,7 @@ std::vector<Rect> WallSidebar::boxes(float open) const {
                  (footBottom + feet * boxSize + (feet - 1.0f) * boxGap) * unit;
     std::vector<Rect> out;
     out.reserve(all.size());
-    for (const WallPlace* place : all) {
+    for (const HomePlace* place : all) {
         const bool under = !place->under.empty();
         const float height = (under ? underSize * open : boxSize) * unit;
         float& at = place->foot ? foot : y;
@@ -161,7 +161,7 @@ std::vector<Rect> WallSidebar::boxes(float open) const {
 }
 
 Rect WallSidebar::listArea(float open) const {
-    const std::vector<const WallPlace*> all = listed();
+    const std::vector<const HomePlace*> all = listed();
     const std::vector<Rect> at = boxes(open);
     float bottom = frame_.height;
     for (std::size_t i = 0; i < all.size(); ++i) {
@@ -174,7 +174,7 @@ Rect WallSidebar::listArea(float open) const {
 }
 
 float WallSidebar::mostScroll(float open) const {
-    const std::vector<const WallPlace*> all = listed();
+    const std::vector<const HomePlace*> all = listed();
     const std::vector<Rect> at = boxes(open);
     float end = 0.0f;
     for (std::size_t i = 0; i < all.size(); ++i) {
@@ -186,7 +186,7 @@ float WallSidebar::mostScroll(float open) const {
 }
 
 void WallSidebar::keepInView(std::string_view id) {
-    const std::vector<const WallPlace*> all = listed();
+    const std::vector<const HomePlace*> all = listed();
     const std::size_t index = indexOf(id);
     if (index >= all.size() || all[index]->foot) {
         return;
@@ -201,7 +201,7 @@ void WallSidebar::keepInView(std::string_view id) {
 }
 
 std::vector<Rect> WallSidebar::placed() const {
-    const std::vector<const WallPlace*> all = listed();
+    const std::vector<const HomePlace*> all = listed();
     std::vector<Rect> out = boxes(open_.value());
     for (std::size_t i = 0; i < all.size(); ++i) {
         if (!all[i]->foot) {
@@ -219,7 +219,7 @@ std::optional<std::size_t> WallSidebar::at(Point at) const {
     if (!covers(at)) {
         return std::nullopt;
     }
-    const std::vector<const WallPlace*> all = listed();
+    const std::vector<const HomePlace*> all = listed();
     const std::vector<Rect> boxes = placed();
     const Rect area = listArea(open_.value());
     const float reach = boxGap * 0.5f * frame_.unit;
@@ -262,7 +262,7 @@ void WallSidebar::paint(Canvas& canvas, const NightColours& colours, float alpha
     canvas.fillRect(onCanvas(whole),
                     withAlpha(mix(colours.ground, black, darker),
                               alpha * std::lerp(closedFill, openFill, open_.value())));
-    const std::vector<const WallPlace*> all = listed();
+    const std::vector<const HomePlace*> all = listed();
     const std::vector<Rect> boxes = placed();
     for (std::size_t i = 0; i < all.size(); ++i) {
         if (all[i]->foot) {
@@ -278,12 +278,12 @@ void WallSidebar::paint(Canvas& canvas, const NightColours& colours, float alpha
     }
 }
 
-void WallSidebar::paintPlace(Canvas& canvas, const WallPlace& place, const Rect& box,
+void WallSidebar::paintPlace(Canvas& canvas, const HomePlace& place, const Rect& box,
                              const NightColours& colours, float alpha) const {
     const float unit = frame_.unit;
     const float open = open_.value();
     // Closed, a group stands for the place under it that is shown.
-    const auto shown = std::ranges::find(places_, shown_, &WallPlace::id);
+    const auto shown = std::ranges::find(places_, shown_, &HomePlace::id);
     const bool chosen = place.id == shown_ || (place.group && !within_ && shown != places_.end() &&
                                                shown->under == place.id);
     const bool focused = within_ && place.id == focus_;
@@ -302,7 +302,8 @@ void WallSidebar::paintPlace(Canvas& canvas, const WallPlace& place, const Rect&
     }
     const Colour ink = withAlpha(chosen || focused ? white : restInk, alpha);
     const float markX = box.x + boxSize * 0.5f * unit;
-    paintMark(canvas, place, Point{markX, box.centreY()}, ink);
+    paintPlaceMark(canvas, PlaceMarks{icons_, consoleArt_}, place, Point{markX, box.centreY()},
+                   (place.under.empty() ? markSize : underMark) * unit, ink);
     if (open <= 0.0f) {
         return;
     }
@@ -324,33 +325,6 @@ void WallSidebar::paintPlace(Canvas& canvas, const WallPlace& place, const Rect&
     const float size = nameSize * unit;
     words(gpu2d::ui::fitted(text_, place.label, room, size),
           Point{box.x + (boxSize + nameGap) * unit, box.centreY()}, size, withAlpha(ink, open));
-}
-
-void WallSidebar::paintMark(Canvas& canvas, const WallPlace& place, Point centre,
-                            Colour ink) const {
-    const float size = (place.under.empty() ? markSize : underMark) * frame_.unit;
-    if (place.lines) {
-        paintMenuLines(canvas, centre, size, ink);
-        return;
-    }
-    if (!place.console.empty()) {
-        const auto pixels = static_cast<int>(std::lround(size));
-        if (const gpu2d::Texture* glyph = consoleArt_.glyph(place.console, pixels)) {
-            const auto width = std::max(static_cast<float>(glyph->width()), 1.0f);
-            const auto height = std::max(static_cast<float>(glyph->height()), 1.0f);
-            const float fit = std::min(size / width, size / height);
-            canvas.image(glyph->view(), wholeOf(*glyph),
-                         gpu2d::Rect{centre.x - width * fit * 0.5f, centre.y - height * fit * 0.5f,
-                                     width * fit, height * fit},
-                         ink);
-            return;
-        }
-        paintIconMark(canvas, icons_, Icon::QuickGamepad, centre, size, ink);
-        return;
-    }
-    if (place.icon) {
-        paintIconMark(canvas, icons_, *place.icon, centre, size, ink);
-    }
 }
 
 } // namespace opensu::ui

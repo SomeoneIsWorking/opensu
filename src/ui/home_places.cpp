@@ -1,4 +1,4 @@
-#include "wall_places.hpp"
+#include "home_places.hpp"
 
 #include <algorithm>
 #include <utility>
@@ -17,8 +17,8 @@ std::string idOf(const library::Folder& folder) {
     return library::key(folder);
 }
 
-WallPlace tabPlace(const DockTab& tab) {
-    WallPlace place{.id = library::key(tab.tab), .label = tab.label, .press = {Kind::Tab, tab.tab}};
+HomePlace tabPlace(const DockTab& tab) {
+    HomePlace place{.id = library::key(tab.tab), .label = tab.label, .press = {Kind::Tab, tab.tab}};
     switch (tab.tab.section) {
     case library::Section::Home:
         place.icon = Icon::House;
@@ -33,8 +33,8 @@ WallPlace tabPlace(const DockTab& tab) {
     return place;
 }
 
-WallPlace folderPlace(const library::Folder& folder, std::size_t games) {
-    WallPlace place{.id = idOf(folder),
+HomePlace folderPlace(const library::Folder& folder, std::size_t games) {
+    HomePlace place{.id = idOf(folder),
                     .label = library::name(folder),
                     .count = groupedCount(games),
                     .press = {.kind = Kind::Folder, .folder = folder}};
@@ -54,27 +54,27 @@ WallPlace folderPlace(const library::Folder& folder, std::size_t games) {
 
 } // namespace
 
-std::vector<WallPlace> wallPlaces(const std::vector<DockTab>& tabs, const HomeStyle::Places& places,
+std::vector<HomePlace> homePlaces(const std::vector<DockTab>& tabs, const HomeStyle::Places& places,
                                   bool touching) {
-    std::vector<WallPlace> out;
+    std::vector<HomePlace> out;
     out.reserve(tabs.size() + places.folders.size() + 4);
     for (const DockTab& tab : tabs) {
         out.push_back(tabPlace(tab));
     }
-    std::vector<WallPlace> consoles;
-    std::vector<WallPlace> stores;
+    std::vector<HomePlace> consoles;
+    std::vector<HomePlace> stores;
     for (const library::Folder& folder : places.folders) {
         const std::size_t games = std::visit(
             [](const auto& each) {
                 return each.games;
             },
             folder);
-        WallPlace place = folderPlace(folder, games);
+        HomePlace place = folderPlace(folder, games);
         if (place.under == consolesId) {
             consoles.push_back(std::move(place));
         } else if (place.under == storesId) {
             stores.push_back(std::move(place));
-        } else if (const auto tab = std::ranges::find(out, place.id, &WallPlace::id);
+        } else if (const auto tab = std::ranges::find(out, place.id, &HomePlace::id);
                    tab != out.end()) {
             tab->count = place.count;
         } else {
@@ -82,7 +82,7 @@ std::vector<WallPlace> wallPlaces(const std::vector<DockTab>& tabs, const HomeSt
         }
     }
     const auto group = [&out](std::string_view id, std::string label, Icon icon,
-                              std::vector<WallPlace> under) {
+                              std::vector<HomePlace> under) {
         if (!under.empty()) {
             out.push_back({.id = std::string{id},
                            .label = std::move(label),
@@ -109,23 +109,23 @@ std::vector<WallPlace> wallPlaces(const std::vector<DockTab>& tabs, const HomeSt
     return out;
 }
 
-std::string wallPlaceShown(const std::vector<WallPlace>& all, const library::Tab& tab,
+std::string homePlaceShown(const std::vector<HomePlace>& all, const library::Tab& tab,
                            const HomeStyle::Places& places) {
     if (tab.section != library::Section::Folder && !places.open.empty()) {
         std::string id = idOf(places.open.front());
-        if (std::ranges::find(all, id, &WallPlace::id) != all.end()) {
+        if (std::ranges::find(all, id, &HomePlace::id) != all.end()) {
             return id;
         }
     }
     return library::key(tab);
 }
 
-std::optional<WallTitle> wallTitle(const Trail& trail) {
+std::optional<PlaceTitle> placeTitle(const Trail& trail) {
     if (trail.empty() || trail.front().kind != CrumbKind::Section ||
         std::ranges::find(trail, CrumbKind::Page, &Crumb::kind) != trail.end()) {
         return std::nullopt;
     }
-    WallTitle title;
+    PlaceTitle title;
     for (const Crumb& crumb : trail) {
         if (crumb.kind == CrumbKind::Section) {
             title.place = crumb.tab.section == library::Section::Library ? std::string{everyGame}

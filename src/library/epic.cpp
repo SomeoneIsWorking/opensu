@@ -29,6 +29,7 @@ struct Owned {
     /// `asset_infos.<platform>.build_version`: the build Epic offers per platform.
     std::map<std::string, std::string, std::less<>> builds;
     bool cloudSaves{false};
+    std::string developer;
 };
 
 /// One installed title from `legendary list-installed --json`.
@@ -109,6 +110,12 @@ std::map<std::string, std::string, std::less<>> buildsOf(const json& entry) {
     return builds;
 }
 
+std::string developerOf(const json& entry) {
+    const json::json_pointer path{"/metadata/developer"};
+    return entry.contains(path) && entry.at(path).is_string() ? entry.at(path).get<std::string>()
+                                                              : std::string{};
+}
+
 std::vector<Owned> parseOwned(std::string_view output) {
     std::vector<Owned> owned;
     for (const json& entry : json::parse(output)) {
@@ -118,7 +125,8 @@ std::vector<Owned> parseOwned(std::string_view output) {
                               .heroUrl = keyImageUrl(entry, heroTypes),
                               .logoUrl = keyImageUrl(entry, logoTypes),
                               .builds = buildsOf(entry),
-                              .cloudSaves = cloudSavesOf(entry)});
+                              .cloudSaves = cloudSavesOf(entry),
+                              .developer = developerOf(entry)});
     }
     return owned;
 }
@@ -199,6 +207,7 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
         game.installed = install != installs.end();
         game.updateAvailable = game.installed && updateAvailable(title, install->second);
         game.cloudSaves = title.cloudSaves;
+        game.developer = title.developer;
         game.launch = LaunchSpec{.program = "legendary", .args = {"launch", title.appName}};
         game.windowsInstall =
             !windowsBuildsNative && game.installed && install->second.platform == "Windows";

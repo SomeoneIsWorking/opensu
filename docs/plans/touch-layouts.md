@@ -72,7 +72,7 @@ by hand until openSU has a Genesis system. Step 4 built: the Shooter's keys, mou
 swipe-to-aim as relative mouse motion through XTest; shown in a remote session from a tablet: the stick
 holds W A S D, Fire and Aim the mouse buttons, a swipe turns the view, and a finger on a control
 clicks nothing on the picture. Step 5 built: Steam's store tags kept per app
-(`library::SteamTags`, shown fetched and kept by a hidden openSU with Counter-Strike 2, whose
+(`library::SteamFacts`, shown fetched and kept by a hidden openSU with Counter-Strike 2, whose
 remote session on the tablet opened in the Shooter), and Auto
 picking Shooter, Racing or Platformer from them for a game in remote play. Epic, GOG and ROM games
 have no tags, so Auto keeps the console's own or the gamepad for them.

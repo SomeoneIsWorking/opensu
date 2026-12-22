@@ -1,4 +1,4 @@
-add_library(opensu_fileio STATIC atomic_write.cpp checked_bytes.cpp frame_record.cpp host_path.cpp
+add_library(opensu_fileio STATIC atomic_write.cpp checked_bytes.cpp folder_size.cpp frame_record.cpp host_path.cpp
     read_whole.cpp relative_path.cpp)
 add_library(opensu::fileio ALIAS opensu_fileio)
 if(WIN32)

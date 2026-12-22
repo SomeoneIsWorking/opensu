@@ -18,6 +18,7 @@
 
 #include "console_art.hpp"
 #include "cover_painter.hpp"
+#include "home_places.hpp"
 #include "home_style.hpp"
 #include "night_colours.hpp"
 #include "scene_art.hpp"
@@ -25,7 +26,6 @@
 #include "tile_motion.hpp"
 #include "vector_icon.hpp"
 #include "wall_layout.hpp"
-#include "wall_places.hpp"
 #include "wall_sidebar.hpp"
 
 namespace opensu::ui {
@@ -188,7 +188,7 @@ class Wall final : public HomeStyle {
     std::vector<DockTab> tabs_;
     library::Tab tab_{};
     Places places_;
-    WallTitle title_;
+    PlaceTitle title_;
     /// Whether a search's results show.
     bool searching_{false};
     std::string count_;

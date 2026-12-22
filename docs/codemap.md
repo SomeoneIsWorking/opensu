@@ -210,6 +210,7 @@ on the same rule.
 | `src/fileio/checked_bytes.*` | Reading a file nobody vouches for: every read bounds-checked, UTF-16 and single-byte text to UTF-8. |
 | `src/fileio/atomic_write.*` | Whole-file writes through a `.part` file and a rename |
 | `src/fileio/read_whole.*` | A file's bytes read whole (`readWhole`), or why not |
+| `src/fileio/folder_size.*` | How much the files under a folder take (`folderSize`), given up when a stop is asked for |
 | `src/fileio/host_path.*` | `pathOnHost`, the file a path written as text names here: UTF-8 on Windows, elsewhere Wine's `Z:` dropped and backslashes turned around; `pathInWine`, the reverse, which names a fumarole game's processes |
 | `src/fileio/relative_path.*` | `staysInside`, the one rule for a path another openSU or a share names: relative, `/`-separated, no drive, `\`, `.` or `..` step (save bundles' slots, ROM import's files) |
 | `src/fileio/little_endian.hpp` | Unsigned integers as little-endian bytes, read from and appended to byte strings: the Switch's file formats and remote play's packets |
@@ -337,7 +338,7 @@ on the same rule.
 | `src/library/shell_link.*` | A Windows `.lnk` read portably from its bytes (MS-SHLLINK): target, arguments, working folder, icon. |
 | `src/library/pe_resources.*` | A Windows program's resources, read portably and bounds-checked: the directory's type, name and language levels. |
 | `src/library/steam_items.*` | Steam's keyless `GetItems`: an app's name, type, offer, hashed art URLs and up to 20 store tags; `GetTagList`, the tags' names (`parseTagList`). |
-| `src/library/steam_tags.*` | The store tags of the Steam games shown, here or on another openSU (`steamAppOf`), most voted first: asked of `GetItems` in the background fifty apps at a time, with the tags' names once a run while none are kept, and kept in `<data>/steam-tags.json` (a file asked with another `tagCount` is asked again); `apply` sets `Game::tags`, which the shell does on each catalog and each arrival (`arrivals`), so the automatic folders fill as tags come; Auto's touch layout reads a genre from them (`settings::touchLayoutOfTags`) |
+| `src/library/steam_facts.*` | What Steam says of the Steam games shown, here or on another openSU (`steamAppOf`): the store tags, most voted first, the first developer and the year it came out; asked of `GetItems` in the background fifty apps at a time, with the tags' names once a run while none are kept, and kept in `<data>/steam-tags.json` (a file asked with another `tagCount`, or an app kept as tags alone, is asked again); `apply` sets `Game::tags`, `developer` and `releaseYear`, which the shell does on each catalog and each arrival (`arrivals`), so the automatic folders fill as tags come; Auto's touch layout reads a genre from the tags (`settings::touchLayoutOfTags`) |
 | `src/library/game_identify.*` | What a picked game file is (`identify`): clues on disk (`steam_appid.txt`, `goggame-*.info`, a `.desktop` entry, the folders up to a library folder such as `Games`, an .exe's version resource `versionName`, `fileTitle`) each searched in Steam's store (`storeSearchUrl`, `parseStoreSearch`) until one names a store app; the title, platform and Steam app id the confirm card shows |
 | `src/library/steam_store_search.*` | A name searched in Steam's store (`searchStore`), the adult-only apps left out where the build does so |
 | `src/library/adult_games.hpp`, `adult_games_*.cpp` | Whether this build finds adult-only games (`adultGames`): the Google Play flavor's resource says no, every other build yes |
@@ -852,11 +853,12 @@ Painters and composition (`opensu_ui`):
 | `src/ui/wall.*` | Wall's `HomeStyle` (plan 408): covers edge to edge over the focused game's colours, its focus over covers, line and sidebar, the scroll by pad, wheel and finger, the focused cover's outline and caption, and the line with the place, count, search, sort, battery and clock |
 | `src/ui/wall_layout.*` | `WallLayout`, Wall's columns, covers and scroll on any window at any cover size, in the drawing's units, and whether the window is too narrow for the sidebar beside them; pure |
 | `src/ui/wall_sidebar.*` | `WallSidebar`, the rail of icons that opens to names: its focus, its groups opened in place, its own scroll, its foot, and its drawing |
-| `src/ui/wall_places.*` | What Wall's sidebar lists (`wallPlaces`), which of it is shown, and what the line says of the trail; pure |
+| `src/ui/home_places.*` | The places a home style lists itself (`homePlaces`), which of them is shown, and what is said of the trail (`placeTitle`); pure |
 | `src/ui/scene_art.*` | `SceneArt`, the picture behind a home style: the focused game's wide art, or its cover blurred with the cover whole on it, or either blurred dark where only light is wanted, or a console's colours; decoded to its place, faded over by `GameTint`'s clock, the neighbours' ahead; and the logo, trimmed |
 | `src/ui/cover_painter.*` | `CoverPainter`, a tile as a plain cover on a dark home style: a game's art filling it, or whole on a card when over about a third would be cut away (or, as the player chose, whole over a blurred copy), a name where there is no art, dimmed when not installed; any other tile by `TilePainter` without its chrome |
 | `src/ui/night_colours.*` | `nightColours`, the ground and accents of a home style that is dark in every theme |
 | `src/ui/status_line.*` | `StatusLine`, the battery and the clock in plain words on a home style's own top line |
+| `src/ui/place_mark.*` | The mark beside a place in a home style's own list: its icon, its console's glyph, or three lines |
 | `src/ui/control_mark.*` | The icon or a menu's three lines on a control a home style draws itself |
 | `src/ui/showcase_words.*` | What Showcase says and offers: its sections, a tile's buttons, a tile's facts; pure |
 | `src/ui/style_picker.*` | `StylePicker`, the interface styles side by side as small pictures drawn from the player's covers, a card on Settings › Appearance; `previewArtOf`, which covers those are |

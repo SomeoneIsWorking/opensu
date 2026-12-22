@@ -273,9 +273,13 @@ struct Game {
 
     int playtimeMinutes{0};
     std::optional<std::chrono::system_clock::time_point> lastPlayed;
-    /// Steam's store tags' ids, most voted first (`SteamTags::apply`); the automatic folders'
+    /// Steam's store tags' ids, most voted first (`SteamFacts::apply`); the automatic folders'
     /// rules.
     std::vector<std::uint32_t> tags{};
+    /// Who made it and the year it came out, where a store says (`SteamFacts::apply`, Epic's
+    /// metadata); empty and 0 where none does.
+    std::string developer{};
+    int releaseYear{0};
     bool favourite{false};
     /// A store copy of a title two stores own, so what names it says which (`markCopies`).
     bool severalStores{false};

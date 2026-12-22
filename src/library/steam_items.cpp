@@ -42,6 +42,22 @@ std::string assetUrl(const json& assets, std::string_view host, const char* key)
     return std::string{host} + format.replace(at, slot.size(), file);
 }
 
+/// The first developer `entry` names.
+std::string developerOf(const json& entry) {
+    const json::json_pointer path{"/basic_info/developers/0/name"};
+    return entry.contains(path) && entry.at(path).is_string() ? entry.at(path).get<std::string>()
+                                                              : std::string{};
+}
+
+std::int64_t releasedOf(const json& entry) {
+    const json release = entry.value("release", json{});
+    if (!release.is_object()) {
+        return 0;
+    }
+    const std::int64_t original = numberOf(release.value("original_release_date", json{}));
+    return original != 0 ? original : numberOf(release.value("steam_release_date", json{}));
+}
+
 } // namespace
 
 std::string itemsUrl(const std::vector<std::uint32_t>& apps, std::string_view api) {
@@ -51,7 +67,11 @@ std::string itemsUrl(const std::vector<std::uint32_t>& apps, std::string_view ap
     }
     const json input{{"ids", std::move(ids)},
                      {"context", {{"language", "english"}, {"country_code", "US"}}},
-                     {"data_request", {{"include_assets", true}, {"include_tag_count", tagCount}}}};
+                     {"data_request",
+                      {{"include_assets", true},
+                       {"include_tag_count", tagCount},
+                       {"include_basic_info", true},
+                       {"include_release", true}}}};
     return std::string{api} + "?input_json=" + net::percentEncode(input.dump());
 }
 
@@ -89,6 +109,8 @@ std::vector<Item> parseItems(std::string_view body, std::string_view host) {
                 }
             }
         }
+        item.developer = developerOf(entry);
+        item.released = releasedOf(entry);
         const json descriptors = entry.value("content_descriptorids", json{});
         item.adult =
             descriptors.is_array() && std::ranges::any_of(descriptors, [](const json& descriptor) {

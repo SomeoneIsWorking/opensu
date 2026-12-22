@@ -13,11 +13,11 @@
 
 #include "console_art.hpp"
 #include "home_layout.hpp"
+#include "home_places.hpp"
 #include "night_colours.hpp"
 #include "paint.hpp"
 #include "tile_motion.hpp"
 #include "vector_icon.hpp"
-#include "wall_places.hpp"
 
 namespace opensu::ui {
 
@@ -39,7 +39,7 @@ class WallSidebar {
 
     void setFrame(const Frame& frame);
     /// The places and the one shown, by id. The focus keeps its place while that is listed.
-    void setPlaces(std::vector<WallPlace> places, std::string shown);
+    void setPlaces(std::vector<HomePlace> places, std::string shown);
 
     /// The focus comes in, on the place shown, or goes out; it opens and closes so.
     void enter();
@@ -48,7 +48,7 @@ class WallSidebar {
         return open_.target() > 0.0f;
     }
     /// The place with the focus.
-    [[nodiscard]] const WallPlace* focused() const;
+    [[nodiscard]] const HomePlace* focused() const;
     [[nodiscard]] bool focusedIsShown() const;
     bool move(int by);
     /// Focuses the place `index` of `listed`; reports whether it moved.
@@ -57,7 +57,7 @@ class WallSidebar {
     void toggleGroup();
 
     /// The places as they stand: those under a group while it shows them.
-    [[nodiscard]] std::vector<const WallPlace*> listed() const;
+    [[nodiscard]] std::vector<const HomePlace*> listed() const;
     /// The listed place under the point; nothing between two.
     [[nodiscard]] std::optional<std::size_t> at(Point at) const;
     /// Whether the point is on the sidebar.
@@ -94,15 +94,14 @@ class WallSidebar {
     /// Scrolls to the listed place `id` as it will lie once it has opened or closed.
     void keepInView(std::string_view id);
     [[nodiscard]] std::size_t indexOf(std::string_view id) const;
-    void paintPlace(Canvas& canvas, const WallPlace& place, const Rect& box,
+    void paintPlace(Canvas& canvas, const HomePlace& place, const Rect& box,
                     const NightColours& colours, float alpha) const;
-    void paintMark(Canvas& canvas, const WallPlace& place, Point centre, Colour ink) const;
 
     gpu2d::ui::Typesetter& text_;
     IconAtlas& icons_;
     ConsoleArt& consoleArt_;
     Frame frame_;
-    std::vector<WallPlace> places_;
+    std::vector<HomePlace> places_;
     std::string shown_;
     /// The id of the place with the focus, and of the group that shows what is under it.
     std::string focus_;

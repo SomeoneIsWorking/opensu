@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "fileio/atomic_write.hpp"
+#include "fileio/folder_size.hpp"
 #include "host_services.hpp"
 #include "launch/command.hpp"
 #include "library/emulator_release.hpp"
@@ -25,18 +26,6 @@ constexpr const char* umuId = "umu-launcher";
 constexpr const char* databaseId = "umu-database";
 constexpr int fullPercent = 100;
 constexpr std::string_view tarSuffix = ".tar.gz";
-
-std::uint64_t bytesUnder(const fs::path& dir) {
-    std::uint64_t bytes = 0;
-    std::error_code ec;
-    for (fs::recursive_directory_iterator at{dir, ec}, end; !ec && at != end; at.increment(ec)) {
-        std::error_code entry;
-        if (at->is_regular_file(entry) && !at->is_symlink(entry)) {
-            bytes += at->file_size(entry);
-        }
-    }
-    return bytes;
-}
 
 fs::path trashDir(const fs::path& dataDir) {
     return dataDir / "wine" / ".trash";
@@ -417,14 +406,15 @@ void WineRunners::measure() {
          library::ge_proton::installed(library::ge_proton::runnersDir(dataDir_))) {
         measured.builds.push_back(Piece{.name = library::wine::displayName(build.name),
                                         .dir = build.dir,
-                                        .bytes = bytesUnder(build.dir)});
+                                        .bytes = fileio::folderSize(build.dir).value_or(0)});
     }
     const std::vector<library::umu::Install> umu =
         library::umu::installed(library::umu::launcherDir(dataDir_));
     if (!umu.empty()) {
         const fs::path dir = umu.front().umuRun.parent_path().parent_path();
-        measured.umu = Piece{
-            .name = "umu-launcher " + umu.front().version, .dir = dir, .bytes = bytesUnder(dir)};
+        measured.umu = Piece{.name = "umu-launcher " + umu.front().version,
+                             .dir = dir,
+                             .bytes = fileio::folderSize(dir).value_or(0)};
     }
     if (const fs::path runtime = library::umu::steamRuntime(library::wine::umuFolders(dataDir_));
         !runtime.empty()) {
@@ -432,7 +422,7 @@ void WineRunners::measure() {
             Piece{.name = "Steam Linux Runtime " +
                           runtime.filename().string().substr(std::string_view{"steamrt"}.size()),
                   .dir = runtime,
-                  .bytes = bytesUnder(runtime)};
+                  .bytes = fileio::folderSize(runtime).value_or(0)};
     }
     const std::lock_guard lock{mutex_};
     look_.builds = std::move(measured.builds);
