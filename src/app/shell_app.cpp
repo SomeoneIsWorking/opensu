@@ -2135,6 +2135,20 @@ std::optional<library::Game> ShellApp::shownGame(const std::string& id) const {
     return std::nullopt;
 }
 
+void ShellApp::keepWideArt(const std::string& id, const std::filesystem::path& wide,
+                           const std::filesystem::path& logo) {
+    const auto game = std::ranges::find(games_, id, &library::Game::id);
+    if (game == games_.end()) {
+        return;
+    }
+    if (!wide.empty()) {
+        game->artworkWide = wide;
+    }
+    if (!logo.empty()) {
+        game->logo = logo;
+    }
+}
+
 const library::Game* ShellApp::ownGame(const std::string& id) const {
     const auto found = std::ranges::find(games_, id, &library::Game::id);
     return found == games_.end() ? nullptr : &*found;

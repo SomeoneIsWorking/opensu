@@ -16,6 +16,7 @@ void ArtworkDelivery::service() {
         if (fetched.kind == artwork::Fetched::Kind::Wide) {
             if (fetched.saved) {
                 shell_.shelf().setWideArt(fetched.id, fetched.artwork, fetched.logo);
+                hooks_.wideArrived(fetched.id, fetched.artwork, fetched.logo);
             }
             continue;
         }

@@ -29,12 +29,8 @@ std::string shelfKey(const library::ShelfItem& item) {
     return folder ? "folder:" + library::key(*folder) : std::string{};
 }
 
-const library::ShelfItem& itemOf(const library::ShelfItem& item) noexcept {
-    return item;
-}
-
-const library::ShelfItem& itemOf(const Tile& tile) noexcept {
-    return tile.item;
+std::string shelfKey(const Tile& tile) {
+    return shelfKey(tile.item);
 }
 
 /// What each entry stands for across an update: itself, in the row it is in.
@@ -44,7 +40,7 @@ std::vector<std::string> keysOf(const std::vector<Entry>& entries,
     std::vector<std::string> keys;
     keys.reserve(entries.size());
     for (const Entry& entry : entries) {
-        keys.push_back(shelfKey(itemOf(entry)));
+        keys.push_back(shelfKey(entry));
     }
     std::size_t at = 0;
     for (const library::ShelfRow& row : rows) {
@@ -79,8 +75,12 @@ void ShelfTiles::fillTile(Tile& tile, library::ShelfItem item) const {
     tile.caption.clear();
     tile.logo.reset();
     tile.runner.reset();
+    tile.folderArt = {};
     if (const std::optional<library::Folder> folder = library::folderOf(tile.item)) {
         tile.title = library::name(*folder);
+        if (const auto art = folderArt_.find(library::key(*folder)); art != folderArt_.end()) {
+            tile.folderArt = art->second;
+        }
     }
     if (const auto* console = std::get_if<library::Console>(&tile.item)) {
         tile.caption = gameCount(console->games);
@@ -131,6 +131,7 @@ void ShelfTiles::indexGames() {
 void ShelfTiles::set(library::RowedShelf shelf) {
     artwork_.beginShelf(tiles_, header_);
     tiles_.clear();
+    folderArt_ = std::move(shelf.folderArt);
     tiles_.reserve(shelf.items.size());
     for (library::ShelfItem& item : shelf.items) {
         tiles_.push_back(makeTile(std::move(item)));
@@ -149,6 +150,7 @@ std::size_t ShelfTiles::update(library::RowedShelf shelf, std::size_t focus) {
     for (std::size_t i = 0; i < old.size(); ++i) {
         place.emplace(before[i], i);
     }
+    folderArt_ = std::move(shelf.folderArt);
     tiles_.reserve(shelf.items.size());
     std::vector<bool> carried(old.size(), false);
     const std::vector<std::string> keys = keysOf(shelf.items, shelf.rows);

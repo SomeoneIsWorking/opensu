@@ -112,7 +112,12 @@ void Showcase::recolour(const theme::Palette& palette) {
 }
 
 void Showcase::setSection(const library::Tab& tab) {
+    // The focus goes along when the bumpers change the section it is on.
+    const bool along = zone_ == Zone::Sections && tab != tab_ && control_ == chosenSection();
     tab_ = tab;
+    if (along) {
+        control_ = chosenSection();
+    }
     ++revision_;
 }
 
@@ -736,27 +741,32 @@ void Showcase::paintShades(Canvas& canvas, float alpha) const {
     const auto shade = [&](float share) {
         return withAlpha(colours_.ground, share * alpha);
     };
-    const auto across = [&](float from, float to, float start, float end) {
-        const float left = std::round(from * art.width);
-        const gpu2d::Rect band{left, art.y, std::round(to * art.width) - left, art.height};
-        canvas.fillRoundRect(band, 0.0f, gpu2d::Gradient::across(band, shade(start), shade(end)));
+    struct Stop {
+        float at;
+        float share;
     };
-    across(0.0f, shadeMiddleAt, shadeLeft, shadeMiddle);
-    across(shadeMiddleAt, shadeEndAt, shadeMiddle, 0.0f);
-    const auto down = [&](float from, float to, float start, float end) {
-        const gpu2d::Rect band{0.0f, std::round(from), art.width,
-                               std::round(to) - std::round(from)};
+    const auto across = [&](const Stop& from, const Stop& to) {
+        const float left = std::round(from.at * art.width);
+        const gpu2d::Rect band{left, art.y, std::round(to.at * art.width) - left, art.height};
+        canvas.fillRoundRect(band, 0.0f,
+                             gpu2d::Gradient::across(band, shade(from.share), shade(to.share)));
+    };
+    across({0.0f, shadeLeft}, {shadeMiddleAt, shadeMiddle});
+    across({shadeMiddleAt, shadeMiddle}, {shadeEndAt, 0.0f});
+    const auto down = [&](const Stop& from, const Stop& to) {
+        const gpu2d::Rect band{0.0f, std::round(from.at), art.width,
+                               std::round(to.at) - std::round(from.at)};
         if (band.height > 0.0f) {
             canvas.fillRoundRect(band, 0.0f,
-                                 gpu2d::Gradient{shade(start), shade(end), Point{0.0f, band.y},
-                                                 Point{0.0f, band.bottom()}});
+                                 gpu2d::Gradient{shade(from.share), shade(to.share),
+                                                 Point{0.0f, band.y}, Point{0.0f, band.bottom()}});
         }
     };
     const float rows = layout_.rowsTop();
-    down(0.0f, shadeTopHeight * unit, shadeTop, 0.0f);
-    down(rows + shadeFrom * unit, rows + shadeLowAt * unit, 0.0f, shadeLow);
-    down(rows + shadeLowAt * unit, std::max(rows + shadeFullAt * unit, art.bottom()), shadeLow,
-         1.0f);
+    down({0.0f, shadeTop}, {shadeTopHeight * unit, 0.0f});
+    down({rows + shadeFrom * unit, 0.0f}, {rows + shadeLowAt * unit, shadeLow});
+    down({rows + shadeLowAt * unit, shadeLow},
+         {std::max(rows + shadeFullAt * unit, art.bottom()), 1.0f});
 }
 
 void Showcase::paintRows(Canvas& canvas, float alpha) {
@@ -821,7 +831,19 @@ void Showcase::paintCover(Canvas& canvas, const Cover& cover, float alpha) {
         visual.alpha = alpha;
         visual.selectionRing = false;
         visual.dark = true;
+        visual.chrome = false;
         showTile(visual, tile);
+        if (game) {
+            // No badges here, as on the covers beside it.
+            visual.runner.reset();
+            visual.runnerPicture = nullptr;
+            visual.runnerLetters = {};
+            visual.update = false;
+            visual.playing = false;
+            fillRoundRect(canvas, shape, [alpha](Point, float) {
+                return withAlpha(white, alpha * placeholderFill);
+            });
+        }
         visual.seconds = seconds();
         tilePainter_.paint(canvas, visual);
     }

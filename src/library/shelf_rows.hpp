@@ -4,6 +4,8 @@
 #pragma once
 
 #include <cstddef>
+#include <filesystem>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -27,9 +29,20 @@ struct ShelfRow {
     bool operator==(const ShelfRow&) const = default;
 };
 
+/// The art of a game in a folder, which stands for the folder.
+struct FolderArt {
+    std::filesystem::path wide;
+    std::filesystem::path cover;
+
+    bool operator==(const FolderArt&) const = default;
+};
+
 struct RowedShelf {
     std::vector<ShelfItem> items;
     std::vector<ShelfRow> rows;
+    /// The folders among `items`, by `key`: the art of the game played last of those with wide art,
+    /// else of those with a cover; none for a folder without either.
+    std::map<std::string, FolderArt> folderArt{};
 };
 
 /// What `visibleShelf` shows, in rows. On Home a game can stand in several; one the player took off

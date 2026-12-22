@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -96,6 +97,7 @@ class ShelfTiles {
 
     std::vector<Tile> tiles_;
     std::vector<library::ShelfRow> rows_;
+    std::map<std::string, library::FolderArt> folderArt_;
     /// A game's tiles in `tiles_`, by game id.
     std::unordered_multimap<std::string, std::size_t> gameTiles_;
     /// The id the next tile takes.

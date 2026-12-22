@@ -118,7 +118,9 @@ lucent::p2p::ConnectorConfig Meeting::configOf(Network network, const Patience& 
             .zerotier = network.zerotier,
             .patience = patience,
             .prefixes = codePrefixes,
-            .label = std::string{keyLabel}};
+            .label = std::string{keyLabel},
+            // None: the players pass the reply on by hand.
+            .relays = {}};
 }
 
 Meeting::Meeting(Network network, Patience patience, lan::wire::NetplayAsk ask, std::string save,

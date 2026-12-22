@@ -77,7 +77,8 @@ class ShowcaseArt {
         }
     };
 
-    [[nodiscard]] Scene sceneOf(const Tile& tile) const;
+    /// `tile`'s, its cover standing for its wide art unless `wide`.
+    [[nodiscard]] Scene sceneOf(const Tile& tile, bool wide = true) const;
     [[nodiscard]] static std::string idOf(const Tile& tile);
     void show(Clock::time_point now);
     [[nodiscard]] float faded(Clock::time_point now) const noexcept;

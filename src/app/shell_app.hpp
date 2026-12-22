@@ -569,6 +569,10 @@ class ShellApp final {
     [[nodiscard]] std::string closeForPeer();
     /// The game with `id` as its source lists it, its own cover in `artwork`; null when gone.
     [[nodiscard]] const library::Game* ownGame(const std::string& id) const;
+    /// Gives the library's game `id` its wide art and logo, whichever is there, for the folders it
+    /// stands for.
+    void keepWideArt(const std::string& id, const std::filesystem::path& wide,
+                     const std::filesystem::path& logo);
     /// Plays the game `--play` or `/game/play` asked for once the library lists it, or says it is
     /// not there once every source has answered.
     void servicePlay();
@@ -809,6 +813,10 @@ class ShellApp final {
                                },
                                [this](const std::string& id, const std::filesystem::path& file) {
                                    covers_.coverArrived(id, file);
+                               },
+                               [this](const std::string& id, const std::filesystem::path& wide,
+                                      const std::filesystem::path& logo) {
+                                   keepWideArt(id, wide, logo);
                                },
                                [this](const std::string& id) {
                                    covers_.coverMissing(id);

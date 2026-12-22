@@ -10,6 +10,7 @@
 #include "gpu2d/texture.hpp"
 
 #include "library/shelf.hpp"
+#include "library/shelf_rows.hpp"
 #include "platform.hpp"
 #include "runner_mark.hpp"
 
@@ -24,6 +25,8 @@ struct Tile {
     std::string title;
     /// A folder's game count, as its tile reads it.
     std::string caption;
+    /// A folder's: the art of a game in it.
+    library::FolderArt folderArt;
     /// A launcher's logo.
     std::optional<Icon> logo;
     /// What runs the game, as a badge in its corner.

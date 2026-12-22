@@ -208,8 +208,8 @@ std::uint64_t TileVisual::fingerprint() const noexcept {
          {rect.x, rect.y, rect.width, rect.height, cell, scale, alpha, ringDegrees}) {
         fold.add(each);
     }
-    for (const bool each : {focused, selectionRing, placeholder, dark, runnerRemote, greyed, update,
-                            playing, loading}) {
+    for (const bool each : {focused, selectionRing, chrome, placeholder, dark, runnerRemote, greyed,
+                            update, playing, loading}) {
         fold.add(each);
     }
     for (const void* each :
@@ -254,6 +254,10 @@ void TilePainter::paintBody(Canvas& canvas, const TileVisual& tile) {
     const PanelScope scaled{canvas, Point{tile.rect.centreX(), tile.rect.centreY()}, tile.scale};
     if (tile.kind == TileKind::Add && !tile.placeholder) {
         paintAdd(canvas, tile, geometry);
+        return;
+    }
+    if (!tile.chrome) {
+        paintContent(canvas, tile, geometry);
         return;
     }
     if (tiles_.style == theme::TileStyle::Channel) {
@@ -914,7 +918,9 @@ void TilePainter::paintName(Canvas& canvas, const TileVisual& tile, const Rect& 
     std::vector<std::string_view> lines =
         breakLines(text_, tile.title, size, content.width - 2.0f * side * channelNameInset);
     lines.resize(std::min(lines.size(), channelNameLines));
-    const Colour ink = withAlpha(mix(colourOf(tiles_.edge), black, channelNameDepth), tile.alpha);
+    const Colour ink =
+        tile.chrome ? withAlpha(mix(colourOf(tiles_.edge), black, channelNameDepth), tile.alpha)
+                    : withAlpha(white, tile.alpha);
     float y = content.centreY() - box * static_cast<float>(lines.size() - 1) * 0.5f;
     for (const std::string_view line : lines) {
         text_.drawCentred(canvas, line,

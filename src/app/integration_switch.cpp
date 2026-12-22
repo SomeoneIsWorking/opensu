@@ -9,7 +9,7 @@ namespace opensu::app {
 
 IntegrationSwitch::IntegrationSwitch(const IntegrationsInForce& integrations, Targets targets,
                                      Hooks hooks)
-    : integrations_{integrations}, targets_{targets}, hooks_{std::move(hooks)},
+    : integrations_{integrations}, targets_{std::move(targets)}, hooks_{std::move(hooks)},
       applied_{integrations.current()} {
     steamWorker_ = std::jthread{[this](const std::stop_token& stop) {
         steamLoop(stop);

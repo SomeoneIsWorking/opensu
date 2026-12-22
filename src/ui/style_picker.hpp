@@ -52,6 +52,8 @@ class StylePicker final : public gpu2d::ui::Widget {
     [[nodiscard]] static std::size_t columnsIn(const gpu2d::ui::Theme& theme, float width);
     [[nodiscard]] std::optional<std::size_t> previewAt(gpu2d::Point at) const;
     void pick(std::size_t index);
+    /// Looks at preview `index`, kept in the screen's state: the widget is built anew each frame.
+    void lookAt(std::size_t index);
     void paintIisu(gpu2d::ui::Painter& painter, const Rect& box) const;
     void paintShowcase(gpu2d::ui::Painter& painter, const Rect& box) const;
     /// Cover `index`, or a plain block while there is none.
@@ -68,6 +70,8 @@ class StylePicker final : public gpu2d::ui::Widget {
     std::size_t chosen_{};
     /// The one looked at.
     std::size_t at_{};
+    /// The state of the screen it was laid out on, which outlives it.
+    gpu2d::ui::ViewState* state_{nullptr};
     /// Each preview's picture as laid out, and how many are in a line.
     std::vector<Rect> pictures_;
     std::size_t columns_{1};

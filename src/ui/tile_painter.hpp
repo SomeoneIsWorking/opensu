@@ -64,6 +64,8 @@ struct TileVisual {
     /// Whether the focused tile carries iiSU's cyan to violet selection ring: the grid's does, an
     /// XMB's and a Carousel's do not (navigation.md §5.3).
     bool selectionRing{true};
+    /// Whether the style's body, edge and shadow stand round the content.
+    bool chrome{true};
     /// An empty slot: chrome only.
     bool placeholder{false};
     /// Dark or light chrome (iiSU ya0.e).

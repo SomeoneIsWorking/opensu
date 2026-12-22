@@ -155,6 +155,25 @@ void aPageIsByKind() {
     expect(found.size() == 1 && found[0].starts_with("Results: "), "a search's are its results");
 }
 
+void aFolderHasTheArtOfAGameInIt() {
+    Page page;
+    page.games[0].artwork = "hades.png";
+    page.games[1].artworkWide = "celeste-wide.jpg";
+    page.games[2].artwork = "sunshine.png";
+    static_cast<void>(page.shown());
+    static_cast<void>(page.browser.cycle(1));
+    RowedShelf library = page.shown();
+    expect(library.folderArt.at("launcher:steam").wide == "celeste-wide.jpg",
+           "wide art comes before a cover, however long ago its game was played");
+    expect(library.folderArt.at("gc").cover == "sunshine.png", "a cover stands in");
+    page.games[0].artworkWide = "hades-wide.jpg";
+    library = page.shown();
+    expect(library.folderArt.at("launcher:steam").wide == "hades-wide.jpg",
+           "of two with wide art, the one played last");
+    page.games[2].artwork.clear();
+    expect(!page.shown().folderArt.contains("gc"), "and none without any");
+}
+
 } // namespace
 
 int main() try {
@@ -164,6 +183,7 @@ int main() try {
     aLongRowEndsInItsFolder();
     anEmptyLibraryOffersToAdd();
     aPageIsByKind();
+    aFolderHasTheArtOfAGameInIt();
     std::printf("shelf_rows: all checks passed\n");
     return 0;
 } catch (...) {

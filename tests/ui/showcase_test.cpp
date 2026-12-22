@@ -75,10 +75,11 @@ struct Rig {
     }
     /// The middle of the spot `index`, found as a pointer finds it.
     [[nodiscard]] gpu2d::Point spot(std::size_t index) const {
-        for (float y = 1.0f; y < 800.0f; y += 6.0f) {
-            for (float x = 1.0f; x < 1280.0f; x += 6.0f) {
-                if (const auto under = style.at({x, y}); under && under->index == index) {
-                    return {x, y};
+        for (int y = 1; y < 800; y += 6) {
+            for (int x = 1; x < 1280; x += 6) {
+                const gpu2d::Point at{static_cast<float>(x), static_cast<float>(y)};
+                if (const auto under = style.at(at); under && under->index == index) {
+                    return at;
                 }
             }
         }
@@ -142,6 +143,10 @@ void theFocusStaysThroughANewShelf() {
     rig.tiles.set(rows());
     rig.style.shelfSet(0);
     expect(rig.style.pressed().kind == Kind::Tab, "a section chosen keeps the focus on it");
+    rig.style.setSection({library::Section::Home});
+    expect(rig.style.pressed().tab.section == library::Section::Home,
+           "the bumpers take the focus along with the section");
+    rig.style.setSection({library::Section::Library});
     rig.move(Direction::Down);
     rig.move(Direction::Right);
     rig.style.shelfUpdated(rig.style.focusIndex(), false);

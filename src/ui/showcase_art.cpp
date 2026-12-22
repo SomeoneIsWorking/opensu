@@ -128,7 +128,8 @@ struct Paths {
 
 Paths pathsOf(const Tile& tile) {
     const auto* game = std::get_if<library::Game>(&tile.item);
-    return game == nullptr ? Paths{} : Paths{game->artworkWide, game->artwork, game->logo};
+    return game == nullptr ? Paths{tile.folderArt.wide, tile.folderArt.cover, {}}
+                           : Paths{game->artworkWide, game->artwork, game->logo};
 }
 
 /// The part of a `texture` wide art is cut to for `place`.
@@ -154,10 +155,10 @@ std::string ShowcaseArt::idOf(const Tile& tile) {
     return id;
 }
 
-ShowcaseArt::Scene ShowcaseArt::sceneOf(const Tile& tile) const {
+ShowcaseArt::Scene ShowcaseArt::sceneOf(const Tile& tile, bool wide) const {
     const Paths paths = pathsOf(tile);
     Scene scene{.id = idOf(tile)};
-    scene.wide = !paths.wide.empty();
+    scene.wide = wide && !paths.wide.empty();
     if (scene.wide) {
         scene.ground = load(images_, paths.wide, "showcase wide", places_.art,
                             [place = places_.art](const Bitmap& picture) {
@@ -210,14 +211,7 @@ void ShowcaseArt::follow(const Tile* focused, const std::array<const Tile*, 2>& 
     }
     // A picture that cannot be read leaves the cover to stand for it.
     if (wanted_.wide && wanted_.ground.state() == gpu2d::ImageState::Failed && focused != nullptr) {
-        Tile covered;
-        if (const auto* game = std::get_if<library::Game>(&focused->item)) {
-            library::Game plain = *game;
-            plain.artworkWide.clear();
-            covered.item = std::move(plain);
-            wanted_ = sceneOf(covered);
-            wanted_.id = id;
-        }
+        wanted_ = sceneOf(*focused, false);
     }
     if (!wanted_.pending()) {
         for (std::size_t i = 0; i < beside.size(); ++i) {

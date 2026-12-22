@@ -6,10 +6,15 @@
 
 namespace opensu::artwork {
 
-/// The URL of `picture` ("vertical_cover", "background", "logo") in the release answer `body`, in
-/// the size `formatter` names (empty for the whole picture) as `extension`; empty when the answer
-/// has none.
-[[nodiscard]] std::string gogImageUrl(std::string_view body, std::string_view picture,
-                                      std::string_view formatter, std::string_view extension);
+struct GogImage {
+    /// "vertical_cover", "background" or "logo".
+    std::string_view picture;
+    /// The size; empty for the whole picture.
+    std::string_view formatter;
+    std::string_view extension;
+};
+
+/// The URL of `image` in the release answer `body`; empty when the answer has none.
+[[nodiscard]] std::string gogImageUrl(std::string_view body, const GogImage& image);
 
 } // namespace opensu::artwork

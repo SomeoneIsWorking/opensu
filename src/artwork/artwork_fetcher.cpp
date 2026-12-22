@@ -512,8 +512,9 @@ ArtworkFetcher::Outcome ArtworkFetcher::fetchGog(const library::Game& game,
         return Outcome::Stopped;
     }
     if (release) {
-        const std::string cover =
-            gogImageUrl(*release, "vertical_cover", "_glx_vertical_cover", "jpg");
+        const std::string cover = gogImageUrl(
+            *release,
+            {.picture = "vertical_cover", .formatter = "_glx_vertical_cover", .extension = "jpg"});
         if (!cover.empty()) {
             const Outcome portrait = keep(game, cover, stop);
             if (portrait != Outcome::Missing) {

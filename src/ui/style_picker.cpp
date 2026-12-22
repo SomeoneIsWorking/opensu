@@ -88,7 +88,8 @@ std::size_t StylePicker::columnsIn(const tk::Theme& theme, float width) {
 tk::Size StylePicker::measure(tk::LayoutContext& context, float maxWidth) {
     const tk::Theme& theme = context.theme;
     const std::size_t columns = columnsIn(theme, maxWidth);
-    const auto lines = static_cast<float>((allInterfaceStyles.size() + columns - 1) / columns);
+    const std::size_t full = (allInterfaceStyles.size() + columns - 1) / columns;
+    const auto lines = static_cast<float>(full);
     const float name = context.text.lineHeight(theme.px(theme.type.caption));
     const float line = theme.px(pictureHeight + nameGap) + name;
     return tk::Size{maxWidth, theme.px(2.0f * padAbove + titleGap) +
@@ -98,6 +99,14 @@ tk::Size StylePicker::measure(tk::LayoutContext& context, float maxWidth) {
 
 void StylePicker::arrange(tk::LayoutContext& context, const gpu2d::Rect& frame) {
     frame_ = frame;
+    state_ = &context.state;
+    if (state_->focused != id()) {
+        state_->remembered.erase(id());
+    } else if (const auto kept = state_->remembered.find(id()); kept != state_->remembered.end()) {
+        for (std::size_t i = 0; i < allInterfaceStyles.size(); ++i) {
+            at_ = config::key(allInterfaceStyles[i]) == kept->second ? i : at_;
+        }
+    }
     const tk::Theme& theme = context.theme;
     columns_ = columnsIn(theme, frame.width);
     const float pad = theme.px(theme.spacing.pad);
@@ -111,8 +120,9 @@ void StylePicker::arrange(tk::LayoutContext& context, const gpu2d::Rect& frame) 
                       context.text.lineHeight(theme.px(theme.type.body));
     pictures_.clear();
     for (std::size_t i = 0; i < allInterfaceStyles.size(); ++i) {
+        const std::size_t row = i / columns_;
         pictures_.push_back(Rect{frame.x + pad + static_cast<float>(i % columns_) * (width + gap),
-                                 top + static_cast<float>(i / columns_) * line, width, height});
+                                 top + static_cast<float>(row) * line, width, height});
     }
     for (const std::filesystem::path& cover : art_.covers) {
         images_.want(cover, coverSide());
@@ -140,8 +150,15 @@ std::optional<std::size_t> StylePicker::previewAt(gpu2d::Point at) const {
     return std::nullopt;
 }
 
-void StylePicker::pick(std::size_t index) {
+void StylePicker::lookAt(std::size_t index) {
     at_ = index;
+    if (state_ != nullptr) {
+        state_->remembered[id()] = config::key(allInterfaceStyles[index]);
+    }
+}
+
+void StylePicker::pick(std::size_t index) {
+    lookAt(index);
     if (index != chosen_) {
         chosen_ = index;
         picked_(index);
@@ -154,7 +171,7 @@ bool StylePicker::act(tk::Action action, tk::ActContext& context) {
         if (to < 0 || to >= static_cast<std::ptrdiff_t>(allInterfaceStyles.size())) {
             return false;
         }
-        at_ = static_cast<std::size_t>(to);
+        lookAt(static_cast<std::size_t>(to));
         context.sound(tk::Sound::Move);
         return true;
     };
@@ -185,7 +202,9 @@ bool StylePicker::press(gpu2d::Point at, tk::ActContext& /*context*/) {
 }
 
 void StylePicker::hover(gpu2d::Point at, tk::ActContext& /*context*/) {
-    at_ = previewAt(at).value_or(at_);
+    if (const std::optional<std::size_t> under = previewAt(at)) {
+        lookAt(*under);
+    }
 }
 
 std::vector<tk::Hint> StylePicker::hints() const {
@@ -272,8 +291,9 @@ void StylePicker::paintIisu(tk::Painter& painter, const Rect& box) const {
                         static_cast<float>(iisuColumns);
     const float height = 23.5f * unit;
     for (std::size_t i = 0; i < iisuTiles; ++i) {
+        const std::size_t row = i / iisuColumns;
         const Rect tile{left + static_cast<float>(i % iisuColumns) * (width + gap),
-                        top + static_cast<float>(i / iisuColumns) * (height + gap), width, height};
+                        top + static_cast<float>(row) * (height + gap), width, height};
         paintCover(painter, i, tile, 4.0f * unit);
     }
 }

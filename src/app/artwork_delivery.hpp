@@ -20,6 +20,10 @@ class ArtworkDelivery {
         std::function<void()> libraryStale;
         /// Game `id`'s cover was saved as `file`; the hook shows it.
         std::function<void(const std::string& id, const std::filesystem::path& file)> coverArrived;
+        /// Game `id`'s wide art and logo were saved, whichever is there; its tiles show them.
+        std::function<void(const std::string& id, const std::filesystem::path& wide,
+                           const std::filesystem::path& logo)>
+            wideArrived;
         /// Game `id`'s download ended without a cover: its source has none, or the round ended.
         std::function<void(const std::string& id)> coverMissing;
     };

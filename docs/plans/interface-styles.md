@@ -154,6 +154,8 @@ third and stands the name and the rows under it.
   (Play, Details, menu), then to the sections. Start is still the menu and Y the search.
 - A finger's first press on a game shows it and the next plays it. A drag across moves the row under it,
   one down steps the rows. With a finger the line of sections has Back, Search and the Guide menu too.
+- A folder, store or console shows the art of the game played last in it that has some, wide art
+  before a cover, so Library fills the screen as Home does.
 - White words on a dark scene in every theme; a light theme lends its accent to a dark ground.
 - Left out, as in the drawing: the corner prompts, the launchers' and downloads' badges.
 - A shade under the sections was added to the drawing's, for heroes with a bright sky.
@@ -183,7 +185,10 @@ Icon size, Home layout, Pin navigation bar) show with it alone.
   They are built as drawn.
 - 2026-12-22: wide art and logos are fetched for every store's games and, with a SteamGridDB key, the
   rest, once a style asks for them. Not built or run yet.
-- 2026-12-22: Showcase and the style picker are written and syntax-checked; not built or run yet. Left:
-  frames of both on a real library, then Wall and Split.
+- 2026-12-22: Showcase and the style picker are written.
+- 2026-12-22: both looked at on the Ally's own library at 1920 x 1080 with the pad's buttons: the picker,
+  Home, its rows, buttons and sections, Library and the Layout panel. Left for Showcase: a light theme,
+  a finger, a tall screen, 1280 x 800, and iiSU's frames against those from before the seam. Then Wall
+  and Split.
 - 2026-12-22: the seam is built: `HomeStyle` and `ShelfTiles` out of `HomeGrid`, the shell and the app on
   them. Its before and after frames are still to be compared.

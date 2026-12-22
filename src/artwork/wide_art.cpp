@@ -53,10 +53,14 @@ net::Result<WideArtUrls> gogWideArt(const std::stop_token& stop, const net::WebC
         return net::isNotFound(release.error()) ? net::Result<WideArtUrls>{std::move(urls)}
                                                 : release.as<WideArtUrls>("gamesdb: ");
     }
-    if (std::string hero = gogImageUrl(*release, "background", "", "jpg"); !hero.empty()) {
+    if (std::string hero =
+            gogImageUrl(*release, {.picture = "background", .formatter = {}, .extension = "jpg"});
+        !hero.empty()) {
         urls.hero.push_back(std::move(hero));
     }
-    if (std::string logo = gogImageUrl(*release, "logo", "", "png"); !logo.empty()) {
+    if (std::string logo =
+            gogImageUrl(*release, {.picture = "logo", .formatter = {}, .extension = "png"});
+        !logo.empty()) {
         urls.logo.push_back(std::move(logo));
     }
     return urls;

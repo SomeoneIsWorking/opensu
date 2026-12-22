@@ -195,12 +195,29 @@ RowedShelf byKind(std::vector<ShelfItem> items, std::string games) {
         std::vector<ShelfItem> row;
         for (ShelfItem& item : items) {
             if (kindOf(item) == group.kind) {
-                row.push_back(item);
+                row.push_back(std::move(item));
             }
         }
         addRow(shelf, {.id = group.id, .title = group.title, .wraps = true}, std::move(row));
     }
     return shelf;
+}
+
+/// The art that stands for a folder of `items`.
+std::optional<FolderArt> artOf(const std::vector<ShelfItem>& items) {
+    const Game* best = nullptr;
+    const auto rank = [](const Game& game) {
+        return std::pair{!game.artworkWide.empty(), game.lastPlayed};
+    };
+    for (const ShelfItem& item : items) {
+        const auto* game = std::get_if<Game>(&item);
+        if (game != nullptr && (!game->artworkWide.empty() || !game->artwork.empty()) &&
+            (best == nullptr || rank(*game) > rank(*best))) {
+            best = game;
+        }
+    }
+    return best == nullptr ? std::nullopt
+                           : std::optional{FolderArt{best->artworkWide, best->artwork}};
 }
 
 } // namespace
@@ -213,13 +230,11 @@ RowedShelf visibleRows(ShelfBrowser& browser, const std::vector<Game>& games,
     // The page's own shelf first: it says where the browser is once emptied folders are left.
     std::vector<ShelfItem> page =
         visibleShelf(browser, games, sources, adds, options, hidden, home, folders, running);
+    const LibraryView view = applyOptions(games, sources, options, hidden);
     RowedShelf shelf;
     if (options.search.empty() && browser.section() == Section::Home && !browser.folder() &&
         !options.flat.contains(browser.page())) {
-        shelf =
-            HomeRows{games,  applyOptions(games, sources, options, hidden), options, home, folders,
-                     running}
-                .build();
+        shelf = HomeRows{games, view, options, home, folders, running}.build();
         if (shelf.items.empty() && !anyLoading(sources)) {
             shelf = byKind({adds.begin(), adds.end()}, {});
         }
@@ -230,6 +245,10 @@ RowedShelf visibleRows(ShelfBrowser& browser, const std::vector<Game>& games,
     for (ShelfItem& item : shelf.items) {
         if (auto* game = std::get_if<Game>(&item)) {
             game->favourite = folders.holds(favouritesId, gameSlot(versionsOf(titles, *game)));
+        } else if (const std::optional<Folder> folder = folderOf(item)) {
+            if (std::optional<FolderArt> art = artOf(folderShelf(view.games, folders, *folder))) {
+                shelf.folderArt.insert_or_assign(key(*folder), std::move(*art));
+            }
         }
     }
     return shelf;
