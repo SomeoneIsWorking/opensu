@@ -44,4 +44,5 @@ Progress (2026-12-15, Fedora): the pad drives it as a mouse with a few keys (`ap
 plan 285), with openSU drawing an arrow where it points; Start closes it. It opens from Home with
 no game running (Choose artwork's Search the web), the stage's picture then in front of the shell.
 Shown by pad on a nested stage. GOG's and Epic's
-sign-ins open in it since 2026-12-22 (plan 91). A finger's long press does not open a page's menu yet.
+sign-ins open in it since 2026-12-22 (plan 91). The bar and the pages are sized to the screen since
+2026-12-22 (`screenScale`, an 800 pixel tall screen being 1): GOG's sign-in was a tenth of a 4K stage wide. A finger's long press does not open a page's menu yet.

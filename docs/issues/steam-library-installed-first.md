@@ -27,6 +27,8 @@ default and turns that off (`installedFirst` in `settings.json`). `TilePainter` 
 game that is not installed with grey, under its badges. Covered by `library_query_test`,
 `settings_test` and `settings_controller_test`.
 
-Left to show in the product: `POST /menu/pick` `Steam > Open`, then `GET /frame.png`, with Sort by on
+Shown on Fedora on 2026-12-22 (0.7.2-494) in the GOG folder, light theme.
+
+Left to show in the product, in the dark theme: `POST /menu/pick` `Steam > Open`, then `GET /frame.png`, with Sort by on
 Name (`POST /settings` `{"sort": "name"}`): installed games first in colour, the rest greyed and
 readable, in the light and the dark theme.

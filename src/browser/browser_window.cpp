@@ -1,5 +1,7 @@
 #include "browser_window.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <string_view>
 
@@ -20,9 +22,26 @@ WebKitWebsiteDataManager* dataManagerFor(const std::filesystem::path& profile) {
                      "base-cache-directory", cache.c_str(), nullptr));
 }
 
-GtkWidget* iconButton(const char* icon, const char* tip, GCallback clicked, gpointer self) {
+/// How much larger than at 96 dpi the bar and the pages are drawn: a page fills the screen as it
+/// fills an 800 pixel tall one, so it reads from a sofa and on a handheld alike.
+double screenScale() {
+    constexpr double pageHeight = 800.0;
+    GdkMonitor* monitor = gdk_display_get_monitor(gdk_display_get_default(), 0);
+    if (monitor == nullptr) {
+        return 1.0;
+    }
+    GdkRectangle screen{};
+    gdk_monitor_get_geometry(monitor, &screen);
+    return std::max(screen.height / pageHeight, 1.0);
+}
+
+GtkWidget* iconButton(const char* icon, const char* name, GCallback clicked, gpointer self) {
+    constexpr double iconSide = 24.0;
     GtkWidget* button = gtk_button_new_from_icon_name(icon, GTK_ICON_SIZE_LARGE_TOOLBAR);
-    gtk_widget_set_tooltip_text(button, tip);
+    gtk_image_set_pixel_size(GTK_IMAGE(gtk_button_get_image(GTK_BUTTON(button))),
+                             static_cast<int>(std::lround(iconSide * screenScale())));
+    // No tooltip: the pointer rests on the bar when a page opens, and one would cover the button.
+    atk_object_set_name(gtk_widget_get_accessible(button), name);
     g_signal_connect(button, "clicked", clicked, self);
     return button;
 }
@@ -40,6 +59,10 @@ BrowserWindow::BrowserWindow(const Options& options)
             webkit_website_data_manager_get_cookie_manager(data_), cookies.c_str(),
             WEBKIT_COOKIE_PERSISTENT_STORAGE_SQLITE);
     }
+    // GTK draws text by the font dpi, and WebKit lays pages out by it.
+    constexpr double fontDpi = 96.0 * 1024.0;
+    g_object_set(gtk_settings_get_default(), "gtk-xft-dpi",
+                 static_cast<int>(std::lround(fontDpi * screenScale())), nullptr);
     view_ = WEBKIT_WEB_VIEW(webkit_web_view_new_with_context(context_));
     address_ = gtk_entry_new();
     gtk_widget_set_hexpand(address_, TRUE);

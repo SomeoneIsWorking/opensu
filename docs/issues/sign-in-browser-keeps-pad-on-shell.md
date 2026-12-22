@@ -21,6 +21,9 @@ Fix: on the stage, the sign-in opens in openSU's browser, which the pad drives a
 the store's page with the code and openSU finishes the sign-in ([plan 91](../plans/store-sign-in.md),
 step 2). A stage whose browser cannot start says why instead of opening another one.
 
+Shown on Fedora on 2026-12-22 (0.7.2-494): `/signin/gog/start` answers `"browser": true` with GOG's page
+in front, and `/browser/close` goes back.
+
 Left to show, on the Ally with this build, with GOG or Epic added and signed out:
 
 1. `POST /signin/gog/start` answers `"browser": true`; `GET /state` and `/frame.png` show GOG's page

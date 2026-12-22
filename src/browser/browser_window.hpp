@@ -1,10 +1,11 @@
 // browser_window — the browser's one full-screen GTK window: a bar (Back, Forward, Reload, the
-// address field, Close) over a WebKit view whose cookies and cache live in the profile, if any.
-// With a watched prefix, the first address that starts with it is printed and ends the run, or that
-// page's text once it has loaded. In picking mode, a picture's context menu has Use as cover and
-// the bar Use this image (while the page is a picture); either prints the picture's address and
-// ends the run. A long press on a picture, which is how a finger asks, opens a menu with Use as
-// cover too, and Enter on a page that is a picture uses it.
+// address field, Close) over a WebKit view, both sized to the screen. Its cookies and cache live
+// in the profile, if any. With a watched prefix, the first address that starts with it is
+// printed and ends the run, or that page's text once it has loaded. In picking mode, a picture's
+// context menu has Use as cover and the bar Use this image (while the page is a picture); either
+// prints the picture's address and ends the run. A long press on a picture, which is how a
+// finger asks, opens a menu with Use as cover too, and Enter on a page that is a picture uses
+// it.
 #pragma once
 
 #include <string>

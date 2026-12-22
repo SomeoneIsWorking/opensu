@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "library/linked_play.hpp"
+#include "library/shelf.hpp"
 #include "shell_app.hpp"
 
 #include <charconv>
@@ -826,9 +827,14 @@ ControlAnswer ShellApp::pickFromMenu(const std::string& argument) {
         if (const auto* game = std::get_if<library::Game>(&candidate.item)) {
             return gameId && game->id == *gameId;
         }
-        const auto* folder = std::get_if<library::FolderTile>(&candidate.item);
-        return folder != nullptr &&
-               (folder->id == parts.front() || sameWords(folder->name, parts.front()));
+        const std::optional<library::Folder> folder = library::folderOf(candidate.item);
+        if (!folder) {
+            return false;
+        }
+        const auto* own = std::get_if<library::FolderTile>(&*folder);
+        return library::key(*folder) == parts.front() ||
+               sameWords(library::name(*folder), parts.front()) ||
+               (own != nullptr && own->id == parts.front());
     });
     if (tile == tiles.end()) {
         return refused(404, "the shelf showing has no tile " + parts.front());

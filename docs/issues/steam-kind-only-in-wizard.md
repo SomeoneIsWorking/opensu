@@ -19,6 +19,8 @@ the wizard's own steps (`IntegrationWizard::switchSteam`): fumarole signed in ta
 signed out asks for its sign-in first, and the client asks for its mode where there is a choice.
 Checked by `integration_flow` and `settings_controller`.
 
-Left to show in the product: `POST /library/configure` `Steam`, `GET /frame.png`, `POST /screen/pick`
+Shown on Fedora on 2026-12-22 (0.7.2-494): the row on Configure, and the step it opens.
+
+Left to show in the product, the switch itself: `POST /library/configure` `Steam`, `GET /frame.png`, `POST /screen/pick`
 `integrations.steamKind`, `POST /wizard/pick` `wizard.kind.client` and back with
 `wizard.kind.fumarole`; `GET /state` lists the Steam games after each.
