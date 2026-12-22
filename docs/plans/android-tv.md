@@ -199,6 +199,10 @@ Also done 2026-12-22, the player leaving the answers to the agent (saved, not se
 - **Content rating**: All Other App Types; ESRB Teen, PEGI Parental guidance, USK 16+, ClassInd 16+, others 12+.
 - **Data safety**: App activity > Other actions, collected and shared, required, for app functionality: game
   titles go to the cover databases. Encrypted in transit, no account. A build that sends more changes this form.
+  **To correct before any public track** (read in the code on 2026-12-22, no traffic captured): the build also
+  sends Steam app ids and GOG product ids to those stores for covers and details; the player's own SteamGridDB
+  key to SteamGridDB, only once they connect it; and saves to the player's own WebDAV server, only once they
+  set one up. The form names game titles alone.
 
 Left before review: the store listing's screenshots (the dashboard's last open item), Android TV as a form
 factor, and a closed test, which production needs with 12 testers for 14 days. The rating answers rule
