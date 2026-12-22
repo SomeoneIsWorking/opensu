@@ -103,6 +103,17 @@ def _ccache_mounts() -> list[str]:
     return words
 
 
+def _tidy_cache_mounts() -> list[str]:
+    """The host's caching clang-tidy front end, ahead of the image's own on PATH, and its results;
+    none on a host without it."""
+    front = Path.home() / ".local" / "bin" / "clang-tidy"
+    cache = Path.home() / ".cache" / "tidy-cache"
+    if not front.is_file():
+        return []
+    cache.mkdir(parents=True, exist_ok=True)
+    return ["-v", f"{front.resolve()}:/usr/local/bin/clang-tidy:ro", "-v", f"{cache}:{cache}"]
+
+
 def run_step(
     step: str,
     build_dir: Path,
@@ -112,8 +123,8 @@ def run_step(
 ) -> None:
     """`tools.check <step> <options>` in the image of the host's release, as the calling user, with
     `writes` (an install's target) mounted at their own paths too; HOME is the host's path so the
-    shared third-party prefix is the one outside, and nothing but the compiler cache is written
-    under it."""
+    shared third-party prefix is the one outside, and nothing but the compiler and clang-tidy
+    caches is written under it."""
     tag = ensure_image(env, host_base())
     shared = thirdparty.DEFAULT_ROOT
     build_dir.mkdir(parents=True, exist_ok=True)
@@ -123,7 +134,8 @@ def run_step(
         mounts += ["-v", f"{path}:{path}"]
     words: list[str | Path] = [
         "podman", "run", "--rm", "--userns=keep-id", "--security-opt", "label=disable",
-        "-w", str(REPO), *_tree_mounts(build_dir), *_ccache_mounts(), *mounts,
+        "-w", str(REPO), *_tree_mounts(build_dir), *_ccache_mounts(),
+        *_tidy_cache_mounts(), *mounts,
         "-e", f"HOME={Path.home()}",
         "-e", f"{thirdparty.IMAGE_VARIABLE}={tag}",
         "-e", f"CARGO_HOME={build_dir / 'cargo'}",

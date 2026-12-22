@@ -120,10 +120,10 @@ tree configured from another checkout, and a lint whose file lists come out empt
 `tools.check lint --changed [--base origin/main]` is the quick lint while working; plain `lint` stays
 the full check, which CI runs. It takes the files that differ from the merge base with `--base`,
 uncommitted and untracked ones included. clang-format and ruff get those files, clang-tidy the
-changed translation units and every one that includes a changed header, from `ninja -t deps`, so
-build first: a tree whose objects have no current record falls back to the full list and says so. A
-changed `.clang-tidy`, `.clang-format` or CMake file means the full list too. Nothing changed is a
-clean pass.
+changed translation units and, for a changed header none of them reads, one that does (its own `.cpp`
+first), from `ninja -t deps`, so build first; a header nothing built reads is named and skipped.
+Nothing changed is a clean pass. On a host whose `~/.local/bin/clang-tidy` is the caching front end,
+the image runs that one with the host's `~/.cache/tidy-cache`, so an unchanged file answers at once.
 
 ## By hand
 

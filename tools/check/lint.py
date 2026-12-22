@@ -2,7 +2,7 @@
 
 clang-tidy covers the translation units the build compiles, so each platform's tree lints its own
 backends and the tests it builds, and none it leaves out. `changed_checks` runs the same checks over
-what a change can reach; `all_checks` is the full check, which CI runs.
+the changed files; `all_checks` is the full check, which CI runs.
 """
 
 import json
@@ -19,9 +19,6 @@ from tools.checkout import REPO
 
 CXX_SUFFIXES = (".cpp", ".hpp")
 DEFAULT_BASE = "origin/main"
-# A change to any of these reaches every file, whatever the file's own diff says.
-BUILD_SETTING_NAMES = (".clang-format", ".clang-tidy", "CMakeLists.txt")
-BUILD_SETTING_SUFFIX = ".cmake"
 # A STALE record is older than its object, so it does not say what the object read.
 DEPS_RECORD = re.compile(r"(.+): #deps \d+, deps mtime \d+ \(VALID\)")
 DEPS_LINE_PREFIX = "    "
@@ -84,15 +81,6 @@ def changed_files(base: str, env: Mapping[str, str]) -> set[Path]:
     return {REPO / name for name in names.split("\0") if name}
 
 
-def build_settings(changes: Iterable[Path]) -> list[Path]:
-    """Those of `changes` that every file's check depends on."""
-    return sorted(
-        path
-        for path in changes
-        if path.name in BUILD_SETTING_NAMES or path.suffix == BUILD_SETTING_SUFFIX
-    )
-
-
 def clang_format(files: Sequence[Path], env: Mapping[str, str]) -> None:
     if not files:
         print("+ clang-format: no changed files", flush=True)
@@ -141,45 +129,56 @@ def parse_deps(text: str) -> dict[str, set[str]]:
     return records
 
 
-def includers(
-    cmake_dir: Path, sources: Iterable[Path], headers: set[Path], env: Mapping[str, str]
-) -> set[Path] | None:
-    """Those of `sources` whose objects read any of `headers`, from the build's own dependency
-    data; None when an object has no current record, which leaves that source unknown."""
+def header_readers(
+    cmake_dir: Path, sources: Iterable[Path], headers: Iterable[Path], env: Mapping[str, str]
+) -> dict[Path, list[Path]]:
+    """Which of `sources` have an object that read each of `headers`, from the build's own
+    dependency data; an object without a current record counts for none."""
     text = process.output(["ninja", "-C", cmake_dir, "-t", "deps"], env)
     records = {(cmake_dir / name).resolve(): read for name, read in parse_deps(text).items()}
     names = {name for read in records.values() for name in read}
-    wanted = {name for name in names if (cmake_dir / name).resolve() in headers}
+    resolved = {name: (cmake_dir / name).resolve() for name in names}
     known = set(sources)
-    found = set()
+    readers: dict[Path, list[Path]] = {header: [] for header in headers}
     for entry in compile_entries(cmake_dir):
         source = Path(entry["file"]).resolve()
         if source not in known:
             continue
-        read = records.get((cmake_dir / entry["output"]).resolve())
-        if read is None:
-            return None
-        if read & wanted:
-            found.add(source)
-    return found
+        for name in records.get((cmake_dir / entry["output"]).resolve(), ()):
+            if resolved[name] in readers:
+                readers[resolved[name]].append(source)
+    return readers
 
 
-def affected_sources(cmake_dir: Path, changes: set[Path], env: Mapping[str, str]) -> list[Path]:
-    """The translation units `changes` reach: the changed ones and every one that includes a
-    changed header, or all of them, saying so, when the build's data cannot tell."""
-    cxx = {path for path in changes if path.name.endswith(CXX_SUFFIXES)}
+def units_for_headers(
+    readers: Mapping[Path, Sequence[Path]], chosen: Iterable[Path]
+) -> tuple[set[Path], list[Path]]:
+    """One translation unit through which to check each header that none of `chosen` reads, its own
+    .cpp when that reads it, and the headers nothing reads."""
+    units = set(chosen)
+    unread = []
+    for header, sources in sorted(readers.items()):
+        if not sources:
+            unread.append(header)
+        elif units.isdisjoint(sources):
+            units.add(min(sources, key=lambda path: (path.stem != header.stem, path)))
+    return units, unread
+
+
+def changed_units(cmake_dir: Path, changes: set[Path], env: Mapping[str, str]) -> list[Path]:
+    """The changed translation units, and one that reads each changed header."""
+    cxx = {path for path in changes if path.name.endswith(CXX_SUFFIXES) and path.is_file()}
     if not cxx:
         return []
     sources = compiled_sources(cmake_dir, env)
     direct = cxx.intersection(sources)
-    headers = cxx - direct
-    found = includers(cmake_dir, sources, headers, env) if headers else set()
-    if found is None:
-        print(
-            "+ ninja -t deps lacks a translation unit: clang-tidy takes the full list", flush=True
-        )
-        return sources
-    return sorted(path for path in direct | found if path.is_file())
+    headers = within(cxx, (".hpp",), OWN_ROOTS)
+    if not headers:
+        return sorted(direct)
+    units, unread = units_for_headers(header_readers(cmake_dir, sources, headers, env), direct)
+    for header in unread:
+        print(f"+ no built file reads {header.relative_to(REPO)}: not checked", flush=True)
+    return sorted(units)
 
 
 def clang_tidy(
@@ -268,16 +267,10 @@ def changed_checks(
     if not changes:
         print(f"+ nothing changed against {base}: nothing to lint", flush=True)
         return
-    settings = build_settings(changes)
-    if settings:
-        names = " ".join(path.relative_to(REPO).as_posix() for path in settings)
-        print(f"+ build settings changed ({names}): the full list", flush=True)
-        all_checks(cmake_dir, env, jobs, platform)
-        return
     print(f"+ {len(changes)} files changed against {base}", flush=True)
     scope = Scope(
         within(changes, CXX_SUFFIXES, OWN_ROOTS),
         within(changes, (".py",)),
-        affected_sources(cmake_dir, changes, env),
+        changed_units(cmake_dir, changes, env),
     )
     run_checks(scope, cmake_dir, env, jobs, platform)
