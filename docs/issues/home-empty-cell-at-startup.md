@@ -3,7 +3,7 @@ id: 225
 title: Home shows one blank focused cell at startup and with nothing installed
 status: open
 created: 2026-12-05
-updated: 2026-12-08
+updated: 2026-12-22
 ---
 
 # Home shows one blank focused cell at startup and with nothing installed
@@ -30,7 +30,9 @@ With nothing installed and nothing loading, `library::homeShelf` gives the add t
 
 Shown on the Mac 2026-12-06 (hidden run, caches moved aside): main drew the blank focused tile for
 the first 3.6 s; the fix draws no tile and "Loading your library" until the 364 games land at 3.8 s,
-then Snakebird, Dust and The Big Catch. The nothing-installed screen was not run.
+then Snakebird, Dust and The Big Catch. The nothing-installed screen was not run: a hidden run with an empty
+`XDG_DATA_HOME`, `XDG_CONFIG_HOME` and `XDG_CACHE_HOME`, `POST /tab home`, then `/frame.png` must show
+the add tiles and no blank focused cell.
 
 Since 2026-12-08 the loading Home shows a spinner alone in the middle of the screen
 (`library-loading-visual.md`).
