@@ -128,7 +128,9 @@ Visible deltas from the baseline:
   key cap is Tab with the keyboard last used) with a tile focused, Details (A) on a game or Select
   on a folder, Menu on Library, Back and the focused row's action on the details page. iiSU shows them all always.
 - The title pill names the focused tile on Home too; iiSU shows it only inside sections.
-- A signed-out GOG or Epic tile opens that store's sign-in page in the default browser.
+- A signed-out GOG or Epic tile asks how to sign in when there is a sign-in to copy (Heroic's here, a
+  paired openSU's), else opens the store's page: in openSU's browser on its stage, in the default
+  browser elsewhere. The copies are tested with stand-ins, not shown with an account (365).
 - No store client window is ever opened to reach a game.
 - Settings screen (START options, last row "Settings"): iiSU's categories-beside-rows structure,
   drawn with openSU's own `gpu2d::ui` toolkit (focus ring, eased screen stack, hint bar of the

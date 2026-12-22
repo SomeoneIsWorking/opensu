@@ -382,6 +382,48 @@ std::optional<CopyVerdict> readCopyVerdict(std::string_view body) {
     return verdict;
 }
 
+std::string_view key(LoginStore store) noexcept {
+    switch (store) {
+    case LoginStore::Epic:
+        return "epic";
+    case LoginStore::Gog:
+        return "gog";
+    case LoginStore::Steam:
+        break;
+    }
+    return "steam";
+}
+
+std::string_view label(LoginStore store) noexcept {
+    switch (store) {
+    case LoginStore::Epic:
+        return "Epic";
+    case LoginStore::Gog:
+        return "GOG";
+    case LoginStore::Steam:
+        break;
+    }
+    return "Steam";
+}
+
+std::string write(const LoginAsk& ask) {
+    return json{{"store", key(ask.store)}}.dump();
+}
+
+std::optional<LoginAsk> readLoginAsk(std::string_view body) {
+    const std::optional<json> document = objectOf(body);
+    if (!document) {
+        return std::nullopt;
+    }
+    const std::string named = textField(*document, "store");
+    for (const LoginStore store : {LoginStore::Steam, LoginStore::Epic, LoginStore::Gog}) {
+        if (key(store) == named) {
+            return LoginAsk{store};
+        }
+    }
+    return std::nullopt;
+}
+
 std::string write(const LoginVerdict& verdict) {
     json document{{"verdict", verdict.verdict}};
     if (!verdict.login.empty()) {

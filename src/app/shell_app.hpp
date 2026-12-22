@@ -148,6 +148,7 @@
 #include "save_sharing.hpp"
 #include "screen_sound.hpp"
 #include "search_controller.hpp"
+#include "secrets/secret.hpp"
 #include "self_update.hpp"
 #include "session_mode_words.hpp"
 #include "settings_controller.hpp"
@@ -397,6 +398,16 @@ class ShellApp final {
     std::string startSignIn(Store store);
     /// Finishes a sign-in with what its page ended on, off the loop.
     void finishSignIn(Store store, const std::string& reached);
+    /// Runs `work`, which signs in to `store`, off the loop: the library is listed again once it
+    /// has, else the player is told why not.
+    void runSignIn(Store store, std::function<SignInResult()> work);
+    /// Where the store sign-ins are kept here and looked for.
+    [[nodiscard]] StoreSignIn::Options signInPlaces() const;
+    /// Why there is no sign-in of `store` here to give a paired openSU, empty when there is one,
+    /// and that sign-in (a secret). On the LAN listener's thread.
+    [[nodiscard]] std::string missingLogin(lan::wire::LoginStore store) const;
+    [[nodiscard]] std::optional<std::string> exportedLogin(lan::wire::LoginStore store,
+                                                           std::string& why) const;
     /// The Steam client's state while Steam comes through it; none through fumarole or off.
     [[nodiscard]] std::optional<launch::SteamState> steamClientState() const;
     /// Opens the sign-in of `source`, a store in force that lists nothing until it signs in.
@@ -1593,11 +1604,14 @@ class ShellApp final {
                 }
                 return RemoteFrameGen::pack(*dll, why);
             },
-            .steamLogin = [this](std::string& why) -> std::optional<std::string> {
-                return library::fumarole::Installs::find(environment_.executablePath,
-                                                         environment_.fumaroleDataDir)
-                    .exportedLogin(why);
-            },
+            .logins = {.missing =
+                           [this](lan::wire::LoginStore store) {
+                               return missingLogin(store);
+                           },
+                       .exported =
+                           [this](lan::wire::LoginStore store, std::string& why) {
+                               return exportedLogin(store, why);
+                           }},
             .heard =
                 [this] {
                     rest_.wake();
@@ -1739,7 +1753,7 @@ class ShellApp final {
                                                     [this] {
                                                         settingsScreen_.refresh();
                                                     }}};
-    /// Paired openSUs' asks for this one's Steam sign-in, put to the player.
+    /// Paired openSUs' asks for this one's store sign-ins, put to the player.
     LanLoginAsks lanLoginAsks_{lan_, shell_.screens().navigator(), sounds_,
                                [this](const std::string& text, bool isError) {
                                    shell_.setToast(text, isError);
@@ -2021,10 +2035,32 @@ class ShellApp final {
                     return lan_.announced();
                 },
             .askLogin =
-                [this](std::string peerId, std::stop_token cancel,
+                [this](std::string peerId, lan::wire::LoginStore store, std::stop_token cancel,
                        IntegrationWizard::LoginAnswer answer) {
-                    return lan_.askSteamLogin(std::move(peerId), std::move(cancel),
-                                              std::move(answer));
+                    return lan_.askLogin(std::move(peerId), store, std::move(cancel),
+                                         std::move(answer));
+                },
+            .kept =
+                [this](Store store) {
+                    return signIn_.kept(store);
+                },
+            .heroicHas =
+                [this](Store store) {
+                    return signIn_.heroicHas(store);
+                },
+            .takeFromHeroic =
+                [this](Store store) {
+                    runSignIn(store, [this, store] {
+                        return signIn_.takeFromHeroic(store);
+                    });
+                },
+            .take =
+                [this](Store store, std::string given) {
+                    runSignIn(store, [this, store, given = std::move(given)]() mutable {
+                        SignInResult result = signIn_.take(store, given);
+                        secrets::wipe(given);
+                        return result;
+                    });
                 }}};
     /// Library's Add tile and the page it opens: the integrations not added, and what adds games.
     LibraryAdditions libraryAdditions_{

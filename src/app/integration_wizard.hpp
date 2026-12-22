@@ -4,9 +4,11 @@
 // client, then its mode where there is a choice (a login session always runs openSU's own),
 // and the client asks for its login when it starts. A copy asks that openSU, whose player
 // allows it, waits on a page of its own (Back stops waiting), and pipes the sign-in into fumarole.
-// Epic and GOG are added and their sign-in opens; the others are just added. Each step is a page
-// over the last; Back steps back, and only the last step adds anything. Steam added through
-// fumarole but not signed in opens the sign-in step on its own.
+// Epic and GOG are added at once; one with no sign-in kept here then asks how to sign in: on the
+// store's page, with a copy of Heroic's sign-in, or with a copy of a paired openSU's, asked for the
+// same way. With nothing to copy the store's page opens directly. The others are just added. Each
+// step is a page over the last; Back steps back, and only the last step adds anything. Steam added
+// through fumarole but not signed in opens the sign-in step on its own.
 #pragma once
 
 #include <cstdint>
@@ -25,6 +27,7 @@
 #include "fumarole_sign_in.hpp"
 #include "integrations_in_force.hpp"
 #include "lan/peer_book.hpp"
+#include "lan/wire.hpp"
 #include "sign_in.hpp"
 #include "ui/row_widgets.hpp"
 #include "ui/screen_images.hpp"
@@ -35,7 +38,7 @@ namespace opensu::app {
 
 class IntegrationWizard final : public ui::RowActions {
   public:
-    /// What a paired openSU answered an ask for its Steam sign-in: the sign-in (a secret), or
+    /// What a paired openSU answered an ask for a store sign-in: the sign-in (a secret), or
     /// why there is none.
     using LoginAnswer = std::function<void(std::optional<std::string>, std::string)>;
 
@@ -47,16 +50,25 @@ class IntegrationWizard final : public ui::RowActions {
         std::function<void(const std::string& text, bool error)> toast;
         /// The Steam account fumarole already keeps, else nothing (`Installs::account`).
         std::function<std::optional<std::string>()> fumaroleAccount;
-        /// The paired openSUs on the LAN now, each offered to copy the Steam sign-in from.
+        /// The paired openSUs on the LAN now, each offered to copy a sign-in from.
         std::function<std::vector<lan::Peer>()> peers;
-        /// Asks `peerId` for its Steam sign-in off the loop (`LanService::askSteamLogin`); false
+        /// Asks `peerId` for its sign-in of `store` off the loop (`LanService::askLogin`); false
         /// when it cannot be asked now.
-        std::function<bool(std::string peerId, std::stop_token cancel, LoginAnswer answer)>
+        std::function<bool(std::string peerId, lan::wire::LoginStore store, std::stop_token cancel,
+                           LoginAnswer answer)>
             askLogin;
+        /// Whether a sign-in to `store` is kept here already (`StoreSignIn::kept`).
+        std::function<bool(Store store)> kept{};
+        /// Whether Heroic here is signed in to `store`.
+        std::function<bool(Store store)> heroicHas{};
+        /// Signs in to `store` with Heroic's sign-in, and says how it went.
+        std::function<void(Store store)> takeFromHeroic{};
+        /// Signs in to `store` with what a paired openSU gave (a secret), and says how it went.
+        std::function<void(Store store, std::string given)> take{};
     };
 
-    /// The pages of Steam's steps, and the one a copy waits on.
-    enum class Step : std::uint8_t { Kind, Mode, Login, Copy };
+    /// The pages of Steam's steps, Epic's and GOG's sign-in, and the page a copy waits on.
+    enum class Step : std::uint8_t { Kind, Mode, Login, StoreLogin, Copy };
 
     IntegrationWizard(const IntegrationsInForce& integrations, gpu2d::ui::Navigator& navigator,
                       const ui::Chrome& chrome, ui::ScreenImages& images, FumaroleSignIn& fumarole,
@@ -69,6 +81,8 @@ class IntegrationWizard final : public ui::RowActions {
     void start(std::string_view entry);
     /// Opens Steam's sign-in step for fumarole when Steam is already added through it.
     void signInToSteam();
+    /// Asks how to sign in to `store`, or opens its page when there is nothing to copy.
+    void signInTo(Store store);
     /// Step `step`'s title and rows.
     [[nodiscard]] ui::SettingsCategory page(Step step) const;
     /// A pick on a step's page.
@@ -85,7 +99,13 @@ class IntegrationWizard final : public ui::RowActions {
     };
 
     void show(Step step);
-    /// Asks `peerId` for its Steam sign-in and waits for it on its page.
+    /// Whether `store` has a sign-in to copy: Heroic's, or perhaps a paired openSU's.
+    [[nodiscard]] bool copies(Store store) const;
+    /// The rows that copy a sign-in to the store named `store` from a paired openSU.
+    void addPeers(ui::SettingsCategory& page, std::string_view store) const;
+    /// Whose sign-in the steps are for.
+    [[nodiscard]] lan::wire::LoginStore loginStore() const;
+    /// Asks `peerId` for that sign-in and waits for it on its page.
     void copyFrom(const std::string& peerId);
     /// Stops waiting for a copy, and the sign-in it started.
     void stopCopy();
@@ -110,6 +130,8 @@ class IntegrationWizard final : public ui::RowActions {
     bool signingIn_{false};
     /// Steam is already added; the steps only sign fumarole in.
     bool signInOnly_{false};
+    /// The store the sign-in steps are for; nothing for Steam.
+    std::optional<Store> store_;
     /// The openSU a copy is asked of, while it is waited for.
     std::optional<lan::Peer> copying_;
     std::stop_source copyStop_;

@@ -279,14 +279,19 @@ struct Node {
                   return std::nullopt;
               },
               .frameGenModules = {},
-              .steamLogin = [this](std::string& why) -> std::optional<std::string> {
-                  const std::lock_guard lock{mutex};
-                  if (steamLogin.empty()) {
-                      why = "it is not signed in to Steam";
-                      return std::nullopt;
-                  }
-                  return steamLogin;
-              },
+              .logins = {.missing =
+                             [this](lan::wire::LoginStore store) {
+                                 const std::lock_guard lock{mutex};
+                                 return store != lan::wire::LoginStore::Epic && login.empty()
+                                            ? "it is not signed in to " +
+                                                  std::string{lan::wire::label(store)}
+                                            : std::string{};
+                             },
+                         .exported = [this](lan::wire::LoginStore store,
+                                            std::string&) -> std::optional<std::string> {
+                             const std::lock_guard lock{mutex};
+                             return std::string{lan::wire::key(store)} + login;
+                         }},
               .roms = lan::RomImport::Setup{.selfId = {},
                                             .staging = state / "lan-roms",
                                             .link = {},
@@ -337,7 +342,7 @@ struct Node {
     std::string joinAnswer;
     std::string refuseAnswer;
     /// What this side's fumarole exports as its Steam sign-in; empty when it is not signed in.
-    std::string steamLogin;
+    std::string login;
     fs::path saves;
     fs::path state;
     save_sync::SaveSync sync;
@@ -920,7 +925,7 @@ void askedToPlayTogether(const lan::LanNode& guest, lan::LanNode& host) {
 constexpr std::string_view standInLogin =
     R"({"account_name":"stand-in","steam_id":"1","refresh_token":"not-a-token"})";
 
-/// The owner of asks for this openSU's Steam sign-in, on a clock of its own: refused with
+/// The owner of asks for this openSU's store sign-ins, on a clock of its own: refused with
 /// nothing to give, one ask at a time put to the player, the sign-in only in an allowed verdict and
 /// read only then, collected once, lapsing after `patience`; and its verdict over the wire.
 void loginAsksAreAnsweredOnce() {
@@ -929,64 +934,88 @@ void loginAsksAreAnsweredOnce() {
     const Clock::time_point start{};
     std::string exported;
     int reads = 0;
-    lan::LoginCopies logins{[&exported, &reads](std::string& why) -> std::optional<std::string> {
-        ++reads;
-        if (exported.empty()) {
-            why = "it is not signed in to Steam";
-            return std::nullopt;
-        }
-        return exported;
-    }};
+    lan::LoginCopies logins{lan::LoginCopies::Source{
+        .missing =
+            [&exported](lan::wire::LoginStore) {
+                return exported.empty() ? std::string{"it is not signed in to Steam"}
+                                        : std::string{};
+            },
+        .exported = [&exported, &reads](lan::wire::LoginStore,
+                                        std::string& why) -> std::optional<std::string> {
+            ++reads;
+            if (exported.empty()) {
+                why = "it is not signed in to Steam";
+                return std::nullopt;
+            }
+            return exported;
+        }}};
+    constexpr lan::wire::LoginStore steam = lan::wire::LoginStore::Steam;
+    constexpr lan::wire::LoginStore gog = lan::wire::LoginStore::Gog;
     const lan::Peer attic{"attic", "Attic"};
     const lan::Peer den{"den", "Den"};
     std::string refusal;
-    expect(!logins.ask(attic, start, refusal) && refusal == "it is not signed in to Steam",
+    expect(!logins.ask(attic, steam, start, refusal) && refusal == "it is not signed in to Steam",
            "with no sign-in to give, an ask is refused, saying why");
     expect(!logins.question(start), "and the player is not asked");
     exported = standInLogin;
-    expect(logins.ask(attic, start, refusal), "signed in, the ask waits for the player");
-    expect(logins.ask(attic, start + 1s, refusal), "the same ask again keeps its place");
-    expect(!logins.ask(den, start + 1s, refusal) && refusal == "another " OPENSU_DISPLAY_NAME
-                                                               "'s ask waits for the player",
+    expect(logins.ask(attic, steam, start, refusal), "signed in, the ask waits for the player");
+    expect(logins.ask(attic, steam, start + 1s, refusal), "the same ask again keeps its place");
+    expect(!logins.ask(den, steam, start + 1s, refusal) && refusal == "another " OPENSU_DISPLAY_NAME
+                                                                      "'s ask waits for the player",
            "another " OPENSU_DISPLAY_NAME "'s ask waits its turn");
-    expect(logins.question(start + 1s) == attic, "the player is asked about the attic's");
-    const std::optional<lan::wire::LoginVerdict> waiting = logins.status("attic", start + 2s);
+    expect((logins.question(start + 1s) == lan::LoginCopies::Question{attic, steam}),
+           "the player is asked about the attic's");
+    const std::optional<lan::wire::LoginVerdict> waiting =
+        logins.status("attic", steam, start + 2s);
     expect(waiting && waiting->verdict == "waiting" && waiting->login.empty(),
            "the asker hears it waits, and gets nothing");
-    expect(!logins.status("den", start + 2s), "the den has no ask under way");
+    expect(!logins.status("den", steam, start + 2s), "the den has no ask under way");
+    expect(!logins.status("attic", gog, start + 2s) &&
+               !logins.decide({attic, gog}, true, start + 2s),
+           "nor has the attic one for another store");
     const int read = reads;
-    expect(logins.decide("attic", true, start + 3s) && !logins.question(start + 3s),
+    expect(logins.decide({attic, steam}, true, start + 3s) && !logins.question(start + 3s),
            "the player allows it and the question goes");
     expect(reads == read, "the sign-in is not read when the player answers");
-    const std::optional<lan::wire::LoginVerdict> allowed = logins.status("attic", start + 4s);
+    const std::optional<lan::wire::LoginVerdict> allowed =
+        logins.status("attic", steam, start + 4s);
     expect(allowed && allowed->verdict == "accepted" && allowed->login == standInLogin &&
                reads == read + 1,
            "the asker collects the sign-in, read as it does");
-    expect(!logins.status("attic", start + 5s), "once: the ask is then over");
+    expect(!logins.status("attic", steam, start + 5s), "once: the ask is then over");
 
-    expect(logins.ask(den, start + 6s, refusal) && logins.decide("den", false, start + 7s),
+    expect(logins.ask(den, steam, start + 6s, refusal) &&
+               logins.decide({den, steam}, false, start + 7s),
            "the den asks and is declined");
-    const std::optional<lan::wire::LoginVerdict> declined = logins.status("den", start + 8s);
+    const std::optional<lan::wire::LoginVerdict> declined = logins.status("den", steam, start + 8s);
     expect(declined && declined->verdict == "declined" && declined->login.empty() &&
                declined->refusal.empty(),
            "a declined asker gets no sign-in");
 
-    expect(logins.ask(attic, start + 9s, refusal) && logins.decide("attic", true, start + 10s),
+    expect(logins.ask(attic, steam, start + 9s, refusal) &&
+               logins.decide({attic, steam}, true, start + 10s),
            "the attic asks again and is allowed");
     exported.clear();
-    const std::optional<lan::wire::LoginVerdict> unreadable = logins.status("attic", start + 11s);
+    const std::optional<lan::wire::LoginVerdict> unreadable =
+        logins.status("attic", steam, start + 11s);
     expect(unreadable && unreadable->verdict == "declined" &&
                unreadable->refusal == "it is not signed in to Steam",
            "a sign-in gone since is declined with why");
 
     exported = standInLogin;
     const Clock::time_point later = start + 20s;
-    expect(logins.ask(den, later, refusal), "the den asks");
+    expect(logins.ask(den, steam, later, refusal), "the den asks");
     const Clock::time_point past = later + lan::patience + 1s;
-    expect(!logins.question(past) && !logins.status("den", past) &&
-               !logins.decide("den", true, past),
+    expect(!logins.question(past) && !logins.status("den", steam, past) &&
+               !logins.decide({den, steam}, true, past),
            "unanswered, it lapses after the patience");
-    expect(logins.ask(attic, past, refusal), "and another's ask is taken");
+    expect(logins.ask(attic, steam, past, refusal), "and another's ask is taken");
+
+    const std::optional<lan::wire::LoginAsk> epic =
+        lan::wire::readLoginAsk(lan::wire::write(lan::wire::LoginAsk{lan::wire::LoginStore::Epic}));
+    expect(epic && epic->store == lan::wire::LoginStore::Epic, "an ask names its store");
+    expect(!lan::wire::readLoginAsk("{}") && !lan::wire::readLoginAsk(R"({"store":"itch"})"),
+           "one that names none is no ask");
 
     const std::optional<lan::wire::LoginVerdict> wired =
         lan::wire::readLoginVerdict(lan::wire::write(lan::wire::LoginVerdict{
@@ -1002,32 +1031,37 @@ void loginAsksAreAnsweredOnce() {
            "a declined one carries why");
 }
 
-/// The guest asks the paired host for its Steam sign-in over the sealed LAN routes.
-void steamSignInComesOver(Node& guest, Node& host) {
+/// The guest asks the paired host for a store sign-in over the sealed LAN routes.
+void signInComesOver(Node& guest, Node& host) {
     std::string error;
-    expect(!guest.node.copySteamLogin(std::stop_token{}, host.node.id(), error) &&
+    using enum lan::wire::LoginStore;
+    expect(!guest.node.copyLogin(std::stop_token{}, host.node.id(), Steam, error) &&
                error == "it is not signed in to Steam",
            "a host with no Steam sign-in refuses at once, saying why");
     {
         const std::lock_guard lock{host.mutex};
-        host.steamLogin = standInLogin;
+        host.login = standInLogin;
     }
-    const auto ask = [&guest, &host](bool allow, std::string& why) {
+    const auto ask = [&guest, &host](lan::wire::LoginStore store, bool allow, std::string& why) {
         std::optional<std::string> got;
         std::thread asker{[&] {
-            got = guest.node.copySteamLogin(std::stop_token{}, host.node.id(), why);
+            got = guest.node.copyLogin(std::stop_token{}, host.node.id(), store, why);
         }};
-        expect(waitFor([&host, &guest] {
-                   const std::optional<lan::Peer> asking = host.node.loginQuestion();
-                   return asking && asking->id == guest.node.id();
+        std::optional<lan::LoginCopies::Question> asking;
+        expect(waitFor([&asking, &host, &guest, store] {
+                   asking = host.node.loginQuestion();
+                   return asking && asking->peer.id == guest.node.id() && asking->store == store;
                }),
                "the host's player is asked");
-        expect(host.node.answerLogin(guest.node.id(), allow), "and answers");
+        expect(asking && host.node.answerLogin(*asking, allow), "and answers");
         asker.join();
         return got;
     };
-    expect(!ask(false, error) && error == "its player declined", "declined, nothing comes over");
-    expect(ask(true, error) == standInLogin, "allowed, the sign-in comes over");
+    expect(!ask(Steam, false, error) && error == "its player declined",
+           "declined, nothing comes over");
+    expect(ask(Steam, true, error) == "steam" + std::string{standInLogin} &&
+               ask(Epic, true, error) == "epic" + std::string{standInLogin},
+           "allowed, the store's sign-in comes over");
 }
 
 void sharedSavesFollowThePlayer(const fs::path& root) {
@@ -1051,7 +1085,7 @@ void sharedSavesFollowThePlayer(const fs::path& root) {
            "the two " OPENSU_DISPLAY_NAME "s"
            " find each other");
     expect(pairUp(guest, host, true) == GuestPairing::Phase::Paired, "they pair");
-    steamSignInComesOver(guest, host);
+    signInComesOver(guest, host);
 
     writeFile(hostSave, "saved on the den");
     const std::string own = guest.profiles.first().id;

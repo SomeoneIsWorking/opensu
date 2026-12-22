@@ -1,38 +1,25 @@
 #include "login_copies.hpp"
 
 #include "lucent/log.h"
-#include "secrets/secret.hpp"
 
 namespace opensu::lan {
-namespace {
 
-/// What every ask of this kind is about.
-constexpr std::string_view steam = "steam";
-
-} // namespace
-
-bool LoginCopies::ask(const Peer& peer, Clock::time_point now, std::string& refusal) {
-    if (!exported_) {
-        refusal = "this " OPENSU_DISPLAY_NAME " has no fumarole to sign in to Steam with";
+bool LoginCopies::ask(const Peer& peer, wire::LoginStore store, Clock::time_point now,
+                      std::string& refusal) {
+    refusal = source_.missing && source_.exported ? source_.missing(store)
+                                                  : "this " OPENSU_DISPLAY_NAME " gives no sign-in";
+    if (!refusal.empty() || !asks_.ask(peer, std::string{wire::key(store)}, store, now, refusal)) {
         return false;
     }
-    std::string why;
-    std::optional<std::string> login = exported_(why);
-    if (!login) {
-        refusal = why.empty() ? "this " OPENSU_DISPLAY_NAME " is not signed in to Steam" : why;
-        return false;
-    }
-    secrets::wipe(*login);
-    if (!asks_.ask(peer, std::string{steam}, {}, now, refusal)) {
-        return false;
-    }
-    lucent::info("lan", "{} asks for this " OPENSU_DISPLAY_NAME "'s Steam sign-in", peer.name);
+    lucent::info("lan", "{} asks for this " OPENSU_DISPLAY_NAME "'s {} sign-in", peer.name,
+                 wire::label(store));
     return true;
 }
 
-std::optional<wire::LoginVerdict> LoginCopies::status(std::string_view peerId,
-                                                      Clock::time_point now) {
-    const std::optional<PeerAsk<std::monostate>::Status> asked = asks_.status(peerId, steam, now);
+std::optional<wire::LoginVerdict>
+LoginCopies::status(std::string_view peerId, wire::LoginStore store, Clock::time_point now) {
+    const std::optional<PeerAsk<wire::LoginStore>::Status> asked =
+        asks_.status(peerId, wire::key(store), now);
     if (!asked) {
         return std::nullopt;
     }
@@ -42,32 +29,37 @@ std::optional<wire::LoginVerdict> LoginCopies::status(std::string_view peerId,
         return verdict;
     }
     std::string why;
-    std::optional<std::string> login = exported_(why);
+    std::optional<std::string> login = source_.exported(store, why);
     if (!login) {
-        lucent::warn("lan", "the Steam sign-in allowed cannot be read: {}", why);
+        lucent::warn("lan", "the {} sign-in allowed cannot be read: {}", wire::label(store), why);
         verdict.verdict = std::string{key(Verdict::Declined)};
-        verdict.refusal = why.empty() ? "its Steam sign-in cannot be read" : why;
+        verdict.refusal = why.empty()
+                              ? "its " + std::string{wire::label(store)} + " sign-in cannot be read"
+                              : why;
         return verdict;
     }
     verdict.login = std::move(*login);
-    lucent::info("lan", "sending the Steam sign-in to the " OPENSU_DISPLAY_NAME " allowed it");
+    lucent::info("lan", "sending the {} sign-in to the " OPENSU_DISPLAY_NAME " allowed it",
+                 wire::label(store));
     return verdict;
 }
 
-std::optional<Peer> LoginCopies::question(Clock::time_point now) const {
-    std::optional<PeerAsk<std::monostate>::Question> asked = asks_.question(now);
+std::optional<LoginCopies::Question> LoginCopies::question(Clock::time_point now) const {
+    std::optional<PeerAsk<wire::LoginStore>::Question> asked = asks_.question(now);
     if (!asked) {
         return std::nullopt;
     }
-    return std::move(asked->peer);
+    return Question{.peer = std::move(asked->peer), .store = asked->subject};
 }
 
-bool LoginCopies::decide(std::string_view peerId, bool allow, Clock::time_point now) {
-    return asks_.decide(peerId, steam, now, [allow](const Peer& peer, std::monostate) {
-        lucent::info("lan", "{} {} this " OPENSU_DISPLAY_NAME "'s Steam sign-in", peer.name,
-                     allow ? "may take" : "was refused");
-        return allow ? Verdict::Accepted : Verdict::Declined;
-    });
+bool LoginCopies::decide(const Question& asked, bool allow, Clock::time_point now) {
+    return asks_.decide(asked.peer.id, wire::key(asked.store), now,
+                        [allow](const Peer& peer, wire::LoginStore store) {
+                            lucent::info("lan", "{} {} this " OPENSU_DISPLAY_NAME "'s {} sign-in",
+                                         peer.name, allow ? "may take" : "was refused",
+                                         wire::label(store));
+                            return allow ? Verdict::Accepted : Verdict::Declined;
+                        });
 }
 
 } // namespace opensu::lan

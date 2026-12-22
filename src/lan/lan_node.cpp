@@ -57,7 +57,7 @@ LanNode::LanNode(Setup setup)
     : homeLock_{setup.lockFile}, coverCache_{std::move(setup.coverCache)},
       remote_{std::move(setup.remote)}, changed_{std::move(setup.changed)},
       book_{std::move(setup.bookFile), std::move(setup.secrets)}, name_{std::move(setup.name)},
-      saves_{setup.saves}, profiles_{setup.profiles}, logins_{std::move(setup.steamLogin)},
+      saves_{setup.saves}, profiles_{setup.profiles}, logins_{std::move(setup.logins)},
       listener_{LanListener::Sources{.book = book_,
                                      .pairing = pairing_,
                                      .library = library_,
@@ -566,17 +566,18 @@ std::optional<wire::CopyVerdict> LanNode::copyStatus(const std::stop_token& stop
     return verdict;
 }
 
-std::optional<std::string> LanNode::copySteamLogin(const std::stop_token& stop,
-                                                   const std::string& hostId,
-                                                   std::string& error) const {
-    if (!askHost(stop, hostId, "POST", wire::steamLoginRoute, "{}", largestNotice, error)) {
+std::optional<std::string> LanNode::copyLogin(const std::stop_token& stop,
+                                              const std::string& hostId, wire::LoginStore store,
+                                              std::string& error) const {
+    const std::string ask = wire::write(wire::LoginAsk{store});
+    if (!askHost(stop, hostId, "POST", wire::loginRoute, ask, largestNotice, error)) {
         return std::nullopt;
     }
     const auto until = std::chrono::steady_clock::now() + playPatience;
     while (!stop.stop_requested() && std::chrono::steady_clock::now() < until) {
         std::this_thread::sleep_for(playPoll);
         const std::optional<std::string> body =
-            askHost(stop, hostId, "POST", wire::steamLoginStatusRoute, "{}", largestNotice, error);
+            askHost(stop, hostId, "POST", wire::loginStatusRoute, ask, largestNotice, error);
         std::optional<wire::LoginVerdict> verdict =
             body ? wire::readLoginVerdict(*body) : std::nullopt;
         if (!verdict) {

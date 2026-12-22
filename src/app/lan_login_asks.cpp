@@ -4,7 +4,8 @@ namespace opensu::app {
 
 void LanLoginAsks::service() {
     const lan::LanNode* node = lan_.node();
-    std::optional<lan::Peer> asking = node != nullptr ? node->loginQuestion() : std::nullopt;
+    std::optional<lan::LoginCopies::Question> asking =
+        node != nullptr ? node->loginQuestion() : std::nullopt;
     if (asking == asked_) {
         return;
     }
@@ -13,11 +14,11 @@ void LanLoginAsks::service() {
     if (!asked_) {
         return;
     }
-    const std::string& peer = asked_->name;
-    question_.ask(peer + " asks for your Steam sign-in",
-                  "Allowed, " + peer +
-                      " signs in to your Steam account through fumarole and plays your Steam "
-                      "games there. Decline unless it is your own device.",
+    const std::string& peer = asked_->peer.name;
+    const std::string store{lan::wire::label(asked_->store)};
+    question_.ask(peer + " asks for your " + store + " sign-in",
+                  "Allowed, " + peer + " signs in to your " + store + " account and plays your " +
+                      store + " games there. Decline unless it is your own device.",
                   "Allow", [this](bool allow) {
                       answer(allow);
                   });
@@ -28,12 +29,14 @@ void LanLoginAsks::answer(bool allow) {
     if (node == nullptr || !asked_) {
         return;
     }
-    const lan::Peer asker = *asked_;
-    if (!node->answerLogin(asker.id, allow)) {
-        say_("The ask from " + asker.name + " lapsed", true);
+    const lan::LoginCopies::Question asked = *asked_;
+    if (!node->answerLogin(asked, allow)) {
+        say_("The ask from " + asked.peer.name + " lapsed", true);
         return;
     }
-    say_(allow ? "Steam sign-in sent to " + asker.name : "Declined " + asker.name, false);
+    say_(allow ? std::string{lan::wire::label(asked.store)} + " sign-in sent to " + asked.peer.name
+               : "Declined " + asked.peer.name,
+         false);
 }
 
 } // namespace opensu::app

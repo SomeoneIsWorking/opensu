@@ -555,7 +555,7 @@ struct Rig {
                                                .joinAsked = {},
                                                .joinAnswered = {},
                                                .frameGenModules = {},
-                                               .steamLogin = {},
+                                               .logins = {},
                                                .heard = {}}};
     app::LanSettings lanSettings{lan, preferences, screens.navigator, pad, sounds, [] {
                                  }};

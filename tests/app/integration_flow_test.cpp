@@ -347,10 +347,14 @@ void wizardCopiesASignIn(const fs::path& root) {
     std::vector<std::string> toasts;
     struct Ask {
         std::string peer;
+        lan::wire::LoginStore store;
         std::stop_token cancel;
         app::IntegrationWizard::LoginAnswer answer;
     };
     std::optional<Ask> asked;
+    bool keptHere = false;
+    /// The Epic and GOG sign-ins started, and from what.
+    std::vector<std::string> taken;
     app::IntegrationWizard wizard{
         inForce,
         screens.navigator,
@@ -363,7 +367,8 @@ void wizardCopiesASignIn(const fs::path& root) {
                     inForce.choose(choices);
                 },
             .signIn =
-                [](app::Store) {
+                [&taken](app::Store store) {
+                    taken.push_back(std::string{app::name(store)} + " page");
                 },
             .toast =
                 [&toasts](const std::string& text, bool) {
@@ -378,10 +383,26 @@ void wizardCopiesASignIn(const fs::path& root) {
                     return std::vector<lan::Peer>{lan::Peer{"den-id", "Den"}};
                 },
             .askLogin =
-                [&asked](std::string peer, std::stop_token cancel,
+                [&asked](std::string peer, lan::wire::LoginStore store, std::stop_token cancel,
                          app::IntegrationWizard::LoginAnswer answer) {
-                    asked = Ask{std::move(peer), std::move(cancel), std::move(answer)};
+                    asked = Ask{std::move(peer), store, std::move(cancel), std::move(answer)};
                     return true;
+                },
+            .kept =
+                [&keptHere](app::Store) {
+                    return keptHere;
+                },
+            .heroicHas =
+                [](app::Store store) {
+                    return store == app::Store::Gog;
+                },
+            .takeFromHeroic =
+                [&taken](app::Store store) {
+                    taken.push_back(std::string{app::name(store)} + " from Heroic");
+                },
+            .take =
+                [&taken](app::Store store, std::string given) {
+                    taken.push_back(std::string{app::name(store)} + " " + given);
                 }}};
     const auto lastAsk = [&asked]() -> Ask& {
         if (!asked) {
@@ -404,7 +425,8 @@ void wizardCopiesASignIn(const fs::path& root) {
 
     wizard.run("wizard.login.copy:den-id", 0);
     screens.frame();
-    expect(asked && asked->peer == "den-id" && topId(screens) == "wizard/steam-copy",
+    expect(asked && asked->peer == "den-id" && asked->store == lan::wire::LoginStore::Steam &&
+               topId(screens) == "wizard/copy",
            "picking it asks Den and waits on a page of its own");
     expect(wizard.page(app::IntegrationWizard::Step::Copy).rows.front().label == "Waiting for Den",
            "which says what it waits for");
@@ -456,6 +478,45 @@ void wizardCopiesASignIn(const fs::path& root) {
            "a copy fumarole refuses goes back to the Login page");
     expect(toasts.back() == "Steam sign-in failed: logon refused" && !inForce.choices().steam,
            "saying why, and adds nothing");
+    screens.navigator.closeFrom(*screens.navigator.screens().front());
+    screens.frame();
+
+    // GOG and Epic: the store's page, Heroic's sign-in where it has one, or Den's.
+    wizard.start("gog");
+    screens.frame();
+    const ui::SettingsCategory gog = wizard.page(app::IntegrationWizard::Step::StoreLogin);
+    expect(inForce.choices().gog && topId(screens) == "wizard/store-login" &&
+               gog.label == "Sign in to GOG" && rowOf(gog, "wizard.login.page") != nullptr &&
+               rowOf(gog, "wizard.login.heroic") != nullptr &&
+               rowOf(gog, "wizard.login.copy:den-id") != nullptr,
+           "GOG is added and asks how to sign in");
+    wizard.run("wizard.login.heroic", 0);
+    screens.frame();
+    expect(taken.back() == "GOG from Heroic" && topId(screens).empty(),
+           "Heroic's sign-in is taken and the page closes");
+    wizard.signInTo(app::Store::Epic);
+    screens.frame();
+    expect(rowOf(wizard.page(app::IntegrationWizard::Step::StoreLogin), "wizard.login.heroic") ==
+               nullptr,
+           "Heroic is offered only for a store it is signed in to");
+    asked.reset();
+    wizard.run("wizard.login.copy:den-id", 0);
+    screens.frame();
+    expect(asked && asked->store == lan::wire::LoginStore::Epic && topId(screens) == "wizard/copy",
+           "a copy asks Den for its Epic sign-in");
+    lastAsk().answer(std::string{"exchange-code"}, {});
+    wizard.service();
+    screens.frame();
+    expect(taken.back() == "Epic exchange-code" && topId(screens).empty(),
+           "and what Den gives signs Epic in");
+    wizard.signInTo(app::Store::Epic);
+    wizard.run("wizard.login.page", 0);
+    expect(taken.back() == "Epic page", "the store's own page stays one of the ways");
+    keptHere = true;
+    wizard.start("epic");
+    screens.frame();
+    expect(topId(screens).empty() && toasts.back() == "Epic added with the sign-in kept here",
+           "a store with a sign-in kept here asks for none");
 }
 
 std::optional<ui::SettingsRow> rowIn(const std::vector<ui::SettingsRow>& rows,
@@ -671,7 +732,7 @@ void theSwitchAppliesAChange(const fs::path& root) {
                                .joinAsked = {},
                                .joinAnswered = {},
                                .frameGenModules = {},
-                               .steamLogin = {},
+                               .logins = {},
                                .heard = {}}};
     int emulatorChanges = 0;
     app::IntegrationSwitch integrationSwitch{

@@ -4,8 +4,8 @@
 // peers only, signed, its body and answer sealed (`request_signature`): `GET /lan/library` (the
 // shared listing), `GET /lan/cover/<token>` (one shared cover), `POST /lan/unpair` (the peer
 // forgets this one, and this one it), the profiles (`GET /lan/profiles`, a copy asked of the player
-// through `ProfileCopies`: `POST /lan/profiles/copy`, `/copy/status`, and `/unlink`), this openSU's
-// Steam sign-in asked of the player through `LoginCopies` (`POST /lan/steam/login`,
+// through `ProfileCopies`: `POST /lan/profiles/copy`, `/copy/status`, and `/unlink`), a store
+// sign-in of this openSU's asked of the player through `LoginCopies` (`POST /lan/login`,
 // `/status`), the save routes of a profile linked with the peer (`save_sync::SaveSync`:
 // `/lan/saves/status`, `/get`,
 // `/news`,
@@ -65,7 +65,7 @@ class LanListener {
         profiles::ProfileBook& profiles;
         /// The copies of them asked for, each put to the player.
         ProfileCopies& copies;
-        /// The asks for this openSU's Steam sign-in, each put to the player.
+        /// The asks for this openSU's store sign-ins, each put to the player.
         LoginCopies& logins;
         /// The asks to play a ROM together, and the saves handed over for one.
         NetplayAsks& netplay;
@@ -160,8 +160,9 @@ class LanListener {
     /// `/lan/profiles/copy`, `/copy/status` and `/unlink`, `body` opened.
     [[nodiscard]] lucent::http::Response profilesRoute(std::string_view path, std::string_view body,
                                                        const Signed& verified);
-    /// `/lan/steam/login` and `/status`.
-    [[nodiscard]] lucent::http::Response loginRoute(std::string_view path, const Signed& verified);
+    /// `/lan/login` and `/status`.
+    [[nodiscard]] lucent::http::Response loginRoute(std::string_view path, std::string_view body,
+                                                    const Signed& verified);
     /// `/lan/netplay`, `/status` and `/save`, `body` opened.
     [[nodiscard]] lucent::http::Response netplayRoute(std::string_view path, std::string_view body,
                                                       const Signed& verified);

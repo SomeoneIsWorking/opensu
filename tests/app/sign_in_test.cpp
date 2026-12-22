@@ -47,6 +47,72 @@ fs::path fakeProgram(const fs::path& dir, const std::string& name, int status) {
     return script;
 }
 
+/// A Legendary that hands out a code for the session in its folder (`LEGENDARY_CONFIG_PATH`, else
+/// `config`), saying whose, and keeps one in `config` for the code GRANTED.
+fs::path sessionLegendary(const fs::path& dir, const fs::path& config) {
+    const fs::path script = dir / "session-legendary";
+    std::ofstream out{script};
+    out << "#!/bin/sh\nc=${LEGENDARY_CONFIG_PATH:-'" << config.string() << "'}\n"
+        << "if [ \"$1\" = get-token ]; then echo \"{\\\"code\\\": \\\"$(cat "
+           "\"$c/user.json\")\\\"}\"; "
+        << "exit 0; fi\n[ \"$3\" = GRANTED ] && printf OURS > \"$c/user.json\"\nexit 0\n";
+    out.close();
+    fs::permissions(script, fs::perms::owner_all);
+    return script;
+}
+
+void put(const fs::path& file, const std::string& text) {
+    fs::create_directories(file.parent_path());
+    std::ofstream{file} << text;
+}
+
+/// A sign-in kept by another openSU or by Heroic is taken without a page.
+void signInsAreCopied(const fs::path& dir) {
+    StoreSignIn::Options options;
+    options.dataDir = dir / "copied-data";
+    options.legendaryConfigDir = dir / "copied-legendary";
+    options.home = dir / "copied-home";
+    options.configHome = options.home / ".config";
+    options.legendary = sessionLegendary(dir, options.legendaryConfigDir).string();
+    fs::create_directories(options.legendaryConfigDir);
+    StoreSignIn signIn{options};
+    std::string why;
+    expect(!signIn.kept(Store::Gog) && !signIn.kept(Store::Epic) && !signIn.give(Store::Gog, why) &&
+               why == "it is not signed in to GOG",
+           "signed out, there is nothing to give");
+    expect(!signIn.heroicHas(Store::Gog) && !signIn.heroicHas(Store::Epic) &&
+               !signIn.takeFromHeroic(Store::Epic).ok,
+           "nor anything of Heroic's to take");
+
+    const std::string token =
+        R"({"access_token":"A","refresh_token":"R","user_id":"7","expires_at":99999999999})";
+    expect(!signIn.take(Store::Gog, "{}").ok && !signIn.kept(Store::Gog),
+           "what is no token signs nothing in");
+    expect(signIn.take(Store::Gog, token).ok && signIn.kept(Store::Gog), "GOG's token is taken");
+    const auto given = signIn.give(Store::Gog, why);
+    expect(given && contains(*given, "\"refresh_token\":\"R\""), "and given on");
+
+    expect(!signIn.take(Store::Epic, "--delete").ok && !signIn.take(Store::Epic, "WRONG").ok,
+           "what Epic did not grant signs nothing in");
+    expect(signIn.take(Store::Epic, "GRANTED").ok && signIn.kept(Store::Epic),
+           "Epic's code is taken by legendary");
+    expect(signIn.give(Store::Epic, why) == "OURS", "whose session then grants a code to give");
+
+    const fs::path heroic = options.home / ".var/app/com.heroicgameslauncher.hgl/config/heroic";
+    put(heroic / "gog_store/auth.json",
+        R"({"46899977096215655":{"access_token":"H","refresh_token":"HR","user_id":"8",)"
+        R"("loginTime":99999999999,"expires_in":3600}})");
+    put(heroic / "legendaryConfig/legendary/user.json", "GRANTED");
+    expect(signIn.heroicHas(Store::Gog) && signIn.takeFromHeroic(Store::Gog).ok &&
+               contains(read(options.dataDir / "gog-token.json"), "\"refresh_token\":\"HR\""),
+           "the Heroic Flatpak's GOG sign-in is taken");
+    fs::remove(options.legendaryConfigDir / "user.json");
+    expect(signIn.heroicHas(Store::Epic) && signIn.takeFromHeroic(Store::Epic).ok &&
+               signIn.kept(Store::Epic) &&
+               read(heroic / "legendaryConfig/legendary/user.json") == "GRANTED",
+           "and its Epic session grants openSU one of its own");
+}
+
 fs::path freshDir() {
     const fs::path dir = fs::current_path() / "sign-in-test";
     fs::remove_all(dir);
@@ -121,6 +187,8 @@ int main() try {
     StoreSignIn failing{options};
     expect(!failing.complete(Store::Epic, "EPIC-CODE").ok, "a failing legendary is reported");
     expect(!failing.open(Store::Gog).ok, "a missing browser opener is reported");
+
+    signInsAreCopied(dir);
 
     std::printf("sign-in: all checks passed\n");
     return 0;

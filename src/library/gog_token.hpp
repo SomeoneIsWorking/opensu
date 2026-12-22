@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace opensu::library::gog {
 
@@ -16,6 +17,11 @@ struct Token {
     /// Unix time after which the access token is no longer accepted.
     std::int64_t expiresAt{0};
 };
+
+/// `token` as JSON, a secret.
+[[nodiscard]] std::string write(const Token& token);
+/// The token `text` holds; nothing when it is not one.
+[[nodiscard]] std::optional<Token> readToken(std::string_view text);
 
 /// Writes `bytes` to `file` readable by its owner only, replacing it atomically, in a directory
 /// that is owner-only too. Throws when it cannot.

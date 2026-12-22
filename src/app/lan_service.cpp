@@ -102,7 +102,7 @@ void LanService::start() {
                                 .joinAsked = hooks_.joinAsked,
                                 .joinAnswered = hooks_.joinAnswered,
                                 .frameGenModules = hooks_.frameGenModules,
-                                .steamLogin = hooks_.steamLogin,
+                                .logins = hooks_.logins,
                                 .roms = std::move(roms),
                                 .heard = hooks_.heard});
     } catch (const std::runtime_error& error) {
@@ -254,8 +254,9 @@ bool LanService::askPeers(std::function<void(const lan::LanNode&, const std::sto
     return true;
 }
 
-bool LanService::askSteamLogin(std::string hostId, std::stop_token cancel, LoginAnswer answer) {
-    return askPeers([hostId = std::move(hostId), cancel = std::move(cancel),
+bool LanService::askLogin(std::string hostId, lan::wire::LoginStore store, std::stop_token cancel,
+                          LoginAnswer answer) {
+    return askPeers([hostId = std::move(hostId), store, cancel = std::move(cancel),
                      answer = std::move(answer)](const lan::LanNode& node,
                                                  const std::stop_token& stop) {
         std::stop_source either;
@@ -265,7 +266,7 @@ bool LanService::askSteamLogin(std::string hostId, std::stop_token cancel, Login
         const std::stop_callback nodeGoes{stop, end};
         const std::stop_callback cancelled{cancel, end};
         std::string error;
-        std::optional<std::string> login = node.copySteamLogin(either.get_token(), hostId, error);
+        std::optional<std::string> login = node.copyLogin(either.get_token(), hostId, store, error);
         if (either.stop_requested()) {
             if (login) {
                 secrets::wipe(*login);

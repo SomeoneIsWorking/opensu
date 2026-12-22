@@ -86,7 +86,7 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
                environment_.gameOutputDir,
                containment_,
                gameDisplay_.environment()},
-      signIn_{StoreSignIn::Options{.dataDir = environment_.dataDir}} {
+      signIn_{signInPlaces()} {
     // The ROG Ally's Guide reports no hold, so its chords start from no button unless picked.
     shell_.shortcuts() =
         input::Shortcuts{preferences_.values().shortcuts,
@@ -648,14 +648,14 @@ FolderPlace ShellApp::folderPlace(const library::Game& game) const {
 
 void ShellApp::signInTo(library::Source source) {
     if (source == library::Source::Gog || source == library::Source::Epic) {
-        startSignIn(source == library::Source::Gog ? Store::Gog : Store::Epic);
+        integrationWizard_.signInTo(source == library::Source::Gog ? Store::Gog : Store::Epic);
     } else if (source == library::Source::Steam) {
         integrationWizard_.signInToSteam();
     }
 }
 
 std::string ShellApp::startSignIn(Store store) {
-    const std::string name = store == Store::Gog ? "GOG" : "Epic";
+    const std::string name{app::name(store)};
     if (hostsGames_) {
         const SignInPage page = signIn_.page(store);
         std::string failure;
@@ -688,23 +688,64 @@ std::string ShellApp::startSignIn(Store store) {
 }
 
 void ShellApp::finishSignIn(Store store, const std::string& reached) {
-    const std::string name = store == Store::Gog ? "GOG" : "Epic";
+    const std::string name{app::name(store)};
     std::optional<std::string> code = codeIn(store, reached);
     if (!code) {
         lucent::warn("signin", "{}: the page it ended on has no code", name);
         shell_.setToast(name + " didn't finish the sign-in. Try it again.", true);
         return;
     }
-    shell_.setToast("Signing in to " + name);
+    runSignIn(store, [this, store, code = std::move(*code)] {
+        return signIn_.complete(store, code);
+    });
+}
+
+void ShellApp::runSignIn(Store store, std::function<SignInResult()> work) {
+    shell_.setToast("Signing in to " + std::string{name(store)});
     // The store's answer can take seconds.
-    signInOpener_ = std::jthread{[this, store, code = std::move(*code)] {
-        const SignInResult result = signIn_.complete(store, code);
+    signInOpener_ = std::jthread{[this, work = std::move(work)] {
+        const SignInResult result = work();
         if (result.ok) {
             bridge_.requestCatalogReload(result.message);
         } else {
             mailbox_.postToast(result.message, true);
         }
     }};
+}
+
+StoreSignIn::Options ShellApp::signInPlaces() const {
+    return {.dataDir = environment_.dataDir,
+            .legendaryConfigDir = environment_.legendaryConfigDir,
+            .home = environment_.home,
+            .configHome = environment_.configDir.parent_path()};
+}
+
+std::string ShellApp::missingLogin(lan::wire::LoginStore store) const {
+    if (store == lan::wire::LoginStore::Steam) {
+        std::string why;
+        std::optional<std::string> login = exportedLogin(store, why);
+        if (login) {
+            secrets::wipe(*login);
+            return {};
+        }
+        return why.empty() ? "it is not signed in to Steam" : why;
+    }
+    const Store kept = store == lan::wire::LoginStore::Epic ? Store::Epic : Store::Gog;
+    return StoreSignIn{signInPlaces()}.kept(kept)
+               ? std::string{}
+               : "it is not signed in to " + std::string{name(kept)};
+}
+
+std::optional<std::string> ShellApp::exportedLogin(lan::wire::LoginStore store,
+                                                   std::string& why) const {
+    if (store == lan::wire::LoginStore::Steam) {
+        return library::fumarole::Installs::find(environment_.executablePath,
+                                                 environment_.fumaroleDataDir)
+            .exportedLogin(why);
+    }
+    // The listener outlives `signIn_`, so this thread uses one of its own.
+    return StoreSignIn{signInPlaces()}.give(
+        store == lan::wire::LoginStore::Epic ? Store::Epic : Store::Gog, why);
 }
 
 void ShellApp::handleEvents(const std::vector<gamepad::Event>& incoming) {

@@ -2,7 +2,7 @@
 // its listener, its DNS-SD announcement and browsing, the pairing it hosts and the one it asks for,
 // its paired peers as targets of `save_sync::SaveSync` for the profiles linked with each
 // (`PeerSaveTarget`, the group `lan`), the copies of its profiles they ask for (`ProfileCopies`)
-// and those it asks of them, its Steam sign-in they ask for (`LoginCopies`) and the one it copies
+// and those it asks of them, the store sign-ins they ask for (`LoginCopies`) and the one it copies
 // from them, and a worker that keeps the paired peers' games in
 // `RemoteLibrary` while they are announced (again when one comes or goes, a pairing changes, and
 // every minute), their covers cached under `coverCache`; a paired peer's request to play a game
@@ -80,9 +80,9 @@ class LanNode {
         decltype(LanListener::Sources::joinAnswered) joinAnswered;
         /// The frame generation shaders a peer asks for (`LanListener::Sources::frameGenModules`).
         decltype(LanListener::Sources::frameGenModules) frameGenModules;
-        /// This openSU's Steam sign-in, for a peer its player lets copy it
-        /// (`LoginCopies::Export`); empty refuses every such ask.
-        LoginCopies::Export steamLogin;
+        /// This openSU's store sign-ins, for a peer its player lets copy one; empty refuses every
+        /// such ask.
+        LoginCopies::Source logins;
         /// Where ROMs being imported are staged, where each one taken goes, and when an import's
         /// progress changes (`RomImport::Setup`; this node gives its id and the hosts' links).
         RomImport::Setup roms;
@@ -157,13 +157,13 @@ class LanNode {
         return copies_.decide(peerId, profileId, allow, ProfileCopies::Clock::now(), error);
     }
 
-    /// The paired openSU whose ask for this one's Steam sign-in waits for the player.
-    [[nodiscard]] std::optional<Peer> loginQuestion() const {
+    /// The paired openSU's ask for a store sign-in of this one that waits for the player.
+    [[nodiscard]] std::optional<LoginCopies::Question> loginQuestion() const {
         return logins_.question(LoginCopies::Clock::now());
     }
-    /// The player's answer to `peerId`'s ask for the Steam sign-in; false when it lapsed.
-    [[nodiscard]] bool answerLogin(const std::string& peerId, bool allow) {
-        return logins_.decide(peerId, allow, LoginCopies::Clock::now());
+    /// The player's answer to `asked`; false when it lapsed.
+    [[nodiscard]] bool answerLogin(const LoginCopies::Question& asked, bool allow) {
+        return logins_.decide(asked, allow, LoginCopies::Clock::now());
     }
 
     // Asked of the paired, announced openSU `hostId`. Each blocks for the call, so never on
@@ -185,12 +185,13 @@ class LanNode {
                                                               const std::string& hostId,
                                                               const std::string& profileId,
                                                               std::string& error) const;
-    /// Asks it for its Steam sign-in, which its player is asked about, and waits for the answer,
-    /// asked every second for as long as its player may take: the sign-in fumarole exported there,
-    /// a secret.
-    [[nodiscard]] std::optional<std::string> copySteamLogin(const std::stop_token& stop,
-                                                            const std::string& hostId,
-                                                            std::string& error) const;
+    /// Asks it for its sign-in of `store`, which its player is asked about, and waits for the
+    /// answer, asked every second for as long as its player may take: the sign-in exported there, a
+    /// secret.
+    [[nodiscard]] std::optional<std::string> copyLogin(const std::stop_token& stop,
+                                                       const std::string& hostId,
+                                                       wire::LoginStore store,
+                                                       std::string& error) const;
     /// Drops the link of `profileId` with `peerId` here, then tells it to drop it too when it is
     /// announced; both keep the profile. False with `error` when it could not be dropped here.
     [[nodiscard]] bool unlink(const std::stop_token& stop, const std::string& peerId,

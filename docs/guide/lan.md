@@ -53,7 +53,7 @@ still dims and turns off as the system says.
 - **ROMs on <name>**: under each paired openSU, its ROMs to copy here
   ([Importing ROMs](#importing-roms)).
 
-## Copying the Steam sign-in
+## Copying a store's sign-in
 
 A device that plays Steam games through fumarole can take the Steam sign-in of a paired openSU
 instead of signing in again:
@@ -68,6 +68,10 @@ instead of signing in again:
 
 The sign-in crosses the network only sealed for the paired device, and is never written to a log.
 Allow it only for your own devices: they can then play your Steam games.
+
+Epic and GOG sign-ins copy the same way: Library › Add › Epic or GOG lists **Copy from <name>**
+beside the store's own page. That openSU must be signed in to the store itself. Both devices need an
+openSU version that has this.
 
 ## Importing ROMs
 

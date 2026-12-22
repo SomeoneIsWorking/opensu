@@ -114,8 +114,8 @@ Response LanListener::handle(const Request& request) {
           path.starts_with(savesPrefix) || path == wire::romFileRoute ||
           path == wire::romChunkRoute || path == wire::installFilesRoute ||
           path == wire::profileCopyRoute || path == wire::profileCopyStatusRoute ||
-          path == wire::profileUnlinkRoute || path == wire::steamLoginRoute ||
-          path == wire::steamLoginStatusRoute || path == wire::netplayRoute ||
+          path == wire::profileUnlinkRoute || path == wire::loginRoute ||
+          path == wire::loginStatusRoute || path == wire::netplayRoute ||
           path == wire::netplayStatusRoute || path == wire::netplaySaveRoute ||
           path == wire::coverOffersRoute || path == wire::coverPickRoute ||
           path == wire::gameMatchRoute));
@@ -159,8 +159,8 @@ Response LanListener::handle(const Request& request) {
         } else if (path == wire::profileCopyRoute || path == wire::profileCopyStatusRoute ||
                    path == wire::profileUnlinkRoute) {
             answer = profilesRoute(path, *body, *verified);
-        } else if (path == wire::steamLoginRoute || path == wire::steamLoginStatusRoute) {
-            answer = loginRoute(path, *verified);
+        } else if (path == wire::loginRoute || path == wire::loginStatusRoute) {
+            answer = loginRoute(path, *body, *verified);
         } else if (path == wire::romFileRoute || path == wire::romChunkRoute) {
             answer = romsRoute(path, *body, *verified);
         } else if (path == wire::installFilesRoute) {
@@ -362,23 +362,30 @@ Response LanListener::profilesRoute(std::string_view path, std::string_view body
     return Response::json(ok, "OK", "{}");
 }
 
-Response LanListener::loginRoute(std::string_view path, const Signed& verified) {
+Response LanListener::loginRoute(std::string_view path, std::string_view body,
+                                 const Signed& verified) {
     const auto now = LoginCopies::Clock::now();
-    if (path == wire::steamLoginRoute) {
+    const std::optional<wire::LoginAsk> ask = wire::readLoginAsk(body);
+    if (!ask) {
+        return refused(notFound, "Not Found", "no store sign-in of that name");
+    }
+    if (path == wire::loginRoute) {
         std::string refusal;
-        if (!sources_.logins.ask(verified.peer, now, refusal)) {
-            lucent::info("lan", "refused {} the Steam sign-in: {}", verified.peer.name, refusal);
+        if (!sources_.logins.ask(verified.peer, ask->store, now, refusal)) {
+            lucent::info("lan", "refused {} the {} sign-in: {}", verified.peer.name,
+                         wire::label(ask->store), refusal);
             return refused(conflict, "Conflict", refusal);
         }
         return Response::json(ok, "OK", "{}");
     }
-    std::optional<wire::LoginVerdict> verdict = sources_.logins.status(verified.peer.id, now);
+    std::optional<wire::LoginVerdict> verdict =
+        sources_.logins.status(verified.peer.id, ask->store, now);
     if (!verdict) {
-        return refused(notFound, "Not Found", "no ask for the Steam sign-in is under way");
+        return refused(notFound, "Not Found", "no ask for that sign-in is under way");
     }
-    std::string body = wire::write(*verdict);
+    std::string answer = wire::write(*verdict);
     secrets::wipe(verdict->login);
-    return Response::json(ok, "OK", std::move(body));
+    return Response::json(ok, "OK", std::move(answer));
 }
 
 Response LanListener::romsRoute(std::string_view path, std::string_view body,

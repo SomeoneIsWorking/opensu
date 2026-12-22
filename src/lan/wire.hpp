@@ -162,11 +162,26 @@ struct CopyVerdict {
 /// Nothing when `body` is not one, or an accepted one carries no profile.
 [[nodiscard]] std::optional<CopyVerdict> readCopyVerdict(std::string_view body);
 
-/// The routes a paired peer asks for this openSU's Steam sign-in by, its body `{}`.
-inline constexpr std::string_view steamLoginRoute = "/lan/steam/login";
-inline constexpr std::string_view steamLoginStatusRoute = "/lan/steam/login/status";
+/// The routes a paired peer asks for one of this openSU's store sign-ins by, the body a `LoginAsk`.
+inline constexpr std::string_view loginRoute = "/lan/login";
+inline constexpr std::string_view loginStatusRoute = "/lan/login/status";
 
-/// The answer to `/lan/steam/login/status`: `waiting`, `accepted` with the sign-in fumarole
+/// A store whose sign-in a peer may ask for.
+enum class LoginStore : std::uint8_t { Steam, Epic, Gog };
+/// "steam", as an ask spells it.
+[[nodiscard]] std::string_view key(LoginStore store) noexcept;
+/// "Steam", as the player reads it.
+[[nodiscard]] std::string_view label(LoginStore store) noexcept;
+
+/// `POST /lan/login` and `/status`: which store's sign-in.
+struct LoginAsk {
+    LoginStore store{LoginStore::Steam};
+};
+[[nodiscard]] std::string write(const LoginAsk& ask);
+/// Nothing when `body` is not one or names no store this openSU knows.
+[[nodiscard]] std::optional<LoginAsk> readLoginAsk(std::string_view body);
+
+/// The answer to `/lan/login/status`: `waiting`, `accepted` with the sign-in the store's owner
 /// exported (a secret), or `declined`, with why when it was not the player's answer.
 struct LoginVerdict {
     std::string verdict;

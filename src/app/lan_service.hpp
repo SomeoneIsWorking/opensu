@@ -77,9 +77,9 @@ class LanService {
         decltype(lan::LanNode::Setup::joinAnswered) joinAnswered;
         /// The frame generation shaders a paired peer asks for; on the listener's thread.
         decltype(lan::LanNode::Setup::frameGenModules) frameGenModules;
-        /// This openSU's Steam sign-in, for a paired peer its player lets copy it; on the
+        /// This openSU's store sign-ins, for a paired peer its player lets copy one; on the
         /// listener's thread.
-        decltype(lan::LanNode::Setup::steamLogin) steamLogin;
+        decltype(lan::LanNode::Setup::logins) logins;
         /// A request came from the LAN; on the listener's thread.
         decltype(lan::LanNode::Setup::heard) heard;
     };
@@ -128,14 +128,14 @@ class LanService {
     [[nodiscard]] bool
     askPeers(std::function<void(const lan::LanNode&, const std::stop_token&)> work);
 
-    /// What a host answered an ask for its Steam sign-in: the sign-in (a secret), or why there is
+    /// What a host answered an ask for a store sign-in: the sign-in (a secret), or why there is
     /// none.
     using LoginAnswer = std::function<void(std::optional<std::string>, std::string)>;
-    /// Asks the paired openSU `hostId` for its Steam sign-in through `askPeers`, waiting
+    /// Asks the paired openSU `hostId` for its sign-in of `store` through `askPeers`, waiting
     /// while its player is asked; `answer` is called on that thread, unless `cancel` or the node
     /// going ended the ask first. False when `askPeers` is.
-    [[nodiscard]] bool askSteamLogin(std::string hostId, std::stop_token cancel,
-                                     LoginAnswer answer);
+    [[nodiscard]] bool askLogin(std::string hostId, lan::wire::LoginStore store,
+                                std::stop_token cancel, LoginAnswer answer);
 
     /// Runs `work` on the node off the loop for a cover of a host's game, as `askPeers` does, once
     /// the last such work ended. False while LAN is off.

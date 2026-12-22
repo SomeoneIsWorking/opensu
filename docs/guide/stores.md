@@ -76,6 +76,13 @@ curl -X POST http://127.0.0.1:7311/signin/epic/start  # opens Epic's, through Le
 does that for you. Epic's code is given to `legendary auth --code`. GOG's token is kept in
 `$XDG_DATA_HOME/opensu/gog-token.json` (default `~/.local/share/opensu`), readable by you only.
 
+Adding Epic or GOG (Library › Add) offers the sign-ins there are to copy before the store's page:
+**Copy from Heroic** when Heroic on this PC (its package or its Flatpak) is signed in to the store,
+and **Copy from <name>** for another openSU paired with this one, which that openSU's player allows
+first ([lan.md](lan.md#copying-a-stores-sign-in)). An Epic session Legendary already keeps here is
+used as it is, with nothing to pick. Epic grants the copy a session of its own; a copied GOG sign-in
+is the same one on both sides, so signing out on GOG's site ends both.
+
 ## Installing GOG games
 
 GOG downloads go through `gogdl`, Heroic's standalone GOG downloader (no Heroic launcher). Install
@@ -112,7 +119,7 @@ cannot run, still starts through Steam. The same holds while openSU does not sta
 
 Adding Steam through fumarole (Library › Add › Steam) signs it in: a QR code for the Steam mobile
 app, this PC's Steam login, or **Copy from <name>**, the sign-in of another openSU paired with this
-one on your network, which that openSU's player allows first ([lan.md](lan.md#copying-the-steam-sign-in)).
+one on your network, which that openSU's player allows first ([lan.md](lan.md#copying-a-stores-sign-in)).
 A fumarole that already keeps an account skips that step: Steam is added at once, signed in as
 that account. A setup from before fumarole was a way to get Steam, with Steam off, gets Steam
 through fumarole on its first start when fumarole has installs or an account, so its games stay

@@ -57,11 +57,14 @@ last page.
   own login when it starts. fumarole then signs in: a QR code the Steam mobile app scans
   (`fumarole auth --qr`, shown on its own page and refreshed as Steam changes it), this PC's Steam
   login (`--from-steam`), Copy from <name> for each paired, announced openSU; signing in
-  adds Steam. A copy asks that openSU (`/lan/steam/login`), whose player is asked as for a profile
+  adds Steam. A copy asks that openSU (`/lan/login`), whose player is asked as for a profile
   copy, waits on its own page (Back stops waiting), and pipes the sign-in that openSU's
   `fumarole auth --export` printed into `fumarole auth --import` here
-  ([lan.md](../design/lan.md#steam-sign-in)).
-- Epic and GOG: the sign-in (`docs/plans/store-sign-in.md`).
+  ([lan.md](../design/lan.md#store-sign-ins)).
+- Epic and GOG: nothing when openSU already keeps the sign-in. Otherwise a page with the store's own
+  page (`docs/plans/store-sign-in.md`), Copy from Heroic when Heroic here is signed in, and Copy
+  from <name> for each paired, announced openSU; with nothing to copy from, the store's page opens
+  at once.
 - Emulators, plugins, LAN: nothing to ask; turned on.
 - ROM folder, game, game folder, LAN import: the flows Library's add tiles start today.
 

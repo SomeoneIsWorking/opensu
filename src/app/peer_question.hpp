@@ -1,5 +1,5 @@
 // peer_question — the dialog a paired openSU's ask puts to the player here (a pairing, a
-// profile copy, the Steam sign-in): Decline focused beside the choice that grants it, closed again
+// profile copy, a store sign-in): Decline focused beside the choice that grants it, closed again
 // when the ask goes away unanswered. Main loop only.
 #pragma once
 

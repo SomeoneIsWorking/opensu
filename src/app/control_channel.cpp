@@ -666,7 +666,7 @@ lucent::http::Response ControlChannel::signIn(const lucent::http::Request& reque
         return answered(target_.run(
             {.kind = ControlCommand::Kind::SignInStart, .argument = std::string{route}}));
     }
-    const std::string label = store == Store::Gog ? "GOG" : "Epic";
+    const std::string label{name(store)};
     const std::string_view code = trimmed(request.body);
     if (!isAuthorizationCode(code)) {
         return refuse("body must be the authorization code");
