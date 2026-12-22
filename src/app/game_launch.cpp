@@ -146,6 +146,16 @@ void GameLaunch::shown(Slot& slot, bool shows) {
     }
 }
 
+std::optional<bool> GameLaunch::askLicence(Slot& slot) {
+    const std::optional<bool> answer =
+        mailbox_.askLicence({.gameId = slot.game.id, .title = slot.game.title});
+    if (answer == false) {
+        const std::lock_guard lock{mutex_};
+        slot.cancelled = true;
+    }
+    return answer;
+}
+
 void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
                      const Convert& convert, const std::optional<library::LaunchSetup>& setup) {
     library::Game copy = slot.game;
@@ -171,6 +181,10 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
                                        .progress =
                                            [this](const launch::LaunchProgress& progress) {
                                                mailbox_.postProgress(progress);
+                                           },
+                                       .licence =
+                                           [this, &slot] {
+                                               return askLicence(slot);
                                            },
                                        .ended =
                                            [&exitStatus](int status) {
@@ -198,6 +212,7 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
             library::writeLaunchSettings(*setup);
         }
         handoff_.start(slot.run, copy, hooks, environment, failure);
+        mailbox_.withdrawLicence(copy.id);
     }
     bool cancelled = false;
     {

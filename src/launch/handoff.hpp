@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <functional>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -89,6 +90,11 @@ class Handoff {
         std::function<void()> show;
         /// How the launch is getting on until then; called on each change.
         std::function<void(const LaunchProgress&)> progress;
+        /// Whether the player accepts the licence agreement Steam's launch waits on: called again
+        /// and again while the game waits, nothing until the player has answered. Declining ends
+        /// the launch as forceClose() does. Only asked of a client openSU owns, whose own question
+        /// no one sees.
+        std::function<std::optional<bool>()> licence{};
         /// A game in a ProcessLauncher is over without forceClose(): how its started process ended
         /// (`ProcessLauncher::exitStatus`), called before start() returns.
         std::function<void(int exitStatus)> ended;
@@ -146,8 +152,8 @@ class Handoff {
                      const std::vector<std::string>& environment, std::string& failure);
 
     /// Phase one for a Steam game: Steam's launch, then the game's window.
-    Shown awaitSteamWindow(Run& run, const library::Game& game, int baseline, const Report& report,
-                           std::string& failure);
+    Shown awaitSteamWindow(Run& run, const library::Game& game, int baseline, const Hooks& hooks,
+                           const Report& report, std::string& failure);
     /// Phase one for a game in a ProcessLauncher: it appears, then shows a window.
     Shown awaitScopeWindow(Run& run, const library::Game& game, const Hooks& hooks,
                            const Report& report, std::string& failure);

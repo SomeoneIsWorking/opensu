@@ -12,6 +12,7 @@
 
 #include "devtools.hpp"
 #include "launch/steam_gate.hpp"
+#include "licence_agreements.hpp"
 
 namespace opensu::steam {
 
@@ -33,8 +34,13 @@ class LaunchActivity {
     /// app's launch action before it runs the game. False when Steam cannot be asked.
     [[nodiscard]] bool cancel(std::string_view appId, std::string& error);
 
+    /// Records the player's acceptance of `appId`'s licence agreements and has launch action
+    /// `actionId` go on, as Steam's own dialog does. False when Steam does not take it.
+    [[nodiscard]] bool acceptLicence(std::string_view appId, int actionId, std::string& error);
+
   private:
     DevTools& devTools_;
+    LicenceAgreements licences_{devTools_};
 };
 
 } // namespace opensu::steam

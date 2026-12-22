@@ -1613,7 +1613,8 @@ The Steam job drives Steam's own installer through `steam::InstallWizard`, the
 same `SteamClient.Installs` calls Steam's library makes: OpenInstallWizard, then
 ContinueInstall at the config step with Steam's default library folder, until the
 wizard hands off. A licence agreement stops the job and a dialog asks the player
-(Accept records it with `SteamClient.Apps.MarkEulaAccepted`, Decline or B declines and
+(a launch waiting on one asks the same way, issue 385, not yet seen in the product;
+Accept records it with `SteamClient.Apps.MarkEulaAccepted`, Decline or B declines and
 cancels the wizard); a CD key, password or sign-up step cancels with a toast. The
 download is then followed through the live queue ("Installing · N%" on the panel; B
 hides it and the download goes on), and the catalog is reloaded once the manifest

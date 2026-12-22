@@ -68,6 +68,8 @@ struct SteamAppActivity {
     std::string error;
     /// The action is over, succeeded or not.
     bool actionEnded{true};
+    /// The action waits for the player to accept the app's licence agreement.
+    bool licence{false};
     /// Whether Steam runs the app; nothing until Steam has said since opensu started watching.
     std::optional<bool> running;
     /// Steam's launches cannot be read now (its DevTools unreachable), so the rest says nothing.
@@ -107,6 +109,10 @@ class SteamGate {
     /// Asks Steam to drop its launch of `appId`, as the Cancel on its library's Play button does.
     /// Callable from any thread.
     virtual void cancelLaunch(std::string_view appId) = 0;
+
+    /// Records that the player accepted `appId`'s licence agreement and lets its launch action
+    /// `actionId` go on; false when Steam does not take it. Callable from any thread.
+    [[nodiscard]] virtual bool acceptLicence(std::string_view appId, int actionId) = 0;
 
     /// Whether Steam's games show in openSU's Gamescope, where the handoff can see their
     /// windows; a desktop Steam's show on the desktop.

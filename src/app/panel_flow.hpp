@@ -15,6 +15,7 @@
 
 #include "audio/sdl_sound_player.hpp"
 #include "installs.hpp"
+#include "launch_mailbox.hpp"
 #include "ui/progress_screen.hpp"
 #include "ui/screen_images.hpp"
 
@@ -40,6 +41,10 @@ class PanelFlow {
         std::function<void(const std::string& text, bool error)> say;
         /// Whether a game is running, over which the licence question waits.
         std::function<bool()> gameRunning;
+        /// The licence agreement a launch waits on, while the player has not answered.
+        std::function<std::optional<LaunchMailbox::Licence>()> launchLicence;
+        /// The player's answer to it.
+        std::function<void(const std::string& gameId, bool accepted)> answerLicence;
     };
 
     /// The card and the questions go on `navigator`. Installs go through `steam` for Steam
@@ -92,6 +97,12 @@ class PanelFlow {
     void leave();
     void startInstall(const library::Game& game);
     void presentEula();
+    /// Keeps the question about the licence a launch waits on over its card until it is answered
+    /// or the launch is over.
+    void serviceLaunchLicence();
+    /// Puts up the licence question about `title`, saying `text`; `answer` takes the choice.
+    void askLicence(const std::string& title, const std::string& text,
+                    std::function<void(bool)> answer);
     /// Tells how an update or uninstall ended; a done one reloads the catalog.
     void workEnded(const InstallJob::Report& report, Installs::Work work);
 
@@ -105,6 +116,8 @@ class PanelFlow {
     ui::ProgressCard shown_;
     /// A licence question that arrived while it had to wait.
     bool eulaWaiting_{false};
+    /// The launch licence question is up.
+    bool launchLicenceUp_{false};
 };
 
 } // namespace opensu::app

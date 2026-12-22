@@ -13,15 +13,9 @@
 #include <nlohmann/json.hpp>
 
 #include "devtools.hpp"
+#include "licence_agreements.hpp"
 
 namespace opensu::steam {
-
-/// A licence agreement an app's install waits on.
-struct Eula {
-    std::string id;
-    std::string url;
-    int version{0};
-};
 
 /// Where the wizard stands.
 struct InstallStep {
@@ -77,6 +71,7 @@ class InstallWizard {
     [[nodiscard]] std::optional<int> libraryIndex(std::string& error);
 
     DevTools& devTools_;
+    LicenceAgreements licences_{devTools_};
     std::string appId_;
     /// The library to install into; none leaves Steam's default.
     std::optional<std::filesystem::path> folder_;

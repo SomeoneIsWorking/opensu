@@ -3,6 +3,7 @@
 #include <cctype>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "library/game.hpp"
 
@@ -76,11 +77,20 @@ constexpr std::string_view recordAndRead = R"js((() => {
     const byId = id => Object.values(record.actions).find(a => a.id === id);
     const apps = SteamClient.Apps;
     apps.RegisterForGameActionStart((id, app, name) => {
-      record.actions[String(app)] = { id, name, task: "", taskText: "", error: "", ended: false };
+      record.actions[String(app)] = { id, name, task: "", taskText: "", asks: "", error: "",
+                                      ended: false };
+    });
+    apps.RegisterForGameActionUserRequest((id, app, name) => {
+      const action = byId(id);
+      if (action) action.asks = name;
     });
     apps.RegisterForGameActionTaskChange((id, app, name, task) => {
       const action = byId(id);
-      if (action) { action.task = task; action.taskText = text("#LaunchApp_Action_" + task); }
+      if (action) {
+        action.task = task;
+        action.taskText = text("#LaunchApp_Action_" + task);
+        action.asks = "";
+      }
     });
     apps.RegisterForGameActionShowError((id, app, name, code) => {
       const action = byId(id);
@@ -97,6 +107,9 @@ constexpr std::string_view recordAndRead = R"js((() => {
   }
   return window.__opensuLaunch;
 })())js";
+
+/// What Steam's launch asks its UI for while a licence agreement is not accepted.
+constexpr std::string_view licenceRequest = "ShowEula";
 
 /// Tasks Steam has no localized line for.
 std::string taskLine(const json& action) {
@@ -125,6 +138,7 @@ Activities parseActivities(const json& record) {
             activity.task = taskLine(action);
             activity.error = action.value("error", "");
             activity.actionEnded = action.value("ended", true);
+            activity.licence = !activity.actionEnded && action.value("asks", "") == licenceRequest;
         }
     }
     if (record.contains("running") && record["running"].is_object()) {
@@ -157,6 +171,16 @@ bool LaunchActivity::cancel(std::string_view appId, std::string& error) {
     return devTools_
         .evaluate("SteamClient.Apps.CancelLaunch(\"" + std::string{appId} + "\")", error)
         .has_value();
+}
+
+bool LaunchActivity::acceptLicence(std::string_view appId, int actionId, std::string& error) {
+    const std::optional<std::vector<Eula>> eulas = licences_.pending(appId, error);
+    return eulas && licences_.accept(appId, *eulas, error) &&
+           devTools_
+               .evaluate("SteamClient.Apps.ContinueGameAction(" + std::to_string(actionId) + ",\"" +
+                             std::string{licenceRequest} + "\")",
+                         error)
+               .has_value();
 }
 
 } // namespace opensu::steam

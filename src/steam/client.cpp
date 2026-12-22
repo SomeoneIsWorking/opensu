@@ -384,6 +384,16 @@ void Client::cancelLaunch(std::string_view appId) {
     lucent::info("steam", "cancelled the launch of {}", appId);
 }
 
+bool Client::acceptLicence(std::string_view appId, int actionId) {
+    std::string error;
+    if (!launches_.acceptLicence(appId, actionId, error)) {
+        lucent::warn("steam", "{} did not go on past its licence agreement: {}", appId, error);
+        return false;
+    }
+    lucent::info("steam", "{} goes on, its licence agreement accepted", appId);
+    return true;
+}
+
 std::vector<Download> Client::downloads() const {
     const std::lock_guard lock{mutex_};
     return downloads_;

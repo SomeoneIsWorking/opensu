@@ -86,6 +86,19 @@ class FakeSteamGate final : public launch::SteamGate {
         ++cancels_;
     }
 
+    /// The licence is accepted, and the action goes on without it.
+    bool acceptLicence(std::string_view, int actionId) override {
+        const std::lock_guard lock{activityMutex_};
+        activity_.licence = false;
+        acceptedAction_ = actionId;
+        return true;
+    }
+    /// The launch action whose licence was accepted last; 0 for none.
+    int acceptedAction() const {
+        const std::lock_guard lock{activityMutex_};
+        return acceptedAction_;
+    }
+
     /// How many times the handoff asked Steam to drop a launch.
     int cancels() const {
         return cancels_.load();
@@ -112,6 +125,7 @@ class FakeSteamGate final : public launch::SteamGate {
     std::atomic<double> update_{-1.0};
     mutable std::mutex activityMutex_;
     launch::SteamAppActivity activity_;
+    int acceptedAction_{0};
     std::atomic<bool> inSession_{true};
     std::filesystem::path program_{"steam"};
     std::atomic<bool> owns_{true};

@@ -20,6 +20,15 @@ class LicenceDialog final : public gpu2d::ui::Dialog {
     using Dialog::Dialog;
 };
 
+/// The licence question on the stack, or null.
+const gpu2d::ui::Screen* licenceDialog(const gpu2d::ui::Navigator& navigator) {
+    const std::vector<const gpu2d::ui::Screen*> open = navigator.screens();
+    const auto found = std::ranges::find_if(open, [](const gpu2d::ui::Screen* screen) {
+        return dynamic_cast<const LicenceDialog*>(screen) != nullptr;
+    });
+    return found == open.end() ? nullptr : *found;
+}
+
 } // namespace
 
 PanelFlow::PanelFlow(gpu2d::ui::Navigator& navigator, ui::ScreenImages& images,
@@ -139,31 +148,57 @@ void PanelFlow::presentEula() {
     eulaWaiting_ = false;
     use_ = Use::Eula;
     const std::string title = install_.title();
+    askLicence(title, "Installing " + title + " means accepting its licence agreement.",
+               [this](bool accepted) {
+                   install_.decide(accepted);
+                   use_ = Use::None;
+               });
+}
+
+void PanelFlow::askLicence(const std::string& title, const std::string& text,
+                           std::function<void(bool)> answer) {
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
     std::vector<gpu2d::ui::Dialog::Choice> choices{
         gpu2d::ui::Dialog::Choice{"Accept",
-                                  [this, title = title] {
-                                      install_.decide(true);
-                                      use_ = Use::None;
+                                  [answer] {
+                                      answer(true);
                                   },
                                   gpu2d::ui::ButtonKind::Primary},
         gpu2d::ui::Dialog::Choice{"Decline",
-                                  [this] {
-                                      install_.decide(false);
-                                      use_ = Use::None;
+                                  [answer] {
+                                      answer(false);
                                   },
                                   gpu2d::ui::ButtonKind::Normal, true}};
-    navigator_.push(std::make_unique<LicenceDialog>(
-        title, "Installing " + title + " means accepting its licence agreement.",
-        std::move(choices)));
+    navigator_.push(std::make_unique<LicenceDialog>(title, text, std::move(choices)));
+}
+
+void PanelFlow::serviceLaunchLicence() {
+    const gpu2d::ui::Screen* up = licenceDialog(navigator_);
+    const std::optional<LaunchMailbox::Licence> licence = hooks_.launchLicence();
+    if (!licence) {
+        if (launchLicenceUp_ && up != nullptr) {
+            navigator_.closeFrom(*up);
+        }
+        launchLicenceUp_ = false;
+        return;
+    }
+    // Something may have closed the question unanswered: it asks again.
+    if (up != nullptr) {
+        return;
+    }
+    launchLicenceUp_ = true;
+    askLicence(licence->title,
+               "Playing " + licence->title + " means accepting its licence agreement.",
+               [this, id = licence->gameId](bool accepted) {
+                   launchLicenceUp_ = false;
+                   hooks_.answerLicence(id, accepted);
+               });
 }
 
 void PanelFlow::service() {
-    const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
-    const bool asking = std::ranges::any_of(open, [](const gpu2d::ui::Screen* screen) {
-        return dynamic_cast<const LicenceDialog*>(screen) != nullptr;
-    });
+    serviceLaunchLicence();
+    const bool asking = licenceDialog(navigator_) != nullptr;
     if (use_ == Use::Eula && !asking) {
         // Something closed the question unanswered, as a game starting does: it asks again.
         eulaWaiting_ = true;

@@ -1,5 +1,5 @@
 add_library(opensu_steam STATIC client.cpp devtools.cpp downloads.cpp download_control.cpp steam_json.cpp
-    install_wizard.cpp uninstaller.cpp big_picture.cpp launch_activity.cpp orphaned_steam.cpp libraries.cpp sandbox.cpp secret_bus.cpp
+    install_wizard.cpp licence_agreements.cpp uninstaller.cpp big_picture.cpp launch_activity.cpp orphaned_steam.cpp libraries.cpp sandbox.cpp secret_bus.cpp
     steamgriddb_sign_in.cpp steamgriddb_openid.cpp store_page.cpp)
 add_library(opensu::steam ALIAS opensu_steam)
 target_link_libraries(opensu_steam PUBLIC nlohmann_json::nlohmann_json)

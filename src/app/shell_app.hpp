@@ -2708,6 +2708,14 @@ class ShellApp final {
                          .gameRunning =
                              [this] {
                                  return shell_.inGame();
+                             },
+                         .launchLicence =
+                             [this] {
+                                 return mailbox_.openLicence();
+                             },
+                         .answerLicence =
+                             [this](const std::string& gameId, bool accepted) {
+                                 mailbox_.answerLicence(gameId, accepted);
                              }}};
     /// The Downloads page: Steam's queue, the store install, the emulator download, the copies
     /// from paired openSUs and the romset lists. After the sources it reads.

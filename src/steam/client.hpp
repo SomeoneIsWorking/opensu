@@ -148,6 +148,7 @@ class Client final : public launch::SteamGate {
     [[nodiscard]] std::optional<double> updateProgress(std::string_view appId) const override;
     [[nodiscard]] launch::SteamAppActivity activity(std::string_view appId) const override;
     void cancelLaunch(std::string_view appId) override;
+    [[nodiscard]] bool acceptLicence(std::string_view appId, int actionId) override;
     [[nodiscard]] bool showsInSession() const override;
     [[nodiscard]] std::filesystem::path program() const override;
 

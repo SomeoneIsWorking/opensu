@@ -150,9 +150,32 @@ void twoGamesRunAndCloseApart() {
     expect(!launches.bringToFront("none"), "a game that does not run cannot come to front");
 }
 
+/// A launch's licence question stands until answered, one launch's at a time.
+void licenceQuestionsAreAskedOneAtATime() {
+    using Licence = opensu::app::LaunchMailbox::Licence;
+    opensu::app::LaunchMailbox mailbox;
+    const Licence fish{.gameId = "steam:1", .title = "Fish"};
+    const Licence bird{.gameId = "steam:2", .title = "Bird"};
+    expect(!mailbox.openLicence(), "no question at first");
+    expect(!mailbox.askLicence(fish) && mailbox.openLicence() == fish, "a launch asks");
+    expect(!mailbox.askLicence(bird) && mailbox.openLicence() == fish, "another waits its turn");
+    mailbox.answerLicence("steam:2", true);
+    expect(!mailbox.askLicence(fish), "an answer to another question is none");
+    mailbox.answerLicence("steam:1", true);
+    expect(!mailbox.openLicence(), "an answered question comes down");
+    expect(!mailbox.askLicence(bird), "the answer is not the other launch's");
+    expect(mailbox.askLicence(fish) == true, "the launch gets its answer");
+    expect(!mailbox.askLicence(bird) && mailbox.openLicence() == bird, "then the other asks");
+    mailbox.withdrawLicence("steam:1");
+    expect(mailbox.openLicence() == bird, "a launch over takes down only its own question");
+    mailbox.withdrawLicence("steam:2");
+    expect(!mailbox.openLicence(), "and the question goes with its launch");
+}
+
 } // namespace
 
 int main() {
+    licenceQuestionsAreAskedOneAtATime();
     twoGamesRunAndCloseApart();
     std::printf("game launch: all checks passed\n");
     return 0;

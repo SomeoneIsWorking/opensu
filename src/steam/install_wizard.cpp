@@ -175,18 +175,11 @@ InstallStep InstallWizard::poll() {
         continued_ = true;
         return InstallStep{};
     case WizardAction::AskEula: {
-        const std::optional<json> list =
-            devTools_.evaluate("SteamClient.Apps.LoadEula(" + appId_ + ")", error);
-        if (!list || !list->is_array()) {
-            return failed("Steam did not list the licence agreements: " + error);
+        std::optional<std::vector<Eula>> eulas = licences_.pending(appId_, error);
+        if (!eulas) {
+            return failed(error);
         }
-        InstallStep step{.kind = InstallStep::Kind::NeedsEula};
-        for (const json& eula : *list) {
-            step.eulas.push_back(Eula{.id = eula.value("id", ""),
-                                      .url = eula.value("url", ""),
-                                      .version = eula.value("version", 0)});
-        }
-        return step;
+        return InstallStep{.kind = InstallStep::Kind::NeedsEula, .eulas = std::move(*eulas)};
     }
     case WizardAction::Done:
         lucent::info("steam", "{} is queued to download", appId_);
@@ -205,16 +198,8 @@ InstallStep InstallWizard::poll() {
 
 InstallStep InstallWizard::accept(const std::vector<Eula>& eulas) {
     std::string error;
-    for (const Eula& eula : eulas) {
-        const json call = json::array({std::stoi(appId_), eula.id, eula.version});
-        const std::string args = call.dump();
-        // The array's brackets become the call's parentheses.
-        if (!devTools_.evaluate("SteamClient.Apps.MarkEulaAccepted(" +
-                                    args.substr(1, args.size() - 2) + ")",
-                                error)) {
-            return failed("Steam did not record the licence agreement: " + error);
-        }
-        lucent::info("steam", "player accepted {} for {}", eula.id, appId_);
+    if (!licences_.accept(appId_, eulas, error)) {
+        return failed(error);
     }
     if (!devTools_.evaluate("SteamClient.Installs.ContinueInstall()", error)) {
         return failed("Steam's installer would not continue: " + error);

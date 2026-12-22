@@ -267,11 +267,16 @@ void testLaunchActivityParse() {
                 "taskText": "Downloading content (%1$s%)", "error": "", "ended": false},
         "960090": {"id": 3, "name": "LaunchApp", "task": "SynchronizingCloud",
                    "taskText": "Synchronizing cloud", "error": "Game already running",
-                   "ended": true}},
+                   "asks": "ShowEula", "ended": true},
+        "1472560": {"id": 9, "name": "LaunchApp", "task": "ShowEula", "taskText": "",
+                    "asks": "ShowEula", "error": "", "ended": false}},
       "running": {"960090": true, "480": false}
     })json");
     const opensu::steam::Activities activities = opensu::steam::parseActivities(record);
-    expect(activities.size() == 4, "every app the record names is read");
+    expect(activities.size() == 5, "every app the record names is read");
+    expect(activities.at("1472560").licence && !activities.at("960090").licence &&
+               !activities.at("570").licence,
+           "a launch under way that asks for a licence waits on it");
     const auto& setup = activities.at("268910");
     expect(setup.actionId == 5 && setup.task == "Running first-time setup" && !setup.actionEnded &&
                !setup.running,
@@ -299,6 +304,27 @@ void testLaunchActivityReadsThroughDevTools() {
     std::string error;
     const std::optional<opensu::steam::Activities> read = launches.read(error);
     expect(read && read->at("7").running == true, "activity is read from Steam");
+}
+
+/// The player's yes to a launch's licence is recorded as Steam's own dialog records it.
+void testLaunchLicenceAccepted() {
+    FakeSteam steam{[](const std::string& expression) {
+        if (contains(expression, "LoadEula")) {
+            return json::array({{{"id", "1472560_eula_0"}, {"url", "http://e"}, {"version", 3}}});
+        }
+        return json{};
+    }};
+    DevTools devTools{steam.port()};
+    LaunchActivity launches{devTools};
+    std::string error;
+    expect(launches.acceptLicence("1472560", 9, error), "the licence is accepted");
+    const std::vector<std::string> wanted{
+        "SteamClient.Apps.LoadEula(1472560)",
+        "SteamClient.Apps.MarkEulaAccepted(1472560,\"1472560_eula_0\",3)",
+        "SteamClient.Apps.ContinueGameAction(9,\"ShowEula\")"};
+    expect(steam.calls() == wanted, "its agreements are recorded and the launch goes on");
+    expect(!launches.acceptLicence("1); alert(1", 9, error) && steam.calls() == wanted,
+           "a bad app id asks nothing");
 }
 
 void testUnreachableSteam() {
@@ -561,6 +587,7 @@ int main() try {
         testQueueReadsThroughDevTools();
         testLaunchActivityParse();
         testLaunchActivityReadsThroughDevTools();
+        testLaunchLicenceAccepted();
         testUnreachableSteam();
         testInstallWalksTheWizard();
         testInstallRefusesWhatOnlySteamCanAsk();
