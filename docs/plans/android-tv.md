@@ -221,6 +221,7 @@ openSU on this television needs a second renderer on OpenGL ES 2.0, which SDL's 
 Whether Play offers openSU to a television with Vulkan before the Android TV form factor is added is still unknown:
 Google asks for a TV screenshot before it can be, then reviews the app for televisions.
 
+```sh
 # OPENSU_ANDROID_KEYSTORE_FILE, _KEYSTORE_PASSWORD, _KEY_ALIAS and _KEY_PASSWORD name the upload key here
 uv run --directory build/agent-src --frozen python -m tools.package.android build --store play --build-dir ../android
 play_api.py upload io.github.someoneisworking.opensu build/android/out/openSU-<version>-play.aab \
