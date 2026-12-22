@@ -313,8 +313,10 @@ std::unique_ptr<LaunchGroup> makeSystemdScope() {
 }
 
 bool systemdScopeWorks(std::string& why) {
+    // A name of its own: systemd may still hold an earlier probe's scope.
     std::vector<std::string> args =
-        scopeArgs("opensu-" + std::to_string(getpid()) + "-probe.scope");
+        scopeArgs("opensu-" + std::to_string(getpid()) + "-probe-" +
+                  std::to_string(Clock::now().time_since_epoch().count()) + ".scope");
     args.emplace_back("--");
     args.emplace_back("true");
     const std::optional<Captured> ran = runCaptured("systemd-run", args, CaptureErrors::Merged);
