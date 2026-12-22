@@ -1,7 +1,7 @@
 ---
 id: 424
 title: A small receiver app that plays an openSU's games on a television without Vulkan
-status: planned
+status: in-progress
 created: 2026-12-23
 ---
 
@@ -44,3 +44,9 @@ Android TV app, so openSU would only have to be the host:
 
 GameStream is the first choice if the television plays Steam Link well: it costs a host side and no app, and Moonlight
 runs on other devices too. A receiver app of its own stays the fallback.
+
+## Tried on the television
+
+2026-12-23, Moonlight on the Vestel television from Fedora with Sunshine: it pairs, plays the desktop as H.264
+at 1080p, and its controller moves openSU and starts a game. Decode time and feel are not known yet. Building the host side
+into openSU is decided the same night, whatever this television's numbers are.
