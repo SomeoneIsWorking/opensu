@@ -25,3 +25,10 @@ fills the tile when little is cut away, else stands whole on a plain card.
 
 Added by the player the same day: the blurred copy can stay as a choice, on the Channel tiles too, but off by
 default. So it is one Appearance setting for every style.
+
+The blurred copy's own cause: Showcase's cover drawing (now `src/ui/cover_painter.cpp:CoverPainter::paintArt`)
+took the Channel tiles' rule (`artBox`), which stands a cover whole once a crop would cut a quarter, and a square
+in a 2:3 tile loses a third. Built: covers have their own rule (`tile_geometry.cpp:coverBox`, whole only when
+over about a third would go), a plain card behind a whole one, and Appearance > Behind covers that do not fit
+for the copy, which the Channel tiles follow (`tile_painter.cpp`). Seen on the Ally in Showcase and Wall, and in
+the Channels theme both ways. A square cover with none taller, as a PlayStation box, loses its sides' letters.

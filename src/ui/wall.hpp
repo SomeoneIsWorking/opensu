@@ -66,6 +66,9 @@ class Wall final : public HomeStyle {
         ++revision_;
     }
     [[nodiscard]] TileWindow artWindow() const override;
+    [[nodiscard]] artwork::CoverShape coverShape() const override {
+        return artwork::CoverShape::Portrait;
+    }
     [[nodiscard]] std::size_t focusIndex() const override {
         return focus_;
     }
