@@ -254,6 +254,10 @@ runs from; see [session.md](session.md).
 
 ## Packages
 
+Before a `v*` tag is pushed, the Linux lint passes on this machine over everything since the last release:
+`tools.check lint --changed --base <last tag>`. `release.yml` publishes without waiting for `ci.yml`'s Linux
+run, which would hold a finished release for up to two hours.
+
 `tools.package` builds each release package: `appimage` (in an Ubuntu 24.04 podman container),
 `windows` (the Inno Setup installer), `macos` (the zipped app) and `android` (the signed APK through
 the pinned android-port project), each into an `out/` folder of its build tree.
