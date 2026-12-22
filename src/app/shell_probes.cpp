@@ -94,7 +94,7 @@ std::optional<std::size_t> ShellApp::tileOfGame(const std::string& id) const {
     const library::Game* own = ownGame(id);
     const std::vector<library::Game> copies =
         own == nullptr ? std::vector<library::Game>{} : library::copiesOf(games_, *own);
-    const std::vector<ui::Tile>& tiles = shell_.grid().tiles();
+    const std::vector<ui::Tile>& tiles = shell_.shelf().tiles();
     for (std::size_t index = 0; index < tiles.size(); ++index) {
         const auto* game = std::get_if<library::Game>(&tiles[index].item);
         if (game != nullptr &&
@@ -167,7 +167,7 @@ std::optional<ControlAnswer> ShellApp::openDetailsOf(const std::string& id) {
     if (!tile) {
         return refused(404, id + " has no tile, even searched for by its title");
     }
-    shell_.grid().focusTile(*tile);
+    shell_.home().focusTile(*tile);
     details_.open();
     return std::nullopt;
 }
@@ -710,7 +710,7 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
             return refused(404, "no folder " + argument);
         }
         showPlayerFolder(argument, {});
-        return done({{"open", argument}, {"shelf", shell_.grid().tiles().size()}});
+        return done({{"open", argument}, {"shelf", shell_.shelf().tiles().size()}});
     }
     case Kind::FolderPick: {
         const gpu2d::ui::Screen* top = shell_.screens().navigator().top();
@@ -732,7 +732,7 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
             return refused(404, "no tab " + argument);
         }
         goToSection(library::Tab{*tab});
-        return done({{"tab", argument}, {"shelf", shell_.grid().tiles().size()}});
+        return done({{"tab", argument}, {"shelf", shell_.shelf().tiles().size()}});
     }
     case Kind::IdleDelays: {
         if (!host_.idleSleep) {
@@ -825,7 +825,7 @@ ControlAnswer ShellApp::pickFromMenu(const std::string& argument) {
         std::holds_alternative<std::string>(named)) {
         gameId = std::get<std::string>(named);
     }
-    const std::vector<ui::Tile>& tiles = shell_.grid().tiles();
+    const std::vector<ui::Tile>& tiles = shell_.shelf().tiles();
     const auto tile = std::ranges::find_if(tiles, [&](const ui::Tile& candidate) {
         if (const auto* game = std::get_if<library::Game>(&candidate.item)) {
             return gameId && game->id == *gameId;
@@ -843,7 +843,7 @@ ControlAnswer ShellApp::pickFromMenu(const std::string& argument) {
         return refused(404, "the shelf showing has no tile " + parts.front());
     }
     closePages();
-    shell_.grid().focusTile(static_cast<std::size_t>(tile - tiles.begin()));
+    shell_.home().focusTile(static_cast<std::size_t>(tile - tiles.begin()));
     contextMenu_.open();
     std::string entries;
     for (const ui::SettingsRow& entry : contextMenu_.entries()) {

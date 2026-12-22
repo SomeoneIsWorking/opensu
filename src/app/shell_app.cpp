@@ -172,7 +172,7 @@ void ShellApp::askProfile() {
 
 void ShellApp::buildHome() {
     shell_.screens().navigator().setRoot(std::make_unique<HomeScreen>(
-        shell_.grid(), HomeScreen::Hooks{.inGame =
+        shell_.home(), HomeScreen::Hooks{.inGame =
                                              [this] {
                                                  return shell_.gameInView();
                                              },
@@ -300,7 +300,7 @@ void ShellApp::applyLayout() {
 
 std::vector<SearchResult> ShellApp::searchResults() const {
     std::vector<SearchResult> results;
-    for (const ui::Tile& tile : shell_.grid().tiles()) {
+    for (const ui::Tile& tile : shell_.shelf().tiles()) {
         const auto* game = std::get_if<library::Game>(&tile.item);
         results.push_back(SearchResult{game != nullptr ? game->title : tile.title,
                                        library::describeResult(tile.item)});
@@ -315,19 +315,19 @@ OpenSearch ShellApp::openSearch() {
 }
 
 void ShellApp::openTile(std::size_t index) {
-    shell_.grid().focusTile(index);
+    shell_.home().focusTile(index);
     pressTile();
 }
 
 void ShellApp::pressTile() {
-    ui::HomeGrid& grid = shell_.grid();
-    grid.pressFocused();
-    if (const std::optional<library::Folder> folder = grid.focusedFolder()) {
+    ui::HomeStyle& home = shell_.home();
+    home.pressFocused();
+    if (const std::optional<library::Folder> folder = home.focusedFolder()) {
         openFolder(*folder);
-    } else if (grid.focusedGiveaways()) {
+    } else if (home.focusedGiveaways()) {
         sounds_.play(audio::Effect::EnterConsolesApps);
         giveaways_.open();
-    } else if (const library::AddTile* add = grid.focusedAdd()) {
+    } else if (const library::AddTile* add = home.focusedAdd()) {
         libraryAdditions_.press(add->id);
     } else {
         details_.open();
@@ -475,7 +475,7 @@ void ShellApp::requestArtwork() {
     for (const library::Console& console : library::consoles(games_)) {
         systems.push_back(console.system);
     }
-    shell_.grid().useConsoleArt(consoleTheme_, systems);
+    shell_.useConsoleArt(consoleTheme_, systems);
     // The iiSU file placed serves the sounds too.
     interfaceSounds_.apply(chosen, interfaceThemeSettings_.current());
     artworkFetcher_.request(games_);
@@ -484,7 +484,7 @@ void ShellApp::requestArtwork() {
 }
 
 void ShellApp::pushCatalogToShell() {
-    showShelf(shell_.grid().focusIndex());
+    showShelf(shell_.home().focusIndex());
 }
 
 void ShellApp::resumeGame() {
@@ -512,7 +512,7 @@ void ShellApp::showShelf(std::size_t focus) {
                               chosen.hidden, chosen.home, chosen.folders, runningGames());
     artworkStore_.apply(shelf);
     covers_.apply(shelf);
-    shell_.grid().setShelf(std::move(shelf), browser_.takeReturn().value_or(focus));
+    shell_.setShelf(std::move(shelf), browser_.takeReturn().value_or(focus));
     finishShelf(chosen);
 }
 
@@ -524,9 +524,9 @@ void ShellApp::refreshShelf() {
     artworkStore_.apply(shelf);
     covers_.apply(shelf);
     if (const std::optional<std::size_t> slot = browser_.takeReturn()) {
-        shell_.grid().setShelf(std::move(shelf), *slot);
+        shell_.setShelf(std::move(shelf), *slot);
     } else {
-        shell_.grid().updateShelf(std::move(shelf));
+        shell_.updateShelf(std::move(shelf));
     }
     finishShelf(chosen);
 }
@@ -541,13 +541,13 @@ void ShellApp::finishShelf(const settings::Settings& chosen) {
     if (shell_.dock().section() != browser_.tab()) {
         shell_.setSection(browser_.tab(), false);
     }
-    shell_.grid().setHeader(folderCard());
-    shell_.grid().setLibraryLoading(library::anyLoading(sources_));
+    shell_.shelf().setHeader(folderCard());
+    shell_.shelf().setLibraryLoading(library::anyLoading(sources_));
     shell_.setStatus(std::to_string(games_.size()) + " games · " + std::to_string(installedCount_) +
                      " installed" + (library::narrowing(chosen.view) ? " · filtered" : ""));
     std::vector<std::string> downloading = artworkFetcher_.pendingGames();
     std::ranges::copy(covers_.pendingGames(), std::back_inserter(downloading));
-    shell_.grid().setArtworkDownloading(downloading);
+    shell_.shelf().setArtworkDownloading(downloading);
     details_.refresh();
 }
 
@@ -579,7 +579,7 @@ void ShellApp::openFolder(const library::Folder& folder) {
     // input-sound.md 3.4 EnterConsolesApps: A on a console, an app category or a collection.
     sounds_.play(audio::Effect::EnterConsolesApps);
     // A folder opened from search results is entered from the top of its section's shelf.
-    const std::size_t from = search_.searching() ? 0 : shell_.grid().focusIndex();
+    const std::size_t from = search_.searching() ? 0 : shell_.home().focusIndex();
     search_.clear();
     browser_.open(folder, from);
     showShelf(0);
@@ -612,7 +612,7 @@ void ShellApp::showPlayerFolder(const std::string& id, const std::string& gameId
         showShelf(*focus);
     }
     for (const std::string& each : lineage) {
-        const std::vector<ui::Tile>& tiles = shell_.grid().tiles();
+        const std::vector<ui::Tile>& tiles = shell_.shelf().tiles();
         const auto tile = std::ranges::find_if(tiles, [&each](const ui::Tile& candidate) {
             const auto* folder = std::get_if<library::FolderTile>(&candidate.item);
             return folder != nullptr && folder->id == each;
@@ -623,13 +623,13 @@ void ShellApp::showPlayerFolder(const std::string& id, const std::string& gameId
         showShelf(0);
     }
     sounds_.play(audio::Effect::EnterConsolesApps);
-    const std::vector<ui::Tile>& tiles = shell_.grid().tiles();
+    const std::vector<ui::Tile>& tiles = shell_.shelf().tiles();
     const auto game = std::ranges::find_if(tiles, [&gameId](const ui::Tile& candidate) {
         const auto* shown = std::get_if<library::Game>(&candidate.item);
         return shown != nullptr && shown->id == gameId;
     });
     if (game != tiles.end()) {
-        shell_.grid().focusTile(static_cast<std::size_t>(game - tiles.begin()));
+        shell_.home().focusTile(static_cast<std::size_t>(game - tiles.begin()));
     }
 }
 
@@ -1136,7 +1136,7 @@ void ShellApp::selectLauncher(library::Source source) {
     } else if (const std::optional<std::size_t> focus = browser_.top()) {
         showShelf(*focus);
     }
-    const std::vector<ui::Tile>& tiles = shell_.grid().tiles();
+    const std::vector<ui::Tile>& tiles = shell_.shelf().tiles();
     const auto tile = std::ranges::find_if(tiles, [source](const ui::Tile& candidate) {
         const auto* launcher = std::get_if<library::Launcher>(&candidate.item);
         return launcher != nullptr && launcher->source == source;
@@ -1155,7 +1155,7 @@ void ShellApp::selectLauncher(library::Source source) {
         return;
     }
     // input-sound.md 3.4 Navigation: a focus move.
-    if (shell_.grid().focusTile(static_cast<std::size_t>(tile - tiles.begin()))) {
+    if (shell_.home().focusTile(static_cast<std::size_t>(tile - tiles.begin()))) {
         sounds_.play(audio::Effect::Navigation);
     }
     pressTile();
@@ -1242,7 +1242,7 @@ void ShellApp::backOnHome() {
 void ShellApp::cycleSection(int delta) {
     // Search results belong to no section; moving along the dock ends the search.
     if (!search_.clear()) {
-        browser_.leave(shell_.grid().focusIndex());
+        browser_.leave(shell_.home().focusIndex());
     }
     const std::size_t focus = browser_.cycle(delta);
     shell_.setSection(browser_.tab(), true);
@@ -1250,7 +1250,7 @@ void ShellApp::cycleSection(int delta) {
     // input-sound.md 3.3 (`dg3.a`): the cue is sized by how many tiles the section shows at once.
     const std::size_t visible = ui::visibleTiles(
         browser_.section(), preferences_.values().libraryMode,
-        interfaceThemeSettings_.homeMode(settings_.homeMode), shell_.grid().tiles().size());
+        interfaceThemeSettings_.homeMode(settings_.homeMode), shell_.shelf().tiles().size());
     if (const std::optional<audio::Effect> cue = audio::dominoFor(visible)) {
         sounds_.play(*cue);
     }
@@ -1783,17 +1783,17 @@ void ShellApp::toggleFlat() {
     if (search_.searching() || !browser_.hasFolders()) {
         return;
     }
-    ui::HomeGrid& grid = shell_.grid();
+    ui::HomeStyle& home = shell_.home();
     const std::string focused =
-        grid.focusedGame() != nullptr ? grid.focusedGame()->id : std::string{};
+        home.focusedGame() != nullptr ? home.focusedGame()->id : std::string{};
     const std::string page = browser_.page();
     preferences_.values().view.flat.toggle(page);
     preferences_.save();
     sounds_.play(preferences_.values().view.flat.contains(page) ? audio::Effect::EnterConsolesApps
                                                                 : audio::Effect::ExitConsolesApps);
     refreshShelf();
-    if (const library::Game* now = grid.focusedGame(); now == nullptr || now->id != focused) {
-        grid.focusTile(0);
+    if (const library::Game* now = home.focusedGame(); now == nullptr || now->id != focused) {
+        home.focusTile(0);
     }
 }
 
@@ -2033,7 +2033,7 @@ std::optional<library::Game> ShellApp::shownGame(const std::string& id) const {
     // A title's tile moves to whichever copy tops it.
     const std::vector<library::Game> copies =
         own == nullptr ? std::vector<library::Game>{} : library::copiesOf(games_, *own);
-    for (const ui::Tile& tile : shell_.grid().tiles()) {
+    for (const ui::Tile& tile : shell_.shelf().tiles()) {
         const auto* game = std::get_if<library::Game>(&tile.item);
         if (game == nullptr ||
             (game->id != id &&
@@ -2131,13 +2131,13 @@ ui::HintContext ShellApp::hints() const {
     if (shortcutEditor_.capturing()) {
         return ui::HintContext{.back = true};
     }
-    const ui::HomeGrid& grid = shell_.grid();
-    const bool game = grid.focusedGame() != nullptr;
-    const bool folder = grid.focusedFolder().has_value();
+    const ui::HomeStyle& home = shell_.home();
+    const bool game = home.focusedGame() != nullptr;
+    const bool folder = home.focusedFolder().has_value();
     return ui::HintContext{
         .back = browser_.canBack(),
         .clearSearch = search_.searching(),
-        .select = game || folder || grid.focusedGiveaways() || grid.focusedAdd() != nullptr,
+        .select = game || folder || home.focusedGiveaways() || home.focusedAdd() != nullptr,
         .details = game,
         .menu = game || folder,
         .search = !shell_.gameInView(),
@@ -2170,7 +2170,7 @@ void ShellApp::syncChrome() {
     const gpu2d::ui::Navigator& navigator = shell_.screens().navigator();
     // iiSU's Home has no title (pl3.q); openSU's names the focused tile, except over a
     // screen, whose trail names where it is.
-    shell_.setTitle(navigator.atRoot() ? shell_.grid().pillTitle() : std::string{});
+    shell_.setTitle(navigator.atRoot() ? shell_.home().pillTitle() : std::string{});
     shell_.setTrail(currentTrail());
     const bool free = !shell_.keyboard().isOpen() && !shell_.mappingPage().isOpen();
     const bool touch = shell_.inputDevice().touching() && free;
@@ -2188,25 +2188,25 @@ void ShellApp::publishSnapshot() {
     ShellSnapshot next;
     next.games = games_.size();
     next.installed = installedCount_;
-    const ui::HomeGrid& grid = shell_.grid();
-    next.artworkPending = grid.artworkPending();
-    next.libraryLoading = grid.showsLibraryLoading();
+    const ui::HomeStyle& home = shell_.home();
+    next.artworkPending = shell_.artworkPending();
+    next.libraryLoading = shell_.shelf().showsLibraryLoading();
     next.imagesPending = shell_.screens().images().pending();
     next.worstFrameUs = static_cast<std::size_t>(
         std::chrono::duration_cast<std::chrono::microseconds>(frameTiming_.worst()).count());
     next.framesDrawn = static_cast<std::size_t>(frameTiming_.drawn());
-    if (const library::Game* focused = grid.focusedGame(); focused != nullptr) {
+    if (const library::Game* focused = home.focusedGame(); focused != nullptr) {
         next.focusedId = focused->id;
-    } else if (const std::optional<library::Folder> folder = grid.focusedFolder()) {
+    } else if (const std::optional<library::Folder> folder = home.focusedFolder()) {
         next.focusedId = std::holds_alternative<library::Console>(*folder)
                              ? "console:" + library::key(*folder)
                              : library::key(*folder);
-    } else if (grid.focusedGiveaways()) {
+    } else if (home.focusedGiveaways()) {
         next.focusedId = "giveaways";
-    } else if (const library::AddTile* add = grid.focusedAdd()) {
+    } else if (const library::AddTile* add = home.focusedAdd()) {
         next.focusedId = add->id;
     }
-    next.focusedTitle = grid.focusedTitle();
+    next.focusedTitle = home.focusedTitle();
     next.section = library::key(browser_.tab());
     next.tabs.clear();
     for (const library::Tab& tab : browser_.tabs()) {
@@ -2241,13 +2241,13 @@ void ShellApp::publishSnapshot() {
     for (const ui::Crumb& crumb : currentTrail()) {
         next.breadcrumb += (next.breadcrumb.empty() ? "" : " > ") + crumb.label;
     }
-    next.iconSize = static_cast<std::size_t>(grid.iconSize());
+    next.iconSize = static_cast<std::size_t>(shell_.grid().iconSize());
     next.shelfFlat =
         browser_.hasFolders() && preferences_.values().view.flat.contains(browser_.page());
     next.shelf = browser_.folder() ? library::key(*browser_.folder()) : next.section;
-    next.focusIndex = grid.focusIndex();
-    next.page = static_cast<std::size_t>(std::max(grid.page(), 0));
-    next.pageCount = static_cast<std::size_t>(std::max(grid.pageCount(), 1));
+    next.focusIndex = home.focusIndex();
+    next.page = static_cast<std::size_t>(std::max(home.page(), 0));
+    next.pageCount = static_cast<std::size_t>(std::max(home.pageCount(), 1));
     next.status = shell_.status();
     next.toast = shell_.toast();
     next.toastIsError = shell_.toastIsError();
@@ -3113,8 +3113,8 @@ bool ShellApp::renderToFile(const std::string& path, bool keyboardPrompts) {
         return false;
     }
     shell_.loadArtworkNow();
-    lucent::info("render", "loaded artwork for {} of {} tiles", shell_.grid().loadedArtwork(),
-                 shell_.grid().tiles().size());
+    lucent::info("render", "loaded artwork for {} of {} tiles", shell_.shelf().loadedArtwork(),
+                 shell_.shelf().tiles().size());
     // A still frame shows the grid at rest, after its entrance.
     shell_.tick(std::chrono::steady_clock::now());
     syncChrome();

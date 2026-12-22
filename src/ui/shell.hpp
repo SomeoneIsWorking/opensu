@@ -27,12 +27,14 @@
 #include "chord_hint.hpp"
 #include "chord_hint_painter.hpp"
 #include "config/config.hpp"
+#include "console_art.hpp"
 #include "corner_hints.hpp"
 #include "corner_hints_chrome.hpp"
 #include "edge_guide_chrome.hpp"
 #include "game_tint.hpp"
 #include "home_dock.hpp"
 #include "home_grid.hpp"
+#include "home_style.hpp"
 #include "hud.hpp"
 #include "input/chord_set.hpp"
 #include "input/prompts.hpp"
@@ -44,6 +46,7 @@
 #include "on_screen_keyboard.hpp"
 #include "paint.hpp"
 #include "screen_stack.hpp"
+#include "shelf_tiles.hpp"
 #include "stream_meter_painter.hpp"
 #include "theme/interface_theme.hpp"
 #include "top_bar_chrome.hpp"
@@ -79,12 +82,12 @@ class Shell {
     /// Reports a new window size and re-flows the grid.
     void setSize(int width, int height);
 
-    /// Asks for the grid's artwork (`HomeGrid::requestArtwork`) and lands up to `bytes` of decoded
+    /// Asks for the artwork near the canvas and lands up to `bytes` of decoded
     /// images (the grid's, the screens' pictures and the icons) as textures. Once a frame, drawn
     /// or not.
     void loadArtwork(std::size_t bytes = uploadBytesPerFrame);
-    /// Asks for the grid's artwork and waits until every image asked for has landed; for a still
-    /// render.
+    /// Asks for the artwork near the canvas and waits until every image asked for has landed; for a
+    /// still render.
     void loadArtworkNow();
     /// Waits for the icons the last draw asked for and lands them; true when there were any, so
     /// a still frame is drawn again with them.
@@ -154,12 +157,39 @@ class Shell {
     [[nodiscard]] const ScreenStack& screens() const noexcept {
         return screens_;
     }
-    /// Home's tiles.
+    /// The home screen's style: its focus and what stands under it.
+    [[nodiscard]] HomeStyle& home() noexcept {
+        return grid_;
+    }
+    [[nodiscard]] const HomeStyle& home() const noexcept {
+        return grid_;
+    }
+    /// iiSU's style, for the layouts it has.
     [[nodiscard]] HomeGrid& grid() noexcept {
         return grid_;
     }
-    [[nodiscard]] const HomeGrid& grid() const noexcept {
-        return grid_;
+    /// Home's tiles and their art.
+    [[nodiscard]] ShelfTiles& shelf() noexcept {
+        return shelf_;
+    }
+    [[nodiscard]] const ShelfTiles& shelf() const noexcept {
+        return shelf_;
+    }
+    /// Replaces the shelf, focuses tile `focus` and plays the entrance.
+    void setShelf(std::vector<library::ShelfItem> items, std::size_t focus);
+    /// Replaces the shelf in place: the focused tile keeps the focus, or its slot when it went.
+    void updateShelf(std::vector<library::ShelfItem> items);
+    /// Shows `theme`'s console art for `systems` on the tiles, or none when `theme` is null.
+    void useConsoleArt(std::shared_ptr<const artwork::ConsoleTheme> theme,
+                       const std::vector<std::string>& systems);
+    /// The games near the canvas whose artwork is downloading or queued, for the fetcher to do
+    /// first.
+    [[nodiscard]] std::vector<std::string> downloadingOnScreen() const {
+        return shelf_.downloading(home().artWindow());
+    }
+    /// Pictures near the canvas still on their way.
+    [[nodiscard]] std::size_t artworkPending() const {
+        return shelf_.artworkPending(home().artWindow()) + consoleArt_.pending();
     }
     [[nodiscard]] TopBarChrome& topBar() noexcept {
         return topBar_;
@@ -352,6 +382,8 @@ class Shell {
     void tint();
     /// Hands the palette in force to what is drawn in it.
     void recolour();
+    /// Asks the image loader for the tiles' and the consoles' art near the canvas.
+    void requestArtwork();
     /// Gives the grid the window and the room the chrome keeps.
     void frameGrid();
     /// The volume display, while shown or fading out, over the shell or a game.
@@ -390,6 +422,8 @@ class Shell {
     ScreenStack screens_{prompts_, text_, keyboard_, images_, icons_};
     MappingPage mapping_;
     Hud hud_{prompts_, text_, icons_};
+    ConsoleArt consoleArt_{icons_, images_};
+    ShelfTiles shelf_{images_};
     HomeGrid grid_;
     HomeDock dock_{prompts_, text_, icons_};
     TopBarChrome topBar_{hud_};

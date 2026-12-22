@@ -1,4 +1,5 @@
-// home_grid — the home screen's tiles: the grid (Flow or Paged) or Library's XMB or Carousel rail.
+// home_grid — iiSU's home style: the shelf's tiles as the grid (Flow or Paged) or Library's XMB or
+// Carousel rail.
 //
 // Composes the grid's owners: layout (where cells sit, or a rail's slots), focus (which tile a
 // press reaches), motion (time-based scale and scroll), and the tile, rail, pill and arrow
@@ -9,18 +10,12 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
-#include <limits>
-#include <memory>
 #include <optional>
 #include <string>
-#include <string_view>
-#include <unordered_map>
 #include <vector>
 
 #include <SDL3/SDL_gpu.h>
 
-#include "gpu2d/image_loader.hpp"
 #include "gpu2d/ui/cell_grid.hpp"
 #include "gpu2d/ui/scroll_bar.hpp"
 
@@ -28,10 +23,9 @@
 #include "console_art.hpp"
 #include "grid_focus.hpp"
 #include "home_layout.hpp"
+#include "home_style.hpp"
 #include "interface_text.hpp"
-#include "library/game.hpp"
 #include "library/sections.hpp"
-#include "library/shelf.hpp"
 #include "page_arrow.hpp"
 #include "page_pill.hpp"
 #include "paint.hpp"
@@ -41,96 +35,54 @@
 #include "section_view.hpp"
 #include "theme/interface_theme.hpp"
 #include "tile.hpp"
-#include "tile_artwork.hpp"
 #include "tile_motion.hpp"
 #include "tile_painter.hpp"
 #include "vector_icon.hpp"
 
 namespace opensu::ui {
 
-class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
+class HomeGrid final : public HomeStyle {
   public:
-    using Clock = std::chrono::steady_clock;
-
-    /// The window the grid fills, its pixels per dp and the room the chrome keeps at its edges.
-    struct Frame {
-        int width{};
-        int height{};
-        float dp{1.0f};
-        float topInset{};
-        float bottomInset{};
-        float leftInset{};
-        float rightInset{};
-        /// The toolkit's touch slop in pixels and fling time in seconds, and pixels per dp of a
-        /// finger's speed.
-        float slop{};
-        float flingSeconds{};
-        float fingerDp{1.0f};
-    };
-
-    /// Tile art and iiSU's console art come through `images`.
-    HomeGrid(config::HomeMode mode, InterfaceText& text, IconAtlas& icons,
-             gpu2d::ImageLoader& images);
+    HomeGrid(config::HomeMode mode, const ShelfTiles& shelf, InterfaceText& text, IconAtlas& icons,
+             ConsoleArt& consoleArt);
     ~HomeGrid() override = default;
     HomeGrid(const HomeGrid&) = delete;
     HomeGrid& operator=(const HomeGrid&) = delete;
     HomeGrid(HomeGrid&&) = delete;
     HomeGrid& operator=(HomeGrid&&) = delete;
 
-    /// Re-flows the grid in `frame`.
-    void setFrame(const Frame& frame);
-    /// The interface theme the tiles and the page controls are drawn in.
-    void setTheme(const theme::InterfaceTheme& tokens);
-
-    /// Replaces the grid's entries, releasing their artwork, focuses `focus` and plays the
-    /// entrance.
-    void setShelf(std::vector<library::ShelfItem> items, std::size_t focus = 0);
-    /// Replaces the entries in place: the focused tile keeps the focus, or its slot when it went.
-    void updateShelf(std::vector<library::ShelfItem> items);
-
-    /// Sets the card the XMB's left column shows inside a folder, standing for the folder, or
-    /// clears it (navigation.md §5.4).
-    void setHeader(std::optional<library::ShelfItem> header);
-    /// Whether a store's first listing is still on its way. An empty shelf then shows a spinner in
-    /// the middle and no heading; else the heading says it has nothing.
-    void setLibraryLoading(bool loading) noexcept {
-        libraryLoading_ = loading;
-    }
-    /// Whether the empty shelf's loading spinner shows.
-    [[nodiscard]] bool showsLibraryLoading() const noexcept {
-        return libraryLoading_ && tiles_.empty();
-    }
-
-    /// Asks the image loader for the art of the tiles near the canvas and iiSU's console art when
-    /// chosen, and lets go of art far from the canvas once many are held. Once a frame.
-    void requestArtwork();
-
-    /// Gives a game's tile artwork that arrived after the shelf was set.
-    void setArtwork(std::string_view gameId, const std::filesystem::path& artwork);
-    /// Gives a game's tile its own icon.
-    void setIcon(std::string_view gameId, const std::filesystem::path& icon);
-    /// Sets which games' artwork is downloading or queued, which is what a tile's spinner shows;
-    /// every other game's is not.
-    void setArtworkDownloading(const std::vector<std::string>& gameIds);
-    /// The games near the canvas whose artwork is downloading or queued, for the fetcher to do
-    /// first.
-    [[nodiscard]] std::vector<std::string> downloadingOnScreen() const;
-    /// A game's artwork is not coming (a confirmed miss, or the round ended): no spinner.
-    void artworkSettled(std::string_view gameId);
-    /// A game's artwork is on its way again (a cover being fitted for it): its spinner shows.
-    void artworkStarted(std::string_view gameId);
-    /// Whether game `gameId`'s tile waits for artwork downloading or queued.
-    [[nodiscard]] bool artworkDownloading(std::string_view gameId) const;
-    /// Shows `theme`'s console art for `systems` on the tiles, or none when `theme` is null.
-    void useConsoleArt(std::shared_ptr<const artwork::ConsoleTheme> theme,
-                       const std::vector<std::string>& systems);
-    /// Pictures landed in the image loader, which tiles may draw without naming them.
-    void picturesLanded() noexcept {
+    // HomeStyle.
+    void setFrame(const Frame& frame) override;
+    void setTheme(const theme::InterfaceTheme& tokens) override;
+    /// Home fills its pages with empty slots, Library does not.
+    void setSection(library::Section section) override;
+    void shelfSet(std::size_t focus) override;
+    void shelfUpdated(std::size_t focus, bool first) override;
+    void picturesLanded() override {
         stillStale_ = true;
     }
+    [[nodiscard]] SlotRange artWindow() const override;
+    [[nodiscard]] std::size_t focusIndex() const override {
+        return focus_.index();
+    }
+    /// Focuses slot `index` of the grid or tile `index` of the rail.
+    bool focusTile(std::size_t index) override;
+    void pressFocused() override;
+    /// The page pill and arrows.
+    void showPageControls(bool shown) override {
+        pageControls_ = shown;
+    }
+    void tick(Clock::time_point now) override;
+    void settle() override;
+    /// The grid's, where an XMB and a Carousel draw their own.
+    [[nodiscard]] std::string pillTitle() const override;
+    [[nodiscard]] int page() const override {
+        return page_;
+    }
+    [[nodiscard]] int pageCount() const override {
+        return layout_.pageCount();
+    }
 
-    /// Lays out `section`'s shelf: Home fills its pages with empty slots, Library does not.
-    void setSection(library::Section section);
     /// Sets how Library lays out its tiles; takes effect in place.
     void setLibraryMode(library::LibraryMode mode);
     [[nodiscard]] library::LibraryMode libraryMode() const noexcept {
@@ -147,20 +99,6 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     }
     /// Sets how the home grid scrolls; takes effect in place.
     void setHomeMode(config::HomeMode mode);
-    /// Whether the page pill and arrows show: not while a page covers the grid.
-    void showPageControls(bool shown) noexcept {
-        pageControls_ = shown;
-    }
-
-    /// Focuses slot `index` of the grid or tile `index` of the rail; reports whether it moved.
-    bool focusTile(std::size_t index);
-    /// Starts the press pulse on the focused tile.
-    void pressFocused();
-
-    /// Advances motion to `now`.
-    void tick(Clock::time_point now);
-    /// Advances past every one-shot motion, for a still frame.
-    void settle();
 
     // CellGrid::Cells: the D-pad, the pointer and the wheel, and drawing.
     bool move(gpu2d::ui::Direction direction) override;
@@ -177,41 +115,6 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     /// The clock: the focused tile's ring turns every frame it is shown.
     void print(gpu2d::ui::PrintContext& context) const override;
 
-    [[nodiscard]] const std::vector<Tile>& tiles() const noexcept {
-        return tiles_;
-    }
-    /// How many tiles ended up with a loaded portrait texture.
-    [[nodiscard]] std::size_t loadedArtwork() const noexcept;
-    /// Tiles near the canvas still showing the loading placeholder.
-    [[nodiscard]] std::size_t artworkPending() const;
-    [[nodiscard]] int pageCount() const noexcept {
-        return layout_.pageCount();
-    }
-    [[nodiscard]] int page() const noexcept {
-        return page_;
-    }
-    /// The focused game, or null when a console or an empty slot has focus.
-    [[nodiscard]] const library::Game* focusedGame() const;
-    /// The focused tile, or null for an empty slot.
-    [[nodiscard]] const Tile* focusedTile() const;
-    /// The focused tile's entry, or null for an empty slot.
-    [[nodiscard]] const library::ShelfItem* focusedItem() const;
-    /// The folder the focused tile opens, or nothing for a game or an empty slot.
-    [[nodiscard]] std::optional<library::Folder> focusedFolder() const;
-    /// Whether the focused tile is Giveaways.
-    [[nodiscard]] bool focusedGiveaways() const;
-    /// The focused add tile, or null when another tile or an empty slot has focus.
-    [[nodiscard]] const library::AddTile* focusedAdd() const;
-    /// The title the focused entry shows, empty for an empty slot.
-    [[nodiscard]] std::string focusedTitle() const;
-    /// The focused entry's title as the pill and rail show it: a game's followed by where else it
-    /// is (`whereElse`).
-    [[nodiscard]] std::string focusedHeading() const;
-    /// The title for the top bar's pill: the grid's, where an XMB and a Carousel draw their own.
-    [[nodiscard]] std::string pillTitle() const;
-    [[nodiscard]] std::size_t focusIndex() const noexcept {
-        return focus_.index();
-    }
     [[nodiscard]] const HomeLayout& layout() const noexcept {
         return layout_;
     }
@@ -262,16 +165,13 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
                                               std::size_t first) const;
     /// How far the entrance has run for a tile `distance` from the focus, or 1 when none runs.
     [[nodiscard]] float railAlpha(int distance) const noexcept;
-    [[nodiscard]] Tile makeTile(library::ShelfItem item) const;
-    /// What `item` shows, leaving `tile`'s artwork and id.
-    void fillTile(Tile& tile, library::ShelfItem item) const;
-    /// The tiles whose art is wanted now: those near the canvas, as the layout owner places them.
-    [[nodiscard]] SlotRange artWindow() const;
     /// Fills `visual` with what `tile` shows: its art, frame, names and badges.
     void fillContent(TileVisual& visual, const Tile& tile) const;
     [[nodiscard]] TileVisual visualFor(std::size_t slot, const Rect& rect) const;
     /// Points focus at `index`, restarting the focus scale and bringing it into view.
     void focusOn(std::size_t index, int dx);
+    /// Puts the focus on `index` with its page or scroll there at once.
+    void restFocus(std::size_t index);
     void startEntrance();
     void drawGrid(Canvas& canvas, Colour ring);
     /// The XMB's or the Carousel's tiles, titles and scroll bar.
@@ -283,17 +183,6 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     /// Where a rail would stand its one tile: the spinner's size there.
     [[nodiscard]] Rect railLoadingSlot() const;
 
-    std::vector<Tile> tiles_;
-    /// A game's tile in `tiles_`, by game id.
-    std::unordered_map<std::string, std::size_t> gameTiles_;
-    /// The id the next tile takes.
-    std::uint64_t nextTileId_{1};
-    TileArtwork artwork_;
-    /// What stands for the folder in the XMB's left column.
-    std::optional<Tile> header_;
-    bool libraryLoading_{false};
-    Platforms platforms_;
-    ConsoleArt consoleArt_;
     HomeLayout layout_;
     GridFocus focus_;
     motion::ScrollEaser scroller_;

@@ -7,7 +7,6 @@
 
 #include "hud.hpp"
 #include "lucent/log.h"
-#include "lucent/text.h"
 #include "moment_text.hpp"
 #include "progress_spinner.hpp"
 #include "tile_geometry.hpp"
@@ -25,10 +24,6 @@ constexpr float minFlingDp = 50.0f;
 constexpr float flipShare = 0.18f;
 /// How long a Paged grid takes to settle on its page once let go.
 constexpr float settleMs = 260.0f;
-
-std::string gameCount(std::size_t games) {
-    return lucent::text::counted(games, "game");
-}
 
 TileKind kindOf(const library::ShelfItem& item) noexcept {
     if (std::holds_alternative<library::Console>(item)) {
@@ -67,28 +62,6 @@ ScrollMode scrollModeFor(config::HomeMode mode) noexcept {
     return mode == config::HomeMode::Pages ? ScrollMode::Paged : ScrollMode::Flow;
 }
 
-/// What a tile stands for across a catalogue update: a game by its id, a folder by its key.
-std::string shelfKey(const library::ShelfItem& item) {
-    if (const auto* game = std::get_if<library::Game>(&item)) {
-        return game->id;
-    }
-    if (std::holds_alternative<library::Giveaways>(item)) {
-        return "giveaways";
-    }
-    if (const auto* add = std::get_if<library::AddTile>(&item)) {
-        return "add:" + add->id;
-    }
-    const std::optional<library::Folder> folder = library::folderOf(item);
-    return folder ? "folder:" + library::key(*folder) : std::string{};
-}
-
-std::pair<std::filesystem::path, std::filesystem::path> artPaths(const library::ShelfItem& item) {
-    if (const auto* game = std::get_if<library::Game>(&item)) {
-        return {game->artwork, game->artworkWide};
-    }
-    return {{}, {}};
-}
-
 bool intersectsCanvas(const Rect& rect, int width, int height) noexcept {
     // Scaled tiles grow past their cell, so the test is one tile wide on each side.
     return rect.right() + rect.width > 0.0f && rect.x - rect.width < static_cast<float>(width) &&
@@ -97,10 +70,10 @@ bool intersectsCanvas(const Rect& rect, int width, int height) noexcept {
 
 } // namespace
 
-HomeGrid::HomeGrid(config::HomeMode mode, InterfaceText& text, IconAtlas& icons,
-                   gpu2d::ImageLoader& images)
-    : artwork_{images}, consoleArt_{icons, images}, layout_{HomeLayoutInput{}},
-      tilePainter_{icons, consoleArt_, text}, railPainter_{text, icons}, mode_{mode} {
+HomeGrid::HomeGrid(config::HomeMode mode, const ShelfTiles& shelf, InterfaceText& text,
+                   IconAtlas& icons, ConsoleArt& consoleArt)
+    : HomeStyle{shelf}, layout_{HomeLayoutInput{}}, tilePainter_{icons, consoleArt, text},
+      railPainter_{text, icons}, mode_{mode} {
 }
 
 void HomeGrid::setFrame(const Frame& frame) {
@@ -122,7 +95,7 @@ HomeLayout HomeGrid::computeLayout() const {
         .width = static_cast<float>(frame_.width),
         .height = static_cast<float>(frame_.height),
         .dp = frame_.dp,
-        .items = tiles_.size(),
+        .items = tiles().size(),
         .mode = scrollModeFor(mode_),
         .rows = set ? home.rows : gridViewport.rows,
         .topInset = frame_.topInset,
@@ -160,142 +133,25 @@ float HomeGrid::pageShift() const noexcept {
     return dragShift_ * (1.0f - static_cast<float>(motion::fastOutSlowIn(t)));
 }
 
-Tile HomeGrid::makeTile(library::ShelfItem item) const {
-    Tile tile;
-    fillTile(tile, std::move(item));
-    return tile;
-}
-
-void HomeGrid::fillTile(Tile& tile, library::ShelfItem item) const {
-    tile.item = std::move(item);
-    tile.platform = platforms_.forItem(tile.item);
-    tile.title.clear();
-    tile.caption.clear();
-    tile.logo.reset();
-    tile.runner.reset();
-    if (const std::optional<library::Folder> folder = library::folderOf(tile.item)) {
-        tile.title = library::name(*folder);
-    }
-    if (const auto* console = std::get_if<library::Console>(&tile.item)) {
-        tile.caption = gameCount(console->games);
-    } else if (const auto* launcher = std::get_if<library::Launcher>(&tile.item)) {
-        tile.caption = launcher->loading ? std::string{} : gameCount(launcher->games);
-        if (launcher->source == library::Source::Remote) {
-            tile.caption = !launcher->online           ? "Offline · " + gameCount(launcher->games)
-                           : launcher->playing.empty() ? "Online · " + gameCount(launcher->games)
-                                                       : "Playing " + launcher->playing;
-        }
-        tile.logo = launcher->source == library::Source::Own ? systemIcon(launcher->wine)
-                                                             : iconFor(launcher->source);
-    } else if (std::holds_alternative<library::Giveaways>(tile.item)) {
-        tile.title = std::string{library::giveawaysName};
-        tile.caption = "Free to keep";
-    } else if (const auto* add = std::get_if<library::AddTile>(&tile.item)) {
-        tile.title = add->name;
-        tile.caption = add->caption;
-    } else if (const auto* folder = std::get_if<library::FolderTile>(&tile.item)) {
-        tile.caption = folder->folders == 0 ? gameCount(folder->games)
-                                            : lucent::text::counted(folder->folders, "folder") +
-                                                  " · " + gameCount(folder->games);
-        tile.logo = folderIcon(folder->icon);
-    } else {
-        tile.runner = runnerMark(std::get<library::Game>(tile.item));
-    }
-}
-
-void HomeGrid::setHeader(std::optional<library::ShelfItem> header) {
-    if (header_) {
-        artwork_.unload(*header_);
-    }
-    header_.reset();
-    if (header) {
-        header_ = makeTile(std::move(*header));
-        header_->id = nextTileId_++;
-    }
-}
-
-void HomeGrid::setShelf(std::vector<library::ShelfItem> items, std::size_t focus) {
-    artwork_.beginShelf(tiles_, header_);
-    tiles_.clear();
-    tiles_.reserve(items.size());
-    gameTiles_.clear();
-    for (library::ShelfItem& item : items) {
-        if (const auto* game = std::get_if<library::Game>(&item)) {
-            gameTiles_.emplace(game->id, tiles_.size());
-        }
-        tiles_.push_back(makeTile(std::move(item)));
-        tiles_.back().id = nextTileId_++;
-    }
+void HomeGrid::shelfSet(std::size_t focus) {
     relayout();
-    const std::size_t start = std::min(focus, tiles_.empty() ? 0 : tiles_.size() - 1);
-    focus_.reset(start, layout_.cellOf(start));
-    page_ = layout_.mode() == ScrollMode::Paged ? layout_.pageOf(start) : 0;
-    scroller_.snap(layout_.scrollTarget({start, 0.0f, 0}));
-    railFocus_.snap(static_cast<float>(start));
-    focusAt_ = now_;
+    const std::size_t start = std::min(focus, tiles().empty() ? 0 : tiles().size() - 1);
+    restFocus(start);
     entrancePending_ = true;
 }
 
-void HomeGrid::updateShelf(std::vector<library::ShelfItem> items) {
-    const bool first = tiles_.empty() && !items.empty();
-    const std::string focused =
-        focus_.index() < tiles_.size() ? shelfKey(tiles_[focus_.index()].item) : std::string{};
-    std::unordered_map<std::string, std::size_t> before;
-    for (std::size_t i = 0; i < tiles_.size(); ++i) {
-        before.emplace(shelfKey(tiles_[i].item), i);
-    }
-    std::vector<Tile> next;
-    next.reserve(items.size());
-    std::vector<bool> carried(tiles_.size(), false);
-    for (library::ShelfItem& item : items) {
-        const std::string key = shelfKey(item);
-        const auto found = before.find(key);
-        if (found != before.end() && !carried[found->second]) {
-            carried[found->second] = true;
-            Tile& tile = tiles_[found->second];
-            const auto art = artPaths(tile.item);
-            fillTile(tile, std::move(item));
-            if (artPaths(tile.item) != art) {
-                artwork_.unload(tile);
-            }
-            next.push_back(std::move(tile));
-        } else {
-            next.push_back(makeTile(std::move(item)));
-            next.back().id = nextTileId_++;
-        }
-    }
-    for (std::size_t i = 0; i < tiles_.size(); ++i) {
-        if (!carried[i]) {
-            artwork_.unload(tiles_[i]);
-        }
-    }
-    tiles_ = std::move(next);
-    gameTiles_.clear();
-    for (std::size_t i = 0; i < tiles_.size(); ++i) {
-        if (const auto* game = std::get_if<library::Game>(&tiles_[i].item)) {
-            gameTiles_.emplace(game->id, i);
-        }
-    }
+void HomeGrid::shelfUpdated(std::size_t focus, bool first) {
     relayout();
-    // A focused tile that went keeps its slot, so the focus goes to the tile now in it.
-    std::size_t start = focus_.index();
-    if (!focused.empty()) {
-        const auto at = std::ranges::find_if(tiles_, [&focused](const Tile& tile) {
-            return shelfKey(tile.item) == focused;
-        });
-        if (at != tiles_.end()) {
-            start = static_cast<std::size_t>(at - tiles_.begin());
-        }
-    }
-    if (start >= tiles_.size()) {
-        start = tiles_.empty() ? 0 : tiles_.size() - 1;
-    }
-    focus_.reset(start, layout_.cellOf(start));
-    page_ = layout_.mode() == ScrollMode::Paged ? layout_.pageOf(start) : 0;
-    scroller_.snap(layout_.scrollTarget({start, 0.0f, 0}));
-    railFocus_.snap(static_cast<float>(start));
-    focusAt_ = now_;
+    restFocus(focus);
     entrancePending_ = first;
+}
+
+void HomeGrid::restFocus(std::size_t index) {
+    focus_.reset(index, layout_.cellOf(index));
+    page_ = layout_.mode() == ScrollMode::Paged ? layout_.pageOf(index) : 0;
+    scroller_.snap(layout_.scrollTarget({index, 0.0f, 0}));
+    railFocus_.snap(static_cast<float>(index));
+    focusAt_ = now_;
 }
 
 SlotRange HomeGrid::artWindow() const {
@@ -307,95 +163,9 @@ SlotRange HomeGrid::artWindow() const {
         const PlacedRail placed = placeRail(railInput());
         window = SlotRange{placed.first, placed.first + placed.rects.size()};
     }
-    window.last = std::min(window.last, tiles_.size());
+    window.last = std::min(window.last, tiles().size());
     window.first = std::min(window.first, window.last);
     return window;
-}
-
-void HomeGrid::useConsoleArt(std::shared_ptr<const artwork::ConsoleTheme> theme,
-                             const std::vector<std::string>& systems) {
-    consoleArt_.use(std::move(theme), systems);
-    stillStale_ = true;
-}
-
-void HomeGrid::requestArtwork() {
-    consoleArt_.request();
-    artwork_.request(tiles_, header_, artWindow());
-}
-
-std::size_t HomeGrid::artworkPending() const {
-    return artwork_.pending(tiles_, header_, artWindow()) + consoleArt_.pending();
-}
-
-std::size_t HomeGrid::loadedArtwork() const noexcept {
-    return static_cast<std::size_t>(std::ranges::count_if(tiles_, [](const Tile& tile) {
-        return tile.portrait.texture() != nullptr;
-    }));
-}
-
-void HomeGrid::setArtwork(std::string_view gameId, const std::filesystem::path& artwork) {
-    const auto found = gameTiles_.find(std::string{gameId});
-    if (found == gameTiles_.end()) {
-        return;
-    }
-    Tile& tile = tiles_[found->second];
-    if (auto* game = std::get_if<library::Game>(&tile.item)) {
-        game->artwork = artwork;
-        artwork_.unload(tile);
-    }
-    tile.artDownloading = false;
-}
-
-void HomeGrid::setIcon(std::string_view gameId, const std::filesystem::path& icon) {
-    const auto found = gameTiles_.find(std::string{gameId});
-    if (found == gameTiles_.end()) {
-        return;
-    }
-    Tile& tile = tiles_[found->second];
-    if (auto* game = std::get_if<library::Game>(&tile.item)) {
-        game->icon = icon;
-        artwork_.unload(tile);
-    }
-}
-
-void HomeGrid::setArtworkDownloading(const std::vector<std::string>& gameIds) {
-    for (Tile& tile : tiles_) {
-        tile.artDownloading = false;
-    }
-    for (const std::string& id : gameIds) {
-        if (const auto found = gameTiles_.find(id); found != gameTiles_.end()) {
-            tiles_[found->second].artDownloading = true;
-        }
-    }
-}
-
-std::vector<std::string> HomeGrid::downloadingOnScreen() const {
-    std::vector<std::string> ids;
-    const SlotRange window = artWindow();
-    for (std::size_t index = window.first; index < window.last; ++index) {
-        const auto* game = std::get_if<library::Game>(&tiles_[index].item);
-        if (game != nullptr && tiles_[index].artDownloading) {
-            ids.push_back(game->id);
-        }
-    }
-    return ids;
-}
-
-void HomeGrid::artworkSettled(std::string_view gameId) {
-    if (const auto found = gameTiles_.find(std::string{gameId}); found != gameTiles_.end()) {
-        tiles_[found->second].artDownloading = false;
-    }
-}
-
-void HomeGrid::artworkStarted(std::string_view gameId) {
-    if (const auto found = gameTiles_.find(std::string{gameId}); found != gameTiles_.end()) {
-        tiles_[found->second].artDownloading = true;
-    }
-}
-
-bool HomeGrid::artworkDownloading(std::string_view gameId) const {
-    const auto found = gameTiles_.find(std::string{gameId});
-    return found != gameTiles_.end() && tiles_[found->second].artDownloading;
 }
 
 void HomeGrid::setSection(library::Section section) {
@@ -494,7 +264,7 @@ bool HomeGrid::moveRail(gpu2d::ui::Direction direction) {
     } else {
         step = direction == Direction::Right ? 1 : (direction == Direction::Left ? -1 : 0);
     }
-    const auto last = static_cast<int>(tiles_.size()) - 1;
+    const auto last = static_cast<int>(tiles().size()) - 1;
     const int next = std::clamp(static_cast<int>(focus_.index()) + step, 0, std::max(last, 0));
     if (step == 0 || next == static_cast<int>(focus_.index())) {
         return false;
@@ -632,7 +402,7 @@ std::optional<gpu2d::ui::CellGrid::Spot> HomeGrid::at(Point at) const {
 
 bool HomeGrid::focusTile(std::size_t index) {
     const bool rail = presentation() != Presentation::Grid;
-    if (index == focus_.index() || index >= (rail ? tiles_.size() : layout_.slotCount())) {
+    if (index == focus_.index() || index >= (rail ? tiles().size() : layout_.slotCount())) {
         return false;
     }
     const GridCell from = layout_.cellOf(focus_.index());
@@ -661,7 +431,7 @@ bool HomeGrid::atPageEdge(int dx) const {
 }
 
 void HomeGrid::pressFocused() {
-    if (focus_.index() < tiles_.size()) {
+    if (focus_.index() < tiles().size()) {
         pressAt_ = now_;
         pressIndex_ = focus_.index();
     }
@@ -701,70 +471,6 @@ void HomeGrid::settle() {
     lastTick_ = now_;
     scroller_.snap(scroller_.target());
     railFocus_.snap(static_cast<float>(focus_.index()));
-}
-
-const library::Game* HomeGrid::focusedGame() const {
-    if (focus_.index() >= tiles_.size()) {
-        return nullptr;
-    }
-    return std::get_if<library::Game>(&tiles_[focus_.index()].item);
-}
-
-const Tile* HomeGrid::focusedTile() const {
-    return focus_.index() < tiles_.size() ? &tiles_[focus_.index()] : nullptr;
-}
-
-const library::ShelfItem* HomeGrid::focusedItem() const {
-    const Tile* tile = focusedTile();
-    return tile == nullptr ? nullptr : &tile->item;
-}
-
-std::optional<library::Folder> HomeGrid::focusedFolder() const {
-    if (focus_.index() >= tiles_.size()) {
-        return std::nullopt;
-    }
-    return library::folderOf(tiles_[focus_.index()].item);
-}
-
-std::string HomeGrid::focusedTitle() const {
-    if (const library::Game* game = focusedGame()) {
-        return game->title;
-    }
-    if (const std::optional<library::Folder> folder = focusedFolder()) {
-        return library::name(*folder);
-    }
-    if (focusedGiveaways()) {
-        return std::string{library::giveawaysName};
-    }
-    if (const library::AddTile* add = focusedAdd()) {
-        return add->name;
-    }
-    return {};
-}
-
-bool HomeGrid::focusedGiveaways() const {
-    return focus_.index() < tiles_.size() &&
-           std::holds_alternative<library::Giveaways>(tiles_[focus_.index()].item);
-}
-
-const library::AddTile* HomeGrid::focusedAdd() const {
-    return focus_.index() < tiles_.size()
-               ? std::get_if<library::AddTile>(&tiles_[focus_.index()].item)
-               : nullptr;
-}
-
-std::string HomeGrid::focusedHeading() const {
-    if (tiles_.empty()) {
-        // The spinner says the library is loading; no words with it.
-        return libraryLoading_ ? std::string{} : "Nothing here yet";
-    }
-    std::string title = focusedTitle();
-    if (const library::Game* game = focusedGame()) {
-        if (const std::string where = whereElse(*game); !where.empty()) {
-            title += " \xC2\xB7 " + where;
-        }
-    }
-    return title;
 }
 
 std::string HomeGrid::pillTitle() const {
@@ -809,7 +515,7 @@ TileVisual HomeGrid::visualFor(std::size_t slot, const Rect& rect) const {
     visual.rect = rect;
     visual.cell = grid ? std::min(layout_.cellWidth(), layout_.cellHeight())
                        : std::min(rect.width, rect.height);
-    visual.placeholder = slot >= tiles_.size();
+    visual.placeholder = slot >= tiles().size();
     visual.dark = chromeDark(tokens_.palette);
     // An empty grid's one slot is a placeholder tile and takes focus.
     visual.focused = slot == focus_.index();
@@ -837,7 +543,7 @@ TileVisual HomeGrid::visualFor(std::size_t slot, const Rect& rect) const {
         visual.ringDegrees = motion::ringAngleDegrees(nowMs());
     }
     if (!visual.placeholder) {
-        fillContent(visual, tiles_[slot]);
+        fillContent(visual, tiles()[slot]);
     }
     if (visual.loading) {
         visual.seconds = nowMs() / 1000.0;
@@ -881,8 +587,8 @@ void HomeGrid::drawGrid(Canvas& canvas, Colour ring) {
     });
     stillPrint_ = print;
     stillStale_ = false;
-    if (tiles_.empty()) {
-        if (libraryLoading_) {
+    if (tiles().empty()) {
+        if (shelf().showsLibraryLoading()) {
             drawLibraryLoading(canvas, std::min(layout_.cellWidth(), layout_.cellHeight()));
         }
         return;
@@ -916,10 +622,10 @@ float HomeGrid::aspectOf(const Tile& tile) const noexcept {
 RailInput HomeGrid::railInput() const {
     return RailInput{.width = static_cast<float>(frame_.width),
                      .height = static_cast<float>(frame_.height),
-                     .count = tiles_.size(),
+                     .count = tiles().size(),
                      .aspect =
                          [this](std::size_t index) {
-                             return aspectOf(tiles_[index]);
+                             return aspectOf(tiles()[index]);
                          },
                      .focus = railFocus_.value(),
                      .iconLevel = iconSize_,
@@ -999,7 +705,7 @@ void HomeGrid::drawList(gpu2d::ui::Painter& painter) {
         if (!intersectsCanvas(rows[i], frame_.width, frame_.height)) {
             continue;
         }
-        const Tile& tile = tiles_[slot];
+        const Tile& tile = tiles()[slot];
         TileVisual visual = visualFor(slot, outerForContent(ListLayout::artOf(rows[i])));
         visual.focused = false;
         const RailStyle style{dark, visual.alpha};
@@ -1013,14 +719,14 @@ void HomeGrid::drawList(gpu2d::ui::Painter& painter) {
         tilePainter_.paint(canvas, visual);
     }
     canvas.popClip();
-    if (tiles_.empty()) {
+    if (tiles().empty()) {
         return;
     }
-    const auto last = static_cast<float>(tiles_.size() - 1);
+    const auto last = static_cast<float>(tiles().size() - 1);
     gpu2d::ui::paintScrollBar(painter, onCanvas(list.scrollTrack()),
                               gpu2d::ui::ScrollSpan{1.0f, railFocus_.value(), last});
-    const std::size_t focused = std::min(focus_.index(), tiles_.size() - 1);
-    const Tile& tile = tiles_[focused];
+    const std::size_t focused = std::min(focus_.index(), tiles().size() - 1);
+    const Tile& tile = tiles()[focused];
     const Rect& pane = list.details();
     const float side = std::min(pane.width, pane.height * 0.55f);
     TileVisual art = visualFor(focused, outerForContent(Rect{pane.x, pane.y, side, side}));
@@ -1055,7 +761,7 @@ std::vector<Rect> HomeGrid::railSlots(const std::vector<Rect>& rects, std::size_
     std::vector<Rect> slots;
     slots.reserve(rects.size());
     for (std::size_t i = 0; i < rects.size(); ++i) {
-        slots.push_back(railSlot(tiles_[first + i], rects[i]));
+        slots.push_back(railSlot(tiles()[first + i], rects[i]));
     }
     return slots;
 }
@@ -1086,7 +792,7 @@ Rect HomeGrid::railLoadingSlot() const {
 
 void HomeGrid::drawRail(gpu2d::ui::Painter& painter) {
     Canvas& canvas = painter.canvas;
-    if (showsLibraryLoading()) {
+    if (shelf().showsLibraryLoading()) {
         const Rect slot = railLoadingSlot();
         drawLibraryLoading(canvas, std::min(slot.width, slot.height));
         return;
@@ -1115,39 +821,39 @@ void HomeGrid::drawRail(gpu2d::ui::Painter& painter) {
             tilePainter_.paint(canvas, visualFor(first + slot, rects[slot]));
         }
     }
-    if (tiles_.empty()) {
+    if (tiles().empty()) {
         return;
     }
-    const auto last = static_cast<float>(tiles_.size() - 1);
+    const auto last = static_cast<float>(tiles().size() - 1);
     gpu2d::ui::paintScrollBar(painter, onCanvas(xmb ? column.scrollTrack() : row.scrollTrack()),
                               gpu2d::ui::ScrollSpan{1.0f, railFocus_.value(), last});
-    const std::size_t focused = std::min(focus_.index(), tiles_.size() - 1);
+    const std::size_t focused = std::min(focus_.index(), tiles().size() - 1);
     const std::string title = focusedHeading();
     const RailStyle style{chromeDark(tokens_.palette), railAlpha(1)};
     if (!xmb) {
         railPainter_.paintTitle(canvas, row, title, style);
-        if (header_) {
+        if (shelf().header()) {
             railPainter_.paintRowMarker(canvas, row, style);
         }
         return;
     }
     railPainter_.paintTitle(canvas, column, title, style);
     const RailStyle columnStyle{style.dark, railAlpha(0)};
-    if (header_) {
+    if (shelf().header()) {
         TileVisual card;
         card.rect = outerForContent(column.headerCard());
         card.cell = column.headerCard().width;
         card.dark = style.dark;
         card.selectionRing = false;
         card.alpha = columnStyle.alpha;
-        fillContent(card, *header_);
+        fillContent(card, *shelf().header());
         tilePainter_.paint(canvas, card);
         railPainter_.paintColumnMarker(canvas, column, columnStyle);
         return;
     }
     Focused source;
-    source.platform = tiles_[focused].platform;
-    if (const auto* console = std::get_if<library::Console>(&tiles_[focused].item)) {
+    source.platform = tiles()[focused].platform;
+    if (const auto* console = std::get_if<library::Console>(&tiles()[focused].item)) {
         source.key = console->system;
     }
     railPainter_.paintColumn(canvas, column, source, columnStyle);

@@ -11,7 +11,7 @@
 namespace opensu::ui {
 
 Shell::Shell(int width, int height, config::HomeMode mode, const std::filesystem::path& assetsDir)
-    : text_{assetsDir}, icons_{assetsDir, images_}, grid_{mode, text_, icons_, images_},
+    : text_{assetsDir}, icons_{assetsDir, images_}, grid_{mode, shelf_, text_, icons_, consoleArt_},
       width_{width}, height_{height} {
     hud_.setSize(hudSize());
     frameGrid();
@@ -71,7 +71,7 @@ void Shell::setTheme(std::shared_ptr<const theme::InterfaceTheme> tokens) {
     theme_ = std::move(tokens);
     text_.useFace(theme_->type.face);
     hud_.setTheme(*theme_);
-    grid_.setTheme(*theme_);
+    home().setTheme(*theme_);
     tinted_ = *theme_;
     tint_.setTheme(theme_->palette, gameColours_);
     recolour();
@@ -94,7 +94,7 @@ void Shell::recolour() {
 }
 
 void Shell::tint() {
-    const Tile* focused = grid_.focusedTile();
+    const Tile* focused = home().focusedTile();
     // Art on its way keeps the colours there are, rather than going by way of the theme's.
     if (focused == nullptr || !(focused->artLoading() || focused->awaitingArt())) {
         const std::optional<gpu2d::image::Swatch> swatch =
@@ -112,16 +112,16 @@ void Shell::tint() {
 void Shell::frameGrid() {
     const Density density{.dp = dp(), .display = displayDp_};
     const gpu2d::ui::Theme theme = interfaceTheme(density, *theme_);
-    grid_.setFrame(HomeGrid::Frame{.width = width_,
-                                   .height = height_,
-                                   .dp = density.dp,
-                                   .topInset = hud_.topInset(),
-                                   .bottomInset = hud_.bottomInset(),
-                                   .leftInset = safe_.left,
-                                   .rightInset = safe_.right,
-                                   .slop = theme.px(theme.spacing.touchSlop),
-                                   .flingSeconds = theme.motion.fling / 1000.0f,
-                                   .fingerDp = fingerDp(density)});
+    home().setFrame(HomeStyle::Frame{.width = width_,
+                                     .height = height_,
+                                     .dp = density.dp,
+                                     .topInset = hud_.topInset(),
+                                     .bottomInset = hud_.bottomInset(),
+                                     .leftInset = safe_.left,
+                                     .rightInset = safe_.right,
+                                     .slop = theme.px(theme.spacing.touchSlop),
+                                     .flingSeconds = theme.motion.fling / 1000.0f,
+                                     .fingerDp = fingerDp(density)});
 }
 
 void Shell::setSize(int width, int height) {
@@ -139,13 +139,35 @@ void Shell::setUiScale(float factor) {
     }
 }
 
+void Shell::setShelf(std::vector<library::ShelfItem> items, std::size_t focus) {
+    shelf_.set(std::move(items));
+    home().shelfSet(focus);
+}
+
+void Shell::updateShelf(std::vector<library::ShelfItem> items) {
+    const bool first = shelf_.tiles().empty() && !items.empty();
+    const std::size_t focus = shelf_.update(std::move(items), home().focusIndex());
+    home().shelfUpdated(focus, first);
+}
+
+void Shell::useConsoleArt(std::shared_ptr<const artwork::ConsoleTheme> theme,
+                          const std::vector<std::string>& systems) {
+    consoleArt_.use(std::move(theme), systems);
+    home().picturesLanded();
+}
+
+void Shell::requestArtwork() {
+    consoleArt_.request();
+    shelf_.requestArtwork(home().artWindow());
+}
+
 void Shell::loadArtwork(std::size_t bytes) {
-    grid_.requestArtwork();
+    requestArtwork();
     land(images_.upload(device(), bytes));
 }
 
 void Shell::loadArtworkNow() {
-    grid_.requestArtwork();
+    requestArtwork();
     images_.waitAll();
     land(images_.upload(device(), std::numeric_limits<std::size_t>::max()));
 }
@@ -161,7 +183,7 @@ bool Shell::settleIcons() {
 
 void Shell::land(const gpu2d::ImageUploads& uploads) {
     if (uploads.textures > 0) {
-        grid_.picturesLanded();
+        home().picturesLanded();
     }
     for (const gpu2d::ImageFailure& failure : uploads.failures) {
         lucent::warn("ui", "image {} unreadable: {}", failure.key, failure.error);
@@ -169,7 +191,7 @@ void Shell::land(const gpu2d::ImageUploads& uploads) {
 }
 
 void Shell::setSection(const library::Tab& tab, bool revealDock) {
-    grid_.setSection(tab.section);
+    home().setSection(tab.section);
     dock_.setSection(tab, revealDock);
 }
 
@@ -185,7 +207,7 @@ void Shell::setTabs(std::vector<DockTab> tabs) {
 
 void Shell::tick(Clock::time_point now) {
     now_ = now;
-    grid_.tick(now);
+    home().tick(now);
     tint();
     volumeOsd_.tick(now_);
     hud_.tick(now);
@@ -197,7 +219,7 @@ void Shell::tick(Clock::time_point now) {
     mappingChrome_.setFrame(frame);
     edgeGuide_.setFrame(frame, fingerDp(Density{.dp = dp(), .display = displayDp_}), safe_.left);
     const bool pages = navigator.pagesVisible();
-    grid_.showPageControls(!pages);
+    home().showPageControls(!pages);
     dock_.setFrame(HomeDock::Frame{.width = width,
                                    .height = height,
                                    .dp = dp(),
@@ -214,7 +236,7 @@ void Shell::tick(Clock::time_point now) {
 }
 
 void Shell::settle() {
-    grid_.settle();
+    home().settle();
     tint();
     tint_.settle();
     recolour();

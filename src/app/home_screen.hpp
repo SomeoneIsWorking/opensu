@@ -14,7 +14,7 @@
 
 #include "gpu2d/ui/screen.hpp"
 
-#include "ui/home_grid.hpp"
+#include "ui/home_style.hpp"
 
 namespace opensu::app {
 
@@ -40,8 +40,8 @@ class HomeScreen final : public gpu2d::ui::Screen {
         std::function<void()> back;
     };
 
-    HomeScreen(ui::HomeGrid& grid, Hooks hooks)
-        : Screen{"home", "Home"}, grid_{grid}, hooks_{std::move(hooks)} {
+    HomeScreen(ui::HomeStyle& style, Hooks hooks)
+        : Screen{"home", "Home"}, style_{style}, hooks_{std::move(hooks)} {
     }
 
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
@@ -62,7 +62,7 @@ class HomeScreen final : public gpu2d::ui::Screen {
   private:
     [[nodiscard]] bool inGame() const;
 
-    ui::HomeGrid& grid_;
+    ui::HomeStyle& style_;
     Hooks hooks_;
 };
 

@@ -11,19 +11,20 @@ using gpu2d::ui::Action;
 /// The shelf's tiles, whose menu a right click asks for as Start does.
 class Tiles final : public gpu2d::ui::CellGrid {
   public:
-    explicit Tiles(ui::HomeGrid& grid) : CellGrid{HomeScreen::tilesId, grid}, grid_{grid} {
+    explicit Tiles(ui::HomeStyle& style) : CellGrid{HomeScreen::tilesId, style}, style_{style} {
     }
 
     bool context(gpu2d::Point at, gpu2d::ui::ActContext& context) override {
         hover(at, context);
-        if (const std::optional<Spot> spot = grid_.at(at); spot && spot->kind == Spot::Kind::Cell) {
+        if (const std::optional<Spot> spot = style_.at(at);
+            spot && spot->kind == Spot::Kind::Cell) {
             context.perform(Action::Menu);
         }
         return true;
     }
 
   private:
-    ui::HomeGrid& grid_;
+    ui::HomeStyle& style_;
 };
 
 void call(const std::function<void()>& hook) {
@@ -42,7 +43,7 @@ std::unique_ptr<gpu2d::ui::Widget> HomeScreen::build(const gpu2d::ui::Theme& /*t
     if (inGame()) {
         return std::make_unique<gpu2d::ui::Column>();
     }
-    return std::make_unique<Tiles>(grid_);
+    return std::make_unique<Tiles>(style_);
 }
 
 gpu2d::ui::Screen::BackReply HomeScreen::back(gpu2d::ui::ActContext& /*context*/) {

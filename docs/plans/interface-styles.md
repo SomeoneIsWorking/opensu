@@ -50,27 +50,25 @@ Who draws the home screen today, all composed by `ui::Shell`:
 | Ground, clock bar, toast | `Hud` | The toast stands above the dock |
 | What the shelf holds, and where A, B and a tab lead | `ShellApp` with `library::ShelfBrowser` | Calls `shell_.grid()`, `dock()`, `topBar()` and `cornerHints()` by name in about 40 places |
 
-One class, `ui::HomeStyle`, takes the place of those names in `Shell` and `ShellApp`. It answers:
+`ui::HomeStyle` takes the place of the grid's name in `Shell` and `ShellApp`:
 
-- **In:** the frame (size, dp, safe area, touch), the theme, the tabs and the chosen one, the trail, the
-  status (clock, battery, launchers), the prompts, and the shelf as *rows* (`ShelfRow`: a title and its
-  items). Today's style is given one row; Showcase and Wall's sidebar need more than one.
-- **Input:** the `Cells` calls the grid has now (move, focus, step, drag, `at`), so pad, keys, wheel,
-  pointer and touch reach every style by the path they take today. A style adds its own chrome
-  screens to the navigator; LB, RB, L2 and R2 are given to it before the default.
-- **Out:** the focused item and its tile (the tile menu, details, Colour from the game and the probes read
-  only this), what the pages keep clear at the top, where a toast stands, the tiles whose art is wanted.
-- **Drawing:** the ground, the scene, then what lies over the scene (the dock's glass), and the print.
+- **In:** the frame (size, dp, the bars' insets, touch), the theme, the section, and that the shelf was
+  set or changed.
+- **Input:** it is the `CellGrid::Cells` of the home screen (move, focus, step, drag, `at`), so pad,
+  keys, wheel, pointer and touch reach every style by the path they take today.
+- **Out:** the focus, from which `HomeStyle` itself says the focused tile, game, folder and heading (the
+  tile menu, details, Colour from the game and the probes read only this), and the tiles whose art is
+  wanted.
+- **Drawing:** its cells and their print; motion by `tick` and `settle`.
 
-`Hud` splits first: the toast, status text and clock stay the shell's, since every style and a running
-game use them; the bars' placing moves into `IisuStyle` with `HomeGrid`, `HomeDock` and the two chromes.
-Tiles keep one owner: `TilePainter`, `TileArtwork` and `Tile` are shared by every style, and `Shell` owns
-the `HomeStyle` in force and swaps it with the shelf in place, focus kept by game.
+`ui::ShelfTiles` holds the tiles and their art apart from any style, so a style can change with the shelf
+and its covers in place. `TilePainter` and `ConsoleArt` are shared. `HomeGrid` is iiSU's style. The bars
+(`Hud`, `HomeDock` and their chromes) stay the shell's: pages and the game overlay use the same top bar,
+and a style without them only has the shell leave them out while Home is in front. What a second style
+needs beyond this (the shelf in rows, its places, which bars show) comes with Showcase, its first user.
 
-Order, each step without a change on screen: the shell's callers go through `focusedItem`-like calls on
-`Shell`; `Hud` splits; `IisuStyle` takes the four parts; the shelf becomes rows; the setting comes with
-the second style. The check is a frame of Home, Library, a folder, XMB, List and a set page before and
-after, the same to the pixel, and the focused tests of the grid, dock and HUD.
+The check is a frame of Home, Library, a folder, XMB, List and a set page before and after, the same to
+the pixel, and the focused tests of the grid, dock and HUD.
 
 ## Showcase's art
 
@@ -156,3 +154,5 @@ third and stands the name and the rows under it.
   every store and console, not only Steam's, whose library brings wide art and logos.
 - 2026-12-22: the player approved every drawing: Showcase, Wall, Split and the coloured menus (409).
   They are built as drawn.
+- 2026-12-22: the seam is built: `HomeStyle` and `ShelfTiles` out of `HomeGrid`, the shell and the app on
+  them. Its before and after frames are still to be compared.

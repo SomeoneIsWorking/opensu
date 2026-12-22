@@ -9,11 +9,11 @@ void ArtworkDelivery::restart() {
 void ArtworkDelivery::service() {
     for (const artwork::Fetched& fetched : fetcher_.take()) {
         if (fetched.kind == artwork::Fetched::Kind::Icon) {
-            shell_.grid().setIcon(fetched.id, fetched.artwork);
+            shell_.shelf().setIcon(fetched.id, fetched.artwork);
             continue;
         }
         if (!fetched.saved) {
-            shell_.grid().artworkSettled(fetched.id);
+            shell_.shelf().artworkSettled(fetched.id);
             if (fetched.kind == artwork::Fetched::Kind::Game) {
                 hooks_.coverMissing(fetched.id);
             }
@@ -27,7 +27,7 @@ void ArtworkDelivery::service() {
         hooks_.coverArrived(fetched.id, fetched.artwork);
     }
     // The queue goes to the games on screen first.
-    std::vector<std::string> onScreen = shell_.grid().downloadingOnScreen();
+    std::vector<std::string> onScreen = shell_.downloadingOnScreen();
     if (onScreen != prioritised_) {
         fetcher_.prioritize(onScreen);
         prioritised_ = std::move(onScreen);

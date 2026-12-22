@@ -896,10 +896,10 @@ class ShellApp final {
         ContextMenuController::Services{preferences_, uninstallPrompt_, updateRequest_, folders_},
         ContextMenuController::Hooks{
             [this] {
-                return shell_.grid().focusedItem();
+                return shell_.home().focusedItem();
             },
             [this] {
-                if (const library::Game* game = shell_.grid().focusedGame()) {
+                if (const library::Game* game = shell_.home().focusedGame()) {
                     static_cast<void>(
                         launch(*game, LaunchRequest{.profile = profiles_.book().active().id}));
                 }
@@ -1104,7 +1104,7 @@ class ShellApp final {
                                     uninstallPrompt_, updateRequest_},
         DetailsController::Hooks{
             [this] {
-                return shell_.grid().focusedGame();
+                return shell_.home().focusedGame();
             },
             [this](const std::string& id) {
                 return shownGame(id);
@@ -1164,7 +1164,7 @@ class ShellApp final {
                 ownGames_.remove(game);
             },
             [this](const std::string& id) {
-                return shell_.grid().artworkDownloading(id);
+                return shell_.shelf().artworkDownloading(id);
             },
             [this](const library::Game& game) {
                 gameMatch_.open(game);

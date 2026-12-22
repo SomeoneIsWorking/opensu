@@ -99,7 +99,7 @@ library::KeptData SteamGridDbCovers::keptData() const {
 
 void SteamGridDbCovers::coverArrived(const std::string& id, const std::filesystem::path& file) {
     const std::filesystem::path shown = replaced(id);
-    shell_.grid().setArtwork(id, shown.empty() ? file : shown);
+    shell_.shelf().setArtwork(id, shown.empty() ? file : shown);
     if (const library::Game* game = hooks_.original(id)) {
         library::Game arrived = *game;
         arrived.artwork = file;
@@ -122,10 +122,10 @@ void SteamGridDbCovers::choose(const std::string& id) {
 void SteamGridDbCovers::show(const std::string& id) {
     const std::filesystem::path shown = replaced(id);
     if (!shown.empty()) {
-        shell_.grid().setArtwork(id, shown);
+        shell_.shelf().setArtwork(id, shown);
     } else if (const library::Game* game = hooks_.original(id);
                game != nullptr && !game->artwork.empty()) {
-        shell_.grid().setArtwork(id, game->artwork);
+        shell_.shelf().setArtwork(id, game->artwork);
     } else {
         return;
     }
@@ -219,11 +219,11 @@ void SteamGridDbCovers::service() {
     }
     for (const std::string& id : pending_) {
         if (std::ranges::find(pending, id) == pending.end()) {
-            shell_.grid().artworkSettled(id);
+            shell_.shelf().artworkSettled(id);
         }
     }
     for (const std::string& id : pending) {
-        shell_.grid().artworkStarted(id);
+        shell_.shelf().artworkStarted(id);
     }
     pending_ = std::move(pending);
 }

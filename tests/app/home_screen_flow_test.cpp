@@ -59,7 +59,9 @@ struct Rig {
     gpu2d::ImageLoader images;
     ui::IconAtlas icons{".", images};
     input::Prompts prompts;
-    ui::HomeGrid grid{config::HomeMode::Pages, face, icons, images};
+    ui::ConsoleArt consoleArt{icons, images};
+    ui::ShelfTiles tiles{images};
+    ui::HomeGrid grid{config::HomeMode::Pages, tiles, face, icons, consoleArt};
     ui::Hud hud{prompts, ui.text, icons};
     ui::TopBarChrome topBar{hud};
     ui::HomeDock dock{prompts, ui.text, icons};
@@ -82,7 +84,7 @@ struct Rig {
                                           .slop = 8.0f * dp,
                                           .flingSeconds = 0.25f,
                                           .fingerDp = dp});
-        grid.setShelf(shelf());
+        show(shelf());
         topBar.setHooks(ui::TopBarChrome::Hooks{.crumb =
                                                     [this](std::size_t index) {
                                                         calls.push_back("crumb " +
@@ -141,6 +143,12 @@ struct Rig {
     void point(PointerKind kind, gpu2d::Point at, float wheel = 0.0f) {
         ui.navigator.pointer(PointerEvent{kind, at, wheel});
         frame();
+    }
+
+    /// Replaces the shelf, from its first tile.
+    void show(std::vector<library::ShelfItem> items) {
+        tiles.set(std::move(items));
+        grid.shelfSet(0);
     }
 
     [[nodiscard]] ui::Rect tile(std::size_t index) const {
@@ -307,18 +315,18 @@ void aFourthPromptGetsRoomUnderTheTiles() {
 
 void anEmptyShelfSpinsWhileTheLibraryLoads() {
     Rig rig;
-    rig.grid.setLibraryLoading(true);
-    expect(!rig.grid.showsLibraryLoading(), "a shelf with tiles shows them, not the spinner");
-    rig.grid.setShelf({});
+    rig.tiles.setLibraryLoading(true);
+    expect(!rig.tiles.showsLibraryLoading(), "a shelf with tiles shows them, not the spinner");
+    rig.show({});
     rig.frame();
-    expect(rig.grid.showsLibraryLoading() && rig.grid.pillTitle().empty(),
+    expect(rig.tiles.showsLibraryLoading() && rig.grid.pillTitle().empty(),
            "an empty shelf while a store still lists shows the spinner and no heading");
-    rig.grid.setLibraryLoading(false);
-    expect(!rig.grid.showsLibraryLoading() && rig.grid.pillTitle() == "Nothing here yet",
+    rig.tiles.setLibraryLoading(false);
+    expect(!rig.tiles.showsLibraryLoading() && rig.grid.pillTitle() == "Nothing here yet",
            "once every store has listed, an empty shelf says it has nothing");
-    rig.grid.setLibraryLoading(true);
-    rig.grid.setShelf(shelf());
-    expect(!rig.grid.showsLibraryLoading(), "the spinner goes as the first tiles arrive");
+    rig.tiles.setLibraryLoading(true);
+    rig.show(shelf());
+    expect(!rig.tiles.showsLibraryLoading(), "the spinner goes as the first tiles arrive");
 }
 
 int main() try {
