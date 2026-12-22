@@ -1,0 +1,39 @@
+---
+id: 411
+title: MAKO FG as a frame generator that needs no Lossless Scaling
+status: planned
+created: 2026-12-22
+---
+
+# MAKO FG as a frame generator that needs no Lossless Scaling
+
+Raised by the player 2026-12-22 as something to look at and maybe integrate: https://mako-fg.app/
+(source `eugeniosegala/MAKO`, model `huggingface.co/eugeniosegala/MAKO-FG`).
+
+## What it is (read 2026-12-22, renderer 5.9.0, model V1.34)
+
+- MAKO is a Vulkan layer (GPL-3.0-or-later, from lsfg-vk) and a Decky plugin: frame generation,
+  scaling and shaders inside each game's process. openSU does all of this in its Gamescope fork
+  (24), so the layer itself brings nothing it lacks and its code cannot go into the fork.
+- MAKO FG is its own model: a small learned blend over fixed motion estimation. It needs no
+  `Lossless.dll`. Its host, `mako-fg-host` (x86-64 Linux), is a separate program: over a socket it takes two
+  shared Vulkan images and a timeline semaphore, and makes frames at any list of times between
+  them. That is the fork's `IFrameSynthesizer::Generate(previous, current, t, output)`.
+- Its own figures, not checked here: 0.5 to 0.8 ms a generated frame at 800p, 1.4 to 2.1 ms at 1440p on a
+  Steam Machine; at most 3840 x 2160.
+
+## Terms
+
+The model is CC BY-NC 4.0, narrowed to non-commercial research and educational use; the host is a
+closed binary, free to pass on unmodified without charge. So openSU never ships or links it: a download the
+player asks for, with its licence shown and "MAKO FG" named in the setting, as those terms ask. Whether playing
+games is "research and educational use" is the author's to say; ask before it is offered. No Android or
+ARM build of the host exists.
+
+## Steps
+
+1. Compare without building anything into the product: MAKO FG, the Lossless generator and `flow` on
+   the same recorded frames (`tools/framegen_quality`), for picture and GPU time, on the Ally and Fedora.
+2. If it is clearly better than `flow` for a player without Lossless Scaling: a synthesizer in the fork that
+   talks to the host, the fork's pacing unchanged, the host confined and restarted if it dies.
+3. A third choice in the frame generation setting, with its download.
