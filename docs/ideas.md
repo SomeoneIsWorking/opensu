@@ -126,3 +126,10 @@ calibration still does; its rest is re-measured when the stick sits still with n
 while (a held, slightly tilted stick must not become the new centre, so the drift it may take is
 bounded and it only moves toward readings that hold steady). Triggers learn their end the same way.
 It would layer over the card's calibration in `PadCalibration`, per pad, saved as it changes.
+
+## Play online with one code
+
+Raised by the agent 2026-12-22, from Lucent 0919c92: with `ConnectorConfig::relays` set, public Nostr
+relays carry the friend's reply, so two players pass one code instead of two when a reply is needed
+(`src/online/meeting.cpp`, `Meeting::configOf`). A relay cannot read the reply, but sees both players' IP
+addresses and that they belong together, so Play online would say so or offer it as a choice.
