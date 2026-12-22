@@ -229,7 +229,9 @@ Home layout, Pin navigation bar) show with it alone, and Icon size with it and, 
   800, 800 x 1280 and 1920 x 1080, with buttons and a finger. Put right there: the first finger's tap
   after a pad started the game in place of showing it; the third row and those under it stood too low;
   cards and Add did not take the covers' corners, and Add was dark on dark. A window under 480 dp is
-  tested, not looked at. iiSU's frames against those
-  from before the seam are left, then Split.
+  tested, not looked at. Then Split.
 - 2026-12-22: the seam is built: `HomeStyle` and `ShelfTiles` out of `HomeGrid`, the shell and the app on
-  them. Its before and after frames are still to be compared.
+  them.
+- 2026-12-23: iiSU's style is as it was before the seam: ten pages each at 1280 x 800 and 1920 x 1080 on
+  the Ally's library, from this build and from 054b41f01^, differ in the clock, the badges beside it and
+  how far the focus ring has turned, and in Channels in the tiles' body, plain now (422).
