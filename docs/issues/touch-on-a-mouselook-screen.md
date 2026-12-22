@@ -17,9 +17,13 @@ not be dismissed by touching their button; the camera behind them turned. Q, fro
 Known: Gamescope's touch mode is Left by default, and openSU sets no other. A touch there moves the pointer to
 the finger and presses the left button (`wlserver.cpp:wlserver_touchdown`); the game gets no touch.
 
-Likely, not measured: the mod shows its screen while the game still holds the mouse to look around, so the
-pointer's jump is read as looking and the press does not land on the button.
+Cause of taps that stop clicking, measured on the Ally: two fingers whose touches overlapped each pressed the
+left button, and Gamescope released it once. wlroots counts the presses and tells the client of a release only
+when none is left, so the button stayed down and no later tap was a new click. openSU kept its own copy of the
+stuck press (`ShellWindow::pointerHeld_`) and pressed the button in the game again each time a menu closed.
 
-To settle it: with that screen up, read `GAMESCOPE_CURSOR_VISIBLE_FEEDBACK` and whether the pointer is locked,
-then click the button with a real mouse. If a mouse fails too, the mod is at fault. If a mouse works, the fault
-is in how the touch becomes a click.
+Fix: in the Gamescope fork (a313b86a), a new finger lets go of the click before it presses, and only the finger
+that owns the click releases it.
+
+Left: two overlapping fingers and then a tap that clicks, in the running product. Also whether the mod's first
+screen takes a click at all: it was seen before the stuck button was known.
