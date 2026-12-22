@@ -165,8 +165,8 @@ class GamescopeStageFront final : public StageFront {
 } // namespace
 
 std::unique_ptr<StageFront> openStageFront(const display::GameDisplay& stage,
-                                           StageFront::GameProcesses processes) {
-    return std::make_unique<GamescopeStageFront>(stage, std::move(processes));
+                                           const StageFront::GameProcesses& processes) {
+    return std::make_unique<GamescopeStageFront>(stage, processes);
 }
 
 } // namespace opensu::app
