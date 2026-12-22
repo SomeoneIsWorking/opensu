@@ -57,12 +57,12 @@ its Vulkan 1.1. So Play would not filter out Vulkan 1.1 TVs, and the number stay
 
 There is no GLES path: a TV without Vulkan cannot run openSU, and Play does not offer it there.
 
-**Still excluded at run time.** SDL also demands `depthClamp`, `shaderClipDistance`,
+**Features SDL asks for.** SDL also demands `depthClamp`, `shaderClipDistance`,
 `drawIndirectFirstInstance` and `samplerAnisotropy` unless told otherwise, and refuses the GPU when one is
 missing; SDL's own documentation names this as what keeps some Android devices out. gpu2d uses none of
-them and does not turn them off. The fix is gpu2d's commit 9286a06 on `fix/optional-gpu-features` (`openDevice`
+them. gpu2d's commit 00c2cac turns them off (`openDevice`
 sets the four `SDL_PROP_GPU_DEVICE_CREATE_FEATURE_*` properties false, `PipelineSet::get` sets
-`enable_depth_clip`, which SDL then requires); it is not on gpu2d's main and openSU's pin does not have it.
+`enable_depth_clip`, which SDL then requires), and openSU's pin has it. No device without them has run it yet.
 
 ## The Google Play build
 
