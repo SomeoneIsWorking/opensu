@@ -20,6 +20,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #include <nlohmann/json.hpp>
@@ -630,6 +631,11 @@ std::optional<std::chrono::seconds> Provider::listAgainIn() const {
     return std::nullopt;
 }
 
+void Provider::askAnew() {
+    ownedAnew_ = true;
+    updatesAnew_ = true;
+}
+
 void Provider::listOwned() {
     std::string printed;
     try {
@@ -684,7 +690,8 @@ constexpr auto updateCheckAge = std::chrono::minutes{30};
 
 void Provider::markUpdates(std::vector<Game>& games, const std::string& listing) {
     const auto now = std::chrono::steady_clock::now();
-    if (!updates_ || listing != updatesListing_ || now - updatesAsked_ >= updateCheckAge) {
+    if (std::exchange(updatesAnew_, false) || !updates_ || listing != updatesListing_ ||
+        now - updatesAsked_ >= updateCheckAge) {
         if (std::optional<std::vector<fumarole::InstallUpdate>> checked = fumarole_.updates()) {
             updates_ = std::move(*checked);
         }
@@ -718,7 +725,7 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     // fumarole is the store with no Steam here, or when Steam is added through it: every owned
     // game it can install is listed.
     const bool ownedListed = !fumarole_.program.empty() && (!steamHere || throughFumarole_);
-    if (ownedListed && (!owned_ || ownedStale_)) {
+    if (ownedListed && (std::exchange(ownedAnew_, false) || !owned_ || ownedStale_)) {
         listOwned();
     }
     if (ownedListed && owned_) {

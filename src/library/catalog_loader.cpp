@@ -74,6 +74,17 @@ void CatalogLoader::refresh() {
     wake_.notify_all();
 }
 
+void CatalogLoader::refreshAnew() {
+    {
+        const std::lock_guard lock{mutex_};
+        for (const std::unique_ptr<Job>& job : jobs_) {
+            job->wanted = true;
+            job->anew = true;
+        }
+    }
+    wake_.notify_all();
+}
+
 void CatalogLoader::refresh(Source source) {
     {
         const std::lock_guard lock{mutex_};
@@ -126,6 +137,7 @@ void CatalogLoader::run(Job& job, const std::stop_token& stop) {
     // When the provider asked to list again, after a listing that kept an old part.
     std::optional<std::chrono::steady_clock::time_point> again;
     while (!stop.stop_requested()) {
+        bool anew = false;
         {
             std::unique_lock lock{mutex_};
             const auto wanted = [&job] {
@@ -142,6 +154,10 @@ void CatalogLoader::run(Job& job, const std::stop_token& stop) {
             }
             job.wanted = false;
             job.busy = true;
+            anew = std::exchange(job.anew, false);
+        }
+        if (anew) {
+            job.provider->askAnew();
         }
         std::optional<SourceListing> listing = readProvider(*job.provider, stop);
         const std::optional<std::chrono::seconds> wait = job.provider->listAgainIn();

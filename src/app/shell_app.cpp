@@ -337,6 +337,11 @@ void ShellApp::reloadCatalog() {
     catalogLoader_.refresh();
 }
 
+void ShellApp::refreshLibrary() {
+    catalogLoader_.refreshAnew();
+    shell_.setToast("Refreshing the library");
+}
+
 void ShellApp::addRomFolder(const std::filesystem::path& folder) {
     preferences_.values().addRomFolder(folder);
     preferences_.save();
@@ -1716,8 +1721,7 @@ void ShellApp::openShelfPanel() {
     sounds_.play(audio::Effect::OpenContextMenu);
     shell_.screens().navigator().push(
         std::make_unique<ShelfPanelScreen>(shelfOptions_, browser_.section(), [this] {
-            reloadCatalog();
-            shell_.setToast("The library is up to date.");
+            refreshLibrary();
         }));
 }
 

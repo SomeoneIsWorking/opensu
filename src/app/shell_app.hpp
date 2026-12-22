@@ -251,6 +251,8 @@ class ShellApp final {
 
     /// Asks every store to list again; the listings reach the shell as they arrive.
     void reloadCatalog();
+    /// The player's Refresh library: every store is asked anew, for games bought since too.
+    void refreshLibrary();
     /// The player's ROM folders changed: the catalog reads them from now on.
     void libraryFoldersChanged();
     /// Keeps `folder` with the player's ROM folders, which the catalog reads from now on.
@@ -908,8 +910,7 @@ class ShellApp final {
                 openFolder(folder);
             },
             [this] {
-                reloadCatalog();
-                shell_.setToast("The library is up to date.");
+                refreshLibrary();
             },
             [this](const library::Folder& folder) {
                 settingsScreen_.configure(folder);

@@ -367,6 +367,9 @@ class Provider {
     [[nodiscard]] virtual std::optional<std::chrono::seconds> listAgainIn() const {
         return std::nullopt;
     }
+    /// The next listing asks the store anew for what this one keeps from an earlier listing.
+    virtual void askAnew() {
+    }
 };
 
 /// Reads one provider. A provider that fails is reported in the status, with no games, so one

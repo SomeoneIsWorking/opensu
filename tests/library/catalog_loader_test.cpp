@@ -91,7 +91,8 @@ class FakeProvider final : public opensu::library::Provider {
 /// Counts its listings.
 class CountingProvider final : public opensu::library::Provider {
   public:
-    CountingProvider(Source source, std::atomic<int>& lists) : source_{source}, lists_{lists} {
+    CountingProvider(Source source, std::atomic<int>& lists, std::atomic<int>* anew = nullptr)
+        : source_{source}, lists_{lists}, anew_{anew} {
     }
     [[nodiscard]] Source source() const override {
         return source_;
@@ -100,10 +101,16 @@ class CountingProvider final : public opensu::library::Provider {
         ++lists_;
         return {};
     }
+    void askAnew() override {
+        if (anew_ != nullptr) {
+            ++*anew_;
+        }
+    }
 
   private:
     Source source_;
     std::atomic<int>& lists_;
+    std::atomic<int>* anew_;
 };
 
 template <class Ready> bool eventually(const Ready& ready) {
@@ -218,6 +225,24 @@ void refreshOneStore() {
     expect(epic == 1, "the other store does not");
 }
 
+/// Only the player's refresh has the stores asked anew, once.
+void refreshAnewAsksTheStores() {
+    std::atomic<int> lists{0};
+    std::atomic<int> anew{0};
+    opensu::library::Catalog catalog;
+    catalog.add(std::make_unique<CountingProvider>(Source::Steam, lists, &anew));
+    CatalogLoader loader{std::move(catalog)};
+    loader.refresh();
+    loader.waitIdle();
+    expect(lists == 1 && anew == 0, "a relisting keeps what the store said");
+    loader.refreshAnew();
+    loader.waitIdle();
+    expect(lists == 2 && anew == 1, "the player's refresh asks the store anew");
+    loader.refresh();
+    loader.waitIdle();
+    expect(lists == 3 && anew == 1, "and the next relisting does not");
+}
+
 } // namespace
 
 Game remoteSteamGame(const std::string& app, std::string title) {
@@ -264,6 +289,7 @@ int main() try {
     refreshKeepsWhatIsKnown();
     replaceDropsAStore();
     refreshOneStore();
+    refreshAnewAsksTheStores();
     std::printf("catalog_loader: all checks passed\n");
     return 0;
 } catch (...) {

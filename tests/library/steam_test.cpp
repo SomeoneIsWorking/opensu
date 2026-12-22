@@ -287,11 +287,17 @@ void fumaroleOwnedWithoutSteam(const Fixture& fixture) {
            "an owned game fumarole installed is listed once, installed");
     expect((find(games, "steam:9") != nullptr) == !opensu::library::fumaroleOwnOs.empty(),
            "a game with only a macOS build is offered where fumarole installs those");
+    const auto timesAsked = [&asked] {
+        std::ifstream calls{asked};
+        return std::count(std::istreambuf_iterator<char>{calls}, {}, '\n');
+    };
     games = provider.list(std::stop_token{});
-    std::ifstream calls{asked};
-    const auto count = std::count(std::istreambuf_iterator<char>{calls}, {}, '\n');
-    expect(count == 1 && find(games, "steam:858710") != nullptr,
+    expect(timesAsked() == 1 && find(games, "steam:858710") != nullptr,
            "the owned list is asked once and kept");
+    provider.askAnew();
+    static_cast<void>(provider.list(std::stop_token{}));
+    static_cast<void>(provider.list(std::stop_token{}));
+    expect(timesAsked() == 2, "a refresh the player asks for asks for it again, once");
 
     using opensu::library::fumarole::installFailure;
     using opensu::library::fumarole::installProgress;

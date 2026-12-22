@@ -27,6 +27,9 @@ class CatalogLoader {
     void refresh();
     /// Asks the providers of `source` alone to list again, as `refresh` asks them all.
     void refresh(Source source);
+    /// `refresh` as the player asks for it: each provider asks its store anew instead of listing
+    /// what it kept (`Provider::askAnew`).
+    void refreshAnew();
 
     /// Reads `catalog`'s providers from now on and asks each to list, returning at once. A store
     /// the new catalog lacks drops out of the next snapshot with its games; a listing still under
@@ -47,6 +50,8 @@ class CatalogLoader {
     struct Job {
         std::unique_ptr<Provider> provider;
         bool wanted{false};
+        /// The listing wanted asks the store anew.
+        bool anew{false};
         bool busy{false};
         /// Replaced: whatever it lists now is not shown.
         bool retired{false};

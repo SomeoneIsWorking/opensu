@@ -67,9 +67,10 @@ class Library {
 /// A Provider over a discovered installation and fumarole's installs: a game Steam has installed
 /// stays Steam's, one only fumarole installed starts through fumarole. With no Steam here, or
 /// with Steam added through fumarole, the account's other owned games fumarole can install are
-/// listed too, not installed (asked once). Throws when there is neither Steam nor fumarole, which
-/// the catalog reports as a problem rather than a failure, and when fumarole is to list the
-/// account's games and cannot (not signed in), which the catalog reports as needing the player.
+/// listed too, not installed (asked once, and again on `askAnew`). Throws when there is neither
+/// Steam nor fumarole, which the catalog reports as a problem rather than a failure, and when
+/// fumarole is to list the account's games and cannot (not signed in), which the catalog reports as
+/// needing the player.
 class Provider final : public library::Provider {
   public:
     /// Without `steamClient` (a run that starts and attaches to no Steam), the games Steam
@@ -85,6 +86,8 @@ class Provider final : public library::Provider {
     [[nodiscard]] std::vector<Game> list(const std::stop_token& stop) override;
     /// `ownedRetryAfter` while the owned games are the last good list kept for a failed listing.
     [[nodiscard]] std::optional<std::chrono::seconds> listAgainIn() const override;
+    /// The next listing asks fumarole again for the owned games and for the updates.
+    void askAnew() override;
 
   private:
     Library library_;
@@ -92,17 +95,19 @@ class Provider final : public library::Provider {
     bool steamClient_;
     bool throughFumarole_;
     std::filesystem::path ownedKept_;
-    /// fumarole's owned games, asked on the first listing that lists them and again while the
-    /// last ask failed (`ownedStale_`).
+    /// fumarole's owned games, asked on the first listing that lists them, again while the last
+    /// ask failed (`ownedStale_`) and when the player refreshes the library (`ownedAnew_`).
     std::optional<std::vector<Game>> owned_;
     bool ownedStale_{false};
+    bool ownedAnew_{false};
     /// fumarole's last update check, the install list it was asked for and when.
     std::optional<std::vector<fumarole::InstallUpdate>> updates_;
     std::string updatesListing_;
     std::chrono::steady_clock::time_point updatesAsked_;
+    bool updatesAnew_{false};
 
     /// Marks each installed game behind as fumarole's update check says, asking it again when
-    /// fumarole's install list (`listing`) changed or the last check is old.
+    /// fumarole's install list (`listing`) changed, the last check is old or the player refreshes.
     void markUpdates(std::vector<Game>& games, const std::string& listing);
     /// Asks fumarole for the owned games; a failed ask keeps the last good list (this run's, else
     /// the one kept on disk) and is asked again, a sign-out forgets it.
